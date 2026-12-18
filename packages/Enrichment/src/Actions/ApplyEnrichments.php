@@ -43,7 +43,7 @@ final readonly class ApplyEnrichments
             try {
                 $row = DB::transaction(fn (): Enrichment => $this->apply($user, $item))->refresh();
             } catch (DomainException $error) {
-                return ['id' => $item['id'], 'row' => Enrichment::query()->find($item['id']), 'error' => $error->getMessage()];
+                return ['id' => $item['id'], 'row' => Enrichment::query()->lookups()->find($item['id']), 'error' => $error->getMessage()];
             }
 
             return ['id' => $item['id'], 'row' => $row, 'error' => null];
@@ -53,7 +53,7 @@ final readonly class ApplyEnrichments
     /** @param array{id: string, candidate_id?: string|null, fields?: list<string>, company?: array{action: string, id?: string}} $item */
     private function apply(User $user, array $item): Enrichment
     {
-        $row = Enrichment::query()->whereKey($item['id'])->lockForUpdate()->first();
+        $row = Enrichment::query()->lookups()->whereKey($item['id'])->lockForUpdate()->first();
         throw_unless($row instanceof Enrichment, DomainException::class, 'not_found');
         if ($row->status === EnrichmentStatus::Applied) {
             return $row;

@@ -32,7 +32,7 @@ final readonly class DismissEnrichments
     /** @return array{row: Enrichment|null, error: string|null} */
     private function one(string $id): array
     {
-        $row = Enrichment::query()->whereKey($id)->lockForUpdate()->first();
+        $row = Enrichment::query()->lookups()->whereKey($id)->lockForUpdate()->first();
         if (! $row instanceof Enrichment) {
             return ['row' => null, 'error' => 'not_found'];
         }

@@ -11,7 +11,9 @@ use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Relaticle\Enrichment\EnrichmentUsage;
+use Relaticle\Enrichment\Enums\EnrichmentKind;
 use Relaticle\Enrichment\Enums\EnrichmentStatus;
+use Relaticle\Enrichment\Jobs\FillWithAi;
 use Relaticle\Enrichment\Jobs\LookUpEnrichment;
 use Relaticle\Enrichment\Models\Enrichment;
 
@@ -36,8 +38,10 @@ final class RunQueuedEnrichmentsCommand extends Command
         }
 
         $dispatched = 0;
-        foreach ($this->rows(EnrichmentStatus::Queued)->lazyById() as $row) {
-            dispatch(new LookUpEnrichment($row->id, $row->workspace_id));
+        foreach ($this->rows(EnrichmentStatus::Queued)->addSelect('kind')->lazyById() as $row) {
+            dispatch($row->kind === EnrichmentKind::AttributesAutofill
+                ? new FillWithAi($row->id, $row->workspace_id)
+                : new LookUpEnrichment($row->id, $row->workspace_id));
             $dispatched++;
         }
 

@@ -84,7 +84,7 @@ it('offers From enrichment only with an allowance', function (): void {
 
     config(['enrichment.allowance' => 0]);
 
-    mappingForm($headline)->assertFormFieldHidden('settings.additional.autofill.mode');
+    mappingForm($headline)->assertFormFieldExists('settings.additional.autofill.mode', fn (Radio $mode): bool => ! array_key_exists('enrichment', $mode->getOptions()));
     livewire(EnrichmentPage::class)->assertForbidden();
 });
 

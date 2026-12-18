@@ -16,6 +16,7 @@ use Filament\Resources\Pages\ViewRecord;
 use Filament\Schemas\Components\Icon;
 use Relaticle\EmailIntegration\Filament\Concerns\ProvidesComposerToAddress;
 use Relaticle\Enrichment\EnrichmentGate;
+use Relaticle\Enrichment\Filament\AutofillActions;
 use Relaticle\Enrichment\Filament\EnrichAction;
 use Relaticle\Enrichment\Models\Enrichment;
 
@@ -54,6 +55,7 @@ final class ViewPeople extends ViewRecord
     {
         return [
             ...(EnrichmentGate::configured() ? [EnrichAction::make()] : []),
+            ...AutofillActions::record($this->getRecord()),
             ...(Enrichment::query()->forRecord($this->getRecord())->removable()->exists() ? [EnrichAction::remove()] : []),
         ];
     }

@@ -33,7 +33,7 @@ final class ListEnrichmentsTool extends Tool
     {
         return [
             'status' => $schema->string()->enum(EnrichmentStatus::class),
-            'kind' => $schema->string()->enum(EnrichmentKind::class),
+            'kind' => $schema->string()->enum(array_column(EnrichmentKind::lookups(), 'value')),
             'per_page' => $schema->integer()->min(1)->max(EnrichmentsQuery::MAX_PER_PAGE)->default(25),
             'page' => $schema->integer()->min(1)->default(1),
         ];

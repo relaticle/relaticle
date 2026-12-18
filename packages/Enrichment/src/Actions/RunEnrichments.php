@@ -30,7 +30,7 @@ final readonly class RunEnrichments
         abort_unless(is_string($workspaceId) && EnrichmentAccess::offered($user, $workspaceId), 403);
         abort_if($ids === [] || count($ids) > RequestEnrichments::MAX_ITEMS || ($again && count($ids) !== 1), 422);
 
-        $rows = Enrichment::query()->whereKey($ids)->with('record.customAttributeValues.customAttribute')->get()->keyBy('id');
+        $rows = Enrichment::query()->lookups()->whereKey($ids)->with('record.customAttributeValues.customAttribute')->get()->keyBy('id');
         $checks = [];
         foreach ($ids as $id) {
             $checks[$id] = $this->check($user, $rows->get($id));
@@ -56,7 +56,7 @@ final readonly class RunEnrichments
             $errors[$id] = 'allowance';
         }
 
-        $rows = Enrichment::query()->whereKey($ids)->with('record')->get()->keyBy('id');
+        $rows = Enrichment::query()->lookups()->whereKey($ids)->with('record')->get()->keyBy('id');
 
         $known = array_diff_key(array_filter($checks, static fn (array $check): bool => array_key_exists('inputs', $check)), array_flip($queued));
 

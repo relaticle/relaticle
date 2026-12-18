@@ -42,6 +42,7 @@ enum EnrichmentField: string
                 self::Description, self::Industry, self::Specialities, self::EmployeeRange, self::EmployeeCount, self::FoundedYear,
                 self::CompanyType, self::City, self::Region, self::Country, self::Location, self::Followers, self::RevenueRange,
             ],
+            EnrichmentKind::AttributesAutofill => [],
         };
     }
 
@@ -51,6 +52,7 @@ enum EnrichmentField: string
         return match ($kind) {
             EnrichmentKind::PeopleLinkedIn => [self::Location],
             EnrichmentKind::CompaniesProfile => [self::Description, self::Industry, self::Location, self::EmployeeRange, self::FoundedYear],
+            EnrichmentKind::AttributesAutofill => [],
         };
     }
 

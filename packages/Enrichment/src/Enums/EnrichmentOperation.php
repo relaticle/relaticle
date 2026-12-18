@@ -25,7 +25,7 @@ enum EnrichmentOperation
 
         return match ($this) {
             self::Request => [
-                'kind' => ['required', 'string', Rule::enum(EnrichmentKind::class)],
+                'kind' => ['required', 'string', Rule::enum(EnrichmentKind::class)->only(EnrichmentKind::lookups())],
                 'record_ids' => $list,
                 'record_ids.*' => [...$id, 'distinct'],
             ],
@@ -49,7 +49,7 @@ enum EnrichmentOperation
             self::Get => ['id' => $id],
             self::List => [
                 'status' => ['sometimes', 'string', Rule::enum(EnrichmentStatus::class)],
-                'kind' => ['sometimes', 'string', Rule::enum(EnrichmentKind::class)],
+                'kind' => ['sometimes', 'string', Rule::enum(EnrichmentKind::class)->only(EnrichmentKind::lookups())],
                 'per_page' => ['sometimes', 'integer', 'min:1', 'max:'.EnrichmentsQuery::MAX_PER_PAGE],
                 'page' => ['sometimes', 'integer', 'min:1'],
             ],

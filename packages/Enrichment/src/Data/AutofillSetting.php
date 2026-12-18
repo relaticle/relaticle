@@ -12,11 +12,14 @@ use Relaticle\Enrichment\EnrichmentGate;
 use Relaticle\Enrichment\Enums\AutofillMode;
 use Relaticle\Enrichment\Enums\EnrichmentField;
 use Relaticle\Enrichment\Enums\EnrichmentKind;
+use Relaticle\Enrichment\Kinds\AttributesAutofill;
 use Spatie\LaravelData\Data;
 
 final class AutofillSetting extends Data
 {
     public const string KEY = 'autofill';
+
+    public const int MAX_PROMPT = 1000;
 
     public function __construct(
         public readonly AutofillMode $mode = AutofillMode::Off,
@@ -75,28 +78,43 @@ final class AutofillSetting extends Data
         return array_values(array_filter(EnrichmentField::of($kind), static fn (EnrichmentField $field): bool => in_array($type, $field->attributeTypes(), true)));
     }
 
+    /** @return list<string> */
+    public static function modesFor(CustomAttribute $attribute): array
+    {
+        $tenant = (string) $attribute->tenant_id;
+        $mapped = self::fieldsFor($attribute->entity_type, $attribute->type, $attribute->code) !== [] && EnrichmentGate::allowance($tenant) > 0;
+        $ai = AttributesAutofill::supports($attribute->entity_type, $attribute->type, $attribute->code) && AttributesAutofill::allowed($tenant);
+
+        $modes = array_filter([AutofillMode::Off, $mapped ? AutofillMode::Enrichment : null, $ai ? AutofillMode::Ai : null]);
+
+        return array_values(array_map(static fn (AutofillMode $mode): string => $mode->value, $modes));
+    }
+
     /** @return array<string, array<int, mixed>> */
     public static function settingRules(CustomAttribute $attribute): array
     {
         $fields = self::fieldsFor($attribute->entity_type, $attribute->type, $attribute->code);
-        if ($fields === []) {
+        if ($fields === [] && ! AttributesAutofill::supports($attribute->entity_type, $attribute->type, $attribute->code)) {
             return [];
         }
-
-        // Without an allowance a mapping can still be switched off, so the fill stops applying it.
-        $offered = EnrichmentGate::allowance((string) $attribute->tenant_id) > 0;
 
         return [
             // A required rule on the mode would also fire when a write leaves the whole setting out.
             self::KEY => ['array', static function (string $key, mixed $value, Closure $fail): void {
-                if (is_array($value) && blank($value['mode'] ?? null)) {
+                $mode = is_array($value) ? ($value['mode'] ?? null) : AutofillMode::Off->value;
+                if (blank($mode)) {
                     $fail(__('enrichment::enrichment.autofill.mode_required'));
-                } elseif (is_array($value) && $value['mode'] === AutofillMode::Enrichment->value && blank($value['field'] ?? null)) {
+                } elseif ($mode === AutofillMode::Enrichment->value && blank($value['field'] ?? null)) {
                     $fail(__('enrichment::enrichment.autofill.field_required'));
+                } elseif ($mode === AutofillMode::Ai->value && blank($value['prompt'] ?? null)) {
+                    $fail(__('enrichment::enrichment.autofill.prompt_required'));
                 }
             }],
-            self::KEY.'.mode' => ['string', Rule::in($offered ? [AutofillMode::Off->value, AutofillMode::Enrichment->value] : [AutofillMode::Off->value])],
+            // Without an allowance or the entitlement a source can still be switched off, so the fill stops applying it.
+            self::KEY.'.mode' => ['string', Rule::in(self::modesFor($attribute))],
             self::KEY.'.field' => ['nullable', 'string', Rule::in(array_column($fields, 'value'))],
+            self::KEY.'.prompt' => ['nullable', 'string', 'max:'.self::MAX_PROMPT],
+            self::KEY.'.web' => ['sometimes', 'boolean'],
         ];
     }
 }

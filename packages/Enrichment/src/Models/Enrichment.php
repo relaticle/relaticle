@@ -116,6 +116,13 @@ final class Enrichment extends Model
 
     /** @param Builder<self> $query */
     #[Scope]
+    protected function lookups(Builder $query): void
+    {
+        $query->whereIn('kind', EnrichmentKind::lookups());
+    }
+
+    /** @param Builder<self> $query */
+    #[Scope]
     protected function removable(Builder $query): void
     {
         $query->where(static fn (Builder $held): Builder => $held->whereNotNull('written')->orWhereNotNull('profile')->orWhereNotNull('candidates'));

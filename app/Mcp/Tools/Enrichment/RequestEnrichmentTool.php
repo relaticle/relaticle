@@ -34,7 +34,7 @@ final class RequestEnrichmentTool extends Tool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'kind' => $schema->string()->enum(EnrichmentKind::class)->required(),
+            'kind' => $schema->string()->enum(array_column(EnrichmentKind::lookups(), 'value'))->required(),
             'record_ids' => $schema->array()->items($schema->string())->min(1)->max(RequestEnrichments::MAX_ITEMS)
                 ->description(__('enrichment::enrichment.record_ids'))->required(),
         ];

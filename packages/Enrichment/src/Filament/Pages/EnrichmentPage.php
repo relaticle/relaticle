@@ -175,7 +175,7 @@ final class EnrichmentPage extends Page
     /** @return array<string, mixed> */
     protected function getViewData(): array
     {
-        return ['kinds' => EnrichmentKind::cases(), 'current' => $this->kindCase(), 'fields' => $this->fields(), ...$this->reviews()];
+        return ['kinds' => EnrichmentKind::lookups(), 'current' => $this->kindCase(), 'fields' => $this->fields(), ...$this->reviews()];
     }
 
     /** @param array<string, mixed> $arguments */
@@ -460,7 +460,9 @@ final class EnrichmentPage extends Page
 
     private function kindCase(): EnrichmentKind
     {
-        return EnrichmentKind::tryFrom($this->kind) ?? EnrichmentKind::PeopleLinkedIn;
+        $kind = EnrichmentKind::tryFrom($this->kind);
+
+        return in_array($kind, EnrichmentKind::lookups(), true) ? $kind : EnrichmentKind::PeopleLinkedIn;
     }
 
     /**

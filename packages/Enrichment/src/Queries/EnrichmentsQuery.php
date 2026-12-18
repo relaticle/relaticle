@@ -62,6 +62,6 @@ final readonly class EnrichmentsQuery
     {
         abort_unless(EnrichmentAccess::offered($user, $workspaceId), 403);
 
-        return Enrichment::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspaceId);
+        return Enrichment::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspaceId)->lookups();
     }
 }
