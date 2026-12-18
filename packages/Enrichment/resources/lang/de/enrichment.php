@@ -102,6 +102,7 @@ return [
         'ai' => 'Mit KI',
         'field' => 'Feld',
         'from' => ':field aus der Anreicherung',
+        'mode_required' => 'Wähle, wie dieses Attribut gefüllt wird.',
         'field_required' => 'Wähle das Feld, aus dem dieses Attribut gefüllt wird.',
     ],
     'fields' => [

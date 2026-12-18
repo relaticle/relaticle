@@ -79,18 +79,24 @@ final class AutofillSetting extends Data
     public static function settingRules(CustomAttribute $attribute): array
     {
         $fields = self::fieldsFor($attribute->entity_type, $attribute->type, $attribute->code);
-        if ($fields === [] || EnrichmentGate::allowance((string) $attribute->tenant_id) === 0) {
+        if ($fields === []) {
             return [];
         }
 
+        // Without an allowance a mapping can still be switched off, so the fill stops applying it.
+        $offered = EnrichmentGate::allowance((string) $attribute->tenant_id) > 0;
+
         return [
+            // A required rule on the mode would also fire when a write leaves the whole setting out.
             self::KEY => ['array', static function (string $key, mixed $value, Closure $fail): void {
-                if (is_array($value) && ($value['mode'] ?? null) === AutofillMode::Enrichment->value && blank($value['field'] ?? null)) {
+                if (is_array($value) && blank($value['mode'] ?? null)) {
+                    $fail(__('enrichment::enrichment.autofill.mode_required'));
+                } elseif (is_array($value) && $value['mode'] === AutofillMode::Enrichment->value && blank($value['field'] ?? null)) {
                     $fail(__('enrichment::enrichment.autofill.field_required'));
                 }
             }],
-            self::KEY.'.mode' => ['required', 'string', Rule::in([AutofillMode::Off->value, AutofillMode::Enrichment->value])],
-            self::KEY.'.field' => ['nullable', 'string', Rule::in(array_column($fields, 'value'))],
+            self::KEY.'.mode' => ['string', Rule::in($offered ? [AutofillMode::Off->value, AutofillMode::Enrichment->value] : [AutofillMode::Off->value])],
+            self::KEY.'.field' => ['nullable', 'string', Rule::in($offered ? array_column($fields, 'value') : [])],
         ];
     }
 }

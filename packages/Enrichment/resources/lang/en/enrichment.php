@@ -102,6 +102,7 @@ return [
         'ai' => 'With AI',
         'field' => 'Field',
         'from' => ':field from enrichment',
+        'mode_required' => 'Choose how this attribute fills.',
         'field_required' => 'Choose the field this attribute fills from.',
     ],
     'fields' => [

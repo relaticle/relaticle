@@ -3,8 +3,10 @@
 declare(strict_types=1);
 
 use App\Enums\WorkspaceRole;
+use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
 use App\Models\Company;
 use App\Models\CustomAttribute;
+use App\Models\CustomAttributeValue;
 use App\Models\People;
 use App\Models\User;
 use App\Support\CurrentWorkspace;
@@ -18,8 +20,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Str;
 use Laravel\Ai\Tools\Request;
 use Livewire\Features\SupportTesting\Testable;
+use Relaticle\Chat\Enums\PendingActionStatus;
 use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Services\PendingActionService;
 use Relaticle\Chat\Tools\CustomAttribute\UpdateCustomAttributeTool;
@@ -27,6 +31,7 @@ use Relaticle\CustomAttributes\Enums\WriteSource;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 use Relaticle\Enrichment\Actions\AddEnrichedAttribute;
 use Relaticle\Enrichment\Actions\FillMappedAttributes;
+use Relaticle\Enrichment\Actions\RemoveEnrichedData;
 use Relaticle\Enrichment\Data\AutofillSetting;
 use Relaticle\Enrichment\Enums\EmployeeRange;
 use Relaticle\Enrichment\Enums\EnrichmentField;
@@ -37,6 +42,7 @@ use Relaticle\Enrichment\Filament\Pages\EnrichmentPage;
 use Relaticle\Enrichment\Jobs\FillMappedAttribute;
 use Relaticle\Enrichment\Jobs\LookUpEnrichment;
 use Relaticle\Enrichment\Models\Enrichment;
+use Relaticle\Enrichment\ProtectEnrichedEdits;
 
 mutates(
     AddEnrichedAttribute::class,
@@ -47,6 +53,8 @@ mutates(
     FillMappedAttribute::class,
     FillMappedAttributes::class,
     LookUpEnrichment::class,
+    ProtectEnrichedEdits::class,
+    RemoveEnrichedData::class,
 );
 
 beforeEach(function (): void {
@@ -92,26 +100,41 @@ it('refuses a field the attribute type cannot hold', function (): void {
         ->callMountedAction()
         ->assertHasFormErrors(['settings.additional.autofill.field']);
 
-    expect(AutofillSetting::fromAdditional($size->fresh()->settings->additional)->stored())->toBe(['mode' => 'off']);
+    $conversation = mappingConversation($this->user);
+    $refusal = json_decode(mappingTool($conversation)->handle(new Request(['records' => [[
+        'entity_type' => 'company', 'code' => $size->code, 'settings' => ['autofill' => ['mode' => 'enrichment', 'field' => 'employee_range']],
+    ]]])), true);
+
+    expect($refusal['error'] ?? '')->toContain('industry')
+        ->and(PendingAction::query()->where('conversation_id', $conversation)->exists())->toBeFalse()
+        ->and(AutofillSetting::fromAdditional($size->fresh()->settings->additional)->stored())->toBe(['mode' => 'off']);
 });
 
 it('sets the source through Rela and refuses it without an allowance', function (): void {
     $headline = mappingAttribute($this->workspace, 'people', 'Headline', 'text');
     $conversation = mappingConversation($this->user);
-    $propose = fn (): array => json_decode(mappingTool($conversation)->handle(new Request(['records' => [[
-        'entity_type' => 'people', 'code' => $headline->code, 'settings' => ['autofill' => ['mode' => 'enrichment', 'field' => 'headline']],
+    $propose = fn (array $autofill): array => json_decode(mappingTool($conversation)->handle(new Request(['records' => [[
+        'entity_type' => 'people', 'code' => $headline->code, 'settings' => ['autofill' => $autofill],
     ]]])), true);
+    $approve = fn (): mixed => resolve(PendingActionService::class)->approve(
+        PendingAction::query()->where('conversation_id', $conversation)->where('status', PendingActionStatus::Pending)->sole(),
+        $this->user,
+    );
 
-    expect($propose()['type'])->toBe('pending_action');
-    resolve(PendingActionService::class)->approve(PendingAction::query()->where('conversation_id', $conversation)->sole(), $this->user);
+    expect($propose(['mode' => 'enrichment', 'field' => 'headline'])['type'])->toBe('pending_action');
+    $approve();
 
     expect($headline->fresh()->settings->additional['autofill'])->toBe(['mode' => 'enrichment', 'field' => 'headline'])
         ->and(CustomAttributeSettingsSchema::current($headline->fresh())['autofill'])->toBe(['mode' => 'enrichment', 'field' => 'headline']);
 
     config(['enrichment.allowance' => 0]);
 
-    expect($propose()['error'] ?? '')->toContain('autofill')
-        ->and(CustomAttributeSettingsSchema::current($headline->fresh()))->not->toHaveKey('autofill');
+    expect($propose(['mode' => 'enrichment', 'field' => 'about'])['error'] ?? '')->toContain('autofill')
+        ->and(CustomAttributeSettingsSchema::current($headline->fresh())['autofill'])->toBe(['mode' => 'enrichment', 'field' => 'headline'])
+        ->and($propose(['mode' => 'off'])['type'] ?? null)->toBe('pending_action');
+    $approve();
+
+    expect($headline->fresh()->settings->additional['autofill'])->toBe(['mode' => 'off']);
 });
 
 it('fills a mapped attribute once and stamps it', function (): void {
@@ -169,6 +192,99 @@ it('fills a mapping added later from the stored profile without a call', functio
         ->and($this->http->recorded())->toBeEmpty();
 });
 
+it('fills a full start date from the stored profile', function (): void {
+    $started = mappingAttribute($this->workspace, 'people', 'Started', 'date');
+    $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
+    storedProfile($person, ['job_start_date' => '2021-03-17']);
+
+    mapAttribute($started, 'job_start_date');
+
+    expect(mappedValue($person, $started)?->toDateString())->toBe('2021-03-17')
+        ->and(mappedSource($person, $started))->toBe(WriteSource::Enrichment);
+});
+
+it('undoes a mapped start date when enriched data is removed', function (): void {
+    $started = mappingAttribute($this->workspace, 'people', 'Started', 'date');
+    $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
+    storedProfile($person, ['job_start_date' => '2021-03']);
+    mapAttribute($started, 'job_start_date');
+    expect(mappedValue($person, $started)?->toDateString())->toBe('2021-03-01');
+
+    removeEnrichedOnPage($person)->assertNotified(__('enrichment::enrichment.remove.removed'));
+
+    expect(mappedValue($person, $started))->toBeNull();
+});
+
+it('keeps an approved review when a mapped value clashes with a concurrent write', function (): void {
+    $person = enrichablePerson($this->user, 'nora@example.test', 'nora@example.test');
+    $headline = mappingAttribute($this->workspace, 'people', 'Headline', 'text');
+    mapAttribute($headline, 'headline');
+    linkedInMatch($this->http->fakeSequence('https://treg.to/call/*'), 'nora', ['firstName' => 'Nora', 'lastName' => 'Reyes', 'headline' => 'Head of Growth']);
+    CustomAttributeValue::creating(static function (CustomAttributeValue $value) use ($headline): void {
+        if ($value->custom_attribute_id === $headline->id && filled($value->getAttribute('text_value'))) {
+            DB::table($value->getTable())->insert([...$value->getAttributes(), 'id' => (string) Str::ulid()]);
+        }
+    });
+    enrichmentOverApi($this->user);
+    $id = $this->postJson('/api/v1/enrichments', ['kind' => 'people.linkedin', 'record_ids' => [$person->id]])->json('data.0.id');
+    $candidate = $this->postJson('/api/v1/enrichments/run', ['ids' => [$id]])->assertJsonPath('data.0.status', 'review')->json('data.0.candidates.0.id');
+
+    $this->postJson('/api/v1/enrichments/apply', ['items' => [['id' => $id, 'candidate_id' => $candidate, 'fields' => ['name']]]])
+        ->assertOk()
+        ->assertJsonPath('data.0.error', null);
+
+    expect($person->fresh()->name)->toBe('Nora Reyes')
+        ->and(mappedValue($person, $headline))->toBeNull()
+        ->and(writtenTargets($person))->toBe(['name']);
+});
+
+it('fills again only when the mapping itself changes', function (): void {
+    $headline = mappingAttribute($this->workspace, 'people', 'Headline', 'text');
+    mapAttribute($headline, 'headline');
+    Queue::fake([FillMappedAttribute::class]);
+
+    mappingForm($headline)
+        ->fillForm(['settings.unique_per_entity_type' => true])
+        ->callMountedAction()
+        ->assertHasNoFormErrors();
+
+    expect($headline->fresh()->settings->unique_per_entity_type)->toBeTrue();
+    Queue::assertNotPushed(FillMappedAttribute::class);
+
+    mapAttribute($headline, 'about');
+    Queue::assertPushed(FillMappedAttribute::class, 1);
+
+    $conversation = mappingConversation($this->user);
+    foreach ([false, true] as $active) {
+        mappingTool($conversation)->handle(new Request(['records' => [['entity_type' => 'people', 'code' => $headline->code, 'active' => $active]]]));
+        resolve(PendingActionService::class)->approve(
+            PendingAction::query()->where('conversation_id', $conversation)->where('status', PendingActionStatus::Pending)->sole(),
+            $this->user,
+        );
+        expect($headline->fresh()->active)->toBe($active);
+    }
+
+    Queue::assertPushed(FillMappedAttribute::class, 2);
+});
+
+it('keeps a mapped value filled while an edit form was open', function (): void {
+    Filament::setCurrentPanel(Filament::getPanel('app'));
+    $headline = mappingAttribute($this->workspace, 'people', 'Headline', 'text');
+    $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
+    $form = livewire(ViewPeople::class, ['record' => $person->getKey()])
+        ->mountAction(TestAction::make('edit')->schemaComponent('recordActions', schema: 'infolist'))
+        ->fillForm(['name' => 'Nora R. Reyes']);
+
+    storedProfile($person, ['headline' => 'Head of Growth']);
+    mapAttribute($headline, 'headline');
+    expect(mappedValue($person, $headline))->toBe('Head of Growth');
+
+    $form->callMountedAction()->assertHasNoFormErrors();
+
+    expect($person->fresh()->name)->toBe('Nora R. Reyes')
+        ->and(mappedValue($person, $headline))->toBe('Head of Growth');
+});
+
 it('adds a matching attribute in one click', function (): void {
     $company = resolve(CurrentWorkspace::class)->within($this->workspace, fn (): Company => Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Birch']));
     storedProfile($company, ['employee_range' => '11-50']);
@@ -196,24 +312,31 @@ it('adds a matching attribute in one click', function (): void {
         ->assertActionHidden(TestAction::make('addAttribute')->arguments(['field' => 'industry']));
 });
 
+it('refuses to add an attribute once the allowance is spent', function (): void {
+    $page = livewire(EnrichmentPage::class)->set('kind', EnrichmentKind::CompaniesProfile->value);
+    config(['enrichment.allowance' => 0]);
+
+    $page->call('mountAction', 'addAttribute', ['field' => 'industry'])->assertForbidden();
+
+    expect(CustomAttribute::query()->where('entity_type', 'company')->where('name', __('enrichment::enrichment.fields.industry'))->exists())->toBeFalse();
+});
+
 it('writes nothing after a mapping is switched off or its attribute deleted', function (Closure $retire): void {
-    Queue::fake([LookUpEnrichment::class, FillMappedAttribute::class]);
     $headline = mappingAttribute($this->workspace, 'people', 'Headline', 'text');
-    mapAttribute($headline, 'headline');
-    linkedInMatch($this->http->fakeSequence('https://treg.to/call/*'), 'nora', ['firstName' => 'Nora', 'lastName' => 'Reyes', 'headline' => 'Head of Growth']);
+    $city = mappingAttribute($this->workspace, 'people', 'Home city', 'text');
     $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
-    enrichOnPage($person);
-    expect(enrichmentRow($person)->status)->toBe(EnrichmentStatus::Queued);
+    storedProfile($person, ['headline' => 'Head of Growth', 'city' => 'Lisbon']);
+    Queue::fake([FillMappedAttribute::class]);
+    mapAttribute($city, 'city');
+    mapAttribute($headline, 'headline');
+    $waiting = Queue::pushed(FillMappedAttribute::class)->last();
 
     $retire($headline);
 
-    foreach ([...Queue::pushed(FillMappedAttribute::class), ...Queue::pushed(LookUpEnrichment::class)] as $job) {
-        resolve(CurrentWorkspace::class)->within($this->workspace, fn (): mixed => app()->call([$job, 'handle']));
-    }
+    resolve(CurrentWorkspace::class)->within($this->workspace, fn (): mixed => app()->call([$waiting, 'handle']));
 
-    expect(enrichmentRow($person)->profile['headline'] ?? null)->toBe('Head of Growth')
-        ->and(DB::table('custom_attribute_values')->where('custom_attribute_id', $headline->id)->whereNotNull('string_value')->exists())->toBeFalse()
-        ->and(writtenTargets($person))->not->toContain($headline->code);
+    expect(DB::table('custom_attribute_values')->where('entity_id', $person->id)->whereIn('string_value', ['Head of Growth', 'Lisbon'])->exists())->toBeFalse()
+        ->and(writtenTargets($person))->toBe([]);
     Exceptions::assertNothingReported();
 })->with([
     'switched off' => [fn (CustomAttribute $attribute): Testable => mappingForm($attribute)

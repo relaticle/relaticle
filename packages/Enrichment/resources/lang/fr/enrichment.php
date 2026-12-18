@@ -102,6 +102,7 @@ return [
         'ai' => 'Avec l\'IA',
         'field' => 'Champ',
         'from' => ':field depuis l\'enrichissement',
+        'mode_required' => 'Choisissez comment cet attribut se remplit.',
         'field_required' => 'Choisissez le champ qui remplit cet attribut.',
     ],
     'fields' => [

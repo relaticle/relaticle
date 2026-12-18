@@ -11,6 +11,7 @@ use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Relaticle\CustomAttributes\CustomAttributes;
+use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
 use Relaticle\Enrichment\Actions\StoreEnrichedImage;
 use Relaticle\Enrichment\Console\Commands\PruneEnrichmentsCommand;
 use Relaticle\Enrichment\Console\Commands\RunQueuedEnrichmentsCommand;
@@ -65,9 +66,16 @@ final class EnrichmentServiceProvider extends ServiceProvider
         }
 
         CustomAttributes::registerFieldFormSection(AutofillFormSection::components(...));
-        CustomAttribute::saved(static function (CustomAttribute $attribute): void {
-            $mapped = AutofillSetting::fromAdditional($attribute->settings->additional)->enrichedFrom() instanceof EnrichmentField;
-            if ($mapped && ($attribute->wasRecentlyCreated || $attribute->wasChanged(['settings', 'active']))) {
+        CustomAttribute::created(static function (CustomAttribute $attribute): void {
+            if ($attribute->active && AutofillSetting::fromAdditional($attribute->settings->additional)->enrichedFrom() instanceof EnrichmentField) {
+                dispatch(new FillMappedAttribute($attribute->getKey(), (string) $attribute->tenant_id))->afterCommit();
+            }
+        });
+        CustomAttribute::updated(static function (CustomAttribute $attribute): void {
+            $field = AutofillSetting::fromAdditional($attribute->settings->additional)->enrichedFrom();
+            $before = $attribute->getOriginal('settings');
+            $remapped = $field !== ($before instanceof CustomAttributeSettingsData ? AutofillSetting::fromAdditional($before->additional)->enrichedFrom() : null);
+            if ($field instanceof EnrichmentField && $attribute->active && ($remapped || $attribute->wasChanged('active'))) {
                 dispatch(new FillMappedAttribute($attribute->getKey(), (string) $attribute->tenant_id))->afterCommit();
             }
         });

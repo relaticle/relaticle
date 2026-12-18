@@ -146,6 +146,8 @@ final readonly class CustomAttributeSettingsSchema
             'settings.decimal_places.in' => 'decimal_places must be '.Arr::join(self::CURRENCY_DECIMAL_PLACES, ', ', ' or ').'.',
             'settings.max_values.min' => $maxValuesRange,
             'settings.max_values.max' => $maxValuesRange,
+            'settings.'.AutofillSetting::KEY.'.mode.in' => AutofillSetting::KEY.'.mode must be :values.',
+            'settings.'.AutofillSetting::KEY.'.field.in' => AutofillSetting::KEY.'.field must be a field this attribute type can hold: :values.',
         ];
     }
 

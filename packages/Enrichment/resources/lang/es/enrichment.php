@@ -102,6 +102,7 @@ return [
         'ai' => 'Con IA',
         'field' => 'Campo',
         'from' => ':field del enriquecimiento',
+        'mode_required' => 'Elige cómo se rellena este atributo.',
         'field_required' => 'Elige el campo con el que se rellena este atributo.',
     ],
     'fields' => [

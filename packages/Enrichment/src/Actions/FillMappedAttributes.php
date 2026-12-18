@@ -14,6 +14,7 @@ use App\Rules\ValidCustomAttributes;
 use App\Support\CurrentWorkspace;
 use App\Support\CustomAttributeMerger;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Relaticle\CustomAttributes\CustomAttributes;
 use Relaticle\CustomAttributes\Enums\WriteSource;
@@ -31,9 +32,13 @@ final readonly class FillMappedAttributes
         }
 
         resolve(CurrentWorkspace::class)->within($row->workspace_id, function () use ($row, $record): void {
-            DB::transaction(function () use ($row, $record): void {
-                $this->fill($row, $record);
-            });
+            try {
+                DB::transaction(function () use ($row, $record): void {
+                    $this->fill($row, $record);
+                });
+            } catch (UniqueConstraintViolationException) {
+                // Another writer saved the same value row first, so the slot stays as it left it and the caller's own write survives.
+            }
         });
     }
 
@@ -92,7 +97,9 @@ final readonly class FillMappedAttributes
         $strings = array_values(array_filter(is_array($stored) ? $stored : [$stored], static fn (mixed $value): bool => is_string($value) && $value !== ''));
 
         return match (true) {
-            $field === EnrichmentField::JobStartDate => is_string($stored) && preg_match('/^\d{4}-\d{2}$/', $stored) === 1 ? "{$stored}-01" : null,
+            $field === EnrichmentField::JobStartDate => is_string($stored) && preg_match('/^\d{4}-\d{2}(-\d{2})?$/', $stored) === 1
+                ? (strlen($stored) === 7 ? "{$stored}-01" : $stored)
+                : null,
             $type === CustomAttributeType::NUMBER => is_int($stored) ? $stored : null,
             $type === CustomAttributeType::SELECT => $attribute->options->first(
                 static fn (CustomAttributeOption $option): bool => is_string($stored) && mb_strtolower($option->name) === mb_strtolower($stored),

@@ -36,7 +36,9 @@ final class ProtectEnrichedEdits
 
                     $draft = $action->getRawData();
                     $originals = [];
-                    foreach (self::FORM_KEYS as $key) {
+                    // A mapped attribute may be filled while the form is open, so every attribute in the draft is fingerprinted.
+                    $codes = array_keys(is_array($draft['custom_attributes'] ?? null) ? $draft['custom_attributes'] : []);
+                    foreach (array_unique([...self::FORM_KEYS, ...array_map(static fn (int|string $code): string => "custom_attributes.{$code}", $codes)]) as $key) {
                         if (Arr::has($draft, $key)) {
                             $originals[$key] = self::fingerprint($record, $key, Arr::get($draft, $key));
                         }
@@ -87,16 +89,19 @@ final class ProtectEnrichedEdits
     /** @return list<string> */
     private static function guarded(People|Company $record): array
     {
-        $written = Enrichment::query()->forRecord($record)
+        $rows = Enrichment::query()->forRecord($record)
             ->where(static fn (Builder $held): Builder => $held->whereNotNull('written')->orWhere('status', EnrichmentStatus::Restricted))
-            ->get()
-            // Removal clears the written list, so a restricted row guards every field an open form could write back.
-            ->flatMap(static fn (Enrichment $row): array => $row->status === EnrichmentStatus::Restricted
-                ? array_keys(self::FORM_KEYS)
-                : array_column($row->written ?? [], 'target'))
-            ->all();
+            ->get();
+        // Removal clears the written list, so a restricted row guards every field an open form could write back.
+        $written = $rows->flatMap(static fn (Enrichment $row): array => $row->status === EnrichmentStatus::Restricted
+            ? array_keys(self::FORM_KEYS)
+            : array_column($row->written ?? [], 'target'))->all();
+        $mapped = $rows->flatMap(static fn (Enrichment $row): array => array_map(
+            static fn (array $entry): string => "custom_attributes.{$entry['target']}",
+            array_filter($row->written ?? [], static fn (array $entry): bool => ($entry['rule'] ?? null) === 'mapped'),
+        ))->all();
 
-        return array_values(array_intersect_key(self::FORM_KEYS, array_flip(['linkedin', ...$written])));
+        return array_values(array_unique([...array_intersect_key(self::FORM_KEYS, array_flip(['linkedin', ...$written])), ...$mapped]));
     }
 
     private static function current(People|Company $record, string $key): mixed

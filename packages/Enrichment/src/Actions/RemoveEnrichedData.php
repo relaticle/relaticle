@@ -10,6 +10,7 @@ use App\Models\People;
 use App\Models\User;
 use App\Support\CurrentWorkspace;
 use App\Support\CustomAttributeMerger;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -110,6 +111,7 @@ final readonly class RemoveEnrichedData
         $attribute = $record->customAttributeValues->pluck('customAttribute')
             ->first(static fn (mixed $attribute): bool => $attribute instanceof CustomAttribute && $attribute->code === $code);
         $current = $attribute instanceof CustomAttribute ? $record->getCustomAttributeValue($attribute) : null;
+        $current = $current instanceof CarbonInterface ? $current->toDateString() : $current;
 
         return $current === $after || (is_array($current) && array_values($current) === [$after]);
     }
