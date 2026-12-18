@@ -362,6 +362,18 @@ describe('validation', function (): void {
             ->assertHasErrors(['name']);
     });
 
+    it('rejects a company whose domain is already taken in the workspace', function (): void {
+        RelaticleServer::actingAs($this->user)
+            ->tool(CreateCompanyTool::class, ['name' => 'Acme', 'custom_attributes' => ['domains' => ['acme.com']]])
+            ->assertOk();
+
+        RelaticleServer::actingAs($this->user)
+            ->tool(CreateCompanyTool::class, ['name' => 'Acme Again', 'custom_attributes' => ['domains' => ['https://www.acme.com']]])
+            ->assertHasErrors();
+
+        expect(Company::query()->where('name', 'Acme Again')->exists())->toBeFalse();
+    });
+
     it('reports a non-scalar update id as a validation error', function (): void {
         RelaticleServer::actingAs($this->user)
             ->tool(UpdateCompanyTool::class, [

@@ -25,6 +25,7 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Testing\Fluent\AssertableJson;
+use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\Sanctum;
 use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
 use Relaticle\CustomAttributes\Models\CustomAttributeValue;
@@ -767,6 +768,72 @@ describe('custom attributes', function (): void {
         $domains = WorkspaceCustomAttribute::byCode($this->workspace->id, 'company', 'domains');
 
         expect(collect(Company::query()->withoutGlobalScope(WorkspaceScope::class)->with('customAttributeValues.customAttribute')->findOrFail($id)->getCustomAttributeValue($domains))->all())->toBe(['acme.com']);
+    });
+
+    it('rejects a company whose domain another company in the workspace already holds', function (): void {
+        Sanctum::actingAs($this->user);
+
+        $this->postJson('/api/v1/companies', [
+            'name' => 'Acme',
+            'custom_attributes' => ['domains' => ['acme.com']],
+        ])->assertCreated();
+
+        $this->postJson('/api/v1/companies', [
+            'name' => 'Acme Again',
+            'custom_attributes' => ['domains' => ['https://www.Acme.com/pricing']],
+        ])
+            ->assertUnprocessable()
+            ->assertInvalid(['custom_attributes.domains']);
+
+        expect(Company::query()->where('name', 'Acme Again')->exists())->toBeFalse();
+    });
+
+    it('lets another workspace use a domain, and a trashed company gives its domain up', function (): void {
+        Sanctum::actingAs($this->user);
+
+        $id = $this->postJson('/api/v1/companies', [
+            'name' => 'Acme',
+            'custom_attributes' => ['domains' => ['acme.com']],
+        ])->assertCreated()->json('data.id');
+
+        $otherUser = User::factory()->withPersonalWorkspace()->create();
+        Sanctum::actingAs($otherUser);
+
+        $this->postJson('/api/v1/companies', [
+            'name' => 'Acme Elsewhere',
+            'custom_attributes' => ['domains' => ['acme.com']],
+        ])->assertCreated();
+
+        Sanctum::actingAs($this->user);
+        $this->deleteJson("/api/v1/companies/{$id}")->assertNoContent();
+
+        $this->postJson('/api/v1/companies', [
+            'name' => 'Acme Reborn',
+            'custom_attributes' => ['domains' => ['acme.com']],
+        ])->assertCreated();
+    });
+
+    it('refuses a duplicate domain in the action when transport validation was skipped', function (): void {
+        $this->actingAs($this->user);
+
+        resolve(CreateCompany::class)->execute($this->user, ['name' => 'Acme', 'custom_attributes' => ['domains' => ['acme.com']]]);
+
+        expect(fn () => resolve(CreateCompany::class)->execute($this->user, ['name' => 'Acme Again', 'custom_attributes' => ['domains' => ['www.acme.com']]]))
+            ->toThrow(ValidationException::class);
+
+        expect(Company::query()->where('name', 'Acme Again')->exists())->toBeFalse();
+    });
+
+    it('leaves a workspace that turned the unique setting off unguarded', function (): void {
+        $this->actingAs($this->user);
+
+        $domains = WorkspaceCustomAttribute::byCode($this->workspace->id, 'company', 'domains');
+        $domains->update(['settings' => new CustomAttributeSettingsData(unique_per_entity_type: false)]);
+
+        resolve(CreateCompany::class)->execute($this->user, ['name' => 'Acme', 'custom_attributes' => ['domains' => ['acme.com']]]);
+        $second = resolve(CreateCompany::class)->execute($this->user, ['name' => 'Acme Again', 'custom_attributes' => ['domains' => ['acme.com']]]);
+
+        expect($second->exists)->toBeTrue();
     });
 
     it('creates the domains field as a domain type with no variant setting', function (): void {
