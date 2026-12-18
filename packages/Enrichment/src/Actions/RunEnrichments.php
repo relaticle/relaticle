@@ -19,7 +19,7 @@ final readonly class RunEnrichments
 {
     /**
      * @param  list<string>  $ids
-     * @return list<array{id: string, row: Enrichment|null, error: string|null}>
+     * @return list<array{id: string, row: Enrichment|null, error: string|null, inputs?: LookupInputs|null}>
      */
     public function execute(User $user, array $ids, bool $again = false): array
     {
@@ -27,11 +27,13 @@ final readonly class RunEnrichments
         abort_unless(is_string($workspaceId) && EnrichmentAccess::offered($user, $workspaceId), 403);
         abort_if($ids === [] || count($ids) > RequestEnrichments::MAX_ITEMS || ($again && count($ids) !== 1), 422);
 
-        $rows = Enrichment::query()->whereKey($ids)->with('record')->get()->keyBy('id');
-        $errors = [];
+        $rows = Enrichment::query()->whereKey($ids)->with('record.customAttributeValues.customAttribute')->get()->keyBy('id');
+        $checks = [];
         foreach ($ids as $id) {
-            $errors[$id] = $this->refusal($user, $rows->get($id));
+            $checks[$id] = $this->check($user, $rows->get($id));
         }
+
+        $errors = array_map(static fn (array $check): ?string => $check['error'], $checks);
 
         $runnable = array_keys(array_filter($errors, is_null(...)));
         ['queued' => $queued, 'unreserved' => $unreserved] = $this->queue($user, $workspaceId, $runnable, $again);
@@ -45,10 +47,15 @@ final readonly class RunEnrichments
 
         $rows = Enrichment::query()->whereKey($ids)->with('record')->get()->keyBy('id');
 
-        return array_map(static fn (string $id): array => ['id' => $id, 'row' => $rows->get($id), 'error' => $errors[$id]], $ids);
+        $known = array_diff_key(array_filter($checks, static fn (array $check): bool => array_key_exists('inputs', $check)), array_flip($queued));
+
+        return array_map(static fn (string $id): array => [
+            'id' => $id, 'row' => $rows->get($id), 'error' => $errors[$id], ...(isset($known[$id]) ? ['inputs' => $known[$id]['inputs'] ?? null] : []),
+        ], $ids);
     }
 
-    private function refusal(User $user, ?Enrichment $row): ?string
+    /** @return array{error: string|null, inputs?: LookupInputs|null} */
+    private function check(User $user, ?Enrichment $row): array
     {
         $refusal = match (true) {
             ! $row instanceof Enrichment => 'not_found',
@@ -58,16 +65,16 @@ final readonly class RunEnrichments
             default => null,
         };
         if ($refusal !== null) {
-            return $refusal;
+            return ['error' => $refusal];
         }
 
         $inputs = $row->kind->handler()->inputs($user, $row->record);
 
-        return match (true) {
+        return ['inputs' => $inputs, 'error' => match (true) {
             ! $inputs instanceof LookupInputs => 'not_eligible',
             ! $inputs->matches($row->inputs_fingerprint) => 'stale',
             default => null,
-        };
+        }];
     }
 
     /**

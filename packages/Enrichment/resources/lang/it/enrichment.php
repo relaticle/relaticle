@@ -50,7 +50,7 @@ return [
         'review' => 'Da controllare',
         'empty' => 'Niente da controllare',
         'empty_description' => 'Le corrispondenze da controllare compaiono qui dopo una ricerca.',
-        'stale' => 'Questa persona è cambiata dopo la ricerca, quindi questa corrispondenza si può solo scartare. Arricchiscila di nuovo per cercarla con i nuovi dati.',
+        'stale' => 'Questa persona è cambiata dopo la ricerca, quindi questa corrispondenza si può solo scartare. Scartala, poi arricchisci di nuovo questa persona se ha ancora i requisiti.',
         'dismissed' => 'Corrispondenza scartata.',
         'previous' => 'Precedente',
         'next' => 'Successiva',

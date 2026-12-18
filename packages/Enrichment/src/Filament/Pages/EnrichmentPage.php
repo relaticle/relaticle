@@ -17,7 +17,9 @@ use Filament\Pages\Page;
 use Filament\Support\Enums\Size;
 use Filament\Support\Enums\Width;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Number;
+use Livewire\Attributes\Locked;
 use Relaticle\Enrichment\Actions\HandleEnrichment;
 use Relaticle\Enrichment\Actions\RequestEnrichments;
 use Relaticle\Enrichment\EnrichmentAccess;
@@ -47,7 +49,8 @@ final class EnrichmentPage extends Page
     public int $reviewPage = 1;
 
     /** @var array{ids: list<string>, recipients: list<string>, ceiling: int, spent: bool}|null */
-    private ?array $preview = null;
+    #[Locked]
+    public ?array $preview = null;
 
     /** @var array<string, array<string, mixed>|null> */
     private array $items = [];
@@ -95,8 +98,11 @@ final class EnrichmentPage extends Page
                 ->databaseTransaction(false)
                 ->modalHeading(__('enrichment::enrichment.page.enrich'))
                 ->modalWidth(Width::Medium)
+                ->mountUsing(function (): void {
+                    $this->preview = $this->disclose();
+                })
                 ->modalDescription(fn (): string => $this->previewText())
-                ->modalSubmitAction(fn (Action $action): Action|false => $this->preview()['ids'] === [] ? false : $action)
+                ->modalSubmitAction(fn (Action $action): Action|false => ($this->preview['ids'] ?? []) === [] ? false : $action)
                 ->modalSubmitActionLabel(__('enrichment::enrichment.page.enrich'))
                 ->action(function (): void {
                     $this->run();
@@ -195,16 +201,17 @@ final class EnrichmentPage extends Page
 
     private function run(): void
     {
+        $ids = $this->preview['ids'] ?? [];
+        $this->preview = null;
         $queued = 0;
         $spent = false;
-        foreach (array_chunk($this->preview()['ids'], RequestEnrichments::MAX_ITEMS) as $chunk) {
+        foreach (array_chunk($ids, RequestEnrichments::MAX_ITEMS) as $chunk) {
             foreach ($this->handle(EnrichmentOperation::Run, ['ids' => $chunk])['items'] as $item) {
                 $queued += ($item['status'] ?? null) === EnrichmentStatus::Queued->value && ! isset($item['error']) ? 1 : 0;
                 $spent = $spent || ($item['error'] ?? null) === 'allowance';
             }
         }
 
-        $this->preview = null;
         Notification::make()->success()->title(trans_choice('enrichment::enrichment.page.queued', $queued, ['count' => $queued]))->send();
         if ($spent) {
             Notification::make()->warning()->title(ReviewNotice::message('allowance'))->send();
@@ -213,7 +220,7 @@ final class EnrichmentPage extends Page
 
     private function previewText(): string
     {
-        $preview = $this->preview();
+        $preview = $this->preview ?? ['ids' => [], 'recipients' => [], 'ceiling' => 0, 'spent' => false];
         $count = count($preview['ids']);
 
         return implode(' ', array_filter([
@@ -234,12 +241,8 @@ final class EnrichmentPage extends Page
     }
 
     /** @return array{ids: list<string>, recipients: list<string>, ceiling: int, spent: bool} */
-    private function preview(): array
+    private function disclose(): array
     {
-        if ($this->preview !== null) {
-            return $this->preview;
-        }
-
         $kind = $this->kindCase();
         $records = resolve(EnrichmentsQuery::class)->openRecordIds($this->actor(), $this->workspaceId(), $kind);
         $preview = ['ids' => [], 'recipients' => [], 'ceiling' => 0, 'spent' => false];
@@ -258,18 +261,17 @@ final class EnrichmentPage extends Page
             }
         }
 
-        return $this->preview = $preview;
+        return $preview;
     }
 
     /** @return array{reviews: list<array<string, mixed>>, total: int, page: int, hasMore: bool} */
     private function reviews(): array
     {
         $kind = $this->kindCase();
-        $list = $this->handle(EnrichmentOperation::List, [
-            'status' => EnrichmentStatus::Review->value, 'kind' => $kind->value, 'per_page' => self::PER_PAGE, 'page' => max(1, $this->reviewPage),
-        ]);
+        $list = $this->reviewList($kind);
         $model = $kind->model();
-        $records = $model::query()->whereKey(array_column($list['items'], 'record_id'))->get()->keyBy(fn (Model $record): string => $record->getKey());
+        $records = $model::query()->withoutGlobalScope(SoftDeletingScope::class)->whereKey(array_column($list['items'], 'record_id'))
+            ->get()->keyBy(fn (Model $record): string => $record->getKey());
         $title = CrmEntity::tryFromModel(new $model)?->titleColumn() ?? 'name';
         $resource = Filament::getModelResource($model);
 
@@ -281,7 +283,7 @@ final class EnrichmentPage extends Page
             $reviews[] = [
                 'id' => $item['id'],
                 'name' => $record?->getAttribute($title),
-                'url' => $record instanceof Model ? $resource::getUrl('view', ['record' => $record]) : null,
+                'url' => $record instanceof Model && (! method_exists($record, 'trashed') || ! $record->trashed()) ? $resource::getUrl('view', ['record' => $record]) : null,
                 'notice' => match ($error) {
                     null => null,
                     'stale' => __('enrichment::enrichment.page.stale'),
@@ -292,6 +294,22 @@ final class EnrichmentPage extends Page
         }
 
         return ['reviews' => $reviews, 'total' => $list['total'], 'page' => $list['page'], 'hasMore' => $list['has_more']];
+    }
+
+    /** @return array<string, mixed> */
+    private function reviewList(EnrichmentKind $kind): array
+    {
+        $fetch = fn (): array => $this->handle(EnrichmentOperation::List, [
+            'status' => EnrichmentStatus::Review->value, 'kind' => $kind->value, 'per_page' => self::PER_PAGE, 'page' => max(1, $this->reviewPage),
+        ]);
+
+        $list = $fetch();
+        if ($list['items'] === [] && $list['total'] > 0 && $this->reviewPage > 1) {
+            $this->reviewPage = (int) ceil($list['total'] / self::PER_PAGE);
+            $list = $fetch();
+        }
+
+        return $list;
     }
 
     /**

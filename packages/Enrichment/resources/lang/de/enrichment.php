@@ -50,7 +50,7 @@ return [
         'review' => 'Zu prüfen',
         'empty' => 'Nichts zu prüfen',
         'empty_description' => 'Treffer, die geprüft werden müssen, erscheinen hier nach einer Suche.',
-        'stale' => 'Diese Person hat sich nach der Suche geändert, deshalb lässt sich dieser Treffer nur verwerfen. Reichere sie erneut an, um mit ihren neuen Angaben zu suchen.',
+        'stale' => 'Diese Person hat sich nach der Suche geändert, deshalb lässt sich dieser Treffer nur verwerfen. Verwirf ihn und reichere die Person danach erneut an, wenn sie noch infrage kommt.',
         'dismissed' => 'Treffer verworfen.',
         'previous' => 'Zurück',
         'next' => 'Weiter',

@@ -50,7 +50,7 @@ return [
         'review' => 'À vérifier',
         'empty' => 'Rien à vérifier',
         'empty_description' => 'Les correspondances à vérifier apparaissent ici après une recherche.',
-        'stale' => 'Cette personne a changé après la recherche, cette correspondance peut donc seulement être ignorée. Enrichissez-la de nouveau pour la rechercher avec ses nouvelles informations.',
+        'stale' => 'Cette personne a changé après la recherche, cette correspondance peut donc seulement être ignorée. Ignorez-la, puis enrichissez de nouveau cette personne si elle remplit toujours les conditions.',
         'dismissed' => 'Correspondance ignorée.',
         'previous' => 'Précédent',
         'next' => 'Suivant',

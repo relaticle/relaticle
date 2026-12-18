@@ -50,7 +50,7 @@ return [
         'review' => 'Needs review',
         'empty' => 'Nothing to review',
         'empty_description' => 'Matches that need a look appear here after a lookup.',
-        'stale' => 'This person changed after the lookup, so this match can only be dismissed. Enrich them again to look them up with their new details.',
+        'stale' => 'This person changed after the lookup, so this match can only be dismissed. Dismiss it, then enrich this person again if they still qualify.',
         'dismissed' => 'Match dismissed.',
         'previous' => 'Previous',
         'next' => 'Next',

@@ -50,7 +50,7 @@ return [
         'review' => 'Por revisar',
         'empty' => 'Nada que revisar',
         'empty_description' => 'Las coincidencias que necesitan revisión aparecen aquí después de una búsqueda.',
-        'stale' => 'Esta persona cambió después de la búsqueda, así que esta coincidencia solo se puede descartar. Enriquécela de nuevo para buscarla con sus datos nuevos.',
+        'stale' => 'Esta persona cambió después de la búsqueda, así que esta coincidencia solo se puede descartar. Descártala y vuelve a enriquecer a esta persona si todavía cumple los requisitos.',
         'dismissed' => 'Coincidencia descartada.',
         'previous' => 'Anterior',
         'next' => 'Siguiente',
