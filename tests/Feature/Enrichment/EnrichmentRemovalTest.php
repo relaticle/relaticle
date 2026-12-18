@@ -363,6 +363,22 @@ it('offers removal while enrichment is not configured', function (): void {
         ->and(enrichmentRow($person)->status)->toBe(EnrichmentStatus::Restricted);
 });
 
+it('keeps removed fields removed when a stale edit form is saved while enrichment is off', function (): void {
+    Filament::setCurrentPanel(Filament::getPanel('app'));
+    $person = birchEnrichedPerson($this->user, $this->workspace)['person'];
+    config(['enrichment.live' => false, 'enrichment.allowance' => 0]);
+    $form = livewire(ViewPeople::class, ['record' => $person->id])
+        ->mountAction(TestAction::make('edit')->schemaComponent('recordActions', schema: 'infolist'));
+
+    removeEnrichedOnPage($person);
+    $form->callMountedAction()->assertHasNoFormErrors();
+
+    expect($person->fresh()->name)->toBe('nora.reyes@birch.test')
+        ->and($person->fresh()->company_id)->toBeNull()
+        ->and(enrichedTitle($person))->toBeNull()
+        ->and(savedLinkedIn($person))->toBeEmpty();
+});
+
 it('returns a reserved match when the person is deleted permanently', function (): void {
     Queue::fake([LookUpEnrichment::class]);
     linkedinGateway();

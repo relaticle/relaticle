@@ -20,6 +20,7 @@ final class EnrichmentServiceProvider extends ServiceProvider
     {
         $this->mergeConfigFrom(__DIR__.'/../config/enrichment.php', 'enrichment');
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'enrichment');
+        ProtectEnrichedEdits::register();
 
         if (! $this->active()) {
             return;
@@ -32,7 +33,6 @@ final class EnrichmentServiceProvider extends ServiceProvider
                 ? [...TregEndpoint::allowList(), 'https://'.StoreEnrichedImage::HOST.'/*']
                 : []));
         $this->app->when([TregClient::class, StoreEnrichedImage::class])->needs(HttpFactory::class)->give('enrichment.http');
-        ProtectEnrichedEdits::register();
     }
 
     public function boot(): void

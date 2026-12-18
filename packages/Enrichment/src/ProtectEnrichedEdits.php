@@ -29,15 +29,9 @@ final class ProtectEnrichedEdits
     public static function register(): void
     {
         EditAction::configureUsing(static function (EditAction $action): void {
-            $workspace = Filament::getTenant()?->getKey();
-
-            if (EnrichmentGate::allowance($workspace) === 0) {
-                return;
-            }
-
             $action
-                ->afterFormFilled(static function (EditAction $action, HasActions $livewire, mixed $record) use ($workspace): void {
-                    if (! $record instanceof People || $record->workspace_id !== $workspace) {
+                ->afterFormFilled(static function (EditAction $action, HasActions $livewire, mixed $record): void {
+                    if (! $record instanceof People || $record->workspace_id !== Filament::getTenant()?->getKey()) {
                         return;
                     }
 
@@ -61,7 +55,9 @@ final class ProtectEnrichedEdits
      */
     private static function resolveConflicts(EditAction $action, mixed $record, array $data): array
     {
-        if (! $record instanceof People || EnrichmentGate::allowance($record->workspace_id) === 0) {
+        // Removal stays offered while enrichment is off, so a record with a row keeps its guard then too.
+        if (! $record instanceof People
+            || (EnrichmentGate::allowance($record->workspace_id) === 0 && ! Enrichment::query()->forRecord($record)->exists())) {
             return $data;
         }
 
