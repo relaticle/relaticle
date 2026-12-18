@@ -25,7 +25,7 @@ look. Controls appear only after the user clicks or presses a key.
 | 1 | Scope of this design | The shared server write path, the conflict check, and click-to-edit for every field on all three record pages. Undo, demoting Edit all, analytics and table editing are later slices |
 | 2 | What a click opens | Staged. PR 1: a small modal holding only that field, for every field type. PR 2: simple types edit in place. Complex types keep the modal |
 | 3 | Where the conflict check lives | In `UpdateCompany`, `UpdatePeople` and `UpdateOpportunity`, as an optional expected `updated_at`. Null means no check |
-| 4 | Edit all | Keeps its place in the header for now. It starts saving through the update action and sends the loaded `updated_at` (see Edit all below) |
+| 4 | Edit all | Keeps its place in the header for now. It starts saving through the update action, but sends no expected `updated_at`: it keeps its existing field-level conflict rule (see Edit all below) |
 | 5 | The editing adapter | One class, `App\Filament\Components\Infolists\EditableField`. It resolves a field key to its form component, its write target and whether the member may edit it, and it decorates the existing entries. The page trait keeps only the Livewire entry points |
 | 6 | PR 2's in-place controls | The same Filament form component the modal and Edit all use, drawn in the entry's row. No browser controls of our own for any field type |
 | 7 | The preview slide-over (list page eye icon, `isEmbedded`) | Stays read-only, as today. Click-to-edit runs on the full record page only |
@@ -205,7 +205,7 @@ how. Both PRs go through it.
   form. An in-place entry carries the `updated_at` of the render that drew it. Livewire re-reads the
   record on every request, so every render carries a fresh value: edits from another tab or from the
   chat dock refuse only an editor that was already open on the older value, never the next one.
-- Every existing caller is migrated in the same change. The REST API, MCP, chat, the board,
+- Every existing caller is migrated in the same change. Edit all, the REST API, MCP, chat, the board,
   `ResetDemoAccountCommand`, `SyncGoodUsersCommand` and `SaveLinkedInProfile` pass nothing and keep
   today's behaviour.
 - Known limit: `updated_at` is stored to the second, so two saves in the same second are not told
@@ -214,12 +214,15 @@ how. Both PRs go through it.
 ### Edit all
 
 The header Edit button uses Filament's default save today and does not call the update action. It
-moves to `->using()` with the update action and passes the loaded `updated_at`, so Edit all gets the
-same permission, tenant and conflict rules. Its form and look do not change.
+moves to `->using()` with the update action, so Edit all gets the same permission and tenant rules.
+Its form and look do not change.
 
-On a conflict Edit all stays open with the member's input and shows a notification that someone else
-changed the record (builder's call, settled in review). Closing it would throw away edits across many
-fields. The member can cancel and reopen to see the current values.
+Edit all sends no expected `updated_at` (revised 2026-12-18, during Task 1). The person form already
+has a field-level conflict rule, `Relaticle\Enrichment\ProtectLinkedInEdits`, pinned by
+`tests/Feature/Enrichment/LinkedInEditConflictTest.php`: it keeps a LinkedIn URL saved while the form
+was open, holds the draft only when both sides changed LinkedIn, and lets the last write win outside
+the enrichment pilot. A whole-record check would refuse saves that rule accepts. The stale check
+therefore applies to the new one-field editors only.
 
 ### Refreshing after a save
 
@@ -256,7 +259,7 @@ custom attribute of each family in PR 1:
 - a validation error keeps the input
 - clearing a value stores null
 - a stale `updated_at` is refused and nothing is written
-- Edit all refuses a stale save and still saves a fresh one
+- Edit all saves through the update action, and `LinkedInEditConflictTest` keeps passing unchanged
 
 Browser tests for PR 2's in-place controls: open with click and with Enter, save, Escape cancels,
 the error stays open, the stage bar saves on click, and a mobile viewport. Run them in WebKit too

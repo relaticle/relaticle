@@ -114,6 +114,8 @@ git checkout main && git branch -D spike/inline-field-editing
 
 ### Task 1: Conflict check in the update actions and Edit all
 
+> Revised during execution: Edit all routes through the update action but sends no expected `updated_at`, because `ProtectLinkedInEdits` already gives it a field-level conflict rule (`LinkedInEditConflictTest`). The stale test below moves to the `editField` modal in Task 3.
+
 **Files:**
 - Create: `app/Exceptions/StaleRecordException.php`
 - Modify: `app/Actions/Company/UpdateCompany.php`, `app/Actions/People/UpdatePeople.php`, `app/Actions/Opportunity/UpdateOpportunity.php`
