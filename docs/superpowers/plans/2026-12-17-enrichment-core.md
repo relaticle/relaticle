@@ -509,6 +509,31 @@ Accepted types: employee range is a select seeded with the eight ranges. Special
 - [ ] **Step 5: Walk** a record page and a table in Chromium and WebKit, light and dark. If the cell tint reads as noise, use an icon in the cell instead.
 - [ ] **Step 6: Commit** `feat(enrichment): mark every enriched value`.
 
+### Task 11b: Default enriched attributes (stage 6)
+
+**Files:**
+- Create: a migration adding nullable jsonb `workspaces.enrichment_settings`, `app/Data/EnrichmentSettings.php` (shaped like `AiSettings`), `packages/Enrichment/src/Actions/AddDefaultEnrichedAttributes.php`
+- Modify: `app/Models/Workspace.php` (the `:default` cast), `src/Enums/EnrichmentField.php` (a `Location` case and `defaults(EnrichmentKind)`), `src/Actions/AddEnrichedAttribute.php` (shared with the defaults), the run entry in `src/Actions/RunEnrichments.php`, `src/Filament/Pages/EnrichmentPage.php` (copy), the five lang files
+- Test: new `tests/Feature/Enrichment/DefaultAttributesTest.php`
+
+**Interfaces:**
+- Produces: `EnrichmentSettings` with `addedFields = []`, a list of `kind:field` strings. `EnrichmentField::defaults(EnrichmentKind $kind): list<self>`: companies get description, industry, location, employee range and founded year; people get location. `Location` is text, stored as city, region and country joined with ", ", blanks skipped.
+
+- [ ] **Step 1: Write the failing tests:**
+  - `it('adds the default attributes on the first run, mapped and owned by the workspace')`.
+  - `it('adds them even when a member without FieldsManage runs the lookup')`.
+  - `it('never adds a default again after a member deletes it or switches its source off')`.
+  - `it('skips a field that already has a mapped attribute')`.
+  - `it('adds nothing while the allowance is 0')`.
+  - `it('fills the defaults from a profile stored before they existed without a call')`: `Http::assertNothingSent()`.
+  - `it('joins city, region and country into the location')`: dataset with a blank region.
+- [ ] **Step 2: Run** the file. Expected: FAIL.
+- [ ] **Step 3: Implement.** The run adds the defaults before it dispatches, under a lock on the workspace row, acting as the workspace owner.
+- [ ] **Step 4: Run** the file and the Task 10 mapping tests. Expected: PASS.
+- [ ] **Step 5: Walk** the companies table after a faked run in Chromium and WebKit, light and dark.
+- [ ] **Step 6: Rehearse the migration** on anonymized production data.
+- [ ] **Step 7: Commit** `feat(enrichment): add default enriched attributes on the first run`.
+
 ### Task 12: AI autofill (stage 7)
 
 **Files:**
@@ -565,8 +590,8 @@ Autofill works on text, textarea, number, currency, select, multi-select, tags, 
 ### Task 13: Automatic runs (stage 8)
 
 **Files:**
-- Create: a migration adding nullable jsonb `workspaces.enrichment_settings`, `app/Data/EnrichmentSettings.php` (shaped like `AiSettings`), `packages/Enrichment/src/Actions/SetEnrichmentSettings.php`
-- Modify: `app/Models/Workspace.php` (the `:default` cast), `src/EnrichmentServiceProvider.php` (created listeners for `People` and `Company`), `src/Filament/Pages/EnrichmentPage.php` ("Automatic")
+- Create: `packages/Enrichment/src/Actions/SetEnrichmentSettings.php`
+- Modify: `app/Data/EnrichmentSettings.php` (Task 11b made it), `src/EnrichmentServiceProvider.php` (created listeners for `People` and `Company`), `src/Filament/Pages/EnrichmentPage.php` ("Automatic")
 - Test: new `tests/Feature/Enrichment/AutomaticEnrichmentTest.php`
 
 **Interfaces:**
@@ -586,8 +611,7 @@ Autofill works on text, textarea, number, currency, select, multi-select, tags, 
 - [ ] **Step 2: Run** the file. Expected: FAIL.
 - [ ] **Step 3: Implement.** The listener dispatches after commit and passes `automatic: true` to `inputs()`.
 - [ ] **Step 4: Run** the file. Expected: PASS.
-- [ ] **Step 5: Rehearse the migration** on anonymized production data.
-- [ ] **Step 6: Commit** `feat(enrichment): enrich new records automatically`.
+- [ ] **Step 5: Commit** `feat(enrichment): enrich new records automatically`.
 
 ### Task 14: Refresh (stage 8)
 

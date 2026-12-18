@@ -65,7 +65,7 @@ You picked A on 2026-12-17, with every item in one pull request. I argued for a 
 | | The shared shape | A row per record, kind and target attribute. Candidates are target and value pairs. The kind owns eligibility, lookup and targets |
 | 6 | Who is eligible | An individual address or an existing link. Every individual address is tried in order. A full name plus a company gets the name search. Role addresses are refused |
 | 7 | What saves itself | Decided per field. Link, photo and name save on name evidence. Job title and company also need the employer to agree. A name-search match always waits |
-| 8 | Fields | Five written with no setup. Eleven more stored encrypted for mapping. No found emails or phones, no raw payload |
+| 8 | Fields | Five written with no setup. A default set of mapped attributes is added on a workspace's first lookup. The rest are stored encrypted for mapping. No found emails or phones, no raw payload |
 | 9 | Photo | A private stored copy in the `avatar` collection, cached for a day on a URL that changes with the file |
 | 10 | Removal | One "Remove enriched data" action. A field enrichment wrote once is never written again unless a member asks |
 | 11 | Limits | The monthly allowance counts matches and covers people and companies. The daily dollar cap is one counter for the install |
@@ -75,7 +75,7 @@ You picked A on 2026-12-17, with every item in one pull request. I argued for a 
 | 15 | Where AI autofill lives | In Enrichment. It charges AI credits through a core contract that Chat binds. Lookups keep the match allowance |
 | 16 | What AI autofill is | One prompt and a web toggle. The attribute's type shapes the answer |
 | 17 | Triggers | Lookups on create and a scheduled refresh, both off by default. A changed value becomes a suggestion. AI runs stay manual |
-| 18 | Marker | An icon beside the value on the record page, a tinted cell and a header icon in tables |
+| 18 | Marker | A tinted cell and a neutral header icon with a tooltip in tables. Nothing on the record page |
 
 ## One table carries every lookup, review and write
 
@@ -166,7 +166,9 @@ Fill automatically   ( Off | From enrichment | With AI )
 
 The package's `FieldForm` has no place for the control today, because it renders only per-type settings. CustomAttributes gains one registration hook for an extra form section, in the style of `resolveTenantUsing()`, and Enrichment's provider registers the control (my call). `app/Support/CustomAttributeSettingsSchema.php` owns the setting's rules, so the REST API, MCP and Rela's attribute tools can set it too. "From enrichment" is offered only when the workspace's allowance is above 0.
 
-The Enrichment page lists every stored field with "Add attribute". It creates the attribute through `CreateCustomAttribute` with the right type and the source already set. A workspace that adds none gets none.
+The Enrichment page lists every stored field with "Add attribute". It creates the attribute through `CreateCustomAttribute` with the right type and the source already set.
+
+A workspace's first lookup run adds a default set the same way, acting as the workspace owner, so enrichment fills useful fields with no setup. Companies get description, industry, location, employee range and founded year. People get location. Location is one text value joined from city, region and country. The workspace records each field it added, so a member who deletes the attribute or switches its source off never sees it again. A field whose mapping already exists is skipped. An install with no enrichment configured never runs a lookup, so it gets none.
 
 A mapped value is written only into an empty value, once, stamped with a new `WriteSource::Enrichment`. A mapping added later fills from the stored profile with no paid call, while the profile exists. Anyone who may manage custom attributes may map.
 
@@ -200,9 +202,9 @@ A new typed `workspaces.enrichment_settings` column, shaped like `ai_settings`, 
 
 ## Every enriched value is marked, and one action removes them all
 
-The record page shows a `sparkles` icon beside an enriched value. Its hover label reads "Filled from enrichment, 12 Dec" or "Filled by AI, 12 Dec", built from the value's own `source` and `updated_at`. Tables tint the cell and show the icon in the header of an attribute that has a source. The mark costs no query and disappears when a member edits the value, because `writeCustomAttributeValue()` restamps a changed value.
+Tables tint an enriched cell. Its hover label reads "Filled from enrichment, 12 Dec" or "Filled by AI, 12 Dec", built from the value's own `source` and `updated_at`. The header of an attribute that has a source shows a neutral `sparkles` icon with the tooltip "Enrichment fills this attribute automatically." The record page shows no mark, which keeps it readable. The mark costs no query and disappears when a member edits the value, because `writeCustomAttributeValue()` restamps a changed value.
 
-A person's name, company and photo, and a company's name and logo, are columns with no stamp. They are marked on the record page only, from the row's written list. AI confidence and web sources show in the record's enrichment panel. Enriched values export like any other.
+AI confidence and web sources show in the record's enrichment panel. Enriched values export like any other.
 
 `WriteSource::Ai` already stamps every value Rela wrote after an approval, in every workspace. Those values get the same mark (my call). "Run again" reads the autofill row's written list, so it never replaces a value Rela wrote.
 
