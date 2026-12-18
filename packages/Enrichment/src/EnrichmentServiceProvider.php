@@ -47,7 +47,13 @@ final class EnrichmentServiceProvider extends ServiceProvider
         }
 
         // The record's own workspace filters the delete, so a purge job or command with no workspace bound still reaches its rows.
-        People::forceDeleted(static fn (People $person): int => Enrichment::query()->forRecord($person)->delete());
+        People::forceDeleted(static function (People $person): void {
+            foreach (Enrichment::query()->forRecord($person)->pluck('id') as $id) {
+                EnrichmentUsage::release($id);
+            }
+
+            Enrichment::query()->forRecord($person)->delete();
+        });
 
         if ($this->app->runningInConsole()) {
             $this->commands([RunQueuedEnrichmentsCommand::class, PruneEnrichmentsCommand::class]);

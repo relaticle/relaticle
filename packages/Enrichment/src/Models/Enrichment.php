@@ -115,8 +115,7 @@ final class Enrichment extends Model
     #[Scope]
     protected function removable(Builder $query): void
     {
-        $query->whereNot('status', EnrichmentStatus::Restricted)
-            ->where(static fn (Builder $held): Builder => $held->whereNotNull('written')->orWhereNotNull('profile')->orWhereNotNull('candidates'));
+        $query->where(static fn (Builder $held): Builder => $held->whereNotNull('written')->orWhereNotNull('profile')->orWhereNotNull('candidates'));
     }
 
     /** @return array<string, string> */

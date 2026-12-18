@@ -8,6 +8,7 @@ use App\Enums\MediaCollection;
 use App\Models\CustomAttribute;
 use App\Models\People;
 use App\Models\User;
+use App\Support\CurrentWorkspace;
 use App\Support\CustomAttributeMerger;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
@@ -23,31 +24,47 @@ use Relaticle\Enrichment\Suppressions;
 
 final readonly class RemoveEnrichedData
 {
+    private const array FOUND_BY_ADDRESS_OR_LINK = ['email', 'finder', 'link', 'link_renamed'];
+
     public function __construct(private Suppressions $suppressions, private PeopleLinkedIn $people) {}
 
     public function execute(User $user, Model $record): void
     {
-        abort_unless($record instanceof People && $user->can('update', $record), 403);
+        abort_unless($record instanceof People, 403);
 
-        $photos = DB::transaction(function () use ($user, $record): array {
-            $person = People::query()->whereKey($record->getKey())->lockForUpdate()->firstOrFail();
-            $person->setRelation('customAttributeValues', $person->customAttributeValues()->lockForUpdate()->with('customAttribute')->get());
-            $rows = Enrichment::query()->forRecord($person)->lockForUpdate()->get();
-            $entries = $rows->flatMap(static fn (Enrichment $row): array => $row->written ?? [])->all();
+        resolve(CurrentWorkspace::class)->within($record->workspace_id, function () use ($user, $record): void {
+            abort_unless($user->can('update', $record), 403);
+            $photos = DB::transaction(fn (): array => $this->clear($user, $record));
 
-            $this->suppressions->suppress(...$this->people->identity($person), ...array_map(
-                LinkedInUrl::profile(...),
-                array_column(array_filter($entries, static fn (array $entry): bool => $entry['target'] === 'linkedin'), 'after'),
-            ));
-            $this->undo($user, $person, $entries);
-            $this->restrict($person, $rows);
-
-            return array_column(array_filter($entries, static fn (array $entry): bool => $entry['target'] === 'photo'), 'after');
+            $record->media()->where('collection_name', MediaCollection::Avatar->value)->whereIn('uuid', $photos)
+                ->get()
+                ->each->delete();
         });
+    }
 
-        $record->media()->where('collection_name', MediaCollection::Avatar->value)->whereIn('uuid', array_filter($photos, is_string(...)))
-            ->get()
-            ->each->delete();
+    /** @return list<string> */
+    private function clear(User $user, People $record): array
+    {
+        // Rows before the person, in the order the lookup job and apply take them, or two writers deadlock.
+        $rows = Enrichment::query()->forRecord($record)->orderBy('id')->lockForUpdate()->get();
+        $person = People::query()->whereKey($record->getKey())->lockForUpdate()->firstOrFail();
+        $person->setRelation('customAttributeValues', $person->customAttributeValues()->lockForUpdate()->with('customAttribute')->get());
+        $entries = $rows->flatMap(static fn (Enrichment $row): array => $row->written ?? [])->all();
+        $found = $rows->flatMap(static fn (Enrichment $row): array => $row->candidates ?? [])
+            ->filter(static fn (array $candidate): bool => in_array($candidate['evidence'][0]['key'] ?? null, self::FOUND_BY_ADDRESS_OR_LINK, true))
+            ->all();
+
+        $this->suppressions->suppress(...$this->people->identity($person), ...array_map(LinkedInUrl::profile(...), [
+            ...array_column(array_filter($entries, static fn (array $entry): bool => $entry['target'] === 'linkedin'), 'after'),
+            ...array_map(static fn (array $candidate): mixed => $candidate['values']['linkedin'] ?? null, $found),
+        ]));
+        $this->undo($user, $person, $entries);
+        $this->restrict($person, $rows);
+
+        return array_values(array_filter(
+            array_column(array_filter($entries, static fn (array $entry): bool => $entry['target'] === 'photo'), 'after'),
+            is_string(...),
+        ));
     }
 
     /** @param array<int, array<string, mixed>> $entries */

@@ -10,9 +10,11 @@ use App\Models\Scopes\WorkspaceScope;
 use Filament\Actions\Contracts\HasActions;
 use Filament\Actions\EditAction;
 use Filament\Facades\Filament;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Validation\ValidationException;
+use Relaticle\Enrichment\Enums\EnrichmentStatus;
 use Relaticle\Enrichment\Models\Enrichment;
 
 final class ProtectEnrichedEdits
@@ -94,9 +96,12 @@ final class ProtectEnrichedEdits
             ->where('workspace_id', $person->workspace_id)
             ->where('record_type', CrmEntity::People->value)
             ->where('record_id', $person->getKey())
-            ->whereNotNull('written')
+            ->where(static fn (Builder $held): Builder => $held->whereNotNull('written')->orWhere('status', EnrichmentStatus::Restricted))
             ->get()
-            ->flatMap(static fn (Enrichment $row): array => array_column($row->written ?? [], 'target'))
+            // Removal clears the written list, so a restricted row guards every field an open form could write back.
+            ->flatMap(static fn (Enrichment $row): array => $row->status === EnrichmentStatus::Restricted
+                ? array_keys(self::FORM_KEYS)
+                : array_column($row->written ?? [], 'target'))
             ->all();
 
         return array_values(array_intersect_key(self::FORM_KEYS, array_flip(['linkedin', ...$written])));
