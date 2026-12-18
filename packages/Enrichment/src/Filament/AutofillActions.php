@@ -31,8 +31,6 @@ use Relaticle\Enrichment\Queries\AutofillQuery;
 
 final class AutofillActions
 {
-    private const int CHUNK = 100;
-
     /** @return list<Action> */
     public static function record(Model $record): array
     {
@@ -76,7 +74,7 @@ final class AutofillActions
             ->visible(fn (): bool => self::attributes($entityType)->isNotEmpty())
             ->modalHeading(__('enrichment::enrichment.autofill.run'))
             ->modalWidth(Width::Medium)
-            ->schema(fn (Collection $records): array => self::choice($entityType, $records->count()))
+            ->schema(fn (Collection $records): array => self::choice($entityType, $records))
             ->modalSubmitActionLabel(__('enrichment::enrichment.autofill.confirm'))
             ->action(function (array $data, Collection $records) use ($entityType): void {
                 $attribute = self::attributes($entityType)->firstWhere('id', $data['attribute'] ?? null);
@@ -110,8 +108,11 @@ final class AutofillActions
             });
     }
 
-    /** @return list<Select|Text> */
-    private static function choice(string $entityType, ?int $records = null): array
+    /**
+     * @param  Collection<int, Model>|null  $records
+     * @return list<Select|Text>
+     */
+    private static function choice(string $entityType, ?Collection $records = null): array
     {
         return [
             Select::make('attribute')
@@ -125,7 +126,7 @@ final class AutofillActions
                     return null;
                 }
 
-                $count = $records ?? count(resolve(AutofillQuery::class)->emptyRecordIds($attribute));
+                $count = $records instanceof Collection ? self::openCount($attribute, $records) : count(resolve(AutofillQuery::class)->emptyRecordIds($attribute));
 
                 return self::cost($count, resolve(AttributesAutofill::class)->quote(self::workspace(), $attribute, $count));
             }),
@@ -143,22 +144,33 @@ final class AutofillActions
             return;
         }
 
-        $queued = 0;
+        [$queued, $open, $error] = [0, 0, null];
         foreach ($attributes as $attribute) {
-            foreach (array_chunk($recordIds, self::CHUNK) as $chunk) {
-                $result = resolve(RunAutofill::class)->execute($user, $attribute, $chunk);
-                if ($result['error'] !== null) {
-                    Notification::make()->warning()->title(__("enrichment::enrichment.autofill.{$result['error']}"))->send();
-
-                    return;
-                }
-
-                $queued += $result['queued'];
+            $result = resolve(RunAutofill::class)->execute($user, $attribute, $recordIds);
+            [$queued, $open, $error] = [$queued + $result['queued'], $open + $result['open'], $result['error']];
+            if ($error !== null) {
+                break;
             }
         }
 
-        $notice = Notification::make()->title(__($queued === 0 ? 'enrichment::enrichment.autofill.nothing' : 'enrichment::enrichment.autofill.queued'));
-        ($queued === 0 ? $notice->warning() : $notice->success())->send();
+        $title = match (true) {
+            $error === 'credits' && $queued > 0 => __('enrichment::enrichment.autofill.partial', ['queued' => $queued, 'count' => $open]),
+            $error === 'credits' => __('enrichment::enrichment.autofill.credits'),
+            $queued === 0 => __('enrichment::enrichment.autofill.nothing'),
+            default => __('enrichment::enrichment.autofill.queued'),
+        };
+        $notice = Notification::make()->title($title);
+        ($queued > 0 && $error === null ? $notice->success() : $notice->warning())->send();
+    }
+
+    /** @param Collection<int, Model> $records */
+    private static function openCount(CustomAttribute $attribute, Collection $records): int
+    {
+        $records->loadMissing('customAttributeValues.customAttribute');
+        $rows = resolve(AutofillQuery::class)->rowsByRecord($attribute, array_values(array_map(strval(...), $records->modelKeys())));
+        $autofill = resolve(AttributesAutofill::class);
+
+        return $records->filter(fn (Model $record): bool => $autofill->open($rows->get($record->getKey()), $record, $attribute))->count();
     }
 
     private static function recordCost(People|Company $record): string

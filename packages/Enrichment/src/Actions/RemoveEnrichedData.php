@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\DB;
 use Relaticle\CustomAttributes\CustomAttributes;
 use Relaticle\CustomAttributes\Enums\WriteSource;
 use Relaticle\Enrichment\EnrichmentUsage;
+use Relaticle\Enrichment\Enums\EnrichmentKind;
 use Relaticle\Enrichment\Enums\EnrichmentStatus;
 use Relaticle\Enrichment\Kinds\PeopleLinkedIn;
 use Relaticle\Enrichment\LinkedInUrl;
@@ -54,7 +55,7 @@ final readonly class RemoveEnrichedData
         $locked = $record->newQuery()->whereKey($record->getKey())->lockForUpdate()->firstOrFail();
         $locked->setRelation('customAttributeValues', $locked->customAttributeValues()->lockForUpdate()->with('customAttribute')->get());
         $entries = $rows->flatMap(static fn (Enrichment $row): array => $row->written ?? [])->all();
-        if ($locked instanceof People) {
+        if ($locked instanceof People && $rows->contains(static fn (Enrichment $row): bool => in_array($row->kind, EnrichmentKind::lookups(), true))) {
             $this->block($locked, $rows, $entries);
         }
 

@@ -17,6 +17,8 @@ use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Radio;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
@@ -29,6 +31,7 @@ use Relaticle\CustomAttributes\CustomAttributes;
 use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
 use Relaticle\CustomAttributes\Enums\WriteSource;
 use Relaticle\CustomAttributes\Services\TenantContextService;
+use Relaticle\Enrichment\Actions\RemoveEnrichedData;
 use Relaticle\Enrichment\Actions\RunAutofill;
 use Relaticle\Enrichment\Agents\AutofillAgent;
 use Relaticle\Enrichment\Data\AutofillSetting;
@@ -52,6 +55,7 @@ mutates(
     FillWithAi::class,
     MeteredAiCredits::class,
     RecordFactsQuery::class,
+    RemoveEnrichedData::class,
     RunAutofill::class,
 );
 
@@ -102,29 +106,64 @@ it('charges one credit for a plain fill and nothing for a blank one', function (
         ->and(mappedValue($blank, $summary))->toBeNull();
 });
 
-it('charges the web price when it searched', function (): void {
+it('charges the web price when it searched', function (int $searched, ?string $answer, Closure $price): void {
     autofillMeter($this->workspace, 100);
     $news = autofillAttribute($this->workspace, 'News', web: true);
     $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
     $searches = array_merge(...array_map(static fn (int $call): array => [
         ['type' => 'server_tool_use', 'id' => "srvtoolu_{$call}", 'name' => 'web_search', 'input' => ['query' => 'Nora Reyes']],
         ['type' => 'web_search_tool_result', 'tool_use_id' => "srvtoolu_{$call}", 'content' => []],
-    ], [1, 2, 3]));
+    ], range(1, $searched)));
     Http::fake(['api.anthropic.com/*' => Http::response([
         'id' => 'msg_autofill', 'type' => 'message', 'role' => 'assistant', 'model' => $this->model,
-        'content' => [...$searches, ['type' => 'text', 'text' => json_encode(autofillAnswer('Opened a second office.', 0.7, ['https://news.example.test/nora']))]],
+        'content' => [...$searches, ['type' => 'text', 'text' => json_encode(autofillAnswer($answer, 0.7, ['https://news.example.test/nora']))]],
         'stop_reason' => 'end_turn', 'usage' => ['input_tokens' => 11485, 'output_tokens' => 199],
     ])]);
 
     autofillOnPage($person);
 
     $charge = AiCreditTransaction::query()->where('workspace_id', $this->workspace->getKey())->where('type', 'autofill')->sole();
-    expect($charge->credits_charged)->toBe(resolve(AiCredits::class)->quote($this->model, true))
-        ->and($charge->credits_charged)->toBeGreaterThan(1)
+    expect($charge->credits_charged)->toBe($price->call($this))
+        ->and($charge->credits_charged)->toBeGreaterThan(resolve(AiCredits::class)->quote($this->model, false))
         ->and($charge->input_tokens)->toBe(11485)
-        ->and(mappedValue($person, $news))->toBe('Opened a second office.');
+        ->and(mappedValue($person, $news))->toBe($answer);
     Http::assertSent(fn (Request $request): bool => collect($request['tools'] ?? [])->pluck('max_uses', 'name')->all() === ['web_search' => 3, 'web_fetch' => 3]
         && isset($request['output_config']));
+})->with([
+    'three searches' => [3, 'Opened a second office.', fn (): int => resolve(AiCredits::class)->quote($this->model, true)],
+    'one search' => [1, 'Opened a second office.', fn (): int => resolve(AiCredits::class)->quote($this->model, false) + config('chat.web_search_credit_cost')],
+    'a blank answer after one search' => [1, null, fn (): int => resolve(AiCredits::class)->quote($this->model, false) + config('chat.web_search_credit_cost')],
+]);
+
+it('queues only what the balance covers and says so', function (): void {
+    autofillMeter($this->workspace, 10);
+    $news = autofillAttribute($this->workspace, 'News', web: true);
+    $first = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
+    $second = enrichablePerson($this->user, 'ray@example.test', 'Ray Okafor');
+    AutofillAgent::fake([autofillAnswer('Only one')]);
+
+    expect(resolve(AiCredits::class)->quote($this->model, true))->toBe(7);
+    autofillSelection([$first, $second], $news)->assertNotified(__('enrichment::enrichment.autofill.partial', ['queued' => 1, 'count' => 2]));
+
+    AutofillAgent::assertPromptedTimes(1);
+    expect(Enrichment::query()->where('kind', EnrichmentKind::AttributesAutofill)->count())->toBe(1);
+});
+
+it('refuses in the job when the balance fell below the quote', function (): void {
+    autofillMeter($this->workspace, 10);
+    $news = autofillAttribute($this->workspace, 'News', web: true);
+    $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
+    AutofillAgent::fake();
+    Queue::fake();
+
+    autofillOnPage($person);
+    AiCreditBalance::query()->where('workspace_id', $this->workspace->getKey())->update(['credits_remaining' => 6]);
+    Queue::pushed(FillWithAi::class)->each(fn (FillWithAi $job): mixed => app()->call([$job, 'handle']));
+
+    AutofillAgent::assertNeverPrompted();
+    expect(autofillRow($person, $news))->status->toBe(EnrichmentStatus::Failed)->error->toBe('credits')
+        ->and(AiCreditTransaction::query()->where('workspace_id', $this->workspace->getKey())->where('type', 'autofill')->exists())->toBeFalse()
+        ->and(autofillWritten($person, $news))->toBeFalse();
 });
 
 it('refuses before the run on an empty balance', function (): void {
@@ -170,7 +209,22 @@ it('replaces only its own value on Run again', function (): void {
     expect(mappedValue($own, $summary))->toBe('Second answer')
         ->and(mappedValue($rela, $summary))->toBe('Written by Rela')
         ->and(mappedValue($typed, $summary))->toBe('Typed by a member')
-        ->and(autofillRow($own, $summary)->attempt)->toBe(1);
+        ->and(autofillRow($own, $summary)->attempt)->toBe(2);
+});
+
+it('charges again when a row that failed after its charge runs again', function (): void {
+    autofillMeter($this->workspace, 100);
+    $summary = autofillAttribute($this->workspace, 'Summary');
+    $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
+    AutofillAgent::fake([autofillAnswer('First answer'), autofillAnswer('Second answer')]);
+
+    autofillOnPage($person);
+    autofillRow($person, $summary)->update(['status' => EnrichmentStatus::Failed, 'error' => 'failed']);
+    autofillOnPage($person);
+
+    AutofillAgent::assertPromptedTimes(2);
+    expect(AiCreditTransaction::query()->where('workspace_id', $this->workspace->getKey())->where('type', 'autofill')->count())->toBe(2)
+        ->and(mappedValue($person, $summary))->toBe('Second answer');
 });
 
 it('runs again over its own value of every shape', function (string $type, mixed $first, mixed $second, mixed $stored): void {
@@ -352,9 +406,40 @@ it('writes nothing after the setting is switched off or its attribute deleted', 
     Queue::pushed(FillWithAi::class)->each(fn (FillWithAi $job): mixed => app()->call([$job, 'handle']));
 
     AutofillAgent::assertNeverPrompted();
-    expect($person->fresh('customAttributeValues.customAttribute')->customAttributeValues->where('custom_attribute_id', $summary->getKey())->filter(fn (CustomAttributeValue $value): bool => filled($value->getValue())))->toBeEmpty()
+    expect(autofillWritten($person, $summary))->toBeFalse()
         ->and(Enrichment::query()->where('kind', EnrichmentKind::AttributesAutofill)->whereIn('status', [EnrichmentStatus::Queued, EnrichmentStatus::Applied])->exists())->toBeFalse();
-})->with([
+})->with('autofill stopped');
+
+it('writes nothing when the setting is switched off during the model call', function (Closure $change): void {
+    Exceptions::fake();
+    $summary = autofillAttribute($this->workspace, 'Summary');
+    $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
+    AutofillAgent::fake([function () use ($change, $summary): array {
+        $change($summary);
+
+        return autofillAnswer('Too late');
+    }]);
+
+    autofillOnPage($person);
+
+    AutofillAgent::assertPromptedTimes(1);
+    Exceptions::assertNothingReported();
+    expect(autofillWritten($person, $summary))->toBeFalse();
+})->with('autofill stopped');
+
+it('leaves a person with only an AI value open to lookups after its removal', function (): void {
+    $summary = autofillAttribute($this->workspace, 'Summary');
+    $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
+    AutofillAgent::fake([autofillAnswer('A summary')]);
+    autofillOnPage($person);
+
+    removeEnrichedOnPage($person);
+
+    expect(mappedValue($person, $summary))->toBeNull()
+        ->and(DB::table('linkedin_suppressions')->where('workspace_id', $this->workspace->getKey())->exists())->toBeFalse();
+});
+
+dataset('autofill stopped', [
     'switched off' => [fn (CustomAttribute $attribute): bool => $attribute->update(['settings' => new CustomAttributeSettingsData(additional: ['autofill' => ['mode' => 'off']])])],
     'deleted' => [fn (CustomAttribute $attribute): ?bool => $attribute->delete()],
 ]);
@@ -398,6 +483,13 @@ function autofillWrite(People $person, CustomAttribute $attribute, string $value
     $fresh = $person->fresh();
 
     return $fresh->update(CustomAttributeMerger::merge($fresh, ['custom_attributes' => [$attribute->code => $value]]));
+}
+
+function autofillWritten(People $person, CustomAttribute $attribute): bool
+{
+    return $person->fresh('customAttributeValues.customAttribute')->customAttributeValues
+        ->where('custom_attribute_id', $attribute->getKey())
+        ->contains(fn (CustomAttributeValue $value): bool => filled($value->getValue()));
 }
 
 function autofillRow(People $person, CustomAttribute $attribute): Enrichment

@@ -11,7 +11,7 @@ interface AiCredits
 {
     public const int WEB_SEARCHES = 3;
 
-    public function affordable(Workspace $workspace): bool;
+    public function remaining(Workspace $workspace): int;
 
     public function quote(string $model, bool $web): int;
 

@@ -43,6 +43,16 @@ final readonly class AutofillQuery
         return array_values(array_filter($ids, is_string(...)));
     }
 
+    /**
+     * @param  list<string>  $recordIds
+     * @return Collection<string, Enrichment>
+     */
+    public function rowsByRecord(CustomAttribute $attribute, array $recordIds): Collection
+    {
+        return Enrichment::query()->where('kind', EnrichmentKind::AttributesAutofill)->where('custom_attribute_id', $attribute->getKey())
+            ->where('record_type', $attribute->entity_type)->whereIn('record_id', $recordIds)->get()->keyBy('record_id');
+    }
+
     /** @return Collection<int, Enrichment> */
     public function rows(Model $record): Collection
     {

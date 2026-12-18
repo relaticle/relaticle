@@ -10,9 +10,9 @@ use App\Models\Workspace;
 
 final readonly class FreeAiCredits implements AiCredits
 {
-    public function affordable(Workspace $workspace): bool
+    public function remaining(Workspace $workspace): int
     {
-        return true;
+        return PHP_INT_MAX;
     }
 
     public function quote(string $model, bool $web): int

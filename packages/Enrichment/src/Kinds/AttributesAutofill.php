@@ -113,7 +113,7 @@ final readonly class AttributesAutofill
             return ['status' => EnrichmentStatus::NoMatch, 'error' => 'filled'];
         }
 
-        if (! $this->credits->affordable($workspace)) {
+        if ($this->credits->remaining($workspace) < $this->quote($workspace, $attribute, 1)) {
             return ['status' => EnrichmentStatus::Failed, 'error' => 'credits'];
         }
 
@@ -220,8 +220,14 @@ final readonly class AttributesAutofill
     private function write(Enrichment $row, People|Company $record, CustomAttribute $attribute, User $actor, mixed $value, array $answer): bool
     {
         return DB::transaction(function () use ($row, $record, $attribute, $actor, $value, $answer): bool {
-            // Rows before the record, in the order every other enrichment writer takes them.
-            $locked = Enrichment::query()->forRecord($record)->whereKey($row->getKey())->lockForUpdate()->firstOrFail();
+            // Shared, so value writes elsewhere go on; first, because a delete locks the attribute before cascading to the rows.
+            // Rows go before the record, in the order every other enrichment writer takes them.
+            $current = CustomAttribute::query()->withoutGlobalScopes()->whereKey($attribute->getKey())->sharedLock()->first();
+            $locked = Enrichment::query()->forRecord($record)->whereKey($row->getKey())->lockForUpdate()->first();
+            if (! $current instanceof CustomAttribute || ! self::fills($current) || ! self::allowed($row->workspace_id) || ! $locked instanceof Enrichment) {
+                return false;
+            }
+
             $fresh = $record->newQuery()->whereKey($record->getKey())->lockForUpdate()->firstOrFail();
             $fresh->setRelation('customAttributeValues', $fresh->customAttributeValues()->lockForUpdate()->with('customAttribute')->get());
             if (! $this->open($locked, $fresh, $attribute)) {

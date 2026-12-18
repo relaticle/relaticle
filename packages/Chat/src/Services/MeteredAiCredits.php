@@ -14,9 +14,14 @@ final readonly class MeteredAiCredits implements AiCredits
 {
     public function __construct(private CreditService $credits, private Entitlements $entitlements) {}
 
-    public function affordable(Workspace $workspace): bool
+    public function remaining(Workspace $workspace): int
     {
-        return ! $this->entitlements->metersCredits($workspace) || $this->credits->hasCredits($workspace);
+        if (! $this->entitlements->metersCredits($workspace)) {
+            return PHP_INT_MAX;
+        }
+
+        // hasCredits() seeds the balance of a workspace that has none yet, as the chat gate does.
+        return $this->credits->hasCredits($workspace) ? $this->credits->getBalance($workspace) : 0;
     }
 
     public function quote(string $model, bool $web): int
