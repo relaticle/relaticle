@@ -56,7 +56,7 @@ final readonly class FillMappedAttributes
         $fresh->setRelation('customAttributeValues', $fresh->customAttributeValues()->lockForUpdate()->with('customAttribute')->get());
         $values = [];
         foreach ($open as $code => [$attribute, $field]) {
-            $value = blank($fresh->getCustomAttributeValue($attribute)) ? $this->value($attribute, $field, $profile[$field->value] ?? null) : null;
+            $value = blank($fresh->getCustomAttributeValue($attribute)) ? $this->value($attribute, $field, $field->read($profile)) : null;
             if ($value !== null) {
                 $values[$code] = $value;
             }

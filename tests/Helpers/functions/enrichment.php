@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Filament\Resources\CompanyResource\Pages\ViewCompany;
 use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
 use App\Models\Company;
+use App\Models\CustomAttribute;
 use App\Models\People;
 use App\Models\Scopes\WorkspaceScope;
 use App\Models\User;
@@ -12,6 +14,7 @@ use App\Support\CurrentWorkspace;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use GuzzleHttp\Promise\PromiseInterface;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\Client\ResponseSequence;
@@ -23,6 +26,9 @@ use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Livewire\Features\SupportTesting\Testable;
 use Relaticle\CustomAttributes\Services\TenantContextService;
+use Relaticle\Enrichment\Enums\EnrichmentField;
+use Relaticle\Enrichment\Enums\EnrichmentKind;
+use Relaticle\Enrichment\Enums\EnrichmentStatus;
 use Relaticle\Enrichment\Models\Enrichment;
 
 function enrichPerson(bool $embedded = false): TestAction
@@ -241,4 +247,103 @@ function enrichmentCall(string $tool, array $arguments): TestResponse
         'jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call',
         'params' => ['name' => $tool.'-tool', 'arguments' => $arguments === [] ? (object) [] : $arguments],
     ]);
+}
+
+function enrichableCompany(User $user, string $name, array $domains = ['birch.test'], array $links = []): Company
+{
+    return resolve(CurrentWorkspace::class)->within(
+        $user->currentWorkspace,
+        fn (): Company => Company::factory()->recycle([$user, $user->currentWorkspace])->create([
+            'name' => $name, 'custom_attributes' => array_filter(['domains' => $domains, 'linkedin' => $links]),
+        ]),
+    );
+}
+
+function companyAction(string $name): TestAction
+{
+    return TestAction::make($name)->schemaComponent('quickActions', schema: 'infolist');
+}
+
+function enrichCompanyOnPage(Company $company): Testable
+{
+    return livewire(ViewCompany::class, ['record' => $company->id])->mountAction(companyAction('enrich'))->callMountedAction();
+}
+
+function companyFound(ResponseSequence $calls, array $company = [], array $element = []): ResponseSequence
+{
+    return $calls->push(getLeadsCompanyAnswer(company: $company), 200, ['X-Treg-Cost-Micro' => '900'])
+        ->push(linkedInCompanyAnswer(element: $element), 200, ['X-Treg-Cost-Micro' => '1000']);
+}
+
+function getLeadsCompanyAnswer(string $domain = 'birch.test', array $company = []): array
+{
+    return ['ok' => true, 'found' => true, 'company' => [
+        'org_domain' => $domain, 'co_name' => 'Birch Works', 'current_company_industry' => 'Software',
+        'employee_count_range' => '11-50', 'company_hq_country' => 'United States', 'company_hq_city' => 'Springfield',
+        'co_website' => "https://{$domain}", 'current_company_linkedin_url' => 'https://www.linkedin.com/company/birch-works',
+        'co_description' => 'Birch Works makes software.', 'org_revenue_range' => '$10M-$50M', 'contact_count' => 120,
+        'main_industry' => 'Technology', ...$company,
+    ], 'query_credits_used' => 1, 'creditsRemaining' => null];
+}
+
+function linkedInCompanyAnswer(string $slug = 'birch-works', array $element = []): array
+{
+    return ['element' => [
+        'id' => '1234567890', 'universalName' => $slug, 'linkedinUrl' => "https://www.linkedin.com/company/{$slug}/",
+        'name' => 'Birch Works', 'website' => 'https://birch.test', 'logo' => "https://media.licdn.com/dms/image/{$slug}.png",
+        'employeeCount' => 42, 'employeeCountRange' => ['start' => 11, 'end' => 50], 'followerCount' => 900,
+        'description' => 'Birch Works builds payment software.', 'tagline' => 'Payments for builders', 'companyType' => 'Privately Held',
+        'foundedOn' => ['year' => 2010, 'month' => null, 'day' => null],
+        'locations' => [[
+            'country' => 'US', 'city' => 'Portland', 'geographicArea' => 'OR', 'line1' => '1 Main St', 'line2' => null,
+            'postalCode' => '97201', 'headquarter' => true, 'description' => null,
+            'parsed' => [
+                'text' => 'Portland, Oregon, United States', 'countryCode' => 'US', 'regionCode' => null, 'country' => 'United States',
+                'countryFull' => 'United States of America', 'state' => 'Oregon', 'city' => 'Portland',
+            ],
+        ]],
+        'specialities' => ['Payments', 'APIs'],
+        'industries' => [['id' => '4', 'name' => 'Software Development', 'urn' => 'urn:li:industry:4', 'title' => 'Software Development', 'hierarchy' => 'Technology']],
+        'logos' => [['url' => "https://media.licdn.com/dms/image/{$slug}.png", 'width' => 400, 'height' => 400]],
+        'pageVerified' => true, 'showcase' => false, 'similarOrganizations' => [], 'affiliatedPages' => [], 'peopleStats' => [],
+        ...$element,
+    ], 'status' => 200, 'retries' => 0, 'payments' => ['linkedinCompany'], 'cost' => 0.001];
+}
+
+function mappingAttribute(Model $workspace, string $entity, string $name, string $type): CustomAttribute
+{
+    return CustomAttribute::factory()->create([
+        'tenant_id' => $workspace->getKey(), 'entity_type' => $entity, 'name' => $name, 'code' => str($name)->snake()->toString(),
+        'type' => $type, 'active' => true, 'system_defined' => false,
+    ]);
+}
+
+function mappingForm(CustomAttribute $attribute): Testable
+{
+    return livewire('manage-fields-table', ['entityType' => $attribute->entity_type])
+        ->mountAction('editField', ['fieldId' => $attribute->id]);
+}
+
+function mapAttribute(CustomAttribute $attribute, string $field): void
+{
+    mappingForm($attribute)
+        ->fillForm(['settings.additional.autofill.mode' => 'enrichment', 'settings.additional.autofill.field' => $field])
+        ->callMountedAction()
+        ->assertHasNoFormErrors();
+}
+
+function storedProfile(People|Company $record, array $fields): Enrichment
+{
+    $kind = EnrichmentKind::lookingUp($record);
+
+    return Enrichment::factory()->create([
+        'workspace_id' => $record->workspace_id, 'record_type' => $record->getMorphClass(), 'record_id' => $record->getKey(),
+        'kind' => $kind, 'status' => EnrichmentStatus::Applied, 'looked_up_at' => now(),
+        'profile' => EnrichmentField::stored($kind, $fields),
+    ]);
+}
+
+function mappedValue(People|Company $record, CustomAttribute $attribute): mixed
+{
+    return $record->fresh('customAttributeValues.customAttribute')->getCustomAttributeValue($attribute->fresh());
 }

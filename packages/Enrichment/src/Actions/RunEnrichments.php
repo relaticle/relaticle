@@ -11,12 +11,15 @@ use Illuminate\Support\Facades\DB;
 use Relaticle\Enrichment\Data\LookupInputs;
 use Relaticle\Enrichment\EnrichmentAccess;
 use Relaticle\Enrichment\EnrichmentUsage;
+use Relaticle\Enrichment\Enums\EnrichmentKind;
 use Relaticle\Enrichment\Enums\EnrichmentStatus;
 use Relaticle\Enrichment\Jobs\LookUpEnrichment;
 use Relaticle\Enrichment\Models\Enrichment;
 
 final readonly class RunEnrichments
 {
+    public function __construct(private AddDefaultEnrichedAttributes $defaults) {}
+
     /**
      * @param  list<string>  $ids
      * @return list<array{id: string, row: Enrichment|null, error: string|null, inputs?: LookupInputs|null}>
@@ -37,6 +40,10 @@ final readonly class RunEnrichments
 
         $runnable = array_keys(array_filter($errors, is_null(...)));
         ['queued' => $queued, 'unreserved' => $unreserved] = $this->queue($user, $workspaceId, $runnable, $again);
+        $this->defaults->execute($workspaceId, array_values(array_filter(
+            EnrichmentKind::cases(),
+            static fn (EnrichmentKind $kind): bool => $rows->only($queued)->contains(static fn (Enrichment $row): bool => $row->kind === $kind),
+        )));
         foreach ($queued as $id) {
             dispatch(new LookUpEnrichment($id, $workspaceId))->afterCommit();
         }

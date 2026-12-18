@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Data\EnrichmentSettings;
 use App\Filament\Resources\CompanyResource\Pages\ListCompanies;
 use App\Filament\Resources\CompanyResource\Pages\ViewCompany;
 use App\Models\Company;
 use App\Models\Scopes\WorkspaceScope;
 use App\Models\User;
-use App\Support\CurrentWorkspace;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use GuzzleHttp\Promise\PromiseInterface;
@@ -22,6 +22,8 @@ use Relaticle\Enrichment\Actions\RemoveEnrichedData;
 use Relaticle\Enrichment\Actions\WriteEnrichedValues;
 use Relaticle\Enrichment\EnrichmentServiceProvider;
 use Relaticle\Enrichment\Enums\EmployeeRange;
+use Relaticle\Enrichment\Enums\EnrichmentField;
+use Relaticle\Enrichment\Enums\EnrichmentKind;
 use Relaticle\Enrichment\Enums\EnrichmentStatus;
 use Relaticle\Enrichment\Filament\EnrichAction;
 use Relaticle\Enrichment\Filament\Pages\EnrichmentPage;
@@ -53,6 +55,10 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
+    $this->workspace->update(['enrichment_settings' => EnrichmentSettings::from(['added_fields' => array_map(
+        fn (EnrichmentField $field): string => EnrichmentKind::CompaniesProfile->value.':'.$field->value,
+        EnrichmentField::defaults(EnrichmentKind::CompaniesProfile),
+    )])]);
     Filament::setTenant($this->workspace);
     TenantContextService::setTenantId($this->workspace->getKey());
     config([
@@ -506,26 +512,6 @@ it('tells a member that a removed company is not looked up again', function (): 
         ->assertMountedActionModalDontSee(__('enrichment::enrichment.companies.restricted'));
 });
 
-function enrichableCompany(User $user, string $name, array $domains = ['birch.test'], array $links = []): Company
-{
-    return resolve(CurrentWorkspace::class)->within(
-        $user->currentWorkspace,
-        fn (): Company => Company::factory()->recycle([$user, $user->currentWorkspace])->create([
-            'name' => $name, 'custom_attributes' => array_filter(['domains' => $domains, 'linkedin' => $links]),
-        ]),
-    );
-}
-
-function companyAction(string $name): TestAction
-{
-    return TestAction::make($name)->schemaComponent('quickActions', schema: 'infolist');
-}
-
-function enrichCompanyOnPage(Company $company): Testable
-{
-    return livewire(ViewCompany::class, ['record' => $company->id])->mountAction(companyAction('enrich'))->callMountedAction();
-}
-
 function removeCompanyOnPage(Company $company): Testable
 {
     return livewire(ViewCompany::class, ['record' => $company->id])->callAction(companyAction('removeEnrichedData'));
@@ -552,28 +538,11 @@ function faviconLogo(Company $company): Media
         ->toMediaCollection('logo');
 }
 
-function companyFound(ResponseSequence $calls, array $company = [], array $element = []): ResponseSequence
-{
-    return $calls->push(getLeadsCompanyAnswer(company: $company), 200, ['X-Treg-Cost-Micro' => '900'])
-        ->push(linkedInCompanyAnswer(element: $element), 200, ['X-Treg-Cost-Micro' => '1000']);
-}
-
 function companyFinderMiss(ResponseSequence $calls): ResponseSequence
 {
     return $calls->push(['ok' => true, 'found' => false, 'query_credits_used' => 0, 'creditsRemaining' => null], 200, [
         'X-Treg-Cost-Micro' => '0', 'X-Treg-Result-State' => 'empty',
     ]);
-}
-
-function getLeadsCompanyAnswer(string $domain = 'birch.test', array $company = []): array
-{
-    return ['ok' => true, 'found' => true, 'company' => [
-        'org_domain' => $domain, 'co_name' => 'Birch Works', 'current_company_industry' => 'Software',
-        'employee_count_range' => '11-50', 'company_hq_country' => 'United States', 'company_hq_city' => 'Springfield',
-        'co_website' => "https://{$domain}", 'current_company_linkedin_url' => 'https://www.linkedin.com/company/birch-works',
-        'co_description' => 'Birch Works makes software.', 'org_revenue_range' => '$10M-$50M', 'contact_count' => 120,
-        'main_industry' => 'Technology', ...$company,
-    ], 'query_credits_used' => 1, 'creditsRemaining' => null];
 }
 
 function crawledCompanyAnswer(string $domain = 'birch.test', array $data = []): array
@@ -587,28 +556,4 @@ function crawledCompanyAnswer(string $domain = 'birch.test', array $data = []): 
         'socials' => ['facebook' => 'https://www.facebook.com/BirchWorks', 'linkedin' => 'https://www.linkedin.com/company/birch-works/'],
         'tech' => ['nextjs'], ...$data,
     ], 'meta' => ['took_ms' => 22]];
-}
-
-function linkedInCompanyAnswer(string $slug = 'birch-works', array $element = []): array
-{
-    return ['element' => [
-        'id' => '1234567890', 'universalName' => $slug, 'linkedinUrl' => "https://www.linkedin.com/company/{$slug}/",
-        'name' => 'Birch Works', 'website' => 'https://birch.test', 'logo' => "https://media.licdn.com/dms/image/{$slug}.png",
-        'employeeCount' => 42, 'employeeCountRange' => ['start' => 11, 'end' => 50], 'followerCount' => 900,
-        'description' => 'Birch Works builds payment software.', 'tagline' => 'Payments for builders', 'companyType' => 'Privately Held',
-        'foundedOn' => ['year' => 2010, 'month' => null, 'day' => null],
-        'locations' => [[
-            'country' => 'US', 'city' => 'Portland', 'geographicArea' => 'OR', 'line1' => '1 Main St', 'line2' => null,
-            'postalCode' => '97201', 'headquarter' => true, 'description' => null,
-            'parsed' => [
-                'text' => 'Portland, Oregon, United States', 'countryCode' => 'US', 'regionCode' => null, 'country' => 'United States',
-                'countryFull' => 'United States of America', 'state' => 'Oregon', 'city' => 'Portland',
-            ],
-        ]],
-        'specialities' => ['Payments', 'APIs'],
-        'industries' => [['id' => '4', 'name' => 'Software Development', 'urn' => 'urn:li:industry:4', 'title' => 'Software Development', 'hierarchy' => 'Technology']],
-        'logos' => [['url' => "https://media.licdn.com/dms/image/{$slug}.png", 'width' => 400, 'height' => 400]],
-        'pageVerified' => true, 'showcase' => false, 'similarOrganizations' => [], 'affiliatedPages' => [], 'peopleStats' => [],
-        ...$element,
-    ], 'status' => 200, 'retries' => 0, 'payments' => ['linkedinCompany'], 'cost' => 0.001];
 }

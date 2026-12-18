@@ -15,7 +15,6 @@ use App\Support\CustomAttributeSettingsSchema;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Radio;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
@@ -34,14 +33,11 @@ use Relaticle\Enrichment\Actions\FillMappedAttributes;
 use Relaticle\Enrichment\Actions\RemoveEnrichedData;
 use Relaticle\Enrichment\Data\AutofillSetting;
 use Relaticle\Enrichment\Enums\EmployeeRange;
-use Relaticle\Enrichment\Enums\EnrichmentField;
 use Relaticle\Enrichment\Enums\EnrichmentKind;
-use Relaticle\Enrichment\Enums\EnrichmentStatus;
 use Relaticle\Enrichment\Filament\AutofillFormSection;
 use Relaticle\Enrichment\Filament\Pages\EnrichmentPage;
 use Relaticle\Enrichment\Jobs\FillMappedAttribute;
 use Relaticle\Enrichment\Jobs\LookUpEnrichment;
-use Relaticle\Enrichment\Models\Enrichment;
 use Relaticle\Enrichment\ProtectEnrichedEdits;
 
 mutates(
@@ -388,39 +384,6 @@ it('writes nothing after a mapping is switched off or its attribute deleted', fu
         ->callAction('deleteField', arguments: ['fieldId' => $attribute->id])],
 ]);
 
-function mappingAttribute(Model $workspace, string $entity, string $name, string $type): CustomAttribute
-{
-    return CustomAttribute::factory()->create([
-        'tenant_id' => $workspace->getKey(), 'entity_type' => $entity, 'name' => $name, 'code' => str($name)->snake()->toString(),
-        'type' => $type, 'active' => true, 'system_defined' => false,
-    ]);
-}
-
-function mappingForm(CustomAttribute $attribute): Testable
-{
-    return livewire('manage-fields-table', ['entityType' => $attribute->entity_type])
-        ->mountAction('editField', ['fieldId' => $attribute->id]);
-}
-
-function mapAttribute(CustomAttribute $attribute, string $field): void
-{
-    mappingForm($attribute)
-        ->fillForm(['settings.additional.autofill.mode' => 'enrichment', 'settings.additional.autofill.field' => $field])
-        ->callMountedAction()
-        ->assertHasNoFormErrors();
-}
-
-function storedProfile(People|Company $record, array $fields): Enrichment
-{
-    $kind = EnrichmentKind::lookingUp($record);
-
-    return Enrichment::factory()->create([
-        'workspace_id' => $record->workspace_id, 'record_type' => $record->getMorphClass(), 'record_id' => $record->getKey(),
-        'kind' => $kind, 'status' => EnrichmentStatus::Applied, 'looked_up_at' => now(),
-        'profile' => EnrichmentField::stored($kind, $fields),
-    ]);
-}
-
 function mappingWrite(People $person, array $values): void
 {
     resolve(CurrentWorkspace::class)->within($person->workspace_id, function () use ($person, $values): bool {
@@ -428,11 +391,6 @@ function mappingWrite(People $person, array $values): void
 
         return $fresh->update(CustomAttributeMerger::merge($fresh, ['custom_attributes' => $values]));
     });
-}
-
-function mappedValue(People|Company $record, CustomAttribute $attribute): mixed
-{
-    return $record->fresh('customAttributeValues.customAttribute')->getCustomAttributeValue($attribute->fresh());
 }
 
 function mappedSource(People|Company $record, CustomAttribute $attribute): ?WriteSource
