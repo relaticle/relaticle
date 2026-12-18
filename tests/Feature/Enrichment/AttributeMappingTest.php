@@ -193,21 +193,37 @@ it('fills a full start date from the stored profile', function (): void {
         ->and(mappedSource($person, $started))->toBe(WriteSource::Enrichment);
 });
 
-it('keeps the saved fields when a mapped value clashes with a concurrent write', function (): void {
+it('keeps the saved fields and a member\'s value when a mapped value clashes with a concurrent write', function (): void {
     $person = enrichablePerson($this->user, 'nora.reyes@example.test', 'nora.reyes@example.test');
-    $headline = mappingAttribute($this->workspace, 'people', 'Headline', 'text');
-    mapAttribute($headline, 'headline');
     linkedInMatch($this->http->fakeSequence('https://treg.to/call/*'), 'nora', ['firstName' => 'Nora', 'lastName' => 'Reyes', 'headline' => 'Head of Growth']);
-    CustomAttributeValue::creating(static function (CustomAttributeValue $value) use ($headline): void {
-        if ($value->custom_attribute_id === $headline->id && filled($value->getAttribute('text_value'))) {
-            DB::table($value->getTable())->insert([...$value->getAttributes(), 'id' => (string) Str::ulid()]);
+    expect(enrichNow($person)['error'])->toBeNull();
+    $headline = mappingAttribute($this->workspace, 'people', 'Headline', 'text');
+    $base = DB::transactionLevel();
+    CustomAttributeValue::creating(static function (CustomAttributeValue $value) use ($headline, $base): void {
+        if ($value->custom_attribute_id !== $headline->id || blank($value->getAttribute('text_value'))) {
+            return;
         }
+
+        $typed = [...$value->getAttributes(), 'id' => (string) Str::ulid(), 'text_value' => 'Typed by member'];
+        $committed = static function () use (&$committed, $value, $typed, $base): void {
+            if (DB::transactionLevel() > $base) {
+                DB::afterRollBack($committed);
+
+                return;
+            }
+
+            DB::table($value->getTable())->insert($typed);
+        };
+        DB::table($value->getTable())->insert($typed);
+        DB::afterRollBack($committed);
     });
 
-    expect(enrichNow($person)['error'])->toBeNull()
-        ->and($person->fresh()->name)->toBe('Nora Reyes')
-        ->and(CustomAttributeValue::query()->withoutGlobalScopes()->where('entity_id', $person->id)->where('custom_attribute_id', $headline->id)->count())->toBe(1)
-        ->and(writtenTargets($person))->toContain('linkedin', 'name')
+    mapAttribute($headline, 'headline');
+
+    expect($person->fresh()->name)->toBe('Nora Reyes')
+        ->and(savedLinkedIn($person))->toBe(['https://www.linkedin.com/in/nora'])
+        ->and(mappedValue($person, $headline))->toBe('Typed by member')
+        ->and(writtenTargets($person))->toBe(['linkedin', 'name'])
         ->and(enrichmentRow($person)->status)->toBe(EnrichmentStatus::Applied);
 });
 

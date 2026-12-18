@@ -38,7 +38,6 @@ use Relaticle\Enrichment\Enums\TregEndpoint;
  * @property int $attempt
  * @property array<string, mixed>|null $profile
  * @property list<array<string, mixed>>|null $written
- * @property list<string>|null $dismissed
  * @property string|null $error
  * @property int $lookups
  * @property int $cost_micro
@@ -50,7 +49,7 @@ use Relaticle\Enrichment\Enums\TregEndpoint;
 #[ScopedBy(WorkspaceScope::class)]
 #[Fillable([
     'workspace_id', 'record_type', 'record_id', 'kind', 'custom_attribute_id', 'status', 'source', 'requested_by',
-    'inputs_fingerprint', 'attempt', 'profile', 'written', 'dismissed', 'error', 'lookups', 'cost_micro',
+    'inputs_fingerprint', 'attempt', 'profile', 'written', 'error', 'lookups', 'cost_micro',
     'looked_up_at', 'reserved_month',
 ])]
 final class Enrichment extends Model
@@ -130,7 +129,6 @@ final class Enrichment extends Model
             'attempt' => 'integer',
             'profile' => 'encrypted:array',
             'written' => 'encrypted:array',
-            'dismissed' => 'array',
             'lookups' => 'integer',
             'cost_micro' => 'integer',
             'looked_up_at' => 'datetime',

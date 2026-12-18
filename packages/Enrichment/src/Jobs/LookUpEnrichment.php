@@ -87,7 +87,7 @@ final class LookUpEnrichment implements ShouldQueue
                 'status' => $candidate instanceof Candidate ? EnrichmentStatus::Applied : EnrichmentStatus::NoMatch,
                 'error' => null,
                 'looked_up_at' => now(),
-            ], $candidate instanceof Candidate, fn (Enrichment $locked): array => $candidate instanceof Candidate ? $this->saveOwnFields($locked, $actor, $record, $candidate) : []);
+            ], fn (Enrichment $locked): array => $candidate instanceof Candidate ? $this->saveOwnFields($locked, $actor, $record, $candidate) : []);
             $this->fillMapped($record);
         } catch (RateLimited) {
             $this->settle(['status' => EnrichmentStatus::Queued, 'error' => 'rate_limited']);
@@ -109,17 +109,19 @@ final class LookUpEnrichment implements ShouldQueue
      * @param  array<string, mixed>  $attributes
      * @param  (Closure(Enrichment): array<string, mixed>)|null  $decide
      */
-    private function settle(array $attributes, bool $matched = false, ?Closure $decide = null): void
+    private function settle(array $attributes, ?Closure $decide = null): void
     {
-        DB::transaction(function () use ($attributes, $matched, $decide): void {
+        DB::transaction(function () use ($attributes, $decide): void {
             // A row that is no longer running belongs to the sweep or to a later run, and this job leaves it alone.
             $row = $this->row()->where('status', EnrichmentStatus::Running)->lockForUpdate()->first();
             if (! $row instanceof Enrichment) {
                 return;
             }
 
+            $attributes = [...$attributes, ...($decide instanceof Closure ? $decide($row) : [])];
+            $matched = $attributes['status'] === EnrichmentStatus::Applied;
             // A match keeps its count and drops the claim. A row that returns to the queue keeps both.
-            $row->update([...$attributes, ...($decide instanceof Closure ? $decide($row) : []), ...($matched ? ['reserved_month' => null] : [])]);
+            $row->update([...$attributes, ...($matched ? ['reserved_month' => null] : [])]);
             if (! $matched && $attributes['status'] !== EnrichmentStatus::Queued) {
                 EnrichmentUsage::release($row->id);
             }
@@ -131,11 +133,16 @@ final class LookUpEnrichment implements ShouldQueue
     {
         $fresh = $record->newQuery()->whereKey($record->getKey())->first();
         if (! $fresh instanceof Model) {
-            return [];
+            return ['status' => EnrichmentStatus::Failed, 'error' => 'record_missing'];
         }
 
         $kind = $row->kind->handler();
         $targets = $kind->selfSaving($fresh, $candidate);
+        // A match that saves no field by itself may be someone else, so it keeps nothing and counts as a miss.
+        if ($targets === [] && $candidate->values !== []) {
+            return ['status' => EnrichmentStatus::NoMatch];
+        }
+
         $written = [];
         try {
             $written = $targets === [] ? [] : resolve(WriteEnrichedValues::class)->execute($actor, $row, $fresh, $candidate, $targets);
@@ -143,11 +150,9 @@ final class LookUpEnrichment implements ShouldQueue
             // A refused write saves nothing, and the match still stands.
         }
 
-        // A match that saves no field by itself may be someone else, so its profile is not kept.
-        $profile = $targets === [] && $candidate->values !== [] ? [] : ['profile' => EnrichmentField::stored($row->kind, $candidate->fields)];
         $inputs = $written === [] ? null : $kind->inputs($actor, $fresh->newQuery()->whereKey($fresh->getKey())->firstOrFail());
 
-        return [...$profile, ...($inputs instanceof LookupInputs ? ['inputs_fingerprint' => $inputs->fingerprint()] : [])];
+        return ['profile' => EnrichmentField::stored($row->kind, $candidate->fields), ...($inputs instanceof LookupInputs ? ['inputs_fingerprint' => $inputs->fingerprint()] : [])];
     }
 
     private function fillMapped(Model $record): void

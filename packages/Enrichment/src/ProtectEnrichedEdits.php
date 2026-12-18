@@ -59,7 +59,8 @@ final class ProtectEnrichedEdits
      */
     private static function resolveConflicts(EditAction $action, mixed $record, array $data): array
     {
-        if (! $record instanceof People && ! $record instanceof Company || EnrichmentGate::allowance($record->workspace_id) === 0) {
+        if (! $record instanceof People && ! $record instanceof Company
+            || (EnrichmentGate::allowance($record->workspace_id) === 0 && ! Enrichment::query()->forRecord($record)->exists())) {
             return $data;
         }
 

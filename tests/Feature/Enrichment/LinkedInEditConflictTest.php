@@ -11,7 +11,9 @@ use App\Models\People;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
+use Relaticle\CustomAttributes\Services\TenantContextService;
 use Relaticle\Enrichment\Enums\EnrichmentStatus;
+use Relaticle\Enrichment\Jobs\FillMappedAttribute;
 use Relaticle\Enrichment\Models\Enrichment;
 use Relaticle\Enrichment\ProtectEnrichedEdits;
 
@@ -199,3 +201,23 @@ it('keeps a value a lookup wrote after the form opened', function (string $targe
     'name' => ['name', ['custom_attributes' => ['job_title' => 'Advisor']]],
     'company' => ['company', ['name' => 'Ella Stone']],
 ]);
+
+it('keeps a mapped value filled while the form was open after the allowance ran out', function (): void {
+    $workspace = $this->user->currentWorkspace;
+    TenantContextService::setTenantId($workspace->getKey());
+    $headline = mappingAttribute($workspace, 'people', 'Headline', 'text');
+    mapAttribute($headline, 'headline');
+    config(['enrichment.allowance' => 0]);
+    $form = livewire(ViewPeople::class, ['record' => $this->person->getKey()])
+        ->mountAction($this->edit)
+        ->fillForm(['name' => 'Ella Stone']);
+
+    storedProfile($this->person, ['headline' => 'Head of Growth']);
+    dispatch_sync(new FillMappedAttribute($headline->id, $workspace->id));
+    expect(mappedValue($this->person, $headline))->toBe('Head of Growth');
+
+    $form->callMountedAction()->assertHasNoFormErrors();
+
+    expect($this->person->fresh()->name)->toBe('Ella Stone')
+        ->and(mappedValue($this->person, $headline))->toBe('Head of Growth');
+});

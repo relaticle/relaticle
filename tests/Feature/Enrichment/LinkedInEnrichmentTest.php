@@ -39,6 +39,7 @@ use Relaticle\Enrichment\Actions\RequestEnrichments;
 use Relaticle\Enrichment\Actions\RunEnrichments;
 use Relaticle\Enrichment\Actions\StoreEnrichedImage;
 use Relaticle\Enrichment\Actions\WriteEnrichedValues;
+use Relaticle\Enrichment\Console\Commands\PruneEnrichmentsCommand;
 use Relaticle\Enrichment\Console\Commands\RunQueuedEnrichmentsCommand;
 use Relaticle\Enrichment\EnrichmentAccess;
 use Relaticle\Enrichment\EnrichmentUsage;
@@ -58,6 +59,7 @@ mutates(
     HandleEnrichment::class,
     LookUpEnrichment::class,
     PeopleLinkedIn::class,
+    PruneEnrichmentsCommand::class,
     RequestEnrichments::class,
     RunEnrichments::class,
     RunQueuedEnrichmentsCommand::class,
@@ -345,7 +347,7 @@ it('blocks an opted-out profile without blocking the person', function (): void 
     linkedInMatch($http->fakeSequence('https://treg.to/call/*')
         ->push(linkedInLead(), 200, ['X-Treg-Cost-Micro' => '855'])
         ->pushStatus(451)
-        ->push(linkedInLead('nora', ['linkedin_url' => 'https://linkedin.com/in/NORA?ref=email']), 200, ['X-Treg-Cost-Micro' => '855']), 'nora-reyes');
+        ->push(linkedInLead('nora', ['linkedin_url' => 'https://linkedin.com/in/NORA?ref=email']), 200, ['X-Treg-Cost-Micro' => '855']), 'nora-reyes', ['firstName' => 'Nora', 'lastName' => 'Reyes']);
 
     expect(enrichNow($this->person)['row']->status)->toBe(EnrichmentStatus::NoMatch)
         ->and(enrichAgain($this->person)['row']->status)->toBe(EnrichmentStatus::NoMatch)
@@ -371,10 +373,10 @@ it('permits immediate retries and resets the allowance at UTC midnight', functio
         'workspace_id' => $this->workspace->id, 'month' => '2026-12-01',
         'attempts' => 498, 'spend_day' => '2026-12-31',
     ]);
-    $calls = linkedinGateway()->fakeSequence('https://treg.to/call/*');
-    foreach (['first', 'second', 'third'] as $slug) {
-        linkedInMatch($calls, $slug);
-    }
+    $profile = ['firstName' => 'Nora', 'lastName' => 'Reyes'];
+    linkedInMatch(linkedinGateway()->fakeSequence('https://treg.to/call/*'), 'nora', $profile)
+        ->push(linkedInProfile('nora', $profile), 200, ['X-Treg-Cost-Micro' => '4000'])
+        ->push(linkedInProfile('nora', $profile), 200, ['X-Treg-Cost-Micro' => '4000']);
 
     expect(enrichNow($this->person)['row']->status)->toBe(EnrichmentStatus::Applied)
         ->and($this->usage->value('attempts'))->toBe(499)
@@ -431,10 +433,11 @@ it('saves nothing from a native Lite hit when the profile is gone, without HTTP 
             && $r->body() === '' && $r->hasHeader('X-Treg-Route-Max-Cost', '0.004') && $r->hasHeader('X-Treg-Token', 'offline-only'),
     ]);
     Event::assertNotDispatched(RequestSending::class);
-    expect($row->status)->toBe(EnrichmentStatus::Applied)
+    expect($row->status)->toBe(EnrichmentStatus::NoMatch)
         ->and($row->written)->toBeNull()
         ->and($row->profile)->toBeNull()
         ->and(savedLinkedIn($this->person))->toBeEmpty()
+        ->and($this->usage->value('attempts'))->toBe(0)
         ->and(DB::table('enrichment_spend')->sole()->spent_micro)->toBe(23800);
 });
 
@@ -532,7 +535,7 @@ it('stops before another provider receives data after the member loses access', 
 it('accounts for excess charges and resets spending without resetting matches the next UTC day', function (): void {
     $this->travelTo('2026-12-16 23:59:00 UTC');
     $http = linkedinGateway(['daily_cap_set_by_team' => 20000, 'daily_cap_micro' => 20000]);
-    linkedInMatch($http->fakeSequence('https://treg.to/call/*')->push(linkedInLead(), 200, ['X-Treg-Cost-Micro' => '20400']), 'sam');
+    linkedInMatch($http->fakeSequence('https://treg.to/call/*')->push(linkedInLead(), 200, ['X-Treg-Cost-Micro' => '20400']), 'sam', ['firstName' => 'Sam', 'lastName' => 'Thomas']);
     $second = enrichablePerson($this->user, 'ella@example.test', 'Ella Stone');
     $third = enrichablePerson($this->user, 'sam@example.test');
 
@@ -562,12 +565,12 @@ it('sends an idempotency key and adds nothing to the daily spend on a replay', f
         ->push(linkedInHit(), 200, $replayed)
         ->push(linkedInProfile(), 200, $replayed);
 
-    expect(enrichNow($this->person)['row']->status)->toBe(EnrichmentStatus::Applied)
+    expect(enrichNow($this->person)['row']->status)->toBe(EnrichmentStatus::NoMatch)
         ->and(DB::table('enrichment_spend')->sole()->spent_micro)->toBe(43600);
 
     enrichmentRow($this->person)->update(['status' => EnrichmentStatus::Failed]);
 
-    expect(enrichNow($this->person)['row']->status)->toBe(EnrichmentStatus::Applied);
+    expect(enrichNow($this->person)['row']->status)->toBe(EnrichmentStatus::NoMatch);
     $keys = enrichmentCallKeys($http);
     expect($keys)->toHaveCount(8)->each->toMatch('/^[a-f0-9]{64}$/')
         ->and($keys->unique())->toHaveCount(4)
@@ -589,7 +592,7 @@ it('returns a rate limited row to the queue', function (): void {
 
 it('runs a missed lookup again with new keys after its inputs change', function (): void {
     $http = linkedinGateway();
-    linkedInMatch(linkedInAddressMisses($http->fakeSequence('https://treg.to/call/*')));
+    linkedInMatch(linkedInAddressMisses($http->fakeSequence('https://treg.to/call/*')), 'nora', ['firstName' => 'Nora', 'lastName' => 'Reyes']);
 
     expect(enrichNow($this->person)['row']->status)->toBe(EnrichmentStatus::NoMatch);
 
@@ -603,7 +606,7 @@ it('runs a missed lookup again with new keys after its inputs change', function 
 
 it('lets another member run a lookup that failed when its requester lost access', function (): void {
     $http = linkedinGateway();
-    linkedInMatch($http->fakeSequence('https://treg.to/call/*'));
+    linkedInMatch($http->fakeSequence('https://treg.to/call/*'), 'nora', ['firstName' => 'Nora', 'lastName' => 'Reyes']);
     $editor = linkedInMember($this);
     $row = requestEnrichment($this->person, $editor)['row'];
     enrichmentRow($this->person)->update(['status' => EnrichmentStatus::Queued]);
@@ -634,7 +637,7 @@ it('counts the daily cap once for the install', function (): void {
     $http = linkedinGateway(['daily_cap_set_by_team' => 80000, 'daily_cap_micro' => 80000]);
     $calls = linkedInEmailMiss($http->fakeSequence('https://treg.to/call/*')->push(linkedInLead(null), 200, ['X-Treg-Cost-Micro' => '0']))
         ->push(linkedInHit('nora', ['name' => 'Nora Reyes']), 200, ['X-Treg-Cost-Micro' => '39600'])
-        ->push(linkedInProfile('nora'), 200, ['X-Treg-Cost-Micro' => '4000']);
+        ->push(linkedInProfile('nora', ['firstName' => 'Nora', 'lastName' => 'Reyes']), 200, ['X-Treg-Cost-Micro' => '4000']);
     linkedInEmailMiss($calls->push(linkedInLead(null), 200, ['X-Treg-Cost-Micro' => '0']));
 
     expect(enrichNow($this->person)['row']->status)->toBe(EnrichmentStatus::Applied)
@@ -676,7 +679,7 @@ it('lets production reach every endpoint in the enum and nothing else', function
 
 it('charges the allowance for a match and nothing for a miss', function (): void {
     $missed = enrichablePerson($this->user, 'sam@example.test');
-    linkedInAddressMisses(linkedInMatch(linkedinGateway()->fakeSequence('https://treg.to/call/*')));
+    linkedInAddressMisses(linkedInMatch(linkedinGateway()->fakeSequence('https://treg.to/call/*'), 'nora', ['firstName' => 'Nora', 'lastName' => 'Reyes']));
 
     expect(enrichNow($this->person)['row']->status)->toBe(EnrichmentStatus::Applied)
         ->and($this->usage->value('attempts'))->toBe(1)
@@ -687,7 +690,7 @@ it('charges the allowance for a match and nothing for a miss', function (): void
 it('queues a row the daily cap cannot pay and runs it the next day', function (): void {
     $this->travelTo('2026-12-16 12:00:00 UTC');
     $http = linkedinGateway();
-    linkedInMatch($http->fakeSequence('https://treg.to/call/*'));
+    linkedInMatch($http->fakeSequence('https://treg.to/call/*'), 'nora', ['firstName' => 'Nora', 'lastName' => 'Reyes']);
     DB::table('enrichment_spend')->insert(['day' => '2026-12-16', 'spent_micro' => 100000]);
 
     expect(enrichNow($this->person)['row']->error)->toBe('budget');
@@ -708,7 +711,7 @@ it('queues a row the daily cap cannot pay and runs it the next day', function ()
 
 it('returns a missed match to the month that reserved it', function (): void {
     $this->travelTo('2026-12-31 12:00:00 UTC');
-    linkedInAddressMisses(linkedInMatch(linkedinGateway()->fakeSequence('https://treg.to/call/*'), 'sam'));
+    linkedInAddressMisses(linkedInMatch(linkedinGateway()->fakeSequence('https://treg.to/call/*'), 'sam', ['firstName' => 'Sam', 'lastName' => 'Thomas']));
     DB::table('enrichment_spend')->insert(['day' => '2026-12-31', 'spent_micro' => 100000]);
     $january = enrichablePerson($this->user, 'sam@example.test');
     $matches = fn (): array => DB::table('linkedin_usage')->orderBy('month')->pluck('attempts', 'month')->all();
@@ -729,7 +732,7 @@ it('returns a missed match to the month that reserved it', function (): void {
 it('says the allowance is spent when a failed row cannot reserve a match', function (): void {
     config(['enrichment.allowance' => 1]);
     $other = enrichablePerson($this->user, 'sam@example.test');
-    linkedInMatch(linkedinGateway()->fakeSequence('https://treg.to/call/*')->pushFailedConnection(), 'sam');
+    linkedInMatch(linkedinGateway()->fakeSequence('https://treg.to/call/*')->pushFailedConnection(), 'sam', ['firstName' => 'Sam', 'lastName' => 'Thomas']);
 
     expect(enrichNow($this->person)['row']->status)->toBe(EnrichmentStatus::Failed);
 
@@ -771,7 +774,7 @@ it('asks the three email providers in order and stops at the first hit', functio
 it('tries the second address when the first misses everywhere', function (): void {
     $this->person->update(['custom_attributes' => ['emails' => ['nora@example.test', 'nora@birch.test']]]);
     $http = linkedinGateway();
-    linkedInMatch(linkedInAddressMisses($http->fakeSequence('https://treg.to/call/*')), 'nora', [], ['linkedin_url' => 'https://uk.linkedin.com/in/Nora/en?trk=lead'], 'Nora@Birch.test');
+    linkedInMatch(linkedInAddressMisses($http->fakeSequence('https://treg.to/call/*')), 'nora', ['firstName' => 'Nora', 'lastName' => 'Reyes'], ['linkedin_url' => 'https://uk.linkedin.com/in/Nora/en?trk=lead'], 'Nora@Birch.test');
 
     expect(enrichNow($this->person)['row']->status)->toBe(EnrichmentStatus::Applied)
         ->and(enrichmentCallLog($http))->toBe([
@@ -835,7 +838,33 @@ it('saves the link and name on a name match and writes nothing on a conflict', f
         ->and($other->fresh()->name)->toBe('Sam Thomas')
         ->and(enrichmentRow($other)->written)->toBeNull()
         ->and(enrichmentRow($other)->profile)->toBeNull()
-        ->and(enrichmentRow($other)->status)->toBe(EnrichmentStatus::Applied);
+        ->and(enrichmentRow($other)->status)->toBe(EnrichmentStatus::NoMatch)
+        ->and($this->usage->value('attempts'))->toBe(1);
+});
+
+it('counts no match for a profile it cannot confirm and looks the person up again once an address is added', function (): void {
+    $http = linkedinGateway();
+    $calls = $http->fakeSequence('https://treg.to/call/*');
+    linkedInMatch($calls, 'ella', ['firstName' => 'Ella', 'lastName' => 'Stone']);
+    linkedInMatch(linkedInAddressMisses($calls), 'sam-thomas', ['firstName' => 'Sam', 'lastName' => 'Thomas']);
+    $sam = enrichablePerson($this->user, 'sam@example.test');
+
+    $missed = enrichNow($sam)['row'];
+
+    expect($missed->status)->toBe(EnrichmentStatus::NoMatch)
+        ->and($missed->profile)->toBeNull()
+        ->and($missed->written)->toBeNull()
+        ->and($missed->reserved_month)->toBeNull()
+        ->and($this->usage->value('attempts'))->toBe(0);
+
+    resolve(UpdatePeople::class)->execute($this->user, $sam->fresh(), ['custom_attributes' => ['emails' => ['sam@example.test', 'sam.thomas@birch.test']]]);
+
+    expect(enrichNow($sam)['row']->status)->toBe(EnrichmentStatus::Applied)
+        ->and(enrichmentRow($sam)->id)->toBe($missed->id)
+        ->and(savedLinkedIn($sam))->toBe(['https://www.linkedin.com/in/sam-thomas'])
+        ->and($this->usage->value('attempts'))->toBe(1)
+        ->and(enrichmentCallKeys($http))->toHaveCount(7)
+        ->and(enrichmentCallKeys($http)->unique())->toHaveCount(7);
 });
 
 it('accepts a last name of four letters before the @ and not three', function (string $email, string $last, array $saved): void {
@@ -1206,4 +1235,157 @@ it('deletes a photo whose entry was replaced while it downloaded', function (): 
 
     expect($person->fresh()->getFirstMedia(MediaCollection::Avatar->value)->uuid)->toBe(enrichmentRow($person)->written[1]['after'])
         ->and($downloads)->toBe(2);
+});
+
+it('sends the same key and pays nothing again when a row runs after its worker died', function (): void {
+    $this->travelTo('2026-12-17 10:00:00 UTC');
+    $http = linkedinGateway();
+    $http->fakeSequence('https://treg.to/call/*')
+        ->push(linkedInLead(), 200, ['X-Treg-Cost-Micro' => '855'])
+        ->pushResponse(fn (): never => throw new RuntimeException('worker died'))
+        ->push(linkedInLead(), 200, ['X-Treg-Cost-Micro' => '0', 'X-Treg-Idempotent-Replay' => 'true'])
+        ->push(linkedInProfile('nora', ['firstName' => 'Nora', 'lastName' => 'Reyes']), 200, ['X-Treg-Cost-Micro' => '0', 'X-Treg-Idempotent-Replay' => 'true']);
+    $keys = fn (string $endpoint): array => enrichmentCalls($http)
+        ->filter(fn (Request $request): bool => str_contains($request->url(), $endpoint))
+        ->map(fn (Request $request): string => $request->header('Idempotency-Key')[0])->unique()->values()->all();
+
+    expect(fn (): array => enrichNow($this->person))->toThrow(RuntimeException::class, 'worker died');
+    $spent = DB::table('enrichment_spend')->sole()->spent_micro;
+    expect(enrichmentRow($this->person)->status)->toBe(EnrichmentStatus::Failed)
+        ->and(enrichmentRow($this->person)->error)->toBe('failed')
+        ->and(enrichmentRow($this->person)->attempt)->toBe(0)
+        ->and($this->usage->value('attempts'))->toBe(0);
+
+    expect(enrichNow($this->person)['row']->status)->toBe(EnrichmentStatus::Applied)
+        ->and($keys('getleadsio'))->toHaveCount(1)
+        ->and($keys('harvestapi'))->toHaveCount(1)
+        ->and(DB::table('enrichment_spend')->sole()->spent_micro)->toBe($spent)
+        ->and($this->usage->value('attempts'))->toBe(1);
+});
+
+it('asks for a new key after the provider lost a paid answer', function (int $status): void {
+    $http = linkedinGateway();
+    linkedInMatch($http->fakeSequence('https://treg.to/call/*')->push(['error' => 'idempotency_result_gone'], $status, ['X-Treg-Error' => '1']), 'nora', [
+        'firstName' => 'Nora', 'lastName' => 'Reyes',
+    ]);
+
+    expect(enrichNow($this->person)['row'])->status->toBe(EnrichmentStatus::Failed)->error->toBe('failed')
+        ->and(enrichmentRow($this->person)->attempt)->toBe(1)
+        ->and(enrichNow($this->person)['row']->status)->toBe(EnrichmentStatus::Applied);
+
+    $keys = enrichmentCallKeys($http);
+    expect($keys)->toHaveCount(3)->and($keys[1])->not->toBe($keys[0]);
+})->with([410, 422]);
+
+it('keeps the key when a provider refuses the request', function (array $headers): void {
+    $http = linkedinGateway();
+    linkedInMatch($http->fakeSequence('https://treg.to/call/*')->push(['error' => 'invalid_request'], 422, ['X-Treg-Cost-Micro' => '0', ...$headers]), 'nora', [
+        'firstName' => 'Nora', 'lastName' => 'Reyes',
+    ]);
+
+    expect(enrichNow($this->person)['row'])->status->toBe(EnrichmentStatus::Failed)->error->toBe('failed')
+        ->and(enrichmentRow($this->person)->attempt)->toBe(0)
+        ->and(enrichNow($this->person)['row']->status)->toBe(EnrichmentStatus::Applied);
+
+    $keys = enrichmentCallKeys($http);
+    expect($keys)->toHaveCount(3)->and($keys[1])->toBe($keys[0]);
+})->with([
+    'from the provider' => [[]],
+    'from the gateway without an idempotency code' => [['X-Treg-Error' => '1']],
+]);
+
+it('fails a row lost while running, returns its match and keeps its key', function (): void {
+    $this->travelTo('2026-12-17 10:00:00 UTC');
+    $http = linkedinGateway();
+    $queue = Queue::getFacadeRoot();
+    Queue::fake();
+    $row = enrichNow($this->person)['row'];
+    Queue::swap($queue);
+    $row->update(['status' => EnrichmentStatus::Running]);
+
+    $this->travel(9)->minutes();
+    $this->artisan('enrichment:run')->expectsOutput('Failed 0 and dispatched 0 enrichment(s).')->assertSuccessful();
+
+    expect(enrichmentRow($this->person)->status)->toBe(EnrichmentStatus::Running)
+        ->and($this->usage->value('attempts'))->toBe(1);
+
+    $this->travel(2)->minutes();
+    $this->artisan('enrichment:run')->expectsOutput('Failed 1 and dispatched 0 enrichment(s).')->assertSuccessful();
+
+    expect(enrichmentRow($this->person))->status->toBe(EnrichmentStatus::Failed)->error->toBe('failed')->attempt->toBe(0)
+        ->and($this->usage->value('attempts'))->toBe(0);
+
+    $key = enrichmentRow($this->person)->callKey(TregEndpoint::GetLeadsPerson, 'nora@example.test');
+    linkedInMatch($http->fakeSequence('https://treg.to/call/*'), 'nora', ['firstName' => 'Nora', 'lastName' => 'Reyes']);
+
+    expect(enrichNow($this->person)['row']->status)->toBe(EnrichmentStatus::Applied)
+        ->and(enrichmentCallKeys($http)->first())->toBe($key)
+        ->and($this->usage->value('attempts'))->toBe(1);
+});
+
+it('dispatches one job per row and none on a second run', function (): void {
+    Queue::fake();
+    $http = linkedinGateway();
+    $second = enrichablePerson($this->user, 'sam@example.test');
+    $ids = [requestEnrichment($this->person)['row']->id, requestEnrichment($second)['row']->id];
+
+    $first = runEnrichments($ids);
+    $again = runEnrichments($ids);
+
+    expect(array_map(fn (array $item): EnrichmentStatus => $item['row']->status, [...$first, ...$again]))->each->toBe(EnrichmentStatus::Queued)
+        ->and(array_column($again, 'error'))->toBe([null, null])
+        ->and($this->usage->value('attempts'))->toBe(2);
+    Queue::assertPushed(LookUpEnrichment::class, 2);
+    $http->assertNothingSent();
+});
+
+it('ends a queued row without a call when its person or its requester is gone', function (string $change, string $error): void {
+    $http = linkedinGateway();
+    $editor = linkedInMember($this);
+    $row = requestEnrichment($this->person, $editor)['row'];
+    enrichmentRow($this->person)->update(['status' => EnrichmentStatus::Queued]);
+    match ($change) {
+        'person' => $this->person->delete(),
+        'requester' => $editor->delete(),
+    };
+
+    LookUpEnrichment::dispatch($row->id, $this->workspace->id);
+
+    expect(enrichmentRow($this->person))->status->toBe(EnrichmentStatus::Failed)->error->toBe($error)
+        ->and($this->usage->value('attempts'))->toBeNull();
+    $http->assertNothingSent();
+})->with([['person', 'record_missing'], ['requester', 'forbidden']]);
+
+it('refuses a queued lookup as stale when its inputs change before it runs', function (): void {
+    $http = linkedinGateway();
+    $queue = Queue::getFacadeRoot();
+    Queue::fake();
+    $row = enrichNow($this->person)['row'];
+    Queue::swap($queue);
+    $this->person->update(['custom_attributes' => ['emails' => ['nora.reyes@example.test']]]);
+
+    LookUpEnrichment::dispatch($row->id, $this->workspace->id);
+
+    expect(enrichmentRow($this->person))->status->toBe(EnrichmentStatus::Failed)->error->toBe('stale')
+        ->and($this->usage->value('attempts'))->toBe(0);
+    $http->assertNothingSent();
+});
+
+it('clears a stored profile 12 months after its lookup and keeps the row', function (): void {
+    $this->travelTo('2026-12-10 10:00:00');
+    linkedInMatch(linkedinGateway()->fakeSequence('https://treg.to/call/*'), 'nora', [
+        'firstName' => 'Nora', 'lastName' => 'Reyes', 'headline' => 'Founder at Birch Works',
+    ]);
+    enrichNow($this->person);
+
+    $this->travelTo('2027-12-10 09:59:00');
+    $this->artisan('enrichment:prune')->expectsOutput('Cleared 0 stored profile(s).')->assertSuccessful();
+    $kept = enrichmentRow($this->person)->profile;
+    $this->travelTo('2027-12-10 10:01:00');
+    $this->artisan('enrichment:prune')->expectsOutput('Cleared 1 stored profile(s).')->assertSuccessful();
+
+    expect($kept)->toMatchArray(['headline' => 'Founder at Birch Works'])
+        ->and(enrichmentRow($this->person)->profile)->toBeNull()
+        ->and(writtenTargets($this->person))->toBe(['linkedin'])
+        ->and(enrichmentRow($this->person)->status)->toBe(EnrichmentStatus::Applied);
 });

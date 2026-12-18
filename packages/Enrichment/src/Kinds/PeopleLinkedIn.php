@@ -126,11 +126,11 @@ final readonly class PeopleLinkedIn implements Kind
             return $answer;
         };
 
-        $candidate = $this->find($inputs, $call, fn (string $url): bool => $this->withheld($row, $url));
+        $candidate = $this->find($inputs, $call, $this->suppressions->suppressed(...));
         throw_if(hrtime(true) >= $deadline, DomainException::class, 'failed');
         $this->recheck($row, $record);
 
-        return ! $candidate instanceof Candidate || $this->withheld($row, $candidate->values['linkedin'])
+        return ! $candidate instanceof Candidate || $this->suppressions->suppressed($candidate->values['linkedin'])
             ? null
             : $this->offer($record, $candidate, $row->writtenTargets());
     }
@@ -187,12 +187,6 @@ final readonly class PeopleLinkedIn implements Kind
         }
 
         return $this->client->lastCost();
-    }
-
-    private function withheld(Enrichment $row, string $url): bool
-    {
-        return $this->suppressions->suppressed($url)
-            || array_intersect($row->dismissed ?? [], $this->suppressions->digests($url)) !== [];
     }
 
     /** @param array<string, mixed> $params */

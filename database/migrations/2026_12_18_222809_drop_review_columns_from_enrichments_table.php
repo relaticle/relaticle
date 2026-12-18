@@ -14,7 +14,7 @@ return new class extends Migration
         DB::table('enrichments')->whereIn('status', ['pending', 'review', 'dismissed'])->update(['status' => 'expired']);
 
         Schema::table('enrichments', function (Blueprint $table): void {
-            $table->dropColumn('candidates');
+            $table->dropColumn(['candidates', 'dismissed']);
         });
     }
 };
