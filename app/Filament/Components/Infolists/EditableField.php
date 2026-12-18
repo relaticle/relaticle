@@ -14,7 +14,15 @@ use App\Models\People;
 use App\Models\User;
 use App\Support\CustomAttributes\WorkspaceCustomAttributes;
 use Carbon\CarbonImmutable;
+use Closure;
+use Filament\Forms\Components\Checkbox;
+use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Field;
+use Filament\Forms\Components\Radio;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Forms\Components\ToggleButtons;
 use Filament\Infolists\Components\Entry;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Schema;
@@ -110,13 +118,24 @@ final readonly class EditableField
     /**
      * @param  class-string<\Filament\Resources\Resource>  $resource
      */
-    public function component(Schema $schema, string $resource): Component
+    public function component(Schema $schema, string $resource, ?Closure $configureField = null): Component
     {
         if ($this->customAttribute instanceof CustomAttribute) {
-            return CustomAttributes::form()->only([$this->customAttribute->code])->build();
+            return CustomAttributes::form()->only([$this->customAttribute->code])->build()->configureFieldsUsing($configureField);
         }
 
-        return $this->nativeField($schema, $resource);
+        $field = $this->nativeField($schema, $resource);
+
+        return $configureField instanceof Closure ? $configureField($field) : $field;
+    }
+
+    public static function editsInPlace(Component $component): bool
+    {
+        return match (true) {
+            $component instanceof Select, $component instanceof ToggleButtons => ! $component->isMultiple(),
+            $component instanceof TextInput, $component instanceof Radio, $component instanceof Toggle, $component instanceof Checkbox, $component instanceof DateTimePicker => true,
+            default => false,
+        };
     }
 
     /**
@@ -153,6 +172,8 @@ final readonly class EditableField
 
     public function save(User $user, Company|People|Opportunity $record, mixed $value, ?CarbonImmutable $expectedUpdatedAt): Company|People|Opportunity
     {
+        $value = $value === '' ? null : $value;
+
         $data = $this->customAttribute instanceof CustomAttribute
             ? ['custom_attributes' => [$this->customAttribute->code => $value]]
             : [(string) $this->column => $value];

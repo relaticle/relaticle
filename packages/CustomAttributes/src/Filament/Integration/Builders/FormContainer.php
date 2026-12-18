@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\CustomAttributes\Filament\Integration\Builders;
 
+use Closure;
 use Filament\Schemas\Components\Grid;
 use Illuminate\Database\Eloquent\Model;
 
@@ -14,6 +15,8 @@ final class FormContainer extends Grid
     private array $except = [];
 
     private array $only = [];
+
+    private ?Closure $configureFieldsUsing = null;
 
     public static function make(array|int|null $columns = 1): static
     {
@@ -50,6 +53,13 @@ final class FormContainer extends Grid
         return $this;
     }
 
+    public function configureFieldsUsing(?Closure $callback): static
+    {
+        $this->configureFieldsUsing = $callback;
+
+        return $this;
+    }
+
     private function generateSchema(): array
     {
         // Inline priority: explicit ?? record ?? model class
@@ -64,6 +74,7 @@ final class FormContainer extends Grid
             ->only($this->only)
             ->except($this->except)
             ->values()
+            ->map(fn (mixed $field): mixed => $this->configureFieldsUsing instanceof Closure ? ($this->configureFieldsUsing)($field) : $field)
             ->toArray();
     }
 }

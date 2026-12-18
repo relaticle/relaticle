@@ -36,6 +36,7 @@ use Filament\Resources\Pages\ViewRecord;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Actions;
+use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Flex;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Tabs\Tab;
@@ -76,6 +77,12 @@ trait HasRecordPageLayout
 
     #[Locked]
     public ?string $editLoadedAt = null;
+
+    #[Locked]
+    public ?string $editingField = null;
+
+    /** @var array<string, mixed>|null */
+    public ?array $inlineEditData = [];
 
     public function mount(int|string $record, bool $isEmbedded = false): void
     {
@@ -263,20 +270,87 @@ trait HasRecordPageLayout
                 $field = $this->editableField($arguments);
                 abort_unless($field instanceof EditableField, 404);
 
-                $expected = $this->editLoadedAt === null ? null : CarbonImmutable::parse($this->editLoadedAt);
-
-                try {
-                    $field->save($this->editingUser(), $this->crmRecord(), Arr::get($data, $field->statePath()), $expected);
-                } catch (StaleRecordException) {
-                    $this->refreshRecordPage();
-                    $this->notifyStale();
-
-                    return;
-                }
-
-                $this->refreshRecordPage();
-                Notification::make()->success()->title(__('filament/record-page.inline_edit.saved'))->send();
+                $this->saveEditableField($field, Arr::get($data, $field->statePath()));
             });
+    }
+
+    public function inlineEditForm(Schema $schema): Schema
+    {
+        $field = $this->editingField === null ? null : EditableField::resolve($this->crmRecord(), $this->editingField);
+
+        return $schema
+            ->model($this->crmRecord())
+            ->statePath('inlineEditData')
+            ->components($field instanceof EditableField ? [$field->component($schema, static::getResource())] : []);
+    }
+
+    public function startInlineEdit(string $field): void
+    {
+        $editable = EditableField::resolve($this->crmRecord(), $field);
+
+        if (! $editable instanceof EditableField || $this->isEmbedded || ! EditableField::canEdit($this->crmRecord())) {
+            return;
+        }
+
+        $this->editingField = $field;
+        $this->editLoadedAt = $this->crmRecord()->updated_at?->toIso8601String();
+        $this->inlineEditData = Arr::undot([$editable->statePath() => $editable->currentValue($this->crmRecord())]);
+
+        $leaf = collect($this->getSchema('inlineEditForm')?->getFlatFields(withHidden: true))->first();
+
+        if (! $leaf instanceof Component || ! EditableField::editsInPlace($leaf)) {
+            $this->editingField = null;
+            $this->inlineEditData = [];
+            $this->mountAction(EditableField::ACTION, ['field' => $field]);
+        }
+    }
+
+    public function saveInlineEdit(): void
+    {
+        $field = $this->editingField === null ? null : EditableField::resolve($this->crmRecord(), $this->editingField);
+        abort_unless($field instanceof EditableField, 404);
+
+        $data = $this->getSchema('inlineEditForm')?->getState() ?? [];
+
+        $this->saveEditableField($field, Arr::get($data, $field->statePath()));
+        $this->cancelInlineEdit();
+    }
+
+    public function cancelInlineEdit(): void
+    {
+        $this->editingField = null;
+        $this->inlineEditData = [];
+    }
+
+    public function saveFieldValue(string $field, mixed $value, string $loadedAt): void
+    {
+        $editable = EditableField::resolve($this->crmRecord(), $field);
+        abort_unless($editable instanceof EditableField && ! $this->isEmbedded, 404);
+
+        $this->editingField = $field;
+        $this->editLoadedAt = $loadedAt;
+        $this->inlineEditData = Arr::undot([$editable->statePath() => $value]);
+
+        $this->saveInlineEdit();
+    }
+
+    private function saveEditableField(EditableField $field, mixed $value): bool
+    {
+        $expected = $this->editLoadedAt === null ? null : CarbonImmutable::parse($this->editLoadedAt);
+
+        try {
+            $field->save(auth()->user(), $this->crmRecord(), $value, $expected);
+        } catch (StaleRecordException) {
+            $this->refreshRecordPage();
+            $this->notifyStale();
+
+            return false;
+        }
+
+        $this->refreshRecordPage();
+        Notification::make()->success()->title(__('filament/record-page.inline_edit.saved'))->send();
+
+        return true;
     }
 
     /**

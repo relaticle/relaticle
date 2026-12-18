@@ -337,3 +337,122 @@ it('lets a link inside an editable value keep its own click', function (): void 
     livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
         ->assertSeeHtml("closest('a, button')");
 });
+
+it('saves a text custom attribute in place', function (): void {
+    $code = dealCode($this);
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['custom_attributes' => ['deal_code' => 'OLD-001']]);
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->call('startInlineEdit', 'custom_attributes.deal_code')
+        ->assertSet('editingField', 'custom_attributes.deal_code')
+        ->set('inlineEditData.custom_attributes.deal_code', 'NEW-002')
+        ->call('saveInlineEdit')
+        ->assertSet('editingField', null)
+        ->assertSee('NEW-002');
+
+    expect(customValue($opportunity, $code))->toBe('NEW-002');
+});
+
+it('stores null when a select is cleared in place', function (): void {
+    $stage = dealCode($this, 'stage_pick', 'select');
+    $first = $stage->options()->create(['tenant_id' => $this->workspace->getKey(), 'name' => 'Alpha', 'sort_order' => 1]);
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['custom_attributes' => ['stage_pick' => $first->getKey()]]);
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->call('startInlineEdit', 'custom_attributes.stage_pick')
+        ->assertSet('editingField', 'custom_attributes.stage_pick')
+        ->set('inlineEditData.custom_attributes.stage_pick', '')
+        ->call('saveInlineEdit')
+        ->assertSet('editingField', null);
+
+    expect(customValue($opportunity, $stage))->toBeNull();
+});
+
+it('stores null when a date is cleared in place', function (): void {
+    $closes = dealCode($this, 'closes_on', 'date');
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['custom_attributes' => ['closes_on' => '2026-03-04']]);
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->call('startInlineEdit', 'custom_attributes.closes_on')
+        ->assertSet('editingField', 'custom_attributes.closes_on')
+        ->set('inlineEditData.custom_attributes.closes_on', '')
+        ->call('saveInlineEdit');
+
+    expect(customValue($opportunity, $closes))->toBeNull();
+});
+
+it('opens the modal for a field that does not edit in place', function (): void {
+    dealCode($this, 'tags_pick', 'multi-select');
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->call('startInlineEdit', 'custom_attributes.tags_pick')
+        ->assertSet('editingField', null)
+        ->assertActionMounted(editField('custom_attributes.tags_pick'));
+});
+
+it('keeps the editor open with the input on a validation error', function (): void {
+    $size = dealCode($this, 'seat_count', 'number');
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->call('startInlineEdit', 'custom_attributes.seat_count')
+        ->assertSet('editingField', 'custom_attributes.seat_count')
+        ->set('inlineEditData.custom_attributes.seat_count', 'many')
+        ->call('saveInlineEdit')
+        ->assertHasErrors()
+        ->assertSet('editingField', 'custom_attributes.seat_count')
+        ->assertSet('inlineEditData.custom_attributes.seat_count', 'many');
+
+    expect(customValue($opportunity, $size))->toBeNull();
+});
+
+it('refuses a stale in-place save', function (): void {
+    $code = dealCode($this);
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['custom_attributes' => ['deal_code' => 'OLD-001']]);
+
+    $page = livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->call('startInlineEdit', 'custom_attributes.deal_code')
+        ->set('inlineEditData.custom_attributes.deal_code', 'MINE');
+
+    $opportunity->fresh()->saveCustomAttributeValue($code, 'THEIRS');
+    Opportunity::query()->whereKey($opportunity)->update(['updated_at' => now()->addMinute()]);
+
+    $page->call('saveInlineEdit')
+        ->assertNotified(__('filament/record-page.inline_edit.stale'))
+        ->assertSet('editingField', null);
+
+    expect(customValue($opportunity, $code))->toBe('THEIRS');
+});
+
+it('cancels without saving', function (): void {
+    $code = dealCode($this);
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['custom_attributes' => ['deal_code' => 'OLD-001']]);
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->call('startInlineEdit', 'custom_attributes.deal_code')
+        ->set('inlineEditData.custom_attributes.deal_code', 'MINE')
+        ->call('cancelInlineEdit')
+        ->assertSet('editingField', null);
+
+    expect(customValue($opportunity, $code))->toBe('OLD-001');
+});
+
+it('saves a stage picked on the stage bar', function (): void {
+    $stage = CustomAttribute::query()->forEntity(Opportunity::class)->where('code', 'stage')->firstOrFail();
+    [$first, $second] = $stage->options()->orderBy('sort_order')->get()->all();
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['custom_attributes' => ['stage' => $first->getKey()]]);
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->call('saveFieldValue', 'custom_attributes.stage', $second->getKey(), $opportunity->updated_at->toIso8601String());
+
+    expect(customValue($opportunity, $stage))->toBe($second->getKey());
+});
+
+it('refuses an unknown key in place', function (): void {
+    $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
+
+    livewire(ViewCompany::class, ['record' => $company->getKey()])
+        ->call('startInlineEdit', 'workspace_id')
+        ->assertSet('editingField', null);
+});
