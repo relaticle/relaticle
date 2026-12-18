@@ -458,7 +458,10 @@ it('lists missing options and refuses writes before creating any records', funct
     goodUser('builder@acme.com', now(), 1, source: CreationSource::API);
 
     $this->artisan('cloud:sync-good-users')->expectsOutputToContain('builder@acme.com')->expectsOutputToContain('people.plan: No subscription')->assertFailed();
-    $this->artisan('cloud:sync-good-users', ['--force' => true])->expectsOutputToContain('people.plan: No subscription')->assertFailed();
+    $this->artisan('cloud:sync-good-users', ['--force' => true])
+        ->expectsOutputToContain('people.plan: No subscription')
+        ->doesntExpectOutputToContain('builder@acme.com')
+        ->assertFailed();
 
     expect(hqPeople($this->hq))->toBeEmpty()
         ->and(resolve(CurrentWorkspace::class)->within($this->hq, fn (): int => Company::query()->count()))->toBe(0);
