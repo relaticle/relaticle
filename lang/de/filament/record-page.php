@@ -45,6 +45,7 @@ return [
         'id_copied' => 'Eintrags-ID in die Zwischenablage kopiert',
     ],
     'inline_edit' => [
+        'edit' => ':field bearbeiten',
         'saved' => 'Gespeichert',
         'stale' => 'Jemand hat diesen Eintrag geändert. Prüfe die aktuellen Werte und versuche es erneut.',
     ],

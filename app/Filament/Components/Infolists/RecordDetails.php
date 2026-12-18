@@ -29,9 +29,9 @@ final readonly class RecordDetails
     /**
      * @param  array<int, Entry>  $nativeEntries
      */
-    public static function section(Model $record, array $nativeEntries): Section
+    public static function section(Model $record, array $nativeEntries, bool $editable = false): Section
     {
-        $entries = self::entries($record, $nativeEntries)
+        $entries = self::entries($record, $nativeEntries, $editable)
             ->values()
             ->map(fn (Entry $entry): Entry => $entry
                 ->inlineLabel()
@@ -107,7 +107,7 @@ final readonly class RecordDetails
      * @param  array<int, Entry>  $nativeEntries
      * @return Collection<string, Entry>
      */
-    public static function entries(Model $record, array $nativeEntries): Collection
+    public static function entries(Model $record, array $nativeEntries, bool $editable = false): Collection
     {
         $customAttributes = CustomAttributes::infolist()->forModel($record);
 
@@ -119,6 +119,7 @@ final readonly class RecordDetails
             ->concat($customAttributes->values()->map(fn (Entry $entry): Entry => $entry
                 ->beforeLabel(Icon::make($customAttributeIcons->get($entry->getName()) ?? 'lucide-layout-grid'))))
             ->map(fn (Entry $entry): Entry => $entry->placeholder(__('filament/record-page.empty')))
+            ->map(fn (Entry $entry): Entry => $editable && ($record instanceof Company || $record instanceof People || $record instanceof Opportunity) ? EditableField::decorate($entry, $record) : $entry)
             ->keyBy(fn (Entry $entry): string => $entry->getName());
     }
 

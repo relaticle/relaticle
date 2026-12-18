@@ -57,13 +57,13 @@ final readonly class RecordOverview
      * @param  array{notes: ?string, tasks: ?string, emails: ?string}  $counts
      * @return array<int, Component>
      */
-    public static function components(Company|People|Opportunity $record, array $nativeEntries, array $highlights, array $tabKeys, array $counts): array
+    public static function components(Company|People|Opportunity $record, array $nativeEntries, array $highlights, array $tabKeys, array $counts, bool $editable = false): array
     {
         ['count' => $openTaskCount, 'items' => $openTasks] = self::openTasks($record);
 
         return [
             Group::make([
-                RecordDetails::highlights(self::highlightEntries($record, $nativeEntries, $highlights, $openTasks)),
+                RecordDetails::highlights(self::highlightEntries($record, $nativeEntries, $highlights, $openTasks, $editable)),
                 self::activity($record, $tabKeys['activity']),
                 View::make('filament.app.record-overview-related')->viewData([
                     'sections' => self::relatedSections($record, $tabKeys, $counts, $openTasks, $openTaskCount),
@@ -80,15 +80,15 @@ final readonly class RecordOverview
      * @param  Collection<int, array{id: string, title: string, due: ?CarbonInterface, assignee: ?User}>  $openTasks
      * @return array<int, Entry>
      */
-    private static function highlightEntries(Company|People|Opportunity $record, array $nativeEntries, array $names, Collection $openTasks): array
+    private static function highlightEntries(Company|People|Opportunity $record, array $nativeEntries, array $names, Collection $openTasks, bool $editable): array
     {
-        $entries = RecordDetails::entries($record, $nativeEntries);
+        $entries = RecordDetails::entries($record, $nativeEntries, $editable);
 
         return collect($names)
             ->map(fn (string $name): ?Entry => match ($name) {
                 self::NEXT_TASK => self::nextTaskEntry($openTasks->first()),
                 self::LAST_INTERACTION => self::lastInteractionEntry()->state($record->getAttribute(self::LAST_INTERACTION)),
-                self::STAGE_PROGRESS => $record instanceof Opportunity ? self::stageEntry($record) : null,
+                self::STAGE_PROGRESS => $record instanceof Opportunity ? self::stageEntry($record, $editable) : null,
                 default => self::withRecordState($entries->get($name), $record),
             })
             ->filter()
@@ -130,7 +130,7 @@ final readonly class RecordOverview
             ->placeholder(__('filament/record-page.overview.no_interaction'));
     }
 
-    private static function stageEntry(Opportunity $record): ?Entry
+    private static function stageEntry(Opportunity $record, bool $editable): ?Entry
     {
         $field = CustomAttribute::query()
             ->forEntity(Opportunity::class)
@@ -144,11 +144,14 @@ final readonly class RecordOverview
 
         $current = (string) $record->getCustomAttributeValue($field);
         $colorsEnabled = $field->settings->enable_option_colors ?? false;
+        $key = 'custom_attributes.'.OpportunityField::STAGE->value;
+        $edit = $editable && EditableField::resolve($record, $key) instanceof EditableField ? EditableField::mountJs($key) : null;
 
         return ViewEntry::make(self::STAGE_PROGRESS)
             ->label($field->name)
             ->beforeLabel(Icon::make('lucide-chart-no-axes-column'))
             ->view('filament.app.record-overview-stage', [
+                'edit' => $edit,
                 'stages' => $field->options->map(fn (CustomAttributeOption $option): array => [
                     'name' => (string) $option->getAttribute('name'),
                     'color' => $colorsEnabled ? ($option->settings->color ?? null) : null,

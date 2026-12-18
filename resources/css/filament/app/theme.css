@@ -1468,6 +1468,10 @@ html.fi-record-stacked .fi-record-layout {
         }
     }
 
+    .fi-record-stage-button {
+        @apply absolute inset-0 cursor-pointer rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-primary-500;
+    }
+
     .fi-record-overview-activity {
         @apply px-2 py-1.5;
 
@@ -3083,5 +3087,39 @@ html.fi-record-stacked .fi-record-layout {
 
     .fi-invitation-actions .fi-link {
         @apply mt-1! flex min-h-11 items-center justify-center;
+    }
+}
+
+.fi-editable-entry,
+.fi-editable-linked {
+    @apply rounded-menu-item transition-colors;
+
+    & .fi-in-entry-content-ctn {
+        @apply items-center;
+    }
+}
+
+.fi-editable-entry {
+    @apply cursor-pointer outline-none hover:bg-(--surface-row-hover-bg) focus-visible:bg-(--surface-row-hover-bg) focus-visible:ring-2 focus-visible:ring-primary-500;
+}
+
+.fi-editable-pencil,
+.fi-editable-pencil-button {
+    @apply ms-auto shrink-0 text-gray-400 opacity-0 transition-opacity dark:text-gray-500;
+}
+
+.fi-editable-pencil-button {
+    @apply cursor-pointer rounded-menu-item outline-none hover:text-gray-600 focus-visible:ring-2 focus-visible:ring-primary-500 dark:hover:text-gray-300;
+}
+
+.fi-editable-entry:is(:hover, :focus-visible) .fi-editable-pencil,
+.fi-editable-linked:is(:hover, :focus-within) .fi-editable-pencil-button {
+    @apply opacity-100;
+}
+
+@media (hover: none) {
+    .fi-editable-pencil,
+    .fi-editable-pencil-button {
+        @apply opacity-100;
     }
 }

@@ -15,10 +15,13 @@ use App\Models\User;
 use App\Support\CustomAttributes\WorkspaceCustomAttributes;
 use Carbon\CarbonImmutable;
 use Filament\Forms\Components\Field;
+use Filament\Infolists\Components\Entry;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Schema;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\HtmlString;
+use Illuminate\Support\Js;
 use Relaticle\CustomAttributes\Facades\CustomAttributes;
 
 final readonly class EditableField
@@ -63,6 +66,44 @@ final readonly class EditableField
     public static function canEdit(Company|People|Opportunity $record): bool
     {
         return Gate::allows('update', $record);
+    }
+
+    public static function mountJs(string $key): string
+    {
+        return '$wire.mountAction('.Js::from(self::ACTION).', '.Js::from(['field' => $key]).')';
+    }
+
+    public static function decorate(Entry $entry, Company|People|Opportunity $record): Entry
+    {
+        $key = $entry->getName();
+
+        if (! self::resolve($record, $key) instanceof self) {
+            return $entry;
+        }
+
+        $mount = self::mountJs($key);
+        $pencil = svg('lucide-pencil', 'fi-editable-pencil size-menu-icon')->toHtml();
+
+        if ($entry instanceof RecordChipEntry) {
+            $button = '<button type="button" class="fi-editable-pencil-button" aria-label="'.__('filament/record-page.inline_edit.edit', ['field' => e($entry->getLabel())]).'" x-on:click="'.e($mount).'">'.$pencil.'</button>';
+
+            return $entry
+                ->afterContent(new HtmlString($button))
+                ->extraEntryWrapperAttributes(['data-editable-field' => $key, 'data-loaded-at' => $record->updated_at?->toIso8601String(), 'class' => 'fi-editable-linked'], merge: true);
+        }
+
+        return $entry
+            ->afterContent(new HtmlString($pencil))
+            ->extraEntryWrapperAttributes([
+                'data-editable-field' => $key,
+                'data-loaded-at' => $record->updated_at?->toIso8601String(),
+                'role' => 'button',
+                'tabindex' => '0',
+                'class' => 'fi-editable-entry',
+                'x-on:click' => $mount,
+                'x-on:keydown.enter.prevent' => $mount,
+                'x-on:keydown.space.prevent' => $mount,
+            ], merge: true);
     }
 
     /**

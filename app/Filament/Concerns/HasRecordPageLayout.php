@@ -105,7 +105,7 @@ trait HasRecordPageLayout
                 ->verticallyAlignCenter()
                 ->extraAttributes(['class' => 'fi-record-header']),
             $this->quickActions(),
-            RecordDetails::section($this->crmRecord(), static::nativeDetailEntries()),
+            RecordDetails::section($this->crmRecord(), static::nativeDetailEntries(), $this->canEditFields()),
             CommunicationIntelligenceInfolist::section()
                 ->contained(false)
                 ->extraAttributes(['class' => 'fi-record-rail-section']),
@@ -185,6 +185,11 @@ trait HasRecordPageLayout
         return true;
     }
 
+    private function canEditFields(): bool
+    {
+        return ! $this->isEmbedded && EditableField::canEdit($this->crmRecord());
+    }
+
     public function getContentTabComponent(): Tab
     {
         return Tab::make(__('filament/record-page.overview.label'))
@@ -199,6 +204,7 @@ trait HasRecordPageLayout
                     static::highlightNames(),
                     $tabKeys,
                     $this->overviewCounts($tabKeys),
+                    $this->canEditFields(),
                 );
             });
     }

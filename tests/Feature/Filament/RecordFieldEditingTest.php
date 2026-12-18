@@ -7,6 +7,7 @@ use App\Actions\Opportunity\UpdateOpportunity;
 use App\Actions\People\UpdatePeople;
 use App\Enums\WorkspaceRole;
 use App\Filament\Components\Infolists\EditableField;
+use App\Filament\Resources\CompanyResource;
 use App\Filament\Resources\CompanyResource\Pages\ViewCompany;
 use App\Filament\Resources\OpportunityResource\Pages\ViewOpportunity;
 use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
@@ -240,4 +241,48 @@ it('fills and saves a date custom attribute', function (): void {
         ->assertHasNoActionErrors();
 
     expect(customValue($opportunity, $closes)->toDateString())->toBe('2026-05-06');
+});
+
+it('marks every editable detail and highlight for a member who can update', function (): void {
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->assertSeeHtml('data-editable-field="company.name"')
+        ->assertSeeHtml('data-editable-field="contact.name"');
+});
+
+it('marks the stage bar as editable', function (): void {
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->assertSeeHtml('fi-record-stage-button')
+        ->assertSeeHtml('custom_attributes.stage');
+});
+
+it('marks nothing for a viewer', function (): void {
+    $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
+    $viewer = User::factory()->create();
+    $this->workspace->users()->attach($viewer, ['role' => WorkspaceRole::Viewer->value]);
+    $viewer->switchWorkspace($this->workspace);
+    $this->actingAs($viewer);
+
+    livewire(ViewCompany::class, ['record' => $company->getKey()])
+        ->assertDontSeeHtml('data-editable-field');
+});
+
+it('marks nothing in the preview slide-over', function (): void {
+    $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
+
+    livewire(ViewCompany::class, ['record' => $company->getKey(), 'isEmbedded' => true])
+        ->assertDontSeeHtml('data-editable-field');
+});
+
+it('keeps the linked chip navigating beside its pencil', function (): void {
+    $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
+    $person = People::factory()->recycle([$this->user, $this->workspace])->create(['company_id' => $company->getKey()]);
+
+    livewire(ViewPeople::class, ['record' => $person->getKey()])
+        ->assertSeeHtml('href="'.CompanyResource::getUrl('view', [$company]).'"')
+        ->assertSeeHtml('data-editable-field="company.name"')
+        ->assertSeeHtml('fi-editable-pencil-button');
 });

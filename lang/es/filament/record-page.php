@@ -45,6 +45,7 @@ return [
         'id_copied' => 'ID del registro copiado al portapapeles',
     ],
     'inline_edit' => [
+        'edit' => 'Editar :field',
         'saved' => 'Guardado',
         'stale' => 'Alguien más modificó este registro. Revisa los valores actuales e inténtalo de nuevo.',
     ],

@@ -21,7 +21,16 @@
                         'fi-current' => $currentIndex === $index,
                     ])
                     style="--stage-color: {{ $stage['color'] ?? 'var(--color-gray-400)' }}"
-                ><span class="sr-only">{{ $stage['name'] }}</span></li>
+                
+                >
+                    @if ($edit)
+                        <button type="button" class="fi-record-stage-button" x-on:click="{{ $edit }}">
+                            <span class="sr-only">{{ $stage['name'] }}</span>
+                        </button>
+                    @else
+                        <span class="sr-only">{{ $stage['name'] }}</span>
+                    @endif
+                </li>
             @endforeach
         </ol>
     </div>
