@@ -4,14 +4,13 @@ declare(strict_types=1);
 
 namespace Relaticle\CustomAttributes\QueryBuilders;
 
-use Illuminate\Database\Connection;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 
-use function Filament\Support\generate_search_column_expression;
-use function Filament\Support\generate_search_term_expression;
+use function Filament\Support\apply_search_constraint;
+use function Filament\Support\generate_search_pattern;
 
 /**
  * Search a lookup entity by the attributes its own configuration declares, following
@@ -36,12 +35,10 @@ final readonly class EntitySearchQuery
             return $query;
         }
 
-        $connection = $query->getModel()->getConnection();
         $forcedCaseInsensitive = $this->isForcedCaseInsensitive($resourceClass);
-        $term = generate_search_term_expression($search, $forcedCaseInsensitive, $connection);
 
-        foreach ($this->terms($term, $resourceClass) as $word) {
-            $query->where(fn (Builder $nested): Builder => $this->matchAnyAttribute($nested, $word, $attributes, $connection, $forcedCaseInsensitive));
+        foreach ($this->terms($search, $resourceClass) as $word) {
+            $query->where(fn (Builder $nested): Builder => $this->matchAnyAttribute($nested, $word, $attributes, $forcedCaseInsensitive));
         }
 
         return $query;
@@ -54,11 +51,11 @@ final readonly class EntitySearchQuery
      * @param  array<int, string|array<int, string>>  $attributes
      * @return Builder<TModel>
      */
-    private function matchAnyAttribute(Builder $query, string $term, array $attributes, Connection $connection, ?bool $forcedCaseInsensitive): Builder
+    private function matchAnyAttribute(Builder $query, string $word, array $attributes, ?bool $forcedCaseInsensitive): Builder
     {
         foreach ($attributes as $group) {
             foreach (Arr::wrap($group) as $attribute) {
-                $this->matchAttribute($query, $term, $attribute, $connection, $forcedCaseInsensitive);
+                $this->matchAttribute($query, $word, $attribute, $forcedCaseInsensitive);
             }
         }
 
@@ -68,26 +65,31 @@ final readonly class EntitySearchQuery
     /**
      * @param  Builder<covariant Model>  $query
      */
-    private function matchAttribute(Builder $query, string $term, string $attribute, Connection $connection, ?bool $forcedCaseInsensitive): void
+    private function matchAttribute(Builder $query, string $word, string $attribute, ?bool $forcedCaseInsensitive): void
     {
         if (! str_contains($attribute, '.')) {
-            $query->orWhere(
-                generate_search_column_expression($query->qualifyColumn($attribute), $forcedCaseInsensitive, $connection),
-                'like',
-                sprintf('%%%s%%', $term),
-            );
+            apply_search_constraint($query, $query->qualifyColumn($attribute), $this->pattern($query, $word), 'or', isSearchForcedCaseInsensitive: $forcedCaseInsensitive);
 
             return;
         }
 
         $query->orWhereHas(
             Str::beforeLast($attribute, '.'),
-            fn (Builder $related): Builder => $related->where(
-                generate_search_column_expression($related->qualifyColumn(Str::afterLast($attribute, '.')), $forcedCaseInsensitive, $connection),
-                'like',
-                sprintf('%%%s%%', $term),
+            fn (Builder $related): Builder => apply_search_constraint(
+                $related,
+                $related->qualifyColumn(Str::afterLast($attribute, '.')),
+                $this->pattern($related, $word),
+                isSearchForcedCaseInsensitive: $forcedCaseInsensitive,
             ),
         );
+    }
+
+    /**
+     * @param  Builder<covariant Model>  $query
+     */
+    private function pattern(Builder $query, string $word): string
+    {
+        return generate_search_pattern($word, hasLeadingWildcard: true, hasTrailingWildcard: true, databaseConnection: $query->getConnection());
     }
 
     /**
@@ -96,21 +98,23 @@ final readonly class EntitySearchQuery
      * @param  ?class-string  $resourceClass
      * @return array<int, string>
      */
-    private function terms(string $term, ?string $resourceClass): array
+    private function terms(string $search, ?string $resourceClass): array
     {
         if (! $this->shouldSplit($resourceClass)) {
-            return [$term];
+            return [$search];
         }
 
+        $search = mb_substr($search, 0, 1000, 'UTF-8');
+
         $words = str_getcsv(
-            (string) preg_replace('/(\s|\x{3164}|\x{1160})+/u', ' ', $term),
+            (string) preg_replace('/(\s|\x{3164}|\x{1160})+/u', ' ', $search),
             separator: ' ',
             escape: '\\',
         );
 
         $words = array_values(array_filter($words, filled(...)));
 
-        return $words === [] ? [$term] : $words;
+        return $words === [] || count($words) > 50 ? [$search] : $words;
     }
 
     /**
