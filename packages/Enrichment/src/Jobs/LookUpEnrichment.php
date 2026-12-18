@@ -18,6 +18,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Queue\Attributes\Timeout;
 use Illuminate\Queue\Attributes\Tries;
 use Illuminate\Support\Facades\DB;
+use Relaticle\Enrichment\Actions\FillMappedAttributes;
 use Relaticle\Enrichment\Actions\WriteEnrichedValues;
 use Relaticle\Enrichment\Data\Candidate;
 use Relaticle\Enrichment\Data\LookupInputs;
@@ -89,6 +90,7 @@ final class LookUpEnrichment implements ShouldQueue
                 'error' => null,
                 'looked_up_at' => now(),
             ], $outcome->matched, fn (Enrichment $locked): array => $this->saveOwnFields($locked, $actor, $record, $outcome));
+            $this->fillMapped($record);
         } catch (RateLimited) {
             $this->settle(['status' => EnrichmentStatus::Queued, 'error' => 'rate_limited']);
         } catch (AnswerLost) {
@@ -160,6 +162,14 @@ final class LookUpEnrichment implements ShouldQueue
             ...$profile, 'candidates' => [$left->toArray()],
             ...($inputs instanceof LookupInputs ? ['inputs_fingerprint' => $inputs->fingerprint()] : []),
         ];
+    }
+
+    private function fillMapped(Model $record): void
+    {
+        $row = $this->row()->whereNotNull('profile')->first();
+        if ($row instanceof Enrichment) {
+            resolve(FillMappedAttributes::class)->execute($row, $record);
+        }
     }
 
     /** @return array{status: EnrichmentStatus, error: string} */

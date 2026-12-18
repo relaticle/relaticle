@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Relaticle\Enrichment\Filament\Pages;
 
 use App\Enums\CrmEntity;
+use App\Enums\WorkspaceCapability;
+use App\Models\CustomAttribute;
 use App\Models\User;
 use App\Support\CurrentSource;
 use BackedEnum;
@@ -18,13 +20,18 @@ use Filament\Support\Enums\Size;
 use Filament\Support\Enums\Width;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Number;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
+use Relaticle\Enrichment\Actions\AddEnrichedAttribute;
 use Relaticle\Enrichment\Actions\HandleEnrichment;
 use Relaticle\Enrichment\Actions\RequestEnrichments;
+use Relaticle\Enrichment\Data\AutofillSetting;
 use Relaticle\Enrichment\EnrichmentAccess;
 use Relaticle\Enrichment\EnrichmentGate;
 use Relaticle\Enrichment\EnrichmentUsage;
+use Relaticle\Enrichment\Enums\EnrichmentField;
 use Relaticle\Enrichment\Enums\EnrichmentKind;
 use Relaticle\Enrichment\Enums\EnrichmentOperation;
 use Relaticle\Enrichment\Enums\EnrichmentStatus;
@@ -54,6 +61,9 @@ final class EnrichmentPage extends Page
 
     /** @var array<string, array<string, mixed>|null> */
     private array $items = [];
+
+    /** @var array<string, array{label: string, attribute: string|null}>|null */
+    private ?array $fieldRows = null;
 
     public static function canAccess(): bool
     {
@@ -86,6 +96,7 @@ final class EnrichmentPage extends Page
     public function updatedKind(): void
     {
         $this->reviewPage = 1;
+        $this->fieldRows = null;
     }
 
     /** @return list<Action> */
@@ -147,10 +158,80 @@ final class EnrichmentPage extends Page
             });
     }
 
+    public function addAttributeAction(): Action
+    {
+        return Action::make('addAttribute')
+            ->label(__('enrichment::enrichment.page.add_attribute'))
+            ->button()
+            ->color('gray')
+            ->size(Size::Small)
+            ->databaseTransaction(false)
+            ->visible(fn (array $arguments): bool => $this->addable($arguments) instanceof EnrichmentField)
+            ->action(function (array $arguments): void {
+                $this->addAttribute($arguments);
+            });
+    }
+
     /** @return array<string, mixed> */
     protected function getViewData(): array
     {
-        return ['kinds' => EnrichmentKind::cases(), 'current' => $this->kindCase(), ...$this->reviews()];
+        return ['kinds' => EnrichmentKind::cases(), 'current' => $this->kindCase(), 'fields' => $this->fields(), ...$this->reviews()];
+    }
+
+    /** @param array<string, mixed> $arguments */
+    private function addAttribute(array $arguments): void
+    {
+        $field = $this->addable($arguments);
+        if (! $field instanceof EnrichmentField) {
+            return;
+        }
+
+        try {
+            $attribute = resolve(AddEnrichedAttribute::class)->execute($this->actor(), $this->kindCase(), $field);
+        } catch (ValidationException $error) {
+            Notification::make()->warning()->title(Arr::first(Arr::flatten($error->errors())) ?? $error->getMessage())->send();
+
+            return;
+        }
+
+        $this->fieldRows = null;
+        Notification::make()->success()->title(__('enrichment::enrichment.page.attribute_added', ['name' => $attribute->name]))->send();
+    }
+
+    /** @param array<string, mixed> $arguments */
+    private function addable(array $arguments): ?EnrichmentField
+    {
+        $field = EnrichmentField::tryFrom(is_string($arguments['field'] ?? null) ? $arguments['field'] : '');
+        $fields = $this->fields();
+
+        return $field instanceof EnrichmentField && array_key_exists($field->value, $fields) && $fields[$field->value]['attribute'] === null ? $field : null;
+    }
+
+    /** @return array<string, array{label: string, attribute: string|null}> */
+    private function fields(): array
+    {
+        return $this->fieldRows ??= $this->addableFields();
+    }
+
+    /** @return array<string, array{label: string, attribute: string|null}> */
+    private function addableFields(): array
+    {
+        if (! $this->actor()->hasWorkspaceCapability($this->workspaceId(), WorkspaceCapability::FieldsManage)) {
+            return [];
+        }
+
+        $kind = $this->kindCase();
+        $mapped = CustomAttribute::query()->where('entity_type', $kind->entityType())->get()
+            ->mapWithKeys(static fn (CustomAttribute $attribute): array => [
+                (string) AutofillSetting::fromAdditional($attribute->settings->additional)->enrichedFrom()?->value => $attribute->name,
+            ]);
+
+        $fields = [];
+        foreach (EnrichmentField::of($kind) as $field) {
+            $fields[$field->value] = ['label' => $field->label(), 'attribute' => $mapped->get($field->value)];
+        }
+
+        return $fields;
     }
 
     /** @param array<string, mixed> $arguments */

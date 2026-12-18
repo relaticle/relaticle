@@ -48,7 +48,7 @@ final readonly class WriteEnrichedValues
         $before = $this->current($locked, array_keys($values));
         $data = $this->data($values);
         if ($data !== []) {
-            CustomAttributes::writing(WriteSource::User, static fn (): mixed => DB::transaction(
+            CustomAttributes::writing(WriteSource::Enrichment, static fn (): mixed => DB::transaction(
                 static fn (): bool => $locked->update(CustomAttributeMerger::merge($locked, $data)),
             ), $actor);
         }

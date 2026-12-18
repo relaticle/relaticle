@@ -99,7 +99,7 @@ final readonly class CustomAttributeDefinitionValidator
         $settings = $validated['settings'] ?? [];
 
         if ($settings !== []) {
-            $validated['settings'] = self::validatedSettings(new CustomAttribute(['type' => $type, 'entity_type' => $entityType]), $settings);
+            $validated['settings'] = self::validatedSettings(new CustomAttribute(['type' => $type, 'entity_type' => $entityType])->forceFill(['tenant_id' => $tenantId]), $settings);
         }
 
         return $validated;

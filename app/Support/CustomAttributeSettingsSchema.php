@@ -15,6 +15,7 @@ use Relaticle\CustomAttributes\Enums\CustomAttributesFeature;
 use Relaticle\CustomAttributes\Facades\CustomAttributesType;
 use Relaticle\CustomAttributes\FeatureSystem\FeatureManager;
 use Relaticle\CustomAttributes\Support\CurrencyProvider;
+use Relaticle\Enrichment\Data\AutofillSetting;
 
 final readonly class CustomAttributeSettingsSchema
 {
@@ -41,6 +42,7 @@ final readonly class CustomAttributeSettingsSchema
         'currency_code' => 'custom-attributes::custom-attributes.currency.currency',
         'display_type' => 'custom-attributes::custom-attributes.currency.display',
         'decimal_places' => 'custom-attributes::custom-attributes.currency.decimal_places',
+        AutofillSetting::KEY => 'enrichment::enrichment.autofill.label',
     ];
 
     /**
@@ -70,7 +72,7 @@ final readonly class CustomAttributeSettingsSchema
             $rules['unique_per_entity_type'] = ['boolean'];
         }
 
-        return Arr::except([...$rules, ...self::typeRules($type)], self::RETIRED);
+        return Arr::except([...$rules, ...self::typeRules($type), ...AutofillSetting::settingRules($field)], self::RETIRED);
     }
 
     /**
@@ -89,6 +91,7 @@ final readonly class CustomAttributeSettingsSchema
         $data = clone $field->settings;
         $typeKeys = array_keys(self::typeRules(CustomAttributesType::getFieldType($field->type)));
         $touchesTypeSettings = array_intersect_key($settings, array_flip($typeKeys)) !== [];
+        $autofill = Arr::pull($settings, AutofillSetting::KEY);
 
         // Pinning every type default keeps the decimals when only the currency changes.
         $additional = $touchesTypeSettings
@@ -103,6 +106,10 @@ final readonly class CustomAttributeSettingsSchema
             }
 
             $data->{$key} = $value;
+        }
+
+        if (is_array($autofill)) {
+            $additional[AutofillSetting::KEY] = AutofillSetting::fromAdditional([AutofillSetting::KEY => $autofill])->stored();
         }
 
         $data->additional = $additional;
@@ -170,6 +177,7 @@ final readonly class CustomAttributeSettingsSchema
     public static function displayValue(string $key, mixed $value): string
     {
         return match (true) {
+            $key === AutofillSetting::KEY => AutofillSetting::fromAdditional([$key => $value])->describe(),
             is_bool($value) => $value ? (string) __('Yes') : (string) __('No'),
             $value === null || $value === '' => (string) __('None'),
             $key === 'display_type' && $value === 'symbol' => (string) __('Symbol'),
@@ -186,6 +194,7 @@ final readonly class CustomAttributeSettingsSchema
         return [
             ...Arr::except($field->settings->toArray(), ['encrypted', 'additional']),
             ...self::typeValues($field),
+            AutofillSetting::KEY => AutofillSetting::fromAdditional($field->settings->additional)->stored(),
         ];
     }
 

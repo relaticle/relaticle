@@ -284,6 +284,7 @@ return [
             'import' => 'por una importación',
             'migration' => 'por una migración',
             'ai_inferred' => 'por el asistente',
+            'enrichment' => 'por el enriquecimiento',
         ],
     ],
 ];

@@ -26,6 +26,7 @@ final readonly class ApplyEnrichments
         private Suppressions $suppressions,
         private WriteEnrichedValues $write,
         private CreateCompany $createCompany,
+        private FillMappedAttributes $fillMapped,
     ) {}
 
     /**
@@ -96,6 +97,7 @@ final readonly class ApplyEnrichments
             'error' => $refused === [] ? null : 'invalid',
             ...($left === [] ? [] : ['inputs_fingerprint' => $handler->inputs($user, $person->fresh() ?? $person)?->fingerprint() ?? $row->inputs_fingerprint]),
         ]);
+        $this->fillMapped->execute($row, $person);
 
         return $row;
     }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\Enrichment\Enums;
 
+use App\Enums\CrmEntity;
 use App\Models\Company;
 use App\Models\People;
 use Illuminate\Database\Eloquent\Model;
@@ -23,6 +24,23 @@ enum EnrichmentKind: string
             $record instanceof People => self::PeopleLinkedIn,
             $record instanceof Company => self::CompaniesProfile,
             default => throw new UnexpectedValueException,
+        };
+    }
+
+    public static function forEntityType(string $entityType): ?self
+    {
+        return match ($entityType) {
+            CrmEntity::People->value => self::PeopleLinkedIn,
+            CrmEntity::Company->value => self::CompaniesProfile,
+            default => null,
+        };
+    }
+
+    public function entityType(): string
+    {
+        return match ($this) {
+            self::PeopleLinkedIn => CrmEntity::People->value,
+            self::CompaniesProfile => CrmEntity::Company->value,
         };
     }
 

@@ -5,14 +5,20 @@ declare(strict_types=1);
 namespace Relaticle\Enrichment;
 
 use App\Models\Company;
+use App\Models\CustomAttribute;
 use App\Models\People;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
+use Relaticle\CustomAttributes\CustomAttributes;
 use Relaticle\Enrichment\Actions\StoreEnrichedImage;
 use Relaticle\Enrichment\Console\Commands\PruneEnrichmentsCommand;
 use Relaticle\Enrichment\Console\Commands\RunQueuedEnrichmentsCommand;
+use Relaticle\Enrichment\Data\AutofillSetting;
+use Relaticle\Enrichment\Enums\EnrichmentField;
 use Relaticle\Enrichment\Enums\TregEndpoint;
+use Relaticle\Enrichment\Filament\AutofillFormSection;
+use Relaticle\Enrichment\Jobs\FillMappedAttribute;
 use Relaticle\Enrichment\Models\Enrichment;
 
 final class EnrichmentServiceProvider extends ServiceProvider
@@ -57,6 +63,14 @@ final class EnrichmentServiceProvider extends ServiceProvider
                 Enrichment::query()->forRecord($record)->delete();
             });
         }
+
+        CustomAttributes::registerFieldFormSection(AutofillFormSection::components(...));
+        CustomAttribute::saved(static function (CustomAttribute $attribute): void {
+            $mapped = AutofillSetting::fromAdditional($attribute->settings->additional)->enrichedFrom() instanceof EnrichmentField;
+            if ($mapped && ($attribute->wasRecentlyCreated || $attribute->wasChanged(['settings', 'active']))) {
+                dispatch(new FillMappedAttribute($attribute->getKey(), (string) $attribute->tenant_id))->afterCommit();
+            }
+        });
 
         if ($this->app->runningInConsole()) {
             $this->commands([RunQueuedEnrichmentsCommand::class, PruneEnrichmentsCommand::class]);

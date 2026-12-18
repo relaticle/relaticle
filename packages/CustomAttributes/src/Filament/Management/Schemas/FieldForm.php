@@ -691,7 +691,7 @@ final class FieldForm implements FormInterface
 
             // Dynamic type-specific settings from field type definition
             ...self::getTypeSettingsSchema(),
-
+            ...CustomAttributes::fieldFormSections(),
         ];
 
         $generalSchema[] = self::recordConfiguration();

@@ -66,4 +66,28 @@
             @endif
         </x-filament::section>
     @endif
+
+    @if ($fields !== [])
+        <x-filament::section
+            :heading="__('enrichment::enrichment.page.fields')"
+            :description="__('enrichment::enrichment.page.fields_description')"
+        >
+            <ul class="divide-y divide-gray-200 dark:divide-white/10">
+                @foreach ($fields as $value => $field)
+                    <li wire:key="enrichment-field-{{ $value }}" class="flex min-h-10 items-center justify-between gap-3 py-2 first:pt-0 last:pb-0">
+                        <span class="min-w-0 text-sm font-medium wrap-anywhere">{{ $field['label'] }}</span>
+                        @if ($field['attribute'] !== null)
+                            <span class="shrink-0 text-sm text-gray-600 dark:text-gray-400">
+                                {{ __('enrichment::enrichment.page.mapped', ['name' => $field['attribute']]) }}
+                            </span>
+                        @else
+                            <div class="shrink-0">
+                                {{ ($this->addAttributeAction)(['field' => $value]) }}
+                            </div>
+                        @endif
+                    </li>
+                @endforeach
+            </ul>
+        </x-filament::section>
+    @endif
 </x-filament-panels::page>

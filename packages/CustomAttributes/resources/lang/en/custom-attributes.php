@@ -284,6 +284,7 @@ return [
             'import' => 'by an import',
             'migration' => 'by a migration',
             'ai_inferred' => 'by the assistant',
+            'enrichment' => 'by enrichment',
         ],
     ],
 ];

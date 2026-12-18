@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Relaticle\CustomAttributes;
 
 use Closure;
+use Filament\Schemas\Components\Component;
 use Illuminate\Database\Eloquent\Model;
 use Relaticle\CustomAttributes\Data\WriteContext;
 use Relaticle\CustomAttributes\Enums\WriteSource;
@@ -17,6 +18,8 @@ use Relaticle\CustomAttributes\Services\TenantContextService;
 
 final class CustomAttributes
 {
+    private const string FIELD_FORM_SECTIONS = 'custom-attributes.field-form-sections';
+
     /**
      * The custom attribute model that should be used by Custom Attributes.
      */
@@ -229,6 +232,23 @@ final class CustomAttributes
     }
 
     /**
+     * Add a section to the custom attribute settings form. The package stores what it saves and never reads it.
+     *
+     * @param  Closure(): list<Component>  $callback
+     */
+    public static function registerFieldFormSection(Closure $callback): void
+    {
+        // The container dies with each application, so a provider that boots again never adds a second copy.
+        app()->instance(self::FIELD_FORM_SECTIONS, [...self::fieldFormSectionCallbacks(), $callback]);
+    }
+
+    /** @return list<Component> */
+    public static function fieldFormSections(): array
+    {
+        return array_merge(...array_map(static fn (Closure $callback): array => $callback(), self::fieldFormSectionCallbacks()));
+    }
+
+    /**
      * Declare when a query with no tenant bound reads every tenant instead of none.
      *
      * @param  Closure(): bool  $callback
@@ -321,6 +341,12 @@ final class CustomAttributes
     public static function writeContext(): WriteContext
     {
         return self::$writeContext ?? new WriteContext(WriteSource::User, self::authenticatedActor());
+    }
+
+    /** @return list<Closure(): list<Component>> */
+    private static function fieldFormSectionCallbacks(): array
+    {
+        return app()->bound(self::FIELD_FORM_SECTIONS) ? resolve(self::FIELD_FORM_SECTIONS) : [];
     }
 
     private static function authenticatedActor(): ?Model
