@@ -16,6 +16,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Queue\Attributes\MaxExceptions;
+use Illuminate\Queue\Attributes\Queue;
 use Illuminate\Queue\Attributes\Timeout;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
 use Illuminate\Queue\TimeoutExceededException;
@@ -75,6 +76,7 @@ use Relaticle\Chat\Support\TurnNotes;
 use Relaticle\Chat\Support\TurnPresence;
 use Throwable;
 
+#[Queue('chat')]
 #[Timeout(self::TIMEOUT_SECONDS)]
 #[MaxExceptions(1)]
 final class ProcessChatMessage implements ShouldQueue
@@ -111,8 +113,6 @@ final class ProcessChatMessage implements ShouldQueue
         public readonly ?string $claimKey = null,
         public readonly ?string $nextStep = null,
     ) {
-        $this->onConnection(config('queue.default') === 'cloud' ? 'cloud' : 'redis-chat');
-        $this->onQueue('chat');
         $this->afterCommit = true;
     }
 

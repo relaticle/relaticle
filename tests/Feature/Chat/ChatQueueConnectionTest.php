@@ -7,23 +7,26 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Relaticle\Chat\Jobs\ProcessChatMessage;
 
-it('rides the chat connection whose retry_after clears the worker timeout', function (): void {
+mutates(ProcessChatMessage::class);
+
+it('consumes the same Redis queue as the producer with a reservation longer than the worker timeout', function (): void {
     $retryAfter = (int) config('queue.connections.redis-chat.retry_after');
-    $workerTimeouts = collect(config('horizon.environments'))
-        ->map(fn (array $supervisors): array => $supervisors['chat-supervisor'] ?? [])
-        ->filter();
 
-    expect($retryAfter)->toBeGreaterThanOrEqual(150)
-        ->and($workerTimeouts)->not->toBeEmpty();
+    expect(config('queue.connections.redis-chat.connection'))->toBe(config('queue.connections.redis.connection'))
+        ->and($retryAfter)->toBeGreaterThanOrEqual(150);
 
-    foreach ($workerTimeouts as $supervisor) {
+    foreach (['production', 'local'] as $environment) {
+        $supervisor = config("horizon.environments.{$environment}.chat-supervisor");
+
         expect($supervisor['connection'])->toBe('redis-chat')
-            ->and($retryAfter)->toBeGreaterThan((int) ($supervisor['timeout'] ?? 0));
+            ->and($supervisor['queue'])->toBe(['chat'])
+            ->and($supervisor['timeout'])->toBeGreaterThan(ProcessChatMessage::TIMEOUT_SECONDS)
+            ->and($retryAfter)->toBeGreaterThan($supervisor['timeout']);
     }
 });
 
-it('dispatches chat turns to the active chat worker', function (string $driver, string $connection): void {
-    config(['queue.default' => $driver]);
+it('dispatches turns to the chat queue on the default connection', function (string $connection): void {
+    config(['queue.default' => $connection]);
     Queue::fake([ProcessChatMessage::class]);
     $user = User::factory()->withPersonalWorkspace()->create();
 
@@ -35,9 +38,5 @@ it('dispatches chat turns to the active chat worker', function (string $driver, 
         resolved: ['provider' => 'anthropic', 'model' => 'claude-sonnet-4-6', 'id' => 'claude-sonnet-4-6', 'source' => 'auto'],
     ));
 
-    Queue::assertPushed(ProcessChatMessage::class, fn (ProcessChatMessage $job): bool => $job->connection === $connection && $job->queue === 'chat');
-})->with([
-    ['redis', 'redis-chat'],
-    ['sync', 'redis-chat'],
-    ['cloud', 'cloud'],
-]);
+    Queue::assertPushedOn('chat', ProcessChatMessage::class, fn (ProcessChatMessage $job): bool => $job->connection === null);
+})->with(['redis', 'sync', 'cloud']);
