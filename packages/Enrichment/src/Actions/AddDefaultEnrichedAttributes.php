@@ -9,6 +9,7 @@ use App\Models\CustomAttribute;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\Locales;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Relaticle\Enrichment\Data\AutofillSetting;
@@ -23,7 +24,7 @@ final readonly class AddDefaultEnrichedAttributes
     /** @param list<EnrichmentKind> $kinds */
     public function execute(string $workspaceId, array $kinds): void
     {
-        if ($kinds === [] || EnrichmentGate::allowance($workspaceId) <= 0) {
+        if ($kinds === [] || $this->recorded($workspaceId, $kinds) || EnrichmentGate::allowance($workspaceId) <= 0) {
             return;
         }
 
@@ -50,6 +51,27 @@ final readonly class AddDefaultEnrichedAttributes
         });
     }
 
+    /** @param list<EnrichmentKind> $kinds */
+    private function recorded(string $workspaceId, array $kinds): bool
+    {
+        $settings = Workspace::query()->whereKey($workspaceId)->value('enrichment_settings');
+        $added = $settings instanceof EnrichmentSettings ? $settings->addedFields : [];
+        foreach ($kinds as $kind) {
+            foreach (EnrichmentField::defaults($kind) as $field) {
+                if (! in_array($this->key($kind, $field), $added, true)) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    private function key(EnrichmentKind $kind, EnrichmentField $field): string
+    {
+        return "{$kind->value}:{$field->value}";
+    }
+
     /**
      * @param  list<string>  $added
      * @return list<string>
@@ -63,22 +85,24 @@ final readonly class AddDefaultEnrichedAttributes
 
         $considered = [];
         foreach (EnrichmentField::defaults($kind) as $field) {
-            $key = "{$kind->value}:{$field->value}";
+            $key = $this->key($kind, $field);
             if (in_array($key, $added, true)) {
                 continue;
             }
 
-            if ($mapped->containsStrict($field) || $names->containsStrict(mb_strtolower($field->label()))) {
+            $labels = [mb_strtolower($field->label()), mb_strtolower($field->label((string) config('app.fallback_locale')))];
+            if ($mapped->containsStrict($field) || $names->intersect($labels)->isNotEmpty()) {
                 $considered[] = $key;
 
                 continue;
             }
 
             try {
-                $this->add->execute($owner, $kind, $field);
+                // A savepoint, so a refused insert leaves the lock and the other defaults standing.
+                DB::transaction(fn (): CustomAttribute => $this->add->execute($owner, $kind, $field));
                 $considered[] = $key;
-            } catch (ValidationException) {
-                // A refusal such as the attribute cap leaves the field to try on a later run.
+            } catch (ValidationException|UniqueConstraintViolationException) {
+                // The attribute cap, or a member adding the same attribute this moment, leaves the field to a later run.
             }
         }
 

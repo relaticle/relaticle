@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Data\EnrichmentSettings;
 use App\Enums\WorkspaceCapability;
 use App\Enums\WorkspaceRole;
+use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\User;
 use App\Models\Workspace;
@@ -14,6 +15,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
 use Livewire\Features\SupportTesting\Testable;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 use Relaticle\Enrichment\Actions\AddDefaultEnrichedAttributes;
@@ -137,6 +140,36 @@ it('skips a field that already has a mapped attribute', function (): void {
         ->and(array_keys($added))->toEqualCanonicalizing(['industry', 'founded_year', 'location', 'employee_range'])
         ->and(AutofillSetting::fromAdditional($notes->fresh()->settings->additional)->stored())->toBe(['mode' => 'off'])
         ->and(CustomAttribute::query()->where('entity_type', 'company')->whereRaw('lower(name) = ?', ['description'])->count())->toBe(1)
+        ->and($this->workspace->fresh()->enrichment_settings->addedFields)->toHaveCount(5);
+});
+
+it('still dispatches the lookup when a member adds a default at the same moment', function (): void {
+    Queue::fake([LookUpEnrichment::class]);
+    $collided = false;
+    CustomAttribute::creating(static function (CustomAttribute $attribute) use (&$collided): void {
+        if (! $collided && $attribute->code === 'industry') {
+            $collided = true;
+            DB::table($attribute->getTable())->insert([...$attribute->getAttributes(), 'id' => (string) Str::ulid()]);
+        }
+    });
+    $first = enrichableCompany($this->user, 'Birch');
+    $second = enrichableCompany($this->user, 'Oak', ['oak.test']);
+    enrichmentOverApi($this->user);
+    $run = fn (Company $company): TestResponse => $this->postJson('/api/v1/enrichments/run', [
+        'ids' => [$this->postJson('/api/v1/enrichments', ['kind' => 'companies.profile', 'record_ids' => [$company->id]])->json('data.0.id')],
+    ]);
+
+    $run($first)->assertOk()->assertJsonPath('data.0.error', null)->assertJsonPath('data.0.status', 'queued');
+
+    Queue::assertPushed(LookUpEnrichment::class, 1);
+    expect($collided)->toBeTrue()
+        ->and(array_keys(enrichedDefaults($this->workspace, 'company')))->toBe(['description', 'location', 'employee_range', 'founded_year'])
+        ->and($this->workspace->fresh()->enrichment_settings->addedFields)->not->toContain('companies.profile:industry');
+
+    $run($second)->assertOk()->assertJsonPath('data.0.error', null);
+
+    Queue::assertPushed(LookUpEnrichment::class, 2);
+    expect(array_keys(enrichedDefaults($this->workspace, 'company')))->toContain('industry')
         ->and($this->workspace->fresh()->enrichment_settings->addedFields)->toHaveCount(5);
 });
 

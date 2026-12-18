@@ -40,10 +40,14 @@ final readonly class RunEnrichments
 
         $runnable = array_keys(array_filter($errors, is_null(...)));
         ['queued' => $queued, 'unreserved' => $unreserved] = $this->queue($user, $workspaceId, $runnable, $again);
-        $this->defaults->execute($workspaceId, array_values(array_filter(
+        $kinds = array_values(array_filter(
             EnrichmentKind::cases(),
             static fn (EnrichmentKind $kind): bool => $rows->only($queued)->contains(static fn (Enrichment $row): bool => $row->kind === $kind),
-        )));
+        ));
+        // The allowance is already reserved, so a failure here is reported and the lookups still go out.
+        rescue(function () use ($workspaceId, $kinds): void {
+            $this->defaults->execute($workspaceId, $kinds);
+        });
         foreach ($queued as $id) {
             dispatch(new LookUpEnrichment($id, $workspaceId))->afterCommit();
         }

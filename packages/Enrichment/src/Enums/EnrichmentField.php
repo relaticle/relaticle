@@ -69,9 +69,9 @@ enum EnrichmentField: string
         return $parts === [] ? null : implode(', ', array_map(trim(...), $parts));
     }
 
-    public function label(): string
+    public function label(?string $locale = null): string
     {
-        return __("enrichment::enrichment.fields.{$this->value}");
+        return __("enrichment::enrichment.fields.{$this->value}", [], $locale);
     }
 
     /** @return list<CustomAttributeType> */
