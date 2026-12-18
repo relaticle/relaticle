@@ -3123,3 +3123,7 @@ html.fi-record-stacked .fi-record-layout {
         @apply opacity-100;
     }
 }
+
+.fi-inline-edit-modal .fi-fo-field-label-ctn {
+    @apply sr-only;
+}

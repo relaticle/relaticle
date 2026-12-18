@@ -45,6 +45,7 @@ return [
         'id_copied' => 'Record ID copied to clipboard',
     ],
     'inline_edit' => [
+        'save' => 'Save',
         'edit' => 'Edit :field',
         'saved' => 'Saved',
         'stale' => 'Someone else changed this record. Review the current values and try again.',

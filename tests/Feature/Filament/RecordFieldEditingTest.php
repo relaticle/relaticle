@@ -252,10 +252,12 @@ it('marks every editable detail and highlight for a member who can update', func
 });
 
 it('marks the stage bar as editable', function (): void {
+    expect(CustomAttribute::query()->forEntity(Opportunity::class)->where('code', 'stage')->exists())->toBeTrue();
     $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
 
     livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
         ->assertSeeHtml('fi-record-stage-button')
+        ->assertSeeHtml('editField')
         ->assertSeeHtml('custom_attributes.stage');
 });
 
@@ -285,4 +287,53 @@ it('keeps the linked chip navigating beside its pencil', function (): void {
         ->assertSeeHtml('href="'.CompanyResource::getUrl('view', [$company]).'"')
         ->assertSeeHtml('data-editable-field="company.name"')
         ->assertSeeHtml('fi-editable-pencil-button');
+});
+
+it('decorates a custom attribute in the details rail with the record timestamp', function (): void {
+    dealCode($this);
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->assertSeeHtml('data-editable-field="custom_attributes.deal_code"')
+        ->assertSeeHtml('data-loaded-at="'.$opportunity->updated_at->toIso8601String().'"');
+});
+
+it('decorates a custom attribute highlight', function (): void {
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->assertSeeHtml('fi-record-highlight')
+        ->assertSeeHtml('data-editable-field="custom_attributes.amount"');
+});
+
+it('does not decorate a read-only custom attribute', function (): void {
+    dealCode($this, 'synced_code', 'text', ['read_only' => true]);
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->assertDontSeeHtml('data-editable-field="custom_attributes.synced_code"');
+});
+
+it('decorates a detail past the eighth', function (): void {
+    foreach (range(1, 8) as $position) {
+        CustomAttribute::factory()->create([
+            'tenant_id' => $this->workspace->getKey(),
+            'entity_type' => 'company',
+            'type' => 'text',
+            'code' => "extra_{$position}",
+            'name' => "Extra detail {$position}",
+            'sort_order' => 100 + $position,
+        ]);
+    }
+    $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
+
+    livewire(ViewCompany::class, ['record' => $company->getKey()])
+        ->assertSeeHtml('data-editable-field="custom_attributes.extra_8"');
+});
+
+it('lets a link inside an editable value keep its own click', function (): void {
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->assertSeeHtml("closest('a, button')");
 });

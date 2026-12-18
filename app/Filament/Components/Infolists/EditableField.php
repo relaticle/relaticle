@@ -82,6 +82,7 @@ final readonly class EditableField
         }
 
         $mount = self::mountJs($key);
+        $guarded = "if (! \$event.target.closest('a, button')) { \$event.preventDefault(); ".$mount.' }';
         $pencil = svg('lucide-pencil', 'fi-editable-pencil size-menu-icon')->toHtml();
 
         if ($entry instanceof RecordChipEntry) {
@@ -100,9 +101,9 @@ final readonly class EditableField
                 'role' => 'button',
                 'tabindex' => '0',
                 'class' => 'fi-editable-entry',
-                'x-on:click' => $mount,
-                'x-on:keydown.enter.prevent' => $mount,
-                'x-on:keydown.space.prevent' => $mount,
+                'x-on:click' => $guarded,
+                'x-on:keydown.enter' => $guarded,
+                'x-on:keydown.space' => $guarded,
             ], merge: true);
     }
 

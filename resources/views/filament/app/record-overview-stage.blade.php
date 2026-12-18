@@ -21,7 +21,6 @@
                         'fi-current' => $currentIndex === $index,
                     ])
                     style="--stage-color: {{ $stage['color'] ?? 'var(--color-gray-400)' }}"
-                
                 >
                     @if ($edit)
                         <button type="button" class="fi-record-stage-button" x-on:click="{{ $edit }}">

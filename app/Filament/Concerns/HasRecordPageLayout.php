@@ -238,6 +238,8 @@ trait HasRecordPageLayout
     {
         return Action::make(EditableField::ACTION)
             ->modalWidth(Width::Medium)
+            ->modalSubmitActionLabel(__('filament/record-page.inline_edit.save'))
+            ->extraModalWindowAttributes(['class' => 'fi-inline-edit-modal'])
             ->visible(fn (): bool => ! $this->isEmbedded && EditableField::canEdit($this->crmRecord()))
             ->modalHeading(fn (array $arguments): Htmlable|string => $this->editableField($arguments)?->label(Schema::make($this), static::getResource()) ?? '')
             ->mountUsing(function (Action $action, ?Schema $schema, array $arguments): void {
