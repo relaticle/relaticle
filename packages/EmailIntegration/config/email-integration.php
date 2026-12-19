@@ -112,6 +112,9 @@ return [
         'automated',
     ],
 
+    // Laravel Cloud replaces the local disk on every deploy, so production points this at a bucket.
+    'attachments_disk' => env('EMAIL_ATTACHMENTS_DISK', 'local'),
+
     /*
      * Sync settings, overridable via .env
      */

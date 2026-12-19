@@ -178,15 +178,15 @@ final readonly class EmailInlineImageEmbedder
             return null;
         }
 
-        $disk = Storage::disk(EmailAttachment::DISK);
+        $disk = Storage::disk(EmailAttachment::disk());
         $mimeType = (string) $disk->mimeType($path);
 
         $extension = $this->extensionFromMimeType($mimeType);
         $destination = 'email-attachments/'.Str::ulid().'.'.$extension;
 
-        Storage::disk(EmailAttachment::DISK)->put($destination, $disk->get($path) ?? '');
+        Storage::disk(EmailAttachment::disk())->put($destination, $disk->get($path) ?? '');
 
-        if (! Storage::disk(EmailAttachment::DISK)->exists($destination)) {
+        if (! Storage::disk(EmailAttachment::disk())->exists($destination)) {
             return null;
         }
 
@@ -218,7 +218,7 @@ final readonly class EmailInlineImageEmbedder
         $extension = $this->extensionFromMimeType($mimeType);
         $destination = 'email-attachments/'.Str::ulid().'.'.$extension;
 
-        Storage::disk(EmailAttachment::DISK)->put($destination, $binary);
+        Storage::disk(EmailAttachment::disk())->put($destination, $binary);
 
         return [
             'path' => $destination,

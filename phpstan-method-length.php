@@ -20,7 +20,6 @@ return [
                 'App\Mcp\Tools\SearchTool::handle' => 77,
                 'App\Providers\AppServiceProvider::configureFilament' => 72,
                 'App\Providers\Filament\AppPanelProvider::panel' => 217,
-                'App\Providers\HealthServiceProvider::boot' => 63,
                 'App\Services\AvatarService::getInitials' => 70,
                 'App\Support\CustomAttributeOptionPlan::validated' => 90,
                 'Relaticle\Chat\Queries\ConversationMessagesQuery::get' => 79,

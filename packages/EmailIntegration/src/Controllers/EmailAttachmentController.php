@@ -93,7 +93,7 @@ final readonly class EmailAttachmentController
 
             abort_if(blank($storagePath), 404, 'Attachment is not available for download.');
 
-            $disk = Storage::disk(EmailAttachment::DISK);
+            $disk = Storage::disk(EmailAttachment::disk());
 
             abort_unless($disk->exists($storagePath), 404, 'Attachment is not available for download.');
 
