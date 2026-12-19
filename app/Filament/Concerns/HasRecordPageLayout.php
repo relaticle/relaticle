@@ -25,6 +25,7 @@ use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Carbon\Exceptions\InvalidFormatException;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\CreateAction;
@@ -52,6 +53,7 @@ use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\HtmlString;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Relaticle\EmailIntegration\Filament\Actions\ComposeEmailAction;
@@ -286,29 +288,30 @@ trait HasRecordPageLayout
 
     public function startInlineEdit(string $field): void
     {
-        $editable = EditableField::resolve($this->crmRecord(), $field);
+        $editable = $this->guardedField($field);
 
-        if (! $editable instanceof EditableField || $this->isEmbedded || ! EditableField::canEdit($this->crmRecord())) {
+        if (! $editable instanceof EditableField) {
             return;
         }
 
         $this->editingField = $field;
         $this->editLoadedAt = $this->crmRecord()->updated_at?->toIso8601String();
-        $this->inlineEditData = Arr::undot([$editable->statePath() => $editable->currentValue($this->crmRecord())]);
+        unset($this->cachedSchemas['inlineEditForm']);
 
-        $leaf = collect($this->getSchema('inlineEditForm')?->getFlatFields(withHidden: true))->first();
+        $schema = $this->getSchema('inlineEditForm');
+        $schema?->fill(Arr::undot([$editable->statePath() => $editable->currentValue($this->crmRecord())]));
+        $leaf = collect($schema?->getFlatFields(withHidden: true))->first();
 
         if (! $leaf instanceof Component || ! EditableField::editsInPlace($leaf)) {
-            $this->editingField = null;
-            $this->inlineEditData = [];
+            $this->cancelInlineEdit();
             $this->mountAction(EditableField::ACTION, ['field' => $field]);
         }
     }
 
     public function saveInlineEdit(): void
     {
-        $field = $this->editingField === null ? null : EditableField::resolve($this->crmRecord(), $this->editingField);
-        abort_unless($field instanceof EditableField, 404);
+        $field = $this->guardedField($this->editingField);
+        abort_unless($field instanceof EditableField, 403);
 
         $data = $this->getSchema('inlineEditForm')?->getState() ?? [];
 
@@ -324,23 +327,41 @@ trait HasRecordPageLayout
 
     public function saveFieldValue(string $field, mixed $value, string $loadedAt): void
     {
-        $editable = EditableField::resolve($this->crmRecord(), $field);
-        abort_unless($editable instanceof EditableField && ! $this->isEmbedded, 404);
+        $editable = $this->guardedField($field);
+        abort_unless($editable instanceof EditableField, 403);
+
+        $previous = [$this->editingField, $this->editLoadedAt, $this->inlineEditData];
 
         $this->editingField = $field;
         $this->editLoadedAt = $loadedAt;
         $this->inlineEditData = Arr::undot([$editable->statePath() => $value]);
+        unset($this->cachedSchemas['inlineEditForm']);
 
-        $this->saveInlineEdit();
+        try {
+            $this->saveInlineEdit();
+        } catch (ValidationException $exception) {
+            Notification::make()->danger()->title((string) collect($exception->errors())->flatten()->first())->send();
+        } finally {
+            [$this->editingField, $this->editLoadedAt, $this->inlineEditData] = $previous;
+            unset($this->cachedSchemas['inlineEditForm']);
+        }
+    }
+
+    private function guardedField(?string $key): ?EditableField
+    {
+        if ($key === null || $this->isEmbedded || ! EditableField::canEdit($this->crmRecord())) {
+            return null;
+        }
+
+        return EditableField::resolve($this->crmRecord(), $key);
     }
 
     private function saveEditableField(EditableField $field, mixed $value): bool
     {
-        $expected = $this->editLoadedAt === null ? null : CarbonImmutable::parse($this->editLoadedAt);
-
         try {
+            $expected = $this->editLoadedAt === null ? null : CarbonImmutable::parse($this->editLoadedAt);
             $field->save(auth()->user(), $this->crmRecord(), $value, $expected);
-        } catch (StaleRecordException) {
+        } catch (StaleRecordException|InvalidFormatException) {
             $this->refreshRecordPage();
             $this->notifyStale();
 

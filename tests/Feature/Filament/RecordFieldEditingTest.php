@@ -18,9 +18,10 @@ use App\Models\People;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
+use Relaticle\CustomAttributes\Filament\Integration\Builders\FormContainer;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 
-mutates(UpdateCompany::class, UpdatePeople::class, UpdateOpportunity::class, ViewCompany::class, ViewPeople::class, ViewOpportunity::class, EditableField::class);
+mutates(UpdateCompany::class, UpdatePeople::class, UpdateOpportunity::class, ViewCompany::class, ViewPeople::class, ViewOpportunity::class, EditableField::class, FormContainer::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
@@ -358,6 +359,8 @@ it('stores null when a select is cleared in place', function (): void {
     $first = $stage->options()->create(['tenant_id' => $this->workspace->getKey(), 'name' => 'Alpha', 'sort_order' => 1]);
     $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['custom_attributes' => ['stage_pick' => $first->getKey()]]);
 
+    expect(customValue($opportunity, $stage))->not->toBeNull();
+
     livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
         ->call('startInlineEdit', 'custom_attributes.stage_pick')
         ->assertSet('editingField', 'custom_attributes.stage_pick')
@@ -372,9 +375,12 @@ it('stores null when a date is cleared in place', function (): void {
     $closes = dealCode($this, 'closes_on', 'date');
     $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['custom_attributes' => ['closes_on' => '2026-03-04']]);
 
+    expect(customValue($opportunity, $closes))->not->toBeNull();
+
     livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
         ->call('startInlineEdit', 'custom_attributes.closes_on')
         ->assertSet('editingField', 'custom_attributes.closes_on')
+        ->assertSet('inlineEditData.custom_attributes.closes_on', '2026-03-04 00:00:00')
         ->set('inlineEditData.custom_attributes.closes_on', '')
         ->call('saveInlineEdit');
 
@@ -454,5 +460,82 @@ it('refuses an unknown key in place', function (): void {
 
     livewire(ViewCompany::class, ['record' => $company->getKey()])
         ->call('startInlineEdit', 'workspace_id')
+        ->assertSet('editingField', null)
+        ->assertSet('inlineEditData', [])
+        ->assertActionNotMounted('editField');
+});
+
+function stageOptions(object $test): array
+{
+    $stage = CustomAttribute::query()->forEntity(Opportunity::class)->where('code', 'stage')->firstOrFail();
+    $options = $stage->options()->orderBy('sort_order')->get()->all();
+    $opportunity = Opportunity::factory()->recycle([$test->user, $test->workspace])->create(['custom_attributes' => ['stage' => $options[0]->getKey()]]);
+
+    return [$stage, $options, $opportunity];
+}
+
+it('writes nothing when the stage bar names an unknown key', function (): void {
+    [$stage, $options, $opportunity] = stageOptions($this);
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->call('saveFieldValue', 'workspace_id', 'x', $opportunity->updated_at->toIso8601String())
+        ->assertForbidden();
+
+    expect(customValue($opportunity, $stage))->toBe($options[0]->getKey());
+});
+
+it('refuses the stage bar save on the embedded page', function (): void {
+    [$stage, $options, $opportunity] = stageOptions($this);
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey(), 'isEmbedded' => true])
+        ->call('saveFieldValue', 'custom_attributes.stage', $options[1]->getKey(), $opportunity->updated_at->toIso8601String())
+        ->assertForbidden();
+
+    expect(customValue($opportunity, $stage))->toBe($options[0]->getKey());
+});
+
+it('refuses a stage bar save from an old page', function (): void {
+    [$stage, $options, $opportunity] = stageOptions($this);
+    $loadedAt = $opportunity->updated_at->toIso8601String();
+    Opportunity::query()->whereKey($opportunity)->update(['updated_at' => now()->addMinute()]);
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->call('saveFieldValue', 'custom_attributes.stage', $options[1]->getKey(), $loadedAt)
+        ->assertNotified(__('filament/record-page.inline_edit.stale'));
+
+    expect(customValue($opportunity, $stage))->toBe($options[0]->getKey());
+});
+
+it('treats an unparsable loaded-at as stale', function (): void {
+    [$stage, $options, $opportunity] = stageOptions($this);
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->call('saveFieldValue', 'custom_attributes.stage', $options[1]->getKey(), 'not a date')
+        ->assertOk()
+        ->assertNotified(__('filament/record-page.inline_edit.stale'));
+
+    expect(customValue($opportunity, $stage))->toBe($options[0]->getKey());
+});
+
+it('rejects a stage that is not one of the options', function (): void {
+    [$stage, $options, $opportunity] = stageOptions($this);
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->call('saveFieldValue', 'custom_attributes.stage', 'not-an-option', $opportunity->updated_at->toIso8601String())
+        ->assertOk()
         ->assertSet('editingField', null);
+
+    expect(customValue($opportunity, $stage))->toBe($options[0]->getKey());
+});
+
+it('leaves an open inline edit alone when the stage bar saves', function (): void {
+    $code = dealCode($this);
+    [$stage, $options, $opportunity] = stageOptions($this);
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->call('startInlineEdit', 'custom_attributes.deal_code')
+        ->call('saveFieldValue', 'custom_attributes.stage', 'not-an-option', $opportunity->updated_at->toIso8601String())
+        ->assertSet('editingField', 'custom_attributes.deal_code');
+
+    expect(customValue($opportunity, $stage))->toBe($options[0]->getKey());
 });
