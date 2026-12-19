@@ -18,6 +18,7 @@ use Relaticle\Enrichment\Actions\WriteEnrichedValues;
 use Relaticle\Enrichment\EnrichmentServiceProvider;
 use Relaticle\Enrichment\Enums\EmployeeRange;
 use Relaticle\Enrichment\Enums\EnrichmentStatus;
+use Relaticle\Enrichment\Jobs\EnrichNewRecord;
 use Relaticle\Enrichment\Jobs\LookUpEnrichment;
 use Relaticle\Enrichment\Jobs\StoreEnrichedPhoto;
 use Relaticle\Enrichment\Kinds\CompanyProfile;
@@ -37,6 +38,7 @@ mutates(
 );
 
 beforeEach(function (): void {
+    Queue::fake([EnrichNewRecord::class]);
     Http::fake();
     Storage::fake('public');
     Storage::fake('local');
@@ -215,7 +217,7 @@ it('stores twelve profile fields and nothing else', function (): void {
 });
 
 it('returns a reserved match and deletes the rows when a company is deleted permanently', function (): void {
-    Queue::fake([LookUpEnrichment::class]);
+    Queue::fake([LookUpEnrichment::class, EnrichNewRecord::class]);
     $company = enrichableCompany($this->user, 'Birch');
     enrichNow($company);
     $reserved = $this->usage->value('attempts');

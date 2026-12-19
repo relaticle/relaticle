@@ -26,6 +26,7 @@ use Relaticle\CustomAttributes\Enums\WriteSource;
 use Relaticle\CustomAttributes\Filament\Integration\Factories\FieldColumnFactory;
 use Relaticle\CustomAttributes\Filament\Integration\Support\SourceMark;
 use Relaticle\CustomAttributes\Services\TenantContextService;
+use Relaticle\Enrichment\Jobs\EnrichNewRecord;
 
 mutates(
     SourceMark::class,
@@ -34,6 +35,7 @@ mutates(
 );
 
 beforeEach(function (): void {
+    Queue::fake([EnrichNewRecord::class]);
     Http::fake();
     Queue::fake();
     $this->user = User::factory()->withWorkspace()->create();

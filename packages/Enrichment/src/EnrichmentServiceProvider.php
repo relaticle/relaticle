@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\Enrichment;
 
+use App\Enums\CreationSource;
 use App\Events\WorkspaceCreated;
 use App\Models\Company;
 use App\Models\CustomAttribute;
@@ -17,11 +18,14 @@ use Relaticle\Enrichment\Actions\StoreEnrichedImage;
 use Relaticle\Enrichment\Console\Commands\CreateEnrichedAttributesCommand;
 use Relaticle\Enrichment\Console\Commands\PruneEnrichmentsCommand;
 use Relaticle\Enrichment\Console\Commands\RunQueuedEnrichmentsCommand;
+use Relaticle\Enrichment\Console\Commands\SweepEnrichmentsCommand;
 use Relaticle\Enrichment\Data\AutofillSetting;
 use Relaticle\Enrichment\Enums\AutofillMode;
 use Relaticle\Enrichment\Enums\EnrichedAttribute;
+use Relaticle\Enrichment\Enums\EnrichmentKind;
 use Relaticle\Enrichment\Enums\TregEndpoint;
 use Relaticle\Enrichment\Filament\AutofillFormSection;
+use Relaticle\Enrichment\Jobs\EnrichNewRecord;
 use Relaticle\Enrichment\Models\Enrichment;
 
 final class EnrichmentServiceProvider extends ServiceProvider
@@ -58,6 +62,12 @@ final class EnrichmentServiceProvider extends ServiceProvider
 
                 Enrichment::query()->forRecord($record)->delete();
             });
+            // Sample addresses are invented. The job judges eligibility, because a record's addresses are saved after it is created.
+            $model::created(static function (People|Company $record): void {
+                if ($record->creation_source !== CreationSource::SAMPLE && EnrichmentGate::allowance($record->workspace_id) > 0) {
+                    dispatch(new EnrichNewRecord(EnrichmentKind::lookingUp($record), $record->getKey(), $record->workspace_id))->afterCommit();
+                }
+            });
         }
 
         CustomAttributes::registerFieldFormSection(AutofillFormSection::components(...));
@@ -76,7 +86,7 @@ final class EnrichmentServiceProvider extends ServiceProvider
         });
 
         if ($this->app->runningInConsole()) {
-            $this->commands([RunQueuedEnrichmentsCommand::class, PruneEnrichmentsCommand::class, CreateEnrichedAttributesCommand::class]);
+            $this->commands([RunQueuedEnrichmentsCommand::class, PruneEnrichmentsCommand::class, CreateEnrichedAttributesCommand::class, SweepEnrichmentsCommand::class]);
         }
     }
 

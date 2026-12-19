@@ -12,7 +12,7 @@ use Relaticle\Enrichment\Models\Enrichment;
 
 interface Kind
 {
-    public function inputs(User $actor, Model $record, bool $automatic = false): ?LookupInputs;
+    public function inputs(User $actor, Model $record): ?LookupInputs;
 
     public function ceilingMicro(LookupInputs $inputs): int;
 

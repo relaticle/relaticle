@@ -21,6 +21,7 @@ use Filament\Forms\Components\Radio;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Testing\Fluent\AssertableJson;
@@ -41,6 +42,7 @@ use Relaticle\Enrichment\Enums\EmployeeRange;
 use Relaticle\Enrichment\Enums\EnrichedAttribute;
 use Relaticle\Enrichment\Enums\EnrichmentStatus;
 use Relaticle\Enrichment\Filament\AutofillFormSection;
+use Relaticle\Enrichment\Jobs\EnrichNewRecord;
 use Relaticle\Enrichment\Jobs\FillEnrichedAttributes;
 
 mutates(
@@ -56,6 +58,7 @@ mutates(
 );
 
 beforeEach(function (): void {
+    Queue::fake([EnrichNewRecord::class]);
     Http::fake();
     Storage::fake('public');
     Storage::fake('local');

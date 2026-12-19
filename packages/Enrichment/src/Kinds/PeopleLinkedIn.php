@@ -61,7 +61,7 @@ final readonly class PeopleLinkedIn implements Kind
             && $person->customAttributes()->active()->where('code', PeopleField::LINKEDIN->value)->where('type', PeopleField::LINKEDIN->getFieldType())->exists();
     }
 
-    public function inputs(User $actor, Model $record, bool $automatic = false): ?LookupInputs
+    public function inputs(User $actor, Model $record): ?LookupInputs
     {
         // The panel memoizes membership on the user, even across a multi-step lookup.
         $fresh = $actor->fresh();
@@ -84,7 +84,7 @@ final readonly class PeopleLinkedIn implements Kind
         $emails = array_values(array_unique(array_filter($addresses, fn (string $email): bool => filter_var($email, FILTER_VALIDATE_EMAIL) !== false
             && ! preg_match(self::ROLE_ADDRESS, $email) && ! $this->automated->matches($email))));
 
-        return $emails === [] ? null : new LookupInputs($record->id, $emails, null, null);
+        return $emails === [] ? null : new LookupInputs($record->id, $this->ordered($record, $emails), null, null);
     }
 
     public function ceilingMicro(LookupInputs $inputs): int
@@ -312,6 +312,27 @@ final readonly class PeopleLinkedIn implements Kind
         );
 
         return array_values(array_filter(Arr::wrap($attribute instanceof CustomAttribute ? $record->getCustomAttributeValue($attribute) : null), is_string(...)));
+    }
+
+    /**
+     * @param  list<string>  $emails
+     * @return list<string>
+     */
+    private function ordered(People $person, array $emails): array
+    {
+        // One person gets one paid chain, and it stops at the first address a provider knows.
+        $name = $this->fullName($person);
+        $surname = $name === null ? '' : str_replace(' ', '', $this->plain(Str::afterLast(Str::squish($name), ' ')));
+        $person->loadMissing('company');
+        $hosts = $person->company instanceof Company ? $this->companyHosts($person->company) : [];
+        $rank = fn (string $email): int => match (true) {
+            mb_strlen($surname) >= 4 && str_contains(str_replace(' ', '', $this->plain(Str::before($email, '@'))), $surname) => 0,
+            in_array($this->domains->host(Str::afterLast($email, '@')), $hosts, true) => 1,
+            default => 2,
+        };
+        usort($emails, static fn (string $first, string $second): int => $rank($first) <=> $rank($second));
+
+        return $emails;
     }
 
     private function fullName(People $person): ?string

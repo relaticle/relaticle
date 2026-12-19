@@ -11,9 +11,11 @@ use App\Models\People;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
+use Illuminate\Support\Facades\Queue;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 use Relaticle\Enrichment\Actions\CreateEnrichedAttributes;
 use Relaticle\Enrichment\Enums\EnrichmentStatus;
+use Relaticle\Enrichment\Jobs\EnrichNewRecord;
 use Relaticle\Enrichment\Jobs\FillEnrichedAttributes;
 use Relaticle\Enrichment\Models\Enrichment;
 use Relaticle\Enrichment\ProtectEnrichedEdits;
@@ -21,6 +23,7 @@ use Relaticle\Enrichment\ProtectEnrichedEdits;
 mutates(ProtectEnrichedEdits::class);
 
 beforeEach(function (): void {
+    Queue::fake([EnrichNewRecord::class]);
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $workspace = $this->user->currentWorkspace;

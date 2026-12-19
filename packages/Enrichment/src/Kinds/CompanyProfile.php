@@ -49,7 +49,7 @@ final readonly class CompanyProfile implements Kind
         return $workspace === $company->workspace_id && EnrichmentAccess::offered($user, $company->workspace_id) && $user->can('update', $company);
     }
 
-    public function inputs(User $actor, Model $record, bool $automatic = false): ?LookupInputs
+    public function inputs(User $actor, Model $record): ?LookupInputs
     {
         // The panel memoizes membership on the user, even across a multi-step lookup.
         $fresh = $actor->fresh();

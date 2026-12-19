@@ -11,7 +11,6 @@ use Illuminate\Database\Eloquent\Model;
 use Relaticle\Enrichment\Contracts\Kind;
 use Relaticle\Enrichment\Data\LookupInputs;
 use Relaticle\Enrichment\EnrichmentAccess;
-use Relaticle\Enrichment\EnrichmentUsage;
 use Relaticle\Enrichment\Enums\EnrichmentKind;
 use Relaticle\Enrichment\Enums\EnrichmentStatus;
 use Relaticle\Enrichment\Models\Enrichment;
@@ -40,13 +39,12 @@ final readonly class RequestEnrichments
             ->get()
             ->keyBy('record_id');
         $handler = $kind->handler();
-        $spent = EnrichmentUsage::for($workspaceId)->remaining() === 0;
         $results = [];
         foreach ($recordIds as $id) {
             $record = $records->get($id);
             $visible = $record instanceof Model && $user->can('view', $record) && $user->can('update', $record);
             $results[] = ['record_id' => $id] + ($visible
-                ? $this->one($user, $handler, $record, $rows->get($id), $spent, [
+                ? $this->one($user, $handler, $record, $rows->get($id), [
                     'workspace_id' => $workspaceId, 'kind' => $kind, 'custom_attribute_id' => $attributeId, 'source' => $source,
                 ])
                 : ['row' => null, 'error' => 'not_found']);
@@ -59,7 +57,7 @@ final readonly class RequestEnrichments
      * @param  array{workspace_id: string, kind: EnrichmentKind, custom_attribute_id: string|null, source: CreationSource}  $defaults
      * @return array{row: Enrichment|null, error: string|null}
      */
-    private function one(User $user, Kind $handler, Model $record, ?Enrichment $row, bool $spent, array $defaults): array
+    private function one(User $user, Kind $handler, Model $record, ?Enrichment $row, array $defaults): array
     {
         if ($row instanceof Enrichment && ($row->status->inFlight() || $row->status === EnrichmentStatus::Restricted)) {
             return ['row' => $row, 'error' => $row->status === EnrichmentStatus::Restricted ? 'restricted' : null];
@@ -75,10 +73,6 @@ final readonly class RequestEnrichments
             if ($row->status->inFlight() || $row->status === EnrichmentStatus::Restricted) {
                 return ['row' => $row, 'error' => $row->status === EnrichmentStatus::Restricted ? 'restricted' : null];
             }
-        }
-
-        if ($spent) {
-            return ['row' => $row, 'error' => 'allowance'];
         }
 
         if (! $row instanceof Enrichment) {

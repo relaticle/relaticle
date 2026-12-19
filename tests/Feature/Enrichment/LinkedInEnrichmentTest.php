@@ -18,6 +18,7 @@ use Filament\Facades\Filament;
 use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Psr7\Response as Psr7Response;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Http\Client\Events\RequestSending;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\Client\StrayRequestException;
@@ -45,6 +46,7 @@ use Relaticle\Enrichment\EnrichmentAccess;
 use Relaticle\Enrichment\EnrichmentUsage;
 use Relaticle\Enrichment\Enums\EnrichmentStatus;
 use Relaticle\Enrichment\Enums\TregEndpoint;
+use Relaticle\Enrichment\Jobs\EnrichNewRecord;
 use Relaticle\Enrichment\Jobs\LookUpEnrichment;
 use Relaticle\Enrichment\Jobs\StoreEnrichedPhoto;
 use Relaticle\Enrichment\Kinds\PeopleLinkedIn;
@@ -70,6 +72,7 @@ mutates(
 );
 
 beforeEach(function (): void {
+    Queue::fake([EnrichNewRecord::class]);
     Http::fake();
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
@@ -257,7 +260,7 @@ it('offers access only with an explicit opt-in and complete provider settings', 
     expect($offered())->toBeFalse();
 });
 
-it('refuses a lookup once the month\'s attempts reach a lowered allowance', function (): void {
+it('holds a lookup once the month\'s attempts reach a lowered allowance', function (): void {
     $this->usage->insert([
         'workspace_id' => $this->workspace->id,
         'month' => today('UTC')->startOfMonth()->toDateString(),
@@ -266,8 +269,10 @@ it('refuses a lookup once the month\'s attempts reach a lowered allowance', func
     ]);
     config(['enrichment.allowance' => 3]);
 
-    expect(enrichNow($this->person))->toMatchArray(['row' => null, 'error' => 'allowance'])
-        ->and(DB::table('enrichments')->count())->toBe(0);
+    expect(enrichNow($this->person)['error'])->toBe('allowance')
+        ->and(enrichmentRow($this->person)->status)->toBe(EnrichmentStatus::Expired)
+        ->and(enrichmentRow($this->person)->error)->toBe('allowance')
+        ->and($this->usage->value('attempts'))->toBe(3);
 
     config(['enrichment.allowance' => 4]);
     Queue::fake();
@@ -844,9 +849,16 @@ it('saves the link and name on a name match and writes nothing on a conflict', f
 
 it('counts no match for a profile it cannot confirm and looks the person up again once an address is added', function (): void {
     $http = linkedinGateway();
-    $calls = $http->fakeSequence('https://treg.to/call/*');
-    linkedInMatch($calls, 'ella', ['firstName' => 'Ella', 'lastName' => 'Stone']);
-    linkedInMatch(linkedInAddressMisses($calls), 'sam-thomas', ['firstName' => 'Sam', 'lastName' => 'Thomas']);
+    $http->fake([
+        'https://treg.to/call/'.TregEndpoint::GetLeadsPerson->value.'*' => function (Request $request): PromiseInterface {
+            $email = $request->data()['items'][0]['email'];
+
+            return Http::response(linkedInLead($email === 'sam@example.test' ? 'ella' : 'sam-thomas', [], $email), 200, ['X-Treg-Cost-Micro' => '855']);
+        },
+        'https://treg.to/call/'.TregEndpoint::HarvestProfile->value.'*' => fn (Request $request): PromiseInterface => str_contains($request->url(), 'ella')
+            ? Http::response(linkedInProfile('ella', ['firstName' => 'Ella', 'lastName' => 'Stone']), 200, ['X-Treg-Cost-Micro' => '4000'])
+            : Http::response(linkedInProfile('sam-thomas', ['firstName' => 'Sam', 'lastName' => 'Thomas']), 200, ['X-Treg-Cost-Micro' => '4000']),
+    ]);
     $sam = enrichablePerson($this->user, 'sam@example.test');
 
     $missed = enrichNow($sam)['row'];
@@ -863,8 +875,12 @@ it('counts no match for a profile it cannot confirm and looks the person up agai
         ->and(enrichmentRow($sam)->id)->toBe($missed->id)
         ->and(savedLinkedIn($sam))->toBe(['https://www.linkedin.com/in/sam-thomas'])
         ->and($this->usage->value('attempts'))->toBe(1)
-        ->and(enrichmentCallKeys($http))->toHaveCount(7)
-        ->and(enrichmentCallKeys($http)->unique())->toHaveCount(7);
+        ->and(array_column(enrichmentCallLog($http), 0))->toBe([
+            'getleadsio.people.enrich.from_email', 'harvestapi.linkedin.user.profile.main',
+            'getleadsio.people.enrich.from_email', 'harvestapi.linkedin.user.profile.main',
+        ])
+        ->and(enrichmentCallLog($http)[2][1])->toBe(['items' => [['email' => 'sam.thomas@birch.test']]])
+        ->and(enrichmentCallKeys($http)->unique())->toHaveCount(4);
 });
 
 it('accepts a last name of four letters before the @ and not three', function (string $email, string $last, array $saved): void {
@@ -1177,7 +1193,7 @@ it('drops a photo the image library cannot read and saves it on the next run', f
 
 it('offers a photo again once its download has been lost for an hour', function (): void {
     Storage::fake('local');
-    Queue::fake([StoreEnrichedPhoto::class]);
+    Queue::fake([StoreEnrichedPhoto::class, EnrichNewRecord::class]);
     $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
     $element = ['firstName' => 'Nora', 'lastName' => 'Reyes', 'photo' => 'https://media.licdn.com/dms/image/nora.jpg'];
     linkedInMatch(linkedinGateway()->fakeSequence('https://treg.to/call/*'), 'nora', $element)
@@ -1205,7 +1221,7 @@ it('offers a photo again once its download has been lost for an hour', function 
 it('deletes a photo whose entry was replaced while it downloaded', function (): void {
     Storage::fake('local');
     $queue = Queue::getFacadeRoot();
-    Queue::fake([StoreEnrichedPhoto::class]);
+    Queue::fake([StoreEnrichedPhoto::class, EnrichNewRecord::class]);
     $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
     $element = ['firstName' => 'Nora', 'lastName' => 'Reyes', 'photo' => 'https://media.licdn.com/dms/image/nora.jpg'];
     $downloads = 0;
@@ -1304,13 +1320,13 @@ it('fails a row lost while running, returns its match and keeps its key', functi
     $row->update(['status' => EnrichmentStatus::Running]);
 
     $this->travel(9)->minutes();
-    $this->artisan('enrichment:run')->expectsOutput('Failed 0 and dispatched 0 enrichment(s).')->assertSuccessful();
+    $this->artisan('enrichment:run')->expectsOutput('Failed 0, dispatched 0 and resumed 0 enrichment(s).')->assertSuccessful();
 
     expect(enrichmentRow($this->person)->status)->toBe(EnrichmentStatus::Running)
         ->and($this->usage->value('attempts'))->toBe(1);
 
     $this->travel(2)->minutes();
-    $this->artisan('enrichment:run')->expectsOutput('Failed 1 and dispatched 0 enrichment(s).')->assertSuccessful();
+    $this->artisan('enrichment:run')->expectsOutput('Failed 1, dispatched 0 and resumed 0 enrichment(s).')->assertSuccessful();
 
     expect(enrichmentRow($this->person))->status->toBe(EnrichmentStatus::Failed)->error->toBe('failed')->attempt->toBe(0)
         ->and($this->usage->value('attempts'))->toBe(0);
@@ -1355,6 +1371,30 @@ it('ends a queued row without a call when its person or its requester is gone', 
         ->and($this->usage->value('attempts'))->toBeNull();
     $http->assertNothingSent();
 })->with([['person', 'record_missing'], ['requester', 'forbidden']]);
+
+it('fails a row whose person is deleted while its match saves and returns the match', function (): void {
+    $http = linkedinGateway();
+    linkedInMatch($http->fakeSequence('https://treg.to/call/*'), 'nora', ['firstName' => 'Nora', 'lastName' => 'Reyes']);
+    $queue = Queue::getFacadeRoot();
+    Queue::fake();
+    $row = enrichNow($this->person)['row'];
+    Queue::swap($queue);
+    $deleted = false;
+    DB::listen(function (QueryExecuted $query) use (&$deleted): void {
+        if (! $deleted && str_contains($query->sql, 'from "enrichments"') && str_contains($query->sql, 'for update')) {
+            $deleted = true;
+            $this->person->delete();
+        }
+    });
+
+    LookUpEnrichment::dispatch($row->id, $this->workspace->id);
+
+    expect(enrichmentRow($this->person))->status->toBe(EnrichmentStatus::Failed)->error->toBe('record_missing')
+        ->profile->toBeNull()->reserved_month->toBeNull()
+        ->and($deleted)->toBeTrue()
+        ->and($this->usage->value('attempts'))->toBe(0)
+        ->and(enrichmentCalls($http))->toHaveCount(2);
+});
 
 it('refuses a queued lookup as stale when its inputs change before it runs', function (): void {
     $http = linkedinGateway();
