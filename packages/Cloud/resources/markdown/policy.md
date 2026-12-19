@@ -35,7 +35,7 @@ We use your data to:
 - Send product updates to the email address on a verified account. You can unsubscribe from them at any time
 - Improve the service based on aggregated, anonymized usage patterns
 - Compare acquisition sources with activation and payment outcomes using limited first-party account data
-- Find the LinkedIn profiles of people we work with or who sign up, as described in section 3
+- Look up the people and companies we work with or who sign up, as described in section 3
 - Respond to support inquiries
 
 We do **not**:
