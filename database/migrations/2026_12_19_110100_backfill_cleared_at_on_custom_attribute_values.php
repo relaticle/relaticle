@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\DB;
 
 return new class extends Migration
 {
+    public $withinTransaction = false;
+
     private const int CHUNK = 1000;
 
     public function up(): void

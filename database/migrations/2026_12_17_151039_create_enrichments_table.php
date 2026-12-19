@@ -37,6 +37,6 @@ return new class extends Migration
             $table->index(['workspace_id', 'kind', 'status']);
         });
 
-        Schema::drop('linkedin_approvals');
+        Schema::dropIfExists('linkedin_approvals');
     }
 };
