@@ -18,12 +18,14 @@ use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Js;
+use Illuminate\Support\Str;
 use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
 use Tests\Helpers\RecordFieldFixture;
 
 mutates(PeopleResource::class);
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
@@ -62,12 +64,16 @@ it('links every email and phone number, in international format, and a link with
         ->whereIn('custom_attribute_id', DB::table('custom_attributes')->where('code', 'emails')->select('id'))
         ->update(['json_value' => json_encode(['brian@airbnb.com', '', 'brian.chesky@gmail.com'])]);
 
+    $menuData = fn (string $href): string => Str::between(Js::from(['href' => $href])->toHtml(), "JSON.parse('{", "}')");
+    $hiddenHref = fn (string $href): string => $page === ListPeople::class ? $menuData($href) : 'href="'.$href.'"';
+
     livewire($page, $page === ViewPeople::class ? ['record' => $record->getKey()] : [])
         ->assertDontSeeHtml('href="mailto:"')
-        ->assertSeeHtml('href="https://airbnb.com/brian"')
+        ->assertDontSeeHtml($menuData('mailto:'))
+        ->assertSeeHtml($hiddenHref('https://airbnb.com/brian'))
         ->assertSeeHtml('href="mailto:brian@airbnb.com"')
-        ->assertSeeHtml('href="mailto:brian.chesky@gmail.com"')
-        ->assertSeeHtml('href="tel:+442071838750"')
+        ->assertSeeHtml($hiddenHref('mailto:brian.chesky@gmail.com'))
+        ->assertSeeHtml($hiddenHref('tel:+442071838750'))
         ->assertSeeHtml('href="tel:+14155550100"')
         ->assertSee('+1 415-555-0100')
         ->assertDontSee('>+14155550100<', escape: false)

@@ -22,7 +22,32 @@ final readonly class ColumnHeaderLabel
 
     public static function make(string $label, string|BackedEnum|null $icon): HtmlString
     {
-        $icon = generate_icon_html($icon, size: IconSize::Small)?->toHtml();
+        return self::wrap($label, generate_icon_html($icon, size: IconSize::Small)?->toHtml());
+    }
+
+    // A cell draws its column's icon from the sprite, so a page carries each icon once instead of once per row.
+    public static function cell(string $label, ?string $spriteId): HtmlString
+    {
+        $icon = $spriteId === null ? null : '<svg class="lucide fi-icon fi-size-sm" aria-hidden="true"><use href="#'.e($spriteId).'"></use></svg>';
+
+        return self::wrap($label, $icon);
+    }
+
+    public static function symbol(string $spriteId, string|BackedEnum $icon): ?HtmlString
+    {
+        $svg = generate_icon_html($icon)?->toHtml();
+
+        if ($svg === null || ! str_starts_with($svg, '<svg')) {
+            return null;
+        }
+
+        $symbol = preg_replace('/\s(class|stroke-width)="[^"]*"/', '', substr($svg, strlen('<svg')));
+
+        return new HtmlString('<symbol id="'.e($spriteId).'"'.str_replace('</svg>', '</symbol>', (string) $symbol));
+    }
+
+    private static function wrap(string $label, ?string $icon): HtmlString
+    {
         $label = e($label);
 
         return new HtmlString(
