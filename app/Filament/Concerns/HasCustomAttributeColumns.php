@@ -6,6 +6,7 @@ namespace App\Filament\Concerns;
 
 use App\Enums\CrmEntity;
 use App\Filament\Components\Tables\ColumnHeaderLabel;
+use App\Filament\Pages\Workspace\CustomAttributes as CustomAttributesPage;
 use App\Filament\Tables\Concerns\CreatesTableAttribute;
 use App\Filament\Tables\Concerns\HasColumnMenu;
 use App\Filament\Tables\Concerns\HasFilterBar;
@@ -16,6 +17,7 @@ use App\Filament\Tables\FilterBar\ConditionsFilter;
 use App\Filament\Tables\FilterBar\FilterFieldCatalog;
 use App\Models\CustomAttribute;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Tables\Columns\Column;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\TrashedFilter;
@@ -26,6 +28,7 @@ use Illuminate\Support\HtmlString;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Relaticle\CustomAttributes\CustomAttributes as CustomAttributeHooks;
+use Relaticle\CustomAttributes\CustomAttributesPlugin;
 use Relaticle\CustomAttributes\Facades\CustomAttributes;
 use Relaticle\CustomAttributes\Filament\Integration\Support\SourceMark;
 use Relaticle\CustomAttributes\Livewire\ValueMenu;
@@ -95,7 +98,8 @@ trait HasCustomAttributeColumns
 
                 $this->originalTableColumnLabels[$column->getName()] = $field->name;
 
-                $before = SourceMark::before($field);
+                // The column menu reads the attribute from the header to offer Edit attribute.
+                $before = new HtmlString('<span hidden data-column-attribute="'.e((string) $field->getKey()).'"></span>'.SourceMark::before($field)?->toHtml());
                 $after = SourceMark::after($field);
 
                 return $column->label(fn (): Htmlable => $this->columnHeaderLabel($column->getName(), $field->name, $field->typeIcon(), $after, $before));
@@ -176,6 +180,20 @@ trait HasCustomAttributeColumns
 
         // Stacked rows print the label in every cell, so each label is built once per request.
         return $this->columnHeaderLabels["{$columnName}\0{$label}"] ??= ColumnHeaderLabel::make($label, $icon, $after, $before);
+    }
+
+    public function editAttributeAction(): Action
+    {
+        return Action::make('editAttribute')
+            ->label(__('filament/panel.tables.column_menu.edit_attribute'))
+            ->icon('lucide-pencil')
+            ->visible(fn (): bool => CustomAttributesPlugin::get()->isAuthorized())
+            ->action(fn (array $arguments) => $this->redirect(CustomAttributesPage::getUrl([
+                'currentEntityType' => new ($this->getModel())()->getMorphClass(),
+                'action' => 'editField',
+                'actionArguments' => ['fieldId' => (string) ($arguments['attribute'] ?? '')],
+                'actionComponent' => 'fields',
+            ]), navigate: true));
     }
 
     protected function attributeEntity(): CrmEntity

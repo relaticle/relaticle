@@ -36,6 +36,7 @@ final readonly class CustomAttributeSettingsSchema
         'visible_in_view' => 'custom-attributes::custom-attributes.field.form.visible_in_view',
         'list_toggleable_hidden' => 'custom-attributes::custom-attributes.field.form.list_toggleable_hidden',
         'searchable' => 'custom-attributes::custom-attributes.field.form.searchable',
+        'description' => 'custom-attributes::custom-attributes.field.form.description',
         'enable_option_colors' => 'custom-attributes::custom-attributes.field.form.enable_option_colors',
         'allow_multiple' => 'custom-attributes::custom-attributes.field.form.allow_multiple',
         'max_values' => 'custom-attributes::custom-attributes.field.form.max_values',
@@ -55,7 +56,7 @@ final readonly class CustomAttributeSettingsSchema
         $type = CustomAttributesType::getFieldType($field->type);
         $resulting = array_merge(self::values($field), $incoming);
 
-        $rules = [];
+        $rules = ['description' => ['nullable', 'string', 'max:'.CustomAttributeSettingsData::MAX_DESCRIPTION]];
 
         if (FeatureManager::isEnabled(CustomAttributesFeature::FIELD_OPTION_COLORS) && $type?->supportsOptionColors === true) {
             $rules['enable_option_colors'] = ['boolean'];

@@ -729,6 +729,18 @@
     }
 
     function registerColumnMenu() {
+        // A settings panel opened from the column menu sits under the column header, as the menu did.
+        window.columnPopoverStyle = (panel) => {
+            const rect = window.columnPopoverAnchor
+            if (!rect) return ''
+
+            const width = Math.min(parseFloat(getComputedStyle(panel).width) || 352, document.documentElement.clientWidth - 16)
+            const left = Math.max(8, Math.min(rect.left, document.documentElement.clientWidth - width - 8))
+            const top = rect.bottom + 4
+
+            return `top: ${top}px; left: ${left}px; max-height: calc(100dvh - ${top + 8}px)`
+        }
+
         window.Alpine.data('tableColumnMenu', () => ({
             column: null,
             trigger: null,
@@ -1233,7 +1245,7 @@
                         sorted: sortsOf(this.column.closest('.fi-ta')).find((sort) => sort.column === columnName)?.direction ?? null,
                         pinned: this.column.dataset.columnPinned === '1',
                         valueAction: this.column.querySelector('[data-column-value-action]')?.dataset.columnValueAction ?? null,
-                        attribute: this.column.querySelector('[data-column-value-action]')?.dataset.columnAttribute ?? null,
+                        attribute: this.column.querySelector('[data-column-attribute]')?.dataset.columnAttribute ?? null,
                         ...moveTargets(this.column),
                     },
                 }))

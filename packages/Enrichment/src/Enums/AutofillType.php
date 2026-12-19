@@ -22,6 +22,21 @@ enum AutofillType: string
         return __("enrichment::enrichment.autofill.types.{$this->value}.label");
     }
 
+    public function description(): string
+    {
+        return __("enrichment::enrichment.autofill.types.{$this->value}.description");
+    }
+
+    public function icon(): string
+    {
+        return match ($this) {
+            self::WebAgent => 'lucide-globe',
+            self::PromptCompletion => 'lucide-message-square-text',
+            self::Summarize => 'lucide-scroll-text',
+            self::Classify => 'lucide-tags',
+        };
+    }
+
     public function placeholder(): string
     {
         return __("enrichment::enrichment.autofill.types.{$this->value}.placeholder");

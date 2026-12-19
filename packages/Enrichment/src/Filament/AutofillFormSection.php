@@ -12,13 +12,13 @@ use Filament\Facades\Filament;
 use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Component;
-use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Icon;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
-use Filament\Schemas\Components\View as ViewComponent;
+use Filament\Support\Enums\IconSize;
 use Illuminate\Database\Eloquent\Model;
 use Relaticle\Enrichment\Data\AutofillSetting;
 use Relaticle\Enrichment\Enums\AutofillType;
@@ -40,63 +40,100 @@ final readonly class AutofillFormSection
     /** @return list<Component> */
     public static function components(): array
     {
-        $on = static fn (Get $get): bool => $get(self::ENABLED) === true;
-
         return [
-            Grid::make(1)
+            Section::make(__('enrichment::enrichment.autofill.enable'))
+                ->label(__('enrichment::enrichment.autofill.section'))
+                ->icon('lucide-sparkles')
+                ->iconSize(IconSize::Small)
+                ->compact()
                 ->columnSpanFull()
+                ->extraAttributes(['class' => 'fi-autofill-card'])
                 ->visible(static fn (Get $get, ?Model $record): bool => self::types($get, $record) !== [])
-                ->schema([
-                    Toggle::make(self::ENABLED)
-                        ->label(__('enrichment::enrichment.autofill.enable'))
-                        ->live()
-                        ->afterStateHydrated(static function (Set $set, ?Model $record): void {
-                            if ($record instanceof CustomAttribute) {
-                                self::fill($set, AutofillSetting::of($record));
-                            }
-                        })
-                        ->afterStateUpdated(static function (Get $get, Set $set, ?Model $record, mixed $state): void {
-                            if ($state === true && ! self::chosen($get) instanceof AutofillType) {
-                                $set(self::TYPE, self::types($get, $record)[0]->value ?? null);
-                            }
-                        }),
-                    Select::make(self::TYPE)
-                        ->label(__('enrichment::enrichment.autofill.type'))
-                        ->options(static fn (Get $get, ?Model $record): array => array_combine(
-                            array_map(static fn (AutofillType $type): string => $type->value, self::types($get, $record)),
-                            array_map(static fn (AutofillType $type): string => $type->label(), self::types($get, $record)),
-                        ))
-                        ->selectablePlaceholder(false)
-                        ->live()
-                        ->visible($on)
-                        ->required($on),
-                    ...self::prompt(),
-                    ...self::checkboxes(),
-                    Hidden::make(self::EVERY_ATTRIBUTE)
-                        ->dehydrated(static fn (Get $get): bool => self::readsEveryAttribute($get)),
-                ]),
+                ->afterHeader([self::toggle()])
+                ->schema(self::fields()),
         ];
+    }
+
+    // The column's settings panel edits an attribute that already fills with AI, so it has no switch.
+    /** @return list<Component> */
+    public static function panel(): array
+    {
+        return [
+            Hidden::make(self::ENABLED)->afterStateHydrated(self::hydrate(...)),
+            ...self::fields(),
+        ];
+    }
+
+    /** @return list<Component> */
+    private static function fields(): array
+    {
+        return [
+            self::type(),
+            ...self::prompt(),
+            ...self::checkboxes(),
+            Hidden::make(self::EVERY_ATTRIBUTE)
+                ->dehydrated(static fn (Get $get): bool => self::readsEveryAttribute($get)),
+        ];
+    }
+
+    private static function hydrate(Set $set, ?Model $record): void
+    {
+        if ($record instanceof CustomAttribute) {
+            self::fill($set, AutofillSetting::of($record));
+        }
+    }
+
+    private static function toggle(): Toggle
+    {
+        return Toggle::make(self::ENABLED)
+            ->label(__('enrichment::enrichment.autofill.enable'))
+            ->hiddenLabel()
+            ->live()
+            ->afterStateHydrated(self::hydrate(...))
+            ->afterStateUpdated(static function (Get $get, Set $set, ?Model $record, mixed $state): void {
+                if ($state === true && ! self::chosen($get) instanceof AutofillType) {
+                    $set(self::TYPE, self::types($get, $record)[0]->value ?? null);
+                }
+            });
+    }
+
+    private static function type(): Select
+    {
+        return Select::make(self::TYPE)
+            ->label(__('enrichment::enrichment.autofill.type'))
+            ->options(static fn (Get $get, ?Model $record): array => collect(self::types($get, $record))
+                ->mapWithKeys(static fn (AutofillType $type): array => [$type->value => view('enrichment::autofill-type', ['type' => $type])->render()])
+                ->all())
+            ->allowHtml()
+            ->native(false)
+            ->selectablePlaceholder(false)
+            ->extraAttributes(['class' => 'fi-autofill-type-select'])
+            ->live()
+            ->visible(static fn (Get $get): bool => $get(self::ENABLED) === true)
+            ->required(static fn (Get $get): bool => $get(self::ENABLED) === true)
+            ->markAsRequired(false);
     }
 
     /** @return list<Component> */
     private static function prompt(): array
     {
-        $typed = static fn (Get $get): bool => self::chosen($get) instanceof AutofillType;
-
         return [
-            Textarea::make(self::PROMPT)
+            PromptEditor::make(self::PROMPT)
                 ->label(__('enrichment::enrichment.autofill.prompt'))
-                ->afterLabel(static fn (Get $get, ?Model $record): array => [
-                    ViewComponent::make('enrichment::use-variable')->viewData(['variables' => self::variables($get, $record)]),
+                ->afterLabel(static fn (Get $get): array => [
+                    Icon::make('lucide-info')
+                        ->tooltip(self::chosen($get)?->help())
+                        ->extraAttributes(['class' => 'fi-autofill-prompt-info']),
                 ])
+                ->variables(static fn (Get $get, ?Model $record): array => resolve(RecordFactsQuery::class)->tree(self::attribute($get, $record)))
                 ->placeholder(static fn (Get $get): ?string => self::chosen($get)?->placeholder())
                 ->helperText(static fn (Get $get): ?string => self::readsEveryAttribute($get)
                     ? (string) __('enrichment::enrichment.autofill.reads_every_attribute')
-                    : self::chosen($get)?->help())
-                ->rows(3)
+                    : null)
                 ->maxLength(AutofillSetting::MAX_PROMPT)
-                ->visible($typed)
-                ->required(static fn (Get $get): bool => self::chosen($get)?->requiresPrompt() === true),
+                ->visible(static fn (Get $get): bool => self::chosen($get) instanceof AutofillType)
+                ->required(static fn (Get $get): bool => self::chosen($get)?->requiresPrompt() === true)
+                ->markAsRequired(false),
         ];
     }
 
@@ -153,14 +190,11 @@ final readonly class AutofillFormSection
         return AttributesAutofill::types($workspace, is_string($type) ? $type : null, $record instanceof CustomAttribute ? AutofillSetting::of($record)->type : null);
     }
 
-    /** @return array<string, string> */
-    private static function variables(Get $get, ?Model $record): array
+    private static function attribute(Get $get, ?Model $record): CustomAttribute
     {
-        $attribute = $record instanceof CustomAttribute ? $record : new CustomAttribute()->forceFill([
+        return $record instanceof CustomAttribute ? $record : new CustomAttribute()->forceFill([
             'tenant_id' => Filament::getTenant()?->getKey(),
             'entity_type' => $get('entity_type'),
         ]);
-
-        return resolve(RecordFactsQuery::class)->variables($attribute);
     }
 }

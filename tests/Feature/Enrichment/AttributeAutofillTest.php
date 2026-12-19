@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Data\AiSettings;
 use App\Filament\Pages\Workspace\CustomAttributes as CustomAttributesPage;
+use App\Filament\Resources\CompanyResource\Pages\ViewCompany;
 use App\Filament\Resources\PeopleResource\Pages\ListPeople;
 use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
 use App\Models\CustomAttribute;
@@ -16,7 +17,6 @@ use App\Support\CustomAttributeMerger;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Client\Request as HttpRequest;
@@ -49,6 +49,7 @@ use Relaticle\Enrichment\Enums\EnrichmentKind;
 use Relaticle\Enrichment\Enums\EnrichmentStatus;
 use Relaticle\Enrichment\Filament\AutofillActions;
 use Relaticle\Enrichment\Filament\AutofillFormSection;
+use Relaticle\Enrichment\Filament\PromptEditor;
 use Relaticle\Enrichment\Jobs\FillWithAi;
 use Relaticle\Enrichment\Kinds\AttributesAutofill;
 use Relaticle\Enrichment\Models\Enrichment;
@@ -149,20 +150,24 @@ it('saves a type, its prompt and its checkboxes from the form', function (): voi
     ]);
 });
 
-it('refuses a variable that is not an attribute of the record', function (): void {
+it('refuses a variable that is not an attribute of the record', function (string $variable): void {
     $pitch = mappingAttribute($this->workspace, 'people', 'Pitch', 'text');
 
     mappingForm($pitch)
         ->fillForm([
             'settings.additional.autofill.enabled' => true,
             'settings.additional.autofill.type' => 'prompt_completion',
-            'settings.additional.autofill.prompt' => 'Write a pitch about {{missing}}.',
+            'settings.additional.autofill.prompt' => "Write a pitch about {$variable}.",
         ])
         ->callMountedAction()
         ->assertHasFormErrors(['settings.additional.autofill']);
 
     expect(AutofillSetting::of($pitch->fresh())->on())->toBeFalse();
-});
+})->with([
+    'on the record' => ['{{missing}}'],
+    'on its company' => ['{{company.missing}}'],
+    'on a record type it has no link to' => ['{{people.name}}'],
+]);
 
 it('converts the settings saved before the four types', function (string $type, array $saved, array $shown): void {
     $attribute = mappingAttribute($this->workspace, 'people', 'Answer', $type);
@@ -200,7 +205,7 @@ it('tells a converted prompt completion reads every attribute until a variable i
     $staff->update(['settings' => new CustomAttributeSettingsData(additional: ['autofill' => ['mode' => 'ai', 'prompt' => 'Count the staff.', 'web' => false]])]);
 
     mappingForm($staff)
-        ->assertFormFieldExists('settings.additional.autofill.prompt', fn (Textarea $prompt): bool => str_contains((string) $prompt->getChildSchema(Textarea::BELOW_CONTENT_SCHEMA_KEY)?->toHtml(), __('enrichment::enrichment.autofill.reads_every_attribute')))
+        ->assertFormFieldExists('settings.additional.autofill.prompt', fn (PromptEditor $prompt): bool => str_contains((string) $prompt->getChildSchema(PromptEditor::BELOW_CONTENT_SCHEMA_KEY)?->toHtml(), __('enrichment::enrichment.autofill.reads_every_attribute')))
         ->fillForm(['settings.additional.autofill.prompt' => "Count the staff working on {{{$focus->code}}}."])
         ->callMountedAction()
         ->assertHasNoFormErrors();
@@ -208,7 +213,7 @@ it('tells a converted prompt completion reads every attribute until a variable i
     expect(data_get($staff->fresh()->settings->additional, 'autofill.every_attribute'))->toBeNull()
         ->and(AutofillSetting::of($staff->fresh())->readsEveryAttribute())->toBeFalse();
     mappingForm($staff->fresh())
-        ->assertFormFieldExists('settings.additional.autofill.prompt', fn (Textarea $prompt): bool => str_contains((string) $prompt->getChildSchema(Textarea::BELOW_CONTENT_SCHEMA_KEY)?->toHtml(), __('enrichment::enrichment.autofill.reads_variables')));
+        ->assertFormFieldExists('settings.additional.autofill.prompt', fn (PromptEditor $prompt): bool => ! str_contains((string) $prompt->getChildSchema(PromptEditor::BELOW_CONTENT_SCHEMA_KEY)?->toHtml(), __('enrichment::enrichment.autofill.reads_every_attribute')));
 });
 
 it('lets prompt completion read only its variables', function (): void {
@@ -228,6 +233,59 @@ it('lets prompt completion read only its variables', function (): void {
         && ! str_contains($prompt->prompt, 'Memo body'));
     expect(mappedValue($person, $pitch))->toBe('A pitch');
 });
+
+it('sends a variable\'s fallback only when the record has no value', function (): void {
+    $focus = mappingAttribute($this->workspace, 'people', 'Focus', 'text');
+    autofillAttribute($this->workspace, 'Pitch', kind: AutofillType::PromptCompletion, prompt: 'Write a pitch about {{focus|rooftop solar}}.');
+    $blank = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
+    $filled = enrichablePerson($this->user, 'ivo@example.test', 'Ivo Brandt');
+    autofillWrite($filled, $focus, 'Offshore wind');
+    AutofillAgent::fake([autofillAnswer('A pitch'), autofillAnswer('A pitch')]);
+
+    autofillOnPage($blank);
+    autofillOnPage($filled);
+
+    AutofillAgent::assertPrompted(fn (AgentPrompt $prompt): bool => str_contains($prompt->prompt, 'Focus: rooftop solar')
+        && str_contains($prompt->prompt, 'Write a pitch about [Focus].'));
+    AutofillAgent::assertPrompted(fn (AgentPrompt $prompt): bool => str_contains($prompt->prompt, 'Focus: Offshore wind')
+        && ! str_contains($prompt->prompt, 'rooftop solar'));
+});
+
+it('reads an attribute of the person\'s company that the prompt names', function (AutofillType $kind): void {
+    $company = enrichableCompany($this->user, 'Birch Works', ['birch.test']);
+    $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
+    $person->update(['company_id' => $company->getKey()]);
+    $research = autofillAttribute($this->workspace, 'Research', kind: $kind, prompt: 'Research {{company.domains}}.');
+    AutofillAgent::fake([autofillAnswer('Found it')]);
+
+    autofillOnPage($person);
+
+    AutofillAgent::assertPrompted(fn (AgentPrompt $prompt): bool => str_contains($prompt->prompt, 'Research [Company › Domains].')
+        && str_contains($prompt->prompt, 'Company › Domains: birch.test'));
+    expect(mappedValue($person, $research))->toBe('Found it');
+})->with([
+    'reading only its variables' => [AutofillType::PromptCompletion],
+    'reading every attribute' => [AutofillType::WebAgent],
+]);
+
+it('sends a company\'s people only when the prompt names them', function (string $prompt, bool $sent): void {
+    $role = mappingAttribute($this->workspace, 'people', 'Role', 'text');
+    $company = enrichableCompany($this->user, 'Birch Works', ['birch.test']);
+    $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
+    $person->update(['company_id' => $company->getKey()]);
+    autofillWrite($person, $role, 'Head of Sales');
+    autofillAttribute($this->workspace, 'Summary', kind: AutofillType::Summarize, prompt: $prompt, entity: 'company');
+    AutofillAgent::fake([autofillAnswer('A summary')]);
+
+    livewire(ViewCompany::class, ['record' => $company->id])->callAction(autofillRecordAction());
+
+    AutofillAgent::assertPrompted(fn (AgentPrompt $prompt): bool => str_contains($prompt->prompt, 'Birch Works')
+        && str_contains($prompt->prompt, 'Nora Reyes') === $sent
+        && str_contains($prompt->prompt, 'People › Role: Head of Sales') === $sent);
+})->with([
+    'named' => ['Summarize the team: {{people}} working as {{people.role}}.', true],
+    'not named' => ['Summarize the company.', false],
+]);
 
 it('answers a select attribute with one of its options or blank', function (): void {
     $tier = autofillAttribute($this->workspace, 'Tier', 'select', options: ['Startup', 'Enterprise']);
@@ -805,19 +863,30 @@ it('hides the type and the run actions without the entitlement', function (): vo
     livewire(ListPeople::class)->assertActionVisible(TestAction::make('autofillColumn')->arguments(['attribute' => $summary->getKey()]));
 });
 
-it('opens the attribute form from AI autofill settings', function (): void {
+it('edits AI autofill settings from the column and opens the attribute form from Edit attribute', function (): void {
     $summary = autofillAttribute($this->workspace, 'Summary');
     $query = ['action' => 'editField', 'actionArguments' => ['fieldId' => (string) $summary->getKey()], 'actionComponent' => 'fields'];
 
     livewire(ListPeople::class)
-        ->callAction(TestAction::make('autofillSettings')->arguments(['attribute' => $summary->getKey()]))
+        ->mountAction(TestAction::make('autofillSettings')->arguments(['attribute' => $summary->getKey()]))
+        ->assertSchemaStateSet(['settings.additional.autofill.type' => 'summarize'])
+        ->fillForm(['settings.additional.autofill.type' => 'prompt_completion', 'settings.additional.autofill.prompt' => 'Sum up {{name|the person}}.'])
+        ->callMountedAction()
+        ->assertHasNoFormErrors();
+
+    $saved = AutofillSetting::of($summary->fresh());
+    expect($saved->type)->toBe(AutofillType::PromptCompletion)
+        ->and($saved->prompt)->toBe('Sum up {{name|the person}}.');
+
+    livewire(ListPeople::class)
+        ->callAction(TestAction::make('editAttribute')->arguments(['attribute' => $summary->getKey()]))
         ->assertRedirect(CustomAttributesPage::getUrl(['currentEntityType' => 'people', ...$query]));
 
     Livewire::withQueryParams($query)
         ->test('manage-fields-table', ['entityType' => 'people'])
         ->call('mountDefaultActions')
         ->assertSet('mountedActions.0.name', 'editField')
-        ->assertSchemaStateSet(['settings.additional.autofill.type' => 'summarize']);
+        ->assertSchemaStateSet(['settings.additional.autofill.type' => 'prompt_completion']);
 });
 
 it('removes the rows of a deleted attribute', function (): void {
@@ -901,8 +970,9 @@ function autofillAttribute(
     array $options = [],
     bool $confidence = true,
     bool $newOptions = false,
+    string $entity = 'people',
 ): CustomAttribute {
-    $attribute = mappingAttribute($workspace, 'people', $name, $type);
+    $attribute = mappingAttribute($workspace, $entity, $name, $type);
     foreach ($options as $order => $option) {
         $attribute->options()->create(['tenant_id' => $workspace->getKey(), 'name' => $option, 'sort_order' => $order]);
     }

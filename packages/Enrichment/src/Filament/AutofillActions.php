@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Relaticle\Enrichment\Filament;
 
-use App\Filament\Pages\Workspace\CustomAttributes as CustomAttributesPage;
 use App\Filament\Resources\CompanyResource\Pages\ViewCompany;
 use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
 use App\Models\Company;
@@ -25,13 +24,18 @@ use Filament\Support\Enums\Width;
 use Filament\Tables\Contracts\HasTable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection as SupportCollection;
+use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 use LogicException;
+use Relaticle\CustomAttributes\Contracts\FieldWriter;
 use Relaticle\CustomAttributes\CustomAttributesPlugin;
 use Relaticle\CustomAttributes\Data\ValueAction;
 use Relaticle\CustomAttributes\Enums\WriteSource;
+use Relaticle\CustomAttributes\Filament\Integration\Support\ShortcutFooter;
 use Relaticle\CustomAttributes\Filament\Integration\Support\SourceMark;
 use Relaticle\Enrichment\Actions\RunAutofill;
 use Relaticle\Enrichment\Data\AutofillSetting;
@@ -169,21 +173,38 @@ final class AutofillActions
     {
         $entityType = new $model()->getMorphClass();
 
-        return Action::make(self::SETTINGS)
+        return ShortcutFooter::apply(Action::make(self::SETTINGS)
             ->label(__('enrichment::enrichment.autofill.settings'))
             ->icon('lucide-settings')
             ->visible(fn (array $arguments): bool => CustomAttributesPlugin::get()->isAuthorized() && self::attribute($entityType, $arguments) instanceof CustomAttribute)
-            ->action(function (array $arguments, Component $livewire) use ($entityType): void {
-                $attribute = self::attribute($entityType, $arguments);
-                if ($attribute instanceof CustomAttribute) {
-                    $livewire->redirect(CustomAttributesPage::getUrl([
-                        'currentEntityType' => $entityType,
-                        'action' => 'editField',
-                        'actionArguments' => ['fieldId' => (string) $attribute->getKey()],
-                        'actionComponent' => 'fields',
-                    ]), navigate: true);
+            ->record(fn (array $arguments): ?CustomAttribute => self::attribute($entityType, $arguments))
+            ->fillForm(fn (CustomAttribute $record): array => [
+                'type' => $record->type,
+                'entity_type' => $record->entity_type,
+                'settings' => $record->settings->toArray(),
+            ])
+            ->schema(AutofillFormSection::panel())
+            ->modalHeading(new HtmlString(
+                '<button type="button" class="fi-column-popover-back" aria-label="'.e(__('enrichment::enrichment.autofill.variable.back')).'"'
+                .' x-on:click="$el.closest(\'.fi-modal-window\').querySelector(\'.fi-modal-footer-actions [data-shortcut=ESC]\')?.click(); setTimeout(() => window.columnPopoverReturn?.(), 50)">'
+                .svg('lucide-chevron-left', 'size-menu-icon')->toHtml().'</button>'.e(__('enrichment::enrichment.autofill.settings')),
+            ))
+            ->modalCloseButton(false)
+            ->modalWidth(Width::Small)
+            ->extraModalWindowAttributes(['class' => 'fi-column-popover', 'x-bind:style' => 'window.columnPopoverStyle?.($el)'])
+            ->modalSubmitActionLabel(__('filament-actions::edit.single.modal.actions.save.label'))
+            ->action(function (array $data, CustomAttribute $record, Schema $schema): void {
+                try {
+                    resolve(FieldWriter::class)->update($record, ['settings' => ['additional' => [AutofillSetting::KEY => data_get($data, 'settings.additional.'.AutofillSetting::KEY)]]]);
+                } catch (ValidationException $exception) {
+                    throw ValidationException::withMessages(Arr::mapWithKeys(
+                        $exception->errors(),
+                        fn (array $messages, string $key): array => ["{$schema->getStatePath()}.{$key}" => $messages],
+                    ));
                 }
-            });
+
+                Notification::make()->success()->title(__('filament-actions::edit.single.notifications.saved.title'))->send();
+            }));
     }
 
     /**

@@ -2128,6 +2128,255 @@ html.fi-record-stacked .fi-record-layout {
     @apply px-2 py-1.5 text-sm text-gray-500 dark:text-gray-400;
 }
 
+/* A dialog footer button that names its key: Escape on Cancel, Cmd or Ctrl+Enter on the save. */
+.fi-modal-footer-actions [data-shortcut]::after {
+    @apply ms-1 rounded px-1 text-xs leading-5 font-normal text-gray-400 content-[attr(data-shortcut)] dark:text-gray-500;
+}
+
+.fi-modal-footer-actions .fi-btn.fi-color-primary[data-shortcut]::after {
+    @apply bg-white/20 text-white/90 dark:text-white/90;
+}
+
+.fi-fo-field-label-optional {
+    @apply font-normal text-gray-500 dark:text-gray-400;
+}
+
+/* A column's settings panel: a dialog without a backdrop, placed under the column header. */
+.fi-modal:has(.fi-column-popover) .fi-modal-close-overlay {
+    @apply bg-transparent dark:bg-transparent;
+}
+
+.fi-modal-window.fi-column-popover {
+    @apply fixed m-0 flex w-[22rem] max-w-[calc(100vw-1rem)] flex-col rounded-menu shadow-lg ring-1 ring-gray-950/5 dark:ring-white/10;
+
+    & .fi-modal-header {
+        @apply px-3 py-2.5;
+    }
+
+    & .fi-modal-heading {
+        @apply flex items-center gap-1.5 text-xs font-medium text-gray-500 dark:text-gray-400;
+    }
+
+    & .fi-modal-content {
+        @apply min-h-0 overflow-y-auto px-3 py-3;
+    }
+
+    & .fi-modal-footer {
+        @apply px-3 py-2.5;
+    }
+}
+
+.fi-column-popover-back {
+    @apply -ms-1 rounded-menu-item p-0.5 text-gray-400 hover:bg-[var(--surface-row-hover-bg)] hover:text-gray-700 dark:text-gray-500 dark:hover:text-gray-200;
+}
+
+/* The AI autofill card on the attribute dialog: a label above, the toggle in its header, the fields inside. */
+.fi-autofill-card .fi-section {
+    @apply rounded-lg shadow-none;
+
+    & .fi-section-header {
+        @apply gap-x-2 px-3 py-2.5;
+    }
+
+    & .fi-section-header-heading {
+        @apply text-sm font-medium;
+    }
+
+    & .fi-section-content-ctn {
+        @apply border-gray-100 dark:border-white/5;
+    }
+}
+
+.fi-autofill-card .fi-sc-section-label {
+    @apply text-sm font-medium text-gray-950 dark:text-white;
+}
+
+.fi-fo-field-label-ctn:has(.fi-autofill-prompt-info) {
+    @apply items-center gap-x-1.5;
+
+    & > .fi-sc:has(.fi-autofill-prompt-info) {
+        @apply flex grow-0 justify-start;
+    }
+}
+
+.fi-autofill-prompt-info {
+    @apply size-3.5 text-gray-400 dark:text-gray-500;
+}
+
+/* An autofill type reads as icon and name in the field, and adds its description and check in the menu. */
+.fi-autofill-type {
+    @apply flex w-full items-center gap-2;
+}
+
+.fi-autofill-type-icon {
+    @apply size-menu-icon shrink-0 text-gray-500 dark:text-gray-400;
+}
+
+.fi-autofill-type-text {
+    @apply flex min-w-0 flex-1 flex-col;
+}
+
+.fi-autofill-type-description {
+    @apply text-xs text-gray-500 dark:text-gray-400;
+}
+
+.fi-autofill-type-select {
+    & .fi-select-input-option > span:has(.fi-autofill-type) {
+        @apply min-w-0 flex-1;
+    }
+
+    & .fi-select-input-option .fi-autofill-type {
+        @apply items-start;
+    }
+
+    & .fi-select-input-option .fi-autofill-type-icon {
+        @apply mt-0.5;
+    }
+
+    & .fi-select-input-value-label :is(.fi-autofill-type-description, .fi-autofill-type-check),
+    & .fi-select-input-option:not([aria-selected='true']) .fi-autofill-type-check {
+        @apply hidden;
+    }
+}
+
+/* The prompt editor: a rich text box with variable chips over a bar that holds Use variable. */
+.fi-prompt-editor {
+    @apply flex-col items-stretch;
+}
+
+.fi-prompt-editor-input {
+    @apply min-h-[4.5rem] px-3 py-2 text-base whitespace-pre-wrap text-gray-950 outline-none sm:text-sm sm:leading-6 dark:text-white;
+
+    & p {
+        @apply m-0;
+    }
+
+    & p.is-editor-empty:first-child::before {
+        @apply pointer-events-none float-left h-0 text-gray-400 content-[attr(data-placeholder)] dark:text-gray-500;
+    }
+}
+
+.fi-prompt-editor-bar {
+    @apply flex items-center border-t border-gray-100 px-2 py-1.5 dark:border-white/5;
+}
+
+.fi-prompt-editor-use {
+    @apply inline-flex items-center gap-1 rounded-menu-item px-1 py-0.5 text-xs text-gray-500 transition-colors duration-150 hover:bg-[var(--surface-row-hover-bg)] hover:text-gray-700 disabled:pointer-events-none disabled:opacity-70 dark:text-gray-400 dark:hover:text-gray-200;
+
+    & .fi-icon {
+        @apply size-3.5;
+    }
+}
+
+.fi-prompt-variable {
+    @apply mx-px inline cursor-pointer rounded-md bg-gray-100 px-1 py-px text-gray-700 select-none dark:bg-white/10 dark:text-gray-200;
+
+    &.ProseMirror-selectednode {
+        @apply outline-2 outline-primary-500;
+    }
+}
+
+.fi-prompt-variable-warning {
+    @apply bg-warning-100 text-warning-800 dark:bg-warning-400/15 dark:text-warning-300;
+}
+
+.fi-prompt-variable-unknown {
+    @apply bg-danger-50 text-danger-700 line-through dark:bg-danger-400/15 dark:text-danger-300;
+}
+
+/* The variable picker, the chip tooltip and Variable settings float over the dialog. */
+:is(.fi-prompt-picker, .fi-prompt-settings, .fi-prompt-tooltip) {
+    @apply fixed z-50 divide-y-0;
+}
+
+.fi-prompt-picker {
+    @apply flex w-72 flex-col overflow-hidden;
+
+    & .fi-prompt-picker-list {
+        @apply min-h-0 overflow-y-auto;
+    }
+
+    & .fi-prompt-picker-search {
+        @apply -mx-1 -mt-1 mb-1 gap-2 px-3;
+    }
+
+    & .fi-dropdown-list-item {
+        @apply text-gray-950 dark:text-white;
+
+        & .fi-icon {
+            @apply text-gray-500 dark:text-gray-400;
+        }
+    }
+
+    & .fi-dropdown-list-item-label {
+        @apply flex-1 truncate text-start;
+    }
+
+    & .fi-prompt-picker-active {
+        @apply bg-[var(--surface-row-hover-bg)];
+    }
+
+    & .fi-prompt-picker-nested {
+        @apply ms-3 w-[calc(100%-0.75rem)] rounded-s-none border-s border-gray-200 dark:border-white/10;
+    }
+
+    & .fi-prompt-picker-count {
+        @apply text-xs text-gray-500 tabular-nums dark:text-gray-400;
+    }
+}
+
+.fi-prompt-picker-back {
+    @apply -mx-1 -mt-1 mb-1 flex h-9 items-center gap-1.5 border-b border-gray-100 px-3 text-xs text-gray-500 hover:text-gray-700 dark:border-white/5 dark:text-gray-400 dark:hover:text-gray-200;
+}
+
+.fi-prompt-tooltip {
+    @apply pointer-events-none w-max max-w-sm rounded-md bg-gray-950 px-2 py-1.5 text-xs text-white shadow-lg dark:bg-gray-800 dark:ring-1 dark:ring-white/10;
+
+    & .fi-prompt-tooltip-note {
+        @apply mt-1 flex items-center gap-1.5 border-t border-white/15 pt-1 text-gray-300;
+
+        & svg {
+            @apply shrink-0 text-warning-400;
+        }
+    }
+}
+
+.fi-prompt-settings {
+    @apply w-80 p-0;
+
+    & .fi-prompt-settings-title {
+        @apply mb-2 text-sm font-medium text-gray-950 dark:text-white;
+    }
+
+    & .fi-prompt-settings-body {
+        @apply flex flex-col gap-1.5 px-4 pt-3 pb-4;
+    }
+
+    & .fi-prompt-settings-label {
+        @apply text-xs font-medium text-gray-500 dark:text-gray-400;
+    }
+
+    & .fi-prompt-settings-input {
+        @apply flex items-center gap-2 rounded-lg bg-white px-2.5 shadow-xs ring-1 ring-gray-950/10 focus-within:ring-2 focus-within:ring-primary-600 dark:bg-white/5 dark:ring-white/20 dark:focus-within:ring-primary-500;
+
+        & > svg {
+            @apply size-menu-icon shrink-0 text-gray-400 dark:text-gray-500;
+        }
+
+        & input {
+            @apply min-w-0 flex-1 border-0 bg-transparent px-0 py-1.5 text-base text-gray-950 shadow-none ring-0 outline-none placeholder:text-gray-400 focus:ring-0 sm:text-sm sm:leading-6 dark:text-white dark:placeholder:text-gray-500;
+        }
+    }
+
+    & .fi-prompt-settings-footer {
+        @apply flex items-center justify-between border-t border-gray-100 px-4 py-3 dark:border-white/5;
+    }
+
+    & .fi-prompt-settings-change {
+        @apply gap-1.5;
+    }
+}
+
 /* The stage menu on a board header: a name block over the actions, rules running edge to edge. */
 .ff-column-menu .fi-dropdown-panel {
     @apply sm:p-0;

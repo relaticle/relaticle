@@ -18,7 +18,10 @@ final class AutofillSetting extends Data
 
     public const int MAX_PROMPT = 1000;
 
-    public const string VARIABLE = '/\{\{\s*([A-Za-z0-9_]+)\s*\}\}/';
+    public const int MAX_FALLBACK = 100;
+
+    // {{code}}, {{company.domains}} or {{code|fallback}}: the fallback stands in when the record has no value.
+    public const string VARIABLE = '/\{\{\s*([A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)?)\s*(?:\|([^{}|]*))?\}\}/';
 
     public function __construct(
         public readonly ?AutofillType $type = null,
@@ -75,6 +78,22 @@ final class AutofillSetting extends Data
         preg_match_all(self::VARIABLE, (string) $this->prompt, $matches);
 
         return array_values(array_unique($matches[1]));
+    }
+
+    /** @return array<string, string> */
+    public function fallbacks(): array
+    {
+        preg_match_all(self::VARIABLE, (string) $this->prompt, $matches, PREG_SET_ORDER);
+
+        $fallbacks = [];
+        foreach ($matches as $match) {
+            $fallback = mb_substr(trim($match[2] ?? ''), 0, self::MAX_FALLBACK);
+            if ($fallback !== '' && ! isset($fallbacks[$match[1]])) {
+                $fallbacks[$match[1]] = $fallback;
+            }
+        }
+
+        return $fallbacks;
     }
 
     /** @return array{enabled: bool, type?: string, prompt?: string|null, confidence?: bool, new_options?: bool, every_attribute?: true} */

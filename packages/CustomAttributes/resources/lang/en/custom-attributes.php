@@ -16,6 +16,9 @@ return [
         'form' => [
             'type' => 'Type',
             'name' => 'Name',
+            'description' => 'Description',
+            'description_optional' => '(optional)',
+            'description_placeholder' => 'Add a description for this attribute',
             'searchable' => 'Searchable',
             'visible_in_list' => 'Visible in List',
             'list_toggleable_hidden' => 'Toggleable Hidden',

@@ -213,7 +213,6 @@ final readonly class CustomAttributeDefinitionValidator
 
         if ($unsupported !== []) {
             $accepted = match (true) {
-                $settingRules === [] => 'It takes no settings.',
                 isset($settingRules['allow_multiple']) => sprintf('It accepts: %s. max_values only applies alongside allow_multiple set to true in the same call.', implode(', ', array_keys($settingRules))),
                 default => sprintf('It accepts: %s.', implode(', ', array_keys($settingRules))),
             };

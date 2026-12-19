@@ -29,6 +29,7 @@ use Relaticle\CustomAttributes\Contracts\FieldWriter;
 use Relaticle\CustomAttributes\CustomAttributes;
 use Relaticle\CustomAttributes\Data\EntityConfigurationData;
 use Relaticle\CustomAttributes\Facades\Entities;
+use Relaticle\CustomAttributes\Filament\Integration\Support\ShortcutFooter;
 use Relaticle\CustomAttributes\Filament\Management\Schemas\FieldForm;
 use Relaticle\CustomAttributes\Livewire\Concerns\AuthorizesFieldManagement;
 use Relaticle\CustomAttributes\Models\CustomAttribute;
@@ -177,7 +178,7 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
 
     public function editFieldAction(): Action
     {
-        return Action::make('editField')
+        return $this->dialog(Action::make('editField')
             ->label(__('filament-actions::edit.single.label'))
             ->modalHeading(__('custom-attributes::custom-attributes.field.actions.edit_modal_heading'))
             ->icon('lucide-square-pen')
@@ -205,8 +206,14 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
                 $this->resetFieldsCache();
             })
             ->modalSubmitActionLabel(__('filament-actions::edit.single.modal.actions.save.label'))
-            ->databaseTransaction()
-            ->modalWidth(Width::ThreeExtraLarge);
+            ->databaseTransaction());
+    }
+
+    private function dialog(Action $action): Action
+    {
+        return ShortcutFooter::apply($action->modalWidth(Width::ThreeExtraLarge)
+            ->stickyModalHeader()
+            ->stickyModalFooter());
     }
 
     public function copyFieldIdAction(): Action
@@ -289,7 +296,7 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
 
     public function createFieldAction(): Action
     {
-        return Action::make('createField')
+        return $this->dialog(Action::make('createField')
             ->label(__('custom-attributes::custom-attributes.field.form.add_field'))
             ->icon('lucide-plus')
             ->model(CustomAttributes::customAttributeModel())
@@ -300,8 +307,7 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
                 $this->resetFieldsCache();
                 $this->dispatch('fields-changed');
             })
-            ->modalSubmitActionLabel(__('filament-actions::create.single.modal.actions.create.label'))
-            ->modalWidth(Width::ThreeExtraLarge);
+            ->modalSubmitActionLabel(__('filament-actions::create.single.modal.actions.create.label')));
     }
 
     public function render(): View

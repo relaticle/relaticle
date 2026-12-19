@@ -102,33 +102,35 @@ it('shows the confidence level, the reasoning and the links when the dot is hove
         ->assertNoJavaScriptErrors();
 });
 
-it('inserts a variable at the prompt cursor from Use variable, by pointer and by keyboard', function (): void {
+it('inserts a variable chip from Use variable and from typing a brace, with a fallback', function (): void {
     CustomAttribute::factory()->create([
         'tenant_id' => $this->workspace->getKey(), 'entity_type' => 'people', 'name' => 'Focus', 'code' => 'focus', 'type' => 'text',
         'active' => true, 'system_defined' => false,
     ]);
     $query = http_build_query(['currentEntityType' => 'people', 'action' => 'editField', 'actionArguments' => ['fieldId' => $this->news->getKey()], 'actionComponent' => 'fields']);
-    $prompt = '.fi-modal textarea';
+    $editor = '.fi-modal .fi-prompt-editor-input';
+    $state = 'window.Alpine.$data(document.querySelector(`[data-prompt-editor]`)).state';
     $page = visitAs($this->user, "/app/{$this->workspace->slug}/workspace/custom-attributes?{$query}", 1440, 900);
 
-    waitUntil($page, 'document.querySelector(`.fi-modal [data-use-variable-trigger]`) !== null')
-        ->script("(() => { const prompt = document.querySelector(`{$prompt}`); prompt.focus(); prompt.setSelectionRange(9, 9); })()");
+    waitUntil($page, "document.querySelector(`{$editor}`) !== null")
+        ->script("document.querySelector(`{$editor}`).editor.commands.focus(10)");
     $page->click('[data-use-variable-trigger]')
-        ->type('[data-use-variable] input[type=search]', 'foc')
-        ->assertMissing('[data-variable="name"]')
-        ->click('[data-variable="focus"]')
-        ->assertScript("document.querySelector(`{$prompt}`).value", 'Find the {{focus}}latest news.')
-        ->assertScript("document.activeElement === document.querySelector(`{$prompt}`) && document.activeElement.selectionStart === 18", true);
+        ->typeSlowly($editor, 'foc', 20)
+        ->assertMissing('.fi-prompt-picker [data-variable="name"]')
+        ->click('.fi-prompt-picker [data-variable="focus"]')
+        ->assertScript($state, 'Find the {{focus}}latest news.')
+        ->assertScript('document.querySelector(`.fi-prompt-variable`).classList.contains(`fi-prompt-variable-warning`)', true);
 
-    waitUntil($page, 'document.querySelector(`[data-use-variable] .fi-dropdown-panel`)._x_isShown === false')
-        ->script('document.querySelector(`[data-use-variable-trigger]`).focus()');
-    $page->keys('[data-use-variable-trigger]', 'Enter')
-        ->assertScript('document.activeElement?.dataset.variable', 'name')
-        ->keys('[data-variable="name"]', 'Enter')
-        ->assertScript("document.querySelector(`{$prompt}`).value", 'Find the {{focus}}{{name}}latest news.')
+    $page->typeSlowly($editor, '{', 20)
+        ->keys($editor, 'Enter')
+        ->assertScript($state, 'Find the {{focus}}{{name}}latest news.')
+        ->click('.fi-prompt-variable[data-variable-path="focus"]')
+        ->type('.fi-prompt-settings input', 'renewables')
+        ->keys('.fi-prompt-settings input', 'Enter')
+        ->assertScript($state, 'Find the {{focus|renewables}}{{name}}latest news.')
         ->click('.fi-modal-footer-actions button[type="submit"]');
 
     waitUntil($page, 'window.Livewire.all().every((component) => (component.$wire.mountedActions ?? []).length === 0)');
-    expect($this->news->fresh()->settings->additional['autofill']['prompt'])->toBe('Find the {{focus}}{{name}}latest news.');
+    expect($this->news->fresh()->settings->additional['autofill']['prompt'])->toBe('Find the {{focus|renewables}}{{name}}latest news.');
     $page->assertNoJavaScriptErrors();
 });

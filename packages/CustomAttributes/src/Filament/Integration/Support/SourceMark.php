@@ -72,7 +72,7 @@ final readonly class SourceMark
 
         $label = e(__('custom-attributes::custom-attributes.marker.ai_badge'));
         $action = CustomAttributes::valueActionFor($attribute);
-        $column = $action instanceof ValueAction ? ' data-column-value-action="'.e($action->name).'" data-column-attribute="'.e((string) $attribute->getKey()).'"' : '';
+        $column = $action instanceof ValueAction ? ' data-column-value-action="'.e($action->name).'"' : '';
 
         // Drawn from an attribute, so the header's plain-text name, which menus and filters read, stays the attribute's name.
         return new HtmlString("<span data-ai-badge{$column} data-label=\"{$label}\" aria-hidden=\"true\" class=\"shrink-0 rounded-sm bg-(--enriched) px-1 text-[10px] leading-4 font-semibold text-primary-700 before:content-[attr(data-label)] dark:text-primary-300\"></span>");

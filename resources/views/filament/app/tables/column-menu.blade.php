@@ -72,7 +72,7 @@
                     <x-filament::dropdown.list.item
                         icon="lucide-settings"
                         :data-column-menu-item="$valueAction->settingsAction"
-                        x-on:click="choose(() => $wire.mountAction({{ \Illuminate\Support\Js::from($valueAction->settingsAction) }}, { attribute }), null)"
+                        x-on:click="window.columnPopoverAnchor = anchor?.getBoundingClientRect(); window.columnPopoverReturn = ((button) => () => button?.click())(trigger); choose(() => $wire.mountAction({{ \Illuminate\Support\Js::from($valueAction->settingsAction) }}, { attribute }), null)"
                     >
                         {{ ($valueAction->settingsLabel)() }}
                     </x-filament::dropdown.list.item>
@@ -121,5 +121,16 @@
                 {{ __('filament/panel.tables.column_menu.hide') }}
             </x-filament::dropdown.list.item>
         </div>
+        @if (\Relaticle\CustomAttributes\CustomAttributesPlugin::get()->isAuthorized())
+            <div class="fi-dropdown-list" x-show="attribute !== null">
+                <x-filament::dropdown.list.item
+                    icon="lucide-pencil"
+                    data-column-menu-item="editAttribute"
+                    x-on:click="choose(() => $wire.mountAction('editAttribute', { attribute }), null)"
+                >
+                    {{ __('filament/panel.tables.column_menu.edit_attribute') }}
+                </x-filament::dropdown.list.item>
+            </div>
+        @endif
     </div>
 </div>

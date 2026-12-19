@@ -10,7 +10,11 @@ use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\People;
 use App\Models\Scopes\WorkspaceScope;
+use Filament\Facades\Filament;
+use Filament\Support\Facades\FilamentView;
+use Filament\View\PanelsRenderHook;
 use Illuminate\Http\Client\Factory as HttpFactory;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Relaticle\CustomAttributes\CustomAttributes;
@@ -92,6 +96,12 @@ final class EnrichmentServiceProvider extends ServiceProvider
         });
 
         $this->registerAttributeHooks();
+        FilamentView::registerRenderHook(
+            PanelsRenderHook::HEAD_END,
+            static fn (): string => Filament::getCurrentPanel()?->getId() === 'app'
+                ? Blade::render("@vite(['packages/Enrichment/resources/js/prompt-editor.js'])")
+                : '',
+        );
         Event::listen(static function (WorkspaceCreated $event): void {
             resolve(CreateEnrichedAttributes::class)->execute($event->workspace);
         });

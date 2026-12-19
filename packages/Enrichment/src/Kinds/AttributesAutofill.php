@@ -244,17 +244,27 @@ final readonly class AttributesAutofill
 
     private function ask(Model $record, CustomAttribute $attribute, AutofillSetting $setting, bool $web): AgentResponse
     {
-        $facts = $this->facts->for($record, $attribute, $setting->readsEveryAttribute() ? null : $setting->variables());
-        $lines = implode("\n", array_map(static fn (string $label, string $value): string => "{$label}: {$value}", array_keys($facts), $facts));
+        $facts = $setting->readsEveryAttribute()
+            ? $this->facts->for($record, $attribute) + $this->facts->for($record, $attribute, $setting->variables())
+            : $this->facts->for($record, $attribute, $setting->variables());
         $labels = $this->facts->variables($attribute);
+        foreach ($setting->fallbacks() as $path => $fallback) {
+            if (isset($labels[$path]) && ! isset($facts[$labels[$path]])) {
+                $facts[$labels[$path]] = $fallback;
+            }
+        }
+
+        $lines = implode("\n", array_map(static fn (string $label, string $value): string => "{$label}: {$value}", array_keys($facts), $facts));
         $instruction = preg_replace_callback(AutofillSetting::VARIABLE, static fn (array $match): string => isset($labels[$match[1]]) ? "[{$labels[$match[1]]}]" : $match[0], (string) $setting->prompt);
         $entity = $record instanceof Company ? 'company' : 'person';
         $type = CustomAttributeType::from($attribute->type);
         $options = array_values($attribute->options->pluck('name')->filter(static fn (mixed $name): bool => is_string($name))->all());
         $kind = $setting->type ?? AutofillType::PromptCompletion;
+        $description = filled($attribute->settings->description) ? "<description>{$attribute->settings->description}</description>\n" : '';
 
         return new AutofillAgent($type, $options, $web, $kind, $kind === AutofillType::Classify && $setting->newOptions)->prompt(
             "<attribute>{$attribute->name} ({$type->value}) on a {$entity}</attribute>\n"
+            .$description
             ."<instruction>{$instruction}</instruction>\n<record>\n{$lines}\n</record>",
             provider: $this->provider(),
         );
