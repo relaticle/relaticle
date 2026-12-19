@@ -37,9 +37,9 @@ final class RunQueuedEnrichmentsCommand extends Command
         }
 
         $dispatched = 0;
-        foreach ($this->rows(EnrichmentStatus::Queued)->addSelect('kind')->lazyById() as $row) {
+        foreach ($this->rows(EnrichmentStatus::Queued)->addSelect(['kind', 'attempt'])->lazyById() as $row) {
             dispatch($row->kind === EnrichmentKind::AttributesAutofill
-                ? new FillWithAi($row->id, $row->workspace_id)
+                ? new FillWithAi($row->id, $row->workspace_id, $row->attempt)
                 : new LookUpEnrichment($row->id, $row->workspace_id));
             $dispatched++;
         }

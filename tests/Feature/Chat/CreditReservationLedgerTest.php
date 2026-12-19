@@ -104,14 +104,32 @@ it('refunds the whole of an orphaned reservation that held several credits', fun
     $service->resetPeriod($workspace);
     $before = $service->getBalance($workspace);
 
-    expect($service->reserveCredit($workspace, reservationKey: 'reserve-autofill-1', userId: (string) $user->getKey(), credits: 10))->toBeTrue()
+    expect($service->reserveCredit($workspace, reservationKey: 'reserve-turn-several', userId: (string) $user->getKey(), credits: 10))->toBeTrue()
         ->and($service->getBalance($workspace))->toBe($before - 10);
 
-    AiCreditTransaction::query()->where('idempotency_key', 'reserve-autofill-1')->update(['created_at' => now()->subHour()]);
+    AiCreditTransaction::query()->where('idempotency_key', 'reserve-turn-several')->update(['created_at' => now()->subHour()]);
     Artisan::call('chat:release-orphaned-reservations', ['--age' => 30]);
 
     expect($service->getBalance($workspace))->toBe($before)
-        ->and(AiCreditTransaction::query()->where('idempotency_key', 'resolve-autofill-1')->value('credits_charged'))->toBe(10);
+        ->and(AiCreditTransaction::query()->where('idempotency_key', 'resolve-turn-several')->value('credits_charged'))->toBe(10);
+});
+
+it('leaves an autofill hold waiting in the queue to autofill', function (): void {
+    withHostedBilling();
+
+    $user = User::factory()->withPersonalWorkspace()->create();
+    $workspace = $user->currentWorkspace;
+    $service = app(CreditService::class);
+    $service->resetPeriod($workspace);
+    $before = $service->getBalance($workspace);
+
+    $service->reserveCredit($workspace, reservationKey: 'reserve-autofill-01row-1', userId: (string) $user->getKey(), credits: 10);
+    AiCreditTransaction::query()->where('idempotency_key', 'reserve-autofill-01row-1')->update(['created_at' => now()->subHours(3)]);
+    Artisan::call('chat:release-orphaned-reservations', ['--age' => 30]);
+
+    expect($service->getBalance($workspace))->toBe($before - 10)
+        ->and(AiCreditTransaction::query()->where('idempotency_key', 'resolve-autofill-01row-1')->exists())->toBeFalse()
+        ->and(Artisan::output())->toContain('Refunded 0 orphaned reservations.');
 });
 
 it('neither refunds nor reports an orphaned reservation of an unmetered workspace', function (): void {

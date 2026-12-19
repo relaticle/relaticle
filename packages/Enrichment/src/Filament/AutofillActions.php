@@ -19,6 +19,7 @@ use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\View as ViewComponent;
+use Filament\Schemas\Schema;
 use Filament\Support\Enums\Size;
 use Filament\Support\Enums\Width;
 use Filament\Tables\Contracts\HasTable;
@@ -110,6 +111,14 @@ final class AutofillActions
             ->label(__('enrichment::enrichment.autofill.run'))
             ->icon('lucide-sparkles')
             ->visible(fn (): bool => self::attributes($entityType)->isNotEmpty())
+            ->mountUsing(function (BulkAction $action, ?Schema $schema) use ($entityType): void {
+                if (self::runnable($entityType)->isEmpty()) {
+                    self::webUnavailable();
+                    $action->cancel();
+                }
+
+                $schema?->fill();
+            })
             ->modalHeading(__('enrichment::enrichment.autofill.heading'))
             ->modalWidth(Width::Medium)
             ->schema(fn (Collection $records): array => self::choice($entityType, $records))
@@ -132,10 +141,19 @@ final class AutofillActions
             ->label(__('enrichment::enrichment.autofill.run'))
             ->icon('lucide-sparkles')
             ->visible(fn (array $arguments): bool => self::attribute($entityType, $arguments) instanceof CustomAttribute)
+            ->mountUsing(function (Action $action, array $arguments, ?Schema $schema) use ($entityType): void {
+                $attribute = self::attribute($entityType, $arguments);
+                if ($attribute instanceof CustomAttribute && ! AttributesAutofill::runnable(self::workspace(), $attribute)) {
+                    self::webUnavailable();
+                    $action->cancel();
+                }
+
+                $schema?->fill();
+            })
             ->modalHeading(__('enrichment::enrichment.autofill.heading'))
             ->modalWidth(Width::Medium)
             ->schema(fn (array $arguments): array => [
-                ViewComponent::make('enrichment::recalculate')->viewData(self::columnCost($entityType, $arguments)),
+                ViewComponent::make('enrichment::recalculate')->viewData(fn (): array => self::columnCost($entityType, $arguments)),
             ])
             ->modalSubmitActionLabel(__('enrichment::enrichment.autofill.confirm'))
             ->action(function (array $arguments, Component $livewire) use ($entityType): void {
@@ -178,12 +196,13 @@ final class AutofillActions
             Select::make('attribute')
                 ->label(__('enrichment::enrichment.autofill.attribute'))
                 ->options(fn (): array => self::attributes($entityType)->pluck('name', 'id')->all())
+                ->disableOptionWhen(fn (string $value): bool => self::runnable($entityType)->doesntContain('id', $value))
                 ->required()
                 ->live(),
             ViewComponent::make('enrichment::recalculate')
-                ->visible(fn (Get $get): bool => self::attributes($entityType)->firstWhere('id', $get('attribute')) instanceof CustomAttribute)
+                ->visible(fn (Get $get): bool => self::runnable($entityType)->firstWhere('id', $get('attribute')) instanceof CustomAttribute)
                 ->viewData(function (Get $get) use ($entityType, $records): array {
-                    $attribute = self::attributes($entityType)->firstWhere('id', $get('attribute'));
+                    $attribute = self::runnable($entityType)->firstWhere('id', $get('attribute'));
                     $count = $attribute instanceof CustomAttribute ? self::openCount($attribute, array_values(array_map(strval(...), $records->modelKeys()))) : 0;
 
                     return self::cost('records', $count, $attribute instanceof CustomAttribute ? resolve(AttributesAutofill::class)->quote(self::workspace(), $attribute, $count) : 0);
@@ -203,24 +222,32 @@ final class AutofillActions
             return [];
         }
 
-        [$queued, $open, $error, $records] = [0, 0, null, []];
+        // A Web agent attribute without the web stops only itself; running out of credits stops the rest.
+        [$queued, $open, $short, $web, $records] = [0, 0, false, false, []];
         foreach ($attributes as $attribute) {
             $result = resolve(RunAutofill::class)->execute($user, $attribute, $recordIds);
-            [$queued, $open, $error, $records] = [$queued + $result['queued'], $open + $result['open'], $result['error'], [...$records, ...$result['records']]];
-            if ($error !== null) {
+            [$queued, $open, $records] = [$queued + $result['queued'], $open + $result['open'], [...$records, ...$result['records']]];
+            $web = $web || $result['error'] === 'web';
+            if ($result['error'] === 'credits') {
+                $short = true;
+
                 break;
             }
         }
 
+        if ($web) {
+            self::webUnavailable();
+        }
+
         $notice = match (true) {
-            $error === 'web' => Notification::make()->warning()->title(__('enrichment::enrichment.autofill.web_unavailable')),
-            $error === 'credits' && $queued > 0 => Notification::make()->warning()->title(__('enrichment::enrichment.autofill.partial', ['queued' => $queued, 'count' => $open])),
-            $error === 'credits' => Notification::make()->warning()->title(__('enrichment::enrichment.autofill.credits')),
+            $short && $queued > 0 => Notification::make()->warning()->title(__('enrichment::enrichment.autofill.partial', ['queued' => $queued, 'count' => $open])),
+            $short => Notification::make()->warning()->title(__('enrichment::enrichment.autofill.credits')),
+            $queued === 0 && $web => null,
             $queued === 0 => Notification::make()->warning()->title(__('enrichment::enrichment.autofill.nothing')),
             default => Notification::make()->success()->title(__('enrichment::enrichment.autofill.requested'))
                 ->body(trans_choice('enrichment::enrichment.autofill.recalculating', $queued, ['count' => $queued])),
         };
-        $notice->send();
+        $notice?->send();
 
         return array_values(array_unique($records));
     }
@@ -275,8 +302,11 @@ final class AutofillActions
         $record->loadMissing('customAttributeValues.customAttribute');
         $rows = resolve(AutofillQuery::class)->rows($record)->keyBy('custom_attribute_id');
         $autofill = resolve(AttributesAutofill::class);
-        $open = self::attributes($record->getMorphClass())
-            ->filter(fn (CustomAttribute $attribute): bool => $autofill->open($rows->get($attribute->getKey()), $record, $attribute));
+        $open = self::runnable($record->getMorphClass())->filter(function (CustomAttribute $attribute) use ($rows, $autofill, $record): bool {
+            $row = $rows->get($attribute->getKey());
+
+            return $row?->status->inFlight() !== true && $autofill->open($row, $record, $attribute);
+        });
 
         return self::cost('values', $open->count(), $open->sum(fn (CustomAttribute $attribute): int => $autofill->price(self::workspace(), $attribute)));
     }
@@ -324,6 +354,17 @@ final class AutofillActions
         return is_string($workspace) && AttributesAutofill::allowed($workspace)
             ? resolve(AutofillQuery::class)->attributes($workspace, $entityType)
             : new Collection;
+    }
+
+    /** @return Collection<int, CustomAttribute> */
+    private static function runnable(string $entityType): Collection
+    {
+        return self::attributes($entityType)->filter(static fn (CustomAttribute $attribute): bool => AttributesAutofill::runnable(self::workspace(), $attribute))->values();
+    }
+
+    private static function webUnavailable(): void
+    {
+        Notification::make()->warning()->title(__('enrichment::enrichment.autofill.web_unavailable'))->send();
     }
 
     private static function workspace(): Workspace

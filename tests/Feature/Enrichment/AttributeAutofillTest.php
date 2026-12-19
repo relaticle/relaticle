@@ -569,6 +569,89 @@ it('refuses a Web agent run while the web is unavailable and charges nothing', f
         ->and(Enrichment::query()->forRecord($person)->exists())->toBeFalse();
 })->with('web unavailable');
 
+it('keeps a record run going past a Web agent attribute without the web', function (Closure $off): void {
+    autofillMeter($this->workspace, 100);
+    $news = autofillAttribute($this->workspace, 'News', kind: AutofillType::WebAgent);
+    $summary = autofillAttribute($this->workspace, 'Summary');
+    $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
+    $off($this->workspace);
+    Queue::fake();
+
+    livewire(ViewPeople::class, ['record' => $person->id])
+        ->mountAction(autofillRecordAction())
+        ->assertMountedActionModalSee(['By confirming the recalculation, 1 value will be updated.', '1 credit will be used'])
+        ->assertMountedActionModalDontSee('11 credits')
+        ->callMountedAction();
+
+    expect(flashedNotifications()->pluck('title')->all())->toBe([__('enrichment::enrichment.autofill.web_unavailable'), __('enrichment::enrichment.autofill.requested')]);
+    Queue::assertPushed(FillWithAi::class, 1);
+    expect(autofillRow($person, $summary)->status)->toBe(EnrichmentStatus::Queued)
+        ->and(Enrichment::query()->forRecord($person)->where('custom_attribute_id', $news->getKey())->exists())->toBeFalse()
+        ->and(autofillBalance($this->workspace))->toBe(99);
+})->with('web unavailable');
+
+it('leaves a value already in flight out of the record confirmation', function (): void {
+    autofillMeter($this->workspace, 100);
+    $summary = autofillAttribute($this->workspace, 'Summary');
+    autofillAttribute($this->workspace, 'Pitch');
+    $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
+    Queue::fake();
+    livewire(ValueMenu::class)->call('act', 'autofill', [ValueMenuTarget::key($person)], (string) $summary->getKey());
+
+    livewire(ViewPeople::class, ['record' => $person->id])
+        ->mountAction(autofillRecordAction())
+        ->assertMountedActionModalSee(['By confirming the recalculation, 1 value will be updated.', '1 credit will be used']);
+});
+
+it('refuses a column or selection run of a Web agent attribute without the web before its confirmation', function (Closure $off): void {
+    autofillMeter($this->workspace, 100);
+    $news = autofillAttribute($this->workspace, 'News', kind: AutofillType::WebAgent);
+    $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
+    $off($this->workspace);
+    Queue::fake();
+
+    livewire(ListPeople::class)
+        ->mountAction(TestAction::make('autofillColumn')->arguments(['attribute' => $news->getKey()]))
+        ->assertNotified(__('enrichment::enrichment.autofill.web_unavailable'))
+        ->assertActionNotMounted();
+    livewire(ListPeople::class)
+        ->selectTableRecords([$person->getKey()])
+        ->mountAction(TestAction::make('autofillSelected')->table()->bulk())
+        ->assertNotified(__('enrichment::enrichment.autofill.web_unavailable'))
+        ->assertActionNotMounted();
+
+    Queue::assertNothingPushed();
+    expect(Enrichment::query()->where('kind', EnrichmentKind::AttributesAutofill)->exists())->toBeFalse()
+        ->and(autofillBalance($this->workspace))->toBe(100);
+})->with('web unavailable');
+
+it('gives the hold back once when a queued row disappears before its job runs', function (Closure $remove, int $released): void {
+    autofillMeter($this->workspace, 100);
+    $news = autofillAttribute($this->workspace, 'News', kind: AutofillType::WebAgent);
+    $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
+    AutofillAgent::fake();
+    Queue::fake();
+
+    autofillOnPage($person);
+    expect(autofillBalance($this->workspace))->toBe(90);
+
+    $remove($person, $news);
+    expect(autofillBalance($this->workspace))->toBe($released);
+    Queue::pushed(FillWithAi::class)->each(fn (FillWithAi $job): mixed => app()->call([$job, 'handle']));
+    Queue::pushed(FillWithAi::class)->each(fn (FillWithAi $job): mixed => app()->call([$job, 'handle']));
+    $this->travel(2)->hours();
+    $this->artisan('enrichment:run')->assertSuccessful();
+    $this->artisan('chat:release-orphaned-reservations', ['--age' => 30])->assertSuccessful();
+
+    AutofillAgent::assertNeverPrompted();
+    expect(autofillBalance($this->workspace))->toBe(100)
+        ->and(AiCreditTransaction::query()->where('workspace_id', $this->workspace->getKey())->where('idempotency_key', 'like', 'resolve-autofill-%')->sole()->credits_charged)->toBe(10);
+})->with([
+    'its row deleted' => [fn (People $person): mixed => Enrichment::query()->forRecord($person)->delete(), 90],
+    'its attribute deleted' => [fn (People $person, CustomAttribute $attribute): ?bool => $attribute->delete(), 100],
+    'its record force-deleted' => [fn (People $person): ?bool => $person->forceDelete(), 100],
+]);
+
 it('stores blank for an answer the attribute cannot hold and still charges it', function (string $type, mixed $answer): void {
     autofillMeter($this->workspace, 100);
     $attribute = autofillAttribute($this->workspace, 'Answer', $type);

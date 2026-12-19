@@ -9,6 +9,7 @@ use App\Events\WorkspaceCreated;
 use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\People;
+use App\Models\Scopes\WorkspaceScope;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
@@ -24,10 +25,12 @@ use Relaticle\Enrichment\Console\Commands\SweepEnrichmentsCommand;
 use Relaticle\Enrichment\Data\AutofillSetting;
 use Relaticle\Enrichment\Enums\EnrichedAttribute;
 use Relaticle\Enrichment\Enums\EnrichmentKind;
+use Relaticle\Enrichment\Enums\EnrichmentStatus;
 use Relaticle\Enrichment\Enums\TregEndpoint;
 use Relaticle\Enrichment\Filament\AutofillActions;
 use Relaticle\Enrichment\Filament\AutofillFormSection;
 use Relaticle\Enrichment\Jobs\EnrichNewRecord;
+use Relaticle\Enrichment\Kinds\AttributesAutofill;
 use Relaticle\Enrichment\Models\Enrichment;
 use Relaticle\ImportWizard\Events\CustomAttributeValuesImported;
 
@@ -59,10 +62,12 @@ final class EnrichmentServiceProvider extends ServiceProvider
         // The record's own workspace filters the delete, so a purge job or command with no workspace bound still reaches its rows.
         foreach ([People::class, Company::class] as $model) {
             $model::forceDeleted(static function (People|Company $record): void {
-                foreach (Enrichment::query()->forRecord($record)->pluck('id') as $id) {
-                    EnrichmentUsage::release($id);
+                $rows = Enrichment::query()->forRecord($record)->get(['id', 'workspace_id', 'kind', 'status', 'attempt']);
+                foreach ($rows as $row) {
+                    EnrichmentUsage::release($row->id);
                 }
 
+                resolve(AttributesAutofill::class)->releaseWaiting($rows);
                 Enrichment::query()->forRecord($record)->delete();
             });
             // Sample addresses are invented, and an import writes addresses after the record, so its event asks instead.
@@ -73,6 +78,13 @@ final class EnrichmentServiceProvider extends ServiceProvider
                 }
             });
         }
+
+        // The database cascade removes the attribute's rows, so a job lost from the queue leaves no row to release.
+        CustomAttribute::deleting(static function (CustomAttribute $attribute): void {
+            resolve(AttributesAutofill::class)->releaseWaiting(Enrichment::query()->withoutGlobalScope(WorkspaceScope::class)
+                ->where('workspace_id', $attribute->tenant_id)->where('custom_attribute_id', $attribute->getKey())
+                ->where('status', EnrichmentStatus::Queued)->get(['id', 'workspace_id', 'kind', 'status', 'attempt']));
+        });
 
         Event::listen(static function (CustomAttributeValuesImported $event): void {
             resolve(EnrichImportedRecords::class)->execute($event);

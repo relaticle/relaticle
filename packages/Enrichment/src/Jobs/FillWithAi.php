@@ -28,7 +28,7 @@ final class FillWithAi implements ShouldQueue
 {
     use Queueable;
 
-    public function __construct(private readonly string $enrichmentId, private readonly string $workspaceId)
+    public function __construct(private readonly string $enrichmentId, private readonly string $workspaceId, private readonly int $attempt)
     {
         $this->onQueue('imports');
     }
@@ -42,6 +42,11 @@ final class FillWithAi implements ShouldQueue
     public function handle(AttributesAutofill $autofill): void
     {
         if ($this->row()->where('status', EnrichmentStatus::Queued)->update(['status' => EnrichmentStatus::Running]) !== 1) {
+            // Deleting the attribute or the record removes its row, and the hold goes back under the attempt it was taken for.
+            if (! $this->row()->exists()) {
+                $autofill->releaseAttempt($this->workspaceId, $this->enrichmentId, $this->attempt);
+            }
+
             return;
         }
 
@@ -78,10 +83,7 @@ final class FillWithAi implements ShouldQueue
     // A release after a charge is a no-op, because both write the same resolution key.
     public function failed(Throwable $error): void
     {
-        $row = $this->row()->first();
-        if ($row instanceof Enrichment) {
-            resolve(AttributesAutofill::class)->release($row);
-        }
+        resolve(AttributesAutofill::class)->releaseAttempt($this->workspaceId, $this->enrichmentId, $this->attempt);
 
         $this->settle(['status' => EnrichmentStatus::Failed, 'error' => 'failed']);
     }

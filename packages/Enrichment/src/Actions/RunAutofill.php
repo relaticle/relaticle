@@ -43,13 +43,13 @@ final readonly class RunAutofill
         $open = $this->rows->openRecords($user, $attribute, $recordIds);
         $rows = $this->create($user, $attribute, $workspace->getKey(), array_slice($open, 0, $affordable, true));
         [$queued, $short] = $this->queue($user, $workspace, $attribute, array_map(strval(...), array_keys($rows)));
-        foreach ($queued as $id) {
-            dispatch(new FillWithAi($id, $workspace->getKey()))->afterCommit();
+        foreach ($queued as $id => $attempt) {
+            dispatch(new FillWithAi($id, $workspace->getKey(), $attempt))->afterCommit();
         }
 
         return [
             'queued' => count($queued), 'open' => count($open), 'error' => $short || count($open) > $affordable ? 'credits' : null,
-            'records' => array_map(static fn (string $id): string => $rows[$id], $queued),
+            'records' => array_map(static fn (string $id): string => $rows[$id], array_map(strval(...), array_keys($queued))),
         ];
     }
 
@@ -81,7 +81,7 @@ final readonly class RunAutofill
 
     /**
      * @param  list<string>  $ids
-     * @return array{list<string>, bool}
+     * @return array{array<string, int>, bool}
      */
     private function queue(User $user, Workspace $workspace, CustomAttribute $attribute, array $ids): array
     {
@@ -105,11 +105,11 @@ final readonly class RunAutofill
                     break;
                 }
 
-                $queued[] = (string) $row->getKey();
+                $queued[(string) $row->getKey()] = $row->attempt;
             }
 
-            Enrichment::query()->whereKey($queued)->increment('attempt');
-            Enrichment::query()->whereKey($queued)->update(['status' => EnrichmentStatus::Queued, 'requested_by' => $user->getKey(), 'error' => null]);
+            Enrichment::query()->whereKey(array_keys($queued))->increment('attempt');
+            Enrichment::query()->whereKey(array_keys($queued))->update(['status' => EnrichmentStatus::Queued, 'requested_by' => $user->getKey(), 'error' => null]);
 
             return [$queued, $short];
         });

@@ -139,9 +139,26 @@ final readonly class AttributesAutofill
 
     public function release(Enrichment $row): void
     {
-        $workspace = Workspace::query()->find($row->workspace_id);
+        $this->releaseAttempt($row->workspace_id, $row->id, $row->attempt);
+    }
+
+    // A row deleted while it waited leaves only its job, which carries the attempt that holds the price.
+    public function releaseAttempt(string $workspaceId, string $rowId, int $attempt): void
+    {
+        $workspace = Workspace::query()->find($workspaceId);
         if ($workspace instanceof Workspace) {
-            $this->credits->release($workspace, $this->chargeKey($row));
+            $this->credits->release($workspace, $this->attemptKey($rowId, $attempt));
+        }
+    }
+
+    // Deleting a record or an attribute deletes its rows, so a waiting row gives its hold back first.
+    /** @param iterable<Enrichment> $rows */
+    public function releaseWaiting(iterable $rows): void
+    {
+        foreach ($rows as $row) {
+            if ($row->kind === EnrichmentKind::AttributesAutofill && $row->status === EnrichmentStatus::Queued) {
+                $this->release($row);
+            }
         }
     }
 
@@ -200,7 +217,12 @@ final readonly class AttributesAutofill
 
     private function chargeKey(Enrichment $row): string
     {
-        return "autofill-{$row->id}-{$row->attempt}";
+        return $this->attemptKey($row->id, $row->attempt);
+    }
+
+    private function attemptKey(string $rowId, int $attempt): string
+    {
+        return "autofill-{$rowId}-{$attempt}";
     }
 
     private static function workspace(?string $workspaceId): ?Workspace
