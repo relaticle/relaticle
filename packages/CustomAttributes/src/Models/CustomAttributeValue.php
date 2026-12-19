@@ -37,6 +37,7 @@ use RuntimeException;
  * @property ?string $reasoning
  * @property ?list<string> $citations
  * @property ?CarbonImmutable $updated_at
+ * @property ?CarbonImmutable $cleared_at
  * @property CustomAttribute $customAttribute
  * @property Model $entity
  */
@@ -79,6 +80,7 @@ class CustomAttributeValue extends Model
             'confidence' => 'float',
             'citations' => 'array',
             'updated_at' => 'datetime',
+            'cleared_at' => 'datetime',
         ];
     }
 

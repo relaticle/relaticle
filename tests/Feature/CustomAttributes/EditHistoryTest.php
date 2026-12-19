@@ -120,6 +120,29 @@ it('pastes and clears a value from the menu and logs both', function (): void {
     $menu->assertSee('Cleared');
 });
 
+it('stamps a clear from the menu, never a blank written with a new record, and lifts it when a value returns', function (): void {
+    $this->travelTo('2026-12-19 09:00:00');
+    $menu = livewire(ValueMenu::class);
+    $created = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Ray Okafor', 'custom_attributes' => ['job_title' => null]]);
+    $stamp = fn (People $person): ?string => CustomAttributeValue::query()->where('entity_id', $person->id)
+        ->where('custom_attribute_id', $this->jobTitle->id)->sole()->cleared_at?->toDateTimeString();
+
+    expect($stamp($created))->toBeNull();
+
+    $menu->call('paste', $this->key, $this->jobTitle->id, 'Founder')->assertReturned(true);
+    expect($stamp($this->person))->toBeNull();
+
+    $menu->call('clear', $this->key, $this->jobTitle->id)->assertReturned(true);
+    expect($stamp($this->person))->toBe('2026-12-19 09:00:00');
+
+    $this->travel(1)->hour();
+    $menu->call('clear', $this->key, $this->jobTitle->id)->assertReturned(true);
+    expect($stamp($this->person))->toBe('2026-12-19 09:00:00');
+
+    $menu->call('paste', $this->key, $this->jobTitle->id, 'Advisor')->assertReturned(true);
+    expect($stamp($this->person))->toBeNull();
+});
+
 it('refuses to paste or clear for a viewer and on a read-only attribute', function (): void {
     livewire(ValueMenu::class)->call('paste', $this->key, $this->jobTitle->id, 'Founder');
     $this->jobTitle->update(['settings' => new CustomAttributeSettingsData(read_only: true)]);

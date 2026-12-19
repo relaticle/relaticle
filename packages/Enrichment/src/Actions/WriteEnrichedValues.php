@@ -7,9 +7,11 @@ namespace Relaticle\Enrichment\Actions;
 use App\Enums\CreationSource;
 use App\Enums\CrmEntity;
 use App\Models\Company;
+use App\Models\CustomAttribute;
 use App\Models\People;
 use App\Models\Scopes\WorkspaceScope;
 use App\Models\User;
+use App\Queries\CustomAttributes\OpenValueQuery;
 use App\Rules\ValidCustomAttributes;
 use App\Support\CurrentSource;
 use App\Support\CustomAttributeMerger;
@@ -25,6 +27,8 @@ final readonly class WriteEnrichedValues
 {
     public const array COLUMNS = ['name' => 'name', 'company' => 'company_id'];
 
+    public function __construct(private OpenValueQuery $openValues) {}
+
     /**
      * @param  array<string, string>  $targets
      * @return list<array{target: string, before: mixed, after: string|null, rule: string, at: string, candidate: string}>
@@ -34,7 +38,7 @@ final readonly class WriteEnrichedValues
         abort_unless(($record instanceof People || $record instanceof Company) && $actor->can('update', $record), 403);
         $locked = $record->newQuery()->whereKey($record->getKey())->lockForUpdate()->firstOrFail();
         $locked->setRelation('customAttributeValues', $locked->customAttributeValues()->lockForUpdate()->with('customAttribute')->get());
-        $open = array_diff($row->kind->handler()->open($locked, $candidate), $row->writtenTargets());
+        $open = [...array_diff($row->kind->handler()->open($locked, $candidate), $row->writtenTargets()), ...$this->untouched($row, $locked, $candidate)];
         $chosen = array_intersect_key($candidate->values, array_flip($open), $targets);
         $values = $this->valid($locked, array_filter(
             $chosen,
@@ -79,6 +83,31 @@ final readonly class WriteEnrichedValues
         }
 
         return $data;
+    }
+
+    /** @return list<string> */
+    private function untouched(Enrichment $row, People|Company $record, Candidate $candidate): array
+    {
+        $last = array_diff_key($row->lastWritten(), Enrichment::IMAGES, ['company' => true]);
+
+        return array_keys(array_filter(
+            array_intersect_key($candidate->values, $last),
+            fn (string $value, string $target): bool => $this->holds($record, $target, $last[$target]['after'], WriteSource::Enrichment)
+                && ! $this->holds($record, $target, $value),
+            ARRAY_FILTER_USE_BOTH,
+        ));
+    }
+
+    private function holds(People|Company $record, string $target, mixed $value, ?WriteSource $source = null): bool
+    {
+        if (isset(self::COLUMNS[$target])) {
+            return filled($value) && (string) $record->getAttribute(self::COLUMNS[$target]) === (string) $value;
+        }
+
+        $attribute = $record->customAttributeValues->pluck('customAttribute')
+            ->first(static fn (mixed $attribute): bool => $attribute instanceof CustomAttribute && $attribute->active && $attribute->code === $target);
+
+        return $attribute instanceof CustomAttribute && $this->openValues->holds($record, $attribute, $value, $source);
     }
 
     private function owned(People|Company $record, string $company): bool

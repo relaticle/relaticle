@@ -18,6 +18,7 @@ use App\Support\CurrentWorkspace;
 use App\Support\CustomAttributeMerger;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Relaticle\CustomAttributes\CustomAttributes;
 use Relaticle\CustomAttributes\Enums\WriteSource;
@@ -51,7 +52,8 @@ final readonly class FillMappedAttributes
         // Rows before the record, in the order the lookup job, apply and removal take them.
         $locked = Enrichment::query()->forRecord($record)->whereKey($row->getKey())->lockForUpdate()->first();
         $profile = $locked?->profile;
-        $open = $locked instanceof Enrichment ? array_diff_key($this->mapped($record), array_flip($locked->writtenTargets())) : [];
+        $replaced = $locked instanceof Enrichment ? $this->replaced($locked) : [];
+        $open = $locked instanceof Enrichment ? array_diff_key($this->mapped($record), array_diff_key($locked->lastWritten(), $replaced)) : [];
         $fresh = $open === [] || ! is_array($profile) ? null : $record->newQuery()->whereKey($record->getKey())->lockForUpdate()->first();
         if (! $locked instanceof Enrichment || ! is_array($profile) || ! $fresh instanceof Model) {
             return;
@@ -60,8 +62,11 @@ final readonly class FillMappedAttributes
         $fresh->setRelation('customAttributeValues', $fresh->customAttributeValues()->lockForUpdate()->with('customAttribute')->get());
         $values = [];
         foreach ($open as $code => [$attribute, $enriched]) {
-            $value = $this->openValues->open($fresh, $attribute) ? $this->value($attribute, $enriched, $enriched->field()->read($profile)) : null;
-            if ($value !== null) {
+            $writable = array_key_exists($code, $replaced)
+                ? $this->openValues->holds($fresh, $attribute, $replaced[$code], WriteSource::Enrichment)
+                : $this->openValues->open($fresh, $attribute);
+            $value = $writable ? $this->value($attribute, $enriched, $enriched->field()->read($profile)) : null;
+            if ($value !== null && ! $this->openValues->holds($fresh, $attribute, $value)) {
                 $values[$code] = $value;
             }
         }
@@ -79,8 +84,17 @@ final readonly class FillMappedAttributes
         ));
         $at = now()->toIso8601ZuluString();
         $locked->update(['written' => [...$locked->writtenEntries(), ...array_map(static fn (string $code): array => [
-            'target' => $code, 'before' => null, 'after' => $values[$code], 'rule' => 'mapped', 'at' => $at, 'candidate' => null,
+            'target' => $code, 'before' => $replaced[$code] ?? null, 'after' => $values[$code], 'rule' => 'mapped', 'at' => $at, 'candidate' => null,
         ], array_keys($values))]]);
+    }
+
+    // A value written before the last lookup came from an older profile, so a refresh may replace it while it is untouched.
+    /** @return array<string, mixed> */
+    private function replaced(Enrichment $row): array
+    {
+        $stale = array_filter($row->lastWritten(), static fn (array $entry): bool => $row->looked_up_at?->isAfter(Date::parse($entry['at'])) === true);
+
+        return array_map(static fn (array $entry): mixed => $entry['after'], $stale);
     }
 
     /** @return array<string, array{CustomAttribute, EnrichedAttribute}> */

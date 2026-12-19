@@ -10,23 +10,23 @@ use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\CustomAttributeValue;
 use App\Models\People;
+use Illuminate\Support\Arr;
+use Relaticle\CustomAttributes\Enums\WriteSource;
 
 final readonly class OpenValueQuery
 {
     public function open(People|Company $record, CustomAttribute $attribute): bool
     {
-        $value = $record->getCustomAttributeValue($attribute);
-        if (is_iterable($value) ? collect($value)->contains(filled(...)) : filled($value)) {
+        if ($this->filled($record->getCustomAttributeValue($attribute))) {
             return false;
         }
 
-        // No row means nothing was ever written. Creating a record writes blank rows too,
-        // so only the change log tells a member's clear apart.
-        if (! $attribute->requiresRelationship() && ! $this->hasValueRow($record, $attribute)) {
-            return true;
+        // A record link keeps no value row, so the change log is the only place its clear is kept.
+        if ($attribute->requiresRelationship()) {
+            return ! $this->clearedByMember($record, $attribute->code);
         }
 
-        return ! $this->clearedByMember($record, $attribute->code);
+        return $this->valueRow($record, $attribute)?->cleared_at === null;
     }
 
     public function openRelation(People|Company $record, string $relation): bool
@@ -34,12 +34,32 @@ final readonly class OpenValueQuery
         return blank($record->getAttribute("{$relation}_id")) && ! $this->clearedByMember($record, $relation);
     }
 
-    private function hasValueRow(People|Company $record, CustomAttribute $attribute): bool
+    public function holds(People|Company $record, CustomAttribute $attribute, mixed $value, ?WriteSource $source = null): bool
+    {
+        $current = $record->getCustomAttributeValue($attribute);
+
+        return $this->filled($current) && $this->listed($current) === $this->listed($value)
+            && (! $source instanceof WriteSource || $this->valueRow($record, $attribute)?->source === $source);
+    }
+
+    /** @return list<string> */
+    private function listed(mixed $value): array
+    {
+        return array_map(strval(...), array_values(Arr::wrap(is_iterable($value) ? collect($value)->all() : $value)));
+    }
+
+    private function filled(mixed $value): bool
+    {
+        return is_iterable($value) ? collect($value)->contains(filled(...)) : filled($value);
+    }
+
+    private function valueRow(People|Company $record, CustomAttribute $attribute): ?CustomAttributeValue
     {
         $record->loadMissing('customAttributeValues');
+        $row = $record->customAttributeValues
+            ->first(fn (CustomAttributeValue $value): bool => $value->custom_attribute_id === $attribute->getKey());
 
-        return $record->customAttributeValues
-            ->contains(fn (CustomAttributeValue $value): bool => $value->custom_attribute_id === $attribute->getKey());
+        return $row instanceof CustomAttributeValue ? $row : null;
     }
 
     private function clearedByMember(People|Company $record, string $code): bool

@@ -7,20 +7,34 @@ use App\Actions\People\CreatePeople;
 use App\Actions\People\UpdatePeople;
 use App\Enums\CreationSource;
 use App\Enums\WorkspaceRole;
+use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
+use App\Models\ActivityLog\Activity;
 use App\Models\Company;
+use App\Models\CustomAttribute;
+use App\Models\CustomAttributeValue;
 use App\Models\People;
 use App\Models\User;
 use App\Support\CurrentSource;
+use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
+use Illuminate\Http\Client\ResponseSequence;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
+use Livewire\Features\SupportTesting\Testable;
+use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
+use Relaticle\CustomAttributes\Enums\WriteSource;
+use Relaticle\CustomAttributes\Filament\Integration\Support\ValueMenuTarget;
+use Relaticle\CustomAttributes\Livewire\ValueMenu;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 use Relaticle\EmailIntegration\Actions\AutoCreateCompanyAction;
 use Relaticle\EmailIntegration\Actions\AutoCreatePersonAction;
 use Relaticle\Enrichment\Actions\EnrichAsOwner;
 use Relaticle\Enrichment\Actions\EnrichImportedRecords;
+use Relaticle\Enrichment\Actions\RefreshEnrichments;
+use Relaticle\Enrichment\Agents\AutofillAgent;
+use Relaticle\Enrichment\Console\Commands\RefreshEnrichmentsCommand;
 use Relaticle\Enrichment\Console\Commands\RunQueuedEnrichmentsCommand;
 use Relaticle\Enrichment\Console\Commands\SweepEnrichmentsCommand;
 use Relaticle\Enrichment\EnrichmentServiceProvider;
@@ -41,6 +55,8 @@ mutates(
     EnrichImportedRecords::class,
     EnrichNewRecord::class,
     EnrichmentServiceProvider::class,
+    RefreshEnrichments::class,
+    RefreshEnrichmentsCommand::class,
     RunQueuedEnrichmentsCommand::class,
     SweepEnrichmentsCommand::class,
 );
@@ -61,11 +77,15 @@ beforeEach(function (): void {
         'enrichment.treg.daily_micro' => 100000,
     ]);
     $this->usage = DB::table('linkedin_usage')->where('workspace_id', $this->workspace->id);
+    $this->paid = [];
+    $this->lookups = 0;
 });
 
 afterEach(function (): void {
     Http::assertNothingSent();
-    expect(resolve('enrichment.http')->recorded())->toBeEmpty();
+    $gateway = resolve('enrichment.http');
+    expect(enrichmentCallLog($gateway))->toBe($this->paid)
+        ->and($gateway->recorded()->count() - count($this->paid))->toBe($this->lookups);
 });
 
 /** @return array{People, People|Company} */
@@ -115,7 +135,7 @@ function importedPeople(User $user, array $emails): array
 
 function lookupOf(People|Company $record): Enrichment
 {
-    return Enrichment::query()->forRecord($record)->sole();
+    return Enrichment::query()->forRecord($record)->lookups()->sole();
 }
 
 it('looks up a new person with an address and a new company with a domain', function (CreationSource $source): void {
@@ -324,4 +344,181 @@ it('looks up after the record commits', function (): void {
     Queue::assertPushedOn('enrichment', EnrichNewRecord::class);
     Queue::assertPushed(EnrichNewRecord::class, 2);
     Queue::assertNotPushed(LookUpEnrichment::class);
+});
+
+/** @return array{People, ResponseSequence} */
+function matchedForRefresh(object $test, string $title, string $headline, bool $employed = true): array
+{
+    $person = enrichablePerson($test->user, 'nora@example.test', 'Nora Reyes');
+    if ($employed) {
+        $person->company()->associate(Company::factory()->recycle([$test->user, $test->workspace])->create([
+            'name' => 'Birch Group', 'custom_attributes' => ['linkedin' => ['https://www.linkedin.com/company/birch']],
+        ]))->save();
+    }
+
+    $calls = linkedinGateway()->fakeSequence('https://treg.to/call/*');
+    linkedInMatch($calls, 'nora', refreshProfile($title, $headline));
+    enrichNow($person);
+
+    return [$person, $calls];
+}
+
+function refreshProfile(string $title, string $headline, string $employer = 'https://www.linkedin.com/company/birch', array $element = []): array
+{
+    return ['firstName' => 'Nora', 'lastName' => 'Reyes', 'headline' => $headline, 'currentPosition' => [['position' => $title, 'companyLinkedinUrl' => $employer]], ...$element];
+}
+
+function refreshedWith(ResponseSequence $calls, string $title, string $headline, string $employer = 'https://www.linkedin.com/company/birch', array $element = []): void
+{
+    $calls->push(linkedInProfile('nora', refreshProfile($title, $headline, $employer, $element)), 200, ['X-Treg-Cost-Micro' => '4000']);
+}
+
+/** @return list<array{string, array<string, mixed>}> */
+function refreshCallLog(int $refreshes): array
+{
+    $profile = ['harvestapi.linkedin.user.profile.main', ['main' => 'true', 'url' => 'https://www.linkedin.com/in/nora']];
+
+    return [['getleadsio.people.enrich.from_email', ['items' => [['email' => 'nora@example.test']]]], $profile, ...array_fill(0, $refreshes, $profile)];
+}
+
+function valueRow(People $person, CustomAttribute $attribute): CustomAttributeValue
+{
+    return CustomAttributeValue::query()->where('entity_id', $person->id)->where('custom_attribute_id', $attribute->id)->sole();
+}
+
+it('refreshes a matched record with one profile call and one match', function (): void {
+    Queue::fake([EnrichNewRecord::class]);
+    $this->travelTo('2026-12-10 10:00:00');
+    [$person, $calls] = matchedForRefresh($this, 'Founder', 'Head of Growth');
+    $this->travelTo('2027-06-11 10:00:00');
+    refreshedWith($calls, 'Founder', 'VP of Growth');
+
+    $this->artisan('enrichment:refresh')->expectsOutput('Queued 1 refresh(es).')->assertSuccessful();
+
+    expect(lookupOf($person))->status->toBe(EnrichmentStatus::Applied)->attempt->toBe(1)->requested_by->toBe($this->user->id)
+        ->looked_up_at->toDateTimeString()->toBe('2027-06-11 10:00:00')
+        ->profile->headline->toBe('VP of Growth')
+        ->and($this->usage->where('month', '2027-06-01')->value('attempts'))->toBe(1);
+    [$this->paid, $this->lookups] = [refreshCallLog(1), 2];
+});
+
+it('updates a value nobody edited', function (): void {
+    Queue::fake([EnrichNewRecord::class]);
+    $this->travelTo('2026-12-10 10:00:00');
+    [$person, $calls] = matchedForRefresh($this, 'Founder', 'Head of Growth');
+    $description = enrichedAttribute($this->workspace, 'people', 'description');
+    $jobTitle = enrichedAttribute($this->workspace, 'people', 'job_title');
+    $written = count(lookupOf($person)->written);
+
+    expect(enrichedTitle($person))->toBe('Founder')
+        ->and(mappedValue($person, $description))->toBe('Head of Growth');
+
+    $this->travelTo('2027-06-11 10:00:00');
+    refreshedWith($calls, 'CEO', 'VP of Growth');
+    $this->artisan('enrichment:refresh')->assertSuccessful();
+
+    $row = lookupOf($person);
+    expect(enrichedTitle($person))->toBe('CEO')
+        ->and(mappedValue($person, $description))->toBe('VP of Growth')
+        ->and(valueRow($person, $jobTitle))->source->toBe(WriteSource::Enrichment)->updated_at->toDateTimeString()->toBe('2027-06-11 10:00:00')
+        ->and(valueRow($person, $description))->source->toBe(WriteSource::Enrichment)->updated_at->toDateTimeString()->toBe('2027-06-11 10:00:00')
+        ->and(array_map(fn (array $entry): array => [$entry['target'], $entry['before'], $entry['after']], array_slice($row->written, $written)))->toBe([
+            ['job_title', null, 'CEO'],
+            ['description', 'Head of Growth', 'VP of Growth'],
+        ]);
+    [$this->paid, $this->lookups] = [refreshCallLog(1), 2];
+});
+
+it('leaves an edited or a cleared value alone and suggests nothing', function (string $action, ?string $kept): void {
+    Queue::fake([EnrichNewRecord::class]);
+    $this->travelTo('2026-12-10 10:00:00');
+    [$person, $calls] = matchedForRefresh($this, 'Founder', 'Head of Growth');
+    $attributes = [enrichedAttribute($this->workspace, 'people', 'job_title'), enrichedAttribute($this->workspace, 'people', 'description')];
+    foreach ($attributes as $attribute) {
+        livewire(ValueMenu::class)->call($action, ValueMenuTarget::key($person), $attribute->id, ...array_filter([$kept]))->assertReturned(true);
+    }
+    $written = lookupOf($person)->written;
+
+    $this->travelTo('2027-06-11 10:00:00');
+    refreshedWith($calls, 'CEO', 'VP of Growth');
+    $this->artisan('enrichment:refresh')->expectsOutput('Queued 1 refresh(es).')->assertSuccessful();
+
+    expect(array_map(fn (CustomAttribute $attribute): mixed => mappedValue($person, $attribute), $attributes))->toBe([$kept, $kept])
+        ->and(lookupOf($person))->status->toBe(EnrichmentStatus::Applied)->written->toBe($written);
+    [$this->paid, $this->lookups] = [refreshCallLog(1), 2];
+})->with([
+    'edited' => ['paste', 'Typed by a member'],
+    'cleared' => ['clear', null],
+]);
+
+it('never creates a company', function (): void {
+    Queue::fake([EnrichNewRecord::class]);
+    $this->travelTo('2026-12-10 10:00:00');
+    [$person, $calls] = matchedForRefresh($this, 'Founder', 'Head of Growth', employed: false);
+    $companies = Company::query()->count();
+
+    $this->travelTo('2027-06-11 10:00:00');
+    refreshedWith($calls, 'CEO', 'VP of Growth', 'https://www.linkedin.com/company/oak-labs');
+    $this->artisan('enrichment:refresh')->expectsOutput('Queued 1 refresh(es).')->assertSuccessful();
+
+    expect(Company::query()->count())->toBe($companies)
+        ->and($person->fresh()->company_id)->toBeNull()
+        ->and(enrichedTitle($person))->toBeNull()
+        ->and(lookupOf($person)->writtenTargets())->not->toContain('company');
+    [$this->paid, $this->lookups] = [refreshCallLog(1), 2];
+});
+
+it('sends nothing for a record refreshed less than 6 months ago', function (): void {
+    Queue::fake([EnrichNewRecord::class]);
+    $this->travelTo('2026-12-10 10:00:00');
+    [$person, $calls] = matchedForRefresh($this, 'Founder', 'Head of Growth');
+
+    $this->travelTo('2027-06-09 10:00:00');
+    $this->artisan('enrichment:refresh')->expectsOutput('Queued 0 refresh(es).')->assertSuccessful();
+
+    $this->travelTo('2027-06-11 10:00:00');
+    refreshedWith($calls, 'Founder', 'VP of Growth');
+    $this->artisan('enrichment:refresh')->expectsOutput('Queued 1 refresh(es).')->assertSuccessful();
+    $this->travel(1)->month();
+    $this->artisan('enrichment:refresh')->expectsOutput('Queued 0 refresh(es).')->assertSuccessful();
+
+    expect(lookupOf($person))->attempt->toBe(1)->looked_up_at->toDateTimeString()->toBe('2027-06-11 10:00:00');
+    [$this->paid, $this->lookups] = [refreshCallLog(1), 2];
+});
+
+it('keeps a cleared value empty after its change log is pruned', function (): void {
+    Queue::fake([EnrichNewRecord::class]);
+    $this->travelTo('2026-12-10 10:00:00');
+    [$person, $calls] = matchedForRefresh($this, 'Founder', 'Head of Growth');
+    $summary = mappingAttribute($this->workspace, 'people', 'Summary', 'text');
+    $summary->update(['settings' => new CustomAttributeSettingsData(additional: ['autofill' => [
+        'enabled' => true, 'type' => 'summarize', 'prompt' => 'Summarize the person.', 'confidence' => true, 'new_options' => false,
+    ]])]);
+    AutofillAgent::fake([['value' => 'Filled by AI', 'confidence' => 0.8, 'reasoning' => '', 'sources' => []]]);
+    $autofill = fn (): Testable => livewire(ViewPeople::class, ['record' => $person->id])
+        ->callAction(TestAction::make('autofill')->schemaComponent('quickActions', schema: 'infolist'));
+    $autofill();
+    $location = enrichedAttribute($this->workspace, 'people', 'location');
+    livewire(ValueMenu::class)->call('paste', ValueMenuTarget::key($person), $location->id, 'Porto')->assertReturned(true);
+    $attributes = [enrichedAttribute($this->workspace, 'people', 'job_title'), enrichedAttribute($this->workspace, 'people', 'description'), $summary->fresh(), $location];
+
+    expect(array_map(fn (CustomAttribute $attribute): mixed => mappedValue($person, $attribute), $attributes))->toBe(['Founder', 'Head of Growth', 'Filled by AI', 'Porto']);
+
+    foreach ($attributes as $attribute) {
+        livewire(ValueMenu::class)->call('clear', ValueMenuTarget::key($person), $attribute->id)->assertReturned(true);
+    }
+    $this->travelTo('2027-12-11 10:00:00');
+    $this->artisan('activitylog:clean', ['--force' => true])->assertSuccessful();
+
+    expect(Activity::query()->withoutGlobalScopes()->forSubject($person)->exists())->toBeFalse();
+
+    refreshedWith($calls, 'CEO', 'VP of Growth', element: ['location' => ['parsed' => ['city' => 'Lisbon', 'country' => 'Portugal']]]);
+    $this->artisan('enrichment:refresh')->expectsOutput('Queued 1 refresh(es).')->assertSuccessful();
+    $autofill();
+
+    expect(array_map(fn (CustomAttribute $attribute): mixed => mappedValue($person, $attribute), $attributes))->toBe([null, null, null, null])
+        ->and(lookupOf($person)->profile)->toMatchArray(['city' => 'Lisbon', 'country' => 'Portugal'])
+        ->and(lookupOf($person)->looked_up_at->toDateTimeString())->toBe('2027-12-11 10:00:00');
+    AutofillAgent::assertPromptedTimes(1);
+    [$this->paid, $this->lookups] = [refreshCallLog(1), 2];
 });

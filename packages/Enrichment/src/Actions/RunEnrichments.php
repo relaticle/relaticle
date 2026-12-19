@@ -28,7 +28,7 @@ final readonly class RunEnrichments
         $workspace = resolve(CurrentWorkspace::class)->get();
         $workspaceId = $workspace?->getKey();
         abort_unless(is_string($workspaceId) && EnrichmentAccess::offered($user, $workspaceId), 403);
-        abort_if($ids === [] || count($ids) > RequestEnrichments::MAX_ITEMS || ($again && count($ids) !== 1), 422);
+        abort_if($ids === [] || count($ids) > RequestEnrichments::MAX_ITEMS, 422);
 
         $rows = Enrichment::query()->lookups()->whereKey($ids)->with('record.customAttributeValues.customAttribute')->get()->keyBy('id');
         $errors = [];
@@ -100,7 +100,7 @@ final readonly class RunEnrichments
             $queued = array_values(array_filter(array_intersect($ids, $open), static fn (string $id): bool => $usage->reserve()));
             $unreserved = array_values(array_diff($open, $queued));
 
-            // A row a member asked to run again takes a new attempt, so its calls carry new keys.
+            // A row run again takes a new attempt, so its calls carry new keys.
             Enrichment::query()->whereKey($queued)->whereNotIn('status', $fresh)->increment('attempt');
             Enrichment::query()->whereKey($queued)->update([
                 'status' => EnrichmentStatus::Queued, 'requested_by' => $user->getKey(), 'error' => null, 'reserved_month' => $usage->month,

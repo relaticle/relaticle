@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\CustomAttributes\Models\Concerns;
 
+use Carbon\CarbonImmutable;
 use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -16,6 +17,7 @@ use Relaticle\CustomAttributes\CustomAttributes;
 use Relaticle\CustomAttributes\Data\RecordLinkPayload;
 use Relaticle\CustomAttributes\Enums\CustomAttributesFeature;
 use Relaticle\CustomAttributes\Enums\LinkSide;
+use Relaticle\CustomAttributes\Enums\WriteSource;
 use Relaticle\CustomAttributes\Exceptions\UniqueCustomAttributeValueTaken;
 use Relaticle\CustomAttributes\FeatureSystem\FeatureManager;
 use Relaticle\CustomAttributes\Models\Contracts\HasCustomAttributes;
@@ -383,6 +385,7 @@ trait UsesCustomAttributes
             $customAttributeValue->confidence = $context->confidence;
             $customAttributeValue->reasoning = $context->reasoning;
             $customAttributeValue->citations = $context->citations === [] ? null : $context->citations;
+            $customAttributeValue->cleared_at = $this->clearedAtAfter($customAttributeValue, $customAttribute, $context->source);
         }
 
         $customAttributeValue->save();
@@ -390,6 +393,18 @@ trait UsesCustomAttributes
         if ($customAttributeValue->wasChanged() || ($customAttributeValue->wasRecentlyCreated && filled($value))) {
             self::$changedCustomAttributeValues[spl_object_id($this)] = true;
         }
+    }
+
+    // A blank row written with a new record is no clear, so only emptying a held value stamps one.
+    protected function clearedAtAfter(CustomAttributeValue $customAttributeValue, CustomAttribute $customAttribute, WriteSource $source): ?CarbonImmutable
+    {
+        $column = $customAttribute->getValueColumn();
+
+        return match (true) {
+            filled($customAttributeValue->getAttribute($column)) => null,
+            $customAttributeValue->exists && filled($customAttributeValue->getOriginal($column)) && ! $source->automatic() => now(),
+            default => $customAttributeValue->cleared_at,
+        };
     }
 
     protected function writeCustomAttributeLinks(CustomAttribute $customAttribute, mixed $value): void

@@ -348,7 +348,8 @@ it('persists a blank mapped custom attribute value on create as carried, not ski
 
     $cfv = ImportExecutionFixture::customAttributeValue($this, (string) $person->id, (string) $cf->id);
     expect($cfv)->not->toBeNull()
-        ->and($cfv->text_value)->toBeEmpty();
+        ->and($cfv->text_value)->toBeEmpty()
+        ->and($cfv->cleared_at)->toBeNull();
 });
 
 it('updates existing custom attribute value on record update and drops the AI rating it carried', function (): void {
@@ -394,6 +395,7 @@ it('updates existing custom attribute value on record update and drops the AI ra
 });
 
 it('clears existing custom attribute value when mapped column is blank on update', function (): void {
+    $this->travelTo('2026-12-19 09:00:00');
     $cf = ImportExecutionFixture::customAttribute($this, 'note_field_blank', 'text');
 
     $person = People::factory()->create([
@@ -424,7 +426,8 @@ it('clears existing custom attribute value when mapped column is blank on update
 
     $cfv = ImportExecutionFixture::customAttributeValue($this, (string) $person->id, (string) $cf->id);
     expect($cfv)->not->toBeNull()
-        ->and($cfv->text_value)->toBeEmpty();
+        ->and($cfv->text_value)->toBeEmpty()
+        ->and($cfv->cleared_at?->toDateTimeString())->toBe('2026-12-19 09:00:00');
 });
 
 it('stores a blank mapped date custom attribute as null instead of failing the import', function (): void {

@@ -20,6 +20,7 @@ use Relaticle\Enrichment\Actions\EnrichImportedRecords;
 use Relaticle\Enrichment\Actions\StoreEnrichedImage;
 use Relaticle\Enrichment\Console\Commands\CreateEnrichedAttributesCommand;
 use Relaticle\Enrichment\Console\Commands\PruneEnrichmentsCommand;
+use Relaticle\Enrichment\Console\Commands\RefreshEnrichmentsCommand;
 use Relaticle\Enrichment\Console\Commands\RunQueuedEnrichmentsCommand;
 use Relaticle\Enrichment\Console\Commands\SweepEnrichmentsCommand;
 use Relaticle\Enrichment\Data\AutofillSetting;
@@ -112,7 +113,7 @@ final class EnrichmentServiceProvider extends ServiceProvider
         });
 
         if ($this->app->runningInConsole()) {
-            $this->commands([RunQueuedEnrichmentsCommand::class, PruneEnrichmentsCommand::class, CreateEnrichedAttributesCommand::class, SweepEnrichmentsCommand::class]);
+            $this->commands([RunQueuedEnrichmentsCommand::class, PruneEnrichmentsCommand::class, CreateEnrichedAttributesCommand::class, SweepEnrichmentsCommand::class, RefreshEnrichmentsCommand::class]);
         }
     }
 

@@ -56,6 +56,8 @@ final class Enrichment extends Model
 {
     public const int LOST_PHOTO_SECONDS = 3600;
 
+    public const int REFRESH_MONTHS = 6;
+
     public const array IMAGES = ['photo' => MediaCollection::Avatar, 'logo' => MediaCollection::Logo];
 
     /** @use HasFactory<EnrichmentFactory> */
@@ -97,6 +99,12 @@ final class Enrichment extends Model
         return array_column($this->writtenEntries(), 'target');
     }
 
+    /** @return array<string, array<string, mixed>> */
+    public function lastWritten(): array
+    {
+        return array_column($this->writtenEntries(), null, 'target');
+    }
+
     public function callKey(TregEndpoint $endpoint, string $subject = ''): string
     {
         return hash('sha256', implode('|', [$this->id, $this->inputs_fingerprint, $this->attempt, $endpoint->value, $subject]));
@@ -117,6 +125,13 @@ final class Enrichment extends Model
     protected function lookups(Builder $query): void
     {
         $query->whereIn('kind', EnrichmentKind::lookups());
+    }
+
+    /** @param Builder<self> $query */
+    #[Scope]
+    protected function refreshDue(Builder $query): void
+    {
+        $query->lookups()->where('status', EnrichmentStatus::Applied)->where('looked_up_at', '<', now()->subMonths(self::REFRESH_MONTHS));
     }
 
     /** @return array<string, string> */

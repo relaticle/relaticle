@@ -212,7 +212,8 @@ final readonly class PeopleLinkedIn implements Kind
         $company = $person->company_id === null ? $this->exactCompany($person, $candidate) : null;
         $full = $candidate->withValues($candidate->values + ($company instanceof Company ? ['company' => $company->getKey()] : []));
 
-        return $full->withValues(array_intersect_key($full->values, array_flip(['linkedin', ...array_diff($this->open($person, $full), $written)])));
+        // A written value stays on offer, because a refresh may replace it while it is untouched.
+        return $full->withValues(array_intersect_key($full->values, array_flip(['linkedin', ...$this->open($person, $full), ...$written])));
     }
 
     private function nameEvidence(People $person, Candidate $candidate): ?string
