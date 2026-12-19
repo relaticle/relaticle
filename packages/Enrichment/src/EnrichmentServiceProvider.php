@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Relaticle\CustomAttributes\CustomAttributes;
 use Relaticle\Enrichment\Actions\CreateEnrichedAttributes;
+use Relaticle\Enrichment\Actions\EnrichImportedRecords;
 use Relaticle\Enrichment\Actions\StoreEnrichedImage;
 use Relaticle\Enrichment\Console\Commands\CreateEnrichedAttributesCommand;
 use Relaticle\Enrichment\Console\Commands\PruneEnrichmentsCommand;
@@ -27,6 +28,7 @@ use Relaticle\Enrichment\Enums\TregEndpoint;
 use Relaticle\Enrichment\Filament\AutofillFormSection;
 use Relaticle\Enrichment\Jobs\EnrichNewRecord;
 use Relaticle\Enrichment\Models\Enrichment;
+use Relaticle\ImportWizard\Events\CustomAttributeValuesImported;
 
 final class EnrichmentServiceProvider extends ServiceProvider
 {
@@ -62,13 +64,18 @@ final class EnrichmentServiceProvider extends ServiceProvider
 
                 Enrichment::query()->forRecord($record)->delete();
             });
-            // Sample addresses are invented. The job judges eligibility, because a record's addresses are saved after it is created.
+            // Sample addresses are invented, and an import writes addresses after the record, so its event asks instead.
             $model::created(static function (People|Company $record): void {
-                if ($record->creation_source !== CreationSource::SAMPLE && EnrichmentGate::allowance($record->workspace_id) > 0) {
-                    dispatch(new EnrichNewRecord(EnrichmentKind::lookingUp($record), $record->getKey(), $record->workspace_id))->afterCommit();
+                if (! in_array($record->creation_source, [CreationSource::SAMPLE, CreationSource::IMPORT], true)
+                    && EnrichmentGate::allowance($record->workspace_id) > 0) {
+                    dispatch(new EnrichNewRecord(EnrichmentKind::lookingUp($record), [$record->getKey()], $record->workspace_id))->afterCommit();
                 }
             });
         }
+
+        Event::listen(static function (CustomAttributeValuesImported $event): void {
+            resolve(EnrichImportedRecords::class)->execute($event);
+        });
 
         CustomAttributes::registerFieldFormSection(AutofillFormSection::components(...));
         // The set stays enriched without an allowance, because its lock does too.

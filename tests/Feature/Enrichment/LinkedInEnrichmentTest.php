@@ -627,13 +627,13 @@ it('lets another member run a lookup that failed when its requester lost access'
         ->and(enrichmentCallKeys($http))->toHaveCount(2);
 });
 
-it('queues each lookup on the imports queue', function (): void {
+it('queues each lookup on the enrichment queue', function (): void {
     Queue::fake();
     $http = linkedinGateway();
 
     expect(enrichNow($this->person)['row']->status)->toBe(EnrichmentStatus::Queued);
 
-    Queue::assertPushedOn('imports', LookUpEnrichment::class);
+    Queue::assertPushedOn('enrichment', LookUpEnrichment::class);
     $http->assertNothingSent();
 });
 
@@ -1409,6 +1409,24 @@ it('refuses a queued lookup as stale when its inputs change before it runs', fun
     expect(enrichmentRow($this->person))->status->toBe(EnrichmentStatus::Failed)->error->toBe('stale')
         ->and($this->usage->value('attempts'))->toBe(0);
     $http->assertNothingSent();
+});
+
+it('runs a queued lookup after its person is renamed and asks the addresses in the new order', function (): void {
+    $http = linkedinGateway();
+    linkedInMatch($http->fakeSequence('https://treg.to/call/*'), 'sam-thomas', ['firstName' => 'Sam', 'lastName' => 'Thomas']);
+    $sam = enrichablePerson($this->user, 'sam@example.test');
+    $sam->update(['custom_attributes' => ['emails' => ['sam@example.test', 'sam.thomas@birch.test']]]);
+    $queue = Queue::getFacadeRoot();
+    Queue::fake();
+    $row = enrichNow($sam)['row'];
+    Queue::swap($queue);
+    resolve(UpdatePeople::class)->execute($this->user, $sam->fresh(), ['name' => 'Sam Lee']);
+
+    LookUpEnrichment::dispatch($row->id, $this->workspace->id);
+
+    expect(enrichmentRow($sam))->status->toBe(EnrichmentStatus::Applied)->error->toBeNull()
+        ->and(savedLinkedIn($sam))->toBe(['https://www.linkedin.com/in/sam-thomas'])
+        ->and(enrichmentCallLog($http)[0][1])->toBe(['items' => [['email' => 'sam@example.test']]]);
 });
 
 it('clears a stored profile 12 months after its lookup and keeps the row', function (): void {

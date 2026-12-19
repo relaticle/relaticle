@@ -88,6 +88,7 @@ return [
     'waits' => [
         'redis:default' => 60,
         'redis:imports' => 120,
+        'redis:enrichment' => 120,
         'redis:emails-sync' => 300,
         'redis:emails-import' => 3600,
         'redis-chat:chat' => 30,
@@ -239,6 +240,21 @@ return [
             'timeout' => 300,
             'nice' => 0,
         ],
+        // Lookups run apart from imports, so a mailbox sync never delays a member's CSV import.
+        'supervisor-enrichment' => [
+            'connection' => 'redis',
+            'queue' => ['enrichment'],
+            'balance' => 'auto',
+            'autoScalingStrategy' => 'time',
+            'maxProcesses' => 4,
+            'minProcesses' => 1,
+            'maxTime' => 0,
+            'maxJobs' => 0,
+            'memory' => 256,
+            'tries' => 2,
+            'timeout' => 300,
+            'nice' => 5,
+        ],
         'supervisor-emails-priority' => [
             'connection' => 'redis',
             'queue' => ['emails-priority'],
@@ -348,6 +364,20 @@ return [
                 'timeout' => 300,
                 'nice' => 0,
             ],
+            'supervisor-enrichment' => [
+                'connection' => 'redis',
+                'queue' => ['enrichment'],
+                'balance' => 'auto',
+                'autoScalingStrategy' => 'time',
+                'maxProcesses' => env('HORIZON_ENRICHMENT_MAX', 4),
+                'minProcesses' => env('HORIZON_ENRICHMENT_MIN', 1),
+                'balanceMaxShift' => 1,
+                'balanceCooldown' => 3,
+                'memory' => 256,
+                'tries' => 2,
+                'timeout' => 300,
+                'nice' => 5,
+            ],
             'supervisor-emails-priority' => [
                 'connection' => 'redis',
                 'queue' => ['emails-priority'],
@@ -437,6 +467,9 @@ return [
             ],
             'supervisor-imports' => [
                 'maxProcesses' => 2,
+            ],
+            'supervisor-enrichment' => [
+                'maxProcesses' => 1,
             ],
             'supervisor-emails-sync' => [
                 'maxProcesses' => 5,

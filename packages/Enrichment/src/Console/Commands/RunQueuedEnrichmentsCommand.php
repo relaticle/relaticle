@@ -56,22 +56,23 @@ final class RunQueuedEnrichmentsCommand extends Command
     private function resume(EnrichAsOwner $enrich, Workspace $workspace): int
     {
         $resumed = 0;
-        foreach (EnrichmentKind::lookups() as $kind) {
-            $this->waiting()->where('workspace_id', $workspace->getKey())->where('kind', $kind)->select(['id', 'record_id'])
-                ->chunkByIdDesc(RequestEnrichments::MAX_ITEMS, function (Collection $rows) use ($enrich, $workspace, $kind, &$resumed): bool {
-                    if (EnrichmentUsage::for($workspace->getKey())->remaining() === 0) {
-                        return false;
-                    }
+        // Record keys are ULIDs, so the newest record runs first whatever its kind or when its row was made.
+        $this->waiting()->where('workspace_id', $workspace->getKey())->select(['id', 'record_id', 'kind'])
+            ->chunkByIdDesc(RequestEnrichments::MAX_ITEMS, function (Collection $rows) use ($enrich, $workspace, &$resumed): bool {
+                if (EnrichmentUsage::for($workspace->getKey())->remaining() === 0) {
+                    return false;
+                }
 
-                    $ids = $rows->pluck('id', 'record_id');
-                    foreach ($enrich->execute($workspace, $kind, array_values(array_map(strval(...), $ids->keys()->all()))) as $result) {
+                foreach ($rows->chunkWhile(static fn (Enrichment $row, int $key, Collection $run): bool => $row->kind === $run->last()->kind) as $run) {
+                    $ids = $run->pluck('id', 'record_id');
+                    foreach ($enrich->execute($workspace, $run->first()->kind, array_values(array_map(strval(...), $ids->keys()->all()))) as $result) {
                         $resumed += (int) ($result['error'] === null);
                         $this->stopWaiting($ids->get($result['record_id']), $result['error']);
                     }
+                }
 
-                    return true;
-                });
-        }
+                return true;
+            }, 'record_id');
 
         return $resumed;
     }

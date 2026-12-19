@@ -14,19 +14,20 @@ final class EnrichNewRecord implements ShouldQueue
 {
     use Queueable;
 
+    /** @param  list<string>  $recordIds */
     public function __construct(
         private readonly EnrichmentKind $kind,
-        private readonly string $recordId,
+        private readonly array $recordIds,
         private readonly string $workspaceId,
     ) {
-        $this->onQueue('imports');
+        $this->onQueue('enrichment');
     }
 
     public function handle(EnrichAsOwner $enrich): void
     {
         $workspace = Workspace::query()->find($this->workspaceId);
         if ($workspace instanceof Workspace) {
-            $enrich->execute($workspace, $this->kind, [$this->recordId]);
+            $enrich->execute($workspace, $this->kind, $this->recordIds);
         }
     }
 }

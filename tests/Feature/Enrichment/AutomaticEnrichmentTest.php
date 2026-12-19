@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Actions\Company\CreateCompany;
 use App\Actions\People\CreatePeople;
+use App\Actions\People\UpdatePeople;
 use App\Enums\CreationSource;
 use App\Enums\WorkspaceRole;
 use App\Models\Company;
@@ -19,17 +20,25 @@ use Relaticle\CustomAttributes\Services\TenantContextService;
 use Relaticle\EmailIntegration\Actions\AutoCreateCompanyAction;
 use Relaticle\EmailIntegration\Actions\AutoCreatePersonAction;
 use Relaticle\Enrichment\Actions\EnrichAsOwner;
+use Relaticle\Enrichment\Actions\EnrichImportedRecords;
 use Relaticle\Enrichment\Console\Commands\RunQueuedEnrichmentsCommand;
 use Relaticle\Enrichment\Console\Commands\SweepEnrichmentsCommand;
 use Relaticle\Enrichment\EnrichmentServiceProvider;
+use Relaticle\Enrichment\Enums\EnrichmentKind;
 use Relaticle\Enrichment\Enums\EnrichmentStatus;
 use Relaticle\Enrichment\Jobs\EnrichNewRecord;
 use Relaticle\Enrichment\Jobs\LookUpEnrichment;
 use Relaticle\Enrichment\Models\Enrichment;
+use Relaticle\ImportWizard\Data\ColumnData;
+use Relaticle\ImportWizard\Enums\RowMatchAction;
+use Relaticle\ImportWizard\Jobs\ExecuteImportJob;
+use Relaticle\ImportWizard\Store\ImportStore;
 use Relaticle\OnboardSeed\OnboardSeedManager;
+use Tests\Helpers\ImportExecutionFixture;
 
 mutates(
     EnrichAsOwner::class,
+    EnrichImportedRecords::class,
     EnrichNewRecord::class,
     EnrichmentServiceProvider::class,
     RunQueuedEnrichmentsCommand::class,
@@ -59,20 +68,49 @@ afterEach(function (): void {
     expect(resolve('enrichment.http')->recorded())->toBeEmpty();
 });
 
-/** @return array{People, Company} */
+/** @return array{People, People|Company} */
 function recordsArrivingFrom(CreationSource $source, User $user, string $domain = 'birch.test'): array
 {
     $workspace = $user->currentWorkspace;
 
-    return $source === CreationSource::MAILBOX
-        ? [
+    return match ($source) {
+        CreationSource::IMPORT => importedPeople($user, ["sam.thomas@{$domain}", "ada.lovelace@{$domain}"]),
+        CreationSource::MAILBOX => [
             resolve(AutoCreatePersonAction::class)->execute('Sam Thomas', "sam.thomas@{$domain}", $workspace->getKey(), $workspace),
             resolve(AutoCreateCompanyAction::class)->execute($domain, $workspace->getKey()),
-        ]
-        : CurrentSource::during($source, fn (): array => [
+        ],
+        default => CurrentSource::during($source, fn (): array => [
             resolve(CreatePeople::class)->execute($user, ['name' => 'Sam Thomas', 'custom_attributes' => ['emails' => ["sam.thomas@{$domain}"]]]),
             resolve(CreateCompany::class)->execute($user, ['name' => Str::headline(Str::before($domain, '.')), 'custom_attributes' => ['domains' => [$domain]]]),
-        ]);
+        ]),
+    };
+}
+
+/**
+ * @param  list<string>  $emails
+ * @return array{People, People}
+ */
+function importedPeople(User $user, array $emails): array
+{
+    $context = (object) ['user' => $user, 'workspace' => $user->currentWorkspace];
+    $rows = array_map(fn (string $email, int $index): array => ImportExecutionFixture::row($index + 2, [
+        'Name' => Str::headline(Str::before($email, '@')), 'Email' => $email,
+    ], ['match_action' => RowMatchAction::Create->value]), $emails, array_keys($emails));
+    [$import] = ImportExecutionFixture::readyStore($context, ['Name', 'Email'], $rows, [
+        ColumnData::toField(source: 'Name', target: 'name'),
+        ColumnData::toField(source: 'Email', target: 'custom_attributes_emails'),
+    ]);
+
+    try {
+        dispatch(new ExecuteImportJob($import->id, $user->currentWorkspace->getKey()));
+    } finally {
+        ImportStore::delete($import->id);
+    }
+
+    $people = People::query()->where('creation_source', CreationSource::IMPORT)->oldest('id')->get();
+    expect($people)->toHaveCount(2);
+
+    return [$people[0], $people[1]];
 }
 
 function lookupOf(People|Company $record): Enrichment
@@ -81,14 +119,14 @@ function lookupOf(People|Company $record): Enrichment
 }
 
 it('looks up a new person with an address and a new company with a domain', function (CreationSource $source): void {
-    [$person, $company] = recordsArrivingFrom($source, $this->user);
+    [$first, $second] = recordsArrivingFrom($source, $this->user);
 
-    expect($person->creation_source)->toBe($source)
-        ->and($company->creation_source)->toBe($source)
-        ->and(lookupOf($person))->status->toBe(EnrichmentStatus::Queued)->source->toBe(CreationSource::SYSTEM)
-        ->and(lookupOf($company))->status->toBe(EnrichmentStatus::Queued)->source->toBe(CreationSource::SYSTEM)
+    expect($first->creation_source)->toBe($source)
+        ->and($second->creation_source)->toBe($source)
+        ->and(lookupOf($first))->status->toBe(EnrichmentStatus::Queued)->source->toBe(CreationSource::SYSTEM)
+        ->and(lookupOf($second))->status->toBe(EnrichmentStatus::Queued)->source->toBe(CreationSource::SYSTEM)
         ->and($this->usage->value('attempts'))->toBe(2);
-    Queue::assertPushedOn('imports', LookUpEnrichment::class);
+    Queue::assertPushedOn('enrichment', LookUpEnrichment::class);
     Queue::assertPushed(LookUpEnrichment::class, 2);
 })->with([
     CreationSource::WEB,
@@ -171,11 +209,69 @@ it('sweeps existing records once, newest first, inside the allowance', function 
     Queue::assertPushed(LookUpEnrichment::class, 2);
 
     $this->artisan('enrichment:sweep --force')
-        ->expectsOutput('Requested lookups for 1 record(s) and queued 0. The rest wait for the allowance or cannot be looked up.')
+        ->expectsOutput('Requested lookups for 0 record(s) and queued 0. The rest wait for the allowance or cannot be looked up.')
         ->assertSuccessful();
 
     expect(Enrichment::query()->count())->toBe(3);
     Queue::assertPushed(LookUpEnrichment::class, 2);
+});
+
+it('looks up a record on the next sweep once it gains an address', function (): void {
+    $person = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Lee Park']);
+
+    expect(Enrichment::query()->forRecord($person)->exists())->toBeFalse();
+
+    resolve(UpdatePeople::class)->execute($this->user, $person->fresh(), ['custom_attributes' => ['emails' => ['lee.park@birch.test']]]);
+
+    expect(Enrichment::query()->forRecord($person)->exists())->toBeFalse();
+
+    $this->artisan('enrichment:sweep --force')
+        ->expectsOutput('Requested lookups for 1 record(s) and queued 1. The rest wait for the allowance or cannot be looked up.')
+        ->assertSuccessful();
+
+    expect(lookupOf($person)->status)->toBe(EnrichmentStatus::Queued);
+
+    $this->artisan('enrichment:sweep --force')
+        ->expectsOutput('Requested lookups for 0 record(s) and queued 0. The rest wait for the allowance or cannot be looked up.')
+        ->assertSuccessful();
+
+    Queue::assertPushed(LookUpEnrichment::class, 1);
+});
+
+it('asks once for the people an import creates, after their addresses are saved', function (): void {
+    Queue::fake([LookUpEnrichment::class, EnrichNewRecord::class]);
+
+    importedPeople($this->user, ['sam.thomas@birch.test', 'ada.lovelace@birch.test']);
+
+    expect(Enrichment::query()->count())->toBe(0);
+    Queue::assertPushedOn('enrichment', EnrichNewRecord::class);
+    Queue::assertPushed(EnrichNewRecord::class, 1);
+});
+
+it('resumes the newest waiting record first, whatever its kind or row', function (): void {
+    $this->travelTo('2026-12-20 10:00:00');
+    config(['enrichment.allowance' => 0]);
+    $oldest = enrichablePerson($this->user, 'ada.lovelace@birch.test', 'Ada Lovelace');
+    $this->travel(1)->minute();
+    $older = enrichablePerson($this->user, 'sam.thomas@birch.test');
+    $this->travel(1)->minute();
+    $newest = enrichableCompany($this->user, 'Birch');
+    config(['enrichment.allowance' => 1]);
+    $this->usage->insert(['workspace_id' => $this->workspace->id, 'month' => '2026-12-01', 'spend_day' => '2026-12-20', 'attempts' => 1]);
+    foreach ([$newest, $oldest, $older] as $record) {
+        $this->travel(1)->minute();
+        resolve(EnrichAsOwner::class)->execute($this->workspace, EnrichmentKind::lookingUp($record), [$record->getKey()]);
+    }
+
+    expect(Enrichment::query()->where('error', 'allowance')->count())->toBe(3);
+
+    $this->travelTo('2027-01-01 00:30:00');
+    $this->artisan('enrichment:run')->expectsOutput('Failed 0, dispatched 0 and resumed 1 enrichment(s).')->assertSuccessful();
+
+    expect(lookupOf($newest)->status)->toBe(EnrichmentStatus::Queued)
+        ->and(lookupOf($older))->status->toBe(EnrichmentStatus::Expired)->error->toBe('allowance')
+        ->and(lookupOf($oldest))->status->toBe(EnrichmentStatus::Expired)->error->toBe('allowance');
+    Queue::assertPushed(LookUpEnrichment::class, 1);
 });
 
 it('holds a row the allowance cannot cover until the month turns', function (): void {
@@ -225,7 +321,7 @@ it('looks up after the record commits', function (): void {
     recordsArrivingFrom(CreationSource::MAILBOX, $this->user, 'oak.test');
 
     expect(Enrichment::query()->count())->toBe(2);
-    Queue::assertPushedOn('imports', EnrichNewRecord::class);
+    Queue::assertPushedOn('enrichment', EnrichNewRecord::class);
     Queue::assertPushed(EnrichNewRecord::class, 2);
     Queue::assertNotPushed(LookUpEnrichment::class);
 });

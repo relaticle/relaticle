@@ -43,7 +43,7 @@ final class LookUpEnrichment implements ShouldQueue
 
     public function __construct(private readonly string $enrichmentId, private readonly string $workspaceId)
     {
-        $this->onQueue('imports');
+        $this->onQueue('enrichment');
     }
 
     /** @return list<BindWorkspace> */
