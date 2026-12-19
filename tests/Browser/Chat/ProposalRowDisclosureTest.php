@@ -32,7 +32,7 @@ function seedDecidedProposal(User $user, int|string $workspaceId, string $conver
         'display_data' => [
             'title' => 'Create Person',
             'summary' => "Create person \"{$person->name}\"",
-            'fields' => [['label' => 'Name', 'value' => $person->name], ['label' => 'Job Title', 'value' => 'Founder']],
+            'fields' => [['label' => 'Name', 'value' => $person->name], ['label' => 'Job Title', 'code' => 'job_title', 'value' => 'Founder']],
         ],
         'status' => PendingActionStatus::Approved,
         'expires_at' => now()->addMinutes(15),
@@ -218,7 +218,7 @@ it('names each record of a decided batch, links the written one and marks the le
 
     $page = ChatBrowser::logIn($user, $workspace->slug, $conversationId);
 
-    expect(receiptLineTexts($page))->toBe(['Created 1 of 2 tasks | Book onboarding session left out']);
+    expect(receiptLineTexts($page))->toBe(['Created 1 of 2 tasks | left out: Book onboarding session']);
 
     $page->click('[data-proposal-row]')
         ->assertVisible('[data-proposal-details]');
@@ -320,7 +320,7 @@ it('receipts a part-skipped batch from its per-item results rather than its Appr
 
     $page = ChatBrowser::logIn($user, $workspace->slug, $conversationId);
 
-    expect(receiptLineTexts($page))->toBe(['Created 1 of 2 tasks | Book onboarding session left out'])
+    expect(receiptLineTexts($page))->toBe(['Created 1 of 2 tasks | left out: Book onboarding session'])
         ->and($page->script("document.querySelector('[data-proposal-receipt]').textContent"))->not->toContain('Approved')->not->toContain('skipped');
 });
 

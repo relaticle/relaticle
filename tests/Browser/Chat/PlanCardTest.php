@@ -290,7 +290,7 @@ it('receipts an applied plan as check lines under one head, with no status dots'
 
     expect(receiptLineTexts($page))->toBe([
         'Created | Acme',
-        'Created task | Call Jane',
+        'Created | Call Jane',
         'Updated | Renewal | Stage Open → Won · Amount left out',
     ]);
 
@@ -312,7 +312,7 @@ it('receipts an applied plan as check lines under one head, with no status dots'
     expect($receipt)->toBe(['lines' => 3, 'icons' => 3, 'dots' => 0]);
 });
 
-it('receipts a mixed outcome: a moved batch with a left-out row and an unsent email', function (): void {
+it('receipts a mixed outcome on lines of one height: a moved batch with a left-out row, a cleared value and an unsent email', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->ownedWorkspaces()->first();
     $conversationId = (string) Str::uuid7();
@@ -336,15 +336,23 @@ it('receipts a mixed outcome: a moved batch with a left-out row and an unsent em
                 itemResults: { 1: { status: 'skipped', outcome: 'left_out', excluded: [], record: null } },
             }),
             step('pa-2', 'rejected', 'emails', 'create', 'Email: Q4 lanes', { turn: 't1', outcome: 'not_sent', fields: [{ label: 'To', value: 'Priya Nair' }, { label: 'Subject', value: 'Q4 lanes' }] }),
+            step('pa-3', 'approved', 'task', 'update', 'Update task "Chase the order form"', {
+                turn: 't1',
+                outcome: 'applied',
+                record: { label: 'Chase the order form', url: '/tasks?task=1' },
+                fields: [{ label: 'Priority', code: 'priority', type: 'badges', old: 'High', new: null, values: [] }],
+            }),
         ])]
     JS));
 
-    $page->assertSee('Applied 5 changes · just now');
+    $page->assertSee('Applied 6 changes · just now');
 
     expect(receiptLineTexts($page))->toBe([
-        'Moved 5 opportunities to Negotiation | $110,200 · Kovra add-on seats left out',
-        'Not sent | email Priya Nair | Q4 lanes',
-    ]);
+        'Moved 5 opportunities to Negotiation | left out: Kovra add-on seats · $110,200',
+        'Not sent | email to Priya Nair | Q4 lanes',
+        'Updated | Chase the order form | Priority cleared',
+    ])->and($page->script("Array.from(document.querySelectorAll('[data-proposal-line] > .chat-line'), (line) => line.getBoundingClientRect().height)"))
+        ->each->toBe(32);
 });
 
 it('words a discarded, expired and replaced proposal like an applied one, outcome first', function (): void {

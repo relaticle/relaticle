@@ -21,4 +21,8 @@
             @include('chat::livewire.chat.partials._proposal-card-body')
         </div>
     </template>
+
+    <template x-if="waitingNote(group)">
+        <p class="chat-caption pt-0.5" data-proposal-waiting-note x-text="waitingNote(group)"></p>
+    </template>
 </div>

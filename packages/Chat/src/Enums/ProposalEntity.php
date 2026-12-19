@@ -301,10 +301,8 @@ enum ProposalEntity: string
     public function receiptVerb(PendingActionOperation $operation): string
     {
         return match ($this) {
-            self::Task => $operation === PendingActionOperation::Create ? __('Created task') : $operation->done(),
-            self::Note => $operation === PendingActionOperation::Create ? __('Added note') : $operation->done(),
             self::Email => __('Queued email to'),
-            self::Company, self::People, self::Opportunity, self::EmailDraft, self::EmailDraftSend, self::EmailDraftDelete, self::EmailCancel, self::EmailReschedule, self::EmailRetry, self::WorkspaceInvitation, self::CustomAttribute, self::SavedView, self::SampleData, self::WebAccess => $this->done($operation),
+            self::Company, self::People, self::Opportunity, self::Task, self::Note, self::EmailDraft, self::EmailDraftSend, self::EmailDraftDelete, self::EmailCancel, self::EmailReschedule, self::EmailRetry, self::WorkspaceInvitation, self::CustomAttribute, self::SavedView, self::SampleData, self::WebAccess => $this->done($operation),
         };
     }
 
@@ -382,7 +380,7 @@ enum ProposalEntity: string
                     'other' => $entity->receiptMoved(2),
                 ],
                 'target' => $entity->receiptTarget(),
-                'noun' => $entity->inlineName(),
+                'noun' => $entity === self::Email ? __('email to') : $entity->inlineName(),
                 'plural' => ['one' => $entity->plural(1), 'other' => $entity->plural(2)],
                 'title' => $entity->titleLabel(),
                 'titleKey' => $entity->titleKey(),

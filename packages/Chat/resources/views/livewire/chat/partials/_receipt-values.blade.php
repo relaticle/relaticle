@@ -12,6 +12,7 @@
             <span
                 class="relative inline-flex min-w-0 max-w-full items-baseline gap-1.5 ps-4 before:absolute before:start-1.5 before:text-gray-300 before:content-['·'] dark:before:text-gray-600"
                 data-proposal-field-row
+                :class="fieldValues(field).join(', ').length > 60 ? 'basis-full' : ''"
                 :data-left-out="isExcluded({{ $excluded }}, field) ? 'true' : 'false'"
                 :title="showsFieldLabel(field, rows, action) ? null : field.label"
             >
@@ -25,7 +26,7 @@
 
                 <span
                     class="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm {{ $valueTone }}"
-                    :class="isExcluded({{ $excluded }}, field) ? 'opacity-50' : ''"
+                    :class="isExcluded({{ $excluded }}, field) ? 'opacity-60' : ''"
                 >
                     <template x-if="field.old">
                         <span :class="field.type === 'badges' ? 'chat-chip chat-chip-old' : 'chat-value-old'" x-text="displayValue(field.old)"></span>

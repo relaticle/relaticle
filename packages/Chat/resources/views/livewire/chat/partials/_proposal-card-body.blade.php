@@ -39,31 +39,25 @@
     </div>
 </template>
 
-{{-- An undecided step of a part-decided plan. The receipt appears as soon as
-     ANY step is decided, so its siblings need a line that says what they are and
-     that they are still open. It deliberately claims no progress: the branch
-     above owns partial progress, and this one used to fall into it and print
-     "0 of 0 resolved" over a card the user had not answered. --}}
+{{-- An undecided step of a part-decided plan: the same line as a decided one,
+     drawn quieter, because its decision is still open in the dock below. The
+     receipt says once, after its lines, that these steps are waiting. --}}
 <template x-if="action.status === 'pending' && ! hasItemResults(action)">
-    <div class="px-2 py-1.5">
-        <div class="flex min-w-0 items-center gap-2">
+    <div class="chat-line text-gray-500 dark:text-gray-400" data-proposal-waiting>
+        <span class="flex min-w-0 items-center gap-1.5">
+            <x-lucide-circle-dashed class="size-4 shrink-0 text-gray-300 dark:text-gray-600" aria-hidden="true" />
+
             <template x-if="window.ChatModules.recordChipIcon(recordType(action)) && proposalRecordLabel(action)">
-                <span class="flex min-w-0 items-center gap-2.5" data-proposal-record-chip :data-record-type="recordType(action)">
-                    <span
-                        class="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-gray-100 text-gray-500 dark:bg-white/10 dark:text-gray-400"
-                        aria-hidden="true"
-                    >
-                        @include('chat::livewire.chat.partials._record-glyph', ['class' => 'h-3.5 w-3.5'])
-                    </span>
-                    <span class="min-w-0 truncate text-sm font-semibold leading-5 text-gray-900 dark:text-white" x-text="proposalRecordLabel(action)"></span>
+                <span class="chat-chip -my-px min-w-0 opacity-75" data-proposal-record-chip :data-record-type="recordType(action)">
+                    @include('chat::livewire.chat.partials._record-glyph', ['class' => 'h-3 w-3'])
+                    <span class="chat-chip-label" x-text="displayValue(proposalRecordLabel(action))"></span>
                 </span>
             </template>
 
             <template x-if="!window.ChatModules.recordChipIcon(recordType(action)) || !proposalRecordLabel(action)">
-                <span class="min-w-0 truncate text-sm font-medium text-gray-900 dark:text-white" x-text="{{ $summaryExpression }}"></span>
+                <span class="min-w-0 truncate" x-text="{{ $summaryExpression }}"></span>
             </template>
-        </div>
-        <p class="mt-1 text-[length:var(--text-micro)] text-gray-500 dark:text-gray-400">{{ __('Waiting for your decision below.') }}</p>
+        </span>
     </div>
 </template>
 
@@ -92,15 +86,13 @@
                 ></button>
             </template>
 
+            {{-- On a phone the first row never wraps, so a long record truncates in place; only the values drop below it. --}}
             <span class="pointer-events-none relative flex min-w-0 items-center gap-1.5 max-sm:flex-wrap max-sm:gap-y-0.5">
+                <span class="flex min-w-0 items-center gap-1.5 sm:contents">
                 <span class="shrink-0" aria-hidden="true" x-html="outcomeIcon(line.outcome)"></span>
 
                 <template x-if="line.verb">
                     <span class="shrink-0 whitespace-nowrap" data-proposal-verb x-text="line.verb"></span>
-                </template>
-
-                <template x-if="line.dot && !line.chip">
-                    <span class="shrink-0 text-gray-400 dark:text-gray-500" aria-hidden="true">·</span>
                 </template>
 
                 {{-- A record that exists is the same chip a table cell or a
@@ -109,7 +101,7 @@
                      that opens nothing is a false affordance. --}}
                 <template x-if="line.chip && line.chip.url">
                     <a
-                        class="chat-chip pointer-events-auto min-w-0 max-w-[60%] shrink-0"
+                        class="chat-chip pointer-events-auto -my-px min-w-0"
                         data-proposal-record-chip
                         data-proposal-record-link
                         :data-record-type="line.chip.type"
@@ -124,7 +116,7 @@
 
                 {{-- A record that was never written keeps its chip's shape and icon, muted and unlinked. --}}
                 <template x-if="line.chip && !line.chip.url">
-                    <span class="chat-chip min-w-0 max-w-[60%] shrink-0 opacity-75" data-proposal-record-chip :data-record-type="line.chip.type">
+                    <span class="chat-chip -my-px min-w-0 opacity-75" data-proposal-record-chip :data-record-type="line.chip.type">
                         @include('chat::livewire.chat.partials._record-glyph', ['class' => 'h-3 w-3', 'type' => 'line.chip.type'])
                         <span class="chat-chip-label" x-text="line.chip.label"></span>
                     </span>
@@ -134,15 +126,10 @@
                     <span :class="line.fixed ? 'shrink-0 whitespace-nowrap' : 'min-w-0 truncate'" data-proposal-label x-text="line.label"></span>
                 </template>
 
-                <template x-if="line.meta">
-                    {{-- On a phone the values take their own line under the record, so neither truncates away. --}}
-                    <span class="min-w-0 truncate text-gray-500 max-sm:order-last max-sm:w-full max-sm:ps-[1.375rem] sm:before:me-1.5 sm:before:content-['·'] dark:text-gray-400" data-proposal-meta x-text="line.meta"></span>
-                </template>
-
                 <template x-if="line.expandable">
                     <span
                         data-proposal-toggle-icon
-                        class="inline-flex size-5 shrink-0 items-center justify-center rounded-chat-control transition-colors group-hover:bg-[var(--surface-control-hover-bg)]"
+                        class="inline-flex size-5 shrink-0 sm:order-1 items-center justify-center rounded-chat-control transition-colors group-hover:bg-[var(--surface-control-hover-bg)]"
                         :class="open ? 'text-gray-600 dark:text-gray-300' : 'text-gray-400 group-hover:text-gray-600 dark:group-hover:text-gray-300'"
                         aria-hidden="true"
                     >
@@ -152,7 +139,27 @@
 
 
                 <template x-if="group.actions.length === 1 && canProposeAgain(group)">
-                    @include('chat::livewire.chat.partials._propose-again')
+                    <span class="contents sm:[&>*]:order-2">@include('chat::livewire.chat.partials._propose-again')</span>
+                </template>
+                </span>
+
+                <template x-if="line.meta || lineWhen(group, action)">
+                    <span class="flex min-w-0 shrink-[4] items-center gap-1.5 text-gray-500 max-sm:w-full max-sm:ps-[1.375rem] sm:contents dark:text-gray-400">
+                        <template x-if="line.meta">
+                            <span class="min-w-0 truncate max-sm:hidden sm:before:me-1.5 sm:before:content-['·']" data-proposal-meta x-text="line.meta"></span>
+                        </template>
+
+                        <template x-if="line.meta">
+                            <span class="min-w-0 truncate sm:hidden" x-text="line.metaCompact ?? line.meta"></span>
+                        </template>
+
+                        <template x-if="lineWhen(group, action)">
+                            <span class="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-xs text-gray-400 sm:hidden dark:text-gray-500" data-proposal-when-inline>
+                                <template x-if="line.meta"><span aria-hidden="true">·</span></template>
+                                <span x-text="lineWhen(group, action)"></span>
+                            </span>
+                        </template>
+                    </span>
                 </template>
             </span>
 
@@ -162,16 +169,16 @@
         </div>
 
         <template x-if="line.expandable">
-            <div x-show="open" x-cloak x-collapse.duration.200ms data-proposal-details class="overflow-hidden pb-1.5 pe-2 ps-[1.875rem]">
+            <div x-show="open" x-cloak x-collapse.duration.200ms data-proposal-details class="overflow-hidden pb-1.5 pe-2 ps-[1.375rem]">
                 <template x-if="batchItems(action).length === 0">
                     @include('chat::livewire.chat.partials._receipt-values', ['fields' => 'detailFields(action.display?.fields, action)', 'excluded' => 'action.excluded'])
                 </template>
 
                 <template x-if="batchItems(action).length > 0">
                     <div class="space-y-1.5">
-                        <template x-if="sharedDetailFields(action).length > 0">
+                        <template x-if="shownSharedFields(action).length > 0">
                             <div class="border-b border-gray-100 pb-1.5 dark:border-white/5" data-proposal-shared-values>
-                                @include('chat::livewire.chat.partials._receipt-values', ['fields' => 'sharedDetailFields(action).map((entry) => entry.field)', 'excluded' => 'null'])
+                                @include('chat::livewire.chat.partials._receipt-values', ['fields' => 'shownSharedFields(action)', 'excluded' => 'null'])
                             </div>
                         </template>
 
@@ -179,7 +186,6 @@
                         <template x-for="(item, itemIdx) in batchItems(action)" :key="itemIdx">
                             <div
                                 class="flex min-w-0 flex-col gap-0.5"
-                                :class="isSkipped(action, itemIdx) ? 'opacity-50' : ''"
                                 data-proposal-item
                                 :data-left-out="isSkipped(action, itemIdx) ? 'true' : 'false'"
                             >
@@ -196,16 +202,18 @@
                                     </template>
 
                                     <template x-if="!(itemResult(action, itemIdx)?.record?.url && !hasSharedRecordLink(action, itemIdx))">
-                                        <span class="min-w-0 truncate" x-text="displayValue(proposalItemLabel(item, action) || item.summary)"></span>
+                                        <span class="min-w-0 truncate" :class="isSkipped(action, itemIdx) ? 'font-normal text-gray-500 dark:text-gray-400' : ''" x-text="displayValue(proposalItemLabel(item, action) || item.summary)"></span>
                                     </template>
 
                                     <template x-if="isSkipped(action, itemIdx)">
-                                        <span class="shrink-0 text-xs font-normal text-gray-500 dark:text-gray-400" x-text="outcomeLabel(itemResult(action, itemIdx).outcome)"></span>
+                                        <span class="shrink-0 text-xs font-normal text-gray-600 dark:text-gray-300" x-text="outcomeLabel(itemResult(action, itemIdx).outcome)"></span>
                                     </template>
                                 </div>
 
                                 <template x-if="itemDetailFields(item, action).length > 0">
-                                    @include('chat::livewire.chat.partials._receipt-values', ['fields' => 'itemDetailFields(item, action)', 'excluded' => 'itemResult(action, itemIdx)?.excluded', 'muted' => true])
+                                    <div :class="isSkipped(action, itemIdx) ? 'opacity-60' : ''">
+                                        @include('chat::livewire.chat.partials._receipt-values', ['fields' => 'itemDetailFields(item, action)', 'excluded' => 'itemResult(action, itemIdx)?.excluded', 'muted' => true])
+                                    </div>
                                 </template>
                             </div>
                         </template>

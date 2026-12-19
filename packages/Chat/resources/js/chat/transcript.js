@@ -1616,6 +1616,12 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         return this.plural(this.proposalTexts.head, written).replace(':when', () => this.relativeWhen(this.lastResolvedAt(approved)));
     },
 
+    waitingNote(group) {
+        const waiting = group.actions.filter((a) => a.status === 'pending' && !this.hasItemResults(a)).length;
+
+        return waiting > 0 ? this.plural(this.proposalTexts.waiting, waiting) : '';
+    },
+
     lastResolvedAt(actions) {
         return actions.map((a) => a.resolved_at).filter(Boolean).sort().at(-1);
     },
@@ -1675,11 +1681,12 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
     // and undone lines share one shape: what happened, to which record, and what it set.
     receiptLines(action, group = null) {
         if (action.status === 'pending') return [];
-        if (action.status !== 'approved') return [this.undoneLine(action, !!group && group.actions.length > 1 && this.receiptSettled(group))];
+        const inPlan = !!group && group.actions.length > 1;
+        if (action.status !== 'approved') return [this.undoneLine(action, inPlan && this.receiptSettled(group), inPlan)];
 
         const items = this.batchItems(action);
 
-        return [items.length === 0 ? this.appliedLine(action) : this.batchLine(action, items)];
+        return [items.length === 0 ? this.appliedLine(action, inPlan) : this.batchLine(action, items)];
     },
 
     recordName(action) {
@@ -1691,7 +1698,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
     },
 
     // A plan that was undone as a whole says its outcome once in the head, so its lines name only what each step held.
-    undoneLine(action, headSaysOutcome = false) {
+    undoneLine(action, headSaysOutcome = false, inPlan = false) {
         const outcome = action.outcome ?? this.proposalTexts.localOutcomes[action.status] ?? 'discarded';
         const receipt = this.proposalTexts.receipts[action.entity_type] ?? {};
         const items = this.batchItems(action);
@@ -1704,10 +1711,12 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         if (items.length > 0) label = `${items.length} ${items.length === 1 ? receipt.plural?.one : receipt.plural?.other}`;
         else if (!name) label = action.display?.summary ?? '';
 
-        const meta = [
+        const inline = items.length === 0 && !inPlan ? this.inlineValue(action) : '';
+        const metaFor = (compact) => [
             items.length > 0 ? this.namesMeta(items.map((item) => this.proposalItemLabel(item, action) || item.summary)) : '',
-            items.length === 0 && action.operation === 'update' ? this.changeSummary(this.detailFields(fields, action)) : '',
+            items.length === 0 && action.operation === 'update' ? this.changeSummary(this.detailFields(fields, action), compact) : '',
             items.length === 0 && receipt.target ? this.fieldValue(fields, receipt.titleLabels, receipt.titleKey) : '',
+            inline,
             action.operation === 'delete' && name ? this.proposalTexts.deletion : '',
         ].filter(Boolean).join(' · ');
 
@@ -1715,26 +1724,30 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
             key: `${action.pending_action_id}:step`,
             outcome,
             muted: true,
-            expandable: this.hasDetails(action),
+            expandable: !inline && this.hasDetails(action),
             verb: headSaysOutcome ? '' : this.outcomeVerb(outcome),
-            dot: !headSaysOutcome,
             fixed: items.length > 0,
             chip: asChip ? { label: name, url: null, type } : null,
             label,
-            meta,
+            meta: metaFor(false),
+            metaCompact: metaFor(true),
         };
     },
 
-    appliedLine(action) {
+    appliedLine(action, inPlan = false) {
         const receipt = this.proposalTexts.receipts[action.entity_type] ?? {};
         const fields = action.display?.fields;
         const record = action.record?.url ? action.record : null;
         const name = this.displayValue(this.recordName(action)) || action.display?.summary || '';
-        const showChip = !!record && !!name && action.operation !== 'delete' && !!window.ChatModules.recordChipIcon(this.recordType(action));
+        const type = this.recordType(action);
+        const deleted = action.operation === 'delete';
+        const showChip = (!!record || deleted) && !!name && !!window.ChatModules.recordChipIcon(type);
         const kept = (Array.isArray(fields) ? fields : []).filter((f) => !this.isExcluded(action.excluded, f));
-        const meta = [
+        const inline = inPlan ? '' : this.inlineValue(action);
+        const metaFor = (compact) => [
             receipt.target ? this.fieldValue(fields, receipt.titleLabels, receipt.titleKey) : '',
-            action.operation === 'update' ? this.changeSummary(this.detailFields(kept, action)) : '',
+            action.operation === 'update' ? this.changeSummary(this.detailFields(kept, action), compact) : '',
+            inline,
             this.leftOutNote(action.excluded, fields),
         ].filter(Boolean).join(' · ');
 
@@ -1742,12 +1755,12 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
             key: `${action.pending_action_id}:step`,
             outcome: 'applied',
             muted: false,
-            expandable: this.hasDetails(action),
+            expandable: !inline && this.hasDetails(action),
             verb: receipt.verbs?.[action.operation] ?? '',
-            dot: false,
-            chip: showChip ? { label: name, url: record.url, type: this.recordType(action) } : null,
-            label: showChip ? '' : (action.operation === 'delete' ? [receipt.noun, name].filter(Boolean).join(' ') : name),
-            meta,
+            chip: showChip ? { label: name, url: deleted ? null : record.url, type } : null,
+            label: showChip ? '' : (deleted ? [receipt.noun, name].filter(Boolean).join(' ') : name),
+            meta: metaFor(false),
+            metaCompact: metaFor(true),
         };
     },
 
@@ -1777,18 +1790,20 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         if (operation === 'update' && action.moved_to) {
             names = action.moved_total ?? '';
         } else if (groups.size > 0) {
-            names = [...groups].map(([group, count]) => this.proposalTexts.groupCount.replace(':count', count).replace(':group', () => group)).join(', ');
+            names = groups.size === 1 && [...groups.values()][0] === done.length
+                ? this.proposalTexts.groupCount.replace(':count', () => this.namesMeta(done.map((item) => this.proposalItemLabel(item, action) || item.summary))).replace(':group', () => [...groups.keys()][0])
+                : [...groups].map(([group, count]) => this.proposalTexts.groupCount.replace(':count', count).replace(':group', () => group)).join(', ');
         } else if (sharedChanges.length > 0) {
             names = this.changeSummary(sharedChanges);
         } else {
             names = this.namesMeta(done.map((item) => this.proposalItemLabel(item, action) || item.summary));
         }
 
-        // A left-out row is named instead of the written ones; a move, a group or a shared change still reads beside it.
+        // A left-out row is named first, so truncation never leaves it reading as written; a move, a group or a shared change still follows.
         const namesRecords = !(operation === 'update' && action.moved_to) && groups.size === 0 && sharedChanges.length === 0;
         const leftOutNames = items.filter((_, index) => this.isSkipped(action, index)).map((item) => this.proposalItemLabel(item, action) || item.summary);
         const meta = leftOutNames.length > 0
-            ? [namesRecords ? '' : names, this.proposalTexts.leftOut.replace(':items', () => this.namesMeta(leftOutNames))].filter(Boolean).join(' · ')
+            ? [this.proposalTexts.leftOutRecords.replace(':items', () => this.namesMeta(leftOutNames)), namesRecords ? '' : names].filter(Boolean).join(' · ')
             : names;
 
         return {
@@ -1797,7 +1812,6 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
             muted: false,
             expandable: this.hasDetails(action),
             verb: '',
-            dot: false,
             fixed: true,
             chip: null,
             label: text,
@@ -1814,14 +1828,17 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
     },
 
     // "Priority → High" for one change; the field names for several.
-    changeSummary(fields) {
+    // Compact drops the old value, for a phone where the line would otherwise truncate the new one away.
+    changeSummary(fields, compact = false) {
         const changed = (fields || []).filter((f) => f.label && !f.group);
         if (changed.length === 0) return '';
 
         if (changed.length === 1) {
             const field = changed[0];
             const value = Array.isArray(field.values) && field.values.length > 0 ? field.values.join(', ') : String(field.new ?? field.value ?? '');
-            const old = field.old ? `${this.displayValue(field.old)} → ` : '→ ';
+            if (value === '' && field.old) return this.proposalTexts.cleared.replace(':field', () => field.label);
+
+            const old = field.old && !compact ? `${this.displayValue(field.old)} → ` : '→ ';
 
             return `${field.label} ${old}${this.displayValue(value)}`;
         }
@@ -1857,13 +1874,33 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
             const value = field.new ?? field.value ?? '';
             const hasValues = Array.isArray(field.values) && field.values.length > 0;
 
-            if (!hasValues && (value === null || String(value) === '')) return false;
+            if (!hasValues && (value === null || String(value) === '')) return isUpdate && !!field.old;
 
             return isUpdate || !none.includes(String(value));
         });
     },
 
     // A line opens only when opening shows something it does not already say.
+    // A one-record create whose details would hold one short built-in value (a company, a role) says it on the line;
+    // an attribute value keeps its icon and label behind the chevron, since a bare date or amount says nothing.
+    inlineValue(action) {
+        if (action.operation !== 'create' || this.batchItems(action).length > 0) return '';
+
+        const rows = this.detailFields(action.display?.fields, action);
+        if (rows.length !== 1 || rows[0].code || rows[0].type === 'link' || this.isExcluded(action.excluded, rows[0])) return '';
+
+        const text = this.fieldValues(rows[0]).join(', ');
+
+        return text.length > 0 && text.length <= 40 && !text.includes('\n') ? text : '';
+    },
+
+    // Shared rows opened above a batch, minus the stage a move already names on its line.
+    shownSharedFields(action) {
+        return this.sharedDetailFields(action)
+            .map((entry) => entry.field)
+            .filter((field) => !(action.moved_to && this.fieldValues(field).join(', ') === action.moved_to));
+    },
+
     hasDetails(action) {
         const items = this.batchItems(action);
 
@@ -1871,7 +1908,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
             const ownRows = items.some((item) => this.itemDetailFields(item, action).length > 0);
             const links = items.some((_, index) => this.itemResult(action, index)?.record?.url);
 
-            return ownRows || links || this.sharedDetailFields(action).length > 0 || items.length > 2;
+            return ownRows || links || this.shownSharedFields(action).length > 0 || items.length > 2;
         }
 
         const rows = this.detailFields(action.display?.fields, action);
@@ -1984,8 +2021,11 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
     itemDetailFields(item, action) {
         const shared = new Map(this.sharedDetailFields(action).map((entry) => [entry.field.label, entry.newOnly]));
 
+        const groups = new Set(this.batchItems(action).map((other) => (other.fields || []).find((f) => f.group)?.group));
+
         return this.detailFields(item.fields, action, this.proposalItemLabel(item, action) || item.summary)
             .filter((field) => !(shared.has(field.label) && !shared.get(field.label)))
+            .filter((field) => !(field.group && groups.size === 1))
             .map((field) => (shared.get(field.label) ? Object.fromEntries(Object.entries(field).filter(([key]) => !['new', 'values'].includes(key))) : field));
     },
 
