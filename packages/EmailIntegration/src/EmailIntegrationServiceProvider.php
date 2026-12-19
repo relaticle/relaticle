@@ -36,6 +36,7 @@ use Relaticle\EmailIntegration\Inbox\EmailAccessRequestSource;
 use Relaticle\EmailIntegration\Listeners\CancelRemovedMemberAccessRequestsListener;
 use Relaticle\EmailIntegration\Listeners\DisconnectRemovedMemberMailboxesListener;
 use Relaticle\EmailIntegration\Livewire\AccessRequestsTable;
+use Relaticle\EmailIntegration\Livewire\CommunicationIntelligence;
 use Relaticle\EmailIntegration\Livewire\DraftsTable;
 use Relaticle\EmailIntegration\Livewire\EmailAccessNotificationHandler;
 use Relaticle\EmailIntegration\Livewire\EmailComposer;
@@ -129,14 +130,7 @@ final class EmailIntegrationServiceProvider extends ServiceProvider
 
         $this->loadRoutesFrom(__DIR__.'/../routes/web.php');
 
-        Livewire::component('email-integration.composer', EmailComposer::class);
-        Livewire::component('email-integration.email-visibility-table', EmailVisibilityTable::class);
-        Livewire::component('email-integration.drafts-table', DraftsTable::class);
-        Livewire::component('email-integration.access-requests-table', AccessRequestsTable::class);
-        Livewire::component(EmailAccessNotificationHandler::LIVEWIRE_ALIAS, EmailAccessNotificationHandler::class);
-        Livewire::component('email-integration.outbox-table', OutboxTable::class);
-        Livewire::component('email-integration.templates-table', TemplatesTable::class);
-        Livewire::component('email-integration.meetings-home-widget', MeetingsHomeWidget::class);
+        $this->registerLivewireComponents();
 
         // The feature flag is already checked above (config-based, stable for the
         // request), so the closure only needs to gate on per-request context: the
@@ -207,5 +201,18 @@ final class EmailIntegrationServiceProvider extends ServiceProvider
                 RemoveOwnDomainRecordsCommand::class,
             ]);
         }
+    }
+
+    private function registerLivewireComponents(): void
+    {
+        Livewire::component('email-integration.composer', EmailComposer::class);
+        Livewire::component('email-integration.email-visibility-table', EmailVisibilityTable::class);
+        Livewire::component('email-integration.drafts-table', DraftsTable::class);
+        Livewire::component('email-integration.access-requests-table', AccessRequestsTable::class);
+        Livewire::component(EmailAccessNotificationHandler::LIVEWIRE_ALIAS, EmailAccessNotificationHandler::class);
+        Livewire::component('email-integration.outbox-table', OutboxTable::class);
+        Livewire::component('email-integration.templates-table', TemplatesTable::class);
+        Livewire::component('email-integration.meetings-home-widget', MeetingsHomeWidget::class);
+        Livewire::component('email-integration.communication-intelligence', CommunicationIntelligence::class);
     }
 }

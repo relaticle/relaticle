@@ -13,80 +13,90 @@ use Carbon\CarbonInterface;
 use Closure;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Icon;
+use Filament\Schemas\Components\Livewire;
 use Filament\Schemas\Components\Section;
 use Illuminate\Support\Facades\Auth;
 use Laravel\Pennant\Feature;
 use Relaticle\EmailIntegration\Data\VisibleCommunicationIntelligence;
 use Relaticle\EmailIntegration\Enums\ConnectionStrength;
+use Relaticle\EmailIntegration\Livewire\CommunicationIntelligence;
 use Relaticle\EmailIntegration\Services\EmailVisibilityService;
 
 final class CommunicationIntelligenceInfolist
 {
     public static function section(): Section
     {
-        $translationKey = 'filament/communication-intelligence';
-
-        return Section::make(__("{$translationKey}.heading"))
+        return Section::make(__('filament/communication-intelligence.heading'))
             ->visible(fn (): bool => Feature::active(EmailIntegration::class))
             ->collapsible()
             ->collapsed()
-            ->dense()
-            ->inlineLabel()
             ->schema([
-                self::timestampEntry(
-                    'visible_first_interaction_at',
-                    'first_interaction',
-                    fn (People|Company|Opportunity $record): ?CarbonInterface => self::metrics($record)->firstInteractionAt(),
-                    'lucide-clock',
-                ),
-                self::timestampEntry(
-                    'visible_last_interaction_at',
-                    'last_interaction',
-                    fn (People|Company|Opportunity $record): ?CarbonInterface => self::metrics($record)->lastInteractionAt(),
-                    'lucide-clock',
-                ),
-                TextEntry::make('visible_connection_strength')
-                    ->label(__("{$translationKey}.fields.connection_strength.label"))
-                    ->beforeLabel(Icon::make('lucide-signal'))
-                    ->getStateUsing(fn (People|Company|Opportunity $record): ConnectionStrength => self::metrics($record)->connectionStrength)
-                    ->badge(),
-                TextEntry::make('visible_strongest_connection')
-                    ->label(__("{$translationKey}.fields.strongest_connection.label"))
-                    ->beforeLabel(Icon::make('lucide-user'))
-                    ->getStateUsing(fn (People|Company|Opportunity $record): ?string => self::metrics($record)->strongestConnectionName)
-                    ->placeholder(__("{$translationKey}.fields.strongest_connection.placeholder")),
-                self::timestampEntry(
-                    'visible_first_email_at',
-                    'first_email',
-                    fn (People|Company|Opportunity $record): ?CarbonInterface => self::metrics($record)->firstEmailAt,
-                    'lucide-mail',
-                ),
-                self::timestampEntry(
-                    'visible_last_email_at',
-                    'last_email',
-                    fn (People|Company|Opportunity $record): ?CarbonInterface => self::metrics($record)->lastEmailAt,
-                    'lucide-mail',
-                ),
-                self::timestampEntry(
-                    'visible_first_calendar_at',
-                    'first_calendar',
-                    fn (People|Company|Opportunity $record): ?CarbonInterface => self::metrics($record)->firstMeetingAt,
-                    'lucide-calendar',
-                ),
-                self::timestampEntry(
-                    'visible_last_calendar_at',
-                    'last_calendar',
-                    fn (People|Company|Opportunity $record): ?CarbonInterface => self::metrics($record)->lastMeetingAt,
-                    'lucide-calendar',
-                ),
-                self::timestampEntry(
-                    'visible_next_calendar_at',
-                    'next_calendar',
-                    fn (People|Company|Opportunity $record): ?CarbonInterface => self::metrics($record)->nextMeetingAt,
-                    'lucide-calendar',
-                    withTime: true,
-                ),
+                Livewire::make(CommunicationIntelligence::class)->lazyLoaded(),
             ]);
+    }
+
+    /**
+     * @return array<int, TextEntry>
+     */
+    public static function entries(): array
+    {
+        $translationKey = 'filament/communication-intelligence';
+
+        return [
+            self::timestampEntry(
+                'visible_first_interaction_at',
+                'first_interaction',
+                fn (People|Company|Opportunity $record): ?CarbonInterface => self::metrics($record)->firstInteractionAt(),
+                'lucide-clock',
+            ),
+            self::timestampEntry(
+                'visible_last_interaction_at',
+                'last_interaction',
+                fn (People|Company|Opportunity $record): ?CarbonInterface => self::metrics($record)->lastInteractionAt(),
+                'lucide-clock',
+            ),
+            TextEntry::make('visible_connection_strength')
+                ->label(__("{$translationKey}.fields.connection_strength.label"))
+                ->beforeLabel(Icon::make('lucide-signal'))
+                ->getStateUsing(fn (People|Company|Opportunity $record): ConnectionStrength => self::metrics($record)->connectionStrength)
+                ->badge(),
+            TextEntry::make('visible_strongest_connection')
+                ->label(__("{$translationKey}.fields.strongest_connection.label"))
+                ->beforeLabel(Icon::make('lucide-user'))
+                ->getStateUsing(fn (People|Company|Opportunity $record): ?string => self::metrics($record)->strongestConnectionName)
+                ->placeholder(__("{$translationKey}.fields.strongest_connection.placeholder")),
+            self::timestampEntry(
+                'visible_first_email_at',
+                'first_email',
+                fn (People|Company|Opportunity $record): ?CarbonInterface => self::metrics($record)->firstEmailAt,
+                'lucide-mail',
+            ),
+            self::timestampEntry(
+                'visible_last_email_at',
+                'last_email',
+                fn (People|Company|Opportunity $record): ?CarbonInterface => self::metrics($record)->lastEmailAt,
+                'lucide-mail',
+            ),
+            self::timestampEntry(
+                'visible_first_calendar_at',
+                'first_calendar',
+                fn (People|Company|Opportunity $record): ?CarbonInterface => self::metrics($record)->firstMeetingAt,
+                'lucide-calendar',
+            ),
+            self::timestampEntry(
+                'visible_last_calendar_at',
+                'last_calendar',
+                fn (People|Company|Opportunity $record): ?CarbonInterface => self::metrics($record)->lastMeetingAt,
+                'lucide-calendar',
+            ),
+            self::timestampEntry(
+                'visible_next_calendar_at',
+                'next_calendar',
+                fn (People|Company|Opportunity $record): ?CarbonInterface => self::metrics($record)->nextMeetingAt,
+                'lucide-calendar',
+                withTime: true,
+            ),
+        ];
     }
 
     /**
