@@ -18,10 +18,10 @@ use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
+use Filament\Schemas\Components\View as ViewComponent;
 use Illuminate\Database\Eloquent\Model;
 use Relaticle\Enrichment\Data\AutofillSetting;
 use Relaticle\Enrichment\Enums\AutofillType;
-use Relaticle\Enrichment\Enums\EnrichedAttribute;
 use Relaticle\Enrichment\Kinds\AttributesAutofill;
 use Relaticle\Enrichment\Queries\RecordFactsQuery;
 
@@ -34,6 +34,8 @@ final readonly class AutofillFormSection
     private const string TYPE = self::PATH.'.type';
 
     private const string PROMPT = self::PATH.'.prompt';
+
+    private const string EVERY_ATTRIBUTE = self::PATH.'.every_attribute';
 
     /** @return list<Component> */
     public static function components(): array
@@ -70,7 +72,8 @@ final readonly class AutofillFormSection
                         ->required($on),
                     ...self::prompt(),
                     ...self::checkboxes(),
-                    Hidden::make(self::PATH.'.every_attribute'),
+                    Hidden::make(self::EVERY_ATTRIBUTE)
+                        ->dehydrated(static fn (Get $get): bool => self::readsEveryAttribute($get)),
                 ]),
         ];
     }
@@ -83,25 +86,17 @@ final readonly class AutofillFormSection
         return [
             Textarea::make(self::PROMPT)
                 ->label(__('enrichment::enrichment.autofill.prompt'))
+                ->afterLabel(static fn (Get $get, ?Model $record): array => [
+                    ViewComponent::make('enrichment::use-variable')->viewData(['variables' => self::variables($get, $record)]),
+                ])
                 ->placeholder(static fn (Get $get): ?string => self::chosen($get)?->placeholder())
-                ->helperText(static fn (Get $get): ?string => self::chosen($get)?->help())
+                ->helperText(static fn (Get $get): ?string => self::readsEveryAttribute($get)
+                    ? (string) __('enrichment::enrichment.autofill.reads_every_attribute')
+                    : self::chosen($get)?->help())
                 ->rows(3)
                 ->maxLength(AutofillSetting::MAX_PROMPT)
                 ->visible($typed)
                 ->required(static fn (Get $get): bool => self::chosen($get)?->requiresPrompt() === true),
-            Select::make('autofill_variable')
-                ->label(__('enrichment::enrichment.autofill.use_variable'))
-                ->options(static fn (Get $get, ?Model $record): array => self::variables($get, $record))
-                ->searchable()
-                ->dehydrated(false)
-                ->live()
-                ->visible($typed)
-                ->afterStateUpdated(static function (Get $get, Set $set, mixed $state): void {
-                    if (is_string($state) && $state !== '') {
-                        $set(self::PROMPT, rtrim((string) $get(self::PROMPT)).' {{'.$state.'}}');
-                    }
-                    $set('autofill_variable', null);
-                }),
         ];
     }
 
@@ -120,6 +115,12 @@ final readonly class AutofillFormSection
                 ->default(false)
                 ->visible($is(AutofillType::Classify)),
         ];
+    }
+
+    // A converted setting keeps reading every attribute until the member names one as a variable.
+    private static function readsEveryAttribute(Get $get): bool
+    {
+        return $get(self::EVERY_ATTRIBUTE) === true && preg_match(AutofillSetting::VARIABLE, (string) $get(self::PROMPT)) !== 1;
     }
 
     private static function chosen(Get $get): ?AutofillType
@@ -143,12 +144,13 @@ final readonly class AutofillFormSection
         $entityType = $get('entity_type');
         if (! $workspace instanceof Workspace || ! Filament::auth()->user() instanceof User
             || ! AttributesAutofill::supports(is_string($entityType) ? $entityType : null, is_string($type) ? $type : null, $record?->getAttribute('code'))
-            || ($record instanceof CustomAttribute && EnrichedAttribute::marks($record))
+            || ($record instanceof CustomAttribute && ! AttributesAutofill::offers($record))
+            || $get('settings.encrypted') === true
             || ! AttributesAutofill::allowed($workspace->getKey())) {
             return [];
         }
 
-        return AttributesAutofill::types($workspace, is_string($type) ? $type : null);
+        return AttributesAutofill::types($workspace, is_string($type) ? $type : null, $record instanceof CustomAttribute ? AutofillSetting::of($record)->type : null);
     }
 
     /** @return array<string, string> */

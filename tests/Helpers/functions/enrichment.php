@@ -17,9 +17,12 @@ use Illuminate\Http\Client\ResponseSequence;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Livewire\Features\SupportTesting\Testable;
+use Relaticle\Chat\Tools\CustomAttribute\DeleteCustomAttributeTool;
+use Relaticle\Chat\Tools\CustomAttribute\UpdateCustomAttributeTool;
 use Relaticle\Enrichment\Actions\HandleEnrichment;
 use Relaticle\Enrichment\Actions\RequestEnrichments;
 use Relaticle\Enrichment\Actions\RunEnrichments;
@@ -302,4 +305,24 @@ function storedProfile(People|Company $record, array $fields): Enrichment
 function mappedValue(People|Company $record, CustomAttribute $attribute): mixed
 {
     return $record->fresh('customAttributeValues.customAttribute')->getCustomAttributeValue($attribute->fresh());
+}
+
+function enrichedSetConversation(User $user): string
+{
+    $id = (string) str()->uuid7();
+    DB::table('agent_conversations')->insert([
+        'id' => $id, 'participant_type' => 'user', 'participant_id' => (string) $user->getKey(),
+        'workspace_id' => $user->current_workspace_id, 'title' => '', 'created_at' => now(), 'updated_at' => now(),
+    ]);
+
+    return $id;
+}
+
+/** @param class-string<UpdateCustomAttributeTool|DeleteCustomAttributeTool> $tool */
+function enrichedSetTool(string $tool, string $conversation): UpdateCustomAttributeTool|DeleteCustomAttributeTool
+{
+    $instance = resolve($tool);
+    $instance->setConversationId($conversation);
+
+    return $instance;
 }

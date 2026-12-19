@@ -117,7 +117,6 @@
                                 @endif
                                 @foreach($badges as $badge)
                                     <span data-attribute-badge class="inline-flex items-center gap-1 rounded-md bg-(--enriched) px-2 py-1 text-xs font-medium text-primary-700 dark:text-primary-300 whitespace-nowrap">
-                                        <x-filament::icon :icon="\Relaticle\CustomAttributes\Filament\Integration\Support\SourceMark::ENRICHED_ICON" class="h-3 w-3 shrink-0"/>
                                         {{ $badge }}
                                     </span>
                                 @endforeach
@@ -222,7 +221,6 @@
                                         @endif
                                         @foreach($badges as $badge)
                                             <span data-attribute-badge class="inline-flex items-center gap-1 rounded-md bg-(--enriched) px-2 py-1 text-xs font-medium text-primary-700 dark:text-primary-300 whitespace-nowrap">
-                                                <x-filament::icon :icon="\Relaticle\CustomAttributes\Filament\Integration\Support\SourceMark::ENRICHED_ICON" class="h-3 w-3 shrink-0"/>
                                                 {{ $badge }}
                                             </span>
                                         @endforeach

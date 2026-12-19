@@ -832,9 +832,9 @@ final class ExecuteImportJob implements ShouldQueue
         $updateColumns = [
             'string_value', 'text_value', 'integer_value', 'float_value',
             'json_value', 'boolean_value', 'date_value', 'datetime_value',
-            'source', 'updated_at',
+            'source', 'updated_at', 'confidence', 'reasoning', 'citations',
         ];
-        $provenance = ['source' => CustomAttributes::writeContext()->source->value, 'updated_at' => now()];
+        $provenance = ['source' => CustomAttributes::writeContext()->source->value, 'updated_at' => now(), 'confidence' => null, 'reasoning' => null, 'citations' => null];
 
         $deduplicated = [];
 

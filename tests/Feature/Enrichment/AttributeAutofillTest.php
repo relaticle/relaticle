@@ -16,20 +16,24 @@ use App\Support\CustomAttributeMerger;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Http\Client\Request;
+use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Laravel\Ai\Prompts\AgentPrompt;
+use Laravel\Ai\Tools\Request;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Relaticle\Chat\Models\AiCreditBalance;
 use Relaticle\Chat\Models\AiCreditTransaction;
+use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Services\MeteredAiCredits;
+use Relaticle\Chat\Tools\CustomAttribute\UpdateCustomAttributeTool;
 use Relaticle\CustomAttributes\CustomAttributes;
 use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
 use Relaticle\CustomAttributes\Enums\WriteSource;
@@ -102,14 +106,28 @@ it('offers each type only on its attribute types', function (string $type, array
     'toggle' => ['toggle', []],
 ]);
 
-it('hides Web agent while the workspace web search switch is off', function (): void {
+it('hides Web agent while the web search switch is off or the provider is not Anthropic', function (Closure $off): void {
     $news = mappingAttribute($this->workspace, 'people', 'News', 'text');
-    $this->workspace->update(['ai_settings' => AiSettings::from(['web_search' => false])]);
+    $off($this->workspace);
 
     mappingForm($news)
         ->fillForm(['settings.additional.autofill.enabled' => true])
         ->assertFormFieldExists('settings.additional.autofill.type', fn (Select $select): bool => array_keys($select->getOptions()) === ['prompt_completion', 'summarize']);
-});
+})->with('web unavailable');
+
+it('keeps a Web agent attribute saving while the web is unavailable', function (Closure $off): void {
+    $news = autofillAttribute($this->workspace, 'News', kind: AutofillType::WebAgent);
+    $off($this->workspace);
+
+    mappingForm($news)
+        ->assertFormFieldExists('settings.additional.autofill.type', fn (Select $select): bool => array_keys($select->getOptions()) === ['web_agent', 'prompt_completion', 'summarize'])
+        ->fillForm(['settings.additional.autofill.prompt' => 'Find the latest funding round.'])
+        ->callMountedAction()
+        ->assertHasNoFormErrors();
+
+    expect(AutofillSetting::of($news->fresh())->type)->toBe(AutofillType::WebAgent)
+        ->and(AutofillSetting::of($news->fresh())->prompt)->toBe('Find the latest funding round.');
+})->with('web unavailable');
 
 it('saves a type, its prompt and its checkboxes from the form', function (): void {
     $focus = mappingAttribute($this->workspace, 'people', 'Focus', 'text');
@@ -119,11 +137,10 @@ it('saves a type, its prompt and its checkboxes from the form', function (): voi
         ->fillForm([
             'settings.additional.autofill.enabled' => true,
             'settings.additional.autofill.type' => 'web_agent',
-            'settings.additional.autofill.prompt' => 'Find the latest news about',
+            'settings.additional.autofill.prompt' => "Find the latest news about {{{$focus->code}}}",
             'settings.additional.autofill.confidence' => false,
         ])
-        ->fillForm(['autofill_variable' => $focus->code])
-        ->assertSchemaStateSet(['settings.additional.autofill.prompt' => 'Find the latest news about {{focus}}'])
+        ->assertFormFieldDoesNotExist('autofill_variable')
         ->callMountedAction()
         ->assertHasNoFormErrors();
 
@@ -177,6 +194,23 @@ it('reads every attribute for a converted prompt completion', function (): void 
     expect(mappedValue($person, $staff))->toBe(12);
 });
 
+it('tells a converted prompt completion reads every attribute until a variable is saved', function (): void {
+    $focus = mappingAttribute($this->workspace, 'people', 'Focus', 'text');
+    $staff = mappingAttribute($this->workspace, 'people', 'Staff', 'number');
+    $staff->update(['settings' => new CustomAttributeSettingsData(additional: ['autofill' => ['mode' => 'ai', 'prompt' => 'Count the staff.', 'web' => false]])]);
+
+    mappingForm($staff)
+        ->assertFormFieldExists('settings.additional.autofill.prompt', fn (Textarea $prompt): bool => str_contains((string) $prompt->getChildSchema(Textarea::BELOW_CONTENT_SCHEMA_KEY)?->toHtml(), __('enrichment::enrichment.autofill.reads_every_attribute')))
+        ->fillForm(['settings.additional.autofill.prompt' => "Count the staff working on {{{$focus->code}}}."])
+        ->callMountedAction()
+        ->assertHasNoFormErrors();
+
+    expect(data_get($staff->fresh()->settings->additional, 'autofill.every_attribute'))->toBeNull()
+        ->and(AutofillSetting::of($staff->fresh())->readsEveryAttribute())->toBeFalse();
+    mappingForm($staff->fresh())
+        ->assertFormFieldExists('settings.additional.autofill.prompt', fn (Textarea $prompt): bool => str_contains((string) $prompt->getChildSchema(Textarea::BELOW_CONTENT_SCHEMA_KEY)?->toHtml(), __('enrichment::enrichment.autofill.reads_variables')));
+});
+
 it('lets prompt completion read only its variables', function (): void {
     $focus = mappingAttribute($this->workspace, 'people', 'Focus', 'text');
     $memo = mappingAttribute($this->workspace, 'people', 'Memo', 'text');
@@ -227,6 +261,33 @@ it('creates an option only when new options are allowed', function (bool $allowe
     'allowed' => [true, 2],
     'not allowed' => [false, 1],
 ]);
+
+it('creates no option past the cap and charges the answer', function (): void {
+    autofillMeter($this->workspace, 100);
+    config(['chat.max_field_options' => 2]);
+    $tier = autofillAttribute($this->workspace, 'Tier', 'select', options: ['Startup', 'Enterprise'], newOptions: true);
+    $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
+    AutofillAgent::fake([autofillAnswer('Unicorn')]);
+
+    autofillOnPage($person);
+
+    expect($tier->options()->pluck('name')->all())->toBe(['Startup', 'Enterprise'])
+        ->and(mappedValue($person, $tier))->toBeNull()
+        ->and(autofillLedger($this->workspace)->sole()->credits_charged)->toBe(1)
+        ->and(autofillRow($person, $tier)->status)->toBe(EnrichmentStatus::NoMatch);
+});
+
+it('matches an option name whatever its case before creating one', function (string $type): void {
+    $sector = autofillAttribute($this->workspace, 'Sector', $type, options: ['Fintech'], newOptions: true);
+    $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
+    AutofillAgent::fake([autofillAnswer($type === 'select' ? 'fintech' : ['fintech', 'FINTECH'])]);
+
+    autofillOnPage($person);
+
+    $fintech = $sector->options()->where('name', 'Fintech')->value('id');
+    expect($sector->options()->count())->toBe(1)
+        ->and(mappedValue($person, $sector))->toBe($type === 'select' ? $fintech : [$fintech]);
+})->with(['select', 'multi-select']);
 
 it('charges 10 credits for web agent and 1 otherwise', function (string $type, AutofillType $kind, mixed $answer, int $credits): void {
     autofillMeter($this->workspace, 100);
@@ -294,7 +355,7 @@ it('gives the web agent at most 3 searches and 3 page reads', function (): void 
 
     expect(autofillLedger($this->workspace)->sole())->credits_charged->toBe(10)->input_tokens->toBe(11485)
         ->and(mappedValue($person, $news))->toBe('Opened a second office.');
-    Http::assertSent(fn (Request $request): bool => collect($request['tools'] ?? [])->pluck('max_uses', 'name')->all() === ['web_search' => 3, 'web_fetch' => 3]
+    Http::assertSent(fn (HttpRequest $request): bool => collect($request['tools'] ?? [])->pluck('max_uses', 'name')->all() === ['web_search' => 3, 'web_fetch' => 3]
         && isset($request['output_config']));
 });
 
@@ -311,19 +372,33 @@ it('queues only what the balance covers and says so', function (): void {
     expect(Enrichment::query()->where('kind', EnrichmentKind::AttributesAutofill)->count())->toBe(1);
 });
 
-it('refuses in the job when the balance fell below the price', function (): void {
+it('holds the price at queue time, so back to back runs cannot spend the same credits', function (): void {
+    autofillMeter($this->workspace, 1);
+    $summary = autofillAttribute($this->workspace, 'Summary');
+    $first = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
+    $second = enrichablePerson($this->user, 'ray@example.test', 'Ray Okafor');
+    Queue::fake();
+
+    autofillOnPage($first)->assertNotified(autofillRequested(1));
+    autofillOnPage($second)->assertNotified(__('enrichment::enrichment.autofill.credits'));
+
+    Queue::assertPushed(FillWithAi::class, 1);
+    expect(autofillBalance($this->workspace))->toBe(0)
+        ->and(autofillRow($first, $summary)->status)->toBe(EnrichmentStatus::Queued)
+        ->and(Enrichment::query()->forRecord($second)->exists())->toBeFalse();
+});
+
+it('releases the held price when the job fails', function (): void {
+    Exceptions::fake();
     autofillMeter($this->workspace, 10);
     $news = autofillAttribute($this->workspace, 'News', kind: AutofillType::WebAgent);
     $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
-    AutofillAgent::fake();
-    Queue::fake();
+    AutofillAgent::fake([fn (): never => throw new RuntimeException('The model is down.')]);
 
     autofillOnPage($person);
-    AiCreditBalance::query()->where('workspace_id', $this->workspace->getKey())->update(['credits_remaining' => 9]);
-    Queue::pushed(FillWithAi::class)->each(fn (FillWithAi $job): mixed => app()->call([$job, 'handle']));
 
-    AutofillAgent::assertNeverPrompted();
-    expect(autofillRow($person, $news))->status->toBe(EnrichmentStatus::Failed)->error->toBe('credits')
+    expect(autofillRow($person, $news))->status->toBe(EnrichmentStatus::Failed)->error->toBe('failed')
+        ->and(autofillBalance($this->workspace))->toBe(10)
         ->and(autofillLedger($this->workspace)->isEmpty())->toBeTrue()
         ->and(autofillWritten($person, $news))->toBeFalse();
 });
@@ -439,6 +514,20 @@ it('never offers email or phone attributes', function (string $type): void {
     livewire(ViewPeople::class, ['record' => $person->id])->assertActionDoesNotExist(autofillRecordAction());
 })->with(['email', 'phone']);
 
+it('never offers or fills an encrypted attribute', function (): void {
+    $memo = autofillAttribute($this->workspace, 'Private memo');
+    $memo->update(['settings' => new CustomAttributeSettingsData(encrypted: true, additional: $memo->settings->additional)]);
+    $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
+    AutofillAgent::fake();
+
+    mappingForm($memo->fresh())->assertFormFieldHidden('settings.additional.autofill.enabled');
+    livewire(ViewPeople::class, ['record' => $person->id])->assertActionDoesNotExist(autofillRecordAction());
+    livewire(ListPeople::class)->assertActionHidden(TestAction::make('autofillColumn')->arguments(['attribute' => $memo->getKey()]));
+
+    AutofillAgent::assertNeverPrompted();
+    expect(AttributesAutofill::fills($memo->fresh()))->toBeFalse();
+});
+
 it('keeps notes, emails, encrypted attributes and the stored profile out of the prompt', function (): void {
     $summary = autofillAttribute($this->workspace, 'Summary');
     $plain = mappingAttribute($this->workspace, 'people', 'Focus', 'text');
@@ -459,22 +548,29 @@ it('keeps notes, emails, encrypted attributes and the stored profile out of the 
     expect(mappedValue($person, $summary))->toBe('A summary');
 });
 
-it('runs without web tools when the workspace switched web search off', function (): void {
+it('refuses a Web agent run while the web is unavailable and charges nothing', function (Closure $off): void {
+    autofillMeter($this->workspace, 100);
     $news = autofillAttribute($this->workspace, 'News', kind: AutofillType::WebAgent);
-    $first = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
-    $second = enrichablePerson($this->user, 'ray@example.test', 'Ray Okafor');
-    AutofillAgent::fake([autofillAnswer('With the web'), autofillAnswer('Without the web')]);
+    $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
+    $waiting = enrichablePerson($this->user, 'ray@example.test', 'Ray Okafor');
+    AutofillAgent::fake();
+    Queue::fake();
 
-    autofillOnPage($first);
-    $this->workspace->update(['ai_settings' => AiSettings::from(['web_search' => false])]);
-    autofillOnPage($second);
+    autofillOnPage($waiting);
+    $off($this->workspace);
+    autofillOnPage($person)->assertNotified(__('enrichment::enrichment.autofill.web_unavailable'));
+    Queue::pushed(FillWithAi::class)->each(fn (FillWithAi $job): mixed => app()->call([$job, 'handle']));
 
-    AutofillAgent::assertPrompted(fn (AgentPrompt $prompt): bool => count([...$prompt->agent->tools()]) === 2 && str_contains($prompt->prompt, 'Nora Reyes'));
-    AutofillAgent::assertPrompted(fn (AgentPrompt $prompt): bool => [...$prompt->agent->tools()] === [] && str_contains($prompt->prompt, 'Ray Okafor'));
-    expect(mappedValue($second, $news))->toBe('Without the web');
-});
+    AutofillAgent::assertNeverPrompted();
+    Queue::assertPushed(FillWithAi::class, 1);
+    expect(autofillBalance($this->workspace))->toBe(100)
+        ->and(autofillLedger($this->workspace)->isEmpty())->toBeTrue()
+        ->and(autofillRow($waiting, $news))->status->toBe(EnrichmentStatus::Failed)->error->toBe('web')
+        ->and(Enrichment::query()->forRecord($person)->exists())->toBeFalse();
+})->with('web unavailable');
 
-it('stores blank for an answer the attribute cannot hold', function (string $type, mixed $answer): void {
+it('stores blank for an answer the attribute cannot hold and still charges it', function (string $type, mixed $answer): void {
+    autofillMeter($this->workspace, 100);
     $attribute = autofillAttribute($this->workspace, 'Answer', $type);
     $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
     AutofillAgent::fake([autofillAnswer($answer)]);
@@ -483,9 +579,12 @@ it('stores blank for an answer the attribute cannot hold', function (string $typ
 
     AutofillAgent::assertPromptedTimes(1);
     expect(mappedValue($person, $attribute))->toBeNull()
-        ->and(autofillRow($person, $attribute)->status)->toBe(EnrichmentStatus::NoMatch);
+        ->and(autofillRow($person, $attribute)->status)->toBe(EnrichmentStatus::NoMatch)
+        ->and(autofillLedger($this->workspace)->sole()->credits_charged)->toBe(1)
+        ->and(autofillBalance($this->workspace))->toBe(99);
 })->with([
     'prose for a number' => ['number', 'About forty'],
+    'a fraction for a number' => ['number', 12.5],
     'a text of 2,001 characters' => ['text', str_repeat('a', AttributesAutofill::MAX_TEXT + 1)],
 ]);
 
@@ -494,6 +593,9 @@ it('states the records and credits before a column run', function (): void {
     $news = autofillAttribute($this->workspace, 'News', kind: AutofillType::WebAgent);
     $typed = enrichablePerson($this->user, 'ray@example.test', 'Ray Okafor');
     autofillWrite($typed, $news, 'Typed by a member');
+    $cleared = enrichablePerson($this->user, 'sam@example.test', 'Sam Thomas');
+    livewire(ValueMenu::class)->call('paste', ValueMenuTarget::key($cleared), $news->id, 'Typed then cleared')->assertReturned(true);
+    livewire(ValueMenu::class)->call('clear', ValueMenuTarget::key($cleared), $news->id)->assertReturned(true);
     foreach (range(1, 15) as $number) {
         enrichablePerson($this->user, "person{$number}@example.test", "Person {$number}");
     }
@@ -508,7 +610,9 @@ it('states the records and credits before a column run', function (): void {
 
     AutofillAgent::assertPromptedTimes(15);
     expect(autofillLedger($this->workspace)->sum('credits_charged'))->toBe(150)
-        ->and(mappedValue($typed, $news))->toBe('Typed by a member');
+        ->and(autofillBalance($this->workspace))->toBe(50)
+        ->and(mappedValue($typed, $news))->toBe('Typed by a member')
+        ->and(mappedValue($cleared, $news))->toBeNull();
 });
 
 it('recalculates the chosen values from the value menu and reads AI is thinking until they land', function (): void {
@@ -594,6 +698,15 @@ it('hides the type and the run actions without the entitlement', function (): vo
     $summary = autofillAttribute($this->workspace, 'Summary');
     $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
 
+    $pitch = mappingAttribute($this->workspace, 'people', 'Pitch', 'text');
+    $conversation = enrichedSetConversation($this->user);
+    $enabled = json_decode(enrichedSetTool(UpdateCustomAttributeTool::class, $conversation)->handle(new Request(['records' => [[
+        'entity_type' => 'people', 'code' => $pitch->code, 'settings' => ['autofill' => ['enabled' => true, 'type' => 'summarize', 'prompt' => 'Write a pitch.']],
+    ]]])), true);
+
+    expect($enabled['error'] ?? '')->toContain(__('enrichment::enrichment.autofill.type_unavailable', ['types' => __('enrichment::enrichment.autofill.off')]))
+        ->and(PendingAction::query()->where('conversation_id', $conversation)->exists())->toBeFalse()
+        ->and(AutofillSetting::of($pitch->fresh())->on())->toBeFalse();
     mappingForm($summary)->assertFormFieldHidden('settings.additional.autofill.enabled');
     livewire(ViewPeople::class, ['record' => $person->id])->assertActionDoesNotExist(autofillRecordAction());
     livewire(ListPeople::class)
@@ -686,6 +799,11 @@ it('writes nothing when the setting is switched off during the model call', func
     expect(autofillWritten($person, $summary))->toBeFalse();
 })->with('autofill stopped');
 
+dataset('web unavailable', [
+    'web search switched off' => [fn (Workspace $workspace): bool => $workspace->update(['ai_settings' => AiSettings::from(['web_search' => false])])],
+    'an OpenAI model' => [fn (): mixed => config(['enrichment.autofill.provider' => 'openai'])],
+]);
+
 dataset('autofill stopped', [
     'switched off' => [fn (CustomAttribute $attribute): bool => $attribute->update(['settings' => new CustomAttributeSettingsData(additional: ['autofill' => ['enabled' => false]])])],
     'deleted' => [fn (CustomAttribute $attribute): ?bool => $attribute->delete()],
@@ -768,6 +886,11 @@ function autofillRow(People $person, CustomAttribute $attribute): Enrichment
 function autofillLedger(Workspace $workspace): Collection
 {
     return AiCreditTransaction::query()->where('workspace_id', $workspace->getKey())->where('type', 'autofill')->get();
+}
+
+function autofillBalance(Workspace $workspace): int
+{
+    return (int) AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->value('credits_remaining');
 }
 
 function autofillMeter(Workspace $workspace, int $credits): void

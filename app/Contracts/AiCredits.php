@@ -13,5 +13,9 @@ interface AiCredits
 
     public function remaining(Workspace $workspace): int;
 
+    public function reserve(Workspace $workspace, User $user, int $credits, string $key): bool;
+
+    public function release(Workspace $workspace, string $key): void;
+
     public function charge(Workspace $workspace, User $user, int $credits, string $model, int $inputTokens, int $outputTokens, int $webSearches, string $key): void;
 }

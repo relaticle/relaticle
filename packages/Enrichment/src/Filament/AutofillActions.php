@@ -184,7 +184,7 @@ final class AutofillActions
                 ->visible(fn (Get $get): bool => self::attributes($entityType)->firstWhere('id', $get('attribute')) instanceof CustomAttribute)
                 ->viewData(function (Get $get) use ($entityType, $records): array {
                     $attribute = self::attributes($entityType)->firstWhere('id', $get('attribute'));
-                    $count = $attribute instanceof CustomAttribute ? self::openCount($attribute, $records) : 0;
+                    $count = $attribute instanceof CustomAttribute ? self::openCount($attribute, array_values(array_map(strval(...), $records->modelKeys()))) : 0;
 
                     return self::cost('records', $count, $attribute instanceof CustomAttribute ? resolve(AttributesAutofill::class)->quote(self::workspace(), $attribute, $count) : 0);
                 }),
@@ -213,6 +213,7 @@ final class AutofillActions
         }
 
         $notice = match (true) {
+            $error === 'web' => Notification::make()->warning()->title(__('enrichment::enrichment.autofill.web_unavailable')),
             $error === 'credits' && $queued > 0 => Notification::make()->warning()->title(__('enrichment::enrichment.autofill.partial', ['queued' => $queued, 'count' => $open])),
             $error === 'credits' => Notification::make()->warning()->title(__('enrichment::enrichment.autofill.credits')),
             $queued === 0 => Notification::make()->warning()->title(__('enrichment::enrichment.autofill.nothing')),
@@ -248,14 +249,12 @@ final class AutofillActions
         return array_map(static fn (string $id): string => "{$attribute->entity_type}:{$id}", $recordIds);
     }
 
-    /** @param Collection<int, Model> $records */
-    private static function openCount(CustomAttribute $attribute, Collection $records): int
+    /** @param list<string> $recordIds */
+    private static function openCount(CustomAttribute $attribute, array $recordIds): int
     {
-        $records->loadMissing('customAttributeValues.customAttribute');
-        $rows = resolve(AutofillQuery::class)->rowsByRecord($attribute, array_values(array_map(strval(...), $records->modelKeys())));
-        $autofill = resolve(AttributesAutofill::class);
+        $user = self::actor();
 
-        return $records->filter(fn (Model $record): bool => $autofill->open($rows->get($record->getKey()), $record, $attribute))->count();
+        return $user instanceof User ? count(resolve(AutofillQuery::class)->openRecords($user, $attribute, $recordIds)) : 0;
     }
 
     /**
@@ -265,7 +264,7 @@ final class AutofillActions
     private static function columnCost(string $entityType, array $arguments): array
     {
         $attribute = self::attribute($entityType, $arguments);
-        $count = $attribute instanceof CustomAttribute ? count(resolve(AutofillQuery::class)->fillableRecordIds($attribute)) : 0;
+        $count = $attribute instanceof CustomAttribute ? self::openCount($attribute, resolve(AutofillQuery::class)->fillableRecordIds($attribute)) : 0;
 
         return self::cost('records', $count, $attribute instanceof CustomAttribute ? resolve(AttributesAutofill::class)->quote(self::workspace(), $attribute, $count) : 0);
     }

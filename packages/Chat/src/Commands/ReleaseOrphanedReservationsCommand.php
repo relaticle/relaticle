@@ -61,6 +61,7 @@ final class ReleaseOrphanedReservationsCommand extends Command
             $creditService->refundReservation(
                 workspace: $workspace,
                 cause: RefundCause::Orphaned,
+                credits: $orphan->credits_charged,
                 resolutionKey: str_replace('reserve-', 'resolve-', (string) $orphan->idempotency_key),
                 conversationId: $orphan->conversation_id === null ? null : (string) $orphan->conversation_id,
             );

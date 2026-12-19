@@ -54,9 +54,16 @@ enum AutofillType: string
         return $this !== self::PromptCompletion;
     }
 
-    public function credits(bool $searches): int
+    public function credits(): int
     {
-        return $this === self::WebAgent && $searches ? self::WEB_CREDITS : self::CREDITS;
+        return $this === self::WebAgent ? self::WEB_CREDITS : self::CREDITS;
+    }
+
+    // Every answer costs its credits, written or not, except a text answer that came back blank.
+    public static function charges(CustomAttributeType $attributeType, mixed $answer): bool
+    {
+        return ! in_array($attributeType, [CustomAttributeType::TEXT, CustomAttributeType::TEXTAREA], true)
+            || (is_string($answer) && trim($answer) !== '');
     }
 
     /** @return list<self> */

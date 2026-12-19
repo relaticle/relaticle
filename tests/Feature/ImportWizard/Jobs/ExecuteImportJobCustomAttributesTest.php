@@ -351,7 +351,7 @@ it('persists a blank mapped custom attribute value on create as carried, not ski
         ->and($cfv->text_value)->toBeEmpty();
 });
 
-it('updates existing custom attribute value on record update', function (): void {
+it('updates existing custom attribute value on record update and drops the AI rating it carried', function (): void {
     $cf = ImportExecutionFixture::customAttribute($this, 'note_field', 'text');
 
     $person = People::factory()->create([
@@ -365,6 +365,10 @@ it('updates existing custom attribute value on record update', function (): void
         'entity_id' => $person->id,
         'tenant_id' => $this->workspace->id,
         'text_value' => 'old value',
+        'source' => WriteSource::Ai,
+        'confidence' => 0.9,
+        'reasoning' => 'Two articles agree.',
+        'citations' => ['https://news.example.test/john'],
     ]);
 
     ImportExecutionFixture::readyStore($this, ['ID', 'Name', 'Notes'], [
@@ -382,7 +386,11 @@ it('updates existing custom attribute value on record update', function (): void
 
     $cfv = ImportExecutionFixture::customAttributeValue($this, (string) $person->id, (string) $cf->id);
     expect($cfv)->not->toBeNull()
-        ->and($cfv->text_value)->toBe('new value');
+        ->and($cfv->text_value)->toBe('new value')
+        ->and($cfv->source)->toBe(WriteSource::Import)
+        ->and($cfv->confidence)->toBeNull()
+        ->and($cfv->reasoning)->toBeNull()
+        ->and($cfv->citations)->toBeNull();
 });
 
 it('clears existing custom attribute value when mapped column is blank on update', function (): void {

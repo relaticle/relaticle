@@ -421,23 +421,3 @@ function enrichedSetSource(People|Company $record, CustomAttribute $attribute): 
 {
     return $record->fresh()->customAttributeValues()->where('custom_attribute_id', $attribute->id)->first()?->source;
 }
-
-function enrichedSetConversation(User $user): string
-{
-    $id = (string) str()->uuid7();
-    DB::table('agent_conversations')->insert([
-        'id' => $id, 'participant_type' => 'user', 'participant_id' => (string) $user->getKey(),
-        'workspace_id' => $user->current_workspace_id, 'title' => '', 'created_at' => now(), 'updated_at' => now(),
-    ]);
-
-    return $id;
-}
-
-/** @param class-string<UpdateCustomAttributeTool|DeleteCustomAttributeTool> $tool */
-function enrichedSetTool(string $tool, string $conversation): UpdateCustomAttributeTool|DeleteCustomAttributeTool
-{
-    $instance = resolve($tool);
-    $instance->setConversationId($conversation);
-
-    return $instance;
-}

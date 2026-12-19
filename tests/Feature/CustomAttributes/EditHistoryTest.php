@@ -165,6 +165,56 @@ it('pastes what it copied for every kind of value', function (string $type, arra
     'toggle off' => ['toggle', [], false],
 ]);
 
+it('pastes a copied date or time back unchanged in the member\'s locale and zone', function (string $type, string $locale, string $zone, string $stored, string $shown): void {
+    Filament::setCurrentPanel(Filament::getPanel('app'));
+    $this->user->update(['timezone' => $zone]);
+    app()->setLocale($locale);
+    $attribute = mappingAttribute($this->workspace, 'people', 'Answer', $type);
+    $this->person->saveCustomAttributes(['answer' => $stored]);
+    $target = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Ray Okafor']);
+
+    $html = HTMLDocument::createFromString(livewire(ListPeople::class)->html(), LIBXML_NOERROR);
+    $copied = $html->querySelector("[data-value-menu=\"{$attribute->id}\"][data-value-menu-record=\"{$this->key}\"]")?->getAttribute('data-value-menu-copy');
+    livewire(ValueMenu::class)->call('paste', ValueMenuTarget::key($target), $attribute->id, $copied)->assertReturned(true);
+
+    expect($copied)->toBe($shown)
+        ->and((string) mappedValue($target, $attribute))->toBe((string) mappedValue($this->person, $attribute));
+})->with([
+    '5 March in Spanish' => ['date', 'es', 'UTC', '2026-03-05', '05/03/2026'],
+    '19 December in Spanish' => ['date', 'es', 'UTC', '2026-12-19', '19/12/2026'],
+    '14:00 four hours ahead of UTC' => ['date-time', 'en', 'Asia/Dubai', '2026-12-19 10:00:00', 'Dec 19, 2026 14:00'],
+]);
+
+it('keeps a pasted option name that holds a comma whole', function (): void {
+    $attribute = mappingAttribute($this->workspace, 'people', 'Answer', 'multi-select');
+    foreach (['Acme, Inc', 'Birch'] as $order => $option) {
+        $attribute->options()->create(['tenant_id' => $this->workspace->getKey(), 'name' => $option, 'sort_order' => $order]);
+    }
+
+    livewire(ValueMenu::class)->call('paste', $this->key, $attribute->id, 'Acme, Inc')->assertReturned(true);
+
+    expect(mappedValue($this->person, $attribute))->toBe([$attribute->options()->where('name', 'Acme, Inc')->value('id')]);
+});
+
+it('reads a pasted yes or no in every language and as true, false, 1 or 0', function (string $pasted, bool $stored): void {
+    $attribute = mappingAttribute($this->workspace, 'people', 'Answer', 'toggle');
+
+    livewire(ValueMenu::class)->call('paste', $this->key, $attribute->id, $pasted)->assertReturned(true);
+
+    expect(mappedValue($this->person, $attribute))->toBe($stored);
+})->with([
+    'Ja' => ['Ja', true],
+    'Sí' => ['Sí', true],
+    'Oui' => ['Oui', true],
+    'Sì' => ['Sì', true],
+    'true' => ['true', true],
+    '1' => ['1', true],
+    'Nein' => ['Nein', false],
+    'Non' => ['Non', false],
+    'false' => ['false', false],
+    '0' => ['0', false],
+]);
+
 it('offers the menu on email and link values in the table and on the record page', function (string $code, array $value, string $copied): void {
     $attribute = enrichedAttribute($this->workspace, 'people', $code);
     $this->person->saveCustomAttributes([$code => $value]);

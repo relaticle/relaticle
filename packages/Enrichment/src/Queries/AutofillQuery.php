@@ -6,6 +6,7 @@ namespace Relaticle\Enrichment\Queries;
 
 use App\Models\CustomAttribute;
 use App\Models\Scopes\WorkspaceScope;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
@@ -17,6 +18,10 @@ use Relaticle\Enrichment\Models\Enrichment;
 
 final readonly class AutofillQuery
 {
+    private const int CHUNK = 100;
+
+    public function __construct(private AttributesAutofill $autofill) {}
+
     /** @return Collection<int, CustomAttribute> */
     public function attributes(string $workspaceId, string $entityType): Collection
     {
@@ -44,6 +49,34 @@ final readonly class AutofillQuery
             ->all();
 
         return array_values(array_filter($ids, is_string(...)));
+    }
+
+    // The records a run would replace: open to the member, not already running, and empty or last written by autofill.
+    /**
+     * @param  list<string>  $recordIds
+     * @return array<string, Enrichment|null>
+     */
+    public function openRecords(User $user, CustomAttribute $attribute, array $recordIds): array
+    {
+        $model = Relation::getMorphedModel((string) $attribute->entity_type);
+        if ($model === null || ! is_subclass_of($model, Model::class)) {
+            return [];
+        }
+
+        $open = [];
+        foreach (array_chunk($recordIds, self::CHUNK) as $chunk) {
+            $records = $model::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $attribute->tenant_id)
+                ->whereKey($chunk)->with('customAttributeValues.customAttribute')->get();
+            $rows = $this->rowsByRecord($attribute, array_values(array_map(strval(...), $records->modelKeys())));
+            foreach ($records as $record) {
+                $row = $rows->get($record->getKey());
+                if ($user->can('update', $record) && $row?->status->inFlight() !== true && $this->autofill->open($row, $record, $attribute)) {
+                    $open[(string) $record->getKey()] = $row;
+                }
+            }
+        }
+
+        return $open;
     }
 
     /**

@@ -9,6 +9,7 @@ use App\Contracts\Entitlements;
 use App\Models\User;
 use App\Models\Workspace;
 use Relaticle\Chat\Enums\AiCreditType;
+use Relaticle\Chat\Enums\RefundCause;
 
 final readonly class MeteredAiCredits implements AiCredits
 {
@@ -24,18 +25,33 @@ final readonly class MeteredAiCredits implements AiCredits
         return $this->credits->hasCredits($workspace) ? $this->credits->getBalance($workspace) : 0;
     }
 
+    public function reserve(Workspace $workspace, User $user, int $credits, string $key): bool
+    {
+        return $credits <= 0 || $this->credits->reserveCredit($workspace, "reserve-{$key}", userId: (string) $user->getKey(), credits: $credits);
+    }
+
+    public function release(Workspace $workspace, string $key): void
+    {
+        $reserved = $this->credits->reservedCredits($workspace, "reserve-{$key}");
+        if ($reserved > 0) {
+            $this->credits->refundReservation($workspace, RefundCause::Failed, $reserved, "resolve-{$key}");
+        }
+    }
+
+    // Settles the reservation, so the balance moves only by what the price differs from it.
     public function charge(Workspace $workspace, User $user, int $credits, string $model, int $inputTokens, int $outputTokens, int $webSearches, string $key): void
     {
-        $this->credits->deduct(
+        $this->credits->settleFlatReservation(
             workspace: $workspace,
             user: $user,
             type: AiCreditType::Autofill,
+            credits: $credits,
             model: $model,
             inputTokens: $inputTokens,
             outputTokens: $outputTokens,
-            idempotencyKey: $key,
             webSearchCount: min($webSearches, self::WEB_SEARCHES),
-            flatCredits: $credits,
+            reservationKey: "reserve-{$key}",
+            resolutionKey: "resolve-{$key}",
         );
     }
 }

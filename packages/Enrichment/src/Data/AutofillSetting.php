@@ -50,7 +50,7 @@ final class AutofillSetting extends Data
             $prompt,
             confidence: ($setting['confidence'] ?? true) !== false,
             newOptions: ($setting['new_options'] ?? false) === true,
-            everyAttribute: ($setting['every_attribute'] ?? false) === true,
+            everyAttribute: ($setting['every_attribute'] ?? false) === true && ! preg_match(self::VARIABLE, (string) $prompt),
         );
     }
 
@@ -132,13 +132,13 @@ final class AutofillSetting extends Data
             return __('enrichment::enrichment.autofill.type_required');
         }
 
-        // Without the entitlement autofill can still be switched off, so the fill stops applying it.
+        // Switching autofill off needs no entitlement, so a workspace that lost it can still stop the fill.
         $setting = self::fromAdditional([self::KEY => $value], CustomAttributeType::tryFrom((string) $attribute->type));
         if (! $setting->type instanceof AutofillType) {
             return null;
         }
 
-        $offered = AttributesAutofill::typesFor($attribute);
+        $offered = AttributesAutofill::allowed((string) $attribute->tenant_id) ? AttributesAutofill::typesFor($attribute) : [];
         $unknown = array_diff($setting->variables(), array_keys(resolve(RecordFactsQuery::class)->variables($attribute)));
 
         return match (true) {

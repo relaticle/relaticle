@@ -60,6 +60,7 @@ final class FillWithAi implements ShouldQueue
             default => null,
         };
         if ($refusal !== null) {
+            $autofill->release($row);
             $this->settle(['status' => EnrichmentStatus::Failed, 'error' => $refusal]);
 
             return;
@@ -69,12 +70,19 @@ final class FillWithAi implements ShouldQueue
             $this->settle(resolve(CurrentWorkspace::class)->within($this->workspaceId, fn (): array => $autofill->fill($row, $record, $attribute, $actor)));
         } catch (Throwable $error) {
             report($error);
+            $autofill->release($row);
             $this->settle(['status' => EnrichmentStatus::Failed, 'error' => 'failed']);
         }
     }
 
+    // A release after a charge is a no-op, because both write the same resolution key.
     public function failed(Throwable $error): void
     {
+        $row = $this->row()->first();
+        if ($row instanceof Enrichment) {
+            resolve(AttributesAutofill::class)->release($row);
+        }
+
         $this->settle(['status' => EnrichmentStatus::Failed, 'error' => 'failed']);
     }
 

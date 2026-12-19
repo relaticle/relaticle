@@ -19,6 +19,7 @@ use Relaticle\Enrichment\Enums\EnrichmentKind;
 use Relaticle\Enrichment\Enums\EnrichmentStatus;
 use Relaticle\Enrichment\Jobs\FillWithAi;
 use Relaticle\Enrichment\Jobs\LookUpEnrichment;
+use Relaticle\Enrichment\Kinds\AttributesAutofill;
 use Relaticle\Enrichment\Models\Enrichment;
 
 #[Description('Fail lookups whose job was lost, dispatch the queued ones and run the ones that waited for the allowance')]
@@ -28,11 +29,11 @@ final class RunQueuedEnrichmentsCommand extends Command
     // The job is killed at 180 seconds, so a row still running after this has no job.
     private const int RUNNING_MINUTES = 10;
 
-    public function handle(EnrichAsOwner $enrich): void
+    public function handle(EnrichAsOwner $enrich, AttributesAutofill $autofill): void
     {
         $failed = 0;
-        foreach ($this->lost()->lazyById() as $row) {
-            $failed += (int) $this->end($row);
+        foreach ($this->lost()->addSelect(['kind', 'attempt'])->lazyById() as $row) {
+            $failed += (int) $this->end($row, $autofill);
         }
 
         $dispatched = 0;
@@ -93,13 +94,17 @@ final class RunQueuedEnrichmentsCommand extends Command
         return Enrichment::query()->withoutGlobalScope(WorkspaceScope::class)->lookups()->where('error', 'allowance')->whereIn('status', $runnable);
     }
 
-    private function end(Enrichment $row): bool
+    private function end(Enrichment $row, AttributesAutofill $autofill): bool
     {
-        return DB::transaction(function () use ($row): bool {
+        return DB::transaction(function () use ($row, $autofill): bool {
             // The attempt stays, so the next run sends the same key and a paid answer is replayed for free.
             $ended = $this->lost()->whereKey($row->id)->update(['status' => EnrichmentStatus::Failed, 'error' => 'failed']) === 1;
             if ($ended) {
                 EnrichmentUsage::release($row->id);
+            }
+
+            if ($ended && $row->kind === EnrichmentKind::AttributesAutofill) {
+                $autofill->release($row);
             }
 
             return $ended;

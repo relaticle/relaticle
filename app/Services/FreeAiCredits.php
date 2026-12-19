@@ -15,5 +15,12 @@ final readonly class FreeAiCredits implements AiCredits
         return PHP_INT_MAX;
     }
 
+    public function reserve(Workspace $workspace, User $user, int $credits, string $key): bool
+    {
+        return true;
+    }
+
+    public function release(Workspace $workspace, string $key): void {}
+
     public function charge(Workspace $workspace, User $user, int $credits, string $model, int $inputTokens, int $outputTokens, int $webSearches, string $key): void {}
 }

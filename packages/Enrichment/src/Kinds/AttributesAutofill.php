@@ -18,6 +18,7 @@ use App\Queries\CustomAttributes\OpenValueQuery;
 use App\Rules\ValidCustomAttributes;
 use App\Support\CurrentSource;
 use App\Support\CurrentWorkspace;
+use App\Support\CustomAttributeDefinitionValidator;
 use App\Support\CustomAttributeMerger;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
@@ -53,7 +54,8 @@ final readonly class AttributesAutofill
 
     public const int MAX_OPTION_NAME = 50;
 
-    private const array WEB_PROVIDERS = [Lab::Anthropic->value, Lab::OpenAI->value];
+    // Only Anthropic takes the search and page read caps; laravel/ai sends no cap to OpenAI and drops its page reads.
+    private const string WEB_PROVIDER = Lab::Anthropic->value;
 
     public function __construct(private AiCredits $credits, private RecordFactsQuery $facts, private OpenValueQuery $openValues) {}
 
@@ -73,19 +75,21 @@ final readonly class AttributesAutofill
 
     public static function offers(CustomAttribute $attribute): bool
     {
-        return self::supports($attribute->entity_type, $attribute->type, $attribute->code) && ! EnrichedAttribute::marks($attribute);
+        return self::supports($attribute->entity_type, $attribute->type, $attribute->code) && ! EnrichedAttribute::marks($attribute)
+            && $attribute->settings->encrypted !== true;
     }
 
     /** @return list<AutofillType> */
     public static function typesFor(CustomAttribute $attribute): array
     {
-        return self::types(self::workspace((string) $attribute->tenant_id), (string) $attribute->type);
+        return self::types(self::workspace((string) $attribute->tenant_id), (string) $attribute->type, AutofillSetting::of($attribute)->type);
     }
 
+    // A Web agent attribute keeps its type while the web is off, so its form still saves; its runs refuse instead.
     /** @return list<AutofillType> */
-    public static function types(?Workspace $workspace, ?string $type): array
+    public static function types(?Workspace $workspace, ?string $type, ?AutofillType $current = null): array
     {
-        $web = self::webAvailable($workspace);
+        $web = $current === AutofillType::WebAgent || self::webAvailable($workspace);
 
         return array_values(array_filter(
             AutofillType::for(CustomAttributeType::tryFrom((string) $type)),
@@ -101,7 +105,12 @@ final readonly class AttributesAutofill
     public static function webAvailable(?Workspace $workspace): bool
     {
         return $workspace instanceof Workspace && $workspace->ai_settings->webSearch
-            && in_array((string) config('enrichment.autofill.provider'), self::WEB_PROVIDERS, true);
+            && (string) config('enrichment.autofill.provider') === self::WEB_PROVIDER;
+    }
+
+    public static function runnable(?Workspace $workspace, CustomAttribute $attribute): bool
+    {
+        return AutofillSetting::of($attribute)->type !== AutofillType::WebAgent || self::webAvailable($workspace);
     }
 
     public function model(): string
@@ -109,23 +118,31 @@ final readonly class AttributesAutofill
         return Ai::textProvider($this->provider())->cheapestTextModel();
     }
 
-    public function searches(Workspace $workspace, CustomAttribute $attribute): bool
-    {
-        return AutofillSetting::of($attribute)->type === AutofillType::WebAgent && self::webAvailable($workspace);
-    }
-
     public function price(Workspace $workspace, CustomAttribute $attribute): int
     {
         $type = AutofillSetting::of($attribute)->type;
 
         return $type instanceof AutofillType && resolve(Entitlements::class)->metersCredits($workspace)
-            ? $type->credits($this->searches($workspace, $attribute))
+            ? $type->credits()
             : 0;
     }
 
     public function quote(Workspace $workspace, CustomAttribute $attribute, int $records): int
     {
         return $this->price($workspace, $attribute) * $records;
+    }
+
+    public function reserve(Workspace $workspace, User $user, CustomAttribute $attribute, Enrichment $row): bool
+    {
+        return $this->credits->reserve($workspace, $user, $this->price($workspace, $attribute), $this->chargeKey($row));
+    }
+
+    public function release(Enrichment $row): void
+    {
+        $workspace = Workspace::query()->find($row->workspace_id);
+        if ($workspace instanceof Workspace) {
+            $this->credits->release($workspace, $this->chargeKey($row));
+        }
     }
 
     public function open(?Enrichment $row, Model $record, CustomAttribute $attribute): bool
@@ -145,24 +162,28 @@ final readonly class AttributesAutofill
         $workspace = Workspace::query()->findOrFail($row->workspace_id);
         $record->load('customAttributeValues.customAttribute');
         if ((! $record instanceof People && ! $record instanceof Company) || ! $this->open($row, $record, $attribute)) {
+            $this->credits->release($workspace, $this->chargeKey($row));
+
             return ['status' => EnrichmentStatus::NoMatch, 'error' => 'filled'];
         }
 
-        $price = $this->price($workspace, $attribute);
-        if ($this->credits->remaining($workspace) < $price) {
-            return ['status' => EnrichmentStatus::Failed, 'error' => 'credits'];
+        if (! self::runnable($workspace, $attribute)) {
+            $this->credits->release($workspace, $this->chargeKey($row));
+
+            return ['status' => EnrichmentStatus::Failed, 'error' => 'web'];
         }
 
         $setting = AutofillSetting::of($attribute);
-        $response = $this->ask($record, $attribute, $setting, $this->searches($workspace, $attribute));
+        $response = $this->ask($record, $attribute, $setting, $setting->type === AutofillType::WebAgent);
         $answer = $response instanceof StructuredAgentResponse ? $response->structured : [];
-        [$value, $created] = $this->answer($record, $attribute, $setting, $answer['value'] ?? null);
-
-        // A blank answer is refunded, but a classification that matched nothing still did the work it was paid for.
-        if ($value !== null || $created !== [] || $setting->type === AutofillType::Classify) {
+        if (AutofillType::charges(CustomAttributeType::from($attribute->type), $answer['value'] ?? null)) {
             $usage = $response->usage;
-            $this->credits->charge($workspace, $actor, $price, $response->meta->model ?: $this->model(), $usage->uncachedInputTokens(), $usage->outputTokens, $this->countSearches($response), "autofill-{$row->id}-{$row->attempt}");
+            $this->credits->charge($workspace, $actor, $this->price($workspace, $attribute), $response->meta->model ?: $this->model(), $usage->uncachedInputTokens(), $usage->outputTokens, $this->countSearches($response), $this->chargeKey($row));
+        } else {
+            $this->credits->release($workspace, $this->chargeKey($row));
         }
+
+        [$value, $created] = $this->answer($record, $attribute, $setting, $answer['value'] ?? null);
 
         $written = $value === null && $created === [] ? false : $this->write($row, $record, $attribute, $actor, [$value, $created], $answer);
 
@@ -175,6 +196,11 @@ final readonly class AttributesAutofill
         $entries = array_filter($row->writtenEntries(), static fn (array $entry): bool => ($entry['rule'] ?? null) === 'ai');
 
         return $entries === [] ? null : end($entries);
+    }
+
+    private function chargeKey(Enrichment $row): string
+    {
+        return "autofill-{$row->id}-{$row->attempt}";
     }
 
     private static function workspace(?string $workspaceId): ?Workspace
@@ -288,7 +314,9 @@ final readonly class AttributesAutofill
         return DB::transaction(function () use ($row, $record, $attribute, $actor, $answered, $answer): bool {
             // Shared, so value writes elsewhere go on; first, because a delete locks the attribute before cascading to the rows.
             // Rows go before the record, in the order every other enrichment writer takes them.
-            $current = CustomAttribute::query()->withoutGlobalScopes()->whereKey($attribute->getKey())->sharedLock()->first();
+            // Exclusive only when the answer names new options, so two answers cannot both create one past the cap.
+            $attributes = CustomAttribute::query()->withoutGlobalScopes()->whereKey($attribute->getKey());
+            $current = ($answered[1] === [] ? $attributes->sharedLock() : $attributes->lockForUpdate())->first();
             $locked = Enrichment::query()->forRecord($record)->whereKey($row->getKey())->lockForUpdate()->first();
             if (! $current instanceof CustomAttribute || ! self::fills($current) || ! self::allowed($row->workspace_id) || ! $locked instanceof Enrichment) {
                 return false;
@@ -301,6 +329,10 @@ final readonly class AttributesAutofill
             }
 
             $value = $this->withCreatedOptions($current, ...$answered);
+            if ($value === null) {
+                return false;
+            }
+
             $previous = $this->last($locked);
             $before = blank(self::normalized($fresh->getCustomAttributeValue($attribute))) ? null : $previous['before'] ?? null;
             $confidence = is_numeric($answer['confidence'] ?? null) ? round(min(1, max(0, (float) $answer['confidence'])), 2) : null;
@@ -325,13 +357,26 @@ final readonly class AttributesAutofill
             return $value;
         }
 
-        $order = (int) $attribute->options()->max('sort_order');
-        $created = array_map(static fn (string $name): string|int => $attribute->options()->firstOrCreate(
-            ['name' => $name],
-            ['tenant_id' => $attribute->tenant_id, 'sort_order' => ++$order],
-        )->getKey(), $names);
+        $options = $attribute->options()->get();
+        $byName = $options->keyBy(static fn (CustomAttributeOption $option): string => mb_strtolower($option->name));
+        $room = max(0, CustomAttributeDefinitionValidator::maxOptions() - $options->count());
+        $order = (int) $options->max('sort_order');
+        $ids = [];
+        foreach ($names as $name) {
+            $existing = $byName->get(mb_strtolower($name));
+            if ($existing instanceof CustomAttributeOption || $room > 0) {
+                $ids[] = $existing?->getKey() ?? $attribute->options()->create(['name' => $name, 'tenant_id' => $attribute->tenant_id, 'sort_order' => ++$order])->getKey();
+                $room -= $existing instanceof CustomAttributeOption ? 0 : 1;
+            }
+        }
 
-        return $attribute->type === CustomAttributeType::SELECT->value ? $value ?? $created[0] : [...$value ?? [], ...$created];
+        if ($attribute->type === CustomAttributeType::SELECT->value) {
+            return $value ?? $ids[0] ?? null;
+        }
+
+        $merged = array_values(array_unique([...$value ?? [], ...$ids]));
+
+        return $merged === [] ? null : $merged;
     }
 
     /** @return list<string> */
