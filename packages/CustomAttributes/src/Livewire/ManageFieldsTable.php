@@ -183,7 +183,14 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
             ->modalHeading(__('custom-attributes::custom-attributes.field.actions.edit_modal_heading'))
             ->icon('lucide-square-pen')
             ->model(CustomAttributes::customAttributeModel())
-            ->record(fn (array $arguments): ?CustomAttribute => $this->findField($arguments['fieldId']))
+            ->record(function (array $arguments): CustomAttribute {
+                $fieldId = $arguments['fieldId'] ?? null;
+                $field = is_string($fieldId) || is_int($fieldId) ? $this->findField($fieldId) : null;
+
+                abort_if($field === null || CustomAttributes::locked($field), 403);
+
+                return $field;
+            })
             ->schema(FieldForm::schema())
             ->fillForm(function (CustomAttribute $record): array {
                 $options = $record->options->map(fn (CustomAttributeOption $option): array => [

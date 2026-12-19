@@ -161,7 +161,9 @@ it('refuses to delete, rename or switch off an enriched attribute', function ():
         ->assertNotified()
         ->callAction('deactivateField', arguments: ['fieldId' => $industry->id])
         ->assertNotified();
-    mappingForm($industry)->assertFormFieldDisabled('name');
+    livewire('manage-fields-table', ['entityType' => 'company'])
+        ->call('mountAction', 'editField', ['fieldId' => $industry->id])
+        ->assertForbidden();
 
     $conversation = enrichedSetConversation($this->user);
     $rename = json_decode(enrichedSetTool(UpdateCustomAttributeTool::class, $conversation)->handle(new Request(['records' => [['entity_type' => 'company', 'code' => 'industry', 'name' => 'Sector']]])), true);
@@ -214,6 +216,19 @@ it('offers only Copy ID and Copy code on a locked enriched attribute', function 
 
     expect($row(enrichedAttribute($this->workspace, 'company', 'domains')->id))->toContain($edit)->not->toContain($copy[0])
         ->and($row($tier->id))->toContain($edit)->not->toContain($copy[0]);
+});
+
+it('refuses to mount editField for a locked enriched attribute or missing fieldId', function (): void {
+    $this->artisan('enrichment:attributes', ['--force' => true])->assertSuccessful();
+    $locked = enrichedAttribute($this->workspace, 'company', 'industry');
+
+    livewire('manage-fields-table', ['entityType' => 'company'])
+        ->call('mountAction', 'editField', ['fieldId' => $locked->id])
+        ->assertForbidden();
+
+    livewire('manage-fields-table', ['entityType' => 'company'])
+        ->call('mountAction', 'editField', [])
+        ->assertForbidden();
 });
 
 it('badges the enriched set always and the attributes a lookup writes while the allowance lasts', function (): void {
@@ -374,7 +389,9 @@ it('offers no From enrichment choice and no AI choice on an enriched attribute',
     mappingForm($headline)
         ->fillForm(['settings.additional.autofill.enabled' => true])
         ->assertFormFieldExists('settings.additional.autofill.type', fn (Select $type): bool => array_keys($type->getOptions()) === ['web_agent', 'prompt_completion', 'summarize']);
-    mappingForm($industry)->assertFormFieldHidden('settings.additional.autofill.enabled');
+    livewire('manage-fields-table', ['entityType' => 'company'])
+        ->call('mountAction', 'editField', ['fieldId' => $industry->id])
+        ->assertForbidden();
 
     $conversation = enrichedSetConversation($this->user);
     $refusal = json_decode(enrichedSetTool(UpdateCustomAttributeTool::class, $conversation)->handle(new Request(['records' => [[
