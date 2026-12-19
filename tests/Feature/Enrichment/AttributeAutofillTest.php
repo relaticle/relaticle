@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Data\AiSettings;
+use App\Enums\WorkspaceRole;
 use App\Filament\Pages\Workspace\CustomAttributes as CustomAttributesPage;
 use App\Filament\Resources\CompanyResource\Pages\ViewCompany;
 use App\Filament\Resources\PeopleResource\Pages\ListPeople;
@@ -659,6 +660,33 @@ it('leaves a value already in flight out of the record confirmation', function (
     livewire(ViewPeople::class, ['record' => $person->id])
         ->mountAction(autofillRecordAction())
         ->assertMountedActionModalSee(['By confirming the recalculation, 1 value will be updated.', '1 credit will be used']);
+});
+
+it('refuses value menu actions for viewers and read-only attributes without leaking credit state', function (): void {
+    autofillMeter($this->workspace, 0);
+    $summary = autofillAttribute($this->workspace, 'Summary');
+    $readOnly = autofillAttribute($this->workspace, 'Locked Summary');
+    $readOnly->update(['settings' => [...$readOnly->settings->toArray(), 'read_only' => true]]);
+    $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
+    Queue::fake();
+
+    livewire(ValueMenu::class)
+        ->call('act', 'autofill', [ValueMenuTarget::key($person)], (string) $readOnly->getKey())
+        ->assertReturned(false)
+        ->assertNotified(__('custom-attributes::custom-attributes.value_menu.not_saved'));
+
+    $viewer = User::factory()->create();
+    $this->workspace->users()->attach($viewer, ['role' => WorkspaceRole::Viewer->value]);
+    $viewer->forceFill(['current_workspace_id' => $this->workspace->getKey()])->save();
+    $this->actingAs($viewer);
+
+    livewire(ValueMenu::class)
+        ->call('act', 'autofill', [ValueMenuTarget::key($person)], (string) $summary->getKey())
+        ->assertReturned(false)
+        ->assertNotified(__('custom-attributes::custom-attributes.value_menu.not_saved'))
+        ->assertNotNotified(__('enrichment::enrichment.autofill.credits'));
+
+    Queue::assertNothingPushed();
 });
 
 it('refuses a column or selection run of a Web agent attribute without the web before its confirmation', function (Closure $off): void {

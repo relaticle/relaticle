@@ -54,17 +54,21 @@ final class ValueMenu extends Component
     /** @param list<string> $records */
     public function act(string $action, array $records, string $attribute): bool
     {
-        $targets = array_values(array_filter(array_map(
-            fn (string $record): ?array => $this->target($record, $attribute),
-            array_slice(array_values(array_unique(array_filter($records, is_string(...)))), 0, self::MAX_RECORDS),
-        )));
-        if ($targets === []) {
+        $field = CustomAttributes::newCustomAttributeModel()->newQuery()->whereKey($attribute)->first();
+
+        if (! $field instanceof CustomAttribute || $field->requiresRelationship() || $field->settings->read_only) {
             return $this->refuse(__('custom-attributes::custom-attributes.value_menu.forbidden'));
         }
 
-        $started = CustomAttributes::runValueAction($action, $targets[0][1], array_column($targets, 0));
+        $models = $this->updatableRecords($field, $records);
+
+        if ($models === []) {
+            return $this->refuse(__('custom-attributes::custom-attributes.value_menu.forbidden'));
+        }
+
+        $started = CustomAttributes::runValueAction($action, $field, $models);
         if ($started !== []) {
-            $this->dispatch('value-action-started', attribute: (string) $targets[0][1]->getKey(), records: $started);
+            $this->dispatch('value-action-started', attribute: (string) $field->getKey(), records: $started);
         }
 
         return $started !== [];
@@ -99,6 +103,47 @@ final class ValueMenu extends Component
         Notification::make()->danger()->title(__('custom-attributes::custom-attributes.value_menu.not_saved'))->body($reason)->send();
 
         return false;
+    }
+
+    /**
+     * @param  list<string>  $records
+     * @return list<Model>
+     */
+    private function updatableRecords(CustomAttribute $field, array $records): array
+    {
+        $class = Relation::getMorphedModel($field->entity_type);
+
+        if ($class === null || ! is_subclass_of($class, Model::class) || ! is_subclass_of($class, HasCustomAttributes::class)) {
+            return [];
+        }
+
+        $prefix = "{$field->entity_type}:";
+        $ids = [];
+
+        foreach (array_slice(array_values(array_unique(array_filter($records, is_string(...)))), 0, self::MAX_RECORDS) as $record) {
+            if (str_starts_with($record, $prefix)) {
+                $key = substr($record, strlen($prefix));
+                if ($key !== '') {
+                    $ids[] = $key;
+                }
+            }
+        }
+
+        if ($ids === []) {
+            return [];
+        }
+
+        $models = $class::query()->whereKey($ids)->get()->keyBy(static fn (Model $model): string => (string) $model->getKey());
+        $allowed = [];
+
+        foreach ($ids as $id) {
+            $model = $models->get($id);
+            if ($model instanceof Model && Gate::allows('update', $model)) {
+                $allowed[] = $model;
+            }
+        }
+
+        return $allowed;
     }
 
     /** @return array{Model, CustomAttribute}|null */
