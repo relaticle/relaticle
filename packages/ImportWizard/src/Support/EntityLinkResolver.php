@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\ImportWizard\Support;
 
+use App\Enums\CrmEntity;
 use App\Models\CustomAttribute;
 use App\Models\CustomAttributeValue;
 use App\Models\Scopes\WorkspaceScope;
@@ -110,6 +111,39 @@ final class EntityLinkResolver
         }
 
         return $resolved;
+    }
+
+    /**
+     * @param  list<int|string>  $ids
+     * @return array<string, string>
+     */
+    public function resolveDisplayNames(EntityLink $link, array $ids): array
+    {
+        $uniqueIds = array_values(array_unique(array_map(strval(...), $ids)));
+
+        if ($uniqueIds === []) {
+            return [];
+        }
+
+        $modelClass = $link->targetModelClass;
+        $titleColumn = CrmEntity::tryFrom($link->targetEntity)?->titleColumn() ?? 'name';
+
+        $query = $modelClass::query()->whereIn('id', $uniqueIds);
+
+        if ($modelClass === User::class) {
+            $query->where(function (Builder $q): void {
+                $q->whereHas('workspaces', fn (Builder $w) => $w->where('workspaces.id', $this->workspaceId))
+                    ->orWhereHas('ownedWorkspaces', fn (Builder $w) => $w->where('workspaces.id', $this->workspaceId));
+            });
+        } else {
+            $query->withoutGlobalScope(WorkspaceScope::class)
+                ->where('workspace_id', $this->workspaceId);
+        }
+
+        return $query->pluck($titleColumn, 'id')
+            ->filter(fn (mixed $label): bool => is_string($label) && trim($label) !== '')
+            ->mapWithKeys(fn (string $label, int|string $id): array => [(string) $id => $label])
+            ->all();
     }
 
     /**

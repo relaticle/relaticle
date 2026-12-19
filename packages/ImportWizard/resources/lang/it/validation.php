@@ -15,4 +15,5 @@ return [
     'invalid_boolean' => 'Il valore deve essere vero o falso (accettati: true, false, 1, 0, yes, no).',
     'invalid_date_format' => 'Formato data non valido',
     'too_many_values' => '{1} Questo attributo contiene 1 valore.|[2,*] Questo attributo contiene al massimo :max valori.',
+    'csv_only' => 'Sono supportati solo i file .csv. Esporta il foglio di calcolo come CSV e caricalo di nuovo.',
 ];

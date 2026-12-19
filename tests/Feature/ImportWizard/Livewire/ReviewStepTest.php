@@ -704,3 +704,30 @@ it('names the column in a format error instead of the word value', function (str
         ->assertReturned(fn (array $errors): bool => str_contains(mb_strtolower($errors['not-an-email']), mb_strtolower($label))
             && ! str_contains($errors['not-an-email'], 'alue'));
 })->with(['en', 'de', 'es', 'fr']);
+
+it('shows unmatched entity link errors inline as visible text rather than only in a tooltip', function (): void {
+    $this->import->update([
+        'entity_type' => ImportEntityType::Company,
+        'headers' => ['Name', 'Account Owner Email'],
+        'column_mappings' => [
+            ColumnData::toField(source: 'Name', target: 'name')->toArray(),
+            ColumnData::toEntityLink(source: 'Account Owner Email', matcherKey: 'email', entityLinkKey: 'account_owner')->toArray(),
+        ],
+    ]);
+
+    $this->store->query()->where('row_number', 2)->update([
+        'raw_data' => json_encode(['Name' => 'Unassigned Test', 'Account Owner Email' => 'missing@example.invalid']),
+    ]);
+    $this->store->query()->where('row_number', 3)->delete();
+
+    $component = Livewire::test(ReviewStep::class, [
+        'storeId' => $this->store->id(),
+        'entityType' => ImportEntityType::Company,
+    ])->call('checkProgress')->call('selectColumn', 'Account Owner Email');
+
+    $component->assertSeeText("No Account Owner found matching 'missing@example.invalid' by Email");
+
+    $component->call('skipValue', 'missing@example.invalid')
+        ->call('checkProgress')
+        ->assertDontSeeText("No Account Owner found matching 'missing@example.invalid' by Email");
+});
