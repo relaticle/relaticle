@@ -19,6 +19,7 @@ use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Field;
 use Filament\Forms\Components\Radio;
+use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -26,6 +27,7 @@ use Filament\Forms\Components\ToggleButtons;
 use Filament\Infolists\Components\Entry;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Schema;
+use Filament\Support\Enums\Width;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\HtmlString;
@@ -138,9 +140,15 @@ final readonly class EditableField
     {
         return match (true) {
             $component instanceof Select, $component instanceof ToggleButtons => ! $component->isMultiple(),
-            $component instanceof TextInput, $component instanceof Radio, $component instanceof Toggle, $component instanceof Checkbox, $component instanceof DateTimePicker => true,
+            $component instanceof DateTimePicker => ! $component->hasTime(),
+            $component instanceof TextInput, $component instanceof Radio, $component instanceof Toggle, $component instanceof Checkbox => true,
             default => false,
         };
+    }
+
+    public static function modalWidth(?Component $component): Width
+    {
+        return $component instanceof RichEditor ? Width::FiveExtraLarge : Width::Medium;
     }
 
     /**

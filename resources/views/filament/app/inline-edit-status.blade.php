@@ -4,7 +4,7 @@
     class="fi-inline-edit-status sr-only"
     x-data="{
         message: '',
-        savedRow: null,
+        focusRow: null,
         init() {
             $wire.$intercept(({ action, onSend, onError, onFailure, onFinish }) => {
                 const isInlineSave = action.name === 'saveInlineEdit' || (['$commit', '$set'].includes(action.name) && $wire.editingField)
@@ -30,15 +30,16 @@
             })
         },
         restoreFocus() {
-            const row = this.savedRow
-            this.savedRow = null
+            const row = this.focusRow
+            this.focusRow = null
 
             if (row && [null, document.body].includes(document.activeElement)) {
                 document.querySelector(`[data-inline-row='${CSS.escape(row)}']`)?.focus()
             }
         },
     }"
-    x-on:inline-edit-saved.window="message = @js(__('filament/record-page.inline_edit.saved')); savedRow = $event.detail.row"
+    x-on:inline-edit-saved.window="message = @js(__('filament/record-page.inline_edit.saved')); focusRow = $event.detail.row"
+    x-on:inline-edit-refused.window="focusRow = $event.detail.row"
     x-on:inline-edit-invalid.window="message = $event.detail.message"
     x-text="message"
 ></div>

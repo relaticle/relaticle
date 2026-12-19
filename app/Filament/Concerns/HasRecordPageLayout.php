@@ -269,6 +269,7 @@ trait HasRecordPageLayout
 
                 $this->editLoadedAt = $this->crmRecord()->updated_at?->toIso8601String();
                 $schema?->fill(Arr::undot([$field->statePath() => $field->currentValue($this->crmRecord())]));
+                $action->modalWidth(EditableField::modalWidth(collect($schema?->getFlatFields(withHidden: true))->first()));
             })
             ->schema(fn (Schema $schema, array $arguments): array => ($field = $this->editableField($arguments)) instanceof EditableField
                 ? [$field->component($schema, $this->crmResource())]
@@ -316,6 +317,11 @@ trait HasRecordPageLayout
 
     public function saveInlineEdit(): void
     {
+        $this->saveOpenEdit();
+    }
+
+    private function saveOpenEdit(): bool
+    {
         $field = $this->guardedField($this->editingField);
         abort_unless($field instanceof EditableField, 403);
 
@@ -327,8 +333,10 @@ trait HasRecordPageLayout
             throw $exception;
         }
 
-        $this->saveEditableField($field, Arr::get($data, $field->statePath()));
+        $saved = $this->saveEditableField($field, Arr::get($data, $field->statePath()));
         $this->cancelInlineEdit();
+
+        return $saved;
     }
 
     public function cancelInlineEdit(): void
@@ -343,6 +351,10 @@ trait HasRecordPageLayout
         $editable = $this->guardedField($field);
         abort_unless($editable instanceof EditableField, 403);
 
+        if ((string) $editable->currentValue($this->crmRecord()) === (string) $value) {
+            return;
+        }
+
         $previous = [$this->editingField, $this->editingRow, $this->editLoadedAt, $this->inlineEditData];
 
         $this->editingField = $field;
@@ -350,13 +362,17 @@ trait HasRecordPageLayout
         $this->editLoadedAt = $loadedAt;
         $this->inlineEditData = Arr::undot([$editable->statePath() => $value]);
         unset($this->cachedSchemas['inlineEditForm']);
+        $saved = false;
 
         try {
-            $this->saveInlineEdit();
+            $saved = $this->saveOpenEdit();
         } catch (ValidationException $exception) {
             Notification::make()->danger()->title((string) collect($exception->errors())->flatten()->first())->send();
         } finally {
-            [$this->editingField, $this->editingRow, $this->editLoadedAt, $this->inlineEditData] = $previous;
+            if (! $saved) {
+                [$this->editingField, $this->editingRow, $this->editLoadedAt, $this->inlineEditData] = $previous;
+            }
+
             unset($this->cachedSchemas['inlineEditForm']);
         }
     }
@@ -378,6 +394,7 @@ trait HasRecordPageLayout
         } catch (StaleRecordException|InvalidFormatException) {
             $this->refreshRecordPage();
             $this->notifyStale();
+            $this->dispatch('inline-edit-refused', row: $this->editingRow);
 
             return false;
         }

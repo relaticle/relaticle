@@ -18,6 +18,7 @@ use App\Models\People;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
+use Filament\Support\Enums\Width;
 use Relaticle\CustomAttributes\Filament\Integration\Builders\FormContainer;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 
@@ -433,6 +434,7 @@ it('refuses a stale in-place save', function (): void {
 
     $page->call('saveInlineEdit')
         ->assertNotified(__('filament/record-page.inline_edit.stale'))
+        ->assertDispatched('inline-edit-refused', row: 'infolist.custom_attributes.deal_code')
         ->assertSet('editingField', null);
 
     expect(customValue($opportunity, $code))->toBe('THEIRS');
@@ -535,7 +537,7 @@ it('rejects a stage that is not one of the options', function (): void {
     expect(customValue($opportunity, $stage))->toBe($options[0]->getKey());
 });
 
-it('leaves an open inline edit alone when the stage bar saves', function (): void {
+it('leaves an open inline edit alone when the stage bar save fails', function (): void {
     $code = dealCode($this);
     [$stage, $options, $opportunity] = stageOptions($this);
 
@@ -545,4 +547,52 @@ it('leaves an open inline edit alone when the stage bar saves', function (): voi
         ->assertSet('editingField', 'custom_attributes.deal_code');
 
     expect(customValue($opportunity, $stage))->toBe($options[0]->getKey());
+});
+
+it('closes an open inline edit after its own stage bar save', function (): void {
+    dealCode($this);
+    [$stage, $options, $opportunity] = stageOptions($this);
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->call('startInlineEdit', 'custom_attributes.deal_code', 'infolist.custom_attributes.deal_code')
+        ->call('saveFieldValue', 'custom_attributes.stage', $options[1]->getKey(), $opportunity->updated_at->toIso8601String())
+        ->assertSet('editingField', null)
+        ->assertSet('editingRow', null);
+
+    expect(customValue($opportunity, $stage))->toBe($options[1]->getKey());
+});
+
+it('writes nothing when the current stage is clicked again', function (): void {
+    [$stage, $options, $opportunity] = stageOptions($this);
+    $this->travel(5)->minutes();
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->call('saveFieldValue', 'custom_attributes.stage', $options[0]->getKey(), $opportunity->updated_at->toIso8601String())
+        ->assertNotDispatched('inline-edit-saved');
+
+    expect($opportunity->fresh()->updated_at->toIso8601String())->toBe($opportunity->updated_at->toIso8601String());
+});
+
+it('opens the modal for a date-time and edits a date in place', function (): void {
+    dealCode($this, 'meets_at', 'date-time');
+    dealCode($this, 'closes_on', 'date');
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->call('startInlineEdit', 'custom_attributes.meets_at', 'infolist.custom_attributes.meets_at')
+        ->assertSet('editingField', null)
+        ->assertActionMounted(editField('custom_attributes.meets_at'))
+        ->call('startInlineEdit', 'custom_attributes.closes_on', 'infolist.custom_attributes.closes_on')
+        ->assertSet('editingField', 'custom_attributes.closes_on');
+});
+
+it('opens the rich editor modal wide', function (): void {
+    dealCode($this, 'brief', 'rich-editor');
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
+
+    $page = livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->mountAction(editField('custom_attributes.brief'))
+        ->assertActionMounted(editField('custom_attributes.brief'));
+
+    expect($page->instance()->getMountedAction()->getModalWidth())->toBe(Width::FiveExtraLarge);
 });
