@@ -36,6 +36,45 @@ it('drags a favorite into a folder and back out without opening the record', fun
     expect(Favorite::query()->whereKey($favorite->getKey())->value('parent_id'))->toBeNull();
 });
 
+it('moves a favorite from the shared row menu, past visible rows only, and into a folder', function (): void {
+    $this->withVite();
+
+    $user = User::factory()->withWorkspace()->create();
+    $workspace = $user->ownedWorkspaces()->first();
+    $acme = favoriteFor($user, $workspace, Company::factory()->recycle([$user, $workspace])->create(['name' => 'Acme Corp']), 1);
+    $trashed = Company::factory()->recycle([$user, $workspace])->create();
+    $hidden = favoriteFor($user, $workspace, $trashed, 2);
+    $trashed->delete();
+    $globex = favoriteFor($user, $workspace, Company::factory()->recycle([$user, $workspace])->create(['name' => 'Globex Inc']), 3);
+    $folder = favoriteFolderFor($user, $workspace, 'Q4 renewals', 4);
+
+    $menu = '.fi-sidebar-favorite-menu';
+    $disabled = fn (string $label): string => "[...document.querySelectorAll('{$menu} [role=menuitem]')].find((item) => item.textContent.includes('{$label}'))?.getAttribute('aria-disabled') ?? null";
+
+    $page = visitAs($user, "/app/{$workspace->slug}", 1440, 900);
+    $page->hover('[data-favorite-key="'.$acme->getKey().'"]')
+        ->click('[data-favorite-key="'.$acme->getKey().'"] button[aria-haspopup=menu]')
+        ->assertVisible($menu)
+        ->assertScript("document.querySelectorAll('[role=menu].fi-sidebar-favorite-menu').length", 1)
+        ->assertScript($disabled(__('favorites.actions.move_up')), 'true')
+        ->assertScript($disabled(__('favorites.actions.move_down')), null)
+        ->click("{$menu} [role=menuitem]:has-text(\"".__('favorites.actions.move_down').'")')
+        ->wait(1.2)
+        ->assertMissing("{$menu}:visible");
+
+    expect(favoriteOrder($user, $workspace))->toBe([$hidden->getKey(), $globex->getKey(), $acme->getKey(), $folder->getKey()]);
+
+    $page->hover('[data-favorite-key="'.$acme->getKey().'"]')
+        ->click('[data-favorite-key="'.$acme->getKey().'"] button[aria-haspopup=menu]')
+        ->assertScript($disabled(__('favorites.actions.move_up')), null)
+        ->click("{$menu} button[aria-haspopup=menu]")
+        ->click('.fi-sidebar-favorite-folder-picker [role=menuitem]:has-text("Q4 renewals")')
+        ->wait(1.2)
+        ->assertNoJavaScriptErrors();
+
+    expect($acme->refresh()->parent_id)->toBe($folder->getKey());
+});
+
 it('opens a folder menu under its button', function (): void {
     $this->withVite();
 
@@ -150,4 +189,48 @@ it('fills only the open record inside a folder, across the full row', function (
 
     expect($page->wait(0.5)->script($rows))->toBe(['folderFill' => 'rgba(0, 0, 0, 0)', 'sameEdges' => true, 'childIndented' => true]);
     $page->assertNoJavaScriptErrors();
+});
+
+it('keeps the docked chat panel open and restores focus when Escape closes the shared favorite menu', function (): void {
+    $this->withVite();
+
+    $user = User::factory()->withWorkspace()->create();
+    $workspace = $user->ownedWorkspaces()->first();
+    $acme = favoriteFor($user, $workspace, Company::factory()->recycle([$user, $workspace])->create(['name' => 'Acme Corp']), 1);
+    favoriteFor($user, $workspace, Company::factory()->recycle([$user, $workspace])->create(['name' => 'Globex Inc']), 2);
+    favoriteFolderFor($user, $workspace, 'Q4 renewals', 3);
+
+    $assistantName = config('chat.assistant_name');
+    $trigger = "[data-favorite-key=\"{$acme->getKey()}\"] button[aria-haspopup=menu]";
+    $menu = '.fi-sidebar-favorite-menu';
+    $picker = '.fi-sidebar-favorite-folder-picker';
+
+    $page = visitAs($user, "/app/{$workspace->slug}/people", 1440, 900)
+        ->click("button[aria-label=\"Ask {$assistantName}\"]")
+        ->assertVisible('[data-chat-side-panel]')
+        ->hover("[data-favorite-key=\"{$acme->getKey()}\"]")
+        ->click($trigger)
+        ->assertVisible($menu)
+        ->keys($menu, 'Escape')
+        ->assertMissing("{$menu}:visible")
+        ->assertVisible('[data-chat-side-panel]')
+        ->assertScript("document.activeElement === document.querySelector('{$trigger}')", true);
+
+    $page->keys($trigger, 'ArrowUp')
+        ->assertVisible($menu)
+        ->assertScript('document.activeElement?.textContent?.trim()', __('favorites.actions.remove'))
+        ->keys($menu, 'ArrowUp')
+        ->keys($menu, 'ArrowRight')
+        ->assertVisible($picker)
+        ->keys($picker, 'ArrowDown')
+        ->assertScript('document.activeElement?.textContent?.trim()', 'Q4 renewals')
+        ->keys($picker, 'Escape')
+        ->assertMissing("{$picker}:visible")
+        ->assertVisible($menu)
+        ->keys($menu, 'ArrowRight')
+        ->assertVisible($picker)
+        ->keys($picker, 'Tab')
+        ->assertMissing("{$picker}:visible")
+        ->assertMissing("{$menu}:visible")
+        ->assertNoJavaScriptErrors();
 });

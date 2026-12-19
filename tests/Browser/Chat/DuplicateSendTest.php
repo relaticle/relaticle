@@ -9,7 +9,7 @@ it('does not push two user messages when sendMessage is called twice in the same
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->ownedWorkspaces()->first();
 
-    $page = visitAs($user, "/app/{$workspace->slug}/chats")
+    $page = ChatBrowser::logIn($user, $workspace->slug)
         ->assertSourceHas('placeholder="Ask anything..."');
 
     $resolveInterface = ChatBrowser::resolveInterface();

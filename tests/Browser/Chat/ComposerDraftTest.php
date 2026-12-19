@@ -50,7 +50,7 @@ it('restores a typed draft into the composer after a reload', function (): void 
 
     $page->assertScript("(() => localStorage.getItem({$draftKeyJson}) !== null)()");
 
-    $page->refresh()->assertSourceHas('placeholder="Ask anything..."');
+    $page->refresh()->assertPresent($editor);
 
     $page->assertScript("(() => document.querySelector({$editorJson})?.textContent.trim() ?? null)()", 'draft survives reload');
 });
@@ -75,12 +75,12 @@ it('keeps drafts scoped per conversation when switching between chats', function
     $page->assertScript("(() => localStorage.getItem({$draftAKeyJson}) !== null)()");
 
     $page->navigate("/app/{$workspace->slug}/chats/{$conversationB}")
-        ->assertSourceHas('placeholder="Ask anything..."');
+        ->assertPresent($editor);
 
     $page->assertScript("(() => document.querySelector({$editorJson})?.textContent.trim() ?? null)()", '');
 
     $page->navigate("/app/{$workspace->slug}/chats/{$conversationA}")
-        ->assertSourceHas('placeholder="Ask anything..."');
+        ->assertPresent($editor);
 
     $page->assertScript("(() => document.querySelector({$editorJson})?.textContent.trim() ?? null)()", 'draft for chat a');
 });

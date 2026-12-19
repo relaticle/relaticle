@@ -64,7 +64,6 @@
             <div
                 x-data="chatEditor({
                     placeholder: @js(__('Ask anything...')),
-                    autofocus: @js(($context ?? 'conversation') !== 'side-panel'),
                     mentionTexts: {
                         listLabel: @js(__('Mention suggestions')),
                         searching: @js(__('Searching…')),

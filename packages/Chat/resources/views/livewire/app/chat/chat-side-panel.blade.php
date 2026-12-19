@@ -405,14 +405,18 @@
                  a second scroll container here would be the one that actually
                  scrolls, stranding the sticky date/jump pills and the
                  pinned-to-bottom tracking inside a box that never moves. --}}
-            <div class="min-h-0 flex-1" data-chat-messages>
-                @livewire('chat.chat-interface', [
-                    'conversationId' => $conversationId,
-                    'context' => 'side-panel',
-                    'pageContextType' => $recordType,
-                    'pageContextId' => $recordId,
-                    'pageContextLabel' => $recordName,
-                ], key('side-panel-chat-' . ($conversationId ?? 'new')))
+            <div class="flex min-h-0 flex-1 flex-col" data-chat-messages>
+                @if ($chatMounted)
+                    @livewire('chat.chat-interface', [
+                        'conversationId' => $conversationId,
+                        'context' => 'side-panel',
+                        'pageContextType' => $recordType,
+                        'pageContextId' => $recordId,
+                        'pageContextLabel' => $recordName,
+                    ], key('side-panel-chat-' . ($conversationId ?? 'new')))
+                @else
+                    <x-filament::loading-indicator class="m-auto size-5 text-gray-400" />
+                @endif
             </div>
         </div>
     </div>
