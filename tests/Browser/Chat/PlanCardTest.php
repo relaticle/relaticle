@@ -286,10 +286,13 @@ it('receipts an applied plan as check lines under one head, with no status dots'
         ])]
     JS));
 
-    $page->assertSee('Applied 3 changes · just now')
-        ->assertSee('Created task')
-        ->assertSee('Call Jane')
-        ->assertSee('Stage (Amount left out)');
+    $page->assertSee('Applied 3 changes · just now');
+
+    expect(receiptLineTexts($page))->toBe([
+        'Created | Acme',
+        'Created task | Call Jane',
+        'Updated | Renewal | Stage Open → Won · Amount left out',
+    ]);
 
     $receipt = $page->script(<<<'JS'
         (() => {
@@ -336,13 +339,15 @@ it('receipts a mixed outcome: a moved batch with a left-out row and an unsent em
         ])]
     JS));
 
-    $page->assertSee('Applied 5 changes · just now')
-        ->assertSee('Moved 5 opportunities to Negotiation · $110,200')
-        ->assertSee('Kovra add-on seats · left out')
-        ->assertSee('Not sent: Q4 lanes');
+    $page->assertSee('Applied 5 changes · just now');
+
+    expect(receiptLineTexts($page))->toBe([
+        'Moved 5 opportunities to Negotiation | $110,200 · Kovra add-on seats left out',
+        'Not sent | email Priya Nair | Q4 lanes',
+    ]);
 });
 
-it('settles a discarded, expired and replaced proposal as one grey line', function (): void {
+it('words a discarded, expired and replaced proposal like an applied one, outcome first', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->ownedWorkspaces()->first();
     $conversationId = (string) Str::uuid7();
@@ -362,9 +367,14 @@ it('settles a discarded, expired and replaced proposal as one grey line', functi
         ]
     JS));
 
-    $page->assertSee('Create company "Acme" · discarded')
-        ->assertSee('Create task "Call Jane" · replaced by a newer proposal')
-        ->assertSee('2 changes · expired');
+    $page->assertSee('Expired · 2 changes');
+
+    expect(receiptLineTexts($page))->toBe([
+        'Discarded | Create company "Acme"',
+        'Replaced | Create task "Call Jane"',
+        'Create company "Globex"',
+        'Create task "Email Globex"',
+    ]);
 
     $buttons = $page->script(<<<'JS'
         (() => {
@@ -393,7 +403,7 @@ it('offers Propose again on the latest decided proposal only, and never while on
         ]
     JS));
 
-    $page->assertSee('Create task "Call Jane" · discarded');
+    $page->assertSee('Create task "Call Jane"');
 
     $sent = $page->script(<<<'JS'
         (() => {
@@ -426,7 +436,7 @@ it('offers Propose again on the latest decided proposal only, and never while on
     $page->assertMissing('[data-propose-again]');
 });
 
-it('words the head by when the plan was applied', function (): void {
+it('ends a one-step receipt with when it was decided', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->ownedWorkspaces()->first();
     $conversationId = (string) Str::uuid7();
@@ -442,11 +452,15 @@ it('words the head by when the plan was applied', function (): void {
         ]
     JS));
 
-    $page->assertSee('Applied 1 change · 5 minutes ago')
-        ->assertSee('Applied 1 change · just now');
+    $when = $page->script(<<<'JS'
+        (() => Array.from(document.querySelectorAll('[data-proposal-when]')).map((when) => when.textContent.trim()))();
+    JS);
+
+    expect($when)->toBe(['5 minutes ago', 'just now'])
+        ->and($page->script("document.querySelectorAll('[data-proposal-receipt-head]').length"))->toBe(0);
 });
 
-it('strikes a left-out field in the disclosure of an update', function (): void {
+it('marks a left-out field in the disclosure of an update', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->ownedWorkspaces()->first();
     $conversationId = (string) Str::uuid7();
@@ -466,8 +480,9 @@ it('strikes a left-out field in the disclosure of an update', function (): void 
         ])]
     JS));
 
-    $page->assertSee('Amount (Name left out)')
-        ->click('[data-proposal-row]')
+    expect(receiptLineTexts($page))->toBe(['Updated | Renewal | Amount 1 → 2 · Name left out']);
+
+    $page->click('[data-proposal-row]')
         ->assertVisible('[data-proposal-details]');
 
     $rows = $page->script(<<<'JS'
@@ -502,8 +517,9 @@ it('settles a proposal that lapses or is replaced while open, with the outcome t
         })();
     JS);
 
-    $page->assertSee('Create company "Acme" · expired')
-        ->assertVisible('[data-propose-again]');
+    expect(receiptLineTexts($page))->toBe(['Expired | Create company "Acme"']);
+
+    $page->assertVisible('[data-propose-again]');
 
     expect($page->script('Math.round(document.querySelector("[data-propose-again]").getBoundingClientRect().height)'))->toBeGreaterThanOrEqual(32);
 
@@ -521,6 +537,7 @@ it('settles a proposal that lapses or is replaced while open, with the outcome t
         })();
     JS);
 
-    $page->assertSee('Create task "Call Jane" · replaced by a newer proposal')
-        ->assertMissing('[data-propose-again]');
+    expect(receiptLineTexts($page))->toBe(['Replaced | Create task "Call Jane"']);
+
+    $page->assertMissing('[data-propose-again]');
 });

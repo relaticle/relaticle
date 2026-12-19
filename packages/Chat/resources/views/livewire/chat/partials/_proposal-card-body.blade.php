@@ -9,7 +9,6 @@
      lines as data, with every word and icon from ProposalOutcome and
      ProposalEntity::receipts(), so this template never branches on an outcome. --}}
 @php
-    $leftOutLabel = \Relaticle\Chat\Enums\ProposalOutcome::LeftOut->label();
     $summaryExpression = "action.display?.summary ?? ((".\Illuminate\Support\Js::from(['create' => __('Create'), 'update' => __('Update'), 'delete' => __('Delete')]).")[action.operation] ?? action.operation)";
 @endphp
 {{-- COMPACT progress view while the batch is still docked. Gated on there being
@@ -68,20 +67,18 @@
     </div>
 </template>
 
-<template x-for="line in receiptLines(action)" :key="line.key">
+<template x-for="line in receiptLines(action, group)" :key="line.key">
     <div x-data="{ open: false }" :data-outcome="line.outcome" data-proposal-line>
-        {{-- The whole line is the disclosure when it has values to open,
-             because expanding is the safe, reversible read and it deserves the
-             row-sized target. The toggle is a real <button> stretched over the
-             row rather than a clickable wrapper: an anchor inside a button is
-             neither valid nor operable. The row's contents sit above it and
-             ignore the pointer, so a click anywhere lands on the toggle; only
-             the record chip takes the pointer back. --}}
+        {{-- The whole line is the disclosure when it has values to open, because
+             expanding is the safe, reversible read and it deserves the row-sized
+             target. The toggle is a real <button> stretched over the row; the
+             row's contents ignore the pointer, so only the record chip and
+             "Propose again" take it back. --}}
         <div
             class="chat-line group relative transition-colors"
             :class="[
                 line.expandable ? 'hover:bg-[var(--surface-row-hover-bg)]' : '',
-                line.struck ? 'text-gray-400 dark:text-gray-500' : 'text-gray-700 dark:text-gray-300',
+                line.muted ? 'text-gray-500 dark:text-gray-400' : 'text-gray-700 dark:text-gray-300',
             ]"
         >
             <template x-if="line.expandable">
@@ -95,18 +92,22 @@
                 ></button>
             </template>
 
-            <span class="pointer-events-none relative flex min-w-0 flex-1 items-center gap-1.5">
+            <span class="pointer-events-none relative flex min-w-0 items-center gap-1.5 max-sm:flex-wrap max-sm:gap-y-0.5">
                 <span class="shrink-0" aria-hidden="true" x-html="outcomeIcon(line.outcome)"></span>
 
                 <template x-if="line.verb">
-                    <span class="shrink-0 whitespace-nowrap" :class="line.struck ? 'line-through decoration-gray-300 dark:decoration-gray-600' : ''" x-text="line.verb"></span>
+                    <span class="shrink-0 whitespace-nowrap" data-proposal-verb x-text="line.verb"></span>
+                </template>
+
+                <template x-if="line.dot && !line.chip">
+                    <span class="shrink-0 text-gray-400 dark:text-gray-500" aria-hidden="true">·</span>
                 </template>
 
                 {{-- A record that exists is the same chip a table cell or a
                      citation renders, and the chip is the link. A record that
                      never existed or is gone is a plain label, because a chip
                      that opens nothing is a false affordance. --}}
-                <template x-if="line.chip">
+                <template x-if="line.chip && line.chip.url">
                     <a
                         class="chat-chip pointer-events-auto min-w-0 max-w-[60%] shrink-0"
                         data-proposal-record-chip
@@ -121,106 +122,102 @@
                     </a>
                 </template>
 
+                {{-- A record that was never written keeps its chip's shape and icon, muted and unlinked. --}}
+                <template x-if="line.chip && !line.chip.url">
+                    <span class="chat-chip min-w-0 max-w-[60%] shrink-0 opacity-75" data-proposal-record-chip :data-record-type="line.chip.type">
+                        @include('chat::livewire.chat.partials._record-glyph', ['class' => 'h-3 w-3', 'type' => 'line.chip.type'])
+                        <span class="chat-chip-label" x-text="line.chip.label"></span>
+                    </span>
+                </template>
+
                 <template x-if="!line.chip && line.label">
-                    <span class="min-w-0 truncate" :class="line.struck ? 'line-through decoration-gray-300 dark:decoration-gray-600' : ''" x-text="line.label"></span>
+                    <span :class="line.fixed ? 'shrink-0 whitespace-nowrap' : 'min-w-0 truncate'" data-proposal-label x-text="line.label"></span>
                 </template>
 
                 <template x-if="line.meta">
-                    <span class="min-w-0 truncate text-gray-500 dark:text-gray-400" x-text="line.meta"></span>
+                    {{-- On a phone the values take their own line under the record, so neither truncates away. --}}
+                    <span class="min-w-0 truncate text-gray-500 max-sm:order-last max-sm:w-full max-sm:ps-[1.375rem] sm:before:me-1.5 sm:before:content-['·'] dark:text-gray-400" data-proposal-meta x-text="line.meta"></span>
+                </template>
+
+                <template x-if="line.expandable">
+                    <span
+                        data-proposal-toggle-icon
+                        class="inline-flex size-5 shrink-0 items-center justify-center rounded-chat-control transition-colors group-hover:bg-[var(--surface-control-hover-bg)]"
+                        :class="open ? 'text-gray-600 dark:text-gray-300' : 'text-gray-400 group-hover:text-gray-600 dark:group-hover:text-gray-300'"
+                        aria-hidden="true"
+                    >
+                        <x-lucide-chevron-down class="h-3.5 w-3.5 transition-transform duration-200" ::class="open ? 'rotate-180' : ''" />
+                    </span>
+                </template>
+
+
+                <template x-if="group.actions.length === 1 && canProposeAgain(group)">
+                    @include('chat::livewire.chat.partials._propose-again')
                 </template>
             </span>
 
-            <template x-if="line.expandable">
-                <span
-                    data-proposal-toggle-icon
-                    class="pointer-events-none relative inline-flex size-6 shrink-0 items-center justify-center rounded-chat-control transition-colors group-hover:bg-[var(--surface-control-hover-bg)]"
-                    :class="open ? 'text-gray-600 dark:text-gray-300' : 'text-gray-400 group-hover:text-gray-600 dark:group-hover:text-gray-300'"
-                    aria-hidden="true"
-                >
-                    <x-lucide-chevron-down class="h-3.5 w-3.5 transition-transform duration-200" ::class="open ? 'rotate-180' : ''" />
-                </span>
+            <template x-if="lineWhen(group, action)">
+                <span class="pointer-events-none relative ms-auto hidden shrink-0 whitespace-nowrap ps-3 text-xs text-gray-400 sm:inline dark:text-gray-500" data-proposal-when x-text="lineWhen(group, action)"></span>
             </template>
         </div>
 
         <template x-if="line.expandable">
-            <div x-show="open" x-cloak x-collapse.duration.200ms data-proposal-details class="overflow-hidden pb-1 pe-2 ps-[1.875rem]">
-                <template x-for="(field, fieldIdx) in (action.display?.fields || [])" :key="fieldIdx">
-                    <div class="flex items-start gap-3" data-proposal-field-row :data-left-out="isExcluded(action.excluded, field) ? 'true' : 'false'">
-                        <div class="min-w-0 flex-1" :class="isExcluded(action.excluded, field) ? 'line-through opacity-60' : ''">
-                            @include('chat::livewire.chat.partials._proposal-field')
-                        </div>
-                        <template x-if="isExcluded(action.excluded, field)">
-                            <span class="shrink-0 py-1.5 text-xs leading-5 text-gray-500 dark:text-gray-400">{{ $leftOutLabel }}</span>
-                        </template>
-                    </div>
+            <div x-show="open" x-cloak x-collapse.duration.200ms data-proposal-details class="overflow-hidden pb-1.5 pe-2 ps-[1.875rem]">
+                <template x-if="batchItems(action).length === 0">
+                    @include('chat::livewire.chat.partials._receipt-values', ['fields' => 'detailFields(action.display?.fields, action)', 'excluded' => 'action.excluded'])
                 </template>
 
-                <template x-if="sharedDetailFields(action).length > 0">
-                    <div class="pb-1" data-proposal-shared-values>
-                        <template x-for="(entry, entryIdx) in sharedDetailFields(action)" :key="entryIdx">
-                            <div data-proposal-field-row x-data="{ field: entry.field }">
-                                @include('chat::livewire.chat.partials._proposal-field')
+                <template x-if="batchItems(action).length > 0">
+                    <div class="space-y-1.5">
+                        <template x-if="sharedDetailFields(action).length > 0">
+                            <div class="border-b border-gray-100 pb-1.5 dark:border-white/5" data-proposal-shared-values>
+                                @include('chat::livewire.chat.partials._receipt-values', ['fields' => 'sharedDetailFields(action).map((entry) => entry.field)', 'excluded' => 'null'])
                             </div>
                         </template>
-                    </div>
-                </template>
 
-                {{-- One block per record of a batch: its name, which links to it, then the values it wrote. --}}
-                <template x-for="(item, itemIdx) in (action.display?.items || [])" :key="itemIdx">
-                    <div class="py-1" data-proposal-item>
-                        <div class="flex min-w-0 items-center gap-2 py-1">
-                            <template x-if="itemResult(action, itemIdx)?.record?.url && !hasSharedRecordLink(action, itemIdx)">
-                                <a
-                                    class="chat-chip min-w-0"
-                                    data-proposal-record-chip
-                                    data-proposal-record-link
-                                    :data-record-type="recordType(action, item)"
-                                    :href="itemResult(action, itemIdx).record.url"
-                                    wire:navigate
-                                    :title="@js(__('View :label')).replace(':label', proposalItemLabel(item, action) || item.summary)"
-                                >
-                                    <template x-if="window.ChatModules.recordChipIcon(recordType(action, item))">
-                                        @include('chat::livewire.chat.partials._record-glyph', ['class' => 'h-3 w-3', 'type' => 'recordType(action, item)'])
+                        {{-- One block per record of a batch, like the pending card's rows: its name, a link once it exists, over its own values. --}}
+                        <template x-for="(item, itemIdx) in batchItems(action)" :key="itemIdx">
+                            <div
+                                class="flex min-w-0 flex-col gap-0.5"
+                                :class="isSkipped(action, itemIdx) ? 'opacity-50' : ''"
+                                data-proposal-item
+                                :data-left-out="isSkipped(action, itemIdx) ? 'true' : 'false'"
+                            >
+                                <div class="flex min-w-0 items-baseline gap-2 text-sm font-medium text-gray-900 dark:text-white">
+                                    <template x-if="itemResult(action, itemIdx)?.record?.url && !hasSharedRecordLink(action, itemIdx)">
+                                        <a
+                                            class="min-w-0 truncate hover:underline"
+                                            data-proposal-record-link
+                                            :href="itemResult(action, itemIdx).record.url"
+                                            wire:navigate
+                                            :title="@js(__('View :label')).replace(':label', proposalItemLabel(item, action) || item.summary)"
+                                            x-text="displayValue(proposalItemLabel(item, action) || item.summary)"
+                                        ></a>
                                     </template>
-                                    <span class="chat-chip-label" x-text="proposalItemLabel(item, action) || item.summary"></span>
-                                </a>
-                            </template>
 
-                            <template x-if="!(itemResult(action, itemIdx)?.record?.url && !hasSharedRecordLink(action, itemIdx))">
-                                <span
-                                    class="min-w-0 truncate text-sm font-medium text-gray-900 dark:text-white"
-                                    :data-proposal-record-chip="window.ChatModules.recordChipIcon(recordType(action, item)) && proposalItemLabel(item, action) ? '' : null"
-                                    :data-record-type="recordType(action, item)"
-                                    x-text="proposalItemLabel(item, action) || item.summary"
-                                ></span>
-                            </template>
+                                    <template x-if="!(itemResult(action, itemIdx)?.record?.url && !hasSharedRecordLink(action, itemIdx))">
+                                        <span class="min-w-0 truncate" x-text="displayValue(proposalItemLabel(item, action) || item.summary)"></span>
+                                    </template>
 
-                            <template x-if="itemResult(action, itemIdx) && showsItemOutcomes(action)">
-                                <span class="flex shrink-0 items-center text-xs">
-                                    @include('chat::livewire.chat.partials._proposal-item-chips')
-                                </span>
-                            </template>
-                        </div>
-
-                        <template x-for="(field, fieldIdx) in itemDetailFields(item, action)" :key="fieldIdx">
-                            <div class="flex items-start gap-3" data-proposal-field-row :data-left-out="isExcluded(itemResult(action, itemIdx)?.excluded, field) ? 'true' : 'false'">
-                                <div class="min-w-0 flex-1" :class="isExcluded(itemResult(action, itemIdx)?.excluded, field) ? 'line-through opacity-60' : ''">
-                                    @include('chat::livewire.chat.partials._proposal-field')
+                                    <template x-if="isSkipped(action, itemIdx)">
+                                        <span class="shrink-0 text-xs font-normal text-gray-500 dark:text-gray-400" x-text="outcomeLabel(itemResult(action, itemIdx).outcome)"></span>
+                                    </template>
                                 </div>
-                                <template x-if="isExcluded(itemResult(action, itemIdx)?.excluded, field)">
-                                    <span class="shrink-0 py-1.5 text-xs leading-5 text-gray-500 dark:text-gray-400">{{ $leftOutLabel }}</span>
+
+                                <template x-if="itemDetailFields(item, action).length > 0">
+                                    @include('chat::livewire.chat.partials._receipt-values', ['fields' => 'itemDetailFields(item, action)', 'excluded' => 'itemResult(action, itemIdx)?.excluded', 'muted' => true])
                                 </template>
                             </div>
                         </template>
-                    </div>
-                </template>
 
-                <template x-for="link in sharedRecordLinks(action)" :key="link.url">
-                    <div class="py-1.5 text-xs" data-proposal-shared-link>
-                        <a :href="link.url" wire:navigate class="chat-link inline-flex items-center gap-1 text-primary-600 dark:text-primary-400">
-                            <span x-text="link.label"></span>
-                            <x-lucide-external-link class="h-3 w-3" aria-hidden="true" />
-                        </a>
+                        <template x-for="link in sharedRecordLinks(action)" :key="link.url">
+                            <div class="text-xs" data-proposal-shared-link>
+                                <a :href="link.url" wire:navigate class="chat-link inline-flex items-center gap-1 text-primary-600 dark:text-primary-400">
+                                    <span x-text="link.label"></span>
+                                    <x-lucide-external-link class="h-3 w-3" aria-hidden="true" />
+                                </a>
+                            </div>
+                        </template>
                     </div>
                 </template>
             </div>
@@ -230,7 +227,7 @@
 
 {{-- A step cancelled by a rejection above it explains itself, rather than
      reading as an unexplained line. --}}
-<template x-if="action.cancelled_by">
+<template x-if="action.cancelled_by && !receiptSettled(group)">
     <p class="px-2 pb-1 ps-8 text-[length:var(--text-micro)] text-gray-500 dark:text-gray-400">
         {{ __('Cancelled with the step it depended on.') }}
     </p>

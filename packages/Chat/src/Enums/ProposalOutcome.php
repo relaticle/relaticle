@@ -43,6 +43,18 @@ enum ProposalOutcome: string
         };
     }
 
+    public function verb(): string
+    {
+        return match ($this) {
+            self::Applied => __('Applied'),
+            self::LeftOut => __('Left out'),
+            self::Discarded => __('Discarded'),
+            self::Expired => __('Expired'),
+            self::Replaced => __('Replaced'),
+            self::NotSent => __('Not sent'),
+        };
+    }
+
     public function leadsText(): bool
     {
         return match ($this) {
@@ -111,7 +123,7 @@ enum ProposalOutcome: string
 
     /**
      * @return array{
-     *     outcomes: array<string, array{icon: string, label: string, leads: bool, again: bool}>,
+     *     outcomes: array<string, array{icon: string, label: string, verb: string, leads: bool, again: bool}>,
      *     head: array{one: string, other: string},
      *     changes: array{one: string, other: string},
      *     justNow: string,
@@ -126,6 +138,7 @@ enum ProposalOutcome: string
                 ->mapWithKeys(fn (self $outcome): array => [$outcome->value => [
                     'icon' => svg($outcome->icon(), "size-4 shrink-0 {$outcome->iconClass()}")->toHtml(),
                     'label' => $outcome->label(),
+                    'verb' => $outcome->verb(),
                     'leads' => $outcome->leadsText(),
                     'again' => $outcome->canProposeAgain(),
                 ]])
