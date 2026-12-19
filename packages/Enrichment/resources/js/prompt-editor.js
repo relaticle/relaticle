@@ -131,6 +131,7 @@ class Popovers {
         this.picker = null;
         this.tooltipEl = null;
         this.settingsEl = null;
+        this.anchor = null;
         this.onOutside = (event) => {
             if (this.picker?.panel.contains(event.target) || this.settingsEl?.contains(event.target)) {
                 return;
@@ -154,6 +155,10 @@ class Popovers {
             }
 
             if (! event.target?.contains?.(this.root)) {
+                return;
+            }
+
+            if (! this.anchorMoved()) {
                 return;
             }
 
@@ -193,6 +198,21 @@ class Popovers {
         this.closePicker();
         this.hideTooltip();
         this.closeSettings();
+    }
+
+    captureAnchor() {
+        const rect = this.root.getBoundingClientRect();
+        this.anchor = { top: rect.top, left: rect.left };
+    }
+
+    anchorMoved() {
+        if (! this.anchor) {
+            return true;
+        }
+
+        const rect = this.root.getBoundingClientRect();
+
+        return Math.abs(rect.top - this.anchor.top) >= 1 || Math.abs(rect.left - this.anchor.left) >= 1;
     }
 
     // Picker
@@ -258,6 +278,7 @@ class Popovers {
         }
 
         this.renderPicker();
+        this.captureAnchor();
 
         if (search) {
             this.picker.searchInput?.focus({ preventScroll: true });
@@ -517,6 +538,7 @@ class Popovers {
         });
 
         place(panel, chip.getBoundingClientRect());
+        this.captureAnchor();
         input.focus({ preventScroll: true });
     }
 

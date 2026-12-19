@@ -964,7 +964,7 @@ it('never links a matching company from another workspace', function (): void {
     enrichNow($person);
 
     expect($person->fresh()->company_id)->toBeNull()
-        ->and(in_array('company', writtenTargets($person), true))->toBeFalse()
+        ->and(writtenTargets($person))->not->toContain('company')
         ->and(enrichmentRow($person)->status)->toBe(EnrichmentStatus::Applied);
 });
 
