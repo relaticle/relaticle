@@ -546,6 +546,65 @@ it('previewValues returns sample values from SQLite', function (): void {
         ->assertReturned(['John', 'Jane']);
 });
 
+it('auto-maps entity link headers to the matcher named in the header', function (
+    ImportEntityType $entityType,
+    string $header,
+    string $expectedLink,
+    string $expectedMatcher,
+    string $sampleValue,
+): void {
+    $this->import->update(['entity_type' => $entityType]);
+
+    createStoreWithHeaders($this, ['Name', $header], [
+        ['Name' => 'Harbor Lane', $header => $sampleValue],
+    ]);
+
+    $columns = Livewire::test(MappingStep::class, [
+        'storeId' => $this->store->id(),
+        'entityType' => $entityType,
+    ])->get('columns');
+
+    expect($columns)->toHaveKey($header)
+        ->and($columns[$header]['entityLink'])->toBe($expectedLink)
+        ->and($columns[$header]['target'])->toBe($expectedMatcher);
+})->with([
+    'company account owner email (blank cells)' => [ImportEntityType::Company, 'Account Owner Email', 'account_owner', 'email', ''],
+    'company owner_email' => [ImportEntityType::Company, 'owner_email', 'account_owner', 'email', 'maya@example.com'],
+    'company owner_id' => [ImportEntityType::Company, 'owner_id', 'account_owner', 'id', '01j9example'],
+    'task assignee email' => [ImportEntityType::Task, 'Assignee Email', 'assignees', 'email', ''],
+    'people company domain' => [ImportEntityType::People, 'Company Domain', 'company', 'custom_attributes_domains', ''],
+    'opportunity contact email' => [ImportEntityType::Opportunity, 'Contact Email', 'contact', 'custom_attributes_emails', ''],
+]);
+
+it('infers the entity link matcher from sample values when the header gives no hint', function (
+    ImportEntityType $entityType,
+    string $header,
+    string $sampleValue,
+    string $expectedLink,
+    string $expectedMatcher,
+): void {
+    $this->import->update(['entity_type' => $entityType]);
+
+    createStoreWithHeaders($this, ['Name', $header], [
+        ['Name' => 'Maya Chen', $header => $sampleValue],
+    ]);
+
+    $columns = Livewire::test(MappingStep::class, [
+        'storeId' => $this->store->id(),
+        'entityType' => $entityType,
+    ])->get('columns');
+
+    expect($columns)->toHaveKey($header)
+        ->and($columns[$header]['entityLink'])->toBe($expectedLink)
+        ->and($columns[$header]['target'])->toBe($expectedMatcher);
+})->with([
+    'company link holding domains' => [ImportEntityType::People, 'Company', 'harborlane.com', 'company', 'custom_attributes_domains'],
+    'point of contact holding emails' => [ImportEntityType::Opportunity, 'Point of Contact', 'maya@harborlane.com', 'contact', 'custom_attributes_emails'],
+    'task people holding emails' => [ImportEntityType::Task, 'People', 'maya@harborlane.com', 'people', 'custom_attributes_emails'],
+    'account owner holding emails' => [ImportEntityType::Company, 'Account Owner', 'maya@relaticle.com', 'account_owner', 'email'],
+    'company link holding plain names stays on id' => [ImportEntityType::People, 'Company', 'Harbor Lane Logistics', 'company', 'id'],
+]);
+
 describe('on a remote store disk', function (): void {
     beforeEach(function (): void {
         ImportStore::delete($this->store->id());

@@ -15,4 +15,5 @@ return [
     'invalid_boolean' => 'The value must be true or false (accepted: true, false, 1, 0, yes, no).',
     'invalid_date_format' => 'Invalid date format',
     'too_many_values' => '{1} This attribute holds 1 value.|[2,*] This attribute holds at most :max values.',
+    'csv_only' => 'Only .csv files are supported. Export your spreadsheet as CSV and upload it again.',
 ];

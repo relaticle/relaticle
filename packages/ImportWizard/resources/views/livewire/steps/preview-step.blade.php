@@ -79,6 +79,11 @@
                     </div>
                 </div>
             </div>
+        @elseif($this->errorCount > 0)
+            <div class="flex items-start gap-2.5 px-4 py-3 mb-3 shrink-0 bg-warning-50 dark:bg-warning-950/30 border border-warning-200 dark:border-warning-500/30 rounded-xl text-xs text-warning-800 dark:text-warning-300">
+                <x-filament::icon icon="lucide-triangle-exclamation-point" class="w-4 h-4 text-warning-500 shrink-0 mt-0.5" />
+                <p>{{ trans_choice('import-wizard-new::preview.unresolved_values_warning', $this->errorCount, ['count' => Number::format($this->errorCount)]) }}</p>
+            </div>
         @endif
 
         <div class="border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-900 flex flex-col flex-1 overflow-hidden">
@@ -172,6 +177,16 @@
                                                     @endif
                                                     <span class="text-gray-900 dark:text-white truncate">{{ Str::limit((string) $value, 28) }}</span>
                                                 </span>
+                                            @elseif(filled($value) && $row->hasValidationError($column->source) && ! $row->isValueSkipped($column->source))
+                                                @php $linkError = $row->validationError($column->source); @endphp
+                                                <span
+                                                    @if(filled($linkError)) x-tooltip="{ content: @js($linkError), theme: $store.theme }" @endif
+                                                    class="inline-flex items-center gap-1 text-xs text-warning-700 dark:text-warning-400 truncate cursor-help"
+                                                    title="{{ $linkError ?? '' }}"
+                                                >
+                                                    <x-filament::icon icon="lucide-triangle-exclamation-point" class="w-3.5 h-3.5 text-warning-500 shrink-0"/>
+                                                    <span class="truncate">{{ __('import-wizard-new::preview.unmatched') }}</span>
+                                                </span>
                                             @endif
                                         @else
                                             @php $value = $row->getFinalValue($column->source) @endphp
@@ -254,7 +269,7 @@
                                 @endif
                             </div>
                             <div class="w-2/5 min-w-0 px-2 py-2 flex items-center border-r border-gray-200 dark:border-gray-700">
-                                <span class="text-gray-900 dark:text-white truncate text-xs">{{ Str::limit($entry['name'], 30) }}</span>
+                                <span class="text-gray-900 dark:text-white truncate text-xs" title="{{ $entry['name'] }}">{{ Str::limit($entry['name'], 30) }}</span>
                             </div>
                             <div class="w-2/5 px-2 py-2 flex items-center border-r border-gray-200 dark:border-gray-700">
                                 @if($entry['action'] === 'link')

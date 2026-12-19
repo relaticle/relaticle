@@ -898,6 +898,70 @@ it('shows no continue button before the import completes', function (): void {
     mountPreviewStep($this)->assertDontSee('Continue with Rela');
 });
 
+it('warns in preview when rows have unmatched entity links and hides the warning once skipped', function (): void {
+    $ownerColumn = ColumnData::toEntityLink(source: 'Account Owner Email', matcherKey: 'email', entityLinkKey: 'account_owner');
+
+    createPreviewReadyStore($this, ['Name', 'Account Owner Email'], [
+        makePreviewRow(2, ['Name' => 'Unassigned Test', 'Account Owner Email' => 'missing@example.invalid']),
+    ], [
+        ColumnData::toField(source: 'Name', target: 'name'),
+        $ownerColumn,
+    ], ImportEntityType::Company);
+
+    new ValidateColumnJob($this->import->id, $ownerColumn)->handle();
+
+    $component = Livewire::test(PreviewStep::class, [
+        'storeId' => $this->store->id(),
+        'entityType' => ImportEntityType::Company,
+    ]);
+
+    $component
+        ->assertSeeText('1 row has an invalid or unmatched value that will be left blank during import.')
+        ->assertSeeText('Unmatched');
+
+    $this->store->query()->where('row_number', 2)->update([
+        'skipped' => json_encode(['Account Owner Email' => true]),
+    ]);
+
+    Livewire::test(PreviewStep::class, [
+        'storeId' => $this->store->id(),
+        'entityType' => ImportEntityType::Company,
+    ])
+        ->assertDontSeeText('invalid or unmatched value')
+        ->assertDontSeeText('Unmatched');
+});
+
+it('shows readable record names instead of raw IDs in preview relationship tabs', function (): void {
+    $company = Company::factory()->create([
+        'name' => 'Harbor Lane Logistics',
+        'workspace_id' => $this->workspace->id,
+    ]);
+    $domainsField = CustomAttribute::query()
+        ->withoutGlobalScopes()
+        ->where('tenant_id', $this->workspace->id)
+        ->where('entity_type', 'company')
+        ->where('code', 'domains')
+        ->firstOrFail();
+    $company->saveCustomAttributeValue($domainsField, ['harborlane.com']);
+
+    $column = ColumnData::toEntityLink(source: 'Company', matcherKey: 'custom_attributes_domains', entityLinkKey: 'company');
+
+    createPreviewReadyStore($this, ['Name', 'Company'], [
+        makePreviewRow(2, ['Name' => 'Maya Chen', 'Company' => 'harborlane.com']),
+    ], [
+        ColumnData::toField(source: 'Name', target: 'name'),
+        $column,
+    ]);
+
+    new ValidateColumnJob($this->import->id, $column)->handle();
+
+    $component = mountPreviewStep($this)->call('setActiveTab', 'company');
+
+    $component
+        ->assertSeeText('Harbor Lane Logistics')
+        ->assertDontSeeText('Record #'.$company->id);
+});
+
 describe('on a remote store disk', function (): void {
     beforeEach(function (): void {
         useRemoteImportStore();

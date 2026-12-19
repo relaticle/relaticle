@@ -226,11 +226,11 @@ final class MappingStep extends Component implements HasActions, HasForms
                 }
 
                 if ($entityLink->matchesHeader($header, $byNameOnly)) {
-                    $highestMatcher = $entityLink->getHighestPriorityMatcher();
-                    if ($highestMatcher !== null) {
+                    $matcher = $entityLink->preferredMatcherFor($header, $this->previewValues($header, 10));
+                    if ($matcher !== null) {
                         $this->columns[$header] = ColumnData::toEntityLink(
                             $header,
-                            $highestMatcher->field,
+                            $matcher->field,
                             $linkKey,
                         )->toArray();
                         break;
