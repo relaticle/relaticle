@@ -51,9 +51,11 @@ final readonly class RunAutofill
             dispatch(new FillWithAi($id, $workspace->getKey(), $attempt))->afterCommit();
         }
 
+        $queuedRecords = array_map(static fn (string $id): string => $rows[$id], array_map(strval(...), array_keys($queued)));
+
         return [
             'queued' => count($queued), 'open' => count($open), 'error' => $short || count($open) > $affordable ? 'credits' : null,
-            'records' => array_map(static fn (string $id): string => $rows[$id], array_map(strval(...), array_keys($queued))),
+            'records' => $recordIds === [] ? $queuedRecords : array_values(array_intersect(array_unique($recordIds), $queuedRecords)),
         ];
     }
 

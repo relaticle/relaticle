@@ -13,6 +13,7 @@ use App\Models\Company;
 use App\Models\People;
 use App\Models\Scopes\WorkspaceScope;
 use App\Models\User;
+use App\Support\CurrentWorkspace;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use GuzzleHttp\Promise\Create;
@@ -937,6 +938,36 @@ it('replaces a name only while it is an address', function (string $name, string
     'a name' => ['Nora R', 'Nora R', ['linkedin']],
 ]);
 
+it('never links a matching company from another workspace', function (): void {
+    Feature::deactivate(EmailIntegration::class);
+    $otherUser = User::factory()->withPersonalWorkspace()->create();
+    resolve(CurrentWorkspace::class)->within($otherUser->currentWorkspace, function () use ($otherUser): void {
+        Company::factory()->recycle([$otherUser, $otherUser->currentWorkspace])->create([
+            'name' => 'Birch Group',
+            'custom_attributes' => [
+                'domains' => ['birch.test'],
+                'linkedin' => ['https://www.linkedin.com/company/birch'],
+            ],
+        ]);
+    });
+    $person = enrichablePerson($this->user, 'nora@birch.test', 'Nora Reyes');
+    linkedInMatch(linkedinGateway()->fakeSequence('https://treg.to/call/*'), 'nora', [
+        'firstName' => 'Nora',
+        'lastName' => 'Reyes',
+        'currentPosition' => [[
+            'position' => 'Founder',
+            'companyName' => 'Birch Works',
+            'companyLinkedinUrl' => 'https://www.linkedin.com/company/birch',
+        ]],
+    ], ['org_domain' => 'birch.test']);
+
+    enrichNow($person);
+
+    expect($person->fresh()->company_id)->toBeNull()
+        ->and(in_array('company', writtenTargets($person), true))->toBeFalse()
+        ->and(enrichmentRow($person)->status)->toBe(EnrichmentStatus::Applied);
+});
+
 it('links a company on an exact match and never on a name alone', function (string $email, array $company, array $position, array $lead, bool $linked): void {
     Feature::deactivate(EmailIntegration::class);
     $birch = Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Birch Group', ...$company]);
@@ -1109,6 +1140,7 @@ it('refuses a photo it cannot trust', function (string $photo, int $status, stri
             ? Http::response(profilePhoto(), 200, ['Content-Type' => 'image/jpeg'])
             : Http::response($content, $status, $headers);
     }, ['photo' => $photo]);
+    $http->fake(['https://photos.example.test/*' => Http::response($content, $status, $headers)]);
 
     enrichNow($person);
 

@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Laravel\Ai\Tools\Request;
+use Livewire\Livewire;
 use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Services\PendingActionService;
 use Relaticle\Chat\Tools\People\UpdatePersonTool;
@@ -103,6 +104,7 @@ it('names Enrichment and AI autofill as the actor', function (): void {
     expect($actor($description))->toBe([['enrichment', 'Enrichment', null, 'Head of Growth']])
         ->and($actor($pricing->fresh()))->toBe([['ai_inferred', 'AI autofill', null, 'Usage based']]);
 
+    Livewire::withoutLazyLoading();
     $feed = preg_replace('/\s+/', ' ', strip_tags(livewire(ViewPeople::class, ['record' => $this->person->id])->html()));
     expect($feed)->toContain('Enrichment changed Description')
         ->toContain('Head of Growth')
@@ -198,7 +200,7 @@ it('pastes what it copied for every kind of value', function (string $type, arra
     $this->person->saveCustomAttributes(['answer' => $stored]);
     $target = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Ray Okafor']);
 
-    $html = HTMLDocument::createFromString(livewire(ListPeople::class)->html(), LIBXML_NOERROR);
+    $html = HTMLDocument::createFromString(livewire(ListPeople::class)->loadTable()->html(), LIBXML_NOERROR);
     $copied = $html->querySelector("[data-value-menu=\"{$attribute->id}\"][data-value-menu-record=\"{$this->key}\"]")?->getAttribute('data-value-menu-copy');
     livewire(ValueMenu::class)->call('paste', ValueMenuTarget::key($target), $attribute->id, $copied)->assertReturned(true);
 
@@ -221,7 +223,7 @@ it('pastes a copied date or time back unchanged in the member\'s locale and zone
     $this->person->saveCustomAttributes(['answer' => $stored]);
     $target = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Ray Okafor']);
 
-    $html = HTMLDocument::createFromString(livewire(ListPeople::class)->html(), LIBXML_NOERROR);
+    $html = HTMLDocument::createFromString(livewire(ListPeople::class)->loadTable()->html(), LIBXML_NOERROR);
     $copied = $html->querySelector("[data-value-menu=\"{$attribute->id}\"][data-value-menu-record=\"{$this->key}\"]")?->getAttribute('data-value-menu-copy');
     livewire(ValueMenu::class)->call('paste', ValueMenuTarget::key($target), $attribute->id, $copied)->assertReturned(true);
 

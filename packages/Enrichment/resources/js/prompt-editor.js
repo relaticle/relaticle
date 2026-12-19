@@ -138,7 +138,9 @@ class Popovers {
 
             if (this.picker) {
                 if (this.picker.fromSuggestion) {
-                    this.onExitSuggestion?.();
+                    if (! this.root.contains(event.target)) {
+                        this.onExitSuggestion?.();
+                    }
                 } else {
                     this.closePicker();
                 }
