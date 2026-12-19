@@ -98,7 +98,7 @@
         ['GetLeads via Treg', __('Finds LinkedIn profiles and company details for Relaticle HQ only'), __('An email address or a company domain')],
         ['Descovo via Treg', __('Finds a LinkedIn profile when GetLeads finds none, for Relaticle HQ only'), __('One email address')],
         ['Crawl4AI via Treg', __('Finds company details when GetLeads finds none, for Relaticle HQ only'), __('A company domain')],
-        ['HarvestAPI via Treg', __('Reads the LinkedIn profile or company page that was found'), __('A LinkedIn profile or company page URL')],
+        ['HarvestAPI via Treg', __('Reads the LinkedIn profile or company page that was found, for Relaticle HQ only'), __('A LinkedIn profile or company page URL')],
         ['Stripe', __('Takes payment for Cloud plans'), __('Billing details. Card numbers go to Stripe directly.')],
         ['Sentry', __('Reports application errors'), $errorReportsCarryIdentity
             ? __('Error reports, which can include your account identity and data from the request that failed.')

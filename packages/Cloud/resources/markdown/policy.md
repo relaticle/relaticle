@@ -52,7 +52,7 @@ The Cloud service uses the following third-party providers:
 - **Hosting infrastructure:** For application and database hosting
 - **Email delivery:** For transactional emails (password resets, invitations)
 - **Error monitoring:** For detecting and fixing bugs. An error report can include data from the request that failed
-- **AI providers:** For AI features you use, such as the assistant, email thread summaries and AI autofill. They receive only the content needed to answer that request.
+- **AI providers:** For AI features you use, such as the assistant, email thread summaries and AI autofill (currently enabled in Relaticle HQ only). They receive only the content needed to answer that request.
 - **Payments:** For Cloud plan billing. Card details go to the payment provider directly
 - **Analytics:** Fathom receives normalized page paths and intentional events. We omit query strings, raw referrer URLs, account identifiers, and CRM content
 - **Company logos:** Your browser loads a company's logo from Brandfetch's CDN, so Brandfetch receives the company domains shown on your screen. Our own logo service receives a company domain when it looks up a logo
@@ -66,9 +66,9 @@ Relaticle does not sell CRM data. Relaticle does not use CRM data for advertisin
 
 Enrichment runs only in our own internal workspace, Relaticle HQ. It is off in every customer workspace.
 
-When a person or company is added to Relaticle HQ, including one created from synced email, Relaticle looks it up automatically through Treg. For a person, Treg sends their email address to GetLeads, and to Descovo if GetLeads finds no match. For a company, Treg sends its website domain to GetLeads, and to Crawl4AI if GetLeads finds no match. When a LinkedIn profile or company page is found, Treg sends its URL to HarvestAPI to read it. We never send a name alone, messages, calendar events or notes.
+When a person or company is added to Relaticle HQ, including one created from synced email, Relaticle looks it up automatically through Treg. For a person, Treg sends their email address to GetLeads, and to Descovo if GetLeads finds no match. For a company, Treg sends its website domain to GetLeads, and to Crawl4AI if GetLeads finds no match. When a record already holds a LinkedIn URL, or when a lookup finds one, Treg sends that URL to HarvestAPI to read it. We also download the profile photo or company logo from LinkedIn (`media.licdn.com`) so we can store a local copy. We never send a name alone, messages, calendar events or notes.
 
-A detail is saved only when it matches what we already hold, such as the person's name or employer. We save the LinkedIn link, photo, name, job title and employer, and company details such as industry, size and location. A value our staff typed or cleared is never replaced. We look up a matched record again every 6 months.
+A detail is saved only when it matches what we already hold, such as the person's name or employer. For people, we save the LinkedIn link, photo, name, job title, headline, location and employer. For companies, we save the LinkedIn link, logo, name, description, industry, size and location. A value our staff typed or cleared is never replaced. Matched records are refreshed every 6 months using their saved LinkedIn URL or domain.
 
 Email privacy@relaticle.com to object to enrichment, correct a detail or request removal. We keep coded identifiers to prevent repeat lookups after an opt-out.
 
