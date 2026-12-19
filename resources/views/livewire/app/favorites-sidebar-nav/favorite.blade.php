@@ -67,8 +67,9 @@
     <button
         type="button"
         x-show="$store.sidebar.isOpen"
-        x-on:click="openMenu($el)"
-        x-on:keydown.down.prevent="openMenu($el, true)"
+        x-on:click="openMenu($el, $event.detail === 0 ? 1 : 0)"
+        x-on:keydown.down.prevent="openMenu($el, 1)"
+        x-on:keydown.up.prevent="openMenu($el, -1)"
         aria-label="{{ __('favorites.actions.menu', ['name' => $name]) }}"
         title="{{ __('favorites.actions.menu', ['name' => $name]) }}"
         aria-haspopup="menu"

@@ -28,7 +28,7 @@
         get openPanel() {
             return [this.$refs.menu, this.$refs.folderMenu].find((panel) => panel?._x_isShown)
         },
-        openMenu(button, focus = false) {
+        openMenu(button, focus = 0) {
             const item = button.closest('[data-favorite-key]')
             const reopen = ! this.openPanel || this.menu.key !== item.dataset.favoriteKey
             this.closeMenu()
@@ -42,23 +42,48 @@
                 next: this.neighbour(item, 'nextElementSibling'),
             }
             this.$refs[item.dataset.favoriteKind === 'folder' ? 'folderMenu' : 'menu'].open(button)
-            focus && this.$nextTick(() => this.focusMenuItem(1))
+            focus !== 0 && this.$nextTick(() => this.focusMenuItem(focus))
         },
-        closeMenu() {
-            this.openPanel?.close()
+        closeMenu(restoreFocus = false) {
+            const panel = this.openPanel
+            if (! panel) {
+                return
+            }
+            const trigger = panel.trigger
+            panel.querySelectorAll('.fi-dropdown').forEach((dropdown) => Alpine.$data(dropdown)?.close())
+            panel.close()
+            restoreFocus && trigger?.focus()
+        },
+        handleEscape(event) {
+            if (! this.openPanel) {
+                return
+            }
+            event.preventDefault()
+            event.stopImmediatePropagation()
+            this.closeMenu(true)
         },
         menuMove(folder, after, before) {
             this.closeMenu()
             this.$wire.move(this.menu.key, folder, after, before)
         },
-        focusMenuItem(step) {
+        focusMenuItem(step, event = null) {
             const panel = this.openPanel
+            if (! panel || (event && event.target.closest('.fi-dropdown-panel') !== panel)) {
+                return
+            }
+            event?.preventDefault()
             const items = [...panel.querySelectorAll('[role=menuitem]:not([aria-disabled=true])')]
                 .filter((item) => item.closest('.fi-dropdown-panel') === panel)
-            items.at((items.indexOf(document.activeElement) + step) % items.length)?.focus()
+            if (! items.length) {
+                return
+            }
+            const index = items.indexOf(document.activeElement)
+            const next = index === -1 ? (step < 0 ? items.length - 1 : 0) : (index + step + items.length) % items.length
+            items[next]?.focus()
         },
     }"
     x-on:click="$event.target.closest('[role=menu], [aria-haspopup=menu]') || closeMenu()"
+    x-on:keydown.escape.window.capture="handleEscape($event)"
     x-on:livewire:navigate.document="closeMenu()"
     data-group-label="{{ $groupLabel }}"
     x-bind:class="{ 'fi-collapsed': $store.sidebar.groupIsCollapsed(label) }"
@@ -126,8 +151,9 @@
         x-float.placement.bottom-end.flip.teleport.offset="{ offset: 8 }"
         x-transition:enter-start="fi-opacity-0"
         x-transition:leave-end="fi-opacity-0"
-        x-on:keydown.down.prevent="focusMenuItem(1)"
-        x-on:keydown.up.prevent="focusMenuItem(-1)"
+        x-on:keydown.down="focusMenuItem(1, $event)"
+        x-on:keydown.up="focusMenuItem(-1, $event)"
+        x-on:keydown.tab="closeMenu()"
         id="{{ $menuId }}"
         role="menu"
         class="fi-dropdown-panel fi-sidebar-favorite-menu"
@@ -150,7 +176,7 @@
             @if ($folders->isNotEmpty())
                 <x-filament::dropdown placement="right-start" width="fi-sidebar-favorite-folder-picker" teleport>
                     <x-slot name="trigger">
-                        <button type="button" role="menuitem" tabindex="-1" class="fi-dropdown-list-item">
+                        <button type="button" role="menuitem" tabindex="-1" x-on:keydown.right.prevent="open($event)" class="fi-dropdown-list-item">
                             {!! $menuIcons['folder-input'] !!}
                             <span class="fi-dropdown-list-item-label">{{ __('favorites.actions.move') }}</span>
                         </button>
@@ -197,8 +223,9 @@
         x-float.placement.bottom-end.flip.teleport.offset="{ offset: 8 }"
         x-transition:enter-start="fi-opacity-0"
         x-transition:leave-end="fi-opacity-0"
-        x-on:keydown.down.prevent="focusMenuItem(1)"
-        x-on:keydown.up.prevent="focusMenuItem(-1)"
+        x-on:keydown.down="focusMenuItem(1, $event)"
+        x-on:keydown.up="focusMenuItem(-1, $event)"
+        x-on:keydown.tab="closeMenu()"
         id="{{ $menuId }}-folder"
         role="menu"
         class="fi-dropdown-panel fi-sidebar-favorites-folder-menu"

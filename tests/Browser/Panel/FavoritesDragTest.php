@@ -190,3 +190,47 @@ it('fills only the open record inside a folder, across the full row', function (
     expect($page->wait(0.5)->script($rows))->toBe(['folderFill' => 'rgba(0, 0, 0, 0)', 'sameEdges' => true, 'childIndented' => true]);
     $page->assertNoJavaScriptErrors();
 });
+
+it('keeps the docked chat panel open and restores focus when Escape closes the shared favorite menu', function (): void {
+    $this->withVite();
+
+    $user = User::factory()->withWorkspace()->create();
+    $workspace = $user->ownedWorkspaces()->first();
+    $acme = favoriteFor($user, $workspace, Company::factory()->recycle([$user, $workspace])->create(['name' => 'Acme Corp']), 1);
+    favoriteFor($user, $workspace, Company::factory()->recycle([$user, $workspace])->create(['name' => 'Globex Inc']), 2);
+    favoriteFolderFor($user, $workspace, 'Q4 renewals', 3);
+
+    $assistantName = config('chat.assistant_name');
+    $trigger = "[data-favorite-key=\"{$acme->getKey()}\"] button[aria-haspopup=menu]";
+    $menu = '.fi-sidebar-favorite-menu';
+    $picker = '.fi-sidebar-favorite-folder-picker';
+
+    $page = visitAs($user, "/app/{$workspace->slug}/people", 1440, 900)
+        ->click("button[aria-label=\"Ask {$assistantName}\"]")
+        ->assertVisible('[data-chat-side-panel]')
+        ->hover("[data-favorite-key=\"{$acme->getKey()}\"]")
+        ->click($trigger)
+        ->assertVisible($menu)
+        ->keys($menu, 'Escape')
+        ->assertMissing("{$menu}:visible")
+        ->assertVisible('[data-chat-side-panel]')
+        ->assertScript("document.activeElement === document.querySelector('{$trigger}')", true);
+
+    $page->keys($trigger, 'ArrowUp')
+        ->assertVisible($menu)
+        ->assertScript('document.activeElement?.textContent?.trim()', __('favorites.actions.remove'))
+        ->keys($menu, 'ArrowUp')
+        ->keys($menu, 'ArrowRight')
+        ->assertVisible($picker)
+        ->keys($picker, 'ArrowDown')
+        ->assertScript('document.activeElement?.textContent?.trim()', 'Q4 renewals')
+        ->keys($picker, 'Escape')
+        ->assertMissing("{$picker}:visible")
+        ->assertVisible($menu)
+        ->keys($menu, 'ArrowRight')
+        ->assertVisible($picker)
+        ->keys($picker, 'Tab')
+        ->assertMissing("{$picker}:visible")
+        ->assertMissing("{$menu}:visible")
+        ->assertNoJavaScriptErrors();
+});
