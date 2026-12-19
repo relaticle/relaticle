@@ -31,7 +31,6 @@ return [
                 'Relaticle\Chat\Jobs\ProcessChatMessage::streamTurn' => 184,
                 'Relaticle\Chat\Livewire\Chat\ProposalCard::createCurrent' => 68,
                 'Relaticle\Chat\Services\ChatContextService::getContextForUrl' => 64,
-                'Relaticle\Chat\Services\CreditService::recordResolution' => 68,
                 'Relaticle\Chat\Services\MyTasksService::forUser' => 69,
                 'Relaticle\Chat\Services\TipTapDocumentParser::walkDocument' => 66,
                 'Relaticle\Chat\Tools\Activity\ListActivityTool::handle' => 74,

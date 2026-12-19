@@ -10,9 +10,8 @@ use Closure;
 use Relaticle\Enrichment\Enums\AutofillType;
 use Relaticle\Enrichment\Kinds\AttributesAutofill;
 use Relaticle\Enrichment\Queries\RecordFactsQuery;
-use Spatie\LaravelData\Data;
 
-final class AutofillSetting extends Data
+final readonly class AutofillSetting
 {
     public const string KEY = 'autofill';
 
@@ -24,11 +23,11 @@ final class AutofillSetting extends Data
     public const string VARIABLE = '/\{\{\s*([A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)?)\s*(?:\|([^{}|]*))?\}\}/';
 
     public function __construct(
-        public readonly ?AutofillType $type = null,
-        public readonly ?string $prompt = null,
-        public readonly bool $confidence = true,
-        public readonly bool $newOptions = false,
-        public readonly bool $everyAttribute = false,
+        public ?AutofillType $type = null,
+        public ?string $prompt = null,
+        public bool $confidence = true,
+        public bool $newOptions = false,
+        public bool $everyAttribute = false,
     ) {}
 
     public static function of(CustomAttribute $attribute): self

@@ -23,7 +23,7 @@ final readonly class RequestEnrichments
      * @param  list<string>  $recordIds
      * @return list<array{record_id: string, row: Enrichment|null, error: string|null}>
      */
-    public function execute(User $user, EnrichmentKind $kind, array $recordIds, CreationSource $source, ?string $attributeId = null): array
+    public function execute(User $user, EnrichmentKind $kind, array $recordIds, CreationSource $source): array
     {
         $workspaceId = resolve(CurrentWorkspace::class)->get()?->getKey();
         abort_unless(is_string($workspaceId) && EnrichmentAccess::offered($user, $workspaceId), 403);
@@ -35,7 +35,7 @@ final readonly class RequestEnrichments
             ->where('record_type', new $model()->getMorphClass())
             ->whereIn('record_id', $recordIds)
             ->where('kind', $kind)
-            ->where('custom_attribute_id', $attributeId)
+            ->whereNull('custom_attribute_id')
             ->get()
             ->keyBy('record_id');
         $handler = $kind->handler();
@@ -45,7 +45,7 @@ final readonly class RequestEnrichments
             $visible = $record instanceof Model && $user->can('view', $record) && $user->can('update', $record);
             $results[] = ['record_id' => $id] + ($visible
                 ? $this->one($user, $handler, $record, $rows->get($id), [
-                    'workspace_id' => $workspaceId, 'kind' => $kind, 'custom_attribute_id' => $attributeId, 'source' => $source,
+                    'workspace_id' => $workspaceId, 'kind' => $kind, 'custom_attribute_id' => null, 'source' => $source,
                 ])
                 : ['row' => null, 'error' => 'not_found']);
         }

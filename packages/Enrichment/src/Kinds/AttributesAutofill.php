@@ -20,9 +20,7 @@ use App\Support\CurrentSource;
 use App\Support\CurrentWorkspace;
 use App\Support\CustomAttributeDefinitionValidator;
 use App\Support\CustomAttributeMerger;
-use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Laravel\Ai\Ai;
@@ -369,9 +367,7 @@ final readonly class AttributesAutofill
     private function write(Enrichment $row, People|Company $record, CustomAttribute $attribute, User $actor, array $answered, array $answer): bool
     {
         return DB::transaction(function () use ($row, $record, $attribute, $actor, $answered, $answer): bool {
-            // Shared, so value writes elsewhere go on; first, because a delete locks the attribute before cascading to the rows.
-            // Rows go before the record, in the order every other enrichment writer takes them.
-            // Exclusive only when the answer names new options, so two answers cannot both create one past the cap.
+            // Shared lock for value writes, exclusive only when creating options; rows lock before the record.
             $attributes = CustomAttribute::query()->withoutGlobalScopes()->whereKey($attribute->getKey());
             $current = ($answered[1] === [] ? $attributes->sharedLock() : $attributes->lockForUpdate())->first();
             $locked = Enrichment::query()->forRecord($record)->whereKey($row->getKey())->lockForUpdate()->first();
@@ -396,8 +392,6 @@ final readonly class AttributesAutofill
                 return false;
             }
 
-            $previous = $this->last($locked);
-            $before = blank(self::normalized($fresh->getCustomAttributeValue($attribute))) ? null : $previous['before'] ?? null;
             $confidence = is_numeric($answer['confidence'] ?? null) ? round(min(1, max(0, (float) $answer['confidence'])), 2) : null;
             $reasoning = is_string($answer['reasoning'] ?? null) && trim($answer['reasoning']) !== '' ? Str::limit(trim($answer['reasoning']), self::MAX_REASONING) : null;
             $sources = $this->sources($answer['sources'] ?? null);
@@ -405,7 +399,7 @@ final readonly class AttributesAutofill
                 CustomAttributeMerger::merge($fresh, ['custom_attributes' => [$attribute->code => $value]]),
             ), $actor, $confidence, $reasoning, $sources));
             $locked->update(['written' => [...$locked->writtenEntries(), [
-                'target' => $attribute->code, 'before' => $before, 'after' => $value, 'rule' => 'ai', 'at' => now()->toIso8601ZuluString(),
+                'target' => $attribute->code, 'before' => null, 'after' => $value, 'rule' => 'ai', 'at' => now()->toIso8601ZuluString(),
                 'candidate' => null, 'confidence' => $confidence, 'sources' => $sources,
             ]]]);
 
@@ -460,17 +454,5 @@ final readonly class AttributesAutofill
             && preg_match('#^https?://#i', $url) === 1 && filter_var($url, FILTER_VALIDATE_URL) !== false);
 
         return array_slice(array_values(array_unique($urls)), 0, self::MAX_SOURCES);
-    }
-
-    private static function normalized(mixed $value): mixed
-    {
-        return match (true) {
-            $value instanceof CarbonInterface => $value->toDateString(),
-            $value instanceof Collection => self::normalized($value->all()),
-            is_array($value) => array_map(self::normalized(...), array_values($value)),
-            is_string($value) => Str::of($value)->trim()->toString(),
-            is_int($value) => (float) $value,
-            default => $value,
-        };
     }
 }

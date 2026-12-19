@@ -98,7 +98,7 @@ final class TregClient
             throw match (true) {
                 $response->status() === 410 || $this->keyRefused($response) => new AnswerLost,
                 $response->status() === 422 => new UnexpectedValueException,
-                default => new RateLimited($this->retryAfter($response)),
+                default => new RateLimited,
             };
         }
 
@@ -137,13 +137,6 @@ final class TregClient
 
         return $this->http->withoutRedirecting()->timeout($seconds)->connectTimeout(min(3, $seconds))
             ->acceptJson()->withHeader('X-Treg-Token', config('enrichment.treg.token'));
-    }
-
-    private function retryAfter(Response $response): int
-    {
-        $seconds = $response->object()->retry_after_s ?? $response->header('Retry-After');
-
-        return is_numeric($seconds) ? max(0, (int) $seconds) : 0;
     }
 
     /** @return array<string, mixed>|null */

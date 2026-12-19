@@ -32,6 +32,10 @@ final readonly class MeteredAiCredits implements AiCredits
 
     public function release(Workspace $workspace, string $key): void
     {
+        if (! $this->entitlements->metersCredits($workspace)) {
+            return;
+        }
+
         $reserved = $this->credits->reservedCredits($workspace, "reserve-{$key}");
         if ($reserved > 0) {
             $this->credits->refundReservation($workspace, RefundCause::Failed, $reserved, "resolve-{$key}");

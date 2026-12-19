@@ -86,10 +86,4 @@ enum AutofillType: string
     {
         return array_values(array_filter(self::cases(), static fn (self $case): bool => in_array($type, $case->attributeTypes(), true)));
     }
-
-    /** @return list<CustomAttributeType> */
-    public static function attributeTypesWithAny(): array
-    {
-        return array_values(array_unique(array_merge(...array_map(static fn (self $case): array => $case->attributeTypes(), self::cases())), SORT_REGULAR));
-    }
 }

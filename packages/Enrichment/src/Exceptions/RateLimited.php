@@ -8,7 +8,7 @@ use RuntimeException;
 
 final class RateLimited extends RuntimeException
 {
-    public function __construct(public readonly int $retryAfter)
+    public function __construct()
     {
         parent::__construct('rate_limited');
     }

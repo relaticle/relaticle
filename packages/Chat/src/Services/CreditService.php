@@ -352,7 +352,6 @@ final readonly class CreditService
         ?string $conversationId = null,
         ?string $idempotencyKey = null,
         int $webSearchCount = 0,
-        ?int $flatCredits = null,
     ): void {
         if (! $this->entitlements->metersCredits($workspace)) {
             return;
@@ -362,7 +361,7 @@ final readonly class CreditService
             return;
         }
 
-        $creditsCharged = $flatCredits ?? $this->calculateCredits($model, $toolCallsCount, $webSearchCount);
+        $creditsCharged = $this->calculateCredits($model, $toolCallsCount, $webSearchCount);
 
         DB::transaction(function () use ($workspace, $user, $type, $model, $inputTokens, $outputTokens, $creditsCharged, $toolCallsCount, $webSearchCount, $conversationId, $idempotencyKey): void {
             $balance = $this->lockedBalance($workspace);
@@ -575,23 +574,7 @@ final readonly class CreditService
             }
 
             if ($remainingDelta !== 0 || $usedDelta !== 0) {
-                $balance = AiCreditBalance::query()
-                    ->where('workspace_id', $workspace->getKey())
-                    ->lockForUpdate()
-                    ->first();
-
-                if (! $balance instanceof AiCreditBalance) {
-                    $bounds = $this->periods->boundsFor($workspace);
-
-                    $balance = AiCreditBalance::query()->create([
-                        'workspace_id' => $workspace->getKey(),
-                        'credits_remaining' => 0,
-                        'credits_used' => 0,
-                        'purchased_credits' => 0,
-                        'period_starts_at' => $bounds['start'],
-                        'period_ends_at' => $bounds['end'],
-                    ]);
-                }
+                $balance = $this->lockedBalance($workspace);
 
                 $newRemaining = max($balance->credits_remaining + $remainingDelta, 0);
 
@@ -751,23 +734,7 @@ final readonly class CreditService
         }
 
         DB::transaction(function () use ($workspace, $delta, $reason, $sysadminId): void {
-            $balance = AiCreditBalance::query()
-                ->where('workspace_id', $workspace->getKey())
-                ->lockForUpdate()
-                ->first();
-
-            if (! $balance instanceof AiCreditBalance) {
-                $bounds = $this->periods->boundsFor($workspace);
-
-                $balance = AiCreditBalance::query()->create([
-                    'workspace_id' => $workspace->getKey(),
-                    'credits_remaining' => 0,
-                    'credits_used' => 0,
-                    'purchased_credits' => 0,
-                    'period_starts_at' => $bounds['start'],
-                    'period_ends_at' => $bounds['end'],
-                ]);
-            }
+            $balance = $this->lockedBalance($workspace);
 
             if ($delta > 0) {
                 $balance->update([

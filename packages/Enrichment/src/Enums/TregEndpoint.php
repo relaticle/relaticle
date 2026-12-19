@@ -33,16 +33,6 @@ enum TregEndpoint: string
         };
     }
 
-    public function recipient(): string
-    {
-        return match ($this) {
-            self::GetLeadsPerson, self::GetLeadsCompany => 'GetLeads via Treg',
-            self::DescovoIdentity => 'Descovo via Treg',
-            self::Crawl4AiCompany => 'Crawl4AI via Treg',
-            self::HarvestProfile, self::HarvestCompany => 'HarvestAPI via Treg',
-        };
-    }
-
     public function url(): string
     {
         return "https://treg.to/call/{$this->value}";

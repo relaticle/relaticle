@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Database\Seeders\Showcase;
 
 use App\Actions\People\UpdatePeople;
+use App\Contracts\Entitlements;
 use App\Enums\CreationSource;
 use App\Enums\MediaCollection;
 use App\Models\Company;
@@ -68,11 +69,16 @@ final class ShowcaseEnrichment
      */
     public function seed(Workspace $workspace, User $owner, array $records): string
     {
-        if (config('hq.workspace_id') !== $workspace->getKey()) {
-            return 'Set RELATICLE_HQ_WORKSPACE_ID='.$workspace->getKey().' and seed again to add enrichment';
+        $allowed = false;
+        $this->withGateOpen(static function () use ($workspace, &$allowed): void {
+            $allowed = resolve(Entitlements::class)->enrichmentAllowance($workspace) > 0;
+            if ($allowed) {
+                resolve(CreateEnrichedAttributes::class)->execute($workspace);
+            }
+        });
+        if (! $allowed) {
+            return 'Enable enrichment for workspace '.$workspace->getKey().' and seed again to add enrichment';
         }
-
-        $this->withGateOpen(static fn (): int => resolve(CreateEnrichedAttributes::class)->execute($workspace));
 
         foreach (self::COMPANIES as $key => $profile) {
             $this->matched($owner, $records['company'][$key], EnrichmentKind::CompaniesProfile, $profile);
