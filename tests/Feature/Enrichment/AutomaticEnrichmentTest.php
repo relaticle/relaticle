@@ -605,14 +605,21 @@ it('waits a full refresh period after three failed refreshes in a row', function
     }
 
     expect(lookupOf($person))->status->toBe(EnrichmentStatus::Applied)->error->toBe('failed')->refresh_failures->toBeNull()
-        ->looked_up_at->toDateTimeString()->toBe('2027-06-13 10:00:00');
+        ->refresh_after->toDateTimeString()->toBe('2027-12-13 10:00:00')
+        ->looked_up_at->toDateTimeString()->toBe('2026-12-10 10:00:00');
 
     $this->artisan('enrichment:refresh')->expectsOutput('Queued 0 refresh(es).')->assertSuccessful();
+    $this->travelTo('2027-12-11 10:00:00');
+    $this->artisan('enrichment:prune')->expectsOutput('Cleared 1 stored profile(s).')->assertSuccessful();
+    $this->artisan('enrichment:refresh')->expectsOutput('Queued 0 refresh(es).')->assertSuccessful();
+
+    expect(lookupOf($person)->profile)->toBeNull();
     $this->travelTo('2027-12-14 10:00:00');
     refreshedWith($calls, 'CEO', 'VP of Growth');
     $this->artisan('enrichment:refresh')->expectsOutput('Queued 1 refresh(es).')->assertSuccessful();
 
-    expect(enrichedTitle($person))->toBe('CEO');
+    expect(enrichedTitle($person))->toBe('CEO')
+        ->and(lookupOf($person))->refresh_after->toBeNull()->looked_up_at->toDateTimeString()->toBe('2027-12-14 10:00:00');
     [$this->paid, $this->lookups] = [refreshCallLog(4), 5];
 });
 

@@ -13,14 +13,13 @@ return new class extends Migration
     public function up(): void
     {
         DB::statement('drop table if exists latest_attribute_clears');
-        // The latest change per record and attribute code, kept when it emptied the value and neither enrichment nor autofill made it.
+        // The latest change per record and attribute code, kept when it emptied the value. Enrichment and autofill never empty one.
         DB::statement(<<<'SQL'
             create temporary table latest_attribute_clears as
             select * from (
                 select distinct on (a.workspace_id, a.subject_type, a.subject_id, c.change ->> 'code')
                     row_number() over (order by a.id) as key, a.workspace_id, a.subject_type, a.subject_id, a.created_at,
-                    c.change ->> 'code' as code, c.change ->> 'type' as type, c.change -> 'new' -> 'value' as new_value,
-                    a.properties::jsonb ->> 'source' as source
+                    c.change ->> 'code' as code, c.change ->> 'type' as type, c.change -> 'new' -> 'value' as new_value
                 from activity_log a
                 cross join lateral jsonb_array_elements(case
                     when jsonb_typeof(a.properties::jsonb -> 'custom_attribute_changes') = 'array' then a.properties::jsonb -> 'custom_attribute_changes'
@@ -31,7 +30,6 @@ return new class extends Migration
             ) latest
             where coalesce(new_value, 'null'::jsonb) in ('null'::jsonb, '""'::jsonb, '[]'::jsonb)
                 and type is distinct from 'relation'
-                and (source is null or source not in ('enrichment', 'ai'))
         SQL);
         DB::statement('create index on latest_attribute_clears (key)');
 

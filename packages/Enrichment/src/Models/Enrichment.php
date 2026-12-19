@@ -47,6 +47,7 @@ use Relaticle\Enrichment\Enums\TregEndpoint;
  * @property CarbonImmutable|null $looked_up_at
  * @property CarbonImmutable|null $reserved_month
  * @property int|null $refresh_failures
+ * @property CarbonImmutable|null $refresh_after
  * @property-read Model|null $record
  * @property-read User|null $requester
  */
@@ -54,7 +55,7 @@ use Relaticle\Enrichment\Enums\TregEndpoint;
 #[Fillable([
     'workspace_id', 'record_type', 'record_id', 'kind', 'custom_attribute_id', 'status', 'source', 'requested_by',
     'inputs_fingerprint', 'attempt', 'profile', 'written', 'error', 'lookups', 'cost_micro',
-    'looked_up_at', 'reserved_month', 'refresh_failures',
+    'looked_up_at', 'reserved_month', 'refresh_failures', 'refresh_after',
 ])]
 final class Enrichment extends Model
 {
@@ -112,7 +113,7 @@ final class Enrichment extends Model
     }
 
     // A refresh that fails or finds no match keeps the earlier match, its profile and its lookup time, so it is due again.
-    // After REFRESH_TRIES of them in a row the row waits a full refresh period.
+    // After REFRESH_TRIES in a row it waits a refresh period, and looked_up_at stays the retention clock.
     /**
      * @param  array<string, mixed>  $attributes
      * @return array<string, mixed>
@@ -121,7 +122,7 @@ final class Enrichment extends Model
     {
         $status = $attributes['status'];
         if (in_array($status, [EnrichmentStatus::Applied, EnrichmentStatus::Restricted], true)) {
-            return [...$attributes, 'refresh_failures' => null];
+            return [...$attributes, 'refresh_failures' => null, 'refresh_after' => null];
         }
 
         if ($status === EnrichmentStatus::Queued || $this->refresh_failures === null) {
@@ -133,7 +134,7 @@ final class Enrichment extends Model
         return [
             'status' => EnrichmentStatus::Applied,
             'error' => $attributes['error'] ?? 'no_match',
-            ...($failures >= self::REFRESH_TRIES ? ['looked_up_at' => now(), 'refresh_failures' => null] : ['refresh_failures' => $failures]),
+            ...($failures >= self::REFRESH_TRIES ? ['refresh_after' => now()->addMonths(self::REFRESH_MONTHS), 'refresh_failures' => null] : ['refresh_failures' => $failures]),
         ];
     }
 
@@ -165,6 +166,7 @@ final class Enrichment extends Model
     {
         // A refresh makes one profile call, so only a live record that holds its LinkedIn link is due.
         $query->lookups()->where('status', EnrichmentStatus::Applied)->where('looked_up_at', '<', now()->subMonths(self::REFRESH_MONTHS))
+            ->where(static fn (Builder $after): Builder => $after->whereNull('refresh_after')->orWhere('refresh_after', '<=', now()))
             ->whereHasMorph('record', [People::class, Company::class], static fn (Builder $record): Builder => $record
                 ->withoutGlobalScope(WorkspaceScope::class)
                 ->whereHas('customAttributeValues', static fn (Builder $value): Builder => $value
@@ -188,6 +190,7 @@ final class Enrichment extends Model
             'looked_up_at' => 'datetime',
             'reserved_month' => 'date',
             'refresh_failures' => 'integer',
+            'refresh_after' => 'datetime',
         ];
     }
 }

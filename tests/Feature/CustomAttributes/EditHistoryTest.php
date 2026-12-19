@@ -148,7 +148,8 @@ it('stamps a clear from the menu, never a blank written with a new record, and l
     expect($stamp($this->person))->toBeNull();
 });
 
-it('stamps no clear when the assistant empties a value', function (): void {
+it('stamps a clear when a member approves an assistant clear', function (): void {
+    $this->travelTo('2026-12-19 09:00:00');
     livewire(ValueMenu::class)->call('paste', $this->key, $this->jobTitle->id, 'Founder')->assertReturned(true);
     $conversation = (string) str()->uuid7();
     DB::table('agent_conversations')->insert([
@@ -164,7 +165,7 @@ it('stamps no clear when the assistant empties a value', function (): void {
     expect(CustomAttributeValue::query()->where('entity_id', $this->person->id)->where('custom_attribute_id', $this->jobTitle->id)->sole())
         ->string_value->toBeNull()
         ->source->toBe(WriteSource::Ai)
-        ->cleared_at->toBeNull();
+        ->cleared_at->toDateTimeString()->toBe('2026-12-19 09:00:00');
 });
 
 it('refuses to paste or clear for a viewer and on a read-only attribute', function (): void {

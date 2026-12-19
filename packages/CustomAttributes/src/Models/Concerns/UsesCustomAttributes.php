@@ -17,7 +17,6 @@ use Relaticle\CustomAttributes\CustomAttributes;
 use Relaticle\CustomAttributes\Data\RecordLinkPayload;
 use Relaticle\CustomAttributes\Enums\CustomAttributesFeature;
 use Relaticle\CustomAttributes\Enums\LinkSide;
-use Relaticle\CustomAttributes\Enums\WriteSource;
 use Relaticle\CustomAttributes\Exceptions\UniqueCustomAttributeValueTaken;
 use Relaticle\CustomAttributes\FeatureSystem\FeatureManager;
 use Relaticle\CustomAttributes\Models\Contracts\HasCustomAttributes;
@@ -385,7 +384,7 @@ trait UsesCustomAttributes
             $customAttributeValue->confidence = $context->confidence;
             $customAttributeValue->reasoning = $context->reasoning;
             $customAttributeValue->citations = $context->citations === [] ? null : $context->citations;
-            $customAttributeValue->cleared_at = $this->clearedAtAfter($customAttributeValue, $customAttribute, $context->source);
+            $customAttributeValue->cleared_at = $this->clearedAtAfter($customAttributeValue, $customAttribute);
         }
 
         $customAttributeValue->save();
@@ -395,14 +394,15 @@ trait UsesCustomAttributes
         }
     }
 
-    // A blank row written with a new record is no clear, so only emptying a held value stamps one.
-    protected function clearedAtAfter(CustomAttributeValue $customAttributeValue, CustomAttribute $customAttribute, WriteSource $source): ?CarbonImmutable
+    // A blank row written with a new record is no clear, so only emptying a held value stamps one. Enrichment and
+    // autofill never write an empty value, so every clear, an approved chat proposal included, is a member's.
+    protected function clearedAtAfter(CustomAttributeValue $customAttributeValue, CustomAttribute $customAttribute): ?CarbonImmutable
     {
         $column = $customAttribute->getValueColumn();
 
         return match (true) {
             filled($customAttributeValue->getAttribute($column)) => null,
-            $customAttributeValue->exists && filled($customAttributeValue->getOriginal($column)) && ! $source->automatic() => now(),
+            $customAttributeValue->exists && filled($customAttributeValue->getOriginal($column)) => now(),
             default => $customAttributeValue->cleared_at,
         };
     }

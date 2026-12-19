@@ -12,6 +12,7 @@ return new class extends Migration
     {
         Schema::table('enrichments', function (Blueprint $table): void {
             $table->unsignedSmallInteger('refresh_failures')->nullable();
+            $table->timestamp('refresh_after')->nullable();
         });
     }
 };
