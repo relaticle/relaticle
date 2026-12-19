@@ -95,7 +95,7 @@ final readonly class RunEnrichments
 
         // The lock keeps each row runnable until the commit, so two members get one job per row and a reserved match is always queued.
         return DB::transaction(function () use ($user, $workspaceId, $ids, $fresh, $taken): array {
-            $open = Enrichment::query()->whereKey($ids)->whereIn('status', $taken)->lockForUpdate()->pluck('id')->all();
+            $open = Enrichment::query()->whereKey($ids)->whereIn('status', $taken)->orderBy('id')->lockForUpdate()->pluck('id')->all();
             $usage = EnrichmentUsage::for($workspaceId);
             $queued = array_values(array_filter(array_intersect($ids, $open), static fn (string $id): bool => $usage->reserve()));
             $unreserved = array_values(array_diff($open, $queued));

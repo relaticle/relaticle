@@ -37,7 +37,7 @@ final class SweepEnrichmentsCommand extends Command
 
         $force = $this->option('force') === true;
         [$this->records, $this->queued] = [0, 0];
-        Workspace::query()->eachById(function (Workspace $workspace) use ($enrich, $unseen, $entitlements, $force): void {
+        Workspace::query()->has('owner')->eachById(function (Workspace $workspace) use ($enrich, $unseen, $entitlements, $force): void {
             if ($entitlements->enrichmentAllowance($workspace) === 0) {
                 return;
             }

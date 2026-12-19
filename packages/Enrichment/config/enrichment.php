@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 return [
-    'live' => env('ENRICHMENT_LIVE', false) === true,
+    'live' => filter_var(env('ENRICHMENT_LIVE', false), FILTER_VALIDATE_BOOLEAN),
     'allowance' => (int) env('ENRICHMENT_ALLOWANCE', 500),
     'treg' => [
         'token' => env('ENRICHMENT_TREG_TOKEN'),

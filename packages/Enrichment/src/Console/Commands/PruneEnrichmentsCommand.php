@@ -9,6 +9,7 @@ use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Relaticle\Enrichment\Models\Enrichment;
 
 #[Description('Clear stored profiles a year after their lookup')]
@@ -34,9 +35,9 @@ final class PruneEnrichmentsCommand extends Command
     private function each(Builder $due, array $values): int
     {
         $changed = 0;
-        $due->eachById(function (Enrichment $row) use ($due, $values, &$changed): void {
+        $due->chunkById(500, static function (Collection $rows) use ($due, $values, &$changed): void {
             // The update repeats the due conditions, so a profile a lookup just stored is kept.
-            $changed += $due->clone()->where('workspace_id', $row->workspace_id)->whereKey($row->id)->update($values);
+            $changed += $due->clone()->whereKey($rows->modelKeys())->update($values);
         });
 
         return $changed;

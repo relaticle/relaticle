@@ -86,7 +86,8 @@ final readonly class RequestEnrichments
         }
 
         if (in_array($row->error, ['allowance', 'forbidden'], true)) {
-            $row->update(['error' => null]);
+            Enrichment::query()->whereKey($row->getKey())->whereIn('error', ['allowance', 'forbidden'])->update(['error' => null]);
+            $row->refresh();
         }
 
         return ['row' => $row, 'error' => null];

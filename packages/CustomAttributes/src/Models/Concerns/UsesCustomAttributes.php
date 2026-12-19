@@ -185,6 +185,11 @@ trait UsesCustomAttributes
         }
     }
 
+    public function flushPendingCustomAttributes(): void
+    {
+        $this->saveCustomAttributesFromTemp();
+    }
+
     /**
      * Save custom attributes from temporary storage after the model is created/updated.
      */

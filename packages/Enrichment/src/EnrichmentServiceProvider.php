@@ -79,6 +79,7 @@ final class EnrichmentServiceProvider extends ServiceProvider
             $model::created(static function (People|Company $record): void {
                 if (! in_array($record->creation_source, [CreationSource::SAMPLE, CreationSource::IMPORT], true)
                     && EnrichmentGate::allowance($record->workspace_id) > 0) {
+                    $record->flushPendingCustomAttributes();
                     dispatch(new EnrichNewRecord(EnrichmentKind::lookingUp($record), [$record->getKey()], $record->workspace_id))->afterCommit();
                 }
             });

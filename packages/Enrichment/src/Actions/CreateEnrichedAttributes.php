@@ -27,12 +27,12 @@ final readonly class CreateEnrichedAttributes
 
     public function execute(Workspace $workspace): int
     {
-        if (! EnrichmentGate::configured()) {
+        if (! EnrichmentGate::configured() || EnrichmentGate::allowance($workspace->getKey()) <= 0) {
             return 0;
         }
 
         $attributes = $this->attributes($workspace);
-        if (($this->pending($attributes, $workspace) === [] && $this->unlocked($attributes) === []) || EnrichmentGate::allowance($workspace->getKey()) <= 0) {
+        if ($this->pending($attributes, $workspace) === [] && $this->unlocked($attributes) === []) {
             return 0;
         }
 

@@ -34,7 +34,9 @@ final class StoreEnrichedPhoto implements ShouldBeEncrypted, ShouldBeUnique, Sho
         private readonly string $candidateId,
         private readonly string $url,
         private readonly string $target = 'photo',
-    ) {}
+    ) {
+        $this->onQueue('enrichment');
+    }
 
     /** @return list<BindWorkspace> */
     public function middleware(): array

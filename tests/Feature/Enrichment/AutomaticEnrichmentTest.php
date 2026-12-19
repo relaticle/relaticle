@@ -47,6 +47,7 @@ use Relaticle\Enrichment\Jobs\EnrichNewRecord;
 use Relaticle\Enrichment\Jobs\LookUpEnrichment;
 use Relaticle\Enrichment\Jobs\StoreEnrichedPhoto;
 use Relaticle\Enrichment\Models\Enrichment;
+use Relaticle\Enrichment\Suppressions;
 use Relaticle\ImportWizard\Data\ColumnData;
 use Relaticle\ImportWizard\Enums\RowMatchAction;
 use Relaticle\ImportWizard\Jobs\ExecuteImportJob;
@@ -728,4 +729,33 @@ it('refreshes a company with one profile call, keeping an edit and a value clear
         ->and(lookupOf($company))->status->toBe(EnrichmentStatus::Applied)->looked_up_at->toDateTimeString()->toBe('2027-06-11 10:00:00');
     $company = ['harvestapi.linkedin.company.profile', ['universalName' => 'birch-works']];
     [$this->paid, $this->lookups] = [[['getleadsio.companies.enrich', ['domain' => 'birch.test']], $company, $company], 2];
+});
+
+it('flushes pending custom attributes before dispatching EnrichNewRecord on non-transactional create', function (): void {
+    $valuesAtCreated = null;
+    People::created(static function (People $record) use (&$valuesAtCreated): void {
+        $valuesAtCreated = $record->customAttributeValues()->count();
+    });
+
+    $person = People::query()->create([
+        'workspace_id' => $this->workspace->getKey(),
+        'creator_id' => $this->user->getKey(),
+        'name' => 'Nora Reyes',
+        'custom_attributes' => ['emails' => ['nora@example.test']],
+    ]);
+
+    expect($valuesAtCreated)->toBeGreaterThan(0)
+        ->and(lookupOf($person)?->status)->toBe(EnrichmentStatus::Queued);
+});
+
+it('dispatches StoreEnrichedPhoto onto the enrichment queue and ignores Suppressions without a workspace', function (): void {
+    $job = new StoreEnrichedPhoto('row-1', $this->workspace->getKey(), 'cand-1', 'https://media.licdn.com/dms/image/nora.jpg');
+
+    expect($job->queue)->toBe('enrichment');
+
+    resolve(CurrentWorkspace::class)->forget();
+    $suppressions = resolve(Suppressions::class);
+    $suppressions->suppress('nora@example.test');
+
+    expect($suppressions->suppressed('nora@example.test'))->toBeFalse();
 });
