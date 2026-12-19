@@ -2133,6 +2133,12 @@ html.fi-record-stacked .fi-record-layout {
     @apply ms-1 rounded px-1 text-xs leading-5 font-normal text-gray-400 content-[attr(data-shortcut)] dark:text-gray-500;
 }
 
+@media (hover: none) {
+    .fi-modal-footer-actions [data-shortcut]::after {
+        @apply hidden;
+    }
+}
+
 .fi-modal-footer-actions .fi-btn.fi-color-primary[data-shortcut]::after {
     @apply bg-white/20 text-white/90 dark:text-white/90;
 }
@@ -2286,7 +2292,7 @@ html.fi-record-stacked .fi-record-layout {
 
 /* The variable picker, the chip tooltip and Variable settings float over the dialog. */
 :is(.fi-prompt-picker, .fi-prompt-settings, .fi-prompt-tooltip) {
-    @apply fixed z-50 divide-y-0;
+    @apply fixed z-50 max-w-[calc(100vw-2rem)] divide-y-0;
 }
 
 .fi-prompt-picker {
@@ -2297,7 +2303,7 @@ html.fi-record-stacked .fi-record-layout {
     }
 
     & .fi-prompt-picker-search {
-        @apply -mx-1 -mt-1 mb-1 gap-2 px-3;
+        @apply -mx-1 -mt-1 mb-1 gap-2 px-3 max-sm:mx-0 max-sm:mt-0;
     }
 
     & .fi-dropdown-list-item {
@@ -2326,7 +2332,7 @@ html.fi-record-stacked .fi-record-layout {
 }
 
 .fi-prompt-picker-back {
-    @apply -mx-1 -mt-1 mb-1 flex h-9 items-center gap-1.5 border-b border-gray-100 px-3 text-xs text-gray-500 hover:text-gray-700 dark:border-white/5 dark:text-gray-400 dark:hover:text-gray-200;
+    @apply -mx-1 -mt-1 mb-1 flex h-9 items-center gap-1.5 border-b border-gray-100 px-3 text-xs text-gray-500 outline-none hover:bg-[var(--surface-row-hover-bg)] hover:text-gray-700 focus-visible:bg-[var(--surface-row-hover-bg)] focus-visible:text-gray-700 max-sm:mx-0 max-sm:mt-0 dark:border-white/5 dark:text-gray-400 dark:hover:text-gray-200 dark:focus-visible:text-gray-200;
 }
 
 .fi-prompt-tooltip {

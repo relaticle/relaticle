@@ -73,7 +73,7 @@
                         <x-filament::dropdown.list.item
                             icon="lucide-settings"
                             :data-column-menu-item="$valueAction->settingsAction"
-                            x-on:click="window.columnPopoverAnchor = anchor?.getBoundingClientRect(); window.columnPopoverReturn = ((button) => () => button?.click())(trigger); choose(() => $wire.mountAction({{ \Illuminate\Support\Js::from($valueAction->settingsAction) }}, { attribute }), null)"
+                            x-on:click="openSettingsPopover({{ \Illuminate\Support\Js::from($valueAction->settingsAction) }})"
                         >
                             {{ ($valueAction->settingsLabel)() }}
                         </x-filament::dropdown.list.item>

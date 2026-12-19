@@ -16,8 +16,11 @@ use App\Filament\Tables\Concerns\PersistsTableState;
 use App\Filament\Tables\FilterBar\ConditionsFilter;
 use App\Filament\Tables\FilterBar\FilterFieldCatalog;
 use App\Models\CustomAttribute;
+use App\Models\Workspace;
+use App\Support\CustomAttributes\WorkspaceCustomAttributes;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Facades\Filament;
 use Filament\Tables\Columns\Column;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\TrashedFilter;
@@ -53,7 +56,7 @@ trait HasCustomAttributeColumns
     #[On('value-action-started')]
     public function markValuesPending(string $attribute, array $records): void
     {
-        $field = CustomAttribute::query()->find($attribute);
+        $field = $this->entityAttribute($attribute);
         $keys = array_slice(array_values(array_unique(array_filter($records, is_string(...)))), 0, ValueMenu::MAX_RECORDS);
         $waiting = $field instanceof CustomAttribute ? CustomAttributeHooks::pendingValues($field, $keys) : [];
 
@@ -71,7 +74,7 @@ trait HasCustomAttributeColumns
     public function hydrateHasCustomAttributeColumns(): void
     {
         foreach ($this->pendingValues as $attribute => $records) {
-            $field = CustomAttribute::query()->find($attribute);
+            $field = $this->entityAttribute($attribute);
             $waiting = $field instanceof CustomAttribute ? CustomAttributeHooks::pendingValues($field, $records) : [];
 
             if ($waiting === []) {
@@ -80,6 +83,20 @@ trait HasCustomAttributeColumns
                 $this->pendingValues[$attribute] = $waiting;
             }
         }
+    }
+
+    private function entityAttribute(string $attributeId): ?CustomAttribute
+    {
+        $workspace = Filament::getTenant();
+        if (! $workspace instanceof Workspace) {
+            return null;
+        }
+
+        $field = resolve(WorkspaceCustomAttributes::class)
+            ->forEntity($workspace, $this->tableEntity()->value)
+            ->firstWhere('id', $attributeId);
+
+        return $field instanceof CustomAttribute ? $field : null;
     }
 
     public function table(Table $table): Table

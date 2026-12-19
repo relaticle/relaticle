@@ -13,6 +13,7 @@ use Illuminate\Support\Str;
 use Relaticle\CustomAttributes\CustomAttributes;
 use Relaticle\CustomAttributes\Data\ValueAction;
 use Relaticle\CustomAttributes\Enums\WriteSource;
+use Relaticle\CustomAttributes\Facades\CustomAttributesType;
 use Relaticle\CustomAttributes\Models\Contracts\HasCustomAttributes;
 use Relaticle\CustomAttributes\Models\CustomAttribute;
 use Relaticle\CustomAttributes\Models\CustomAttributeValue;
@@ -103,13 +104,17 @@ final readonly class SourceMark
 
     public static function value(mixed $record, CustomAttribute $attribute): ?CustomAttributeValue
     {
-        if (! $record instanceof Model || ! $record instanceof HasCustomAttributes || $attribute->requiresRelationship()) {
+        if (! $record instanceof Model || ! $record instanceof HasCustomAttributes || $attribute->requiresRelationship() || CustomAttributesType::getFieldType($attribute->type) === null) {
             return null;
         }
 
         $values = $record->getRelationValue('customAttributeValues');
         $value = $values instanceof Collection ? $values->firstWhere('custom_attribute_id', $attribute->getKey()) : null;
 
-        return $value instanceof CustomAttributeValue && filled($value->getValue()) ? $value : null;
+        if (! $value instanceof CustomAttributeValue) {
+            return null;
+        }
+
+        return filled($value->getAttribute(CustomAttributeValue::getValueColumn($attribute->type))) ? $value : null;
     }
 }

@@ -11,6 +11,7 @@
         cardTimer: null,
         menu: false,
         history: false,
+        historyRequest: 0,
         loading: false,
         top: 0,
         left: 0,
@@ -297,6 +298,7 @@
         },
         async showHistory() {
             const rect = this.frame(this.target).getBoundingClientRect()
+            const request = ++this.historyRequest
             this.menu = false
             this.loading = true
             this.history = true
@@ -305,6 +307,9 @@
                 this.$refs.history.focus({ preventScroll: true })
             })
             await this.$wire.loadHistory(this.record, this.attribute)
+            if (request !== this.historyRequest || ! this.history) {
+                return
+            }
             this.loading = false
             this.$nextTick(() => this.placeBeside(rect))
         },
@@ -326,7 +331,7 @@
     x-on:keydown.escape.window="(menu || history) && escape()"
     x-on:resize.window="close(); hideHover(); hideCard()"
     x-on:scroll.window.capture="scrolled($event)"
-    x-on:livewire:navigating.window="close(); hideHover(); hideCard()"
+    x-on:livewire:navigating.window="pressEnd(); close(); hideHover(); hideCard()"
     data-value-menu-root
 >
     <div
@@ -404,7 +409,7 @@
         role="dialog"
         tabindex="-1"
         aria-label="{{ __('custom-attributes::custom-attributes.history.title') }}"
-        class="fi-value-history fixed z-60 flex outline-none max-h-96 w-80 max-w-[calc(100vw-1rem)] flex-col rounded-menu bg-white shadow-lg ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10"
+        class="fi-value-history fixed z-60 flex outline-none max-h-[min(24rem,calc(100dvh-1rem))] w-80 max-w-[calc(100vw-1rem)] flex-col rounded-menu bg-white shadow-lg ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10"
         data-value-history
     >
         <p class="px-3 pt-3 pb-2 text-sm font-medium text-gray-950 dark:text-white">
@@ -426,13 +431,13 @@
 
                         <p class="flex min-w-0 items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
                             @if ($entry['source'] === \Relaticle\CustomAttributes\Enums\WriteSource::Enrichment->value)
-                                <x-filament::icon icon="lucide-zap" class="size-4 shrink-0 text-gray-400" />
+                                <x-filament::icon icon="lucide-zap" class="size-4 shrink-0 text-gray-400 dark:text-gray-500" />
                             @elseif ($entry['source'] === \Relaticle\CustomAttributes\Enums\WriteSource::Ai->value)
-                                <x-filament::icon icon="lucide-sparkles" class="size-4 shrink-0 text-gray-400" />
+                                <x-filament::icon icon="lucide-sparkles" class="size-4 shrink-0 text-gray-400 dark:text-gray-500" />
                             @elseif (filled($entry['avatar']))
                                 <img src="{{ $entry['avatar'] }}" alt="" class="size-4 shrink-0 rounded-full object-cover" />
                             @else
-                                <x-filament::icon icon="lucide-circle-user" class="size-4 shrink-0 text-gray-400" />
+                                <x-filament::icon icon="lucide-circle-user" class="size-4 shrink-0 text-gray-400 dark:text-gray-500" />
                             @endif
                             <span class="truncate font-medium text-gray-950 dark:text-white" data-value-history-actor>{{ $entry['actor'] }}</span>
                             <span aria-hidden="true">·</span>
@@ -467,9 +472,9 @@
             x-on:pointerleave="$event.relatedTarget?.closest?.('.fi-ta-cell')?.querySelector('[data-value-hover]') === hover.cell || hideHover()"
             wire:key="value-hover-{{ $name }}"
             data-value-hover-button="{{ $name }}"
-            class="fixed z-30 inline-flex -translate-x-full -translate-y-1/2 items-center gap-1 rounded-menu-item bg-white px-1.5 py-0.5 text-xs font-medium text-gray-700 shadow-sm ring-1 ring-gray-950/10 hover:bg-gray-50 rtl:translate-x-full dark:bg-gray-900 dark:text-gray-200 dark:ring-white/20 dark:hover:bg-white/5"
+            class="fixed z-30 inline-flex -translate-x-full -translate-y-1/2 items-center gap-1 rounded-menu-item bg-white px-1.5 py-0.5 text-xs font-medium text-gray-700 shadow-sm ring-1 ring-gray-950/10 hover:bg-gray-50 rtl:translate-x-0 dark:bg-gray-900 dark:text-gray-200 dark:ring-white/20 dark:hover:bg-white/5"
         >
-            <x-filament::icon :icon="$action->icon" class="size-3.5 shrink-0 text-gray-400" />
+            <x-filament::icon :icon="$action->icon" class="size-3.5 shrink-0 text-gray-400 dark:text-gray-500" />
             {{ ($action->hoverLabel)() }}
         </button>
     @endforeach
@@ -480,7 +485,8 @@
         x-show="card.cell !== null"
         x-bind:style="{ top: `${card.top}px`, left: `${card.left}px` }"
         x-on:pointerleave="cardTimer || (cardTimer = setTimeout(() => hideCard(), 200))"
-        role="tooltip"
+        role="dialog"
+        aria-label="{{ __('custom-attributes::custom-attributes.confidence.title') }}"
         data-confidence-card
         class="fixed z-60 w-72 max-w-[calc(100vw-1rem)] rounded-menu bg-white p-3 shadow-lg ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10"
     >

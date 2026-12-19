@@ -1,13 +1,16 @@
-import { Editor, Node } from '@tiptap/core';
+import { Editor, Extension, Node } from '@tiptap/core';
 import Document from '@tiptap/extension-document';
 import Paragraph from '@tiptap/extension-paragraph';
 import Text from '@tiptap/extension-text';
 import Placeholder from '@tiptap/extension-placeholder';
 import Suggestion from '@tiptap/suggestion';
-import { PluginKey } from '@tiptap/pm/state';
+import { history, redo, undo } from '@tiptap/pm/history';
+import { keymap } from '@tiptap/pm/keymap';
+import { NodeSelection, PluginKey } from '@tiptap/pm/state';
 
 // The same grammar AutofillSetting::VARIABLE reads on the server.
 const TOKEN = /\{\{\s*([A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)?)\s*(?:\|([^{}|]*))?\}\}/g;
+const SUGGESTION_KEY = new PluginKey('promptVariable');
 const GAP = 4;
 const EDGE = 16;
 
@@ -20,13 +23,17 @@ const SEARCH = '<svg class="fi-icon" viewBox="0 0 24 24" fill="none" stroke="cur
 const SWAP = '<svg class="fi-icon fi-size-md size-menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg>';
 const TRASH = '<svg class="fi-icon fi-size-md size-menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>';
 
-export function token({ path, fallback }) {
-    const clean = String(fallback ?? '').replace(/[{}|]/g, '').trim();
+function cleanFallback(value) {
+    return String(value ?? '').replace(/[{}|]/g, '').trim();
+}
+
+function token({ path, fallback }) {
+    const clean = cleanFallback(fallback);
 
     return clean === '' ? `{{${path}}}` : `{{${path}|${clean}}}`;
 }
 
-export function serialize(doc) {
+function serialize(doc) {
     return (doc?.content ?? []).map((block) => (block.content ?? []).map((node) => {
         if (node.type === 'text') {
             return node.text;
@@ -36,7 +43,7 @@ export function serialize(doc) {
     }).join('')).join('\n');
 }
 
-export function parse(text) {
+function parse(text) {
     return {
         type: 'doc',
         content: String(text ?? '').split('\n').map((line) => {
@@ -48,7 +55,7 @@ export function parse(text) {
                     content.push({ type: 'text', text: line.slice(last, match.index) });
                 }
 
-                content.push({ type: 'variable', attrs: { path: match[1], fallback: (match[2] ?? '').trim() } });
+                content.push({ type: 'variable', attrs: { path: match[1], fallback: cleanFallback(match[2]) } });
                 last = match.index + match[0].length;
             }
 
@@ -70,26 +77,47 @@ function escapeHtml(value) {
 }
 
 function place(panel, rect) {
+    panel.style.maxHeight = '';
     const width = panel.offsetWidth;
     const height = panel.offsetHeight;
-    const below = rect.bottom + GAP;
-    const top = below + height > window.innerHeight - EDGE && rect.top - height - GAP > EDGE
-        ? rect.top - height - GAP
-        : below;
+    const roomBelow = window.innerHeight - rect.bottom - GAP - EDGE;
+    const roomAbove = rect.top - GAP - EDGE;
+    const flipAbove = height > roomBelow && roomAbove > roomBelow;
+    const room = Math.max(80, flipAbove ? roomAbove : roomBelow);
+    const placedHeight = Math.min(height, room);
+    const top = flipAbove
+        ? Math.max(EDGE, rect.top - GAP - placedHeight)
+        : Math.max(EDGE, rect.bottom + GAP);
 
-    panel.style.top = `${Math.max(EDGE, top)}px`;
+    panel.style.top = `${top}px`;
     panel.style.left = `${Math.max(EDGE, Math.min(rect.left, window.innerWidth - width - EDGE))}px`;
-    panel.style.maxHeight = `min(var(--spacing-menu-max), ${window.innerHeight - Math.max(EDGE, top) - EDGE}px)`;
+    panel.style.maxHeight = `min(var(--spacing-menu-max), ${room}px)`;
+}
+
+function coordsRect(coords) {
+    if (! coords) {
+        return null;
+    }
+
+    return {
+        left: coords.left,
+        right: coords.right,
+        top: coords.top,
+        bottom: coords.bottom,
+    };
 }
 
 // Owns the three floating parts of one editor: the variable picker, the chip tooltip and Variable settings.
 class Popovers {
-    constructor(layer, variables, texts) {
-        this.layer = layer;
+    constructor(root, variables, texts) {
+        this.root = root;
+        this.host = root.closest('.fi-modal-window') ?? document.body;
         this.variables = variables;
         this.texts = texts;
         this.labels = {};
         this.icons = {};
+        this.onExitSuggestion = null;
+        this.onRestoreFocus = null;
 
         for (const node of variables) {
             this.labels[node.path] = node.label;
@@ -108,17 +136,58 @@ class Popovers {
                 return;
             }
 
-            if (this.picker && ! this.picker.fromSuggestion) {
-                this.closePicker();
+            if (this.picker) {
+                if (this.picker.fromSuggestion) {
+                    this.onExitSuggestion?.();
+                } else {
+                    this.closePicker();
+                }
             }
 
             this.closeSettings();
         };
+        this.onScroll = (event) => {
+            if (this.picker?.panel.contains(event.target) || this.settingsEl?.contains(event.target)) {
+                return;
+            }
+
+            if (! event.target?.contains?.(this.root)) {
+                return;
+            }
+
+            this.hideTooltip();
+            if (this.picker) {
+                if (this.picker.fromSuggestion) {
+                    this.onExitSuggestion?.();
+                } else {
+                    this.closePicker();
+                }
+            }
+
+            this.closeSettings();
+        };
+        this.onResize = () => {
+            this.hideTooltip();
+            if (this.picker) {
+                if (this.picker.fromSuggestion) {
+                    this.onExitSuggestion?.();
+                } else {
+                    this.closePicker();
+                }
+            }
+
+            this.closeSettings();
+        };
+
         document.addEventListener('mousedown', this.onOutside, true);
+        window.addEventListener('scroll', this.onScroll, true);
+        window.addEventListener('resize', this.onResize);
     }
 
     destroy() {
         document.removeEventListener('mousedown', this.onOutside, true);
+        window.removeEventListener('scroll', this.onScroll, true);
+        window.removeEventListener('resize', this.onResize);
         this.closePicker();
         this.hideTooltip();
         this.closeSettings();
@@ -127,10 +196,15 @@ class Popovers {
     // Picker
 
     openPicker({ rect, query = '', onPick, fromSuggestion = false, search = false }) {
+        if (! rect) {
+            return;
+        }
+
         this.hideTooltip();
         this.closeSettings();
 
-        if (! this.picker) {
+        if (! this.picker || this.picker.search !== search) {
+            this.closePicker();
             const panel = document.createElement('div');
             panel.className = 'fi-dropdown-panel fi-prompt-picker';
             panel.setAttribute('role', 'menu');
@@ -139,25 +213,57 @@ class Popovers {
                     event.preventDefault();
                 }
             });
-            this.layer.appendChild(panel);
-            this.picker = { panel, view: null, active: 0 };
+            panel.addEventListener('keydown', (event) => {
+                if (this.pickerKey(event)) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                }
+            });
+
+            let searchInput = null;
+            if (search) {
+                const label = document.createElement('label');
+                label.className = 'fi-view-settings-search fi-prompt-picker-search';
+                label.innerHTML = `${SEARCH}<input type="search" autocomplete="off" placeholder="${escapeHtml(this.texts.search)}" aria-label="${escapeHtml(this.texts.search)}" />`;
+                searchInput = label.querySelector('input');
+                searchInput.value = query;
+                searchInput.addEventListener('input', () => {
+                    if (! this.picker) {
+                        return;
+                    }
+
+                    this.picker.query = searchInput.value;
+                    this.picker.active = 0;
+                    this.renderPicker();
+                });
+                panel.appendChild(label);
+            }
+
+            const body = document.createElement('div');
+            body.className = 'contents';
+            panel.appendChild(body);
+            this.host.appendChild(panel);
+            this.picker = { panel, body, searchInput, view: null, active: 0 };
         }
 
         Object.assign(this.picker, { rect, query, onPick, fromSuggestion, search });
         if (! fromSuggestion) {
             this.picker.view = null;
             this.picker.active = 0;
+            if (this.picker.searchInput && this.picker.searchInput.value !== query) {
+                this.picker.searchInput.value = query;
+            }
         }
 
         this.renderPicker();
 
         if (search) {
-            this.picker.panel.querySelector('input')?.focus();
+            this.picker.searchInput?.focus({ preventScroll: true });
         }
     }
 
     updatePicker({ rect, query }) {
-        if (! this.picker) {
+        if (! this.picker || ! rect) {
             return;
         }
 
@@ -181,9 +287,13 @@ class Popovers {
 
         if (view !== null) {
             const branch = this.variables.find((node) => node.path === view);
+            if (! branch) {
+                return [];
+            }
+
             const rows = [{ kind: 'leaf', path: branch.path, label: branch.label, icon: branch.icon }];
 
-            for (const child of branch.children) {
+            for (const child of branch.children ?? []) {
                 rows.push({ kind: 'leaf', path: child.path, label: child.label, icon: child.icon, nested: true });
             }
 
@@ -213,9 +323,6 @@ class Popovers {
         picker.active = Math.min(picker.active, Math.max(rows.length - 1, 0));
         const branch = picker.view === null ? null : this.variables.find((node) => node.path === picker.view);
 
-        const search = picker.search
-            ? `<label class="fi-view-settings-search fi-prompt-picker-search">${SEARCH}<input type="search" autocomplete="off" value="${escapeHtml(picker.query)}" placeholder="${escapeHtml(this.texts.search)}" aria-label="${escapeHtml(this.texts.search)}" /></label>`
-            : '';
         const back = branch
             ? `<button type="button" class="fi-prompt-picker-back" data-back aria-label="${escapeHtml(this.texts.back)}">${CHEVRON_LEFT}<span>${escapeHtml(branch.label)}</span></button>`
             : '';
@@ -228,42 +335,21 @@ class Popovers {
             </button>`).join('');
         const empty = rows.length === 0 ? `<p class="fi-menu-empty">${escapeHtml(this.texts.noMatches)}</p>` : '';
 
-        const hadFocus = picker.panel.querySelector('input') === document.activeElement;
-        picker.panel.innerHTML = `${search}${back}<div class="fi-dropdown-list fi-prompt-picker-list">${items}${empty}</div>`;
+        picker.body.innerHTML = `${back}<div class="fi-dropdown-list fi-prompt-picker-list">${items}${empty}</div>`;
 
-        picker.panel.querySelector('[data-back]')?.addEventListener('click', () => this.back());
-        picker.panel.querySelectorAll('[data-index]').forEach((button) => {
+        picker.body.querySelector('[data-back]')?.addEventListener('click', () => this.back());
+        picker.body.querySelectorAll('[data-index]').forEach((button) => {
             button.addEventListener('click', () => this.choose(rows[Number(button.dataset.index)]));
             button.addEventListener('mousemove', () => {
                 if (picker.active !== Number(button.dataset.index)) {
                     picker.active = Number(button.dataset.index);
-                    picker.panel.querySelectorAll('[data-index]').forEach((other) => other.classList.toggle('fi-prompt-picker-active', other === button));
+                    picker.body.querySelectorAll('[data-index]').forEach((other) => other.classList.toggle('fi-prompt-picker-active', other === button));
                 }
             });
         });
 
-        const input = picker.panel.querySelector('input');
-        if (input) {
-            input.addEventListener('input', () => {
-                picker.query = input.value;
-                picker.active = 0;
-                this.renderPicker();
-            });
-            input.addEventListener('keydown', (event) => {
-                if (this.pickerKey(event)) {
-                    event.preventDefault();
-                    event.stopPropagation();
-                }
-            });
-
-            if (hadFocus) {
-                input.focus();
-                input.setSelectionRange(input.value.length, input.value.length);
-            }
-        }
-
         place(picker.panel, picker.rect);
-        picker.panel.querySelector('.fi-prompt-picker-active')?.scrollIntoView({ block: 'nearest' });
+        picker.body.querySelector('.fi-prompt-picker-active')?.scrollIntoView({ block: 'nearest' });
     }
 
     choose(row) {
@@ -296,6 +382,7 @@ class Popovers {
         }
 
         const rows = this.pickerRows();
+        const inSearch = event.target === this.picker.searchInput && this.picker.searchInput.value !== '';
 
         switch (event.key) {
             case 'ArrowDown':
@@ -318,7 +405,7 @@ class Popovers {
 
                 return true;
             case 'ArrowRight':
-                if (rows[this.picker.active]?.kind === 'branch') {
+                if (! inSearch && rows[this.picker.active]?.kind === 'branch') {
                     this.choose(rows[this.picker.active]);
 
                     return true;
@@ -326,7 +413,7 @@ class Popovers {
 
                 return false;
             case 'ArrowLeft':
-                if (this.picker.view !== null) {
+                if (! inSearch && this.picker.view !== null) {
                     this.back();
 
                     return true;
@@ -337,7 +424,11 @@ class Popovers {
                 if (this.picker.view !== null) {
                     this.back();
                 } else {
+                    const restore = ! this.picker.fromSuggestion;
                     this.closePicker();
+                    if (restore) {
+                        this.onRestoreFocus?.();
+                    }
                 }
 
                 return true;
@@ -355,13 +446,14 @@ class Popovers {
 
         this.hideTooltip();
         const label = this.labels[attrs.path];
+        const fallback = cleanFallback(attrs.fallback);
         const tooltip = document.createElement('div');
         tooltip.className = 'fi-prompt-tooltip';
         tooltip.setAttribute('role', 'tooltip');
         tooltip.innerHTML = `<p class="fi-prompt-tooltip-title">${escapeHtml(label ?? attrs.path)}</p>${label === undefined
             ? `<p class="fi-prompt-tooltip-note">${WARNING}<span>${escapeHtml(this.texts.unknown)}</span></p>`
-            : (attrs.fallback ? '' : `<p class="fi-prompt-tooltip-note">${WARNING}<span>${escapeHtml(this.texts.noFallback)}</span></p>`)}`;
-        this.layer.appendChild(tooltip);
+            : (fallback ? '' : `<p class="fi-prompt-tooltip-note">${WARNING}<span>${escapeHtml(this.texts.noFallback)}</span></p>`)}`;
+        this.host.appendChild(tooltip);
 
         const rect = chip.getBoundingClientRect();
         const top = rect.top - tooltip.offsetHeight - GAP;
@@ -399,16 +491,17 @@ class Popovers {
                 <button type="button" class="fi-btn fi-size-sm fi-color-gray fi-btn-color-gray fi-outlined fi-prompt-settings-change" data-change>${SWAP}<span>${escapeHtml(this.texts.change)}</span></button>
                 <button type="button" class="fi-icon-btn fi-size-md fi-color-gray fi-prompt-settings-remove" data-remove aria-label="${escapeHtml(this.texts.remove)}" title="${escapeHtml(this.texts.remove)}">${TRASH}</button>
             </div>`;
-        this.layer.appendChild(panel);
+        this.host.appendChild(panel);
         this.settingsEl = panel;
 
         const input = panel.querySelector('input');
         input.addEventListener('input', () => setFallback(input.value));
         panel.addEventListener('keydown', (event) => {
-            if (event.key === 'Escape' || event.key === 'Enter') {
+            if (event.key === 'Escape' || (event.key === 'Enter' && event.target === input)) {
                 event.preventDefault();
                 event.stopPropagation();
                 this.closeSettings();
+                this.onRestoreFocus?.();
             }
         });
         panel.querySelector('[data-change]').addEventListener('click', () => {
@@ -422,7 +515,7 @@ class Popovers {
         });
 
         place(panel, chip.getBoundingClientRect());
-        input.focus();
+        input.focus({ preventScroll: true });
     }
 
     closeSettings() {
@@ -430,6 +523,54 @@ class Popovers {
         this.settingsEl = null;
     }
 }
+
+function openChipSettings(popovers, editor, chip, node, getPos) {
+    if (! editor.isEditable) {
+        return;
+    }
+
+    const update = (attrs) => editor.chain().command(({ tr }) => {
+        const pos = getPos();
+        if (typeof pos !== 'number') {
+            return false;
+        }
+
+        const current = tr.doc.nodeAt(pos);
+        if (! current || current.type.name !== 'variable') {
+            return false;
+        }
+
+        tr.setNodeMarkup(pos, undefined, { ...current.attrs, ...attrs });
+
+        return true;
+    }).run();
+
+    popovers.openSettings(chip, node.attrs, {
+        setFallback: (fallback) => update({ fallback }),
+        change: (rect) => popovers.openPicker({ rect, search: true, onPick: (path) => update({ path }) }),
+        remove: () => {
+            const pos = getPos();
+            if (typeof pos === 'number') {
+                editor.chain().focus().deleteRange({ from: pos, to: pos + node.nodeSize }).run();
+            }
+        },
+    });
+}
+
+const promptHistory = Extension.create({
+    name: 'promptHistory',
+
+    addProseMirrorPlugins() {
+        return [
+            history(),
+            keymap({
+                'Mod-z': undo,
+                'Shift-Mod-z': redo,
+                'Mod-y': redo,
+            }),
+        ];
+    },
+});
 
 function variableNode(popovers) {
     return Node.create({
@@ -441,8 +582,14 @@ function variableNode(popovers) {
 
         addAttributes() {
             return {
-                path: { default: null },
-                fallback: { default: '' },
+                path: {
+                    default: null,
+                    parseHTML: (element) => element.getAttribute('data-variable-path'),
+                },
+                fallback: {
+                    default: '',
+                    parseHTML: (element) => cleanFallback(element.getAttribute('data-variable-fallback')),
+                },
             };
         },
 
@@ -451,7 +598,12 @@ function variableNode(popovers) {
         },
 
         renderHTML({ node }) {
-            return ['span', { 'data-variable-path': node.attrs.path }, token(node.attrs)];
+            const fallback = cleanFallback(node.attrs.fallback);
+
+            return ['span', {
+                'data-variable-path': node.attrs.path,
+                ...(fallback ? { 'data-variable-fallback': fallback } : {}),
+            }, token(node.attrs)];
         },
 
         renderText({ node }) {
@@ -466,33 +618,21 @@ function variableNode(popovers) {
 
                 const paint = () => {
                     const label = popovers.labels[node.attrs.path];
+                    const fallback = cleanFallback(node.attrs.fallback);
                     chip.dataset.variablePath = node.attrs.path;
-                    chip.textContent = `{ ${label ?? node.attrs.path} }`;
+                    chip.textContent = `{\u00A0${label ?? node.attrs.path}\u00A0}`;
                     chip.className = [
                         'fi-prompt-variable',
                         label === undefined ? 'fi-prompt-variable-unknown' : '',
-                        label !== undefined && ! node.attrs.fallback ? 'fi-prompt-variable-warning' : '',
+                        label !== undefined && ! fallback ? 'fi-prompt-variable-warning' : '',
                     ].filter(Boolean).join(' ');
                 };
-                const update = (attrs) => editor.chain().command(({ tr }) => {
-                    tr.setNodeMarkup(getPos(), undefined, { ...node.attrs, ...attrs });
-
-                    return true;
-                }).run();
 
                 chip.addEventListener('mouseenter', () => popovers.showTooltip(chip, node.attrs));
                 chip.addEventListener('mouseleave', () => popovers.hideTooltip());
                 chip.addEventListener('click', (event) => {
                     event.preventDefault();
-                    if (! editor.isEditable) {
-                        return;
-                    }
-
-                    popovers.openSettings(chip, node.attrs, {
-                        setFallback: (fallback) => update({ fallback }),
-                        change: (rect) => popovers.openPicker({ rect, search: true, onPick: (path) => update({ path }) }),
-                        remove: () => editor.chain().focus().deleteRange({ from: getPos(), to: getPos() + node.nodeSize }).run(),
-                    });
+                    openChipSettings(popovers, editor, chip, node, getPos);
                 });
 
                 paint();
@@ -519,7 +659,7 @@ function variableNode(popovers) {
             return [Suggestion({
                 editor: this.editor,
                 char: '{',
-                pluginKey: new PluginKey('promptVariable'),
+                pluginKey: SUGGESTION_KEY,
                 allowSpaces: true,
                 allowedPrefixes: null,
                 command: ({ editor, range, props }) => {
@@ -528,15 +668,16 @@ function variableNode(popovers) {
                 render: () => {
                     let command = null;
                     const onPick = (path) => command?.({ path });
+                    const rectFor = (props) => props.clientRect?.() ?? coordsRect(props.editor?.view?.coordsAtPos(props.range.from));
 
                     return {
                         onStart: (props) => {
                             command = props.command;
-                            popovers.openPicker({ rect: props.clientRect(), query: props.query, onPick, fromSuggestion: true });
+                            popovers.openPicker({ rect: rectFor(props), query: props.query, onPick, fromSuggestion: true });
                         },
                         onUpdate: (props) => {
                             command = props.command;
-                            popovers.updatePicker({ rect: props.clientRect(), query: props.query });
+                            popovers.updatePicker({ rect: rectFor(props), query: props.query });
                         },
                         onKeyDown: ({ event }) => {
                             const handled = popovers.pickerKey(event);
@@ -554,13 +695,26 @@ function variableNode(popovers) {
     });
 }
 
-export function enrichmentPromptEditor({ state, variables, placeholder, texts, disabled }) {
+function enrichmentPromptEditor({ state, variables, placeholder, texts, disabled }) {
     return {
         state,
         serialized: null,
 
         init() {
-            const popovers = new Popovers(this.$refs.layer, variables, texts);
+            const popovers = new Popovers(this.$el, variables, texts);
+            const editorId = this.$refs.editor.id;
+            const label = editorId ? document.querySelector(`label[for="${CSS.escape(editorId)}"]`) : null;
+            if (label && ! label.id) {
+                label.id = `${editorId}-label`;
+            }
+
+            const attributes = {
+                class: 'fi-prompt-editor-input',
+                'aria-multiline': 'true',
+                role: 'textbox',
+                ...(label?.id ? { 'aria-labelledby': label.id } : {}),
+            };
+
             const editor = new Editor({
                 element: this.$refs.editor,
                 editable: ! disabled,
@@ -568,12 +722,37 @@ export function enrichmentPromptEditor({ state, variables, placeholder, texts, d
                     Document,
                     Paragraph,
                     Text,
+                    promptHistory,
                     Placeholder.configure({ placeholder: placeholder ?? '' }),
                     variableNode(popovers),
                 ],
                 content: parse(this.state),
                 editorProps: {
-                    attributes: { class: 'fi-prompt-editor-input', 'aria-multiline': 'true', role: 'textbox' },
+                    attributes,
+                    handleKeyDown: (view, event) => {
+                        if (event.key === 'Escape' && popovers.picker?.view !== null) {
+                            event.preventDefault();
+                            event.stopPropagation();
+                            popovers.back();
+
+                            return true;
+                        }
+
+                        if ((event.key === 'Enter' || event.key === ' ') && ! popovers.picker && ! popovers.settingsEl) {
+                            const { selection } = view.state;
+                            if (selection instanceof NodeSelection && selection.node.type.name === 'variable') {
+                                const dom = view.nodeDOM(selection.from);
+                                if (dom instanceof HTMLElement) {
+                                    event.preventDefault();
+                                    openChipSettings(popovers, editor, dom, selection.node, () => selection.from);
+
+                                    return true;
+                                }
+                            }
+                        }
+
+                        return false;
+                    },
                     handlePaste: (view, event) => {
                         const text = event.clipboardData?.getData('text/plain') ?? '';
                         if (! new RegExp(TOKEN.source).test(text)) {
@@ -582,7 +761,7 @@ export function enrichmentPromptEditor({ state, variables, placeholder, texts, d
 
                         const doc = parse(text);
                         const content = doc.content.length === 1 ? (doc.content[0].content ?? []) : doc.content;
-                        editors.get(this.$refs.editor)?.chain().focus().insertContent(content).run();
+                        editors.get(this.$refs.editor)?.editor.chain().focus().insertContent(content).run();
 
                         return true;
                     },
@@ -593,7 +772,25 @@ export function enrichmentPromptEditor({ state, variables, placeholder, texts, d
                 },
             });
 
-            editors.set(this.$refs.editor, { editor, popovers, chain: () => editor.chain() });
+            popovers.onExitSuggestion = () => {
+                if (! editor.isDestroyed) {
+                    editor.view.dispatch(editor.state.tr.setMeta(SUGGESTION_KEY, { exit: true }));
+                }
+            };
+            popovers.onRestoreFocus = () => {
+                if (! editor.isDestroyed) {
+                    editor.commands.focus();
+                }
+            };
+
+            const onLabelClick = () => {
+                if (! editor.isDestroyed) {
+                    editor.commands.focus();
+                }
+            };
+            label?.addEventListener('click', onLabelClick);
+
+            editors.set(this.$refs.editor, { editor, popovers, label, onLabelClick });
             this.serialized = serialize(editor.getJSON());
 
             this.$watch('state', (value) => {
@@ -608,6 +805,7 @@ export function enrichmentPromptEditor({ state, variables, placeholder, texts, d
 
         destroy() {
             const entry = editors.get(this.$refs.editor);
+            entry?.label?.removeEventListener('click', entry.onLabelClick);
             entry?.popovers.destroy();
             entry?.editor.destroy();
             editors.delete(this.$refs.editor);

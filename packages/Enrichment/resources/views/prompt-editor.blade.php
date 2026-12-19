@@ -36,6 +36,5 @@
                 </button>
             </div>
         </x-filament::input.wrapper>
-        <div wire:ignore x-ref="layer"></div>
     </div>
 </x-dynamic-component>

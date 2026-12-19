@@ -36,9 +36,8 @@ use Relaticle\CustomAttributes\Models\CustomAttribute;
 use Relaticle\CustomAttributes\Models\CustomAttributeOption;
 
 /**
- * Livewire component for managing custom attributes in a flat table layout.
- *
- * Shows ALL fields for the entity type with search, reordering, and inline editing.
+ * @property-read Collection<int, CustomAttribute> $activeFields
+ * @property-read Collection<int, CustomAttribute> $inactiveFields
  */
 final class ManageFieldsTable extends Component implements HasActions, HasForms
 {
@@ -240,7 +239,9 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
             ->label(__("custom-attributes::custom-attributes.field.actions.{$label}"))
             ->icon('lucide-copy')
             ->actionJs(function (array $arguments) use ($value): string {
-                $field = $this->findField($arguments['fieldId']);
+                $field = $this->activeFields->firstWhere('id', $arguments['fieldId'])
+                    ?? $this->inactiveFields->firstWhere('id', $arguments['fieldId'])
+                    ?? $this->findField($arguments['fieldId']);
 
                 return sprintf(
                     'navigator.clipboard.writeText(%s).then(() => new FilamentNotification().title(%s).success().send()); close()',

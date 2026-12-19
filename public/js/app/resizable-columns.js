@@ -729,14 +729,23 @@
     }
 
     function registerColumnMenu() {
+        const clearColumnPopover = () => {
+            window.columnPopoverAnchor = null
+            window.columnPopoverReturn = null
+        }
+
+        document.addEventListener('livewire:navigating', clearColumnPopover)
+
         // A settings panel opened from the column menu sits under the column header, as the menu did.
         window.columnPopoverStyle = (panel) => {
             const rect = window.columnPopoverAnchor
             if (!rect) return ''
 
-            const width = Math.min(parseFloat(getComputedStyle(panel).width) || 352, document.documentElement.clientWidth - 16)
-            const left = Math.max(8, Math.min(rect.left, document.documentElement.clientWidth - width - 8))
-            const top = rect.bottom + 4
+            const viewportWidth = document.documentElement.clientWidth
+            const viewportHeight = document.documentElement.clientHeight
+            const width = Math.min(parseFloat(getComputedStyle(panel).width) || 352, viewportWidth - 16)
+            const left = Math.max(8, Math.min(rect.left, viewportWidth - width - 8))
+            const top = Math.max(8, Math.min(rect.bottom + 4, Math.max(8, viewportHeight - 240)))
 
             return `top: ${top}px; left: ${left}px; max-height: calc(100dvh - ${top + 8}px)`
         }
@@ -864,6 +873,19 @@
 
                 labelFocus = { target: (table) => columnHandle(table, column), opened: false }
                 this.choose(() => this.$wire.mountAction('editTableColumnLabel', { column }), null)
+            },
+
+            openSettingsPopover(action) {
+                const table = this.$el.closest('.fi-ta')
+                const column = this.column
+                const attribute = this.attribute
+                window.columnPopoverAnchor = this.anchor?.getBoundingClientRect() ?? null
+                window.columnPopoverReturn = () => {
+                    window.columnPopoverAnchor = null
+                    window.columnPopoverReturn = null
+                    columnHandle(table, column)?.click()
+                }
+                this.choose(() => this.$wire.mountAction(action, { attribute }), null)
             },
         }))
     }
