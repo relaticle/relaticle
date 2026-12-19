@@ -17,6 +17,7 @@ use Relaticle\CustomAttributes\CustomAttributes;
 use Relaticle\CustomAttributes\Data\RecordLinkPayload;
 use Relaticle\CustomAttributes\Enums\CustomAttributesFeature;
 use Relaticle\CustomAttributes\Enums\LinkSide;
+use Relaticle\CustomAttributes\Enums\WriteSource;
 use Relaticle\CustomAttributes\Exceptions\UniqueCustomAttributeValueTaken;
 use Relaticle\CustomAttributes\FeatureSystem\FeatureManager;
 use Relaticle\CustomAttributes\Models\Contracts\HasCustomAttributes;
@@ -381,14 +382,21 @@ trait UsesCustomAttributes
 
         $customAttributeValue->setValue($value);
         $context = CustomAttributes::writeContext();
+        $targeted = $context->attributeCode === null || $context->attributeCode === $customAttribute->code;
+        $hasValue = filled($customAttributeValue->getAttribute($customAttribute->getValueColumn()));
+        $restamp = $targeted && $context->confidence !== null;
 
         // A rated write restamps an unchanged value too, so its rating stays the latest one.
-        if (! $customAttributeValue->exists || $customAttributeValue->isDirty() || $context->confidence !== null) {
+        if ($targeted && ($customAttributeValue->isDirty() || $restamp || (! $customAttributeValue->exists && $hasValue))) {
             $customAttributeValue->source = $context->source;
             $customAttributeValue->updated_at = now();
             $customAttributeValue->confidence = $context->confidence;
             $customAttributeValue->reasoning = $context->reasoning;
             $customAttributeValue->citations = $context->citations === [] ? null : $context->citations;
+            $customAttributeValue->cleared_at = $this->clearedAtAfter($customAttributeValue, $customAttribute);
+        } elseif (! $customAttributeValue->exists || $customAttributeValue->isDirty()) {
+            $customAttributeValue->source ??= WriteSource::User;
+            $customAttributeValue->updated_at = now();
             $customAttributeValue->cleared_at = $this->clearedAtAfter($customAttributeValue, $customAttribute);
         }
 

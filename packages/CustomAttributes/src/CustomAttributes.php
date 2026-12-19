@@ -498,10 +498,10 @@ final class CustomAttributes
      * @param  list<string>  $citations
      * @return TReturn
      */
-    public static function writing(WriteSource $source, Closure $callback, ?Model $actor = null, ?float $confidence = null, ?string $reasoning = null, array $citations = []): mixed
+    public static function writing(WriteSource $source, Closure $callback, ?Model $actor = null, ?float $confidence = null, ?string $reasoning = null, array $citations = [], ?string $attributeCode = null): mixed
     {
         $previous = self::$writeContext;
-        self::$writeContext = new WriteContext($source, $actor ?? self::authenticatedActor(), $confidence, $reasoning, $citations);
+        self::$writeContext = new WriteContext($source, $actor ?? self::authenticatedActor(), $confidence, $reasoning, $citations, $attributeCode);
 
         try {
             return $callback();

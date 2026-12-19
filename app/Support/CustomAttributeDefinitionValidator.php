@@ -209,12 +209,13 @@ final readonly class CustomAttributeDefinitionValidator
     private static function settingRules(CustomAttribute $field, array $settings): array
     {
         $settingRules = CustomAttributeSettingsSchema::rules($field, $settings);
-        $unsupported = array_diff(array_keys($settings), array_keys($settingRules));
+        $allowedKeys = array_values(array_filter(array_keys($settingRules), static fn (string $key): bool => ! str_contains($key, '.')));
+        $unsupported = array_diff(array_keys($settings), $allowedKeys);
 
         if ($unsupported !== []) {
             $accepted = match (true) {
-                isset($settingRules['allow_multiple']) => sprintf('It accepts: %s. max_values only applies alongside allow_multiple set to true in the same call.', implode(', ', array_keys($settingRules))),
-                default => sprintf('It accepts: %s.', implode(', ', array_keys($settingRules))),
+                isset($settingRules['allow_multiple']) => sprintf('It accepts: %s. max_values only applies alongside allow_multiple set to true in the same call.', implode(', ', $allowedKeys)),
+                default => sprintf('It accepts: %s.', implode(', ', $allowedKeys)),
             };
 
             throw ValidationException::withMessages([

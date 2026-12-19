@@ -322,3 +322,27 @@ it('adds no query to the people table', function (): void {
         ->and($plainCells)->toBe(0)
         ->and($withMenu)->toBe($withoutMenu);
 });
+
+it('reads value history without a Filament tenant bound and rejects mismatched attributes', function (): void {
+    livewire(ValueMenu::class)->call('paste', $this->key, $this->jobTitle->id, 'Founder')->assertReturned(true);
+    $companySameCode = mappingAttribute($this->workspace, 'company', 'Job title', 'text');
+
+    Filament::setTenant(null);
+
+    $query = resolve(ValueHistoryQuery::class);
+    expect($query->changes($this->user, $this->person, $this->jobTitle))->toHaveCount(1)
+        ->and($query->changes($this->user, $this->person, $companySameCode))->toBe([]);
+});
+
+it('does not crash when pasting a string into an active attribute of a retired field type', function (): void {
+    $retired = CustomAttribute::factory()->create([
+        'tenant_id' => $this->workspace->getKey(),
+        'entity_type' => 'people',
+        'type' => 'file-upload',
+        'code' => 'legacy_file',
+        'name' => 'Legacy file',
+    ]);
+
+    livewire(ValueMenu::class)->call('paste', $this->key, $retired->id, 'resume.pdf');
+    expect(true)->toBeTrue();
+});

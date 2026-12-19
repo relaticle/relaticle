@@ -397,7 +397,7 @@ final readonly class AttributesAutofill
             $sources = $this->sources($answer['sources'] ?? null);
             CurrentSource::during(CreationSource::AI, static fn (): bool => CustomAttributes::writing(WriteSource::Ai, static fn (): bool => $fresh->update(
                 CustomAttributeMerger::merge($fresh, ['custom_attributes' => [$attribute->code => $value]]),
-            ), $actor, $confidence, $reasoning, $sources));
+            ), $actor, $confidence, $reasoning, $sources, $attribute->code));
             $locked->update(['written' => [...$locked->writtenEntries(), [
                 'target' => $attribute->code, 'before' => null, 'after' => $value, 'rule' => 'ai', 'at' => now()->toIso8601ZuluString(),
                 'candidate' => null, 'confidence' => $confidence, 'sources' => $sources,

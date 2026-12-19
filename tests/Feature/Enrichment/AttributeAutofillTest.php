@@ -14,6 +14,7 @@ use App\Models\Note;
 use App\Models\People;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Support\CustomAttributeDefinitionValidator;
 use App\Support\CustomAttributeMerger;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
@@ -26,6 +27,7 @@ use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Laravel\Ai\Prompts\AgentPrompt;
 use Laravel\Ai\Tools\Request;
 use Livewire\Features\SupportTesting\Testable;
@@ -713,6 +715,79 @@ it('hides column and bulk autofill actions from viewers and strips non-http cita
         ->assertActionHidden(TestAction::make('autofillColumn')->arguments(['attribute' => $summary->getKey()]))
         ->assertActionHidden(TestAction::make('autofillSelected')->table()->bulk())
         ->assertDontSeeHtml('data-column-menu-item="autofillColumn"');
+});
+
+it('keeps sibling attribute sources, confidence, reasoning and citations intact when autofilling one attribute', function (): void {
+    autofillMeter($this->workspace, 100);
+    $summary = autofillAttribute($this->workspace, 'Summary', kind: AutofillType::WebAgent);
+    $pitch = autofillAttribute($this->workspace, 'Pitch', kind: AutofillType::WebAgent);
+    $bio = mappingAttribute($this->workspace, 'people', 'Bio', 'text');
+    $blank = mappingAttribute($this->workspace, 'people', 'Blank Note', 'text');
+    $jobTitle = enrichedAttribute($this->workspace, 'people', 'job_title');
+
+    $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
+    $person->saveCustomAttributeValue($jobTitle, 'VP Sales', $this->workspace);
+    $person->saveCustomAttributeValue($bio, 'From LinkedIn', $this->workspace);
+    $person->customAttributeValues()->where('custom_attribute_id', $bio->getKey())->update(['source' => WriteSource::Enrichment->value]);
+    $person->saveCustomAttributeValue($pitch, 'Existing pitch', $this->workspace);
+    $person->customAttributeValues()->where('custom_attribute_id', $pitch->getKey())->update([
+        'source' => WriteSource::Ai->value,
+        'confidence' => 0.42,
+        'reasoning' => 'Prior pitch reasoning',
+        'citations' => json_encode(['https://prior.test']),
+    ]);
+
+    AutofillAgent::fake([[
+        'value' => 'Nora leads sales',
+        'confidence' => 0.91,
+        'reasoning' => 'Summary reasoning',
+        'sources' => ['https://summary.test'],
+        'new_options' => [],
+    ]]);
+
+    livewire(ValueMenu::class)->call('act', 'autofill', [ValueMenuTarget::key($person)], (string) $summary->getKey())->assertReturned(true);
+
+    $values = $person->fresh()->customAttributeValues()->get()->keyBy('custom_attribute_id');
+    expect($values->get($summary->getKey()))->source->toBe(WriteSource::Ai)
+        ->confidence->toBe(0.91)
+        ->reasoning->toBe('Summary reasoning')
+        ->citations->toBe(['https://summary.test'])
+        ->and($values->get($jobTitle->getKey()))->source->toBe(WriteSource::User)
+        ->confidence->toBeNull()
+        ->reasoning->toBeNull()
+        ->citations->toBeNull()
+        ->and($values->get($bio->getKey()))->source->toBe(WriteSource::Enrichment)
+        ->confidence->toBeNull()
+        ->reasoning->toBeNull()
+        ->citations->toBeNull()
+        ->and($values->get($pitch->getKey()))->source->toBe(WriteSource::Ai)
+        ->confidence->toBe(0.42)
+        ->reasoning->toBe('Prior pitch reasoning')
+        ->citations->toBe(['https://prior.test']);
+
+    if ($blankValue = $values->get($blank->getKey())) {
+        expect($blankValue)->source->toBe(WriteSource::User)
+            ->confidence->toBeNull()
+            ->reasoning->toBeNull()
+            ->citations->toBeNull();
+    }
+});
+
+it('rejects dotted setting keys and excludes prohibited autofill keys from accepted setting hints', function (): void {
+    $summary = autofillAttribute($this->workspace, 'Summary');
+
+    expect(fn (): array => CustomAttributeDefinitionValidator::forUpdate($this->user, $summary, [
+        'settings' => ['bogus' => true],
+    ]))->toThrow(function (ValidationException $exception): void {
+        $message = $exception->validator->errors()->first('settings');
+        expect($message)->not->toContain('autofill.mode')
+            ->not->toContain('autofill.field')
+            ->not->toContain('autofill.web');
+    });
+
+    expect(fn (): array => CustomAttributeDefinitionValidator::forUpdate($this->user, $summary, [
+        'settings' => ['autofill.enabled' => true],
+    ]))->toThrow(ValidationException::class);
 });
 
 it('refuses a column or selection run of a Web agent attribute without the web before its confirmation', function (Closure $off): void {

@@ -40,6 +40,7 @@ final readonly class SetCustomAttributeValue
         $workspaceId = (string) $record->getAttribute('workspace_id');
         $entityType = $record->getMorphClass();
         abort_unless($attribute->tenant_id === $workspaceId && $attribute->entity_type === $entityType, 403);
+        abort_if($attribute->settings->read_only || CustomAttributesType::getFieldType($attribute->type) === null, 403);
         $values = $this->input->normalize($workspaceId, $entityType, [$attribute->code => $this->pasted($attribute, $value, $user->effectiveTimezone())], ViewerZone::lenient($user->effectiveTimezone()));
 
         $key = "custom_attributes.{$attribute->code}";
@@ -69,7 +70,7 @@ final readonly class SetCustomAttributeValue
             return $value;
         }
 
-        return match (CustomAttributesType::getFieldType($attribute->type)->dataType) {
+        return match (CustomAttributesType::getFieldType($attribute->type)?->dataType) {
             FieldDataType::MULTI_CHOICE => $this->items($attribute, $value),
             FieldDataType::BOOLEAN => $this->toggle($value),
             FieldDataType::DATE => $this->displayed($value, CustomAttributes::dateDisplayFormat() ?? 'M j, Y', null)?->toDateString() ?? $value,

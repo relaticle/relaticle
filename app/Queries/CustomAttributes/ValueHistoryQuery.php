@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Queries\CustomAttributes;
 
 use App\Models\ActivityLog\Activity;
+use App\Models\ActivityLog\Scopes\WorkspaceScope;
 use App\Models\CustomAttribute;
 use App\Models\User;
 use App\Support\ActivityLog\ActivityValue;
@@ -20,13 +21,19 @@ final readonly class ValueHistoryQuery
     /** @return list<ValueChange> */
     public function changes(User $user, Model $record, CustomAttribute $attribute): array
     {
-        if ($user->cannot('view', $record)) {
+        $workspaceId = (string) $record->getAttribute('workspace_id');
+
+        if ($user->cannot('view', $record)
+            || $attribute->tenant_id !== $workspaceId
+            || $attribute->entity_type !== $record->getMorphClass()) {
             return [];
         }
 
         $changes = [];
 
         $entries = Activity::query()
+            ->withoutGlobalScope(WorkspaceScope::class)
+            ->where('workspace_id', $workspaceId)
             ->forSubject($record)
             ->changingAttribute($attribute->code)
             ->with('causer')
