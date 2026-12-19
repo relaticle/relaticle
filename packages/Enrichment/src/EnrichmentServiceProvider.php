@@ -22,10 +22,10 @@ use Relaticle\Enrichment\Console\Commands\PruneEnrichmentsCommand;
 use Relaticle\Enrichment\Console\Commands\RunQueuedEnrichmentsCommand;
 use Relaticle\Enrichment\Console\Commands\SweepEnrichmentsCommand;
 use Relaticle\Enrichment\Data\AutofillSetting;
-use Relaticle\Enrichment\Enums\AutofillMode;
 use Relaticle\Enrichment\Enums\EnrichedAttribute;
 use Relaticle\Enrichment\Enums\EnrichmentKind;
 use Relaticle\Enrichment\Enums\TregEndpoint;
+use Relaticle\Enrichment\Filament\AutofillActions;
 use Relaticle\Enrichment\Filament\AutofillFormSection;
 use Relaticle\Enrichment\Jobs\EnrichNewRecord;
 use Relaticle\Enrichment\Models\Enrichment;
@@ -85,9 +85,11 @@ final class EnrichmentServiceProvider extends ServiceProvider
         CustomAttributes::hasSourceWhen(WriteSource::Enrichment, $enriched, static fn (): string => (string) __('enrichment::enrichment.marker.enriched'));
         CustomAttributes::hasSourceWhen(
             WriteSource::Ai,
-            static fn (CustomAttribute $attribute): bool => AutofillSetting::fromAdditional($attribute->settings->additional)->mode !== AutofillMode::Off,
+            static fn (CustomAttribute $attribute): bool => AutofillSetting::of($attribute)->on(),
             static fn (): string => (string) __('enrichment::enrichment.marker.ai_autofill'),
         );
+        CustomAttributes::showConfidenceWhen(static fn (CustomAttribute $attribute): bool => AutofillSetting::of($attribute)->showsConfidence());
+        CustomAttributes::registerValueAction(AutofillActions::valueAction());
         CustomAttributes::registerBadge(static function (CustomAttribute $attribute) use ($enriched): ?string {
             $badge = __('enrichment::enrichment.badge');
 

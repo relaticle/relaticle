@@ -5,12 +5,16 @@ declare(strict_types=1);
 namespace Relaticle\CustomAttributes\Filament\Integration\Support;
 
 use Carbon\CarbonInterface;
+use Filament\Support\Facades\FilamentTimezone;
 use Illuminate\Contracts\Support\Arrayable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
+use Relaticle\CustomAttributes\Contracts\TracksPendingValues;
 use Relaticle\CustomAttributes\CustomAttributes;
+use Relaticle\CustomAttributes\Data\ValueAction;
 use Relaticle\CustomAttributes\Enums\FieldDataType;
+use Relaticle\CustomAttributes\Enums\WriteSource;
 use Relaticle\CustomAttributes\Facades\CustomAttributesType;
 use Relaticle\CustomAttributes\Models\Contracts\HasCustomAttributes;
 use Relaticle\CustomAttributes\Models\CustomAttribute;
@@ -20,7 +24,7 @@ use Relaticle\CustomAttributes\Models\CustomAttributeValue;
 final readonly class ValueMenuTarget
 {
     /** @return array<string, string|true> */
-    public static function attributes(mixed $record, CustomAttribute $attribute): array
+    public static function attributes(mixed $record, CustomAttribute $attribute, mixed $livewire = null): array
     {
         if (! $record instanceof Model || ! $record instanceof HasCustomAttributes || ! $record->exists || $attribute->requiresRelationship()
             || ! CustomAttributes::writesValues()) {
@@ -28,12 +32,31 @@ final readonly class ValueMenuTarget
         }
 
         $copy = self::copy($record, $attribute);
+        $locked = $attribute->settings->read_only || Gate::denies('update', $record);
 
         return [
             'data-value-menu' => (string) $attribute->getKey(),
             'data-value-menu-record' => self::key($record),
             ...($copy === null ? [] : ['data-value-menu-copy' => e($copy)]),
-            ...($attribute->settings->read_only || Gate::denies('update', $record) ? ['data-value-menu-locked' => true] : []),
+            ...($locked ? ['data-value-menu-locked' => true] : self::actions($record, $attribute, $livewire)),
+        ];
+    }
+
+    /** @return array<string, string> */
+    private static function actions(Model $record, CustomAttribute $attribute, mixed $livewire): array
+    {
+        $action = CustomAttributes::valueActionFor($attribute);
+        if (! $action instanceof ValueAction) {
+            return [];
+        }
+
+        $value = SourceMark::value($record, $attribute);
+        $pending = $livewire instanceof TracksPendingValues && $livewire->isValuePending((string) $attribute->getKey(), self::key($record));
+
+        return [
+            'data-value-actions' => $action->name,
+            ...(! $value instanceof CustomAttributeValue || $value->source === WriteSource::Ai ? ['data-value-hover' => $action->name] : []),
+            ...($pending ? ['data-value-pending' => e(($action->pendingLabel)())] : []),
         ];
     }
 
@@ -42,7 +65,7 @@ final readonly class ValueMenuTarget
         return $record->getMorphClass().':'.$record->getKey();
     }
 
-    // The stored value in the form a paste accepts. Long text and rich text copy what the cell shows.
+    // What the cell shows, with one item per line, so another app gets plain text and a paste reads it back.
     private static function copy(Model $record, CustomAttribute $attribute): ?string
     {
         $values = $record->relationLoaded('customAttributeValues') ? $record->getRelation('customAttributeValues') : null;
@@ -59,16 +82,18 @@ final readonly class ValueMenuTarget
         return match (CustomAttributesType::getFieldType($attribute->type)?->dataType) {
             FieldDataType::SINGLE_CHOICE => self::label($attribute, $value),
             FieldDataType::MULTI_CHOICE => self::list($attribute, $value),
-            FieldDataType::BOOLEAN => $value ? '1' : '0',
+            FieldDataType::BOOLEAN => (string) __($value ? 'Yes' : 'No'),
             FieldDataType::NUMERIC, FieldDataType::FLOAT => is_numeric($value) ? self::number(0 + $value) : null,
-            FieldDataType::DATE => $value instanceof CarbonInterface ? $value->toDateString() : (string) $value,
-            FieldDataType::DATE_TIME => $value instanceof CarbonInterface ? $value->toIso8601ZuluString() : (string) $value,
+            FieldDataType::DATE => $value instanceof CarbonInterface ? $value->format(CustomAttributes::dateDisplayFormat() ?? 'M j, Y') : (string) $value,
+            FieldDataType::DATE_TIME => $value instanceof CarbonInterface
+                ? $value->setTimezone(FilamentTimezone::get())->format(CustomAttributes::dateTimeDisplayFormat() ?? 'M j, Y H:i:s')
+                : (string) $value,
             FieldDataType::STRING => is_scalar($value) ? (string) $value : null,
             default => null,
         };
     }
 
-    private static function list(CustomAttribute $attribute, mixed $value): ?string
+    private static function list(CustomAttribute $attribute, mixed $value): string
     {
         $items = match (true) {
             $value instanceof Arrayable => $value->toArray(),
@@ -76,7 +101,7 @@ final readonly class ValueMenuTarget
             default => [$value],
         };
 
-        return json_encode(array_map(static fn (mixed $item): string => self::label($attribute, $item), array_values($items)), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: null;
+        return implode("\n", array_map(static fn (mixed $item): string => self::label($attribute, $item), array_values($items)));
     }
 
     private static function number(int|float $number): string

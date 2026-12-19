@@ -174,8 +174,9 @@ it('offers the menu on email and link values in the table and on the record page
         expect(HTMLDocument::createFromString($page->html(), LIBXML_NOERROR)->querySelector($selector)?->getAttribute('data-value-menu-copy'))->toBe($copied);
     }
 })->with([
-    'email' => ['emails', ['nora@birch.test'], '["nora@birch.test"]'],
-    'link' => ['linkedin', ['https://www.linkedin.com/in/nora'], '["https://www.linkedin.com/in/nora"]'],
+    'email' => ['emails', ['nora@birch.test'], 'nora@birch.test'],
+    'two emails' => ['emails', ['nora@birch.test', 'nora@home.test'], "nora@birch.test\nnora@home.test"],
+    'link' => ['linkedin', ['https://www.linkedin.com/in/nora'], 'https://www.linkedin.com/in/nora'],
 ]);
 
 it('shows why a paste was refused', function (): void {

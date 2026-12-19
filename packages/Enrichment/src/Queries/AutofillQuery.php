@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Relaticle\CustomAttributes\Enums\WriteSource;
 use Relaticle\Enrichment\Enums\EnrichmentKind;
 use Relaticle\Enrichment\Kinds\AttributesAutofill;
 use Relaticle\Enrichment\Models\Enrichment;
@@ -25,8 +26,9 @@ final readonly class AutofillQuery
             ->values();
     }
 
+    // A run fills empty values and replaces the ones autofill wrote, so a column run offers both.
     /** @return list<string> */
-    public function emptyRecordIds(CustomAttribute $attribute): array
+    public function fillableRecordIds(CustomAttribute $attribute): array
     {
         $model = Relation::getMorphedModel((string) $attribute->entity_type);
         if ($model === null || ! is_subclass_of($model, Model::class)) {
@@ -35,7 +37,8 @@ final readonly class AutofillQuery
 
         $ids = $model::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $attribute->tenant_id)
             ->whereDoesntHave('customAttributeValues', static fn (Builder $value): Builder => $value
-                ->where('custom_attribute_id', $attribute->getKey())->whereNotNull($attribute->getValueColumn()))
+                ->where('custom_attribute_id', $attribute->getKey())->whereNotNull($attribute->getValueColumn())
+                ->where(static fn (Builder $source): Builder => $source->whereNull('source')->orWhere('source', '!=', WriteSource::Ai)))
             ->orderBy('id')
             ->pluck('id')
             ->all();
@@ -51,6 +54,20 @@ final readonly class AutofillQuery
     {
         return Enrichment::query()->where('kind', EnrichmentKind::AttributesAutofill)->where('custom_attribute_id', $attribute->getKey())
             ->where('record_type', $attribute->entity_type)->whereIn('record_id', $recordIds)->get()->keyBy('record_id');
+    }
+
+    /**
+     * @param  list<string>  $recordIds
+     * @return list<string>
+     */
+    public function pendingRecordIds(CustomAttribute $attribute, array $recordIds): array
+    {
+        $ids = $this->rowsByRecord($attribute, $recordIds)
+            ->filter(static fn (Enrichment $row): bool => $row->status->inFlight())
+            ->keys()
+            ->all();
+
+        return array_values(array_map(strval(...), $ids));
     }
 
     /** @return Collection<int, Enrichment> */

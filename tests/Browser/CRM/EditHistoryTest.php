@@ -101,6 +101,11 @@ it('works the value menu from the keyboard', function (): void {
 
     $page->keys('.fi-value-history', 'Escape')->assertMissing('.fi-value-history');
     expect($page->script("document.activeElement === document.querySelector('[class~=\"fi-ta-cell-custom-attributes.job-title\"]')"))->toBeTrue();
+
+    $page->script("document.querySelector('[class~=\"fi-ta-cell-custom-attributes.job-title\"] [data-value-menu]').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 0, clientY: 0 }))");
+    $page->wait(0.3)->assertVisible('.fi-value-menu');
+    $page->keys('.fi-value-menu', 'Tab')->assertMissing('.fi-value-menu');
+    expect($page->script("document.activeElement === document.querySelector('[class~=\"fi-ta-cell-custom-attributes.job-title\"]')"))->toBeTrue();
     $page->assertNoJavaScriptErrors();
 });
 

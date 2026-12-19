@@ -374,10 +374,15 @@ trait UsesCustomAttributes
         }
 
         $customAttributeValue->setValue($value);
+        $context = CustomAttributes::writeContext();
 
-        if (! $customAttributeValue->exists || $customAttributeValue->isDirty()) {
-            $customAttributeValue->source = CustomAttributes::writeContext()->source;
+        // A rated write restamps an unchanged value too, so its rating stays the latest one.
+        if (! $customAttributeValue->exists || $customAttributeValue->isDirty() || $context->confidence !== null) {
+            $customAttributeValue->source = $context->source;
             $customAttributeValue->updated_at = now();
+            $customAttributeValue->confidence = $context->confidence;
+            $customAttributeValue->reasoning = $context->reasoning;
+            $customAttributeValue->citations = $context->citations === [] ? null : $context->citations;
         }
 
         $customAttributeValue->save();

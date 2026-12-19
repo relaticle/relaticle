@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\Enrichment\Filament;
 
+use App\Filament\Pages\Workspace\CustomAttributes as CustomAttributesPage;
 use App\Filament\Resources\CompanyResource\Pages\ViewCompany;
 use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
 use App\Models\Company;
@@ -16,21 +17,58 @@ use Filament\Actions\BulkAction;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
-use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\View as ViewComponent;
 use Filament\Support\Enums\Size;
 use Filament\Support\Enums\Width;
+use Filament\Tables\Contracts\HasTable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection as SupportCollection;
+use Illuminate\Support\Str;
+use Livewire\Component;
 use LogicException;
+use Relaticle\CustomAttributes\CustomAttributesPlugin;
+use Relaticle\CustomAttributes\Data\ValueAction;
+use Relaticle\CustomAttributes\Enums\WriteSource;
+use Relaticle\CustomAttributes\Filament\Integration\Support\SourceMark;
 use Relaticle\Enrichment\Actions\RunAutofill;
+use Relaticle\Enrichment\Data\AutofillSetting;
 use Relaticle\Enrichment\Kinds\AttributesAutofill;
-use Relaticle\Enrichment\Models\Enrichment;
 use Relaticle\Enrichment\Queries\AutofillQuery;
 
 final class AutofillActions
 {
+    public const string VALUE_ACTION = 'autofill';
+
+    public const string COLUMN = 'autofillColumn';
+
+    public const string SETTINGS = 'autofillSettings';
+
+    public static function valueAction(): ValueAction
+    {
+        return new ValueAction(
+            name: self::VALUE_ACTION,
+            icon: 'lucide-sparkles',
+            label: static fn (): string => __('enrichment::enrichment.autofill.recalculate'),
+            hoverLabel: static fn (): string => __('enrichment::enrichment.autofill.run'),
+            settingsLabel: static fn (): string => __('enrichment::enrichment.autofill.settings'),
+            pendingLabel: static fn (): string => __('enrichment::enrichment.autofill.thinking'),
+            applies: static fn (CustomAttribute $attribute): bool => AttributesAutofill::fills($attribute) && AttributesAutofill::allowed((string) $attribute->tenant_id),
+            configurable: static fn (): bool => CustomAttributesPlugin::get()->isAuthorized(),
+            run: static fn (CustomAttribute $attribute, array $records): array => self::keys($attribute, self::run(
+                [$attribute],
+                array_map(static fn (Model $record): string => (string) $record->getKey(), $records),
+            )),
+            pending: static fn (CustomAttribute $attribute, array $records): array => self::keys(
+                $attribute,
+                resolve(AutofillQuery::class)->pendingRecordIds($attribute, array_map(static fn (string $key): string => Str::after($key, ':'), $records)),
+            ),
+            columnAction: self::COLUMN,
+            settingsAction: self::SETTINGS,
+        );
+    }
+
     /** @return list<Action> */
     public static function record(Model $record): array
     {
@@ -48,10 +86,10 @@ final class AutofillActions
             ->size(Size::Small)
             ->icon('lucide-sparkles')
             ->visible(fn (People|Company $record): bool => self::actor()?->can('update', $record) === true)
-            ->modalHeading(__('enrichment::enrichment.autofill.run'))
+            ->modalHeading(__('enrichment::enrichment.autofill.heading'))
             ->modalWidth(Width::Medium)
-            ->modalDescription(fn (People|Company $record): string => self::recordCost($record))
             ->schema([
+                ViewComponent::make('enrichment::recalculate')->viewData(fn (People|Company $record): array => self::recordCost($record)),
                 ViewComponent::make('enrichment::autofill')->viewData(fn (People|Company $record): array => ['items' => self::items($record)]),
             ])
             ->modalSubmitActionLabel(__('enrichment::enrichment.autofill.confirm'))
@@ -72,14 +110,14 @@ final class AutofillActions
             ->label(__('enrichment::enrichment.autofill.run'))
             ->icon('lucide-sparkles')
             ->visible(fn (): bool => self::attributes($entityType)->isNotEmpty())
-            ->modalHeading(__('enrichment::enrichment.autofill.run'))
+            ->modalHeading(__('enrichment::enrichment.autofill.heading'))
             ->modalWidth(Width::Medium)
             ->schema(fn (Collection $records): array => self::choice($entityType, $records))
             ->modalSubmitActionLabel(__('enrichment::enrichment.autofill.confirm'))
-            ->action(function (array $data, Collection $records) use ($entityType): void {
+            ->action(function (array $data, Collection $records, Component $livewire) use ($entityType): void {
                 $attribute = self::attributes($entityType)->firstWhere('id', $data['attribute'] ?? null);
                 if ($attribute instanceof CustomAttribute) {
-                    self::run([$attribute], array_values(array_map(strval(...), $records->modelKeys())));
+                    self::started($livewire, $attribute, self::run([$attribute], array_values(array_map(strval(...), $records->modelKeys()))));
                 }
             })
             ->deselectRecordsAfterCompletion();
@@ -90,29 +128,51 @@ final class AutofillActions
     {
         $entityType = new $model()->getMorphClass();
 
-        return Action::make('autofillColumn')
-            ->label(__('enrichment::enrichment.autofill.run_column'))
+        return Action::make(self::COLUMN)
+            ->label(__('enrichment::enrichment.autofill.run'))
             ->icon('lucide-sparkles')
-            ->color('gray')
-            ->size(Size::Small)
-            ->visible(fn (): bool => self::attributes($entityType)->isNotEmpty())
-            ->modalHeading(__('enrichment::enrichment.autofill.run_column'))
+            ->visible(fn (array $arguments): bool => self::attribute($entityType, $arguments) instanceof CustomAttribute)
+            ->modalHeading(__('enrichment::enrichment.autofill.heading'))
             ->modalWidth(Width::Medium)
-            ->schema(self::choice($entityType))
+            ->schema(fn (array $arguments): array => [
+                ViewComponent::make('enrichment::recalculate')->viewData(self::columnCost($entityType, $arguments)),
+            ])
             ->modalSubmitActionLabel(__('enrichment::enrichment.autofill.confirm'))
-            ->action(function (array $data) use ($entityType): void {
-                $attribute = self::attributes($entityType)->firstWhere('id', $data['attribute'] ?? null);
+            ->action(function (array $arguments, Component $livewire) use ($entityType): void {
+                $attribute = self::attribute($entityType, $arguments);
                 if ($attribute instanceof CustomAttribute) {
-                    self::run([$attribute], resolve(AutofillQuery::class)->emptyRecordIds($attribute));
+                    self::started($livewire, $attribute, self::run([$attribute], resolve(AutofillQuery::class)->fillableRecordIds($attribute)));
+                }
+            });
+    }
+
+    /** @param class-string<Model> $model */
+    public static function settings(string $model): Action
+    {
+        $entityType = new $model()->getMorphClass();
+
+        return Action::make(self::SETTINGS)
+            ->label(__('enrichment::enrichment.autofill.settings'))
+            ->icon('lucide-settings')
+            ->visible(fn (array $arguments): bool => CustomAttributesPlugin::get()->isAuthorized() && self::attribute($entityType, $arguments) instanceof CustomAttribute)
+            ->action(function (array $arguments, Component $livewire) use ($entityType): void {
+                $attribute = self::attribute($entityType, $arguments);
+                if ($attribute instanceof CustomAttribute) {
+                    $livewire->redirect(CustomAttributesPage::getUrl([
+                        'currentEntityType' => $entityType,
+                        'action' => 'editField',
+                        'actionArguments' => ['fieldId' => (string) $attribute->getKey()],
+                        'actionComponent' => 'fields',
+                    ]), navigate: true);
                 }
             });
     }
 
     /**
-     * @param  Collection<int, Model>|null  $records
-     * @return list<Select|Text>
+     * @param  Collection<int, Model>  $records
+     * @return list<Select|ViewComponent>
      */
-    private static function choice(string $entityType, ?Collection $records = null): array
+    private static function choice(string $entityType, Collection $records): array
     {
         return [
             Select::make('attribute')
@@ -120,47 +180,72 @@ final class AutofillActions
                 ->options(fn (): array => self::attributes($entityType)->pluck('name', 'id')->all())
                 ->required()
                 ->live(),
-            Text::make(function (Get $get) use ($entityType, $records): ?string {
-                $attribute = self::attributes($entityType)->firstWhere('id', $get('attribute'));
-                if (! $attribute instanceof CustomAttribute) {
-                    return null;
-                }
+            ViewComponent::make('enrichment::recalculate')
+                ->visible(fn (Get $get): bool => self::attributes($entityType)->firstWhere('id', $get('attribute')) instanceof CustomAttribute)
+                ->viewData(function (Get $get) use ($entityType, $records): array {
+                    $attribute = self::attributes($entityType)->firstWhere('id', $get('attribute'));
+                    $count = $attribute instanceof CustomAttribute ? self::openCount($attribute, $records) : 0;
 
-                $count = $records instanceof Collection ? self::openCount($attribute, $records) : count(resolve(AutofillQuery::class)->emptyRecordIds($attribute));
-
-                return self::cost($count, resolve(AttributesAutofill::class)->quote(self::workspace(), $attribute, $count));
-            }),
+                    return self::cost('records', $count, $attribute instanceof CustomAttribute ? resolve(AttributesAutofill::class)->quote(self::workspace(), $attribute, $count) : 0);
+                }),
         ];
     }
 
     /**
      * @param  list<CustomAttribute>  $attributes
      * @param  list<string>  $recordIds
+     * @return list<string>
      */
-    private static function run(array $attributes, array $recordIds): void
+    private static function run(array $attributes, array $recordIds): array
     {
         $user = self::actor();
         if (! $user instanceof User) {
-            return;
+            return [];
         }
 
-        [$queued, $open, $error] = [0, 0, null];
+        [$queued, $open, $error, $records] = [0, 0, null, []];
         foreach ($attributes as $attribute) {
             $result = resolve(RunAutofill::class)->execute($user, $attribute, $recordIds);
-            [$queued, $open, $error] = [$queued + $result['queued'], $open + $result['open'], $result['error']];
+            [$queued, $open, $error, $records] = [$queued + $result['queued'], $open + $result['open'], $result['error'], [...$records, ...$result['records']]];
             if ($error !== null) {
                 break;
             }
         }
 
-        $title = match (true) {
-            $error === 'credits' && $queued > 0 => __('enrichment::enrichment.autofill.partial', ['queued' => $queued, 'count' => $open]),
-            $error === 'credits' => __('enrichment::enrichment.autofill.credits'),
-            $queued === 0 => __('enrichment::enrichment.autofill.nothing'),
-            default => __('enrichment::enrichment.autofill.queued'),
+        $notice = match (true) {
+            $error === 'credits' && $queued > 0 => Notification::make()->warning()->title(__('enrichment::enrichment.autofill.partial', ['queued' => $queued, 'count' => $open])),
+            $error === 'credits' => Notification::make()->warning()->title(__('enrichment::enrichment.autofill.credits')),
+            $queued === 0 => Notification::make()->warning()->title(__('enrichment::enrichment.autofill.nothing')),
+            default => Notification::make()->success()->title(__('enrichment::enrichment.autofill.requested'))
+                ->body(trans_choice('enrichment::enrichment.autofill.recalculating', $queued, ['count' => $queued])),
         };
-        $notice = Notification::make()->title($title);
-        ($queued > 0 && $error === null ? $notice->success() : $notice->warning())->send();
+        $notice->send();
+
+        return array_values(array_unique($records));
+    }
+
+    // Only the rows on screen wait for their value, so the page carries no list as long as the column.
+    /** @param list<string> $recordIds */
+    private static function started(Component $livewire, CustomAttribute $attribute, array $recordIds): void
+    {
+        $records = $livewire instanceof HasTable ? $livewire->getTableRecords() : null;
+        $shown = $records === null ? $recordIds : array_map(
+            static fn (Model $record): string => (string) $record->getKey(),
+            $records instanceof SupportCollection ? $records->all() : $records->items(),
+        );
+        $waiting = array_values(array_intersect($recordIds, $shown));
+        if ($waiting !== []) {
+            $livewire->dispatch('value-action-started', attribute: (string) $attribute->getKey(), records: self::keys($attribute, $waiting));
+        }
+    }
+
+    /**
+     * @param  list<string>  $recordIds
+     * @return list<string>
+     */
+    private static function keys(CustomAttribute $attribute, array $recordIds): array
+    {
+        return array_map(static fn (string $id): string => "{$attribute->entity_type}:{$id}", $recordIds);
     }
 
     /** @param Collection<int, Model> $records */
@@ -173,7 +258,20 @@ final class AutofillActions
         return $records->filter(fn (Model $record): bool => $autofill->open($rows->get($record->getKey()), $record, $attribute))->count();
     }
 
-    private static function recordCost(People|Company $record): string
+    /**
+     * @param  array<string, mixed>  $arguments
+     * @return array{body: string, credits: string|null}
+     */
+    private static function columnCost(string $entityType, array $arguments): array
+    {
+        $attribute = self::attribute($entityType, $arguments);
+        $count = $attribute instanceof CustomAttribute ? count(resolve(AutofillQuery::class)->fillableRecordIds($attribute)) : 0;
+
+        return self::cost('records', $count, $attribute instanceof CustomAttribute ? resolve(AttributesAutofill::class)->quote(self::workspace(), $attribute, $count) : 0);
+    }
+
+    /** @return array{body: string, credits: string|null} */
+    private static function recordCost(People|Company $record): array
     {
         $record->loadMissing('customAttributeValues.customAttribute');
         $rows = resolve(AutofillQuery::class)->rows($record)->keyBy('custom_attribute_id');
@@ -181,36 +279,42 @@ final class AutofillActions
         $open = self::attributes($record->getMorphClass())
             ->filter(fn (CustomAttribute $attribute): bool => $autofill->open($rows->get($attribute->getKey()), $record, $attribute));
 
-        return self::cost($open->count(), $open->sum(fn (CustomAttribute $attribute): int => $autofill->quote(self::workspace(), $attribute, 1)));
+        return self::cost('values', $open->count(), $open->sum(fn (CustomAttribute $attribute): int => $autofill->price(self::workspace(), $attribute)));
     }
 
-    private static function cost(int $values, int $credits): string
+    /** @return array{body: string, credits: string|null} */
+    private static function cost(string $unit, int $count, int $credits): array
     {
-        return match (true) {
-            $values === 0 => __('enrichment::enrichment.autofill.nothing'),
-            $credits === 0 => trans_choice('enrichment::enrichment.autofill.free', $values, ['count' => $values]),
-            default => trans_choice('enrichment::enrichment.autofill.cost', $values, ['count' => $values, 'credits' => $credits]),
-        };
+        return [
+            'body' => $count === 0 ? __('enrichment::enrichment.autofill.nothing') : trans_choice("enrichment::enrichment.autofill.{$unit}", $count, ['count' => $count]),
+            'credits' => $count === 0 || $credits === 0 ? null : trans_choice('enrichment::enrichment.autofill.credits_used', $credits, ['count' => $credits]),
+        ];
     }
 
-    /** @return list<array{name: string, confidence: int|null, sources: list<string>, at: string|null}> */
+    /** @return list<array{name: string, filled: bool, level: string|null, reasoning: string|null, sources: list<string>}> */
     private static function items(People|Company $record): array
     {
-        $rows = resolve(AutofillQuery::class)->rows($record)->keyBy('custom_attribute_id');
-        $autofill = resolve(AttributesAutofill::class);
-
-        return array_values(self::attributes($record->getMorphClass())->map(function (CustomAttribute $attribute) use ($rows, $autofill): array {
-            $row = $rows->get($attribute->getKey());
-            $last = $row instanceof Enrichment ? $autofill->last($row) : null;
-            $confidence = $last['confidence'] ?? null;
+        return array_values(self::attributes($record->getMorphClass())->map(static function (CustomAttribute $attribute) use ($record): array {
+            $value = SourceMark::value($record, $attribute);
+            $filled = $value?->source === WriteSource::Ai;
+            $rated = $filled && $value->confidence !== null && AutofillSetting::of($attribute)->showsConfidence();
 
             return [
                 'name' => $attribute->name,
-                'confidence' => is_numeric($confidence) ? (int) round((float) $confidence * 100) : null,
-                'sources' => array_values(array_filter($last['sources'] ?? [], is_string(...))),
-                'at' => is_string($last['at'] ?? null) ? $last['at'] : null,
+                'filled' => $filled,
+                'level' => $rated ? SourceMark::level($value->confidence) : null,
+                'reasoning' => $rated ? $value->reasoning : null,
+                'sources' => $filled ? array_values(array_filter($value->citations ?? [], is_string(...))) : [],
             ];
         })->all());
+    }
+
+    /** @param array<string, mixed> $arguments */
+    private static function attribute(string $entityType, array $arguments): ?CustomAttribute
+    {
+        $attribute = self::attributes($entityType)->firstWhere('id', $arguments['attribute'] ?? null);
+
+        return $attribute instanceof CustomAttribute ? $attribute : null;
     }
 
     /** @return Collection<int, CustomAttribute> */

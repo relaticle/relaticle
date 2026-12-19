@@ -66,6 +66,26 @@
                 {{ __('filament/panel.tables.column_menu.move_right') }}
             </x-filament::dropdown.list.item>
         </div>
+        @foreach (\Relaticle\CustomAttributes\CustomAttributes::valueActions() as $name => $valueAction)
+            <div class="fi-dropdown-list" x-show="valueAction === @js($name)" wire:key="column-value-action-{{ $name }}">
+                @if (($valueAction->configurable)())
+                    <x-filament::dropdown.list.item
+                        icon="lucide-settings"
+                        :data-column-menu-item="$valueAction->settingsAction"
+                        x-on:click="choose(() => $wire.mountAction({{ \Illuminate\Support\Js::from($valueAction->settingsAction) }}, { attribute }), null)"
+                    >
+                        {{ ($valueAction->settingsLabel)() }}
+                    </x-filament::dropdown.list.item>
+                @endif
+                <x-filament::dropdown.list.item
+                    :icon="$valueAction->icon"
+                    :data-column-menu-item="$valueAction->columnAction"
+                    x-on:click="choose(() => $wire.mountAction({{ \Illuminate\Support\Js::from($valueAction->columnAction) }}, { attribute }), null)"
+                >
+                    {{ ($valueAction->hoverLabel)() }}
+                </x-filament::dropdown.list.item>
+            </div>
+        @endforeach
         <div class="fi-dropdown-list">
             <x-filament::dropdown.list.item
                 icon="lucide-pin"

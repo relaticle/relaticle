@@ -309,4 +309,10 @@ return [
         'loading' => 'Chargement...',
         'datetime' => 'D MMM YYYY HH:mm',
     ],
+    'confidence' => [
+        'title' => 'Niveau de confiance',
+        'high' => 'Élevé',
+        'medium' => 'Moyen',
+        'low' => 'Faible',
+    ],
 ];

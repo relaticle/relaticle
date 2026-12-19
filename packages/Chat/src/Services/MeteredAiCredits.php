@@ -24,12 +24,7 @@ final readonly class MeteredAiCredits implements AiCredits
         return $this->credits->hasCredits($workspace) ? $this->credits->getBalance($workspace) : 0;
     }
 
-    public function quote(string $model, bool $web): int
-    {
-        return $this->credits->calculateCredits($model, 0, $web ? self::WEB_SEARCHES : 0);
-    }
-
-    public function charge(Workspace $workspace, User $user, string $model, int $inputTokens, int $outputTokens, int $webSearches, string $key): void
+    public function charge(Workspace $workspace, User $user, int $credits, string $model, int $inputTokens, int $outputTokens, int $webSearches, string $key): void
     {
         $this->credits->deduct(
             workspace: $workspace,
@@ -40,6 +35,7 @@ final readonly class MeteredAiCredits implements AiCredits
             outputTokens: $outputTokens,
             idempotencyKey: $key,
             webSearchCount: min($webSearches, self::WEB_SEARCHES),
+            flatCredits: $credits,
         );
     }
 }

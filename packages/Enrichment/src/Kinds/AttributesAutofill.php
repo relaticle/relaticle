@@ -34,7 +34,7 @@ use Relaticle\CustomAttributes\CustomAttributes;
 use Relaticle\CustomAttributes\Enums\WriteSource;
 use Relaticle\Enrichment\Agents\AutofillAgent;
 use Relaticle\Enrichment\Data\AutofillSetting;
-use Relaticle\Enrichment\Enums\AutofillMode;
+use Relaticle\Enrichment\Enums\AutofillType;
 use Relaticle\Enrichment\Enums\EnrichedAttribute;
 use Relaticle\Enrichment\Enums\EnrichmentKind;
 use Relaticle\Enrichment\Enums\EnrichmentStatus;
@@ -43,15 +43,15 @@ use Relaticle\Enrichment\Queries\RecordFactsQuery;
 
 final readonly class AttributesAutofill
 {
-    public const array TYPES = [
-        CustomAttributeType::TEXT, CustomAttributeType::TEXTAREA, CustomAttributeType::NUMBER, CustomAttributeType::CURRENCY,
-        CustomAttributeType::SELECT, CustomAttributeType::MULTI_SELECT, CustomAttributeType::TAGS_INPUT, CustomAttributeType::TOGGLE,
-        CustomAttributeType::DATE, CustomAttributeType::LINK,
-    ];
-
     public const int MAX_TEXT = 2000;
 
     public const int MAX_SOURCES = 10;
+
+    public const int MAX_REASONING = 500;
+
+    public const int MAX_NEW_OPTIONS = 5;
+
+    public const int MAX_OPTION_NAME = 50;
 
     private const array WEB_PROVIDERS = [Lab::Anthropic->value, Lab::OpenAI->value];
 
@@ -59,9 +59,7 @@ final readonly class AttributesAutofill
 
     public static function allowed(?string $workspaceId): bool
     {
-        $current = resolve(CurrentWorkspace::class)->get();
-        $workspace = $workspaceId === null ? null
-            : ($current?->getKey() === $workspaceId ? $current : Workspace::query()->find($workspaceId));
+        $workspace = self::workspace($workspaceId);
 
         return $workspace instanceof Workspace && resolve(Entitlements::class)->allowsAutofill($workspace);
     }
@@ -69,7 +67,7 @@ final readonly class AttributesAutofill
     public static function supports(?string $entityType, ?string $type, ?string $code = null): bool
     {
         return EnrichmentKind::forEntityType((string) $entityType) instanceof EnrichmentKind
-            && in_array(CustomAttributeType::tryFrom((string) $type), self::TYPES, true)
+            && AutofillType::for(CustomAttributeType::tryFrom((string) $type)) !== []
             && ! in_array($code, EnrichmentKind::targets(), true);
     }
 
@@ -78,10 +76,32 @@ final readonly class AttributesAutofill
         return self::supports($attribute->entity_type, $attribute->type, $attribute->code) && ! EnrichedAttribute::marks($attribute);
     }
 
+    /** @return list<AutofillType> */
+    public static function typesFor(CustomAttribute $attribute): array
+    {
+        return self::types(self::workspace((string) $attribute->tenant_id), (string) $attribute->type);
+    }
+
+    /** @return list<AutofillType> */
+    public static function types(?Workspace $workspace, ?string $type): array
+    {
+        $web = self::webAvailable($workspace);
+
+        return array_values(array_filter(
+            AutofillType::for(CustomAttributeType::tryFrom((string) $type)),
+            static fn (AutofillType $case): bool => $case !== AutofillType::WebAgent || $web,
+        ));
+    }
+
     public static function fills(CustomAttribute $attribute): bool
     {
-        return $attribute->active && self::offers($attribute)
-            && AutofillSetting::fromAdditional($attribute->settings->additional)->mode === AutofillMode::Ai;
+        return $attribute->active && self::offers($attribute) && AutofillSetting::of($attribute)->on();
+    }
+
+    public static function webAvailable(?Workspace $workspace): bool
+    {
+        return $workspace instanceof Workspace && $workspace->ai_settings->webSearch
+            && in_array((string) config('enrichment.autofill.provider'), self::WEB_PROVIDERS, true);
     }
 
     public function model(): string
@@ -91,15 +111,21 @@ final readonly class AttributesAutofill
 
     public function searches(Workspace $workspace, CustomAttribute $attribute): bool
     {
-        return AutofillSetting::fromAdditional($attribute->settings->additional)->web && $workspace->ai_settings->webSearch
-            && in_array($this->provider(), self::WEB_PROVIDERS, true);
+        return AutofillSetting::of($attribute)->type === AutofillType::WebAgent && self::webAvailable($workspace);
+    }
+
+    public function price(Workspace $workspace, CustomAttribute $attribute): int
+    {
+        $type = AutofillSetting::of($attribute)->type;
+
+        return $type instanceof AutofillType && resolve(Entitlements::class)->metersCredits($workspace)
+            ? $type->credits($this->searches($workspace, $attribute))
+            : 0;
     }
 
     public function quote(Workspace $workspace, CustomAttribute $attribute, int $records): int
     {
-        return resolve(Entitlements::class)->metersCredits($workspace)
-            ? $this->credits->quote($this->model(), $this->searches($workspace, $attribute)) * $records
-            : 0;
+        return $this->price($workspace, $attribute) * $records;
     }
 
     public function open(?Enrichment $row, Model $record, CustomAttribute $attribute): bool
@@ -122,20 +148,23 @@ final readonly class AttributesAutofill
             return ['status' => EnrichmentStatus::NoMatch, 'error' => 'filled'];
         }
 
-        if ($this->credits->remaining($workspace) < $this->quote($workspace, $attribute, 1)) {
+        $price = $this->price($workspace, $attribute);
+        if ($this->credits->remaining($workspace) < $price) {
             return ['status' => EnrichmentStatus::Failed, 'error' => 'credits'];
         }
 
-        $response = $this->ask($record, $attribute, $this->searches($workspace, $attribute));
+        $setting = AutofillSetting::of($attribute);
+        $response = $this->ask($record, $attribute, $setting, $this->searches($workspace, $attribute));
         $answer = $response instanceof StructuredAgentResponse ? $response->structured : [];
-        $searches = $this->countSearches($response);
-        $value = $this->valid($record, $attribute, $this->value($attribute, $answer['value'] ?? null));
-        if ($value !== null || $searches > 0) {
+        [$value, $created] = $this->answer($record, $attribute, $setting, $answer['value'] ?? null);
+
+        // A blank answer is refunded, but a classification that matched nothing still did the work it was paid for.
+        if ($value !== null || $created !== [] || $setting->type === AutofillType::Classify) {
             $usage = $response->usage;
-            $this->credits->charge($workspace, $actor, $response->meta->model ?: $this->model(), $usage->uncachedInputTokens(), $usage->outputTokens, $searches, "autofill-{$row->id}-{$row->attempt}");
+            $this->credits->charge($workspace, $actor, $price, $response->meta->model ?: $this->model(), $usage->uncachedInputTokens(), $usage->outputTokens, $this->countSearches($response), "autofill-{$row->id}-{$row->attempt}");
         }
 
-        $written = $value === null ? false : $this->write($row, $record, $attribute, $actor, $value, $answer);
+        $written = $value === null && $created === [] ? false : $this->write($row, $record, $attribute, $actor, [$value, $created], $answer);
 
         return ['status' => $written ? EnrichmentStatus::Applied : EnrichmentStatus::NoMatch, 'error' => null, 'looked_up_at' => now()];
     }
@@ -148,23 +177,36 @@ final readonly class AttributesAutofill
         return $entries === [] ? null : end($entries);
     }
 
+    private static function workspace(?string $workspaceId): ?Workspace
+    {
+        $current = resolve(CurrentWorkspace::class)->get();
+
+        return match (true) {
+            $workspaceId === null => null,
+            $current?->getKey() === $workspaceId => $current,
+            default => Workspace::query()->find($workspaceId),
+        };
+    }
+
     private function provider(): string
     {
         return (string) config('enrichment.autofill.provider');
     }
 
-    private function ask(Model $record, CustomAttribute $attribute, bool $web): AgentResponse
+    private function ask(Model $record, CustomAttribute $attribute, AutofillSetting $setting, bool $web): AgentResponse
     {
-        $setting = AutofillSetting::fromAdditional($attribute->settings->additional);
-        $facts = $this->facts->for($record, $attribute);
+        $facts = $this->facts->for($record, $attribute, $setting->readsEveryAttribute() ? null : $setting->variables());
         $lines = implode("\n", array_map(static fn (string $label, string $value): string => "{$label}: {$value}", array_keys($facts), $facts));
+        $labels = $this->facts->variables($attribute);
+        $instruction = preg_replace_callback(AutofillSetting::VARIABLE, static fn (array $match): string => isset($labels[$match[1]]) ? "[{$labels[$match[1]]}]" : $match[0], (string) $setting->prompt);
         $entity = $record instanceof Company ? 'company' : 'person';
         $type = CustomAttributeType::from($attribute->type);
         $options = array_values($attribute->options->pluck('name')->filter(static fn (mixed $name): bool => is_string($name))->all());
+        $kind = $setting->type ?? AutofillType::PromptCompletion;
 
-        return new AutofillAgent($type, $options, $web)->prompt(
+        return new AutofillAgent($type, $options, $web, $kind, $kind === AutofillType::Classify && $setting->newOptions)->prompt(
             "<attribute>{$attribute->name} ({$type->value}) on a {$entity}</attribute>\n"
-            ."<instruction>{$setting->prompt}</instruction>\n<record>\n{$lines}\n</record>",
+            ."<instruction>{$instruction}</instruction>\n<record>\n{$lines}\n</record>",
             provider: $this->provider(),
         );
     }
@@ -178,24 +220,36 @@ final readonly class AttributesAutofill
             ->count();
     }
 
-    private function value(CustomAttribute $attribute, mixed $answer): mixed
+    /** @return array{mixed, list<string>} */
+    private function answer(People|Company $record, CustomAttribute $attribute, AutofillSetting $setting, mixed $answer): array
     {
-        $strings = array_values(array_unique(array_filter(array_map(
-            static fn (mixed $item): string => is_string($item) ? trim($item) : '',
+        $type = CustomAttributeType::from($attribute->type);
+        if (! in_array($type, [CustomAttributeType::SELECT, CustomAttributeType::MULTI_SELECT], true)) {
+            return [$this->valid($record, $attribute, $this->value($type, $answer)), []];
+        }
+
+        $names = array_values(array_unique(array_filter(array_map(
+            static fn (mixed $item): string => is_string($item) ? Str::limit(trim($item), self::MAX_OPTION_NAME, '') : '',
             is_array($answer) ? $answer : [$answer],
         ), static fn (string $item): bool => $item !== '')));
+        $known = $this->options($attribute, $names);
+        $existing = array_map(mb_strtolower(...), $attribute->options->pluck('name')->all());
+        $new = $setting->newOptions && $setting->type === AutofillType::Classify
+            ? array_slice(array_values(array_filter($names, static fn (string $name): bool => ! in_array(mb_strtolower($name), $existing, true))), 0, self::MAX_NEW_OPTIONS)
+            : [];
 
-        return match (CustomAttributeType::from($attribute->type)) {
+        return $type === CustomAttributeType::SELECT
+            ? [$known[0] ?? null, $known === [] ? array_slice($new, 0, 1) : []]
+            : [$known === [] ? null : $known, $new];
+    }
+
+    private function value(CustomAttributeType $type, mixed $answer): mixed
+    {
+        return match ($type) {
             CustomAttributeType::TEXT, CustomAttributeType::TEXTAREA => is_string($answer) && trim($answer) !== '' && mb_strlen(trim($answer)) <= self::MAX_TEXT ? trim($answer) : null,
             CustomAttributeType::NUMBER => is_int($answer) || (is_float($answer) && floor($answer) === $answer) ? (int) $answer : null,
             CustomAttributeType::CURRENCY => is_int($answer) || is_float($answer) ? (float) $answer : null,
-            CustomAttributeType::TOGGLE => is_bool($answer) ? $answer : null,
-            CustomAttributeType::DATE => is_string($answer) && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', trim($answer), $parts) === 1
-                && checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1]) ? trim($answer) : null,
-            CustomAttributeType::SELECT => is_string($answer) ? $this->options($attribute, [$answer])[0] ?? null : null,
-            CustomAttributeType::MULTI_SELECT => $this->options($attribute, $strings) ?: null,
-            CustomAttributeType::LINK => is_string($answer) && $strings !== [] ? $strings : null,
-            default => $strings ?: null,
+            default => null,
         };
     }
 
@@ -225,10 +279,13 @@ final readonly class AttributesAutofill
         return validator(['custom_attributes' => $values], $rules)->fails() ? null : $value;
     }
 
-    /** @param array<array-key, mixed> $answer */
-    private function write(Enrichment $row, People|Company $record, CustomAttribute $attribute, User $actor, mixed $value, array $answer): bool
+    /**
+     * @param  array{mixed, list<string>}  $answered
+     * @param  array<array-key, mixed>  $answer
+     */
+    private function write(Enrichment $row, People|Company $record, CustomAttribute $attribute, User $actor, array $answered, array $answer): bool
     {
-        return DB::transaction(function () use ($row, $record, $attribute, $actor, $value, $answer): bool {
+        return DB::transaction(function () use ($row, $record, $attribute, $actor, $answered, $answer): bool {
             // Shared, so value writes elsewhere go on; first, because a delete locks the attribute before cascading to the rows.
             // Rows go before the record, in the order every other enrichment writer takes them.
             $current = CustomAttribute::query()->withoutGlobalScopes()->whereKey($attribute->getKey())->sharedLock()->first();
@@ -243,19 +300,38 @@ final readonly class AttributesAutofill
                 return false;
             }
 
+            $value = $this->withCreatedOptions($current, ...$answered);
             $previous = $this->last($locked);
             $before = blank(self::normalized($fresh->getCustomAttributeValue($attribute))) ? null : $previous['before'] ?? null;
             $confidence = is_numeric($answer['confidence'] ?? null) ? round(min(1, max(0, (float) $answer['confidence'])), 2) : null;
+            $reasoning = is_string($answer['reasoning'] ?? null) && trim($answer['reasoning']) !== '' ? Str::limit(trim($answer['reasoning']), self::MAX_REASONING) : null;
+            $sources = $this->sources($answer['sources'] ?? null);
             CurrentSource::during(CreationSource::AI, static fn (): bool => CustomAttributes::writing(WriteSource::Ai, static fn (): bool => $fresh->update(
                 CustomAttributeMerger::merge($fresh, ['custom_attributes' => [$attribute->code => $value]]),
-            ), $actor, $confidence));
+            ), $actor, $confidence, $reasoning, $sources));
             $locked->update(['written' => [...$locked->writtenEntries(), [
                 'target' => $attribute->code, 'before' => $before, 'after' => $value, 'rule' => 'ai', 'at' => now()->toIso8601ZuluString(),
-                'candidate' => null, 'confidence' => $confidence, 'sources' => $this->sources($answer['sources'] ?? null),
+                'candidate' => null, 'confidence' => $confidence, 'sources' => $sources,
             ]]]);
 
             return true;
         });
+    }
+
+    /** @param list<string> $names */
+    private function withCreatedOptions(CustomAttribute $attribute, mixed $value, array $names): mixed
+    {
+        if ($names === []) {
+            return $value;
+        }
+
+        $order = (int) $attribute->options()->max('sort_order');
+        $created = array_map(static fn (string $name): string|int => $attribute->options()->firstOrCreate(
+            ['name' => $name],
+            ['tenant_id' => $attribute->tenant_id, 'sort_order' => ++$order],
+        )->getKey(), $names);
+
+        return $attribute->type === CustomAttributeType::SELECT->value ? $value ?? $created[0] : [...$value ?? [], ...$created];
     }
 
     /** @return list<string> */

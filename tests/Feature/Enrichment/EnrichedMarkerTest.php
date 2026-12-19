@@ -143,7 +143,7 @@ it('shows the bolt and its tooltip on an enriched column and the AI badge on an 
     }
 
     livewire(ListPeople::class)
-        ->assertSeeHtml('<span data-ai-badge data-label="AI"')
+        ->assertSeeHtml('<span data-ai-badge data-column-value-action="autofill"')
         ->assertSeeHtml('<span class="truncate">Headline</span><span class="fi-ta-source-marks"><span data-source-mark="ai_inferred"')
         ->assertSee('AI autofill')
         ->assertSeeHtml('<span class="truncate">Job Title</span><span class="fi-ta-source-marks"><span data-source-mark="enrichment"')

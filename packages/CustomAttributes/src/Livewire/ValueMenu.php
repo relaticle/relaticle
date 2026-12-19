@@ -21,6 +21,8 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 final class ValueMenu extends Component
 {
+    public const int MAX_RECORDS = 100;
+
     /** @var list<array{source: string, actor: string, avatar: string|null, at: string, value: string|null}> */
     public array $entries = [];
 
@@ -47,6 +49,25 @@ final class ValueMenu extends Component
     public function clear(string $record, string $attribute): bool
     {
         return $this->write($record, $attribute, null);
+    }
+
+    /** @param list<string> $records */
+    public function act(string $action, array $records, string $attribute): bool
+    {
+        $targets = array_values(array_filter(array_map(
+            fn (string $record): ?array => $this->target($record, $attribute),
+            array_slice(array_values(array_unique(array_filter($records, is_string(...)))), 0, self::MAX_RECORDS),
+        )));
+        if ($targets === []) {
+            return $this->refuse(__('custom-attributes::custom-attributes.value_menu.forbidden'));
+        }
+
+        $started = CustomAttributes::runValueAction($action, $targets[0][1], array_column($targets, 0));
+        if ($started !== []) {
+            $this->dispatch('value-action-started', attribute: (string) $targets[0][1]->getKey(), records: $started);
+        }
+
+        return $started !== [];
     }
 
     public function render(): View

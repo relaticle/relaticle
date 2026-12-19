@@ -743,6 +743,8 @@
             canMoveRight: false,
             before: { left: null, right: null },
             neighbour: null,
+            valueAction: null,
+            attribute: null,
             top: 0,
             left: 0,
 
@@ -1230,6 +1232,8 @@
                         sortable: this.column.dataset.columnSortable === '1',
                         sorted: sortsOf(this.column.closest('.fi-ta')).find((sort) => sort.column === columnName)?.direction ?? null,
                         pinned: this.column.dataset.columnPinned === '1',
+                        valueAction: this.column.querySelector('[data-column-value-action]')?.dataset.columnValueAction ?? null,
+                        attribute: this.column.querySelector('[data-column-value-action]')?.dataset.columnAttribute ?? null,
                         ...moveTargets(this.column),
                     },
                 }))

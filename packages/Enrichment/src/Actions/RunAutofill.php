@@ -29,7 +29,7 @@ final readonly class RunAutofill
 
     /**
      * @param  list<string>  $recordIds
-     * @return array{queued: int, open: int, error: string|null}
+     * @return array{queued: int, open: int, error: string|null, records: list<string>}
      */
     public function execute(User $user, CustomAttribute $attribute, array $recordIds): array
     {
@@ -38,16 +38,20 @@ final readonly class RunAutofill
             && AttributesAutofill::allowed($workspace->getKey()) && AttributesAutofill::fills($attribute), 403);
         $affordable = $this->affordable($workspace, $attribute);
         if ($affordable === 0) {
-            return ['queued' => 0, 'open' => 0, 'error' => 'credits'];
+            return ['queued' => 0, 'open' => 0, 'error' => 'credits', 'records' => []];
         }
 
         $open = $this->open($user, $attribute, $workspace->getKey(), $recordIds);
-        $queued = $this->queue($user, $this->create($user, $attribute, $workspace->getKey(), array_slice($open, 0, $affordable, true)));
+        $rows = $this->create($user, $attribute, $workspace->getKey(), array_slice($open, 0, $affordable, true));
+        $queued = $this->queue($user, array_map(strval(...), array_keys($rows)));
         foreach ($queued as $id) {
             dispatch(new FillWithAi($id, $workspace->getKey()))->afterCommit();
         }
 
-        return ['queued' => count($queued), 'open' => count($open), 'error' => count($open) > $affordable ? 'credits' : null];
+        return [
+            'queued' => count($queued), 'open' => count($open), 'error' => count($open) > $affordable ? 'credits' : null,
+            'records' => array_map(static fn (string $id): string => $rows[$id], $queued),
+        ];
     }
 
     private function affordable(Workspace $workspace, CustomAttribute $attribute): int
@@ -86,18 +90,18 @@ final readonly class RunAutofill
 
     /**
      * @param  array<string, Enrichment|null>  $open
-     * @return list<string>
+     * @return array<string, string>
      */
     private function create(User $user, CustomAttribute $attribute, string $workspaceId, array $open): array
     {
         $ids = [];
         foreach ($open as $recordId => $row) {
-            $ids[] = ($row ?? Enrichment::query()->createOrFirst([
+            $ids[($row ?? Enrichment::query()->createOrFirst([
                 'record_type' => $attribute->entity_type, 'record_id' => (string) $recordId,
                 'kind' => EnrichmentKind::AttributesAutofill, 'custom_attribute_id' => $attribute->getKey(),
             ], [
                 'workspace_id' => $workspaceId, 'status' => EnrichmentStatus::Expired, 'source' => CurrentSource::get(), 'requested_by' => $user->getKey(),
-            ]))->getKey();
+            ]))->getKey()] = (string) $recordId;
         }
 
         return $ids;

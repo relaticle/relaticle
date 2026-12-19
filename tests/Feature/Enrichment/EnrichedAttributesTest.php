@@ -17,7 +17,7 @@ use App\Support\CurrentWorkspace;
 use App\Support\CustomAttributeMerger;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
-use Filament\Forms\Components\Radio;
+use Filament\Forms\Components\Select;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
@@ -333,24 +333,23 @@ it('offers no From enrichment choice and no AI choice on an enriched attribute',
     $industry = enrichedAttribute($this->workspace, 'company', 'industry');
     $settings = $industry->settings->toArray();
 
-    mappingForm($headline)->assertFormFieldExists(
-        'settings.additional.autofill.mode',
-        fn (Radio $mode): bool => array_keys($mode->getOptions()) === ['off', 'ai'],
-    );
-    mappingForm($industry)->assertFormFieldHidden('settings.additional.autofill.mode');
+    mappingForm($headline)
+        ->fillForm(['settings.additional.autofill.enabled' => true])
+        ->assertFormFieldExists('settings.additional.autofill.type', fn (Select $type): bool => array_keys($type->getOptions()) === ['web_agent', 'prompt_completion', 'summarize']);
+    mappingForm($industry)->assertFormFieldHidden('settings.additional.autofill.enabled');
 
     $conversation = enrichedSetConversation($this->user);
     $refusal = json_decode(enrichedSetTool(UpdateCustomAttributeTool::class, $conversation)->handle(new Request(['records' => [[
         'entity_type' => 'people', 'code' => $headline->code, 'settings' => ['autofill' => ['mode' => 'enrichment', 'field' => 'headline']],
     ]]])), true);
     $ai = json_decode(enrichedSetTool(UpdateCustomAttributeTool::class, $conversation)->handle(new Request(['records' => [[
-        'entity_type' => 'company', 'code' => 'industry', 'settings' => ['autofill' => ['mode' => 'ai', 'prompt' => 'Name the industry.']],
+        'entity_type' => 'company', 'code' => 'industry', 'settings' => ['autofill' => ['enabled' => true, 'type' => 'summarize', 'prompt' => 'Name the industry.']],
     ]]])), true);
 
     expect($refusal['error'] ?? '')->toContain('autofill')
         ->and($ai['error'] ?? '')->toContain('autofill')
         ->and(PendingAction::query()->where('conversation_id', $conversation)->exists())->toBeFalse()
-        ->and(AutofillSetting::fromAdditional($headline->fresh()->settings->additional)->stored())->toBe(['mode' => 'off'])
+        ->and(AutofillSetting::fromAdditional($headline->fresh()->settings->additional)->stored())->toBe(['enabled' => false])
         ->and($industry->fresh()->settings->toArray())->toBe($settings);
 });
 

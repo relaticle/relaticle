@@ -8,6 +8,7 @@ use Closure;
 use Filament\Schemas\Components\Component;
 use Illuminate\Database\Eloquent\Model;
 use LogicException;
+use Relaticle\CustomAttributes\Data\ValueAction;
 use Relaticle\CustomAttributes\Data\ValueChange;
 use Relaticle\CustomAttributes\Data\WriteContext;
 use Relaticle\CustomAttributes\Enums\WriteSource;
@@ -29,6 +30,10 @@ final class CustomAttributes
     private const string HISTORY = 'custom-attributes.history';
 
     private const string VALUE_WRITER = 'custom-attributes.value-writer';
+
+    private const string CONFIDENCE = 'custom-attributes.confidence';
+
+    private const string VALUE_ACTIONS = 'custom-attributes.value-actions';
 
     /**
      * The custom attribute model that should be used by Custom Attributes.
@@ -326,6 +331,62 @@ final class CustomAttributes
     }
 
     /**
+     * Declare when a value's confidence, reasoning and citations show beside it.
+     *
+     * @param  Closure(CustomAttribute): bool  $callback
+     */
+    public static function showConfidenceWhen(Closure $callback): void
+    {
+        app()->instance(self::CONFIDENCE, $callback);
+    }
+
+    public static function showsConfidence(CustomAttribute $attribute): bool
+    {
+        return app()->bound(self::CONFIDENCE) && resolve(self::CONFIDENCE)($attribute) === true;
+    }
+
+    /**
+     * Offer an action on the values a source fills, in the value menu, on a hovered cell and in the column menu.
+     */
+    public static function registerValueAction(ValueAction $action): void
+    {
+        app()->instance(self::VALUE_ACTIONS, [...self::valueActions(), $action->name => $action]);
+    }
+
+    /** @return array<string, ValueAction> */
+    public static function valueActions(): array
+    {
+        return app()->bound(self::VALUE_ACTIONS) ? resolve(self::VALUE_ACTIONS) : [];
+    }
+
+    public static function valueActionFor(CustomAttribute $attribute): ?ValueAction
+    {
+        return array_find(self::valueActions(), static fn (ValueAction $action): bool => ($action->applies)($attribute) === true);
+    }
+
+    /**
+     * @param  list<Model>  $records
+     * @return list<string>
+     */
+    public static function runValueAction(string $name, CustomAttribute $attribute, array $records): array
+    {
+        $action = self::valueActions()[$name] ?? null;
+
+        return $action === null || ($action->applies)($attribute) !== true ? [] : ($action->run)($attribute, $records);
+    }
+
+    /**
+     * @param  list<string>  $records
+     * @return list<string>
+     */
+    public static function pendingValues(CustomAttribute $attribute, array $records): array
+    {
+        $action = self::valueActionFor($attribute);
+
+        return ! $action instanceof ValueAction || $records === [] ? [] : ($action->pending)($attribute, $records);
+    }
+
+    /**
      * Label an attribute on the settings page, beside the system badge. The callback returns the label, or null for none.
      *
      * @param  Closure(CustomAttribute): ?string  $callback
@@ -417,12 +478,13 @@ final class CustomAttributes
      * @template TReturn
      *
      * @param  Closure(): TReturn  $callback
+     * @param  list<string>  $citations
      * @return TReturn
      */
-    public static function writing(WriteSource $source, Closure $callback, ?Model $actor = null, ?float $confidence = null): mixed
+    public static function writing(WriteSource $source, Closure $callback, ?Model $actor = null, ?float $confidence = null, ?string $reasoning = null, array $citations = []): mixed
     {
         $previous = self::$writeContext;
-        self::$writeContext = new WriteContext($source, $actor ?? self::authenticatedActor(), $confidence);
+        self::$writeContext = new WriteContext($source, $actor ?? self::authenticatedActor(), $confidence, $reasoning, $citations);
 
         try {
             return $callback();

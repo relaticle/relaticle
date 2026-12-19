@@ -12,6 +12,7 @@ use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Schema;
+use Filament\Support\Components\Attributes\Unexposed;
 use Filament\Support\Enums\Width;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -47,6 +48,13 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
     public string $entityType;
 
     public string $search = '';
+
+    // A URL with ?action=editField&actionComponent=fields opens a field's edit form, as the column menu's settings item does.
+    #[Unexposed]
+    public function getDefaultActionUrlIdentifier(): string
+    {
+        return 'fields';
+    }
 
     public function mount(): void
     {

@@ -11,6 +11,7 @@ use App\Models\CustomAttributeOption;
 use App\Models\CustomAttributeValue;
 use App\Models\People;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
@@ -26,21 +27,42 @@ final readonly class RecordFactsQuery
     ];
 
     /** @return array<string, string> */
-    public function for(Model $record, ?CustomAttribute $except = null): array
+    public function variables(CustomAttribute $attribute): array
+    {
+        $builtIn = ['name' => __('enrichment::enrichment.autofill.variables.name')];
+        if ($attribute->entity_type === new People()->getMorphClass()) {
+            $builtIn['company'] = __('enrichment::enrichment.autofill.variables.company');
+        }
+
+        $attributes = CustomAttribute::query()->withoutGlobalScopes()
+            ->where('tenant_id', $attribute->tenant_id)->where('entity_type', $attribute->entity_type)
+            ->when($attribute->exists, static fn (Builder $query): Builder => $query->whereKeyNot($attribute->getKey()))
+            ->active()->orderBy('sort_order')->get()
+            ->filter($this->readable(...));
+
+        return $builtIn + $attributes->pluck('name', 'code')->all();
+    }
+
+    /**
+     * @param  list<string>|null  $only
+     * @return array<string, string>
+     */
+    public function for(Model $record, ?CustomAttribute $except = null, ?array $only = null): array
     {
         if (! $record instanceof People && ! $record instanceof Company) {
             return [];
         }
 
+        $wanted = static fn (string $code): bool => $only === null || in_array($code, $only, true);
         $facts = array_filter([
-            'Name' => $record->name,
-            'Company' => $record instanceof People ? $record->company()->value('name') : null,
+            __('enrichment::enrichment.autofill.variables.name') => $wanted('name') ? $record->name : null,
+            __('enrichment::enrichment.autofill.variables.company') => $record instanceof People && $wanted('company') ? $record->company()->value('name') : null,
         ], is_string(...));
 
         $values = $record->customAttributeValues()->with('customAttribute.options')->get();
         foreach ($values as $value) {
             $attribute = $value->customAttribute;
-            if (! $attribute instanceof CustomAttribute || ! $this->readable($attribute) || $attribute->is($except)) {
+            if (! $attribute instanceof CustomAttribute || ! $this->readable($attribute) || $attribute->is($except) || ! $wanted((string) $attribute->code)) {
                 continue;
             }
 

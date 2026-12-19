@@ -35,9 +35,9 @@ final class FieldColumnFactory
         return $column
             ->toggleable(FeatureManager::isEnabled(CustomAttributesFeature::UI_TOGGLEABLE_COLUMNS))
             ->placeholder('')
-            ->extraAttributes(static fn (mixed $record): array => [
+            ->extraAttributes(static fn (mixed $record, mixed $livewire): array => [
                 ...SourceMark::cellAttributes($record, $customAttribute),
-                ...ValueMenuTarget::attributes($record, $customAttribute),
+                ...ValueMenuTarget::attributes($record, $customAttribute, $livewire),
             ], merge: true);
     }
 }

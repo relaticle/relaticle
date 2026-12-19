@@ -302,6 +302,7 @@ final readonly class CreditService
         ?string $conversationId = null,
         ?string $idempotencyKey = null,
         int $webSearchCount = 0,
+        ?int $flatCredits = null,
     ): void {
         if (! $this->entitlements->metersCredits($workspace)) {
             return;
@@ -311,7 +312,7 @@ final readonly class CreditService
             return;
         }
 
-        $creditsCharged = $this->calculateCredits($model, $toolCallsCount, $webSearchCount);
+        $creditsCharged = $flatCredits ?? $this->calculateCredits($model, $toolCallsCount, $webSearchCount);
 
         DB::transaction(function () use ($workspace, $user, $type, $model, $inputTokens, $outputTokens, $creditsCharged, $toolCallsCount, $webSearchCount, $conversationId, $idempotencyKey): void {
             $balance = $this->lockedBalance($workspace);

@@ -23,6 +23,9 @@ use Filament\Tables\Table;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\HtmlString;
+use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
+use Relaticle\CustomAttributes\CustomAttributes as CustomAttributeHooks;
 use Relaticle\CustomAttributes\Facades\CustomAttributes;
 use Relaticle\CustomAttributes\Filament\Integration\Support\SourceMark;
 
@@ -37,6 +40,42 @@ trait HasCustomAttributeColumns
 
     /** @var array<string, Htmlable> */
     private array $columnHeaderLabels = [];
+
+    /** @var array<string, list<string>> */
+    #[Locked]
+    public array $pendingValues = [];
+
+    /** @param list<string> $records */
+    #[On('value-action-started')]
+    public function markValuesPending(string $attribute, array $records): void
+    {
+        $field = CustomAttribute::query()->find($attribute);
+        $waiting = $field instanceof CustomAttribute ? CustomAttributeHooks::pendingValues($field, array_values(array_filter($records, is_string(...)))) : [];
+
+        if ($waiting !== []) {
+            $this->pendingValues[$attribute] = array_values(array_unique([...$this->pendingValues[$attribute] ?? [], ...$waiting]));
+        }
+    }
+
+    public function isValuePending(string $attribute, string $record): bool
+    {
+        return in_array($record, $this->pendingValues[$attribute] ?? [], true);
+    }
+
+    // Each poll drops the values that landed, so their cells render them and the poll stops once none wait.
+    public function hydrateHasCustomAttributeColumns(): void
+    {
+        foreach ($this->pendingValues as $attribute => $records) {
+            $field = CustomAttribute::query()->find($attribute);
+            $waiting = $field instanceof CustomAttribute ? CustomAttributeHooks::pendingValues($field, $records) : [];
+
+            if ($waiting === []) {
+                unset($this->pendingValues[$attribute]);
+            } else {
+                $this->pendingValues[$attribute] = $waiting;
+            }
+        }
+    }
 
     public function table(Table $table): Table
     {
@@ -83,6 +122,7 @@ trait HasCustomAttributeColumns
                     $query->with('customAttributeValues.customAttribute')
                         ->when($fields->contains(fn (CustomAttribute $field): bool => $field->requiresRelationship()), fn (Builder $query): Builder => $query->with(['outgoingLinks', 'incomingLinks']));
                 })
+                ->poll(fn (): ?string => $this->pendingValues === [] ? null : '2s')
                 ->searchable(false)
                 ->deferFilters(false)
                 ->filtersLayout(FiltersLayout::Hidden)
