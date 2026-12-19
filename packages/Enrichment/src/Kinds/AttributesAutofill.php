@@ -254,20 +254,32 @@ final readonly class AttributesAutofill
             }
         }
 
-        $lines = implode("\n", array_map(static fn (string $label, string $value): string => "{$label}: {$value}", array_keys($facts), $facts));
+        $lines = implode("\n", array_map(
+            static fn (string $label, string $value): string => self::escapePromptLine($label).': '.self::escapePromptLine($value),
+            array_keys($facts),
+            $facts,
+        ));
         $instruction = preg_replace_callback(AutofillSetting::VARIABLE, static fn (array $match): string => isset($labels[$match[1]]) ? "[{$labels[$match[1]]}]" : $match[0], (string) $setting->prompt);
         $entity = $record instanceof Company ? 'company' : 'person';
         $type = CustomAttributeType::from($attribute->type);
         $options = array_values($attribute->options->pluck('name')->filter(static fn (mixed $name): bool => is_string($name))->all());
         $kind = $setting->type ?? AutofillType::PromptCompletion;
-        $description = filled($attribute->settings->description) ? "<description>{$attribute->settings->description}</description>\n" : '';
+        $name = self::escapePromptLine((string) $attribute->name);
+        $description = filled($attribute->settings->description) ? '<description>'.self::escapePromptLine((string) $attribute->settings->description)."</description>\n" : '';
 
         return new AutofillAgent($type, $options, $web, $kind, $kind === AutofillType::Classify && $setting->newOptions)->prompt(
-            "<attribute>{$attribute->name} ({$type->value}) on a {$entity}</attribute>\n"
+            "<attribute>{$name} ({$type->value}) on a {$entity}</attribute>\n"
             .$description
             ."<instruction>{$instruction}</instruction>\n<record>\n{$lines}\n</record>",
             provider: $this->provider(),
         );
+    }
+
+    private static function escapePromptLine(string $text): string
+    {
+        $singleLine = preg_replace('/[\x00-\x1F\x7F]+/u', ' ', trim($text)) ?? '';
+
+        return str_replace(['<', '>'], ['&lt;', '&gt;'], $singleLine);
     }
 
     private function countSearches(AgentResponse $response): int
