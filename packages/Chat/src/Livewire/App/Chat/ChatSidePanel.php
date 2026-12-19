@@ -10,6 +10,7 @@ use App\Livewire\BaseLivewireComponent;
 use App\Models\User;
 use Filament\Facades\Filament;
 use Illuminate\Contracts\View\View;
+use Livewire\Attributes\Locked;
 use Relaticle\Chat\Actions\DeleteConversation;
 use Relaticle\Chat\Services\ChatContextService;
 
@@ -24,10 +25,8 @@ final class ChatSidePanel extends BaseLivewireComponent
 
     public bool $isOpen = false;
 
-    /**
-     * The chat interface mounts on the first open and stays mounted after a
-     * close, so a transcript and a reply mid-stream survive it.
-     */
+    // Stays mounted after a close so a transcript and mid-stream reply survive it.
+    #[Locked]
     public bool $chatMounted = false;
 
     public ?string $conversationId = null;

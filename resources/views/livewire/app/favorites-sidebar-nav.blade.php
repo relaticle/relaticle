@@ -1,12 +1,5 @@
 @php
     $groupLabel = __('favorites.group');
-    $menuId = 'favorites-menu-'.$this->getId();
-    // Plain markup, not Blade components: a component per item rendered 90 favorites in 280 ms.
-    $menuIcons = collect(['arrow-up', 'arrow-down', 'folder-input', 'folder', 'folder-output', 'star-off', 'square-pen', 'trash'])
-        ->mapWithKeys(fn (string $icon): array => [$icon => svg("lucide-{$icon}", 'fi-icon fi-size-md')->toHtml()])
-        ->put('check', svg('lucide-check', 'fi-menu-check')->toHtml())
-        ->put('ellipsis', svg('lucide-ellipsis', 'size-4')->toHtml())
-        ->all();
 @endphp
 
 <li
@@ -91,6 +84,15 @@
     @class(['fi-sidebar-group fi-sidebar-favorites fi-collapsible -ml-2', 'hidden' => ! $hasFavorites])
 >
     @if ($hasFavorites)
+    @php
+        $menuId = 'favorites-menu-'.$this->getId();
+        // Plain markup, not Blade components: a component per item rendered 90 favorites in 280 ms.
+        $menuIcons = collect(['arrow-up', 'arrow-down', 'folder-input', 'folder', 'folder-output', 'star-off', 'square-pen', 'trash'])
+            ->mapWithKeys(fn (string $icon): array => [$icon => svg("lucide-{$icon}", 'fi-icon fi-size-md')->toHtml()])
+            ->put('check', svg('lucide-check', 'fi-menu-check')->toHtml())
+            ->put('ellipsis', svg('lucide-ellipsis', 'size-4')->toHtml())
+            ->all();
+    @endphp
     <div
         x-on:click="$store.sidebar.toggleCollapsedGroup(label)"
         x-show="$store.sidebar.isOpen"
