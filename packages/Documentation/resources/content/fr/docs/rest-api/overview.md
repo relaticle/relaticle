@@ -4,7 +4,7 @@ description: L'API REST de Relaticle lit et écrit les entreprises, personnes, o
 order: 1
 updated: "2026-12-10"
 related: [docs/rest-api/authentication, docs/rest-api/pagination, docs/mcp/overview]
-source: 9a8079fa648f
+source: 83a11167f3aa
 ---
 
 L'API REST de Relaticle, à `https://api.relaticle.com/v1`, lit, crée, met à jour et supprime les entreprises, personnes, opportunités, tâches et notes d'un espace de travail. Authentifiez vos requêtes avec un jeton d'accès personnel.
