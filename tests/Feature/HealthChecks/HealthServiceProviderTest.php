@@ -6,9 +6,11 @@ use App\Health\ChatTurnFailureRateCheck;
 use App\Health\SecretFileAccessCheck;
 use App\Health\TorExitListCheck;
 use App\Providers\HealthServiceProvider;
+use Spatie\CpuLoadHealthCheck\CpuLoadCheck;
 use Spatie\Health\Checks\Checks\DatabaseCheck;
 use Spatie\Health\Checks\Checks\HorizonCheck;
 use Spatie\Health\Checks\Checks\RedisCheck;
+use Spatie\Health\Checks\Checks\UsedDiskSpaceCheck;
 use Spatie\Health\Facades\Health;
 
 mutates(HealthServiceProvider::class);
@@ -60,4 +62,30 @@ it('registers the secret file check only when a status path is configured', func
 
     expect($withoutPath)->toBeFalse()
         ->and($registered())->toBeTrue();
+});
+
+it('skips the disk and cpu checks on laravel cloud', function (): void {
+    config()->set('app.health_checks_enabled', true);
+
+    $registered = function (): array {
+        Health::clearChecks();
+        new HealthServiceProvider(app())->boot();
+
+        return collect(Health::registeredChecks())->map(fn ($check): string => $check::class)->all();
+    };
+
+    $onServer = $registered();
+
+    $_SERVER['LARAVEL_CLOUD'] = '1';
+
+    try {
+        $onCloud = $registered();
+    } finally {
+        unset($_SERVER['LARAVEL_CLOUD']);
+    }
+
+    expect($onServer)->toContain(UsedDiskSpaceCheck::class, CpuLoadCheck::class)
+        ->and($onCloud)->not->toContain(UsedDiskSpaceCheck::class)
+        ->and($onCloud)->not->toContain(CpuLoadCheck::class)
+        ->and($onCloud)->toContain(HorizonCheck::class);
 });

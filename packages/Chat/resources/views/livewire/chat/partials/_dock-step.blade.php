@@ -6,7 +6,7 @@
      never writes anything the user was not shown. --}}
 @php
     $stepId = $step['id'];
-    $entityIcon = \Relaticle\Chat\Support\RecordChipRenderer::iconPath($step['entity_type']);
+    $entityIcon = \Relaticle\Chat\Support\RecordChipRenderer::iconPath($step['recordType']);
     $isDelete = $step['operation'] === 'delete';
     $verb = match ($step['operation']) {
         'update' => __('Update'),
@@ -86,7 +86,7 @@
         <div class="flex items-start gap-2.5 px-4 pb-1.5 pt-3">
             <span
                 class="flex min-w-0 flex-1 items-start gap-2.5"
-                @if ($entityIcon && $lineName !== '') data-proposal-record-chip data-record-type="{{ $step['entity_type'] }}" @endif
+                @if ($entityIcon && $lineName !== '') data-proposal-record-chip data-record-type="{{ $step['recordType'] }}" @endif
             >
                 @if ($entityIcon)
                     <span

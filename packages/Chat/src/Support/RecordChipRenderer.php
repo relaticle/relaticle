@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Relaticle\Chat\Support;
 
 use App\Enums\CrmEntity;
+use App\Enums\SavedViewType;
 use App\Filament\Pages\Workspace\CustomAttributes;
 use App\Support\IconPath;
 use League\CommonMark\Extension\CommonMark\Node\Inline\Link;
@@ -15,7 +16,7 @@ use League\CommonMark\Renderer\NodeRendererInterface;
 /**
  * Renders a `[Label](/r/{type}/{id})` citation as a record chip.
  *
- * The icon set is App\Enums\CrmEntity, read through its `iconPath()`. The markup
+ * The icon set is App\Enums\CrmEntity, read through its `iconPath()`, plus App\Enums\SavedViewType. The markup
  * built below is the canonical chip. `applyRecordChips()` in
  * packages/Chat/resources/js/chat.js reproduces it character for character, so
  * a reply reads the same the moment it finishes streaming (client pipeline) as
@@ -49,13 +50,45 @@ final readonly class RecordChipRenderer implements NodeRendererInterface
      */
     public static function icons(): array
     {
-        $icons = ['custom_attribute' => IconPath::for(CustomAttributes::NAVIGATION_ICON)];
+        return [
+            'custom_attribute' => IconPath::for(CustomAttributes::NAVIGATION_ICON),
+            // A batch that mixes table and board views has no one layout to show.
+            'saved_view' => IconPath::for('lucide-layout-grid'),
+            ...self::chipIcons(),
+        ];
+    }
+
+    /**
+     * The types a `/r/` link chips for, each with its glyph.
+     *
+     * @return array<string, string>
+     */
+    public static function chipIcons(): array
+    {
+        $icons = [];
 
         foreach (CrmEntity::cases() as $case) {
             $icons[$case->value] = $case->iconPath();
         }
 
+        foreach (SavedViewType::cases() as $layout) {
+            $icons[self::savedViewType($layout)] = IconPath::for($layout->getIcon());
+        }
+
         return $icons;
+    }
+
+    /**
+     * A saved view links as its layout, so its chip wears the icon the Views menu gives it.
+     */
+    public static function savedViewType(SavedViewType $layout): string
+    {
+        return "{$layout->value}_view";
+    }
+
+    public static function savedViewLayout(string $type): ?SavedViewType
+    {
+        return str_ends_with($type, '_view') ? SavedViewType::tryFrom(substr($type, 0, -5)) : null;
     }
 
     /**
@@ -73,7 +106,7 @@ final readonly class RecordChipRenderer implements NodeRendererInterface
         }
 
         $type = $matches[1];
-        $icon = CrmEntity::tryFrom($type)?->iconPath();
+        $icon = self::chipIcons()[$type] ?? null;
 
         if ($icon === null) {
             return null;

@@ -34,7 +34,7 @@ final readonly class PurgeStoredMailboxData
         }
 
         DB::afterCommit(function () use ($owner, $paths): void {
-            $disk = Storage::disk(EmailAttachment::DISK);
+            $disk = Storage::disk(EmailAttachment::disk());
 
             foreach (array_chunk($paths, self::FILES_PER_DELETE) as $chunk) {
                 $disk->delete($chunk);

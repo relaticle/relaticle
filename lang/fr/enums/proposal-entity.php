@@ -25,6 +25,7 @@ return [
         'email_retries' => 'e-mail',
         'workspace_invitations' => 'membre',
         'custom_attribute' => 'attribut personnalisé',
+        'saved_view' => 'vue enregistrée',
         'sample_data' => 'données d\'exemple',
         'web_access' => 'recherche web',
     ],
@@ -43,6 +44,7 @@ return [
         'email_retries' => 'e-mail|e-mails',
         'workspace_invitations' => 'membre|membres',
         'custom_attribute' => 'attribut personnalisé|attributs personnalisés',
+        'saved_view' => 'vue enregistrée|vues enregistrées',
         'sample_data' => 'données d\'exemple|données d\'exemple',
         'web_access' => 'recherche web|recherches web',
     ],
@@ -61,6 +63,7 @@ return [
         'email_retries' => 'Réessayer l\'e-mail',
         'workspace_invitations' => 'Inviter un membre',
         'custom_attribute' => 'Créer l\'attribut personnalisé',
+        'saved_view' => 'Créer la vue enregistrée',
         'sample_data' => 'Créer les données d\'exemple',
         'web_access' => 'Rechercher sur le web',
     ],
@@ -79,6 +82,7 @@ return [
         'email_retries' => 'Réessayer l\'e-mail « :title »',
         'workspace_invitations' => 'Inviter « :title »',
         'custom_attribute' => 'Créer l\'attribut personnalisé « :title »',
+        'saved_view' => 'Créer la vue enregistrée « :title »',
         'sample_data' => 'Créer les données d\'exemple « :title »',
         'web_access' => 'Rechercher « :title » sur le web',
     ],
@@ -97,6 +101,7 @@ return [
         'email_retries' => 'Réessayer l\'e-mail',
         'workspace_invitations' => 'Inviter un membre',
         'custom_attribute' => 'Créer l\'attribut personnalisé',
+        'saved_view' => 'Créer la vue enregistrée',
         'sample_data' => 'Créer les données d\'exemple',
         'web_access' => 'Rechercher sur le web',
     ],
@@ -109,6 +114,7 @@ return [
             'note' => 'Créer la note|Créer les notes',
             'workspace_invitations' => 'Inviter un membre|Inviter des membres',
             'email_drafts' => 'Enregistrer le brouillon d\'e-mail|Enregistrer les brouillons d\'e-mail',
+            'saved_view' => 'Créer la vue enregistrée|Créer les vues enregistrées',
         ],
         'update' => [
             'company' => 'Mettre à jour l\'entreprise|Mettre à jour les entreprises',
@@ -116,6 +122,7 @@ return [
             'opportunity' => 'Mettre à jour l\'opportunité|Mettre à jour les opportunités',
             'task' => 'Mettre à jour la tâche|Mettre à jour les tâches',
             'note' => 'Mettre à jour la note|Mettre à jour les notes',
+            'saved_view' => 'Mettre à jour la vue enregistrée|Mettre à jour les vues enregistrées',
         ],
         'delete' => [
             'company' => 'Supprimer :count entreprise|Supprimer :count entreprises',
@@ -134,6 +141,7 @@ return [
             'note' => 'Créer :count note|Créer :count notes',
             'workspace_invitations' => 'Inviter :count membre|Inviter :count membres',
             'email_drafts' => 'Enregistrer :count brouillon d\'e-mail|Enregistrer :count brouillons d\'e-mail',
+            'saved_view' => 'Créer :count vue enregistrée|Créer :count vues enregistrées',
         ],
         'update' => [
             'company' => 'Mettre à jour :count entreprise|Mettre à jour :count entreprises',
@@ -141,6 +149,7 @@ return [
             'opportunity' => 'Mettre à jour :count opportunité|Mettre à jour :count opportunités',
             'task' => 'Mettre à jour :count tâche|Mettre à jour :count tâches',
             'note' => 'Mettre à jour :count note|Mettre à jour :count notes',
+            'saved_view' => 'Mettre à jour :count vue enregistrée|Mettre à jour :count vues enregistrées',
         ],
         'delete' => [
             'company' => 'Supprimer :count entreprise|Supprimer :count entreprises',
@@ -172,6 +181,7 @@ return [
             'task' => ':count tâche créée|:count tâches créées',
             'note' => ':count note créée|:count notes créées',
             'custom_attribute' => ':count attribut personnalisé créé|:count attributs personnalisés créés',
+            'saved_view' => ':count vue enregistrée créée|:count vues enregistrées créées',
             'email_drafts' => ':count brouillon d\'e-mail créé|:count brouillons d\'e-mail créés',
         ],
         'update' => [
@@ -181,6 +191,7 @@ return [
             'task' => ':count tâche mise à jour|:count tâches mises à jour',
             'note' => ':count note mise à jour|:count notes mises à jour',
             'custom_attribute' => ':count attribut personnalisé mis à jour|:count attributs personnalisés mis à jour',
+            'saved_view' => ':count vue enregistrée mise à jour|:count vues enregistrées mises à jour',
         ],
         'delete' => [
             'company' => ':count entreprise supprimée|:count entreprises supprimées',

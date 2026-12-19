@@ -216,6 +216,7 @@ return [
     'timezone' => 'El campo :attribute debe ser una zona horaria válida.',
     'ulid' => 'El campo :attribute debe ser un ULID válido.',
     'unique' => 'El campo :attribute ya ha sido registrado.',
+    'unknown_argument' => ':name no es un argumento de esta herramienta. Se aceptan: :accepted. Los valores de los atributos personalizados van dentro de custom_attributes.',
     'uploaded' => 'Subir :attribute ha fallado.',
     'uppercase' => 'El campo :attribute debe estar en mayúscula.',
     'url' => 'El campo :attribute debe ser una URL válida.',

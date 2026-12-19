@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Relaticle\Chat\Support;
 
 use App\Enums\CrmEntity;
+use App\Enums\SavedViewType;
 use App\Filament\Pages\Workspace\CustomAttributes;
 use App\Filament\Pages\Workspace\Members;
 use App\Filament\Resources\CompanyResource;
@@ -17,11 +18,15 @@ use App\Models\CustomAttribute;
 use App\Models\Note;
 use App\Models\Opportunity;
 use App\Models\People;
+use App\Models\SavedView;
 use App\Models\Scopes\WorkspaceScope;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\CanonicalRecordUrl;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Str;
+use Relaticle\Chat\Enums\ProposalEntity;
 use Throwable;
 
 final readonly class RecordReferenceResolver
@@ -128,7 +133,7 @@ final readonly class RecordReferenceResolver
                 // lives in the Members page's list, so every invitation resolves there
                 // regardless of id.
                 'workspace_invitations' => Members::getUrl(panel: 'app', tenant: $workspace),
-                default => null,
+                default => $this->savedViewUrl($authUser, $entityType, $recordId, $workspace),
             };
         } catch (Throwable) {
             return null;
@@ -197,6 +202,31 @@ final readonly class RecordReferenceResolver
         ]);
     }
 
+    private function savedViewUrl(User $user, string $type, string $recordId, Workspace $workspace): ?string
+    {
+        $view = $this->ownSavedView($user, $type, $recordId, $workspace);
+        $index = $view instanceof SavedView ? $this->indexUrlFor($view->entity->value, $workspace) : null;
+
+        return $index === null ? null : $index.'?'.http_build_query(['view' => $view->getKey()]);
+    }
+
+    private function ownSavedView(User $user, string $type, string $recordId, Workspace $workspace): ?SavedView
+    {
+        // A proposal names the entity, saved_view. A link names the layout, and must match it.
+        $layout = RecordChipRenderer::savedViewLayout($type);
+
+        if (! Str::isUlid($recordId) || ($type !== ProposalEntity::SavedView->value && ! $layout instanceof SavedViewType)) {
+            return null;
+        }
+
+        return SavedView::query()
+            ->withoutGlobalScope(WorkspaceScope::class)
+            ->where('workspace_id', $workspace->getKey())
+            ->whereBelongsTo($user)
+            ->when($layout, fn (Builder $query, SavedViewType $layout): Builder => $query->where('type', $layout))
+            ->find($recordId);
+    }
+
     private function resolveLabel(string $entityType, string $recordId): ?string
     {
         // A label is the cheapest cross-tenant disclosure a foreign id can buy, so the explicit
@@ -227,7 +257,7 @@ final readonly class RecordReferenceResolver
                 'opportunity' => Opportunity::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspaceId)->whereKey($recordId)->value('name'),
                 'task' => Task::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspaceId)->whereKey($recordId)->value('title'),
                 'note' => Note::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspaceId)->whereKey($recordId)->value('title'),
-                default => null,
+                default => $this->ownSavedView($authUser, $entityType, $recordId, $workspace)?->name,
             };
         } catch (Throwable) {
             return null;

@@ -216,6 +216,7 @@ return [
     'timezone' => 'Il campo :attribute deve essere un fuso orario valido.',
     'ulid' => 'Il campo :attribute deve essere un ULID valido.',
     'unique' => 'Il valore del campo :attribute è già in uso.',
+    'unknown_argument' => ':name non è un argomento di questo strumento. Accettati: :accepted. I valori degli attributi personalizzati vanno dentro custom_attributes.',
     'uploaded' => 'Il caricamento del campo :attribute non è riuscito.',
     'uppercase' => 'Il campo :attribute deve essere in maiuscolo.',
     'url' => 'Il campo :attribute deve essere un URL valido.',

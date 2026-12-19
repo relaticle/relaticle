@@ -216,6 +216,7 @@ return [
     'timezone' => 'The :attribute field must be a valid timezone.',
     'ulid' => 'The :attribute field must be a valid ULID.',
     'unique' => 'The :attribute has already been taken.',
+    'unknown_argument' => ':name is not an argument of this tool. Accepted: :accepted. Custom attribute values go inside custom_attributes.',
     'uploaded' => 'The :attribute failed to upload.',
     'uppercase' => 'The :attribute field must be uppercase.',
     'url' => 'The :attribute field must be a valid URL.',

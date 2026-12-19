@@ -14,16 +14,15 @@ use Filament\Facades\Filament;
 use Laravel\Pennant\Feature;
 use Livewire\Livewire;
 use Relaticle\Chat\Livewire\Chat\ChatInterface;
-use Relaticle\Chat\Services\ModelAccess;
 use Relaticle\Chat\Services\ModelRegistry;
 use Relaticle\Cloud\Entitlements\PlanEntitlements;
 
-mutates(ModelRegistry::class, ModelAccess::class, SelfHostedEntitlements::class, PlanEntitlements::class);
+mutates(ModelRegistry::class, SelfHostedEntitlements::class, PlanEntitlements::class);
 
 /**
  * @return array{
  *     allowedModels: list<string>,
- *     trialLocked: bool
+ *     paymentLocked: bool
  * }
  */
 function pickerState(string $html): array
@@ -31,14 +30,14 @@ function pickerState(string $html): array
     $html = html_entity_decode($html);
 
     preg_match("/allowedModels: JSON\.parse\('(.+?)'\)/", $html, $models);
-    preg_match('/trialLocked: (true|false)/', $html, $locked);
+    preg_match('/paymentLocked: (true|false)/', $html, $locked);
 
     expect($models)->not->toBeEmpty()
         ->and($locked)->not->toBeEmpty();
 
     return [
         'allowedModels' => json_decode(preg_replace('/\\\\+u0022/', '"', $models[1]), true),
-        'trialLocked' => $locked[1] === 'true',
+        'paymentLocked' => $locked[1] === 'true',
     ];
 }
 
@@ -120,7 +119,7 @@ it('locks premium models in the chat picker for a trial workspace without its ow
 
     $state = pickerState(Livewire::test(ChatInterface::class)->html());
 
-    expect($state['trialLocked'])->toBeTrue()
+    expect($state['paymentLocked'])->toBeTrue()
         ->and($state['allowedModels'])->toContain('claude-sonnet-5')
         ->and($state['allowedModels'])->not->toContain('claude-opus-5-5');
 });
@@ -132,21 +131,21 @@ it('locks premium models in the dashboard picker for a trial workspace without i
 
     $state = pickerState(livewire(Dashboard::class)->html());
 
-    expect($state['trialLocked'])->toBeTrue()
+    expect($state['paymentLocked'])->toBeTrue()
         ->and($state['allowedModels'])->toContain('claude-sonnet-5')
         ->and($state['allowedModels'])->not->toContain('claude-opus-5-5');
 });
 
-it('keeps premium models locked without the trial flag on the free plan', function (): void {
+it('keeps premium models locked without the trial flag on the baseline', function (): void {
     withHostedBilling();
 
     $state = pickerState(Livewire::test(ChatInterface::class)->html());
 
-    expect($state['trialLocked'])->toBeFalse()
+    expect($state['paymentLocked'])->toBeFalse()
         ->and($state['allowedModels'])->not->toContain('claude-opus-5-5');
 });
 
-it('unlocks premium models for a trial workspace once it holds its own record', function (): void {
+it('keeps premium models locked for a trial workspace with its own record', function (): void {
     withHostedBilling();
 
     $workspace = $this->user->currentWorkspace;
@@ -158,8 +157,8 @@ it('unlocks premium models for a trial workspace once it holds its own record', 
 
     $state = pickerState(Livewire::test(ChatInterface::class)->html());
 
-    expect($state['trialLocked'])->toBeFalse()
-        ->and($state['allowedModels'])->toContain('claude-opus-5-5');
+    expect($state['paymentLocked'])->toBeTrue()
+        ->and($state['allowedModels'])->not->toContain('claude-opus-5-5');
 });
 
 it('offers every configured model in the picker on a self-hosted install', function (): void {
@@ -171,7 +170,7 @@ it('offers every configured model in the picker on a self-hosted install', funct
     expect($state['allowedModels'])->toContain('claude-opus-5');
 });
 
-it('keeps Pro-only models out of the picker for a billing-on Free workspace', function (): void {
+it('keeps Pro-only models out of the picker for a billing-on the baseline workspace', function (): void {
     withHostedBilling();
     useProFirstAutoChain();
 
@@ -192,10 +191,17 @@ it('leaves the plan label out of the dashboard composer on a self-hosted install
     expect(html_entity_decode(livewire(Dashboard::class)->html()))->toContain('currentPlanLabel: null');
 });
 
-it('keeps the plan label in the chat when billing is on', function (): void {
+it('omits the plan label when the workspace has no plan', function (): void {
     withHostedBilling();
 
+    expect(html_entity_decode(Livewire::test(ChatInterface::class)->html()))->toContain('currentPlanLabel: null');
+});
+
+it('identifies legacy access in the chat', function (): void {
+    withHostedBilling();
+    $this->user->currentWorkspace->forceFill(['hosted_free_grandfathered_at' => now()])->save();
+
     expect(html_entity_decode(Livewire::test(ChatInterface::class)->html()))
-        ->toContain("currentPlanLabel: '".Plan::Free->getLabel()."'")
+        ->toContain("currentPlanLabel: '".__('billing.plans.legacy_free')."'")
         ->not->toContain('currentPlanLabel: null');
 });

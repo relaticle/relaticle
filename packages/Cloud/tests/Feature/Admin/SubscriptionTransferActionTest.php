@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
+use Illuminate\Support\Facades\DB;
 use Laravel\Cashier\Subscription;
 use Relaticle\Chat\Models\AiCreditBalance;
 use Relaticle\Cloud\Admin\Actions\TransferWorkspaceBilling;
@@ -84,7 +85,7 @@ function transferPair(array $subscriptionOverrides = []): array
     /** @var Workspace $target */
     $target = Workspace::factory()->create([
         'user_id' => $owner->getKey(),
-        'plan' => Plan::Free,
+        'plan' => Plan::Baseline,
     ]);
 
     /** @var Subscription $subscription */
@@ -120,7 +121,7 @@ it('moves the stripe customer, the subscription and both plans to the target wor
         ->and($source->stripe_id)->toBeNull()
         ->and($source->pm_type)->toBeNull()
         ->and($source->pm_last_four)->toBeNull()
-        ->and($source->plan)->toBe(Plan::Free)
+        ->and($source->plan)->toBe(Plan::Baseline)
         ->and($subscription->refresh()->workspace_id)->toBe($target->getKey());
 });
 
@@ -161,10 +162,11 @@ it('keeps the source on its sysadmin-assigned plan when it differs from the tran
         ->and($target->refresh()->plan)->toBe(Plan::Pro);
 });
 
-it('grants the target the Pro allowance, drops the source to Free and keeps purchased credits', function (): void {
+it('grants the target the Pro allowance, drops the source to the baseline and keeps purchased credits', function (): void {
     withHostedBilling();
 
     [$source, $target, $subscription] = transferPair();
+    DB::table('paid_subscriptions')->insert(['stripe_id' => 'sub_transfer_1', 'invoice_id' => 'in_transfer_1', 'paid_at' => now()]);
 
     AiCreditBalance::query()
         ->where('workspace_id', $target->getKey())
@@ -182,7 +184,7 @@ it('grants the target the Pro allowance, drops the source to Free and keeps purc
     expect($targetBalance->credits_remaining)->toBe(Plan::Pro->credits() + 500)
         ->and($targetBalance->purchased_credits)->toBe(500)
         ->and($targetBalance->credits_used)->toBe(0)
-        ->and($sourceBalance->credits_remaining)->toBe(Plan::Free->credits());
+        ->and($sourceBalance->credits_remaining)->toBe(Plan::Baseline->credits());
 });
 
 it('anchors the target credit period on the original subscription start date', function (): void {
@@ -306,7 +308,7 @@ it('refuses to transfer when the subscription price maps to no plan', function (
         ->assertNotified('Transfer refused');
 
     expect($target->refresh()->stripe_id)->toBeNull()
-        ->and($target->refresh()->plan)->toBe(Plan::Free)
+        ->and($target->refresh()->plan)->toBe(Plan::Baseline)
         ->and($subscription->refresh()->workspace_id)->toBe($source->getKey());
 });
 
@@ -317,7 +319,7 @@ it('rejects a target that already has its own stripe customer because the option
     // workspace stays eligible, so the action is still offered and the refusal
     // has to come from the submit, which is the race a sysadmin actually hits.
     $target->forceFill(['stripe_id' => 'cus_target_own'])->save();
-    Workspace::factory()->create(['user_id' => $source->user_id, 'plan' => Plan::Free]);
+    Workspace::factory()->create(['user_id' => $source->user_id, 'plan' => Plan::Baseline]);
 
     livewire(ListSubscriptions::class)
         ->callAction(TestAction::make('transfer')->table($subscription), [
@@ -334,7 +336,7 @@ it('rejects a target with a different owner because the option list excludes it'
     [$source, , $subscription] = transferPair();
 
     /** @var Workspace $stranger */
-    $stranger = Workspace::factory()->create(['plan' => Plan::Free]);
+    $stranger = Workspace::factory()->create(['plan' => Plan::Baseline]);
 
     livewire(ListSubscriptions::class)
         ->callAction(TestAction::make('transfer')->table($subscription), [
@@ -344,7 +346,7 @@ it('rejects a target with a different owner because the option list excludes it'
 
     expect($source->refresh()->stripe_id)->toBe('cus_transfer_source')
         ->and($stranger->refresh()->stripe_id)->toBeNull()
-        ->and($stranger->plan)->toBe(Plan::Free)
+        ->and($stranger->plan)->toBe(Plan::Baseline)
         ->and($subscription->refresh()->workspace_id)->toBe($source->getKey());
 });
 
@@ -365,14 +367,14 @@ it('throws when the target belongs to a different owner, called directly', funct
     [$source, , $subscription] = transferPair();
 
     /** @var Workspace $stranger */
-    $stranger = Workspace::factory()->create(['plan' => Plan::Free]);
+    $stranger = Workspace::factory()->create(['plan' => Plan::Baseline]);
 
     expect(fn () => app(TransferWorkspaceBilling::class)->execute($source, $stranger, (string) $this->admin->getKey()))
         ->toThrow(TransferRefused::class);
 
     expect($source->refresh()->stripe_id)->toBe('cus_transfer_source')
         ->and($stranger->refresh()->stripe_id)->toBeNull()
-        ->and($stranger->plan)->toBe(Plan::Free)
+        ->and($stranger->plan)->toBe(Plan::Baseline)
         ->and($subscription->refresh()->workspace_id)->toBe($source->getKey());
 });
 
@@ -469,7 +471,7 @@ it('keeps a committed transfer when the stripe rename fails', function (): void 
         ->and($target->refresh()->stripe_id)->toBe('cus_transfer_source')
         ->and($target->plan)->toBe(Plan::Pro)
         ->and($source->refresh()->stripe_id)->toBeNull()
-        ->and($source->plan)->toBe(Plan::Free)
+        ->and($source->plan)->toBe(Plan::Baseline)
         ->and($subscription->refresh()->workspace_id)->toBe($target->getKey());
 });
 

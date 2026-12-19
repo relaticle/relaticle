@@ -29,9 +29,9 @@ Every plan has unlimited members and records. Enterprise is agreed with us: clic
 
 ## The trial
 
-The trial runs Cloud Pro with {{ fact:trial.credits }} AI credits and up to {{ fact:trial.mailboxes }} connected mailbox. Premium AI models unlock once the workspace holds a record of its own. If you subscribe during the trial, your card is not charged until the trial ends.
+The trial runs Cloud Pro with {{ fact:trial.credits }} AI credits and up to {{ fact:trial.mailboxes }} connected mailbox. Trial credits don't refill. Premium AI models, the plan's monthly credits and credit packs unlock with your first subscription payment. If you subscribe during the trial, your card is not charged until the trial ends, so the trial limits apply until then.
 
-Each owner gets one trial. A workspace you create after using it starts its own trial only while you pay for another workspace. Otherwise it opens on the plan choice, because Relaticle Cloud has no free plan.
+Each owner gets one trial and one budget of {{ fact:trial.credits }} AI credits, shared by every workspace they own. The budget covers a trial and any subscription not charged yet. A workspace you create after using it starts its own trial only while you pay for another workspace. Otherwise it opens on the plan choice, because Relaticle Cloud has no free plan.
 
 When a trial ends without a subscription, the workspace pauses. The owner can click **Request trial extension** once, on the paused page, for {{ fact:trial.extension_days }} more days. AI credits don't refill during the extension.
 

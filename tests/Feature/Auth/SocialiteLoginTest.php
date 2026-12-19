@@ -313,6 +313,8 @@ test('a google identity replaces an unverified password account nobody claimed',
 });
 
 test('replacing an unclaimed account logs both accounts once the replacement commits', function (): void {
+    config(['relaticle.features.signup_challenge' => true]);
+    Feature::flushCache();
     $squatter = User::factory()->unverified()->create(['email' => 'maya@example.com']);
     Socialite::fake('google', makeSocialiteUser('maya-google-id', 'Maya', 'maya@example.com', hostedDomain: 'example.com'));
     Log::spy();
@@ -327,6 +329,11 @@ test('replacing an unclaimed account logs both accounts once the replacement com
             && $context['user_id'] === $owner->getKey()
             && $context['provider'] === 'google'))
         ->once();
+
+    $signup = Activity::query()->withoutGlobalScopes()->where('log_name', Activity::SIGNUP_LOG)->sole();
+
+    expect($signup->subject_id)->toBe($owner->getKey())
+        ->and($signup->properties?->get(Activity::REPLACED_USER_PROPERTY))->toBe($squatter->getKey());
 });
 
 test('an unclaimed account survives, unlogged, when the replacement sign-up is refused', function (): void {

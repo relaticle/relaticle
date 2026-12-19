@@ -42,7 +42,11 @@
                     alt=""
                     x-show="! broken"
                     x-on:error="broken = true"
-                    class="fi-sidebar-item-icon max-w-none shrink-0 rounded-[3px] object-cover ring-1 ring-gray-950/5 dark:ring-white/10"
+                    @class([
+                        'fi-sidebar-item-icon max-w-none shrink-0 object-cover ring-1 ring-gray-950/5 dark:ring-white/10',
+                        'rounded-[3px]' => $entity === \App\Enums\CrmEntity::Company,
+                        'rounded-full' => $entity !== \App\Enums\CrmEntity::Company,
+                    ])
                 />
                 <span x-show="broken" style="display: none" class="contents">{{ $icon }}</span>
             </span>

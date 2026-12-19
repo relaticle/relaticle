@@ -106,6 +106,7 @@ it('ignores a width for a column the table does not have', function (): void {
 
 it('keeps the width of a column hidden and shown again', function (): void {
     $component = livewire(ListCompanies::class)
+        ->loadTable()
         ->call('updateResizableColumnWidth', 'created_at', '300');
 
     $component->call('applyTableColumnManager', withColumnToggled($component, 'created_at', false));
@@ -122,20 +123,20 @@ it('keeps widths apart per page', function (): void {
 });
 
 it('renders a saved width over a width the column sets itself', function (): void {
-    $component = livewire(ListPeople::class);
+    $component = livewire(ListPeople::class)->loadTable();
     $column = collect($component->instance()->getTable()->getColumns())
         ->first(fn (Column $column): bool => filled($column->getWidth()) && $column->getWidth() !== '180px');
 
     $component->call('updateResizableColumnWidth', $column->getName(), '500');
 
     $columnId = headerAttributes($component, $column->getName())['data-resizable-column-id'];
-    preg_match('/<th[^>]*data-resizable-column-id="'.preg_quote($columnId, '/').'"[^>]*style="([^"]*)"/s', livewire(ListPeople::class)->html(), $match);
+    preg_match('/<th[^>]*data-resizable-column-id="'.preg_quote($columnId, '/').'"[^>]*style="([^"]*)"/s', livewire(ListPeople::class)->loadTable()->html(), $match);
 
     expect($match[1])->toContain('width: 500px')->not->toContain("width: {$column->getWidth()}");
 });
 
 it('uses the default width for a column whose own width is not in pixels', function (string $width): void {
-    $component = livewire(ListCompanies::class);
+    $component = livewire(ListCompanies::class)->loadTable();
     $table = $component->instance()->getTable();
     $table->getColumn('created_at')->width($width);
 
@@ -145,7 +146,7 @@ it('uses the default width for a column whose own width is not in pixels', funct
 })->with(['10rem', '50%']);
 
 it('keeps a pixel width the column sets itself', function (string $width): void {
-    $component = livewire(ListCompanies::class);
+    $component = livewire(ListCompanies::class)->loadTable();
     $table = $component->instance()->getTable();
     $table->getColumn('created_at')->width($width);
 
@@ -171,7 +172,7 @@ it('marks only the title column as the card heading, also after it is moved', fu
 })->with('list pages');
 
 it('stamps a new width on the same component right after it is resized', function (): void {
-    $component = livewire(ListCompanies::class);
+    $component = livewire(ListCompanies::class)->loadTable();
     expect(headerAttributes($component, 'created_at')['data-resizable-width'])->not->toBe('300');
 
     $component->call('updateResizableColumnWidth', 'created_at', '300');

@@ -20,6 +20,7 @@ use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Laravel\Pennant\Feature;
 use Livewire\Attributes\Url;
 use Override;
@@ -37,6 +38,7 @@ use Relaticle\Cloud\Billing\Jobs\RefreshRenewal;
 use Relaticle\Cloud\Billing\Livewire\Concerns\StartsSubscriptionCheckout;
 use Relaticle\Cloud\Billing\Queries\BillingSummaryQuery;
 use Relaticle\Cloud\Billing\Queries\InactiveTrialWorkspacesQuery;
+use Relaticle\Cloud\Entitlements\PlanEntitlements;
 use Throwable;
 
 final class Billing extends Page
@@ -232,7 +234,7 @@ final class Billing extends Page
     {
         $workspace = $this->workspace();
 
-        if (! $this->user()->hasWorkspaceCapability($workspace->getKey(), WorkspaceCapability::BillingManage) || ! resolve(Entitlements::class)->allowsAccess($workspace)) {
+        if (! $this->user()->hasWorkspaceCapability($workspace->getKey(), WorkspaceCapability::BillingManage) || ! resolve(BillingContract::class)->sellsCredits($workspace)) {
             return;
         }
 
@@ -250,14 +252,15 @@ final class Billing extends Page
         $workspace = $this->workspace();
         $subscription = $workspace->subscription();
         $hasHostedAccess = resolve(Entitlements::class)->allowsAccess($workspace);
-        $isGrandfathered = $workspace->hosted_free_grandfathered_at !== null;
+        $currentPlan = $workspace->currentPlan();
         $managedSubscription = $workspace->managedSubscription();
+        $allowance = resolve(CreditService::class)->allowanceFor($workspace);
 
         return [
             'workspace' => $workspace,
-            // Not $workspace->plan->credits(): a past-due workspace refills at the Free
-            // allowance, so the plan's figure would name credits it never gets.
-            'allowance' => resolve(CreditService::class)->allowanceFor($workspace),
+            'currentPlan' => $currentPlan,
+            'allowance' => $allowance,
+            'trialCreditsWorkspace' => $allowance === 0 ? $this->trialCreditsWorkspaceName($workspace) : null,
             'canManageBilling' => $this->user()->hasWorkspaceCapability($workspace->getKey(), WorkspaceCapability::BillingManage),
             'subscription' => $subscription,
             'managedSubscription' => $managedSubscription,
@@ -267,13 +270,21 @@ final class Billing extends Page
             'onGrace' => $subscription?->onGracePeriod() ?? false,
             'trialAvailable' => $this->trialAvailable(),
             'onStripeTrial' => $subscription?->onTrial() ?? false,
-            'isGrandfathered' => $isGrandfathered,
+            'isGrandfathered' => $workspace->hosted_free_grandfathered_at !== null,
+            'awaitingPayment' => $currentPlan instanceof Plan && ! resolve(Entitlements::class)->hasPremiumAi($workspace),
             'balance' => AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->first(),
-            'activating' => in_array($this->checkout, [self::CHECKOUT_SUCCESS, self::CHECKOUT_REOPENED], true) && ! $workspace->subscribed() && ! $workspace->plan->isManaged(),
+            'activating' => in_array($this->checkout, [self::CHECKOUT_SUCCESS, self::CHECKOUT_REOPENED], true) && ! $workspace->subscribed() && ! $currentPlan?->isManaged(),
             'creditsFulfilling' => $this->creditsFulfilling($workspace),
-            'availablePacks' => resolve(CreditPackCatalog::class)->purchasable(),
+            'availablePacks' => resolve(BillingContract::class)->sellsCredits($workspace) ? resolve(CreditPackCatalog::class)->purchasable() : [],
             ...($hasHostedAccess ? [] : $this->pausedViewData($workspace)),
         ];
+    }
+
+    private function trialCreditsWorkspaceName(Workspace $workspace): ?string
+    {
+        $grantWorkspaceId = DB::table('trial_credit_grants')->where('user_id', $workspace->user_id)->value('workspace_id');
+
+        return $grantWorkspaceId === null ? null : Workspace::query()->whereKey($grantWorkspaceId)->value('name');
     }
 
     private function summary(Workspace $workspace): BillingSummary
@@ -330,7 +341,7 @@ final class Billing extends Page
      */
     private function trialAvailable(): bool
     {
-        return ! $this->isPaused() && $this->workspace()->canStartTrial();
+        return ! $this->isPaused() && resolve(PlanEntitlements::class)->canStartTrial($this->workspace());
     }
 
     private function workspace(): Workspace

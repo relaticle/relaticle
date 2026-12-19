@@ -48,6 +48,22 @@ it('admits a host listed in TRUSTED_HOSTS', function () {
     $this->get('https://health.internal/up')->assertSuccessful();
 });
 
+it('admits an IPv6 address as Host only on laravel cloud', function () {
+    withProdHostTrust();
+
+    $this->get('http://[2600:1f18:124c:a911:8c2c::3e]/up')->assertStatus(400);
+
+    $_SERVER['LARAVEL_CLOUD'] = '1';
+
+    try {
+        $this->get('http://[2600:1f18:124c:a911:8c2c::3e]/up')->assertSuccessful();
+        $this->get('http://203.0.113.5/up')->assertStatus(400);
+        $this->get('https://evil.test/app/login')->assertStatus(400);
+    } finally {
+        unset($_SERVER['LARAVEL_CLOUD']);
+    }
+});
+
 it('does not validate a signed URL replayed under a different host', function () {
     $user = User::factory()->create();
     withProdHostTrust();

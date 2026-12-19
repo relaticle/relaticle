@@ -216,6 +216,7 @@ return [
     'timezone' => ':Attribute muss eine gültige Zeitzone sein.',
     'ulid' => ':Attribute muss eine gültige ULID sein.',
     'unique' => ':Attribute ist bereits vergeben.',
+    'unknown_argument' => ':name ist kein Argument dieses Tools. Akzeptiert: :accepted. Werte benutzerdefinierter Attribute gehören in custom_attributes.',
     'uploaded' => ':Attribute konnte nicht hochgeladen werden.',
     'uppercase' => ':Attribute muss in Großbuchstaben sein.',
     'url' => ':Attribute muss eine URL sein.',

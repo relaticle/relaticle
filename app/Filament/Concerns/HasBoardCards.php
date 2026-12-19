@@ -39,7 +39,7 @@ use Relaticle\Flowforge\Components\CardFlex;
 
 trait HasBoardCards
 {
-    private const array CARD_RELATIONS = ['company' => 'company.media', 'contact' => 'contact', 'creator' => 'creator', 'assignees' => 'assignees'];
+    private const array CARD_RELATIONS = ['company' => 'company.media', 'contact' => 'contact.media', 'creator' => 'creator', 'assignees' => 'assignees'];
 
     /** @var array{id: string, view: ?string, keys: list<string>}|null */
     #[Locked]

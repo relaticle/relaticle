@@ -7,21 +7,14 @@
         $used = (int) ($balance?->credits_used ?? 0);
         $monthlyUsed = min($used, $allowance);
         $remaining = (int) ($balance?->credits_remaining ?? 0);
-        $isEnterprise = $workspace->plan === \App\Enums\Plan::Enterprise;
-        $isManaged = $workspace->plan->isManaged();
+        $isEnterprise = $currentPlan === \App\Enums\Plan::Enterprise;
+        $isManaged = $currentPlan?->isManaged() ?? false;
         $usedPercent = $allowance > 0 ? min(100, (int) round($used / $allowance * 100)) : 0;
 
-        $isSubscribed = $subscription?->valid() ?? false;
         $canManageSubscription = $subscription && ($subscription->valid() || $pastDue);
         $onTrial = ! $isManaged && $workspace->onGenericTrial();
-        $onLegacyFree = $isGrandfathered
-            && $workspace->plan === \App\Enums\Plan::Free
-            && ! $onTrial
-            && ! $isSubscribed;
-        $showsManagedCard = $isManaged || (! $subscription
-            && ! $onTrial
-            && ! $onLegacyFree
-            && $workspace->plan !== \App\Enums\Plan::Free);
+        $onLegacyFree = $workspace->hasLegacyPlan();
+        $showsManagedCard = $isManaged || (! $subscription && ! $onTrial && $currentPlan !== null);
         $showEnterpriseOffer = $canManageBilling && ! $isEnterprise && ! $pastDue && ! $onGrace && ! $activating;
         $showsPlanAction = $canManageBilling && $canManageSubscription && ! $pastDue && ! $showsManagedCard;
 
@@ -95,15 +88,21 @@
                             <span class="text-sm text-gray-500 dark:text-gray-400">{{ __('cloud::billing.usage.available_label') }}</span>
                         </p>
 
-                        <div role="progressbar" aria-label="{{ __('cloud::billing.usage.monthly_used', ['used' => Number::format($monthlyUsed), 'allowance' => Number::format($allowance)]) }}" aria-valuenow="{{ $usedPercent }}" aria-valuemin="0" aria-valuemax="100" class="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-gray-200/80 dark:bg-white/[0.08]">
-                            <div class="h-full rounded-full {{ $meterColor }} transition-all duration-500" style="width: {{ $usedPercent }}%"></div>
-                        </div>
-                        <p class="mt-2 text-xs text-gray-600 dark:text-gray-400">{{ __('cloud::billing.usage.monthly_used', ['used' => Number::format($monthlyUsed), 'allowance' => Number::format($allowance)]) }}</p>
-                        @if($used > $allowance)
-                            <p class="mt-1 text-xs text-gray-600 dark:text-gray-400">{{ __('cloud::billing.usage.total_used', ['credits' => Number::format($used)]) }}</p>
-                        @endif
-                        @if($balance->period_ends_at)
-                            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __('cloud::billing.usage.resets', ['date' => $balance->period_ends_at->isoFormat('ll')]) }}</p>
+                        @if($awaitingPayment && $allowance === 0)
+                            <p class="mt-2 text-xs text-gray-600 dark:text-gray-400">{{ $trialCreditsWorkspace === null ? __('cloud::billing.usage.budget_elsewhere_deleted') : __('cloud::billing.usage.budget_elsewhere', ['workspace' => $trialCreditsWorkspace]) }}</p>
+                        @else
+                            <div role="progressbar" aria-label="{{ __($awaitingPayment ? 'cloud::billing.usage.trial_used' : 'cloud::billing.usage.monthly_used', ['used' => Number::format($monthlyUsed), 'allowance' => Number::format($allowance)]) }}" aria-valuenow="{{ $usedPercent }}" aria-valuemin="0" aria-valuemax="100" class="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-gray-200/80 dark:bg-white/[0.08]">
+                                <div class="h-full rounded-full {{ $meterColor }} transition-all duration-500" style="width: {{ $usedPercent }}%"></div>
+                            </div>
+                            <p class="mt-2 text-xs text-gray-600 dark:text-gray-400">{{ __($awaitingPayment ? 'cloud::billing.usage.trial_used' : 'cloud::billing.usage.monthly_used', ['used' => Number::format($monthlyUsed), 'allowance' => Number::format($allowance)]) }}</p>
+                            @if($used > $allowance)
+                                <p class="mt-1 text-xs text-gray-600 dark:text-gray-400">{{ __('cloud::billing.usage.total_used', ['credits' => Number::format($used)]) }}</p>
+                            @endif
+                            @if($awaitingPayment)
+                                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __('cloud::billing.usage.awaiting_payment') }}</p>
+                            @elseif($balance->period_ends_at)
+                                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __('cloud::billing.usage.resets', ['date' => $balance->period_ends_at->isoFormat('ll')]) }}</p>
+                            @endif
                         @endif
                         @if($purchased > 0)
                             <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __('cloud::billing.packs.balance_split', ['purchased' => Number::format($purchased)]) }}</p>
@@ -154,7 +153,7 @@
                 <div class="flex gap-3">
                     <x-lucide-circle-exclamation-point class="mt-0.5 h-5 w-5 shrink-0 text-danger-500 dark:text-danger-400" />
                     <div class="flex-1">
-                        <h3 class="text-sm font-semibold text-danger-800 dark:text-danger-300">{{ __('cloud::billing.managed.overdue_title', ['plan' => $workspace->plan->marketingLabel()]) }}</h3>
+                        <h3 class="text-sm font-semibold text-danger-800 dark:text-danger-300">{{ __('cloud::billing.managed.overdue_title', ['plan' => $planLabel]) }}</h3>
                         <p class="mt-0.5 text-sm text-danger-700/80 dark:text-danger-400/70">{{ __('cloud::billing.managed.overdue_body', ['button' => __('cloud::billing.manage.button')]) }}</p>
                         <div class="mt-3">
                             <x-filament::button color="danger" wire:click="managePortal">{{ __('cloud::billing.manage.button') }}</x-filament::button>
@@ -210,8 +209,8 @@
                 <div class="{{ $card }} flex items-start gap-3 p-5">
                     <x-lucide-shield-check class="mt-0.5 h-5 w-5 shrink-0 text-primary dark:text-primary-400" />
                     <div>
-                        <h3 class="text-sm font-semibold text-gray-900 dark:text-white">{{ __('cloud::billing.legacy_free.title') }}</h3>
-                        <p class="mt-0.5 text-sm text-gray-500 dark:text-gray-400">{{ __('cloud::billing.legacy_free.body') }}</p>
+                        <h3 class="text-sm font-semibold text-gray-900 dark:text-white">{{ __('cloud::billing.legacy_free.title', ['plan' => __('billing.plans.legacy_free')]) }}</h3>
+                        <p class="mt-0.5 text-sm text-gray-500 dark:text-gray-400">{{ __('cloud::billing.legacy_free.body', ['plan' => __('billing.plans.legacy_free')]) }}</p>
                     </div>
                 </div>
             @endif

@@ -224,7 +224,7 @@ final class PeopleResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
-            ->with(['company.media', 'company.domainValue', 'customAttributeValues.customAttribute.options'])
+            ->with(['media', 'company.media', 'company.domainValue', 'customAttributeValues.customAttribute.options'])
             ->withoutGlobalScopes([
                 SoftDeletingScope::class,
             ]);

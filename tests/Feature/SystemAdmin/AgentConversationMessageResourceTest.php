@@ -117,5 +117,5 @@ it('shows an origin only on user rows', function (): void {
         ->assertTableColumnStateSet('origin', null, $tool);
 
     livewire(ViewAgentConversationMessage::class, ['record' => $assistant->getKey()])
-        ->assertDontSee(MessageOrigin::Typed->getLabel());
+        ->assertDontSeeText(MessageOrigin::Typed->getLabel());
 });

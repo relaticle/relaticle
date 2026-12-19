@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Chat;
 
+use App\Contracts\Entitlements;
 use App\Enums\Plan;
 use App\Models\Workspace;
 use Illuminate\Support\Facades\DB;
@@ -15,7 +16,7 @@ use Relaticle\Chat\Services\CreditPeriodResolver;
 
 final readonly class SeedWorkspaceCreditBalance
 {
-    public function __construct(private CreditPeriodResolver $periods) {}
+    public function __construct(private CreditPeriodResolver $periods, private Entitlements $entitlements) {}
 
     public function execute(Workspace $workspace): AiCreditBalance
     {
@@ -30,7 +31,7 @@ final readonly class SeedWorkspaceCreditBalance
             }
 
             $plan = $workspace->plan ?? Plan::default();
-            $allowance = $plan->credits();
+            $allowance = $this->entitlements->metersCredits($workspace) ? $this->entitlements->creditAllowance($workspace) : $plan->credits();
 
             $bounds = $this->periods->boundsFor($workspace);
 

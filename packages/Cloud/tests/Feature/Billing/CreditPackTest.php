@@ -35,7 +35,7 @@ it('grants purchased credits idempotently on the session id', function (): void 
 
     $balance = AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->sole();
     expect($balance->purchased_credits)->toBe(1000)
-        ->and($balance->credits_remaining)->toBe(Plan::Free->credits() + 1000)
+        ->and($balance->credits_remaining)->toBe(Plan::Baseline->credits() + 1000)
         ->and(AiCreditTransaction::query()->where('workspace_id', $workspace->getKey())->where('type', AiCreditType::Purchase)->count())->toBe(1);
 });
 
@@ -74,7 +74,7 @@ it('preserves purchased credits across a period reset', function (): void {
 
     $balance = AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->sole();
     expect($balance->purchased_credits)->toBe(500)
-        ->and($balance->credits_remaining)->toBe(Plan::Free->credits() + 500)
+        ->and($balance->credits_remaining)->toBe(Plan::Baseline->credits() + 500)
         ->and($balance->credits_used)->toBe(0);
 });
 
@@ -101,7 +101,7 @@ it('returns a refunded reservation to the purchased bucket once the allowance is
     $service->addPurchasedCredits($workspace, 10, 'pack-refund-restore');
 
     // Burn the whole Free allowance so every further spend eats purchased credits.
-    foreach (range(1, Plan::Free->credits()) as $ignored) {
+    foreach (range(1, Plan::Baseline->credits()) as $ignored) {
         expect($service->reserveCredit($workspace))->toBeTrue();
     }
 
@@ -118,7 +118,7 @@ it('returns a refunded reservation to the purchased bucket once the allowance is
     $service->resetPeriod($workspace);
 
     expect(AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->value('credits_remaining'))
-        ->toBe(Plan::Free->credits() + 10);
+        ->toBe(Plan::Baseline->credits() + 10);
 });
 
 it('credits a refund to the allowance while allowance credits remain', function (): void {
@@ -132,7 +132,7 @@ it('credits a refund to the allowance while allowance credits remain', function 
     $service->refundReservation($workspace, RefundCause::Failed, 1, 'resolve-turn-2');
 
     $balance = AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->sole();
-    expect($balance->credits_remaining)->toBe(Plan::Free->credits() + 10)
+    expect($balance->credits_remaining)->toBe(Plan::Baseline->credits() + 10)
         ->and($balance->purchased_credits)->toBe(10);
 });
 
@@ -142,7 +142,7 @@ it('does not invent purchased credits when a refund lands on an empty balance', 
     [, $workspace] = packOwnerAndWorkspace();
     $service = app(CreditService::class);
 
-    foreach (range(1, Plan::Free->credits()) as $ignored) {
+    foreach (range(1, Plan::Baseline->credits()) as $ignored) {
         expect($service->reserveCredit($workspace))->toBeTrue();
     }
 

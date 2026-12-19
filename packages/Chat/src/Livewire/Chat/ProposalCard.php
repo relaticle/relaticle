@@ -610,6 +610,7 @@ final class ProposalCard extends BaseLivewireComponent
             'id' => (string) $step->getKey(),
             'operation' => $step->operation->value,
             'entity_type' => $entity->value,
+            'recordType' => is_string($step->display_data['record_type'] ?? null) ? $step->display_data['record_type'] : $entity->value,
             'summary' => $this->stepSummary($step),
             'title' => is_string($step->display_data['title'] ?? null) ? $step->display_data['title'] : '',
             'recordLabel' => $this->stepRecordLabel($step),

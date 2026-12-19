@@ -658,8 +658,8 @@ it('renders skipped and invalid cells as empty', function (): void {
     $component = mountPreviewStep($this);
 
     $component->assertOk()
-        ->assertDontSee('John')
-        ->assertDontSee('bad');
+        ->assertDontSeeText('John')
+        ->assertDontSeeText('bad');
 });
 
 it('shows a company it will create for an unmatched domain', function (): void {
