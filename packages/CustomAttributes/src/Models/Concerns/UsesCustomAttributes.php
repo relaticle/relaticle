@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\CustomAttributes\Models\Concerns;
 
+use Carbon\CarbonImmutable;
 use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -374,10 +375,16 @@ trait UsesCustomAttributes
         }
 
         $customAttributeValue->setValue($value);
+        $context = CustomAttributes::writeContext();
 
-        if (! $customAttributeValue->exists || $customAttributeValue->isDirty()) {
-            $customAttributeValue->source = CustomAttributes::writeContext()->source;
+        // A rated write restamps an unchanged value too, so its rating stays the latest one.
+        if (! $customAttributeValue->exists || $customAttributeValue->isDirty() || $context->confidence !== null) {
+            $customAttributeValue->source = $context->source;
             $customAttributeValue->updated_at = now();
+            $customAttributeValue->confidence = $context->confidence;
+            $customAttributeValue->reasoning = $context->reasoning;
+            $customAttributeValue->citations = $context->citations === [] ? null : $context->citations;
+            $customAttributeValue->cleared_at = $this->clearedAtAfter($customAttributeValue, $customAttribute);
         }
 
         $customAttributeValue->save();
@@ -385,6 +392,19 @@ trait UsesCustomAttributes
         if ($customAttributeValue->wasChanged() || ($customAttributeValue->wasRecentlyCreated && filled($value))) {
             self::$changedCustomAttributeValues[spl_object_id($this)] = true;
         }
+    }
+
+    // A blank row written with a new record is no clear, so only emptying a held value stamps one. Enrichment and
+    // autofill never write an empty value, so every clear, an approved chat proposal included, is a member's.
+    protected function clearedAtAfter(CustomAttributeValue $customAttributeValue, CustomAttribute $customAttribute): ?CarbonImmutable
+    {
+        $column = $customAttribute->getValueColumn();
+
+        return match (true) {
+            filled($customAttributeValue->getAttribute($column)) => null,
+            $customAttributeValue->exists && filled($customAttributeValue->getOriginal($column)) => now(),
+            default => $customAttributeValue->cleared_at,
+        };
     }
 
     protected function writeCustomAttributeLinks(CustomAttribute $customAttribute, mixed $value): void

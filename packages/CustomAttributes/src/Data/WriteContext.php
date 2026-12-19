@@ -10,9 +10,12 @@ use Spatie\LaravelData\Data;
 
 final class WriteContext extends Data
 {
+    /** @param list<string> $citations */
     public function __construct(
         public readonly WriteSource $source,
         public readonly ?Model $actor,
         public readonly ?float $confidence = null,
+        public readonly ?string $reasoning = null,
+        public readonly array $citations = [],
     ) {}
 }

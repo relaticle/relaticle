@@ -34,6 +34,8 @@ final class ReleaseOrphanedReservationsCommand extends Command
             ->where('type', AiCreditType::Reservation->value)
             ->where('created_at', '<', now()->subMinutes($age))
             ->where('idempotency_key', 'like', 'reserve-%')
+            // An autofill hold can wait in the queue for hours, so autofill settles its own.
+            ->whereNot('idempotency_key', 'like', 'reserve-autofill-%')
             ->whereNotExists(function (Builder $query): void {
                 $query->selectRaw('1')
                     ->from('ai_credit_transactions as resolved')
@@ -61,6 +63,7 @@ final class ReleaseOrphanedReservationsCommand extends Command
             $creditService->refundReservation(
                 workspace: $workspace,
                 cause: RefundCause::Orphaned,
+                credits: $orphan->credits_charged,
                 resolutionKey: str_replace('reserve-', 'resolve-', (string) $orphan->idempotency_key),
                 conversationId: $orphan->conversation_id === null ? null : (string) $orphan->conversation_id,
             );

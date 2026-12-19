@@ -10,8 +10,9 @@ use App\Filament\Concerns\HasViewSwitcher;
 use App\Filament\Resources\NoteResource;
 use Filament\Resources\Pages\ManageRecords;
 use Livewire\Attributes\On;
+use Relaticle\CustomAttributes\Contracts\TracksPendingValues;
 
-final class ManageNotes extends ManageRecords
+final class ManageNotes extends ManageRecords implements TracksPendingValues
 {
     use HasCustomAttributeColumns;
     use HasNoteHeaderActions;

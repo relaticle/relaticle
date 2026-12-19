@@ -25,4 +25,6 @@ interface Entitlements
     public function mailboxLimit(Workspace $workspace): ?int;
 
     public function enrichmentAllowance(Workspace $workspace): int;
+
+    public function allowsAutofill(Workspace $workspace): bool;
 }

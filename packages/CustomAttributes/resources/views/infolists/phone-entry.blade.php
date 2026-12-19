@@ -46,7 +46,7 @@
                 }
             }
         }"
-        class="flex flex-wrap gap-x-3 gap-y-1"
+        {{ $getExtraAttributeBag()->class(['flex flex-wrap gap-x-3 gap-y-1']) }}
     >
         {{-- Screen reader live region --}}
         <div x-ref="announcer" aria-live="polite" aria-atomic="true" class="sr-only"></div>

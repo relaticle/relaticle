@@ -6,6 +6,7 @@ namespace App\Filament\Concerns;
 
 use App\Enums\CrmEntity;
 use App\Filament\Components\Tables\ColumnHeaderLabel;
+use App\Filament\Pages\Workspace\CustomAttributes as CustomAttributesPage;
 use App\Filament\Tables\Concerns\CreatesTableAttribute;
 use App\Filament\Tables\Concerns\HasColumnMenu;
 use App\Filament\Tables\Concerns\HasFilterBar;
@@ -16,6 +17,7 @@ use App\Filament\Tables\FilterBar\ConditionsFilter;
 use App\Filament\Tables\FilterBar\FilterFieldCatalog;
 use App\Models\CustomAttribute;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Tables\Columns\Column;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\TrashedFilter;
@@ -23,7 +25,13 @@ use Filament\Tables\Table;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\HtmlString;
+use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
+use Relaticle\CustomAttributes\CustomAttributes as CustomAttributeHooks;
+use Relaticle\CustomAttributes\CustomAttributesPlugin;
 use Relaticle\CustomAttributes\Facades\CustomAttributes;
+use Relaticle\CustomAttributes\Filament\Integration\Support\SourceMark;
+use Relaticle\CustomAttributes\Livewire\ValueMenu;
 
 trait HasCustomAttributeColumns
 {
@@ -36,6 +44,43 @@ trait HasCustomAttributeColumns
 
     /** @var array<string, Htmlable> */
     private array $columnHeaderLabels = [];
+
+    /** @var array<string, list<string>> */
+    #[Locked]
+    public array $pendingValues = [];
+
+    /** @param list<string> $records */
+    #[On('value-action-started')]
+    public function markValuesPending(string $attribute, array $records): void
+    {
+        $field = CustomAttribute::query()->find($attribute);
+        $keys = array_slice(array_values(array_unique(array_filter($records, is_string(...)))), 0, ValueMenu::MAX_RECORDS);
+        $waiting = $field instanceof CustomAttribute ? CustomAttributeHooks::pendingValues($field, $keys) : [];
+
+        if ($waiting !== []) {
+            $this->pendingValues[$attribute] = array_slice(array_values(array_unique([...$this->pendingValues[$attribute] ?? [], ...$waiting])), 0, ValueMenu::MAX_RECORDS);
+        }
+    }
+
+    public function isValuePending(string $attribute, string $record): bool
+    {
+        return in_array($record, $this->pendingValues[$attribute] ?? [], true);
+    }
+
+    // Each poll drops the values that landed, so their cells render them and the poll stops once none wait.
+    public function hydrateHasCustomAttributeColumns(): void
+    {
+        foreach ($this->pendingValues as $attribute => $records) {
+            $field = CustomAttribute::query()->find($attribute);
+            $waiting = $field instanceof CustomAttribute ? CustomAttributeHooks::pendingValues($field, $records) : [];
+
+            if ($waiting === []) {
+                unset($this->pendingValues[$attribute]);
+            } else {
+                $this->pendingValues[$attribute] = $waiting;
+            }
+        }
+    }
 
     public function table(Table $table): Table
     {
@@ -53,7 +98,11 @@ trait HasCustomAttributeColumns
 
                 $this->originalTableColumnLabels[$column->getName()] = $field->name;
 
-                return $column->label(fn (): Htmlable => $this->columnHeaderLabel($column->getName(), $field->name, $field->typeIcon()));
+                // The column menu reads the attribute from the header to offer Edit attribute.
+                $before = new HtmlString('<span hidden data-column-attribute="'.e((string) $field->getKey()).'"></span>'.SourceMark::before($field)?->toHtml());
+                $after = SourceMark::after($field);
+
+                return $column->label(fn (): Htmlable => $this->columnHeaderLabel($column->getName(), $field->name, $field->typeIcon(), $after, $before));
             })
             ->all();
 
@@ -79,6 +128,7 @@ trait HasCustomAttributeColumns
                     $query->with('customAttributeValues.customAttribute')
                         ->when($fields->contains(fn (CustomAttribute $field): bool => $field->requiresRelationship()), fn (Builder $query): Builder => $query->with(['outgoingLinks', 'incomingLinks']));
                 })
+                ->poll(fn (): ?string => $this->pendingValues === [] ? null : '2s')
                 ->searchable(false)
                 ->deferFilters(false)
                 ->filtersLayout(FiltersLayout::Hidden)
@@ -124,12 +174,26 @@ trait HasCustomAttributeColumns
         ];
     }
 
-    private function columnHeaderLabel(string $columnName, string $original, string|BackedEnum|null $icon): Htmlable
+    private function columnHeaderLabel(string $columnName, string $original, string|BackedEnum|null $icon, ?Htmlable $after = null, ?Htmlable $before = null): Htmlable
     {
         $label = $this->tableColumnLabel($columnName, $original);
 
         // Stacked rows print the label in every cell, so each label is built once per request.
-        return $this->columnHeaderLabels["{$columnName}\0{$label}"] ??= ColumnHeaderLabel::make($label, $icon);
+        return $this->columnHeaderLabels["{$columnName}\0{$label}"] ??= ColumnHeaderLabel::make($label, $icon, $after, $before);
+    }
+
+    public function editAttributeAction(): Action
+    {
+        return Action::make('editAttribute')
+            ->label(__('filament/panel.tables.column_menu.edit_attribute'))
+            ->icon('lucide-pencil')
+            ->visible(fn (): bool => CustomAttributesPlugin::get()->isAuthorized())
+            ->action(fn (array $arguments) => $this->redirect(CustomAttributesPage::getUrl([
+                'currentEntityType' => new ($this->getModel())()->getMorphClass(),
+                'action' => 'editField',
+                'actionArguments' => ['fieldId' => (string) ($arguments['attribute'] ?? '')],
+                'actionComponent' => 'fields',
+            ]), navigate: true));
     }
 
     protected function attributeEntity(): CrmEntity

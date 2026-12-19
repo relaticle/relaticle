@@ -11,6 +11,7 @@ use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Repeater\TableColumn;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Component;
@@ -26,6 +27,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Unique;
 use Relaticle\CustomAttributes\CustomAttributes;
 use Relaticle\CustomAttributes\CustomAttributesPlugin;
+use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
 use Relaticle\CustomAttributes\Enums\CustomAttributesFeature;
 use Relaticle\CustomAttributes\Enums\LinkSide;
 use Relaticle\CustomAttributes\Enums\OptionCategory;
@@ -572,6 +574,56 @@ final class FieldForm implements FormInterface
                 ->extraAttributes(['class' => 'hover:text-danger-600 dark:hover:text-danger-400'], merge: true));
     }
 
+    private static function identityFields(): Grid
+    {
+        return Grid::make(1)
+            ->columnSpanFull()
+            ->schema([
+                TypeField::make('type')
+                    ->label(__('custom-attributes::custom-attributes.field.form.type'))
+                    ->disabled(fn (?CustomAttribute $record): bool => (bool) $record?->exists)
+                    ->live()
+                    ->afterStateHydrated(function (
+                        Select $component,
+                        mixed $state,
+                        ?CustomAttribute $record
+                    ): void {
+                        if (blank($state)) {
+                            $component->state(
+                                $record->type ?? CustomAttributesType::toCollection()->selectable()->first()->key
+                            );
+                        }
+                    })
+                    ->required(),
+                TextInput::make('name')
+                    ->label(__('custom-attributes::custom-attributes.field.form.name'))
+                    ->required()
+                    ->autofocus()
+                    ->maxLength(50)
+                    ->disabled(self::disabledForSystemFields())
+                    ->unique(
+                        table: CustomAttributes::customAttributeModel(),
+                        column: 'name',
+                        ignoreRecord: true,
+                        modifyRuleUsing: fn (Unique $rule, ?CustomAttribute $record, ManageFieldsTable $livewire): Unique => $rule
+                            ->where('entity_type', $record->entity_type ?? $livewire->entityType)
+                            ->when(
+                                FeatureManager::isEnabled(CustomAttributesFeature::SYSTEM_MULTI_TENANCY),
+                                fn (Unique $rule) => $rule->where(
+                                    config('custom-attributes.database.column_names.tenant_foreign_key'),
+                                    TenantContextService::getCurrentTenantId()
+                                )
+                            )
+                    ),
+                Textarea::make('settings.description')
+                    ->label(new HtmlString(e(__('custom-attributes::custom-attributes.field.form.description'))
+                        .' <span class="fi-fo-field-label-optional">'.e(__('custom-attributes::custom-attributes.field.form.description_optional')).'</span>'))
+                    ->placeholder(__('custom-attributes::custom-attributes.field.form.description_placeholder'))
+                    ->rows(2)
+                    ->maxLength(CustomAttributeSettingsData::MAX_DESCRIPTION),
+            ]);
+    }
+
     /**
      * @return array<int, Component>
      */
@@ -581,46 +633,7 @@ final class FieldForm implements FormInterface
             Hidden::make('entity_type')
                 ->default(fn (ManageFieldsTable $livewire): string => $livewire->entityType)
                 ->dehydrated(false),
-            Grid::make(2)
-                ->columnSpanFull()
-                ->schema([
-                    TypeField::make('type')
-                        ->label(__('custom-attributes::custom-attributes.field.form.type'))
-                        ->disabled(fn (?CustomAttribute $record): bool => (bool) $record?->exists)
-                        ->live()
-                        ->afterStateHydrated(function (
-                            Select $component,
-                            mixed $state,
-                            ?CustomAttribute $record
-                        ): void {
-                            if (blank($state)) {
-                                $component->state(
-                                    $record->type ?? CustomAttributesType::toCollection()->selectable()->first()->key
-                                );
-                            }
-                        })
-                        ->required(),
-                    TextInput::make('name')
-                        ->label(__('custom-attributes::custom-attributes.field.form.name'))
-                        ->required()
-                        ->autofocus()
-                        ->maxLength(50)
-                        ->disabled(self::disabledForSystemFields())
-                        ->unique(
-                            table: CustomAttributes::customAttributeModel(),
-                            column: 'name',
-                            ignoreRecord: true,
-                            modifyRuleUsing: fn (Unique $rule, ?CustomAttribute $record, ManageFieldsTable $livewire): Unique => $rule
-                                ->where('entity_type', $record->entity_type ?? $livewire->entityType)
-                                ->when(
-                                    FeatureManager::isEnabled(CustomAttributesFeature::SYSTEM_MULTI_TENANCY),
-                                    fn (Unique $rule) => $rule->where(
-                                        config('custom-attributes.database.column_names.tenant_foreign_key'),
-                                        TenantContextService::getCurrentTenantId()
-                                    )
-                                )
-                        ),
-                ]),
+            self::identityFields(),
             Grid::make(2)
                 ->columnSpanFull()
                 ->schema([
@@ -691,7 +704,7 @@ final class FieldForm implements FormInterface
 
             // Dynamic type-specific settings from field type definition
             ...self::getTypeSettingsSchema(),
-
+            ...CustomAttributes::fieldFormSections(),
         ];
 
         $generalSchema[] = self::recordConfiguration();

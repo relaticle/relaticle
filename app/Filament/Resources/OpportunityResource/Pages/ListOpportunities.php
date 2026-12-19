@@ -10,8 +10,9 @@ use App\Filament\Resources\OpportunityResource;
 use Filament\Resources\Pages\ListRecords;
 use Livewire\Attributes\On;
 use Override;
+use Relaticle\CustomAttributes\Contracts\TracksPendingValues;
 
-final class ListOpportunities extends ListRecords
+final class ListOpportunities extends ListRecords implements TracksPendingValues
 {
     use HasCustomAttributeColumns;
     use HasViewSwitcher;

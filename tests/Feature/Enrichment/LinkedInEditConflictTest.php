@@ -11,11 +11,19 @@ use App\Models\People;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
-use Relaticle\Enrichment\ProtectLinkedInEdits;
+use Illuminate\Support\Facades\Queue;
+use Relaticle\CustomAttributes\Services\TenantContextService;
+use Relaticle\Enrichment\Actions\CreateEnrichedAttributes;
+use Relaticle\Enrichment\Enums\EnrichmentStatus;
+use Relaticle\Enrichment\Jobs\EnrichNewRecord;
+use Relaticle\Enrichment\Jobs\FillEnrichedAttributes;
+use Relaticle\Enrichment\Models\Enrichment;
+use Relaticle\Enrichment\ProtectEnrichedEdits;
 
-mutates(ProtectLinkedInEdits::class);
+mutates(ProtectEnrichedEdits::class);
 
 beforeEach(function (): void {
+    Queue::fake([EnrichNewRecord::class]);
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $workspace = $this->user->currentWorkspace;
@@ -122,4 +130,117 @@ it('lets a fresh manual edit add, correct and clear the LinkedIn URL', function 
         $person = $this->person->fresh('customAttributeValues.customAttribute');
         expect($person->getCustomAttributeValue($this->linkedin) ?? [])->toBe($links);
     }
+});
+
+it('keeps a field a lookup wrote while the open form changed another one', function (string $target, array $draft, array $write): void {
+    Enrichment::factory()->forPerson($this->person)->status(EnrichmentStatus::Applied)->create(['written' => [[
+        'target' => $target, 'before' => null, 'after' => 'Founder', 'rule' => 'full_name', 'at' => now()->toIso8601ZuluString(),
+    ]]]);
+    $form = livewire(ViewPeople::class, ['record' => $this->person->getKey()])
+        ->mountAction($this->edit)
+        ->fillForm($draft);
+
+    resolve(UpdatePeople::class)->execute($this->user, $this->person, $write);
+
+    $form->callMountedAction()->assertHasNoFormErrors();
+
+    $person = $this->person->fresh('customAttributeValues.customAttribute');
+    $title = $person->customAttributes()->where('code', 'job_title')->firstOrFail();
+    expect($target === 'name' ? $person->name : $person->getCustomAttributeValue($title))->toBe('Nora Reyes');
+})->with([
+    'job title' => ['job_title', ['name' => 'Ella Stone'], ['custom_attributes' => ['job_title' => 'Nora Reyes']]],
+    'name' => ['name', ['custom_attributes' => ['job_title' => 'Advisor']], ['name' => 'Nora Reyes']],
+]);
+
+it('holds the draft when the editor also changed a field the lookup wrote', function (): void {
+    Enrichment::factory()->forPerson($this->person)->status(EnrichmentStatus::Applied)->create(['written' => [[
+        'target' => 'job_title', 'before' => null, 'after' => 'Founder', 'rule' => 'full_name', 'at' => now()->toIso8601ZuluString(),
+    ]]]);
+    $form = livewire(ViewPeople::class, ['record' => $this->person->getKey()])
+        ->mountAction($this->edit)
+        ->fillForm(['custom_attributes' => ['job_title' => 'Advisor']]);
+
+    resolve(UpdatePeople::class)->execute($this->user, $this->person, ['custom_attributes' => ['job_title' => 'Founder']]);
+
+    $form->callMountedAction()
+        ->assertHasFormErrors(['custom_attributes.job_title' => __('enrichment::enrichment.edit_conflict')])
+        ->assertActionMounted($this->edit);
+
+    $person = $this->person->fresh('customAttributeValues.customAttribute');
+    $title = $person->customAttributes()->where('code', 'job_title')->firstOrFail();
+    expect($person->getCustomAttributeValue($title))->toBe('Founder');
+});
+
+it('keeps a value a lookup wrote after the form opened', function (string $target, array $draft): void {
+    $form = livewire(ViewPeople::class, ['record' => $this->person->getKey()])
+        ->mountAction($this->edit)
+        ->fillForm($draft);
+
+    $company = Company::factory()->recycle([$this->user, $this->user->currentWorkspace])->create();
+    $value = match ($target) {
+        'job_title' => 'Founder',
+        'name' => 'Nora Reyes',
+        'company' => $company->getKey(),
+    };
+    resolve(UpdatePeople::class)->execute($this->user, $this->person, match ($target) {
+        'job_title' => ['custom_attributes' => ['job_title' => $value]],
+        'name' => ['name' => $value],
+        'company' => ['company_id' => $value],
+    });
+    Enrichment::factory()->forPerson($this->person)->status(EnrichmentStatus::Applied)->create(['written' => [[
+        'target' => $target, 'before' => null, 'after' => $value, 'rule' => 'full_name', 'at' => now()->toIso8601ZuluString(),
+    ]]]);
+
+    $form->callMountedAction()->assertHasNoFormErrors();
+
+    $person = $this->person->fresh('customAttributeValues.customAttribute');
+    $title = $person->customAttributes()->where('code', 'job_title')->firstOrFail();
+    expect(match ($target) {
+        'job_title' => $person->getCustomAttributeValue($title),
+        'name' => $person->name,
+        'company' => $person->company_id,
+    })->toBe($value);
+})->with([
+    'job title' => ['job_title', ['name' => 'Ella Stone']],
+    'name' => ['name', ['custom_attributes' => ['job_title' => 'Advisor']]],
+    'company' => ['company', ['name' => 'Ella Stone']],
+]);
+
+it('keeps an enriched value filled while an edit form was open', function (): void {
+    $workspace = $this->user->currentWorkspace;
+    TenantContextService::setTenantId($workspace->getKey());
+    resolve(CreateEnrichedAttributes::class)->execute($workspace);
+    $description = enrichedAttribute($workspace, 'people', 'description');
+    $form = livewire(ViewPeople::class, ['record' => $this->person->getKey()])
+        ->mountAction($this->edit)
+        ->fillForm(['name' => 'Nora R. Reyes']);
+
+    storedProfile($this->person, ['headline' => 'Head of Growth']);
+    dispatch_sync(new FillEnrichedAttributes($workspace->id));
+    expect(mappedValue($this->person, $description))->toBe('Head of Growth');
+
+    $form->callMountedAction()->assertHasNoFormErrors();
+
+    expect($this->person->fresh()->name)->toBe('Nora R. Reyes')
+        ->and(mappedValue($this->person, $description))->toBe('Head of Growth');
+});
+
+it('keeps an enriched value filled while the form was open after the allowance ran out', function (): void {
+    $workspace = $this->user->currentWorkspace;
+    TenantContextService::setTenantId($workspace->getKey());
+    resolve(CreateEnrichedAttributes::class)->execute($workspace);
+    $description = enrichedAttribute($workspace, 'people', 'description');
+    config(['enrichment.allowance' => 0]);
+    $form = livewire(ViewPeople::class, ['record' => $this->person->getKey()])
+        ->mountAction($this->edit)
+        ->fillForm(['name' => 'Ella Stone']);
+
+    storedProfile($this->person, ['headline' => 'Head of Growth']);
+    dispatch_sync(new FillEnrichedAttributes($workspace->id));
+    expect(mappedValue($this->person, $description))->toBe('Head of Growth');
+
+    $form->callMountedAction()->assertHasNoFormErrors();
+
+    expect($this->person->fresh()->name)->toBe('Ella Stone')
+        ->and(mappedValue($this->person, $description))->toBe('Head of Growth');
 });
