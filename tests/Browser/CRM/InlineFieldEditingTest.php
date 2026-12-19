@@ -62,21 +62,65 @@ it('edits a text attribute in place with Enter', function (): void {
     waitUntil($page, sprintf('document.activeElement?.matches(`%s input`) === true', inlineRow('deal_code')));
 
     $page->type(inlineRow('deal_code').' input', 'NEW-002')->keys(inlineRow('deal_code').' input', 'Enter');
-    waitUntil($page, sprintf('document.querySelector(`%1$s input`) === null && document.querySelector(`%1$s`).textContent.includes("NEW-002")', inlineRow('deal_code')));
+    waitUntil($page, sprintf('document.querySelector(`%1$s input`) === null && document.querySelector(`%1$s`).textContent.includes("NEW-002") && document.activeElement?.matches(`%1$s`) === true', inlineRow('deal_code')));
 
     $page->assertNoJavaScriptErrors();
     expect(inlineValue($this, $opportunity, $code))->toBe('NEW-002');
 });
 
-it('opens the editor from the keyboard', function (): void {
-    inlineAttribute($this, 'deal_code', 'text');
-    $opportunity = inlineOpportunity($this, ['deal_code' => 'OLD-001']);
+it('opens the editor from the keyboard with focus on the control', function (): void {
+    $pick = inlineAttribute($this, 'stage_pick', 'select');
+    $first = $pick->options()->create(['tenant_id' => $this->workspace->getKey(), 'name' => 'Alpha', 'sort_order' => 1]);
+    $pick->options()->create(['tenant_id' => $this->workspace->getKey(), 'name' => 'Beta', 'sort_order' => 2]);
+    $opportunity = inlineOpportunity($this, ['stage_pick' => $first->getKey()]);
 
     $page = opportunityPage($this, $opportunity);
-    $page->script(sprintf('document.querySelector(`%s`).focus()', inlineRow('deal_code')));
-    $page->keys(inlineRow('deal_code'), 'Enter');
+    $page->script(sprintf('document.querySelector(`%s`).focus()', inlineRow('stage_pick')));
+    $page->keys(inlineRow('stage_pick'), 'Enter');
 
-    waitUntil($page, sprintf('document.querySelector(`%s input`)?.checkVisibility() === true', inlineRow('deal_code')));
+    waitUntil($page, sprintf('document.activeElement?.matches(`%s select`) === true', inlineRow('stage_pick')));
+});
+
+it('saves a text attribute when focus leaves it, without pulling focus back', function (): void {
+    $code = inlineAttribute($this, 'deal_code', 'text');
+    $opportunity = inlineOpportunity($this, ['deal_code' => 'OLD-001']);
+
+    $page = opportunityPage($this, $opportunity)->click(inlineRow('deal_code'));
+    waitUntil($page, sprintf('document.activeElement?.matches(`%s input`) === true', inlineRow('deal_code')));
+
+    $page->type(inlineRow('deal_code').' input', 'BLUR-003')->keys(inlineRow('deal_code').' input', 'Tab');
+    waitUntil($page, sprintf('document.querySelector(`%1$s input`) === null && document.querySelector(`%1$s`).textContent.includes("BLUR-003")', inlineRow('deal_code')));
+
+    $page->wait(0.5)->assertScript(sprintf('document.activeElement?.matches(`%s`) === true', inlineRow('deal_code')), false);
+    expect(inlineValue($this, $opportunity, $code))->toBe('BLUR-003');
+});
+
+it('saves a toggle at once and returns focus to the row', function (): void {
+    $hot = inlineAttribute($this, 'is_hot', 'toggle');
+    $opportunity = inlineOpportunity($this, ['is_hot' => false]);
+
+    $page = opportunityPage($this, $opportunity)->click(inlineRow('is_hot'));
+    waitUntil($page, sprintf('document.querySelector(`%s [role="switch"]`) !== null', inlineRow('is_hot')));
+
+    $page->click(inlineRow('is_hot').' [role="switch"]');
+    waitUntil($page, sprintf('document.querySelector(`%1$s [role="switch"]`) === null && document.activeElement?.matches(`%1$s`) === true', inlineRow('is_hot')));
+
+    expect(inlineValue($this, $opportunity, $hot))->toBeTrue();
+});
+
+it('saves a date when a day is picked', function (): void {
+    $closes = inlineAttribute($this, 'closes_on', 'date');
+    $opportunity = inlineOpportunity($this, ['closes_on' => '2026-03-04']);
+
+    $page = opportunityPage($this, $opportunity)->click(inlineRow('closes_on'));
+    waitUntil($page, sprintf('document.querySelector(`%s .fi-fo-date-time-picker-trigger`) !== null', inlineRow('closes_on')));
+
+    $page->click(inlineRow('closes_on').' .fi-fo-date-time-picker-trigger');
+    waitUntil($page, sprintf('document.querySelector(`%s .fi-fo-date-time-picker-panel`)?.checkVisibility() === true', inlineRow('closes_on')));
+    $page->script(sprintf('[...document.querySelectorAll(`%s .fi-fo-date-time-picker-calendar-day`)].find((day) => day.textContent.trim() === "15").click()', inlineRow('closes_on')));
+
+    waitUntil($page, sprintf('document.querySelector(`%s .fi-fo-date-time-picker-trigger`) === null', inlineRow('closes_on')));
+    expect(inlineValue($this, $opportunity, $closes)->toDateString())->toBe('2026-03-15');
 });
 
 it('cancels with Escape and restores the value', function (): void {

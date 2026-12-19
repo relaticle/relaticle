@@ -50,6 +50,7 @@ return [
         'saving' => 'Salvataggio…',
         'saved' => 'Salvato',
         'failed' => 'Questa modifica non è stata salvata.',
+        'invalid' => 'Non salvato: :error',
         'retry' => 'Riprova',
         'stale' => 'Qualcun altro ha modificato questo record. Controlla i valori attuali e riprova.',
     ],

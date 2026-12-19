@@ -50,6 +50,7 @@ return [
         'saving' => 'Guardando…',
         'saved' => 'Guardado',
         'failed' => 'Este cambio no se guardó.',
+        'invalid' => 'No se guardó: :error',
         'retry' => 'Reintentar',
         'stale' => 'Alguien más modificó este registro. Revisa los valores actuales e inténtalo de nuevo.',
     ],

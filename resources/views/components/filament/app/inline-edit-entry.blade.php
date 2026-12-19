@@ -4,7 +4,7 @@
     $livewire = $entry->getLivewire();
     $field = $entry->getName();
     $row = $entry->getKey();
-    $isEditing = $livewire->editingField === $field && in_array($livewire->editingRow, [null, $row], true);
+    $isEditing = $livewire->editingField === $field && $livewire->editingRow === $row;
     $focusRow = 'document.querySelector(`[data-inline-row=\'${CSS.escape('.Js::from($row).')}\']`)?.focus()';
 @endphp
 
@@ -18,7 +18,7 @@
             saving: false,
             initial: null,
             focusControl(tries = 20) {
-                const control = this.$el.querySelector('.fi-in-entry-content :is(input:not([type=hidden]), button, [tabindex])')
+                const control = this.$el.querySelector('.fi-in-entry-content :is(input:not([type=hidden]), select, textarea, button, [tabindex])')
 
                 if (! control) {
                     return tries && setTimeout(() => this.focusControl(tries - 1), 50)
@@ -36,7 +36,6 @@
                 this.saving = true
 
                 $wire.saveInlineEdit()
-                    .then(() => {{ $focusRow }})
                     .catch(() => {})
                     .finally(() => this.saving = false)
             },
@@ -50,7 +49,7 @@
         }"
         x-init="focusControl()"
         x-on:keydown.escape="$wire.cancelInlineEdit().then(() => {{ $focusRow }})"
-        x-on:inline-edit-failed.window="failed = true; saving = false"
+        x-on:inline-edit-failed.window="if ($event.detail.row === {{ Js::from($row) }}) { failed = true; saving = false }"
     >
         <div class="fi-inline-edit-control">
             {{ $livewire->inlineEditForm }}

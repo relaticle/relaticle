@@ -50,6 +50,7 @@ return [
         'saving' => 'Saving…',
         'saved' => 'Saved',
         'failed' => "This change wasn't saved.",
+        'invalid' => "Couldn't save: :error",
         'retry' => 'Retry',
         'stale' => 'Someone else changed this record. Review the current values and try again.',
     ],

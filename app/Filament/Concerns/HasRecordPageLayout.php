@@ -291,7 +291,7 @@ trait HasRecordPageLayout
             ->components($field instanceof EditableField ? [$field->component($schema, static::getResource(), fn (Field $component): Field => EditableField::inPlace($component, $this->saveInlineEdit(...)))] : []);
     }
 
-    public function startInlineEdit(string $field, ?string $row = null): void
+    public function startInlineEdit(string $field, string $row): void
     {
         $editable = $this->guardedField($field);
 
@@ -319,7 +319,13 @@ trait HasRecordPageLayout
         $field = $this->guardedField($this->editingField);
         abort_unless($field instanceof EditableField, 403);
 
-        $data = $this->getSchema('inlineEditForm')?->getState() ?? [];
+        try {
+            $data = $this->getSchema('inlineEditForm')?->getState() ?? [];
+        } catch (ValidationException $exception) {
+            $this->dispatch('inline-edit-invalid', message: __('filament/record-page.inline_edit.invalid', ['error' => (string) collect($exception->errors())->flatten()->first()]));
+
+            throw $exception;
+        }
 
         $this->saveEditableField($field, Arr::get($data, $field->statePath()));
         $this->cancelInlineEdit();
@@ -340,6 +346,7 @@ trait HasRecordPageLayout
         $previous = [$this->editingField, $this->editingRow, $this->editLoadedAt, $this->inlineEditData];
 
         $this->editingField = $field;
+        $this->editingRow = null;
         $this->editLoadedAt = $loadedAt;
         $this->inlineEditData = Arr::undot([$editable->statePath() => $value]);
         unset($this->cachedSchemas['inlineEditForm']);
@@ -376,7 +383,7 @@ trait HasRecordPageLayout
         }
 
         $this->refreshRecordPage();
-        $this->dispatch('inline-edit-saved');
+        $this->dispatch('inline-edit-saved', row: $this->editingRow);
         Notification::make()->success()->title(__('filament/record-page.inline_edit.saved'))->send();
 
         return true;

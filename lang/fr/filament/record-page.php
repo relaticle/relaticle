@@ -50,6 +50,7 @@ return [
         'saving' => 'Enregistrement…',
         'saved' => 'Enregistré',
         'failed' => "Cette modification n'a pas été enregistrée.",
+        'invalid' => 'Non enregistré : :error',
         'retry' => 'Réessayer',
         'stale' => "Quelqu'un d'autre a modifié cet enregistrement. Vérifiez les valeurs actuelles et réessayez.",
     ],

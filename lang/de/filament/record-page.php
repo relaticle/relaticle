@@ -50,6 +50,7 @@ return [
         'saving' => 'Wird gespeichert…',
         'saved' => 'Gespeichert',
         'failed' => 'Diese Änderung wurde nicht gespeichert.',
+        'invalid' => 'Nicht gespeichert: :error',
         'retry' => 'Erneut versuchen',
         'stale' => 'Jemand hat diesen Eintrag geändert. Prüfe die aktuellen Werte und versuche es erneut.',
     ],
