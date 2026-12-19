@@ -689,6 +689,32 @@ it('refuses value menu actions for viewers and read-only attributes without leak
     Queue::assertNothingPushed();
 });
 
+it('hides column and bulk autofill actions from viewers and strips non-http citations in the record modal', function (): void {
+    autofillMeter($this->workspace, 0);
+    $summary = autofillAttribute($this->workspace, 'Summary');
+    $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
+    $person->saveCustomAttributeValue($summary, 'Great founder', $this->workspace);
+    $person->customAttributeValues()->where('custom_attribute_id', $summary->getKey())->update([
+        'source' => WriteSource::Ai->value,
+        'citations' => json_encode(['https://example.test/profile', 'javascript:alert(1)']),
+    ]);
+
+    livewire(ViewPeople::class, ['record' => $person->id])
+        ->mountAction(autofillRecordAction())
+        ->assertMountedActionModalSee('https://example.test/profile')
+        ->assertMountedActionModalDontSee('javascript:alert(1)');
+
+    $viewer = User::factory()->create();
+    $this->workspace->users()->attach($viewer, ['role' => WorkspaceRole::Viewer->value]);
+    $viewer->forceFill(['current_workspace_id' => $this->workspace->getKey()])->save();
+    $this->actingAs($viewer);
+
+    livewire(ListPeople::class)
+        ->assertActionHidden(TestAction::make('autofillColumn')->arguments(['attribute' => $summary->getKey()]))
+        ->assertActionHidden(TestAction::make('autofillSelected')->table()->bulk())
+        ->assertDontSeeHtml('data-column-menu-item="autofillColumn"');
+});
+
 it('refuses a column or selection run of a Web agent attribute without the web before its confirmation', function (Closure $off): void {
     autofillMeter($this->workspace, 100);
     $news = autofillAttribute($this->workspace, 'News', kind: AutofillType::WebAgent);

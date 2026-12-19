@@ -67,24 +67,28 @@
             </x-filament::dropdown.list.item>
         </div>
         @foreach (\Relaticle\CustomAttributes\CustomAttributes::valueActions() as $name => $valueAction)
-            <div class="fi-dropdown-list" x-show="valueAction === @js($name)" wire:key="column-value-action-{{ $name }}">
-                @if (($valueAction->configurable)())
-                    <x-filament::dropdown.list.item
-                        icon="lucide-settings"
-                        :data-column-menu-item="$valueAction->settingsAction"
-                        x-on:click="window.columnPopoverAnchor = anchor?.getBoundingClientRect(); window.columnPopoverReturn = ((button) => () => button?.click())(trigger); choose(() => $wire.mountAction({{ \Illuminate\Support\Js::from($valueAction->settingsAction) }}, { attribute }), null)"
-                    >
-                        {{ ($valueAction->settingsLabel)() }}
-                    </x-filament::dropdown.list.item>
-                @endif
-                <x-filament::dropdown.list.item
-                    :icon="$valueAction->icon"
-                    :data-column-menu-item="$valueAction->columnAction"
-                    x-on:click="choose(() => $wire.mountAction({{ \Illuminate\Support\Js::from($valueAction->columnAction) }}, { attribute }), null)"
-                >
-                    {{ ($valueAction->hoverLabel)() }}
-                </x-filament::dropdown.list.item>
-            </div>
+            @if (($valueAction->configurable)() || ($valueAction->authorized)())
+                <div class="fi-dropdown-list" x-show="valueAction === @js($name)" wire:key="column-value-action-{{ $name }}">
+                    @if (($valueAction->configurable)())
+                        <x-filament::dropdown.list.item
+                            icon="lucide-settings"
+                            :data-column-menu-item="$valueAction->settingsAction"
+                            x-on:click="window.columnPopoverAnchor = anchor?.getBoundingClientRect(); window.columnPopoverReturn = ((button) => () => button?.click())(trigger); choose(() => $wire.mountAction({{ \Illuminate\Support\Js::from($valueAction->settingsAction) }}, { attribute }), null)"
+                        >
+                            {{ ($valueAction->settingsLabel)() }}
+                        </x-filament::dropdown.list.item>
+                    @endif
+                    @if (($valueAction->authorized)())
+                        <x-filament::dropdown.list.item
+                            :icon="$valueAction->icon"
+                            :data-column-menu-item="$valueAction->columnAction"
+                            x-on:click="choose(() => $wire.mountAction({{ \Illuminate\Support\Js::from($valueAction->columnAction) }}, { attribute }), null)"
+                        >
+                            {{ ($valueAction->hoverLabel)() }}
+                        </x-filament::dropdown.list.item>
+                    @endif
+                </div>
+            @endif
         @endforeach
         <div class="fi-dropdown-list">
             <x-filament::dropdown.list.item

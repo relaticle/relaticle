@@ -16,6 +16,7 @@ final readonly class ValueAction
      * @param  Closure(): string  $settingsLabel
      * @param  Closure(): string  $pendingLabel
      * @param  Closure(CustomAttribute): bool  $applies
+     * @param  Closure(): bool  $authorized
      * @param  Closure(): bool  $configurable
      * @param  Closure(CustomAttribute, list<Model>): list<string>  $run
      * @param  Closure(CustomAttribute, list<string>): list<string>  $pending
@@ -28,6 +29,7 @@ final readonly class ValueAction
         public Closure $settingsLabel,
         public Closure $pendingLabel,
         public Closure $applies,
+        public Closure $authorized,
         public Closure $configurable,
         public Closure $run,
         public Closure $pending,

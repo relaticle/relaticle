@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\Enrichment\Filament;
 
+use App\Enums\WorkspaceCapability;
 use App\Filament\Resources\CompanyResource\Pages\ViewCompany;
 use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
 use App\Models\Company;
@@ -60,6 +61,7 @@ final class AutofillActions
             settingsLabel: static fn (): string => __('enrichment::enrichment.autofill.settings'),
             pendingLabel: static fn (): string => __('enrichment::enrichment.autofill.thinking'),
             applies: static fn (CustomAttribute $attribute): bool => AttributesAutofill::fills($attribute) && AttributesAutofill::allowed((string) $attribute->tenant_id),
+            authorized: self::canUpdateRecords(...),
             configurable: static fn (): bool => CustomAttributesPlugin::get()->isAuthorized(),
             run: static fn (CustomAttribute $attribute, array $records): array => self::keys($attribute, self::run(
                 [$attribute],
@@ -114,7 +116,7 @@ final class AutofillActions
         return BulkAction::make('autofillSelected')
             ->label(__('enrichment::enrichment.autofill.run'))
             ->icon('lucide-sparkles')
-            ->visible(fn (): bool => self::attributes($entityType)->isNotEmpty())
+            ->visible(fn (): bool => self::canUpdateRecords() && self::attributes($entityType)->isNotEmpty())
             ->mountUsing(function (BulkAction $action, ?Schema $schema) use ($entityType): void {
                 if (self::runnable($entityType)->isEmpty()) {
                     self::webUnavailable();
@@ -144,7 +146,7 @@ final class AutofillActions
         return Action::make(self::COLUMN)
             ->label(__('enrichment::enrichment.autofill.run'))
             ->icon('lucide-sparkles')
-            ->visible(fn (array $arguments): bool => self::attribute($entityType, $arguments) instanceof CustomAttribute)
+            ->visible(fn (array $arguments): bool => self::canUpdateRecords() && self::attribute($entityType, $arguments) instanceof CustomAttribute)
             ->mountUsing(function (Action $action, array $arguments, ?Schema $schema) use ($entityType): void {
                 $attribute = self::attribute($entityType, $arguments);
                 if ($attribute instanceof CustomAttribute && ! AttributesAutofill::runnable(self::workspace(), $attribute)) {
@@ -354,7 +356,10 @@ final class AutofillActions
                 'filled' => $filled,
                 'level' => $rated ? SourceMark::level($value->confidence) : null,
                 'reasoning' => $rated ? $value->reasoning : null,
-                'sources' => $filled ? array_values(array_filter($value->citations ?? [], is_string(...))) : [],
+                'sources' => $filled ? array_values(array_filter(
+                    $value->citations ?? [],
+                    static fn (string $url): bool => preg_match('#^https?://#i', $url) === 1,
+                )) : [],
             ];
         })->all());
     }
@@ -393,6 +398,11 @@ final class AutofillActions
         $workspace = Filament::getTenant();
 
         return $workspace instanceof Workspace ? $workspace : throw new LogicException('No workspace is open.');
+    }
+
+    private static function canUpdateRecords(): bool
+    {
+        return self::actor()?->hasWorkspaceCapability(Filament::getTenant()?->getKey(), WorkspaceCapability::RecordsUpdate) === true;
     }
 
     private static function actor(): ?User
