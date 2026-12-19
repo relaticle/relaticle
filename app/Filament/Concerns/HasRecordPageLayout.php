@@ -23,6 +23,7 @@ use App\Models\Note;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Task;
+use App\Models\User;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -33,6 +34,7 @@ use Filament\Infolists\Components\Entry;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Resources\RelationManagers\RelationManager;
+use Filament\Resources\Resource;
 use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Flex;
 use Filament\Schemas\Components\Group;
@@ -241,7 +243,7 @@ trait HasRecordPageLayout
             ->modalSubmitActionLabel(__('filament/record-page.inline_edit.save'))
             ->extraModalWindowAttributes(['class' => 'fi-inline-edit-modal'])
             ->visible(fn (): bool => ! $this->isEmbedded && EditableField::canEdit($this->crmRecord()))
-            ->modalHeading(fn (array $arguments): Htmlable|string => $this->editableField($arguments)?->label(Schema::make($this), static::getResource()) ?? '')
+            ->modalHeading(fn (array $arguments): Htmlable|string => $this->editableField($arguments)?->label(Schema::make($this), $this->crmResource()) ?? '')
             ->mountUsing(function (Action $action, ?Schema $schema, array $arguments): void {
                 $field = $this->editableField($arguments);
 
@@ -255,7 +257,7 @@ trait HasRecordPageLayout
                 $schema?->fill(Arr::undot([$field->statePath() => $field->currentValue($this->crmRecord())]));
             })
             ->schema(fn (Schema $schema, array $arguments): array => ($field = $this->editableField($arguments)) instanceof EditableField
-                ? [$field->component($schema, static::getResource())]
+                ? [$field->component($schema, $this->crmResource())]
                 : [])
             ->action(function (array $data, array $arguments): void {
                 $field = $this->editableField($arguments);
@@ -264,7 +266,7 @@ trait HasRecordPageLayout
                 $expected = $this->editLoadedAt === null ? null : CarbonImmutable::parse($this->editLoadedAt);
 
                 try {
-                    $field->save(auth()->user(), $this->crmRecord(), Arr::get($data, $field->statePath()), $expected);
+                    $field->save($this->editingUser(), $this->crmRecord(), Arr::get($data, $field->statePath()), $expected);
                 } catch (StaleRecordException) {
                     $this->refreshRecordPage();
                     $this->notifyStale();
@@ -404,6 +406,23 @@ trait HasRecordPageLayout
             ->send();
     }
 
+    /** @return class-string<resource> */
+    private function crmResource(): string
+    {
+        $resource = static::getResource();
+        abort_unless(is_subclass_of($resource, Resource::class), 404);
+
+        return $resource;
+    }
+
+    private function editingUser(): User
+    {
+        $user = auth()->user();
+        abort_unless($user instanceof User, 403);
+
+        return $user;
+    }
+
     private function crmRecord(): Company|People|Opportunity
     {
         /** @var Company|People|Opportunity */
@@ -418,7 +437,7 @@ trait HasRecordPageLayout
                 ->icon('lucide-square-pen')
                 ->color('gray')
                 ->size(Size::Small)
-                ->using(fn (array $data, Model $record): Model => EditableField::update(auth()->user(), $record, $data))
+                ->using(fn (array $data): Model => EditableField::update($this->editingUser(), $this->crmRecord(), $data))
                 ->after(fn () => $this->refreshRecordPage()),
             ActionGroup::make([
                 FavoriteMenuActions::group($this->crmRecord()),
