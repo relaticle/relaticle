@@ -140,7 +140,7 @@ it('keeps the mark on a value the edit left unchanged', function (): void {
 
 it('shows the header icon for an attribute with a source', function (): void {
     foreach ([
-        'Headline' => ['autofill' => ['mode' => 'enrichment', 'field' => 'headline']],
+        'Headline' => ['autofill' => ['mode' => 'ai', 'prompt' => 'Summarize this record.']],
         'Segment' => [],
         'Tier' => ['autofill' => ['mode' => 'off']],
     ] as $name => $additional) {
@@ -180,9 +180,9 @@ it('shows the header icon on the attributes a lookup writes while the allowance 
 })->with(['an allowance' => 500, 'no allowance' => 0]);
 
 it('adds no query to the people table', function (): void {
-    $headline = CustomAttribute::factory()->create([
+    CustomAttribute::factory()->create([
         'tenant_id' => $this->workspace->getKey(), 'entity_type' => 'people', 'name' => 'Headline', 'code' => 'headline',
-        'type' => 'text', 'settings' => new CustomAttributeSettingsData,
+        'type' => 'text', 'settings' => new CustomAttributeSettingsData(additional: ['autofill' => ['mode' => 'ai', 'prompt' => 'Summarize this record.']]),
     ]);
     foreach (range(1, 5) as $row) {
         $person = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => "Person {$row}"]);
@@ -201,7 +201,6 @@ it('adds no query to the people table', function (): void {
 
     $unmarked = $renderQueryCount();
     CustomAttributeValue::query()->where('tenant_id', $this->workspace->getKey())->update(['source' => WriteSource::Enrichment->value]);
-    $headline->update(['settings' => new CustomAttributeSettingsData(additional: ['autofill' => ['mode' => 'enrichment', 'field' => 'headline']])]);
 
     livewire(ListPeople::class)
         ->assertSeeHtml('data-enriched="enrichment"')

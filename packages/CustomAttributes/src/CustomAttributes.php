@@ -22,6 +22,8 @@ final class CustomAttributes
 
     private const string SOURCE_CHECKS = 'custom-attributes.source-checks';
 
+    private const string BADGES = 'custom-attributes.badges';
+
     /**
      * The custom attribute model that should be used by Custom Attributes.
      */
@@ -266,6 +268,22 @@ final class CustomAttributes
     }
 
     /**
+     * Label an attribute on the settings page, beside the system badge. The callback returns the label, or null for none.
+     *
+     * @param  Closure(CustomAttribute): ?string  $callback
+     */
+    public static function registerBadge(Closure $callback): void
+    {
+        app()->instance(self::BADGES, [...self::badgeCallbacks(), $callback]);
+    }
+
+    /** @return list<string> */
+    public static function badges(CustomAttribute $attribute): array
+    {
+        return array_values(array_filter(array_map(static fn (Closure $badge): ?string => $badge($attribute), self::badgeCallbacks()), filled(...)));
+    }
+
+    /**
      * Declare when a query with no tenant bound reads every tenant instead of none.
      *
      * @param  Closure(): bool  $callback
@@ -370,6 +388,12 @@ final class CustomAttributes
     private static function sourceChecks(): array
     {
         return app()->bound(self::SOURCE_CHECKS) ? resolve(self::SOURCE_CHECKS) : [];
+    }
+
+    /** @return list<Closure(CustomAttribute): ?string> */
+    private static function badgeCallbacks(): array
+    {
+        return app()->bound(self::BADGES) ? resolve(self::BADGES) : [];
     }
 
     private static function authenticatedActor(): ?Model

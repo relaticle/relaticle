@@ -17,9 +17,7 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Illuminate\Database\Eloquent\Model;
 use Relaticle\Enrichment\Data\AutofillSetting;
-use Relaticle\Enrichment\EnrichmentGate;
 use Relaticle\Enrichment\Enums\AutofillMode;
-use Relaticle\Enrichment\Enums\EnrichmentField;
 use Relaticle\Enrichment\Kinds\AttributesAutofill;
 
 final readonly class AutofillFormSection
@@ -27,8 +25,6 @@ final readonly class AutofillFormSection
     public const array TEMPLATES = ['summarize', 'describe', 'news'];
 
     private const string MODE = 'settings.additional.'.AutofillSetting::KEY.'.mode';
-
-    private const string FIELD = 'settings.additional.'.AutofillSetting::KEY.'.field';
 
     private const string PROMPT = 'settings.additional.'.AutofillSetting::KEY.'.prompt';
 
@@ -59,15 +55,6 @@ final readonly class AutofillFormSection
                             }
                         })
                         ->required(),
-                    Select::make(self::FIELD)
-                        ->label(__('enrichment::enrichment.autofill.field'))
-                        ->options(static fn (Get $get, ?Model $record): array => array_column(
-                            array_map(static fn (EnrichmentField $field): array => [$field->value, $field->label()], self::fields($get, $record)),
-                            1,
-                            0,
-                        ))
-                        ->visible($is(AutofillMode::Enrichment))
-                        ->required($is(AutofillMode::Enrichment)),
                     ...self::ai($is(AutofillMode::Ai)),
                 ]),
         ];
@@ -117,23 +104,9 @@ final readonly class AutofillFormSection
 
         $type = $get('type');
         $entityType = $get('entity_type');
-        $mapped = self::fields($get, $record) !== [] && EnrichmentGate::allowance($workspace, $user) > 0;
         $ai = AttributesAutofill::supports(is_string($entityType) ? $entityType : null, is_string($type) ? $type : null, $record?->getAttribute('code'))
             && AttributesAutofill::allowed($workspace);
 
-        return array_values(array_filter([AutofillMode::Off, $mapped ? AutofillMode::Enrichment : null, $ai ? AutofillMode::Ai : null]));
-    }
-
-    /** @return list<EnrichmentField> */
-    private static function fields(Get $get, ?Model $record): array
-    {
-        $type = $get('type');
-        $entityType = $get('entity_type');
-
-        return AutofillSetting::fieldsFor(
-            is_string($entityType) ? $entityType : null,
-            is_string($type) ? $type : null,
-            $record?->getAttribute('code'),
-        );
+        return $ai ? [AutofillMode::Off, AutofillMode::Ai] : [AutofillMode::Off];
     }
 }

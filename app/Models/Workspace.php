@@ -6,7 +6,6 @@ namespace App\Models;
 
 use App\Contracts\Entitlements;
 use App\Data\AiSettings;
-use App\Data\EnrichmentSettings;
 use App\Enums\BillingStatus;
 use App\Enums\DeletionReason;
 use App\Enums\MediaCollection;
@@ -63,7 +62,6 @@ use Spatie\Sluggable\SlugOptions;
  * @property ContactCreationMode $contact_creation_mode
  * @property bool $auto_create_companies
  * @property AiSettings $ai_settings
- * @property EnrichmentSettings $enrichment_settings
  * @property Plan $plan
  * @property ?OnboardingUseCase $onboarding_use_case
  * @property ?string $onboarding_other_use_case
@@ -96,7 +94,6 @@ use Spatie\Sluggable\SlugOptions;
     'contact_creation_mode',
     'auto_create_companies',
     'ai_settings',
-    'enrichment_settings',
     'onboarding_use_case',
     'onboarding_other_use_case',
     'onboarding_context',
@@ -230,7 +227,6 @@ final class Workspace extends Model implements HasAvatar, HasMedia, Onboardable
             'contact_creation_mode' => ContactCreationMode::class,
             'auto_create_companies' => 'boolean',
             'ai_settings' => AiSettings::class.':default',
-            'enrichment_settings' => EnrichmentSettings::class.':default',
             'plan' => Plan::class,
             'onboarding_use_case' => OnboardingUseCase::class,
             'onboarding_context' => 'array',

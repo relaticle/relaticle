@@ -11,14 +11,13 @@ use Illuminate\Support\Facades\DB;
 use Relaticle\Enrichment\Data\LookupInputs;
 use Relaticle\Enrichment\EnrichmentAccess;
 use Relaticle\Enrichment\EnrichmentUsage;
-use Relaticle\Enrichment\Enums\EnrichmentKind;
 use Relaticle\Enrichment\Enums\EnrichmentStatus;
 use Relaticle\Enrichment\Jobs\LookUpEnrichment;
 use Relaticle\Enrichment\Models\Enrichment;
 
 final readonly class RunEnrichments
 {
-    public function __construct(private AddDefaultEnrichedAttributes $defaults) {}
+    public function __construct(private CreateEnrichedAttributes $attributes) {}
 
     /**
      * @param  list<string>  $ids
@@ -26,7 +25,8 @@ final readonly class RunEnrichments
      */
     public function execute(User $user, array $ids, bool $again = false): array
     {
-        $workspaceId = resolve(CurrentWorkspace::class)->get()?->getKey();
+        $workspace = resolve(CurrentWorkspace::class)->get();
+        $workspaceId = $workspace?->getKey();
         abort_unless(is_string($workspaceId) && EnrichmentAccess::offered($user, $workspaceId), 403);
         abort_if($ids === [] || count($ids) > RequestEnrichments::MAX_ITEMS || ($again && count($ids) !== 1), 422);
 
@@ -38,14 +38,11 @@ final readonly class RunEnrichments
 
         $runnable = array_keys(array_filter($errors, is_null(...)));
         ['queued' => $queued, 'unreserved' => $unreserved] = $this->queue($user, $workspaceId, $runnable, $again);
-        $kinds = array_values(array_filter(
-            EnrichmentKind::cases(),
-            static fn (EnrichmentKind $kind): bool => $rows->only($queued)->contains(static fn (Enrichment $row): bool => $row->kind === $kind),
-        ));
         // The allowance is already reserved, so a failure here is reported and the lookups still go out.
-        rescue(function () use ($workspaceId, $kinds): void {
-            $this->defaults->execute($workspaceId, $kinds);
-        });
+        if ($queued !== []) {
+            rescue(fn (): int => $this->attributes->execute($workspace));
+        }
+
         foreach ($queued as $id) {
             dispatch(new LookUpEnrichment($id, $workspaceId))->afterCommit();
         }

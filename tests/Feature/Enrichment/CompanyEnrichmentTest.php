@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Data\EnrichmentSettings;
 use App\Filament\Resources\CompanyResource\Pages\ListCompanies;
 use App\Models\Company;
 use App\Models\Scopes\WorkspaceScope;
@@ -18,8 +17,6 @@ use Relaticle\CustomAttributes\Services\TenantContextService;
 use Relaticle\Enrichment\Actions\WriteEnrichedValues;
 use Relaticle\Enrichment\EnrichmentServiceProvider;
 use Relaticle\Enrichment\Enums\EmployeeRange;
-use Relaticle\Enrichment\Enums\EnrichmentField;
-use Relaticle\Enrichment\Enums\EnrichmentKind;
 use Relaticle\Enrichment\Enums\EnrichmentStatus;
 use Relaticle\Enrichment\Jobs\LookUpEnrichment;
 use Relaticle\Enrichment\Jobs\StoreEnrichedPhoto;
@@ -46,10 +43,6 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
-    $this->workspace->update(['enrichment_settings' => EnrichmentSettings::from(['added_fields' => array_map(
-        fn (EnrichmentField $field): string => EnrichmentKind::CompaniesProfile->value.':'.$field->value,
-        EnrichmentField::defaults(EnrichmentKind::CompaniesProfile),
-    )])]);
     Filament::setTenant($this->workspace);
     TenantContextService::setTenantId($this->workspace->getKey());
     config([
@@ -126,7 +119,7 @@ it('writes the link when empty and the name only while it is the domain label', 
 
     expect($company->fresh()->name)->toBe($saved)
         ->and(companyLinkedIn($company))->toBe(['https://www.linkedin.com/company/birch-works'])
-        ->and(array_column(companyRow($company)->written, 'target'))->toBe($written)
+        ->and(savedTargets(companyRow($company)))->toBe($written)
         ->and(companyRow($company)->status)->toBe(EnrichmentStatus::Applied);
 })->with([
     'the domain label' => ['Birch', 'Birch Works', ['linkedin', 'name', 'logo']],
@@ -144,7 +137,7 @@ it('makes one profile call for a company that already has a link', function (): 
     expect(enrichmentCallLog($this->http))->toBe([['harvestapi.linkedin.company.profile', ['universalName' => 'birch-works']]])
         ->and($typed)->toHaveCount(1)
         ->and(companyLinkedIn($company))->toBe($typed)
-        ->and(array_column(companyRow($company)->written, 'target'))->toBe(['name', 'logo']);
+        ->and(savedTargets(companyRow($company)))->toBe(['name', 'logo']);
 });
 
 it('keeps a name that differs only by letter case', function (): void {
@@ -154,7 +147,7 @@ it('keeps a name that differs only by letter case', function (): void {
     enrichNow($company);
 
     expect($company->fresh()->name)->toBe('Birch')
-        ->and(array_column(companyRow($company)->written, 'target'))->toBe(['linkedin', 'logo']);
+        ->and(savedTargets(companyRow($company)))->toBe(['linkedin', 'logo']);
 });
 
 it('stores the logo only when the company has none', function (bool $stored): void {
@@ -318,7 +311,7 @@ it('keeps a logo stored elsewhere while its own download fails', function (): vo
     enrichNow($company);
 
     expect($company->fresh()->getMedia('logo')->pluck('uuid')->all())->toBe([$favicon->uuid])
-        ->and(array_column(companyRow($company)->written, 'target'))->toBe(['linkedin', 'name']);
+        ->and(savedTargets(companyRow($company)))->toBe(['linkedin', 'name']);
 });
 
 it('compares the name only with the domain it sent', function (string $name, array $domains): void {
@@ -329,7 +322,7 @@ it('compares the name only with the domain it sent', function (string $name, arr
 
     expect(enrichmentCallLog($this->http)[0])->toBe(['getleadsio.companies.enrich', ['domain' => 'birch.test']])
         ->and($company->fresh()->name)->toBe($name)
-        ->and(array_column(companyRow($company)->written, 'target'))->toBe(['linkedin', 'logo']);
+        ->and(savedTargets(companyRow($company)))->toBe(['linkedin', 'logo']);
 })->with([
     'a second domain' => ['Oak', ['birch.test', 'oak.test']],
     'a refused domain first' => ['Gmail', ['gmail.com', 'birch.test']],
@@ -343,7 +336,7 @@ it('keeps the profile of a matched answer that carries no name or link', functio
 
     $row = companyRow($company);
     expect($row->status)->toBe(EnrichmentStatus::Applied)
-        ->and($row->writtenTargets())->toBe([])
+        ->and(savedTargets($row))->toBe([])
         ->and($row->profile['industry'] ?? null)->toBe('Software')
         ->and($row->profile['revenue_range'] ?? null)->toBe('$10M-$50M');
 });
@@ -358,7 +351,7 @@ it('writes no link whose page answers for another company', function (): void {
     enrichNow($linked);
 
     expect(companyLinkedIn($found))->toBeEmpty()
-        ->and(array_column(companyRow($found)->written, 'target'))->toBe(['name'])
+        ->and(savedTargets(companyRow($found)))->toBe(['name'])
         ->and($found->fresh()->getMedia('logo'))->toHaveCount(0)
         ->and(companyRow($linked)->status)->toBe(EnrichmentStatus::NoMatch)
         ->and($linked->fresh()->name)->toBe('Oak');

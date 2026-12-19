@@ -54,6 +54,7 @@
                         class="divide-y divide-gray-200 dark:divide-white/10"
                 >
                     @foreach($this->activeFields as $field)
+                        @php($badges = \Relaticle\CustomAttributes\CustomAttributes::badges($field))
                         <div
                                 x-sortable-item="{{ $field->getKey() }}"
                                 wire:key="field-{{ $field->getKey() }}"
@@ -89,6 +90,9 @@
                                 @if($field->system_defined)
                                     <span class="xl:hidden shrink-0 rounded-md bg-gray-100 px-2 py-1 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-400">{{ __('custom-attributes::custom-attributes.common.system') }}</span>
                                 @endif
+                                @foreach($badges as $badge)
+                                    <span data-attribute-badge class="xl:hidden shrink-0 rounded-md bg-(--enriched) px-2 py-1 text-xs font-medium text-primary-700 dark:text-primary-300">{{ $badge }}</span>
+                                @endforeach
                             </div>
 
                             {{-- Type --}}
@@ -104,13 +108,16 @@
                             </div>
 
                             {{-- Properties --}}
-                            <div class="max-xl:hidden px-3 py-3 flex items-center min-h-[28px]">
+                            <div class="max-xl:hidden px-3 py-3 flex items-center gap-1.5 min-h-[28px]">
                                 @if($field->system_defined)
                                     <span class="inline-flex items-center gap-1 rounded-md bg-gray-100 px-2 py-1 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-400 whitespace-nowrap">
                                         <x-filament::icon icon="lucide-settings" class="h-3 w-3 shrink-0"/>
                                         {{ __('custom-attributes::custom-attributes.common.system') }}
                                     </span>
                                 @endif
+                                @foreach($badges as $badge)
+                                    <span data-attribute-badge class="inline-flex items-center rounded-md bg-(--enriched) px-2 py-1 text-xs font-medium text-primary-700 dark:text-primary-300 whitespace-nowrap">{{ $badge }}</span>
+                                @endforeach
                             </div>
 
                             {{-- Actions --}}
@@ -164,6 +171,7 @@
                         {{-- Inactive Fields --}}
                         <div x-show="open" x-collapse class="divide-y divide-gray-200 dark:divide-white/10">
                             @foreach($this->inactiveFields as $field)
+                                @php($badges = \Relaticle\CustomAttributes\CustomAttributes::badges($field))
                                 <div
                                         wire:key="inactive-field-{{ $field->getKey() }}"
                                         class="fi-ta-row grid {{ $columns }} items-center min-h-[50px] hover:bg-gray-50 dark:hover:bg-white/5 transition duration-75"
@@ -183,6 +191,9 @@
                                         @if($field->system_defined)
                                             <span class="xl:hidden shrink-0 rounded-md bg-gray-100 px-2 py-1 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-400">{{ __('custom-attributes::custom-attributes.common.system') }}</span>
                                         @endif
+                                        @foreach($badges as $badge)
+                                            <span data-attribute-badge class="xl:hidden shrink-0 rounded-md bg-(--enriched) px-2 py-1 text-xs font-medium text-primary-700 dark:text-primary-300">{{ $badge }}</span>
+                                        @endforeach
                                     </div>
 
                                     {{-- Type --}}
@@ -198,7 +209,7 @@
                                     </div>
 
                                     {{-- Properties --}}
-                                    <div class="max-xl:hidden px-3 py-3 flex items-center min-h-[28px] opacity-60">
+                                    <div class="max-xl:hidden px-3 py-3 flex items-center gap-1.5 min-h-[28px] opacity-60">
                                         @if($field->system_defined)
                                             <span class="inline-flex items-center gap-1 rounded-md bg-gray-100 px-2 py-1 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-400 whitespace-nowrap">
                                                 <x-filament::icon icon="lucide-settings"
@@ -206,6 +217,9 @@
                                                 {{ __('custom-attributes::custom-attributes.common.system') }}
                                             </span>
                                         @endif
+                                        @foreach($badges as $badge)
+                                            <span data-attribute-badge class="inline-flex items-center rounded-md bg-(--enriched) px-2 py-1 text-xs font-medium text-primary-700 dark:text-primary-300 whitespace-nowrap">{{ $badge }}</span>
+                                        @endforeach
                                     </div>
 
                                     {{-- Actions (no opacity) --}}

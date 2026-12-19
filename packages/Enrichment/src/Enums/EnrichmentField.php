@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Relaticle\Enrichment\Enums;
 
-use App\Enums\CustomAttributeType;
-
 enum EnrichmentField: string
 {
     case Headline = 'headline';
@@ -46,16 +44,6 @@ enum EnrichmentField: string
         };
     }
 
-    /** @return list<self> */
-    public static function defaults(EnrichmentKind $kind): array
-    {
-        return match ($kind) {
-            EnrichmentKind::PeopleLinkedIn => [self::Location],
-            EnrichmentKind::CompaniesProfile => [self::Description, self::Industry, self::Location, self::EmployeeRange, self::FoundedYear],
-            EnrichmentKind::AttributesAutofill => [],
-        };
-    }
-
     /** @param array<array-key, mixed> $profile */
     public function read(array $profile): mixed
     {
@@ -69,33 +57,6 @@ enum EnrichmentField: string
         );
 
         return $parts === [] ? null : implode(', ', array_map(trim(...), $parts));
-    }
-
-    public function label(?string $locale = null): string
-    {
-        return __("enrichment::enrichment.fields.{$this->value}", [], $locale);
-    }
-
-    /** @return list<CustomAttributeType> */
-    public function attributeTypes(): array
-    {
-        // An attribute added from the Enrichment page takes the first type.
-        return match ($this) {
-            self::EmployeeRange => [CustomAttributeType::SELECT],
-            self::Specialities => [CustomAttributeType::TAGS_INPUT],
-            self::EmployeeCount, self::FoundedYear, self::Followers, self::Connections => [CustomAttributeType::NUMBER],
-            self::JobStartDate => [CustomAttributeType::DATE],
-            self::EmployerUrl => [CustomAttributeType::LINK],
-            self::About, self::Description => [CustomAttributeType::TEXTAREA, CustomAttributeType::TEXT],
-            self::Headline, self::City, self::Region, self::Country, self::Location, self::Employer, self::EmployerDomain, self::Seniority,
-            self::Industry, self::CompanyType, self::RevenueRange => [CustomAttributeType::TEXT],
-        };
-    }
-
-    /** @return list<string> */
-    public function options(): array
-    {
-        return $this === self::EmployeeRange ? array_column(EmployeeRange::cases(), 'value') : [];
     }
 
     /**

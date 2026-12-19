@@ -18,8 +18,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Relaticle\CustomAttributes\CustomAttributes;
 use Relaticle\CustomAttributes\Enums\WriteSource;
-use Relaticle\Enrichment\Data\AutofillSetting;
-use Relaticle\Enrichment\Enums\EnrichmentField;
+use Relaticle\Enrichment\Enums\EnrichedAttribute;
 use Relaticle\Enrichment\Models\Enrichment;
 
 final readonly class FillMappedAttributes
@@ -55,8 +54,8 @@ final readonly class FillMappedAttributes
 
         $fresh->setRelation('customAttributeValues', $fresh->customAttributeValues()->lockForUpdate()->with('customAttribute')->get());
         $values = [];
-        foreach ($open as $code => [$attribute, $field]) {
-            $value = blank($fresh->getCustomAttributeValue($attribute)) ? $this->value($attribute, $field, $field->read($profile)) : null;
+        foreach ($open as $code => [$attribute, $enriched]) {
+            $value = blank($fresh->getCustomAttributeValue($attribute)) ? $this->value($attribute, $enriched, $enriched->field()->read($profile)) : null;
             if ($value !== null) {
                 $values[$code] = $value;
             }
@@ -75,38 +74,46 @@ final readonly class FillMappedAttributes
         ], array_keys($values))]]);
     }
 
-    /** @return array<string, array{CustomAttribute, EnrichmentField}> */
+    /** @return array<string, array{CustomAttribute, EnrichedAttribute}> */
     private function mapped(People|Company $record): array
     {
+        $set = [];
+        foreach (EnrichedAttribute::of($record->getMorphClass()) as $enriched) {
+            $set[$enriched->code()] = $enriched;
+        }
+
         $mapped = [];
         $attributes = CustomAttribute::query()->where('tenant_id', $record->workspace_id)->where('entity_type', $record->getMorphClass())
-            ->active()->with('options')->get();
+            ->where('system_defined', true)->whereIn('code', array_keys($set))->active()->with('options')->get();
         foreach ($attributes as $attribute) {
-            $field = AutofillSetting::fromAdditional($attribute->settings->additional)->enrichedFrom();
-            if ($field instanceof EnrichmentField && in_array($field, AutofillSetting::fieldsFor($attribute->entity_type, $attribute->type, $attribute->code), true)) {
-                $mapped[$attribute->code] = [$attribute, $field];
+            $enriched = $set[$attribute->code];
+            if ($attribute->type === $enriched->type()->value) {
+                $mapped[$attribute->code] = [$attribute, $enriched];
             }
         }
 
         return $mapped;
     }
 
-    private function value(CustomAttribute $attribute, EnrichmentField $field, mixed $stored): mixed
+    private function value(CustomAttribute $attribute, EnrichedAttribute $enriched, mixed $stored): mixed
     {
-        $type = CustomAttributeType::tryFrom($attribute->type);
-        $strings = array_values(array_filter(is_array($stored) ? $stored : [$stored], static fn (mixed $value): bool => is_string($value) && $value !== ''));
-
-        return match (true) {
-            $field === EnrichmentField::JobStartDate => is_string($stored) && preg_match('/^\d{4}-\d{2}(-\d{2})?$/', $stored) === 1
-                ? (strlen($stored) === 7 ? "{$stored}-01" : $stored)
-                : null,
-            $type === CustomAttributeType::NUMBER => is_int($stored) ? $stored : null,
-            $type === CustomAttributeType::SELECT => $attribute->options->first(
-                static fn (CustomAttributeOption $option): bool => is_string($stored) && mb_strtolower($option->name) === mb_strtolower($stored),
-            )?->getKey(),
-            $type === CustomAttributeType::LINK, $type === CustomAttributeType::TAGS_INPUT => $strings === [] ? null : $strings,
+        return match ($enriched->type()) {
+            CustomAttributeType::NUMBER => is_int($stored) ? $stored : null,
+            CustomAttributeType::SELECT => is_string($stored) && $stored !== '' ? $this->option($attribute, $enriched, $stored) : null,
             default => is_string($stored) && $stored !== '' ? $stored : null,
         };
+    }
+
+    private function option(CustomAttribute $attribute, EnrichedAttribute $enriched, string $stored): ?string
+    {
+        $option = $attribute->options->first(static fn (CustomAttributeOption $option): bool => mb_strtolower($option->name) === mb_strtolower($stored));
+        if (! $option instanceof CustomAttributeOption && $enriched->addsOptions()) {
+            $option = $attribute->options()->create([
+                'tenant_id' => $attribute->tenant_id, 'name' => $stored, 'sort_order' => (int) $attribute->options->max('sort_order') + 1,
+            ]);
+        }
+
+        return $option instanceof CustomAttributeOption ? (string) $option->getKey() : null;
     }
 
     /**

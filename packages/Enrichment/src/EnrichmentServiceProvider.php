@@ -4,23 +4,24 @@ declare(strict_types=1);
 
 namespace Relaticle\Enrichment;
 
+use App\Events\WorkspaceCreated;
 use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\People;
 use Illuminate\Http\Client\Factory as HttpFactory;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Relaticle\CustomAttributes\CustomAttributes;
-use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
+use Relaticle\Enrichment\Actions\CreateEnrichedAttributes;
 use Relaticle\Enrichment\Actions\StoreEnrichedImage;
+use Relaticle\Enrichment\Console\Commands\CreateEnrichedAttributesCommand;
 use Relaticle\Enrichment\Console\Commands\PruneEnrichmentsCommand;
 use Relaticle\Enrichment\Console\Commands\RunQueuedEnrichmentsCommand;
 use Relaticle\Enrichment\Data\AutofillSetting;
 use Relaticle\Enrichment\Enums\AutofillMode;
-use Relaticle\Enrichment\Enums\EnrichmentField;
-use Relaticle\Enrichment\Enums\EnrichmentKind;
+use Relaticle\Enrichment\Enums\EnrichedAttribute;
 use Relaticle\Enrichment\Enums\TregEndpoint;
 use Relaticle\Enrichment\Filament\AutofillFormSection;
-use Relaticle\Enrichment\Jobs\FillMappedAttribute;
 use Relaticle\Enrichment\Models\Enrichment;
 
 final class EnrichmentServiceProvider extends ServiceProvider
@@ -60,25 +61,20 @@ final class EnrichmentServiceProvider extends ServiceProvider
         }
 
         CustomAttributes::registerFieldFormSection(AutofillFormSection::components(...));
+        $enriched = static fn (CustomAttribute $attribute): bool => EnrichedAttribute::marks($attribute) && EnrichmentGate::allowance((string) $attribute->tenant_id) > 0;
         CustomAttributes::hasSourceWhen(static fn (CustomAttribute $attribute): bool => AutofillSetting::fromAdditional($attribute->settings->additional)->mode !== AutofillMode::Off
-            || in_array($attribute->code, EnrichmentKind::forEntityType($attribute->entity_type)?->attributeTargets() ?? [], true)
-            && EnrichmentGate::allowance((string) $attribute->tenant_id) > 0);
-        CustomAttribute::created(static function (CustomAttribute $attribute): void {
-            if ($attribute->active && AutofillSetting::fromAdditional($attribute->settings->additional)->enrichedFrom() instanceof EnrichmentField) {
-                dispatch(new FillMappedAttribute($attribute->getKey(), (string) $attribute->tenant_id))->afterCommit();
-            }
+            || $enriched($attribute));
+        CustomAttributes::registerBadge(static function (CustomAttribute $attribute) use ($enriched): ?string {
+            $badge = __('enrichment::enrichment.badge');
+
+            return $enriched($attribute) && is_string($badge) ? $badge : null;
         });
-        CustomAttribute::updated(static function (CustomAttribute $attribute): void {
-            $field = AutofillSetting::fromAdditional($attribute->settings->additional)->enrichedFrom();
-            $before = $attribute->getOriginal('settings');
-            $remapped = $field !== ($before instanceof CustomAttributeSettingsData ? AutofillSetting::fromAdditional($before->additional)->enrichedFrom() : null);
-            if ($field instanceof EnrichmentField && $attribute->active && ($remapped || $attribute->wasChanged('active'))) {
-                dispatch(new FillMappedAttribute($attribute->getKey(), (string) $attribute->tenant_id))->afterCommit();
-            }
+        Event::listen(static function (WorkspaceCreated $event): void {
+            resolve(CreateEnrichedAttributes::class)->execute($event->workspace);
         });
 
         if ($this->app->runningInConsole()) {
-            $this->commands([RunQueuedEnrichmentsCommand::class, PruneEnrichmentsCommand::class]);
+            $this->commands([RunQueuedEnrichmentsCommand::class, PruneEnrichmentsCommand::class, CreateEnrichedAttributesCommand::class]);
         }
     }
 

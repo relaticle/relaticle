@@ -175,7 +175,13 @@ function enrichedTitle(People $person): ?string
 /** @return list<string> */
 function writtenTargets(People $person): array
 {
-    return array_column(enrichmentRow($person)->written ?? [], 'target');
+    return savedTargets(enrichmentRow($person));
+}
+
+/** @return list<string> */
+function savedTargets(Enrichment $row): array
+{
+    return array_column(array_filter($row->writtenEntries(), fn (array $entry): bool => $entry['rule'] !== 'mapped'), 'target');
 }
 
 function profilePhoto(string $name = 'nora.jpg'): string
@@ -276,12 +282,10 @@ function mappingForm(CustomAttribute $attribute): Testable
         ->mountAction('editField', ['fieldId' => $attribute->id]);
 }
 
-function mapAttribute(CustomAttribute $attribute, string $field): void
+function enrichedAttribute(Model $workspace, string $entity, string $code): CustomAttribute
 {
-    mappingForm($attribute)
-        ->fillForm(['settings.additional.autofill.mode' => 'enrichment', 'settings.additional.autofill.field' => $field])
-        ->callMountedAction()
-        ->assertHasNoFormErrors();
+    return CustomAttribute::query()->withoutGlobalScopes()
+        ->where('tenant_id', $workspace->getKey())->where('entity_type', $entity)->where('code', $code)->sole();
 }
 
 function storedProfile(People|Company $record, array $fields): Enrichment
