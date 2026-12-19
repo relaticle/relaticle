@@ -384,7 +384,7 @@ it('does not show history import failure recovery on account settings', function
     ]);
 
     livewire(EmailAccountSettingsPage::class, ['account' => $this->account->id])
-        ->assertDontSee(__('filament/pages/email-accounts.actions.retry_failed_import.label'));
+        ->assertDontSeeText(__('filament/pages/email-accounts.actions.retry_failed_import.label'));
 });
 
 it('shows the synced count while mailbox history is still being listed', function (): void {

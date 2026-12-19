@@ -54,7 +54,7 @@ it('rejects an 11th request from a Free user within a minute with a 429', functi
     $user = User::factory()->withPersonalWorkspace()->create();
     $workspace = $user->currentWorkspace;
     $workspace->forceFill(['hosted_free_grandfathered_at' => now()])->save();
-    expect($workspace->plan)->toBe(Plan::Free);
+    expect($workspace->plan)->toBe(Plan::Baseline);
     RateLimiter::clear('chat-send:'.$workspace->getKey());
 
     $conversationId = (string) Str::uuid7();
@@ -83,7 +83,7 @@ it('rejects an 11th request from a Free user within a minute with a 429', functi
     $response->assertStatus(429);
     $response->assertJsonStructure(['error', 'message', 'retry_after_seconds', 'plan']);
     expect($response->json('error'))->toBe('rate_limited');
-    expect($response->json('plan'))->toBe('free');
+    expect($response->json('plan'))->toBe('baseline');
     expect($response->json('message'))->toContain('send again in');
     expect($response->json('retry_after_seconds'))->toBeGreaterThan(0);
 });

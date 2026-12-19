@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\DeletionReason;
 use App\Enums\Plan;
 use App\Models\Workspace;
 use Filament\Facades\Filament;
@@ -46,16 +47,37 @@ it('refuses a reset the policy denies when the action is called directly', funct
 it('resets credits on each workspace current plan when no plan is chosen', function (): void {
     withHostedBilling();
 
-    $free = Workspace::factory()->create(['plan' => Plan::Free]);
-    $pro = Workspace::factory()->create(['plan' => Plan::Pro]);
+    $free = Workspace::factory()->create(['plan' => Plan::Baseline]);
+    $pro = Workspace::factory()->create([
+        'plan' => Plan::Pro,
+        'scheduled_deletion_at' => now()->addDays(14),
+        'deletion_reason' => DeletionReason::Inactivity,
+    ]);
     $administrator = SystemAdministrator::factory()->create(['role' => SystemAdministratorRole::Administrator]);
 
     resolve(ResetCreditPeriod::class)->execute($administrator, null, [$free, $pro]);
 
-    expect($free->refresh()->plan)->toBe(Plan::Free)
+    expect($free->refresh()->plan)->toBe(Plan::Baseline)
         ->and($pro->refresh()->plan)->toBe(Plan::Pro)
+        ->and($pro->deletion_reason)->toBe(DeletionReason::Inactivity)
         ->and(AiCreditBalance::query()->where('workspace_id', $pro->getKey())->sole()->credits_remaining)->toBe(Plan::Pro->credits());
 });
+
+it('keeps an inactivity countdown when the reset moves a workspace to Baseline or keeps its plan', function (Plan $plan): void {
+    withHostedBilling();
+
+    $workspace = Workspace::factory()->create([
+        'plan' => Plan::Pro,
+        'scheduled_deletion_at' => now()->addDays(14),
+        'deletion_reason' => DeletionReason::Inactivity,
+    ]);
+
+    resolve(ResetCreditPeriod::class)->execute(SystemAdministrator::factory()->create(), $plan, [$workspace]);
+
+    expect($workspace->refresh()->plan)->toBe($plan)
+        ->and($workspace->deletion_reason)->toBe(DeletionReason::Inactivity)
+        ->and($workspace->scheduled_deletion_at)->not->toBeNull();
+})->with([Plan::Baseline, Plan::Pro]);
 
 it('lets a plain administrator name the plan a workspace already has', function (): void {
     withHostedBilling();
@@ -72,11 +94,11 @@ it('changes no workspace when one plan in the batch needs a super administrator'
     withHostedBilling();
 
     $pro = Workspace::factory()->create(['plan' => Plan::Pro]);
-    $free = Workspace::factory()->create(['plan' => Plan::Free]);
+    $free = Workspace::factory()->create(['plan' => Plan::Baseline]);
     $administrator = SystemAdministrator::factory()->create(['role' => SystemAdministratorRole::Administrator]);
 
     expect(fn () => resolve(ResetCreditPeriod::class)->execute($administrator, Plan::Pro, [$pro, $free]))
         ->toThrow(HttpException::class);
 
-    expect($free->refresh()->plan)->toBe(Plan::Free);
+    expect($free->refresh()->plan)->toBe(Plan::Baseline);
 });

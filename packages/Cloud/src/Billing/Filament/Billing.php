@@ -252,14 +252,13 @@ final class Billing extends Page
         $workspace = $this->workspace();
         $subscription = $workspace->subscription();
         $hasHostedAccess = resolve(Entitlements::class)->allowsAccess($workspace);
-        $isGrandfathered = $workspace->hosted_free_grandfathered_at !== null;
+        $currentPlan = $workspace->currentPlan();
         $managedSubscription = $workspace->managedSubscription();
-        // Not $workspace->plan->credits(): a past-due workspace refills at the Free
-        // allowance, so the plan's figure would name credits it never gets.
         $allowance = resolve(CreditService::class)->allowanceFor($workspace);
 
         return [
             'workspace' => $workspace,
+            'currentPlan' => $currentPlan,
             'allowance' => $allowance,
             'trialCreditsWorkspace' => $allowance === 0 ? $this->trialCreditsWorkspaceName($workspace) : null,
             'canManageBilling' => $this->user()->hasWorkspaceCapability($workspace->getKey(), WorkspaceCapability::BillingManage),
@@ -271,10 +270,10 @@ final class Billing extends Page
             'onGrace' => $subscription?->onGracePeriod() ?? false,
             'trialAvailable' => $this->trialAvailable(),
             'onStripeTrial' => $subscription?->onTrial() ?? false,
-            'isGrandfathered' => $isGrandfathered,
-            'awaitingPayment' => $workspace->plan !== Plan::Free && ! resolve(Entitlements::class)->hasPremiumAi($workspace),
+            'isGrandfathered' => $workspace->hosted_free_grandfathered_at !== null,
+            'awaitingPayment' => $currentPlan instanceof Plan && ! resolve(Entitlements::class)->hasPremiumAi($workspace),
             'balance' => AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->first(),
-            'activating' => in_array($this->checkout, [self::CHECKOUT_SUCCESS, self::CHECKOUT_REOPENED], true) && ! $workspace->subscribed() && ! $workspace->plan->isManaged(),
+            'activating' => in_array($this->checkout, [self::CHECKOUT_SUCCESS, self::CHECKOUT_REOPENED], true) && ! $workspace->subscribed() && ! $currentPlan?->isManaged(),
             'creditsFulfilling' => $this->creditsFulfilling($workspace),
             'availablePacks' => resolve(BillingContract::class)->sellsCredits($workspace) ? resolve(CreditPackCatalog::class)->purchasable() : [],
             ...($hasHostedAccess ? [] : $this->pausedViewData($workspace)),

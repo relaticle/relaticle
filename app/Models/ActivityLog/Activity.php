@@ -28,6 +28,8 @@ final class Activity extends SpatieActivity
 
     public const string SIGNUP_LOG = 'signup';
 
+    public const string REPLACED_USER_PROPERTY = 'replaced_user_id';
+
     /** @param  array<array-key, mixed>  $properties */
     public static function sourceFrom(array $properties): ?CreationSource
     {

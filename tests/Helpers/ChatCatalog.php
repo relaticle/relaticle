@@ -27,7 +27,7 @@ final class ChatCatalog
             'label' => 'Sonnet 5',
             'provider' => 'anthropic',
             'model' => 'claude-sonnet-5',
-            'min_plan' => 'free',
+            'min_plan' => 'baseline',
             'credit_multiplier' => 1.0,
             'input_per_mtok' => 3.0,
             'output_per_mtok' => 15.0,

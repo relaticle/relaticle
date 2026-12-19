@@ -43,7 +43,7 @@ it('renders a workspace name people type as text, never as markdown', function (
         ->and($html)->not->toContain('<em');
 })->with([
     'trial ending' => [fn (Workspace $workspace): Mailable => new ProTrialEndingSoonMail($workspace, now()->addDays(3))],
-    'trial ended' => [fn (Workspace $workspace): Mailable => ProEndedMail::afterTrial($workspace->forceFill(['plan' => Plan::Free, 'trial_ends_at' => null, 'pro_trial_used_at' => now()->subDay()]))],
+    'trial ended' => [fn (Workspace $workspace): Mailable => ProEndedMail::afterTrial($workspace->forceFill(['plan' => Plan::Baseline, 'trial_ends_at' => null, 'pro_trial_used_at' => now()->subDay()]))],
     'subscription ended' => [fn (Workspace $workspace): Mailable => ProEndedMail::afterSubscription($workspace)],
     'inactive deletion warning' => [fn (Workspace $workspace): Mailable => new InactiveWorkspaceDeletionWarningMail($workspace, now()->addDays(14), now()->subDays(46))],
     'inactive deletion reminder' => [fn (Workspace $workspace): Mailable => new InactiveWorkspaceDeletionReminderMail($workspace, now()->addDays(5))],

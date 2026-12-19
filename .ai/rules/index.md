@@ -7,6 +7,8 @@ Before planning or editing, check every row for a glob matching the file's path 
 | app/Mcp/Tools/**, app/Mcp/Schema/**, app/Queries/**, app/Mcp/Resources/**, packages/Chat/src/Tools/**, packages/Chat/src/Services/Tools/**, app/Http/Requests/Api/** | .ai/rules/agent-surfaces.md |
 | app/Http/**, routes/** | .ai/rules/boost/http-routes.md |
 | app/Livewire/**, resources/views/** | .ai/rules/boost/livewire-views.md |
+| database/migrations/** | .ai/rules/boost/migrations.md |
+| app/Models/**, database/migrations/** | .ai/rules/boost/models-migrations.md |
 | app/Models/** | .ai/rules/boost/models.md |
 | tests/** | .ai/rules/boost/tests.md |
 | packages/Chat/** | .ai/rules/chat.md |

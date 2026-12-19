@@ -8,6 +8,7 @@ use Closure;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\RelationManagers\RelationManager;
 
 final readonly class Extensions
@@ -17,13 +18,27 @@ final readonly class Extensions
      * @param  list<Closure(): array<int, BulkAction>>  $workspaceBulkActions
      * @param  list<Closure(): array<int, Action|ActionGroup>>  $workspaceHeaderActions
      * @param  list<class-string<RelationManager>>  $workspaceRelationManagers
+     * @param  list<Closure(): list<TextEntry>>  $workspaceEntries
      */
     public function __construct(
         private array $workspaceTableActions = [],
         private array $workspaceBulkActions = [],
         private array $workspaceHeaderActions = [],
         private array $workspaceRelationManagers = [],
+        private array $workspaceEntries = [],
     ) {}
+
+    /** @param Closure(): list<TextEntry> $entries */
+    public static function addWorkspaceEntries(Closure $entries): void
+    {
+        self::extend(entries: [$entries]);
+    }
+
+    /** @return array<int, TextEntry> */
+    public function workspaceEntries(): array
+    {
+        return $this->build($this->workspaceEntries);
+    }
 
     /** @param Closure(): array<int, Action|ActionGroup> $actions */
     public static function addWorkspaceTableActions(Closure $actions): void
@@ -56,14 +71,16 @@ final readonly class Extensions
      * @param  list<Closure(): array<int, BulkAction>>  $bulk
      * @param  list<Closure(): array<int, Action|ActionGroup>>  $header
      * @param  list<class-string<RelationManager>>  $relationManagers
+     * @param  list<Closure(): list<TextEntry>>  $entries
      */
-    private static function extend(array $table = [], array $bulk = [], array $header = [], array $relationManagers = []): void
+    private static function extend(array $table = [], array $bulk = [], array $header = [], array $relationManagers = [], array $entries = []): void
     {
         app()->extend(self::class, static fn (self $extensions): self => new self(
             [...$extensions->workspaceTableActions, ...$table],
             [...$extensions->workspaceBulkActions, ...$bulk],
             [...$extensions->workspaceHeaderActions, ...$header],
             [...$extensions->workspaceRelationManagers, ...$relationManagers],
+            [...$extensions->workspaceEntries, ...$entries],
         ));
     }
 
@@ -92,7 +109,7 @@ final readonly class Extensions
     }
 
     /**
-     * @template TAction of Action|ActionGroup|BulkAction
+     * @template TAction of Action|ActionGroup|BulkAction|TextEntry
      *
      * @param  list<Closure(): array<int, TAction>>  $registered
      * @return array<int, TAction>

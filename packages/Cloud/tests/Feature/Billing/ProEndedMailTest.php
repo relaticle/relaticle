@@ -21,7 +21,7 @@ function proEndedWorkspace(array $attributes = []): Workspace
     return Workspace::factory()->create([
         'name' => 'Acme',
         'user_id' => User::factory()->create()->id,
-        'plan' => Plan::Free,
+        'plan' => Plan::Baseline,
         'pro_trial_used_at' => now()->subDay(),
         'trial_ends_at' => null,
         'hosted_free_grandfathered_at' => null,

@@ -233,7 +233,7 @@ it('renders a claimed image on the record page through the provider', function (
     livewire(ViewCompany::class, ['record' => $company->getKey()])
         ->assertSee('/media/'.$media->uuid)
         ->assertSee(signedUrlSignature($media->refresh()->getUrl()))
-        ->assertDontSee('stale');
+        ->assertDontSeeHtml('src="stale"');
 });
 
 it('renders a legacy public-disk image until the backfill has run', function (): void {

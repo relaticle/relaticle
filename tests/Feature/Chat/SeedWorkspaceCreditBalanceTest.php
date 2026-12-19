@@ -21,7 +21,7 @@ it('seeds a credit balance with the allowance from the workspaces plan', functio
 
     $balance = AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->first();
     expect($balance)->not->toBeNull();
-    expect($balance->credits_remaining)->toBe(Plan::Free->credits());
+    expect($balance->credits_remaining)->toBe(Plan::Baseline->credits());
 });
 
 it('does not double-seed when called twice', function (): void {

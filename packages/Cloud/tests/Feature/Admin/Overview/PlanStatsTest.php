@@ -66,12 +66,13 @@ it('counts customer workspaces per plan exactly as the workspace list filters th
     $pro = workspaceOn(Plan::Pro);
     $trialing = OverviewData::trial(OverviewData::workspaceOf(OverviewData::owner()));
     $scale = workspaceOn(Plan::Scale);
-    $free = workspaceOn(Plan::Free);
+    $free = workspaceOn(Plan::Baseline);
     $internal = OverviewData::workspaceOf(OverviewData::internalOwner());
     $internal->forceFill(['plan' => Plan::Scale])->save();
 
     livewire(PlanStats::class)
         ->assertSee('50% of 4 customer workspaces')
+        ->assertSee('1 on trial')
         ->assertSee('25% of 4 customer workspaces')
         ->assertSee('filters%5Bplan%5D%5Bvalue%5D=scale', escape: false);
 
@@ -124,7 +125,7 @@ it('counts self-serve and trialing workspaces at their mailbox cap exactly as th
     ConnectedAccount::factory()->disconnected()->create(['workspace_id' => $nearlyCapped]);
     $scale = workspaceOn(Plan::Scale);
     ConnectedAccount::factory()->count(10)->create(['workspace_id' => $scale]);
-    $free = workspaceOn(Plan::Free);
+    $free = workspaceOn(Plan::Baseline);
     ConnectedAccount::factory()->create(['workspace_id' => $free]);
     $trialing = workspaceOn(Plan::Pro);
     $trialing->forceFill(['trial_ends_at' => now()->addDays(7)])->save();

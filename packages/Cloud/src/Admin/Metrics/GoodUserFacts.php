@@ -38,6 +38,16 @@ final readonly class GoodUserFacts
 
     private const array ENTITIES = ['Companies' => 'company', 'People' => 'people', 'Opportunities' => 'opportunity', 'Tasks' => 'task', 'Notes' => 'note'];
 
+    /** @return array<string, list<string>> */
+    public static function options(): array
+    {
+        return [
+            self::PLAN => array_map(fn (UserPlan $plan): string => $plan->getLabel(), UserPlan::cases()),
+            self::USES_VIA => array_keys(self::CHANNELS),
+            self::BUILT => array_keys(self::ENTITIES),
+        ];
+    }
+
     /**
      * @param  Collection<int, User>  $accounts
      * @return array<string, mixed>

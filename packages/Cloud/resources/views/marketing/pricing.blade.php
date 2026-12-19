@@ -17,7 +17,7 @@
 >
     @php
         $proCredits = \Illuminate\Support\Number::format(\App\Enums\Plan::Pro->credits());
-        $freeRateLimit = \App\Enums\Plan::Free->rateLimit();
+        $freeRateLimit = \App\Enums\Plan::Baseline->rateLimit();
         $proRateLimit = \App\Enums\Plan::Pro->rateLimit();
         $trialDays = \App\Models\Workspace::PRO_TRIAL_DAYS;
         $toolCapableCloudModels = collect(resolve(\Relaticle\Chat\Services\ModelRegistry::class)->offered())
@@ -26,7 +26,7 @@
                 'min_plan' => $model->minPlan->value,
                 'credit_multiplier' => $model->creditMultiplier,
             ]);
-        $freeCloudModels = $toolCapableCloudModels->where('min_plan', 'free')->pluck('label')->join(', ', ' '.__('and').' ');
+        $freeCloudModels = $toolCapableCloudModels->where('min_plan', \App\Enums\Plan::Baseline->value)->pluck('label')->join(', ', ' '.__('and').' ');
         $paidCloudModels = $toolCapableCloudModels->where('min_plan', 'pro')->pluck('label')->join(', ', ' '.__('and').' ');
         $multiplierClauses = $toolCapableCloudModels
             ->groupBy(fn (array $model): string => rtrim(rtrim(number_format($model['credit_multiplier'], 2, '.', ''), '0'), '.'))

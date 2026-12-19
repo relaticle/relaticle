@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Support\CurrentWorkspace;
 use App\Support\CustomAttributes\CustomAttributeInput;
+use App\Support\CustomAttributes\CustomAttributeOptionMap;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
 use Illuminate\Console\Attributes\Description;
@@ -42,12 +43,19 @@ final class SyncGoodUsersCommand extends Command
 
     private Workspace $hq;
 
+    /** @var array<string, string> */
+    private array $planLabels = [];
+
+    /** @var array{ids: array<string, list<string>>, labels: list<string>} */
+    private array $planOptions;
+
     public function __construct(
         private readonly CurrentWorkspace $currentWorkspace,
         private readonly PersonEmailMatcher $people,
         private readonly CompanyDomainMatcher $companies,
         private readonly PublicSuffixList $publicSuffixList,
         private readonly CustomAttributeInput $customAttributeInput,
+        private readonly CustomAttributeOptionMap $optionMap,
     ) {
         parent::__construct();
     }
@@ -62,7 +70,7 @@ final class SyncGoodUsersCommand extends Command
             return self::FAILURE;
         }
 
-        $missing = $this->missingFields($hq);
+        [$missing, $options] = $this->missingFields($hq);
 
         if ($missing !== []) {
             $this->components->error('Create these custom attributes in HQ first: '.implode(', ', $missing).'.');
@@ -70,16 +78,24 @@ final class SyncGoodUsersCommand extends Command
             return self::FAILURE;
         }
 
+        if ($options !== []) {
+            $this->components->warn('Add or disambiguate these HQ options: '.implode(', ', $options).'.');
+
+            if ($this->option('force')) {
+                return self::FAILURE;
+            }
+        }
+
         $this->hq = $hq;
         $owner = $hq->owner;
         $owner->setRelation('currentWorkspace', $hq);
-        $users = GoodUsersQuery::make(CarbonImmutable::parse((string) config('hq.signed_up_since')))->get();
+        $users = GoodUsersQuery::make($hq, CarbonImmutable::parse((string) config('hq.signed_up_since')))->get();
 
         Auth::setUser($owner);
 
         try {
             $rows = $this->currentWorkspace->within($hq, fn (): array => $this->byPerson($users)
-                ->map(fn (array $group): array => $this->sync($group['person'], $group['accounts'], $owner))
+                ->map(fn (array $group): array => $this->sync($group['person'], $group['accounts'], $owner, $options !== []))
                 ->values()
                 ->all());
         } finally {
@@ -87,13 +103,19 @@ final class SyncGoodUsersCommand extends Command
         }
 
         $this->table(['Accounts', 'Person', 'Company', 'Plan'], $rows);
+        if ($options !== []) {
+            $this->components->warn('Plan preview only. Nothing was written.');
+
+            return self::FAILURE;
+        }
+
         $this->components->info(sprintf('%d good %s. %s', $users->count(), Str::plural('user', $users->count()), $this->option('force') ? 'HQ is up to date.' : 'Nothing was written. Run with --force to write.'));
 
         return self::SUCCESS;
     }
 
     /**
-     * @return list<string>
+     * @return array{list<string>, list<string>}
      */
     private function missingFields(Workspace $hq): array
     {
@@ -102,7 +124,12 @@ final class SyncGoodUsersCommand extends Command
             (new Company)->getMorphClass() => [CompanyField::DOMAINS->value, self::RELATIONSHIP],
         ];
 
+        $requiredOptions = [
+            (new People)->getMorphClass() => [...GoodUserFacts::options(), self::OUTREACH => ['Not contacted']],
+            (new Company)->getMorphClass() => [self::RELATIONSHIP => ['Customer', 'User']],
+        ];
         $missing = [];
+        $options = [];
 
         foreach ($expected as $entityType => $codes) {
             $present = CustomAttribute::query()
@@ -110,15 +137,31 @@ final class SyncGoodUsersCommand extends Command
                 ->where('tenant_id', $hq->getKey())
                 ->where('entity_type', $entityType)
                 ->active()
-                ->pluck('code')
-                ->all();
+                ->whereIn('code', $codes)
+                ->with('options')
+                ->get()
+                ->keyBy('code');
 
-            foreach (array_diff($codes, $present) as $code) {
+            foreach (array_diff($codes, $present->keys()->all()) as $code) {
                 $missing[] = "{$entityType}.{$code}";
+            }
+
+            $map = $this->optionMap->fromFields($present);
+            foreach ($requiredOptions[$entityType] as $code => $labels) {
+                foreach ($labels as $label) {
+                    if (isset($map[$code]) && $this->optionMap->idFor($map[$code], $label) === null) {
+                        $options[] = "{$entityType}.{$code}: {$label}";
+                    }
+                }
+            }
+
+            if ($present->has(GoodUserFacts::PLAN)) {
+                $this->planOptions = $map[GoodUserFacts::PLAN];
+                $this->planLabels = $present[GoodUserFacts::PLAN]->options->pluck('name', 'id')->all();
             }
         }
 
-        return $missing;
+        return [$missing, $options];
     }
 
     /**
@@ -144,11 +187,21 @@ final class SyncGoodUsersCommand extends Command
      * @param  Collection<int, User>  $accounts
      * @return array{string, string, string, string}
      */
-    private function sync(?People $person, Collection $accounts, User $owner): array
+    private function sync(?People $person, Collection $accounts, User $owner, bool $previewOnly): array
     {
         $facts = GoodUserFacts::of($accounts);
-        $fields = $this->normalize((new People)->getMorphClass(), $facts);
         $emails = $accounts->pluck('email')->implode(', ');
+        $plan = (string) $facts[GoodUserFacts::PLAN];
+        $current = $person instanceof People ? $this->currentFields($person) : [];
+        $previousId = $current[GoodUserFacts::PLAN] ?? null;
+        $previous = $this->planLabels[$previousId] ?? null;
+        $change = $previous !== null && $previousId !== $this->optionMap->idFor($this->planOptions, $plan) ? "{$previous} -> {$plan}" : $plan;
+
+        if ($previewOnly) {
+            return [$emails, $person instanceof People ? 'existing' : 'new', '', $change];
+        }
+
+        $fields = $this->normalize((new People)->getMorphClass(), $facts);
         $user = $accounts->sortByDesc(fn (User $account): string => (string) $account->created_at)->first();
 
         if (! $person instanceof People) {
@@ -165,10 +218,14 @@ final class SyncGoodUsersCommand extends Command
                 ]);
             }
 
-            return [$emails, 'new', $companyNote, (string) $facts[GoodUserFacts::PLAN]];
+            return [$emails, 'new', $companyNote, $change];
         }
 
-        $changed = $this->changedFields($person, $fields);
+        $changed = array_filter(
+            $fields,
+            fn (mixed $value, string $code): bool => $this->comparable($value) !== ($current[$code] ?? null),
+            ARRAY_FILTER_USE_BOTH,
+        );
         $name = $this->nameFor($person, $user);
         $updates = [...($name === null ? [] : ['name' => $name]), ...($changed === [] ? [] : ['custom_attributes' => $changed])];
 
@@ -178,7 +235,7 @@ final class SyncGoodUsersCommand extends Command
 
         $updated = [...($name === null ? [] : ["name to {$name}"]), ...array_keys($changed)];
 
-        return [$emails, $updated === [] ? 'unchanged' : 'updates '.implode(', ', $updated), 'kept', (string) $facts[GoodUserFacts::PLAN]];
+        return [$emails, $updated === [] ? 'unchanged' : 'updates '.implode(', ', $updated), 'kept', $change];
     }
 
     private function nameFor(People $person, User $user): ?string
@@ -236,23 +293,15 @@ final class SyncGoodUsersCommand extends Command
         return $this->customAttributeInput->normalize($this->hq->getKey(), $entityType, $fields, writeReadOnly: true);
     }
 
-    /**
-     * @param  array<string, mixed>  $fields
-     * @return array<string, mixed>
-     */
-    private function changedFields(People $person, array $fields): array
+    /** @return array<string, mixed> */
+    private function currentFields(People $person): array
     {
-        $current = $person->customAttributeValues()
-            ->whereHas('customAttribute', fn (Builder $field): Builder => $field->whereIn('code', array_keys($fields)))
+        return $person->customAttributeValues()
+            ->whereHas('customAttribute', fn (Builder $field): Builder => $field->whereIn('code', GoodUserFacts::CODES))
             ->with('customAttribute')
             ->get()
-            ->mapWithKeys(fn (CustomAttributeValue $value): array => [$value->customAttribute->code => $this->comparable($value->getValue())]);
-
-        return array_filter(
-            $fields,
-            fn (mixed $value, string $code): bool => $this->comparable($value) !== $current->get($code),
-            ARRAY_FILTER_USE_BOTH,
-        );
+            ->mapWithKeys(fn (CustomAttributeValue $value): array => [$value->customAttribute->code => $this->comparable($value->getValue())])
+            ->all();
     }
 
     private function comparable(mixed $value): mixed

@@ -162,12 +162,12 @@ function stripeBillingWorkspace(): Workspace
     return $workspace;
 }
 
-it('keeps the workspace on Free while the subscription is incomplete', function (): void {
+it('keeps the workspace on the baseline while the subscription is incomplete', function (): void {
     $workspace = stripeBillingWorkspace();
 
     sendStripeWebhook(stripeSubscriptionEvent($workspace, 'created', ['status' => 'incomplete']))->assertSuccessful();
 
-    expect($workspace->refresh()->plan)->toBe(Plan::Free)
+    expect($workspace->refresh()->plan)->toBe(Plan::Baseline)
         ->and(Subscription::query()->where('stripe_id', 'sub_test_1')->exists())->toBeTrue();
 });
 
@@ -248,7 +248,7 @@ it('keeps complimentary Pro credits without counting a zero invoice as a payment
 
     config()->set('services.stripe.complimentary_ai_subscriptions', ['sub_test_10']);
     $this->artisan('billing:reconcile-subscription-payments --force')->assertSuccessful();
-    expect($entitlements->modelPlan($workspace))->toBe(Plan::Free)
+    expect($entitlements->modelPlan($workspace))->toBe(Plan::Baseline)
         ->and($balance->refresh()->credits_remaining)->toBe(135);
 });
 
@@ -508,7 +508,7 @@ it('mints no credits when a spent plan switches down and back up within one peri
     expect($credits->getBalance($workspace->refresh()))->toBe(0);
 });
 
-it('downgrades the workspace to Free when the subscription is deleted', function (): void {
+it('downgrades the workspace to the baseline when the subscription is deleted', function (): void {
     withHostedBilling();
 
     $workspace = stripeBillingWorkspace();
@@ -521,8 +521,8 @@ it('downgrades the workspace to Free when the subscription is deleted', function
 
     $balance = AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->sole();
 
-    expect($workspace->refresh()->plan)->toBe(Plan::Free)
-        ->and($balance->credits_remaining)->toBe(Plan::Free->credits());
+    expect($workspace->refresh()->plan)->toBe(Plan::Baseline)
+        ->and($balance->credits_remaining)->toBe(Plan::Baseline->credits());
 });
 
 it('cancels an inactivity countdown when a subscription activates and keeps an owner request', function (DeletionReason $reason, bool $cancelled): void {
@@ -586,7 +586,7 @@ it('sends no ended email when the subscription of a workspace scheduled for dele
     ]))->assertSuccessful();
 
     Mail::assertNotQueued(ProEndedMail::class);
-    expect($workspace->refresh()->plan)->toBe(Plan::Free);
+    expect($workspace->refresh()->plan)->toBe(Plan::Baseline);
 });
 
 it('sends no ended email when an Enterprise grant outlives the subscription', function (): void {
@@ -692,7 +692,7 @@ it('leaves the plan untouched for a price that maps to no plan', function (): vo
 
     sendStripeWebhook(stripeSubscriptionEvent($workspace, 'created', ['price' => 'price_unknown']))->assertSuccessful();
 
-    expect($workspace->refresh()->plan)->toBe(Plan::Free);
+    expect($workspace->refresh()->plan)->toBe(Plan::Baseline);
 });
 
 it('rejects a webhook with an invalid signature', function (): void {
@@ -702,7 +702,7 @@ it('rejects a webhook with an invalid signature', function (): void {
 
     expect($response->status())->toBeGreaterThanOrEqual(400)
         ->and(Subscription::query()->where('stripe_id', 'sub_test_1')->exists())->toBeFalse()
-        ->and($workspace->refresh()->plan)->toBe(Plan::Free);
+        ->and($workspace->refresh()->plan)->toBe(Plan::Baseline);
 });
 
 it('rejects an unsigned webhook when no webhook secret is configured', function (): void {
@@ -717,7 +717,7 @@ it('rejects an unsigned webhook when no webhook secret is configured', function 
 
     expect($response->getStatusCode())->toBeGreaterThanOrEqual(400)
         ->and(Subscription::query()->where('stripe_id', 'sub_test_1')->exists())->toBeFalse()
-        ->and($workspace->refresh()->plan)->toBe(Plan::Free);
+        ->and($workspace->refresh()->plan)->toBe(Plan::Baseline);
 });
 
 it('does not consume the generic trial when a checkout is abandoned as incomplete', function (): void {
@@ -789,7 +789,7 @@ it('never double-grants across a mid-trial conversion', function (): void {
 function extendedTrialWorkspaceWithSpentCredits(): Workspace
 {
     $workspace = stripeBillingWorkspace();
-    $workspace->forceFill(['plan' => Plan::Free, 'trial_ends_at' => null, 'pro_trial_used_at' => now()->subDays(20)])->save();
+    $workspace->forceFill(['plan' => Plan::Baseline, 'trial_ends_at' => null, 'pro_trial_used_at' => now()->subDays(20)])->save();
 
     /** @var User $owner */
     $owner = $workspace->owner;
@@ -809,7 +809,7 @@ it('keeps the extension balance frozen when the owner subscribes during the exte
 
     $balance = fn (): AiCreditBalance => AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->sole();
 
-    expect(resolve(Entitlements::class)->creditAllowance($workspace->refresh()))->toBe(Plan::Free->credits())
+    expect(resolve(Entitlements::class)->creditAllowance($workspace->refresh()))->toBe(Plan::Baseline->credits())
         ->and($balance()->credits_remaining)->toBe(180);
 
     $this->travelTo($extensionEndsAt->addHour());
@@ -844,7 +844,7 @@ it('keeps the extension balance frozen until the first charge when Stripe extend
 
     $balance = fn (): AiCreditBalance => AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->sole();
 
-    expect(resolve(Entitlements::class)->creditAllowance($workspace->refresh()))->toBe(Plan::Free->credits())
+    expect(resolve(Entitlements::class)->creditAllowance($workspace->refresh()))->toBe(Plan::Baseline->credits())
         ->and($balance()->credits_remaining)->toBe(180);
 
     $this->travelTo($firstChargeAt->subHour());
@@ -863,7 +863,7 @@ it('requires payment on a trial subscription bought long after an extension ende
     withHostedBilling();
     $workspace = extendedTrialWorkspaceWithSpentCredits();
     $this->travel(60)->days();
-    $workspace->forceFill(['plan' => Plan::Free, 'trial_ends_at' => null])->save();
+    $workspace->forceFill(['plan' => Plan::Baseline, 'trial_ends_at' => null])->save();
 
     sendStripeWebhook(stripeSubscriptionEvent($workspace, 'created', ['status' => 'trialing', 'trial_end' => now()->addDays(10)->getTimestamp()]))->assertSuccessful();
 
@@ -884,7 +884,7 @@ it('keeps the extension balance frozen when the owner picks Scale during the ext
     $balance = fn (): AiCreditBalance => AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->sole();
 
     expect($workspace->refresh()->plan)->toBe(Plan::Scale)
-        ->and(resolve(Entitlements::class)->creditAllowance($workspace))->toBe(Plan::Free->credits())
+        ->and(resolve(Entitlements::class)->creditAllowance($workspace))->toBe(Plan::Baseline->credits())
         ->and($balance()->credits_remaining)->toBe(180);
 
     $this->travelTo($extensionEndsAt->addHour());
@@ -1460,7 +1460,7 @@ it('grants nothing for a managed product subscription created outside Start mana
         'metadata' => ['workspace_id' => (string) $workspace->getKey()],
     ]))->assertSuccessful();
 
-    expect($workspace->refresh()->plan)->toBe(Plan::Free)
+    expect($workspace->refresh()->plan)->toBe(Plan::Baseline)
         ->and(Subscription::query()->where('stripe_id', 'sub_managed_1')->sole()->type)->toBe('default');
 });
 
@@ -1481,7 +1481,7 @@ it('ends the trial when the managed invoice is paid, so a cancelled managed plan
         'ended_at' => now()->getTimestamp(),
     ]))->assertSuccessful();
 
-    expect($workspace->refresh()->plan)->toBe(Plan::Free);
+    expect($workspace->refresh()->plan)->toBe(Plan::Baseline);
 });
 
 it('replaces an older managed subscription without ending the plan', function (): void {
@@ -1673,7 +1673,7 @@ it('ignores a paid invoice whose customer is not the workspace\'s', function ():
     Exceptions::assertReported(fn (UnexpectedValueException $exception): bool => str_contains($exception->getMessage(), 'in_managed_1')
         && str_contains($exception->getMessage(), 'customer'));
 
-    expect($workspace->refresh()->plan)->toBe(Plan::Free)
+    expect($workspace->refresh()->plan)->toBe(Plan::Baseline)
         ->and(Subscription::query()->where('stripe_id', 'sub_managed_1')->sole()->type)->toBe(SubscriptionType::ManagedPending->value)
         ->and($recorder->requests)->toBe([]);
 
@@ -1700,7 +1700,7 @@ it('grants nothing when the Stripe subscription names another workspace', functi
     Exceptions::assertReported(fn (UnexpectedValueException $exception): bool => str_contains($exception->getMessage(), 'workspace mismatch')
         && str_contains($exception->getMessage(), 'in_managed_1'));
 
-    expect($workspace->refresh()->plan)->toBe(Plan::Free)
+    expect($workspace->refresh()->plan)->toBe(Plan::Baseline)
         ->and(Subscription::query()->where('stripe_id', 'sub_managed_1')->sole()->type)->toBe(SubscriptionType::ManagedPending->value)
         ->and($recorder->writesSince(0))->toBe([]);
 
@@ -1957,7 +1957,7 @@ it('syncs later stripe events to the workspace that received a transferred subsc
     /** @var Workspace $target */
     $target = Workspace::factory()->create([
         'user_id' => $owner->getKey(),
-        'plan' => Plan::Free,
+        'plan' => Plan::Baseline,
     ]);
 
     $source->subscriptions()->create([
@@ -1982,7 +1982,7 @@ it('syncs later stripe events to the workspace that received a transferred subsc
     expect(Subscription::query()->where('stripe_id', 'sub_webhook_transfer')->count())->toBe(1)
         ->and(Subscription::query()->where('stripe_id', 'sub_webhook_transfer')->sole()->workspace_id)->toBe($target->getKey())
         ->and($target->refresh()->plan)->toBe(Plan::Pro)
-        ->and($source->refresh()->plan)->toBe(Plan::Free);
+        ->and($source->refresh()->plan)->toBe(Plan::Baseline);
 });
 
 function managedSubscriptionOn(Workspace $workspace, Plan $plan = Plan::Enterprise, string $stripeId = 'sub_managed_1', string $type = 'managed', string $status = 'active'): Subscription
@@ -2035,7 +2035,7 @@ it('voids the open invoice of a managed subscription Stripe cancels, so it can n
     ]))->assertSuccessful();
 
     expect($stripe->countFor('POST /v1/invoices/in_renewal/void'))->toBe(1)
-        ->and($workspace->refresh()->plan)->toBe(Plan::Free);
+        ->and($workspace->refresh()->plan)->toBe(Plan::Baseline);
 });
 
 it('reports a renewal paid on a managed subscription that already ended', function (): void {
@@ -2048,10 +2048,10 @@ it('reports a renewal paid on a managed subscription that already ended', functi
     Exceptions::assertReported(fn (UnexpectedValueException $exception): bool => str_contains($exception->getMessage(), 'in_late_renewal')
         && str_contains($exception->getMessage(), 'sub_managed_1')
         && str_contains($exception->getMessage(), (string) $workspace->getKey()));
-    expect($workspace->refresh()->plan)->toBe(Plan::Free);
+    expect($workspace->refresh()->plan)->toBe(Plan::Baseline);
 });
 
-it('drops a lapsed Enterprise workspace to Free and tells the owner', function (): void {
+it('drops a lapsed Enterprise workspace to the baseline and tells the owner', function (): void {
     Mail::fake();
     withHostedBilling();
     $workspace = stripeBillingWorkspace();
@@ -2065,7 +2065,7 @@ it('drops a lapsed Enterprise workspace to Free and tells the owner', function (
         'ended_at' => now()->getTimestamp(),
     ]))->assertSuccessful();
 
-    expect($workspace->refresh()->plan)->toBe(Plan::Free)
+    expect($workspace->refresh()->plan)->toBe(Plan::Baseline)
         ->and(resolve(Entitlements::class)->allowsAccess($workspace))->toBeFalse();
 
     Mail::assertQueued(ProEndedMail::class, 1);
@@ -2113,7 +2113,7 @@ it('grants nothing when a subscription that is still unpaid reports an update', 
         'metadata' => ['type' => 'managed_pending', 'workspace_id' => (string) $workspace->getKey()],
     ]))->assertSuccessful();
 
-    expect($workspace->refresh()->plan)->toBe(Plan::Free);
+    expect($workspace->refresh()->plan)->toBe(Plan::Baseline);
 });
 
 it('restores a managed plan when Stripe marks it unpaid and a payment later brings it back', function (): void {
@@ -2125,7 +2125,7 @@ it('restores a managed plan when Stripe marks it unpaid and a payment later brin
 
     sendStripeWebhook(managedSubscriptionEvent($workspace, 'updated', overrides: ['status' => 'unpaid']))->assertSuccessful();
 
-    expect($workspace->refresh()->plan)->toBe(Plan::Free);
+    expect($workspace->refresh()->plan)->toBe(Plan::Baseline);
 
     sendStripeWebhook(managedSubscriptionEvent($workspace, 'updated', overrides: ['status' => 'active']))->assertSuccessful();
 
@@ -2187,7 +2187,7 @@ it('ends an Enterprise plan even when another workspace holds a valid managed su
         'ended_at' => now()->getTimestamp(),
     ]))->assertSuccessful();
 
-    expect($workspace->refresh()->plan)->toBe(Plan::Free)
+    expect($workspace->refresh()->plan)->toBe(Plan::Baseline)
         ->and($other->refresh()->plan)->toBe(Plan::Enterprise);
 
     Mail::assertQueued(ProEndedMail::class, 1);
@@ -2853,7 +2853,7 @@ it('refills the plan allowance when a past-due renewal is paid', function (): vo
     withHostedBilling();
 
     $workspace = lapseRenewalToPastDue();
-    expect(AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->value('credits_remaining'))->toBe(Plan::Free->credits());
+    expect(AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->value('credits_remaining'))->toBe(Plan::Baseline->credits());
 
     test()->travelTo(new DateTimeImmutable('2026-07-04 09:00:00', new DateTimeZone('UTC')));
     sendStripeWebhook(stripeSubscriptionEvent($workspace, 'updated', ['status' => 'active']))->assertSuccessful();
@@ -2885,7 +2885,7 @@ it('keeps the Free refill while the renewal is still past due', function (): voi
     test()->travelTo(new DateTimeImmutable('2026-07-04 09:00:00', new DateTimeZone('UTC')));
     sendStripeWebhook(stripeSubscriptionEvent($workspace, 'updated', ['status' => 'past_due']))->assertSuccessful();
 
-    expect(AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->value('credits_remaining'))->toBe(Plan::Free->credits());
+    expect(AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->value('credits_remaining'))->toBe(Plan::Baseline->credits());
 });
 
 it('keeps a paying customer\'s credits and models through a failed renewal charge', function (): void {

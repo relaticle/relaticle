@@ -22,7 +22,7 @@ it('lazy-creates a free balance when hasCredits is called on a workspace with no
         ->and(AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->exists())->toBeTrue();
 });
 
-it('lazy-init grants the free plan allowance when the workspace has no balance row', function (): void {
+it('lazy-init grants the baseline allowance when the workspace has no balance row', function (): void {
     withHostedBilling();
 
     $user = User::factory()->withPersonalWorkspace()->create();
@@ -32,7 +32,7 @@ it('lazy-init grants the free plan allowance when the workspace has no balance r
     app(CreditService::class)->hasCredits($workspace);
 
     $balance = AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->firstOrFail();
-    expect($balance->credits_remaining)->toBe(Plan::Free->credits());
+    expect($balance->credits_remaining)->toBe(Plan::Baseline->credits());
 });
 
 it('lazy-creates and successfully reserves a credit when reserveCredit is called on a workspace with no row', function (): void {
@@ -47,6 +47,6 @@ it('lazy-creates and successfully reserves a credit when reserveCredit is called
     expect($service->reserveCredit($workspace))->toBeTrue();
 
     $balance = AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->firstOrFail();
-    expect($balance->credits_remaining)->toBe(Plan::Free->credits() - 1)
+    expect($balance->credits_remaining)->toBe(Plan::Baseline->credits() - 1)
         ->and($balance->credits_used)->toBe(1);
 });
