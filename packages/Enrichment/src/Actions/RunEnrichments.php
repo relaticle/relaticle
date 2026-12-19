@@ -100,8 +100,11 @@ final readonly class RunEnrichments
             $queued = array_values(array_filter(array_intersect($ids, $open), static fn (string $id): bool => $usage->reserve()));
             $unreserved = array_values(array_diff($open, $queued));
 
-            // A row run again takes a new attempt, so its calls carry new keys.
+            // A row run again takes a new attempt, so its calls carry new keys. A matched row run again is a refresh, and counts its failures.
             Enrichment::query()->whereKey($queued)->whereNotIn('status', $fresh)->increment('attempt');
+            Enrichment::query()->whereKey($queued)->update([
+                'refresh_failures' => DB::raw("case when status = '".EnrichmentStatus::Applied->value."' then coalesce(refresh_failures, 0) end"),
+            ]);
             Enrichment::query()->whereKey($queued)->update([
                 'status' => EnrichmentStatus::Queued, 'requested_by' => $user->getKey(), 'error' => null, 'reserved_month' => $usage->month,
             ]);

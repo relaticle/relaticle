@@ -19,11 +19,10 @@ final class RefreshEnrichmentsCommand extends Command
     public function handle(RefreshEnrichments $refresh): void
     {
         $queued = 0;
-        $workspaces = Enrichment::query()->withoutGlobalScope(WorkspaceScope::class)->refreshDue()->distinct()->pluck('workspace_id');
-        foreach ($workspaces as $workspaceId) {
-            $workspace = Workspace::query()->find($workspaceId);
-            $queued += $workspace instanceof Workspace ? $refresh->execute($workspace) : 0;
-        }
+        $due = Enrichment::query()->withoutGlobalScope(WorkspaceScope::class)->refreshDue()->select('workspace_id');
+        Workspace::query()->whereIn('id', $due)->has('owner')->eachById(function (Workspace $workspace) use ($refresh, &$queued): void {
+            $queued += $refresh->execute($workspace);
+        });
 
         $this->info("Queued {$queued} refresh(es).");
     }

@@ -140,6 +140,14 @@ function setOptionsStoredValue(Company $company, CustomAttribute $field): mixed
         : $row->string_value;
 }
 
+function setOptionsClearedAt(Company $company, CustomAttribute $field): ?string
+{
+    return DB::table('custom_attribute_values')
+        ->where('entity_id', $company->getKey())
+        ->where('custom_attribute_id', $field->getKey())
+        ->value('cleared_at');
+}
+
 /**
  * @param  list<array<string, mixed>>  $records
  * @return array<string, mixed>
@@ -285,6 +293,7 @@ it('removes an option only deleted records hold and clears their value', functio
 
     expect(CustomAttributeOption::query()->withoutGlobalScopes()->find($churnedId))->toBeNull()
         ->and(setOptionsStoredValue($trashed, $this->lifecycle))->toBeNull()
+        ->and(setOptionsClearedAt($trashed, $this->lifecycle))->not->toBeNull()
         ->and(setOptionsNames($this->lifecycle))->toBe(['Lead', 'Customer']);
 });
 
@@ -302,7 +311,23 @@ it('removes a multi-select option only deleted records hold and keeps their othe
 
     resolve(PendingActionService::class)->approve(setOptionsPending($this->convId), $this->owner);
 
-    expect(setOptionsStoredValue($trashed, $this->segments))->toBe([setOptionsId($this->segments, 'SMB')]);
+    expect(setOptionsStoredValue($trashed, $this->segments))->toBe([setOptionsId($this->segments, 'SMB')])
+        ->and(setOptionsClearedAt($trashed, $this->segments))->toBeNull();
+});
+
+it('stamps a multi-select value its last option leaves empty as cleared', function (): void {
+    $trashed = setOptionsCompany($this->workspace, $this->segments, [setOptionsId($this->segments, 'Enterprise')]);
+    $trashed->delete();
+
+    setOptionsPropose($this->convId, [[
+        'entity_type' => 'company',
+        'code' => 'segments',
+        'options' => [['name' => 'SMB'], ['name' => 'Startup']],
+    ]]);
+    resolve(PendingActionService::class)->approve(setOptionsPending($this->convId), $this->owner);
+
+    expect(setOptionsStoredValue($trashed, $this->segments))->toBe([])
+        ->and(setOptionsClearedAt($trashed, $this->segments))->not->toBeNull();
 });
 
 it('refuses at approval when a live record took an option only deleted records held at proposal', function (): void {

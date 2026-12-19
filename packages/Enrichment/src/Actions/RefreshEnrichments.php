@@ -29,27 +29,44 @@ final readonly class RefreshEnrichments
         }
 
         return resolve(CurrentWorkspace::class)->within($workspace, function () use ($owner, $workspace): int {
+            $left = $this->budget($workspace);
+            if ($left < 1) {
+                return 0;
+            }
+
             $queued = 0;
             // Record keys are ULIDs, so the newest record is refreshed first whatever its kind.
             Enrichment::query()->refreshDue()->select(['id', 'record_id', 'kind'])
-                ->chunkByIdDesc(RequestEnrichments::MAX_ITEMS, function (Collection $rows) use ($owner, $workspace, &$queued): bool {
-                    if (EnrichmentUsage::for($workspace->getKey())->remaining() === 0) {
-                        return false;
-                    }
-
+                ->chunkByIdDesc(RequestEnrichments::MAX_ITEMS, function (Collection $rows) use ($owner, &$left, &$queued): bool {
                     foreach ($rows->groupBy(static fn (Enrichment $row): string => $row->kind->value) as $kind => $run) {
-                        $queued += $this->refresh($owner, EnrichmentKind::from($kind), array_values(array_map(strval(...), $run->pluck('record_id')->all())));
+                        if ($left < 1) {
+                            return false;
+                        }
+
+                        $ran = $this->refresh($owner, EnrichmentKind::from($kind), array_values(array_map(strval(...), $run->pluck('record_id')->all())), $left);
+                        [$queued, $left] = [$queued + $ran, $left - $ran];
                     }
 
-                    return true;
+                    return $left > 0;
                 }, 'record_id');
 
             return $queued;
         });
     }
 
+    // New records come first: a refresh spends at most an even daily share of what the month has left, and nothing while a lookup waits for the allowance.
+    private function budget(Workspace $workspace): int
+    {
+        $waiting = Enrichment::query()->lookups()->where('error', 'allowance')
+            ->whereIn('status', array_filter(EnrichmentStatus::cases(), static fn (EnrichmentStatus $status): bool => $status->runnable()))
+            ->exists();
+        $today = today('UTC');
+
+        return $waiting ? 0 : intdiv(EnrichmentUsage::for($workspace->getKey())->remaining(), $today->daysInMonth - $today->day + 1);
+    }
+
     /** @param list<string> $recordIds */
-    private function refresh(User $owner, EnrichmentKind $kind, array $recordIds): int
+    private function refresh(User $owner, EnrichmentKind $kind, array $recordIds, int $limit): int
     {
         $records = $kind->model()::query()->whereKey($recordIds)->with('customAttributeValues.customAttribute')->get()->keyBy(fn (Model $record): string => $record->getKey());
         $ids = [];
@@ -62,6 +79,7 @@ final readonly class RefreshEnrichments
             }
         }
 
+        $ids = array_slice($ids, 0, $limit);
         $ran = $ids === [] ? [] : $this->run->execute($owner, $ids, again: true);
 
         return count(array_filter($ran, static fn (array $result): bool => $result['error'] === null));

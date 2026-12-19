@@ -100,14 +100,17 @@ final readonly class WriteEnrichedValues
 
     private function holds(People|Company $record, string $target, mixed $value, ?WriteSource $source = null): bool
     {
-        if (isset(self::COLUMNS[$target])) {
-            return filled($value) && (string) $record->getAttribute(self::COLUMNS[$target]) === (string) $value;
-        }
+        $attribute = self::COLUMNS[$target] ?? $this->attribute($record, $target);
 
+        return $attribute !== null && $this->openValues->holds($record, $attribute, $value, $source);
+    }
+
+    private function attribute(People|Company $record, string $code): ?CustomAttribute
+    {
         $attribute = $record->customAttributeValues->pluck('customAttribute')
-            ->first(static fn (mixed $attribute): bool => $attribute instanceof CustomAttribute && $attribute->active && $attribute->code === $target);
+            ->first(static fn (mixed $attribute): bool => $attribute instanceof CustomAttribute && $attribute->active && $attribute->code === $code);
 
-        return $attribute instanceof CustomAttribute && $this->openValues->holds($record, $attribute, $value, $source);
+        return $attribute instanceof CustomAttribute ? $attribute : null;
     }
 
     private function owned(People|Company $record, string $company): bool
@@ -152,7 +155,13 @@ final readonly class WriteEnrichedValues
     {
         $current = [];
         foreach ($targets as $target) {
-            $current[$target] = isset(self::COLUMNS[$target]) ? $record->getAttribute(self::COLUMNS[$target]) : null;
+            $attribute = isset(self::COLUMNS[$target]) ? null : $this->attribute($record, $target);
+            $value = match (true) {
+                isset(self::COLUMNS[$target]) => $record->getAttribute(self::COLUMNS[$target]),
+                $attribute instanceof CustomAttribute => $record->getCustomAttributeValue($attribute),
+                default => null,
+            };
+            $current[$target] = blank($value) || (is_array($value) && array_filter($value, filled(...)) === []) ? null : $value;
         }
 
         return $current;

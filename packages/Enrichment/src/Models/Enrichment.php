@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace Relaticle\Enrichment\Models;
 
 use App\Enums\CreationSource;
+use App\Enums\CustomAttributes\PeopleField;
 use App\Enums\MediaCollection;
+use App\Models\Company;
 use App\Models\Concerns\HasWorkspace;
+use App\Models\People;
 use App\Models\Scopes\WorkspaceScope;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -43,6 +46,7 @@ use Relaticle\Enrichment\Enums\TregEndpoint;
  * @property int $cost_micro
  * @property CarbonImmutable|null $looked_up_at
  * @property CarbonImmutable|null $reserved_month
+ * @property int|null $refresh_failures
  * @property-read Model|null $record
  * @property-read User|null $requester
  */
@@ -50,13 +54,15 @@ use Relaticle\Enrichment\Enums\TregEndpoint;
 #[Fillable([
     'workspace_id', 'record_type', 'record_id', 'kind', 'custom_attribute_id', 'status', 'source', 'requested_by',
     'inputs_fingerprint', 'attempt', 'profile', 'written', 'error', 'lookups', 'cost_micro',
-    'looked_up_at', 'reserved_month',
+    'looked_up_at', 'reserved_month', 'refresh_failures',
 ])]
 final class Enrichment extends Model
 {
     public const int LOST_PHOTO_SECONDS = 3600;
 
     public const int REFRESH_MONTHS = 6;
+
+    public const int REFRESH_TRIES = 3;
 
     public const array IMAGES = ['photo' => MediaCollection::Avatar, 'logo' => MediaCollection::Logo];
 
@@ -105,6 +111,32 @@ final class Enrichment extends Model
         return array_column($this->writtenEntries(), null, 'target');
     }
 
+    // A refresh that fails or finds no match keeps the earlier match, its profile and its lookup time, so it is due again.
+    // After REFRESH_TRIES of them in a row the row waits a full refresh period.
+    /**
+     * @param  array<string, mixed>  $attributes
+     * @return array<string, mixed>
+     */
+    public function settling(array $attributes): array
+    {
+        $status = $attributes['status'];
+        if (in_array($status, [EnrichmentStatus::Applied, EnrichmentStatus::Restricted], true)) {
+            return [...$attributes, 'refresh_failures' => null];
+        }
+
+        if ($status === EnrichmentStatus::Queued || $this->refresh_failures === null) {
+            return $attributes;
+        }
+
+        $failures = $this->refresh_failures + 1;
+
+        return [
+            'status' => EnrichmentStatus::Applied,
+            'error' => $attributes['error'] ?? 'no_match',
+            ...($failures >= self::REFRESH_TRIES ? ['looked_up_at' => now(), 'refresh_failures' => null] : ['refresh_failures' => $failures]),
+        ];
+    }
+
     public function callKey(TregEndpoint $endpoint, string $subject = ''): string
     {
         return hash('sha256', implode('|', [$this->id, $this->inputs_fingerprint, $this->attempt, $endpoint->value, $subject]));
@@ -131,7 +163,14 @@ final class Enrichment extends Model
     #[Scope]
     protected function refreshDue(Builder $query): void
     {
-        $query->lookups()->where('status', EnrichmentStatus::Applied)->where('looked_up_at', '<', now()->subMonths(self::REFRESH_MONTHS));
+        // A refresh makes one profile call, so only a live record that holds its LinkedIn link is due.
+        $query->lookups()->where('status', EnrichmentStatus::Applied)->where('looked_up_at', '<', now()->subMonths(self::REFRESH_MONTHS))
+            ->whereHasMorph('record', [People::class, Company::class], static fn (Builder $record): Builder => $record
+                ->withoutGlobalScope(WorkspaceScope::class)
+                ->whereHas('customAttributeValues', static fn (Builder $value): Builder => $value
+                    ->whereRaw("coalesce(json_value::jsonb, '[]'::jsonb) not in ('[]'::jsonb, 'null'::jsonb)")
+                    ->whereHas('customAttribute', static fn (Builder $attribute): Builder => $attribute->active()
+                        ->where('code', PeopleField::LINKEDIN->value)->where('type', PeopleField::LINKEDIN->getFieldType()))));
     }
 
     /** @return array<string, string> */
@@ -148,6 +187,7 @@ final class Enrichment extends Model
             'cost_micro' => 'integer',
             'looked_up_at' => 'datetime',
             'reserved_month' => 'date',
+            'refresh_failures' => 'integer',
         ];
     }
 }

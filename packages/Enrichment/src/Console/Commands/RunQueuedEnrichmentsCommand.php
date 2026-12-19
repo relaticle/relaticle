@@ -32,7 +32,7 @@ final class RunQueuedEnrichmentsCommand extends Command
     public function handle(EnrichAsOwner $enrich, AttributesAutofill $autofill): void
     {
         $failed = 0;
-        foreach ($this->lost()->addSelect(['kind', 'attempt'])->lazyById() as $row) {
+        foreach ($this->lost()->addSelect(['kind', 'attempt', 'refresh_failures'])->lazyById() as $row) {
             $failed += (int) $this->end($row, $autofill);
         }
 
@@ -98,7 +98,7 @@ final class RunQueuedEnrichmentsCommand extends Command
     {
         return DB::transaction(function () use ($row, $autofill): bool {
             // The attempt stays, so the next run sends the same key and a paid answer is replayed for free.
-            $ended = $this->lost()->whereKey($row->id)->update(['status' => EnrichmentStatus::Failed, 'error' => 'failed']) === 1;
+            $ended = $this->lost()->whereKey($row->id)->update($row->settling(['status' => EnrichmentStatus::Failed, 'error' => 'failed'])) === 1;
             if ($ended) {
                 EnrichmentUsage::release($row->id);
             }

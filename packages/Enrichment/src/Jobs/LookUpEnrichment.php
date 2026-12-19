@@ -121,7 +121,7 @@ final class LookUpEnrichment implements ShouldQueue
             $attributes = [...$attributes, ...($decide instanceof Closure ? $decide($row) : [])];
             $matched = $attributes['status'] === EnrichmentStatus::Applied;
             // A match keeps its count and drops the claim. A row that returns to the queue keeps both.
-            $row->update([...$attributes, ...($matched ? ['reserved_month' => null] : [])]);
+            $row->update([...$row->settling($attributes), ...($matched ? ['reserved_month' => null] : [])]);
             if (! $matched && $attributes['status'] !== EnrichmentStatus::Queued) {
                 EnrichmentUsage::release($row->id);
             }

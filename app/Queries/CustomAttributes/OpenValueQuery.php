@@ -10,6 +10,7 @@ use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\CustomAttributeValue;
 use App\Models\People;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Arr;
 use Relaticle\CustomAttributes\Enums\WriteSource;
 
@@ -34,18 +35,29 @@ final readonly class OpenValueQuery
         return blank($record->getAttribute("{$relation}_id")) && ! $this->clearedByMember($record, $relation);
     }
 
-    public function holds(People|Company $record, CustomAttribute $attribute, mixed $value, ?WriteSource $source = null): bool
+    // A column such as a record's name keeps no source, so only its value is compared.
+    public function holds(People|Company $record, CustomAttribute|string $target, mixed $value, ?WriteSource $source = null): bool
     {
-        $current = $record->getCustomAttributeValue($attribute);
+        if (is_string($target)) {
+            return filled($value) && $this->listed($record->getAttribute($target)) === $this->listed($value);
+        }
+
+        $current = $record->getCustomAttributeValue($target);
 
         return $this->filled($current) && $this->listed($current) === $this->listed($value)
-            && (! $source instanceof WriteSource || $this->valueRow($record, $attribute)?->source === $source);
+            && (! $source instanceof WriteSource || $this->valueRow($record, $target)?->source === $source);
     }
 
     /** @return list<string> */
     private function listed(mixed $value): array
     {
-        return array_map(strval(...), array_values(Arr::wrap(is_iterable($value) ? collect($value)->all() : $value)));
+        $items = array_map(
+            static fn (mixed $item): string => $item instanceof CarbonInterface ? $item->toDateString() : trim((string) $item),
+            array_values(Arr::wrap(is_iterable($value) ? collect($value)->all() : $value)),
+        );
+        sort($items);
+
+        return $items;
     }
 
     private function filled(mixed $value): bool

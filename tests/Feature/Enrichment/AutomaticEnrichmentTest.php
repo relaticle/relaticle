@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Actions\Company\CreateCompany;
+use App\Actions\Company\UpdateCompany;
+use App\Actions\CustomAttributes\SetCustomAttributeOptions;
 use App\Actions\People\CreatePeople;
 use App\Actions\People\UpdatePeople;
 use App\Enums\CreationSource;
@@ -15,6 +17,7 @@ use App\Models\CustomAttributeValue;
 use App\Models\People;
 use App\Models\User;
 use App\Support\CurrentSource;
+use App\Support\CurrentWorkspace;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Http\Client\ResponseSequence;
@@ -42,6 +45,7 @@ use Relaticle\Enrichment\Enums\EnrichmentKind;
 use Relaticle\Enrichment\Enums\EnrichmentStatus;
 use Relaticle\Enrichment\Jobs\EnrichNewRecord;
 use Relaticle\Enrichment\Jobs\LookUpEnrichment;
+use Relaticle\Enrichment\Jobs\StoreEnrichedPhoto;
 use Relaticle\Enrichment\Models\Enrichment;
 use Relaticle\ImportWizard\Data\ColumnData;
 use Relaticle\ImportWizard\Enums\RowMatchAction;
@@ -423,7 +427,7 @@ it('updates a value nobody edited', function (): void {
         ->and(valueRow($person, $jobTitle))->source->toBe(WriteSource::Enrichment)->updated_at->toDateTimeString()->toBe('2027-06-11 10:00:00')
         ->and(valueRow($person, $description))->source->toBe(WriteSource::Enrichment)->updated_at->toDateTimeString()->toBe('2027-06-11 10:00:00')
         ->and(array_map(fn (array $entry): array => [$entry['target'], $entry['before'], $entry['after']], array_slice($row->written, $written)))->toBe([
-            ['job_title', null, 'CEO'],
+            ['job_title', 'Founder', 'CEO'],
             ['description', 'Head of Growth', 'VP of Growth'],
         ]);
     [$this->paid, $this->lookups] = [refreshCallLog(1), 2];
@@ -521,4 +525,200 @@ it('keeps a cleared value empty after its change log is pruned', function (): vo
         ->and(lookupOf($person)->looked_up_at->toDateTimeString())->toBe('2027-12-11 10:00:00');
     AutofillAgent::assertPromptedTimes(1);
     [$this->paid, $this->lookups] = [refreshCallLog(1), 2];
+});
+
+function dueRow(People|Company $record, array $attributes = []): Enrichment
+{
+    return Enrichment::factory()->create([
+        'workspace_id' => $record->workspace_id, 'record_type' => $record->getMorphClass(), 'record_id' => $record->getKey(),
+        'kind' => EnrichmentKind::lookingUp($record), 'status' => EnrichmentStatus::Applied, 'looked_up_at' => '2026-11-01 10:00:00',
+        'inputs_fingerprint' => str_repeat('0', 64), ...$attributes,
+    ]);
+}
+
+function linkedPerson(User $user, int $number): People
+{
+    return resolve(CurrentWorkspace::class)->within($user->currentWorkspace, fn (): People => People::factory()->recycle([$user, $user->currentWorkspace])->create([
+        'name' => "Lee Park {$number}", 'custom_attributes' => ['linkedin' => ["https://www.linkedin.com/in/lee-park-{$number}"]],
+    ]));
+}
+
+it('retries a refresh whose profile call failed on the next daily run', function (): void {
+    Queue::fake([EnrichNewRecord::class]);
+    $this->travelTo('2026-12-10 10:00:00');
+    [$person, $calls] = matchedForRefresh($this, 'Founder', 'Head of Growth');
+    $written = lookupOf($person)->written;
+    $this->travelTo('2027-06-11 10:00:00');
+    $calls->push(['error' => 'invalid_request'], 422, ['X-Treg-Cost-Micro' => '0']);
+
+    $this->artisan('enrichment:refresh')->expectsOutput('Queued 1 refresh(es).')->assertSuccessful();
+
+    expect(lookupOf($person))->status->toBe(EnrichmentStatus::Applied)->error->toBe('failed')->refresh_failures->toBe(1)
+        ->looked_up_at->toDateTimeString()->toBe('2026-12-10 10:00:00')
+        ->written->toBe($written)
+        ->profile->headline->toBe('Head of Growth')
+        ->and(enrichedTitle($person))->toBe('Founder')
+        ->and((clone $this->usage)->where('month', '2027-06-01')->value('attempts'))->toBe(0);
+
+    $this->travel(1)->day();
+    refreshedWith($calls, 'CEO', 'VP of Growth');
+    $this->artisan('enrichment:refresh')->expectsOutput('Queued 1 refresh(es).')->assertSuccessful();
+
+    expect(lookupOf($person))->status->toBe(EnrichmentStatus::Applied)->error->toBeNull()->refresh_failures->toBeNull()
+        ->looked_up_at->toDateTimeString()->toBe('2027-06-12 10:00:00')
+        ->and(enrichedTitle($person))->toBe('CEO')
+        ->and((clone $this->usage)->where('month', '2027-06-01')->value('attempts'))->toBe(1);
+    [$this->paid, $this->lookups] = [refreshCallLog(2), 3];
+});
+
+it('keeps the record\'s values when a refresh finds no match, and stays applied', function (): void {
+    Queue::fake([EnrichNewRecord::class]);
+    $this->travelTo('2026-12-10 10:00:00');
+    [$person, $calls] = matchedForRefresh($this, 'Founder', 'Head of Growth');
+    $description = enrichedAttribute($this->workspace, 'people', 'description');
+    $written = lookupOf($person)->written;
+    $this->travelTo('2027-06-11 10:00:00');
+    refreshedWith($calls, 'CEO', 'VP of Growth', element: ['firstName' => 'Sam', 'lastName' => 'Thomas']);
+
+    $this->artisan('enrichment:refresh')->expectsOutput('Queued 1 refresh(es).')->assertSuccessful();
+
+    expect(lookupOf($person))->status->toBe(EnrichmentStatus::Applied)->error->toBe('no_match')->refresh_failures->toBe(1)
+        ->looked_up_at->toDateTimeString()->toBe('2026-12-10 10:00:00')
+        ->written->toBe($written)
+        ->profile->headline->toBe('Head of Growth')
+        ->and(enrichedTitle($person))->toBe('Founder')
+        ->and(mappedValue($person, $description))->toBe('Head of Growth')
+        ->and(savedLinkedIn($person))->toBe(['https://www.linkedin.com/in/nora'])
+        ->and((clone $this->usage)->where('month', '2027-06-01')->value('attempts'))->toBe(0);
+    [$this->paid, $this->lookups] = [refreshCallLog(1), 2];
+});
+
+it('waits a full refresh period after three failed refreshes in a row', function (): void {
+    Queue::fake([EnrichNewRecord::class]);
+    $this->travelTo('2026-12-10 10:00:00');
+    [$person, $calls] = matchedForRefresh($this, 'Founder', 'Head of Growth');
+    $this->travelTo('2027-06-11 10:00:00');
+    foreach (range(1, 3) as $day) {
+        $calls->push(['error' => 'invalid_request'], 422, ['X-Treg-Cost-Micro' => '0']);
+        $this->artisan('enrichment:refresh')->expectsOutput('Queued 1 refresh(es).')->assertSuccessful();
+        $this->travel(1)->day();
+    }
+
+    expect(lookupOf($person))->status->toBe(EnrichmentStatus::Applied)->error->toBe('failed')->refresh_failures->toBeNull()
+        ->looked_up_at->toDateTimeString()->toBe('2027-06-13 10:00:00');
+
+    $this->artisan('enrichment:refresh')->expectsOutput('Queued 0 refresh(es).')->assertSuccessful();
+    $this->travelTo('2027-12-14 10:00:00');
+    refreshedWith($calls, 'CEO', 'VP of Growth');
+    $this->artisan('enrichment:refresh')->expectsOutput('Queued 1 refresh(es).')->assertSuccessful();
+
+    expect(enrichedTitle($person))->toBe('CEO');
+    [$this->paid, $this->lookups] = [refreshCallLog(4), 5];
+});
+
+it('sends nothing while lookups wait for the allowance', function (): void {
+    Queue::fake([EnrichNewRecord::class]);
+    $this->travelTo('2026-12-10 10:00:00');
+    [$person] = matchedForRefresh($this, 'Founder', 'Head of Growth');
+    $this->travelTo('2027-06-11 10:00:00');
+    $waiting = enrichablePerson($this->user, 'ada.lovelace@birch.test', 'Ada Lovelace');
+    dueRow($waiting, ['status' => EnrichmentStatus::Expired, 'error' => 'allowance', 'looked_up_at' => null]);
+
+    $this->artisan('enrichment:refresh')->expectsOutput('Queued 0 refresh(es).')->assertSuccessful();
+
+    expect(lookupOf($person))->attempt->toBe(0)->looked_up_at->toDateTimeString()->toBe('2026-12-10 10:00:00');
+    [$this->paid, $this->lookups] = [refreshCallLog(0), 1];
+});
+
+it('refreshes at most an even daily share of what the month has left', function (): void {
+    Queue::fake([LookUpEnrichment::class, EnrichNewRecord::class]);
+    config(['enrichment.allowance' => 300]);
+    $this->travelTo('2027-06-01 10:00:00');
+    foreach (range(1, 11) as $number) {
+        dueRow(linkedPerson($this->user, $number));
+    }
+
+    $this->artisan('enrichment:refresh')->expectsOutput('Queued 10 refresh(es).')->assertSuccessful();
+
+    expect(Enrichment::query()->where('status', EnrichmentStatus::Queued)->count())->toBe(10)
+        ->and($this->usage->value('attempts'))->toBe(10);
+    Queue::assertPushed(LookUpEnrichment::class, 10);
+});
+
+it('never asks for a record a refresh cannot look up', function (): void {
+    Queue::fake([LookUpEnrichment::class, EnrichNewRecord::class]);
+    $this->travelTo('2027-06-11 10:00:00');
+    $unlinked = enrichablePerson($this->user, 'ada.lovelace@birch.test', 'Ada Lovelace');
+    $deleted = linkedPerson($this->user, 1);
+    $domainOnly = enrichableCompany($this->user, 'Oak', ['oak.test']);
+    $rows = [dueRow($unlinked), dueRow($deleted), dueRow($domainOnly)];
+    $deleted->delete();
+
+    $this->artisan('enrichment:refresh')->expectsOutput('Queued 0 refresh(es).')->assertSuccessful();
+    $this->artisan('enrichment:refresh')->expectsOutput('Queued 0 refresh(es).')->assertSuccessful();
+
+    expect(array_map(fn (Enrichment $row): array => $row->fresh()->only(['status', 'inputs_fingerprint', 'attempt']), $rows))
+        ->each->toBe(['status' => EnrichmentStatus::Applied, 'inputs_fingerprint' => str_repeat('0', 64), 'attempt' => 0])
+        ->and($this->usage->count())->toBe(0);
+    Queue::assertNotPushed(LookUpEnrichment::class);
+});
+
+it('keeps a value a member set back to what enrichment wrote', function (): void {
+    Queue::fake([EnrichNewRecord::class]);
+    $this->travelTo('2026-12-10 10:00:00');
+    [$person, $calls] = matchedForRefresh($this, 'Founder', 'Head of Growth');
+    $attributes = [enrichedAttribute($this->workspace, 'people', 'job_title'), enrichedAttribute($this->workspace, 'people', 'description')];
+    foreach ($attributes as $attribute) {
+        $enriched = mappedValue($person, $attribute);
+        livewire(ValueMenu::class)->call('paste', ValueMenuTarget::key($person), $attribute->id, 'Typed by a member')->assertReturned(true);
+        livewire(ValueMenu::class)->call('paste', ValueMenuTarget::key($person), $attribute->id, $enriched)->assertReturned(true);
+    }
+
+    $this->travelTo('2027-06-11 10:00:00');
+    refreshedWith($calls, 'CEO', 'VP of Growth');
+    $this->artisan('enrichment:refresh')->expectsOutput('Queued 1 refresh(es).')->assertSuccessful();
+
+    expect(array_map(fn (CustomAttribute $attribute): mixed => mappedValue($person, $attribute), $attributes))->toBe(['Founder', 'Head of Growth'])
+        ->and(array_map(fn (CustomAttribute $attribute): ?WriteSource => valueRow($person, $attribute)->source, $attributes))->toBe([WriteSource::User, WriteSource::User]);
+    [$this->paid, $this->lookups] = [refreshCallLog(1), 2];
+});
+
+it('refreshes a company with one profile call, keeping an edit and a value cleared by deleting its option', function (): void {
+    Queue::fake([EnrichNewRecord::class, StoreEnrichedPhoto::class]);
+    $this->travelTo('2026-12-10 10:00:00');
+    $company = enrichableCompany($this->user, 'Birch');
+    $calls = linkedinGateway()->fakeSequence('https://treg.to/call/*');
+    companyFound($calls, ['employee_count_range' => null], ['employeeCountRange' => null, 'employeeCount' => null]);
+    enrichNow($company);
+    [$description, $industry, $range] = array_map(
+        fn (string $code): CustomAttribute => enrichedAttribute($this->workspace, 'company', $code),
+        ['description', 'industry', 'employee_range'],
+    );
+
+    expect(mappedValue($company, $description))->toBe('Birch Works builds payment software.')
+        ->and(mappedValue($company, $industry))->toBe('Software Development')
+        ->and(mappedValue($company, $range))->toBeNull();
+
+    livewire(ValueMenu::class)->call('paste', ValueMenuTarget::key($company), $industry->id, 'Furniture')->assertReturned(true);
+    $options = $range->options->pluck('id', 'name');
+    resolve(UpdateCompany::class)->execute($this->user, $company->fresh(), ['custom_attributes' => ['employee_range' => $options['51-200']]]);
+    resolve(SetCustomAttributeOptions::class)->execute($this->user, $range, [
+        'options' => $options->except('51-200')->map(fn (string $id, string $name): array => ['id' => $id, 'name' => $name, 'was' => $name])->values()->all(),
+        'replacements' => [$options['51-200'] => null],
+        'removed' => [$options['51-200']],
+    ], capsClears: false);
+
+    $this->travelTo('2027-06-11 10:00:00');
+    $calls->push(linkedInCompanyAnswer(element: [
+        'description' => 'Birch Works builds furniture software.', 'employeeCountRange' => ['start' => 201, 'end' => 500],
+        'industries' => [['id' => '9', 'name' => 'Furniture Manufacturing', 'urn' => 'urn:li:industry:9', 'title' => 'Furniture Manufacturing', 'hierarchy' => 'Manufacturing']],
+    ]), 200, ['X-Treg-Cost-Micro' => '1000']);
+    $this->artisan('enrichment:refresh')->expectsOutput('Queued 1 refresh(es).')->assertSuccessful();
+
+    expect(mappedValue($company, $description))->toBe('Birch Works builds furniture software.')
+        ->and(mappedValue($company, $industry))->toBe('Furniture')
+        ->and(mappedValue($company, $range->fresh()))->toBeNull()
+        ->and(lookupOf($company))->status->toBe(EnrichmentStatus::Applied)->looked_up_at->toDateTimeString()->toBe('2027-06-11 10:00:00');
+    $company = ['harvestapi.linkedin.company.profile', ['universalName' => 'birch-works']];
+    [$this->paid, $this->lookups] = [[['getleadsio.companies.enrich', ['domain' => 'birch.test']], $company, $company], 2];
 });

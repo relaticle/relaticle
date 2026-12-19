@@ -19,8 +19,13 @@ use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Laravel\Ai\Tools\Request;
+use Relaticle\Chat\Models\PendingAction;
+use Relaticle\Chat\Services\PendingActionService;
+use Relaticle\Chat\Tools\People\UpdatePersonTool;
 use Relaticle\CustomAttributes\CustomAttributes;
 use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
+use Relaticle\CustomAttributes\Enums\WriteSource;
 use Relaticle\CustomAttributes\Filament\Integration\Support\ValueMenuTarget;
 use Relaticle\CustomAttributes\Livewire\ValueMenu;
 use Relaticle\CustomAttributes\Services\TenantContextService;
@@ -141,6 +146,25 @@ it('stamps a clear from the menu, never a blank written with a new record, and l
 
     $menu->call('paste', $this->key, $this->jobTitle->id, 'Advisor')->assertReturned(true);
     expect($stamp($this->person))->toBeNull();
+});
+
+it('stamps no clear when the assistant empties a value', function (): void {
+    livewire(ValueMenu::class)->call('paste', $this->key, $this->jobTitle->id, 'Founder')->assertReturned(true);
+    $conversation = (string) str()->uuid7();
+    DB::table('agent_conversations')->insert([
+        'id' => $conversation, 'participant_type' => 'user', 'participant_id' => (string) $this->user->getKey(),
+        'workspace_id' => $this->workspace->getKey(), 'title' => '', 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $tool = resolve(UpdatePersonTool::class);
+    $tool->setConversationId($conversation);
+    $tool->handle(new Request(['records' => [['id' => (string) $this->person->id, 'custom_attributes' => ['job_title' => null]]]]));
+
+    resolve(PendingActionService::class)->approve(PendingAction::query()->where('conversation_id', $conversation)->sole(), $this->user);
+
+    expect(CustomAttributeValue::query()->where('entity_id', $this->person->id)->where('custom_attribute_id', $this->jobTitle->id)->sole())
+        ->string_value->toBeNull()
+        ->source->toBe(WriteSource::Ai)
+        ->cleared_at->toBeNull();
 });
 
 it('refuses to paste or clear for a viewer and on a read-only attribute', function (): void {

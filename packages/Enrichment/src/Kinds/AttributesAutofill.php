@@ -168,9 +168,10 @@ final readonly class AttributesAutofill
             return false;
         }
 
-        $current = self::normalized($record->getCustomAttributeValue($attribute));
+        $last = $row instanceof Enrichment ? $this->last($row) : null;
 
-        return $this->openValues->open($record, $attribute) || ($row instanceof Enrichment && $this->last($row) !== null && $current === self::normalized($this->last($row)['after']));
+        return $this->openValues->open($record, $attribute)
+            || ($last !== null && $this->openValues->holds($record, $attribute, $last['after'], WriteSource::Ai));
     }
 
     /** @return array<string, mixed> */
