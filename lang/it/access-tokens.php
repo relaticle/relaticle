@@ -48,6 +48,9 @@ return [
         'email_read' => 'Lettura email',
         'email_draft' => 'Bozze email',
         'email_send' => 'Invio email',
+        'enrichment' => 'Cerca profili LinkedIn',
+        'enrichment_description' => 'Condividere dati con i servizi di ricerca per trovare e salvare URL LinkedIn entro il limite mensile.',
+        'enrichment_requires' => 'Seleziona anche :read e :update.',
     ],
     'modals' => [
         'show_token' => [

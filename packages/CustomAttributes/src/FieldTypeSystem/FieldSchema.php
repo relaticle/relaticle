@@ -54,7 +54,11 @@ final class FieldSchema
 
     private bool $withoutUserOptions = false;
 
-    private bool $requiresLookupType = false;
+    private bool $requiresRelationship = false;
+
+    private bool $supportsPairing = false;
+
+    private bool $carriesOptionCategories = false;
 
     private ?string $settingsDataClass = null;
 
@@ -350,12 +354,31 @@ final class FieldSchema
     }
 
     /**
-     * Field requires lookup_type selection (entity type selector)
-     * This shows the entity selector directly without the options toggle
+     * The field is one end of a relationship definition and stores its records as links.
      */
-    public function requiresLookupType(bool $requires = true): self
+    public function requiresRelationship(bool $requires = true): self
     {
-        $this->requiresLookupType = $requires;
+        $this->requiresRelationship = $requires;
+
+        return $this;
+    }
+
+    /**
+     * The field configures both ends of its relationship, so each side shows the other.
+     */
+    public function supportsPairing(bool $supports = true): self
+    {
+        $this->supportsPairing = $supports;
+
+        return $this;
+    }
+
+    /**
+     * The field's options are workflow states, each in an OptionCategory.
+     */
+    public function carriesOptionCategories(bool $carries = true): self
+    {
+        $this->carriesOptionCategories = $carries;
 
         return $this;
     }
@@ -486,7 +509,9 @@ final class FieldSchema
             searchable: $this->searchable,
             sortable: $this->sortable,
             withoutUserOptions: $this->withoutUserOptions,
-            requiresLookupType: $this->requiresLookupType,
+            requiresRelationship: $this->requiresRelationship,
+            supportsPairing: $this->supportsPairing,
+            carriesOptionCategories: $this->carriesOptionCategories,
             acceptsArbitraryValues: $this->acceptsArbitraryValues,
             supportsMultiValue: $this->supportsMultiValue,
             supportsUniqueConstraint: $this->supportsUniqueConstraint,

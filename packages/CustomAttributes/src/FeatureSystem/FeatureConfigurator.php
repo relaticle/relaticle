@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\CustomAttributes\FeatureSystem;
 
-use Relaticle\CustomAttributes\Enums\CustomFieldsFeature;
+use Relaticle\CustomAttributes\Enums\CustomAttributesFeature;
 
 /**
  * Simple fluent builder for configuring package features
@@ -29,7 +29,7 @@ final class FeatureConfigurator
     /**
      * Enable one or more features
      */
-    public function enable(CustomFieldsFeature ...$features): self
+    public function enable(CustomAttributesFeature ...$features): self
     {
         foreach ($features as $feature) {
             $this->features[$feature->value] = true;
@@ -41,7 +41,7 @@ final class FeatureConfigurator
     /**
      * Disable one or more features
      */
-    public function disable(CustomFieldsFeature ...$features): self
+    public function disable(CustomAttributesFeature ...$features): self
     {
         foreach ($features as $feature) {
             $this->features[$feature->value] = false;
@@ -53,7 +53,7 @@ final class FeatureConfigurator
     /**
      * Check if a feature is enabled
      */
-    public function isEnabled(CustomFieldsFeature $feature): bool
+    public function isEnabled(CustomAttributesFeature $feature): bool
     {
         return $this->features[$feature->value] ?? false;
     }

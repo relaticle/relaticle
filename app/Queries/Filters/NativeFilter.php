@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Queries\Filters;
 
 use App\Enums\FilterKind;
-use App\Queries\CustomFieldFilterSchema;
+use App\Queries\CustomAttributeFilterSchema;
 use App\Queries\FilterDefinition;
 use App\Queries\FilterErrors;
 use App\Queries\Operand;
@@ -85,7 +85,7 @@ final readonly class NativeFilter implements Filter
 
         if (! is_string($operand) || ! Operand::isBareDate($operand)) {
             Operand::assertOffset($operator, "{$property} {$operator}", $operand, $this->viewerZone);
-            $query->where($column, CustomFieldFilterSchema::COMPARISONS[$operator], $date->utc()->toDateTimeString());
+            $query->where($column, CustomAttributeFilterSchema::COMPARISONS[$operator], $date->utc()->toDateTimeString());
 
             return;
         }

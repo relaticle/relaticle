@@ -63,7 +63,7 @@ function inactivePausedWorkspace(array $attributes = [], string $timezone = 'UTC
         'name' => 'Acme',
         'user_id' => $owner->id,
         'personal_workspace' => true,
-        'plan' => Plan::Free,
+        'plan' => Plan::Baseline,
         'pro_trial_used_at' => CarbonImmutable::parse(INACTIVE_PAUSED_AT)->subDays(14),
         'trial_ends_at' => null,
         'paused_at' => INACTIVE_PAUSED_AT,

@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-use App\Actions\CustomFields\CreateCustomField;
+use App\Actions\CustomAttributes\CreateCustomAttribute;
 use App\Enums\CrmEntity;
-use App\Enums\CustomFields\OpportunityField;
-use App\Enums\CustomFields\TaskField;
+use App\Enums\CustomAttributes\OpportunityField;
+use App\Enums\CustomAttributes\TaskField;
 use App\Filament\Actions\MoveCardAction;
 use App\Filament\Resources\OpportunityResource\Pages\OpportunitiesBoard;
 use App\Filament\Resources\TaskResource\Pages\TasksBoard;
 use App\Models\Company;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\Opportunity;
 use App\Models\SavedView;
 use App\Models\Task;
@@ -28,13 +28,13 @@ it('filters a board from the bar, saves it as a view and finds it again from the
 
     TenantContextService::setTenantId($workspace->getKey());
 
-    $stage = CustomField::query()->forEntity(Opportunity::class)->where('code', OpportunityField::STAGE->value)->firstOrFail();
+    $stage = CustomAttribute::query()->forEntity(Opportunity::class)->where('code', OpportunityField::STAGE->value)->firstOrFail();
     $acme = Company::factory()->recycle([$user, $workspace])->create(['name' => 'Acme Robotics']);
     $globex = Company::factory()->recycle([$user, $workspace])->create(['name' => 'Globex']);
 
     foreach ([['Acme rollout', $acme], ['Globex rollout', $globex]] as [$name, $company]) {
         Opportunity::factory()->recycle([$user, $workspace])->create(['name' => $name, 'company_id' => $company->getKey()])
-            ->saveCustomFieldValue($stage, $stage->options->first()->getKey());
+            ->saveCustomAttributeValue($stage, $stage->options->first()->getKey());
     }
 
     TenantContextService::setTenantId(null);
@@ -75,7 +75,7 @@ dataset('choice boards', [
 function ensureOtherChoiceField(User $user, string $entity, string $code): void
 {
     if ($code === 'region') {
-        resolve(CreateCustomField::class)->execute($user, [
+        resolve(CreateCustomAttribute::class)->execute($user, [
             'entity_type' => $entity,
             'name' => 'Region',
             'code' => 'region',
@@ -183,10 +183,10 @@ it('compacts cards flat and with lanes, every time it is pressed, and keeps phon
 
     TenantContextService::setTenantId($workspace->getKey());
 
-    $field = CustomField::query()->forEntity($model)->where('code', $fieldCode)->firstOrFail();
+    $field = CustomAttribute::query()->forEntity($model)->where('code', $fieldCode)->firstOrFail();
     $company = Company::factory()->recycle([$user, $workspace])->create();
     $record = $model::factory()->recycle([$user, $workspace])->create($model === Opportunity::class ? ['company_id' => $company->getKey()] : []);
-    $record->saveCustomFieldValue($field, $field->options->first()->getKey());
+    $record->saveCustomAttributeValue($field, $field->options->first()->getKey());
 
     if ($record instanceof Task) {
         $record->assignees()->attach($user);

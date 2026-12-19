@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Actions\Company\CreateCompany;
 use App\Actions\Company\DeleteCompany;
 use App\Actions\Company\UpdateCompany;
-use App\Actions\CustomFields\CreateCustomField;
+use App\Actions\CustomAttributes\CreateCustomAttribute;
 use App\Enums\CreationSource;
 use App\Enums\WorkspaceRole;
 use App\Models\ActivityLog\Activity;
@@ -169,10 +169,10 @@ it('rejects a record id belonging to another workspace', function (): void {
         ->and($payload)->not->toHaveKey('data');
 });
 
-it('reads a custom field change from the label the writer stored', function (): void {
+it('reads a custom attribute change from the label the writer stored', function (): void {
     $user = $this->user;
 
-    app(CreateCustomField::class)->execute($user, [
+    app(CreateCustomAttribute::class)->execute($user, [
         'entity_type' => 'company',
         'name' => 'Lead source',
         'code' => 'lead_source',
@@ -185,7 +185,7 @@ it('reads a custom field change from the label the writer stored', function (): 
 
     app(UpdateCompany::class)->execute($user, $company, [
         'name' => 'Acme Inc',
-        'custom_fields' => ['lead_source' => 'Referral'],
+        'custom_attributes' => ['lead_source' => 'Referral'],
     ]);
 
     $payload = activityPayload([
@@ -200,10 +200,10 @@ it('reads a custom field change from the label the writer stored', function (): 
         ->and($changes)->toContain(['field' => 'Name', 'old' => 'Acme', 'new' => 'Acme Inc']);
 });
 
-it('collapses one save\'s native and custom-field rows into a single entry', function (): void {
+it('collapses one save\'s native and custom-attribute rows into a single entry', function (): void {
     $user = $this->user;
 
-    app(CreateCustomField::class)->execute($user, [
+    app(CreateCustomAttribute::class)->execute($user, [
         'entity_type' => 'company',
         'name' => 'Lead source',
         'code' => 'lead_source',
@@ -216,14 +216,14 @@ it('collapses one save\'s native and custom-field rows into a single entry', fun
 
     app(UpdateCompany::class)->execute($user, $company, [
         'name' => 'Acme Inc',
-        'custom_fields' => ['lead_source' => 'Referral'],
+        'custom_attributes' => ['lead_source' => 'Referral'],
     ]);
 
     // The real writer split this one save across two rows and stamped them with
     // one batch_uuid. Asserted here so a regression in the stamping shows up as
     // itself rather than as a merge that silently stops merging.
     expect(activityBatches('updated'))->toHaveCount(1)
-        ->and(activityBatches('custom_field_changes'))->toBe(activityBatches('updated'));
+        ->and(activityBatches('custom_attribute_changes'))->toBe(activityBatches('updated'));
 
     $payload = activityPayload();
 
@@ -361,7 +361,7 @@ it('counts a page in saves, not rows, so multi-row saves are never truncated', f
 
     $this->travelBack();
 
-    app(CreateCustomField::class)->execute($user, [
+    app(CreateCustomAttribute::class)->execute($user, [
         'entity_type' => 'company',
         'name' => 'Lead source',
         'code' => 'lead_source',
@@ -371,13 +371,13 @@ it('counts a page in saves, not rows, so multi-row saves are never truncated', f
     nextActivityRequest();
 
     // One job touching 30 records, each save writing a native-column row and a
-    // custom-field row that collapse into one entry per company -- the shape a
+    // custom-attribute row that collapse into one entry per company -- the shape a
     // real bulk update produces, unlike the single-row-per-entry shape the
     // over-fetch test above uses.
     foreach ($companies as $i => $company) {
         app(UpdateCompany::class)->execute($user, $company, [
             'name' => "Co {$i} Updated",
-            'custom_fields' => ['lead_source' => 'Referral'],
+            'custom_attributes' => ['lead_source' => 'Referral'],
         ]);
     }
 
@@ -419,7 +419,7 @@ it('renders no table when nothing changed in the window', function (): void {
 it('keeps a save whole instead of splitting it across the page boundary', function (): void {
     $user = $this->user;
 
-    app(CreateCustomField::class)->execute($user, [
+    app(CreateCustomAttribute::class)->execute($user, [
         'entity_type' => 'company',
         'name' => 'Lead source',
         'code' => 'lead_source',
@@ -433,7 +433,7 @@ it('keeps a save whole instead of splitting it across the page boundary', functi
     nextActivityRequest();
     app(UpdateCompany::class)->execute($user, $company, [
         'name' => 'Acme Inc',
-        'custom_fields' => ['lead_source' => 'Referral'],
+        'custom_attributes' => ['lead_source' => 'Referral'],
     ]);
 
     foreach (range(1, 49) as $n) {
@@ -448,16 +448,16 @@ it('keeps a save whole instead of splitting it across the page boundary', functi
         ->filter(fn (array $e): bool => $e['record']['id'] === (string) $company->getKey())
         ->values();
 
-    // The update wrote a native-column row and a custom-field row. Row paging put
+    // The update wrote a native-column row and a custom-attribute row. Row paging put
     // them on either side of the boundary, so the save surfaced twice, once as
-    // `updated` carrying only Name and once as `custom_field_changes` carrying only
+    // `updated` carrying only Name and once as `custom_attribute_changes` carrying only
     // Lead source. One save is one entry, whichever page it lands on.
     $updates = $acme->where('event', 'updated')->values();
 
     expect($updates)->toHaveCount(1)
         ->and(array_column($updates[0]['changes'], 'field'))->toContain('Name')
         ->and(array_column($updates[0]['changes'], 'field'))->toContain('Lead source')
-        ->and($acme->where('event', 'custom_field_changes'))->toBeEmpty();
+        ->and($acme->where('event', 'custom_attribute_changes'))->toBeEmpty();
 });
 
 it('returns a second page of activity entries', function (): void {
@@ -541,15 +541,15 @@ it('hands the model an excerpt of a long rich text change, not the whole body', 
 
     Activity::withoutGlobalScopes()->create([
         'log_name' => 'crm',
-        'description' => 'custom_field_changes',
-        'event' => 'custom_field_changes',
+        'description' => 'custom_attribute_changes',
+        'event' => 'custom_attribute_changes',
         'subject_type' => $company->getMorphClass(),
         'subject_id' => $company->getKey(),
         'causer_type' => 'user',
         'causer_id' => $this->user->getKey(),
         'workspace_id' => $company->workspace_id,
         'attribute_changes' => ['attributes' => ['name' => str_repeat('n', 600)], 'old' => ['name' => 'Acme']],
-        'properties' => ['custom_field_changes' => [[
+        'properties' => ['custom_attribute_changes' => [[
             'code' => 'description',
             'label' => 'Description',
             'type' => 'rich-editor',

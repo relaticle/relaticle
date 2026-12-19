@@ -3,7 +3,7 @@ title: Lavorare con i record delle opportunità
 description: Un record opportunità contiene una vendita in corso con importo, data di chiusura e fase, collegata a un'azienda e a una persona, in bacheca o in elenco.
 order: 3
 updated: "2026-12-04"
-related: [help/getting-started/track-a-deal-through-the-pipeline, help/custom-fields/edit-the-options-in-a-select-field, help/records/company-records]
+related: [help/getting-started/track-a-deal-through-the-pipeline, help/custom-attributes/edit-the-options-in-a-select-field, help/records/company-records]
 source: dea71e62e0c7
 ---
 

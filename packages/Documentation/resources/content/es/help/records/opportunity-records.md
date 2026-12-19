@@ -3,7 +3,7 @@ title: Trabaje con registros de oportunidades
 description: Una oportunidad contiene una venta en curso con su monto, fecha de cierre y etapa, vinculada a una empresa y una persona, en el tablero o en una lista.
 order: 3
 updated: "2026-12-04"
-related: [help/getting-started/track-a-deal-through-the-pipeline, help/custom-fields/edit-the-options-in-a-select-field, help/records/company-records]
+related: [help/getting-started/track-a-deal-through-the-pipeline, help/custom-attributes/edit-the-options-in-a-select-field, help/records/company-records]
 source: dea71e62e0c7
 ---
 

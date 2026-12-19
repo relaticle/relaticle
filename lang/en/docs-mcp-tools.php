@@ -24,7 +24,7 @@ return [
         'get-crm-summary-tool' => 'Get record counts, pipeline totals by stage, and task due status in your timezone',
         'aggregate-opportunities-tool' => 'Group opportunity counts and amounts by stage or company, with optional date bounds',
         'list-activity-tool' => 'List recent CRM changes with actors, record links, and field-level differences. A deleted account shows as `Former member`',
-        'list-custom-fields-tool' => 'List active and inactive custom attribute definitions, including choice options',
+        'list-custom-attributes-tool' => 'List active and inactive custom attribute definitions, including choice options',
         'list-companies-tool' => 'List companies with an optional filter, sort and pagination',
         'get-company-tool' => 'Get a single company by ID with full details and relationships',
         'create-company-tool' => 'Create a new company (requires `name`)',

@@ -25,7 +25,7 @@ final readonly class EndWorkspaceTrial
 
             $before = $locked->only(['trial_ends_at']);
 
-            $locked->forceFill(['trial_ends_at' => now()])->save();
+            $locked->forceFill(['trial_ends_at' => now(), 'admin_trial_ends_at' => null])->save();
 
             $this->recordTrialChange->execute($admin, $locked, 'trial_ended', $before);
         });

@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Enums\CustomFieldType;
+use App\Enums\CustomAttributeType;
 use App\Enums\MediaCollection;
 use App\Enums\UploadSource;
-use App\Models\CustomFieldValue;
+use App\Models\CustomAttributeValue;
 use App\Models\Scopes\WorkspaceScope;
 use App\Support\Media\UploadAllowlist;
 use Illuminate\Console\Attributes\Description;
@@ -35,11 +35,11 @@ final class BackfillRichEditorAttachmentsCommand extends Command
         $write = (bool) $this->option('force');
         $migrated = 0;
 
-        $values = CustomFieldValue::query()
+        $values = CustomAttributeValue::query()
             ->withoutGlobalScopes()
-            ->whereHas('customField', fn (Builder $query): Builder => $query->withoutGlobalScopes()->where('type', CustomFieldType::RICH_EDITOR->value))
+            ->whereHas('customAttribute', fn (Builder $query): Builder => $query->withoutGlobalScopes()->where('type', CustomAttributeType::RICH_EDITOR->value))
             ->where('text_value', 'like', '%<img%')
-            ->with(['entity' => fn (MorphTo $entity): MorphTo => $entity->withoutGlobalScope(WorkspaceScope::class), 'customField' => fn (Relation $query): Relation => $query->withoutGlobalScopes()])
+            ->with(['entity' => fn (MorphTo $entity): MorphTo => $entity->withoutGlobalScope(WorkspaceScope::class), 'customAttribute' => fn (Relation $query): Relation => $query->withoutGlobalScopes()])
             ->lazyById();
 
         foreach ($values as $value) {
@@ -59,7 +59,7 @@ final class BackfillRichEditorAttachmentsCommand extends Command
         return self::SUCCESS;
     }
 
-    private function migrateValue(CustomFieldValue $value, bool $write): int
+    private function migrateValue(CustomAttributeValue $value, bool $write): int
     {
         $public = Storage::disk('public');
         $migrated = 0;

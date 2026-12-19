@@ -7,7 +7,7 @@ namespace App\Filament\Exports;
 use App\Models\People;
 use Filament\Actions\Exports\ExportColumn;
 use Filament\Actions\Exports\Models\Export;
-use Relaticle\CustomAttributes\Facades\CustomFields;
+use Relaticle\CustomAttributes\Facades\CustomAttributes;
 
 final class PeopleExporter extends BaseExporter
 {
@@ -33,7 +33,7 @@ final class PeopleExporter extends BaseExporter
             self::dateTimeColumn('updated_at', __('filament/exports.columns.updated_at')),
             self::dateTimeColumn('deleted_at', __('filament/exports.columns.deleted_at')),
 
-            ...self::customFieldColumns(CustomFields::exporter()->forModel(self::getModel())->columns()),
+            ...self::customAttributeColumns(CustomAttributes::exporter()->forModel(self::getModel())->columns()),
         ];
     }
 

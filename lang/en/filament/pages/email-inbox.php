@@ -62,13 +62,12 @@ return [
         'access_granted_via' => 'Access granted via',
         'timestamp_yesterday' => 'Yesterday, :time',
         'request_access' => 'Request access from :name',
-        'requested' => 'Requested',
+        'requested_level' => 'Requested: :level',
         'opening' => 'Opening…',
     ],
     'pending_access' => [
         'heading' => '{1}1 pending access request|[2,*]:count pending access requests',
         'unknown_user' => 'Unknown user',
-        'approve' => 'Approve',
         'deny' => 'Deny',
     ],
     'compose' => [

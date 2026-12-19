@@ -189,7 +189,7 @@ final class OpportunityResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
-            ->with(['customFieldValues.customField.options'])
+            ->with(['customAttributeValues.customAttribute.options'])
             ->withoutGlobalScopes([
                 SoftDeletingScope::class,
             ]);

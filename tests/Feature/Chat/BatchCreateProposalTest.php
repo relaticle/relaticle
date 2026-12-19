@@ -111,7 +111,7 @@ it('rejects a linked record from another workspace at proposal time', function (
 });
 
 it('rejects a missing, blank, or over-length title at proposal time instead of after approval', function (): void {
-    $missing = json_decode(proposeTasks($this->convId, [['custom_fields' => []]]), true);
+    $missing = json_decode(proposeTasks($this->convId, [['custom_attributes' => []]]), true);
     $blank = json_decode(proposeTasks($this->convId, [['title' => '  ']]), true);
     $tooLong = json_decode(proposeTasks($this->convId, [['title' => str_repeat('x', 256)]]), true);
 

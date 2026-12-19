@@ -11,6 +11,7 @@ final readonly class TrialUsage
     public function __construct(
         public int $records,
         public int $questions,
+        public bool $usedApi,
     ) {}
 
     public function isEmpty(): bool

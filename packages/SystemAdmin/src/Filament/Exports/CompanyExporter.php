@@ -10,7 +10,7 @@ use Filament\Actions\Exports\Exporter;
 use Filament\Actions\Exports\Models\Export;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Contracts\Container\CircularDependencyException;
-use Relaticle\CustomAttributes\Facades\CustomFields;
+use Relaticle\CustomAttributes\Facades\CustomAttributes;
 
 final class CompanyExporter extends Exporter
 {
@@ -43,8 +43,8 @@ final class CompanyExporter extends Exporter
                 ->label('Deleted At (UTC)'),
             ExportColumn::make('creation_source'),
 
-            // Add all custom fields automatically
-            ...CustomFields::exporter()->forModel(self::getModel())->columns(),
+            // Add all custom attributes automatically
+            ...CustomAttributes::exporter()->forModel(self::getModel())->columns(),
         ];
     }
 

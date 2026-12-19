@@ -741,7 +741,7 @@ function transcriptShapeExtractChip(string $html): ?string
  *
  * Every type in `RecordReferenceResolver::CHIP_TYPES` must round-trip to
  * markup identical to the server's, and the negatives must chip on NEITHER
- * side: `custom_field` is a real reference type with no per-record route, and
+ * side: `custom_attribute` is a real reference type with no per-record route, and
  * `__proto__`/`constructor` both satisfy the client's `[a-z_]+` type grammar
  * and resolve through `Object.prototype` on a plain object literal.
  *
@@ -754,7 +754,7 @@ it('emits chip markup identical to the server for every citable type, and chips 
     $workspace = $user->ownedWorkspaces()->first();
 
     $renderer = new MarkdownRenderer;
-    $neverChipped = ['custom_field', '__proto__', 'constructor'];
+    $neverChipped = ['custom_attribute', '__proto__', 'constructor'];
     $cases = [];
     $expected = [];
 

@@ -92,7 +92,7 @@ final class FetchTool extends Tool
             return Response::error('You do not have permission to view this record.');
         }
 
-        $model->loadMissing('customFieldValues.customField.options');
+        $model->loadMissing('customAttributeValues.customAttribute.options');
 
         /** @var class-string<JsonResource> $resourceClass */
         $resource = new $resourceClass($model);

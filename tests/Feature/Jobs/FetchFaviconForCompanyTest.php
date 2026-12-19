@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use App\Enums\CustomFields\CompanyField;
+use App\Enums\CustomAttributes\CompanyField;
 use App\Exceptions\SsrfGuardException;
 use App\Jobs\FetchFaviconForCompany;
 use App\Models\Company;
-use App\Models\CustomField;
-use App\Models\CustomFieldValue;
+use App\Models\CustomAttribute;
+use App\Models\CustomAttributeValue;
 use App\Models\User;
 use App\Services\Favicon\Drivers\LogoFinderDriver;
 use Filament\Facades\Filament;
@@ -38,7 +38,7 @@ beforeEach(function (): void {
     Queue::fake();
 
     $this->companyWith = fn (string $domain): Company => Company::factory()->for($this->user->currentWorkspace)->create([
-        'custom_fields' => [CompanyField::DOMAINS->value => [$domain]],
+        'custom_attributes' => [CompanyField::DOMAINS->value => [$domain]],
     ]);
 });
 
@@ -233,7 +233,7 @@ test('never follows a redirect from the finder', function (): void {
 test('ignores a domain stored against another workspace field', function (): void {
     $otherWorkspace = User::factory()->withWorkspace()->create()->currentWorkspace;
 
-    $foreignDomainsField = CustomField::query()
+    $foreignDomainsField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $otherWorkspace->getKey())
         ->where('entity_type', 'company')
@@ -242,14 +242,14 @@ test('ignores a domain stored against another workspace field', function (): voi
 
     $company = Company::factory()->for($this->user->currentWorkspace)->create();
 
-    CustomFieldValue::withoutEvents(function () use ($company, $otherWorkspace, $foreignDomainsField): void {
-        $company->customFieldValues()->delete();
+    CustomAttributeValue::withoutEvents(function () use ($company, $otherWorkspace, $foreignDomainsField): void {
+        $company->customAttributeValues()->delete();
 
-        CustomFieldValue::query()->forceCreate([
+        CustomAttributeValue::query()->forceCreate([
             'tenant_id' => $otherWorkspace->getKey(),
             'entity_type' => 'company',
             'entity_id' => $company->getKey(),
-            'custom_field_id' => $foreignDomainsField->getKey(),
+            'custom_attribute_id' => $foreignDomainsField->getKey(),
             'json_value' => ['foreign.com'],
         ]);
     });

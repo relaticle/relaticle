@@ -7,7 +7,7 @@ namespace Relaticle\CustomAttributes\Console\Upgrade\Steps;
 use Illuminate\Console\Command;
 use Relaticle\CustomAttributes\Console\Upgrade\UpgradeStep;
 use Relaticle\CustomAttributes\Console\Upgrade\UpgradeStepResult;
-use Relaticle\CustomAttributes\CustomFields;
+use Relaticle\CustomAttributes\CustomAttributes;
 use Throwable;
 
 /**
@@ -31,11 +31,11 @@ abstract class MigrateStringToJsonFormatStep implements UpgradeStep
 
     public function execute(bool $dryRun, Command $command): UpgradeStepResult
     {
-        $customFieldModel = CustomFields::newCustomFieldModel();
-        $customFieldValueModel = CustomFields::newValueModel();
+        $customAttributeModel = CustomAttributes::newCustomAttributeModel();
+        $customAttributeValueModel = CustomAttributes::newValueModel();
         $fieldType = $this->fieldType();
 
-        $fields = $customFieldModel::query()
+        $fields = $customAttributeModel::query()
             ->withoutGlobalScopes()
             ->where('type', $fieldType)
             ->get();
@@ -44,9 +44,9 @@ abstract class MigrateStringToJsonFormatStep implements UpgradeStep
             return UpgradeStepResult::skipped(sprintf('No %s fields found', $fieldType));
         }
 
-        $valuesToMigrate = $customFieldValueModel::query()
+        $valuesToMigrate = $customAttributeValueModel::query()
             ->withoutGlobalScopes()
-            ->whereIn('custom_field_id', $fields->pluck('id'))
+            ->whereIn('custom_attribute_id', $fields->pluck('id'))
             ->whereNotNull('string_value')
             ->where('string_value', '!=', '')
             ->whereNull('json_value')

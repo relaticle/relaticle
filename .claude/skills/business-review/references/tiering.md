@@ -11,7 +11,7 @@ Union of two sources; any hit forces Tier 3 regardless of breadth:
    `payment|billing|charge|invoice|subscription`, `delete|destroy|drop|truncate|purge`,
    `permission|authoriz|policy|acl`, `migration`, `security|secret|token|crypto`.
 2. **Relaticle subsystems** (compiled from `profile.sensitive_areas`): `credit`,
-   `billing`, `subscription`, `tenant`, `custom_field`, `import`, `chat`, `policy`.
+   `billing`, `subscription`, `tenant`, `custom_attribute`, `import`, `chat`, `policy`.
 
 **Sanity-check the classifier, don't worship it** (field evidence: importer paths went
 undetected twice; incidental `auth()` tokens over-fired once; on PR 336 the word

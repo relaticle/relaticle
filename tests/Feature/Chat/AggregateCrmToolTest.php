@@ -6,7 +6,7 @@ use App\Actions\Opportunity\CreateOpportunity;
 use App\Actions\Task\CreateTask;
 use App\Features\OnboardSeed;
 use App\Models\Company;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Task;
@@ -23,7 +23,7 @@ mutates(AggregateCrmTool::class, OpportunityAggregatesQuery::class);
 
 function resolveTaskOptionId(string $workspaceId, string $code, string $label): string
 {
-    $field = CustomField::query()
+    $field = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $workspaceId)
         ->where('entity_type', 'task')
@@ -50,7 +50,7 @@ it('groups opportunities by stage with correct count and total_amount', function
     $createOpportunity = resolve(CreateOpportunity::class);
 
     // Resolve stage field and its first two options
-    $stageField = CustomField::query()
+    $stageField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->getKey())
         ->where('entity_type', 'opportunity')
@@ -66,14 +66,14 @@ it('groups opportunities by stage with correct count and total_amount', function
     // Pass option ID (ULID) directly; CreateOpportunity stores the raw string_value
     $createOpportunity->execute($this->user, [
         'name' => 'Deal Alpha',
-        'custom_fields' => [
+        'custom_attributes' => [
             'stage' => (string) $stage1Option->getKey(),
             'amount' => 1000,
         ],
     ]);
     $createOpportunity->execute($this->user, [
         'name' => 'Deal Beta',
-        'custom_fields' => [
+        'custom_attributes' => [
             'stage' => (string) $stage1Option->getKey(),
             'amount' => 2500,
         ],
@@ -82,7 +82,7 @@ it('groups opportunities by stage with correct count and total_amount', function
     // Create 1 opportunity in stage 2 (amount: 500)
     $createOpportunity->execute($this->user, [
         'name' => 'Deal Gamma',
-        'custom_fields' => [
+        'custom_attributes' => [
             'stage' => (string) $stage2Option->getKey(),
             'amount' => 500,
         ],
@@ -120,16 +120,16 @@ it('groups opportunities by company with correct aggregation', function (): void
     $createOpportunity->execute($this->user, [
         'name' => 'Deal 1',
         'company_id' => (string) $company->getKey(),
-        'custom_fields' => ['amount' => 3000],
+        'custom_attributes' => ['amount' => 3000],
     ]);
     $createOpportunity->execute($this->user, [
         'name' => 'Deal 2',
         'company_id' => (string) $company->getKey(),
-        'custom_fields' => ['amount' => 2000],
+        'custom_attributes' => ['amount' => 2000],
     ]);
     $createOpportunity->execute($this->user, [
         'name' => 'No company deal',
-        'custom_fields' => ['amount' => 100],
+        'custom_attributes' => ['amount' => 100],
     ]);
 
     $tool = resolve(AggregateCrmTool::class);
@@ -155,13 +155,13 @@ it('applies date_from filter correctly', function (): void {
     $this->travelTo(now()->subDays(10));
     $createOpportunity->execute($this->user, [
         'name' => 'Old Deal',
-        'custom_fields' => ['amount' => 999],
+        'custom_attributes' => ['amount' => 999],
     ]);
 
     $this->travelBack();
     $createOpportunity->execute($this->user, [
         'name' => 'New Deal',
-        'custom_fields' => ['amount' => 1000],
+        'custom_attributes' => ['amount' => 1000],
     ]);
 
     $tool = resolve(AggregateCrmTool::class);
@@ -216,7 +216,7 @@ it('respects tenant scope and does not leak cross-tenant data', function (): voi
     Auth::guard('web')->setUser($otherUser);
     resolve(CreateOpportunity::class)->execute($otherUser, [
         'name' => 'Other Workspace Deal',
-        'custom_fields' => ['amount' => 99999],
+        'custom_attributes' => ['amount' => 99999],
     ]);
 
     TenantContextService::setTenantId($this->workspace->getKey());
@@ -303,24 +303,24 @@ it('aggregates tasks by status option label', function (): void {
 
     resolve(CreateTask::class)->execute($this->user, [
         'title' => 'Task 1',
-        'custom_fields' => ['status' => $todoId],
+        'custom_attributes' => ['status' => $todoId],
     ]);
     resolve(CreateTask::class)->execute($this->user, [
         'title' => 'Task 2',
-        'custom_fields' => ['status' => $todoId],
+        'custom_attributes' => ['status' => $todoId],
     ]);
     resolve(CreateTask::class)->execute($this->user, [
         'title' => 'Task 3',
-        'custom_fields' => ['status' => $doneId],
+        'custom_attributes' => ['status' => $doneId],
     ]);
 
-    // A task with other custom fields set but status left unset must still land in "Unset".
+    // A task with other custom attributes set but status left unset must still land in "Unset".
     resolve(CreateTask::class)->execute($this->user, [
         'title' => 'Task 4',
-        'custom_fields' => ['priority' => resolveTaskOptionId((string) $this->workspace->getKey(), 'priority', 'High')],
+        'custom_attributes' => ['priority' => resolveTaskOptionId((string) $this->workspace->getKey(), 'priority', 'High')],
     ]);
 
-    // A task with no custom_fields payload at all must also land in "Unset".
+    // A task with no custom_attributes payload at all must also land in "Unset".
     Task::factory()->for($this->workspace)->create(['title' => 'Task 5']);
 
     $tool = resolve(AggregateCrmTool::class);
@@ -342,10 +342,10 @@ it('aggregates tasks by status option label', function (): void {
 it('refuses task_status when the status field is inactive instead of counting every task as unset', function (): void {
     resolve(CreateTask::class)->execute($this->user, [
         'title' => 'Task 1',
-        'custom_fields' => ['status' => resolveTaskOptionId((string) $this->workspace->getKey(), 'status', 'To do')],
+        'custom_attributes' => ['status' => resolveTaskOptionId((string) $this->workspace->getKey(), 'status', 'To do')],
     ]);
 
-    CustomField::query()
+    CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->getKey())
         ->where('entity_type', 'task')
@@ -366,11 +366,11 @@ it('aggregates tasks by priority option label', function (): void {
 
     resolve(CreateTask::class)->execute($this->user, [
         'title' => 'Urgent task',
-        'custom_fields' => ['priority' => $highId],
+        'custom_attributes' => ['priority' => $highId],
     ]);
     resolve(CreateTask::class)->execute($this->user, [
         'title' => 'Low priority task',
-        'custom_fields' => ['priority' => $lowId],
+        'custom_attributes' => ['priority' => $lowId],
     ]);
     Task::factory()->for($this->workspace)->create(['title' => 'No priority task']);
 
@@ -397,7 +397,7 @@ it('does not leak another workspace\'s tasks into task_status counts', function 
     $otherTodoId = resolveTaskOptionId((string) $otherWorkspace->getKey(), 'status', 'To do');
     resolve(CreateTask::class)->execute($otherUser, [
         'title' => 'Other workspace task',
-        'custom_fields' => ['status' => $otherTodoId],
+        'custom_attributes' => ['status' => $otherTodoId],
     ]);
 
     Auth::guard('web')->setUser($this->user);

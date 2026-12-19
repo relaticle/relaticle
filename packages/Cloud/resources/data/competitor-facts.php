@@ -15,7 +15,8 @@ declare(strict_types=1);
  * same reason (Attio, HubSpot) rather than a number, since there is no public
  * repository to count contributors on. Where a public repository exists,
  * `contributors` is the total contributor count from the GitHub API
- * (`contributors_url`, unauthenticated commits only, no `anon=true`).
+ * (`contributors_url`, unauthenticated commits only, no `anon=true`), or
+ * `'n/a'` when that total could not be verified (Odoo).
  *
  * `seat_price` is the cheapest paid plan per user a month in US dollars, billed yearly,
  * promotions included, as `pricing` lists it. Null when not priced per seat in dollars.
@@ -480,7 +481,7 @@ return [
     ],
     'customermates' => [
         'name' => 'Customermates',
-        'license' => 'AGPL-3.0',
+        'license' => 'Sustainable Use License 1.0 (source-available); files in ee/ are under the Customermates Enterprise License',
         'stars' => 224,
         'stars_verified' => '2026-11-19',
         'contributors' => 2,
@@ -489,7 +490,7 @@ return [
         'pricing_verified' => '2026-11-23',
         'seat_price' => null,
         'stack' => 'TypeScript',
-        'self_host' => 'Open-source core, self-hostable with the Starter feature set, without the inbox, Mate or AI setup',
+        'self_host' => 'Source-available core, self-hostable with the Starter feature set, without the inbox, Mate or AI setup',
         'ai' => 'A native MCP endpoint at /api/v1/mcp, in every plan including Free and self-hosting, that connects Claude and ChatGPT over OAuth and Claude Code, Codex, Cursor and Gemini CLI with an API key; agent clients can read and write CRM data directly',
         'extensibility' => 'REST API with an OpenAPI 3.1.0 reference; webhooks and an n8n node on every paid plan and self-hosting',
         'source_urls' => [
@@ -499,6 +500,6 @@ return [
             'mcp' => 'https://customermates.com/en/docs/mcp',
             'apps' => 'https://customermates.com/en/docs',
         ],
-        'verified' => '2026-11-23',
+        'verified' => '2026-12-13',
     ],
 ];

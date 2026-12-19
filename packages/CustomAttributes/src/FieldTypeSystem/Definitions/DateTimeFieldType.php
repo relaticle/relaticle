@@ -16,7 +16,7 @@ class DateTimeFieldType extends BaseFieldType
     {
         return FieldSchema::dateTime()
             ->key('date-time')
-            ->label(__('custom-fields::custom-fields.field_types.date_time'))
+            ->label(__('custom-attributes::custom-attributes.field_types.date_time'))
             ->icon('lucide-clock')
             ->formComponent(DateTimeComponent::class)
             ->tableColumn(DateTimeColumn::class)

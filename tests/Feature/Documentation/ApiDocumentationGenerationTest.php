@@ -3,16 +3,16 @@
 declare(strict_types=1);
 
 use App\Enums\CrmEntity;
-use App\Enums\CustomFieldType;
+use App\Enums\CustomAttributeType;
 use App\Http\Requests\Api\V1\BaseCrmEntityRequest;
 use App\Models\User;
 use App\Providers\AppServiceProvider;
-use App\Queries\CustomFieldFilterSchema;
+use App\Queries\CustomAttributeFilterSchema;
 use App\Queries\EntityFilters;
 use App\Scribe\Strategies\GetFilterBodyFromEntityFilters;
 use App\Scribe\Strategies\GetFilterQueryMetadata;
 use App\Scribe\Strategies\GetFromSpatieQueryBuilder;
-use App\Support\CustomFields\CustomFieldOptionMap;
+use App\Support\CustomAttributes\CustomAttributeOptionMap;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
@@ -29,10 +29,10 @@ mutates(
     GetFromSpatieQueryBuilder::class,
 );
 
-const API_GROUP_COPY_NAMES = ['Custom Fields' => 'Custom attributes'];
+const API_GROUP_COPY_NAMES = ['Custom Attributes' => 'Custom attributes'];
 
 it('generates the complete API documentation with company ownership fields', function (): void {
-    expect(Schema::hasTable('custom_fields'))->toBeTrue();
+    expect(Schema::hasTable('custom_attributes'))->toBeTrue();
 
     $disk = Storage::fake('local');
     $this->app->usePublicPath($disk->path('public'));
@@ -54,10 +54,24 @@ it('generates the complete API documentation with company ownership fields', fun
     expect($spec['paths']['/api/v1/companies/{id}']['put']['requestBody']['content']['application/json']['schema']['properties'])
         ->toHaveKey('account_owner_id');
 
-    $customFieldFilter = collect($spec['paths']['/api/v1/opportunities']['get']['parameters'])
-        ->firstWhere('name', 'filter[custom_fields][{code}][{operator}]');
-    $publishedOperators = collect(CustomFieldType::cases())
-        ->flatMap(fn (CustomFieldType $type): array => array_keys(CustomFieldFilterSchema::operatorsForType($type->value)))
+    $writeBodies = collect($spec['paths'])
+        ->flatMap(fn (array $operations, string $path): array => collect($operations)
+            ->only(['post', 'put', 'patch'])
+            ->filter(fn (array $operation): bool => isset($operation['requestBody']['content']['application/json']['schema']['properties']['custom_attributes']))
+            ->mapWithKeys(fn (array $operation, string $method): array => ["{$method} {$path}" => $operation['requestBody']['content']['application/json']['schema']['properties']])
+            ->all());
+
+    expect($writeBodies)->toHaveCount(12);
+
+    foreach ($writeBodies as $endpoint => $properties) {
+        expect(array_keys($properties))->not->toContain('custom_fields')
+            ->and($properties['custom_attributes']['description'] ?? '')->toContain('attribute code', '"replace": true');
+    }
+
+    $customAttributeFilter = collect($spec['paths']['/api/v1/opportunities']['get']['parameters'])
+        ->firstWhere('name', 'filter[custom_attributes][{code}][{operator}]');
+    $publishedOperators = collect(CustomAttributeType::cases())
+        ->flatMap(fn (CustomAttributeType $type): array => array_keys(CustomAttributeFilterSchema::operatorsForType($type->value)))
         ->filter(fn (string $operator): bool => str_starts_with($operator, '$'))
         ->unique()
         ->all();
@@ -109,19 +123,19 @@ it('generates the complete API documentation with company ownership fields', fun
         }
     }
 
-    foreach (GetFromSpatieQueryBuilder::CUSTOM_FIELD_EXAMPLES as $path => $example) {
-        expect($customFieldFilter['description'])->toContain($example);
+    foreach (GetFromSpatieQueryBuilder::CUSTOM_ATTRIBUTE_EXAMPLES as $path => $example) {
+        expect($customAttributeFilter['description'])->toContain($example);
 
         $this->getJson("/api/v1/{$path}?{$example}")->assertOk();
     }
 
-    expect($customFieldFilter)->not->toBeNull()
-        ->and(array_diff($publishedOperators, str($customFieldFilter['description'])->matchAll('/\$[a-z_]+/')->all()))->toBe([])
-        ->and($customFieldFilter['description'])->toContain(CustomFieldFilterSchema::valueRules(), EntityFilters::limits(), CustomFieldOptionMap::choiceRule(), CustomFieldType::PHONE->filterMatching(), CustomFieldType::TAGS_INPUT->filterMatching(), 'domain sub-field with $in or $not_in');
+    expect($customAttributeFilter)->not->toBeNull()
+        ->and(array_diff($publishedOperators, str($customAttributeFilter['description'])->matchAll('/\$[a-z_]+/')->all()))->toBe([])
+        ->and($customAttributeFilter['description'])->toContain(CustomAttributeFilterSchema::valueRules(), EntityFilters::limits(), CustomAttributeOptionMap::choiceRule(), CustomAttributeType::PHONE->filterMatching(), CustomAttributeType::TAGS_INPUT->filterMatching(), 'domain sub-field with $in or $not_in');
 });
 
 it('covers every api resource group in the rest api pages', function (): void {
-    expect(Schema::hasTable('custom_fields'))->toBeTrue();
+    expect(Schema::hasTable('custom_attributes'))->toBeTrue();
 
     $disk = Storage::fake('local');
     $this->app->usePublicPath($disk->path('public'));
@@ -148,7 +162,7 @@ it('covers every api resource group in the rest api pages', function (): void {
         fn (string $group): bool => preg_match('/^\| '.preg_quote(API_GROUP_COPY_NAMES[$group] ?? $group, '/').'[^|]*\| `\/v1\//m', $pages) !== 1,
     ));
 
-    expect($groups)->toContain('Companies', 'Custom Fields')
+    expect($groups)->toContain('Companies', 'Custom Attributes')
         ->and($missing)->toBe([]);
 });
 
@@ -170,5 +184,5 @@ it('generates the API documentation before the database is migrated', function (
     $spec = Yaml::parse($disk->get('scribe/openapi.yaml'));
 
     expect($spec['paths']['/api/v1/tasks']['post']['requestBody']['content']['application/json']['schema']['properties'])
-        ->toHaveKeys(['assignee_ids', 'custom_fields']);
+        ->toHaveKeys(['assignee_ids', 'custom_attributes']);
 });

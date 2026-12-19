@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\People;
 use App\Models\User;
 use App\Models\Workspace;
@@ -304,7 +304,7 @@ it('creates email attachments', function (): void {
 });
 
 it('stores inline attachment metadata', function (): void {
-    Storage::fake(EmailAttachment::DISK);
+    Storage::fake(EmailAttachment::disk());
 
     $data = makeFetchedEmailData([
         'attachments' => [
@@ -329,12 +329,12 @@ it('stores inline attachment metadata', function (): void {
         ->and($attachment->provider_attachment_id)->toBeNull()
         ->and($attachment->storage_path)->not->toBeNull();
 
-    Storage::disk(EmailAttachment::DISK)
+    Storage::disk(EmailAttachment::disk())
         ->assertExists((string) $attachment->storage_path);
 });
 
 it('stores embedded bytes for ordinary attachments that have no provider id', function (): void {
-    Storage::fake(EmailAttachment::DISK);
+    Storage::fake(EmailAttachment::disk());
 
     $data = makeFetchedEmailData([
         'hasAttachments' => true,
@@ -360,10 +360,10 @@ it('stores embedded bytes for ordinary attachments that have no provider id', fu
         ->and($attachment->provider_attachment_id)->toBeNull()
         ->and($attachment->storage_path)->not->toBeNull();
 
-    Storage::disk(EmailAttachment::DISK)
+    Storage::disk(EmailAttachment::disk())
         ->assertExists((string) $attachment->storage_path);
 
-    expect(Storage::disk(EmailAttachment::DISK)->get((string) $attachment->storage_path))
+    expect(Storage::disk(EmailAttachment::disk())->get((string) $attachment->storage_path))
         ->toBe('hello-bytes');
 });
 
@@ -418,7 +418,7 @@ it('stores a nameless file attachment with a generated filename', function (): v
 });
 
 it('cleans up stored inline files when storing the email rolls back', function (): void {
-    Storage::fake(EmailAttachment::DISK);
+    Storage::fake(EmailAttachment::disk());
 
     app()->bind(EmailClassifier::class, fn (): object => new class
     {
@@ -445,7 +445,7 @@ it('cleans up stored inline files when storing the email rolls back', function (
     expect(fn () => resolve(StoreEmailAction::class)->execute($this->account, $data))
         ->toThrow(RuntimeException::class, 'Classification failed.');
 
-    expect(Storage::disk(EmailAttachment::DISK)->allFiles('email-inline-attachments'))->toBe([]);
+    expect(Storage::disk(EmailAttachment::disk())->allFiles('email-inline-attachments'))->toBe([]);
 });
 
 it('marks email as internal when all participants are team members', function (): void {
@@ -545,7 +545,7 @@ it('stores the email in the database', function (): void {
 });
 
 it('runs CRM linking exactly once (no double email_count bump)', function (): void {
-    $emailField = CustomField::query()
+    $emailField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->getKey())
         ->where('entity_type', 'people')
@@ -553,7 +553,7 @@ it('runs CRM linking exactly once (no double email_count bump)', function (): vo
         ->first();
 
     if (! $emailField) {
-        $this->markTestSkipped('No emails custom field seeded for this team.');
+        $this->markTestSkipped('No emails custom attribute seeded for this team.');
     }
 
     $person = People::query()->create([
@@ -563,7 +563,7 @@ it('runs CRM linking exactly once (no double email_count bump)', function (): vo
         'email_count' => 0,
     ]);
 
-    $person->saveCustomFieldValue($emailField, ['counted@partner.com'], $this->workspace);
+    $person->saveCustomAttributeValue($emailField, ['counted@partner.com'], $this->workspace);
 
     $data = makeFetchedEmailData([
         'direction' => EmailDirection::INBOUND,

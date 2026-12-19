@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use App\Enums\CustomFields\CompanyField;
+use App\Enums\CustomAttributes\CompanyField;
 use App\Jobs\FetchFaviconForCompany;
 use App\Models\Company;
-use App\Models\CustomField;
-use App\Models\CustomFieldValue;
+use App\Models\CustomAttribute;
+use App\Models\CustomAttributeValue;
 use App\Models\User;
 use App\Observers\CompanyObserver;
 use Filament\Facades\Filament;
@@ -27,7 +27,7 @@ test('observer dispatches no favicon job when no logo finder is configured', fun
     config()->set('services.logo_finder.url', null);
 
     Company::factory()->for($this->user->currentWorkspace)->create([
-        'custom_fields' => [CompanyField::DOMAINS->value => ['example.com']],
+        'custom_attributes' => [CompanyField::DOMAINS->value => ['example.com']],
     ]);
 
     Bus::assertNotDispatched(FetchFaviconForCompany::class);
@@ -38,16 +38,16 @@ test('observer dispatches favicon job when company has domain and no existing lo
 
     $company = Company::factory()->for($this->user->currentWorkspace)->create();
 
-    $domainsField = CustomField::query()
+    $domainsField = CustomAttribute::query()
         ->where('code', CompanyField::DOMAINS->value)
         ->forEntity(Company::class)
         ->firstOrFail();
 
-    CustomFieldValue::forceCreate([
+    CustomAttributeValue::forceCreate([
         'tenant_id' => $this->user->currentWorkspace->getKey(),
         'entity_type' => 'company',
         'entity_id' => $company->getKey(),
-        'custom_field_id' => $domainsField->getKey(),
+        'custom_attribute_id' => $domainsField->getKey(),
         'json_value' => ['example.com'],
     ]);
 
@@ -59,16 +59,16 @@ test('observer dispatches favicon job when company has domain and no existing lo
 test('observer does not dispatch favicon job when company already has a logo', function (): void {
     $company = Company::factory()->for($this->user->currentWorkspace)->create();
 
-    $domainsField = CustomField::query()
+    $domainsField = CustomAttribute::query()
         ->where('code', CompanyField::DOMAINS->value)
         ->forEntity(Company::class)
         ->firstOrFail();
 
-    CustomFieldValue::forceCreate([
+    CustomAttributeValue::forceCreate([
         'tenant_id' => $this->user->currentWorkspace->getKey(),
         'entity_type' => 'company',
         'entity_id' => $company->getKey(),
-        'custom_field_id' => $domainsField->getKey(),
+        'custom_attribute_id' => $domainsField->getKey(),
         'json_value' => ['example.com'],
     ]);
 
@@ -81,7 +81,7 @@ test('observer does not dispatch favicon job when company already has a logo', f
     Bus::assertNotDispatched(FetchFaviconForCompany::class);
 });
 
-test('observer does not dispatch when domain custom field is empty', function (): void {
+test('observer does not dispatch when domain custom attribute is empty', function (): void {
     Bus::fake([FetchFaviconForCompany::class]);
 
     Company::factory()->for($this->user->currentWorkspace)->create();
@@ -91,7 +91,7 @@ test('observer does not dispatch when domain custom field is empty', function ()
 
 test('observer dispatches favicon job when the domain no longer matches the stored logo', function (): void {
     $company = Company::factory()->for($this->user->currentWorkspace)->create([
-        'custom_fields' => [CompanyField::DOMAINS->value => ['old-domain.com']],
+        'custom_attributes' => [CompanyField::DOMAINS->value => ['old-domain.com']],
     ]);
 
     $company->addMediaFromString(onePixelPng())
@@ -101,14 +101,14 @@ test('observer dispatches favicon job when the domain no longer matches the stor
 
     Bus::fake([FetchFaviconForCompany::class]);
 
-    $company->update(['custom_fields' => [CompanyField::DOMAINS->value => ['new-domain.com']]]);
+    $company->update(['custom_attributes' => [CompanyField::DOMAINS->value => ['new-domain.com']]]);
 
     Bus::assertDispatched(FetchFaviconForCompany::class);
 });
 
 test('observer does not dispatch favicon job when the stored logo matches the domain', function (): void {
     $company = Company::factory()->for($this->user->currentWorkspace)->create([
-        'custom_fields' => [CompanyField::DOMAINS->value => ['example.com']],
+        'custom_attributes' => [CompanyField::DOMAINS->value => ['example.com']],
     ]);
 
     $company->addMediaFromString(onePixelPng())
@@ -126,17 +126,17 @@ test('observer does not dispatch favicon job when the stored logo matches the do
 test('observer handles saving several companies loaded together', function (): void {
     Bus::fake([FetchFaviconForCompany::class]);
 
-    $domainsField = CustomField::query()
+    $domainsField = CustomAttribute::query()
         ->where('code', CompanyField::DOMAINS->value)
         ->forEntity(Company::class)
         ->firstOrFail();
 
     Company::factory()->count(2)->for($this->user->currentWorkspace)->create()
-        ->each(fn (Company $company): CustomFieldValue => CustomFieldValue::forceCreate([
+        ->each(fn (Company $company): CustomAttributeValue => CustomAttributeValue::forceCreate([
             'tenant_id' => $this->user->currentWorkspace->getKey(),
             'entity_type' => 'company',
             'entity_id' => $company->getKey(),
-            'custom_field_id' => $domainsField->getKey(),
+            'custom_attribute_id' => $domainsField->getKey(),
             'json_value' => ["{$company->getKey()}.example.com"],
         ]));
 

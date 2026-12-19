@@ -7,31 +7,31 @@ namespace Relaticle\CustomAttributes\Filament\Integration\Factories;
 use Closure;
 use Filament\Tables\Columns\Column;
 use InvalidArgumentException;
-use Relaticle\CustomAttributes\Enums\CustomFieldsFeature;
+use Relaticle\CustomAttributes\Enums\CustomAttributesFeature;
 use Relaticle\CustomAttributes\FeatureSystem\FeatureManager;
-use Relaticle\CustomAttributes\Models\CustomField;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
 
 final class FieldColumnFactory
 {
-    public function create(CustomField $customField): Column
+    public function create(CustomAttribute $customAttribute): Column
     {
-        $tableColumnDefinition = $customField->typeData->tableColumn;
+        $tableColumnDefinition = $customAttribute->typeData->tableColumn;
 
         if ($tableColumnDefinition === null) {
-            throw new InvalidArgumentException(sprintf("Field type '%s' does not support table columns.", $customField->type));
+            throw new InvalidArgumentException(sprintf("Field type '%s' does not support table columns.", $customAttribute->type));
         }
 
         // Handle inline component (Closure)
         if ($tableColumnDefinition instanceof Closure) {
-            $column = $tableColumnDefinition($customField);
+            $column = $tableColumnDefinition($customAttribute);
         } else {
             // Handle traditional component class
             $component = resolve($tableColumnDefinition);
-            $column = $component->make($customField);
+            $column = $component->make($customAttribute);
         }
 
         return $column
-            ->toggleable(FeatureManager::isEnabled(CustomFieldsFeature::UI_TOGGLEABLE_COLUMNS))
+            ->toggleable(FeatureManager::isEnabled(CustomAttributesFeature::UI_TOGGLEABLE_COLUMNS))
             ->placeholder('');
     }
 }

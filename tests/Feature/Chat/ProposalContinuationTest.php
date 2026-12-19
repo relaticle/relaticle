@@ -252,7 +252,7 @@ it('names every record of the resumed decisions instead of leaving them unnamed'
         'operation' => PendingActionOperation::Update,
         'entity_type' => 'people',
         'action_data' => ['_batch' => true, 'records' => array_map(
-            static fn (string $id): array => ['_record_id' => $id, '_model_class' => 'App\\Models\\People', 'custom_fields' => ['tier' => 'gold']],
+            static fn (string $id): array => ['_record_id' => $id, '_model_class' => 'App\\Models\\People', 'custom_attributes' => ['tier' => 'gold']],
             $ids,
         )],
         'display_data' => ['title' => 'Update People', 'summary' => 'Update 3 people', 'items' => array_map(

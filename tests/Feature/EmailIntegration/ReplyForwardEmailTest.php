@@ -454,7 +454,7 @@ it('a forward saved as a draft keeps its source without threading against it', f
 });
 
 it('lists and sends the original attachments when forwarding', function (): void {
-    Storage::fake(EmailAttachment::DISK);
+    Storage::fake(EmailAttachment::disk());
 
     $attachment = inboundStoredAttachment($this->inboundEmail, 'contract.pdf', 'signed-contract');
 
@@ -480,13 +480,13 @@ it('lists and sends the original attachments when forwarding', function (): void
     expect($sentAttachment->filename)->toBe('contract.pdf')
         ->and($sentAttachment->storage_path)->not->toBe($attachment->storage_path);
 
-    Storage::disk(EmailAttachment::DISK)->assertExists((string) $attachment->storage_path);
-    Storage::disk(EmailAttachment::DISK)->assertExists((string) $sentAttachment->storage_path);
-    expect(Storage::disk(EmailAttachment::DISK)->get((string) $sentAttachment->storage_path))->toBe('signed-contract');
+    Storage::disk(EmailAttachment::disk())->assertExists((string) $attachment->storage_path);
+    Storage::disk(EmailAttachment::disk())->assertExists((string) $sentAttachment->storage_path);
+    expect(Storage::disk(EmailAttachment::disk())->get((string) $sentAttachment->storage_path))->toBe('signed-contract');
 });
 
 it('forwards a received attachment whatever its type', function (): void {
-    Storage::fake(EmailAttachment::DISK);
+    Storage::fake(EmailAttachment::disk());
 
     $attachment = inboundStoredAttachment($this->inboundEmail, 'original.eml', "From: a@example.com\nSubject: Hi\n\nBody\n");
 
@@ -507,7 +507,7 @@ it('forwards a received attachment whatever its type', function (): void {
 });
 
 it('does not attach the original files when replying', function (): void {
-    Storage::fake(EmailAttachment::DISK);
+    Storage::fake(EmailAttachment::disk());
 
     inboundStoredAttachment($this->inboundEmail, 'contract.pdf', 'signed-contract');
 
@@ -528,7 +528,7 @@ it('does not attach the original files when replying', function (): void {
 });
 
 it('omits a forwarded attachment the user removes before sending', function (): void {
-    Storage::fake(EmailAttachment::DISK);
+    Storage::fake(EmailAttachment::disk());
 
     $keep = inboundStoredAttachment($this->inboundEmail, 'keep.pdf', 'keep-bytes');
     $drop = inboundStoredAttachment($this->inboundEmail, 'drop.pdf', 'drop-bytes');
@@ -552,13 +552,13 @@ it('omits a forwarded attachment the user removes before sending', function (): 
 
     expect($forward->attachments->pluck('filename')->all())->toBe(['keep.pdf']);
 
-    Storage::disk(EmailAttachment::DISK)->assertExists((string) $drop->storage_path);
+    Storage::disk(EmailAttachment::disk())->assertExists((string) $drop->storage_path);
     expect($this->inboundEmail->refresh()->attachments)->toHaveCount(2)
         ->and($keep->refresh()->storage_path)->not->toBeNull();
 });
 
 it('saves forwarded attachments onto a draft and sends those copies', function (): void {
-    Storage::fake(EmailAttachment::DISK);
+    Storage::fake(EmailAttachment::disk());
 
     $attachment = inboundStoredAttachment($this->inboundEmail, 'contract.pdf', 'signed-contract');
 
@@ -587,12 +587,12 @@ it('saves forwarded attachments onto a draft and sends those copies', function (
 
     expect($forward->attachments->sole()->filename)->toBe('contract.pdf');
 
-    Storage::disk(EmailAttachment::DISK)->assertExists((string) $attachment->storage_path);
-    Storage::disk(EmailAttachment::DISK)->assertMissing((string) $draftAttachment->storage_path);
+    Storage::disk(EmailAttachment::disk())->assertExists((string) $attachment->storage_path);
+    Storage::disk(EmailAttachment::disk())->assertMissing((string) $draftAttachment->storage_path);
 });
 
 it('does not list original attachments when the viewer cannot read the body', function (): void {
-    Storage::fake(EmailAttachment::DISK);
+    Storage::fake(EmailAttachment::disk());
 
     inboundStoredAttachment($this->inboundEmail, 'contract.pdf', 'signed-contract');
 
@@ -616,7 +616,7 @@ it('does not list original attachments when the viewer cannot read the body', fu
 });
 
 it('does not list inline images as forwarded attachments', function (): void {
-    Storage::fake(EmailAttachment::DISK);
+    Storage::fake(EmailAttachment::disk());
 
     inboundStoredAttachment($this->inboundEmail, 'logo.png', 'png-bytes', inline: true, contentId: 'logo@example.test');
     $file = inboundStoredAttachment($this->inboundEmail, 'contract.pdf', 'signed-contract');
@@ -633,7 +633,7 @@ it('does not list inline images as forwarded attachments', function (): void {
 });
 
 it('sends quoted inline images with the forwarded message', function (): void {
-    Storage::fake(EmailAttachment::DISK);
+    Storage::fake(EmailAttachment::disk());
 
     $this->inboundEmail->body->update([
         'body_html' => '<p>See logo</p><img src="cid:logo@example.test">',
@@ -665,11 +665,11 @@ it('sends quoted inline images with the forwarded message', function (): void {
         ->and($sentInline->storage_path)->not->toBe($inline->storage_path)
         ->and($sentFile?->filename)->toBe('contract.pdf');
 
-    expect(Storage::disk(EmailAttachment::DISK)->get((string) $sentInline->storage_path))->toBe('png-bytes');
+    expect(Storage::disk(EmailAttachment::disk())->get((string) $sentInline->storage_path))->toBe('png-bytes');
 });
 
 it('saves quoted inline images onto a forward draft and sends those copies', function (): void {
-    Storage::fake(EmailAttachment::DISK);
+    Storage::fake(EmailAttachment::disk());
 
     $this->inboundEmail->body->update([
         'body_html' => '<p>See logo</p><img src="cid:logo@example.test">',
@@ -707,12 +707,12 @@ it('saves quoted inline images onto a forward draft and sends those copies', fun
         ->and($sentInline->content_id)->toBe('logo@example.test')
         ->and($forward->body->body_html)->toContain('cid:logo@example.test');
 
-    Storage::disk(EmailAttachment::DISK)->assertExists((string) $inline->storage_path);
-    Storage::disk(EmailAttachment::DISK)->assertMissing((string) $draftInline->storage_path);
+    Storage::disk(EmailAttachment::disk())->assertExists((string) $inline->storage_path);
+    Storage::disk(EmailAttachment::disk())->assertMissing((string) $draftInline->storage_path);
 });
 
 it('includes a newly uploaded file alongside the original attachments on a forward', function (): void {
-    Storage::fake(EmailAttachment::DISK);
+    Storage::fake(EmailAttachment::disk());
 
     inboundStoredAttachment($this->inboundEmail, 'contract.pdf', 'signed-contract');
 
@@ -834,7 +834,7 @@ function inboundStoredAttachment(Email $email, string $filename, string $content
 {
     $path = 'email-attachments/'.$filename;
 
-    Storage::disk(EmailAttachment::DISK)->put($path, $contents);
+    Storage::disk(EmailAttachment::disk())->put($path, $contents);
 
     return EmailAttachment::factory()->create([
         'email_id' => $email->getKey(),

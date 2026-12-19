@@ -3,7 +3,7 @@ title: Find anything with search and filters
 description: Press ⌘K to search every record by its name or title, or use Filter above a list to narrow it by an attribute. A saved view keeps your filters.
 order: 7
 updated: "2026-12-06"
-related: [help/getting-started/use-custom-fields, help/records/export-your-data, help/getting-started/import-your-existing-data]
+related: [help/getting-started/use-custom-attributes, help/records/export-your-data, help/getting-started/import-your-existing-data]
 ---
 
 Press **⌘K** (**Ctrl K** on Windows and Linux) or click **Search** in the sidebar to find any record by its name or title. To narrow a list instead, click **Filter** above it and pick an attribute and a condition.

@@ -7,7 +7,7 @@ namespace Relaticle\CustomAttributes\FieldTypeSystem;
 use InvalidArgumentException;
 use Relaticle\CustomAttributes\Contracts\FieldTypeDefinitionInterface;
 use Relaticle\CustomAttributes\Data\FieldTypeData;
-use Relaticle\CustomAttributes\Models\CustomField;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
 
 /**
  * @property-read FieldTypeData $data Field type configuration data with full type hints
@@ -29,7 +29,7 @@ abstract class BaseFieldType implements FieldTypeDefinitionInterface
     /**
      * Normalize a value for one field; a field setting may choose the form.
      */
-    public function normalize(string $value, CustomField $customField): string
+    public function normalize(string $value, CustomAttribute $customAttribute): string
     {
         return $this->setValue($value);
     }
@@ -39,9 +39,9 @@ abstract class BaseFieldType implements FieldTypeDefinitionInterface
      *
      * @return list<string>
      */
-    public function equivalentValues(string $value, CustomField $customField): array
+    public function equivalentValues(string $value, CustomAttribute $customAttribute): array
     {
-        return [$this->normalize($value, $customField)];
+        return [$this->normalize($value, $customAttribute)];
     }
 
     /**

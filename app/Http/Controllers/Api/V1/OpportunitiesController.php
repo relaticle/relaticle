@@ -60,7 +60,7 @@ final readonly class OpportunitiesController
     {
         Gate::authorize('view', $opportunity);
 
-        $opportunity->loadMissing('customFieldValues.customField.options');
+        $opportunity->loadMissing('customAttributeValues.customAttribute.options');
 
         return new OpportunityResource($opportunity);
     }

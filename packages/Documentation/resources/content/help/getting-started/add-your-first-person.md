@@ -29,4 +29,4 @@ The person appears in **All people** right away, and on the **People** tab of th
 | Required | Only **Name** |
 | Company | One company per person |
 | Email addresses | A person can have several. Each address belongs to one person: one that another person already has is refused with "already assigned to another record", and a mistyped one with "must be a valid email address" |
-| Your own attributes | Attributes added under **Custom attributes** appear on this form as soon as they are saved. See [Use custom attributes](/help/getting-started/use-custom-fields) |
+| Your own attributes | Attributes added under **Custom attributes** appear on this form as soon as they are saved. See [Use custom attributes](/help/getting-started/use-custom-attributes) |

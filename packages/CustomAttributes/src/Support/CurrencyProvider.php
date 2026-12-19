@@ -40,7 +40,7 @@ final class CurrencyProvider
         $locale = app()->getLocale();
 
         return once(function () use ($locale): array {
-            $configCurrencies = config('custom-fields.currency.currencies');
+            $configCurrencies = config('custom-attributes.currency.currencies');
 
             if (is_array($configCurrencies) && $configCurrencies !== []) {
                 return self::buildOptionsFromConfig($configCurrencies);

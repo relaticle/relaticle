@@ -16,7 +16,7 @@ final class CheckboxFieldType extends BaseFieldType
     {
         return FieldSchema::boolean()
             ->key('checkbox')
-            ->label(__('custom-fields::custom-fields.field_types.checkbox'))
+            ->label(__('custom-attributes::custom-attributes.field_types.checkbox'))
             ->icon('lucide-circle-check')
             ->formComponent(CheckboxComponent::class)
             ->tableColumn(IconColumn::class)

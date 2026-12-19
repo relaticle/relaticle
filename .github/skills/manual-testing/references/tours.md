@@ -14,7 +14,7 @@ The skill picks tours by surface. Always-include rules trump risk tier:
 | MCP server | Data Flow |
 | Migration in diff | Stress (record-count boundary) |
 | Auth/policy in diff | Sensitive Data (always-include) |
-| Custom-fields-bearing model in diff | Sensitive Data (always-include) |
+| Custom-attributes-bearing model in diff | Sensitive Data (always-include) |
 | deep tier (any diff) | Back Alley (always-include at deep tier) |
 
 Risk tier caps the *count* of tours run per surface (smoke: 1, light: 2, medium: 3, deep: all relevant).
@@ -57,7 +57,7 @@ Companies → People → Opportunities → Tasks → Notes in random order. Catc
 Follow data through every front door. Same data must round-trip identical.
 
 **Relaticle steps:**
-1. Create a record via Filament UI (capture all custom-field values).
+1. Create a record via Filament UI (capture all custom-attribute values).
 2. `GET /v1/<resource>/<id>` via REST, then assert the payload matches.
 3. Call `Show<Resource>Tool` via MCP, then assert the payload matches.
 4. Export to CSV (if the resource supports it), then assert columns and values.
@@ -69,10 +69,10 @@ Follow data through every front door. Same data must round-trip identical.
 
 ## Sensitive Data (Money Tour, repurposed)
 
-Touch every place that handles PII or encrypted custom fields. Verify encryption + tenant scoping at each touchpoint.
+Touch every place that handles PII or encrypted custom attributes. Verify encryption + tenant scoping at each touchpoint.
 
 **Relaticle steps:**
-1. List every encrypted-flagged custom field on the affected models (`SELECT * FROM custom_fields WHERE encrypted = true`).
+1. List every encrypted-flagged custom attribute on the affected models (`SELECT * FROM custom_attributes WHERE encrypted = true`).
 2. For each, verify: stored as ciphertext (DB query), decrypted only for owner, returned as plaintext in API only for owner.
 3. Cross-tenant probe each: as Team A, attempt to read Team B's encrypted field via API/MCP. Expect 403 or zero data.
 4. PII fields (email, phone): same probes.
@@ -100,7 +100,7 @@ Start an action, abandon midway. Various interruption modes.
 Least-used features. Where bugs hide because nobody looks.
 
 **Relaticle steps:**
-1. Custom field admin (create/edit/delete a custom field on the affected model).
+1. Custom attribute admin (create/edit/delete a custom attribute on the affected model).
 2. API tokens page (create, revoke, regenerate).
 3. Scribe API docs page (does it render after the diff?).
 4. System administrator panel, if the `/sysadmin/*` routes are accessible.
@@ -117,8 +117,8 @@ Push the limits.
 **Relaticle steps:**
 1. Max-length strings in every text input on the diff (use `references/data-nasties.md` payloads).
 2. 10K records pagination: navigate to page 50, page 100, page 500. Time the response.
-3. Deeply nested custom fields: a record with values for all 22 custom-field types simultaneously.
-4. JSON / CustomFieldValueData bombs: payloads with deeply nested arrays, max-int values.
+3. Deeply nested custom attributes: a record with values for all 22 custom-attribute types simultaneously.
+4. JSON / CustomAttributeValueData bombs: payloads with deeply nested arrays, max-int values.
 
 **Bug class hunted:** Memory blowups, query timeouts, JSON serialization failures, off-by-one pagination bugs.
 
@@ -134,7 +134,7 @@ For every page the diff plausibly touched:
 
 1. **Viewport sweep.** Set the viewport to each of `320×568`, `375×812`, `768×1024`, `1024×768`, `1440×900`. At each: open the page, `agent-browser wait --load networkidle`, sleep 1s, run probes P1–P8 from `references/visual-probes.md`, take `agent-browser screenshot --annotate`. Skip-rules per viewport are in `visual-probes.md`'s viewport sweep table.
 2. **State explosion.** At the developer's default viewport (1440×900), walk every applicable state in `visual-probes.md`'s state-explosion checklist: empty, one-row, many-rows (100+), loading (network throttled), error (`/0` or invalid input), disabled, hover, focus, dark mode. Screenshot each.
-3. **Long-content stress.** Company name 200 chars, Note 5000 chars, custom-field text 10000 chars. Re-run P1 (overflow) and P2 (clipping) after each insertion.
+3. **Long-content stress.** Company name 200 chars, Note 5000 chars, custom-attribute text 10000 chars. Re-run P1 (overflow) and P2 (clipping) after each insertion.
 4. **Image-oracle pass.** Open the screenshots from steps 1–3, answer the Image-oracle Y/N rubric in `oracles.md`. Each "No" is a candidate finding.
 5. **Aggregate.** Merge probe offenders that fire at multiple viewports into one finding (record viewports as `viewports: [320, 375]`). Drop offenders that aren't in or downstream of the diff (move to "neutral notes").
 

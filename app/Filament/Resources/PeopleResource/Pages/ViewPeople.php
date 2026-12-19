@@ -11,9 +11,12 @@ use App\Filament\Concerns\HasRecordPageLayout;
 use App\Filament\Resources\CompanyResource;
 use App\Filament\Resources\PeopleResource;
 use App\Models\People;
+use Filament\Actions\Action;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Schemas\Components\Icon;
 use Relaticle\EmailIntegration\Filament\Concerns\ProvidesComposerToAddress;
+use Relaticle\Enrichment\Filament\EnrichPersonAction;
+use Relaticle\Enrichment\LinkedInPilot;
 
 final class ViewPeople extends ViewRecord
 {
@@ -26,9 +29,9 @@ final class ViewPeople extends ViewRecord
     {
         return [
             'company.name',
-            'custom_fields.emails',
-            'custom_fields.phone_number',
-            'custom_fields.job_title',
+            'custom_attributes.emails',
+            'custom_attributes.phone_number',
+            'custom_attributes.job_title',
             RecordOverview::NEXT_TASK,
             RecordOverview::LAST_INTERACTION,
         ];
@@ -43,5 +46,11 @@ final class ViewPeople extends ViewRecord
                 ->color('primary')
                 ->url(fn (People $record): ?string => $record->company ? CompanyResource::getUrl('view', [$record->company]) : null),
         ];
+    }
+
+    /** @return array<int, Action> */
+    protected function extraQuickActions(): array
+    {
+        return LinkedInPilot::configured() ? [EnrichPersonAction::make()] : [];
     }
 }

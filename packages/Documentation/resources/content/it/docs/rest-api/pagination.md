@@ -4,7 +4,7 @@ description: Le liste dell'API REST restituiscono 15 record per pagina, o fino a
 order: 5
 updated: "2026-12-04"
 related: [docs/rest-api/overview, docs/rest-api/rate-limits, docs/rest-api/errors]
-source: 4691af59d8a9
+source: cc39464c95c3
 ---
 
 Una lista dell'API REST di aziende, persone, opportunità, attività o note restituisce {{ fact:api.page_size }} record per pagina, a meno che `per_page` non imposti un valore da 1 a {{ fact:api.max_page_size }}. Chiedi la pagina successiva per numero con `page`, oppure invia `cursor=true` e segui `meta.next_cursor` lungo un risultato lungo.
@@ -59,5 +59,5 @@ Il corpo di `POST /v1/{resource}/query` accetta `per_page`, `page` e `cursor` co
 | Un cursore con ordinamento per attributo personalizzato | `400`. Ordina per un attributo personalizzato solo con `page` |
 | Un cursore di un altro ordinamento | Può restituire `422`. Mantieni lo stesso `sort` per ogni pagina |
 | Numero di pagina | Fino a {{ fact:api.max_page }}. Una `page` più alta restituisce `422` |
-| Lista degli attributi personalizzati | `GET /v1/custom-fields` accetta `page` e `per_page`, ma nessun cursore |
+| Lista degli attributi personalizzati | `GET /v1/custom-attributes` accetta `page` e `per_page`, ma nessun cursore |
 | Richieste | Ogni pagina conta come una lettura sui [limiti di frequenza](/it/developers/rest-api/rate-limits) |

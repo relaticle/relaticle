@@ -28,8 +28,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Relaticle\ActivityLog\Contracts\HasTimeline;
-use Relaticle\CustomAttributes\Models\Concerns\UsesCustomFields;
-use Relaticle\CustomAttributes\Models\Contracts\HasCustomFields;
+use Relaticle\CustomAttributes\Models\Concerns\UsesCustomAttributes;
+use Relaticle\CustomAttributes\Models\Contracts\HasCustomAttributes;
 use Relaticle\EmailIntegration\Models\Concerns\HasEmails;
 use Relaticle\EmailIntegration\Models\Concerns\HasMeetings;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
@@ -59,7 +59,7 @@ use Spatie\MediaLibrary\InteractsWithMedia;
     'inbound_email_count',
     'outbound_email_count',
 ])]
-final class Opportunity extends Model implements HasCustomFields, HasMedia, HasTimeline
+final class Opportunity extends Model implements HasCustomAttributes, HasMedia, HasTimeline
 {
     use BelongsToWorkspaceCreator;
     use HasActivityTimeline;
@@ -78,7 +78,7 @@ final class Opportunity extends Model implements HasCustomFields, HasMedia, HasT
     use LogsRelationChanges;
     use SoftDeletes;
     use SortableTrait;
-    use UsesCustomFields;
+    use UsesCustomAttributes;
 
     /**
      * The attributes that should be cast.
@@ -143,7 +143,7 @@ final class Opportunity extends Model implements HasCustomFields, HasMedia, HasT
             ->logOnlyDirty()
             ->dontLogEmptyChanges()
             ->logExcept([
-                'id', 'workspace_id', 'creator_id', 'creation_source', 'custom_fields',
+                'id', 'workspace_id', 'creator_id', 'creation_source', 'custom_attributes',
                 'created_at', 'updated_at', 'deleted_at', 'order_column',
                 'last_email_at', 'last_interaction_at', 'email_count', 'inbound_email_count',
                 'outbound_email_count', 'meeting_count', 'last_meeting_at', 'company_id', 'contact_id',

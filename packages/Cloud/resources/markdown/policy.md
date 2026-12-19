@@ -1,4 +1,4 @@
-**Effective date:** November 4, 2026
+**Effective date:** December 14, 2026
 
 This Privacy Policy explains how Relaticle ("we", "us", "our") collects, uses, and protects your personal data when you use our services.
 
@@ -35,6 +35,7 @@ We use your data to:
 - Send product updates to the email address on a verified account. You can unsubscribe from them at any time
 - Improve the service based on aggregated, anonymized usage patterns
 - Compare acquisition sources with activation and payment outcomes using limited first-party account data
+- Find the LinkedIn profiles of people we work with or who sign up, as described in section 3
 - Respond to support inquiries
 
 We do **not**:
@@ -60,6 +61,16 @@ The Cloud service uses the following third-party providers:
 The [Security page](/security#providers) names each provider and what it receives.
 
 Relaticle does not sell CRM data. Relaticle does not use CRM data for advertising. Relaticle does not train AI models on CRM data.
+
+### LinkedIn searches in Relaticle HQ
+
+Our staff can look up one person at a time in our internal workspace to identify who we are speaking with. We do not search customer workspaces. Staff must have a source for each detail outside synced email and calendars, such as a signup or a direct introduction.
+
+When a staff member starts a search, Treg sends one email address to Descovo. If that finds no match, Treg may send the person's name and their employer's LinkedIn URL to HarvestAPI. HarvestAPI also receives possible profile URLs to check work history. We do not send messages, calendar events or notes.
+
+Our review expires after ten minutes. It can show names, roles, employers and profile URLs, including those of other people with similar names. We save only the selected URL on the person's record until we remove the link or permanently delete the record. Activity history may retain the link. Providers and connected clients may retain separate logs.
+
+Email privacy@relaticle.com to object to searches, correct a match or request removal. We keep coded identifiers to prevent repeat searches after an opt-out.
 
 ## 4. Data Security
 

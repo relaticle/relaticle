@@ -16,7 +16,7 @@ final class RadioFieldType extends BaseFieldType
     {
         return FieldSchema::singleChoice()
             ->key('radio')
-            ->label(__('custom-fields::custom-fields.field_types.radio'))
+            ->label(__('custom-attributes::custom-attributes.field_types.radio'))
             ->icon('lucide-circle-dot')
             ->formComponent(RadioComponent::class)
             ->tableColumn(SingleChoiceColumn::class)

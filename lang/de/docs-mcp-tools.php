@@ -24,7 +24,7 @@ return [
         'get-crm-summary-tool' => 'Liefert Anzahl der Einträge, Pipeline-Summen nach Phase und den Fälligkeitsstatus von Aufgaben in Ihrer Zeitzone',
         'aggregate-opportunities-tool' => 'Gruppiert Anzahl und Beträge von Verkaufschancen nach Phase oder Unternehmen, optional mit Datumsgrenzen',
         'list-activity-tool' => 'Listet jüngste CRM-Änderungen mit Akteuren, Links zu Einträgen und Unterschieden auf Attributebene. Ein gelöschtes Konto erscheint als `Former member`',
-        'list-custom-fields-tool' => 'Listet aktive und inaktive Definitionen benutzerdefinierter Attribute auf, einschließlich der Auswahloptionen',
+        'list-custom-attributes-tool' => 'Listet aktive und inaktive Definitionen benutzerdefinierter Attribute auf, einschließlich der Auswahloptionen',
         'list-companies-tool' => 'Listet Unternehmen mit optionalem Filter, Sortierung und Paginierung auf',
         'get-company-tool' => 'Ruft ein einzelnes Unternehmen per ID mit allen Details und Beziehungen ab',
         'create-company-tool' => 'Erstellt ein neues Unternehmen (erfordert `name`)',

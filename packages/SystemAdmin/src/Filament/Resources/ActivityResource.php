@@ -96,14 +96,14 @@ final class ActivityResource extends Resource
     }
 
     /**
-     * A custom-field edit is logged under its own event name, but to an
+     * A custom-attribute edit is logged under its own event name, but to an
      * administrator it is the same act as any other edit.
      */
     public static function eventLabel(?string $state): string
     {
         return match ($state) {
             null => '—',
-            'custom_field_changes' => 'Updated',
+            'custom_attribute_changes' => 'Updated',
             default => Str::headline($state),
         };
     }
@@ -267,7 +267,7 @@ final class ActivityResource extends Resource
                         ->url(RecordLink::to(WorkspaceResource::class, 'workspace')),
                     TextEntry::make('causer.name')
                         ->label('User')
-                        ->placeholder('System')
+                        ->placeholder(fn (Activity $record): string => $record->causer_id === null ? 'System' : 'Deleted user #'.$record->causer_id)
                         ->color('primary')
                         ->url(RecordLink::toMorph(self::causerResources(), 'causer_type', 'causer_id')),
                     TextEntry::make('source')
@@ -288,6 +288,20 @@ final class ActivityResource extends Resource
                         })
                         ->color('primary')
                         ->url(RecordLink::toMorph(self::subjectResources(), 'subject_type', 'subject_id')),
+                    TextEntry::make('replaced_by')
+                        ->label('Replaced by')
+                        ->visible(fn (Activity $record): bool => self::replacementSignup($record) instanceof Activity)
+                        ->state(function (Activity $record): ?string {
+                            $replacement = self::replacementSignup($record);
+
+                            return $replacement instanceof Activity
+                                ? Str::headline((string) $replacement->properties?->get('method')).' sign-up: '.($replacement->causer?->getAttribute('name') ?? 'User #'.$replacement->subject_id)
+                                : null;
+                        })
+                        ->color('primary')
+                        ->url(fn (Activity $record): ?string => ($replacement = self::replacementSignup($record)) instanceof Activity
+                            ? UserResource::getUrl('view', ['record' => $replacement->subject_id])
+                            : null),
                     TextEntry::make('description')->columnSpanFull(),
                 ])->columns(2)->columnSpanFull(),
                 Section::make('Changes')
@@ -325,12 +339,29 @@ final class ActivityResource extends Resource
     }
 
     /**
+     * The provider sign-up that deleted this activity's user because it never claimed its address.
+     */
+    private static function replacementSignup(Activity $record): ?Activity
+    {
+        if ($record->subject_type !== 'user' || $record->subject_id === null || $record->subject !== null) {
+            return null;
+        }
+
+        return once(fn (): ?Activity => Activity::query()
+            ->withoutGlobalScope(WorkspaceScope::class)
+            ->where('log_name', Activity::SIGNUP_LOG)
+            ->where('properties->'.Activity::REPLACED_USER_PROPERTY, $record->subject_id)
+            ->with('causer')
+            ->first());
+    }
+
+    /**
      * @return array<int, string>
      */
     public static function buildChangeSummary(Activity $record): array
     {
         // Spatie activitylog v5 stores trait-logged native diffs in `attribute_changes`,
-        // while manual `activity()->withProperties()` calls (custom-field edits, etc.)
+        // while manual `activity()->withProperties()` calls (custom-attribute edits, etc.)
         // use `properties`. Merge both, mirroring the timeline's ActivityLogSource.
         /** @var array<string, mixed> $properties */
         $properties = [
@@ -338,8 +369,8 @@ final class ActivityResource extends Resource
             ...($record->attribute_changes?->toArray() ?? []),
         ];
 
-        if (isset($properties['custom_field_changes']) && is_array($properties['custom_field_changes'])) {
-            return collect($properties['custom_field_changes'])
+        if (isset($properties['custom_attribute_changes']) && is_array($properties['custom_attribute_changes'])) {
+            return collect($properties['custom_attribute_changes'])
                 ->map(function (array $change): string {
                     $label = (string) ($change['label'] ?? $change['code'] ?? 'Field');
                     $old = self::stringifyValue($change['old'] ?? null);

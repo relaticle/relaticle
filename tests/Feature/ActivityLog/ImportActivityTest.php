@@ -6,13 +6,13 @@ use App\Enums\CreationSource;
 use App\Filament\Pages\Workspace\ActivityLog;
 use App\Models\ActivityLog\Activity;
 use App\Models\Company;
-use App\Models\CustomFieldValue;
+use App\Models\CustomAttributeValue;
 use App\Models\People;
 use App\Models\User;
 use App\Support\ActivityLog\ActivityValue;
 use App\Support\ActivityLog\MergedActivityRenderer;
 use Filament\Facades\Filament;
-use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
+use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
 use Relaticle\ImportWizard\Data\ColumnData;
 use Relaticle\ImportWizard\Enums\ImportStatus;
 use Relaticle\ImportWizard\Enums\RowMatchAction;
@@ -37,12 +37,12 @@ afterEach(function (): void {
     }
 });
 
-it('logs a custom field an import update changed, with its old and new value', function (): void {
-    $cf = ImportExecutionFixture::customField($this, 'lead_source', 'text');
+it('logs a custom attribute an import update changed, with its old and new value', function (): void {
+    $cf = ImportExecutionFixture::customAttribute($this, 'lead_source', 'text');
     $person = People::factory()->create(['name' => 'John', 'workspace_id' => $this->workspace->getKey()]);
 
-    CustomFieldValue::query()->forceCreate([
-        'custom_field_id' => $cf->getKey(),
+    CustomAttributeValue::query()->forceCreate([
+        'custom_attribute_id' => $cf->getKey(),
         'entity_type' => 'people',
         'entity_id' => $person->getKey(),
         'tenant_id' => $this->workspace->getKey(),
@@ -58,15 +58,15 @@ it('logs a custom field an import update changed, with its old and new value', f
         ]),
     ], [
         ColumnData::toField(source: 'ID', target: 'id'),
-        ColumnData::toField(source: 'Source', target: "custom_fields_{$cf->code}"),
+        ColumnData::toField(source: 'Source', target: "custom_attributes_{$cf->code}"),
     ]);
 
     $this->actingAs(User::factory()->create());
 
     ImportExecutionFixture::run($this);
 
-    $activity = Activity::query()->withoutGlobalScopes()->where('event', 'custom_field_changes')->firstOrFail();
-    $change = $activity->properties['custom_field_changes'][0];
+    $activity = Activity::query()->withoutGlobalScopes()->where('event', 'custom_attribute_changes')->firstOrFail();
+    $change = $activity->properties['custom_attribute_changes'][0];
 
     expect($change['code'])->toBe('lead_source')
         ->and($change['old']['label'])->toBe('old value')
@@ -77,7 +77,7 @@ it('logs a custom field an import update changed, with its old and new value', f
 });
 
 it('logs an import update that sets a toggle with no prior value to false', function (): void {
-    $cf = ImportExecutionFixture::customField($this, 'opted_out', 'toggle');
+    $cf = ImportExecutionFixture::customAttribute($this, 'opted_out', 'toggle');
     $person = People::factory()->create(['name' => 'John', 'workspace_id' => $this->workspace->getKey()]);
 
     Activity::query()->withoutGlobalScopes()->delete();
@@ -89,24 +89,24 @@ it('logs an import update that sets a toggle with no prior value to false', func
         ]),
     ], [
         ColumnData::toField(source: 'ID', target: 'id'),
-        ColumnData::toField(source: 'OptedOut', target: "custom_fields_{$cf->code}"),
+        ColumnData::toField(source: 'OptedOut', target: "custom_attributes_{$cf->code}"),
     ]);
 
     ImportExecutionFixture::run($this);
 
-    $change = Activity::query()->withoutGlobalScopes()->where('event', 'custom_field_changes')->sole()->properties['custom_field_changes'][0];
+    $change = Activity::query()->withoutGlobalScopes()->where('event', 'custom_attribute_changes')->sole()->properties['custom_attribute_changes'][0];
 
     expect($change['code'])->toBe('opted_out')
         ->and($change['old']['label'])->toBe(ActivityValue::EMPTY)
         ->and($change['new']['label'])->toBe('No');
 });
 
-it('does not log an import update that leaves a custom field as it was', function (): void {
-    $cf = ImportExecutionFixture::customField($this, 'lead_source', 'text');
+it('does not log an import update that leaves a custom attribute as it was', function (): void {
+    $cf = ImportExecutionFixture::customAttribute($this, 'lead_source', 'text');
     $person = People::factory()->create(['name' => 'John', 'workspace_id' => $this->workspace->getKey()]);
 
-    CustomFieldValue::query()->forceCreate([
-        'custom_field_id' => $cf->getKey(),
+    CustomAttributeValue::query()->forceCreate([
+        'custom_attribute_id' => $cf->getKey(),
         'entity_type' => 'people',
         'entity_id' => $person->getKey(),
         'tenant_id' => $this->workspace->getKey(),
@@ -122,16 +122,16 @@ it('does not log an import update that leaves a custom field as it was', functio
         ]),
     ], [
         ColumnData::toField(source: 'ID', target: 'id'),
-        ColumnData::toField(source: 'Source', target: "custom_fields_{$cf->code}"),
+        ColumnData::toField(source: 'Source', target: "custom_attributes_{$cf->code}"),
     ]);
 
     ImportExecutionFixture::run($this);
 
-    expect(Activity::query()->where('event', 'custom_field_changes')->count())->toBe(0);
+    expect(Activity::query()->where('event', 'custom_attribute_changes')->count())->toBe(0);
 });
 
-it('does not log custom field values on import creates', function (): void {
-    $cf = ImportExecutionFixture::customField($this, 'lead_source', 'text');
+it('does not log custom attribute values on import creates', function (): void {
+    $cf = ImportExecutionFixture::customAttribute($this, 'lead_source', 'text');
     Activity::query()->withoutGlobalScopes()->delete();
 
     ImportExecutionFixture::readyStore($this, ['Name', 'Source'], [
@@ -140,23 +140,23 @@ it('does not log custom field values on import creates', function (): void {
         ]),
     ], [
         ColumnData::toField(source: 'Name', target: 'name'),
-        ColumnData::toField(source: 'Source', target: "custom_fields_{$cf->code}"),
+        ColumnData::toField(source: 'Source', target: "custom_attributes_{$cf->code}"),
     ]);
 
     ImportExecutionFixture::run($this);
 
-    expect(Activity::query()->where('event', 'custom_field_changes')->count())->toBe(0)
+    expect(Activity::query()->where('event', 'custom_attribute_changes')->count())->toBe(0)
         ->and(Activity::query()->where('event', 'created')->count())->toBe(1);
 });
 
-it('logs an import update on a record that already holds several custom field values', function (): void {
-    $source = ImportExecutionFixture::customField($this, 'lead_source', 'text');
-    $region = ImportExecutionFixture::customField($this, 'region', 'text');
+it('logs an import update on a record that already holds several custom attribute values', function (): void {
+    $source = ImportExecutionFixture::customAttribute($this, 'lead_source', 'text');
+    $region = ImportExecutionFixture::customAttribute($this, 'region', 'text');
     $person = People::factory()->create(['name' => 'John', 'workspace_id' => $this->workspace->getKey()]);
 
     foreach ([[$source, 'old source'], [$region, 'EMEA']] as [$field, $text]) {
-        CustomFieldValue::query()->forceCreate([
-            'custom_field_id' => $field->getKey(),
+        CustomAttributeValue::query()->forceCreate([
+            'custom_attribute_id' => $field->getKey(),
             'entity_type' => 'people',
             'entity_id' => $person->getKey(),
             'tenant_id' => $this->workspace->getKey(),
@@ -173,18 +173,18 @@ it('logs an import update on a record that already holds several custom field va
         ]),
     ], [
         ColumnData::toField(source: 'ID', target: 'id'),
-        ColumnData::toField(source: 'Source', target: "custom_fields_{$source->code}"),
+        ColumnData::toField(source: 'Source', target: "custom_attributes_{$source->code}"),
     ]);
 
     ImportExecutionFixture::run($this);
 
     expect($this->import->fresh()->failed_rows)->toBe(0)
         ->and($this->import->fresh()->updated_rows)->toBe(1)
-        ->and(Activity::query()->where('event', 'custom_field_changes')->count())->toBe(1);
+        ->and(Activity::query()->where('event', 'custom_attribute_changes')->count())->toBe(1);
 });
 
 it('logs nothing extra when a later row of the same import lands on a record it just created', function (): void {
-    $cf = ImportExecutionFixture::customField($this, 'lead_source', 'text');
+    $cf = ImportExecutionFixture::customAttribute($this, 'lead_source', 'text');
     Activity::query()->withoutGlobalScopes()->delete();
 
     ImportExecutionFixture::readyStore($this, ['Name', 'Email', 'Source'], [
@@ -192,13 +192,13 @@ it('logs nothing extra when a later row of the same import lands on a record it 
         ImportExecutionFixture::row(3, ['Name' => 'Jane', 'Email' => 'jane@acme.test', 'Source' => 'referral'], ['match_action' => RowMatchAction::Create->value]),
     ], [
         ColumnData::toField(source: 'Name', target: 'name'),
-        ColumnData::toField(source: 'Email', target: 'custom_fields_emails'),
-        ColumnData::toField(source: 'Source', target: "custom_fields_{$cf->code}"),
+        ColumnData::toField(source: 'Email', target: 'custom_attributes_emails'),
+        ColumnData::toField(source: 'Source', target: "custom_attributes_{$cf->code}"),
     ]);
 
     ImportExecutionFixture::run($this);
 
-    expect(Activity::query()->where('event', 'custom_field_changes')->count())->toBe(0);
+    expect(Activity::query()->where('event', 'custom_attribute_changes')->count())->toBe(0);
 });
 
 function runThreePersonImport(object $context): void
@@ -333,10 +333,10 @@ it('stops stamping once the import job has thrown', function (): void {
 });
 
 it('never writes the plaintext of an encrypted field value an import updated', function (): void {
-    $cf = ImportExecutionFixture::customField($this, 'salary_note', 'text');
-    $cf->update(['settings' => new CustomFieldSettingsData(encrypted: true)]);
+    $cf = ImportExecutionFixture::customAttribute($this, 'salary_note', 'text');
+    $cf->update(['settings' => new CustomAttributeSettingsData(encrypted: true)]);
     $person = People::factory()->create(['name' => 'John', 'workspace_id' => $this->workspace->getKey()]);
-    $person->saveCustomFields(['salary_note' => 'old secret']);
+    $person->saveCustomAttributes(['salary_note' => 'old secret']);
 
     Activity::query()->withoutGlobalScopes()->delete();
 
@@ -347,12 +347,12 @@ it('never writes the plaintext of an encrypted field value an import updated', f
         ]),
     ], [
         ColumnData::toField(source: 'ID', target: 'id'),
-        ColumnData::toField(source: 'Note', target: "custom_fields_{$cf->code}"),
+        ColumnData::toField(source: 'Note', target: "custom_attributes_{$cf->code}"),
     ]);
 
     ImportExecutionFixture::run($this);
 
-    $change = Activity::query()->withoutGlobalScopes()->where('event', 'custom_field_changes')->sole()->properties['custom_field_changes'][0];
+    $change = Activity::query()->withoutGlobalScopes()->where('event', 'custom_attribute_changes')->sole()->properties['custom_attribute_changes'][0];
 
     expect(json_encode($change))->not->toContain('old secret')->not->toContain('new secret')
         ->and($change['new']['label'])->toBe(ActivityValue::REDACTED);

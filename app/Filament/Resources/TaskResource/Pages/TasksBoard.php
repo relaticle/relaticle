@@ -7,7 +7,7 @@ namespace App\Filament\Resources\TaskResource\Pages;
 use App\Actions\Task\UpdateTask;
 use App\Contracts\OrdersBoardStages;
 use App\Enums\CrmEntity;
-use App\Enums\CustomFields\TaskField as TaskCustomField;
+use App\Enums\CustomAttributes\TaskField as TaskCustomAttribute;
 use App\Enums\OptionColor;
 use App\Filament\Actions\CreateTaskAction;
 use App\Filament\Actions\EditTaskAction;
@@ -21,7 +21,7 @@ use App\Filament\Resources\TaskResource;
 use App\Filament\Resources\TaskResource\Forms\TaskForm;
 use App\Filament\Tables\Concerns\CreatesTableAttribute;
 use App\Filament\Tables\FilterBar\ConditionsFilter;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\Workspace;
@@ -34,14 +34,13 @@ use Filament\Infolists\Components\ImageEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Schema;
+use Filament\Support\Enums\TextSize;
 use Filament\Support\Enums\Width;
-use Filament\Support\Facades\FilamentTimezone;
 use Filament\Tables\Enums\FiltersLayout;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
@@ -93,7 +92,7 @@ final class TasksBoard extends BoardResourcePage implements OrdersBoardStages
             ->columnHeaderMenu(fn (array $column): Htmlable => $this->boardStageMenu($column))
             ->addColumnUsing($this->addBoardStageUsing())
             ->addColumnColors(fn (): array => $this->boardStageColors())
-            ->addColumnDefaultColor(OptionColor::Gray->value)
+            ->addColumnDefaultColor(OptionColor::FOR_NEW_OPTION->value)
             ->addColumnLabel(fn (): string => __('filament/pages/boards.stage_menu.add', ['noun' => $this->boardStageNoun()]))
             ->addColumnPlaceholder(fn (): string => __('filament/pages/boards.stage_menu.add_placeholder', ['noun' => $this->boardStageNoun()]))
             ->cardSchema(fn (Schema $schema): Schema => $schema->gap(false)->components($card))
@@ -129,35 +128,22 @@ final class TasksBoard extends BoardResourcePage implements OrdersBoardStages
             'description' => $this->descriptionPreview(),
             'checklist' => $this->checklistProgressEntry(),
             'assignees' => $this->assigneeAvatarsEntry(),
-            'custom_fields.'.TaskCustomField::PRIORITY->value => $this->priorityBadge($customEntry),
-            'custom_fields.'.TaskCustomField::DUE_DATE->value => $this->dueDateBadge($customEntry),
+            'custom_attributes.'.TaskCustomAttribute::PRIORITY->value => $this->priorityEntry($customEntry),
+            'custom_attributes.'.TaskCustomAttribute::DUE_DATE->value => $this->cardDeadline($customEntry, dateOnly: false),
             default => null,
         };
     }
 
-    private function priorityBadge(?Entry $entry): ?TextEntry
+    private function priorityEntry(?Entry $entry): ?TextEntry
     {
         return $entry instanceof TextEntry
             ? $entry
                 ->visible(fn (?string $state): bool => filled($state))
                 ->grow(false)
-                ->badge()
+                ->badge(false)
+                ->size(TextSize::ExtraSmall)
                 ->hiddenLabel()
                 ->icon('lucide-flag')
-            : null;
-    }
-
-    private function dueDateBadge(?Entry $entry): ?TextEntry
-    {
-        return $entry instanceof TextEntry
-            ? $entry
-                ->visible(fn (?string $state): bool => filled($state))
-                ->badge()
-                ->color('gray')
-                ->icon('lucide-calendar')
-                ->grow(false)
-                ->hiddenLabel()
-                ->formatStateUsing(fn (?string $state): string => $this->formatDueDateBadge($state))
             : null;
     }
 
@@ -182,6 +168,7 @@ final class TasksBoard extends BoardResourcePage implements OrdersBoardStages
             ->hiddenLabel()
             ->alignLeft()
             ->imageHeight(20)
+            ->grow(false)
             ->circular()
             ->visible(fn (mixed $state): bool => filled($state))
             ->stacked();
@@ -192,6 +179,8 @@ final class TasksBoard extends BoardResourcePage implements OrdersBoardStages
         return TextEntry::make('description')
             ->hiddenLabel()
             ->columnSpanFull()
+            ->extraAttributes(['class' => 'fi-board-description'])
+            ->lineClamp(2)
             ->html(false)
             ->state(fn (Task $record): string => $this->cardSummary($record)['preview'])
             ->visible(fn (?string $state): bool => filled($state));
@@ -208,8 +197,8 @@ final class TasksBoard extends BoardResourcePage implements OrdersBoardStages
     /** @return array{preview: string, progress: array{checked: int, total: int}|null} */
     private function summarizeCard(Task $record): array
     {
-        $field = $this->descriptionCustomField();
-        $description = $field instanceof CustomField ? $record->getCustomFieldValue($field) : null;
+        $field = $this->descriptionCustomAttribute();
+        $description = $field instanceof CustomAttribute ? $record->getCustomAttributeValue($field) : null;
         $description = is_string($description) ? $description : '';
 
         return [
@@ -223,9 +212,9 @@ final class TasksBoard extends BoardResourcePage implements OrdersBoardStages
         return TextEntry::make('checklist_progress')
             ->label(__('filament/pages/boards.tasks.checklist_progress'))
             ->hiddenLabel()
-            ->badge()
+            ->size(TextSize::ExtraSmall)
             ->color(fn (Task $record): string => $this->checklistIsDone($record) ? 'success' : 'gray')
-            ->icon('lucide-circle-check')
+            ->icon(fn (Task $record): string => $this->checklistIsDone($record) ? 'lucide-circle-check' : 'lucide-list-checks')
             ->grow(false)
             ->extraAttributes(['data-checklist-progress' => ''])
             ->state(function (Task $record): ?string {
@@ -273,34 +262,6 @@ final class TasksBoard extends BoardResourcePage implements OrdersBoardStages
                     $record->delete();
                 }),
         ];
-    }
-
-    /**
-     * Format a due date value for badge display.
-     *
-     * Shows relative dates (Today/Tomorrow) for immediate items,
-     * and full dates with year for all other cases.
-     *
-     * "Today" and "tomorrow" are questions about the viewer's calendar, so the stored
-     * UTC value is moved into their zone first: isToday()/isTomorrow() compare against
-     * now in the instance's own timezone, and left in UTC they bucket a late-evening
-     * due date a day early for anyone far enough east. isPast() compares instants and
-     * is unaffected either way.
-     */
-    private function formatDueDateBadge(?string $state): string
-    {
-        if (blank($state)) {
-            return '';
-        }
-
-        $date = Date::parse($state)->setTimezone(FilamentTimezone::get());
-
-        return match (true) {
-            $date->isPast() => __('filament/pages/boards.tasks.badges.overdue', ['date' => $date->isoFormat('ll')]),
-            $date->isToday() => __('filament/pages/boards.tasks.badges.today'),
-            $date->isTomorrow() => __('filament/pages/boards.tasks.badges.tomorrow'),
-            default => $date->isoFormat('ll'),
-        };
     }
 
     private function cardCreation(): CreateTaskAction
@@ -359,31 +320,31 @@ final class TasksBoard extends BoardResourcePage implements OrdersBoardStages
         return $workspace->tasks()->create($data);
     }
 
-    private function descriptionCustomField(): ?CustomField
+    private function descriptionCustomAttribute(): ?CustomAttribute
     {
-        return self::cardCustomFields()->get(TaskCustomField::DESCRIPTION->value);
+        return self::cardCustomAttributes()->get(TaskCustomAttribute::DESCRIPTION->value);
     }
 
-    private static function statusCustomField(): ?CustomField
+    private static function statusCustomAttribute(): ?CustomAttribute
     {
-        return self::cardCustomFields()->get(CrmEntity::Task->boardFieldCode());
+        return self::cardCustomAttributes()->get(CrmEntity::Task->boardFieldCode());
     }
 
-    /** @return Collection<string, CustomField> */
-    private static function cardCustomFields(): Collection
+    /** @return Collection<string, CustomAttribute> */
+    private static function cardCustomAttributes(): Collection
     {
-        /** @var Collection<string, CustomField> */
-        return once(fn (): Collection => CustomField::query()
+        /** @var Collection<string, CustomAttribute> */
+        return once(fn (): Collection => CustomAttribute::query()
             ->forEntity(Task::class)
-            ->whereIn('code', [CrmEntity::Task->boardFieldCode(), TaskCustomField::DESCRIPTION])
+            ->whereIn('code', [CrmEntity::Task->boardFieldCode(), TaskCustomAttribute::DESCRIPTION])
             ->with('options')
             ->get()
             ->keyBy('code'));
     }
 
-    protected function defaultBoardColumnField(): ?CustomField
+    protected function defaultBoardColumnField(): ?CustomAttribute
     {
-        return self::statusCustomField();
+        return self::statusCustomAttribute();
     }
 
     /**
@@ -391,6 +352,6 @@ final class TasksBoard extends BoardResourcePage implements OrdersBoardStages
      */
     public static function canAccess(array $parameters = []): bool
     {
-        return self::statusCustomField() instanceof CustomField;
+        return self::statusCustomAttribute() instanceof CustomAttribute;
     }
 }

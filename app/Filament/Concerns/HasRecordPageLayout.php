@@ -21,6 +21,7 @@ use App\Models\Note;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Task;
+use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
@@ -49,6 +50,8 @@ use Relaticle\EmailIntegration\Filament\Infolists\CommunicationIntelligenceInfol
 
 /**
  * @mixin ViewRecord
+ *
+ * @phpstan-import-type OverviewTabs from RecordOverview
  */
 trait HasRecordPageLayout
 {
@@ -106,9 +109,15 @@ trait HasRecordPageLayout
     public function content(Schema $schema): Schema
     {
         if ($this->isEmbedded) {
+            $title = View::make('filament.app.record-preview-title')
+                ->viewData(['chip' => RecordChip::forRecord($this->crmRecord(), size: 'lg')]);
+            $actions = $this->extraQuickActions();
+
             return $schema->components([
-                View::make('filament.app.record-preview-title')
-                    ->viewData(['chip' => RecordChip::forRecord($this->crmRecord(), size: 'lg')]),
+                $actions === [] ? $title : Flex::make([
+                    $title,
+                    Actions::make($actions)->key('previewActions')->grow(false)->extraAttributes(['class' => 'pe-6']),
+                ])->verticallyAlignCenter(),
                 Group::make([$this->getRelationManagersContentComponent()])
                     ->extraAttributes(['class' => 'fi-record-pane']),
             ]);
@@ -174,17 +183,13 @@ trait HasRecordPageLayout
         return Tab::make(__('filament/record-page.overview.label'))
             ->icon('lucide-layout-grid')
             ->extraAttributes(['class' => 'fi-record-overview-tab'])
-            ->schema(function (): array {
-                $tabKeys = $this->overviewTabKeys();
-
-                return RecordOverview::components(
-                    $this->crmRecord(),
-                    static::nativeDetailEntries(),
-                    static::highlightNames(),
-                    $tabKeys,
-                    $this->overviewCounts($tabKeys),
-                );
-            });
+            ->schema(fn (): array => RecordOverview::components(
+                $this->crmRecord(),
+                static::nativeDetailEntries(),
+                static::highlightNames(),
+                $this->overviewTabs(),
+                static::class,
+            ));
     }
 
     public function editTaskAction(): EditTaskAction
@@ -196,7 +201,7 @@ trait HasRecordPageLayout
             ->slideOver()
             ->schema(fn (Schema $schema): Schema => TaskForm::get($schema, [$this->crmRecord()->getTable()]))
             ->after(function (): void {
-                $this->forceRender();
+                $this->refreshRelatedRecordCounts();
             });
     }
 
@@ -208,7 +213,7 @@ trait HasRecordPageLayout
             ->authorize(fn (mixed $record): bool => $record instanceof Note && Gate::allows('update', $record))
             ->schema(fn (Schema $schema): Schema => NoteForm::get($schema, [$this->crmRecord()->getTable()]))
             ->after(function (): void {
-                $this->forceRender();
+                $this->refreshRelatedRecordCounts();
             });
     }
 
@@ -217,6 +222,7 @@ trait HasRecordPageLayout
     public function refreshRelatedRecordCounts(): void
     {
         $this->forceRender();
+        $this->dispatch(RecordOverview::REFRESH_EVENT);
     }
 
     #[On('favorites-updated')]
@@ -241,9 +247,16 @@ trait HasRecordPageLayout
                 ->authorize(fn (): bool => Gate::allows('create', Task::class))
                 ->relationship(fn (): MorphToMany => $this->crmRecord()->tasks())
                 ->schema(fn (Schema $schema): Schema => TaskForm::get($schema, [$this->crmRecord()->getTable()])),
+            ...($this->isEmbedded ? [] : $this->extraQuickActions()),
         ])
             ->key('quickActions')
             ->extraAttributes(['class' => 'fi-record-rail-quick-actions']);
+    }
+
+    /** @return array<int, Action> */
+    protected function extraQuickActions(): array
+    {
+        return [];
     }
 
     private function quickCreateAction(CreateAction $action, string $label): CreateAction
@@ -260,51 +273,21 @@ trait HasRecordPageLayout
     }
 
     /**
-     * @return array{activity: ?string, notes: ?string, tasks: ?string, emails: ?string}
+     * @return OverviewTabs
      */
-    private function overviewTabKeys(): array
+    private function overviewTabs(): array
     {
-        return [
-            'activity' => $this->relationManagerKey('ActivityLogRelationManager'),
-            'notes' => $this->relationManagerKey('NotesRelationManager'),
-            'tasks' => $this->relationManagerKey('TasksRelationManager'),
-            'emails' => $this->relationManagerKey('EmailsRelationManager'),
-        ];
-    }
+        $tabs = ['activity' => 'ActivityLogRelationManager', 'notes' => 'NotesRelationManager', 'tasks' => 'TasksRelationManager', 'emails' => 'EmailsRelationManager'];
 
-    /**
-     * @param  array{activity: ?string, notes: ?string, tasks: ?string, emails: ?string}  $tabKeys
-     * @return array{notes: ?string, tasks: ?string, emails: ?string}
-     */
-    private function overviewCounts(array $tabKeys): array
-    {
-        return [
-            'notes' => $this->relationManagerBadge($tabKeys['notes']),
-            'tasks' => $this->relationManagerBadge($tabKeys['tasks']),
-            'emails' => $this->relationManagerBadge($tabKeys['emails']),
-        ];
-    }
-
-    private function relationManagerKey(string $basename): ?string
-    {
-        foreach ($this->getCachedRelationManagers() as $key => $manager) {
-            if (is_string($manager) && class_basename($manager) === $basename) {
-                return (string) $key;
+        return array_map(function (string $basename): ?array {
+            foreach ($this->getCachedRelationManagers() as $key => $manager) {
+                if (is_string($manager) && is_subclass_of($manager, RelationManager::class) && class_basename($manager) === $basename) {
+                    return ['key' => (string) $key, 'manager' => $manager];
+                }
             }
-        }
 
-        return null;
-    }
-
-    private function relationManagerBadge(?string $key): ?string
-    {
-        $manager = $key === null ? null : $this->getCachedRelationManagers()[$key];
-
-        if (! is_string($manager) || ! is_subclass_of($manager, RelationManager::class)) {
             return null;
-        }
-
-        return $manager::getBadge($this->crmRecord(), static::class);
+        }, $tabs);
     }
 
     private function crmRecord(): Company|People|Opportunity
@@ -322,9 +305,9 @@ trait HasRecordPageLayout
                 ->color('gray')
                 ->size(Size::Small)
                 ->after(function (): void {
-                    $this->getRecord()->refresh()->load('customFieldValues.customField.options');
+                    $this->getRecord()->refresh()->load('customAttributeValues.customAttribute.options');
 
-                    $this->forceRender();
+                    $this->refreshRelatedRecordCounts();
                 }),
             ActionGroup::make([
                 FavoriteMenuActions::group($this->crmRecord()),

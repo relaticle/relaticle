@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Actions\Mcp\RevokeOAuthConnector;
-use App\Enums\CustomFields\PeopleField;
+use App\Enums\CustomAttributes\PeopleField;
 use App\Enums\WorkspaceRole;
 use App\Features\EmailIntegration;
 use App\Mcp\Servers\RelaticleServer;
@@ -18,7 +18,7 @@ use App\Mcp\Tools\Email\RetryEmailTool;
 use App\Mcp\Tools\Email\SendEmailDraftTool;
 use App\Mcp\Tools\Email\SendEmailTool;
 use App\Mcp\Tools\Email\UpdateEmailDraftTool;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\Notification;
 use App\Models\People;
 use App\Models\User;
@@ -299,14 +299,14 @@ it('filters by the linked record', function (): void {
 it('lists nothing for a record whose mailbox the workspace protects', function (): void {
     $person = People::factory()->recycle([$this->viewer, $this->workspace])->create();
 
-    $emailsField = CustomField::query()
+    $emailsField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->id)
         ->where('entity_type', 'people')
         ->where('code', PeopleField::EMAILS->value)
         ->firstOrFail();
 
-    $person->saveCustomFieldValue($emailsField, ['vip@acme.test'], $this->workspace);
+    $person->saveCustomAttributeValue($emailsField, ['vip@acme.test'], $this->workspace);
 
     $email = ($this->emailFrom)($this->viewer, [], 'vip@acme.test');
     $person->emails()->attach($email->id, ['link_source' => 'manual']);
@@ -1611,6 +1611,7 @@ it('keeps a link whose address holds braces working in a sent body', function ()
 });
 
 it('tells the user an email is held, with a way to cancel it', function (): void {
+    $this->travelTo(now()->startOfSecond());
     $data = emailToolData($this->viewer, SendEmailTool::class, sendArguments($this->viewerAccount));
 
     $notice = EmailSendHeldNotification::present($this->viewer->notifications()->sole());
@@ -1934,6 +1935,7 @@ it('names the workspace in the notice', function (): void {
 });
 
 it('says one minute for a hold of sixty seconds', function (): void {
+    $this->travelTo(now()->startOfSecond());
     config(['email-integration.outbox.agent_send_hold_seconds' => 60]);
 
     emailToolData($this->viewer, SendEmailTool::class, sendArguments($this->viewerAccount));
@@ -1942,12 +1944,14 @@ it('says one minute for a hold of sixty seconds', function (): void {
 });
 
 it('says five minutes for the default hold', function (): void {
+    $this->travelTo(now()->startOfSecond());
     emailToolData($this->viewer, SendEmailTool::class, sendArguments($this->viewerAccount));
 
     expect(EmailSendHeldNotification::present($this->viewer->notifications()->sole())->getBody())->toContain('in 5 minutes.');
 });
 
 it('rounds the minutes in the notice down', function (): void {
+    $this->travelTo(now()->startOfSecond());
     config(['email-integration.outbox.agent_send_hold_seconds' => 150]);
 
     emailToolData($this->viewer, SendEmailTool::class, sendArguments($this->viewerAccount));
@@ -2380,13 +2384,13 @@ it('keeps a draft whose attachment is not ready and sends nothing', function ():
 
 it('fills merge tags in a sent draft from the first recipient, as the composer does', function (): void {
     $person = People::factory()->recycle([$this->viewer, $this->workspace])->create(['name' => 'Dana Reyes']);
-    $emailsField = CustomField::query()
+    $emailsField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->id)
         ->where('entity_type', 'people')
         ->where('code', PeopleField::EMAILS->value)
         ->firstOrFail();
-    $person->saveCustomFieldValue($emailsField, ['dana@client.test'], $this->workspace);
+    $person->saveCustomAttributeValue($emailsField, ['dana@client.test'], $this->workspace);
 
     $draftId = emailToolData($this->viewer, CreateEmailDraftTool::class, draftArguments($this->viewerAccount, ['to' => ['dana@client.test'], 'subject' => 'Plan for {name}']))['id'];
     EmailBody::query()->where('email_id', $draftId)->update(['body_html' => '<p>Hi {name},</p>']);

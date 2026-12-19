@@ -154,7 +154,7 @@
 
                 getCountryAriaLabel(country) {
                     const label = this.countryOptionsWithNames[country] || country;
-                    return `{{ __('custom-fields::custom-fields.phone.change_country') }}, ${label}`;
+                    return `{{ __('custom-attributes::custom-attributes.phone.change_country') }}, ${label}`;
                 },
 
                 toggle() {
@@ -270,10 +270,10 @@
                     this.$nextTick(() => {
                         const count = this.filteredCountries.length;
                         const message = count === 0
-                            ? '{{ __('custom-fields::custom-fields.phone.no_results') }}'
+                            ? '{{ __('custom-attributes::custom-attributes.phone.no_results') }}'
                             : (count === 1
-                                ? '{{ __('custom-fields::custom-fields.phone.one_result') }}'
-                                : `${count} {{ __('custom-fields::custom-fields.phone.results_available') }}`);
+                                ? '{{ __('custom-attributes::custom-attributes.phone.one_result') }}'
+                                : `${count} {{ __('custom-attributes::custom-attributes.phone.results_available') }}`);
                         const announcer = this.$refs.srAnnouncer;
                         if (announcer) {
                             announcer.textContent = message;
@@ -342,8 +342,8 @@
 
                     if (isDuplicate) {
                         new FilamentNotification()
-                            .title('{{ __('custom-fields::custom-fields.validation.duplicate_value') }}')
-                            .body('{{ __('custom-fields::custom-fields.phone.number_already_exists') }}')
+                            .title('{{ __('custom-attributes::custom-attributes.validation.duplicate_value') }}')
+                            .body('{{ __('custom-attributes::custom-attributes.phone.number_already_exists') }}')
                             .warning()
                             .send();
                         return;
@@ -459,9 +459,9 @@
                                         x-init="$watch('activeCountryDropdown', value => { if (value === 0) $nextTick(() => $refs.singleCountrySearch?.focus()) })"
                                         :aria-controls="getListboxId(0)"
                                         :aria-activedescendant="highlightedOptionId"
-                                        aria-label="{{ __('custom-fields::custom-fields.phone.search_country') }}"
+                                        aria-label="{{ __('custom-attributes::custom-attributes.phone.search_country') }}"
                                         aria-autocomplete="list"
-                                        placeholder="{{ __('custom-fields::custom-fields.phone.search_country') }}"
+                                        placeholder="{{ __('custom-attributes::custom-attributes.phone.search_country') }}"
                                         class="w-full border-0 bg-transparent py-2.5 pl-9 pr-3 text-sm text-gray-900 placeholder:text-gray-400 focus:ring-0 focus:outline-none dark:text-white dark:placeholder:text-gray-500"
                                     />
                                 </div>
@@ -469,7 +469,7 @@
                             <ul
                                 :id="getListboxId(0)"
                                 role="listbox"
-                                aria-label="{{ __('custom-fields::custom-fields.phone.country_list') }}"
+                                aria-label="{{ __('custom-attributes::custom-attributes.phone.country_list') }}"
                                 tabindex="-1"
                                 class="max-h-60 overflow-y-auto p-1"
                             >
@@ -495,7 +495,7 @@
                                 </template>
                                 <template x-if="filteredCountries.length === 0">
                                     <li class="px-2 py-3 text-center text-sm text-gray-500 dark:text-gray-400" role="status">
-                                        {{ __('custom-fields::custom-fields.phone.no_results') }}
+                                        {{ __('custom-attributes::custom-attributes.phone.no_results') }}
                                     </li>
                                 </template>
                             </ul>
@@ -511,7 +511,7 @@
                         x-model="state[0].number"
                         x-on:input="updateEntry(0, 'number', $event.target.value)"
                         :disabled="isDisabled"
-                        :aria-label="'{{ __('custom-fields::custom-fields.phone.phone_number') }}'"
+                        :aria-label="'{{ __('custom-attributes::custom-attributes.phone.phone_number') }}'"
                         class="fi-input min-w-0 flex-1 border-none bg-transparent py-1.5 px-3 text-sm text-gray-950 outline-none transition duration-75 placeholder:text-gray-400 focus:ring-0 disabled:text-gray-500 dark:text-white dark:placeholder:text-gray-500 dark:disabled:text-gray-400"
                         placeholder="{{ $placeholder }}"
                     />
@@ -529,7 +529,7 @@
                         :aria-expanded="isOpen ? 'true' : 'false'"
                         aria-haspopup="dialog"
                         :aria-controls="$id('panel')"
-                        aria-label="{{ __('custom-fields::custom-fields.phone.manage_phone_numbers') }}"
+                        aria-label="{{ __('custom-attributes::custom-attributes.phone.manage_phone_numbers') }}"
                         class="flex w-full min-h-9 items-center gap-1.5 py-1.5 px-3 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1 rounded-lg"
                     >
                         <div class="flex flex-1 items-center gap-x-3 overflow-hidden">
@@ -581,7 +581,7 @@
                         x-ref="panel"
                         :id="$id('panel')"
                         role="dialog"
-                        aria-label="{{ __('custom-fields::custom-fields.phone.edit_phone_numbers') }}"
+                        aria-label="{{ __('custom-attributes::custom-attributes.phone.edit_phone_numbers') }}"
                         class="absolute z-50 w-full rounded-menu bg-white shadow-lg ring-1 ring-gray-950/5 transition dark:bg-gray-900 dark:ring-white/10"
                     >
                         <div wire:ignore>
@@ -591,7 +591,7 @@
                                 x-on:end.stop="reorderEntries($event)"
                                 class="max-h-menu-max overflow-y-auto rounded-t-menu [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:rounded-full dark:[&::-webkit-scrollbar-thumb]:bg-gray-600"
                                 role="list"
-                                aria-label="{{ __('custom-fields::custom-fields.phone.phone_numbers_list') }}"
+                                aria-label="{{ __('custom-attributes::custom-attributes.phone.phone_numbers_list') }}"
                             >
                                 <template x-for="(entry, index) in filledEntries" :key="`${entry.number}-${index}`">
                                     <div
@@ -643,7 +643,7 @@
                                         <button
                                             type="button"
                                             x-on:click.stop="deleteEntry(entry)"
-                                            aria-label="{{ __('custom-fields::custom-fields.phone.remove_phone_number') }}"
+                                            aria-label="{{ __('custom-attributes::custom-attributes.phone.remove_phone_number') }}"
                                             class="opacity-0 group-hover:opacity-100 focus:opacity-100 shrink-0 rounded p-1 text-gray-400 hover:text-danger-500 hover:bg-danger-50 dark:hover:bg-danger-500/10 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                                         >
                                             <x-filament::icon icon="lucide-trash" class="size-4" aria-hidden="true" />
@@ -700,9 +700,9 @@
                                                     x-init="$watch('activeCountryDropdown', value => { if (value === 'new') $nextTick(() => $refs.newCountrySearch?.focus()) })"
                                                     :aria-controls="getListboxId('new')"
                                                     :aria-activedescendant="highlightedOptionId"
-                                                    aria-label="{{ __('custom-fields::custom-fields.phone.search_country') }}"
+                                                    aria-label="{{ __('custom-attributes::custom-attributes.phone.search_country') }}"
                                                     aria-autocomplete="list"
-                                                    placeholder="{{ __('custom-fields::custom-fields.phone.search_country') }}"
+                                                    placeholder="{{ __('custom-attributes::custom-attributes.phone.search_country') }}"
                                                     class="w-full border-0 bg-transparent py-2.5 pl-9 pr-3 text-sm text-gray-900 placeholder:text-gray-400 focus:ring-0 focus:outline-none dark:text-white dark:placeholder:text-gray-500"
                                                 />
                                             </div>
@@ -710,7 +710,7 @@
                                         <ul
                                             :id="getListboxId('new')"
                                             role="listbox"
-                                            aria-label="{{ __('custom-fields::custom-fields.phone.country_list') }}"
+                                            aria-label="{{ __('custom-attributes::custom-attributes.phone.country_list') }}"
                                             tabindex="-1"
                                             class="max-h-48 overflow-y-auto p-1"
                                         >
@@ -736,7 +736,7 @@
                                             </template>
                                             <template x-if="filteredCountries.length === 0">
                                                 <li class="px-2 py-3 text-center text-sm text-gray-500 dark:text-gray-400" role="status">
-                                                    {{ __('custom-fields::custom-fields.phone.no_results') }}
+                                                    {{ __('custom-attributes::custom-attributes.phone.no_results') }}
                                                 </li>
                                             </template>
                                         </ul>

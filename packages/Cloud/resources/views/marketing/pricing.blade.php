@@ -17,7 +17,7 @@
 >
     @php
         $proCredits = \Illuminate\Support\Number::format(\App\Enums\Plan::Pro->credits());
-        $freeRateLimit = \App\Enums\Plan::Free->rateLimit();
+        $freeRateLimit = \App\Enums\Plan::Baseline->rateLimit();
         $proRateLimit = \App\Enums\Plan::Pro->rateLimit();
         $trialDays = \App\Models\Workspace::PRO_TRIAL_DAYS;
         $toolCapableCloudModels = collect(resolve(\Relaticle\Chat\Services\ModelRegistry::class)->offered())
@@ -26,7 +26,7 @@
                 'min_plan' => $model->minPlan->value,
                 'credit_multiplier' => $model->creditMultiplier,
             ]);
-        $freeCloudModels = $toolCapableCloudModels->where('min_plan', 'free')->pluck('label')->join(', ', ' '.__('and').' ');
+        $freeCloudModels = $toolCapableCloudModels->where('min_plan', \App\Enums\Plan::Baseline->value)->pluck('label')->join(', ', ' '.__('and').' ');
         $paidCloudModels = $toolCapableCloudModels->where('min_plan', 'pro')->pluck('label')->join(', ', ' '.__('and').' ');
         $multiplierClauses = $toolCapableCloudModels
             ->groupBy(fn (array $model): string => rtrim(rtrim(number_format($model['credit_multiplier'], 2, '.', ''), '0'), '.'))
@@ -60,7 +60,7 @@
                 $freeCloudModels === '' => __(':paidPlan unlocks :paidModels.', ['paidModels' => $paidCloudModels, 'paidPlan' => $paidPlanLabel]),
                 default => __(':paidPlan additionally unlocks the higher-multiplier models: :paidModels.', ['paidModels' => $paidCloudModels, 'paidPlan' => $paidPlanLabel]),
             },
-            $paidCloudModels === '' ? '' : __('During the trial, they unlock once you add your first record.'),
+            $paidCloudModels === '' ? '' : __('During the trial, they unlock with your first subscription payment.'),
         ])));
 
         $rateLimitAnswer = $billingActive
@@ -77,7 +77,7 @@
 
         if ($billingActive) {
             $selfHostedCreditAnswer .= ' '.__(
-                'On Relaticle Cloud, new workspaces start a :days-day Cloud Pro trial with :trialCredits credits. Hosted access pauses when the trial ends without a subscription.',
+                'On Relaticle Cloud, your first workspace starts a :days-day Cloud Pro trial with :trialCredits credits. Hosted access pauses when the trial ends without a subscription.',
                 ['days' => $trialDays, 'trialCredits' => \Illuminate\Support\Number::format(\App\Enums\Plan::trialCredits())]
             );
 
@@ -88,7 +88,7 @@
             ]);
             $hostedUpdatesCell = __('Managed by Relaticle. No self-hosted maintenance required');
             $hostedPlanAnswer = __(
-                'Cloud Pro is :price and includes unlimited users and records, every offered AI model (:models), the REST API, the MCP server, and email support. Each workspace gets a :credits-credit monthly AI allowance; how far it goes depends on the model and how many tool calls each reply makes (see "What counts as an AI credit?" below). As a reference point, :credits credits covers about :typicalReplies typical replies at the average cost across workspaces, up to :credits simple :cheapestModel replies, or around :dearestReplies :dearestModel replies before tool calls. Cloud Scale raises the allowance to :scaleCredits credits, lifts the mailbox cap to :scaleMailboxes, and triples REST API and MCP throughput for $:scalePrice/mo billed yearly. New workspaces start on a :days-day trial automatically, with no card required.',
+                'Cloud Pro is :price and includes unlimited users and records, every offered AI model (:models), the REST API, the MCP server, and email support. Each workspace gets a :credits-credit monthly AI allowance; how far it goes depends on the model and how many tool calls each reply makes (see "What counts as an AI credit?" below). As a reference point, :credits credits covers about :typicalReplies typical replies at the average cost across workspaces, up to :credits simple :cheapestModel replies, or around :dearestReplies :dearestModel replies before tool calls. Cloud Scale raises the allowance to :scaleCredits credits, lifts the mailbox cap to :scaleMailboxes, and triples REST API and MCP throughput for $:scalePrice/mo billed yearly. Your first workspace starts a :days-day trial automatically, with no card required.',
                 [
                     'price' => $hostedPriceCell,
                     'scaleCredits' => $scaleCredits,
@@ -104,7 +104,7 @@
                 ]
             );
             $planLimitAnswer = __(
-                'CRM data itself is never capped. Every plan supports unlimited users, companies, people, opportunities, tasks, and notes. The only metered resource is :name, the AI assistant: Cloud Pro\'s :credits credits and Cloud Scale\'s :scaleCredits reset every month from your subscription start, and a trial gets one allowance for its length. Once they are used up, :name declines new chat requests until the next reset. You can buy a prepaid credit pack instead of waiting. Nothing else in the CRM is affected.',
+                'CRM data itself is never capped. Every plan supports unlimited users, companies, people, opportunities, tasks, and notes. The only metered resource is :name, the AI assistant: Cloud Pro\'s :credits credits and Cloud Scale\'s :scaleCredits reset every month from your subscription start, and a trial\'s credits never refill. Once they are used up, :name declines new chat requests until the next reset. You can buy a prepaid credit pack instead of waiting. Nothing else in the CRM is affected.',
                 ['credits' => $proCredits, 'scaleCredits' => $scaleCredits, 'name' => config('chat.assistant_name')]
             );
         } else {
@@ -122,7 +122,7 @@
         $trialFaq = [
             __('What happens after my trial ends?'),
             __(
-                'New workspaces start a :days-day trial automatically, with no card required. If a payment method isn\'t added before the trial ends, hosted access pauses and you\'re redirected to the billing page to subscribe. Your data stays and comes back when you subscribe. If you plan to self-host instead, export your records before the trial ends.',
+                'Your first workspace starts a :days-day trial automatically, with no card required. If a payment method isn\'t added before the trial ends, hosted access pauses and you\'re redirected to the billing page to subscribe. Your data stays and comes back when you subscribe. If you plan to self-host instead, export your records before the trial ends.',
                 ['days' => $trialDays]
             ),
         ];

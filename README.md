@@ -35,7 +35,7 @@
 
 # About Relaticle
 
-Relaticle is a self-hosted CRM your AI agents can work in. Connect Claude, ChatGPT, or an open-source model over MCP to read, write, and analyze your CRM data. Custom fields, REST API, and multi-workspace isolation.
+Relaticle is a self-hosted CRM your AI agents can work in. Connect Claude, ChatGPT, or an open-source model over MCP to read, write, and analyze your CRM data. Custom attributes, REST API, and multi-workspace isolation.
 
 The MCP server is part of this repository and ships in every install, hosted or self-hosted. An agent can search, create, update and delete the companies, people, opportunities, tasks and notes of one workspace. Each connection acts as one member, within that member's role. A personal access token you create in Relaticle can only read until you tick create, update or delete. Writes over MCP apply as soon as they arrive; Rela, the built-in AI assistant, is the part that asks before it writes.
 
@@ -44,7 +44,7 @@ The MCP server is part of this repository and ships in every install, hosted or 
 **Core Strengths:**
 
 - **Agent-Native Infrastructure** - MCP server and REST API with full CRUD, schema access, activity history, and pipeline analysis
-- **Customizable Data Model** - Custom fields for text, dates, currency, selects, and links between records, with per-field encryption. No migrations needed.
+- **Customizable Data Model** - Custom attributes for text, dates, currency, selects, and links between records, with per-field encryption. No migrations needed.
 - **Multi-Workspace Isolation** - Workspace-scoped data with role-based permissions
 - **Modern Tech Stack** - Laravel 13, Filament 5, PHP 8.5, with an automated test suite on every change
 - **Privacy-First** - Self-hosted, AGPL-3.0, your data stays on your server

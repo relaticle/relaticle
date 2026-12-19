@@ -17,6 +17,7 @@ use Defuse\Crypto\Crypto;
 use Illuminate\Auth\Middleware\EnsureEmailIsVerified;
 use Illuminate\Encryption\Encrypter;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Laravel\Passport\Client;
 use Laravel\Passport\Passport;
@@ -845,6 +846,44 @@ function refreshAccessToken(Client $client, string $refreshToken): array
         'refresh_token' => (string) $response->json('refresh_token'),
     ];
 }
+
+it('lists and grants enrichment on eligible MCP connections and explicit REST requests', function (string $scope): void {
+    Gate::define('offer-enrichment', fn (User $user, string $workspaceId): bool => $workspaceId === $this->otherWorkspace->id);
+
+    $this->actingAs($this->user)->get(authorizeUrl($this->client, ['scope' => $scope]))
+        ->assertOk()
+        ->assertSee(__('access-tokens.permissions.enrichment_description'))
+        ->assertDontSee('type="checkbox"', false);
+
+    $tokens = completeOauthFlow($this->user, $this->client, $this->otherWorkspace, $scope);
+
+    expect(array_keys(liveTokenScopes(), 'enrichment:use', true))->toHaveCount(1);
+
+    refreshAccessToken($this->client, $tokens['refresh_token']);
+
+    expect(liveTokenScopes())->toContain('enrichment:use');
+})->with(['mcp:use', 'mcp:use enrichment:use', 'read update enrichment:use']);
+
+it('omits enrichment when REST does not request all required scopes', function (string $scope): void {
+    Gate::define('offer-enrichment', fn (User $user, string $workspaceId): bool => true);
+    $this->actingAs($this->user);
+
+    $this->get(authorizeUrl($this->client, ['scope' => $scope]))
+        ->assertOk()
+        ->assertDontSee(__('access-tokens.permissions.enrichment_description'));
+
+    completeOauthFlow($this->user, $this->client, $this->personalWorkspace, $scope);
+
+    expect(liveTokenScopes())->toBe(array_values(array_intersect(['read', 'update'], explode(' ', $scope))));
+})->with(['read update', 'read enrichment:use', 'update enrichment:use']);
+
+it('rechecks the enrichment offer for the workspace in the approval', function (): void {
+    Gate::define('offer-enrichment', fn (User $user, string $workspaceId): bool => $workspaceId === $this->personalWorkspace->id);
+
+    completeOauthFlow($this->user, $this->client, $this->otherWorkspace);
+
+    expect(liveTokenScopes())->not->toContain('enrichment:use');
+});
 
 it('adds the email scopes the role allows to the access token', function (): void {
     completeOauthFlow($this->user, $this->client, $this->personalWorkspace);

@@ -3,9 +3,10 @@
 declare(strict_types=1);
 
 use App\Enums\CrmEntity;
-use App\Enums\CustomFieldType;
+use App\Enums\CustomAttributeType;
 use App\Enums\FilterCondition;
-use App\Filament\Concerns\HasCustomFieldColumns;
+use App\Enums\MediaCollection;
+use App\Filament\Concerns\HasCustomAttributeColumns;
 use App\Filament\Resources\CompanyResource\Pages\ListCompanies;
 use App\Filament\Resources\OpportunityResource\Pages\ListOpportunities;
 use App\Filament\Resources\PeopleResource\Pages\ListPeople;
@@ -28,7 +29,9 @@ use App\Queries\Filters\TreeFilter;
 use App\Queries\FilterTree;
 use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Once;
 use Laravel\Sanctum\Sanctum;
 
@@ -38,7 +41,7 @@ mutates(
     FilterFieldCatalog::class,
     FilterRuleCompiler::class,
     FilterRules::class,
-    HasCustomFieldColumns::class,
+    HasCustomAttributeColumns::class,
     HasFilterBar::class,
     LogicFilter::class,
     PersistsTableState::class,
@@ -62,6 +65,7 @@ it('shows every record for a date rule that compiles to nothing', function (mixe
     $records = filterBarCreatedAtRecords($this->user);
 
     livewire(ListCompanies::class)
+        ->loadTable()
         ->set('tableFilters.conditions.rules', [['field' => 'created_at', 'condition' => $condition, 'value' => $value]])
         ->assertCountTableRecords(count($records));
 })->with([
@@ -84,22 +88,22 @@ it('keeps a month end from overflowing when it counts months back', function ():
     filterBarRecord($this->user, Company::class, 'Feb28', ['created_at' => '2026-02-28 10:00:00']);
     filterBarRecord($this->user, Company::class, 'Feb27', ['created_at' => '2026-02-27 10:00:00']);
 
-    $component = livewire(ListCompanies::class)->set('tableFilters.conditions.rules', [['field' => 'created_at', 'condition' => 'in_the_past', 'value' => ['amount' => 1, 'unit' => 'months']]]);
+    $component = livewire(ListCompanies::class)->loadTable()->set('tableFilters.conditions.rules', [['field' => 'created_at', 'condition' => 'in_the_past', 'value' => ['amount' => 1, 'unit' => 'months']]]);
 
     expect(filterBarShownNames($component))->toBe(['Feb28']);
 });
 
-it('filters a date custom field by a day and by a period as the api does', function (): void {
+it('filters a date custom attribute by a day and by a period as the api does', function (): void {
     $this->travelTo('2026-03-18 12:00:00');
     $soon = filterBarRecord($this->user, Opportunity::class, 'Soon', values: ['close_date' => '2026-03-25']);
     $later = filterBarRecord($this->user, Opportunity::class, 'Later', values: ['close_date' => '2026-06-25']);
     $unset = filterBarRecord($this->user, Opportunity::class, 'Unset');
     $compile = fn (array $rules): array => (new FilterRuleCompiler)->compile($rules, FilterFieldCatalog::for(CrmEntity::Opportunity, $this->user), $this->user, 'UTC');
-    $next = [['field' => 'custom_fields.close_date', 'condition' => 'in_the_next', 'value' => ['amount' => 14, 'unit' => 'days']]];
-    $exact = [['field' => 'custom_fields.close_date', 'condition' => 'is', 'value' => '2026-06-25']];
+    $next = [['field' => 'custom_attributes.close_date', 'condition' => 'in_the_next', 'value' => ['amount' => 14, 'unit' => 'days']]];
+    $exact = [['field' => 'custom_attributes.close_date', 'condition' => 'is', 'value' => '2026-06-25']];
 
-    $nextShown = livewire(ListOpportunities::class)->set('tableFilters.conditions.rules', $next);
-    $exactShown = livewire(ListOpportunities::class)->set('tableFilters.conditions.rules', $exact);
+    $nextShown = livewire(ListOpportunities::class)->loadTable()->set('tableFilters.conditions.rules', $next);
+    $exactShown = livewire(ListOpportunities::class)->loadTable()->set('tableFilters.conditions.rules', $exact);
 
     Sanctum::actingAs($this->user);
 
@@ -130,7 +134,7 @@ it('filters a relation by record ids as the api does', function (string $conditi
     $tree = (new FilterRuleCompiler)->compile($rules, FilterFieldCatalog::for(CrmEntity::People, $this->user), $this->user, 'UTC');
     $expectedIds = collect($records)->filter(fn (Model $record): bool => in_array($record->name, $expected, true))->map->getKey()->sort()->values()->all();
 
-    $shown = livewire(ListPeople::class)->set('tableFilters.conditions.rules', $rules);
+    $shown = livewire(ListPeople::class)->loadTable()->set('tableFilters.conditions.rules', $rules);
 
     Sanctum::actingAs($this->user);
 
@@ -152,8 +156,8 @@ it('filters assignees by member ids and by me, as the api does', function (): vo
     $me = [['field' => 'assignees', 'condition' => 'is_any_of', 'value' => ['@me']]];
     $notThem = [['field' => 'assignees', 'condition' => 'is_none_of', 'value' => [$colleague->getKey()]]];
 
-    $meShown = livewire(ManageTasks::class)->set('tableFilters.conditions.rules', $me);
-    $notThemShown = livewire(ManageTasks::class)->set('tableFilters.conditions.rules', $notThem);
+    $meShown = livewire(ManageTasks::class)->loadTable()->set('tableFilters.conditions.rules', $me);
+    $notThemShown = livewire(ManageTasks::class)->loadTable()->set('tableFilters.conditions.rules', $notThem);
 
     Sanctum::actingAs($this->user);
 
@@ -169,16 +173,16 @@ it('gives each member their own records when two members apply one shared me rul
     filterBarRecord($this->user, Company::class, 'By colleague', ['creator_id' => $colleague->getKey()]);
     $rules = [['field' => 'creator', 'condition' => 'is_any_of', 'value' => ['@me']]];
 
-    $owner = filterBarShownNames(livewire(ListCompanies::class)->set('tableFilters.conditions.rules', $rules));
+    $owner = filterBarShownNames(livewire(ListCompanies::class)->loadTable()->set('tableFilters.conditions.rules', $rules));
 
     $this->actingAs($colleague);
-    $other = filterBarShownNames(livewire(ListCompanies::class)->set('tableFilters.conditions.rules', $rules));
+    $other = filterBarShownNames(livewire(ListCompanies::class)->loadTable()->set('tableFilters.conditions.rules', $rules));
 
     expect($owner)->toBe(['By owner'])->and($other)->toBe(['By colleague']);
 });
 
-it('filters a record custom field by record ids as the api does', function (string $condition, array $expected): void {
-    filterBarField($this->user, 'opportunity', 'partner', CustomFieldType::RECORD->value, lookup: 'company');
+it('filters a record custom attribute by record ids as the api does', function (string $condition, array $expected): void {
+    filterBarField($this->user, 'opportunity', 'partner', CustomAttributeType::RECORD->value, lookup: 'company');
     $acme = filterBarRecord($this->user, Company::class, 'Acme');
     $globex = filterBarRecord($this->user, Company::class, 'Globex');
     $records = [
@@ -186,11 +190,11 @@ it('filters a record custom field by record ids as the api does', function (stri
         filterBarRecord($this->user, Opportunity::class, 'With Globex', values: ['partner' => [$globex->getKey()]]),
         filterBarRecord($this->user, Opportunity::class, 'Alone'),
     ];
-    $rules = [['field' => 'custom_fields.partner', 'condition' => $condition, 'value' => [$acme->getKey()]]];
+    $rules = [['field' => 'custom_attributes.partner', 'condition' => $condition, 'value' => [$acme->getKey()]]];
     $tree = (new FilterRuleCompiler)->compile($rules, FilterFieldCatalog::for(CrmEntity::Opportunity, $this->user), $this->user, 'UTC');
     $expectedIds = collect($records)->filter(fn (Model $record): bool => in_array($record->name, $expected, true))->map->getKey()->sort()->values()->all();
 
-    $shown = livewire(ListOpportunities::class)->set('tableFilters.conditions.rules', $rules);
+    $shown = livewire(ListOpportunities::class)->loadTable()->set('tableFilters.conditions.rules', $rules);
 
     Sanctum::actingAs($this->user);
 
@@ -201,8 +205,8 @@ it('filters a record custom field by record ids as the api does', function (stri
     'has none of keeps the empty' => ['has_none_of', ['With Globex', 'Alone']],
 ]);
 
-it('treats a record custom field link to a deleted record as no link in the bar', function (string $condition, string $values, array $expected): void {
-    filterBarField($this->user, 'opportunity', 'partner', CustomFieldType::RECORD->value, lookup: 'company');
+it('treats a record custom attribute link to a deleted record as no link in the bar', function (string $condition, string $values, array $expected): void {
+    filterBarField($this->user, 'opportunity', 'partner', CustomAttributeType::RECORD->value, lookup: 'company', settings: ['allow_multiple' => true]);
     $live = filterBarRecord($this->user, Company::class, 'Live');
     $gone = filterBarRecord($this->user, Company::class, 'Gone');
     filterBarRecord($this->user, Opportunity::class, 'Orphaned', values: ['partner' => [$gone->getKey()]]);
@@ -211,7 +215,7 @@ it('treats a record custom field link to a deleted record as no link in the bar'
     $gone->delete();
     $ids = ['none' => [], 'live' => [$live->getKey()], 'gone' => [$gone->getKey()], 'gone and live' => [$gone->getKey(), $live->getKey()]][$values];
 
-    $shown = livewire(ListOpportunities::class)->call('setFilterRules', [['field' => 'custom_fields.partner', 'condition' => $condition, 'value' => $ids]]);
+    $shown = livewire(ListOpportunities::class)->loadTable()->call('setFilterRules', [['field' => 'custom_attributes.partner', 'condition' => $condition, 'value' => $ids]]);
 
     expect(filterBarShownNames($shown))->toBe($expected);
 })->with([
@@ -227,6 +231,7 @@ it('shows every record for a link rule whose ids are not usable', function (stri
     filterBarLinkedPeople($this->user);
 
     livewire(ListPeople::class)
+        ->loadTable()
         ->set('tableFilters.conditions.rules', [['field' => $field, 'condition' => 'is_any_of', 'value' => $value]])
         ->assertCountTableRecords(3);
 })->with([
@@ -249,10 +254,10 @@ it('bounds a relation filter by the workspace the member opened', function (): v
     People::factory()->recycle([$user, $second])->create(['name' => 'At Second', 'company_id' => $inSecond->getKey()]);
     People::factory()->recycle([$user, $second])->create(['name' => 'Lone Second']);
 
-    $none = livewire(ListPeople::class)->set('tableFilters.conditions.rules', [['field' => 'company', 'condition' => 'is_none_of', 'value' => [$inSecond->getKey()]]]);
-    $foreign = livewire(ListPeople::class)->set('tableFilters.conditions.rules', [['field' => 'company', 'condition' => 'is_any_of', 'value' => [$first[0]->getKey()]]]);
+    $none = livewire(ListPeople::class)->loadTable()->set('tableFilters.conditions.rules', [['field' => 'company', 'condition' => 'is_none_of', 'value' => [$inSecond->getKey()]]]);
+    $foreign = livewire(ListPeople::class)->loadTable()->set('tableFilters.conditions.rules', [['field' => 'company', 'condition' => 'is_any_of', 'value' => [$first[0]->getKey()]]]);
 
-    $mixed = livewire(ListPeople::class)->set('tableFilters.conditions.rules', [['field' => 'company', 'condition' => 'is_any_of', 'value' => [$first[0]->getKey(), $inSecond->getKey()]]]);
+    $mixed = livewire(ListPeople::class)->loadTable()->set('tableFilters.conditions.rules', [['field' => 'company', 'condition' => 'is_any_of', 'value' => [$first[0]->getKey(), $inSecond->getKey()]]]);
 
     expect(filterBarShownNames($none))->toBe(['Lone Second'])
         ->and(filterBarShownNames($foreign))->toBe(['At Second', 'Lone Second'])
@@ -275,7 +280,7 @@ function filterBarForeignCompany(string $name): Company
 
 function filterBarSearch(mixed $test, string $page, string $field, string $search = ''): array
 {
-    return livewire($page)->instance()->searchFilterOptions($field, $search);
+    return livewire($page)->loadTable()->instance()->searchFilterOptions($field, $search);
 }
 
 it('searches the records of a relation field by name inside the workspace', function (): void {
@@ -291,10 +296,10 @@ it('searches the records of a relation field by name inside the workspace', func
 });
 
 it('keeps a lookup inside the user workspace even when the panel tenant is another', function (string $page, string $field): void {
-    filterBarField($this->user, 'opportunity', 'partner', CustomFieldType::RECORD->value, lookup: 'company');
+    filterBarField($this->user, 'opportunity', 'partner', CustomAttributeType::RECORD->value, lookup: 'company');
     $other = Workspace::factory()->create(['personal_workspace' => false]);
     $foreign = Company::withoutEvents(fn (): Company => Company::factory()->create(['name' => 'Zeta Foreign', 'workspace_id' => $other->getKey()]));
-    $component = livewire($page);
+    $component = livewire($page)->loadTable();
 
     Filament::setTenant($other);
 
@@ -302,7 +307,7 @@ it('keeps a lookup inside the user workspace even when the panel tenant is anoth
         ->and($component->instance()->searchFilterOptions($field, 'zeta'))->toBe([]);
 })->with([
     'a relation field' => [ListPeople::class, 'company'],
-    'a record custom field' => [ListOpportunities::class, 'custom_fields.partner'],
+    'a record custom attribute' => [ListOpportunities::class, 'custom_attributes.partner'],
 ]);
 
 it('searches members of this workspace and no one else', function (): void {
@@ -336,10 +341,10 @@ it('marks a company with its logo or the company icon and a person with the pers
     $logo->addMediaFromString(onePixelPng())->usingFileName('logo.png')->toMediaCollection(Company::LOGO_MEDIA_COLLECTION);
     filterBarRecord($this->user, Company::class, 'Acme Plain');
     filterBarRecord($this->user, People::class, 'Acme Person');
-    filterBarField($this->user, 'opportunity', 'contact_pick', CustomFieldType::RECORD->value, lookup: 'people');
+    filterBarField($this->user, 'opportunity', 'contact_pick', CustomAttributeType::RECORD->value, lookup: 'people');
 
     $companies = collect(filterBarSearch($this, ListPeople::class, 'company', 'acme'))->keyBy('label');
-    $people = filterBarSearch($this, ListOpportunities::class, 'custom_fields.contact_pick', 'acme');
+    $people = filterBarSearch($this, ListOpportunities::class, 'custom_attributes.contact_pick', 'acme');
 
     expect($companies['Acme Logo'])->toMatchArray(['image' => $logo->fresh()->logo, 'icon' => CrmEntity::Company->iconPath(), 'circular' => false])
         ->and($companies['Acme Plain'])->toMatchArray(['image' => null, 'icon' => CrmEntity::Company->iconPath(), 'circular' => false])
@@ -351,7 +356,7 @@ it('looks up company logos without a query per company', function (): void {
         filterBarRecord($this->user, Company::class, "Logo {$number}")
             ->addMediaFromString(onePixelPng())->usingFileName("logo-{$number}.png")->toMediaCollection(Company::LOGO_MEDIA_COLLECTION);
     }
-    $component = livewire(ListPeople::class);
+    $component = livewire(ListPeople::class)->loadTable();
 
     DB::enableQueryLog();
     $found = $component->instance()->searchFilterOptions('company', 'logo');
@@ -364,7 +369,7 @@ it('looks up company logos without a query per company', function (): void {
 it('reads only the columns and the logo collection a company option needs', function (): void {
     filterBarRecord($this->user, Company::class, 'Logo Co')
         ->addMediaFromString(onePixelPng())->usingFileName('logo.png')->toMediaCollection(Company::LOGO_MEDIA_COLLECTION);
-    $component = livewire(ListPeople::class);
+    $component = livewire(ListPeople::class)->loadTable();
 
     DB::enableQueryLog();
     $component->instance()->searchFilterOptions('company', 'logo');
@@ -377,30 +382,35 @@ it('reads only the columns and the logo collection a company option needs', func
         ->toContain('"collection_name" = ?');
 });
 
-it('reads no media for records that carry no logo', function (string $page, string $entity, string $lookup, string $related): void {
-    filterBarField($this->user, $entity, 'pick', CustomFieldType::RECORD->value, lookup: $lookup);
+it('reads media in at most one query when searching linked records', function (string $page, string $entity, string $lookup, string $related, int $mediaQueries): void {
+    Storage::fake('local');
+    filterBarField($this->user, $entity, 'pick', CustomAttributeType::RECORD->value, lookup: $lookup);
     foreach (range(1, 3) as $number) {
-        filterBarRecord($this->user, $related, "Logo {$number}");
+        $record = filterBarRecord($this->user, $related, "Logo {$number}");
+
+        if ($record instanceof People) {
+            $record->addMedia(UploadedFile::fake()->image('face.jpg', 300, 300))->toMediaCollection(MediaCollection::Avatar->value);
+        }
     }
-    $component = livewire($page);
+    $component = livewire($page)->loadTable();
 
     DB::enableQueryLog();
-    $found = $component->instance()->searchFilterOptions('custom_fields.pick', 'logo');
+    $found = $component->instance()->searchFilterOptions('custom_attributes.pick', 'logo');
     $media = collect(DB::getQueryLog())->filter(fn (array $log): bool => str_contains($log['query'], '"media"'));
     DB::disableQueryLog();
 
-    expect($found)->toHaveCount(3)->and($media)->toHaveCount(0);
+    expect($found)->toHaveCount(3)->and($media)->toHaveCount($mediaQueries);
 })->with([
-    'people on an opportunity' => [ListOpportunities::class, 'opportunity', 'people', People::class],
-    'opportunities on a person' => [ListPeople::class, 'people', 'opportunity', Opportunity::class],
+    'people on an opportunity' => [ListOpportunities::class, 'opportunity', 'people', People::class, 1],
+    'opportunities on a person' => [ListPeople::class, 'people', 'opportunity', Opportunity::class, 0],
 ]);
 
-it('searches the lookup records of a record custom field', function (): void {
-    filterBarField($this->user, 'opportunity', 'partner', CustomFieldType::RECORD->value, lookup: 'company');
+it('searches the lookup records of a record custom attribute', function (): void {
+    filterBarField($this->user, 'opportunity', 'partner', CustomAttributeType::RECORD->value, lookup: 'company');
     filterBarRecord($this->user, Company::class, 'Acme Local');
     filterBarForeignCompany('Acme Foreign');
 
-    expect(array_column(filterBarSearch($this, ListOpportunities::class, 'custom_fields.partner', 'acme'), 'label'))->toBe(['Acme Local']);
+    expect(array_column(filterBarSearch($this, ListOpportunities::class, 'custom_attributes.partner', 'acme'), 'label'))->toBe(['Acme Local']);
 });
 
 it('caps a search at twenty options', function (): void {
@@ -432,12 +442,12 @@ it('returns nothing for a field that holds no records', function (string $field)
     'date' => ['created_at'],
     'choice' => ['creation_source'],
     'a field of another entity' => ['stale_days'],
-    'a custom field prefix alone' => ['custom_fields.'],
+    'a custom attribute prefix alone' => ['custom_attributes.'],
 ]);
 
 it('returns nothing for a viewer the policy keeps out of the related records', function (): void {
     filterBarRecord($this->user, Company::class, 'Acme');
-    $component = livewire(ListPeople::class);
+    $component = livewire(ListPeople::class)->loadTable();
     $this->user->forceFill(['email_verified_at' => null])->save();
 
     expect($component->instance()->searchFilterOptions('company', ''))->toBe([]);
@@ -447,7 +457,8 @@ it('drops a phone value the shared filter would reject', function (string $value
     [$page, , , $records] = filterBarScenario('phones', $this->user);
 
     livewire($page)
-        ->set('tableFilters.conditions.rules', [['field' => 'custom_fields.mobile', 'condition' => 'is', 'value' => $value]])
+        ->loadTable()
+        ->set('tableFilters.conditions.rules', [['field' => 'custom_attributes.mobile', 'condition' => 'is', 'value' => $value]])
         ->assertCountTableRecords(count($records));
 })->with(['+abc', '+1 (555)', '+', '++1415', '+1415555019x', '+1234567890123456789']);
 
@@ -455,14 +466,15 @@ it('still narrows by a full phone number', function (): void {
     [$page, , , $records] = filterBarScenario('phones', $this->user);
 
     livewire($page)
-        ->set('tableFilters.conditions.rules', [['field' => 'custom_fields.mobile', 'condition' => 'is', 'value' => '+1 415 555 0100']])
+        ->loadTable()
+        ->set('tableFilters.conditions.rules', [['field' => 'custom_attributes.mobile', 'condition' => 'is', 'value' => '+1 415 555 0100']])
         ->assertCanSeeTableRecords([$records[0]])
         ->assertCountTableRecords(1);
 });
 
 it('never gives a native field a raw lang key for a label', function (string $page, string $model): void {
     $entity = CrmEntity::tryFromModel(new $model);
-    $labelled = livewire($page)->instance()->filterFieldCatalog();
+    $labelled = livewire($page)->loadTable()->instance()->filterFieldCatalog();
 
     foreach ([FilterFieldCatalog::for($entity, $this->user), $labelled] as $catalog) {
         foreach ($catalog as $field) {
@@ -509,8 +521,8 @@ it('drops a rule that cannot apply and keeps the others, from a view, the url an
 
 it('drops a text value past the cap on a multi text field and still renders', function (string $how): void {
     filterBarRecord($this->user, People::class, 'Ann', values: ['emails' => ['ann@acme.com']]);
-    $long = ['field' => 'custom_fields.emails', 'condition' => 'contains', 'value' => str_repeat('a', 300)];
-    $good = ['field' => 'custom_fields.emails', 'condition' => 'contains', 'value' => 'acme'];
+    $long = ['field' => 'custom_attributes.emails', 'condition' => 'contains', 'value' => str_repeat('a', 300)];
+    $good = ['field' => 'custom_attributes.emails', 'condition' => 'contains', 'value' => 'acme'];
 
     $component = filterBarOpen($this, $how, ListPeople::class, CrmEntity::People, filterBarRulesState([$long, $good]))->assertOk();
 
@@ -534,14 +546,14 @@ it('drops a stale option id from a list and the rule when none remain', function
     $first = filterBarOptionId($this->user, 'opportunity', 'stage', 0);
     $stale = '01J8Z4Y6T5Q2M9N3B7K1W0X8VD';
     $rules = [
-        ['field' => 'custom_fields.stage', 'condition' => 'is_none_of', 'value' => [$stale]],
-        ['field' => 'custom_fields.stage', 'condition' => 'is_any_of', 'value' => [$stale, $first]],
+        ['field' => 'custom_attributes.stage', 'condition' => 'is_none_of', 'value' => [$stale]],
+        ['field' => 'custom_attributes.stage', 'condition' => 'is_any_of', 'value' => [$stale, $first]],
     ];
 
     $component = filterBarOpen($this, $how, $page, CrmEntity::Opportunity, filterBarRulesState($rules));
 
     expect(filterBarShownNames($component))->toBe(['First'])
-        ->and($component->get('tableFilters.conditions.rules'))->toBe([['field' => 'custom_fields.stage', 'condition' => 'is_any_of', 'value' => [$first]]]);
+        ->and($component->get('tableFilters.conditions.rules'))->toBe([['field' => 'custom_attributes.stage', 'condition' => 'is_any_of', 'value' => [$first]]]);
 })->with(['view', 'url', 'set']);
 
 it('drops a member who left the workspace and keeps me', function (string $how): void {
@@ -570,19 +582,19 @@ it('drops a record of another workspace and never prints its name', function (st
 })->with(['view', 'url', 'set']);
 
 it('keeps the same rule on a free text tags field without looking its values up', function (): void {
-    filterBarField($this->user, 'company', 'labels', CustomFieldType::TAGS_INPUT->value);
+    filterBarField($this->user, 'company', 'labels', CustomAttributeType::TAGS_INPUT->value);
     filterBarRecord($this->user, Company::class, 'Vip', values: ['labels' => ['vip']]);
     filterBarRecord($this->user, Company::class, 'Plain');
-    $rules = [['field' => 'custom_fields.labels', 'condition' => 'has_any_of', 'value' => ['vip']]];
+    $rules = [['field' => 'custom_attributes.labels', 'condition' => 'has_any_of', 'value' => ['vip']]];
 
-    $component = livewire(ListCompanies::class)->set('tableFilters.conditions.rules', $rules);
+    $component = livewire(ListCompanies::class)->loadTable()->set('tableFilters.conditions.rules', $rules);
 
     expect(filterBarShownNames($component))->toBe(['Vip'])
         ->and($component->get('tableFilters.conditions.rules'))->toBe($rules);
 });
 
 it('reads the distinct stored tags once when the company list renders', function (): void {
-    filterBarField($this->user, 'company', 'labels', CustomFieldType::TAGS_INPUT->value);
+    filterBarField($this->user, 'company', 'labels', CustomAttributeType::TAGS_INPUT->value);
     filterBarRecord($this->user, Company::class, 'Vip', values: ['labels' => ['vip']]);
 
     DB::enableQueryLog();
@@ -594,9 +606,9 @@ it('reads the distinct stored tags once when the company list renders', function
 });
 
 it('searches member options without reading the stored tags of any attribute', function (): void {
-    filterBarField($this->user, 'company', 'labels', CustomFieldType::TAGS_INPUT->value);
+    filterBarField($this->user, 'company', 'labels', CustomAttributeType::TAGS_INPUT->value);
     filterBarRecord($this->user, Company::class, 'Vip', values: ['labels' => ['vip']]);
-    $component = livewire(ListCompanies::class);
+    $component = livewire(ListCompanies::class)->loadTable();
     Once::flush();
 
     DB::enableQueryLog();
@@ -611,7 +623,7 @@ it('keeps the first twenty conditions and drops the rest', function (): void {
     filterBarScenario('companies', $this->user);
     $rule = ['field' => 'name', 'condition' => 'contains', 'value' => 'o'];
 
-    $component = livewire(ListCompanies::class)->set('tableFilters.conditions.rules', array_fill(0, 500, $rule));
+    $component = livewire(ListCompanies::class)->loadTable()->set('tableFilters.conditions.rules', array_fill(0, 500, $rule));
 
     expect($component->get('tableFilters.conditions.rules'))->toHaveCount(FilterTree::MAX_CONDITIONS)
         ->and(filterBarShownNames($component))->toBe(['Acme Robotics', 'Globex']);
@@ -624,7 +636,7 @@ it('counts a relative period as two conditions', function (): void {
     );
     filterBarRecord($this->user, Company::class, 'Today');
 
-    $component = livewire(ListCompanies::class)->set('tableFilters.conditions.rules', $rules);
+    $component = livewire(ListCompanies::class)->loadTable()->set('tableFilters.conditions.rules', $rules);
 
     expect(array_column(array_column($component->get('tableFilters.conditions.rules'), 'value'), 'amount'))->toBe(range(1, 10))
         ->and(filterBarShownNames($component))->toBe(['Today']);
@@ -641,6 +653,7 @@ it('renders a page for a hostile query string or direct state', function (string
 
 it('survives a client that sets a filter to a string', function (string $page): void {
     livewire($page)
+        ->loadTable()
         ->set('tableFilters', ['trashed' => 'x', 'conditions' => 'y'])
         ->assertOk()
         ->assertSet('tableFilters.trashed.value', null)
@@ -649,6 +662,7 @@ it('survives a client that sets a filter to a string', function (string $page): 
 
 it('survives a client that calls the filter setters with nothing or the wrong type', function (string $page, string $model, string $method, array $arguments, ?int $trashed): void {
     livewire($page)
+        ->loadTable()
         ->call('setDeletedRecordsFilter', 'included')
         ->call($method, ...$arguments)
         ->assertOk()
@@ -665,6 +679,7 @@ it('clears a rule that was set when the client sends rules that are not a list',
     $rule = ['field' => 'creation_source', 'condition' => 'is_any_of', 'value' => ['api']];
 
     livewire($page)
+        ->loadTable()
         ->call('setFilterRules', [$rule])
         ->assertSet('tableFilters.conditions.rules', [$rule])
         ->call('setDeletedRecordsFilter', 'included')

@@ -7,19 +7,19 @@ namespace Relaticle\CustomAttributes\Rules;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Support\Facades\Validator;
-use Relaticle\CustomAttributes\Models\CustomField;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
 use Relaticle\CustomAttributes\Models\Scopes\TenantScope;
 
 final readonly class FitsDecimalPlaces implements ValidationRule
 {
     public function __construct(
-        private CustomField $customField,
+        private CustomAttribute $customAttribute,
         private string|int|null $entityId = null,
     ) {}
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
-        $decimalPlaces = $this->customField->getDecimalPlaces();
+        $decimalPlaces = $this->customAttribute->getDecimalPlaces();
         $rule = $decimalPlaces === 0 ? 'integer' : "decimal:0,{$decimalPlaces}";
 
         if (Validator::make(['value' => $value], ['value' => $rule])->passes()) {
@@ -41,7 +41,7 @@ final readonly class FitsDecimalPlaces implements ValidationRule
             return false;
         }
 
-        $stored = $this->customField->values()
+        $stored = $this->customAttribute->values()
             ->withoutGlobalScope(TenantScope::class)
             ->where('entity_id', $this->entityId)
             ->value('float_value');

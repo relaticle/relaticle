@@ -6,7 +6,7 @@ namespace Relaticle\CustomAttributes\Filament\Integration\Builders;
 
 use Illuminate\Support\Collection;
 use Relaticle\CustomAttributes\Filament\Integration\Factories\FieldComponentFactory;
-use Relaticle\CustomAttributes\Models\CustomField;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
 
 final class FormBuilder extends BaseBuilder
 {
@@ -22,6 +22,6 @@ final class FormBuilder extends BaseBuilder
     {
         $fieldComponentFactory = resolve(FieldComponentFactory::class);
 
-        return $this->getFields()->map(fn (CustomField $customField) => $fieldComponentFactory->create($customField));
+        return $this->getFields()->map(fn (CustomAttribute $customAttribute) => $fieldComponentFactory->create($customAttribute));
     }
 }

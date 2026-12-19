@@ -34,8 +34,9 @@ final class SearchTool extends Tool
     use HasReadOnlyToolAnnotations;
 
     /** @var list<string> */
-    private const array EXCLUDED_CUSTOM_FIELD_TYPES = [
+    private const array EXCLUDED_CUSTOM_ATTRIBUTE_TYPES = [
         'select',
+        'status',
         'multi-select',
         'radio',
         'checkbox-list',
@@ -47,7 +48,7 @@ final class SearchTool extends Tool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'query' => $schema->string()->description('Search query (case-insensitive substring match across names, titles, and the values of text, long text, rich text, email, phone, link, domain, and color custom attributes, also called custom fields, so note bodies and task descriptions match). Max 255 chars.')->required(),
+            'query' => $schema->string()->description('Search query (case-insensitive substring match across names, titles, and the values of text, long text, rich text, email, phone, link, domain, and color custom attributes, so note bodies and task descriptions match). Fields that link records are not searched here: filter a list tool by the link field instead, which matches the linked record by name. Max 255 chars.')->required(),
             'limit' => $schema->integer()->description('Max results per entity (default 5, max 20). Total payload up to 5×limit across companies, people, opportunities, tasks, and notes.')->default(5),
         ];
     }
@@ -59,6 +60,20 @@ final class SearchTool extends Tool
             'count' => $schema->integer()->required(),
             'truncated' => $schema->object()->required(),
         ];
+    }
+
+    // A link field's value row would hold a record id nobody types. It is left out by its
+    // definition, not its type key, because two field types link records.
+    private function relationshipSlot(QueryBuilder $query): QueryBuilder
+    {
+        $table = (string) config('custom-attributes.database.table_names.custom_attribute_relationships');
+
+        return $query->selectRaw('1')
+            ->from($table)
+            ->where(function (QueryBuilder $slot) use ($table): void {
+                $slot->whereColumn("{$table}.from_field_id", 'cf.id')
+                    ->orWhereColumn("{$table}.to_field_id", 'cf.id');
+            });
     }
 
     public function handle(Request $request): Response|ResponseFactory
@@ -101,7 +116,7 @@ final class SearchTool extends Tool
                 ->where('workspace_id', $workspace->getKey())
                 ->where(function (Builder $builder) use ($field, $query, $phonePattern, $workspace, $entityType, $table): void {
                     $builder->where($field, 'ilike', "%{$query}%");
-                    $this->orMatchesCustomFields($builder, $entityType, $table, $query, $phonePattern, $workspace);
+                    $this->orMatchesCustomAttributes($builder, $entityType, $table, $query, $phonePattern, $workspace);
                 })
                 ->orderBy($field)
                 ->orderBy('id')
@@ -142,17 +157,18 @@ final class SearchTool extends Tool
     /**
      * @param  Builder<Model>  $builder
      */
-    private function orMatchesCustomFields(Builder $builder, string $entityType, string $table, string $query, ?string $phonePattern, Workspace $workspace): void
+    private function orMatchesCustomAttributes(Builder $builder, string $entityType, string $table, string $query, ?string $phonePattern, Workspace $workspace): void
     {
         $builder->orWhereExists(function (QueryBuilder $sub) use ($entityType, $table, $query, $phonePattern, $workspace): void {
             $sub->selectRaw('1')
-                ->from('custom_field_values as cfv')
-                ->join('custom_fields as cf', 'cf.id', '=', 'cfv.custom_field_id')
+                ->from('custom_attribute_values as cfv')
+                ->join('custom_attributes as cf', 'cf.id', '=', 'cfv.custom_attribute_id')
                 ->whereColumn('cfv.entity_id', "{$table}.id")
                 ->where('cfv.entity_type', $entityType)
                 ->where('cfv.tenant_id', (string) $workspace->getKey())
                 ->where('cf.active', true)
-                ->whereNotIn('cf.type', self::EXCLUDED_CUSTOM_FIELD_TYPES)
+                ->whereNotIn('cf.type', self::EXCLUDED_CUSTOM_ATTRIBUTE_TYPES)
+                ->whereNotExists(fn (QueryBuilder $slot): QueryBuilder => $this->relationshipSlot($slot))
                 ->where(function (QueryBuilder $values) use ($query, $phonePattern): void {
                     $values->where(fn (QueryBuilder $plain): QueryBuilder => $plain->where('cf.type', '!=', 'rich-editor')->where('cfv.text_value', 'ilike', "%{$query}%"))
                         ->orWhereRaw(RichTextSearch::ELEMENT_CONDITION, ["%{$query}%"])

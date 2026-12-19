@@ -4,14 +4,11 @@ declare(strict_types=1);
 
 return [
     'navigation_label' => 'Access requests',
-    'tabs' => [
-        'aria' => 'Access request tabs',
+    'filters' => [
+        'direction' => 'Direction',
         'incoming' => 'Incoming',
         'outgoing' => 'Sent',
-    ],
-    'filters' => [
-        'label' => 'Status',
-        'all' => 'All',
+        'status' => 'Status',
     ],
     'statuses' => [
         'pending' => 'Pending',
@@ -28,7 +25,7 @@ return [
         'requested' => 'Requested',
     ],
     'search' => [
-        'placeholder' => 'Search by name or subject…',
+        'placeholder' => 'Search requests…',
     ],
     'request' => [
         'requested_incoming' => 'requested access',
@@ -46,19 +43,16 @@ return [
         ],
         'filtered_description' => 'Try a different filter or clear the active one.',
         'show_all' => 'Show all',
+        'show_sent' => 'Show sent requests',
+        'unavailable' => 'This request is unavailable.',
         'incoming_heading' => 'No incoming requests',
         'outgoing_heading' => 'No sent requests',
         'incoming_description' => 'When someone asks for access to one of your private emails, it will show up here.',
         'outgoing_description' => "You haven't asked for access to any emails yet.",
     ],
     'actions' => [
+        'all_sent' => 'All sent requests',
         'open_email' => 'Open email',
-        'approve' => [
-            'label' => 'Approve',
-            'modal_heading' => 'Approve access request',
-            'modal_description' => 'Grant :name access to this email?',
-            'modal_submit_label' => 'Approve',
-        ],
         'deny' => [
             'label' => 'Deny',
             'modal_heading' => 'Deny access request',
@@ -69,6 +63,7 @@ return [
             'label' => 'Cancel request',
             'modal_heading' => 'Cancel access request',
             'modal_description' => "Withdraw your request for access to :name's email?",
+            'keep' => 'Keep request',
             'modal_submit_label' => 'Cancel request',
         ],
         'fallback_user' => 'this user',

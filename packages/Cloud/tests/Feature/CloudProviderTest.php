@@ -4,16 +4,26 @@ declare(strict_types=1);
 
 use App\Contracts\Billing as BillingContract;
 use App\Contracts\Entitlements;
+use App\Enums\WorkspaceRole;
 use App\Features\Billing;
+use App\Models\People;
+use App\Models\User;
 use App\Models\Workspace;
 use App\Services\NoBilling;
 use App\Services\SelfHostedEntitlements;
+use App\Support\CurrentWorkspace;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Facades\DB;
 use Laravel\Pennant\Feature;
 use Relaticle\Cloud\Billing\Filament\Billing as BillingPage;
 use Relaticle\Cloud\Billing\StripeBilling;
 use Relaticle\Cloud\CloudServiceProvider;
 use Relaticle\Cloud\Entitlements\PlanEntitlements;
 use Relaticle\Cloud\Marketing\Http\Controllers\AssistantPagesController;
+use Relaticle\Enrichment\Data\LinkedInSuggestion;
+use Relaticle\Enrichment\Data\LookupInputs;
+use Relaticle\Enrichment\LinkedInPilot;
+use Relaticle\Enrichment\LinkedInReview;
 
 mutates(CloudServiceProvider::class, PlanEntitlements::class, StripeBilling::class, NoBilling::class);
 
@@ -127,4 +137,76 @@ it('never lets an inactivity deletion proceed when billing is off', function ():
     Feature::define(Billing::class, false);
 
     expect(resolve(BillingContract::class)->inactivityDeletionStands(Workspace::factory()->make()))->toBeFalse();
+});
+
+it('gives only the HQ workspace an enrichment allowance when billing is on', function (): void {
+    Feature::define(Billing::class, true);
+    $hq = Workspace::factory()->create();
+    $other = Workspace::factory()->create();
+    config(['hq.workspace_id' => $hq->getKey(), 'enrichment.treg.token' => 'offline-only']);
+
+    expect(resolve(Entitlements::class)->enrichmentAllowance($hq))->toBe(500)
+        ->and(resolve(Entitlements::class)->enrichmentAllowance($other))->toBe(0);
+});
+
+it('gives no hosted workspace an enrichment allowance while the HQ workspace is unset', function (): void {
+    Feature::define(Billing::class, true);
+    config(['hq.workspace_id' => null]);
+
+    expect(resolve(Entitlements::class)->enrichmentAllowance(Workspace::factory()->create()))->toBe(0);
+});
+
+it('gives a self-hosted workspace the configured allowance only once a provider token is set', function (): void {
+    Feature::define(Billing::class, false);
+    $workspace = Workspace::factory()->create();
+    config(['enrichment.allowance' => 120, 'enrichment.treg.token' => null]);
+
+    expect(resolve(Entitlements::class)->enrichmentAllowance($workspace))->toBe(0);
+
+    config(['enrichment.treg.token' => 'offline-only']);
+
+    expect(resolve(Entitlements::class)->enrichmentAllowance($workspace))->toBe(120);
+});
+
+it('offers enrichment for the HQ workspace alone, whichever workspace is open', function (): void {
+    Feature::define(Billing::class, true);
+    $user = User::factory()->withWorkspace()->create();
+    $hq = $user->currentWorkspace;
+    $other = Workspace::factory()->create();
+    $other->users()->attach($user, ['role' => WorkspaceRole::Member->value]);
+    config([
+        'hq.workspace_id' => $hq->getKey(),
+        'enrichment.live' => true,
+        'enrichment.treg.token' => 'offline-only',
+        'enrichment.treg.org' => 42,
+        'enrichment.treg.daily_micro' => 100000,
+    ]);
+
+    foreach ([$hq, $other] as $open) {
+        resolve(CurrentWorkspace::class)->set($open);
+
+        expect($user->can('offer-enrichment', $hq->getKey()))->toBeTrue()
+            ->and($user->can('offer-enrichment', $other->getKey()))->toBeFalse()
+            ->and(LinkedInPilot::allowance($hq->getKey()))->toBe(500)
+            ->and(LinkedInPilot::allowance($other->getKey()))->toBe(0);
+    }
+});
+
+it('reads a review stored under its pre-move class names', function (): void {
+    config(['cache.stores.redis' => ['driver' => 'database', 'connection' => null, 'table' => 'cache', 'lock_connection' => null]]);
+    $user = User::factory()->withWorkspace()->create();
+    resolve(CurrentWorkspace::class)->set($user->currentWorkspace);
+    $person = People::factory()->recycle([$user, $user->currentWorkspace])->create();
+    $review = LinkedInReview::start($user, $person, new LookupInputs($person->id, 'nora@example.test', 'Nora Reyes', null, 'linkedin'))
+        ->transition($user, 'ready', [new LinkedInSuggestion('https://www.linkedin.com/in/nora', 'Nora Reyes', 'Founder', null, [])]);
+
+    $row = fn (): Builder => DB::table('cache')->where('key', 'like', '%:request:'.$review->id);
+    $header = fn (string $class): string => 'O:'.strlen($class).':"'.$class.'"';
+    $row()->update(['value' => strtr((string) $row()->value('value'), [
+        $header(LinkedInReview::class) => $header('Relaticle\Cloud\Enrichment\LinkedInReview'),
+        $header(LinkedInSuggestion::class) => $header('Relaticle\Cloud\Enrichment\Data\LinkedInSuggestion'),
+    ])]);
+
+    expect($row()->value('value'))->toContain($header('Relaticle\Cloud\Enrichment\LinkedInReview'), $header('Relaticle\Cloud\Enrichment\Data\LinkedInSuggestion'))
+        ->and(LinkedInReview::find($user, $review->id)?->suggestions[0]->url)->toBe('https://www.linkedin.com/in/nora');
 });

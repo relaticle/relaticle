@@ -6,21 +6,23 @@ namespace Relaticle\Documentation\Facts;
 
 use App\Concerns\ResolvesUpsertMatch;
 use App\Data\ListQuery;
-use App\Enums\CustomFields\CompanyField;
-use App\Enums\CustomFields\PeopleField;
+use App\Enums\CustomAttributes\CompanyField;
+use App\Enums\CustomAttributes\PeopleField;
 use App\Enums\Plan;
 use App\Enums\WorkspaceCapability;
 use App\Features\Billing;
 use App\Features\EmailIntegration;
 use App\Models\Note;
 use App\Models\WorkspaceInvitation;
+use App\Rules\OwnedLinkTargets;
 use App\Services\Notifications\DigestService;
-use App\Support\CustomFieldDefinitionValidator;
+use App\Support\CustomAttributeDefinitionValidator;
 use App\Support\Media\UploadAllowlist;
 use App\Support\Workspaces\InvitationCeiling;
 use App\Support\Workspaces\RoleOptions;
 use Carbon\CarbonInterval;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Number;
 use Laravel\Passport\Passport;
 use Laravel\Pennant\Feature;
@@ -40,6 +42,7 @@ use Relaticle\EmailIntegration\Models\EmailSignature;
 use Relaticle\EmailIntegration\Models\EmailTemplate;
 use Relaticle\EmailIntegration\Services\ForwardAttachmentCopyService;
 use Relaticle\EmailIntegration\Support\EmailForAgent;
+use Relaticle\Enrichment\LinkedInPilot;
 use Relaticle\ImportWizard\Enums\ImportEntityType;
 
 final readonly class CoreFacts
@@ -54,6 +57,8 @@ final readonly class CoreFacts
             __(' and '),
         ));
         $facts->define('api.limits', self::apiLimits(...));
+        $facts->define('api.extra_resources', self::enrichmentResource(...));
+        $facts->define('mcp.extra_tools', self::enrichmentTools(...));
 
         foreach (['workspace', 'read', 'write'] as $counter) {
             $facts->define("api.{$counter}_limit", fn (): string => (string) Number::format(Plan::default()->apiLimits()[$counter]));
@@ -65,6 +70,7 @@ final readonly class CoreFacts
         $facts->define('api.query_body_limit', fn (): string => DocFacts::fileSize(ListQuery::REST_MAX_BODY_KILOBYTES * 1024));
         // PHP forbids reading ResolvesUpsertMatch's constants directly, and every class using it lives in App\Http.
         $facts->define('api.upsert_match_limit', fn (): string => (string) Number::format((int) new ReflectionClassConstant(ResolvesUpsertMatch::class, 'REPORTED_MATCH_LIMIT')->getValue()));
+        $facts->define('links.max_ids', fn (): string => (string) Number::format(OwnedLinkTargets::MAX_IDS));
 
         $facts->define('roles.matrix', self::roleMatrix(...));
 
@@ -81,9 +87,9 @@ final readonly class CoreFacts
         $facts->define('members.workspace_invites_per_day', fn (): string => (string) Number::format(InvitationCeiling::WORKSPACE_PER_DAY));
         $facts->define('members.sender_invites_per_hour', fn (): string => (string) Number::format(InvitationCeiling::INVITER_PER_HOUR));
         $facts->define('workspaces.max_owned', fn (): string => (string) Number::format(config()->integer('relaticle.workspaces.max_owned_per_user')));
-        $facts->define('attributes.max_name_length', fn (): string => (string) Number::format(CustomFieldDefinitionValidator::NAME_MAX_LENGTH));
-        $facts->define('attributes.max_per_record_type', fn (): string => (string) Number::format(CustomFieldDefinitionValidator::maxFields()));
-        $facts->define('attributes.max_options', fn (): string => (string) Number::format(CustomFieldDefinitionValidator::maxOptions()));
+        $facts->define('attributes.max_name_length', fn (): string => (string) Number::format(CustomAttributeDefinitionValidator::NAME_MAX_LENGTH));
+        $facts->define('attributes.max_per_record_type', fn (): string => (string) Number::format(CustomAttributeDefinitionValidator::maxFields()));
+        $facts->define('attributes.max_options', fn (): string => (string) Number::format(CustomAttributeDefinitionValidator::maxOptions()));
         $facts->define('records.max_domains', fn (): string => (string) Number::format(CompanyField::DOMAINS->getMaxValues()));
         $facts->define('records.max_emails', fn (): string => (string) Number::format(PeopleField::EMAILS->getMaxValues()));
         $facts->define('activity.retention_days', fn (): string => (string) Number::format(config()->integer('activitylog.clean_after_days')));
@@ -177,6 +183,32 @@ final readonly class CoreFacts
     private static function recordTypeLabel(ImportEntityType $type): string
     {
         return app()->getLocale() === 'de' ? $type->label() : mb_strtolower($type->label());
+    }
+
+    private static function enrichmentResource(): string
+    {
+        return Route::has('enrichments.store')
+            ? '| Enrichment (private pilot) | `/v1/enrichments` requires `read`, `update` and `enrichment:use` on a workspace token. |'
+            : '';
+    }
+
+    private static function enrichmentTools(): string
+    {
+        if (! LinkedInPilot::configured()) {
+            return '';
+        }
+
+        return <<<'MD'
+            ### Private enrichment pilot
+
+            These additional tools require an editor connection with `enrichment:use`. Only grant this permission to clients you trust to ask before spending and saving.
+
+            1. Call `request-enrichment-tool` with `kind: people.linkedin` and the person’s `record_id`. Show the notice, inputs, recipients and monthly limit.
+            2. Ask whether the user has these details outside synced email and calendars and wants to spend one lookup. If confirmed, pass the returned `id` to `run-enrichment-tool`.
+            3. Recover a lost response with `get-enrichment-tool` and the same `id`. Use the same token throughout. Requests expire after ten minutes.
+            4. Show each profile and its evidence. Only after a selection, pass `id` and `suggestion_id` to `apply-enrichment-tool` to save the URL.
+            5. If the user declines either step, call `dismiss-enrichment-tool` with `id`. The person stays unchanged.
+            MD;
     }
 
     private static function apiLimits(): string

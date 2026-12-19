@@ -6,8 +6,8 @@ namespace Relaticle\EmailIntegration\Livewire;
 
 use App\Filament\Components\RecordChip;
 use App\Models\Company;
-use App\Models\CustomField;
-use App\Models\CustomFieldValue;
+use App\Models\CustomAttribute;
+use App\Models\CustomAttributeValue;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\User;
@@ -1078,7 +1078,7 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
                 ->label(__('filament/emails/composer.fields.message'))
                 ->hiddenLabel()
                 ->resizableImages()
-                ->fileAttachmentsDisk(EmailAttachment::DISK)
+                ->fileAttachmentsDisk(EmailAttachment::disk())
                 ->fileAttachmentsDirectory(fn (): string => EmailAttachment::composeImagesDirectory((string) $this->authUser()->current_workspace_id))
                 ->fileAttachmentsVisibility('private')
                 // The local disk cannot sign a URL, and Storage::url() points at the public disk.
@@ -1135,6 +1135,7 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
             ->where('workspace_id', $workspaceId)
             ->orderBy('name')
             ->limit(300)
+            ->with('media')
             ->get(['id', 'name', 'company_id']);
 
         $peopleIds = [];
@@ -1361,24 +1362,24 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
             return [];
         }
 
-        $emailField = CustomField::query()
+        $emailField = CustomAttribute::query()
             ->withoutGlobalScopes()
             ->where('tenant_id', $workspaceId)
             ->where('entity_type', 'people')
             ->where('code', 'emails')
             ->first();
 
-        if (! $emailField instanceof CustomField) {
+        if (! $emailField instanceof CustomAttribute) {
             return [];
         }
 
         $entries = [];
 
-        foreach (CustomFieldValue::query()
+        foreach (CustomAttributeValue::query()
             ->withoutGlobalScopes()
             ->where('tenant_id', $workspaceId)
             ->where('entity_type', 'people')
-            ->where('custom_field_id', $emailField->getKey())
+            ->where('custom_attribute_id', $emailField->getKey())
             ->whereIn('entity_id', $peopleIds)
             ->get(['entity_id', 'json_value']) as $value) {
             $email = $this->primaryEmailFromValue($value->json_value);
@@ -1687,7 +1688,7 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
         $names = [];
 
         foreach ($files as $file) {
-            $path = (string) $file->store('email-attachments', EmailAttachment::DISK);
+            $path = (string) $file->store('email-attachments', EmailAttachment::disk());
             $paths[] = $path;
             $names[$path] = $file->getClientOriginalName();
         }

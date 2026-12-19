@@ -141,7 +141,8 @@ describe('Legal pages', function () {
         $response->assertSeeText('Deleted with their records after 60 days without a sign-in or a plan. We email the owner 14 days and 5 days before.');
         $response->assertSee('Relaticle');
         $response->assertSee('privacy@relaticle.com');
-        $response->assertSee('November 4, 2026');
+        $response->assertSee('December 14, 2026');
+        $response->assertSee('Treg')->assertSee('Descovo')->assertSee('HarvestAPI');
         $response->assertSee('We honor Do Not Track and Global Privacy Control for Fathom tracking and first-party acquisition capture.');
         $response->assertSee('Data from a self-hosted installation stays on your servers unless you configure an external integration.');
         $response->assertSee('That integration may send authorized data to its provider.');
@@ -513,13 +514,13 @@ it('renders the hero tabs in their first state before any script runs', function
 
     $classes = collect($tabs)->mapWithKeys(fn (array $tab): array => [$tab[1] => Str::between($tab[0], ' class="', '"')]);
 
-    expect($classes->keys()->all())->toBe(['ai-agent', 'pipeline', 'companies', 'custom-fields'])
+    expect($classes->keys()->all())->toBe(['ai-agent', 'pipeline', 'companies', 'custom-attributes'])
         ->and($classes['ai-agent'])->toContain('border-gray-200')
         ->and($classes->except('ai-agent')->all())->each->toContain('border-transparent');
 });
 
 it('colours the board mock stages by their stable key in every language', function (): void {
-    Lang::addLines(['enums/custom-fields.opportunity.stage.options.prospecting' => 'Akquise'], 'de');
+    Lang::addLines(['enums/custom-attributes.opportunity.stage.options.prospecting' => 'Akquise'], 'de');
 
     $html = Locales::within('de', fn (): string => view('cloud::marketing.home.partials.board-mock')->render());
 

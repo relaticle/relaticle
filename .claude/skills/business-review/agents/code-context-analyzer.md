@@ -52,7 +52,7 @@ Write a single JSON object to `<REVIEW_DIR>/code-context.json`:
     "Touched app/Filament/Resources/ but did NOT touch app/Models/Company.php, so the fillable list may be missing the new column; verify model accepts it."
   ],
   "blind_spots": [
-    "CustomFieldValue model not in the diff but used by the package's UsesCustomFields trait, so confirm tenant context behavior under the new schema."
+    "CustomAttributeValue model not in the diff but used by the package's UsesCustomAttributes trait, so confirm tenant context behavior under the new schema."
   ],
   "skipped": [
     {"file": "composer.lock", "reason": "lockfile"},

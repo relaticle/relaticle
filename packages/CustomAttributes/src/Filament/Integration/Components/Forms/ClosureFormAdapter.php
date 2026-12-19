@@ -9,7 +9,7 @@ use Filament\Forms\Components\Field;
 use Filament\Forms\Components\Select;
 use Relaticle\CustomAttributes\Filament\Integration\Base\AbstractFormComponent;
 use Relaticle\CustomAttributes\Filament\Integration\Concerns\Forms\ConfiguresColorOptions;
-use Relaticle\CustomAttributes\Models\CustomField;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
 use Relaticle\CustomAttributes\Services\ValidationService;
 
 /**
@@ -36,18 +36,18 @@ final readonly class ClosureFormAdapter extends AbstractFormComponent
      * Implementation of AbstractFormComponent's create() method.
      * Calls the user's Closure and automatically applies built-in features.
      */
-    public function create(CustomField $customField): Field
+    public function create(CustomAttribute $customAttribute): Field
     {
-        $field = ($this->closure)($customField);
+        $field = ($this->closure)($customAttribute);
 
         // Apply built-in features automatically for choice fields
-        if ($customField->isChoiceField() && ! $customField->typeData->withoutUserOptions) {
-            $field = $this->applyUserDefinedOptions($field, $customField);
+        if ($customAttribute->isChoiceField() && ! $customAttribute->typeData->withoutUserOptions) {
+            $field = $this->applyUserDefinedOptions($field, $customAttribute);
         }
 
         // Apply color options if enabled
-        if ($this->hasColorOptionsEnabled($customField)) {
-            return $this->applyColorOptions($field, $customField);
+        if ($this->hasColorOptionsEnabled($customAttribute)) {
+            return $this->applyColorOptions($field, $customAttribute);
         }
 
         return $field;
@@ -56,13 +56,13 @@ final readonly class ClosureFormAdapter extends AbstractFormComponent
     /**
      * Apply user-defined options to choice fields automatically.
      */
-    private function applyUserDefinedOptions(Field $field, CustomField $customField): Field
+    private function applyUserDefinedOptions(Field $field, CustomAttribute $customAttribute): Field
     {
         if (method_exists($field, 'options')) {
             // Only apply if field doesn't already have options configured
             $existingOptions = method_exists($field, 'getOptions') ? $field->getOptions() : null;
             if (blank($existingOptions)) {
-                $options = $this->getCustomFieldOptions($customField);
+                $options = $this->getCustomAttributeOptions($customAttribute);
                 $field->options($options);
             }
         }
@@ -73,10 +73,10 @@ final readonly class ClosureFormAdapter extends AbstractFormComponent
     /**
      * Apply color options based on field type.
      */
-    private function applyColorOptions(Field $field, CustomField $customField): Field
+    private function applyColorOptions(Field $field, CustomAttribute $customAttribute): Field
     {
         if (method_exists($field, 'options') && $field instanceof Select) {
-            $coloredOptions = $this->getSelectColoredOptions($customField);
+            $coloredOptions = $this->getSelectColoredOptions($customAttribute);
 
             return $field
                 ->native(false)

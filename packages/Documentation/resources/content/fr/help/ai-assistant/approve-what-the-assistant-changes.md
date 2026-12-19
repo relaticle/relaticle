@@ -3,7 +3,7 @@ title: Approuver les modifications proposées par Rela
 description: Rela prépare chaque modification sous forme de carte, et rien n'est enregistré avant votre approbation. Modifiez ou excluez une valeur avant.
 order: 2
 updated: "2026-12-04"
-related: [help/ai-assistant/ask-questions-about-your-data, help/getting-started/use-custom-fields, help/email-and-calendar/use-your-email-with-an-ai-assistant]
+related: [help/ai-assistant/ask-questions-about-your-data, help/getting-started/use-custom-attributes, help/email-and-calendar/use-your-email-with-an-ai-assistant]
 source: 2ce5a38517f1
 ---
 

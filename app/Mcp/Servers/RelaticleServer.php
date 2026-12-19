@@ -30,11 +30,16 @@ use App\Mcp\Tools\Email\RetryEmailTool;
 use App\Mcp\Tools\Email\SendEmailDraftTool;
 use App\Mcp\Tools\Email\SendEmailTool;
 use App\Mcp\Tools\Email\UpdateEmailDraftTool;
+use App\Mcp\Tools\Enrichment\ApplyEnrichmentTool;
+use App\Mcp\Tools\Enrichment\DismissEnrichmentTool;
+use App\Mcp\Tools\Enrichment\GetEnrichmentTool;
+use App\Mcp\Tools\Enrichment\RequestEnrichmentTool;
+use App\Mcp\Tools\Enrichment\RunEnrichmentTool;
 use App\Mcp\Tools\FetchTool;
 use App\Mcp\Tools\GetCrmSchemaTool;
 use App\Mcp\Tools\GetCrmSummaryTool;
 use App\Mcp\Tools\ListActivityTool;
-use App\Mcp\Tools\ListCustomFieldsTool;
+use App\Mcp\Tools\ListCustomAttributesTool;
 use App\Mcp\Tools\Note\AttachNoteToEntitiesTool;
 use App\Mcp\Tools\Note\CreateNoteTool;
 use App\Mcp\Tools\Note\DeleteNoteTool;
@@ -76,15 +81,13 @@ use Laravel\Mcp\Transport\JsonRpcResponse;
 use Override;
 
 #[Name('Relaticle CRM')]
-#[Version('2.0.0')]
-#[Instructions('Relaticle is an open-source CRM for small B2B teams. This connection works in one workspace, the one the user authorized. It holds companies (the businesses the team sells to), people (contacts at those companies), opportunities (deals, usually with a stage, an amount and a close date), and tasks and notes linked to any of them. The email tools read and send through the mailboxes the user connected. When the user names a record, call search first and act on the id it returns. Before setting a custom attribute (custom field), such as an opportunity stage, call get-crm-schema-tool for that entity: field codes and option labels differ per workspace. For counts and pipeline totals, call get-crm-summary-tool or aggregate-opportunities-tool instead of paging through lists. Creates, updates and deletes apply at once, within the user\'s role, and deleted records can be restored in Relaticle. Send email only when the user asked for it.')]
+#[Version('3.0.0')]
+#[Instructions('Relaticle is an open-source CRM for small B2B teams. This connection works in one workspace, the one the user authorized. It holds companies (the businesses the team sells to), people (contacts at those companies), opportunities (deals, usually with a stage, an amount and a close date), and tasks and notes linked to any of them. The email tools read and send through the mailboxes the user connected. When the user names a record, call search first and act on the id it returns. Before setting a custom attribute, such as an opportunity stage, call get-crm-schema-tool for that entity: field codes and option labels differ per workspace. For counts and pipeline totals, call get-crm-summary-tool or aggregate-opportunities-tool instead of paging through lists. Creates, updates and deletes apply at once, within the user\'s role, and deleted records can be restored in Relaticle. Send email only when the user asked for it.')]
 #[Icon('brand/logomark.svg', 'image/svg+xml', ['any'])]
 #[Icon('web-app-manifest-512x512.png', 'image/png', ['512x512'])]
 final class RelaticleServer extends Server
 {
-    public int $defaultPaginationLength = 50;
-
-    /** @var array<int, class-string<Tool>> */
+    /** @var array<int, class-string<Tool>|Tool> */
     protected array $tools = [
         WhoAmiTool::class,
         SearchTool::class,
@@ -93,7 +96,7 @@ final class RelaticleServer extends Server
         GetCrmSummaryTool::class,
         AggregateOpportunitiesTool::class,
         ListActivityTool::class,
-        ListCustomFieldsTool::class,
+        ListCustomAttributesTool::class,
         CreateUploadUrlTool::class,
         UploadFileTool::class,
         ListCompaniesTool::class,
@@ -152,6 +155,23 @@ final class RelaticleServer extends Server
     protected array $prompts = [
         CrmOverviewPrompt::class,
     ];
+
+    /** @var array<int, class-string<Tool>> */
+    private const array ENRICHMENT_TOOLS = [
+        RequestEnrichmentTool::class,
+        RunEnrichmentTool::class,
+        GetEnrichmentTool::class,
+        ApplyEnrichmentTool::class,
+        DismissEnrichmentTool::class,
+    ];
+
+    #[Override]
+    protected function boot(): void
+    {
+        $this->tools = [...$this->tools, ...self::ENRICHMENT_TOOLS];
+        $this->defaultPaginationLength = count($this->tools);
+        $this->maxPaginationLength = $this->defaultPaginationLength;
+    }
 
     #[Override]
     protected function runMethodHandle(JsonRpcRequest $request, ServerContext $context): iterable|JsonRpcResponse

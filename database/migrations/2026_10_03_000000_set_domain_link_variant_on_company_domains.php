@@ -9,7 +9,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        DB::table('custom_fields')
+        DB::table('custom_attributes')
             ->where('entity_type', 'company')
             ->where('code', 'domains')
             ->where('type', 'link')

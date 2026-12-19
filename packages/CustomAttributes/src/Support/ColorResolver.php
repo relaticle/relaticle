@@ -10,7 +10,7 @@ use Filament\Support\Facades\FilamentColor;
 use Filament\Support\View\Components\BadgeComponent;
 
 /**
- * Resolves color values to ensure consistency across all custom field components.
+ * Resolves color values to ensure consistency across all custom attribute components.
  *
  * Supports:
  * - Semantic colors (primary, danger, gray, etc.)

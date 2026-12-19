@@ -24,7 +24,7 @@ paths:
 ## Relation changes in the activity log
 
 A relation change is logged by record name through `App\Support\ActivityLog\RelationChangeLog`.
-It writes the `custom_field_changes` event with `type: relation` and a `{value, label}` pair per
+It writes the `custom_attribute_changes` event with `type: relation` and a `{value, label}` pair per
 side, because the timeline, the workspace Activity page, MCP, chat and the sysadmin panel already
 render that shape by label. `tests/Feature/ActivityLog/RelationChangeActivityTest.php` is the gate.
 

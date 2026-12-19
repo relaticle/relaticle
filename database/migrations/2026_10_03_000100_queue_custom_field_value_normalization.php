@@ -9,7 +9,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Artisan::queue('custom-fields:normalize-values', ['--force' => true])
+        Artisan::queue('custom-attributes:normalize-values', ['--force' => true])
             ->onQueue('imports')
             ->delay(now()->addMinutes(5))
             ->afterCommit();

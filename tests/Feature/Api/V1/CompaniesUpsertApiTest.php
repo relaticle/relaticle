@@ -5,19 +5,19 @@ declare(strict_types=1);
 use App\Enums\CreationSource;
 use App\Http\Controllers\Api\V1\CompaniesUpsertController;
 use App\Models\Company;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\User;
-use App\Queries\CustomFields\EntitiesByFieldValueQuery;
-use App\Support\CustomFields\CanonicalValue;
+use App\Queries\CustomAttributes\EntitiesByFieldValueQuery;
+use App\Support\CustomAttributes\CanonicalValue;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
-use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
+use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
 use Tests\Helpers\LegacyCompanyDomains;
-use Tests\Helpers\WorkspaceCustomField;
+use Tests\Helpers\WorkspaceCustomAttribute;
 
 mutates(
     CompaniesUpsertController::class,
@@ -30,9 +30,9 @@ beforeEach(function (): void {
     $this->workspace = $this->user->personalWorkspace();
 });
 
-function createCompanyCustomField(string $workspaceId, string $code, string $type, bool $unique = false): CustomField
+function createCompanyCustomAttribute(string $workspaceId, string $code, string $type, bool $unique = false): CustomAttribute
 {
-    return CustomField::forceCreate([
+    return CustomAttribute::forceCreate([
         'tenant_id' => $workspaceId,
         'entity_type' => 'company',
         'code' => $code,
@@ -41,18 +41,18 @@ function createCompanyCustomField(string $workspaceId, string $code, string $typ
         'sort_order' => 50,
         'active' => true,
         'system_defined' => false,
-        'settings' => new CustomFieldSettingsData(unique_per_entity_type: $unique),
+        'settings' => new CustomAttributeSettingsData(unique_per_entity_type: $unique),
     ]);
 }
 
 function writeCompanyDomains(string $workspaceId, string $companyId, mixed $domains): void
 {
-    DB::table('custom_field_values')->insert([
+    DB::table('custom_attribute_values')->insert([
         'id' => (string) Str::ulid(),
         'tenant_id' => $workspaceId,
         'entity_type' => 'company',
         'entity_id' => $companyId,
-        'custom_field_id' => WorkspaceCustomField::byCode($workspaceId, 'company', 'domains')->getKey(),
+        'custom_attribute_id' => WorkspaceCustomAttribute::byCode($workspaceId, 'company', 'domains')->getKey(),
         'json_value' => json_encode($domains),
     ]);
 }
@@ -70,7 +70,7 @@ it('creates a company and returns 201 when no company holds that domain', functi
     $response = $this->postJson('/api/v1/companies/upsert', [
         'match' => ['field' => 'domains', 'value' => 'acme.com'],
         'name' => 'Acme Corp',
-        'custom_fields' => ['domains' => ['acme.com']],
+        'custom_attributes' => ['domains' => ['acme.com']],
     ]);
 
     $response->assertCreated()->assertValid();
@@ -84,7 +84,7 @@ it('matches an existing company by domain case-insensitively and returns 200', f
     $created = $this->postJson('/api/v1/companies/upsert', [
         'match' => ['field' => 'domains', 'value' => 'acme.com'],
         'name' => 'Acme Corp',
-        'custom_fields' => ['domains' => ['acme.com']],
+        'custom_attributes' => ['domains' => ['acme.com']],
     ])->assertCreated();
 
     $companiesBefore = Company::query()->withoutGlobalScopes()->where('workspace_id', $this->workspace->id)->count();
@@ -108,13 +108,13 @@ it('matches a stored domain when the match value carries a scheme', function ():
     $created = $this->postJson('/api/v1/companies/upsert', [
         'match' => ['field' => 'domains', 'value' => 'acme.com'],
         'name' => 'Acme Corp',
-        'custom_fields' => ['domains' => ['acme.com']],
+        'custom_attributes' => ['domains' => ['acme.com']],
     ])->assertCreated();
 
     $response = $this->postJson('/api/v1/companies/upsert', [
         'match' => ['field' => 'domains', 'value' => ' https://ACME.com '],
         'name' => 'Acme Corporation',
-        'custom_fields' => ['domains' => ['https://acme.com']],
+        'custom_attributes' => ['domains' => ['https://acme.com']],
     ]);
 
     $response->assertOk();
@@ -128,7 +128,7 @@ it('matches a domain the api stored with its scheme', function (): void {
 
     $created = $this->postJson('/api/v1/companies', [
         'name' => 'Acme Corp',
-        'custom_fields' => ['domains' => ['https://acme.com']],
+        'custom_attributes' => ['domains' => ['https://acme.com']],
     ])->assertCreated();
 
     $response = $this->postJson('/api/v1/companies/upsert', [
@@ -185,7 +185,7 @@ it('stores the matched domain on the company it creates', function (): void {
         'name' => 'Acme Corp',
     ])->assertCreated();
 
-    expect(collect($created->json('data.attributes.custom_fields.domains'))->pluck('id')->all())->toBe(['acme.com']);
+    expect(collect($created->json('data.attributes.custom_attributes.domains'))->pluck('id')->all())->toBe(['acme.com']);
 
     $this->postJson('/api/v1/companies/upsert', [
         'match' => ['field' => 'domains', 'value' => 'acme.com'],
@@ -193,15 +193,15 @@ it('stores the matched domain on the company it creates', function (): void {
     ])->assertOk()->assertJsonPath('data.id', $created->json('data.id'));
 });
 
-it('matches a unique text custom field case-insensitively', function (): void {
-    createCompanyCustomField($this->workspace->id, 'registry_id', 'text', unique: true);
+it('matches a unique text custom attribute case-insensitively', function (): void {
+    createCompanyCustomAttribute($this->workspace->id, 'registry_id', 'text', unique: true);
 
     Sanctum::actingAs($this->user);
 
     $created = $this->postJson('/api/v1/companies/upsert', [
         'match' => ['field' => 'registry_id', 'value' => 'AB-1234'],
         'name' => 'Acme Corp',
-        'custom_fields' => ['registry_id' => 'AB-1234'],
+        'custom_attributes' => ['registry_id' => 'AB-1234'],
     ])->assertCreated();
 
     $response = $this->postJson('/api/v1/companies/upsert', [
@@ -223,7 +223,7 @@ it('treats like wildcards in a domain literally', function (): void {
     $this->postJson('/api/v1/companies/upsert', [
         'match' => ['field' => 'domains', 'value' => 'acme_.com'],
         'name' => 'Another Acme',
-        'custom_fields' => ['domains' => ['another-acme.com']],
+        'custom_attributes' => ['domains' => ['another-acme.com']],
     ])->assertCreated();
 
     $this->assertDatabaseHas('companies', ['id' => $company->id, 'name' => 'Acme Corp']);
@@ -256,7 +256,7 @@ it('matches an existing company on a second domain', function (): void {
     $created = $this->postJson('/api/v1/companies/upsert', [
         'match' => ['field' => 'domains', 'value' => 'acme.com'],
         'name' => 'Acme Corp',
-        'custom_fields' => ['domains' => ['acme.com', 'acme.io']],
+        'custom_attributes' => ['domains' => ['acme.com', 'acme.io']],
     ])->assertCreated();
 
     $response = $this->postJson('/api/v1/companies/upsert', [
@@ -269,24 +269,24 @@ it('matches an existing company on a second domain', function (): void {
     expect($response->json('data.id'))->toBe($created->json('data.id'));
 });
 
-it('merges custom fields on update without wiping unmapped fields', function (): void {
+it('merges custom attributes on update without wiping unmapped fields', function (): void {
     Sanctum::actingAs($this->user);
 
     $this->postJson('/api/v1/companies/upsert', [
         'match' => ['field' => 'domains', 'value' => 'acme.com'],
         'name' => 'Acme Corp',
-        'custom_fields' => ['domains' => ['acme.com']],
+        'custom_attributes' => ['domains' => ['acme.com']],
     ])->assertCreated();
 
     $response = $this->postJson('/api/v1/companies/upsert', [
         'match' => ['field' => 'domains', 'value' => 'acme.com'],
         'name' => 'Acme Corp',
-        'custom_fields' => ['linkedin' => ['linkedin.com/company/acme']],
+        'custom_attributes' => ['linkedin' => ['linkedin.com/company/acme']],
     ]);
 
     $response->assertOk();
 
-    expect(collect($response->json('data.attributes.custom_fields.domains'))->pluck('id')->all())
+    expect(collect($response->json('data.attributes.custom_attributes.domains'))->pluck('id')->all())
         ->toBe(['acme.com']);
 });
 
@@ -299,7 +299,7 @@ it('does not match a company in another workspace', function (): void {
     $foreign = $this->postJson('/api/v1/companies/upsert', [
         'match' => ['field' => 'domains', 'value' => 'acme.com'],
         'name' => 'Acme Corp',
-        'custom_fields' => ['domains' => ['acme.com']],
+        'custom_attributes' => ['domains' => ['acme.com']],
     ])->assertCreated();
 
     Sanctum::actingAs($this->user);
@@ -307,7 +307,7 @@ it('does not match a company in another workspace', function (): void {
     $response = $this->postJson('/api/v1/companies/upsert', [
         'match' => ['field' => 'domains', 'value' => 'acme.com'],
         'name' => 'Acme Corp',
-        'custom_fields' => ['domains' => ['acme.com']],
+        'custom_attributes' => ['domains' => ['acme.com']],
     ]);
 
     $response->assertCreated();
@@ -370,20 +370,20 @@ it('rejects the company name as a match field', function (): void {
 });
 
 it('rejects a non-unique match field with 422 even when several companies share its value', function (): void {
-    createCompanyCustomField($this->workspace->id, 'registry_id', 'text');
+    createCompanyCustomAttribute($this->workspace->id, 'registry_id', 'text');
 
     Sanctum::actingAs($this->user);
 
     $this->postJson('/api/v1/companies/upsert', [
         'match' => ['field' => 'domains', 'value' => 'one.com'],
         'name' => 'One',
-        'custom_fields' => ['domains' => ['one.com'], 'registry_id' => 'AB-1234'],
+        'custom_attributes' => ['domains' => ['one.com'], 'registry_id' => 'AB-1234'],
     ])->assertCreated();
 
     $this->postJson('/api/v1/companies/upsert', [
         'match' => ['field' => 'domains', 'value' => 'two.com'],
         'name' => 'Two',
-        'custom_fields' => ['domains' => ['two.com'], 'registry_id' => 'AB-1234'],
+        'custom_attributes' => ['domains' => ['two.com'], 'registry_id' => 'AB-1234'],
     ])->assertCreated();
 
     $this->postJson('/api/v1/companies/upsert', [
@@ -425,7 +425,7 @@ it('rejects a match value longer than the rule allows without looking it up', fu
     expect(array_filter($bound, fn (string $binding): bool => str_contains($binding, 'abcdefghij')))->toBe([]);
 });
 
-it('rejects a people custom field as a company match field', function (): void {
+it('rejects a people custom attribute as a company match field', function (): void {
     Sanctum::actingAs($this->user);
 
     $this->postJson('/api/v1/companies/upsert', [
@@ -456,13 +456,13 @@ it('accepts a token holding both create and update', function (): void {
         ->postJson('/api/v1/companies/upsert', [
             'match' => ['field' => 'domains', 'value' => 'acme.com'],
             'name' => 'Acme Corp',
-            'custom_fields' => ['domains' => ['acme.com']],
+            'custom_attributes' => ['domains' => ['acme.com']],
         ])
         ->assertCreated();
 });
 
 it('rejects a unique boolean-backed match field instead of failing on the query', function (): void {
-    createCompanyCustomField($this->workspace->id, 'is_partner', 'toggle', unique: true);
+    createCompanyCustomAttribute($this->workspace->id, 'is_partner', 'toggle', unique: true);
 
     Sanctum::actingAs($this->user);
 
@@ -477,7 +477,7 @@ it('rejects a unique boolean-backed match field instead of failing on the query'
 });
 
 it('rejects a unique numeric-backed match field', function (): void {
-    createCompanyCustomField($this->workspace->id, 'headcount', 'number', unique: true);
+    createCompanyCustomAttribute($this->workspace->id, 'headcount', 'number', unique: true);
 
     Sanctum::actingAs($this->user);
 
@@ -490,7 +490,7 @@ it('rejects a unique numeric-backed match field', function (): void {
 });
 
 it('rejects a unique single-choice match field rather than silently creating a duplicate', function (): void {
-    createCompanyCustomField($this->workspace->id, 'tier', 'select', unique: true);
+    createCompanyCustomAttribute($this->workspace->id, 'tier', 'select', unique: true);
 
     Sanctum::actingAs($this->user);
 

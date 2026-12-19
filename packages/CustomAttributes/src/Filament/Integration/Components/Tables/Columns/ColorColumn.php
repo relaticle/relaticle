@@ -9,7 +9,7 @@ use Relaticle\CustomAttributes\Filament\Integration\Base\AbstractTableColumn;
 use Relaticle\CustomAttributes\Filament\Integration\Concerns\Tables\ConfiguresColumnLabel;
 use Relaticle\CustomAttributes\Filament\Integration\Concerns\Tables\ConfiguresColumnState;
 use Relaticle\CustomAttributes\Filament\Integration\Concerns\Tables\ConfiguresSearchable;
-use Relaticle\CustomAttributes\Models\CustomField;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
 
 final class ColorColumn extends AbstractTableColumn
 {
@@ -17,13 +17,13 @@ final class ColorColumn extends AbstractTableColumn
     use ConfiguresColumnState;
     use ConfiguresSearchable;
 
-    public function make(CustomField $customField): BaseColorColumn
+    public function make(CustomAttribute $customAttribute): BaseColorColumn
     {
-        $column = BaseColorColumn::make($customField->getFieldName());
+        $column = BaseColorColumn::make($customAttribute->getFieldName());
 
-        $this->configureLabel($column, $customField);
-        $this->configureSearchable($column, $customField);
-        $this->configureState($column, $customField);
+        $this->configureLabel($column, $customAttribute);
+        $this->configureSearchable($column, $customAttribute);
+        $this->configureState($column, $customAttribute);
 
         return $column;
     }

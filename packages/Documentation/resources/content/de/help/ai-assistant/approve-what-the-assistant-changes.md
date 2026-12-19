@@ -3,7 +3,7 @@ title: Von Rela vorgeschlagene Änderungen genehmigen
 description: Rela entwirft jede Änderung als Karte, und nichts wird gespeichert, bevor Sie genehmigen. Werte lassen sich vorher ändern oder weglassen.
 order: 2
 updated: "2026-12-04"
-related: [help/ai-assistant/ask-questions-about-your-data, help/getting-started/use-custom-fields, help/email-and-calendar/use-your-email-with-an-ai-assistant]
+related: [help/ai-assistant/ask-questions-about-your-data, help/getting-started/use-custom-attributes, help/email-and-calendar/use-your-email-with-an-ai-assistant]
 source: 2ce5a38517f1
 ---
 

@@ -87,6 +87,10 @@ return [
 
     'stripe' => [
         'managed_payments' => (bool) env('STRIPE_MANAGED_PAYMENTS', true),
+        'complimentary_ai_subscriptions' => array_values(array_filter(array_map(
+            trim(...),
+            explode(',', (string) env('STRIPE_COMPLIMENTARY_AI_SUBSCRIPTIONS')),
+        ))),
         'prices' => [
             'pro_monthly' => env('STRIPE_PRICE_PRO_MONTHLY'),
             'pro_yearly' => env('STRIPE_PRICE_PRO_YEARLY'),

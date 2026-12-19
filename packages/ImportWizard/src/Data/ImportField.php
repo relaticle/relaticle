@@ -15,16 +15,16 @@ use Spatie\LaravelData\Data;
 final class ImportField extends Data
 {
     /**
-     * @param  string  $key  The field key (database column or custom field key)
+     * @param  string  $key  The field key (database column or custom attribute key)
      * @param  string  $label  Display label
      * @param  bool  $required  Whether the field is required
      * @param  array<string>  $rules  Laravel validation rules
      * @param  array<string>  $guesses  Column name aliases for auto-mapping
      * @param  string|null  $example  Example value for display
-     * @param  bool  $isCustomField  Whether this is a custom field
+     * @param  bool  $isCustomAttribute  Whether this is a custom attribute
      * @param  FieldDataType|null  $type  The data type
      * @param  string|null  $icon  The display icon name
-     * @param  int|null  $sortOrder  Display order for custom fields
+     * @param  int|null  $sortOrder  Display order for custom attributes
      * @param  bool  $acceptsArbitraryValues  Whether field accepts arbitrary values (email, phone, tags)
      * @param  array<int, array{label: string, value: string}>|null  $options  Choice options for select fields
      * @param  int|null  $maxValues  How many values a multi-value field (email, phone, link, domain) holds
@@ -36,7 +36,7 @@ final class ImportField extends Data
         public readonly array $rules = [],
         public readonly array $guesses = [],
         public readonly ?string $example = null,
-        public readonly bool $isCustomField = false,
+        public readonly bool $isCustomAttribute = false,
         public readonly ?FieldDataType $type = null,
         public readonly ?string $icon = null,
         public readonly ?int $sortOrder = null,
@@ -117,11 +117,11 @@ final class ImportField extends Data
     }
 
     /**
-     * Mark as a custom field.
+     * Mark as a custom attribute.
      */
-    public function asCustomField(bool $isCustomField = true): self
+    public function asCustomAttribute(bool $isCustomAttribute = true): self
     {
-        return $this->cloneWith(['isCustomField' => $isCustomField]);
+        return $this->cloneWith(['isCustomAttribute' => $isCustomAttribute]);
     }
 
     /**
@@ -185,7 +185,7 @@ final class ImportField extends Data
             rules: $overrides['rules'] ?? $this->rules,
             guesses: $overrides['guesses'] ?? $this->guesses,
             example: $overrides['example'] ?? $this->example,
-            isCustomField: $overrides['isCustomField'] ?? $this->isCustomField,
+            isCustomAttribute: $overrides['isCustomAttribute'] ?? $this->isCustomAttribute,
             type: $overrides['type'] ?? $this->type,
             icon: $overrides['icon'] ?? $this->icon,
             sortOrder: $overrides['sortOrder'] ?? $this->sortOrder,

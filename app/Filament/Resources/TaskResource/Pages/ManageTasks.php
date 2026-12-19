@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\TaskResource\Pages;
 
-use App\Filament\Concerns\HasCustomFieldColumns;
+use App\Filament\Concerns\HasCustomAttributeColumns;
 use App\Filament\Concerns\HasViewSwitcher;
 use App\Filament\Concerns\KeepsOpenTaskInUrl;
 use App\Filament\Resources\TaskResource;
@@ -18,7 +18,7 @@ use Override;
 
 final class ManageTasks extends ManageRecords
 {
-    use HasCustomFieldColumns;
+    use HasCustomAttributeColumns;
     use HasViewSwitcher;
     use KeepsOpenTaskInUrl;
 

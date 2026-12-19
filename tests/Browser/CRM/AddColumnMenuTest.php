@@ -3,13 +3,13 @@
 declare(strict_types=1);
 
 use App\Enums\CrmEntity;
-use App\Filament\Concerns\HasCustomFieldColumns;
+use App\Filament\Concerns\HasCustomAttributeColumns;
 use App\Models\Company;
 use App\Models\User;
 
 pest()->group('webkit');
 
-mutates(HasCustomFieldColumns::class);
+mutates(HasCustomAttributeColumns::class);
 
 beforeEach(function (): void {
     $this->withVite();
@@ -17,7 +17,7 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->workspace = $this->user->ownedWorkspaces()->first();
     Company::factory()->recycle([$this->user, $this->workspace])->count(3)->create();
-    hideListColumns($this->user, $this->workspace, CrmEntity::Company, 'custom_fields.linkedin');
+    hideListColumns($this->user, $this->workspace, CrmEntity::Company, 'custom_attributes.linkedin');
 });
 
 it('closes the Add column menu once a hidden attribute is picked, shows its column and focuses the button', function (): void {

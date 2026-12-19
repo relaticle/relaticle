@@ -16,7 +16,7 @@ beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->workspace = $this->user->ownedWorkspaces()->first();
     Company::factory()->recycle([$this->user, $this->workspace])->count(3)->create();
-    hideListColumns($this->user, $this->workspace, CrmEntity::Company, 'custom_fields.linkedin');
+    hideListColumns($this->user, $this->workspace, CrmEntity::Company, 'custom_attributes.linkedin');
 });
 
 function rowMenuOpen(): string

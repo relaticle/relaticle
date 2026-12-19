@@ -12,7 +12,7 @@ use Spatie\Activitylog\Support\Config;
 
 final readonly class LabelledChangeLog
 {
-    public const string EVENT = 'custom_field_changes';
+    public const string EVENT = 'custom_attribute_changes';
 
     private const int INSERT_CHUNK = 1000;
 

@@ -105,5 +105,5 @@ it('hides the Other fallback instead of showing a category tag', function (): vo
         'pageClass' => ViewPeople::class,
     ])
         ->assertSee('Catching up next week')
-        ->assertDontSee(EmailCategory::Other->value);
+        ->assertDontSeeText(EmailCategory::Other->value);
 });

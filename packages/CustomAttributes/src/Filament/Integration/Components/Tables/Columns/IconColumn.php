@@ -8,27 +8,27 @@ use Filament\Tables\Columns\IconColumn as BaseIconColumn;
 use Relaticle\CustomAttributes\Filament\Integration\Base\AbstractTableColumn;
 use Relaticle\CustomAttributes\Filament\Integration\Concerns\Tables\ConfiguresColumnLabel;
 use Relaticle\CustomAttributes\Filament\Integration\Concerns\Tables\ConfiguresSortable;
-use Relaticle\CustomAttributes\Models\Contracts\HasCustomFields;
-use Relaticle\CustomAttributes\Models\CustomField;
+use Relaticle\CustomAttributes\Models\Contracts\HasCustomAttributes;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
 
 final class IconColumn extends AbstractTableColumn
 {
     use ConfiguresColumnLabel;
     use ConfiguresSortable;
 
-    public function make(CustomField $customField): BaseIconColumn
+    public function make(CustomAttribute $customAttribute): BaseIconColumn
     {
-        $column = BaseIconColumn::make($customField->getFieldName())
+        $column = BaseIconColumn::make($customAttribute->getFieldName())
             ->boolean()
             ->trueColor('primary')
             ->falseColor('gray');
 
-        $this->configureLabel($column, $customField);
-        $this->configureSortable($column, $customField);
+        $this->configureLabel($column, $customAttribute);
+        $this->configureSortable($column, $customAttribute);
 
         $column
             ->searchable(false)
-            ->getStateUsing(fn (HasCustomFields $record): mixed => $record->getCustomFieldValue($customField) ?? false);
+            ->getStateUsing(fn (HasCustomAttributes $record): mixed => $record->getCustomAttributeValue($customAttribute) ?? false);
 
         return $column;
     }

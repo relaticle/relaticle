@@ -6,20 +6,20 @@ namespace Relaticle\CustomAttributes\Filament\Integration\Concerns\Shared;
 
 use Filament\Infolists\Components\TextEntry;
 use Filament\Tables\Columns\TextColumn;
-use Relaticle\CustomAttributes\Models\CustomField;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
 
 trait ConfiguresCurrencyFormatting
 {
-    protected function applyCurrencyFormatting(TextColumn|TextEntry $component, CustomField $customField): void
+    protected function applyCurrencyFormatting(TextColumn|TextEntry $component, CustomAttribute $customAttribute): void
     {
-        if ($customField->getCurrencyDisplayType() === 'code') {
+        if ($customAttribute->getCurrencyDisplayType() === 'code') {
             $component
-                ->numeric(decimalPlaces: $customField->getDecimalPlaces())
-                ->prefix($customField->getCurrencyCode().' ');
+                ->numeric(decimalPlaces: $customAttribute->getDecimalPlaces())
+                ->prefix($customAttribute->getCurrencyCode().' ');
         } else {
             $component->money(
-                $customField->getCurrencyCode(),
-                decimalPlaces: $customField->getDecimalPlaces(),
+                $customAttribute->getCurrencyCode(),
+                decimalPlaces: $customAttribute->getDecimalPlaces(),
             );
         }
     }

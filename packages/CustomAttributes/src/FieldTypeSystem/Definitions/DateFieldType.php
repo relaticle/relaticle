@@ -16,7 +16,7 @@ class DateFieldType extends BaseFieldType
     {
         return FieldSchema::date()
             ->key('date')
-            ->label(__('custom-fields::custom-fields.field_types.date'))
+            ->label(__('custom-attributes::custom-attributes.field_types.date'))
             ->icon('lucide-calendar')
             ->formComponent(DateComponent::class)
             ->tableColumn(DateTimeColumn::class)

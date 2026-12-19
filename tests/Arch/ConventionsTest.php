@@ -17,6 +17,7 @@ use Illuminate\Mail\Mailable;
 use Illuminate\Notifications\Notification;
 use Illuminate\Queue\Attributes\Backoff;
 use Illuminate\Queue\Attributes\Tries;
+use Relaticle\CustomAttributes\Enums\CustomAttributesFeature;
 
 /**
  * Guards documented conventions that pest-arch and PHPStan cannot express.
@@ -257,6 +258,8 @@ it('queues only commands that exist from migrations', function (): void {
     $commandFiles = [
         ...(glob(dirname(__DIR__, 2).'/app/Console/Commands/*.php') ?: []),
         ...(glob(dirname(__DIR__, 2).'/packages/*/src/Console/Commands/*.php') ?: []),
+        ...(glob(dirname(__DIR__, 2).'/packages/*/src/Commands/*.php') ?: []),
+        ...(glob(dirname(__DIR__, 2).'/packages/*/src/*/Commands/*.php') ?: []),
     ];
 
     foreach ($commandFiles as $file) {
@@ -576,6 +579,10 @@ it('keeps reusable query predicates on their model as scopes', function (): void
         'Relaticle\EmailIntegration\Services\EmailSearchService::applyToQuery',
         'Relaticle\EmailIntegration\Services\EmailSearchService::whereSubjectVisibleTo',
         'Relaticle\EmailIntegration\Support\BlocklistDomainMatcher::constrainWhereExistsDomainMatch',
+        'Relaticle\CustomAttributes\QueryBuilders\EntitySearchQuery::apply',
+        'Relaticle\CustomAttributes\QueryBuilders\RecordLinkQuery::orderByLinkedAttribute',
+        'Relaticle\CustomAttributes\QueryBuilders\RecordLinkQuery::whereLinkedMatching',
+        'Relaticle\CustomAttributes\QueryBuilders\RecordLinkQuery::whereLinkedTo',
     ];
 
     $sources = ['App\\' => $root.'/app/'];
@@ -659,6 +666,7 @@ it('forces a conscious arch-coverage decision when a package is added', function
             'Relaticle\CustomAttributes',
             'Relaticle\Documentation',
             'Relaticle\EmailIntegration',
+            'Relaticle\Enrichment',
             'Relaticle\ImportWizard',
             'Relaticle\OnboardSeed',
             'Relaticle\SystemAdmin',
@@ -981,6 +989,10 @@ it('keeps the retired team word out of identifiers', function (): void {
                     continue;
                 }
 
+                if ($token === 'daily_cap_set_by_team' && $relativePath === 'packages/Enrichment/src/TregClient.php') {
+                    continue;
+                }
+
                 $offenders[] = $relativePath.': '.$token;
             }
         }
@@ -1032,13 +1044,6 @@ it('applies the English retired-word checks to English copy only', function (): 
 it('keeps the retired custom field words out of published copy', function (): void {
     $root = dirname(__DIR__, 2);
 
-    $filesCarryingTheSynonym = [
-        'lang/en/validation.php',
-        'packages/Documentation/resources/content/docs/mcp/reference.md',
-        'packages/Documentation/resources/content/docs/rest-api/overview.md',
-        'resources/views/scribe/index.blade.php',
-    ];
-
     $spaced = '/\bcustom\s+fields?\b/i';
     $hyphenated = '/(?<![\w\/.:\-\'"`])custom-fields?(?![\w\-\/:\'"`]|\.(?:php|js|json|css|png|md)\b)/i';
 
@@ -1055,8 +1060,7 @@ it('keeps the retired custom field words out of published copy', function (): vo
             $relativePath = str_replace($root.'/', '', $file->getPathname());
 
             $isPublishedCopy = isEnglishCopy($relativePath)
-                && preg_match('#^(lang|resources/views|resources/js|packages/\w+/(resources|lang))/#', $relativePath) === 1
-                && ! in_array($relativePath, $filesCarryingTheSynonym, true);
+                && preg_match('#^(lang|resources/views|resources/js|packages/\w+/(resources|lang))/#', $relativePath) === 1;
 
             if (! $isPublishedCopy) {
                 continue;
@@ -1077,7 +1081,7 @@ it('keeps the retired custom field words out of published copy', function (): vo
     expect($offenders)->toBe(
         [],
         'A property a record carries beyond the built-in ones is a custom attribute in published copy (.ai/guidelines/relaticle/architecture.md, '.
-        'Business language). "Custom field" survives in code, the API and tool names, and in the listed files that carry it as a synonym. '.
+        'Business language). "Custom field" is retired everywhere. '.
         'Offending lines: '.implode(', ', array_slice($offenders, 0, 40)),
     );
 });
@@ -1244,7 +1248,7 @@ it('keeps published copy and source free of em-dashes', function (): void {
 it('keeps new file uploads on medialibrary', function (): void {
     $root = dirname(__DIR__, 2);
     $allowed = [
-        'app/Filament/CustomFields/RichEditorFieldType.php',
+        'app/Filament/CustomAttributes/RichEditorFieldType.php',
         'app/Livewire/App/Profile/UpdateProfileInformation.php',
         'packages/EmailIntegration/src/Livewire/EmailComposer.php',
         'packages/EmailIntegration/src/Services/EmailTemplateRenderService.php',
@@ -1673,6 +1677,67 @@ it('keeps every Tailwind source on disk, and every core one inside the Docker fr
             'Self-hosted images would ship CSS that differs from production (.ai/guidelines/relaticle/ui.md). '.
             'The cloud package ships its own stylesheet, which the image never builds, so only core stylesheets must stay inside the frontend stage and none may name the cloud package: '.implode(', ', $problems),
         );
+});
+
+it('never reads the style attribute inside a :has() in a stylesheet', function (): void {
+    $root = dirname(__DIR__, 2);
+    $offenders = [];
+
+    foreach ([$root.'/resources/css', ...glob($root.'/packages/*/resources/css', GLOB_ONLYDIR) ?: []] as $directory) {
+        /** @var SplFileInfo $file */
+        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS)) as $file) {
+            if ($file->getExtension() !== 'css') {
+                continue;
+            }
+
+            $css = (string) preg_replace_callback('#/\*.*?\*/#s', static fn (array $comment): string => str_repeat("\n", substr_count($comment[0], "\n")), (string) file_get_contents($file->getPathname()));
+            $offset = 0;
+
+            while (($start = strpos($css, ':has(', $offset)) !== false) {
+                $depth = 0;
+                $end = $start + 4;
+
+                do {
+                    $depth += match ($css[$end]) {
+                        '(' => 1,
+                        ')' => -1,
+                        default => 0,
+                    };
+                    $end++;
+                } while ($depth > 0 && $end < strlen($css));
+
+                if (str_contains(substr($css, $start, $end - $start), '[style')) {
+                    $offenders[] = str_replace($root.'/', '', $file->getPathname()).':'.(substr_count(substr($css, 0, $start), "\n") + 1);
+                }
+
+                $offset = $end;
+            }
+        }
+    }
+
+    expect($offenders)->toBe(
+        [],
+        'Every x-show, transition and Livewire morph writes an inline style, and Chromium re-matches a :has() that reads the style attribute against the whole page each time: '.
+        'on a list page that froze a sidebar toggle for over a second. Read an open menu from its trigger\'s aria-expanded and an open sheet from [data-open]: '.implode(', ', $offenders),
+    );
+});
+
+it('names every custom attributes feature flag in the config, on or off', function (): void {
+    $config = (string) file_get_contents(dirname(__DIR__, 2).'/config/custom-attributes.php');
+
+    preg_match("/'features' => FeatureConfigurator::configure\(\)(.+?)\),\n\n/s", $config, $block);
+    preg_match_all('/CustomAttributesFeature::([A-Z_]+)/', $block[1] ?? '', $named);
+
+    $unnamed = array_values(array_diff(
+        array_map(static fn (CustomAttributesFeature $feature): string => $feature->name, CustomAttributesFeature::cases()),
+        $named[1],
+    ));
+
+    expect($unnamed)->toBe(
+        [],
+        'An unnamed flag takes the package default, so a package release can switch it on unseen. '.
+        'Name it in the enable() or disable() list of config/custom-attributes.php: '.implode(', ', $unnamed),
+    );
 });
 
 it('builds scripts with Vite, never with a bin script or a committed dist bundle', function (): void {

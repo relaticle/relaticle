@@ -1,7 +1,7 @@
 title: Integration meeting with Ivan
 assigned_people:
   - ivan
-custom_fields:
+custom_attributes:
   description: Discuss API integration possibilities with Notion and explore collaboration features.
   due_date: '{{ +10d }}'
   status: To do

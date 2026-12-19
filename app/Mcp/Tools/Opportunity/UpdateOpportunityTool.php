@@ -16,7 +16,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Title;
 
 #[Title('Update Opportunity')]
-#[Description('Change fields on one opportunity (deal), such as moving it to another stage. Only the fields you pass change, and a custom attribute set to null is cleared. Field codes and option labels differ per workspace, so call get-crm-schema-tool for opportunities before setting a custom attribute (custom field).')]
+#[Description('Change fields on one opportunity (deal), such as moving it to another stage. Only the fields you pass change, and a custom attribute set to null is cleared. Field codes and option labels differ per workspace, so call get-crm-schema-tool for opportunities before setting a custom attribute.')]
 final class UpdateOpportunityTool extends BaseUpdateTool
 {
     use OperatesOnCrmEntity;

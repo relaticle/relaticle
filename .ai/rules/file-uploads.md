@@ -27,9 +27,9 @@ model (`App\Enums\MediaCollection`). Three exemptions: import CSVs under
 and outbound email compose/template images on `EmailAttachment::DISK`.
 
 - `media.workspace_id` is a real column. Scope every media query on it, never on a
-  `custom_properties` JSON path. There is deliberately no `media.custom_field_id`:
+  `custom_properties` JSON path. There is deliberately no `media.custom_attribute_id`:
   an attachment belongs to the record, not to one field.
-- There is no `file-upload` custom field type. Rich-editor attachments and the
+- There is no `file-upload` custom attribute type. Rich-editor attachments and the
   MCP upload tools are the only ways a user file reaches a record; `packages/CustomAttributes`
   registers no definition for it, so the type never resolves.
 - Every upload lands in the workspace's `pending-uploads` collection first
@@ -43,7 +43,7 @@ and outbound email compose/template images on `EmailAttachment::DISK`.
 - Rich-editor images go through `App\Support\Media\RichContentAttachments`,
   the Filament `FileAttachmentProvider` behind `RichEditorFieldType` and
   `RichContentEntry`. `data-id` is the Media `uuid`; reads rewrite `src` from the
-  row, and `CustomFieldInput::richText()` tags an untagged `<img>` whose URL
+  row, and `CustomAttributeInput::richText()` tags an untagged `<img>` whose URL
   names an owned upload so the claim finds it. A bare-filename `data-id`, or an
   `<img>` with no `data-id` whose `src` sits under `/storage/`, is a legacy
   Filament upload on the public disk; `media:backfill-rich-editor-attachments
@@ -80,7 +80,7 @@ and outbound email compose/template images on `EmailAttachment::DISK`.
   still carries `workspace_id`, so workspace deletion sweeps it with everything else.
 - Do not add a `FileUpload::make(` or configure rich editor attachments with
   `fileAttachmentsDisk(` / `fileAttachmentsDirectory(` outside
-  `app/Filament/CustomFields/RichEditorFieldType.php`,
+  `app/Filament/CustomAttributes/RichEditorFieldType.php`,
   `app/Livewire/App/Profile/UpdateProfileInformation.php`,
   `packages/EmailIntegration/src/Livewire/EmailComposer.php`, and
   `packages/EmailIntegration/src/Services/EmailTemplateRenderService.php`.

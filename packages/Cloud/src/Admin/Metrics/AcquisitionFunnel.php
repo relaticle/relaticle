@@ -102,7 +102,7 @@ final readonly class AcquisitionFunnel
                 ->where('activity.kind', 'message')->distinct()->pluck('activity.workspace_id')->map(fn (mixed $id): string => (string) $id)->all(),
             'mcp' => Activity::query()->withoutGlobalScope(WorkspaceScope::class)
                 ->whereIn('workspace_id', $ids)->fromSource(CreationSource::MCP)
-                ->whereIn('event', ['created', 'updated', 'deleted', 'custom_field_changes'])
+                ->whereIn('event', ['created', 'updated', 'deleted', 'custom_attribute_changes'])
                 ->distinct()->pluck('workspace_id')->map(fn (mixed $id): string => (string) $id)->all(),
             'import' => (clone $imports)->distinct()->pluck('workspace_id')->map(fn (mixed $id): string => (string) $id)->all(),
             'partial_import' => $imports->where('failed_rows', '>', 0)->distinct()->pluck('workspace_id')->map(fn (mixed $id): string => (string) $id)->all(),

@@ -8,8 +8,8 @@ use Filament\Infolists\Components\Entry;
 use Filament\Infolists\Components\TextEntry as BaseTextEntry;
 use Relaticle\CustomAttributes\Filament\Integration\Base\AbstractInfolistEntry;
 use Relaticle\CustomAttributes\Filament\Integration\Concerns\Shared\ConfiguresBadgeColors;
-use Relaticle\CustomAttributes\Models\Contracts\HasCustomFields;
-use Relaticle\CustomAttributes\Models\CustomField;
+use Relaticle\CustomAttributes\Models\Contracts\HasCustomAttributes;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
 use Relaticle\CustomAttributes\Services\ValueResolver\LookupMultiValueResolver;
 
 final class MultiChoiceEntry extends AbstractInfolistEntry
@@ -20,14 +20,14 @@ final class MultiChoiceEntry extends AbstractInfolistEntry
         private readonly LookupMultiValueResolver $valueResolver,
     ) {}
 
-    public function make(CustomField $customField): Entry
+    public function make(CustomAttribute $customAttribute): Entry
     {
-        $entry = BaseTextEntry::make($customField->getFieldName())
-            ->label($customField->name)
+        $entry = BaseTextEntry::make($customAttribute->getFieldName())
+            ->label($customAttribute->name)
             ->badge()
             ->color('gray')
-            ->state(fn (HasCustomFields $record): array => $this->valueResolver->resolve($record, $customField));
+            ->state(fn (HasCustomAttributes $record): array => $this->valueResolver->resolve($record, $customAttribute));
 
-        return $this->applyBadgeColorsIfEnabled($entry, $customField);
+        return $this->applyBadgeColorsIfEnabled($entry, $customAttribute);
     }
 }

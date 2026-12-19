@@ -28,5 +28,5 @@ The company appears in **All companies** right away. Open it to find its **Peopl
 | Required | Only **Name**. Every other field can wait |
 | Domains | A company can have several. Each domain belongs to one company: one that another company already has is refused with "already assigned to another record" |
 | Account Owner | One member per company |
-| Your own attributes | Attributes added under **Custom attributes** appear on this form as soon as they are saved. See [Use custom attributes](/help/getting-started/use-custom-fields) |
+| Your own attributes | Attributes added under **Custom attributes** appear on this form as soon as they are saved. See [Use custom attributes](/help/getting-started/use-custom-attributes) |
 | Many companies at once | The form adds one at a time. A CSV adds many, as [Import your existing data](/help/getting-started/import-your-existing-data) explains |

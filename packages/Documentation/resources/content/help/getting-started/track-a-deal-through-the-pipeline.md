@@ -3,7 +3,7 @@ title: Track an opportunity through the pipeline
 description: An opportunity is a sale in progress. Create it with New opportunity, then drag its card across the Pipeline board as the sale moves forward.
 order: 3
 updated: "2026-12-04"
-related: [help/getting-started/add-your-first-person, help/records/opportunity-records, help/custom-fields/edit-the-options-in-a-select-field]
+related: [help/getting-started/add-your-first-person, help/records/opportunity-records, help/custom-attributes/edit-the-options-in-a-select-field]
 ---
 
 An opportunity is a sale in progress, shown as a card in its stage's column on the **Pipeline** board under **Opportunities**. When the sale moves forward, drag the card into the next column, and the new stage saves as you drop it.
@@ -32,7 +32,7 @@ Click **View settings** at the top of the board. Under **Visible columns**, swit
 
 ## Rename or add stages
 
-**Stage** is a select attribute, so its options are the stages. Click your workspace name at the top of the sidebar, then **Workspace Settings**, **Custom attributes** and **opportunities**, and choose **Edit** in the **Stage** row's menu. There you can rename, recolor, reorder or add the stages themselves, as [Edit the options in a select attribute](/help/custom-fields/edit-the-options-in-a-select-field) explains.
+**Stage** is a select attribute, so its options are the stages. Click your workspace name at the top of the sidebar, then **Workspace Settings**, **Custom attributes** and **opportunities**, and choose **Edit** in the **Stage** row's menu. There you can rename, recolor, reorder or add the stages themselves, as [Edit the options in a select attribute](/help/custom-attributes/edit-the-options-in-a-select-field) explains.
 
 ## Limits and what it can't do
 

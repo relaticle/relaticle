@@ -5,7 +5,7 @@ declare(strict_types=1);
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-use Relaticle\CustomAttributes\Enums\CustomFieldsFeature;
+use Relaticle\CustomAttributes\Enums\CustomAttributesFeature;
 use Relaticle\CustomAttributes\FeatureSystem\FeatureManager;
 
 return new class extends Migration
@@ -15,14 +15,14 @@ return new class extends Migration
         /**
          * Custom Field Sections
          */
-        Schema::create(config('custom-fields.database.table_names.custom_field_sections'), function (Blueprint $table): void {
+        Schema::create('custom_field_sections', function (Blueprint $table): void {
             $uniqueColumns = ['entity_type', 'code'];
 
             $table->ulid('id')->primary();
 
-            if (FeatureManager::isEnabled(CustomFieldsFeature::SYSTEM_MULTI_TENANCY)) {
-                $table->foreignUlid(config('custom-fields.database.column_names.tenant_foreign_key'))->nullable()->index();
-                $uniqueColumns[] = config('custom-fields.database.column_names.tenant_foreign_key');
+            if (FeatureManager::isEnabled(CustomAttributesFeature::SYSTEM_MULTI_TENANCY)) {
+                $table->foreignUlid('tenant_id')->nullable()->index();
+                $uniqueColumns[] = 'tenant_id';
             }
 
             $table->string('width')->nullable();
@@ -42,8 +42,8 @@ return new class extends Migration
 
             $table->unique($uniqueColumns);
 
-            if (FeatureManager::isEnabled(CustomFieldsFeature::SYSTEM_MULTI_TENANCY)) {
-                $table->index([config('custom-fields.database.column_names.tenant_foreign_key'), 'entity_type', 'active'], 'custom_field_sections_tenant_entity_active_idx');
+            if (FeatureManager::isEnabled(CustomAttributesFeature::SYSTEM_MULTI_TENANCY)) {
+                $table->index(['tenant_id', 'entity_type', 'active'], 'custom_field_sections_tenant_entity_active_idx');
             } else {
                 $table->index(['entity_type', 'active'], 'custom_field_sections_entity_active_idx');
             }
@@ -54,7 +54,7 @@ return new class extends Migration
         /**
          * Custom Fields
          */
-        Schema::create(config('custom-fields.database.table_names.custom_fields'), function (Blueprint $table): void {
+        Schema::create('custom_fields', function (Blueprint $table): void {
             $uniqueColumns = ['code', 'entity_type'];
 
             $table->ulid('id')->primary();
@@ -62,9 +62,9 @@ return new class extends Migration
             $table->foreignUlid('custom_field_section_id')->nullable();
             $table->string('width')->nullable();
 
-            if (FeatureManager::isEnabled(CustomFieldsFeature::SYSTEM_MULTI_TENANCY)) {
-                $table->foreignUlid(config('custom-fields.database.column_names.tenant_foreign_key'))->nullable()->index();
-                $uniqueColumns[] = config('custom-fields.database.column_names.tenant_foreign_key');
+            if (FeatureManager::isEnabled(CustomAttributesFeature::SYSTEM_MULTI_TENANCY)) {
+                $table->foreignUlid('tenant_id')->nullable()->index();
+                $uniqueColumns[] = 'tenant_id';
             }
 
             $table->string('code');
@@ -82,8 +82,8 @@ return new class extends Migration
 
             $table->unique($uniqueColumns);
 
-            if (FeatureManager::isEnabled(CustomFieldsFeature::SYSTEM_MULTI_TENANCY)) {
-                $table->index([config('custom-fields.database.column_names.tenant_foreign_key'), 'entity_type', 'active'], 'custom_fields_tenant_entity_active_idx');
+            if (FeatureManager::isEnabled(CustomAttributesFeature::SYSTEM_MULTI_TENANCY)) {
+                $table->index(['tenant_id', 'entity_type', 'active'], 'custom_fields_tenant_entity_active_idx');
             } else {
                 $table->index(['entity_type', 'active'], 'custom_fields_entity_active_idx');
             }
@@ -94,18 +94,18 @@ return new class extends Migration
         /**
          * Custom Field Options
          */
-        Schema::create(config('custom-fields.database.table_names.custom_field_options'), function (Blueprint $table): void {
+        Schema::create('custom_field_options', function (Blueprint $table): void {
             $uniqueColumns = ['custom_field_id', 'name'];
 
             $table->ulid('id')->primary();
 
-            if (FeatureManager::isEnabled(CustomFieldsFeature::SYSTEM_MULTI_TENANCY)) {
-                $table->foreignUlid(config('custom-fields.database.column_names.tenant_foreign_key'))->nullable()->index();
-                $uniqueColumns[] = config('custom-fields.database.column_names.tenant_foreign_key');
+            if (FeatureManager::isEnabled(CustomAttributesFeature::SYSTEM_MULTI_TENANCY)) {
+                $table->foreignUlid('tenant_id')->nullable()->index();
+                $uniqueColumns[] = 'tenant_id';
             }
 
             $table->foreignUlid('custom_field_id')
-                ->constrained(config('custom-fields.database.table_names.custom_fields'))
+                ->constrained('custom_fields')
                 ->cascadeOnDelete();
 
             $table->string('name')->nullable();
@@ -120,19 +120,19 @@ return new class extends Migration
         /**
          * Custom Field Values
          */
-        Schema::create(config('custom-fields.database.table_names.custom_field_values'), function (Blueprint $table): void {
+        Schema::create('custom_field_values', function (Blueprint $table): void {
             $uniqueColumns = ['entity_type', 'entity_id', 'custom_field_id'];
 
             $table->ulid('id')->primary();
 
-            if (FeatureManager::isEnabled(CustomFieldsFeature::SYSTEM_MULTI_TENANCY)) {
-                $table->foreignUlid(config('custom-fields.database.column_names.tenant_foreign_key'))->nullable()->index();
-                $uniqueColumns[] = config('custom-fields.database.column_names.tenant_foreign_key');
+            if (FeatureManager::isEnabled(CustomAttributesFeature::SYSTEM_MULTI_TENANCY)) {
+                $table->foreignUlid('tenant_id')->nullable()->index();
+                $uniqueColumns[] = 'tenant_id';
             }
 
             $table->ulidMorphs('entity');
             $table->foreignUlid('custom_field_id')
-                ->constrained(config('custom-fields.database.table_names.custom_fields'))
+                ->constrained('custom_fields')
                 ->cascadeOnDelete();
 
             $table->text('string_value')->nullable();
@@ -146,8 +146,8 @@ return new class extends Migration
 
             $table->unique($uniqueColumns, 'custom_field_values_entity_type_unique');
 
-            if (FeatureManager::isEnabled(CustomFieldsFeature::SYSTEM_MULTI_TENANCY)) {
-                $table->index([config('custom-fields.database.column_names.tenant_foreign_key'), 'entity_type', 'entity_id'], 'custom_field_values_tenant_entity_idx');
+            if (FeatureManager::isEnabled(CustomAttributesFeature::SYSTEM_MULTI_TENANCY)) {
+                $table->index(['tenant_id', 'entity_type', 'entity_id'], 'custom_field_values_tenant_entity_idx');
             } else {
                 $table->index(['entity_type', 'entity_id'], 'custom_field_values_entity_idx');
             }

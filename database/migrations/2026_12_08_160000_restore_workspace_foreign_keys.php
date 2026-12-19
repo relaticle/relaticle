@@ -12,7 +12,7 @@ return new class extends Migration
 {
     public $withinTransaction = false;
 
-    private const array REFERENCED_WITHOUT_PRIMARY_KEY = ['tasks', 'imports', 'custom_fields'];
+    private const array REFERENCED_WITHOUT_PRIMARY_KEY = ['tasks', 'imports', 'custom_attributes'];
 
     /** @var list<array{0: string, 1: string, 2: string, 3: string, 4?: string}> */
     private const array FOREIGN_KEYS = [
@@ -42,8 +42,8 @@ return new class extends Migration
         ['workspace_user', 'user_id', 'users', 'cascade'],
         ['workspace_invitations', 'workspace_id', 'workspaces', 'cascade'],
         ['user_social_accounts', 'user_id', 'users', 'cascade', 'cascade'],
-        ['custom_field_options', 'custom_field_id', 'custom_fields', 'cascade'],
-        ['custom_field_values', 'custom_field_id', 'custom_fields', 'cascade'],
+        ['custom_attribute_options', 'custom_attribute_id', 'custom_attributes', 'cascade'],
+        ['custom_attribute_values', 'custom_attribute_id', 'custom_attributes', 'cascade'],
     ];
 
     // Each key is added NOT VALID first, so it holds for new writes while the old rows are cleaned and validated.
@@ -101,7 +101,7 @@ return new class extends Migration
     // These rows key on a tenant or a morph link with no foreign key, so no cascade reaches them.
     private function deleteRowsOfDeletedRecords(): void
     {
-        foreach (['custom_field_values', 'custom_field_options', 'custom_field_sections', 'custom_fields'] as $table) {
+        foreach (['custom_attribute_values', 'custom_attribute_options', 'custom_attribute_sections', 'custom_attributes'] as $table) {
             DB::table($table)
                 ->whereNotNull('tenant_id')
                 ->whereNotExists(fn (Builder $query): Builder => $query->selectRaw('1')->from('workspaces')->whereColumn('workspaces.id', "{$table}.tenant_id"))

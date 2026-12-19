@@ -6,15 +6,15 @@ namespace Relaticle\CustomAttributes\Filament\Integration\Components\Infolists;
 
 use Filament\Infolists\Components\ViewEntry;
 use Relaticle\CustomAttributes\Filament\Integration\Base\AbstractInfolistEntry;
-use Relaticle\CustomAttributes\Models\CustomField;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
 
 final class LinkEntry extends AbstractInfolistEntry
 {
-    public function make(CustomField $customField): ViewEntry
+    public function make(CustomAttribute $customAttribute): ViewEntry
     {
-        return ViewEntry::make($customField->getFieldName())
-            ->label($customField->name)
-            ->view('custom-fields::infolists.link-entry')
-            ->state(fn (mixed $record) => $record->getCustomFieldValue($customField));
+        return ViewEntry::make($customAttribute->getFieldName())
+            ->label($customAttribute->name)
+            ->view('custom-attributes::infolists.link-entry')
+            ->state(fn (mixed $record) => $record->getCustomAttributeValue($customAttribute));
     }
 }

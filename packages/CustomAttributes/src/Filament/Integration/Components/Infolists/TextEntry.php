@@ -6,14 +6,14 @@ namespace Relaticle\CustomAttributes\Filament\Integration\Components\Infolists;
 
 use Filament\Infolists\Components\TextEntry as BaseTextEntry;
 use Relaticle\CustomAttributes\Filament\Integration\Base\AbstractInfolistEntry;
-use Relaticle\CustomAttributes\Models\CustomField;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
 
 final class TextEntry extends AbstractInfolistEntry
 {
-    public function make(CustomField $customField): BaseTextEntry
+    public function make(CustomAttribute $customAttribute): BaseTextEntry
     {
-        return BaseTextEntry::make($customField->getFieldName())
-            ->label($customField->name)
-            ->state(fn (mixed $record) => $record->getCustomFieldValue($customField));
+        return BaseTextEntry::make($customAttribute->getFieldName())
+            ->label($customAttribute->name)
+            ->state(fn (mixed $record) => $record->getCustomAttributeValue($customAttribute));
     }
 }

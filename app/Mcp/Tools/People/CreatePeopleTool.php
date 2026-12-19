@@ -16,7 +16,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Title;
 
 #[Title('Create Person')]
-#[Description('Add a person (contact), optionally linked to their company. Search first so you do not create a duplicate. Field codes and option labels differ per workspace, so call get-crm-schema-tool for people before setting a custom attribute (custom field).')]
+#[Description('Add a person (contact), optionally linked to their company. Search first so you do not create a duplicate. Field codes and option labels differ per workspace, so call get-crm-schema-tool for people before setting a custom attribute.')]
 final class CreatePeopleTool extends BaseCreateTool
 {
     use OperatesOnCrmEntity;

@@ -225,9 +225,9 @@ it('imports note with title field only', function (): void {
         ->and($note->creation_source)->toBe(CreationSource::IMPORT);
 });
 
-it('imports task with custom field values for select fields', function (): void {
-    $statusCf = ImportExecutionFixture::customField($this, 'task_status', 'select', 'task', ['To do', 'In progress', 'Done']);
-    $priorityCf = ImportExecutionFixture::customField($this, 'task_priority', 'select', 'task', ['Low', 'Medium', 'High']);
+it('imports task with custom attribute values for select fields', function (): void {
+    $statusCf = ImportExecutionFixture::customAttribute($this, 'task_status', 'select', 'task', ['To do', 'In progress', 'Done']);
+    $priorityCf = ImportExecutionFixture::customAttribute($this, 'task_priority', 'select', 'task', ['Low', 'Medium', 'High']);
     $inProgressOption = $statusCf->options->firstWhere('name', 'In progress');
     $highOption = $priorityCf->options->firstWhere('name', 'High');
 
@@ -235,8 +235,8 @@ it('imports task with custom field values for select fields', function (): void 
         ImportExecutionFixture::row(2, ['Title' => 'Urgent Task', 'Status' => 'In progress', 'Priority' => 'High'], ['match_action' => RowMatchAction::Create->value]),
     ], [
         ColumnData::toField(source: 'Title', target: 'title'),
-        ColumnData::toField(source: 'Status', target: "custom_fields_{$statusCf->code}"),
-        ColumnData::toField(source: 'Priority', target: "custom_fields_{$priorityCf->code}"),
+        ColumnData::toField(source: 'Status', target: "custom_attributes_{$statusCf->code}"),
+        ColumnData::toField(source: 'Priority', target: "custom_attributes_{$priorityCf->code}"),
     ], ImportEntityType::Task);
 
     ImportExecutionFixture::run($this);
@@ -244,25 +244,25 @@ it('imports task with custom field values for select fields', function (): void 
     $task = Task::where('workspace_id', $this->workspace->id)->where('title', 'Urgent Task')->first();
     expect($task)->not->toBeNull();
 
-    $statusCfv = ImportExecutionFixture::customFieldValue($this, (string) $task->id, (string) $statusCf->id);
+    $statusCfv = ImportExecutionFixture::customAttributeValue($this, (string) $task->id, (string) $statusCf->id);
     expect($statusCfv)->not->toBeNull()
         ->and($statusCfv->string_value)->toBe((string) $inProgressOption->id);
 
-    $priorityCfv = ImportExecutionFixture::customFieldValue($this, (string) $task->id, (string) $priorityCf->id);
+    $priorityCfv = ImportExecutionFixture::customAttributeValue($this, (string) $task->id, (string) $priorityCf->id);
     expect($priorityCfv)->not->toBeNull()
         ->and($priorityCfv->string_value)->toBe((string) $highOption->id);
 });
 
-it('imports company with custom field values for toggle and link', function (): void {
-    $icpCf = ImportExecutionFixture::customField($this, 'is_icp', 'toggle', 'company');
-    $linkedinCf = ImportExecutionFixture::customField($this, 'linkedin_url', 'link', 'company');
+it('imports company with custom attribute values for toggle and link', function (): void {
+    $icpCf = ImportExecutionFixture::customAttribute($this, 'is_icp', 'toggle', 'company');
+    $linkedinCf = ImportExecutionFixture::customAttribute($this, 'linkedin_url', 'link', 'company');
 
     ImportExecutionFixture::readyStore($this, ['Name', 'ICP', 'LinkedIn'], [
         ImportExecutionFixture::row(2, ['Name' => 'Great Corp', 'ICP' => 'true', 'LinkedIn' => 'https://linkedin.com/company/great'], ['match_action' => RowMatchAction::Create->value]),
     ], [
         ColumnData::toField(source: 'Name', target: 'name'),
-        ColumnData::toField(source: 'ICP', target: "custom_fields_{$icpCf->code}"),
-        ColumnData::toField(source: 'LinkedIn', target: "custom_fields_{$linkedinCf->code}"),
+        ColumnData::toField(source: 'ICP', target: "custom_attributes_{$icpCf->code}"),
+        ColumnData::toField(source: 'LinkedIn', target: "custom_attributes_{$linkedinCf->code}"),
     ], ImportEntityType::Company);
 
     ImportExecutionFixture::run($this);
@@ -270,11 +270,11 @@ it('imports company with custom field values for toggle and link', function (): 
     $company = Company::where('workspace_id', $this->workspace->id)->where('name', 'Great Corp')->first();
     expect($company)->not->toBeNull();
 
-    $icpCfv = ImportExecutionFixture::customFieldValue($this, (string) $company->id, (string) $icpCf->id);
+    $icpCfv = ImportExecutionFixture::customAttributeValue($this, (string) $company->id, (string) $icpCf->id);
     expect($icpCfv)->not->toBeNull()
         ->and($icpCfv->boolean_value)->toBeTrue();
 
-    $linkedinCfv = ImportExecutionFixture::customFieldValue($this, (string) $company->id, (string) $linkedinCf->id);
+    $linkedinCfv = ImportExecutionFixture::customAttributeValue($this, (string) $company->id, (string) $linkedinCf->id);
     expect($linkedinCfv)->not->toBeNull()
         ->and(collect($linkedinCfv->json_value)->all())->toBe(['https://linkedin.com/company/great']);
 });

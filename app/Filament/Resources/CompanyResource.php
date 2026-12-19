@@ -37,7 +37,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Relaticle\ActivityLog\Filament\RelationManagers\ActivityLogRelationManager;
-use Relaticle\CustomAttributes\Facades\CustomFields;
+use Relaticle\CustomAttributes\Facades\CustomAttributes;
 use Relaticle\EmailIntegration\Filament\Actions\MassSendBulkAction;
 use Relaticle\ImportWizard\Filament\Pages\ImportCompanies;
 
@@ -64,7 +64,7 @@ final class CompanyResource extends Resource
                     ->default(fn (): ?string => auth()->user()?->id)
                     ->nullable(),
 
-                CustomFields::form()->build()->columnSpanFull()->columns(1),
+                CustomAttributes::form()->build()->columnSpanFull()->columns(1),
             ]);
     }
 
@@ -205,7 +205,7 @@ final class CompanyResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
-            ->with(['accountOwner', 'media', 'domainValue', 'customFieldValues.customField.options'])
+            ->with(['accountOwner', 'media', 'domainValue', 'customAttributeValues.customAttribute.options'])
             ->withoutGlobalScopes([
                 SoftDeletingScope::class,
             ]);

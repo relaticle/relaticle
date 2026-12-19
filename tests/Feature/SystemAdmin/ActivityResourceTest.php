@@ -10,8 +10,10 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Support\CurrentWorkspace;
 use Filament\Facades\Filament;
+use Illuminate\Support\Str;
 use Relaticle\SystemAdmin\Filament\Resources\ActivityResource\Pages\ListActivities;
 use Relaticle\SystemAdmin\Filament\Resources\ActivityResource\Pages\ViewActivity;
+use Relaticle\SystemAdmin\Filament\Resources\UserResource;
 use Relaticle\SystemAdmin\Filament\Widgets\ActivitySourceChartWidget;
 use Relaticle\SystemAdmin\Models\SystemAdministrator;
 
@@ -119,7 +121,37 @@ it('shows an administrator where a signup came from', function (): void {
     livewire(ViewActivity::class, ['record' => $signup->getKey()])
         ->assertOk()
         ->assertSee('Ip: 203.0.113.9')
-        ->assertSee('Method: password');
+        ->assertSee('Method: password')
+        ->assertDontSee('Replaced by');
+});
+
+it('names the provider sign-up that replaced a deleted unclaimed account', function (): void {
+    $deletedId = (string) Str::ulid();
+    $signup = fn (string $userId, array $properties): Activity => Activity::withoutGlobalScope(WorkspaceScope::class)->create([
+        'log_name' => Activity::SIGNUP_LOG,
+        'description' => 'registered',
+        'event' => 'registered',
+        'subject_type' => 'user',
+        'subject_id' => $userId,
+        'causer_type' => 'user',
+        'causer_id' => $userId,
+        'properties' => $properties,
+    ]);
+    $squatterSignup = $signup($deletedId, ['method' => 'password']);
+    $unrelatedDeletedSignup = $signup((string) Str::ulid(), ['method' => 'password']);
+    $owner = User::factory()->create(['name' => 'Maya Real']);
+    $signup($owner->id, ['method' => 'google', Activity::REPLACED_USER_PROPERTY => $deletedId]);
+
+    livewire(ViewActivity::class, ['record' => $squatterSignup->getKey()])
+        ->assertOk()
+        ->assertSee('Deleted user #'.$deletedId)
+        ->assertSee('Replaced by')
+        ->assertSee('Google sign-up: Maya Real')
+        ->assertSee(UserResource::getUrl('view', ['record' => $owner->id]), escape: false);
+
+    livewire(ViewActivity::class, ['record' => $unrelatedDeletedSignup->getKey()])
+        ->assertOk()
+        ->assertDontSee('Replaced by');
 });
 
 it('charts activity by source for the rows the table filters keep', function (): void {
@@ -219,11 +251,11 @@ it('renders the native initial values stored in attribute_changes for a created 
         ->assertDontSee('No field changes recorded');
 });
 
-it('renders the view page for a custom-field-changes activity', function (): void {
+it('renders the view page for a custom-attribute-changes activity', function (): void {
     $activity = seedActivity($this->workspaceA, $this->ownerA, [
-        'event' => 'custom_field_changes',
-        'description' => 'custom_field_changes',
-        'properties' => ['custom_field_changes' => [[
+        'event' => 'custom_attribute_changes',
+        'description' => 'custom_attribute_changes',
+        'properties' => ['custom_attribute_changes' => [[
             'code' => 'priority',
             'label' => 'Priority',
             'type' => 'select',
@@ -243,9 +275,9 @@ it('renders the view page for a custom-field-changes activity', function (): voi
 
 it('cuts a long change short on the view page', function (): void {
     $activity = seedActivity($this->workspaceA, $this->ownerA, [
-        'event' => 'custom_field_changes',
-        'description' => 'custom_field_changes',
-        'properties' => ['custom_field_changes' => [[
+        'event' => 'custom_attribute_changes',
+        'description' => 'custom_attribute_changes',
+        'properties' => ['custom_attribute_changes' => [[
             'label' => 'Body',
             'old' => 'Draft',
             'new' => str_repeat('lorem ', 500).'closing words',

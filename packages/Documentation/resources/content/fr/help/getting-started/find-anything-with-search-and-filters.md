@@ -3,7 +3,7 @@ title: Tout trouver avec la recherche et les filtres
 description: Appuyez sur ⌘K pour chercher un enregistrement par son nom ou son titre, ou sur Filtrer pour réduire une liste par attribut. Une vue garde vos filtres.
 order: 7
 updated: "2026-12-06"
-related: [help/getting-started/use-custom-fields, help/records/export-your-data, help/getting-started/import-your-existing-data]
+related: [help/getting-started/use-custom-attributes, help/records/export-your-data, help/getting-started/import-your-existing-data]
 source: e6de3592dde9
 ---
 

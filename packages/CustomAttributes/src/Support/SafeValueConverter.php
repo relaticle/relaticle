@@ -6,11 +6,11 @@ namespace Relaticle\CustomAttributes\Support;
 
 use Exception;
 use Illuminate\Support\Facades\Log;
-use Relaticle\CustomAttributes\CustomFields;
+use Relaticle\CustomAttributes\CustomAttributes;
 use Relaticle\CustomAttributes\Enums\FieldDataType;
-use Relaticle\CustomAttributes\Facades\CustomFieldsType;
+use Relaticle\CustomAttributes\Facades\CustomAttributesType;
 use Relaticle\CustomAttributes\FieldTypeSystem\BaseFieldType;
-use Relaticle\CustomAttributes\Models\CustomField;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
 
 /**
  * Handles safe conversion of values to database-compatible formats
@@ -33,21 +33,21 @@ final class SafeValueConverter
      *
      * @param  mixed  $value  The value to convert
      * @param  string  $fieldType  The field type key (e.g. 'select', 'email')
-     * @param  CustomField|null  $customField  When given, string values are normalized for this field
+     * @param  CustomAttribute|null  $customAttribute  When given, string values are normalized for this field
      * @return mixed The converted value
      */
-    public static function toDbSafe(mixed $value, string $fieldType, ?CustomField $customField = null): mixed
+    public static function toDbSafe(mixed $value, string $fieldType, ?CustomAttribute $customAttribute = null): mixed
     {
-        $fieldTypeData = CustomFieldsType::getFieldType($fieldType);
+        $fieldTypeData = CustomAttributesType::getFieldType($fieldType);
 
         if ($fieldTypeData === null) {
             return $value;
         }
 
         $converted = self::convertByDataType($value, $fieldTypeData->dataType);
-        $definition = CustomFieldsType::getFieldTypeInstance($fieldType);
+        $definition = CustomAttributesType::getFieldTypeInstance($fieldType);
 
-        if (! $customField instanceof CustomField || ! $definition instanceof BaseFieldType) {
+        if (! $customAttribute instanceof CustomAttribute || ! $definition instanceof BaseFieldType) {
             return $converted;
         }
 
@@ -57,7 +57,7 @@ final class SafeValueConverter
             }
 
             return collect($converted)
-                ->map(fn (mixed $item): mixed => is_string($item) && $item !== '' ? $definition->normalize($item, $customField) : $item)
+                ->map(fn (mixed $item): mixed => is_string($item) && $item !== '' ? $definition->normalize($item, $customAttribute) : $item)
                 ->reject(fn (mixed $item): bool => $item === '')
                 ->unique(strict: true)
                 ->values()
@@ -68,7 +68,7 @@ final class SafeValueConverter
             return $converted;
         }
 
-        $normalized = $definition->normalize($converted, $customField);
+        $normalized = $definition->normalize($converted, $customAttribute);
 
         return $normalized === '' ? null : $normalized;
     }
@@ -77,7 +77,7 @@ final class SafeValueConverter
     {
         return match ($dataType) {
             FieldDataType::NUMERIC => self::toSafeInteger($value),
-            FieldDataType::SINGLE_CHOICE => CustomFields::optionModelUsesStringKeys()
+            FieldDataType::SINGLE_CHOICE => CustomAttributes::optionModelUsesStringKeys()
                 ? self::toSafeString($value)
                 : self::toSafeInteger($value),
             FieldDataType::FLOAT => self::toSafeFloat($value),

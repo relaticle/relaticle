@@ -147,7 +147,7 @@ final class ChatProviderCheck extends Check
             ->filter(static fn (?CatalogEntry $entry): bool => $entry instanceof CatalogEntry
                 && $entry->isServable()
                 && filled(config("ai.providers.{$entry->provider}.key")))
-            ->sortBy(static fn (CatalogEntry $entry): int => $entry->minPlan === Plan::Free ? 0 : 1)
+            ->sortBy(static fn (CatalogEntry $entry): int => $entry->minPlan === Plan::Baseline ? 0 : 1)
             ->groupBy(static fn (CatalogEntry $entry): string => (string) $entry->provider)
             ->map(static fn (Collection $entries): string => $entries->first()->model)
             ->all();

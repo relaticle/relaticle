@@ -4,7 +4,7 @@ description: Un'importazione aggiorna un record invece di copiarlo quando una ri
 order: 3
 updated: "2026-12-04"
 related: [help/import/what-each-record-type-needs, help/import/fix-import-errors, help/records/export-your-data]
-source: 0301a74420b0
+source: 2135a40ac59f
 ---
 
 Un'importazione aggiorna un record invece di aggiungerne una copia quando una riga gli corrisponde: le persone per ID record, email o telefono, le aziende per ID record o dominio, e le opportunità e le attività per ID record. Prima di **Avvia importazione**, il riepilogo mostra quanti record verranno creati e quanti aggiornati.
@@ -30,6 +30,7 @@ Quando sono associate più colonne di corrispondenza, l'importazione usa solo la
 | Una cella vuota in una colonna associata | Svuota quell'attributo. Nome, Titolo e collegamenti mantengono il loro valore |
 | Una colonna che non hai associato, o un valore che hai saltato in **Rivedi** | Lascia il valore salvato com'è |
 | Nuove email, nuovi domini o nuove opzioni di una selezione multipla | Si aggiungono a quelli che il record ha già |
+| Record indicati in una colonna che ne collega diversi | Si aggiungono ai record che collega già. Una colonna che collega un solo record lo sostituisce |
 | Due righe che corrispondono allo stesso record | La riga successiva aggiorna ciò che ha scritto la precedente |
 | Un ID record che non corrisponde a nessun record | Salta la riga. **Cronologia importazioni** la conta tra i **Saltati** |
 

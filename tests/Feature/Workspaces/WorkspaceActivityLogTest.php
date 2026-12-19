@@ -6,7 +6,7 @@ use App\Enums\CreationSource;
 use App\Filament\Pages\Workspace\ActivityLog;
 use App\Models\ActivityLog\Activity;
 use App\Models\Company;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Task;
@@ -21,7 +21,7 @@ use Filament\Support\View\Components\BadgeComponent;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Url;
 use Livewire\Features\SupportTesting\Testable;
-use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
+use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
 use Relaticle\EmailIntegration\Actions\DenyEmailAccessRequestAction;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
@@ -147,7 +147,7 @@ test('an admin can open the audit log over http', function (): void {
     $this->get(ActivityLog::getUrl(tenant: $this->workspace))->assertSuccessful();
 });
 
-test('one save is one row, even when custom fields log their own event', function (): void {
+test('one save is one row, even when custom attributes log their own event', function (): void {
     $company = Company::factory()->for($this->workspace)->create(['name' => 'Batched Co']);
 
     $batch = (string) Str::uuid();
@@ -167,15 +167,15 @@ test('one save is one row, even when custom fields log their own event', functio
 
     $sibling = Activity::withoutGlobalScopes()->create([
         'log_name' => 'crm',
-        'description' => 'custom_field_changes',
-        'event' => 'custom_field_changes',
+        'description' => 'custom_attribute_changes',
+        'event' => 'custom_attribute_changes',
         'subject_type' => $company->getMorphClass(),
         'subject_id' => $company->getKey(),
         'causer_type' => 'user',
         'causer_id' => $this->owner->getKey(),
         'workspace_id' => $this->workspace->getKey(),
         'batch_uuid' => $batch,
-        'properties' => ['custom_field_changes' => [['label' => 'ICP', 'old' => null, 'new' => 'Yes']]],
+        'properties' => ['custom_attribute_changes' => [['label' => 'ICP', 'old' => null, 'new' => 'Yes']]],
     ]);
 
     livewire(ActivityLog::class)
@@ -206,15 +206,15 @@ test('one batch spanning two records keeps each record its own row and payload',
 
     Activity::withoutGlobalScopes()->create([
         'log_name' => 'crm',
-        'description' => 'custom_field_changes',
-        'event' => 'custom_field_changes',
+        'description' => 'custom_attribute_changes',
+        'event' => 'custom_attribute_changes',
         'subject_type' => $company->getMorphClass(),
         'subject_id' => $company->getKey(),
         'causer_type' => 'user',
         'causer_id' => $this->owner->getKey(),
         'workspace_id' => $this->workspace->getKey(),
         'batch_uuid' => $batch,
-        'properties' => ['custom_field_changes' => [['label' => 'Company Only Field', 'old' => null, 'new' => 'Set']]],
+        'properties' => ['custom_attribute_changes' => [['label' => 'Company Only Field', 'old' => null, 'new' => 'Set']]],
     ]);
 
     $component = livewire(ActivityLog::class)
@@ -253,23 +253,23 @@ test('a create and a delete in one request both stay on the record', function ()
         ->assertSee(__('workspaces.activity.events.deleted'));
 });
 
-function seedCustomFieldRow(object $test, Company $company, string $batch, string $label, string $old, string $new): Activity
+function seedCustomAttributeRow(object $test, Company $company, string $batch, string $label, string $old, string $new): Activity
 {
     return Activity::withoutGlobalScopes()->create([
         'log_name' => 'crm',
-        'description' => 'custom_field_changes',
-        'event' => 'custom_field_changes',
+        'description' => 'custom_attribute_changes',
+        'event' => 'custom_attribute_changes',
         'subject_type' => $company->getMorphClass(),
         'subject_id' => $company->getKey(),
         'causer_type' => 'user',
         'causer_id' => $test->owner->getKey(),
         'workspace_id' => $test->workspace->getKey(),
         'batch_uuid' => $batch,
-        'properties' => ['custom_field_changes' => [['label' => $label, 'old' => $old, 'new' => $new]]],
+        'properties' => ['custom_attribute_changes' => [['label' => $label, 'old' => $old, 'new' => $new]]],
     ]);
 }
 
-test('a save touching several custom fields shows every one of them', function (): void {
+test('a save touching several custom attributes shows every one of them', function (): void {
     $company = Company::factory()->for($this->workspace)->create(['name' => 'Many Fields Co']);
     $batch = (string) Str::uuid();
 
@@ -286,9 +286,9 @@ test('a save touching several custom fields shows every one of them', function (
         'attribute_changes' => ['attributes' => ['name' => 'Many Fields Co']],
     ]);
 
-    seedCustomFieldRow($this, $company, $batch, 'Status', 'None', 'To do');
-    seedCustomFieldRow($this, $company, $batch, 'Priority', 'None', 'High');
-    seedCustomFieldRow($this, $company, $batch, 'Due Date', 'None', '2026-08-08');
+    seedCustomAttributeRow($this, $company, $batch, 'Status', 'None', 'To do');
+    seedCustomAttributeRow($this, $company, $batch, 'Priority', 'None', 'High');
+    seedCustomAttributeRow($this, $company, $batch, 'Due Date', 'None', '2026-08-08');
 
     $component = livewire(ActivityLog::class)
         ->assertOk()
@@ -305,13 +305,13 @@ test('a save touching several custom fields shows every one of them', function (
         ->toContain('2026-08-08');
 });
 
-test('custom field rows with no native sibling collapse without borrowing each others diffs', function (): void {
+test('custom attribute rows with no native sibling collapse without borrowing each others diffs', function (): void {
     $company = Company::factory()->for($this->workspace)->create(['name' => 'Field Only Co']);
     $batch = (string) Str::uuid();
 
-    $first = seedCustomFieldRow($this, $company, $batch, 'Priority', 'Medium', 'High');
-    $second = seedCustomFieldRow($this, $company, $batch, 'Description', 'Old copy', 'New copy');
-    $third = seedCustomFieldRow($this, $company, $batch, 'Due Date', '2026-07-20', '2026-08-20');
+    $first = seedCustomAttributeRow($this, $company, $batch, 'Priority', 'Medium', 'High');
+    $second = seedCustomAttributeRow($this, $company, $batch, 'Description', 'Old copy', 'New copy');
+    $third = seedCustomAttributeRow($this, $company, $batch, 'Due Date', '2026-07-20', '2026-08-20');
 
     $component = livewire(ActivityLog::class)
         ->assertOk()
@@ -400,24 +400,24 @@ test('a shared filtered url renders already filtered', function (): void {
         ->assertDontSee('Still Here');
 });
 
-test('a custom field edit reads as an update, not its raw event name', function (): void {
+test('a custom attribute edit reads as an update, not its raw event name', function (): void {
     $company = Company::factory()->for($this->workspace)->create(['name' => 'Field Edited Co']);
 
-    $row = seedCustomFieldRow($this, $company, (string) Str::uuid(), 'ICP', 'No', 'Yes');
+    $row = seedCustomAttributeRow($this, $company, (string) Str::uuid(), 'ICP', 'No', 'Yes');
 
     livewire(ActivityLog::class)
         ->assertOk()
         ->assertCanSeeTableRecords([$row])
         ->assertSee(__('workspaces.activity.events.updated'))
-        ->assertDontSee('custom_field_changes');
+        ->assertDontSee('custom_attribute_changes');
 });
 
-test('filtering on updated covers custom field edits too', function (): void {
+test('filtering on updated covers custom attribute edits too', function (): void {
     $company = Company::factory()->for($this->workspace)->create(['name' => 'Field Edited Co']);
     Company::factory()->for($this->workspace)->create(['name' => 'Untouched Co'])->delete();
     app()->forgetInstance(RequestActivityBatch::class);
 
-    // The custom-field edit is a later request, so it gets its own batch_uuid.
+    // The custom-attribute edit is a later request, so it gets its own batch_uuid.
     // Without this the whole test shares one, RequestActivityBatch being scoped to
     // a request, and the edit collapses into the company's `created` row instead,
     // which is what the page is supposed to do to a create that carried fields.
@@ -426,8 +426,8 @@ test('filtering on updated covers custom field edits too', function (): void {
     activity()
         ->performedOn($company)
         ->causedBy($this->owner)
-        ->event('custom_field_changes')
-        ->log('custom field changed');
+        ->event('custom_attribute_changes')
+        ->log('custom attribute changed');
 
     livewire(ActivityLog::class)
         ->filterTable('event', 'updated')
@@ -450,14 +450,14 @@ test('an untouched rich editor is not reported as a change', function (): void {
 
     Activity::withoutGlobalScopes()->create([
         'log_name' => 'crm',
-        'description' => 'custom_field_changes',
-        'event' => 'custom_field_changes',
+        'description' => 'custom_attribute_changes',
+        'event' => 'custom_attribute_changes',
         'subject_type' => $company->getMorphClass(),
         'subject_id' => $company->getKey(),
         'causer_type' => 'user',
         'causer_id' => $this->owner->getKey(),
         'workspace_id' => $this->workspace->getKey(),
-        'properties' => ['custom_field_changes' => [[
+        'properties' => ['custom_attribute_changes' => [[
             'code' => 'description',
             'label' => 'Description',
             'type' => 'rich-editor',
@@ -478,14 +478,14 @@ test('rich editor markup is read as its text, never as tags', function (): void 
 
     Activity::withoutGlobalScopes()->create([
         'log_name' => 'crm',
-        'description' => 'custom_field_changes',
-        'event' => 'custom_field_changes',
+        'description' => 'custom_attribute_changes',
+        'event' => 'custom_attribute_changes',
         'subject_type' => $company->getMorphClass(),
         'subject_id' => $company->getKey(),
         'causer_type' => 'user',
         'causer_id' => $this->owner->getKey(),
         'workspace_id' => $this->workspace->getKey(),
-        'properties' => ['custom_field_changes' => [[
+        'properties' => ['custom_attribute_changes' => [[
             'code' => 'description',
             'label' => 'Description',
             'type' => 'rich-editor',
@@ -506,14 +506,14 @@ test('a ticked checklist item shows in the activity log', function (): void {
 
     Activity::withoutGlobalScopes()->create([
         'log_name' => 'crm',
-        'description' => 'custom_field_changes',
-        'event' => 'custom_field_changes',
+        'description' => 'custom_attribute_changes',
+        'event' => 'custom_attribute_changes',
         'subject_type' => $task->getMorphClass(),
         'subject_id' => $task->getKey(),
         'causer_type' => 'user',
         'causer_id' => $this->owner->getKey(),
         'workspace_id' => $this->workspace->getKey(),
-        'properties' => ['custom_field_changes' => [[
+        'properties' => ['custom_attribute_changes' => [[
             'code' => 'description',
             'label' => 'Description',
             'type' => 'rich-editor',
@@ -609,8 +609,8 @@ test('the slide-over stamps the change in the readers own timezone', function ()
         'batch_uuid' => $batch,
     ]);
 
-    seedCustomFieldRow($this, $company, $batch, 'Status', 'None', 'To do');
-    seedCustomFieldRow($this, $company, $batch, 'Priority', 'None', 'High');
+    seedCustomAttributeRow($this, $company, $batch, 'Status', 'None', 'To do');
+    seedCustomAttributeRow($this, $company, $batch, 'Priority', 'None', 'High');
 
     $component = livewire(ActivityLog::class)
         ->assertOk()
@@ -627,8 +627,8 @@ test('searching finds a record whose name was never written into a payload', fun
 
     Activity::withoutGlobalScopes()->delete();
 
-    seedCustomFieldRow($this, $silent, (string) Str::uuid(), 'Priority', 'Low', 'High');
-    seedCustomFieldRow($this, $unrelated, (string) Str::uuid(), 'Priority', 'Low', 'High');
+    seedCustomAttributeRow($this, $silent, (string) Str::uuid(), 'Priority', 'Low', 'High');
+    seedCustomAttributeRow($this, $unrelated, (string) Str::uuid(), 'Priority', 'Low', 'High');
 
     livewire(ActivityLog::class)
         ->searchTable('silent')
@@ -642,14 +642,14 @@ test('a long rich editor body does not ship whole into every row title', functio
 
     Activity::withoutGlobalScopes()->create([
         'log_name' => 'crm',
-        'description' => 'custom_field_changes',
-        'event' => 'custom_field_changes',
+        'description' => 'custom_attribute_changes',
+        'event' => 'custom_attribute_changes',
         'subject_type' => $company->getMorphClass(),
         'subject_id' => $company->getKey(),
         'causer_type' => 'user',
         'causer_id' => $this->owner->getKey(),
         'workspace_id' => $this->workspace->getKey(),
-        'properties' => ['custom_field_changes' => [[
+        'properties' => ['custom_attribute_changes' => [[
             'code' => 'description',
             'label' => 'Description',
             'type' => 'rich-editor',
@@ -668,9 +668,9 @@ test('a long rich editor body does not ship whole into every row title', functio
         ->and(mb_strlen($matches[1] ?? ''))->toBeLessThan(300);
 });
 
-function auditedCustomField(object $context, string $name, string $type, CustomFieldSettingsData $settings = new CustomFieldSettingsData): CustomField
+function auditedCustomAttribute(object $context, string $name, string $type, CustomAttributeSettingsData $settings = new CustomAttributeSettingsData): CustomAttribute
 {
-    $field = CustomField::query()->create([
+    $field = CustomAttribute::query()->create([
         'tenant_id' => $context->workspace->getKey(),
         'entity_type' => 'opportunity',
         'code' => Str::snake($name).'_'.Str::random(4),
@@ -686,8 +686,8 @@ function auditedCustomField(object $context, string $name, string $type, CustomF
     return $field;
 }
 
-test('a custom field settings change reads one line per setting', function (): void {
-    $field = auditedCustomField($this, 'Budget', 'currency', new CustomFieldSettingsData(additional: [
+test('a custom attribute settings change reads one line per setting', function (): void {
+    $field = auditedCustomAttribute($this, 'Budget', 'currency', new CustomAttributeSettingsData(additional: [
         'currency_code' => 'USD',
         'display_type' => 'symbol',
         'decimal_places' => 2,
@@ -700,13 +700,13 @@ test('a custom field settings change reads one line per setting', function (): v
     livewire(ActivityLog::class)
         ->assertOk()
         ->assertSee('Budget')
-        ->assertSee(__('workspaces.activity.types.custom_field'))
-        ->assertSee(__('custom-fields::custom-fields.currency.decimal_places'))
+        ->assertSee(__('workspaces.activity.types.custom_attribute'))
+        ->assertSee(__('custom-attributes::custom-attributes.currency.decimal_places'))
         ->assertDontSee('currency_code');
 });
 
-test('a deactivated custom field still reads by its name', function (): void {
-    $field = auditedCustomField($this, 'Churn reason', 'text');
+test('a deactivated custom attribute still reads by its name', function (): void {
+    $field = auditedCustomAttribute($this, 'Churn reason', 'text');
 
     $field->update(['active' => false]);
 
@@ -791,14 +791,14 @@ test('a single change too long to read inline opens whole in the slide-over', fu
 
     $activity = Activity::withoutGlobalScopes()->create([
         'log_name' => 'crm',
-        'description' => 'custom_field_changes',
-        'event' => 'custom_field_changes',
+        'description' => 'custom_attribute_changes',
+        'event' => 'custom_attribute_changes',
         'subject_type' => $company->getMorphClass(),
         'subject_id' => $company->getKey(),
         'causer_type' => 'user',
         'causer_id' => $this->owner->getKey(),
         'workspace_id' => $this->workspace->getKey(),
-        'properties' => ['custom_field_changes' => [[
+        'properties' => ['custom_attribute_changes' => [[
             'code' => 'description',
             'label' => 'Description',
             'type' => 'rich-editor',
@@ -825,14 +825,14 @@ test('a long plain text change keeps its line breaks in the slide-over', functio
 
     $activity = Activity::withoutGlobalScopes()->create([
         'log_name' => 'crm',
-        'description' => 'custom_field_changes',
-        'event' => 'custom_field_changes',
+        'description' => 'custom_attribute_changes',
+        'event' => 'custom_attribute_changes',
         'subject_type' => $company->getMorphClass(),
         'subject_id' => $company->getKey(),
         'causer_type' => 'user',
         'causer_id' => $this->owner->getKey(),
         'workspace_id' => $this->workspace->getKey(),
-        'properties' => ['custom_field_changes' => [[
+        'properties' => ['custom_attribute_changes' => [[
             'code' => 'summary',
             'label' => 'Summary',
             'type' => 'textarea',

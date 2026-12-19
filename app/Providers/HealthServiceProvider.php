@@ -46,7 +46,7 @@ final class HealthServiceProvider extends ServiceProvider
                 ->failWhenSizeAboveGb(errorThresholdGb: 10.0),
 
             DatabaseTableSizeCheck::new()
-                ->table('custom_field_values', maxSizeInMb: 5_000)
+                ->table('custom_attribute_values', maxSizeInMb: 5_000)
                 ->table('notes', maxSizeInMb: 5_000)
                 ->table('companies', maxSizeInMb: 2_000)
                 ->table('people', maxSizeInMb: 2_000)
@@ -70,13 +70,7 @@ final class HealthServiceProvider extends ServiceProvider
                 ->name('Queue: imports')
                 ->onQueue('imports'),
 
-            UsedDiskSpaceCheck::new()
-                ->warnWhenUsedSpaceIsAbovePercentage(70)
-                ->failWhenUsedSpaceIsAbovePercentage(90),
-
-            CpuLoadCheck::new()
-                ->failWhenLoadIsHigherInTheLast5Minutes(8.0)
-                ->failWhenLoadIsHigherInTheLast15Minutes(4.0),
+            ...$this->hostChecks(),
 
             DebugModeCheck::new(),
 
@@ -91,6 +85,26 @@ final class HealthServiceProvider extends ServiceProvider
 
             ...$this->applicationChecks(),
         ]);
+    }
+
+    /**
+     * @return list<Check>
+     */
+    private function hostChecks(): array
+    {
+        if (laravel_cloud()) {
+            return [];
+        }
+
+        return [
+            UsedDiskSpaceCheck::new()
+                ->warnWhenUsedSpaceIsAbovePercentage(70)
+                ->failWhenUsedSpaceIsAbovePercentage(90),
+
+            CpuLoadCheck::new()
+                ->failWhenLoadIsHigherInTheLast5Minutes(8.0)
+                ->failWhenLoadIsHigherInTheLast15Minutes(4.0),
+        ];
     }
 
     /**

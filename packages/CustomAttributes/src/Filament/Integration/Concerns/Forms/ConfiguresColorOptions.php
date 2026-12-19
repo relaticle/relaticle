@@ -4,24 +4,24 @@ declare(strict_types=1);
 
 namespace Relaticle\CustomAttributes\Filament\Integration\Concerns\Forms;
 
-use Relaticle\CustomAttributes\Enums\CustomFieldsFeature;
+use Relaticle\CustomAttributes\Enums\CustomAttributesFeature;
 use Relaticle\CustomAttributes\FeatureSystem\FeatureManager;
-use Relaticle\CustomAttributes\Models\CustomField;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
 
 trait ConfiguresColorOptions
 {
-    protected function hasColorOptionsEnabled(CustomField $customField): bool
+    protected function hasColorOptionsEnabled(CustomAttribute $customAttribute): bool
     {
-        return FeatureManager::isEnabled(CustomFieldsFeature::FIELD_OPTION_COLORS)
-            && $customField->settings->enable_option_colors;
+        return FeatureManager::isEnabled(CustomAttributesFeature::FIELD_OPTION_COLORS)
+            && $customAttribute->settings->enable_option_colors;
     }
 
     /**
      * @return array<int|string, string>
      */
-    protected function getSelectColoredOptions(CustomField $customField): array
+    protected function getSelectColoredOptions(CustomAttribute $customAttribute): array
     {
-        return $customField->options
+        return $customAttribute->options
             ->mapWithKeys(function (mixed $option): array {
                 $color = $option->settings->color;
                 $text = $option->name;

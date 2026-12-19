@@ -16,7 +16,7 @@ final class EmailFieldType extends BaseFieldType
     {
         return FieldSchema::multiChoice()
             ->key('email')
-            ->label(__('custom-fields::custom-fields.field_types.email'))
+            ->label(__('custom-attributes::custom-attributes.field_types.email'))
             ->icon('lucide-mail')
             ->formComponent(EmailComponent::class)
             ->tableColumn(EmailColumn::class)

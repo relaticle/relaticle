@@ -26,11 +26,12 @@ use Relaticle\EmailIntegration\Enums\ConnectionStrength;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
 use Relaticle\EmailIntegration\Filament\Infolists\CommunicationIntelligenceInfolist;
 use Relaticle\EmailIntegration\Filament\RelationManagers\BaseEmailsRelationManager;
+use Relaticle\EmailIntegration\Livewire\CommunicationIntelligence;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Services\EmailVisibilityService;
 
-mutates(ViewCompany::class, ViewPeople::class, ViewOpportunity::class, BaseEmailsRelationManager::class, EmailVisibilityService::class, CommunicationIntelligenceInfolist::class, VisibleCommunicationIntelligence::class, ConnectionStrength::class);
+mutates(ViewCompany::class, ViewPeople::class, ViewOpportunity::class, BaseEmailsRelationManager::class, EmailVisibilityService::class, CommunicationIntelligenceInfolist::class, CommunicationIntelligence::class, VisibleCommunicationIntelligence::class, ConnectionStrength::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
@@ -221,7 +222,7 @@ it('does not badge private teammate mail or emails linked to another record', fu
     expect($emailsRelationManager::getBadge($owner, $page))->toBe('1');
 })->with(recordEmailsBadgePages());
 
-it('renders scoped communication intelligence once on the person view', function (): void {
+it('renders scoped communication intelligence once for a person', function (): void {
     $person = People::factory()->recycle([$this->user, $this->workspace])->create([
         'email_count' => 99,
         'inbound_email_count' => 50,
@@ -241,10 +242,8 @@ it('renders scoped communication intelligence once on the person view', function
     DB::flushQueryLog();
     DB::enableQueryLog();
 
-    livewire(ViewPeople::class, ['record' => $person->getKey()])
+    livewire(CommunicationIntelligence::class, ['record' => $person])
         ->assertOk()
-        ->assertSee(__('filament/communication-intelligence.heading'))
-        ->assertSeeHtml('isCollapsed: true')
         ->assertSee(__('filament/communication-intelligence.fields.last_interaction.label'))
         ->assertSee(__('filament/communication-intelligence.fields.last_email.label'))
         ->assertSee(__('filament/communication-intelligence.fields.next_calendar.label'))
@@ -264,4 +263,27 @@ it('renders scoped communication intelligence once on the person view', function
     DB::disableQueryLog();
 
     expect($emailCountAggregates)->toBe(1);
+});
+
+it('leaves the collapsed communication intelligence unloaded until it is opened', function (): void {
+    $person = People::factory()->recycle([$this->user, $this->workspace])->create();
+    attachRecordEmail($this->user, $this->workspace, $person);
+
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+
+    livewire(ViewPeople::class, ['record' => $person->getKey()])
+        ->assertOk()
+        ->assertSee(__('filament/communication-intelligence.heading'))
+        ->assertSeeHtml('isCollapsed: true')
+        ->assertSeeHtml('x-intersect="$wire.__lazyLoad(')
+        ->assertDontSee(__('filament/communication-intelligence.fields.strongest_connection.label'));
+
+    $emailCountAggregates = collect(DB::getQueryLog())
+        ->filter(fn (array $query): bool => str_contains((string) $query['query'], 'as email_count'))
+        ->count();
+
+    DB::disableQueryLog();
+
+    expect($emailCountAggregates)->toBe(0);
 });

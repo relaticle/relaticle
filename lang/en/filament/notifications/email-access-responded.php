@@ -3,6 +3,24 @@
 declare(strict_types=1);
 
 return [
+    'summary' => [
+        'approved' => [
+            'full' => ':owner shared the email and attachments',
+            'subject' => ':owner shared the subject',
+        ],
+        'denied' => [
+            'full' => ':owner denied your request for the email and attachments',
+            'subject' => ':owner denied your request for the subject',
+        ],
+        'expired' => [
+            'full' => 'Your request to :owner for the email and attachments expired',
+            'subject' => 'Your request to :owner for the subject expired',
+        ],
+    ],
+    'changed' => 'Access has changed since approval.',
+    'unavailable' => 'This email is unavailable.',
+    'view_request' => 'View request',
+    'retry' => 'Request again',
     'approved' => [
         'title' => 'Email access approved',
         'body' => ':owner approved your request.',
@@ -24,6 +42,5 @@ return [
     'mail' => [
         'subject_line' => 'Subject: :subject',
         'action_view' => 'View email',
-        'action_open' => 'Open Relaticle',
     ],
 ];

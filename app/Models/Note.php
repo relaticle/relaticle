@@ -24,8 +24,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Relaticle\ActivityLog\Concerns\InteractsWithTimeline;
 use Relaticle\ActivityLog\Contracts\HasTimeline;
 use Relaticle\ActivityLog\Timeline\TimelineBuilder;
-use Relaticle\CustomAttributes\Models\Concerns\UsesCustomFields;
-use Relaticle\CustomAttributes\Models\Contracts\HasCustomFields;
+use Relaticle\CustomAttributes\Models\Concerns\UsesCustomAttributes;
+use Relaticle\CustomAttributes\Models\Contracts\HasCustomAttributes;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 use Spatie\MediaLibrary\HasMedia;
@@ -39,7 +39,7 @@ use Spatie\MediaLibrary\InteractsWithMedia;
 #[Fillable([
     'creation_source',
 ])]
-final class Note extends Model implements HasCustomFields, HasMedia, HasTimeline
+final class Note extends Model implements HasCustomAttributes, HasMedia, HasTimeline
 {
     use BelongsToWorkspaceCreator;
     use HasCreator;
@@ -53,7 +53,7 @@ final class Note extends Model implements HasCustomFields, HasMedia, HasTimeline
     use InteractsWithTimeline;
     use LogsActivity;
     use SoftDeletes;
-    use UsesCustomFields;
+    use UsesCustomAttributes;
 
     public const int TITLE_MAX_LENGTH = 255;
 
@@ -106,7 +106,7 @@ final class Note extends Model implements HasCustomFields, HasMedia, HasTimeline
             ->logOnlyDirty()
             ->dontLogEmptyChanges()
             ->logExcept([
-                'id', 'workspace_id', 'creator_id', 'creation_source', 'custom_fields',
+                'id', 'workspace_id', 'creator_id', 'creation_source', 'custom_attributes',
                 'created_at', 'updated_at', 'deleted_at',
             ])
             ->useLogName('crm')

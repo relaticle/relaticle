@@ -9,6 +9,7 @@ use App\Enums\CreationSource;
 use App\Http\Controllers\Api\V1\PeopleController;
 use App\Http\Resources\V1\PeopleResource;
 use App\Models\Company;
+use App\Models\CustomAttribute;
 use App\Models\People;
 use App\Models\Scopes\WorkspaceScope;
 use App\Models\User;
@@ -66,7 +67,7 @@ it('can create a person', function (): void {
                     ->where('name', 'John Doe')
                     ->where('creation_source', CreationSource::API->value)
                     ->whereType('created_at', 'string')
-                    ->whereType('custom_fields', 'array')
+                    ->whereType('custom_attributes', 'array')
                     ->missing('workspace_id')
                     ->missing('creator_id')
                     ->etc()
@@ -86,16 +87,35 @@ it('validates required fields on create', function (): void {
         ->assertInvalid(['name']);
 });
 
+it('refuses to set or clear a read-only custom attribute and still saves the rest', function (): void {
+    Sanctum::actingAs($this->user);
+
+    $created = $this->postJson('/api/v1/people', ['name' => 'Ana Costa', 'custom_attributes' => ['job_title' => 'Founder']])->assertCreated();
+    $jobTitle = CustomAttribute::query()->withoutGlobalScopes()->where('tenant_id', $this->workspace->id)->where('entity_type', 'people')->where('code', 'job_title')->firstOrFail();
+    $jobTitle->forceFill(['settings' => [...$jobTitle->settings->toArray(), 'read_only' => true]])->save();
+    $id = $created->json('data.id');
+
+    $this->patchJson("/api/v1/people/{$id}", ['custom_attributes' => ['job_title' => 'CEO']])
+        ->assertUnprocessable()
+        ->assertInvalid(['custom_attributes.job_title']);
+    $this->patchJson("/api/v1/people/{$id}", ['custom_attributes' => ['job_title' => null]])
+        ->assertInvalid(['custom_attributes.job_title']);
+    $this->patchJson("/api/v1/people/{$id}", ['name' => 'Ana Costa-Lee', 'custom_attributes' => ['phone_number' => ['+14155550100']]])
+        ->assertOk()
+        ->assertJsonPath('data.attributes.custom_attributes.job_title', 'Founder')
+        ->assertJsonPath('data.attributes.custom_attributes.phone_number.0.id', '+14155550100');
+});
+
 it('stores a phone as E.164 and refuses one without a country code', function (): void {
     Sanctum::actingAs($this->user);
 
-    $created = $this->postJson('/api/v1/people', ['name' => 'Ana Costa', 'custom_fields' => ['phone_number' => ['+1 (415) 555-0100']]])->assertCreated();
+    $created = $this->postJson('/api/v1/people', ['name' => 'Ana Costa', 'custom_attributes' => ['phone_number' => ['+1 (415) 555-0100']]])->assertCreated();
 
-    expect($created->json('data.attributes.custom_fields.phone_number.0.id'))->toBe('+14155550100');
+    expect($created->json('data.attributes.custom_attributes.phone_number.0.id'))->toBe('+14155550100');
 
-    $this->patchJson("/api/v1/people/{$created->json('data.id')}", ['name' => 'Renamed', 'custom_fields' => ['phone_number' => ['415 555 0100']]])
+    $this->patchJson("/api/v1/people/{$created->json('data.id')}", ['name' => 'Renamed', 'custom_attributes' => ['phone_number' => ['415 555 0100']]])
         ->assertUnprocessable()
-        ->assertInvalid(['custom_fields.phone_number.0']);
+        ->assertInvalid(['custom_attributes.phone_number.0']);
 
     expect(People::query()->withoutGlobalScope(WorkspaceScope::class)->findOrFail($created->json('data.id'))->name)->toBe('Ana Costa');
 });
@@ -114,7 +134,7 @@ it('can show a person', function (): void {
                 ->has('attributes', fn (AssertableJson $json) => $json
                     ->where('name', 'Show Test')
                     ->whereType('creation_source', 'string')
-                    ->whereType('custom_fields', 'array')
+                    ->whereType('custom_attributes', 'array')
                     ->missing('workspace_id')
                     ->missing('creator_id')
                     ->etc()
@@ -249,13 +269,13 @@ describe('cross-tenant isolation', function (): void {
         $person = People::factory()->recycle([$this->user, $this->workspace])->create();
         $other = People::factory()->recycle([$this->user, $this->workspace])->create();
 
-        $this->putJson("/api/v1/people/{$person->id}", ['custom_fields' => ['emails' => ['unique@example.com']]])
+        $this->putJson("/api/v1/people/{$person->id}", ['custom_attributes' => ['emails' => ['unique@example.com']]])
             ->assertOk();
 
-        $this->putJson("/api/v1/people/{$person->id}", ['custom_fields' => ['emails' => ['unique@example.com']]])
+        $this->putJson("/api/v1/people/{$person->id}", ['custom_attributes' => ['emails' => ['unique@example.com']]])
             ->assertOk();
 
-        $this->putJson("/api/v1/people/{$other->id}", ['custom_fields' => ['emails' => ['unique@example.com']]])
+        $this->putJson("/api/v1/people/{$other->id}", ['custom_attributes' => ['emails' => ['unique@example.com']]])
             ->assertUnprocessable();
     });
 });

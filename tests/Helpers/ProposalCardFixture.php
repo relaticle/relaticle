@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Helpers;
 
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Support\Facades\DB;
@@ -109,11 +109,11 @@ final class ProposalCardFixture
     }
 
     /**
-     * @return array{0: CustomField, 1: list<string>}
+     * @return array{0: CustomAttribute, 1: list<string>}
      */
     public static function seededTaskChoice(Workspace $workspace): array
     {
-        $status = CustomField::query()
+        $status = CustomAttribute::query()
             ->where('tenant_id', $workspace->getKey())
             ->where('entity_type', 'task')
             ->where('code', 'status')
@@ -129,18 +129,18 @@ final class ProposalCardFixture
         return [$status, $optionIds];
     }
 
-    public static function customField(User $user, string $entityType, string $name, string $type): PendingAction
+    public static function customAttribute(User $user, string $entityType, string $name, string $type): PendingAction
     {
         return PendingAction::query()->create([
             'workspace_id' => $user->currentWorkspace->getKey(),
             'user_id' => $user->getKey(),
             'conversation_id' => null,
-            'action_class' => 'App\\Actions\\CustomFields\\CreateCustomField',
+            'action_class' => 'App\\Actions\\CustomAttributes\\CreateCustomAttribute',
             'operation' => PendingActionOperation::Create,
-            'entity_type' => 'custom_field',
+            'entity_type' => 'custom_attribute',
             'action_data' => ['entity_type' => $entityType, 'name' => $name, 'type' => $type],
             'display_data' => [
-                'title' => 'Create Custom Field',
+                'title' => 'Create Custom Attribute',
                 'summary' => "Create \"{$name}\" ({$type}) on {$entityType}",
                 'fields' => [
                     ['label' => 'Entity', 'value' => $entityType],

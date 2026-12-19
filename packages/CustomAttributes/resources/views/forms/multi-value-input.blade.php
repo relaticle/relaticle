@@ -114,8 +114,8 @@
 
                     if (this.state.includes(value)) {
                         new FilamentNotification()
-                            .title('{{ __('custom-fields::custom-fields.validation.duplicate_value') }}')
-                            .body('{{ __('custom-fields::custom-fields.validation.value_already_exists') }}')
+                            .title('{{ __('custom-attributes::custom-attributes.validation.duplicate_value') }}')
+                            .body('{{ __('custom-attributes::custom-attributes.validation.value_already_exists') }}')
                             .warning()
                             .send();
                         return;
@@ -159,7 +159,7 @@
                 copyToClipboard(text, index) {
                     window.navigator.clipboard.writeText(text);
                     this.copiedIndex = index;
-                    this.announceToScreenReader(@js(__('custom-fields::custom-fields.values.copied')).replace(':value', text));
+                    this.announceToScreenReader(@js(__('custom-attributes::custom-attributes.values.copied')).replace(':value', text));
                     setTimeout(() => {
                         this.copiedIndex = null;
                     }, 2000);
@@ -228,7 +228,7 @@
                                     <button
                                         type="button"
                                         x-on:click.stop="copyToClipboard(value, 'trigger-' + index)"
-                                        :aria-label="@js(__('custom-fields::custom-fields.values.copy')).replace(':value', value)"
+                                        :aria-label="@js(__('custom-attributes::custom-attributes.values.copy')).replace(':value', value)"
                                         class="absolute right-0 opacity-0 group-hover/item:opacity-100 focus:opacity-100 transition-opacity duration-300 py-0.5 pl-2 pr-1 rounded-r bg-gradient-to-r from-gray-100/90 via-gray-100/100 to-gray-100 dark:from-gray-700/0 dark:via-gray-700/70 dark:to-gray-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-1"
                                     >
                                         <x-filament::icon icon="lucide-copy"
@@ -271,7 +271,7 @@
                         x-ref="panel"
                         :id="$id('panel')"
                         role="dialog"
-                        aria-label="{{ __('custom-fields::custom-fields.values.manage') }}"
+                        aria-label="{{ __('custom-attributes::custom-attributes.values.manage') }}"
                         class="absolute z-50 w-full rounded-menu bg-white shadow-lg ring-1 ring-gray-950/5 transition dark:bg-gray-900 dark:ring-white/10"
                     >
                         {{-- Existing Values List --}}
@@ -309,7 +309,7 @@
                                                 <button
                                                     type="button"
                                                     x-on:click.stop="copyToClipboard(value, index)"
-                                                    :aria-label="@js(__('custom-fields::custom-fields.values.copy')).replace(':value', value)"
+                                                    :aria-label="@js(__('custom-attributes::custom-attributes.values.copy')).replace(':value', value)"
                                                     class="absolute right-0 opacity-0 group-hover/value:opacity-100 focus:opacity-100 transition-opacity duration-300 py-0.5 pl-2 pr-1 rounded-r bg-gradient-to-r from-gray-100/90 via-gray-100/100 to-gray-100 dark:from-gray-700/0 dark:via-gray-700/70 dark:to-gray-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-1"
                                                 >
                                                     <x-filament::icon icon="lucide-copy"
@@ -332,7 +332,7 @@
                                             <button
                                                 type="button"
                                                 x-on:click.stop="deleteValue(value)"
-                                                :aria-label="@js(__('custom-fields::custom-fields.values.delete')).replace(':value', value)"
+                                                :aria-label="@js(__('custom-attributes::custom-attributes.values.delete')).replace(':value', value)"
                                                 class="opacity-0 group-hover:opacity-100 focus:opacity-100 shrink-0 rounded p-1 text-gray-400 hover:text-danger-500 hover:bg-danger-50 dark:hover:bg-danger-500/10 transition-all focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-1"
                                             >
                                                 <x-filament::icon icon="lucide-trash" class="size-4" aria-hidden="true" />
@@ -363,7 +363,7 @@
                                     type="button"
                                     x-on:click.stop="addValue()"
                                     :disabled="!newValue.trim()"
-                                    aria-label="{{ __('custom-fields::custom-fields.values.add') }}"
+                                    aria-label="{{ __('custom-attributes::custom-attributes.values.add') }}"
                                     class="shrink-0 rounded p-1 text-gray-400 hover:text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-500/10 transition-all disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-1"
                                 >
                                     <x-filament::icon icon="lucide-arrow-right" class="size-4" aria-hidden="true" />

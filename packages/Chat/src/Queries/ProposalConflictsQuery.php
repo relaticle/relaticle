@@ -17,13 +17,13 @@ use Illuminate\Support\Str;
 use Relaticle\Chat\Data\ProposalConflict;
 use Relaticle\Chat\Enums\PendingActionOperation;
 use Relaticle\Chat\Models\PendingAction;
-use Relaticle\Chat\Services\Tools\CustomFieldsDisplayFormatter;
+use Relaticle\Chat\Services\Tools\CustomAttributesDisplayFormatter;
 use Relaticle\Chat\Support\ProposalPayload;
 use Relaticle\Chat\Support\ProposalProgress;
 
 final readonly class ProposalConflictsQuery
 {
-    public function __construct(private CustomFieldsDisplayFormatter $formatter) {}
+    public function __construct(private CustomAttributesDisplayFormatter $formatter) {}
 
     /**
      * Edits someone made to a record after an update proposal for it was created, on a
@@ -61,7 +61,7 @@ final readonly class ProposalConflictsQuery
 
     /**
      * @param  list<PendingAction>  $steps
-     * @return list<array{stepId: string, index: int, workspaceId: string, modelClass: class-string<Model>, subjectType: string, recordId: string, since: CarbonImmutable, codes: array<string, string>, customFields: array<string, mixed>}>
+     * @return list<array{stepId: string, index: int, workspaceId: string, modelClass: class-string<Model>, subjectType: string, recordId: string, since: CarbonImmutable, codes: array<string, string>, customAttributes: array<string, mixed>}>
      */
     private function targets(array $steps): array
     {
@@ -93,7 +93,7 @@ final readonly class ProposalConflictsQuery
                     'recordId' => $recordId,
                     'since' => $step->created_at?->toImmutable() ?? now()->toImmutable(),
                     'codes' => $this->activityCodes($record),
-                    'customFields' => is_array($record['custom_fields'] ?? null) ? $record['custom_fields'] : [],
+                    'customAttributes' => is_array($record['custom_attributes'] ?? null) ? $record['custom_attributes'] : [],
                 ];
             }
         }
@@ -104,7 +104,7 @@ final readonly class ProposalConflictsQuery
     /**
      * The activity-log code each written key is recorded under, mapped back to the key:
      * a foreign key logs as its relation (`company_id` as `company`), a link list as its
-     * plural relation (`people_ids` as `people`), a custom field as its own code.
+     * plural relation (`people_ids` as `people`), a custom attribute as its own code.
      *
      * @param  array<string, mixed>  $record
      * @return array<string, string>
@@ -118,7 +118,7 @@ final readonly class ProposalConflictsQuery
                 continue;
             }
 
-            if ($key === 'custom_fields') {
+            if ($key === 'custom_attributes') {
                 foreach (array_keys(is_array($value) ? $value : []) as $code) {
                     $codes[(string) $code] = (string) $code;
                 }
@@ -171,7 +171,7 @@ final readonly class ProposalConflictsQuery
      * Proposal time and edit time are both stored to the second, so an edit in the same
      * second as the proposal counts: a missed warning costs more than a spare one.
      *
-     * @param  array{modelClass: class-string<Model>, recordId: string, workspaceId: string, since: CarbonImmutable, codes: array<string, string>, customFields: array<string, mixed>}  $target
+     * @param  array{modelClass: class-string<Model>, recordId: string, workspaceId: string, since: CarbonImmutable, codes: array<string, string>, customAttributes: array<string, mixed>}  $target
      * @param  list<Activity>  $activities
      * @return list<ProposalConflict>
      */
@@ -209,22 +209,22 @@ final readonly class ProposalConflictsQuery
             return [];
         }
 
-        return array_values($this->withCurrentCustomFieldValues($user, $target, $latest));
+        return array_values($this->withCurrentCustomAttributeValues($user, $target, $latest));
     }
 
     /**
-     * A custom field's value reads as the card renders it ("$20,000"), not as the log
+     * A custom attribute's value reads as the card renders it ("$20,000"), not as the log
      * stored it ("20000"): the warning and the line beside it must agree.
      *
-     * @param  array{modelClass: class-string<Model>, recordId: string, workspaceId: string, customFields: array<string, mixed>}  $target
+     * @param  array{modelClass: class-string<Model>, recordId: string, workspaceId: string, customAttributes: array<string, mixed>}  $target
      * @param  array<string, ProposalConflict>  $conflicts
      * @return array<string, ProposalConflict>
      */
-    private function withCurrentCustomFieldValues(User $user, array $target, array $conflicts): array
+    private function withCurrentCustomAttributeValues(User $user, array $target, array $conflicts): array
     {
-        $customFields = array_intersect_key($target['customFields'], $conflicts);
+        $customAttributes = array_intersect_key($target['customAttributes'], $conflicts);
 
-        if ($customFields === []) {
+        if ($customAttributes === []) {
             return $conflicts;
         }
 
@@ -238,7 +238,7 @@ final readonly class ProposalConflictsQuery
             return $conflicts;
         }
 
-        foreach ($this->formatter->format($user, $record->getMorphClass(), $customFields, oldModel: $record) as $row) {
+        foreach ($this->formatter->format($user, $record->getMorphClass(), $customAttributes, oldModel: $record) as $row) {
             $conflict = $conflicts[$row['code']] ?? null;
 
             if (! $conflict instanceof ProposalConflict) {

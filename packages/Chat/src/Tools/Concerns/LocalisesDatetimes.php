@@ -26,7 +26,7 @@ use stdClass;
 trait LocalisesDatetimes
 {
     /**
-     * Walks the payload rather than taking a list of known date keys: custom fields are
+     * Walks the payload rather than taking a list of known date keys: custom attributes are
      * per-tenant, so the datetime keys are not knowable ahead of time.
      *
      * Three shapes have to be handled. The list tools round-trip through json_encode

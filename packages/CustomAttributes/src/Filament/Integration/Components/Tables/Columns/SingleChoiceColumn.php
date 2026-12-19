@@ -10,8 +10,8 @@ use Relaticle\CustomAttributes\Filament\Integration\Base\AbstractTableColumn;
 use Relaticle\CustomAttributes\Filament\Integration\Concerns\Shared\ConfiguresBadgeColors;
 use Relaticle\CustomAttributes\Filament\Integration\Concerns\Tables\ConfiguresColumnLabel;
 use Relaticle\CustomAttributes\Filament\Integration\Concerns\Tables\ConfiguresSortable;
-use Relaticle\CustomAttributes\Models\Contracts\HasCustomFields;
-use Relaticle\CustomAttributes\Models\CustomField;
+use Relaticle\CustomAttributes\Models\Contracts\HasCustomAttributes;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
 use Relaticle\CustomAttributes\Services\ValueResolver\LookupSingleValueResolver;
 
 final class SingleChoiceColumn extends AbstractTableColumn
@@ -22,18 +22,18 @@ final class SingleChoiceColumn extends AbstractTableColumn
 
     public function __construct(public LookupSingleValueResolver $valueResolver) {}
 
-    public function make(CustomField $customField): BaseColumn
+    public function make(CustomAttribute $customAttribute): BaseColumn
     {
-        $column = BaseTextColumn::make($customField->getFieldName());
+        $column = BaseTextColumn::make($customAttribute->getFieldName());
 
-        $this->configureLabel($column, $customField);
-        $this->configureSortable($column, $customField);
+        $this->configureLabel($column, $customAttribute);
+        $this->configureSortable($column, $customAttribute);
 
         $column
-            ->getStateUsing(fn (HasCustomFields $record): string => $this->valueResolver->resolve($record, $customField))
+            ->getStateUsing(fn (HasCustomAttributes $record): string => $this->valueResolver->resolve($record, $customAttribute))
             ->searchable(false);
 
-        $column = $this->applyBadgeColorsIfEnabled($column, $customField);
+        $column = $this->applyBadgeColorsIfEnabled($column, $customAttribute);
 
         if (! $column->isBadge()) {
             $column->badge()->color('gray');

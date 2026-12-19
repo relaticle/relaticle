@@ -13,6 +13,9 @@ interface RequestSource
 {
     public function kind(): string;
 
+    /** @return array<string, string> */
+    public function historyLinks(Workspace $workspace): array;
+
     /** @return Collection<int, InboxRequest> */
     public function pendingFor(User $user, Workspace $workspace): Collection;
 

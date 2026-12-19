@@ -3,14 +3,14 @@
 declare(strict_types=1);
 
 use App\Enums\CrmEntity;
-use App\Enums\CustomFieldType;
+use App\Enums\CustomAttributeType;
 use App\Enums\FilterKind;
-use App\Queries\CustomFieldFilterSchema;
+use App\Queries\CustomAttributeFilterSchema;
 use App\Queries\EntityFilters;
 use App\Queries\FilterTree;
 use Relaticle\Documentation\Support\DocsRepository;
 
-mutates(CustomFieldFilterSchema::class, EntityFilters::class, FilterTree::class);
+mutates(CustomAttributeFilterSchema::class, EntityFilters::class, FilterTree::class);
 
 function mcpGuideBody(): string
 {
@@ -86,8 +86,8 @@ test('the mcp guide gives each field type the operators the engine takes', funct
     };
 
     $published = array_filter(array_map(
-        static fn (CustomFieldType $type): array => CustomFieldFilterSchema::operatorKeys($type->value),
-        CustomFieldType::cases(),
+        static fn (CustomAttributeType $type): array => CustomAttributeFilterSchema::operatorKeys($type->value),
+        CustomAttributeType::cases(),
     ));
     $listed = array_map(mcpGuideCodeSpans(...), mcpGuideTable('Operators by field type'));
 
@@ -100,5 +100,5 @@ test('the mcp guide states every filter limit from the constants', function (str
     'conditions' => 'at most '.FilterTree::MAX_CONDITIONS.' conditions',
     'logic depth and relation hops' => 'at most '.FilterTree::MAX_LOGIC_DEPTH.' levels and relations at most '.FilterTree::MAX_HOPS.' levels',
     'relation hops under relations' => 'Relations nest at most '.FilterTree::MAX_HOPS.' levels',
-    'list values' => 'at most '.CustomFieldFilterSchema::MAX_LIST_VALUES.' values',
+    'list values' => 'at most '.CustomAttributeFilterSchema::MAX_LIST_VALUES.' values',
 ]);

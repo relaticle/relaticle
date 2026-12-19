@@ -3,7 +3,7 @@ title: Trova tutto con ricerca e filtri
 description: Premi ⌘K per cercare ogni record per nome o titolo, oppure usa Filtra sopra un elenco per restringerlo per attributo. Una vista salvata conserva i filtri.
 order: 7
 updated: "2026-12-06"
-related: [help/getting-started/use-custom-fields, help/records/export-your-data, help/getting-started/import-your-existing-data]
+related: [help/getting-started/use-custom-attributes, help/records/export-your-data, help/getting-started/import-your-existing-data]
 source: e6de3592dde9
 ---
 

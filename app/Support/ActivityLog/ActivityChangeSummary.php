@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\ActivityLog;
 
 use App\Models\ActivityLog\Activity;
-use App\Support\CustomFieldSettingsSchema;
+use App\Support\CustomAttributeSettingsSchema;
 use Illuminate\Support\Str;
 
 /**
@@ -25,7 +25,7 @@ final readonly class ActivityChangeSummary
     {
         return [
             ...self::nativeChanges($activity),
-            ...self::customFieldChanges($activity),
+            ...self::customAttributeChanges($activity),
         ];
     }
 
@@ -81,8 +81,8 @@ final readonly class ActivityChangeSummary
         $rows = [];
 
         foreach ($after as $key => $value) {
-            $oldDisplay = CustomFieldSettingsSchema::displayValue((string) $key, $before[$key] ?? null);
-            $newDisplay = CustomFieldSettingsSchema::displayValue((string) $key, $value);
+            $oldDisplay = CustomAttributeSettingsSchema::displayValue((string) $key, $before[$key] ?? null);
+            $newDisplay = CustomAttributeSettingsSchema::displayValue((string) $key, $value);
 
             if ($oldDisplay === $newDisplay) {
                 continue;
@@ -90,7 +90,7 @@ final readonly class ActivityChangeSummary
 
             $rows[] = [
                 'code' => (string) $key,
-                'label' => CustomFieldSettingsSchema::label((string) $key),
+                'label' => CustomAttributeSettingsSchema::label((string) $key),
                 'old' => $oldDisplay,
                 'new' => $newDisplay,
                 'full' => null,
@@ -101,15 +101,15 @@ final readonly class ActivityChangeSummary
     }
 
     /**
-     * Each custom field that moved is logged as its own row. The audit table
+     * Each custom attribute that moved is logged as its own row. The audit table
      * collapses a save to a single row, so the survivor carries every sibling
      * payload, including its own, aggregated into
-     * `batch_custom_field_properties`. Rows written outside a batch have no
+     * `batch_custom_attribute_properties`. Rows written outside a batch have no
      * aggregate and speak for themselves.
      *
      * @return list<array{code: string, label: string, old: string, new: string, full: array{old: string, new: string}|null}>
      */
-    private static function customFieldChanges(Activity $activity): array
+    private static function customAttributeChanges(Activity $activity): array
     {
         $payloads = self::aggregatedPayloads($activity)
             ?? [$activity->properties?->toArray() ?? []];
@@ -117,7 +117,7 @@ final readonly class ActivityChangeSummary
         $rows = [];
 
         foreach ($payloads as $payload) {
-            $changes = $payload['custom_field_changes'] ?? null;
+            $changes = $payload['custom_attribute_changes'] ?? null;
 
             if (! is_array($changes)) {
                 continue;
@@ -153,7 +153,7 @@ final readonly class ActivityChangeSummary
      */
     private static function aggregatedPayloads(Activity $activity): ?array
     {
-        $aggregate = $activity->getAttribute('batch_custom_field_properties');
+        $aggregate = $activity->getAttribute('batch_custom_attribute_properties');
 
         if (! is_string($aggregate)) {
             return null;

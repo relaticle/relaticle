@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Relaticle\ImportWizard\Support;
 
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use Illuminate\Support\Facades\Validator;
-use Relaticle\CustomAttributes\Facades\CustomFieldsType;
+use Relaticle\CustomAttributes\Facades\CustomAttributesType;
 use Relaticle\ImportWizard\Data\ColumnData;
 use Relaticle\ImportWizard\Data\EntityLink;
 use Relaticle\ImportWizard\Data\MatchableField;
@@ -30,21 +30,13 @@ final class EntityLinkValidator
 
     public function validate(EntityLink $link, MatchableField $matcher, mixed $value): ?string
     {
-        if ($matcher->behavior === MatchBehavior::Create) {
-            return null;
-        }
-
         $normalized = trim((string) ($value ?? ''));
 
         if ($normalized === '') {
             return null;
         }
 
-        $id = $this->resolver->resolve($link, $matcher, $normalized);
-
-        return $id === null
-            ? $this->buildErrorMessage($link, $matcher, $normalized)
-            : null;
+        return $this->batchValidate($link, $matcher, [$normalized])[$normalized] ?? null;
     }
 
     /**
@@ -72,30 +64,32 @@ final class EntityLinkValidator
                 continue;
             }
 
-            if ($formatRules !== []) {
-                $formatError = $this->validateFormat($trimmed, $matcher, $formatRules);
+            $formatError = $this->tooManyValuesError($link, $matcher, $trimmed)
+                ?? ($formatRules === [] ? null : $this->validateFormat($trimmed, $matcher, $formatRules));
 
-                if ($formatError !== null) {
-                    $results[$value] = $formatError;
-                    $this->lastFormatErrors[$value] = $formatError;
+            if ($formatError !== null) {
+                $results[$value] = $formatError;
+                $this->lastFormatErrors[$value] = $formatError;
 
-                    continue;
-                }
+                continue;
             }
 
             $toValidate[] = $trimmed;
         }
 
-        if ($toValidate === []) {
-            return $results;
+        if ($toValidate === [] || $matcher->behavior->createsOnNoMatch()) {
+            return $results + array_fill_keys($toValidate, null);
         }
 
-        $resolved = $this->resolver->batchResolve($link, $matcher, $toValidate);
+        $lookupsByValue = array_combine($toValidate, array_map(fn (string $value): array => $link->lookupValues($matcher, $value), $toValidate));
+        $resolved = $this->resolver->batchResolve($link, $matcher, array_values(array_unique(array_merge(...array_values($lookupsByValue)))));
 
-        foreach ($toValidate as $value) {
-            $results[$value] = $resolved[$value] !== null
+        foreach ($lookupsByValue as $value => $lookups) {
+            $unresolved = array_find($lookups, fn (string $lookup): bool => $resolved[$lookup] === null);
+
+            $results[$value] = $unresolved === null
                 ? null
-                : $this->buildErrorMessage($link, $matcher, $value);
+                : $this->buildErrorMessage($link, $matcher, $unresolved);
         }
 
         return $results;
@@ -157,7 +151,7 @@ final class EntityLinkValidator
      */
     private function getMatchFieldFormatRules(EntityLink $link, MatchableField $matcher): array
     {
-        if (! str_starts_with($matcher->field, 'custom_fields_')) {
+        if (! str_starts_with($matcher->field, 'custom_attributes_')) {
             return [];
         }
 
@@ -167,20 +161,20 @@ final class EntityLinkValidator
             return $this->formatRulesCache[$cacheKey];
         }
 
-        $code = substr($matcher->field, strlen('custom_fields_'));
+        $code = substr($matcher->field, strlen('custom_attributes_'));
 
-        $customField = CustomField::query()
+        $customAttribute = CustomAttribute::query()
             ->withoutGlobalScopes()
             ->where('tenant_id', $this->workspaceId)
             ->where('entity_type', $link->targetEntity)
             ->where('code', $code)
             ->first();
 
-        if ($customField === null) {
+        if ($customAttribute === null) {
             return $this->formatRulesCache[$cacheKey] = [];
         }
 
-        $fieldTypeInstance = CustomFieldsType::getFieldTypeInstance($customField->type);
+        $fieldTypeInstance = CustomAttributesType::getFieldTypeInstance($customAttribute->type);
 
         if ($fieldTypeInstance === null) {
             return $this->formatRulesCache[$cacheKey] = [];
@@ -211,6 +205,15 @@ final class EntityLinkValidator
         }
 
         return null;
+    }
+
+    private function tooManyValuesError(EntityLink $link, MatchableField $matcher, string $cell): ?string
+    {
+        if ($link->allowMultiple || ! $matcher->multiValue || count(array_filter(array_map(trim(...), explode(',', $cell)), fn (string $part): bool => $part !== '')) < 2) {
+            return null;
+        }
+
+        return trans_choice('import-wizard-new::validation.too_many_values', 1, ['max' => 1]);
     }
 
     private function buildErrorMessage(EntityLink $link, MatchableField $matcher, string $value): string

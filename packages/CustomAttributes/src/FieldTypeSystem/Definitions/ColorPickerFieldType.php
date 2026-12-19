@@ -16,7 +16,7 @@ final class ColorPickerFieldType extends BaseFieldType
     {
         return FieldSchema::text()
             ->key('color-picker')
-            ->label(__('custom-fields::custom-fields.field_types.color_picker'))
+            ->label(__('custom-attributes::custom-attributes.field_types.color_picker'))
             ->icon('lucide-swatch-book')
             ->formComponent(ColorPickerComponent::class)
             ->tableColumn(ColorColumn::class)

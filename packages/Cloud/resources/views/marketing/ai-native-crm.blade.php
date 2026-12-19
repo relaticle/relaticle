@@ -3,7 +3,7 @@
     $assistantName = (string) config('chat.assistant_name');
     $billingActive = \Laravel\Pennant\Feature::active(\App\Features\Billing::class);
     $documentationActive = \Laravel\Pennant\Feature::active(\App\Features\Documentation::class);
-    $freeCredits = \Illuminate\Support\Number::format(\App\Enums\Plan::Free->credits());
+    $freeCredits = \Illuminate\Support\Number::format(\App\Enums\Plan::Baseline->credits());
     $proCredits = \Illuminate\Support\Number::format(\App\Enums\Plan::Pro->credits());
     $trialDays = \App\Models\Workspace::PRO_TRIAL_DAYS;
 
@@ -14,7 +14,7 @@
 
     $costAnswer = $billingActive
         ? __(
-            'Relaticle Cloud meters AI by credits, never by seat. New workspaces get a :days-day Cloud Pro trial with :trialCredits credits. The paid plan includes a :credits-credit monthly allowance for unlimited users. A self-hosted install brings its own provider key or a local model and pays that provider directly.',
+            'Relaticle Cloud meters AI by credits, never by seat. Your first workspace gets a :days-day Cloud Pro trial with :trialCredits credits. The paid plan includes a :credits-credit monthly allowance for unlimited users. A self-hosted install brings its own provider key or a local model and pays that provider directly.',
             ['days' => $trialDays, 'trialCredits' => \Illuminate\Support\Number::format(\App\Enums\Plan::trialCredits()), 'credits' => $proCredits]
         )
         : __(

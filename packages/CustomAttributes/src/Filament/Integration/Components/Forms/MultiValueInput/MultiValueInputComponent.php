@@ -24,7 +24,7 @@ final class MultiValueInputComponent extends Field implements HasNestedRecursive
     use HasNestedRecursiveValidationRules;
     use HasPlaceholder;
 
-    protected string $view = 'custom-fields::forms.multi-value-input';
+    protected string $view = 'custom-attributes::forms.multi-value-input';
 
     private string|Closure $inputType = 'text';
 
@@ -112,7 +112,7 @@ final class MultiValueInputComponent extends Field implements HasNestedRecursive
 
     public function getAddLabel(): string
     {
-        return $this->evaluate($this->addLabel) ?? __('custom-fields::custom-fields.common.add');
+        return $this->evaluate($this->addLabel) ?? __('custom-attributes::custom-attributes.common.add');
     }
 
     public function emptyStateLabel(string|Closure|null $label): static
@@ -124,7 +124,7 @@ final class MultiValueInputComponent extends Field implements HasNestedRecursive
 
     public function getEmptyStateLabel(): string
     {
-        return $this->evaluate($this->emptyStateLabel) ?? $this->getPlaceholder() ?? __('custom-fields::custom-fields.common.click_to_add');
+        return $this->evaluate($this->emptyStateLabel) ?? $this->getPlaceholder() ?? __('custom-attributes::custom-attributes.common.click_to_add');
     }
 
     /**

@@ -14,6 +14,9 @@ use Illuminate\Support\Collection;
 use Relaticle\EmailIntegration\Actions\ApproveEmailAccessRequestAction;
 use Relaticle\EmailIntegration\Actions\DenyEmailAccessRequestAction;
 use Relaticle\EmailIntegration\EmailIntegrationServiceProvider;
+use Relaticle\EmailIntegration\Enums\AccessApprovalOutcome;
+use Relaticle\EmailIntegration\Filament\Pages\EmailAccessRequestsPage;
+use Relaticle\EmailIntegration\Livewire\EmailAccessNotificationHandler;
 use Relaticle\EmailIntegration\Models\EmailAccessRequest;
 
 final readonly class EmailAccessRequestSource implements RequestSource
@@ -30,6 +33,13 @@ final readonly class EmailAccessRequestSource implements RequestSource
         return self::KIND;
     }
 
+    public function historyLinks(Workspace $workspace): array
+    {
+        return EmailIntegrationServiceProvider::enabled()
+            ? [EmailAccessRequestsPage::sentUrl($workspace) => __('filament/notifications/email-access-requested.sent')]
+            : [];
+    }
+
     /** @return Collection<int, InboxRequest> */
     public function pendingFor(User $user, Workspace $workspace): Collection
     {
@@ -38,7 +48,7 @@ final readonly class EmailAccessRequestSource implements RequestSource
         }
 
         return $this->pending($user, $workspace)
-            ->with(['requester', 'email.workspace', 'email.participants'])
+            ->with(['requester', 'email.participants'])
             ->latest()
             ->get()
             ->map(fn (EmailAccessRequest $request): InboxRequest => $this->present($request, $user));
@@ -51,7 +61,7 @@ final readonly class EmailAccessRequestSource implements RequestSource
         }
 
         $request = $this->pending($user, $workspace)
-            ->with(['requester', 'email.workspace', 'email.participants'])
+            ->with(['requester', 'email.participants'])
             ->whereKey($requestId)
             ->first();
 
@@ -69,7 +79,14 @@ final readonly class EmailAccessRequestSource implements RequestSource
 
     public function approve(User $user, Workspace $workspace, string $requestId): bool
     {
-        return $this->approve->execute($this->findOwned($user, $workspace, $requestId), $user);
+        $request = $this->findOwned($user, $workspace, $requestId);
+        if (! $request->isOpen() || $request->email === null) {
+            return false;
+        }
+
+        abort_if($request->requiresReview(), 403);
+
+        return $this->approve->execute($request, $user) === AccessApprovalOutcome::Approved;
     }
 
     public function deny(User $user, Workspace $workspace, string $requestId): bool
@@ -102,18 +119,26 @@ final readonly class EmailAccessRequestSource implements RequestSource
     {
         $email = $request->email;
         $requester = $request->requester;
+        $available = $email !== null && $owner->can('viewBody', $email);
+        $blocked = $available && $email->isSharingBlocked();
 
         return new InboxRequest(
             id: (string) $request->getKey(),
             kind: self::KIND,
             title: $requester === null
                 ? __('filament/notifications/email-access-requested.title_without_requester')
-                : __('filament/notifications/email-access-requested.title', ['name' => $requester->name]),
-            body: $email?->displaySubject() ?? __('filament/pages/email-inbox.subject.none'),
+                : __('filament/notifications/email-access-requested.requested_by_'.$request->tier_requested, ['name' => $requester->name]),
+            body: $available ? $email->displaySubject() : __('filament/notifications/email-access-responded.unavailable'),
             requester: $requester,
             createdAt: CarbonImmutable::instance($request->created_at),
             expiresAt: $request->deadline(),
-            url: $email?->appUrlFor($owner),
+            detail: $available ? collect([
+                $request->accessLabel(),
+                $email->accessContext($owner),
+                $blocked ? __('filament/pages/record-emails.notifications.sharing_unavailable.title') : null,
+            ])->filter()->implode("\n") : '',
+            primaryLabel: $available && $requester !== null && ! $blocked ? $request->approvalLabel() : null,
+            reviewEvent: $request->requiresReview() ? EmailAccessNotificationHandler::REVIEW_EVENT : null,
         );
     }
 }

@@ -1,5 +1,5 @@
 name: Clearbit
-custom_fields:
+custom_attributes:
   domains: www.clearbit.com
   icp: true
   linkedin: www.linkedin.com/company/clearbit

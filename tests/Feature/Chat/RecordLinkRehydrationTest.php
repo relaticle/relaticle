@@ -520,8 +520,8 @@ it('sums the Amount of the moved opportunities in the field currency', function 
     Filament::setTenant($user->currentWorkspace);
 
     $opportunities = Opportunity::factory()->count(2)->for($user->currentWorkspace)->create();
-    $opportunities[0]->saveCustomFields(['amount' => 60000]);
-    $opportunities[1]->saveCustomFields(['amount' => 50200]);
+    $opportunities[0]->saveCustomAttributes(['amount' => 60000]);
+    $opportunities[1]->saveCustomAttributes(['amount' => 50200]);
 
     $stage = ['label' => 'Stage', 'code' => 'stage', 'old' => 'Open', 'new' => 'Negotiation'];
 
@@ -563,7 +563,7 @@ it('does not read more as moved steps are added', function (): void {
     Filament::setTenant($user->currentWorkspace);
 
     $opportunities = Opportunity::factory()->count(6)->for($user->currentWorkspace)->create();
-    $opportunities->each(fn (Opportunity $opportunity) => $opportunity->saveCustomFields(['amount' => 1000]));
+    $opportunities->each(fn (Opportunity $opportunity) => $opportunity->saveCustomAttributes(['amount' => 1000]));
 
     $stage = ['label' => 'Stage', 'code' => 'stage', 'old' => 'Open', 'new' => 'Negotiation'];
     $movedStep = fn (Opportunity $opportunity): array => [
@@ -581,7 +581,7 @@ it('does not read more as moved steps are added', function (): void {
         reloadedProposals($user, $steps);
         $count = count(array_filter(
             DB::getQueryLog(),
-            fn (array $entry): bool => str_contains($entry['query'], 'custom_field_values') || str_contains($entry['query'], 'from "custom_fields"'),
+            fn (array $entry): bool => str_contains($entry['query'], 'custom_attribute_values') || str_contains($entry['query'], 'from "custom_attributes"'),
         ));
         DB::disableQueryLog();
 

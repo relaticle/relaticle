@@ -9,10 +9,10 @@ namespace Relaticle\ImportWizard\Enums;
  *
  * EntityLinks can come from two sources:
  * - Relationship: Hardcoded relationship definitions in importers
- * - CustomField: Record-type custom fields from the database
+ * - CustomAttribute: Record-type custom attributes from the database
  */
 enum EntityLinkSource: string
 {
     case Relationship = 'relationship';
-    case CustomField = 'custom_field';
+    case CustomAttribute = 'custom_attribute';
 }

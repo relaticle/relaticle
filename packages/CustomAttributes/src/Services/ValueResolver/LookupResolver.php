@@ -6,7 +6,7 @@ namespace Relaticle\CustomAttributes\Services\ValueResolver;
 
 use Illuminate\Support\Collection;
 use Relaticle\CustomAttributes\FieldTypeSystem\FieldManager;
-use Relaticle\CustomAttributes\Models\CustomField;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
 use Throwable;
 
 final readonly class LookupResolver
@@ -17,28 +17,30 @@ final readonly class LookupResolver
     ) {}
 
     /**
-     * Resolve lookup values based on the custom field configuration.
+     * Resolve lookup values based on the custom attribute configuration.
      *
      * @param  array<int, mixed>  $values
      * @return Collection<int, mixed>
      *
      * @throws Throwable
      */
-    public function resolveLookupValues(array $values, CustomField $customField): Collection
+    public function resolveLookupValues(array $values, CustomAttribute $customAttribute): Collection
     {
         // Check if the field type accepts arbitrary values (like tags-input)
         $fieldTypeManager = resolve(FieldManager::class);
-        $fieldTypeInstance = $fieldTypeManager->getFieldTypeInstance($customField->type);
+        $fieldTypeInstance = $fieldTypeManager->getFieldTypeInstance($customAttribute->type);
 
         if ($fieldTypeInstance && $fieldTypeInstance->getData()->acceptsArbitraryValues) {
             return collect($values);
         }
 
-        if ($customField->lookup_type === null) {
-            return $customField->options->whereIn('id', $values)->pluck('name');
+        $lookupType = $customAttribute->targetEntityType();
+
+        if ($lookupType === null) {
+            return $customAttribute->options->whereIn('id', $values)->pluck('name');
         }
 
-        return $this->resolveAgainstLookupModel($customField->lookup_type, $values);
+        return $this->resolveAgainstLookupModel($lookupType, $values);
     }
 
     /**

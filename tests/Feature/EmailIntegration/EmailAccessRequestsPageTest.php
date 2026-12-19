@@ -4,20 +4,24 @@ declare(strict_types=1);
 
 use App\Models\User;
 use App\Support\Locales;
+use Dom\HTMLDocument;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
+use Livewire\Livewire;
 use Relaticle\EmailIntegration\Enums\EmailAccessRequestStatus;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
+use Relaticle\EmailIntegration\Filament\Actions\CancelAccessRequestAction;
 use Relaticle\EmailIntegration\Filament\Pages\EmailAccessRequestsPage;
 use Relaticle\EmailIntegration\Livewire\AccessRequestsTable;
-use Relaticle\EmailIntegration\Livewire\Concerns\InteractsWithEmailAccessRequests;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailAccessRequest;
+use Relaticle\EmailIntegration\Models\EmailBlocklist;
+use Relaticle\EmailIntegration\Models\EmailParticipant;
 use Relaticle\EmailIntegration\Models\EmailShare;
 use Relaticle\EmailIntegration\Services\EmailSearchService;
 
-mutates(AccessRequestsTable::class, EmailAccessRequestsPage::class, InteractsWithEmailAccessRequests::class, EmailSearchService::class);
+mutates(AccessRequestsTable::class, EmailAccessRequestsPage::class, EmailSearchService::class, CancelAccessRequestAction::class, EmailAccessRequest::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
@@ -37,11 +41,11 @@ beforeEach(function (): void {
     ]);
 });
 
-describe('Tab switching', function (): void {
+describe('Request direction', function (): void {
     it('opens the requested email in the reader instead of linking to the inbox', function (): void {
         $requester = User::factory()->create(['current_workspace_id' => $this->workspace->id]);
 
-        $request = EmailAccessRequest::factory()->pending()->create([
+        $request = EmailAccessRequest::factory()->forTier(EmailPrivacyTier::SUBJECT)->create([
             'owner_id' => $this->user->id,
             'requester_id' => $requester->id,
             'email_id' => $this->email->getKey(),
@@ -52,10 +56,10 @@ describe('Tab switching', function (): void {
             ->assertDispatched('open-email-from-access-request', emailId: $this->email->getKey());
     });
 
-    it('shows incoming requests in a table with the available review actions', function (): void {
+    it('opens a full request for review without sharing the email', function (): void {
         $requester = User::factory()->create(['current_workspace_id' => $this->workspace->id]);
 
-        $request = EmailAccessRequest::factory()->pending()->create([
+        $request = EmailAccessRequest::factory()->forTier(EmailPrivacyTier::FULL)->create([
             'owner_id' => $this->user->id,
             'requester_id' => $requester->id,
             'email_id' => $this->email->getKey(),
@@ -63,12 +67,37 @@ describe('Tab switching', function (): void {
 
         livewire(AccessRequestsTable::class)
             ->assertCanSeeTableRecords([$request])
-            ->assertTableActionVisible('approveAccessRequest', $request)
+            ->assertTableActionHidden('approveAccessRequest', $request)
             ->assertTableActionVisible('denyAccessRequest', $request)
-            ->assertTableActionHidden('cancelAccessRequest', $request);
+            ->assertTableActionHidden('cancelAccessRequest', $request)
+            ->assertSee('Review email')
+            ->callTableAction('openEmail', $request)
+            ->assertDispatched('review-email-access', requestId: $request->getKey());
+
+        expect($request->fresh()->status)->toBe(EmailAccessRequestStatus::PENDING);
+        $this->assertDatabaseMissing('email_shares', ['email_id' => $this->email->id]);
     });
 
-    it('defaults to incoming tab and shows requests where user is owner', function (): void {
+    it('only offers denial when the mailbox now blocks the sender', function (): void {
+        EmailParticipant::factory()->from()->create(['email_id' => $this->email->id, 'email_address' => 'clara@northwind.test']);
+        EmailBlocklist::factory()->email('clara@northwind.test')->create([
+            'connected_account_id' => $this->account->id,
+            'workspace_id' => $this->workspace->id,
+            'user_id' => $this->user->id,
+        ]);
+        $request = EmailAccessRequest::factory()->forTier(EmailPrivacyTier::SUBJECT)->create([
+            'owner_id' => $this->user->id,
+            'email_id' => $this->email->id,
+        ]);
+
+        livewire(AccessRequestsTable::class)
+            ->assertSee(__('filament/pages/email-access-requests.request.email_unavailable'))
+            ->assertTableActionHidden('openEmail', $request)
+            ->assertTableActionHidden('approveAccessRequest', $request)
+            ->assertTableActionVisible('denyAccessRequest', $request);
+    });
+
+    it('defaults to incoming requests where the user is the owner', function (): void {
         $requester = User::factory()->create(['current_workspace_id' => $this->workspace->id]);
 
         $incomingRequest = EmailAccessRequest::factory()->pending()->create([
@@ -99,7 +128,7 @@ describe('Tab switching', function (): void {
             ->assertCanNotSeeTableRecords([$outgoingRequest]);
     });
 
-    it('shows outgoing requests after switching to outgoing tab', function (): void {
+    it('filters sent requests by status and returns to incoming when reset', function (): void {
         $requester = User::factory()->create(['current_workspace_id' => $this->workspace->id]);
 
         $incomingRequest = EmailAccessRequest::factory()->pending()->create([
@@ -126,9 +155,16 @@ describe('Tab switching', function (): void {
         ]);
 
         livewire(AccessRequestsTable::class)
-            ->call('setTab', 'outgoing')
+            ->filterTable('direction', 'outgoing')
             ->assertCanSeeTableRecords([$outgoingRequest])
-            ->assertCanNotSeeTableRecords([$incomingRequest]);
+            ->assertCanNotSeeTableRecords([$incomingRequest])
+            ->filterTable('status', EmailAccessRequestStatus::APPROVED->value)
+            ->assertCountTableRecords(0)
+            ->callAction(TestAction::make('showAllRequests')->table())
+            ->assertCanSeeTableRecords([$outgoingRequest])
+            ->resetTableFilters()
+            ->assertCanSeeTableRecords([$incomingRequest])
+            ->assertCanNotSeeTableRecords([$outgoingRequest]);
     });
 
     it('leaves an overdue pending request out of the list and its review actions', function (): void {
@@ -162,18 +198,134 @@ describe('Tab switching', function (): void {
 
         livewire(AccessRequestsTable::class)
             ->assertCanSeeTableRecords([$request])
-            ->assertTableActionVisible('approveAccessRequest', $request);
+            ->assertTableActionVisible('openEmail', $request)
+            ->assertSee('Review email');
+    });
+});
+
+describe('Sent history', function (): void {
+    beforeEach(function (): void {
+        $this->requester = User::factory()->create(['current_workspace_id' => $this->workspace->id]);
+        $this->workspace->users()->attach($this->requester, ['role' => 'member']);
+        $this->actingAs($this->requester);
+
+        $this->sent = EmailAccessRequest::factory()->state([
+            'email_id' => $this->email->id,
+            'owner_id' => $this->user->id,
+            'requester_id' => $this->requester->id,
+        ]);
+    });
+
+    it('clears a search with no matches without losing the sent direction or status', function (): void {
+        $denied = $this->sent->denied()->count(4)->create();
+        $pending = $this->sent->pending()->create();
+
+        livewire(AccessRequestsTable::class)
+            ->filterTable('direction', 'outgoing')
+            ->assertCountTableRecords(5)
+            ->searchTable('unmatched-term')
+            ->assertCountTableRecords(0)
+            ->assertSeeText('No results for "unmatched-term"')
+            ->assertDontSeeText(__('filament/pages/email-access-requests.empty.outgoing_description'))
+            ->filterTable('status', EmailAccessRequestStatus::DENIED->value)
+            ->assertSeeText('No results for "unmatched-term"')
+            ->assertDontSeeText(__('filament/pages/email-access-requests.empty.filtered_description'))
+            ->assertDontSeeText(__('filament/pages/email-access-requests.empty.show_all'))
+            ->assertSeeText(__('filament/pages/email-inbox.search.clear'))
+            ->callAction(TestAction::make('clearSearch')->table())
+            ->assertCanSeeTableRecords($denied)
+            ->assertCanNotSeeTableRecords([$pending]);
+    });
+
+    it('links to one sent request even when the same email has a newer request', function (): void {
+        $expired = $this->sent->create(['status' => EmailAccessRequestStatus::EXPIRED]);
+        $pending = $this->sent->pending()->create();
+
+        $url = EmailAccessRequestsPage::sentUrl($this->workspace, $expired->id);
+        $sentUrl = EmailAccessRequestsPage::sentUrl($this->workspace);
+
+        $this->get($url)->assertOk()
+            ->assertSee($sentUrl)
+            ->assertSeeText(__('filament/pages/email-access-requests.actions.all_sent'));
+
+        $historyControls = ['fi-ta-search-field', 'fi-ta-filters-dropdown', 'fi-ta-col-manager', 'fi-ta-header-cell-sort-btn', 'fi-pagination'];
+
+        Livewire::withQueryParams(['request' => $expired->id])
+            ->test(AccessRequestsTable::class)
+            ->loadTable()
+            ->assertCanSeeTableRecords([$expired])
+            ->assertCanNotSeeTableRecords([$pending])
+            ->assertDontSeeHtml($historyControls)
+            ->assertTableActionHidden('requestAgain', $expired);
+
+        parse_str(parse_url($sentUrl, PHP_URL_QUERY), $filters);
+        Livewire::withQueryParams($filters)->test(AccessRequestsTable::class)
+            ->loadTable()
+            ->assertSeeHtml($historyControls)
+            ->assertCanSeeTableRecords([$expired, $pending])
+            ->assertTableActionVisible('cancelAccessRequest', $pending);
+    });
+
+    it('reports an unavailable request without falling back to the rest of the sent history', function (): void {
+        $mine = $this->sent->pending()->create();
+        $theirs = $this->sent->denied()->create(['requester_id' => User::factory()]);
+        $elsewhere = EmailAccessRequest::factory()->denied()->create(['requester_id' => $this->requester->id]);
+
+        foreach ([$theirs->id, $elsewhere->id, 'unknown'] as $id) {
+            Livewire::withQueryParams(['request' => $id])
+                ->test(AccessRequestsTable::class)
+                ->assertCountTableRecords(0)
+                ->assertSee(__('filament/pages/email-access-requests.empty.unavailable'))
+                ->assertSee(__('filament/pages/email-access-requests.actions.all_sent'))
+                ->assertSee(EmailAccessRequestsPage::sentUrl($this->workspace));
+        }
+
+        Livewire::withQueryParams([])->test(AccessRequestsTable::class)
+            ->filterTable('direction', 'outgoing')
+            ->assertCanSeeTableRecords([$mine])
+            ->assertCanNotSeeTableRecords([$theirs, $elsewhere]);
+    });
+
+    it('opens the request form for an expired request and refreshes when a new request is sent', function (): void {
+        $this->email->update(['privacy_tier' => EmailPrivacyTier::METADATA_ONLY]);
+        $expired = $this->sent->create(['status' => EmailAccessRequestStatus::EXPIRED]);
+
+        $table = livewire(AccessRequestsTable::class)
+            ->filterTable('direction', 'outgoing')
+            ->callTableAction('requestAgain', $expired)
+            ->assertDispatched('request-email-access', emailId: $this->email->id);
+
+        $pending = $this->sent->pending()->create();
+        $table->dispatch('inbox-requests:changed')
+            ->assertCanSeeTableRecords([$expired, $pending])
+            ->assertTableActionHidden('requestAgain', $expired)
+            ->assertTableActionHidden('requestAgain', $pending);
+    });
+
+    it('keeps the status but hides email details and retry when the message is no longer visible', function (): void {
+        EmailParticipant::factory()->from()->create(['email_id' => $this->email->id, 'name' => 'Clara Bennett', 'email_address' => 'clara@northwind.test']);
+        $expired = $this->sent->create(['status' => EmailAccessRequestStatus::EXPIRED]);
+
+        livewire(AccessRequestsTable::class)
+            ->filterTable('direction', 'outgoing')
+            ->assertCanSeeTableRecords([$expired])
+            ->assertSee(__('filament/pages/email-access-requests.request.email_unavailable'))
+            ->assertDontSee('Clara Bennett')
+            ->assertDontSee($this->email->subject)
+            ->assertTableActionHidden('openEmail', $expired)
+            ->assertTableActionHidden('requestAgain', $expired);
     });
 });
 
 describe('Empty state', function (): void {
-    it('explains each tab when it has no requests', function (): void {
+    it('explains each direction when it has no requests', function (): void {
         livewire(AccessRequestsTable::class)
             ->assertSee(__('filament/pages/email-access-requests.empty.incoming_heading'))
             ->assertSee(__('filament/pages/email-access-requests.empty.incoming_description'))
-            ->call('setTab', 'outgoing')
+            ->callAction(TestAction::make('showSentRequests')->table())
             ->assertSee(__('filament/pages/email-access-requests.empty.outgoing_heading'))
-            ->assertSee(__('filament/pages/email-access-requests.empty.outgoing_description'));
+            ->assertSee(__('filament/pages/email-access-requests.empty.outgoing_description'))
+            ->assertDontSeeText(__('filament/pages/email-access-requests.empty.show_sent'));
     });
 
     it('names the status filter and clears it when the filter hides every request', function (): void {
@@ -193,6 +345,25 @@ describe('Empty state', function (): void {
             ->assertCanSeeTableRecords([$request]);
     });
 
+    it('keeps remaining requests in view after deciding the last pending request on page two', function (): void {
+        $requests = EmailAccessRequest::factory()->pending()->count(11)->create([
+            'owner_id' => $this->user->id,
+            'email_id' => $this->email->id,
+        ]);
+        $last = $requests->first();
+        $last->forceFill(['created_at' => now()->subDay()])->save();
+
+        livewire(AccessRequestsTable::class)
+            ->set('tableRecordsPerPage', 10)
+            ->filterTable('status', EmailAccessRequestStatus::PENDING->value)
+            ->call('setPage', 2)
+            ->assertCanSeeTableRecords([$last])
+            ->callTableAction('denyAccessRequest', $last)
+            ->assertNotDispatched('inbox-requests:changed')
+            ->assertCanSeeTableRecords($requests->skip(1))
+            ->assertCanNotSeeTableRecords([$last]);
+    });
+
     it('words the filtered empty heading with the status as the language spells it', function (): void {
         $this->user->forceFill(['locale' => 'de'])->save();
         Locales::apply('de');
@@ -205,20 +376,30 @@ describe('Empty state', function (): void {
 });
 
 describe('approveAccessRequest action', function (): void {
-    it('approves a pending request and sends a notification', function (): void {
+    it('approves a subject request directly and sends a notification', function (): void {
         $requester = User::factory()->create(['current_workspace_id' => $this->workspace->id]);
         $this->workspace->users()->attach($requester, ['role' => 'member']);
+        $subject = 'Northwind renewal '.str_repeat('A', 80).' final terms';
+        $this->email->update(['subject' => $subject]);
 
-        $request = EmailAccessRequest::factory()->pending()->create([
+        $request = EmailAccessRequest::factory()->forTier(EmailPrivacyTier::SUBJECT)->create([
             'owner_id' => $this->user->id,
             'requester_id' => $requester->id,
             'email_id' => $this->email->getKey(),
         ]);
 
         livewire(AccessRequestsTable::class)
+            ->assertSeeText($subject)
+            ->assertDontSee('Review email')
             ->callTableAction('approveAccessRequest', $request)
             ->assertDispatched('databaseNotificationsSent')
             ->assertNotified('Access request approved.');
+
+        $this->assertDatabaseHas('email_shares', [
+            'email_id' => $this->email->id,
+            'shared_with' => $requester->id,
+            'tier' => EmailPrivacyTier::SUBJECT->value,
+        ]);
     });
 
     it('does nothing when a non-owner passes a request id', function (): void {
@@ -249,18 +430,17 @@ describe('approveAccessRequest action', function (): void {
 
         $this->workspace->users()->attach($requester, ['role' => 'member']);
 
-        $request = EmailAccessRequest::factory()->create([
+        $request = EmailAccessRequest::factory()->forTier(EmailPrivacyTier::SUBJECT)->create([
             'owner_id' => $this->user->id,
             'requester_id' => $requester->id,
             'email_id' => $this->email->getKey(),
         ]);
 
-        $table = livewire(AccessRequestsTable::class)
-            ->mountTableAction('approveAccessRequest', $request);
+        $table = livewire(AccessRequestsTable::class);
 
         denyRequestMidDecision($request);
 
-        $table->callMountedTableAction()
+        $table->mountTableAction('approveAccessRequest', $request)
             ->assertNotified('This request is no longer pending.');
 
         expect($request->fresh()->status)->toBe(EmailAccessRequestStatus::DENIED)
@@ -279,6 +459,7 @@ describe('denyAccessRequest action', function (): void {
         ]);
 
         livewire(AccessRequestsTable::class)
+            ->assertSeeText(__('filament/pages/email-access-requests.actions.deny.label'))
             ->callTableAction('denyAccessRequest', $request)
             ->assertDispatched('databaseNotificationsSent')
             ->assertNotified('Access request denied.');
@@ -350,10 +531,19 @@ describe('cancelAccessRequest action', function (): void {
             'email_id' => $otherEmail->getKey(),
         ]);
 
-        livewire(AccessRequestsTable::class)
-            ->call('setTab', 'outgoing')
-            ->callTableAction('cancelAccessRequest', $request)
+        $table = livewire(AccessRequestsTable::class)
+            ->filterTable('direction', 'outgoing')
+            ->assertSeeText(__('filament/pages/email-access-requests.actions.cancel.label'))
+            ->mountTableAction('cancelAccessRequest', $request)
+            ->assertMountedActionModalSee(['Keep request', 'Cancel request', __('filament/pages/email-access-requests.request.email_unavailable')])
+            ->assertMountedActionModalDontSee($otherEmail->subject);
+
+        $modal = HTMLDocument::createFromString($table->getMountedActionModalHtml(), LIBXML_NOERROR);
+        expect(trim($modal->querySelector('button[autofocus]')?->textContent ?? ''))->toBe('Keep request');
+
+        $table->callMountedTableAction()
             ->assertDispatched('databaseNotificationsSent')
+            ->assertCanSeeTableRecords([$request])
             ->assertNotified('Access request cancelled.');
 
         expect($request->fresh()->status)->toBe(EmailAccessRequestStatus::CANCELLED);
@@ -408,7 +598,7 @@ describe('cancelAccessRequest action', function (): void {
         ]);
 
         livewire(AccessRequestsTable::class)
-            ->call('setTab', 'outgoing')
+            ->filterTable('direction', 'outgoing')
             ->assertTableActionHidden('cancelAccessRequest', $request);
 
         expect(EmailAccessRequest::query()->whereKey($request->id)->exists())->toBeTrue();
@@ -426,7 +616,7 @@ describe('cancelAccessRequest action', function (): void {
         ]);
 
         $table = livewire(AccessRequestsTable::class)
-            ->call('setTab', 'outgoing')
+            ->filterTable('direction', 'outgoing')
             ->mountTableAction('cancelAccessRequest', $request);
 
         denyRequestMidDecision($request);
@@ -530,6 +720,7 @@ describe('getNavigationBadge', function (): void {
 
 describe('subject privacy', function (): void {
     it('hides the email subject on outgoing requests when the viewer cannot see it', function (): void {
+        $this->user->forceFill(['timezone' => 'UTC'])->save();
         $owner = User::factory()->create(['current_workspace_id' => $this->workspace->id]);
 
         $ownerAccount = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
@@ -543,7 +734,9 @@ describe('subject privacy', function (): void {
             'connected_account_id' => $ownerAccount->getKey(),
             'privacy_tier' => EmailPrivacyTier::METADATA_ONLY,
             'subject' => 'Confidential Thread XYZ',
+            'sent_at' => '2025-04-02 12:00:00',
         ]);
+        EmailParticipant::factory()->from()->create(['email_id' => $email->id, 'name' => 'Clara Bennett', 'email_address' => 'clara@northwind.test']);
 
         $request = EmailAccessRequest::factory()->pending()->create([
             'owner_id' => $owner->id,
@@ -552,10 +745,16 @@ describe('subject privacy', function (): void {
         ]);
 
         livewire(AccessRequestsTable::class)
-            ->call('setTab', 'outgoing')
+            ->filterTable('direction', 'outgoing')
             ->assertCanSeeTableRecords([$request])
             ->assertTableColumnStateSet('email.subject', __('filament/pages/email-inbox.subject.hidden'), $request)
-            ->assertDontSee('Confidential Thread XYZ');
+            ->assertSeeText('Clara Bennett')
+            ->assertSeeText('Apr 2, 2025 at 12:00 PM')
+            ->assertTableActionHidden('openEmail', $request)
+            ->assertDontSee('Confidential Thread XYZ')
+            ->mountTableAction('cancelAccessRequest', $request)
+            ->assertMountedActionModalSee([$owner->name, 'Clara Bennett', 'Apr 2, 2025 at 12:00 PM'])
+            ->assertMountedActionModalDontSee('Confidential Thread XYZ');
     });
 
     it('hides the email subject on outgoing requests after access is denied', function (): void {
@@ -581,7 +780,7 @@ describe('subject privacy', function (): void {
         ]);
 
         livewire(AccessRequestsTable::class)
-            ->call('setTab', 'outgoing')
+            ->filterTable('direction', 'outgoing')
             ->assertCanSeeTableRecords([$request])
             ->assertTableColumnStateSet('email.subject', __('filament/pages/email-inbox.subject.hidden'), $request)
             ->assertDontSee('Denied Thread Secret');
@@ -617,8 +816,10 @@ describe('subject privacy', function (): void {
         ]);
 
         livewire(AccessRequestsTable::class)
-            ->call('setTab', 'outgoing')
-            ->assertTableColumnStateSet('email.subject', 'Approved Thread Subject', $request);
+            ->filterTable('direction', 'outgoing')
+            ->assertTableColumnStateSet('email.subject', 'Approved Thread Subject', $request)
+            ->callTableAction('openEmail', $request)
+            ->assertDispatched('open-email-from-access-request', emailId: $email->id);
     });
 
     it('shows the email subject on outgoing requests when the viewer already has subject access', function (): void {
@@ -644,8 +845,11 @@ describe('subject privacy', function (): void {
         ]);
 
         livewire(AccessRequestsTable::class)
-            ->call('setTab', 'outgoing')
-            ->assertTableColumnStateSet('email.subject', 'Visible Subject Line', $request);
+            ->filterTable('direction', 'outgoing')
+            ->assertTableActionHidden('openEmail', $request)
+            ->assertTableColumnStateSet('email.subject', 'Visible Subject Line', $request)
+            ->mountTableAction('cancelAccessRequest', $request)
+            ->assertMountedActionModalSee('Visible Subject Line');
     });
 
     it('shows the email subject on incoming requests for the owner', function (): void {
@@ -692,7 +896,7 @@ describe('subject privacy', function (): void {
         ]);
 
         livewire(AccessRequestsTable::class)
-            ->call('setTab', 'outgoing')
+            ->filterTable('direction', 'outgoing')
             ->searchTable('Quarterly forecast secret')
             ->assertCanNotSeeTableRecords([$request])
             ->searchTable('Pat Owner')
@@ -729,7 +933,7 @@ describe('subject privacy', function (): void {
         ]);
 
         livewire(AccessRequestsTable::class)
-            ->call('setTab', 'outgoing')
+            ->filterTable('direction', 'outgoing')
             ->searchTable('Board restructuring')
             ->assertCanNotSeeTableRecords([$request])
             ->searchTable('Pat Owner')

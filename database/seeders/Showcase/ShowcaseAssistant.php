@@ -124,7 +124,7 @@ final readonly class ShowcaseAssistant
             'company_ids' => [(string) $records['company']['figma']->getKey()],
             'opportunity_ids' => [(string) $records['opportunity']['figma']->getKey()],
             'assignee_ids' => [(string) $marcus->getKey()],
-            'custom_fields' => ['status' => 'To do', 'priority' => 'High', 'due_date' => today()->addDays(3)->toDateString()],
+            'custom_attributes' => ['status' => 'To do', 'priority' => 'High', 'due_date' => today()->addDays(3)->toDateString()],
         ]]];
 
         Auth::setUser($marcus);

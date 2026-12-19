@@ -27,7 +27,7 @@ use App\Mcp\Tools\FetchTool;
 use App\Mcp\Tools\GetCrmSchemaTool;
 use App\Mcp\Tools\GetCrmSummaryTool;
 use App\Mcp\Tools\ListActivityTool;
-use App\Mcp\Tools\ListCustomFieldsTool;
+use App\Mcp\Tools\ListCustomAttributesTool;
 use App\Mcp\Tools\Note\AttachNoteToEntitiesTool;
 use App\Mcp\Tools\Note\CreateNoteTool;
 use App\Mcp\Tools\Note\DeleteNoteTool;
@@ -72,7 +72,7 @@ final readonly class McpToolCatalog
             GetCrmSummaryTool::class,
             AggregateOpportunitiesTool::class,
             ListActivityTool::class,
-            ListCustomFieldsTool::class,
+            ListCustomAttributesTool::class,
         ],
         'companies' => [ListCompaniesTool::class, GetCompanyTool::class, CreateCompanyTool::class, UpdateCompanyTool::class, DeleteCompanyTool::class],
         'people' => [ListPeopleTool::class, GetPeopleTool::class, CreatePeopleTool::class, UpdatePeopleTool::class, DeletePeopleTool::class],

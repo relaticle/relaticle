@@ -6,13 +6,13 @@ namespace Relaticle\CustomAttributes\Filament\Integration\Components\Forms;
 
 use Filament\Forms\Components\Toggle;
 use Relaticle\CustomAttributes\Filament\Integration\Base\AbstractFormComponent;
-use Relaticle\CustomAttributes\Models\CustomField;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
 
 final readonly class ToggleComponent extends AbstractFormComponent
 {
-    public function create(CustomField $customField): Toggle
+    public function create(CustomAttribute $customAttribute): Toggle
     {
-        return Toggle::make($customField->getFieldName())
+        return Toggle::make($customAttribute->getFieldName())
             ->inline(false);
     }
 }

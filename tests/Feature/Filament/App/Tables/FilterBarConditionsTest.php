@@ -5,10 +5,10 @@ declare(strict_types=1);
 use App\Data\TableStateData;
 use App\Enums\CreationSource;
 use App\Enums\CrmEntity;
-use App\Enums\CustomFieldType;
+use App\Enums\CustomAttributeType;
 use App\Enums\FilterCondition;
 use App\Enums\FilterFieldKind;
-use App\Filament\Concerns\HasCustomFieldColumns;
+use App\Filament\Concerns\HasCustomAttributeColumns;
 use App\Filament\Resources\CompanyResource\Pages\ListCompanies;
 use App\Filament\Resources\OpportunityResource\Pages\ListOpportunities;
 use App\Filament\Resources\PeopleResource\Pages\ListPeople;
@@ -40,7 +40,7 @@ mutates(
     FilterFieldCatalog::class,
     FilterRuleCompiler::class,
     FilterRules::class,
-    HasCustomFieldColumns::class,
+    HasCustomAttributeColumns::class,
     HasFilterBar::class,
     LogicFilter::class,
     PersistsTableState::class,
@@ -60,7 +60,7 @@ beforeEach(function (): void {
 });
 
 it('draws the filter row and no filament filter form', function (string $page): void {
-    $html = livewire($page)->html();
+    $html = livewire($page)->loadTable()->html();
 
     expect($html)
         ->toContain('data-filter-bar')
@@ -70,7 +70,7 @@ it('draws the filter row and no filament filter form', function (string $page): 
 })->with('filter bar pages');
 
 it('draws no search field and is not searchable', function (string $page): void {
-    $component = livewire($page);
+    $component = livewire($page)->loadTable();
 
     expect($component->html())->not->toContain('fi-ta-search-field')
         ->and($component->instance()->getTable()->isSearchable())->toBeFalse();
@@ -80,12 +80,13 @@ it('ignores a search that arrives in the URL', function (string $page, string $m
     $record = $model::factory()->recycle([$this->user, $this->workspace])->create();
 
     Livewire::withQueryParams(['search' => 'zzqx-no-match'])->test($page)
+        ->loadTable()
         ->assertSet('tableSearch', '')
         ->assertCanSeeTableRecords([$record]);
 })->with('filter bar pages');
 
 it('keeps the table filterable while its form stays hidden', function (string $page): void {
-    expect(livewire($page)->instance()->getTable()->isFilterable())->toBeTrue();
+    expect(livewire($page)->loadTable()->instance()->getTable()->isFilterable())->toBeTrue();
 })->with('filter bar pages');
 
 it('still runs a filter whose form is never drawn', function (string $page, string $model): void {
@@ -95,6 +96,7 @@ it('still runs a filter whose form is never drawn', function (string $page, stri
     $rules = [['field' => 'creation_source', 'condition' => 'is_any_of', 'value' => [CreationSource::API->value]]];
 
     livewire($page)
+        ->loadTable()
         ->assertCanSeeTableRecords([$web, $api])
         ->set('tableFilters.conditions.rules', $rules)
         ->assertCanSeeTableRecords([$api])
@@ -108,6 +110,7 @@ it('narrows the list from the filters key in the url', function (string $page, s
 
     Livewire::withQueryParams(['filters' => ['creation_source' => ['values' => [CreationSource::API->value]]]])
         ->test($page)
+        ->loadTable()
         ->assertCanSeeTableRecords([$api])
         ->assertCanNotSeeTableRecords([$web]);
 })->with('filter bar pages');
@@ -131,7 +134,7 @@ function filterBarRules(array $rules, User $user, string $entity): array
                     return $value;
                 }
 
-                return filterBarOptionId($user, $entity, str_replace('custom_fields.', '', $rule['field']), (int) $match[1]);
+                return filterBarOptionId($user, $entity, str_replace('custom_attributes.', '', $rule['field']), (int) $match[1]);
             }, $rule['value'])
             : ($rule['value'] ?? null);
 
@@ -146,49 +149,49 @@ dataset('compiled conditions', [
     'name ends with' => ['companies', [['field' => 'name', 'condition' => 'ends_with', 'value' => 'tics']], ['Acme Robotics']],
     'name is' => ['companies', [['field' => 'name', 'condition' => 'is', 'value' => 'Globex']], ['Globex']],
     'name is not' => ['companies', [['field' => 'name', 'condition' => 'is_not', 'value' => 'Globex']], ['Acme Robotics', 'Initech']],
-    'text is empty' => ['jobs', [['field' => 'custom_fields.job_title', 'condition' => 'is_empty']], ['Nobody']],
-    'text is not empty' => ['jobs', [['field' => 'custom_fields.job_title', 'condition' => 'is_not_empty']], ['Chief']],
-    'text field is' => ['jobs', [['field' => 'custom_fields.job_title', 'condition' => 'is', 'value' => 'CTO']], ['Chief']],
-    'number is' => ['amounts', [['field' => 'custom_fields.amount', 'condition' => 'is', 'value' => '1000']], ['Mid']],
-    'number is not' => ['amounts', [['field' => 'custom_fields.amount', 'condition' => 'is_not', 'value' => 1000]], ['Small', 'Big', 'None']],
-    'number greater than' => ['amounts', [['field' => 'custom_fields.amount', 'condition' => 'greater_than', 'value' => 1000]], ['Big']],
-    'number greater or equal' => ['amounts', [['field' => 'custom_fields.amount', 'condition' => 'greater_or_equal', 'value' => 1000]], ['Mid', 'Big']],
-    'number less than' => ['amounts', [['field' => 'custom_fields.amount', 'condition' => 'less_than', 'value' => 1000]], ['Small']],
-    'number less or equal' => ['amounts', [['field' => 'custom_fields.amount', 'condition' => 'less_or_equal', 'value' => 1000]], ['Small', 'Mid']],
-    'number is empty' => ['amounts', [['field' => 'custom_fields.amount', 'condition' => 'is_empty']], ['None']],
-    'number is not empty' => ['amounts', [['field' => 'custom_fields.amount', 'condition' => 'is_not_empty']], ['Small', 'Mid', 'Big']],
+    'text is empty' => ['jobs', [['field' => 'custom_attributes.job_title', 'condition' => 'is_empty']], ['Nobody']],
+    'text is not empty' => ['jobs', [['field' => 'custom_attributes.job_title', 'condition' => 'is_not_empty']], ['Chief']],
+    'text field is' => ['jobs', [['field' => 'custom_attributes.job_title', 'condition' => 'is', 'value' => 'CTO']], ['Chief']],
+    'number is' => ['amounts', [['field' => 'custom_attributes.amount', 'condition' => 'is', 'value' => '1000']], ['Mid']],
+    'number is not' => ['amounts', [['field' => 'custom_attributes.amount', 'condition' => 'is_not', 'value' => 1000]], ['Small', 'Big', 'None']],
+    'number greater than' => ['amounts', [['field' => 'custom_attributes.amount', 'condition' => 'greater_than', 'value' => 1000]], ['Big']],
+    'number greater or equal' => ['amounts', [['field' => 'custom_attributes.amount', 'condition' => 'greater_or_equal', 'value' => 1000]], ['Mid', 'Big']],
+    'number less than' => ['amounts', [['field' => 'custom_attributes.amount', 'condition' => 'less_than', 'value' => 1000]], ['Small']],
+    'number less or equal' => ['amounts', [['field' => 'custom_attributes.amount', 'condition' => 'less_or_equal', 'value' => 1000]], ['Small', 'Mid']],
+    'number is empty' => ['amounts', [['field' => 'custom_attributes.amount', 'condition' => 'is_empty']], ['None']],
+    'number is not empty' => ['amounts', [['field' => 'custom_attributes.amount', 'condition' => 'is_not_empty']], ['Small', 'Mid', 'Big']],
     'two rules on one number field' => ['amounts', [
-        ['field' => 'custom_fields.amount', 'condition' => 'greater_than', 'value' => 500],
-        ['field' => 'custom_fields.amount', 'condition' => 'less_than', 'value' => 2000],
+        ['field' => 'custom_attributes.amount', 'condition' => 'greater_than', 'value' => 500],
+        ['field' => 'custom_attributes.amount', 'condition' => 'less_than', 'value' => 2000],
     ], ['Mid']],
-    'choice is any of' => ['stages', [['field' => 'custom_fields.stage', 'condition' => 'is_any_of', 'value' => ['option:0']]], ['First']],
-    'choice is none of keeps unset' => ['stages', [['field' => 'custom_fields.stage', 'condition' => 'is_none_of', 'value' => ['option:0']]], ['Second', 'Unstaged']],
-    'choice is empty' => ['stages', [['field' => 'custom_fields.stage', 'condition' => 'is_empty']], ['Unstaged']],
-    'choice is not empty' => ['stages', [['field' => 'custom_fields.stage', 'condition' => 'is_not_empty']], ['First', 'Second']],
+    'choice is any of' => ['stages', [['field' => 'custom_attributes.stage', 'condition' => 'is_any_of', 'value' => ['option:0']]], ['First']],
+    'choice is none of keeps unset' => ['stages', [['field' => 'custom_attributes.stage', 'condition' => 'is_none_of', 'value' => ['option:0']]], ['Second', 'Unstaged']],
+    'choice is empty' => ['stages', [['field' => 'custom_attributes.stage', 'condition' => 'is_empty']], ['Unstaged']],
+    'choice is not empty' => ['stages', [['field' => 'custom_attributes.stage', 'condition' => 'is_not_empty']], ['First', 'Second']],
     'creation source is any of' => ['sources', [['field' => 'creation_source', 'condition' => 'is_any_of', 'value' => ['api']]], ['Called']],
     'creation source is none of' => ['sources', [['field' => 'creation_source', 'condition' => 'is_none_of', 'value' => ['api']]], ['Typed']],
-    'multi choice has any of' => ['tags', [['field' => 'custom_fields.palette', 'condition' => 'has_any_of', 'value' => ['option:1']]], ['Blue']],
-    'multi choice has none of keeps unset' => ['tags', [['field' => 'custom_fields.palette', 'condition' => 'has_none_of', 'value' => ['option:1']]], ['Red', 'Plain']],
-    'multi choice is empty' => ['tags', [['field' => 'custom_fields.palette', 'condition' => 'is_empty']], ['Plain']],
-    'checkbox is checked' => ['icp', [['field' => 'custom_fields.icp', 'condition' => 'is_checked']], ['Marked']],
-    'checkbox is not checked keeps never stored' => ['icp', [['field' => 'custom_fields.icp', 'condition' => 'is_not_checked']], ['Unmarked', 'Never']],
-    'multi text contains' => ['emails', [['field' => 'custom_fields.emails', 'condition' => 'contains', 'value' => 'acme']], ['Ann', 'Bob']],
-    'multi text does not contain' => ['emails', [['field' => 'custom_fields.emails', 'condition' => 'does_not_contain', 'value' => 'acme.org']], ['Ann', 'Cy']],
-    'multi text starts with' => ['emails', [['field' => 'custom_fields.emails', 'condition' => 'starts_with', 'value' => 'robert']], ['Bob']],
-    'multi text ends with' => ['emails', [['field' => 'custom_fields.emails', 'condition' => 'ends_with', 'value' => '@acme.com']], ['Ann']],
-    'multi text is' => ['emails', [['field' => 'custom_fields.emails', 'condition' => 'is', 'value' => 'ann@acme.com']], ['Ann']],
-    'multi text is not' => ['emails', [['field' => 'custom_fields.emails', 'condition' => 'is_not', 'value' => 'ann@acme.com']], ['Bob', 'Cy']],
-    'multi text is empty' => ['emails', [['field' => 'custom_fields.emails', 'condition' => 'is_empty']], ['Cy']],
+    'multi choice has any of' => ['tags', [['field' => 'custom_attributes.palette', 'condition' => 'has_any_of', 'value' => ['option:1']]], ['Blue']],
+    'multi choice has none of keeps unset' => ['tags', [['field' => 'custom_attributes.palette', 'condition' => 'has_none_of', 'value' => ['option:1']]], ['Red', 'Plain']],
+    'multi choice is empty' => ['tags', [['field' => 'custom_attributes.palette', 'condition' => 'is_empty']], ['Plain']],
+    'checkbox is checked' => ['icp', [['field' => 'custom_attributes.icp', 'condition' => 'is_checked']], ['Marked']],
+    'checkbox is not checked keeps never stored' => ['icp', [['field' => 'custom_attributes.icp', 'condition' => 'is_not_checked']], ['Unmarked', 'Never']],
+    'multi text contains' => ['emails', [['field' => 'custom_attributes.emails', 'condition' => 'contains', 'value' => 'acme']], ['Ann', 'Bob']],
+    'multi text does not contain' => ['emails', [['field' => 'custom_attributes.emails', 'condition' => 'does_not_contain', 'value' => 'acme.org']], ['Ann', 'Cy']],
+    'multi text starts with' => ['emails', [['field' => 'custom_attributes.emails', 'condition' => 'starts_with', 'value' => 'robert']], ['Bob']],
+    'multi text ends with' => ['emails', [['field' => 'custom_attributes.emails', 'condition' => 'ends_with', 'value' => '@acme.com']], ['Ann']],
+    'multi text is' => ['emails', [['field' => 'custom_attributes.emails', 'condition' => 'is', 'value' => 'ann@acme.com']], ['Ann']],
+    'multi text is not' => ['emails', [['field' => 'custom_attributes.emails', 'condition' => 'is_not', 'value' => 'ann@acme.com']], ['Bob', 'Cy']],
+    'multi text is empty' => ['emails', [['field' => 'custom_attributes.emails', 'condition' => 'is_empty']], ['Cy']],
     'name with a trailing space' => ['companies', [['field' => 'name', 'condition' => 'is', 'value' => 'Globex ']], ['Globex']],
     'two rules on one text field' => ['merge', [
         ['field' => 'name', 'condition' => 'contains', 'value' => 'Acme'],
         ['field' => 'name', 'condition' => 'contains', 'value' => 'Corp'],
     ], ['Acme Corp']],
-    'integer field with exponent' => ['seats', [['field' => 'custom_fields.seats', 'condition' => 'greater_than', 'value' => '1e3']], ['Many']],
-    'integer field with a decimal point' => ['seats', [['field' => 'custom_fields.seats', 'condition' => 'greater_than', 'value' => '1000.0']], ['Many']],
-    'integer field with spaces' => ['seats', [['field' => 'custom_fields.seats', 'condition' => 'greater_than', 'value' => ' 12 ']], ['Many']],
-    'phone is' => ['phones', [['field' => 'custom_fields.mobile', 'condition' => 'is', 'value' => '+14155550100']], ['Cell']],
-    'phone is not' => ['phones', [['field' => 'custom_fields.mobile', 'condition' => 'is_not', 'value' => '+14155550100']], ['Desk', 'Silent']],
+    'integer field with exponent' => ['seats', [['field' => 'custom_attributes.seats', 'condition' => 'greater_than', 'value' => '1e3']], ['Many']],
+    'integer field with a decimal point' => ['seats', [['field' => 'custom_attributes.seats', 'condition' => 'greater_than', 'value' => '1000.0']], ['Many']],
+    'integer field with spaces' => ['seats', [['field' => 'custom_attributes.seats', 'condition' => 'greater_than', 'value' => ' 12 ']], ['Many']],
+    'phone is' => ['phones', [['field' => 'custom_attributes.mobile', 'condition' => 'is', 'value' => '+14155550100']], ['Cell']],
+    'phone is not' => ['phones', [['field' => 'custom_attributes.mobile', 'condition' => 'is_not', 'value' => '+14155550100']], ['Desk', 'Silent']],
     'inactivity' => ['stale', [['field' => 'stale_days', 'condition' => 'no_activity_for', 'value' => 30]], ['Old']],
 ]);
 
@@ -200,7 +203,7 @@ it('compiles every condition to the records the api lists for the same tree', fu
     $expectedIds = collect($records)->filter(fn (Model $record): bool => in_array($titles[$record->getKey()], $expected, true))->map->getKey()->sort()->values()->all();
     $tree = (new FilterRuleCompiler)->compile($rules, FilterFieldCatalog::for($entity, $this->user), $this->user, 'UTC');
 
-    $shown = livewire($page)->set('tableFilters.conditions.rules', $rules)->instance()->getTableRecords()->pluck('id')->sort()->values()->all();
+    $shown = livewire($page)->loadTable()->set('tableFilters.conditions.rules', $rules)->instance()->getTableRecords()->pluck('id')->sort()->values()->all();
 
     Sanctum::actingAs($this->user);
 
@@ -211,6 +214,7 @@ it('shows every record for a rule that compiles to nothing', function (string $s
     [$page, , , $records] = filterBarScenario($scenario, $this->user);
 
     livewire($page)
+        ->loadTable()
         ->set('tableFilters.conditions.rules', [$rule])
         ->assertCanSeeTableRecords($records)
         ->assertCountTableRecords(count($records));
@@ -222,23 +226,23 @@ it('shows every record for a rule that compiles to nothing', function (string $s
     'unknown condition' => ['companies', ['field' => 'name', 'condition' => 'nope']],
     'condition the field does not offer' => ['companies', ['field' => 'name', 'condition' => 'is_checked']],
     'not a rule' => ['companies', ['field' => ['x'], 'condition' => ['y']]],
-    'fraction on an integer field' => ['seats', ['field' => 'custom_fields.seats', 'condition' => 'greater_than', 'value' => '1.5']],
-    'text on an integer field' => ['seats', ['field' => 'custom_fields.seats', 'condition' => 'greater_than', 'value' => 'many']],
-    'phone without a country code' => ['phones', ['field' => 'custom_fields.mobile', 'condition' => 'is', 'value' => '555 0100']],
-    'phone is not without a country code' => ['phones', ['field' => 'custom_fields.mobile', 'condition' => 'is_not', 'value' => '555 0100']],
+    'fraction on an integer field' => ['seats', ['field' => 'custom_attributes.seats', 'condition' => 'greater_than', 'value' => '1.5']],
+    'text on an integer field' => ['seats', ['field' => 'custom_attributes.seats', 'condition' => 'greater_than', 'value' => 'many']],
+    'phone without a country code' => ['phones', ['field' => 'custom_attributes.mobile', 'condition' => 'is', 'value' => '555 0100']],
+    'phone is not without a country code' => ['phones', ['field' => 'custom_attributes.mobile', 'condition' => 'is_not', 'value' => '555 0100']],
     'inactivity of zero' => ['stale', ['field' => 'stale_days', 'condition' => 'no_activity_for', 'value' => 0]],
     'inactivity of a negative' => ['stale', ['field' => 'stale_days', 'condition' => 'no_activity_for', 'value' => -3]],
     'inactivity with a fraction' => ['stale', ['field' => 'stale_days', 'condition' => 'no_activity_for', 'value' => 30.5]],
     'inactivity past the maximum' => ['stale', ['field' => 'stale_days', 'condition' => 'no_activity_for', 'value' => StaleDaysFilter::MAX_DAYS + 1]],
 ]);
 
-it('lists every native filter in definition order before the custom fields', function (string $page, string $model): void {
+it('lists every native filter in definition order before the custom attributes', function (string $page, string $model): void {
     $entity = CrmEntity::tryFromModel(new $model);
     $keys = array_keys(FilterFieldCatalog::for($entity, $this->user));
     $native = array_values(array_diff(array_keys(EntityFilters::definitions($entity)), ['assigned_to_me']));
 
     expect(array_slice($keys, 0, count($native)))->toBe($native)
-        ->and(array_slice($keys, count($native)))->each->toStartWith('custom_fields.');
+        ->and(array_slice($keys, count($native)))->each->toStartWith('custom_attributes.');
 })->with('filter bar pages');
 
 const TEXT_CONDITIONS = ['contains', 'does_not_contain', 'starts_with', 'ends_with', 'is', 'is_not', 'is_empty', 'is_not_empty'];
@@ -258,13 +262,13 @@ function offeredConditions(?object $field): ?array
     return $field === null ? null : array_map(static fn (FilterCondition $condition): string => $condition->value, $field->conditions());
 }
 
-it('offers each custom field type exactly its conditions', function (string $type, ?array $expected): void {
-    $options = CustomFieldType::from($type)->isChoice() && $type !== CustomFieldType::TAGS_INPUT->value ? ['One', 'Two'] : [];
-    filterBarField($this->user, 'company', 'probe', $type, $options, $type === CustomFieldType::RECORD->value ? 'company' : null);
+it('offers each custom attribute type exactly its conditions', function (string $type, ?array $expected): void {
+    $options = CustomAttributeType::from($type)->isChoice() && $type !== CustomAttributeType::TAGS_INPUT->value ? ['One', 'Two'] : [];
+    filterBarField($this->user, 'company', 'probe', $type, $options, $type === CustomAttributeType::RECORD->value ? 'company' : null);
 
-    $catalog = livewire(ListCompanies::class)->instance()->filterFieldCatalog();
+    $catalog = livewire(ListCompanies::class)->loadTable()->instance()->filterFieldCatalog();
 
-    expect(offeredConditions($catalog['custom_fields.probe'] ?? null))->toBe($expected);
+    expect(offeredConditions($catalog['custom_attributes.probe'] ?? null))->toBe($expected);
 })->with([
     'text' => ['text', TEXT_CONDITIONS],
     'number' => ['number', NUMBER_CONDITIONS],
@@ -289,13 +293,13 @@ it('offers each custom field type exactly its conditions', function (string $typ
 ]);
 
 it('offers the default domain field the conditions of a text field', function (): void {
-    $catalog = livewire(ListCompanies::class)->instance()->filterFieldCatalog();
+    $catalog = livewire(ListCompanies::class)->loadTable()->instance()->filterFieldCatalog();
 
-    expect(offeredConditions($catalog['custom_fields.domains']))->toBe(TEXT_CONDITIONS);
+    expect(offeredConditions($catalog['custom_attributes.domains']))->toBe(TEXT_CONDITIONS);
 });
 
 it('offers each native field exactly its conditions', function (string $page, string $key, array $expected): void {
-    expect(offeredConditions(livewire($page)->instance()->filterFieldCatalog()[$key] ?? null))->toBe($expected);
+    expect(offeredConditions(livewire($page)->loadTable()->instance()->filterFieldCatalog()[$key] ?? null))->toBe($expected);
 })->with([
     'created at' => [ListCompanies::class, 'created_at', DATE_CONDITIONS],
     'creation source' => [ListCompanies::class, 'creation_source', CHOICE_CONDITIONS],
@@ -306,11 +310,11 @@ it('offers each native field exactly its conditions', function (string $page, st
 ]);
 
 it('keeps assigned to me out of the catalog', function (): void {
-    expect(livewire(ManageTasks::class)->instance()->filterFieldCatalog())->not->toHaveKey('assigned_to_me');
+    expect(livewire(ManageTasks::class)->loadTable()->instance()->filterFieldCatalog())->not->toHaveKey('assigned_to_me');
 });
 
 it('labels a native field with the header the member sees', function (string $page): void {
-    $component = livewire($page);
+    $component = livewire($page)->loadTable();
     $matched = 0;
 
     foreach ($component->instance()->filterFieldCatalog() as $key => $field) {
@@ -328,7 +332,7 @@ it('labels a native field with the header the member sees', function (string $pa
 })->with('filter bar pages');
 
 it('reuses the lang labels of the company columns', function (): void {
-    $catalog = livewire(ListCompanies::class)->instance()->filterFieldCatalog();
+    $catalog = livewire(ListCompanies::class)->loadTable()->instance()->filterFieldCatalog();
 
     expect($catalog['creator']->label)->toBe(__('filament/resources/company.fields.created_by.label'))
         ->and($catalog['accountOwner']->label)->toBe(__('filament/resources/company.fields.account_owner.label'))
@@ -336,19 +340,19 @@ it('reuses the lang labels of the company columns', function (): void {
 });
 
 it('follows the tenant when the workspace changes', function (): void {
-    filterBarField($this->user, 'company', 'first_only', CustomFieldType::SELECT->value, ['One']);
+    filterBarField($this->user, 'company', 'first_only', CustomAttributeType::SELECT->value, ['One']);
     $second = Workspace::factory()->create(['personal_workspace' => false, 'user_id' => $this->user->id]);
     $this->user->ownedWorkspaces()->save($second);
-    $component = livewire(ListCompanies::class);
+    $component = livewire(ListCompanies::class)->loadTable();
     $before = array_keys($component->instance()->filterFieldCatalog());
 
     $this->user->switchWorkspace($second);
     Filament::setTenant($second);
-    filterBarField($this->user->refresh(), 'company', 'second_only', CustomFieldType::SELECT->value, ['One']);
-    $after = array_keys(livewire(ListCompanies::class)->instance()->filterFieldCatalog());
+    filterBarField($this->user->refresh(), 'company', 'second_only', CustomAttributeType::SELECT->value, ['One']);
+    $after = array_keys(livewire(ListCompanies::class)->loadTable()->instance()->filterFieldCatalog());
 
-    expect($before)->toContain('custom_fields.first_only')->not->toContain('custom_fields.second_only')
-        ->and($after)->toContain('custom_fields.second_only')->not->toContain('custom_fields.first_only');
+    expect($before)->toContain('custom_attributes.first_only')->not->toContain('custom_attributes.second_only')
+        ->and($after)->toContain('custom_attributes.second_only')->not->toContain('custom_attributes.first_only');
 });
 
 it('gives every condition a label and every kind at least one condition', function (): void {
@@ -389,7 +393,7 @@ it('compiles each date condition against a fixed clock, as the api reads the sam
     $tree = (new FilterRuleCompiler)->compile($rules, FilterFieldCatalog::for(CrmEntity::Company, $this->user), $this->user, 'UTC');
     $expectedIds = collect($records)->filter(fn (Model $record): bool => in_array($record->name, $expected, true))->map->getKey()->sort()->values()->all();
 
-    $shown = livewire(ListCompanies::class)->set('tableFilters.conditions.rules', $rules);
+    $shown = livewire(ListCompanies::class)->loadTable()->set('tableFilters.conditions.rules', $rules);
 
     Sanctum::actingAs($this->user);
 
@@ -401,7 +405,7 @@ it('puts this week on the monday six days before a sunday', function (): void {
     $this->travelTo('2026-03-22 12:00:00');
     filterBarCreatedAtRecords($this->user);
 
-    $component = livewire(ListCompanies::class)->set('tableFilters.conditions.rules', [['field' => 'created_at', 'condition' => 'this', 'value' => ['unit' => 'weeks']]]);
+    $component = livewire(ListCompanies::class)->loadTable()->set('tableFilters.conditions.rules', [['field' => 'created_at', 'condition' => 'this', 'value' => ['unit' => 'weeks']]]);
 
     expect(filterBarShownNames($component))->toBe(['Mar16', 'Mar18', 'Mar19', 'Mar22']);
 });
@@ -412,7 +416,7 @@ it('reads today in the viewer zone and not in utc', function (): void {
     filterBarRecord($this->user, Company::class, 'Evening in Auckland', ['created_at' => '2026-03-18 10:00:00']);
     filterBarRecord($this->user, Company::class, 'Morning in Auckland', ['created_at' => '2026-03-18 20:00:00']);
 
-    $today = livewire(ListCompanies::class)->set('tableFilters.conditions.rules', [['field' => 'created_at', 'condition' => 'is', 'value' => '@today']]);
+    $today = livewire(ListCompanies::class)->loadTable()->set('tableFilters.conditions.rules', [['field' => 'created_at', 'condition' => 'is', 'value' => '@today']]);
 
     expect(filterBarShownNames($today))->toBe(['Morning in Auckland']);
 });
@@ -420,14 +424,14 @@ it('reads today in the viewer zone and not in utc', function (): void {
 it('counts a period from the viewer day and not the utc day', function (): void {
     $this->user->update(['timezone' => 'Pacific/Auckland']);
     $this->travelTo('2026-03-18 12:00:00');
-    filterBarField($this->user, 'company', 'signed_at', CustomFieldType::DATE_TIME->value);
+    filterBarField($this->user, 'company', 'signed_at', CustomAttributeType::DATE_TIME->value);
     foreach (['Evening' => '2026-03-18 10:00:00', 'Morning' => '2026-03-18 20:00:00'] as $name => $stamp) {
         filterBarRecord($this->user, Company::class, $name, ['created_at' => $stamp], ['signed_at' => $stamp]);
     }
     $today = fn (string $field): array => [['field' => $field, 'condition' => 'this', 'value' => ['unit' => 'days']]];
 
-    $native = livewire(ListCompanies::class)->set('tableFilters.conditions.rules', $today('created_at'));
-    $custom = livewire(ListCompanies::class)->set('tableFilters.conditions.rules', $today('custom_fields.signed_at'));
+    $native = livewire(ListCompanies::class)->loadTable()->set('tableFilters.conditions.rules', $today('created_at'));
+    $custom = livewire(ListCompanies::class)->loadTable()->set('tableFilters.conditions.rules', $today('custom_attributes.signed_at'));
 
     expect(filterBarShownNames($native))->toBe(['Morning'])
         ->and(filterBarShownNames($custom))->toBe(['Morning']);
@@ -439,8 +443,8 @@ it('shows every record for a period above the maximum of its unit', function (in
     filterBarRecord($this->user, Opportunity::class, 'Soon', values: ['close_date' => '2026-03-25']);
     $value = ['amount' => $amount, 'unit' => $unit];
 
-    $native = livewire(ListCompanies::class)->set('tableFilters.conditions.rules', [['field' => 'created_at', 'condition' => 'in_the_past', 'value' => $value]]);
-    $custom = livewire(ListOpportunities::class)->set('tableFilters.conditions.rules', [['field' => 'custom_fields.close_date', 'condition' => 'in_the_past', 'value' => $value]]);
+    $native = livewire(ListCompanies::class)->loadTable()->set('tableFilters.conditions.rules', [['field' => 'created_at', 'condition' => 'in_the_past', 'value' => $value]]);
+    $custom = livewire(ListOpportunities::class)->loadTable()->set('tableFilters.conditions.rules', [['field' => 'custom_attributes.close_date', 'condition' => 'in_the_past', 'value' => $value]]);
 
     expect($native->get('tableFilters.conditions.rules'))->toBe([])
         ->and($native->instance()->getTableRecords())->toHaveCount(count($records))
@@ -459,8 +463,8 @@ it('still filters a period at the maximum of its unit', function (int $amount, s
     filterBarRecord($this->user, Company::class, 'Ancient', ['created_at' => '1900-01-10 10:00:00']);
     $value = ['amount' => $amount, 'unit' => $unit];
 
-    $past = livewire(ListCompanies::class)->set('tableFilters.conditions.rules', [['field' => 'created_at', 'condition' => 'in_the_past', 'value' => $value]]);
-    $next = livewire(ListCompanies::class)->set('tableFilters.conditions.rules', [['field' => 'created_at', 'condition' => 'in_the_next', 'value' => $value]]);
+    $past = livewire(ListCompanies::class)->loadTable()->set('tableFilters.conditions.rules', [['field' => 'created_at', 'condition' => 'in_the_past', 'value' => $value]]);
+    $next = livewire(ListCompanies::class)->loadTable()->set('tableFilters.conditions.rules', [['field' => 'created_at', 'condition' => 'in_the_next', 'value' => $value]]);
 
     expect(filterBarShownNames($past))->toBe(['Recent'])
         ->and($past->get('tableFilters.conditions.rules.0.value.amount'))->toBe($amount)
@@ -483,9 +487,9 @@ it('moves a relative period with the clock while the stored rule stays the same'
         'state' => new TableStateData(filters: ['conditions' => ['match' => 'all', 'rules' => $rules]]),
     ]);
 
-    $before = filterBarShownNames(livewire(ListCompanies::class)->call('applySavedView', $view->getKey()));
+    $before = filterBarShownNames(livewire(ListCompanies::class)->loadTable()->call('applySavedView', $view->getKey()));
     $this->travelTo('2026-03-28 12:00:00');
-    $after = filterBarShownNames(livewire(ListCompanies::class)->call('applySavedView', $view->getKey()));
+    $after = filterBarShownNames(livewire(ListCompanies::class)->loadTable()->call('applySavedView', $view->getKey()));
 
     expect($before)->toBe(['Near'])->and($after)->toBe(['Far', 'Near'])
         ->and($view->refresh()->state->filters['conditions']['rules'])->toEqual($rules);

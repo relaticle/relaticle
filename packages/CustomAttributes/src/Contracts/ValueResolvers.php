@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Relaticle\CustomAttributes\Contracts;
 
-use Relaticle\CustomAttributes\Models\Contracts\HasCustomFields;
-use Relaticle\CustomAttributes\Models\CustomField;
+use Relaticle\CustomAttributes\Models\Contracts\HasCustomAttributes;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
 
 interface ValueResolvers
 {
-    public function resolve(HasCustomFields $record, CustomField $customField, bool $exportable = false): mixed;
+    public function resolve(HasCustomAttributes $record, CustomAttribute $customAttribute, bool $exportable = false): mixed;
 }

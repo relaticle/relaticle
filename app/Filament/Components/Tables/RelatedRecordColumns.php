@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Filament\Components\Tables;
 
-use App\Enums\CustomFields\PeopleField;
-use App\Enums\CustomFields\TaskField;
-use App\Models\CustomField;
-use App\Models\CustomFieldValue;
+use App\Enums\CustomAttributes\PeopleField;
+use App\Enums\CustomAttributes\TaskField;
+use App\Models\CustomAttribute;
+use App\Models\CustomAttributeValue;
 use App\Models\People;
 use App\Models\Task;
 use Filament\Tables\Columns\Column;
@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
-use Relaticle\CustomAttributes\Facades\CustomFields;
+use Relaticle\CustomAttributes\Facades\CustomAttributes;
 
 final class RelatedRecordColumns
 {
@@ -31,7 +31,7 @@ final class RelatedRecordColumns
             RecordChipColumn::make('name')
                 ->label(__('Name'))
                 ->searchable(),
-            ...self::customFields(People::class, [PeopleField::JOB_TITLE, PeopleField::EMAILS]),
+            ...self::customAttributes(People::class, [PeopleField::JOB_TITLE, PeopleField::EMAILS]),
         ];
     }
 
@@ -44,7 +44,7 @@ final class RelatedRecordColumns
             TextColumn::make('title')
                 ->label(__('filament/resources/task.fields.title.label'))
                 ->searchable(),
-            ...self::customFields(Task::class, [TaskField::STATUS, TaskField::DUE_DATE]),
+            ...self::customAttributes(Task::class, [TaskField::STATUS, TaskField::DUE_DATE]),
             RecordChipColumn::make('assignees.name')
                 ->label(__('filament/resources/task.fields.assignees.label'))
                 ->collapsed()
@@ -73,10 +73,10 @@ final class RelatedRecordColumns
      * @param  array<int, PeopleField|TaskField>  $fields
      * @return array<int, Column>
      */
-    private static function customFields(string $model, array $fields): array
+    private static function customAttributes(string $model, array $fields): array
     {
         $codes = array_map(fn (PeopleField|TaskField $field): string => $field->value, $fields);
-        $builder = CustomFields::table()->forModel($model)->only($codes);
+        $builder = CustomAttributes::table()->forModel($model)->only($codes);
         $definitions = $builder->getFields()->keyBy('code');
 
         return $builder->columns()
@@ -85,14 +85,14 @@ final class RelatedRecordColumns
     }
 
     /**
-     * @param  Collection<string, CustomField>  $definitions
+     * @param  Collection<string, CustomAttribute>  $definitions
      */
     private static function withFixedSearch(Column $column, Collection $definitions): Column
     {
-        $code = Str::after($column->getName(), 'custom_fields.');
+        $code = Str::after($column->getName(), 'custom_attributes.');
         $definition = $definitions->get($code);
 
-        if (! $definition instanceof CustomField) {
+        if (! $definition instanceof CustomAttribute) {
             return $column;
         }
 
@@ -100,8 +100,8 @@ final class RelatedRecordColumns
 
         return $column->searchable(
             in_array($code, $searchableCodes, true),
-            fn (Builder $query, string $search): Builder => $query->whereHas('customFieldValues', static function (Builder $values) use ($definition, $search): void {
-                /** @var Builder<CustomFieldValue> $values */
+            fn (Builder $query, string $search): Builder => $query->whereHas('customAttributeValues', static function (Builder $values) use ($definition, $search): void {
+                /** @var Builder<CustomAttributeValue> $values */
                 $values->containingText($definition, $search);
             }),
         );

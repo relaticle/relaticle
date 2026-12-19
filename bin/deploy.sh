@@ -19,10 +19,13 @@ DEPLOYED_COMMIT_FILE="storage/framework/deployed-commit"
 LOCK_FILE="storage/framework/deploy.lock"
 DEPLOY_WINDOW_FILE="storage/framework/deploy.window"
 DEPLOY_WINDOWS_LOG="storage/framework/deploy.windows"
-VENDOR_BUILD_DIR="storage/framework/deploy-build"
+BUILD_DIR="storage/framework/deploy-build"
+ASSETS_STAGED_DIR="storage/framework/cache/vite-next"
+ASSETS_PUBLISHED_DIR="storage/framework/cache/vite-published"
 SCHEDULE_PAUSED_FILE="storage/framework/deploy.schedule-paused"
+PAYMENTS_READY_FILE="storage/framework/subscription-payments-ready"
 COMPILED_VIEWS_ROOT="storage/framework/views"
-LOCK_WAIT_SECONDS=900
+LOCK_WAIT_SECONDS=60
 
 # The audit scan ignores secret reads inside a window. It reads the finished ones from the log, because it runs every 5 minutes.
 open_deploy_window() {
@@ -35,6 +38,7 @@ open_deploy_window() {
 
 # shellcheck disable=SC2329
 close_deploy_window() {
+    rm -f "$BUILD_DIR/.env"
     local start
     start="$(cat "$DEPLOY_WINDOW_FILE" 2>/dev/null || true)"
 
@@ -67,38 +71,55 @@ fetch() {
     target="$(git rev-parse FETCH_HEAD)"
 
     # A merge and its release each trigger a deploy, so the second usually finds its commit live.
-    if [[ -f "$DEPLOYED_COMMIT_FILE" && "$(cat "$DEPLOYED_COMMIT_FILE")" == "$(deployed_state "$target")" ]]; then
+    if [[ "$1" != force && -f "$DEPLOYED_COMMIT_FILE" && "$(cat "$DEPLOYED_COMMIT_FILE")" == "$(deployed_state "$target")" ]]; then
         echo "✓ ${target:0:9} is already live"
         exit 0
     fi
 
     echo "→ Deploying ${target:0:9}"
 
-    build_vendor "$target"
+    prepare_build "$target"
     pause_schedule
+    rm -f "$DEPLOYED_COMMIT_FILE"
+    publish_assets
 
     # scribe:generate rewrites a tracked view on every deploy, which a pull refuses to overwrite.
     git reset --quiet --hard "$target"
-    swap_vendor
+    swap_vendor "$target"
 
     # Re-executed so the release phase comes from the commit being deployed.
     VENDOR_PREPARED=1 exec bash bin/deploy.sh release
 }
 
-# Requests and scheduled commands load vendor while composer rewrites it in place, so the next one is built beside it.
-build_vendor() {
-    rm -rf "$VENDOR_BUILD_DIR"
-    mkdir -p "$VENDOR_BUILD_DIR"
-    git archive "$1" | tar -x -C "$VENDOR_BUILD_DIR"
-    cp -a vendor "$VENDOR_BUILD_DIR/vendor"
+prepare_build() {
+    rm -rf "$BUILD_DIR"
+    mkdir -p "$BUILD_DIR/vendor"
+    git archive "$1" | tar -x -C "$BUILD_DIR"
+    cp -a vendor/. "$BUILD_DIR/vendor/"
 
-    $COMPOSER_BIN install --working-dir="$VENDOR_BUILD_DIR" --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-scripts
+    $COMPOSER_BIN install --working-dir="$BUILD_DIR" --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-scripts
+    ln -s "$PWD/.env" "$BUILD_DIR/.env"
+    stage_assets "$BUILD_DIR"
 }
 
+# Composer resolves app paths from the real vendor parent. Keep every build beside vendor, even on a retry.
 swap_vendor() {
-    rm -rf vendor-previous
-    mv vendor vendor-previous
-    mv "$VENDOR_BUILD_DIR/vendor" vendor
+    local release_dir
+    release_dir=$(mktemp -d "vendor-release-${1:0:12}.XXXXXXXX")
+    mv -T "$BUILD_DIR/vendor" "$release_dir"
+    touch vendor "$release_dir"
+    ln -sfn "$release_dir" vendor.next
+    if [[ -L vendor ]]; then
+        local previous
+        previous=$(readlink vendor)
+        touch -c "$COMPILED_VIEWS_ROOT/${previous#vendor-}"
+        mv -T vendor.next vendor
+    else
+        # Only the first conversion needs two renames. Restore the directory if the second fails.
+        touch -c "$COMPILED_VIEWS_ROOT"/release-*
+        mv -T vendor vendor-release-legacy
+        mv -T vendor.next vendor || { mv vendor-release-legacy vendor; return 1; }
+    fi
 }
 
 pause_schedule() {
@@ -119,42 +140,52 @@ resume_schedule() {
 }
 
 release() {
-    local commit
+    local commit release asset_tree
 
     # fetch re-executes into this phase, which drops its trap, so the window carries over and closes here.
     open_deploy_window
     commit="$(git rev-parse HEAD)"
 
-    # A deploy started by a script from before the vendor build has no prepared vendor.
-    if [[ "${VENDOR_PREPARED:-}" == "1" ]]; then
-        $COMPOSER_BIN run-script post-autoload-dump --no-interaction
+    if [[ -L vendor ]]; then
+        release=$(readlink vendor)
+        asset_tree="$BUILD_DIR"
     else
-        $COMPOSER_BIN install --no-dev --no-interaction --prefer-dist --optimize-autoloader
+        # The old fetch phase installs a real directory and leaves the assets to this phase.
+        release="release-${commit:0:12}"
+        asset_tree=.
+        stage_assets .
+        publish_assets
+        touch -c "$COMPILED_VIEWS_ROOT"/release-*
     fi
 
+    # Filament runs view:clear during post-autoload-dump. Point it away from workers' compiled views first.
+    export VIEW_COMPILED_PATH="$PWD/$COMPILED_VIEWS_ROOT/${release#vendor-}"
+    mkdir -p "$VIEW_COMPILED_PATH"
+    $COMPOSER_BIN run-script post-autoload-dump --no-interaction
     $PHP artisan migrate --force
 
-    # Each release compiles into its own folder: view:cache empties the folder it compiles into, and the
-    # running workers still render from the previous one. A fresh folder also avoids laravel/framework#62153.
-    local compiled_views="$PWD/$COMPILED_VIEWS_ROOT/release-${commit:0:12}"
-    mkdir -p "$compiled_views"
+    # Only the first release needs Stripe history. The live config cache predates complimentary grants.
+    if [[ ! -f "$PAYMENTS_READY_FILE" ]]; then
+        APP_CONFIG_CACHE=storage/framework/deploy-config-uncached.php \
+            $PHP artisan billing:reconcile-subscription-payments --prepare --force --no-interaction
+    fi
 
     # config:cache stores the release and the views folder. Until PHP-FPM reloads, it keeps the old classes in
     # opcache, so it must keep the old compiled views too instead of recompiling templates the checkout changed.
-    ( umask 077; SENTRY_RELEASE="$commit" VIEW_COMPILED_PATH="$compiled_views" VIEW_CHECK_CACHE_TIMESTAMPS=false $PHP artisan optimize )
+    ( umask 077; SENTRY_RELEASE="$commit" VIEW_CHECK_CACHE_TIMESTAMPS=false $PHP artisan optimize )
     chmod 600 bootstrap/cache/config.php
 
-    # PHP-FPM serves the previous code from opcache until this reload. Nothing slow may run
-    # between the checkout and here, because until then old classes meet new views.
+    # PHP-FPM serves the previous code from opcache until this reload.
     reload_fpm
+    touch "$PAYMENTS_READY_FILE"
+    retain_assets
     resume_schedule
 
     $PHP artisan horizon:terminate
     $PHP artisan reverb:restart
 
     generate_api_docs
-    build_assets
-    build_docs_search
+    build_docs_search "$asset_tree"
     $PHP artisan app:generate-sitemap
 
     prune_previous_release
@@ -165,10 +196,11 @@ release() {
     [[ -z "${search_failed:-}" ]] || { echo "✗ deployed, but the docs search index is stale: rerun with bash bin/deploy.sh force" >&2; exit 1; }
 }
 
-# Keeps the previous release's compiled views for workers still finishing a job under the old config.
+# Retirement starts at the swap, not the build. Horizon jobs can outlive several rapid deploys.
 prune_previous_release() {
-    rm -rf vendor-previous "$VENDOR_BUILD_DIR"
-    ls -1dt "$COMPILED_VIEWS_ROOT"/release-* 2> /dev/null | tail -n +3 | while read -r folder; do rm -rf "$folder"; done || true
+    rm -rf vendor-previous "$BUILD_DIR"
+    find . -maxdepth 1 -type d -name 'vendor-release-*' ! -samefile vendor/ -mmin +10 -exec rm -rf {} +
+    find "$COMPILED_VIEWS_ROOT" -maxdepth 1 -type d -name 'release-*' ! -samefile "$VIEW_COMPILED_PATH" -mmin +10 -exec rm -rf {} +
 }
 
 deployed_state() {
@@ -191,22 +223,39 @@ generate_api_docs() {
     APP_ROUTES_CACHE=storage/framework/routes-uncached.php $PHP artisan scribe:generate --force
 }
 
-build_assets() {
-    local staged=storage/framework/cache/vite-next published=storage/framework/cache/vite-published
-    local prune=false
+stage_assets() {
+    local staged="$PWD/$ASSETS_STAGED_DIR"
 
-    $PNPM install --frozen-lockfile
-    $PNPM exec vite build --outDir "$staged" --emptyOutDir
+    rm -rf "$staged"
+    ( cd "$1" && $PNPM install --frozen-lockfile && $PNPM exec vite build --outDir "$staged" --emptyOutDir )
     test -s "$staged/manifest.json"
+}
 
-    # Keep the last build's chunks for open tabs. Retry an identical build without aging them out.
-    if cmp -s "$published/manifest.json" public/build/manifest.json && ! cmp -s "$staged/manifest.json" public/build/manifest.json; then
-        prune=true
+# Old views still need renamed entries until PHP-FPM reloads. Merge only the last distinct build.
+publish_assets() {
+    local staged="$ASSETS_STAGED_DIR" published="$ASSETS_PUBLISHED_DIR"
+    local previous="$published/manifest.json"
+
+    mkdir -p public/build
+    rsync -a --exclude=/manifest.json "$staged/" public/build/
+    if [[ ! -s "$previous" ]] || cmp -s "$staged/manifest.json" "$previous"; then
+        previous=public/build/manifest.json
     fi
 
-    rsync -a --exclude=/manifest.json "$staged/" public/build/
-    rsync -a --checksum "$staged/manifest.json" public/build/
-    if "$prune"; then
+    node -e '
+        const fs = require("fs");
+        const [previous, next, out] = process.argv.slice(1);
+        const read = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
+        const old = fs.existsSync(previous) ? read(previous) : {};
+        fs.writeFileSync(out, JSON.stringify({...old, ...read(next)}));
+    ' "$previous" "$staged/manifest.json" public/build/manifest.json.next
+    mv public/build/manifest.json.next public/build/manifest.json
+}
+
+# A failed release or a retry must not age out the last good build.
+retain_assets() {
+    local staged="$ASSETS_STAGED_DIR" published="$ASSETS_PUBLISHED_DIR"
+    if [[ -s "$published/manifest.json" ]] && ! cmp -s "$staged/manifest.json" "$published/manifest.json"; then
         rsync -a --delete-after "$staged/assets/" "$published/assets/" public/build/assets/
     fi
     rm -rf "$published"
@@ -220,7 +269,7 @@ build_docs_search() {
     rm -rf "$staged"
 
     if ! { $PHP artisan docs:search-records \
-        && $PNPM exec node packages/Cloud/bin/build-docs-search.mjs "$staged" \
+        && ( cd "$1" && $PNPM exec node packages/Cloud/bin/build-docs-search.mjs "$OLDPWD/$staged" "$OLDPWD/storage/app/docs-search" ) \
         && test -s "$staged/pagefind.js"; }; then
         echo "✗ the docs search index did not build: public/pagefind keeps the previous one" >&2
         search_failed=1
@@ -228,7 +277,7 @@ build_docs_search() {
         return 0
     fi
 
-    # Keep the last build's chunks for open tabs, as build_assets does, then let the new files win.
+    # Keep the last build's chunks for open tabs, then let the new files win.
     mkdir -p public/pagefind "$published"
     rsync -a --delete-after "$staged/" "$published/" public/pagefind/
     rsync -a "$staged/" public/pagefind/
@@ -242,12 +291,8 @@ if [[ ! -f artisan ]]; then
 fi
 
 case "${1:-fetch}" in
-    fetch) fetch ;;
-    force)
-        rm -f "$DEPLOYED_COMMIT_FILE"
-        fetch
-        ;;
-    release) release ;;
+    fetch|force) fetch "${1:-fetch}" ;;
+    release) : "${VENDOR_PREPARED:?Run the fetch phase first}"; release ;;
     *)
         echo "✗ unknown phase '${1}'" >&2
         exit 1

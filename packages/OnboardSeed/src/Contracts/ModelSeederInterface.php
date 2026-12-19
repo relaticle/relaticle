@@ -13,11 +13,11 @@ interface ModelSeederInterface
     public function seed(Workspace $workspace, Authenticatable $user): void;
 
     /**
-     * Get custom fields for this model
+     * Get custom attributes for this model
      *
      * @return Collection<string, mixed>
      */
-    public function customFields(): Collection;
+    public function customAttributes(): Collection;
 
     /**
      * Initialize the seeder with necessary dependencies

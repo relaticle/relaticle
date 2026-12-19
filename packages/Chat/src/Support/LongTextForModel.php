@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Relaticle\Chat\Support;
 
-use App\Enums\CustomFieldType;
-use App\Models\CustomField;
+use App\Enums\CustomAttributeType;
+use App\Models\CustomAttribute;
 use App\Support\Markdown\DecodeHtmlEntitiesPostprocessor;
 use App\Support\PlainText;
 use Dom\HTMLDocument;
@@ -14,7 +14,7 @@ use League\HTMLToMarkdown\Converter\TableConverter;
 use League\HTMLToMarkdown\HtmlConverter;
 use Relaticle\Chat\Enums\ResponseFormat;
 use Relaticle\Chat\Support\Markdown\TaskListConverter;
-use Relaticle\CustomAttributes\Models\CustomFieldValue;
+use Relaticle\CustomAttributes\Models\CustomAttributeValue;
 
 final readonly class LongTextForModel
 {
@@ -43,7 +43,7 @@ final readonly class LongTextForModel
     ];
 
     /**
-     * @param  array<string, mixed>  $values  custom field values by code
+     * @param  array<string, mixed>  $values  custom attribute values by code
      * @return array{values: array<string, mixed>, truncated: list<string>}
      */
     public static function forListRow(Model $record, array $values, ResponseFormat $format): array
@@ -67,13 +67,13 @@ final readonly class LongTextForModel
     }
 
     /** @return array{text: string, truncated: bool} */
-    private static function shortened(string $value, CustomFieldType $type, ResponseFormat $format): array
+    private static function shortened(string $value, CustomAttributeType $type, ResponseFormat $format): array
     {
         if ($format === ResponseFormat::Detailed) {
             return ['text' => self::full($value, $type), 'truncated' => false];
         }
 
-        $text = $type === CustomFieldType::RICH_EDITOR ? PlainText::fromHtml($value) : $value;
+        $text = $type === CustomAttributeType::RICH_EDITOR ? PlainText::fromHtml($value) : $value;
 
         return [
             'text' => mb_substr($text, 0, self::CONCISE_LIMIT),
@@ -81,9 +81,9 @@ final readonly class LongTextForModel
         ];
     }
 
-    public static function full(string $value, CustomFieldType $type): string
+    public static function full(string $value, CustomAttributeType $type): string
     {
-        if ($type !== CustomFieldType::RICH_EDITOR) {
+        if ($type !== CustomAttributeType::RICH_EDITOR) {
             return $value;
         }
 
@@ -124,23 +124,23 @@ final readonly class LongTextForModel
         return trim(resolve(DecodeHtmlEntitiesPostprocessor::class)($converter->convert($html)));
     }
 
-    /** @return array<string, CustomFieldType> */
+    /** @return array<string, CustomAttributeType> */
     public static function freeTextFields(Model $record): array
     {
-        if (! $record->relationLoaded('customFieldValues')) {
+        if (! $record->relationLoaded('customAttributeValues')) {
             return [];
         }
 
         $fields = [];
 
-        /** @var iterable<int, CustomFieldValue> $values */
-        $values = $record->getRelation('customFieldValues');
+        /** @var iterable<int, CustomAttributeValue> $values */
+        $values = $record->getRelation('customAttributeValues');
 
         foreach ($values as $value) {
-            $field = $value->getRelations()['customField'] ?? null;
-            $type = $field instanceof CustomField ? CustomFieldType::tryFrom($field->type) : null;
+            $field = $value->getRelations()['customAttribute'] ?? null;
+            $type = $field instanceof CustomAttribute ? CustomAttributeType::tryFrom($field->type) : null;
 
-            if ($field instanceof CustomField && $type?->isFreeText() === true) {
+            if ($field instanceof CustomAttribute && $type?->isFreeText() === true) {
                 $fields[$field->code] = $type;
             }
         }

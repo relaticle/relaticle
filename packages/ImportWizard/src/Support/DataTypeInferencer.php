@@ -9,11 +9,11 @@ use Relaticle\CustomAttributes\Contracts\FieldTypeDefinitionInterface;
 use Relaticle\CustomAttributes\Enums\FieldDataType;
 use Relaticle\CustomAttributes\FieldTypeSystem\BaseFieldType;
 use Relaticle\CustomAttributes\FieldTypeSystem\FieldManager;
-use Relaticle\CustomAttributes\Models\CustomField;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
 use Relaticle\ImportWizard\Data\InferenceResult;
 
 /**
- * Infers data types from sample values using the custom-fields system.
+ * Infers data types from sample values using the custom-attributes system.
  *
  * Detection rules and field type mappings are built dynamically
  * from FieldManager - no hardcoded mappings.
@@ -225,7 +225,7 @@ final class DataTypeInferencer
 
         $fittingTypes = array_filter($fieldTypeKeys, fn (string $key): bool => ! $this->cutsMostValuesShort($key, $values));
 
-        return CustomField::query()
+        return CustomAttribute::query()
             ->withoutGlobalScopes()
             ->where('entity_type', $this->entityName)
             ->where('tenant_id', $this->workspaceId)
@@ -233,7 +233,7 @@ final class DataTypeInferencer
             ->active()
             ->orderBy('id')
             ->pluck('code')
-            ->map(fn (string $code): string => "custom_fields_{$code}")
+            ->map(fn (string $code): string => "custom_attributes_{$code}")
             ->all();
     }
 

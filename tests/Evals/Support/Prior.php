@@ -32,7 +32,7 @@ final readonly class Prior
     public static function listedTasksThenQuestioned(EvalWorkspace $w): string
     {
         $arguments = [
-            'filter' => ['custom_fields' => ['status' => ['$not_in' => ['Waiting on others', 'Done']]]],
+            'filter' => ['custom_attributes' => ['status' => ['$not_in' => ['Waiting on others', 'Done']]]],
             'per_page' => 25,
         ];
 

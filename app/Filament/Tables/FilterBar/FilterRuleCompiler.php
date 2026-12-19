@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace App\Filament\Tables\FilterBar;
 
-use App\Enums\CustomFieldType;
+use App\Enums\CustomAttributeType;
 use App\Enums\FilterCondition;
 use App\Enums\FilterFieldKind;
 use App\Enums\PeriodUnit;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\User;
-use App\Queries\CustomFieldFilterSchema;
+use App\Queries\CustomAttributeFilterSchema;
 use App\Queries\Filters\StaleDaysFilter;
 use App\Queries\Operand;
-use App\Support\CustomFields\CanonicalValue;
+use App\Support\CustomAttributes\CanonicalValue;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Str;
 
@@ -65,8 +65,8 @@ final readonly class FilterRuleCompiler
         $operators = $condition->isPeriod() && is_array($operand)
             ? array_combine($condition->operators($field->kind), $operand)
             : [$condition->operators($field->kind)[0] => $operand];
-        $node = str_starts_with($field->key, FilterFieldCatalog::CUSTOM_FIELD_PREFIX)
-            ? ['custom_fields' => [substr($field->key, strlen(FilterFieldCatalog::CUSTOM_FIELD_PREFIX)) => $operators]]
+        $node = str_starts_with($field->key, FilterFieldCatalog::CUSTOM_ATTRIBUTE_PREFIX)
+            ? ['custom_attributes' => [substr($field->key, strlen(FilterFieldCatalog::CUSTOM_ATTRIBUTE_PREFIX)) => $operators]]
             : [$field->key => $operators];
 
         return $condition->isNegated($field->kind) ? ['$not' => $node] : $node;
@@ -144,8 +144,8 @@ final readonly class FilterRuleCompiler
 
     private function isIntegral(FilterField $field): bool
     {
-        return $field->type instanceof CustomFieldType
-            && (CustomFieldFilterSchema::operatorsForType($field->type->value)['$eq']['type'] ?? null) === 'integer';
+        return $field->type instanceof CustomAttributeType
+            && (CustomAttributeFilterSchema::operatorsForType($field->type->value)['$eq']['type'] ?? null) === 'integer';
     }
 
     private function text(mixed $value): ?string
@@ -168,12 +168,12 @@ final readonly class FilterRuleCompiler
             return $text;
         }
 
-        return $field->type === CustomFieldType::PHONE && ! $this->isDialable($field, $text) ? null : [$text];
+        return $field->type === CustomAttributeType::PHONE && ! $this->isDialable($field, $text) ? null : [$text];
     }
 
     private function isDialable(FilterField $field, string $text): bool
     {
-        return $field->definition instanceof CustomField && CanonicalValue::isPhone($field->definition, $text);
+        return $field->definition instanceof CustomAttribute && CanonicalValue::isPhone($field->definition, $text);
     }
 
     private function number(mixed $value, bool $integral, ?int $min, ?int $max): int|float|null

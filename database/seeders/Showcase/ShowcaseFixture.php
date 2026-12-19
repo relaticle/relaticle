@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Database\Seeders\Showcase;
 
 use App\Actions\Company\CreateCompany;
-use App\Actions\CustomFields\CreateCustomField;
+use App\Actions\CustomAttributes\CreateCustomAttribute;
 use App\Actions\Note\CreateNote;
 use App\Actions\Opportunity\CreateOpportunity;
 use App\Actions\People\CreatePeople;
@@ -17,7 +17,7 @@ use App\Enums\CrmEntity;
 use App\Enums\WorkspaceRole;
 use App\Jobs\FetchFaviconForCompany;
 use App\Models\Company;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\Note;
 use App\Models\Opportunity;
 use App\Models\People;
@@ -127,12 +127,12 @@ final class ShowcaseFixture implements WorkspaceFixture
             $model::query()->withTrashed()->where('workspace_id', $id)->get()->each->forceDelete();
         }
 
-        CustomField::query()->withoutGlobalScopes()->where('tenant_id', $id)->whereIn('code', self::OWN_FIELDS)->get()->each->delete();
+        CustomAttribute::query()->withoutGlobalScopes()->where('tenant_id', $id)->whereIn('code', self::OWN_FIELDS)->get()->each->delete();
     }
 
     private function fields(): void
     {
-        $create = resolve(CreateCustomField::class);
+        $create = resolve(CreateCustomAttribute::class);
         $marcus = $this->members['marcus'];
 
         $create->execute($marcus, ['entity_type' => 'company', 'type' => 'select', 'name' => 'Customer Tier', 'code' => 'customer_tier', 'options' => [['name' => 'Enterprise'], ['name' => 'Mid-market'], ['name' => 'SMB']]]);
@@ -142,12 +142,12 @@ final class ShowcaseFixture implements WorkspaceFixture
         // Settings stores no order for a new attribute, so the list order is the one dragging the rows saves.
         foreach (self::FIELD_ORDER as $entityType => $codes) {
             foreach ($codes as $index => $code) {
-                CustomField::query()->withoutGlobalScopes()->where('tenant_id', $marcus->current_workspace_id)
+                CustomAttribute::query()->withoutGlobalScopes()->where('tenant_id', $marcus->current_workspace_id)
                     ->where('entity_type', $entityType)->where('code', $code)->update(['sort_order' => $index]);
             }
         }
 
-        $fields = CustomField::query()->withoutGlobalScopes()->with('options')
+        $fields = CustomAttribute::query()->withoutGlobalScopes()->with('options')
             ->where('tenant_id', $marcus->current_workspace_id)
             ->whereIn('code', ['customer_tier', 'lead_source', 'stage', 'status', 'priority'])
             ->get();
@@ -161,15 +161,15 @@ final class ShowcaseFixture implements WorkspaceFixture
     {
         $columns = array_map(
             fn (string $name): array => ['name' => $name, 'type' => 'column', 'isToggled' => true],
-            ['name', 'creator.name', 'custom_fields.amount', 'custom_fields.close_date', 'custom_fields.stage', 'custom_fields.lead_source'],
+            ['name', 'creator.name', 'custom_attributes.amount', 'custom_attributes.close_date', 'custom_attributes.stage', 'custom_attributes.lead_source'],
         );
 
         resolve(CreateSavedView::class)->execute($this->members['marcus'], $workspace, CrmEntity::Opportunity, 'Closing in 60 days', new TableStateData(
             columns: $columns,
             filters: ['conditions' => ['match' => 'all', 'rules' => [
-                ['field' => 'custom_fields.stage', 'condition' => 'is_any_of', 'value' => [$this->option('stage', 'Qualification'), $this->option('stage', 'Proposal/Price Quote')]],
-                ['field' => 'custom_fields.close_date', 'condition' => 'in_the_next', 'value' => ['amount' => 60, 'unit' => 'days']],
-                ['field' => 'custom_fields.amount', 'condition' => 'greater_than', 'value' => 16000],
+                ['field' => 'custom_attributes.stage', 'condition' => 'is_any_of', 'value' => [$this->option('stage', 'Qualification'), $this->option('stage', 'Proposal/Price Quote')]],
+                ['field' => 'custom_attributes.close_date', 'condition' => 'in_the_next', 'value' => ['amount' => 60, 'unit' => 'days']],
+                ['field' => 'custom_attributes.amount', 'condition' => 'greater_than', 'value' => 16000],
             ]]],
             perPage: 25,
         ));
@@ -193,7 +193,7 @@ final class ShowcaseFixture implements WorkspaceFixture
             $company = resolve(CreateCompany::class)->execute($this->as($row['owner']), [
                 'name' => $row['name'],
                 'account_owner_id' => $this->members[$row['owner']]->getKey(),
-                'custom_fields' => array_filter([
+                'custom_attributes' => array_filter([
                     'domains' => [$row['domain']],
                     'icp' => $row['icp'],
                     'linkedin' => 'www.linkedin.com/company/'.Str::before($row['domain'], '.'),
@@ -213,7 +213,7 @@ final class ShowcaseFixture implements WorkspaceFixture
             $person = resolve(CreatePeople::class)->execute($this->as($row['by']), [
                 'name' => $row['name'],
                 'company_id' => $this->records['company'][$row['company']]->getKey(),
-                'custom_fields' => [
+                'custom_attributes' => [
                     'emails' => [self::emailOf($row['name'], ShowcaseData::COMPANIES[$row['company']]['domain'])],
                     'phone_number' => $row['phone'],
                     'job_title' => $row['title'],
@@ -238,7 +238,7 @@ final class ShowcaseFixture implements WorkspaceFixture
                 'name' => $row['name'],
                 'company_id' => $this->records['company'][$row['company']]->getKey(),
                 'contact_id' => $this->records['people'][$row['contact']]->getKey(),
-                'custom_fields' => [
+                'custom_attributes' => [
                     'amount' => $row['amount'],
                     'close_date' => today()->addDays($row['close'])->toDateString(),
                     'stage' => $this->option('stage', $row['stage']),
@@ -258,7 +258,7 @@ final class ShowcaseFixture implements WorkspaceFixture
                 'title' => $row['title'],
                 'assignee_ids' => array_map(fn (string $member): string => (string) $this->members[$member]->getKey(), $row['assignees']),
                 ...$this->links($row),
-                'custom_fields' => [
+                'custom_attributes' => [
                     'description' => "<p>{$row['description']}</p>",
                     'due_date' => today()->addDays($row['due'])->setTime(17, 0)->toDateTimeString(),
                     'status' => $this->option('status', $row['status']),
@@ -276,7 +276,7 @@ final class ShowcaseFixture implements WorkspaceFixture
             $note = resolve(CreateNote::class)->execute($this->as($row['by']), [
                 'title' => $row['title'],
                 ...$this->links($row),
-                'custom_fields' => ['body' => $row['body']],
+                'custom_attributes' => ['body' => $row['body']],
             ]);
 
             $this->backdate($note, $row['age']);

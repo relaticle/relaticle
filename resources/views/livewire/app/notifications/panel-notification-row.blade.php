@@ -7,6 +7,9 @@
     $presented = $present($row);
     $actions = collect($presented->getActions());
     $primary = $actions->first(fn (mixed $action): bool => $action instanceof Action && filled($action->getUrl()));
+    $eventAction = $actions->count() === 1 ? $actions->first(fn (mixed $action): bool => $action instanceof Action
+        && in_array($action->getEvent(), ['open-email-from-access-request', 'request-email-access'], true)) : null;
+    $primary ??= $eventAction;
     $showsHint = $primary !== null && $actions->count() === 1;
     $barActions = $showsHint ? collect() : $actions;
     $opensInNewTab = $primary?->shouldOpenUrlInNewTab() ?? false;
@@ -14,7 +17,7 @@
     $actor = $row->actor ?? null;
     $icon = $presented->getIcon();
     $rowId = (string) $row->getKey();
-    $control = $primary ? 'a' : ($unread ? 'button' : 'div');
+    $control = $primary?->getUrl() ? 'a' : ($unread || $eventAction ? 'button' : 'div');
 @endphp
 
 <li
@@ -28,7 +31,11 @@
     class="group relative"
 >
     <{{ $control }}
-        @if ($primary)
+        @if ($eventAction)
+            type="button"
+            data-inbox-main
+            x-on:click="{{ $unread ? 'markAsRead(); ' : '' }}hide(); $dispatch(@js($eventAction->getEvent()), @js($eventAction->getEventData()))"
+        @elseif ($primary)
             data-inbox-main
             {{ \Filament\Support\generate_href_html($primary->getUrl(), $opensInNewTab) }}
             x-on:click="{{ $unread ? 'markAsRead(); ' : '' }}{{ $opensInNewTab ? '' : 'hide(false)' }}"
@@ -60,7 +67,7 @@
             </span>
         @endif
 
-        <span class="min-w-0 flex-1">
+        <span class="min-w-0 flex-1 wrap-anywhere">
             <span @class([
                 'block text-sm text-gray-950 dark:text-white',
                 'font-semibold' => $unread,
@@ -70,12 +77,12 @@
             </span>
 
             @if (filled($presented->getBody()))
-                <span class="mt-0.5 line-clamp-2 block text-sm text-gray-500 dark:text-gray-400">
+                <span class="mt-0.5 line-clamp-2 text-sm wrap-anywhere text-gray-500 has-[br]:line-clamp-none dark:text-gray-400">
                     {!! str($presented->getBody())->sanitizeHtml() !!}
                 </span>
             @endif
 
-            <span class="mt-1 flex items-center gap-x-2 text-xs text-gray-500 dark:text-gray-400">
+            <span class="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-gray-500 dark:text-gray-400">
                 <time datetime="{{ $row->created_at?->toIso8601String() }}">{{ $presented->getDate() }}</time>
 
                 @if ($showsHint)

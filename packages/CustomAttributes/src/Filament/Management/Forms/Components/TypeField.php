@@ -7,8 +7,8 @@ namespace Relaticle\CustomAttributes\Filament\Management\Forms\Components;
 use Filament\Forms\Components\Select;
 use Relaticle\CustomAttributes\Collections\FieldTypeCollection;
 use Relaticle\CustomAttributes\Data\FieldTypeData;
-use Relaticle\CustomAttributes\Facades\CustomFieldsType;
-use Relaticle\CustomAttributes\Models\CustomField;
+use Relaticle\CustomAttributes\Facades\CustomAttributesType;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
 
 final class TypeField extends Select
 {
@@ -24,9 +24,9 @@ final class TypeField extends Select
             ->searchable()
             ->selectablePlaceholder(false)
             ->searchDebounce(300)
-            ->searchPrompt(__('custom-fields::custom-fields.field.form.type_search_prompt'))
-            ->noSearchResultsMessage(__('custom-fields::custom-fields.field.form.type_no_results'))
-            ->searchingMessage(__('custom-fields::custom-fields.common.searching'))
+            ->searchPrompt(__('custom-attributes::custom-attributes.field.form.type_search_prompt'))
+            ->noSearchResultsMessage(__('custom-attributes::custom-attributes.field.form.type_no_results'))
+            ->searchingMessage(__('custom-attributes::custom-attributes.common.searching'))
             ->getSearchResultsUsing(fn (string $search): array => $this->getSearchResults($search))
             ->options(fn (): array => $this->getAllFormattedOptions());
     }
@@ -72,7 +72,7 @@ final class TypeField extends Select
     public function getHtmlOption(FieldTypeData $data): string
     {
         /** @var view-string $viewName */
-        $viewName = 'custom-fields::filament.forms.type-field';
+        $viewName = 'custom-attributes::filament.forms.type-field';
 
         return view($viewName, [
             'label' => $data->label,
@@ -84,6 +84,6 @@ final class TypeField extends Select
     {
         $record = $this->getRecord();
 
-        return CustomFieldsType::toCollection()->selectable($record instanceof CustomField ? $record->type : null);
+        return CustomAttributesType::toCollection()->selectable($record instanceof CustomAttribute ? $record->type : null);
     }
 }

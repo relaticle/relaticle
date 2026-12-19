@@ -3,7 +3,7 @@ title: Mit Verkaufschancen arbeiten
 description: Eine Verkaufschance erfasst einen laufenden Verkauf mit Betrag, Abschlussdatum und Phase, verknüpft mit Unternehmen und Person, im Board oder als Liste.
 order: 3
 updated: "2026-12-04"
-related: [help/getting-started/track-a-deal-through-the-pipeline, help/custom-fields/edit-the-options-in-a-select-field, help/records/company-records]
+related: [help/getting-started/track-a-deal-through-the-pipeline, help/custom-attributes/edit-the-options-in-a-select-field, help/records/company-records]
 source: dea71e62e0c7
 ---
 

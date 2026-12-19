@@ -44,7 +44,7 @@ final readonly class ProposalLabel
         $labels = [...self::TITLE_ROWS, ...array_map(self::translated(...), self::TITLE_ROWS), ...$entityLabels];
 
         foreach ($rows as $row) {
-            // Only a custom-field row carries a type: a workspace field named "Name" or "Email" is not the record's title.
+            // Only a custom-attribute row carries a type: a workspace field named "Name" or "Email" is not the record's title.
             if (! is_array($row) || array_key_exists('type', $row) || ($row['code'] ?? $titleKey) !== $titleKey || ! in_array($row['label'] ?? null, $labels, true)) {
                 continue;
             }

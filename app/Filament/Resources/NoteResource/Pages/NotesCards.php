@@ -18,6 +18,7 @@ use Filament\Support\Facades\FilamentTimezone;
 use Filament\Tables\Columns\Layout\Stack;
 use Filament\Tables\Grouping\Group;
 use Filament\Tables\Table;
+use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\HtmlString;
@@ -42,6 +43,7 @@ final class NotesCards extends ManageRecords
                 ]),
             ])
             ->contentGrid(['md' => 2])
+            ->loadingPlaceholder(fn (): View => view('filament.app.tables.loading-note-cards'))
             ->defaultPaginationPageOption(24)
             ->defaultGroup($this->createdPeriodGroup(), 'desc')
             ->groupingSettingsHidden()

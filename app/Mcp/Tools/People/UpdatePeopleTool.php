@@ -16,7 +16,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Title;
 
 #[Title('Update Person')]
-#[Description('Change fields on one person (contact). Only the fields you pass change, and a custom attribute set to null is cleared. Field codes and option labels differ per workspace, so call get-crm-schema-tool for people before setting a custom attribute (custom field).')]
+#[Description('Change fields on one person (contact). Only the fields you pass change, and a custom attribute set to null is cleared. Field codes and option labels differ per workspace, so call get-crm-schema-tool for people before setting a custom attribute.')]
 final class UpdatePeopleTool extends BaseUpdateTool
 {
     use OperatesOnCrmEntity;

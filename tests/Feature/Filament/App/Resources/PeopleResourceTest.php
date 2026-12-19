@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-use App\Enums\CustomFields\CompanyField;
+use App\Enums\CustomAttributes\CompanyField;
 use App\Filament\Resources\PeopleResource;
 use App\Filament\Resources\PeopleResource\Pages\ListPeople;
 use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
 use App\Filament\Resources\PeopleResource\RelationManagers\EmailsRelationManager;
 use App\Filament\Resources\PeopleResource\RelationManagers\MeetingsRelationManager;
 use App\Models\Company;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
@@ -18,10 +18,12 @@ use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
+use Tests\Helpers\RecordFieldFixture;
 
 mutates(PeopleResource::class);
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
     $this->actingAs($this->user);
     $this->workspace = $this->user->currentWorkspace;
@@ -31,11 +33,13 @@ beforeEach(function () {
 
 it('can render the index page', function (): void {
     livewire(ListPeople::class)
+        ->loadTable()
         ->assertOk();
 });
 
 it('describes an empty list in one line', function (): void {
     livewire(ListPeople::class)
+        ->loadTable()
         ->assertSee('People you add or import appear here.');
 });
 
@@ -48,19 +52,23 @@ it('can render the view page', function (): void {
 
 it('links every email and phone number, in international format, and a link without its scheme', function (string $page): void {
     $record = People::factory()->recycle([$this->user, $this->workspace])->create([
-        'custom_fields' => [
+        'custom_attributes' => [
             'emails' => ['brian@airbnb.com', 'brian.chesky@gmail.com'],
             'phone_number' => ['+14155550100', '+442071838750'],
             'linkedin' => ['https://www.linkedin.com/in/brianchesky', 'airbnb.com/brian'],
         ],
     ]);
 
-    DB::table('custom_field_values')
+    DB::table('custom_attribute_values')
         ->where('entity_id', $record->getKey())
-        ->whereIn('custom_field_id', DB::table('custom_fields')->where('code', 'emails')->select('id'))
+        ->whereIn('custom_attribute_id', DB::table('custom_attributes')->where('code', 'emails')->select('id'))
         ->update(['json_value' => json_encode(['brian@airbnb.com', '', 'brian.chesky@gmail.com'])]);
 
-    livewire($page, $page === ViewPeople::class ? ['record' => $record->getKey()] : [])
+    $component = $page === ViewPeople::class
+        ? livewire($page, ['record' => $record->getKey()])
+        : livewire($page)->loadTable();
+
+    $component
         ->assertDontSeeHtml('href="mailto:"')
         ->assertSeeHtml('href="https://airbnb.com/brian"')
         ->assertSeeHtml('href="mailto:brian@airbnb.com"')
@@ -91,7 +99,7 @@ it('registers the emails and meetings relation managers on the person view page'
 // dataset case per column: mounting the page dominates the cost, and Filament's
 // assertion messages already name the offending column.
 it('exposes the expected table columns', function (): void {
-    $table = livewire(ListPeople::class);
+    $table = livewire(ListPeople::class)->loadTable();
 
     foreach (['name', 'company.name', 'creator.name', 'created_at', 'updated_at', 'deleted_at'] as $column) {
         $table->assertTableColumnExists($column);
@@ -111,29 +119,22 @@ it('exposes the expected table columns', function (): void {
 });
 
 it('renders record attribute titles without a query per row', function (): void {
-    CustomField::factory()->create([
-        'tenant_id' => $this->workspace->getKey(),
-        'entity_type' => 'people',
-        'type' => 'record',
-        'lookup_type' => 'task',
-        'code' => 'next_task',
-        'name' => 'Next task',
-    ]);
+    RecordFieldFixture::record($this->workspace, 'people', 'task', 'next_task', RelationshipCardinality::ManyToOne, 'Next task');
 
     $renderQueryCount = function (int $rows): int {
         foreach (range(People::query()->count() + 1, $rows) as $row) {
             $task = Task::factory()->recycle([$this->user, $this->workspace])->create(['title' => "Follow-up {$row}"]);
             People::factory()->recycle([$this->user, $this->workspace])->create([
-                'custom_fields' => ['next_task' => $task->getKey()],
+                'custom_attributes' => ['next_task' => $task->getKey()],
             ]);
         }
 
-        livewire(ListPeople::class);
+        livewire(ListPeople::class)->loadTable();
 
         DB::flushQueryLog();
         DB::enableQueryLog();
 
-        livewire(ListPeople::class)->assertSee(['Follow-up 1', "Follow-up {$rows}"]);
+        livewire(ListPeople::class)->loadTable()->assertSee(['Follow-up 1', "Follow-up {$rows}"]);
 
         DB::disableQueryLog();
 
@@ -147,31 +148,24 @@ it('renders linked company logos without a query per row', function (): void {
     config()->set('services.brandfetch.client_id', 'test-client');
     Model::preventLazyLoading();
 
-    CustomField::factory()->create([
-        'tenant_id' => $this->workspace->getKey(),
-        'entity_type' => 'people',
-        'type' => 'record',
-        'lookup_type' => 'company',
-        'code' => 'referred_by',
-        'name' => 'Referred by',
-    ]);
+    RecordFieldFixture::record($this->workspace, 'people', 'company', 'referred_by', RelationshipCardinality::ManyToOne, 'Referred by');
 
     $renderQueryCount = function (int $rows): int {
         foreach (range(People::query()->count() + 1, $rows) as $row) {
             $company = Company::factory()->recycle([$this->user, $this->workspace])->create([
-                'custom_fields' => [CompanyField::DOMAINS->value => ["referrer-{$row}.com"]],
+                'custom_attributes' => [CompanyField::DOMAINS->value => ["referrer-{$row}.com"]],
             ]);
             People::factory()->recycle([$this->user, $this->workspace])->create([
-                'custom_fields' => ['referred_by' => $company->getKey()],
+                'custom_attributes' => ['referred_by' => $company->getKey()],
             ]);
         }
 
-        livewire(ListPeople::class);
+        livewire(ListPeople::class)->loadTable();
 
         DB::flushQueryLog();
         DB::enableQueryLog();
 
-        livewire(ListPeople::class)->assertSee([
+        livewire(ListPeople::class)->loadTable()->assertSee([
             'https://cdn.brandfetch.io/domain/referrer-1.com/',
             "https://cdn.brandfetch.io/domain/referrer-{$rows}.com/",
         ]);
@@ -179,6 +173,45 @@ it('renders linked company logos without a query per row', function (): void {
         DB::disableQueryLog();
 
         return count(DB::getQueryLog());
+    };
+
+    expect($renderQueryCount(2))->toBe($renderQueryCount(5));
+});
+
+it('renders the companies a person links to on their page and in the edit form without a query per company', function (): void {
+    config()->set('services.brandfetch.client_id', 'test-client');
+    Model::preventLazyLoading();
+
+    $vendors = RecordFieldFixture::record($this->workspace, 'people', 'company', 'vendors', RelationshipCardinality::ManyToMany, 'Vendors');
+    $person = People::factory()->recycle([$this->user, $this->workspace])->create();
+
+    $renderQueryCount = function (int $companies) use ($person, $vendors): array {
+        foreach (range(Company::query()->count() + 1, $companies) as $index) {
+            Company::factory()->recycle([$this->user, $this->workspace])->create([
+                'custom_attributes' => [CompanyField::DOMAINS->value => ["vendor-{$index}.com"]],
+            ]);
+        }
+
+        $person->update(['custom_attributes' => [$vendors->code => Company::query()->pluck('id')->all()]]);
+
+        $count = function (Closure $render): int {
+            $render();
+
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $render();
+            DB::disableQueryLog();
+
+            return count(DB::getQueryLog());
+        };
+
+        return [
+            'page' => $count(fn () => livewire(ViewPeople::class, ['record' => $person->getKey()])
+                ->assertSee("https://cdn.brandfetch.io/domain/vendor-{$companies}.com/")),
+            'form' => $count(fn () => livewire(ViewPeople::class, ['record' => $person->getKey()])
+                ->mountAction(TestAction::make('edit')->schemaComponent('recordActions', schema: 'infolist'))
+                ->assertSee("https://cdn.brandfetch.io/domain/vendor-{$companies}.com/")),
+        ];
     };
 
     expect($renderQueryCount(2))->toBe($renderQueryCount(5));
@@ -192,6 +225,7 @@ it('can sort `:dataset` column', function (string $column): void {
         : $column;
 
     livewire(ListPeople::class)
+        ->loadTable()
         ->toggleAllTableColumns()
         ->sortTable($column)
         ->assertCanSeeTableRecords($records->sortBy($sortingKey), inOrder: true)
@@ -204,6 +238,7 @@ it('narrows the list with a contains rule on its name', function (): void {
     $value = $records->first()->name;
 
     livewire(ListPeople::class)
+        ->loadTable()
         ->call('setFilterRules', [['field' => 'name', 'condition' => 'contains', 'value' => $value]])
         ->assertCanSeeTableRecords($records->filter(fn (Model $record): bool => $record->name === $value))
         ->assertCanNotSeeTableRecords($records->filter(fn (Model $record): bool => $record->name !== $value));
@@ -215,6 +250,7 @@ it('narrows the list to the people of a company', function (): void {
     $outside = People::factory()->recycle([$this->user, $this->workspace])->create(['company_id' => null]);
 
     livewire(ListPeople::class)
+        ->loadTable()
         ->call('setFilterRules', [['field' => 'company', 'condition' => 'is_any_of', 'value' => [$company->getKey()]]])
         ->assertCanSeeTableRecords([$inside])
         ->assertCanNotSeeTableRecords([$outside]);
@@ -227,6 +263,7 @@ it('narrows the list by creator to the records one member holds', function (): v
     $theirs = People::factory()->recycle([$this->user, $this->workspace])->create(['creator_id' => $colleague->getKey()]);
 
     livewire(ListPeople::class)
+        ->loadTable()
         ->call('setFilterRules', [['field' => 'creator', 'condition' => 'is_any_of', 'value' => [$colleague->getKey()]]])
         ->assertCanSeeTableRecords([$theirs])
         ->assertCanNotSeeTableRecords([$mine]);
@@ -237,6 +274,7 @@ it('cannot display trashed records by default', function (): void {
     $trashedRecords = People::factory()->trashed()->count(6)->recycle([$this->user, $this->workspace])->create();
 
     livewire(ListPeople::class)
+        ->loadTable()
         ->assertCanSeeTableRecords($records)
         ->assertCanNotSeeTableRecords($trashedRecords)
         ->assertCountTableRecords(4);
@@ -246,6 +284,7 @@ it('can paginate records', function (): void {
     $records = People::factory(30)->recycle([$this->user, $this->workspace])->create();
 
     livewire(ListPeople::class)
+        ->loadTable()
         ->assertCanSeeTableRecords($records->take(25), inOrder: true)
         ->call('gotoPage', 2)
         ->assertCanSeeTableRecords($records->skip(25), inOrder: true);
@@ -255,6 +294,7 @@ it('can bulk delete records', function (): void {
     $records = People::factory(5)->recycle([$this->user, $this->workspace])->create();
 
     livewire(ListPeople::class)
+        ->loadTable()
         ->assertCanSeeTableRecords($records)
         ->selectTableRecords($records)
         // NOTE: Using direct action array instead of TestAction::make()->bulk()
@@ -268,6 +308,7 @@ it('can bulk delete records', function (): void {
 
 it('can create a person', function (): void {
     livewire(ListPeople::class)
+        ->loadTable()
         ->callAction('create', data: [
             'name' => 'Jane Doe',
         ])
@@ -291,10 +332,30 @@ it('can edit a person', function (): void {
     expect($record->refresh()->name)->toBe('Updated Person');
 });
 
+it('keeps a read-only custom attribute when the person is edited', function (): void {
+    $record = People::factory()->recycle([$this->user, $this->workspace])->create();
+    $jobTitle = CustomAttribute::query()->where('entity_type', 'people')->where('code', 'job_title')->firstOrFail();
+    $record->saveCustomAttributeValue($jobTitle, 'Founder');
+    $jobTitle->forceFill(['settings' => [...$jobTitle->settings->toArray(), 'read_only' => true]])->save();
+
+    livewire(ViewPeople::class, ['record' => $record->getKey()])
+        ->callAction(TestAction::make('edit')->schemaComponent('recordActions', schema: 'infolist'), data: [
+            'name' => 'Updated Person',
+            'custom_attributes' => ['job_title' => 'CEO'],
+        ])
+        ->assertHasNoActionErrors();
+
+    $record->refresh()->load('customAttributeValues.customAttribute');
+
+    expect($record->name)->toBe('Updated Person')
+        ->and($record->getCustomAttributeValue($jobTitle->refresh()))->toBe('Founder');
+});
+
 it('offers delete for a person in the bulk bar, not on its row', function (): void {
     $record = People::factory()->recycle([$this->user, $this->workspace])->create();
 
     livewire(ListPeople::class)
+        ->loadTable()
         ->assertActionDoesNotExist(TestAction::make('delete')->table($record))
         ->assertActionExists(TestAction::make('delete')->table()->bulk());
 });
@@ -302,13 +363,13 @@ it('offers delete for a person in the bulk bar, not on its row', function (): vo
 function personWithEmails(User $user, string $name, array $emails, bool $trashed = false): People
 {
     $person = People::factory()->recycle([$user, $user->currentWorkspace])->create(['name' => $name]);
-    $emailsField = CustomField::query()->withoutGlobalScopes()
+    $emailsField = CustomAttribute::query()->withoutGlobalScopes()
         ->where('tenant_id', $user->currentWorkspace->getKey())
         ->where('entity_type', 'people')
         ->where('code', 'emails')
         ->firstOrFail();
 
-    $person->saveCustomFieldValue($emailsField, $emails, $user->currentWorkspace);
+    $person->saveCustomAttributeValue($emailsField, $emails, $user->currentWorkspace);
 
     if ($trashed) {
         $person->delete();
@@ -321,6 +382,7 @@ it('restores a deleted person whose email is still free', function (): void {
     $person = personWithEmails($this->user, 'Grace Hopper', ['grace@navy.mil'], trashed: true);
 
     livewire(ListPeople::class)
+        ->loadTable()
         ->filterTable('trashed', false)
         ->selectTableRecords([$person])
         ->callAction([['name' => 'restore', 'context' => ['table' => true, 'bulk' => true]]]);
@@ -333,6 +395,7 @@ it('refuses to restore a deleted person whose email another person now holds', f
     personWithEmails($this->user, 'Grace Returns', ['grace@navy.mil']);
 
     livewire(ListPeople::class)
+        ->loadTable()
         ->filterTable('trashed', false)
         ->selectTableRecords([$person])
         ->callAction([['name' => 'restore', 'context' => ['table' => true, 'bulk' => true]]])
@@ -352,6 +415,7 @@ it('bulk restores the free people and names the ones it skipped', function (): v
     personWithEmails($this->user, 'Grace Returns', ['grace@navy.mil']);
 
     livewire(ListPeople::class)
+        ->loadTable()
         ->filterTable('trashed', false)
         ->selectTableRecords([$free, $blocked])
         ->callAction([['name' => 'restore', 'context' => ['table' => true, 'bulk' => true]]])
@@ -368,6 +432,7 @@ it('bulk restores the free people and names the ones it skipped', function (): v
 
 it('validates name is required on create', function (): void {
     livewire(ListPeople::class)
+        ->loadTable()
         ->callAction('create', data: [
             'name' => null,
         ])
@@ -376,11 +441,13 @@ it('validates name is required on create', function (): void {
 
 it('has `:dataset` filter', function (string $filter): void {
     livewire(ListPeople::class)
+        ->loadTable()
         ->assertTableFilterExists($filter);
 })->with(['conditions', 'trashed']);
 
 it('sets creator_id and workspace_id via observer when creating a person', function (): void {
     livewire(ListPeople::class)
+        ->loadTable()
         ->callAction('create', data: [
             'name' => 'Observer Test Person',
         ])

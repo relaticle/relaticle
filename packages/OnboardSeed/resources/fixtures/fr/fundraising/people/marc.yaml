@@ -1,6 +1,6 @@
 name: Marc Andreessen
 company: a16z
-custom_fields:
+custom_attributes:
   emails:
     - marc@a16z.com
   phone_number: "+14155550203"

@@ -27,13 +27,13 @@ beforeEach(function (): void {
 
 function digestCmdSetDue(Task $task, string $workspaceId, DateTimeInterface $dueAt): void
 {
-    $field = DB::table('custom_fields')->where('tenant_id', $workspaceId)
+    $field = DB::table('custom_attributes')->where('tenant_id', $workspaceId)
         ->where('entity_type', 'task')->where('code', 'due_date')->first();
-    DB::table('custom_field_values')->insert([
+    DB::table('custom_attribute_values')->insert([
         'id' => (string) Str::ulid(),
         'entity_type' => 'task',
         'entity_id' => $task->id,
-        'custom_field_id' => trim((string) $field->id),
+        'custom_attribute_id' => trim((string) $field->id),
         'tenant_id' => $workspaceId,
         'datetime_value' => $dueAt->format('Y-m-d H:i:s'),
     ]);

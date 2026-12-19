@@ -9,7 +9,7 @@ use App\Models\Note;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\User;
-use App\Support\CustomFieldMerger;
+use App\Support\CustomAttributeMerger;
 use App\Support\TenantFkValidator;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -29,9 +29,9 @@ final readonly class UpdateNote
             'opportunity_ids' => Opportunity::class,
         ]);
 
-        $attributes = Arr::only($data, ['title', 'custom_fields']);
+        $attributes = Arr::only($data, ['title', 'custom_attributes']);
 
-        $attributes = CustomFieldMerger::merge($note, $attributes);
+        $attributes = CustomAttributeMerger::merge($note, $attributes);
 
         return DB::transaction(function () use ($note, $attributes, $data): Note {
             $note->update($attributes);
@@ -46,7 +46,7 @@ final readonly class UpdateNote
                 $note->opportunities()->sync($data['opportunity_ids']);
             }
 
-            return $note->refresh()->load('customFieldValues.customField.options');
+            return $note->refresh()->load('customAttributeValues.customAttribute.options');
         });
     }
 }

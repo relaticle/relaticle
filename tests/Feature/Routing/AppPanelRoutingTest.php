@@ -188,7 +188,7 @@ describe('getPublicUrl macro', function () {
  * resolved locally and 404'd in production until ChatServiceProvider started
  * registering its routes on the panel domain during the register phase.
  */
-$recordPermalinkTypes = ['company', 'people', 'opportunity', 'task', 'note', 'custom_field'];
+$recordPermalinkTypes = ['company', 'people', 'opportunity', 'task', 'note', 'custom_attribute'];
 
 describe('chat record permalinks - path mode (default)', function () use ($recordPermalinkTypes) {
     it('routes each permalink to the chat redirect', function (string $type) {

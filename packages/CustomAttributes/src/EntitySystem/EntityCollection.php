@@ -20,21 +20,21 @@ final class EntityCollection extends Collection
     }
 
     /**
-     * Get entities that support custom fields
+     * Get entities that support custom attributes
      */
-    public function withCustomFields(): static
+    public function withCustomAttributes(): static
     {
         return $this->filter(
-            fn (EntityConfigurationData $entity): bool => $entity->hasFeature(EntityFeature::CUSTOM_FIELDS->value)
+            fn (EntityConfigurationData $entity): bool => $entity->hasFeature(EntityFeature::CUSTOM_ATTRIBUTES->value)
         );
     }
 
     /**
-     * Get entities with custom fields that are globally managed (not scoped to a parent record)
+     * Get entities with custom attributes that are globally managed (not scoped to a parent record)
      */
     public function globallyManaged(): static
     {
-        return $this->withCustomFields()->withoutFeature(EntityFeature::SCOPED_MANAGEMENT->value);
+        return $this->withCustomAttributes()->withoutFeature(EntityFeature::SCOPED_MANAGEMENT->value);
     }
 
     /**

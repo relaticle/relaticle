@@ -68,7 +68,7 @@ for a scope written as a query class.
 
 - It is `final readonly`.
 - It takes the acting `User`, with four exceptions. `EntitiesByFieldValueQuery` takes a
-  `CustomField` and bounds both of its subqueries by that field's `tenant_id`, so its caller
+  `CustomAttribute` and bounds both of its subqueries by that field's `tenant_id`, so its caller
   must resolve the field inside the acting workspace. `DocsSearchQuery` and Cloud's
   `DocMarkdownQuery` and `DocsSignalsQuery` take no user, because docs are public content with
   no tenant, so no user bounds the read.
@@ -120,10 +120,10 @@ Filament table does. It validates a tree with `FilterTree` and applies it with t
   registers an `AllowedFilter` of its own. `ListsEntity::for()` is the one place that does.
   `tests/Feature/CRM/SurfaceParityTest.php` fails a surface that publishes other names
   ("publishes exactly the filter names the list query accepts for each entity").
-- `CustomFieldFilterSchema::operatorsForType()` owns the operators per field type. A native
-  field takes the operators of the custom field type it maps to.
+- `CustomAttributeFilterSchema::operatorsForType()` owns the operators per field type. A native
+  field takes the operators of the custom attribute type it maps to.
 - `FilterTree` owns the tree limits: `MAX_CONDITIONS`, `MAX_LOGIC_DEPTH`, `MAX_HOPS`.
-  `CustomFieldFilterSchema::MAX_LIST_VALUES` owns the cap on a list operand.
+  `CustomAttributeFilterSchema::MAX_LIST_VALUES` owns the cap on a list operand.
   `EntityFilters::limits()` publishes all four.
 - `ListQuery::MAX_PAGE` owns the largest page a list serves. REST rejects a larger one, the
   chat tools clamp it, and the MCP list tool and the API reference read the constant.
@@ -156,11 +156,11 @@ the REST guide. Update those by hand.
   `FilterDefinition::operand()`, `NativeFilter` and `FilterTree::walk()` branch on the kind
   without that guard, so read them by hand.
 - **An operator.** Add it to `operatorsForType()` and compile it in
-  `CustomFieldFilter::applyCondition()`. A native field shares the type's operators, so
+  `CustomAttributeFilter::applyCondition()`. A native field shares the type's operators, so
   compile it in `NativeFilter::text()` too: its `match` throws on an operator it does not
   compile. `ListFilterSurfacesTest` fails until its operator table lists it ("publishes
-  exactly the operators of each custom field type"), and then until a case runs it on every
-  surface ("applies every operator of every custom field type alike on the api and mcp").
+  exactly the operators of each custom attribute type"), and then until a case runs it on every
+  surface ("applies every operator of every custom attribute type alike on the api and mcp").
   A native field that shares the type fails the same way until a case runs the operator on
   it ("filters every native field of every entity alike on the api and mcp").
   `McpGuideFilterParityTest` fails until a row of the guide's operator table holds the new
@@ -187,7 +187,7 @@ the REST guide. Update those by hand.
 
 - Pass the acting `User` in. Never read `auth()` inside `app/Queries`: chat list tools run in
   queued jobs. Every relation subquery and every `$not` complement bounds itself to
-  `$user->currentWorkspace`. A custom field subquery is bound by a field id resolved from
+  `$user->currentWorkspace`. A custom attribute subquery is bound by a field id resolved from
   that workspace. `ListFilterSurfacesTest` is the gate ("never reaches another workspace
   through a relation or a member id on the api and mcp").
 - `$not` is a set complement: `NOT EXISTS` over the matching keys. It never compiles as SQL
@@ -197,10 +197,10 @@ the REST guide. Update those by hand.
   decides which rows are listed.
   `FilterBarTest` "lists neither the live nor the deleted record when a negated name rule matches
   both" is the gate.
-- A record custom field counts an id only when it names a live record of its lookup type in the
+- A record custom attribute counts an id only when it names a live record of its lookup type in the
   field's workspace. A link to a deleted record is no link. Restoring the record brings the link back.
-  `ListFilterTest` "treats a record custom field link to a deleted record as no link" and "does not
-  count a record custom field link to another workspace record" are the gates.
+  `ListFilterTest` "treats a record custom attribute link to a deleted record as no link" and "does not
+  count a record custom attribute link to another workspace record" are the gates.
 - A tags field compares `lower(btrim(element))` with the operands lowered and trimmed, for `$has_any`
   and `$has_none`, so `VIP`, `vip` and ` vip ` are one tag on every surface. `ListFilterTest` "matches
   tags without regard to case or surrounding spaces" is the gate.
@@ -213,7 +213,7 @@ the REST guide. Update those by hand.
 ## Errors
 
 A rejection is a `ValidationException` from `FilterErrors::at()`, keyed by the path of the
-node to fix. Its message lives under `validation.filter.*` or `validation.custom_field.*` in
+node to fix. Its message lives under `validation.filter.*` or `validation.custom_attribute.*` in
 `lang/en/validation.php` and names the fix, because an agent acts on the message it reads.
 
 `FilterTree::validate()` runs before the query builder is built. Several checks exist in both

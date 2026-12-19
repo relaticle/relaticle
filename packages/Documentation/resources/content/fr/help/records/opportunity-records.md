@@ -3,7 +3,7 @@ title: Travailler avec les opportunités
 description: Une opportunité contient une vente en cours avec son montant, sa date de clôture et son étape, liée à une entreprise et une personne, sur le board ou en liste.
 order: 3
 updated: "2026-12-04"
-related: [help/getting-started/track-a-deal-through-the-pipeline, help/custom-fields/edit-the-options-in-a-select-field, help/records/company-records]
+related: [help/getting-started/track-a-deal-through-the-pipeline, help/custom-attributes/edit-the-options-in-a-select-field, help/records/company-records]
 source: dea71e62e0c7
 ---
 

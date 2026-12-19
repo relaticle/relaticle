@@ -27,7 +27,7 @@ export const streamModule = ({ texts = {}, toolLabels = {}, toolTraceLabels = {}
     // One human label per tool the agent can call, keyed by the snake_case form
     // of its class basename (the wire name laravel/ai broadcasts). Explicit
     // rather than derived from the name: an unmapped tool used to fall through
-    // to its raw identifier, so the shimmer read "Running add_custom_field_options…"
+    // to its raw identifier, so the shimmer read "Running add_custom_attribute_options…"
     // at the user. Ship a label with every new tool.
     toolLabels,
     toolTraceLabels,

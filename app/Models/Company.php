@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\CreationSource;
-use App\Enums\CustomFields\CompanyField;
+use App\Enums\CustomAttributes\CompanyField;
 use App\Enums\MediaCollection;
 use App\Models\Concerns\BelongsToWorkspaceCreator;
 use App\Models\Concerns\HasActivityTimeline;
@@ -36,8 +36,8 @@ use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 use Relaticle\ActivityLog\Contracts\HasTimeline;
-use Relaticle\CustomAttributes\Models\Concerns\UsesCustomFields;
-use Relaticle\CustomAttributes\Models\Contracts\HasCustomFields;
+use Relaticle\CustomAttributes\Models\Concerns\UsesCustomAttributes;
+use Relaticle\CustomAttributes\Models\Contracts\HasCustomAttributes;
 use Relaticle\CustomAttributes\Models\Scopes\TenantScope;
 use Relaticle\EmailIntegration\Models\Concerns\HasEmails;
 use Relaticle\EmailIntegration\Models\Concerns\HasMeetings;
@@ -65,7 +65,7 @@ use Spatie\MediaLibrary\InteractsWithMedia;
     'name',
     'creation_source',
 ])]
-final class Company extends Model implements HasAvatar, HasCustomFields, HasMedia, HasTimeline
+final class Company extends Model implements HasAvatar, HasCustomAttributes, HasMedia, HasTimeline
 {
     use BelongsToWorkspaceCreator;
     use HasActivityTimeline;
@@ -83,7 +83,7 @@ final class Company extends Model implements HasAvatar, HasCustomFields, HasMedi
     use LogsActivity;
     use LogsRelationChanges;
     use SoftDeletes;
-    use UsesCustomFields;
+    use UsesCustomAttributes;
 
     public const string LOGO_MEDIA_COLLECTION = MediaCollection::Logo->value;
 
@@ -140,21 +140,21 @@ final class Company extends Model implements HasAvatar, HasCustomFields, HasMedi
     }
 
     /**
-     * @return MorphOne<CustomFieldValue, $this>
+     * @return MorphOne<CustomAttributeValue, $this>
      */
     public function domainValue(): MorphOne
     {
-        return $this->morphOne(CustomFieldValue::class, 'entity')
+        return $this->morphOne(CustomAttributeValue::class, 'entity')
             ->withoutGlobalScope(TenantScope::class)
-            ->whereHas('customField', fn (Builder $field): Builder => $field->where('code', CompanyField::DOMAINS->value))
-            ->with('customField');
+            ->whereHas('customAttribute', fn (Builder $field): Builder => $field->where('code', CompanyField::DOMAINS->value))
+            ->with('customAttribute');
     }
 
     public function logoDomain(): ?string
     {
         $value = $this->domainValue;
 
-        if ($value === null || data_get($value, 'customField.tenant_id') !== $this->workspace_id) {
+        if ($value === null || data_get($value, 'customAttribute.tenant_id') !== $this->workspace_id) {
             return null;
         }
 
@@ -256,7 +256,7 @@ final class Company extends Model implements HasAvatar, HasCustomFields, HasMedi
             ->logOnlyDirty()
             ->dontLogEmptyChanges()
             ->logExcept([
-                'id', 'workspace_id', 'creator_id', 'creation_source', 'custom_fields',
+                'id', 'workspace_id', 'creator_id', 'creation_source', 'custom_attributes',
                 'created_at', 'updated_at', 'deleted_at',
                 'last_email_at', 'last_interaction_at', 'email_count', 'inbound_email_count',
                 'outbound_email_count', 'meeting_count', 'last_meeting_at', 'account_owner_id',

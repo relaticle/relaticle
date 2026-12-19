@@ -19,7 +19,7 @@ final readonly class DocsHub
     // Each key names its strings under cloud::docs.hub.questions.{area}.{key}.
     private const array QUESTIONS = [
         DocUrl::HELP => [
-            'custom_attribute' => 'help/custom-fields/add-and-manage-fields',
+            'custom_attribute' => 'help/custom-attributes/add-and-manage-fields',
             'roles' => 'help/workspace/manage-members-and-roles',
             'restore' => 'help/records/restore-deleted-records',
             'approval' => 'help/ai-assistant/approve-what-the-assistant-changes',

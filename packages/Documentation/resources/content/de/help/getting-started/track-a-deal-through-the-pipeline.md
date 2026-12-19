@@ -3,8 +3,8 @@ title: Eine Verkaufschance durch die Pipeline führen
 description: Eine Verkaufschance ist ein laufender Verkauf. Legen Sie sie über Erstellen an und ziehen Sie ihre Karte über das Pipeline-Board, wenn der Verkauf vorankommt.
 order: 3
 updated: "2026-12-04"
-related: [help/getting-started/add-your-first-person, help/records/opportunity-records, help/custom-fields/edit-the-options-in-a-select-field]
-source: c0af0fd98688
+related: [help/getting-started/add-your-first-person, help/records/opportunity-records, help/custom-attributes/edit-the-options-in-a-select-field]
+source: e61d1c2c04d8
 ---
 
 Eine Verkaufschance ist ein laufender Verkauf und erscheint als Karte in der Spalte ihrer Phase auf dem Board **Pipeline** unter **Verkaufschancen**. Kommt der Verkauf voran, ziehen Sie die Karte in die nächste Spalte, und die neue Phase wird beim Ablegen gespeichert.
@@ -33,7 +33,7 @@ Klicken Sie oben auf dem Board auf **Ansichtseinstellungen**. Schalten Sie unter
 
 ## Phasen umbenennen oder hinzufügen
 
-**Phase** ist ein Auswahl-Attribut, seine Optionen sind also die Phasen. Klicken Sie oben in der Seitenleiste auf den Namen Ihres Arbeitsbereichs, dann auf **Einstellungen des Arbeitsbereichs**, **Benutzerdefinierte Attribute** und **Verkaufschancen**, und wählen Sie im Menü der Zeile **Phase** den Eintrag **Bearbeiten**. Dort können Sie die Phasen umbenennen, umfärben, neu ordnen oder ergänzen, wie [Optionen eines Auswahl-Attributs bearbeiten](/de/help/custom-fields/edit-the-options-in-a-select-field) erklärt.
+**Phase** ist ein Auswahl-Attribut, seine Optionen sind also die Phasen. Klicken Sie oben in der Seitenleiste auf den Namen Ihres Arbeitsbereichs, dann auf **Einstellungen des Arbeitsbereichs**, **Benutzerdefinierte Attribute** und **Verkaufschancen**, und wählen Sie im Menü der Zeile **Phase** den Eintrag **Bearbeiten**. Dort können Sie die Phasen umbenennen, umfärben, neu ordnen oder ergänzen, wie [Optionen eines Auswahl-Attributs bearbeiten](/de/help/custom-attributes/edit-the-options-in-a-select-field) erklärt.
 
 ## Grenzen und was nicht geht
 

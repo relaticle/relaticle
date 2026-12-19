@@ -136,6 +136,7 @@ final class AppDatabaseNotifications extends DatabaseNotifications
             'groups' => $this->groupByDay($notifications, $user->effectiveTimezone()),
             'present' => $this->presentNotification(...),
             'requests' => $this->requestRows($pending),
+            'historyLinks' => $workspace instanceof Workspace ? resolve(InboxRequests::class)->historyLinks($workspace) : [],
             'unreadCount' => $unreadCount,
             'pendingCount' => $pending->count(),
             'announcement' => $this->announcementText($this->takeNewCount($stats)),
@@ -159,7 +160,9 @@ final class AppDatabaseNotifications extends DatabaseNotifications
             ? $requests->approve($user, $workspace, $kind, $id)
             : $requests->deny($user, $workspace, $kind, $id);
 
-        if (! $request instanceof InboxRequest) {
+        $this->dispatch('inbox-requests:changed');
+
+        if (! $request instanceof InboxRequest || (! $decided && $requests->find($user, $workspace, $kind, $id) !== null)) {
             return;
         }
 
@@ -270,7 +273,9 @@ final class AppDatabaseNotifications extends DatabaseNotifications
      *     avatar: ?string,
      *     createdAt: CarbonImmutable,
      *     expiresAt: ?CarbonImmutable,
-     *     url: ?string,
+     *     detail: string,
+     *     primaryLabel: ?string,
+     *     reviewEvent: ?string,
      *     outcome: ?RequestOutcome
      * }>
      */
@@ -285,7 +290,9 @@ final class AppDatabaseNotifications extends DatabaseNotifications
                 'avatar' => $request->requester instanceof User ? filament()->getUserAvatarUrl($request->requester) : null,
                 'createdAt' => $request->createdAt,
                 'expiresAt' => $request->expiresAt,
-                'url' => $request->url,
+                'detail' => $request->detail,
+                'primaryLabel' => $request->primaryLabel,
+                'reviewEvent' => $request->reviewEvent,
                 'outcome' => null,
             ]);
 
@@ -299,7 +306,9 @@ final class AppDatabaseNotifications extends DatabaseNotifications
                 'avatar' => $row['avatar'],
                 'createdAt' => CarbonImmutable::parse($row['created_at']),
                 'expiresAt' => null,
-                'url' => null,
+                'detail' => '',
+                'primaryLabel' => null,
+                'reviewEvent' => null,
                 'outcome' => RequestOutcome::tryFrom($row['outcome']),
             ]);
 

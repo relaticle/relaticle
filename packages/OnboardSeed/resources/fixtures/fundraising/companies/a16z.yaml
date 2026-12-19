@@ -1,5 +1,5 @@
 name: Andreessen Horowitz
-custom_fields:
+custom_attributes:
   domains: www.a16z.com
   icp: true
   linkedin: www.linkedin.com/company/andreessen-horowitz

@@ -27,7 +27,7 @@ beforeEach(function (): void {
     Filament::setCurrentPanel(Filament::getPanel('sysadmin'));
 });
 
-it('resets the period using the chosen plan allowance and logs an audit transaction', function (): void {
+it('changes the plan, resets the period and logs an audit transaction', function (): void {
     withHostedBilling();
 
     $workspace = Workspace::factory()->create();
@@ -40,7 +40,7 @@ it('resets the period using the chosen plan allowance and logs an audit transact
     ]);
 
     livewire(ListAiCreditBalances::class)
-        ->callAction(TestAction::make('resetPeriod')->table($balance), [
+        ->callAction(TestAction::make('changePlan')->table($balance), [
             'plan' => 'pro',
         ])
         ->assertHasNoActionErrors();
@@ -67,7 +67,7 @@ it('resets the period using the chosen plan allowance and logs an audit transact
         ->and($transaction->metadata['sysadmin_id'])->toBe((string) $this->admin->getKey());
 });
 
-it('resets multiple balances via the bulk action', function (): void {
+it('changes the plan and resets multiple balances via the bulk action', function (): void {
     withHostedBilling();
 
     $workspace1 = Workspace::factory()->create();
@@ -80,7 +80,7 @@ it('resets multiple balances via the bulk action', function (): void {
     livewire(ListAiCreditBalances::class)
         ->selectTableRecords([$b1->getKey(), $b2->getKey()])
         ->callAction(
-            [['name' => 'resetPeriod', 'context' => ['table' => true, 'bulk' => true]]],
+            TestAction::make('changePlan')->table()->bulk(),
             data: ['plan' => 'enterprise'],
         )
         ->assertHasNoActionErrors();
@@ -89,18 +89,33 @@ it('resets multiple balances via the bulk action', function (): void {
         ->and($b2->refresh()->credits_remaining)->toBe(Plan::Enterprise->credits());
 });
 
-it('renders all Plan enum cases as reset-action plan options', function (): void {
+it('offers plan changes separately from resets and can remove a paid plan', function (): void {
     withHostedBilling();
 
-    $workspace = Workspace::factory()->create();
+    $workspace = Workspace::factory()->create(['plan' => Plan::Scale]);
     AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->delete();
     $balance = AiCreditBalance::factory()->create(['workspace_id' => $workspace->getKey()]);
 
     livewire(ListAiCreditBalances::class)
         ->mountAction(TestAction::make('resetPeriod')->table($balance))
-        ->assertMountedActionModalSee('Free')
+        ->assertMountedActionModalDontSee('Enterprise')
+        ->callMountedAction()
+        ->assertHasNoActionErrors();
+
+    expect($workspace->refresh()->plan)->toBe(Plan::Scale);
+
+    livewire(ListAiCreditBalances::class)
+        ->mountAction(TestAction::make('changePlan')->table($balance))
+        ->assertMountedActionModalDontSee('Free')
+        ->assertMountedActionModalSee(__('cloud::admin.credit_balances.no_paid_plan'))
         ->assertMountedActionModalSee('Pro')
-        ->assertMountedActionModalSee('Enterprise');
+        ->assertMountedActionModalSee('Scale')
+        ->assertMountedActionModalSee('Enterprise')
+        ->fillForm(['plan' => Plan::Baseline->value])
+        ->callMountedAction()
+        ->assertHasNoActionErrors();
+
+    expect($workspace->refresh()->plan)->toBe(Plan::default());
 });
 
 it('points a workspace with a valid Pro subscription to Start managed plan', function (): void {
@@ -118,7 +133,7 @@ it('points a workspace with a valid Pro subscription to Start managed plan', fun
     $balance = AiCreditBalance::factory()->create(['workspace_id' => $workspace->getKey()]);
 
     livewire(ListAiCreditBalances::class)
-        ->mountAction(TestAction::make('resetPeriod')->table($balance))
+        ->mountAction(TestAction::make('changePlan')->table($balance))
         ->assertMountedActionModalSee('Start managed plan')
         ->assertMountedActionModalDontSee('Cancel the subscription in Stripe first');
 });
@@ -138,8 +153,8 @@ it('warns that webhook sync restores a paid managed plan', function (): void {
     $balance = AiCreditBalance::factory()->create(['workspace_id' => $workspace->getKey()]);
 
     livewire(ListAiCreditBalances::class)
-        ->mountAction(TestAction::make('resetPeriod')->table($balance))
-        ->assertMountedActionModalSee('Webhook sync restores that plan over a Free grant')
+        ->mountAction(TestAction::make('changePlan')->table($balance))
+        ->assertMountedActionModalSee('Cancel the subscription in Stripe first')
         ->assertMountedActionModalDontSee('Start managed plan');
 });
 
@@ -150,7 +165,7 @@ it('cancels an inactivity countdown when the reset grants a paid plan, and keeps
     $balance = AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->firstOr(fn (): AiCreditBalance => AiCreditBalance::factory()->create(['workspace_id' => $workspace->getKey()]));
 
     livewire(ListAiCreditBalances::class)
-        ->callAction(TestAction::make('resetPeriod')->table($balance), ['plan' => $plan])
+        ->callAction(TestAction::make('changePlan')->table($balance), ['plan' => $plan])
         ->assertHasNoActionErrors();
 
     $workspace->refresh();
@@ -159,14 +174,14 @@ it('cancels an inactivity countdown when the reset grants a paid plan, and keeps
         ->and($workspace->deletion_reason)->toBe($cancelled ? null : $reason);
 })->with([
     'inactivity, pro' => [DeletionReason::Inactivity, 'pro', true],
-    'inactivity, free' => [DeletionReason::Inactivity, 'free', false],
+    'inactivity, baseline' => [DeletionReason::Inactivity, Plan::default()->value, false],
     'requested, pro' => [DeletionReason::Requested, 'pro', false],
 ]);
 
 it('lets a super administrator grant a plan through the reset action', function (): void {
     withHostedBilling();
 
-    $workspace = Workspace::factory()->create(['plan' => Plan::Free]);
+    $workspace = Workspace::factory()->create(['plan' => Plan::default()]);
 
     resolve(ResetCreditPeriod::class)->execute($this->admin, Plan::Enterprise, [$workspace]);
 
@@ -179,55 +194,66 @@ it('lets a plain administrator reset credits on the current plan but not choose 
     $administrator = SystemAdministrator::factory()->create(['role' => SystemAdministratorRole::Administrator]);
     $this->actingAs($administrator, 'sysadmin');
 
-    $workspace = Workspace::factory()->create(['plan' => Plan::Free, 'trial_ends_at' => null, 'pro_trial_used_at' => now()->subDay()]);
+    $workspace = Workspace::factory()->create(['plan' => Plan::default(), 'trial_ends_at' => null, 'pro_trial_used_at' => now()->subDay()]);
     AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->delete();
     $balance = AiCreditBalance::factory()->create(['workspace_id' => $workspace->getKey(), 'credits_remaining' => 3, 'credits_used' => 47]);
 
     livewire(ListAiCreditBalances::class)
+        ->assertActionHidden(TestAction::make('changePlan')->table($balance))
         ->mountAction(TestAction::make('resetPeriod')->table($balance))
         ->assertMountedActionModalDontSee('Enterprise')
         ->callMountedAction()
         ->assertHasNoActionErrors();
 
     livewire(ListAiCreditBalances::class)
-        ->callAction(TestAction::make('resetPeriod')->table($balance), data: ['plan' => 'enterprise']);
-
-    expect($workspace->fresh()->plan)->toBe(Plan::Free)
-        ->and($balance->refresh()->credits_used)->toBe(0)
-        ->and($balance->credits_remaining)->toBe(Plan::Free->credits());
-});
-
-it('lets a plain administrator bulk reset credits without changing any plan', function (): void {
-    withHostedBilling();
-
-    $administrator = SystemAdministrator::factory()->create(['role' => SystemAdministratorRole::Administrator]);
-    $this->actingAs($administrator, 'sysadmin');
-
-    $free = Workspace::factory()->create(['plan' => Plan::Free]);
-    $pro = Workspace::factory()->create(['plan' => Plan::Pro]);
-    AiCreditBalance::query()->whereIn('workspace_id', [$free->getKey(), $pro->getKey()])->delete();
-    $freeBalance = AiCreditBalance::factory()->create(['workspace_id' => $free->getKey(), 'credits_used' => 10]);
-    $proBalance = AiCreditBalance::factory()->create(['workspace_id' => $pro->getKey(), 'credits_used' => 10]);
-
-    livewire(ListAiCreditBalances::class)
-        ->selectTableRecords([$freeBalance->getKey(), $proBalance->getKey()])
-        ->callAction(TestAction::make('resetPeriod')->table()->bulk(), data: ['plan' => 'enterprise'])
+        ->mountAction(TestAction::make('resetPeriod')->table($balance))
+        ->set('mountedActions.0.data.plan', 'enterprise')
+        ->callMountedAction()
         ->assertHasNoActionErrors();
 
-    expect($free->fresh()->plan)->toBe(Plan::Free)
-        ->and($pro->fresh()->plan)->toBe(Plan::Pro)
-        ->and($freeBalance->refresh()->credits_remaining)->toBe(Plan::Free->credits())
-        ->and($proBalance->refresh()->credits_remaining)->toBe(Plan::Pro->credits());
+    expect($workspace->fresh()->plan)->toBe(Plan::default())
+        ->and($balance->refresh()->credits_used)->toBe(0)
+        ->and($balance->credits_remaining)->toBe(Plan::trialCredits());
 });
+
+it('bulk resets credits without changing plans or exceeding trial limits', function (SystemAdministratorRole $role): void {
+    withHostedBilling();
+
+    $administrator = SystemAdministrator::factory()->create(['role' => $role]);
+    $this->actingAs($administrator, 'sysadmin');
+
+    $trial = Workspace::factory()->create(['plan' => Plan::Pro, 'trial_ends_at' => now()->addDay()]);
+    $pro = Workspace::factory()->create(['plan' => Plan::Pro]);
+    AiCreditBalance::query()->whereIn('workspace_id', [$trial->getKey(), $pro->getKey()])->delete();
+    $trialBalance = AiCreditBalance::factory()->create(['workspace_id' => $trial->getKey(), 'credits_remaining' => 40, 'credits_used' => 10, 'purchased_credits' => 7]);
+    $proBalance = AiCreditBalance::factory()->create(['workspace_id' => $pro->getKey(), 'credits_used' => 10]);
+
+    $page = livewire(ListAiCreditBalances::class);
+    if ($role === SystemAdministratorRole::Administrator) {
+        $page->assertActionHidden(TestAction::make('changePlan')->table()->bulk());
+    }
+
+    $page->selectTableRecords([$trialBalance->getKey(), $proBalance->getKey()])
+        ->mountAction(TestAction::make('resetPeriod')->table()->bulk())
+        ->assertMountedActionModalDontSee('Enterprise')
+        ->set('mountedActions.0.data.plan', 'enterprise')
+        ->callMountedAction()
+        ->assertHasNoActionErrors();
+
+    expect($trial->fresh()->plan)->toBe(Plan::Pro)
+        ->and($pro->fresh()->plan)->toBe(Plan::Pro)
+        ->and($trialBalance->refresh()->credits_remaining)->toBe(Plan::trialCredits() + 7)
+        ->and($proBalance->refresh()->credits_remaining)->toBe(Plan::Pro->credits());
+})->with([SystemAdministratorRole::Administrator, SystemAdministratorRole::SuperAdministrator]);
 
 it('rejects a plan grant from a plain administrator in the reset action class', function (): void {
     withHostedBilling();
 
     $administrator = SystemAdministrator::factory()->create(['role' => SystemAdministratorRole::Administrator]);
-    $workspace = Workspace::factory()->create(['plan' => Plan::Free]);
+    $workspace = Workspace::factory()->create(['plan' => Plan::default()]);
 
     expect(fn () => resolve(ResetCreditPeriod::class)->execute($administrator, Plan::Enterprise, [$workspace]))
         ->toThrow(HttpException::class);
 
-    expect($workspace->fresh()->plan)->toBe(Plan::Free);
+    expect($workspace->fresh()->plan)->toBe(Plan::default());
 });

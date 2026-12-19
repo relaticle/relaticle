@@ -253,7 +253,7 @@ The skill loads references conditionally based on the current charter. The full 
 - `references/surfaces.md`: Filament UI / Livewire / REST API / MCP playbooks
 - `references/visual-probes.md`: 8 deterministic `agent-browser eval` probes (overflow, clipping, tap-target, stuck-loading, image hygiene, focus, contrast, layout shift) + viewport sweep + state-explosion checklist (loaded in EXECUTE on browser surfaces)
 - `references/multi-tenant-checklist.md`: Cross-Tenant Spy 5-check protocol (non-negotiable when policy/model/scope path touched)
-- `references/data-nasties.md`: boundary/garbage payload library, including 22-custom-field-type sub-sections
+- `references/data-nasties.md`: boundary/garbage payload library, including 22-custom-attribute-type sub-sections
 
 Templates:
 

@@ -32,7 +32,7 @@ beforeEach(function (): void {
     $workspace = $user->currentWorkspace;
     $workspace->forceFill([
         'hosted_free_grandfathered_at' => now(),
-        'plan' => Plan::Free,
+        'plan' => Plan::Baseline,
         'stripe_id' => 'cus_test_fake',
     ])->save();
 
@@ -83,7 +83,7 @@ it('notifies instead of throwing when the plan is not sold through checkout', fu
         ->assertNotified(Notification::make()->title(__('cloud::billing.errors.checkout_failed'))->danger());
 
     Exceptions::assertNotReported(InvalidArgumentException::class);
-})->with(['free', 'enterprise', 'platinum']);
+})->with(['baseline', 'free', 'enterprise', 'platinum']);
 
 it('reviews the plan, the period and the totals before checkout', function (): void {
     withHostedBilling();

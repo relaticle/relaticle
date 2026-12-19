@@ -3,7 +3,7 @@ title: Mit Suche und Filtern alles finden
 description: Drücken Sie ⌘K, um jeden Eintrag nach Name oder Titel zu suchen, oder grenzen Sie eine Liste mit Filter nach einem Attribut ein. Eine Ansicht speichert Filter.
 order: 7
 updated: "2026-12-06"
-related: [help/getting-started/use-custom-fields, help/records/export-your-data, help/getting-started/import-your-existing-data]
+related: [help/getting-started/use-custom-attributes, help/records/export-your-data, help/getting-started/import-your-existing-data]
 source: e6de3592dde9
 ---
 

@@ -6,14 +6,14 @@ namespace Relaticle\CustomAttributes\Filament\Integration\Components\Forms;
 
 use Filament\Forms\Components\Radio;
 use Relaticle\CustomAttributes\Filament\Integration\Base\AbstractFormComponent;
-use Relaticle\CustomAttributes\Models\CustomField;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
 
 final readonly class RadioComponent extends AbstractFormComponent
 {
-    public function create(CustomField $customField): Radio
+    public function create(CustomAttribute $customAttribute): Radio
     {
-        return Radio::make($customField->getFieldName())
+        return Radio::make($customAttribute->getFieldName())
             ->inline(false)
-            ->options($this->getCustomFieldOptions($customField));
+            ->options($this->getCustomAttributeOptions($customAttribute));
     }
 }

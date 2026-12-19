@@ -7,7 +7,7 @@ namespace Relaticle\EmailIntegration;
 use App\Contracts\Inbox\RequestSource;
 use App\Features\EmailIntegration;
 use App\Filament\Pages\Dashboard;
-use App\Models\CustomFieldValue;
+use App\Models\CustomAttributeValue;
 use App\Models\User;
 use App\Models\Workspace;
 use Filament\Support\Facades\FilamentView;
@@ -36,6 +36,7 @@ use Relaticle\EmailIntegration\Inbox\EmailAccessRequestSource;
 use Relaticle\EmailIntegration\Listeners\CancelRemovedMemberAccessRequestsListener;
 use Relaticle\EmailIntegration\Listeners\DisconnectRemovedMemberMailboxesListener;
 use Relaticle\EmailIntegration\Livewire\AccessRequestsTable;
+use Relaticle\EmailIntegration\Livewire\CommunicationIntelligence;
 use Relaticle\EmailIntegration\Livewire\DraftsTable;
 use Relaticle\EmailIntegration\Livewire\EmailAccessNotificationHandler;
 use Relaticle\EmailIntegration\Livewire\EmailComposer;
@@ -59,7 +60,7 @@ use Relaticle\EmailIntegration\Services\WorkspaceMemberDirectory;
 use Relaticle\EmailIntegration\Support\ComposerPageTo;
 use Relaticle\EmailIntegration\Support\PublicSuffixList;
 use Relaticle\EmailIntegration\Support\QueueRecordHistoryRelink;
-use Relaticle\ImportWizard\Events\CustomFieldValuesImported;
+use Relaticle\ImportWizard\Events\CustomAttributeValuesImported;
 use SocialiteProviders\Azure\AzureExtendSocialite;
 use SocialiteProviders\Manager\SocialiteWasCalled;
 
@@ -103,8 +104,8 @@ final class EmailIntegrationServiceProvider extends ServiceProvider
             return;
         }
 
-        CustomFieldValue::saved(fn (CustomFieldValue $value) => resolve(QueueRecordHistoryRelink::class)->forIdentityValue($value));
-        Event::listen(CustomFieldValuesImported::class, fn (CustomFieldValuesImported $event) => resolve(QueueRecordHistoryRelink::class)->forImportedValues($event));
+        CustomAttributeValue::saved(fn (CustomAttributeValue $value) => resolve(QueueRecordHistoryRelink::class)->forIdentityValue($value));
+        Event::listen(CustomAttributeValuesImported::class, fn (CustomAttributeValuesImported $event) => resolve(QueueRecordHistoryRelink::class)->forImportedValues($event));
 
         Event::listen(SocialiteWasCalled::class, [AzureExtendSocialite::class, 'handle']);
 
@@ -129,14 +130,7 @@ final class EmailIntegrationServiceProvider extends ServiceProvider
 
         $this->loadRoutesFrom(__DIR__.'/../routes/web.php');
 
-        Livewire::component('email-integration.composer', EmailComposer::class);
-        Livewire::component('email-integration.email-visibility-table', EmailVisibilityTable::class);
-        Livewire::component('email-integration.drafts-table', DraftsTable::class);
-        Livewire::component('email-integration.access-requests-table', AccessRequestsTable::class);
-        Livewire::component(EmailAccessNotificationHandler::LIVEWIRE_ALIAS, EmailAccessNotificationHandler::class);
-        Livewire::component('email-integration.outbox-table', OutboxTable::class);
-        Livewire::component('email-integration.templates-table', TemplatesTable::class);
-        Livewire::component('email-integration.meetings-home-widget', MeetingsHomeWidget::class);
+        $this->registerLivewireComponents();
 
         // The feature flag is already checked above (config-based, stable for the
         // request), so the closure only needs to gate on per-request context: the
@@ -207,5 +201,18 @@ final class EmailIntegrationServiceProvider extends ServiceProvider
                 RemoveOwnDomainRecordsCommand::class,
             ]);
         }
+    }
+
+    private function registerLivewireComponents(): void
+    {
+        Livewire::component('email-integration.composer', EmailComposer::class);
+        Livewire::component('email-integration.email-visibility-table', EmailVisibilityTable::class);
+        Livewire::component('email-integration.drafts-table', DraftsTable::class);
+        Livewire::component('email-integration.access-requests-table', AccessRequestsTable::class);
+        Livewire::component(EmailAccessNotificationHandler::LIVEWIRE_ALIAS, EmailAccessNotificationHandler::class);
+        Livewire::component('email-integration.outbox-table', OutboxTable::class);
+        Livewire::component('email-integration.templates-table', TemplatesTable::class);
+        Livewire::component('email-integration.meetings-home-widget', MeetingsHomeWidget::class);
+        Livewire::component('email-integration.communication-intelligence', CommunicationIntelligence::class);
     }
 }

@@ -26,8 +26,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Relaticle\ActivityLog\Concerns\InteractsWithTimeline;
 use Relaticle\ActivityLog\Contracts\HasTimeline;
 use Relaticle\ActivityLog\Timeline\TimelineBuilder;
-use Relaticle\CustomAttributes\Models\Concerns\UsesCustomFields;
-use Relaticle\CustomAttributes\Models\Contracts\HasCustomFields;
+use Relaticle\CustomAttributes\Models\Concerns\UsesCustomAttributes;
+use Relaticle\CustomAttributes\Models\Contracts\HasCustomAttributes;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 use Spatie\EloquentSortable\SortableTrait;
@@ -46,7 +46,7 @@ use Spatie\MediaLibrary\InteractsWithMedia;
     'title',
     'creation_source',
 ])]
-final class Task extends Model implements HasCustomFields, HasMedia, HasTimeline
+final class Task extends Model implements HasCustomAttributes, HasMedia, HasTimeline
 {
     use BelongsToWorkspaceCreator;
     use HasCreator;
@@ -61,7 +61,7 @@ final class Task extends Model implements HasCustomFields, HasMedia, HasTimeline
     use LogsActivity;
     use SoftDeletes;
     use SortableTrait;
-    use UsesCustomFields;
+    use UsesCustomAttributes;
 
     /**
      * The attributes that should be cast.
@@ -128,7 +128,7 @@ final class Task extends Model implements HasCustomFields, HasMedia, HasTimeline
             ->logOnlyDirty()
             ->dontLogEmptyChanges()
             ->logExcept([
-                'id', 'workspace_id', 'creator_id', 'creation_source', 'custom_fields',
+                'id', 'workspace_id', 'creator_id', 'creation_source', 'custom_attributes',
                 'created_at', 'updated_at', 'deleted_at', 'order_column',
             ])
             ->useLogName('crm')

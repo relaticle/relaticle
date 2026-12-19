@@ -9,7 +9,7 @@ use Relaticle\CustomAttributes\Filament\Integration\Base\AbstractTableColumn;
 use Relaticle\CustomAttributes\Filament\Integration\Concerns\Tables\ConfiguresColumnLabel;
 use Relaticle\CustomAttributes\Filament\Integration\Concerns\Tables\ConfiguresLinkedValues;
 use Relaticle\CustomAttributes\Filament\Integration\Concerns\Tables\ConfiguresSearchable;
-use Relaticle\CustomAttributes\Models\CustomField;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
 
 final class LinkColumn extends AbstractTableColumn
 {
@@ -17,17 +17,17 @@ final class LinkColumn extends AbstractTableColumn
     use ConfiguresLinkedValues;
     use ConfiguresSearchable;
 
-    public function make(CustomField $customField): BaseTextColumn
+    public function make(CustomAttribute $customAttribute): BaseTextColumn
     {
-        $column = BaseTextColumn::make($customField->getFieldName());
+        $column = BaseTextColumn::make($customAttribute->getFieldName());
 
-        $this->configureLabel($column, $customField);
-        $this->configureSearchable($column, $customField);
+        $this->configureLabel($column, $customAttribute);
+        $this->configureSearchable($column, $customAttribute);
 
         return $this->configureLinkedValues(
             $column,
-            $customField,
-            __('custom-fields::custom-fields.values.all_links'),
+            $customAttribute,
+            __('custom-attributes::custom-attributes.values.all_links'),
             $this->toEntry(...),
         );
     }

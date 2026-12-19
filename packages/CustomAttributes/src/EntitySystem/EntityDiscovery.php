@@ -13,7 +13,7 @@ use Illuminate\Support\Str;
 use ReflectionClass;
 use Relaticle\CustomAttributes\Data\EntityConfigurationData;
 use Relaticle\CustomAttributes\Enums\EntityFeature;
-use Relaticle\CustomAttributes\Models\Contracts\HasCustomFields;
+use Relaticle\CustomAttributes\Models\Contracts\HasCustomAttributes;
 use Symfony\Component\Finder\Finder;
 
 final class EntityDiscovery
@@ -24,12 +24,12 @@ final class EntityDiscovery
     ) {
         // Set default paths if none provided
         if ($this->paths === []) {
-            $this->paths = config('custom-fields.entity_management.entity_discovery_paths', [app_path('Models')]);
+            $this->paths = config('custom-attributes.entity_management.entity_discovery_paths', [app_path('Models')]);
         }
 
         // Set default namespaces if none provided
         if ($this->namespaces === []) {
-            $this->namespaces = config('custom-fields.entity_management.entity_discovery_namespaces', ['App\\Models']);
+            $this->namespaces = config('custom-attributes.entity_management.entity_discovery_namespaces', ['App\\Models']);
         }
     }
 
@@ -176,13 +176,13 @@ final class EntityDiscovery
             return false;
         }
 
-        // Must implement HasCustomFields
-        if (! $reflection->implementsInterface(HasCustomFields::class)) {
+        // Must implement HasCustomAttributes
+        if (! $reflection->implementsInterface(HasCustomAttributes::class)) {
             return false;
         }
 
         // Check if explicitly excluded
-        $excludedModels = config('custom-fields.entity_management.excluded_models', []);
+        $excludedModels = config('custom-attributes.entity_management.excluded_models', []);
 
         return ! in_array($modelClass, $excludedModels, true);
     }
@@ -203,7 +203,7 @@ final class EntityDiscovery
             'icon' => $this->getModelIcon($modelClass),
             'primaryAttribute' => $this->getModelPrimaryAttribute($modelClass),
             'searchAttributes' => $this->getModelSearchAttributes($modelClass),
-            'features' => collect([EntityFeature::CUSTOM_FIELDS, EntityFeature::LOOKUP_SOURCE]),
+            'features' => collect([EntityFeature::CUSTOM_ATTRIBUTES, EntityFeature::LOOKUP_SOURCE]),
             'priority' => 999,
         ]);
     }
@@ -231,12 +231,12 @@ final class EntityDiscovery
      */
     private function getModelIcon(string $modelClass): string
     {
-        if (method_exists($modelClass, 'getCustomFieldsIcon')) {
-            return $modelClass::getCustomFieldsIcon();
+        if (method_exists($modelClass, 'getCustomAttributesIcon')) {
+            return $modelClass::getCustomAttributesIcon();
         }
 
-        if (property_exists($modelClass, 'customFieldsIcon')) {
-            return $modelClass::$customFieldsIcon;
+        if (property_exists($modelClass, 'customAttributesIcon')) {
+            return $modelClass::$customAttributesIcon;
         }
 
         return 'lucide-file-text';
@@ -247,12 +247,12 @@ final class EntityDiscovery
      */
     private function getModelPrimaryAttribute(string $modelClass): string
     {
-        if (method_exists($modelClass, 'getCustomFieldsPrimaryAttribute')) {
-            return $modelClass::getCustomFieldsPrimaryAttribute();
+        if (method_exists($modelClass, 'getCustomAttributesPrimaryAttribute')) {
+            return $modelClass::getCustomAttributesPrimaryAttribute();
         }
 
-        if (property_exists($modelClass, 'customFieldsPrimaryAttribute')) {
-            return $modelClass::$customFieldsPrimaryAttribute;
+        if (property_exists($modelClass, 'customAttributesPrimaryAttribute')) {
+            return $modelClass::$customAttributesPrimaryAttribute;
         }
 
         // Common attributes to check
@@ -273,12 +273,12 @@ final class EntityDiscovery
      */
     private function getModelSearchAttributes(string $modelClass): array
     {
-        if (method_exists($modelClass, 'getCustomFieldsSearchAttributes')) {
-            return $modelClass::getCustomFieldsSearchAttributes();
+        if (method_exists($modelClass, 'getCustomAttributesSearchAttributes')) {
+            return $modelClass::getCustomAttributesSearchAttributes();
         }
 
-        if (property_exists($modelClass, 'customFieldsSearchAttributes')) {
-            return $modelClass::$customFieldsSearchAttributes;
+        if (property_exists($modelClass, 'customAttributesSearchAttributes')) {
+            return $modelClass::$customAttributesSearchAttributes;
         }
 
         // Use primary attribute as default search attribute

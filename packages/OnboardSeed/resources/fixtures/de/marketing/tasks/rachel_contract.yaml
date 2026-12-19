@@ -1,7 +1,7 @@
 title: Co-Marketing-Vereinbarung mit Rachel abschließen
 assigned_people:
   - rachel
-custom_fields:
+custom_attributes:
   description: Klären Sie die Konditionen der Co-Marketing-Partnerschaft mit HubSpot und senden Sie Rachel die finale Vereinbarung zur Freigabe.
   due_date: '{{ +5d }}'
   status: To do

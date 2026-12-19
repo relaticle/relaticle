@@ -6,7 +6,7 @@ namespace App\Mcp\Tools\Concerns;
 
 use App\Http\Resources\V1\NoteResource;
 use App\Http\Resources\V1\TaskResource;
-use App\Support\CustomFields\IncludedCustomFields;
+use App\Support\CustomAttributes\IncludedCustomAttributes;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -79,7 +79,7 @@ trait SerializesRelatedModels
         string $relation,
         array $relationshipMap,
     ): ?array {
-        IncludedCustomFields::load($parentModel, [$relation]);
+        IncludedCustomAttributes::load($parentModel, [$relation]);
 
         $relatedData = $parentModel->getRelation($relation);
 

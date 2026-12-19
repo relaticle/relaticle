@@ -56,6 +56,7 @@ use Relaticle\Cloud\Analytics\Http\Middleware\CaptureAcquisition;
 use Relaticle\Cloud\Analytics\Listeners\CaptureSubscriptionOutcome;
 use Relaticle\Cloud\Billing\Commands\AnnounceInactivityRuleCommand;
 use Relaticle\Cloud\Billing\Commands\ProcessTrialsCommand;
+use Relaticle\Cloud\Billing\Commands\ReconcileSubscriptionPaymentsCommand;
 use Relaticle\Cloud\Billing\Commands\ScheduleInactiveTrialDeletionsCommand;
 use Relaticle\Cloud\Billing\Filament\Billing as BillingPage;
 use Relaticle\Cloud\Billing\Filament\BillingPanelHooks;
@@ -78,6 +79,7 @@ use Relaticle\Cloud\Blog\Jobs\GenerateBlogCover;
 use Relaticle\Cloud\Commands\BlogMcpCommand;
 use Relaticle\Cloud\Console\Commands\BackfillBlogCoversCommand;
 use Relaticle\Cloud\Console\Commands\ClearRenderedBlogCacheCommand;
+use Relaticle\Cloud\Console\Commands\SyncGoodUsersCommand;
 use Relaticle\Cloud\Docs\Console\DocsReportCommand;
 use Relaticle\Cloud\Docs\Console\ExportSearchRecordsCommand;
 use Relaticle\Cloud\Docs\Facts\CloudFacts;
@@ -98,6 +100,8 @@ use Relaticle\Cloud\Marketing\Services\GitHubService;
 use Relaticle\Cloud\Marketing\Support\LocalizedUrl;
 use Relaticle\Documentation\Events\DocsSearchMissed;
 use Relaticle\Documentation\Facts\DocFacts;
+use Relaticle\Enrichment\Data\LinkedInSuggestion;
+use Relaticle\Enrichment\LinkedInReview;
 use Relaticle\Ink\Models\Post;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -122,6 +126,7 @@ final class CloudServiceProvider extends ServiceProvider
         $this->mergeConfigFrom(__DIR__.'/../config/analytics.php', 'analytics');
         $this->mergeConfigFrom(__DIR__.'/../config/marketing.php', 'marketing');
         $this->mergeConfigFrom(__DIR__.'/../config/self_hosted.php', 'self_hosted');
+        $this->mergeConfigFrom(__DIR__.'/../config/hq.php', 'hq');
 
         $this->configureBlog();
 
@@ -140,6 +145,7 @@ final class CloudServiceProvider extends ServiceProvider
         $this->loadJsonTranslationsFrom(__DIR__.'/../lang');
         $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
         $this->configureAnalytics();
+
         $this->loadRoutesFrom(__DIR__.'/../routes/webhooks.php');
         $this->loadRoutesFrom(__DIR__.'/../routes/self-hosted.php');
         $this->registerMarketingRoutes();
@@ -157,7 +163,7 @@ final class CloudServiceProvider extends ServiceProvider
         Event::listen(WorkspaceDeleted::class, [SendInactiveWorkspaceDeletedMail::class, 'handle']);
         Event::listen(DocsSearchMissed::class, [RecordDocsSearchMiss::class, 'handle']);
 
-        $this->commands([ProcessTrialsCommand::class, ScheduleInactiveTrialDeletionsCommand::class, AnnounceInactivityRuleCommand::class, GenerateSitemapCommand::class, ReportStaleCompetitorFactsCommand::class, BlogMcpCommand::class, BackfillBlogCoversCommand::class, ClearRenderedBlogCacheCommand::class, ExportSearchRecordsCommand::class, DocsReportCommand::class]);
+        $this->commands([ProcessTrialsCommand::class, ReconcileSubscriptionPaymentsCommand::class, ScheduleInactiveTrialDeletionsCommand::class, AnnounceInactivityRuleCommand::class, GenerateSitemapCommand::class, ReportStaleCompetitorFactsCommand::class, BlogMcpCommand::class, BackfillBlogCoversCommand::class, ClearRenderedBlogCacheCommand::class, ExportSearchRecordsCommand::class, DocsReportCommand::class, SyncGoodUsersCommand::class]);
         $this->registerBlogPreviewRoute();
         Post::saved(static function (Post $post): void {
             $source = $post->getAttribute('featured_image');
@@ -168,9 +174,14 @@ final class CloudServiceProvider extends ServiceProvider
 
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
             $schedule->command('billing:process-trials')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
+            $schedule->command('billing:reconcile-subscription-payments --force')->hourly()->withoutOverlapping()->onOneServer();
             $schedule->command('billing:schedule-inactive-deletions')->dailyAt('02:00')->withoutOverlapping()->onOneServer();
             $schedule->command('app:generate-sitemap')->daily()->onOneServer();
             $schedule->command('model:prune', ['--model' => [DocFeedback::class, DocSearchGap::class]])->daily()->onOneServer();
+
+            if (filled(config('hq.workspace_id'))) {
+                $schedule->command('cloud:sync-good-users', ['--force'])->dailyAt('05:00')->withoutOverlapping()->onOneServer();
+            }
         });
 
         $this->linkWebsiteFromCore();
@@ -362,6 +373,9 @@ final class CloudServiceProvider extends ServiceProvider
             'Relaticle\Cloud\Billing\Jobs\RefreshManagedRenewal' => RefreshRenewal::class,
             'Relaticle\SystemAdmin\Mail\ManagedPlanInvoiceMail' => ManagedPlanInvoiceMail::class,
             'App\Mail\NewContactSubmissionMail' => NewContactSubmissionMail::class,
+            // A review lives ten minutes in Redis, so these two matter only across the deploy that moved them.
+            'Relaticle\Cloud\Enrichment\LinkedInReview' => LinkedInReview::class,
+            'Relaticle\Cloud\Enrichment\Data\LinkedInSuggestion' => LinkedInSuggestion::class,
         ];
 
         spl_autoload_register(static function (string $class) use ($aliases): void {
@@ -416,7 +430,7 @@ final class CloudServiceProvider extends ServiceProvider
     private static function pausedTrial(Workspace $workspace, ?CarbonImmutable $extendedAt = null): Workspace
     {
         return $workspace->forceFill([
-            'plan' => Plan::Free,
+            'plan' => Plan::Baseline,
             'trial_ends_at' => null,
             'pro_trial_used_at' => now()->subDay(),
             'trial_extended_at' => $extendedAt,

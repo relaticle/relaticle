@@ -7,8 +7,8 @@ use App\Enums\OptionColor;
 use App\Filament\Actions\MoveCardAction;
 use App\Filament\Resources\OpportunityResource\Pages\OpportunitiesBoard;
 use App\Filament\Resources\TaskResource\Pages\TasksBoard;
-use App\Models\CustomField;
-use App\Models\CustomFieldOption;
+use App\Models\CustomAttribute;
+use App\Models\CustomAttributeOption;
 use App\Models\Opportunity;
 use App\Models\Task;
 use App\Models\User;
@@ -23,7 +23,7 @@ it('opens the stage menu on a header click, renames on Enter and recolors from t
     $user = User::factory()->withWorkspace()->create();
     $ids = boardStageOptionIds($model, $fieldCode);
     $menu = "[data-stage-menu=\"{$ids[1]}\"]";
-    $option = fn (): CustomFieldOption => CustomFieldOption::query()->withoutGlobalScopes()->findOrFail($ids[1]);
+    $option = fn (): CustomAttributeOption => CustomAttributeOption::query()->withoutGlobalScopes()->findOrFail($ids[1]);
 
     $page = openBoard($user, $path);
 
@@ -79,7 +79,7 @@ it('moves focus into the swatch grid when the stage menu dot opens it, so arrow 
     $user = User::factory()->withWorkspace()->create();
     $ids = boardStageOptionIds($model, $fieldCode);
     $menu = "[data-stage-menu=\"{$ids[1]}\"]";
-    $option = fn (): CustomFieldOption => CustomFieldOption::query()->withoutGlobalScopes()->findOrFail($ids[1]);
+    $option = fn (): CustomAttributeOption => CustomAttributeOption::query()->withoutGlobalScopes()->findOrFail($ids[1]);
     $before = $option()->settings->color;
 
     $page = openBoard($user, $path);
@@ -172,9 +172,9 @@ it('deletes a stage from its menu after the confirmation shows the card count', 
     $column = "[data-column-root=\"{$ids[1]}\"]";
 
     TenantContextService::setTenantId($workspace->getKey());
-    $field = CustomField::query()->forEntity($model)->where('code', $fieldCode)->firstOrFail();
+    $field = CustomAttribute::query()->forEntity($model)->where('code', $fieldCode)->firstOrFail();
     $model::factory()->recycle([$user, $workspace])->count(2)->create()
-        ->each(fn (Task|Opportunity $record) => $record->saveCustomFieldValue($field, $ids[1]));
+        ->each(fn (Task|Opportunity $record) => $record->saveCustomAttributeValue($field, $ids[1]));
     TenantContextService::setTenantId(null);
 
     $page = openBoard($user, $path)->assertVisible($column);
@@ -187,7 +187,7 @@ it('deletes a stage from its menu after the confirmation shows the card count', 
 
     $page->assertScript(boardWaitFor("document.querySelector('{$column}') === null"), true);
 
-    expect(CustomFieldOption::query()->withoutGlobalScopes()->find($ids[1]))->toBeNull();
+    expect(CustomAttributeOption::query()->withoutGlobalScopes()->find($ids[1]))->toBeNull();
     $page->assertNoJavaScriptErrors();
 })->with('stage order boards');
 
@@ -196,7 +196,7 @@ it('adds a stage from the tile after the last column and shows a taken name unde
 
     $user = User::factory()->withWorkspace()->create();
     $ids = boardStageOptionIds($model, $fieldCode);
-    $taken = CustomFieldOption::query()->withoutGlobalScopes()->findOrFail($ids[0])->name;
+    $taken = CustomAttributeOption::query()->withoutGlobalScopes()->findOrFail($ids[0])->name;
 
     $page = openBoard($user, $path)->assertVisible('.ff-add-column-button');
 
@@ -209,7 +209,7 @@ it('adds a stage from the tile after the last column and shows a taken name unde
     $page->page()->locator('.ff-add-column-input')->press('Enter');
     $page->assertScript(boardWaitFor("[...document.querySelectorAll('.ff-column')].at(-1)?.textContent.includes('Escalated') === true"), true);
 
-    expect(CustomFieldOption::query()->withoutGlobalScopes()->where('name', 'Escalated')->count())->toBe(1);
+    expect(CustomAttributeOption::query()->withoutGlobalScopes()->where('name', 'Escalated')->count())->toBe(1);
     $page->assertNoJavaScriptErrors();
 })->with('stage order boards');
 
@@ -233,6 +233,6 @@ it('adds a stage in the color picked in its form, focused on open with gray sele
     $page->page()->locator('.ff-add-column-input')->press('Enter');
     $page->assertScript(boardWaitFor("[...document.querySelectorAll('.ff-column')].at(-1)?.textContent.includes('Escalated') === true"), true);
 
-    expect(CustomFieldOption::query()->withoutGlobalScopes()->where('name', 'Escalated')->sole()->settings->color)->toBe($blue);
+    expect(CustomAttributeOption::query()->withoutGlobalScopes()->where('name', 'Escalated')->sole()->settings->color)->toBe($blue);
     $page->assertNoJavaScriptErrors();
 })->with('stage order boards');

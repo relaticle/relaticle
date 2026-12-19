@@ -4,7 +4,7 @@ description: Une personne est quelqu'un avec qui vous travaillez. Dans Personnes
 order: 2
 updated: "2026-12-04"
 related: [help/getting-started/create-your-first-company, help/records/people-records, help/getting-started/track-a-deal-through-the-pipeline]
-source: 922b05cde1ef
+source: b7551a40f2d4
 ---
 
 Un enregistrement de personne suit quelqu'un avec qui vous travaillez, en général dans une entreprise, et seul le nom est obligatoire. Cliquez sur **Personnes** dans la barre latérale, puis sur **Créer**, saisissez le nom, choisissez son **Entreprise** si cette personne en a une et cliquez sur **Créer**.
@@ -30,4 +30,4 @@ La personne apparaît aussitôt dans **Toutes les personnes** et dans l'onglet *
 | Obligatoire | Seulement **Nom** |
 | Entreprise | Une entreprise par personne |
 | Adresses e-mail | Une personne peut en avoir plusieurs. Chaque adresse appartient à une seule personne : une adresse qu'une autre personne a déjà est refusée avec « est déjà attribuée à un autre enregistrement », et une adresse mal saisie avec « doit être une adresse e-mail valide » |
-| Vos propres attributs | Les attributs ajoutés dans **Attributs personnalisés** apparaissent dans ce formulaire dès qu'ils sont enregistrés. Voir [Utiliser des attributs personnalisés](/fr/help/getting-started/use-custom-fields) |
+| Vos propres attributs | Les attributs ajoutés dans **Attributs personnalisés** apparaissent dans ce formulaire dès qu'ils sont enregistrés. Voir [Utiliser des attributs personnalisés](/fr/help/getting-started/use-custom-attributes) |

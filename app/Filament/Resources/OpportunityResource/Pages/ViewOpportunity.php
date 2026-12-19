@@ -27,8 +27,8 @@ final class ViewOpportunity extends ViewRecord
     {
         return [
             RecordOverview::STAGE_PROGRESS,
-            'custom_fields.amount',
-            'custom_fields.close_date',
+            'custom_attributes.amount',
+            'custom_attributes.close_date',
             'company.name',
             'contact.name',
             RecordOverview::NEXT_TASK,

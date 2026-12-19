@@ -43,7 +43,7 @@ it('keeps empty yaml maps as json objects so the spec stays valid openapi', func
 });
 
 it('documents the error envelope, scoped abilities, and rate limits on every operation', function (): void {
-    expect(Schema::hasTable('custom_fields'))->toBeTrue();
+    expect(Schema::hasTable('custom_attributes'))->toBeTrue();
 
     $generatedView = resource_path('views/scribe/index.blade.php');
     $committedView = File::get($generatedView);

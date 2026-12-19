@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace App\Filament\Tables\FilterBar;
 
 use App\Enums\CrmEntity;
-use App\Enums\CustomFieldType;
+use App\Enums\CustomAttributeType;
 use App\Enums\FilterCondition;
 use App\Enums\FilterFieldKind;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\User;
 use App\Queries\Crm\LinkOptionsQuery;
-use App\Support\CustomFields\CustomFieldOptionMap;
+use App\Support\CustomAttributes\CustomAttributeOptionMap;
 
 final readonly class FilterField
 {
@@ -28,8 +28,8 @@ final readonly class FilterField
         public ?CrmEntity $related = null,
         public array $options = [],
         public array $operators = [],
-        public ?CustomFieldType $type = null,
-        public ?CustomField $definition = null,
+        public ?CustomAttributeType $type = null,
+        public ?CustomAttribute $definition = null,
     ) {}
 
     public function labelled(string $label): self
@@ -39,8 +39,8 @@ final readonly class FilterField
 
     public function picksFromOptions(): bool
     {
-        return $this->definition instanceof CustomField
-            ? (new CustomFieldOptionMap)->translates($this->definition)
+        return $this->definition instanceof CustomAttribute
+            ? (new CustomAttributeOptionMap)->translates($this->definition)
             : $this->kind === FilterFieldKind::Choice && $this->options !== [];
     }
 
@@ -72,7 +72,7 @@ final readonly class FilterField
     {
         return match ($this->kind) {
             FilterFieldKind::Choice => $this->options,
-            FilterFieldKind::MultiChoice => $this->type === CustomFieldType::TAGS_INPUT ? FilterFieldCatalog::offeredTagOptions($this) : $this->options,
+            FilterFieldKind::MultiChoice => $this->type === CustomAttributeType::TAGS_INPUT ? FilterFieldCatalog::offeredTagOptions($this) : $this->options,
             FilterFieldKind::Member => [[...FilterRuleDisplay::viewer($user)->toArray(), 'color' => null]],
             FilterFieldKind::Text, FilterFieldKind::Number, FilterFieldKind::Date, FilterFieldKind::Checkbox,
             FilterFieldKind::MultiText, FilterFieldKind::Relation, FilterFieldKind::Record, FilterFieldKind::Inactivity => [],

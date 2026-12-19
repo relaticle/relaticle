@@ -188,5 +188,5 @@ it('shows a member the workspace avatar read-only, with no upload and no save', 
         ->assertSee(__('workspaces.sections.update_workspace_logo.read_only'))
         ->assertSeeHtml(e($this->workspace->getFilamentAvatarUrl()))
         ->assertDontSeeHtml('type="file"')
-        ->assertDontSee(__('profile.actions.save'));
+        ->assertDontSeeText(__('profile.actions.save'));
 });

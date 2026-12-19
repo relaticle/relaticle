@@ -73,7 +73,7 @@ it('links earlier mail to a company created later with that domain', function ()
 
     $company = resolve(CreateCompany::class)->execute($this->user, [
         'name' => 'Acme',
-        'custom_fields' => ['domains' => ['https://www.acme.com']],
+        'custom_attributes' => ['domains' => ['https://www.acme.com']],
     ]);
 
     expect($email->companies()->pluck('companies.id')->all())->toBe([$company->getKey()]);
@@ -84,7 +84,7 @@ it('links earlier mail to a person created later with that address', function ()
 
     $person = resolve(CreatePeople::class)->execute($this->user, [
         'name' => 'Jane Doe',
-        'custom_fields' => ['emails' => ['jane.doe@partner.com']],
+        'custom_attributes' => ['emails' => ['jane.doe@partner.com']],
     ]);
 
     expect($email->people()->pluck('people.id')->all())->toBe([$person->getKey()]);
@@ -104,7 +104,7 @@ it('links an earlier meeting to a company created later with that domain', funct
 
     $company = resolve(CreateCompany::class)->execute($this->user, [
         'name' => 'Acme',
-        'custom_fields' => ['domains' => ['acme.com']],
+        'custom_attributes' => ['domains' => ['acme.com']],
     ]);
 
     expect($meeting->companies()->pluck('companies.id')->all())->toBe([$company->getKey()]);
@@ -115,7 +115,7 @@ it('queues a relink again only when the record addresses change', function (): v
 
     $person = resolve(CreatePeople::class)->execute($this->user, [
         'name' => 'Jane Doe',
-        'custom_fields' => ['emails' => ['jane@partner.com']],
+        'custom_attributes' => ['emails' => ['jane@partner.com']],
     ]);
     $releaseUniqueLock = fn () => (new UniqueLock(Cache::driver()))->release(new RelinkRecordHistoryJob($person));
 
@@ -123,11 +123,12 @@ it('queues a relink again only when the record addresses change', function (): v
         && $job->uniqueId() === "relink-record-history-people-{$person->getKey()}");
 
     $releaseUniqueLock();
-    $person->update(['name' => 'Jane D.', 'custom_fields' => ['emails' => ['jane@partner.com']]]);
+    $this->travel(1)->minute();
+    $person->update(['name' => 'Jane D.', 'custom_attributes' => ['emails' => ['jane@partner.com']]]);
     Bus::assertDispatchedTimes(RelinkRecordHistoryJob::class, 1);
 
     $releaseUniqueLock();
-    $person->update(['custom_fields' => ['emails' => ['jane@partner.com', 'jane.doe@partner.com']]]);
+    $person->update(['custom_attributes' => ['emails' => ['jane@partner.com', 'jane.doe@partner.com']]]);
     Bus::assertDispatchedTimes(RelinkRecordHistoryJob::class, 2);
 });
 
@@ -138,7 +139,7 @@ it('links earlier mail to a person created by an import', function (): void {
         ImportExecutionFixture::row(2, ['Name' => 'Jane', 'Email' => 'jane@partner.com'], ['match_action' => RowMatchAction::Create->value]),
     ], [
         ColumnData::toField(source: 'Name', target: 'name'),
-        ColumnData::toField(source: 'Email', target: 'custom_fields_emails'),
+        ColumnData::toField(source: 'Email', target: 'custom_attributes_emails'),
     ]);
     ImportExecutionFixture::run($this);
 
@@ -156,7 +157,7 @@ it('links earlier mail when an import adds an address to an existing person', fu
         ]),
     ], [
         ColumnData::toField(source: 'Name', target: 'name'),
-        ColumnData::toField(source: 'Email', target: 'custom_fields_emails'),
+        ColumnData::toField(source: 'Email', target: 'custom_attributes_emails'),
     ]);
     ImportExecutionFixture::run($this);
 
@@ -170,7 +171,7 @@ it('counts a company reached through its person in the company email metrics', f
     resolve(CreatePeople::class)->execute($this->user, [
         'name' => 'Jane',
         'company_id' => $company->getKey(),
-        'custom_fields' => ['emails' => ['jane@gmail.com']],
+        'custom_attributes' => ['emails' => ['jane@gmail.com']],
     ]);
 
     expect($email->companies()->pluck('companies.id')->all())->toBe([$company->getKey()])
@@ -183,7 +184,7 @@ it('only relinks mail from the new record domain', function (): void {
 
     resolve(CreateCompany::class)->execute($this->user, [
         'name' => 'Acme',
-        'custom_fields' => ['domains' => ['acme.com']],
+        'custom_attributes' => ['domains' => ['acme.com']],
     ]);
 
     expect($unrelated->people()->count())->toBe(0);
@@ -195,7 +196,7 @@ it('does not queue a relink when the feature is off', function (): void {
 
     resolve(CreateCompany::class)->execute($this->user, [
         'name' => 'Acme',
-        'custom_fields' => ['domains' => ['acme.com']],
+        'custom_attributes' => ['domains' => ['acme.com']],
     ]);
 
     Bus::assertNotDispatched(RelinkRecordHistoryJob::class);
@@ -217,7 +218,7 @@ it('counts a company reached through its person in the company meeting metrics',
     resolve(CreatePeople::class)->execute($this->user, [
         'name' => 'Jane',
         'company_id' => $company->getKey(),
-        'custom_fields' => ['emails' => ['jane@gmail.com']],
+        'custom_attributes' => ['emails' => ['jane@gmail.com']],
     ]);
 
     expect($meeting->companies()->pluck('companies.id')->all())->toBe([$company->getKey()])
@@ -230,7 +231,7 @@ it('does not queue a relink in a workspace without a connected mailbox', functio
 
     resolve(CreatePeople::class)->execute($this->user, [
         'name' => 'Jane Doe',
-        'custom_fields' => ['emails' => ['jane@partner.com']],
+        'custom_attributes' => ['emails' => ['jane@partner.com']],
     ]);
 
     Bus::assertNotDispatched(RelinkRecordHistoryJob::class);
@@ -242,7 +243,7 @@ it('still relinks while the only mailbox has a sync error', function (): void {
 
     resolve(CreatePeople::class)->execute($this->user, [
         'name' => 'Jane Doe',
-        'custom_fields' => ['emails' => ['jane@partner.com']],
+        'custom_attributes' => ['emails' => ['jane@partner.com']],
     ]);
 
     expect($email->people()->count())->toBe(1);
@@ -254,7 +255,7 @@ it('leaves mail from a public email domain alone when a company claims it', func
 
     resolve(CreateCompany::class)->execute($this->user, [
         'name' => 'Google',
-        'custom_fields' => ['domains' => ['gmail.com']],
+        'custom_attributes' => ['domains' => ['gmail.com']],
     ]);
 
     expect($email->companies()->count())->toBe(0)
@@ -268,7 +269,7 @@ it('does not touch a participant already linked to another person', function ():
 
     resolve(CreatePeople::class)->execute($this->user, [
         'name' => 'Duplicate',
-        'custom_fields' => ['emails' => ['shared@partner.com']],
+        'custom_attributes' => ['emails' => ['shared@partner.com']],
     ]);
 
     expect($email->people()->count())->toBe(0);

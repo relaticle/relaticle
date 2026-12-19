@@ -91,7 +91,7 @@ curl -sS -H "Authorization: Bearer $TOKEN" \
 **Specific watches:**
 - Error envelope is consistent: 422 for validation, 401 unauth, 403 forbidden, 404 not found, 500 server error.
 - Pagination metadata present on list endpoints (`data`, `links`, `meta`).
-- Encrypted custom fields are returned only to the owner. See `references/multi-tenant-checklist.md`.
+- Encrypted custom attributes are returned only to the owner. See `references/multi-tenant-checklist.md`.
 
 ---
 

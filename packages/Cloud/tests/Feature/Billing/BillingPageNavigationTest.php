@@ -44,7 +44,7 @@ test('the billing page renders the same tab strip as every workspace settings pa
     $expected = [
         __('workspaces.tabs.general'),
         __('workspaces.tabs.members'),
-        __('workspaces.tabs.custom_fields'),
+        __('workspaces.tabs.custom_attributes'),
         __('workspaces.tabs.email'),
         __('workspaces.tabs.import_history'),
         __('workspaces.tabs.activity'),

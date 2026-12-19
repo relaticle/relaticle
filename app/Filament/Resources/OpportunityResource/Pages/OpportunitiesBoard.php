@@ -7,7 +7,7 @@ namespace App\Filament\Resources\OpportunityResource\Pages;
 use App\Actions\Opportunity\UpdateOpportunity;
 use App\Contracts\OrdersBoardStages;
 use App\Enums\CrmEntity;
-use App\Enums\CustomFields\OpportunityField as OpportunityCustomField;
+use App\Enums\CustomAttributes\OpportunityField as OpportunityCustomAttribute;
 use App\Enums\OptionColor;
 use App\Filament\Actions\MoveCardAction;
 use App\Filament\Actions\PreviewRecordAction;
@@ -22,7 +22,7 @@ use App\Filament\Resources\OpportunityResource\Forms\OpportunityForm;
 use App\Filament\Tables\Concerns\CreatesTableAttribute;
 use App\Filament\Tables\FilterBar\ConditionsFilter;
 use App\Models\Company;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\Opportunity;
 use App\Models\Workspace;
 use Filament\Actions\Action;
@@ -35,13 +35,11 @@ use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\TextSize;
 use Filament\Support\Enums\Width;
-use Filament\Support\Facades\FilamentTimezone;
 use Filament\Tables\Enums\FiltersLayout;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Gate;
-use Relaticle\CustomAttributes\Facades\CustomFields;
+use Relaticle\CustomAttributes\Facades\CustomAttributes;
 use Relaticle\Flowforge\Board;
 use Relaticle\Flowforge\Components\CardFlex;
 use Relaticle\Flowforge\Grouping;
@@ -86,7 +84,7 @@ final class OpportunitiesBoard extends BoardResourcePage implements OrdersBoardS
             ->columnHeaderMenu(fn (array $column): Htmlable => $this->boardStageMenu($column))
             ->addColumnUsing($this->addBoardStageUsing())
             ->addColumnColors(fn (): array => $this->boardStageColors())
-            ->addColumnDefaultColor(OptionColor::Gray->value)
+            ->addColumnDefaultColor(OptionColor::FOR_NEW_OPTION->value)
             ->addColumnLabel(fn (): string => __('filament/pages/boards.stage_menu.add', ['noun' => $this->boardStageNoun()]))
             ->addColumnPlaceholder(fn (): string => __('filament/pages/boards.stage_menu.add_placeholder', ['noun' => $this->boardStageNoun()]))
             ->cardSchema(fn (Schema $schema): Schema => $schema->components($card))
@@ -125,8 +123,8 @@ final class OpportunitiesBoard extends BoardResourcePage implements OrdersBoardS
     {
         return match ($key) {
             'company' => $this->companyChip(),
-            'custom_fields.'.OpportunityCustomField::AMOUNT->value => $this->amountBadge($customEntry),
-            'custom_fields.'.OpportunityCustomField::CLOSE_DATE->value => $this->closeDateBadge($customEntry),
+            'custom_attributes.'.OpportunityCustomAttribute::AMOUNT->value => $this->amountEntry($customEntry),
+            'custom_attributes.'.OpportunityCustomAttribute::CLOSE_DATE->value => $this->cardDeadline($customEntry, dateOnly: true),
             default => null,
         };
     }
@@ -144,30 +142,15 @@ final class OpportunitiesBoard extends BoardResourcePage implements OrdersBoardS
         ]);
     }
 
-    private function amountBadge(?Entry $entry): ?TextEntry
+    private function amountEntry(?Entry $entry): ?TextEntry
     {
         return $entry instanceof TextEntry
             ? $entry
                 ->visible(fn (?string $state): bool => filled($state))
-                ->badge()
-                ->color('success')
-                ->icon('lucide-circle-dollar-sign')
+                ->size(TextSize::ExtraSmall)
+                ->extraAttributes(['class' => 'fi-board-amount'])
                 ->grow(false)
                 ->hiddenLabel()
-            : null;
-    }
-
-    private function closeDateBadge(?Entry $entry): ?TextEntry
-    {
-        return $entry instanceof TextEntry
-            ? $entry
-                ->visible(fn (?string $state): bool => filled($state))
-                ->badge()
-                ->color('gray')
-                ->icon('lucide-calendar')
-                ->grow(false)
-                ->hiddenLabel()
-                ->formatStateUsing(fn (?string $state): string => $this->formatCloseDateBadge($state))
             : null;
     }
 
@@ -269,45 +252,13 @@ final class OpportunitiesBoard extends BoardResourcePage implements OrdersBoardS
                     ->relationship('contact', 'name')
                     ->searchable()
                     ->preload(),
-                CustomFields::form()
+                CustomAttributes::form()
                     ->except([$this->boardColumnField()->code])
                     ->build()
                     ->columnSpanFull()
                     ->columns(1),
             ])
             ->columns(2);
-    }
-
-    /**
-     * "Today" and "tomorrow" are questions about the viewer's calendar, so the boundary
-     * moves into their zone, but the close date itself must not. Unlike the tasks
-     * board's due date, this is a plain calendar date the package stores at midnight
-     * UTC: converting it into a negative-offset zone walks it back past midnight and
-     * the card reads a day early. Move only the "today" it is measured against, and
-     * compare the two as dates rather than instants. Midnight UTC and midnight in
-     * Los Angeles are the same calendar day but seven hours apart, so an instant
-     * comparison would call a date closing today overdue.
-     */
-    private function formatCloseDateBadge(?string $state): string
-    {
-        if (blank($state)) {
-            return '';
-        }
-
-        $date = Date::parse($state);
-        $viewerToday = Date::now(FilamentTimezone::get())->startOfDay();
-
-        $shortDate = $date->isoFormat(__('formats.iso.date_without_year'));
-        $closesOn = $date->toDateString();
-        $today = $viewerToday->toDateString();
-        $tomorrow = $viewerToday->copy()->addDay()->toDateString();
-
-        return match (true) {
-            $closesOn < $today => __('filament/pages/boards.opportunities.badges.overdue', ['date' => $shortDate]),
-            $closesOn === $today => __('filament/pages/boards.opportunities.badges.today'),
-            $closesOn === $tomorrow => __('filament/pages/boards.opportunities.badges.tomorrow'),
-            default => $shortDate,
-        };
     }
 
     /**
@@ -318,18 +269,18 @@ final class OpportunitiesBoard extends BoardResourcePage implements OrdersBoardS
         return $workspace->opportunities()->create($data);
     }
 
-    private static function stageCustomField(): ?CustomField
+    private static function stageCustomAttribute(): ?CustomAttribute
     {
-        /** @var CustomField|null */
-        return once(fn () => CustomField::query()
+        /** @var CustomAttribute|null */
+        return once(fn () => CustomAttribute::query()
             ->forEntity(Opportunity::class)
             ->where('code', CrmEntity::Opportunity->boardFieldCode())
             ->first());
     }
 
-    protected function defaultBoardColumnField(): ?CustomField
+    protected function defaultBoardColumnField(): ?CustomAttribute
     {
-        return self::stageCustomField();
+        return self::stageCustomAttribute();
     }
 
     /**
@@ -337,6 +288,6 @@ final class OpportunitiesBoard extends BoardResourcePage implements OrdersBoardS
      */
     public static function canAccess(array $parameters = []): bool
     {
-        return self::stageCustomField() instanceof CustomField;
+        return self::stageCustomAttribute() instanceof CustomAttribute;
     }
 }

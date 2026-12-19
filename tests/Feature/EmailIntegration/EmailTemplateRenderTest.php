@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Enums\CustomFields\PeopleField;
+use App\Enums\CustomAttributes\PeopleField;
 use App\Models\Company;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\People;
 use App\Models\User;
 use Filament\Facades\Filament;
@@ -122,7 +122,7 @@ it('substitutes human-readable merge tag labels in plain text', function (): voi
         ->toContain('see you '.Date::now()->toFormattedDateString());
 });
 
-it('renders people custom field merge tags for phone number job title and linkedin', function (): void {
+it('renders people custom attribute merge tags for phone number job title and linkedin', function (): void {
     $person = People::create([
         'workspace_id' => $this->workspace->id,
         'name' => 'Jane Doe',
@@ -134,14 +134,14 @@ it('renders people custom field merge tags for phone number job title and linked
         [PeopleField::JOB_TITLE, 'Account Executive'],
         [PeopleField::LINKEDIN, ['https://linkedin.com/in/jane-doe']],
     ] as [$fieldCode, $value]) {
-        $customField = CustomField::query()
+        $customAttribute = CustomAttribute::query()
             ->withoutGlobalScopes()
             ->where('tenant_id', $person->workspace_id)
             ->where('entity_type', 'people')
             ->where('code', $fieldCode->value)
             ->firstOrFail();
 
-        $person->saveCustomFieldValue($customField, $value, $person->workspace);
+        $person->saveCustomAttributeValue($customAttribute, $value, $person->workspace);
     }
 
     $template = EmailTemplate::create([

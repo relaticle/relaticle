@@ -163,14 +163,14 @@ return [
 
     'edit_workspace' => 'Configuración del espacio de trabajo',
 
-    'custom_field_types' => [
+    'custom_attribute_types' => [
         'domain' => 'Dominio',
     ],
 
     'tabs' => [
         'general' => 'General',
         'members' => 'Miembros',
-        'custom_fields' => 'Atributos personalizados',
+        'custom_attributes' => 'Atributos personalizados',
         'email' => 'Correo electrónico y calendario',
         'import_history' => 'Historial de importaciones',
         'activity' => 'Actividad',
@@ -228,8 +228,8 @@ return [
             'opportunity' => 'Oportunidad',
             'task' => 'Tarea',
             'note' => 'Nota',
-            'custom_field' => 'Atributo personalizado',
-            'custom_field_option' => 'Opción de atributo personalizado',
+            'custom_attribute' => 'Atributo personalizado',
+            'custom_attribute_option' => 'Opción de atributo personalizado',
             'import' => 'Importación',
         ],
         'import_counts' => [

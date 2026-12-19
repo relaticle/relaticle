@@ -24,16 +24,16 @@ use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
 use Relaticle\CustomAttributes\Contracts\FieldWriter;
-use Relaticle\CustomAttributes\CustomFields;
+use Relaticle\CustomAttributes\CustomAttributes;
 use Relaticle\CustomAttributes\Data\EntityConfigurationData;
 use Relaticle\CustomAttributes\Facades\Entities;
 use Relaticle\CustomAttributes\Filament\Management\Schemas\FieldForm;
 use Relaticle\CustomAttributes\Livewire\Concerns\AuthorizesFieldManagement;
-use Relaticle\CustomAttributes\Models\CustomField;
-use Relaticle\CustomAttributes\Models\CustomFieldOption;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
+use Relaticle\CustomAttributes\Models\CustomAttributeOption;
 
 /**
- * Livewire component for managing custom fields in a flat table layout.
+ * Livewire component for managing custom attributes in a flat table layout.
  *
  * Shows ALL fields for the entity type with search, reordering, and inline editing.
  */
@@ -56,14 +56,14 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
         );
     }
 
-    /** @return Collection<int, CustomField> */
+    /** @return Collection<int, CustomAttribute> */
     #[Computed]
     public function activeFields(): Collection
     {
         return $this->getFieldsQuery()->where('active', true)->get();
     }
 
-    /** @return Collection<int, CustomField> */
+    /** @return Collection<int, CustomAttribute> */
     #[Computed]
     public function inactiveFields(): Collection
     {
@@ -72,7 +72,7 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
 
     private function getFieldsQuery(): Builder
     {
-        return CustomFields::newCustomFieldModel()
+        return CustomAttributes::newCustomAttributeModel()
             ->newQuery()
             ->withDeactivated()
             ->where('entity_type', $this->entityType)
@@ -80,9 +80,9 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
             ->orderBy('sort_order');
     }
 
-    private function findField(string|int $fieldId): ?CustomField
+    private function findField(string|int $fieldId): ?CustomAttribute
     {
-        return CustomFields::newCustomFieldModel()
+        return CustomAttributes::newCustomAttributeModel()
             ->newQuery()
             ->withDeactivated()
             ->find($fieldId);
@@ -92,7 +92,7 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
     {
         $field = $this->findField($fieldId);
 
-        if (! $field instanceof CustomField) {
+        if (! $field instanceof CustomAttribute) {
             return 0;
         }
 
@@ -123,13 +123,13 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
     }
 
     /**
-     * @param  Closure(CustomField): void  $write
+     * @param  Closure(CustomAttribute): void  $write
      */
     private function writeOrNotify(string|int $fieldId, Closure $write): bool
     {
         $field = $this->findField($fieldId);
 
-        if (! $field instanceof CustomField) {
+        if (! $field instanceof CustomAttribute) {
             return false;
         }
 
@@ -152,7 +152,7 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
     public function updateFieldsOrder(array $order): void
     {
         foreach ($order as $index => $id) {
-            CustomFields::newCustomFieldModel()
+            CustomAttributes::newCustomAttributeModel()
                 ->where('id', $id)
                 ->update(['sort_order' => $index]);
         }
@@ -170,21 +170,28 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
     {
         return Action::make('editField')
             ->label(__('filament-actions::edit.single.label'))
-            ->modalHeading(__('custom-fields::custom-fields.field.actions.edit_modal_heading'))
+            ->modalHeading(__('custom-attributes::custom-attributes.field.actions.edit_modal_heading'))
             ->icon('lucide-square-pen')
-            ->model(CustomFields::customFieldModel())
-            ->record(fn (array $arguments): ?CustomField => $this->findField($arguments['fieldId']))
+            ->model(CustomAttributes::customAttributeModel())
+            ->record(fn (array $arguments): ?CustomAttribute => $this->findField($arguments['fieldId']))
             ->schema(FieldForm::schema())
-            ->fillForm(fn (CustomField $record): array => [
-                ...$record->toArray(),
-                'options' => $record->options->map(fn (CustomFieldOption $option): array => [
+            ->fillForm(function (CustomAttribute $record): array {
+                $options = $record->options->map(fn (CustomAttributeOption $option): array => [
                     'id' => (string) $option->getKey(),
                     'was' => $option->name,
                     'name' => $option->name,
-                    'settings' => ['color' => $option->settings->color],
-                ])->all(),
-            ])
-            ->action(function (array $data, CustomField $record, Schema $schema): void {
+                    'settings' => ['color' => $option->settings->color, 'category' => $option->settings->category?->value],
+                ])->all();
+
+                return [
+                    ...$record->toArray(),
+                    'options' => $options,
+                    'option_sections' => FieldForm::optionSectionsState($options),
+                    'relationship' => FieldForm::relationshipState($record),
+                ];
+            })
+            ->action(function (array $data, CustomAttribute $record, Schema $schema): void {
+                $data = FieldForm::withOptionsFromSections([...$data, 'type' => $record->type]);
                 $this->writeForm($schema, fn () => $this->writer()->update($record, $data));
                 $this->resetFieldsCache();
             })
@@ -196,10 +203,10 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
     public function activateFieldAction(): Action
     {
         return Action::make('activateField')
-            ->label(__('custom-fields::custom-fields.field.actions.activate'))
+            ->label(__('custom-attributes::custom-attributes.field.actions.activate'))
             ->icon('lucide-archive-restore')
             ->action(function (array $arguments): void {
-                $this->writeOrNotify($arguments['fieldId'], fn (CustomField $field) => $this->writer()->setActive($field, true));
+                $this->writeOrNotify($arguments['fieldId'], fn (CustomAttribute $field) => $this->writer()->setActive($field, true));
                 $this->resetFieldsCache();
             });
     }
@@ -207,10 +214,10 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
     public function deactivateFieldAction(): Action
     {
         return Action::make('deactivateField')
-            ->label(__('custom-fields::custom-fields.field.actions.deactivate'))
+            ->label(__('custom-attributes::custom-attributes.field.actions.deactivate'))
             ->icon('lucide-archive')
             ->action(function (array $arguments): void {
-                $this->writeOrNotify($arguments['fieldId'], fn (CustomField $field) => $this->writer()->setActive($field, false));
+                $this->writeOrNotify($arguments['fieldId'], fn (CustomAttribute $field) => $this->writer()->setActive($field, false));
                 $this->resetFieldsCache();
             });
     }
@@ -219,18 +226,18 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
     {
         return Action::make('deleteField')
             ->label(__('filament-actions::delete.single.label'))
-            ->modalHeading(fn (array $arguments): string => __('custom-fields::custom-fields.field.actions.delete_modal_heading', ['name' => $this->findField($arguments['fieldId'])?->name]))
+            ->modalHeading(fn (array $arguments): string => __('custom-attributes::custom-attributes.field.actions.delete_modal_heading', ['name' => $this->findField($arguments['fieldId'])?->name]))
             ->modalDescription(function (array $arguments): string {
                 $holders = $this->countRecordsHoldingAValue($arguments['fieldId']);
 
-                return trans_choice('custom-fields::custom-fields.field.actions.delete_modal_description', $holders, ['count' => Number::format($holders)]);
+                return trans_choice('custom-attributes::custom-attributes.field.actions.delete_modal_description', $holders, ['count' => Number::format($holders)]);
             })
-            ->modalSubmitActionLabel(__('custom-fields::custom-fields.field.actions.delete_submit'))
+            ->modalSubmitActionLabel(__('custom-attributes::custom-attributes.field.actions.delete_submit'))
             ->requiresConfirmation()
             ->icon('lucide-trash')
             ->color('danger')
             ->action(function (array $arguments): void {
-                if ($this->writeOrNotify($arguments['fieldId'], fn (CustomField $field) => $this->writer()->delete($field))) {
+                if ($this->writeOrNotify($arguments['fieldId'], fn (CustomAttribute $field) => $this->writer()->delete($field))) {
                     $this->dispatch('fields-changed');
                 }
 
@@ -247,11 +254,12 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
     public function createFieldAction(): Action
     {
         return Action::make('createField')
-            ->label(__('custom-fields::custom-fields.field.form.add_field'))
+            ->label(__('custom-attributes::custom-attributes.field.form.add_field'))
             ->icon('lucide-plus')
-            ->model(CustomFields::customFieldModel())
+            ->model(CustomAttributes::customAttributeModel())
             ->schema(FieldForm::schema())
             ->action(function (array $data, Schema $schema): void {
+                $data = FieldForm::withOptionsFromSections($data);
                 $this->writeForm($schema, fn () => $this->writer()->create($this->entityType, $data));
                 $this->resetFieldsCache();
                 $this->dispatch('fields-changed');
@@ -262,6 +270,6 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
 
     public function render(): View
     {
-        return view('custom-fields::livewire.manage-fields-table');
+        return view('custom-attributes::livewire.manage-fields-table');
     }
 }

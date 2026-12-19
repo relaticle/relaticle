@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Resources\PeopleResource\Pages;
 
 use App\Filament\Actions\ImportExportActionGroup;
-use App\Filament\Concerns\HasCustomFieldColumns;
+use App\Filament\Concerns\HasCustomAttributeColumns;
 use App\Filament\Concerns\HasViewSwitcher;
 use App\Filament\Exports\PeopleExporter;
 use App\Filament\Resources\PeopleResource;
@@ -21,7 +21,7 @@ use Relaticle\ImportWizard\Filament\Pages\ImportPeople;
 
 final class ListPeople extends ListRecords
 {
-    use HasCustomFieldColumns;
+    use HasCustomAttributeColumns;
     use HasViewSwitcher;
 
     protected static string $resource = PeopleResource::class;

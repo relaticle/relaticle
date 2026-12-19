@@ -30,7 +30,11 @@
 @source '../../../../packages/EmailIntegration/resources';
 @source '../../../../packages/EmailIntegration/src';
 
-/* Custom Fields */
+/* Enrichment */
+@source '../../../../packages/Enrichment/resources';
+@source '../../../../packages/Enrichment/src';
+
+/* Custom Attributes */
 @source '../../../../packages/CustomAttributes/resources';
 @source '../../../../packages/CustomAttributes/src';
 
@@ -1000,6 +1004,39 @@ a.fi-linked-records-chip {
     @apply border-r border-gray-200/60 dark:border-gray-800;
 }
 
+/* The lazy table's first paint: real column headings over pulsing bars, so the rows land where the bars were. */
+.fi-ta-skeleton {
+    @apply w-full;
+
+    & .fi-ta-resizable-table thead th {
+        @apply bg-(--surface-table-head-bg);
+    }
+
+    & .fi-ta-cell {
+        @apply px-3 py-2 sm:first-of-type:ps-6 sm:last-of-type:pe-6;
+    }
+
+    & .fi-ta-skeleton-trailing-cell {
+        @apply w-auto min-w-56;
+    }
+
+    & thead .fi-ta-skeleton-trailing-cell {
+        @apply py-1.5;
+    }
+
+    & .fi-ta-skeleton-bar,
+    & .fi-ta-skeleton-box {
+        @apply block h-3.5;
+        animation: var(--loading-skeleton-animation);
+        background-color: var(--loading-skeleton-bg);
+        border-radius: var(--loading-skeleton-border-radius);
+    }
+
+    & .fi-ta-skeleton-box {
+        @apply size-4;
+    }
+}
+
 /* Rounded corners only. overflow-hidden made this box Floating UI's flip
    clipping ancestor. Row action menus teleport out so they stay visible, then
    flip to the top of a short relation-manager table and cover + New / Attach. */
@@ -1164,7 +1201,8 @@ a.fi-linked-records-chip {
     & > .fi-ta-actions {
         @apply max-sm:order-last;
 
-        &:has(> :not([style*='display: none'])) {
+        /* The gap sits on the first visible action, so a wrapper whose actions x-show hid takes no room. */
+        & > :not([style*='display: none']):not(:not([style*='display: none']) ~ *) {
             @apply max-sm:ms-3;
         }
     }
@@ -1354,9 +1392,49 @@ html.fi-record-stacked .fi-record-layout {
 
     /* Safari clips a fixed submenu to this scroller, so the "..." menu's folder submenu was cut at the rail's edge.
        Sticky makes the rail a stacking context, so it rises to the top while its menu is open or the pane's timeline paints over it. */
-    &:has(.fi-record-rail-actions .fi-dropdown-panel[style*='display: block']) {
+    &:has(.fi-record-rail-actions .fi-dropdown-trigger [aria-expanded='true']) {
         @apply z-infinity overflow-visible;
     }
+}
+
+.fi-record-skeleton {
+    @apply py-1.5;
+
+    .fi-record-overview-card& {
+        @apply px-2;
+    }
+}
+
+.fi-record-skeleton-row {
+    @apply flex h-8 items-center gap-2.5;
+
+    .fi-record-overview-card > & {
+        @apply px-2;
+    }
+
+    & > span {
+        @apply animate-pulse rounded-full bg-gray-200/80 motion-reduce:animate-none dark:bg-white/10;
+    }
+
+    &:nth-child(3n + 2) > .fi-record-skeleton-text {
+        @apply w-1/3;
+    }
+
+    &:nth-child(3n) > .fi-record-skeleton-text {
+        @apply w-2/5;
+    }
+}
+
+.fi-record-skeleton-dot {
+    @apply size-5 shrink-0;
+}
+
+.fi-record-skeleton-text {
+    @apply h-2.5 w-1/2;
+}
+
+.fi-record-skeleton-meta {
+    @apply ms-auto h-2.5 w-12 shrink-0;
 }
 
 .fi-record-pane {
@@ -1376,6 +1454,18 @@ html.fi-record-stacked .fi-record-layout {
 
     .fi-record-overview-card {
         @apply overflow-hidden rounded-xl bg-(--surface-block-bg) ring-1 ring-(--surface-block-border);
+    }
+
+    .fi-record-overview-empty {
+        @apply flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-(--surface-block-border) px-4 py-6 text-center text-sm text-gray-500 dark:text-gray-400;
+    }
+
+    .fi-record-overview-empty-icon {
+        @apply flex size-9 shrink-0 items-center justify-center rounded-full bg-gray-100 text-gray-400 dark:bg-white/5 dark:text-gray-500;
+
+        & .fi-icon {
+            @apply size-4;
+        }
     }
 
     .fi-record-highlights .fi-grid {
@@ -2034,26 +2124,22 @@ html.fi-record-stacked .fi-record-layout {
     @apply flex flex-col gap-0 p-0;
 }
 
-/* The rule between lists is Filament's panel `divide-y`; a border here would draw a second one. */
-.fi-dropdown-list:not(:last-child) {
-    @apply pb-1;
-}
-
-.fi-dropdown-list:not(:first-child) {
-    @apply pt-1;
-}
-
-/* `x-show` hides a group with an inline style, which `:first-child` and `:last-child` still count. */
-:where(.fi-dropdown-panel > :not(:has(~ :not([style*='display: none'])))) {
+/* `x-show` hides a group with an inline style, which `divide-y` still counts, so the rule tops each group after a visible
+   one. Read that style only through sibling selectors: inside :has() it restyled the page on every x-show toggle. */
+.fi-dropdown-panel > * {
     @apply border-b-0;
 }
 
-.fi-dropdown-list:not(:has(~ :not([style*='display: none']))) {
-    @apply pb-0;
+.fi-dropdown-panel > :not([style*='display: none']) ~ :not([style*='display: none']) {
+    @apply border-t border-gray-100 dark:border-white/5;
 }
 
-.fi-dropdown-list:not(:not([style*='display: none']) ~ *) {
-    @apply pt-0;
+.fi-dropdown-panel > :not([style*='display: none']) ~ .fi-dropdown-list:not([style*='display: none']) {
+    @apply pt-1;
+}
+
+.fi-dropdown-panel > .fi-dropdown-list:not([style*='display: none']) ~ :not([style*='display: none']) {
+    @apply mt-1;
 }
 
 .fi-dropdown-list-item {
@@ -2412,7 +2498,11 @@ html.fi-record-stacked .fi-record-layout {
     --ff-card-ring: var(--surface-block-border);
     --ff-gap: 0.75rem;
     --ff-inset: 0.75rem;
-    --ff-card-gap: 0.5rem;
+    --ff-card-gap: 0.625rem;
+    --ff-card-row-gap: 0.5rem;
+    --ff-card-detail-gap: 0.25rem;
+    --ff-card-chip-height: 1.25rem;
+    --ff-card-chip-radius: 0.375rem;
     --ff-card-label: 6.5rem;
     --ff-card-padding: 0.75rem;
     --ff-overlay-radius: var(--radius-menu);
@@ -2435,6 +2525,70 @@ html.fi-record-stacked .fi-record-layout {
 
 .ff-board .ff-card {
     margin-bottom: 0;
+}
+
+.ff-board .ff-card-body {
+    gap: var(--ff-card-row-gap);
+
+    .ff-card-title {
+        font-weight: 570;
+        letter-spacing: -0.012em;
+        text-wrap: pretty;
+    }
+
+    > .fi-sc > .fi-grid-col:first-child:has(.fi-board-description) {
+        margin-block-start: calc(var(--ff-card-detail-gap) - var(--ff-card-row-gap));
+    }
+
+    .fi-board-description {
+        font-size: 0.8125rem;
+        line-height: 1.125rem;
+        @apply text-gray-600 dark:text-gray-400;
+    }
+
+    .fi-board-amount {
+        font-weight: 600;
+    }
+
+    .fi-board-metadata {
+        gap: 0.375rem 0.625rem;
+
+        > * {
+            min-width: 0;
+            max-width: 100%;
+            overflow-wrap: anywhere;
+        }
+
+        > :last-child:not(:first-child):has(.fi-in-image) {
+            margin-inline-start: auto;
+        }
+    }
+
+    :is(.fi-board-metadata, .fi-board-card-row) :is(.fi-in-text-item, .fi-badge) {
+        display: inline-flex;
+        min-height: var(--ff-card-chip-height);
+        gap: var(--ff-card-detail-gap);
+        font-size: var(--text-xs);
+        font-variant-numeric: tabular-nums;
+        align-items: center;
+
+        .fi-icon {
+            @apply m-0 size-3.5 shrink-0 text-current;
+        }
+    }
+
+    .fi-in-text-has-badges {
+        flex-wrap: wrap;
+    }
+
+    .fi-badge {
+        border-radius: var(--ff-card-chip-radius);
+        padding: 0.125rem 0.375rem;
+        line-height: 1rem;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        box-shadow: none;
+    }
 }
 
 .ff-board .ff-column-header {
@@ -2860,8 +3014,9 @@ html.fi-record-stacked .fi-record-layout {
         padding-top: env(safe-area-inset-top);
     }
 
-    /* The page holds still under an open sheet, as it does under a dialog, so a drag on the sheet never moves it. */
-    html.fi:has(body.fi-panel-app .fi-app-layout):has(.fi-dropdown-panel[x-ref='panel'][style*='display: block'], [data-sheet]:not([x-cloak], [style*='display: none'])) {
+    /* The page holds still under an open sheet, as it does under a dialog, so a drag on the sheet never moves it.
+       Read an open menu from its trigger: a :has() on the panel's inline style restyled the page on every x-show. */
+    html.fi:has(body.fi-panel-app .fi-app-layout):has(.fi-dropdown-trigger [aria-expanded='true'], [data-sheet][data-open]) {
         overflow: hidden;
     }
 }
@@ -2926,24 +3081,24 @@ html.fi-record-stacked .fi-record-layout {
 }
 
 /* The table and board still scroll their own boxes, so those stop while a sheet is open. Hidden keeps the offset. */
-:is(.fi-ta-content-ctn, .ff-columns, .ff-cards):has(.fi-dropdown-panel[x-ref='panel'][style*='display: block']) {
+:is(.fi-ta-content-ctn, .ff-columns, .ff-cards):has(.fi-dropdown-trigger [aria-expanded='true']) {
     @apply max-sm:overflow-hidden!;
 }
 
 /* A sheet or dialog from the page must outrank the topbar and tab bar. The record pane isolates its content at
    level 0, so both bars stop sticking and leave the stacking order, keeping their space so nothing shifts. */
-.fi-app-main-wrapper:has(> .fi-layout :is(.fi-dropdown-panel[x-ref='panel'][style*='display: block'], .fi-modal.fi-modal-open)) > :is(.fi-topbar-ctn, .fi-bottom-nav) {
+.fi-app-main-wrapper:has(> .fi-layout :is(.fi-dropdown-trigger [aria-expanded='true'], .fi-modal.fi-modal-open)) > :is(.fi-topbar-ctn, .fi-bottom-nav) {
     @apply max-sm:static max-sm:z-auto;
 }
 
 /* A stacked row's actions cell must outrank the table header. */
-.fi-ta-cell:has(.fi-dropdown-panel[x-ref='panel'][style*='display: block']) {
+.fi-ta-cell:has(.fi-dropdown-trigger [aria-expanded='true']) {
     @apply max-sm:z-40;
 }
 
 /* Each table toolbar (z-21) is a stacking context, which traps its sheet at 21 beside the next table's toolbar,
    and a record pane isolates its tables. The table holding an open sheet outranks its later siblings. */
-:is(.fi-ta-ctn, .fi-ta-header-ctn):not(.fi-modal *):has(.fi-dropdown-panel[x-ref='panel'][style*='display: block']) {
+:is(.fi-ta-ctn, .fi-ta-header-ctn):not(.fi-modal *):has(.fi-dropdown-trigger [aria-expanded='true']) {
     @apply max-sm:z-40;
 }
 

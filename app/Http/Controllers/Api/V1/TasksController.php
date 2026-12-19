@@ -56,7 +56,7 @@ final readonly class TasksController
     {
         Gate::authorize('view', $task);
 
-        $task->loadMissing('customFieldValues.customField.options');
+        $task->loadMissing('customAttributeValues.customAttribute.options');
 
         return new TaskResource($task);
     }

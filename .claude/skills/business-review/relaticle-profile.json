@@ -1,8 +1,8 @@
 {
-  "what_it_does": "Relaticle is an open-source Laravel CRM (Filament v5 + Livewire v4): companies, people, opportunities, tasks and notes with team-based multi-tenancy, per-tenant custom fields, a CSV import wizard, a Sanctum REST API, an AI chat assistant with credit billing and tool-call approvals, and an internal sysadmin panel.",
+  "what_it_does": "Relaticle is an open-source Laravel CRM (Filament v5 + Livewire v4): companies, people, opportunities, tasks and notes with team-based multi-tenancy, per-tenant custom attributes, a CSV import wizard, a Sanctum REST API, an AI chat assistant with credit billing and tool-call approvals, and an internal sysadmin panel.",
   "domain": "CRM SaaS",
   "user_roles": ["team-owner", "team-member", "sysadmin", "api-consumer", "guest"],
-  "sensitive_areas": ["auth", "billing", "credit", "subscription", "tenant", "custom_field", "import", "chat", "policy", "data-deletion"],
+  "sensitive_areas": ["auth", "billing", "credit", "subscription", "tenant", "custom_attribute", "import", "chat", "policy", "data-deletion"],
   "stack": { "language": "php", "framework": "laravel", "ui_layer": "filament+livewire" },
   "serve_url": "https://relaticle.test",
   "panel_urls": {

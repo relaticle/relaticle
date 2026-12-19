@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Helpers;
 
-use App\Models\CustomField;
-use App\Models\CustomFieldValue;
-use Relaticle\CustomAttributes\Data\CustomFieldSettingsData;
+use App\Models\CustomAttribute;
+use App\Models\CustomAttributeValue;
+use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
 use Relaticle\ImportWizard\Data\ColumnData;
 use Relaticle\ImportWizard\Enums\ImportEntityType;
 use Relaticle\ImportWizard\Enums\ImportStatus;
@@ -127,14 +127,14 @@ final class ImportExecutionFixture
     /**
      * @param  list<string>  $options
      */
-    public static function customField(
+    public static function customAttribute(
         object $context,
         string $code,
         string $type,
         string $entityType = 'people',
         array $options = [],
-    ): CustomField {
-        $customField = CustomField::forceCreate([
+    ): CustomAttribute {
+        $customAttribute = CustomAttribute::forceCreate([
             'tenant_id' => $context->workspace->id,
             'code' => $code,
             'name' => ucfirst(str_replace('_', ' ', $code)),
@@ -143,31 +143,31 @@ final class ImportExecutionFixture
             'sort_order' => 1,
             'active' => true,
             'system_defined' => false,
-            'settings' => new CustomFieldSettingsData,
+            'settings' => new CustomAttributeSettingsData,
         ]);
 
         foreach ($options as $index => $optionName) {
-            $customField->options()->forceCreate([
-                'custom_field_id' => $customField->id,
+            $customAttribute->options()->forceCreate([
+                'custom_attribute_id' => $customAttribute->id,
                 'tenant_id' => $context->workspace->id,
                 'name' => $optionName,
                 'sort_order' => $index + 1,
             ]);
         }
 
-        return $customField->fresh();
+        return $customAttribute->fresh();
     }
 
-    public static function customFieldValue(
+    public static function customAttributeValue(
         object $context,
         string $entityId,
-        string $customFieldId,
-    ): ?CustomFieldValue {
-        return CustomFieldValue::query()
+        string $customAttributeId,
+    ): ?CustomAttributeValue {
+        return CustomAttributeValue::query()
             ->withoutGlobalScopes()
             ->where('tenant_id', $context->workspace->id)
             ->where('entity_id', $entityId)
-            ->where('custom_field_id', $customFieldId)
+            ->where('custom_attribute_id', $customAttributeId)
             ->first();
     }
 }

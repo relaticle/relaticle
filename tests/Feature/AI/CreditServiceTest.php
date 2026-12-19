@@ -172,7 +172,7 @@ it('resets period credits', function (): void {
     $this->service->resetPeriod($this->workspace);
 
     $balance = AiCreditBalance::query()->where('workspace_id', $this->workspace->getKey())->first();
-    expect($balance->credits_remaining)->toBe(Plan::Free->credits())
+    expect($balance->credits_remaining)->toBe(Plan::Baseline->credits())
         ->and($balance->credits_used)->toBe(0)
         ->and($balance->period_starts_at->format('Y-m-d'))->toBe('2026-04-01');
 });

@@ -22,7 +22,7 @@ use App\Filament\Pages\CreateWorkspace;
 use App\Filament\Pages\Dashboard;
 use App\Filament\Pages\EditWorkspace;
 use App\Filament\Pages\Workspace\ActivityLog;
-use App\Filament\Pages\Workspace\CustomFields;
+use App\Filament\Pages\Workspace\CustomAttributes;
 use App\Filament\Pages\Workspace\Members;
 use App\Filament\Resources\CompanyResource\Pages\ListCompanies;
 use App\Filament\Resources\NoteResource\Pages\ManageNotes;
@@ -102,9 +102,9 @@ use Laravel\Jetstream\Features;
 use Laravel\Pennant\Feature;
 use Livewire\Livewire;
 use Relaticle\ActivityLog\Filament\ActivityLogPlugin;
-use Relaticle\CustomAttributes\CustomFields as CustomFieldsConfig;
-use Relaticle\CustomAttributes\CustomFieldsPlugin;
-use Relaticle\CustomAttributes\Models\Contracts\HasCustomFields;
+use Relaticle\CustomAttributes\CustomAttributes as CustomAttributesConfig;
+use Relaticle\CustomAttributes\CustomAttributesPlugin;
+use Relaticle\CustomAttributes\Models\Contracts\HasCustomAttributes;
 use Relaticle\EmailIntegration\ActivityLog\TimelineEventRenderer;
 use Throwable;
 
@@ -113,6 +113,8 @@ final class AppPanelProvider extends PanelProvider
     public const string SIDEBAR_FOOTER_ACTIONS = 'app::sidebar.footer.actions';
 
     private const int DEFAULT_PAGINATION_PAGE_OPTION = 25;
+
+    private const int SKELETON_ROWS = 12;
 
     private const array LIST_PAGES = [ListCompanies::class, ListPeople::class, ListOpportunities::class, ManageTasks::class, ManageNotes::class];
 
@@ -126,7 +128,7 @@ final class AppPanelProvider extends PanelProvider
             ->iconPosition('before')
             ->databaseTransaction(fn (): bool => $this->isCurrentPanel()
                 && ($action instanceof CreateAction || $action instanceof EditAction || $action->getName() === 'edit')
-                && is_a($action->getModel() ?? '', HasCustomFields::class, true)));
+                && is_a($action->getModel() ?? '', HasCustomAttributes::class, true)));
 
         Livewire::listen('exception', function (object $component, Throwable $exception): void {
             if (! $this->isCurrentPanel() || ! $component instanceof HasActions || ! $exception instanceof ValidationException) {
@@ -134,7 +136,7 @@ final class AppPanelProvider extends PanelProvider
             }
 
             foreach ($exception->errors() as $attribute => $messages) {
-                if (str_starts_with($attribute, 'custom_fields.')) {
+                if (str_starts_with($attribute, 'custom_attributes.')) {
                     Notification::make()->title($messages[0])->danger()->send();
 
                     break;
@@ -205,13 +207,25 @@ final class AppPanelProvider extends PanelProvider
                     ? view('filament.app.tables.pagination-footer', ['table' => $table])
                     : null)
                 ->persistColumnsInSession(false)
+                ->lazyLoaded()
+                ->loadingPlaceholder(fn (Table $table): View => $this->loadingPlaceholder($table))
             : $table);
     }
 
-    private function useCustomFieldDateFormats(string $locale): void
+    private function loadingPlaceholder(Table $table): View
     {
-        CustomFieldsConfig::useDateDisplayFormat(trans('formats.php.date', [], $locale));
-        CustomFieldsConfig::useDateTimeDisplayFormat(trans('formats.php.date_time', [], $locale));
+        return view('filament.app.tables.loading-placeholder', [
+            'columns' => $table->getVisibleColumns(),
+            'rows' => self::SKELETON_ROWS,
+            'selectable' => $table->isSelectionEnabled(),
+            'stackedOnMobile' => $table->isStackedOnMobile(),
+        ]);
+    }
+
+    private function useCustomAttributeDateFormats(string $locale): void
+    {
+        CustomAttributesConfig::useDateDisplayFormat(trans('formats.php.date', [], $locale));
+        CustomAttributesConfig::useDateTimeDisplayFormat(trans('formats.php.date_time', [], $locale));
     }
 
     private function formatDateTimesInSchemas(): void
@@ -220,8 +234,8 @@ final class AppPanelProvider extends PanelProvider
             ? $schema->defaultDateDisplayFormat(fn (): string => __('formats.php.date'))->defaultDateTimeDisplayFormat(fn (): string => __('formats.php.date_time'))
             : $schema);
 
-        $this->useCustomFieldDateFormats(app()->getLocale());
-        Event::listen(LocaleUpdated::class, fn (LocaleUpdated $event) => $this->useCustomFieldDateFormats($event->locale));
+        $this->useCustomAttributeDateFormats(app()->getLocale());
+        Event::listen(LocaleUpdated::class, fn (LocaleUpdated $event) => $this->useCustomAttributeDateFormats($event->locale));
     }
 
     /**
@@ -277,16 +291,16 @@ final class AppPanelProvider extends PanelProvider
         return [$onePage, $onePage * 2, $onePage * 4];
     }
 
-    private function customFieldsPlugin(): CustomFieldsPlugin
+    private function customAttributesPlugin(): CustomAttributesPlugin
     {
-        return CustomFieldsPlugin::make()
+        return CustomAttributesPlugin::make()
             ->authorize(function (): bool {
                 $user = auth()->user();
 
                 return $user instanceof User
                     && $user->hasWorkspaceCapability(Filament::getTenant()?->getKey(), WorkspaceCapability::FieldsManage);
             })
-            ->managementPage(CustomFields::class)
+            ->managementPage(CustomAttributes::class)
             ->optionColors(OptionColor::options(...));
     }
 
@@ -587,10 +601,10 @@ final class AppPanelProvider extends PanelProvider
                 Route::get('/{tenant}/team/{page?}', fn (string $tenant, ?string $page = null) => redirect()->to(match ($page) {
                     'members' => Members::getUrl(['tenant' => $tenant]),
                     'activity' => ActivityLog::getUrl(['tenant' => $tenant]),
-                    'custom-fields' => CustomFields::getUrl(['tenant' => $tenant]),
+                    'custom-attributes' => CustomAttributes::getUrl(['tenant' => $tenant]),
                     default => EditWorkspace::getUrl(['tenant' => $tenant]),
                 }, status: 301))
-                    ->where('page', 'members|activity|custom-fields')
+                    ->where('page', 'members|activity|custom-attributes')
                     ->name('team.redirect');
             })
             ->breadcrumbs(false)
@@ -613,7 +627,7 @@ final class AppPanelProvider extends PanelProvider
             ])
             ->tenantMiddleware($this->tenantMiddlewareStack(), isPersistent: true)
             ->plugins([
-                $this->customFieldsPlugin(),
+                $this->customAttributesPlugin(),
                 ActivityLogPlugin::make()
                     ->renderers(array_fill_keys(
                         array_column(AppEventPalette::cases(), 'value'),

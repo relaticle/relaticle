@@ -1,6 +1,6 @@
 name: Olivia Carter
 company: horizon_labs
-custom_fields:
+custom_attributes:
   emails:
     - olivia@horizonlabs.io
   phone_number: "+14155550120"

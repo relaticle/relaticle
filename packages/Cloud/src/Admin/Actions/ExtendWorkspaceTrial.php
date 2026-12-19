@@ -48,6 +48,7 @@ final readonly class ExtendWorkspaceTrial
             $locked->forceFill([
                 'plan' => Plan::Pro,
                 'trial_ends_at' => $endsAt,
+                'admin_trial_ends_at' => $endsAt,
                 'pro_trial_used_at' => $locked->pro_trial_used_at ?? now(),
             ])->save();
 

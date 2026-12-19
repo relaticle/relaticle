@@ -16,7 +16,7 @@ final class ToggleFieldType extends BaseFieldType
     {
         return FieldSchema::boolean()
             ->key('toggle')
-            ->label(__('custom-fields::custom-fields.field_types.toggle'))
+            ->label(__('custom-attributes::custom-attributes.field_types.toggle'))
             ->icon('lucide-sliders-horizontal')
             ->formComponent(ToggleComponent::class)
             ->tableColumn(IconColumn::class)

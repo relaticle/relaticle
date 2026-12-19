@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Scribe\Strategies;
 
 use App\Enums\CrmEntity;
-use App\Queries\CustomFieldFilterSchema;
+use App\Queries\CustomAttributeFilterSchema;
 use App\Queries\EntityFilters;
-use App\Support\CustomFields\CustomFieldOptionMap;
+use App\Support\CustomAttributes\CustomAttributeOptionMap;
 use Knuckles\Camel\Extraction\ExtractedEndpointData;
 use Knuckles\Scribe\Extracting\Strategies\Strategy;
 
@@ -15,9 +15,9 @@ final class GetFromSpatieQueryBuilder extends Strategy
 {
     use DescribesListEndpoint;
 
-    public const array CUSTOM_FIELD_EXAMPLES = [
-        'opportunities' => 'filter[custom_fields][stage][$in]=Qualification,Prospecting',
-        'people' => 'filter[custom_fields][emails][domain][$not_in]=acme.com',
+    public const array CUSTOM_ATTRIBUTE_EXAMPLES = [
+        'opportunities' => 'filter[custom_attributes][stage][$in]=Qualification,Prospecting',
+        'people' => 'filter[custom_attributes][emails][domain][$not_in]=acme.com',
     ];
 
     /**
@@ -58,28 +58,28 @@ final class GetFromSpatieQueryBuilder extends Strategy
             ];
         }
 
-        $params['filter[custom_fields][{code}][{operator}]'] = [
+        $params['filter[custom_attributes][{code}][{operator}]'] = [
             'type' => 'string',
             'required' => false,
-            'description' => $this->customFieldFilterDescription(),
+            'description' => $this->customAttributeFilterDescription(),
             'example' => null,
         ];
 
         return $params;
     }
 
-    private function customFieldFilterDescription(): string
+    private function customAttributeFilterDescription(): string
     {
         return implode(' ', [
-            'Filter by a custom attribute (custom field) value.',
-            CustomFieldFilterSchema::operatorSummary(),
+            'Filter by a custom attribute value.',
+            CustomAttributeFilterSchema::operatorSummary(),
             'In a query string $is_empty also takes 1 or 0.',
-            CustomFieldOptionMap::choiceRule(),
+            CustomAttributeOptionMap::choiceRule(),
             'An unknown one returns 422. Choice lists split on commas, so repeat the parameter with [] when a label contains a comma.',
-            CustomFieldFilterSchema::valueRules(),
+            CustomAttributeFilterSchema::valueRules(),
             'Repeat [] to send several values.',
             EntityFilters::limits(),
-            'Examples: '.implode(' and ', self::CUSTOM_FIELD_EXAMPLES).'.',
+            'Examples: '.implode(' and ', self::CUSTOM_ATTRIBUTE_EXAMPLES).'.',
         ]);
     }
 }

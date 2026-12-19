@@ -23,7 +23,7 @@ final class CurrencyFieldType extends BaseFieldType
     {
         return FieldSchema::float()
             ->key('currency')
-            ->label(__('custom-fields::custom-fields.field_types.currency'))
+            ->label(__('custom-attributes::custom-attributes.field_types.currency'))
             ->icon('lucide-banknote')
             ->formComponent(CurrencyComponent::class)
             ->tableColumn(CurrencyColumn::class)
@@ -47,15 +47,15 @@ final class CurrencyFieldType extends BaseFieldType
      */
     private function settingsSchema(): array
     {
-        $defaultCode = config('custom-fields.currency.default_code', 'USD');
+        $defaultCode = config('custom-attributes.currency.default_code', 'USD');
 
         return [
-            Fieldset::make(__('custom-fields::custom-fields.currency.fieldset'))
+            Fieldset::make(__('custom-attributes::custom-attributes.currency.fieldset'))
                 ->columnSpanFull()
                 ->columns(2)
                 ->schema([
                     Select::make('settings.additional.currency_code')
-                        ->label(__('custom-fields::custom-fields.currency.currency'))
+                        ->label(__('custom-attributes::custom-attributes.currency.currency'))
                         ->searchable()
                         ->options(fn (): array => CurrencyProvider::getOptions())
                         ->afterStateHydrated(function (Select $component, mixed $state) use ($defaultCode): void {
@@ -67,10 +67,10 @@ final class CurrencyFieldType extends BaseFieldType
                         ->live(),
 
                     Select::make('settings.additional.display_type')
-                        ->label(__('custom-fields::custom-fields.currency.display'))
+                        ->label(__('custom-attributes::custom-attributes.currency.display'))
                         ->options([
-                            'symbol' => __('custom-fields::custom-fields.currency.display_options.symbol'),
-                            'code' => __('custom-fields::custom-fields.currency.display_options.code'),
+                            'symbol' => __('custom-attributes::custom-attributes.currency.display_options.symbol'),
+                            'code' => __('custom-attributes::custom-attributes.currency.display_options.code'),
                         ])
                         ->afterStateHydrated(function (Select $component, mixed $state): void {
                             if (blank($state)) {
@@ -80,8 +80,8 @@ final class CurrencyFieldType extends BaseFieldType
                         ->required(),
 
                     Select::make('settings.additional.decimal_places')
-                        ->label(__('custom-fields::custom-fields.currency.decimal_places'))
-                        ->helperText(__('custom-fields::custom-fields.currency.decimal_places_helper'))
+                        ->label(__('custom-attributes::custom-attributes.currency.decimal_places'))
+                        ->helperText(__('custom-attributes::custom-attributes.currency.decimal_places_helper'))
                         ->options(function (Get $get): array {
                             $code = $get('settings.additional.currency_code') ?? 'USD';
 

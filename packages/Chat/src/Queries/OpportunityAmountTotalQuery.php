@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Relaticle\Chat\Queries;
 
-use App\Enums\CustomFields\OpportunityField;
-use App\Models\CustomField;
+use App\Enums\CustomAttributes\OpportunityField;
+use App\Models\CustomAttribute;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Number;
 
@@ -24,15 +24,15 @@ final readonly class OpportunityAmountTotalQuery
         $ids = array_values(array_unique(array_merge(...array_values($idsByGroup) ?: [[]])));
         $field = $ids === [] ? null : $this->amountField($workspaceId);
 
-        if (! $field instanceof CustomField) {
+        if (! $field instanceof CustomAttribute) {
             return [];
         }
 
-        $amounts = DB::table('custom_field_values as value')
+        $amounts = DB::table('custom_attribute_values as value')
             ->join('opportunities as opportunity', 'opportunity.id', '=', 'value.entity_id')
             ->where('opportunity.workspace_id', $workspaceId)
             ->whereNull('opportunity.deleted_at')
-            ->where('value.custom_field_id', $field->getKey())
+            ->where('value.custom_attribute_id', $field->getKey())
             ->where('value.entity_type', 'opportunity')
             ->whereIn('value.entity_id', $ids)
             ->whereNotNull('value.float_value')
@@ -57,9 +57,9 @@ final readonly class OpportunityAmountTotalQuery
         return $totals;
     }
 
-    private function amountField(string $workspaceId): ?CustomField
+    private function amountField(string $workspaceId): ?CustomAttribute
     {
-        return once(fn (): ?CustomField => CustomField::query()
+        return once(fn (): ?CustomAttribute => CustomAttribute::query()
             ->withoutGlobalScopes()
             ->where('tenant_id', $workspaceId)
             ->where('entity_type', 'opportunity')

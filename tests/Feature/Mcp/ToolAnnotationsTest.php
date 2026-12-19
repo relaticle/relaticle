@@ -33,7 +33,7 @@ use App\Mcp\Tools\FetchTool;
 use App\Mcp\Tools\GetCrmSchemaTool;
 use App\Mcp\Tools\GetCrmSummaryTool;
 use App\Mcp\Tools\ListActivityTool;
-use App\Mcp\Tools\ListCustomFieldsTool;
+use App\Mcp\Tools\ListCustomAttributesTool;
 use App\Mcp\Tools\Note\AttachNoteToEntitiesTool;
 use App\Mcp\Tools\Note\CreateNoteTool;
 use App\Mcp\Tools\Note\DeleteNoteTool;
@@ -103,7 +103,7 @@ $toolContracts = [
     GetCrmSummaryTool::class => ['title' => 'Get CRM Summary', 'name' => 'get-crm-summary-tool', 'annotations' => $readAnnotations],
     AggregateOpportunitiesTool::class => ['title' => 'Aggregate Opportunities', 'name' => 'aggregate-opportunities-tool', 'annotations' => $readAnnotations],
     ListActivityTool::class => ['title' => 'List CRM Activity', 'name' => 'list-activity-tool', 'annotations' => $readAnnotations],
-    ListCustomFieldsTool::class => ['title' => 'List Custom Attributes', 'name' => 'list-custom-fields-tool', 'annotations' => $readAnnotations],
+    ListCustomAttributesTool::class => ['title' => 'List Custom Attributes', 'name' => 'list-custom-attributes-tool', 'annotations' => $readAnnotations],
     CreateUploadUrlTool::class => ['title' => 'Create Upload URL', 'name' => 'create-upload-url', 'annotations' => $createAnnotations],
     UploadFileTool::class => ['title' => 'Upload File', 'name' => 'upload-file', 'annotations' => $createAnnotations],
     ListCompaniesTool::class => ['title' => 'List Companies', 'name' => 'list-companies-tool', 'annotations' => $readAnnotations],

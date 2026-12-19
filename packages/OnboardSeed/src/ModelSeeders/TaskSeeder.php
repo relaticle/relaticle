@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\OnboardSeed\ModelSeeders;
 
-use App\Enums\CustomFields\TaskField as TaskCustomField;
+use App\Enums\CustomAttributes\TaskField as TaskCustomAttribute;
 use App\Models\Task;
 use App\Models\Workspace;
 use Carbon\CarbonInterface;
@@ -22,10 +22,10 @@ final class TaskSeeder extends BaseModelSeeder
     protected string $entityType = 'tasks';
 
     protected array $fieldCodes = [
-        TaskCustomField::DESCRIPTION->value,
-        TaskCustomField::DUE_DATE->value,
-        TaskCustomField::STATUS->value,
-        TaskCustomField::PRIORITY->value,
+        TaskCustomAttribute::DESCRIPTION->value,
+        TaskCustomAttribute::DUE_DATE->value,
+        TaskCustomAttribute::STATUS->value,
+        TaskCustomAttribute::PRIORITY->value,
     ];
 
     protected function createEntitiesFromFixtures(Workspace $workspace, Authenticatable $user): void
@@ -86,19 +86,19 @@ final class TaskSeeder extends BaseModelSeeder
             'workspace_id' => $workspace->id,
         ];
 
-        $customFields = $data['custom_fields'] ?? [];
+        $customAttributes = $data['custom_attributes'] ?? [];
 
         // Define field mappings for custom processing
         $fieldMappings = [
-            TaskCustomField::DUE_DATE->value => fn (mixed $value): mixed => is_string($value)
+            TaskCustomAttribute::DUE_DATE->value => fn (mixed $value): mixed => is_string($value)
                 ? $this->formatDate($this->evaluateTemplateExpression($value))
                 : $value,
-            TaskCustomField::STATUS->value => 'option',
-            TaskCustomField::PRIORITY->value => 'option',
+            TaskCustomAttribute::STATUS->value => 'option',
+            TaskCustomAttribute::PRIORITY->value => 'option',
         ];
 
-        // Process custom fields using utility method
-        $processedFields = $this->processCustomFieldValues($customFields, $fieldMappings);
+        // Process custom attributes using utility method
+        $processedFields = $this->processCustomAttributeValues($customAttributes, $fieldMappings);
 
         /** @var Task */
         return $this->registerEntityFromFixture($key, $attributes, $processedFields, $workspace, $user);

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\OnboardSeed\ModelSeeders;
 
-use App\Enums\CustomFields\PeopleField as PeopleCustomField;
+use App\Enums\CustomAttributes\PeopleField as PeopleCustomAttribute;
 use App\Models\Company;
 use App\Models\People;
 use App\Models\Workspace;
@@ -20,10 +20,10 @@ final class PeopleSeeder extends BaseModelSeeder
     protected string $entityType = 'people';
 
     protected array $fieldCodes = [
-        PeopleCustomField::EMAILS->value,
-        PeopleCustomField::PHONE_NUMBER->value,
-        PeopleCustomField::JOB_TITLE->value,
-        PeopleCustomField::LINKEDIN->value,
+        PeopleCustomAttribute::EMAILS->value,
+        PeopleCustomAttribute::PHONE_NUMBER->value,
+        PeopleCustomAttribute::JOB_TITLE->value,
+        PeopleCustomAttribute::LINKEDIN->value,
     ];
 
     protected function createEntitiesFromFixtures(Workspace $workspace, Authenticatable $user): void
@@ -59,9 +59,9 @@ final class PeopleSeeder extends BaseModelSeeder
             'company_id' => $company->id,
         ];
 
-        $customFields = $data['custom_fields'] ?? [];
+        $customAttributes = $data['custom_attributes'] ?? [];
 
         /** @var People */
-        return $this->registerEntityFromFixture($key, $attributes, $customFields, $workspace, $user);
+        return $this->registerEntityFromFixture($key, $attributes, $customAttributes, $workspace, $user);
     }
 }

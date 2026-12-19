@@ -20,6 +20,7 @@ use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
@@ -204,13 +205,13 @@ it('shows only the viewed workspace activity, which the tenant scope would other
         ->assertSeeHtml("activity/{$mine->getKey()}");
 });
 
-it('reads a custom-field edit as the update it is, and names the field that moved', function (): void {
+it('reads a custom-attribute edit as the update it is, and names the field that moved', function (): void {
     $workspace = User::factory()->withPersonalWorkspace()->create()->ownedWorkspaces()->firstOrFail();
 
     logWorkspaceActivity($workspace, null, [
-        'event' => 'custom_field_changes',
-        'description' => 'custom_field_changes',
-        'properties' => ['custom_field_changes' => [['label' => 'Deal Stage', 'old' => 'New', 'new' => 'Won']]],
+        'event' => 'custom_attribute_changes',
+        'description' => 'custom_attribute_changes',
+        'properties' => ['custom_attribute_changes' => [['label' => 'Deal Stage', 'old' => 'New', 'new' => 'Won']]],
     ]);
     logWorkspaceActivity($workspace, null, [
         'event' => 'updated',
@@ -223,7 +224,7 @@ it('reads a custom-field edit as the update it is, and names the field that move
         'pageClass' => ViewWorkspace::class,
     ])
         ->assertSuccessful()
-        ->assertDontSee('custom_field_changes')
+        ->assertDontSee('custom_attribute_changes')
         ->assertSee('Deal Stage: New → Won')
         ->assertSee('Name: Acme → Acme Global');
 });
@@ -232,9 +233,9 @@ it('cuts a long change short in the activity table', function (): void {
     $workspace = User::factory()->withPersonalWorkspace()->create()->ownedWorkspaces()->firstOrFail();
 
     logWorkspaceActivity($workspace, null, [
-        'event' => 'custom_field_changes',
-        'description' => 'custom_field_changes',
-        'properties' => ['custom_field_changes' => [['label' => 'Body', 'old' => 'Draft', 'new' => str_repeat('lorem ', 500).'closing words']]],
+        'event' => 'custom_attribute_changes',
+        'description' => 'custom_attribute_changes',
+        'properties' => ['custom_attribute_changes' => [['label' => 'Body', 'old' => 'Draft', 'new' => str_repeat('lorem ', 500).'closing words']]],
     ]);
 
     livewire(ActivityRelationManager::class, [
@@ -471,6 +472,77 @@ it('prefers a live subscription over a trial that has not run out yet', function
     Subscription::factory()->active()->create(['workspace_id' => $workspace->getKey()]);
 
     expect($workspace->fresh()?->billingStatus())->toBe(BillingStatus::Subscribed);
+});
+
+it('shows and filters the same plan before and after trial cleanup', function (): void {
+    Feature::define(Billing::class, true);
+    $expired = BillingStatusFixture::workspace();
+    $expired->forceFill(['plan' => Plan::Pro, 'trial_ends_at' => now()->subMinute()])->save();
+    $paused = BillingStatusFixture::workspace();
+    $paused->forceFill(['pro_trial_used_at' => now()->subDays(15)])->save();
+    $legacy = BillingStatusFixture::workspace();
+    $legacy->forceFill(['hosted_free_grandfathered_at' => now()->subYear()])->save();
+    $trial = BillingStatusFixture::workspace();
+    $trial->forceFill(['plan' => Plan::Pro, 'trial_ends_at' => now()->addDay()])->save();
+
+    foreach ([$expired, $paused] as $workspace) {
+        livewire(ViewWorkspace::class, ['record' => $workspace->getKey()])
+            ->assertSeeTextInOrder(['Trial ended', 'Plan', 'None', 'Hosted access', 'Paused'])
+            ->assertDontSeeText('Baseline');
+    }
+
+    livewire(ListWorkspaces::class)
+        ->filterTable('plan', 'none')
+        ->assertCanSeeTableRecords([$expired, $paused])
+        ->assertCanNotSeeTableRecords([$legacy, $trial])
+        ->filterTable('plan', 'baseline')
+        ->assertCanSeeTableRecords([$legacy])
+        ->assertCanNotSeeTableRecords([$expired, $paused, $trial])
+        ->filterTable('plan', 'pro')
+        ->assertCanSeeTableRecords([$trial])
+        ->assertCanNotSeeTableRecords([$expired, $paused, $legacy]);
+
+    livewire(ListWorkspaces::class)
+        ->filterTable('access', 'paused')
+        ->assertCanSeeTableRecords([$expired, $paused])
+        ->assertCanNotSeeTableRecords([$legacy, $trial])
+        ->filterTable('access', 'active')
+        ->assertCanSeeTableRecords([$legacy, $trial])
+        ->assertCanNotSeeTableRecords([$expired, $paused]);
+});
+
+it('shows a Stripe trial under Trial while preserving the subscription lifecycle', function (bool $hasDate): void {
+    Feature::define(Billing::class, true);
+    $workspace = BillingStatusFixture::workspace();
+    $workspace->forceFill(['plan' => Plan::Scale, 'trial_ends_at' => now()->addDays(5)])->save();
+    $stripeEnd = $hasDate ? now()->addDay()->startOfSecond() : null;
+    Subscription::factory()->create(['workspace_id' => $workspace->getKey(), 'stripe_status' => 'trialing', 'trial_ends_at' => $stripeEnd]);
+
+    expect($workspace->billingStatus())->toBe(BillingStatus::Subscribed);
+    livewire(ViewWorkspace::class, ['record' => $workspace->getRouteKey()])
+        ->assertSchemaComponentStateSet('trial_ends_at', $stripeEnd);
+
+    livewire(ListWorkspaces::class)
+        ->filterTable('billing_status', ['trialing'])
+        ->assertCanSeeTableRecords([$workspace])
+        ->assertTableColumnStateSet('billing_status', BillingStatus::Trialing, $workspace)
+        ->filterTable('billing_status', ['subscribed'])
+        ->assertCanNotSeeTableRecords([$workspace]);
+})->with([true, false]);
+
+it('distinguishes recorded payments from an active subscription in workspace details', function (): void {
+    withHostedBilling();
+    $workspace = BillingStatusFixture::workspace();
+    $workspace->forceFill(['plan' => Plan::Pro])->save();
+    $subscription = Subscription::factory()->create(['workspace_id' => $workspace->getKey(), 'stripe_status' => 'active']);
+
+    livewire(ViewWorkspace::class, ['record' => $workspace->getKey()])
+        ->assertSeeTextInOrder(['Subscribed', __('cloud::admin.workspace_billing.payment_history'), __('cloud::admin.workspace_billing.no_payment'), __('cloud::admin.workspace_billing.premium_ai'), __('cloud::admin.workspace_billing.no')]);
+
+    DB::table('paid_subscriptions')->insert(['stripe_id' => $subscription->stripe_id, 'invoice_id' => 'in_test', 'paid_at' => now()]);
+
+    livewire(ViewWorkspace::class, ['record' => $workspace->getKey()])
+        ->assertSeeTextInOrder([__('cloud::admin.workspace_billing.payment_history'), __('cloud::admin.workspace_billing.payment_recorded'), __('cloud::admin.workspace_billing.premium_ai'), __('cloud::admin.workspace_billing.yes')]);
 });
 
 it('shows billing, plan and trial while billing is on', function (): void {

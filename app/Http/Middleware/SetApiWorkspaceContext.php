@@ -75,7 +75,10 @@ final readonly class SetApiWorkspaceContext
         User::addGlobalScope(self::USER_SCOPE, fn (Builder $query): Builder => $query->memberOf($workspace));
         resolve(CurrentWorkspace::class)->set($workspace);
 
-        return $next($request);
+        $response = $next($request);
+        $response->headers->addCacheControlDirective('no-store');
+
+        return $response;
     }
 
     public function terminate(): void

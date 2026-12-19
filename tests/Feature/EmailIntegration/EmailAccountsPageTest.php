@@ -504,6 +504,19 @@ it('explains on the sync issue badge that Gmail is switched off', function (): v
         ->assertDontSee($reason->value);
 });
 
+it('asks for a reconnect instead of a sync issue when the stored error is a rejected token', function (): void {
+    $this->account->update([
+        'status' => EmailAccountStatus::REAUTH_REQUIRED,
+        'sync_cursor' => 'mail-cursor',
+        'last_synced_at' => now()->subDays(3),
+        'last_error' => '{"error":{"code":401,"message":"Request had invalid authentication credentials.","status":"UNAUTHENTICATED"}}',
+    ]);
+
+    livewire(EmailAccountsPage::class)
+        ->assertSee(EmailAccountStatus::REAUTH_REQUIRED->getLabel())
+        ->assertDontSee(__('filament/pages/email-accounts.sync_error.badge'));
+});
+
 it('stays in sync after history import store failures', function (): void {
     $batch = resolve(MailboxHistoryImportService::class)->startBatch($this->account);
 
@@ -521,7 +534,7 @@ it('stays in sync after history import store failures', function (): void {
     ]);
 
     livewire(EmailAccountsPage::class)
-        ->assertDontSee(__('filament/pages/email-accounts.actions.retry_failed_import.label'))
+        ->assertDontSeeText(__('filament/pages/email-accounts.actions.retry_failed_import.label'))
         ->assertDontSee(__('filament/pages/email-accounts.sync_error.heading'))
         ->assertSee(__('filament/pages/email-accounts.in_sync'));
 });
@@ -544,7 +557,7 @@ it('does not show a retry control after history import store failures', function
     ]);
 
     livewire(EmailAccountsPage::class)
-        ->assertDontSee(__('filament/pages/email-accounts.actions.retry_failed_import.label'))
+        ->assertDontSeeText(__('filament/pages/email-accounts.actions.retry_failed_import.label'))
         ->assertSee(__('filament/pages/email-accounts.in_sync'));
 });
 

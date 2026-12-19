@@ -1,0 +1,40 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'action' => 'Arricchisci',
+    'request_id' => 'L’ID di arricchimento restituito da request-enrichment-tool.',
+    'record_id' => 'L’ULID della persona restituito dalla ricerca.',
+    'suggestion_id' => 'L’ID del suggerimento scelto dall’utente in questa revisione.',
+    'find' => 'Cerca profilo LinkedIn',
+    'live' => 'Condividi solo dati ottenuti da una fonte diversa da email e calendari sincronizzati. La ricerca invia i dati seguenti e usa una delle :limit ricerche mensili di HQ.',
+    'email' => 'Descovo tramite Treg: :email',
+    'fallback' => 'Se l’email non dà risultati, HarvestAPI usa questi dati tramite Treg: :inputs',
+    'review' => 'Scegli un profilo per salvare solo il suo URL di LinkedIn. I suggerimenti scadono tra 10 minuti.',
+    'profile' => 'Profilo LinkedIn',
+    'open' => 'Apri profilo',
+    'save' => 'Salva URL LinkedIn',
+    'dismiss' => 'Scarta',
+    'saved' => 'URL LinkedIn salvato.',
+    'choose' => 'Seleziona un profilo prima di salvare.',
+    'restricted' => 'Ricerca non disponibile. Questa persona deve avere un indirizzo email individuale e nessuna restrizione attiva.',
+    'busy' => 'È già in corso una ricerca. Riprova al termine.',
+    'budget' => 'Il budget residuo di HQ per oggi non copre questa ricerca.',
+    'limit' => 'HQ ha esaurito le ricerche di questo mese. Il limite si azzera il primo giorno del mese alle 00:00 UTC.',
+    'expired' => 'Questa verifica è scaduta o è stata chiusa. Avvia una nuova ricerca.',
+    'failed' => 'La ricerca non è riuscita. Riprova.',
+    'changed' => 'La scheda o i permessi di ricerca sono cambiati. Controlla la scheda e riprova.',
+    'empty' => 'Nessun profilo LinkedIn corrispondente.',
+    'edit_conflict' => 'Qualcuno ha modificato l’URL LinkedIn. Controlla il valore attuale prima di salvare le modifiche.',
+    'evidence' => [
+        'email' => 'Profilo trovato tramite email.',
+        'name_match' => 'Il nome corrisponde.',
+        'name_missing' => 'Manca il nome completo per il confronto.',
+        'name_conflict' => 'Il nome non corrisponde.',
+        'company_current' => 'Il datore di lavoro attuale corrisponde.',
+        'company_former' => 'Ha lavorato presso :company.',
+        'company_former_unnamed' => 'Un precedente datore di lavoro corrisponde.',
+        'company_none' => 'Nessun datore di lavoro corrisponde.',
+    ],
+];

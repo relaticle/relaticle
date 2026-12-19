@@ -61,3 +61,17 @@ it('redirects a legacy doc slug by the English guides whatever the visitor langu
         ->assertRedirect('/developers/mcp')
         ->assertStatus(301);
 });
+
+it('redirects the help pages that named custom fields to their custom attribute urls', function (string $legacy, string $target): void {
+    $this->get($legacy)
+        ->assertRedirect($target)
+        ->assertStatus(301);
+
+    $this->get($target)->assertOk();
+})->with([
+    ['/help/custom-fields', '/help/custom-attributes'],
+    ['/help/custom-fields/add-and-manage-fields', '/help/custom-attributes/add-and-manage-fields'],
+    ['/help/getting-started/use-custom-fields', '/help/getting-started/use-custom-attributes'],
+    ['/de/help/custom-fields/field-types-you-can-add', '/de/help/custom-attributes/field-types-you-can-add'],
+    ['/help/custom-fields/add-and-manage-fields?utm_source=newsletter', '/help/custom-attributes/add-and-manage-fields?utm_source=newsletter'],
+]);

@@ -1,5 +1,5 @@
 name: Sequoia Capital
-custom_fields:
+custom_attributes:
   domains: www.sequoiacap.com
   icp: true
   linkedin: www.linkedin.com/company/sequoia-capital

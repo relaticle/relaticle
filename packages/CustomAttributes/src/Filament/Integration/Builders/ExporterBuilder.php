@@ -8,9 +8,9 @@ use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Contracts\Container\CircularDependencyException;
 use Illuminate\Support\Collection;
 use Relaticle\CustomAttributes\Contracts\ValueResolvers;
-use Relaticle\CustomAttributes\Facades\CustomFieldsType;
+use Relaticle\CustomAttributes\Facades\CustomAttributesType;
 use Relaticle\CustomAttributes\Filament\Integration\Factories\ExportColumnFactory;
-use Relaticle\CustomAttributes\Models\CustomField;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
 
 final class ExporterBuilder extends BaseBuilder
 {
@@ -23,7 +23,7 @@ final class ExporterBuilder extends BaseBuilder
         $exportColumnFactory = resolve(ExportColumnFactory::class);
 
         return $this->getFields()
-            ->map(function (CustomField $field) use ($exportColumnFactory) {
+            ->map(function (CustomAttribute $field) use ($exportColumnFactory) {
                 $column = $exportColumnFactory->create($field);
 
                 return $column->state(function (mixed $record) use ($field) {
@@ -31,11 +31,11 @@ final class ExporterBuilder extends BaseBuilder
 
                     $value = $valueResolver->resolve(
                         record: $record,
-                        customField: $field,
+                        customAttribute: $field,
                         exportable: true
                     );
 
-                    $transformer = CustomFieldsType::getFieldTypeInstance($field->typeData->key)
+                    $transformer = CustomAttributesType::getFieldTypeInstance($field->typeData->key)
                         ?->configure()
                         ->getExportTransformer();
 

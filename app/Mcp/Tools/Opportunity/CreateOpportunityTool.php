@@ -16,7 +16,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Title;
 
 #[Title('Create Opportunity')]
-#[Description('Add an opportunity (deal), optionally linked to a company and a contact person. Stage, amount and close date are custom attributes. Field codes and option labels differ per workspace, so call get-crm-schema-tool for opportunities before setting a custom attribute (custom field).')]
+#[Description('Add an opportunity (deal), optionally linked to a company and a contact person. Stage, amount and close date are custom attributes. Field codes and option labels differ per workspace, so call get-crm-schema-tool for opportunities before setting a custom attribute.')]
 final class CreateOpportunityTool extends BaseCreateTool
 {
     use OperatesOnCrmEntity;

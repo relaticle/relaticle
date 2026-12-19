@@ -22,7 +22,7 @@ trait BuildsRelationshipResponse
             $model->loadCount($countRelations);
         }
 
-        $model->loadMissing('customFieldValues.customField.options');
+        $model->loadMissing('customAttributeValues.customAttribute.options');
 
         /** @var class-string<JsonResource> $resourceClass */
         $resourceClass = $this->resourceClass();

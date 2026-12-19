@@ -63,8 +63,8 @@ it('shows an example exchange built from the default pipeline stages', function 
 
     expect($playground)->toHaveCount(1)
         ->and($playground->text())->toContain(
-            __('enums/custom-fields.opportunity.stage.options.proposal_price_quote'),
-            __('enums/custom-fields.opportunity.stage.options.negotiation_review'),
+            __('enums/custom-attributes.opportunity.stage.options.proposal_price_quote'),
+            __('enums/custom-attributes.opportunity.stage.options.negotiation_review'),
         );
 })->with(['claude', 'chatgpt']);
 

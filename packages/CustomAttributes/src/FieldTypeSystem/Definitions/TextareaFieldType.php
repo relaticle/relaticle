@@ -16,7 +16,7 @@ final class TextareaFieldType extends BaseFieldType
     {
         return FieldSchema::text()
             ->key('textarea')
-            ->label(__('custom-fields::custom-fields.field_types.textarea'))
+            ->label(__('custom-attributes::custom-attributes.field_types.textarea'))
             ->icon('lucide-file-text')
             ->formComponent(TextareaFormComponent::class)
             ->tableColumn(TextColumn::class)

@@ -10,11 +10,11 @@ namespace Relaticle\ImportWizard\Enums;
  * Different link types require different storage strategies:
  * - ForeignKey: Direct FK column (e.g., company_id)
  * - MorphToMany: Junction table with polymorphic relationship
- * - CustomFieldValue: Stored in custom_field_values table
+ * - CustomAttributeValue: Stored in custom_attribute_values table
  */
 enum EntityLinkStorage: string
 {
     case ForeignKey = 'foreign_key';
     case MorphToMany = 'morph_to_many';
-    case CustomFieldValue = 'custom_field_value';
+    case CustomAttributeValue = 'custom_attribute_value';
 }

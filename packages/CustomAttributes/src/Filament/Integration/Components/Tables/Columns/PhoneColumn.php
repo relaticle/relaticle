@@ -9,7 +9,7 @@ use Relaticle\CustomAttributes\Filament\Integration\Base\AbstractTableColumn;
 use Relaticle\CustomAttributes\Filament\Integration\Concerns\Tables\ConfiguresColumnLabel;
 use Relaticle\CustomAttributes\Filament\Integration\Concerns\Tables\ConfiguresLinkedValues;
 use Relaticle\CustomAttributes\Filament\Integration\Concerns\Tables\ConfiguresSearchable;
-use Relaticle\CustomAttributes\Models\CustomField;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
 use Relaticle\CustomAttributes\Services\Phone\CountryPhoneService;
 
 final class PhoneColumn extends AbstractTableColumn
@@ -22,17 +22,17 @@ final class PhoneColumn extends AbstractTableColumn
         private readonly CountryPhoneService $phoneService,
     ) {}
 
-    public function make(CustomField $customField): BaseTextColumn
+    public function make(CustomAttribute $customAttribute): BaseTextColumn
     {
-        $column = BaseTextColumn::make($customField->getFieldName())->width('180px');
+        $column = BaseTextColumn::make($customAttribute->getFieldName())->width('180px');
 
-        $this->configureLabel($column, $customField);
-        $this->configureSearchable($column, $customField);
+        $this->configureLabel($column, $customAttribute);
+        $this->configureSearchable($column, $customAttribute);
 
         return $this->configureLinkedValues(
             $column,
-            $customField,
-            __('custom-fields::custom-fields.values.all_phones'),
+            $customAttribute,
+            __('custom-attributes::custom-attributes.values.all_phones'),
             function (mixed $phone): ?array {
                 $entry = $this->normalizeEntry($phone);
 

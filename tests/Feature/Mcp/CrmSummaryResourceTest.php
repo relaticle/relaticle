@@ -5,9 +5,9 @@ declare(strict_types=1);
 use App\Mcp\Resources\CrmSummaryResource;
 use App\Mcp\Servers\RelaticleServer;
 use App\Models\Company;
-use App\Models\CustomField;
-use App\Models\CustomFieldOption;
-use App\Models\CustomFieldValue;
+use App\Models\CustomAttribute;
+use App\Models\CustomAttributeOption;
+use App\Models\CustomAttributeValue;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Task;
@@ -47,7 +47,7 @@ it('returns CRM summary with record counts', function (): void {
 it('includes opportunity pipeline breakdown', function (): void {
     $opp = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
 
-    $stageField = CustomField::query()
+    $stageField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->getKey())
         ->where('entity_type', 'opportunity')
@@ -55,7 +55,7 @@ it('includes opportunity pipeline breakdown', function (): void {
         ->first();
 
     if ($stageField) {
-        $opp->saveCustomFieldValue($stageField, 'Proposal');
+        $opp->saveCustomAttributeValue($stageField, 'Proposal');
     }
 
     $response = RelaticleServer::actingAs($this->user)
@@ -82,18 +82,18 @@ it('keeps unstaged and orphaned-stage opportunities in separate pipeline buckets
     $amountField = opportunityField($this->workspace, 'amount');
 
     $unstaged = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'No Stage']);
-    $unstaged->saveCustomFieldValue($amountField, 1000);
+    $unstaged->saveCustomAttributeValue($amountField, 1000);
 
     $orphaned = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Orphan Stage']);
-    $orphaned->saveCustomFieldValue($amountField, 2000);
-    $orphaned->saveCustomFieldValue($stageField, 'Proposal');
+    $orphaned->saveCustomAttributeValue($amountField, 2000);
+    $orphaned->saveCustomAttributeValue($stageField, 'Proposal');
 
-    $optionId = CustomFieldValue::query()->withoutGlobalScopes()
+    $optionId = CustomAttributeValue::query()->withoutGlobalScopes()
         ->where('entity_id', $orphaned->getKey())
-        ->where('custom_field_id', $stageField->getKey())
+        ->where('custom_attribute_id', $stageField->getKey())
         ->value('string_value');
 
-    CustomFieldOption::query()->withoutGlobalScopes()->whereKey($optionId)->delete();
+    CustomAttributeOption::query()->withoutGlobalScopes()->whereKey($optionId)->delete();
 
     $summary = app(CrmSummaryQuery::class)->get($this->user)['opportunities'];
 
@@ -139,9 +139,9 @@ it('offers the summary to both the user and the assistant', function (): void {
     expect($summary['annotations'])->toBe(['audience' => ['user', 'assistant'], 'priority' => 0.5]);
 });
 
-function opportunityField(Workspace $workspace, string $code): CustomField
+function opportunityField(Workspace $workspace, string $code): CustomAttribute
 {
-    return CustomField::query()
+    return CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $workspace->getKey())
         ->where('entity_type', 'opportunity')

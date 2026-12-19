@@ -238,7 +238,7 @@ php artisan tinker --execute '$c = \App\Models\Company::where("name", "br-rel-te
 
 Workspace-scoped query? Wrap it, or the scope returns no rows:
 `resolve(\App\Support\CurrentWorkspace::class)->within($workspaceId, fn () => ...);`
-It binds the custom-fields tenant too.
+It binds the custom-attributes tenant too.
 Never use tinker or DB writes to fix or fake a result. An on-screen error is a finding.
 
 ## 8. Screenshots

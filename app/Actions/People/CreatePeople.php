@@ -24,10 +24,10 @@ final readonly class CreatePeople
             'company_id' => Company::class,
         ]);
 
-        $attributes = Arr::only($data, ['name', 'company_id', 'custom_fields']);
+        $attributes = Arr::only($data, ['name', 'company_id', 'custom_attributes']);
 
         $person = DB::transaction(fn (): People => People::query()->create($attributes));
 
-        return $person->load('customFieldValues.customField.options');
+        return $person->load('customAttributeValues.customAttribute.options');
     }
 }

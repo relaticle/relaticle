@@ -53,6 +53,9 @@ return [
         'email_read' => 'Leer correo',
         'email_draft' => 'Redactar borradores de correo',
         'email_send' => 'Enviar correo',
+        'enrichment' => 'Buscar perfiles de LinkedIn',
+        'enrichment_description' => 'Compartir datos con servicios de búsqueda para encontrar y guardar URL de LinkedIn dentro de su cuota mensual.',
+        'enrichment_requires' => 'Seleccione también :read y :update.',
     ],
 
     'modals' => [

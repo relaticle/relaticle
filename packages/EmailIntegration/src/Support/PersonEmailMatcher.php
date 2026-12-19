@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Relaticle\EmailIntegration\Support;
 
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\People;
 use App\Support\EmailAddress;
 use Illuminate\Contracts\Database\Query\Builder;
-use Relaticle\CustomAttributes\Models\CustomField as BaseCustomField;
+use Relaticle\CustomAttributes\Models\CustomAttribute as BaseCustomAttribute;
 
 final readonly class PersonEmailMatcher
 {
@@ -17,26 +17,26 @@ final readonly class PersonEmailMatcher
         $canonical = EmailAddress::canonicalize($emailAddress);
         $emailField = $this->emailField($workspaceId);
 
-        if (! $emailField instanceof BaseCustomField || $canonical === '') {
+        if (! $emailField instanceof BaseCustomAttribute || $canonical === '') {
             return null;
         }
 
         return People::query()
             ->where('workspace_id', $workspaceId)
-            ->whereHas('customFieldValues', fn (Builder $valueQuery): Builder => $valueQuery
+            ->whereHas('customAttributeValues', fn (Builder $valueQuery): Builder => $valueQuery
                 ->withoutGlobalScopes()
-                ->where('custom_field_id', $emailField->getKey())
+                ->where('custom_attribute_id', $emailField->getKey())
                 ->where('tenant_id', $workspaceId)
                 ->whereRaw(
-                    'exists (select 1 from json_array_elements_text(custom_field_values.json_value) as t(address) where lower(t.address) = ?)',
+                    'exists (select 1 from json_array_elements_text(custom_attribute_values.json_value) as t(address) where lower(t.address) = ?)',
                     [$canonical],
                 ))
             ->first();
     }
 
-    public function emailField(string $workspaceId): ?BaseCustomField
+    public function emailField(string $workspaceId): ?BaseCustomAttribute
     {
-        return CustomField::query()
+        return CustomAttribute::query()
             ->withoutGlobalScopes()
             ->where('code', 'emails')
             ->where('entity_type', 'people')

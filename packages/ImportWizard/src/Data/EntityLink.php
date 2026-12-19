@@ -10,10 +10,10 @@ use App\Models\People;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Relaticle\CustomAttributes\Facades\Entities;
-use Relaticle\CustomAttributes\Models\CustomField;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
 use Relaticle\ImportWizard\Enums\EntityLinkSource;
 use Relaticle\ImportWizard\Enums\EntityLinkStorage;
-use Relaticle\ImportWizard\Support\EntityLinkStorage\CustomFieldValueStorage;
+use Relaticle\ImportWizard\Support\EntityLinkStorage\CustomAttributeValueStorage;
 use Relaticle\ImportWizard\Support\EntityLinkStorage\EntityLinkStorageInterface;
 use Relaticle\ImportWizard\Support\EntityLinkStorage\ForeignKeyStorage;
 use Relaticle\ImportWizard\Support\EntityLinkStorage\MorphToManyStorage;
@@ -23,8 +23,8 @@ use Spatie\LaravelData\Data;
 final class EntityLink extends Data
 {
     /**
-     * @param  string  $key  Unique identifier (e.g., 'company' or 'custom_fields_linked_company')
-     * @param  EntityLinkSource  $source  Where this link comes from (Relationship or CustomField)
+     * @param  string  $key  Unique identifier (e.g., 'company' or 'custom_attributes_linked_company')
+     * @param  EntityLinkSource  $source  Where this link comes from (Relationship or CustomAttribute)
      * @param  string  $targetEntity  Entity alias (e.g., 'company', 'people')
      * @param  class-string<Model>  $targetModelClass  The target model class
      * @param  array<MatchableField>  $matchableFields  Fields that can match related records
@@ -33,9 +33,9 @@ final class EntityLink extends Data
      * @param  bool  $allowMultiple  Whether multiple values are allowed
      * @param  string|null  $foreignKey  FK column (for ForeignKey storage)
      * @param  string|null  $morphRelation  Relation name (for MorphToMany storage)
-     * @param  string|null  $customFieldCode  Custom field code (for CustomFieldValue storage)
+     * @param  string|null  $customAttributeCode  Custom attribute code (for CustomAttributeValue storage)
      * @param  array<string>  $guesses  Column name aliases for auto-mapping
-     * @param  int|null  $sortOrder  Display order for custom field entity links
+     * @param  int|null  $sortOrder  Display order for custom attribute entity links
      */
     public function __construct(
         public readonly string $key,
@@ -49,7 +49,7 @@ final class EntityLink extends Data
         public readonly bool $allowMultiple = false,
         public readonly ?string $foreignKey = null,
         public readonly ?string $morphRelation = null,
-        public readonly ?string $customFieldCode = null,
+        public readonly ?string $customAttributeCode = null,
         public readonly array $guesses = [],
         public readonly ?int $sortOrder = null,
     ) {}
@@ -71,7 +71,7 @@ final class EntityLink extends Data
             allowMultiple: $overrides['allowMultiple'] ?? $this->allowMultiple,
             foreignKey: $overrides['foreignKey'] ?? $this->foreignKey,
             morphRelation: $overrides['morphRelation'] ?? $this->morphRelation,
-            customFieldCode: $overrides['customFieldCode'] ?? $this->customFieldCode,
+            customAttributeCode: $overrides['customAttributeCode'] ?? $this->customAttributeCode,
             guesses: $overrides['guesses'] ?? $this->guesses,
             sortOrder: $overrides['sortOrder'] ?? $this->sortOrder,
         );
@@ -105,30 +105,33 @@ final class EntityLink extends Data
         );
     }
 
-    public static function fromCustomField(CustomField $customField): self
+    public static function fromCustomAttribute(CustomAttribute $customAttribute): self
     {
-        $lookupType = $customField->lookup_type;
-        $modelClass = Relation::getMorphedModel($lookupType);
+        $targetEntity = $customAttribute->targetEntityType();
 
-        throw_if($modelClass === null, \InvalidArgumentException::class, "Unknown lookup type: {$lookupType}");
+        throw_if($targetEntity === null, \InvalidArgumentException::class, "Record field has no relationship definition: {$customAttribute->code}");
+
+        $modelClass = Relation::getMorphedModel($targetEntity);
+
+        throw_if($modelClass === null, \InvalidArgumentException::class, "Unknown target entity: {$targetEntity}");
 
         return new self(
-            key: "custom_fields_{$customField->code}",
-            source: EntityLinkSource::CustomField,
-            targetEntity: $lookupType,
+            key: "custom_attributes_{$customAttribute->code}",
+            source: EntityLinkSource::CustomAttribute,
+            targetEntity: $targetEntity,
             targetModelClass: $modelClass,
             matchableFields: self::getUniqueMatchableFieldsForEntity($modelClass),
-            storageType: EntityLinkStorage::CustomFieldValue,
-            label: $customField->name,
-            allowMultiple: $customField->typeData->supportsMultiValue ?? false,
-            customFieldCode: $customField->code,
+            storageType: EntityLinkStorage::CustomAttributeValue,
+            label: $customAttribute->name,
+            allowMultiple: $customAttribute->allowsMultipleRecords(),
+            customAttributeCode: $customAttribute->code,
             guesses: [
-                $customField->code,
-                $customField->name,
-                strtolower($customField->name),
-                str_replace(' ', '_', strtolower($customField->name)),
+                $customAttribute->code,
+                $customAttribute->name,
+                strtolower($customAttribute->name),
+                str_replace(' ', '_', strtolower($customAttribute->name)),
             ],
-            sortOrder: $customField->sort_order,
+            sortOrder: $customAttribute->sort_order,
         );
     }
 
@@ -137,7 +140,7 @@ final class EntityLink extends Data
         return self::belongsTo('company', Company::class)
             ->matchableFields([
                 MatchableField::id(),
-                MatchableField::domain('custom_fields_domains'),
+                MatchableField::domain('custom_attributes_domains'),
                 MatchableField::name(),
             ])
             ->foreignKey('company_id')
@@ -152,8 +155,8 @@ final class EntityLink extends Data
         return self::belongsTo('contact', People::class)
             ->matchableFields([
                 MatchableField::id(),
-                MatchableField::email('custom_fields_emails'),
-                MatchableField::phone('custom_fields_phone_number'),
+                MatchableField::email('custom_attributes_emails'),
+                MatchableField::phone('custom_attributes_phone_number'),
                 MatchableField::name(),
             ])
             ->foreignKey('contact_id')
@@ -169,7 +172,7 @@ final class EntityLink extends Data
         return self::morphToMany('companies', Company::class)
             ->matchableFields([
                 MatchableField::id(),
-                MatchableField::domain('custom_fields_domains'),
+                MatchableField::domain('custom_attributes_domains'),
                 MatchableField::name(),
             ])
             ->guess([
@@ -182,8 +185,8 @@ final class EntityLink extends Data
         return self::morphToMany('people', People::class)
             ->matchableFields([
                 MatchableField::id(),
-                MatchableField::email('custom_fields_emails'),
-                MatchableField::phone('custom_fields_phone_number'),
+                MatchableField::email('custom_attributes_emails'),
+                MatchableField::phone('custom_attributes_phone_number'),
                 MatchableField::name(),
             ])
             ->guess([
@@ -246,11 +249,24 @@ final class EntityLink extends Data
             ->first(fn (MatchableField $m): bool => $m->field === $field);
     }
 
-    public function matchesHeader(string $header): bool
+    /** @return list<string> */
+    public function lookupValues(MatchableField $matcher, string $cell): array
+    {
+        if (! $this->allowMultiple || ! $matcher->multiValue) {
+            return [trim($cell)];
+        }
+
+        return array_values(array_unique(array_filter(
+            array_map(trim(...), explode(',', $cell)),
+            fn (string $part): bool => $part !== '',
+        )));
+    }
+
+    public function matchesHeader(string $header, bool $byNameOnly = false): bool
     {
         $normalized = $this->normalizeHeader($header);
 
-        $candidates = array_merge([$this->key, $this->label], $this->guesses);
+        $candidates = $byNameOnly ? [$this->key, $this->label] : array_merge([$this->key, $this->label], $this->guesses);
 
         return array_any($candidates, fn (string $candidate): bool => $this->normalizeHeader($candidate) === $normalized);
     }
@@ -275,9 +291,9 @@ final class EntityLink extends Data
         return $this->storageType === EntityLinkStorage::MorphToMany;
     }
 
-    public function isCustomFieldValue(): bool
+    public function isCustomAttributeValue(): bool
     {
-        return $this->storageType === EntityLinkStorage::CustomFieldValue;
+        return $this->storageType === EntityLinkStorage::CustomAttributeValue;
     }
 
     public function isFromRelationship(): bool
@@ -285,9 +301,9 @@ final class EntityLink extends Data
         return $this->source === EntityLinkSource::Relationship;
     }
 
-    public function isFromCustomField(): bool
+    public function isFromCustomAttribute(): bool
     {
-        return $this->source === EntityLinkSource::CustomField;
+        return $this->source === EntityLinkSource::CustomAttribute;
     }
 
     public function getStorageStrategy(): EntityLinkStorageInterface
@@ -295,7 +311,7 @@ final class EntityLink extends Data
         return self::$storageStrategies[$this->storageType->value] ??= match ($this->storageType) {
             EntityLinkStorage::ForeignKey => new ForeignKeyStorage,
             EntityLinkStorage::MorphToMany => new MorphToManyStorage,
-            EntityLinkStorage::CustomFieldValue => new CustomFieldValueStorage,
+            EntityLinkStorage::CustomAttributeValue => new CustomAttributeValueStorage,
         };
     }
 
@@ -319,12 +335,12 @@ final class EntityLink extends Data
         return match ($modelClass) {
             Company::class => [
                 MatchableField::id(),
-                MatchableField::domain('custom_fields_domains'),
+                MatchableField::domain('custom_attributes_domains'),
                 MatchableField::name(),
             ],
             People::class => [
                 MatchableField::id(),
-                MatchableField::email('custom_fields_emails'),
+                MatchableField::email('custom_attributes_emails'),
                 MatchableField::name(),
             ],
             default => [

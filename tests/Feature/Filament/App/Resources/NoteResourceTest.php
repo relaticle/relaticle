@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Actions\CustomFields\CreateCustomField;
+use App\Actions\CustomAttributes\CreateCustomAttribute;
 use App\Filament\Components\Forms\LinkedRecordsSelect;
 use App\Filament\Resources\NoteResource;
 use App\Filament\Resources\NoteResource\Pages\ManageNotes;
@@ -21,6 +21,7 @@ use Filament\Forms\Components\RichEditor\ToolbarButtonGroup;
 use Filament\Schemas\Components\Component;
 use Filament\Support\Facades\FilamentAsset;
 use Illuminate\Database\Eloquent\Model;
+use Livewire\Livewire;
 
 mutates(NoteResource::class, NotesCards::class, LinkedRecordsSelect::class);
 
@@ -34,11 +35,26 @@ beforeEach(function () {
 
 it('can render the index page', function (): void {
     livewire(ManageNotes::class)
+        ->loadTable()
         ->assertOk();
+});
+
+it('draws card skeletons before the cards view loads its notes', function (): void {
+    Note::factory()->recycle([$this->user, $this->workspace])->create(['title' => 'Kickoff recap']);
+
+    Livewire::withQueryParams(['view' => 'cards'])->test(NotesCards::class)
+        ->assertSeeHtml('fi-ta-skeleton')
+        ->assertSeeHtml('fi-note-card-footer')
+        ->assertDontSeeHtml('fi-ta-header-cell')
+        ->assertDontSee('Kickoff recap')
+        ->loadTable()
+        ->assertDontSeeHtml('fi-ta-skeleton')
+        ->assertSee('Kickoff recap');
 });
 
 it('describes an empty list in one line', function (): void {
     livewire(ManageNotes::class)
+        ->loadTable()
         ->assertSee('Notes you add appear here.');
 
     openCards()
@@ -49,7 +65,7 @@ it('describes an empty list in one line', function (): void {
 // dataset case per column: mounting the page dominates the cost, and Filament's
 // assertion messages already name the offending column.
 it('exposes the expected table columns', function (): void {
-    $table = livewire(ManageNotes::class);
+    $table = livewire(ManageNotes::class)->loadTable();
 
     foreach (['title', 'relations', 'creator.name', 'deleted_at', 'created_at', 'updated_at'] as $column) {
         $table->assertTableColumnExists($column);
@@ -76,6 +92,7 @@ it('can sort `:dataset` column', function (string $column): void {
         : $column;
 
     livewire(ManageNotes::class)
+        ->loadTable()
         ->toggleAllTableColumns()
         ->sortTable($column)
         ->assertCanSeeTableRecords($records->sortBy($sortingKey), inOrder: true)
@@ -88,6 +105,7 @@ it('narrows the list with a contains rule on its title', function (): void {
     $value = $records->first()->title;
 
     livewire(ManageNotes::class)
+        ->loadTable()
         ->call('setFilterRules', [['field' => 'title', 'condition' => 'contains', 'value' => $value]])
         ->assertCanSeeTableRecords($records->filter(fn (Model $record): bool => $record->title === $value))
         ->assertCanNotSeeTableRecords($records->filter(fn (Model $record): bool => $record->title !== $value));
@@ -100,6 +118,7 @@ it('narrows the list by creator to the records one member holds', function (): v
     $theirs = Note::factory()->recycle([$this->user, $this->workspace])->create(['creator_id' => $colleague->getKey()]);
 
     livewire(ManageNotes::class)
+        ->loadTable()
         ->call('setFilterRules', [['field' => 'creator', 'condition' => 'is_any_of', 'value' => [$colleague->getKey()]]])
         ->assertCanSeeTableRecords([$theirs])
         ->assertCanNotSeeTableRecords([$mine]);
@@ -110,6 +129,7 @@ it('cannot display trashed records by default', function (): void {
     $trashedRecords = Note::factory()->trashed()->count(6)->recycle([$this->user, $this->workspace])->create();
 
     livewire(ManageNotes::class)
+        ->loadTable()
         ->assertCanSeeTableRecords($records)
         ->assertCanNotSeeTableRecords($trashedRecords)
         ->assertCountTableRecords(4);
@@ -119,6 +139,7 @@ it('can paginate records', function (): void {
     $records = Note::factory(30)->recycle([$this->user, $this->workspace])->create();
 
     livewire(ManageNotes::class)
+        ->loadTable()
         ->assertCanSeeTableRecords($records->take(25), inOrder: true)
         ->call('gotoPage', 2)
         ->assertCanSeeTableRecords($records->skip(25), inOrder: true);
@@ -128,6 +149,7 @@ it('can bulk delete records', function (): void {
     $records = Note::factory(5)->recycle([$this->user, $this->workspace])->create();
 
     livewire(ManageNotes::class)
+        ->loadTable()
         ->assertCanSeeTableRecords($records)
         ->selectTableRecords($records)
         // NOTE: Using direct action array instead of TestAction::make()->bulk()
@@ -141,6 +163,7 @@ it('can bulk delete records', function (): void {
 
 it('can create a note', function (): void {
     livewire(ManageNotes::class)
+        ->loadTable()
         ->callAction('create', data: [
             'title' => 'New Note',
         ])
@@ -156,6 +179,7 @@ it('can edit a note', function (): void {
     $record = Note::factory()->recycle([$this->user, $this->workspace])->create();
 
     livewire(ManageNotes::class)
+        ->loadTable()
         ->callAction(TestAction::make('edit')->table($record), data: [
             'title' => 'Updated Note',
         ])
@@ -170,6 +194,7 @@ it('links companies, people and opportunities to a note from the relations picke
     $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
 
     livewire(ManageNotes::class)
+        ->loadTable()
         ->callAction('create', data: [
             'title' => 'Renewal call',
             'relations' => ["company:{$company->id}", "people:{$person->id}", "opportunity:{$opportunity->id}"],
@@ -191,6 +216,7 @@ it('fills the relations picker from the linked records and unlinks the ones remo
     $note->people()->attach($removed);
 
     livewire(ManageNotes::class)
+        ->loadTable()
         ->mountAction(TestAction::make('edit')->table($note))
         ->assertSchemaStateSet(['relations' => ["company:{$kept->id}", "people:{$removed->id}"]])
         ->fillForm(['relations' => ["company:{$kept->id}"]])
@@ -207,6 +233,7 @@ it('rejects a record from another workspace in the relations picker', function (
     $note = Note::factory()->recycle([$this->user, $this->workspace])->create();
 
     livewire(ManageNotes::class)
+        ->loadTable()
         ->callAction(TestAction::make('edit')->table($note), data: ['relations' => ["company:{$foreign->id}"]])
         ->assertHasActionErrors(['relations.0']);
 
@@ -217,12 +244,14 @@ it('offers delete for a note in the bulk bar, not on its row', function (): void
     $record = Note::factory()->recycle([$this->user, $this->workspace])->create();
 
     livewire(ManageNotes::class)
+        ->loadTable()
         ->assertActionDoesNotExist(TestAction::make('delete')->table($record))
         ->assertActionExists(TestAction::make('delete')->table()->bulk());
 });
 
 it('validates title is required on create', function (): void {
     livewire(ManageNotes::class)
+        ->loadTable()
         ->callAction('create', data: [
             'title' => null,
         ])
@@ -231,11 +260,13 @@ it('validates title is required on create', function (): void {
 
 it('has `:dataset` filter', function (string $filter): void {
     livewire(ManageNotes::class)
+        ->loadTable()
         ->assertTableFilterExists($filter);
 })->with(['conditions', 'trashed']);
 
 it('sets creator_id and workspace_id via observer when creating a note', function (): void {
     livewire(ManageNotes::class)
+        ->loadTable()
         ->callAction('create', data: [
             'title' => 'Observer Test Note',
         ])
@@ -268,22 +299,24 @@ it('denies non-workspace-member from viewing another workspace note', function (
         ->and($this->user->can('delete', $record))->toBeFalse();
 });
 
-it('accepts deeply nested rich-editor JSON in custom field action data', function (): void {
+it('accepts deeply nested rich-editor JSON in custom attribute action data', function (): void {
     // The Filament RichEditor JS-side state is the TipTap document JSON,
-    // entangled to $wire.mountedActions.0.data.custom_fields.<field>. As the user
+    // entangled to $wire.mountedActions.0.data.custom_attributes.<field>. As the user
     // edits nested lists/blockquotes, Livewire diffs the document and pushes
     // partial updates with deeply nested dot paths. The default Livewire 4
     // payload.max_nesting_depth = 10 is insufficient: the prefix
-    // (mountedActions.0.data.custom_fields.<field>) already consumes 5 levels,
+    // (mountedActions.0.data.custom_attributes.<field>) already consumes 5 levels,
     // leaving only 5 for TipTap content, which is easily exceeded.
-    $deepPath = 'mountedActions.0.data.custom_fields.body.content.1.content.1.content.2.content.0.content';
+    $deepPath = 'mountedActions.0.data.custom_attributes.body.content.1.content.1.content.2.content.0.content';
 
     livewire(ManageNotes::class)
+        ->loadTable()
         ->set($deepPath, [['type' => 'text', 'text' => 'hello']]);
 })->throwsNoExceptions();
 
 it('drives note body formatting from the slash menu rather than a toolbar', function (): void {
     $page = livewire(ManageNotes::class)
+        ->loadTable()
         ->mountAction('create')
         ->instance();
 
@@ -349,6 +382,7 @@ it('drives note body formatting from the slash menu rather than a toolbar', func
 
 it('keeps the checklist out of the note slash menu', function (): void {
     $page = livewire(ManageNotes::class)
+        ->loadTable()
         ->mountAction('create')
         ->instance();
 
@@ -367,6 +401,7 @@ it('versions the slash menu script by its published file', function (): void {
 
 it('keeps file attachments enabled on a toolbarless note body', function (): void {
     $page = livewire(ManageNotes::class)
+        ->loadTable()
         ->mountAction('create')
         ->instance();
 
@@ -408,12 +443,12 @@ it('groups note cards by when they were created and counts each group', function
 it('shows the note body on a card as plain text', function (): void {
     Note::factory()->recycle([$this->user, $this->workspace])->create([
         'title' => 'Call recap',
-        'custom_fields' => ['body' => '<p>Agreed on <strong>pricing</strong>.</p><p>Follow up Friday.</p>'],
+        'custom_attributes' => ['body' => '<p>Agreed on <strong>pricing</strong>.</p><p>Follow up Friday.</p>'],
     ]);
-    $retired = app(CreateCustomField::class)->execute($this->user, ['entity_type' => 'note', 'name' => 'Source', 'type' => 'text']);
+    $retired = app(CreateCustomAttribute::class)->execute($this->user, ['entity_type' => 'note', 'name' => 'Source', 'type' => 'text']);
     Note::factory()->recycle([$this->user, $this->workspace])->create([
         'title' => 'Empty note',
-        'custom_fields' => [$retired->code => 'Webinar'],
+        'custom_attributes' => [$retired->code => 'Webinar'],
     ]);
     $retired->update(['active' => false]);
 
@@ -446,7 +481,7 @@ it('edits a note from its card', function (): void {
 });
 
 it('links the cards view from the list and the list from the cards view', function (): void {
-    livewire(ManageNotes::class)->assertSeeHtml('href="'.NoteResource::getUrl('index', ['view' => 'cards']).'"');
+    livewire(ManageNotes::class)->loadTable()->assertSeeHtml('href="'.NoteResource::getUrl('index', ['view' => 'cards']).'"');
     openCards()
         ->assertSeeHtml('href="'.NoteResource::getUrl('index', ['view' => 'cards']).'"')
         ->assertSeeHtml('href="'.NoteResource::getUrl('list', ['view' => SavedView::BUILT_IN_LIST_LINK]).'"');

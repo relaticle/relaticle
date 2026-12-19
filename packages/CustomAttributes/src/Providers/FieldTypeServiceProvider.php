@@ -7,7 +7,7 @@ namespace Relaticle\CustomAttributes\Providers;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\ServiceProvider;
-use Relaticle\CustomAttributes\Models\Contracts\HasCustomFields;
+use Relaticle\CustomAttributes\Models\Contracts\HasCustomAttributes;
 
 final class FieldTypeServiceProvider extends ServiceProvider
 {
@@ -15,7 +15,7 @@ final class FieldTypeServiceProvider extends ServiceProvider
     {
         Table::configureUsing(function (Table $table): void {
             $table->modifyQueryUsing(function (Builder $query): void {
-                $query->when($query->getModel() instanceof HasCustomFields, fn (Builder $q) => $q->with('customFieldValues.customField.options'));
+                $query->when($query->getModel() instanceof HasCustomAttributes, fn (Builder $q) => $q->with('customAttributeValues.customAttribute.options'));
             });
         });
     }

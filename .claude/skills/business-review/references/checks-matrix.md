@@ -4,7 +4,7 @@ Per-element checks + change-type scenario hints. In v3 this matrix is consulted 
 journey synthesis and persona walks (`journeys.md`, `personas.md`). Pick the rows that
 match the touched SURFACES (paths/sections below), not classifier keys: the v3 classifier
 emits generic `change_types` (template/component/route/controller/validation/config/
-migration/infra) plus Relaticle `project_subsystems` (credit/billing/tenant/custom_field/
+migration/infra) plus Relaticle `project_subsystems` (credit/billing/tenant/custom_attribute/
 import/chat/policy); the legacy vocabulary in the mapping table at the bottom survives as
 section labels only.
 
@@ -23,7 +23,7 @@ For each element type, the table lists checks worth considering, how to verify, 
 ### Table of contents
 
 - [CRM Record (Company / People / Opportunity / Task / Note)](#crm-record)
-- [Custom Field](#custom-field)
+- [Custom Attribute](#custom-attribute)
 - [Pipeline / Kanban](#pipeline--kanban)
 - [Filament Table](#filament-table)
 - [Filament Modal](#filament-modal)
@@ -55,27 +55,27 @@ When `change_types` includes `mutation`, `form`, or `table` on a resource path, 
 | Soft-delete behavior | If model uses SoftDeletes, verify deleted record absent from default queries | `deleted_at` set; record hidden from index | deterministic |
 | Bulk delete | Select N rows, trigger bulk delete | All N rows removed in single action | deterministic |
 | Audit trail (activity log) | After any write, check `activity_log` table | New entry references the record + acting user | deterministic |
-| Custom fields preserved | Edit record with custom fields populated | Custom field values round-trip on save | deterministic |
+| Custom attributes preserved | Edit record with custom attributes populated | Custom attribute values round-trip on save | deterministic |
 
 ---
 
-### Custom Field
+### Custom Attribute
 
-`app/Models/CustomField.php`, `CustomFieldOption`, `CustomFieldSection`, `CustomFieldValue`. Models with the `UsesCustomFields` trait merge `custom_fields` into `$fillable` automatically, so do NOT manually call `saveCustomFields()` in actions.
+`app/Models/CustomAttribute.php`, `CustomAttributeOption`, `CustomAttributeSection`, `CustomAttributeValue`. Models with the `UsesCustomAttributes` trait merge `custom_attributes` into `$fillable` automatically, so do NOT manually call `saveCustomAttributes()` in actions.
 
-When `change_types` includes `custom_fields`:
+When `change_types` includes `custom_attributes`:
 
 | Check | Action | Expected | Evidence type |
 |---|---|---|---|
 | Create field per type | Create a Text / Number / Date / Select / Multi-select / Boolean / Currency field | Field appears on target resource's edit form | a11y_ref |
 | Value round-trip per type | Save record with each type populated; reload | Stored + displayed value matches input exactly (incl. emoji, special chars) | deterministic |
 | Select option labels render | Save Select/Multi-select value | API + UI both render `{id, label}` shape, not raw ULID | deterministic |
-| Required custom field | Mark a field required, attempt save without it | Validation blocks save; correct error message | deterministic |
+| Required custom attribute | Mark a field required, attempt save without it | Validation blocks save; correct error message | deterministic |
 | Section grouping | Group fields into sections | Edit form renders fields under correct section headers | snapshot_diff |
 | Field reorder | Drag to reorder fields/sections | New order persists; reflected on next page load | snapshot_diff |
 | Tenant isolation | Verify same field code in two teams is independent | Team A field changes do not leak to Team B | deterministic |
-| API write attempts silently ignored | `POST /api/v1/companies` with `custom_fields: {...}` | Record created without custom_fields; no 5xx | deterministic |
-| Delete field with values | Delete a field that has values in N records | Values cleaned up; no orphan `CustomFieldValue` rows | deterministic |
+| API write attempts silently ignored | `POST /api/v1/companies` with `custom_attributes: {...}` | Record created without custom_attributes; no 5xx | deterministic |
+| Delete field with values | Delete a field that has values in N records | Values cleaned up; no orphan `CustomAttributeValue` rows | deterministic |
 
 ---
 
@@ -165,7 +165,7 @@ Selectors: `.fi-no-notification`, Livewire-emitted toasts.
 
 ### Form Field
 
-Filament `TextInput`, `Select`, `Textarea`, `Checkbox`, custom field renderers in CRM resources.
+Filament `TextInput`, `Select`, `Textarea`, `Checkbox`, custom attribute renderers in CRM resources.
 
 | Check | Action | Expected | Evidence type |
 |---|---|---|---|
@@ -192,7 +192,7 @@ Filament tenancy via `Team::class`, slug-based, ownership relationship `team`.
 | Team switch persists | Switch tenant via menu | URL slug updates; subsequent records scoped to new team | deterministic |
 | Cross-team data leak | As Team A user, GET URL of Team B's record | 403/redirect; record not visible | deterministic |
 | Tenant context in tinker queries | Run query without tenant context | Throws or returns empty depending on scope; never leaks all teams | deterministic |
-| Tenant menu items render | Open tenant menu | Custom fields + import history links visible | snapshot_diff |
+| Tenant menu items render | Open tenant menu | Custom attributes + import history links visible | snapshot_diff |
 | Invite team member | Send invite, accept via link | New `Membership` row; new user can access team's records | deterministic |
 | Remove team member | Remove user from team | Membership gone; their tokens for that team revoked | deterministic |
 
@@ -213,7 +213,7 @@ Filament tenancy via `Team::class`, slug-based, ownership relationship `team`.
 | Commit import | Run commit | All valid rows inserted; invalid rows surfaced in error list | deterministic |
 | Resume interrupted import | Close wizard mid-flow, reopen | State preserved OR wizard restarts cleanly per spec | deterministic |
 | Import history | Open team menu → Import History | Past imports listed with row counts + status | snapshot_diff |
-| Custom fields in import | CSV column maps to a custom field | Value round-trips into `CustomFieldValue` correctly per type | deterministic |
+| Custom attributes in import | CSV column maps to a custom attribute | Value round-trips into `CustomAttributeValue` correctly per type | deterministic |
 
 ---
 
@@ -228,7 +228,7 @@ Filament tenancy via `Team::class`, slug-based, ownership relationship `team`.
 | Credit transaction logged | After any message | New `AiCreditTransaction` row with correct `type` and idempotency key | deterministic |
 | Tool calls execute | Prompt that triggers CRM tool (e.g. "create company X") | Tool runs in tenant context; record persists | deterministic |
 | Conversation persists | Reload page mid-conversation | History reloads correctly | snapshot_diff |
-| Schema describer accuracy | Ask "what fields does Company have" | Lists base + tenant's custom fields | deterministic |
+| Schema describer accuracy | Ask "what fields does Company have" | Lists base + tenant's custom attributes | deterministic |
 | Cross-tenant isolation | Send identical prompt in Team A vs Team B | Each sees only its own records | deterministic |
 
 ---
@@ -268,7 +268,7 @@ php artisan tinker --execute 'Feature::for(\App\Models\Team::find(1))->deactivat
 
 ### REST API
 
-Sanctum-authenticated, Spatie QueryBuilder integration. Per project memory: custom fields readable but **not writable** via API (silently ignored).
+Sanctum-authenticated, Spatie QueryBuilder integration. Per project memory: custom attributes readable but **not writable** via API (silently ignored).
 
 | Check | Action | Expected | Evidence type |
 |---|---|---|---|
@@ -278,8 +278,8 @@ Sanctum-authenticated, Spatie QueryBuilder integration. Per project memory: cust
 | Sort via QueryBuilder | `?sort=-created_at` | Sorted DESC; non-allowed sorts rejected | deterministic |
 | Pagination | `?per_page=5&page=2` | Returns page 2; meta block correct | deterministic |
 | Include relations | `?include=people` (when whitelisted) | Eager-loaded relation in response | deterministic |
-| Custom fields readable | GET a record | `custom_fields` block present with `{id, label}` for select types | deterministic |
-| Custom fields write silently ignored | POST with `custom_fields: {...}` | Record created without custom_fields; no error | deterministic |
+| Custom attributes readable | GET a record | `custom_attributes` block present with `{id, label}` for select types | deterministic |
+| Custom attributes write silently ignored | POST with `custom_attributes: {...}` | Record created without custom_attributes; no error | deterministic |
 | Validation errors | POST with missing required | 422 with field errors | deterministic |
 | Scribe docs generate | Run `php artisan scribe:generate` | No errors; new endpoint documented (DB-free per project memory) | deterministic |
 
@@ -312,7 +312,7 @@ Cross-reference with the [Per-element checks](#per-element-checks) section above
 | `mutation` | Controller `store/update/destroy` body changed, action class in `app/Actions/` changed, or model `creating/updating/deleting` hooks changed | Success state · server-error path · audit-log entry created · tenant scope honored |
 | `blade` | Any `*.blade.php` touched | Mobile viewport (375×667) of touched surface · console-clean check on touched route |
 | `livewire` | `*.php` Livewire components or `wire:` directives changed | `wire:loading` not stuck · validation feedback · component re-render after action |
-| `custom_fields` | `app/Models/CustomField*`, `UsesCustomFields` trait, or custom-field renderers touched | Per-type round-trip · select option label shape · tenant isolation · API write-ignore behavior |
+| `custom_attributes` | `app/Models/CustomAttribute*`, `UsesCustomAttributes` trait, or custom-attribute renderers touched | Per-type round-trip · select option label shape · tenant isolation · API write-ignore behavior |
 | `import_wizard` | Anything under `packages/ImportWizard/` | CSV upload · column mapping · invalid rows · dry-run vs commit · import history |
 | `ai_chat` | Anything under `packages/Chat/` | Credit debit · tool call execution · cross-tenant isolation · conversation persistence |
 | `sysadmin` | Anything under `packages/SystemAdmin/` | Sysadmin-only access · resource render (keep tests minimal) |

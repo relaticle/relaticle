@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Enums;
 
-use App\Enums\CustomFields\OpportunityField;
+use App\Enums\CustomAttributes\OpportunityField;
 use App\Onboarding\OptionLabels;
 use Filament\Support\Contracts\HasLabel;
+use Relaticle\CustomAttributes\Enums\OptionCategory;
 
 enum OnboardingUseCase: string implements HasLabel
 {
@@ -108,6 +109,40 @@ enum OnboardingUseCase: string implements HasLabel
                 'enums/onboarding-use-case.stages.fundraising.passed' => OptionColor::Gray->value,
             ],
             self::Sales, self::Marketing, self::Other => null,
+        };
+    }
+
+    /** @return array<string, OptionCategory> */
+    public function stageCategories(): array
+    {
+        return match ($this) {
+            self::CustomerSuccess => [
+                __('enums/onboarding-use-case.stages.customer_success.onboarding') => OptionCategory::Unstarted,
+                __('enums/onboarding-use-case.stages.customer_success.active') => OptionCategory::Started,
+                __('enums/onboarding-use-case.stages.customer_success.renewal_due') => OptionCategory::Started,
+                __('enums/onboarding-use-case.stages.customer_success.at_risk') => OptionCategory::Started,
+                __('enums/onboarding-use-case.stages.customer_success.renewed') => OptionCategory::Completed,
+                __('enums/onboarding-use-case.stages.customer_success.churned') => OptionCategory::Cancelled,
+            ],
+            self::Recruiting => [
+                __('enums/onboarding-use-case.stages.recruiting.sourced') => OptionCategory::Unstarted,
+                __('enums/onboarding-use-case.stages.recruiting.applied') => OptionCategory::Started,
+                __('enums/onboarding-use-case.stages.recruiting.screen') => OptionCategory::Started,
+                __('enums/onboarding-use-case.stages.recruiting.interview') => OptionCategory::Started,
+                __('enums/onboarding-use-case.stages.recruiting.offer') => OptionCategory::Started,
+                __('enums/onboarding-use-case.stages.recruiting.hired') => OptionCategory::Completed,
+                __('enums/onboarding-use-case.stages.recruiting.declined') => OptionCategory::Cancelled,
+            ],
+            self::Fundraising, self::Investing => [
+                __('enums/onboarding-use-case.stages.fundraising.target') => OptionCategory::Unstarted,
+                __('enums/onboarding-use-case.stages.fundraising.intro') => OptionCategory::Started,
+                __('enums/onboarding-use-case.stages.fundraising.first_meeting') => OptionCategory::Started,
+                __('enums/onboarding-use-case.stages.fundraising.partner_meeting') => OptionCategory::Started,
+                __('enums/onboarding-use-case.stages.fundraising.term_sheet') => OptionCategory::Started,
+                __('enums/onboarding-use-case.stages.fundraising.closed') => OptionCategory::Completed,
+                __('enums/onboarding-use-case.stages.fundraising.passed') => OptionCategory::Cancelled,
+            ],
+            self::Sales, self::Marketing, self::Other => OpportunityField::STAGE->getOptionCategories() ?? [],
         };
     }
 

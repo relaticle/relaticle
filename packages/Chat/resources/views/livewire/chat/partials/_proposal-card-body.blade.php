@@ -48,8 +48,8 @@
 <template x-if="action.status === 'pending' && ! hasItemResults(action)">
     <div class="px-2 py-1.5">
         <div class="flex min-w-0 items-center gap-2">
-            <template x-if="window.ChatModules.recordChipIcon(action.entity_type) && proposalRecordLabel(action)">
-                <span class="flex min-w-0 items-center gap-2.5" data-proposal-record-chip :data-record-type="action.entity_type">
+            <template x-if="window.ChatModules.recordChipIcon(recordType(action)) && proposalRecordLabel(action)">
+                <span class="flex min-w-0 items-center gap-2.5" data-proposal-record-chip :data-record-type="recordType(action)">
                     <span
                         class="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-gray-100 text-gray-500 dark:bg-white/10 dark:text-gray-400"
                         aria-hidden="true"
@@ -60,7 +60,7 @@
                 </span>
             </template>
 
-            <template x-if="!window.ChatModules.recordChipIcon(action.entity_type) || !proposalRecordLabel(action)">
+            <template x-if="!window.ChatModules.recordChipIcon(recordType(action)) || !proposalRecordLabel(action)">
                 <span class="min-w-0 truncate text-sm font-medium text-gray-900 dark:text-white" x-text="{{ $summaryExpression }}"></span>
             </template>
         </div>
@@ -116,7 +116,7 @@
                         wire:navigate
                         :title="@js(__('View :label')).replace(':label', line.chip.label)"
                     >
-                        @include('chat::livewire.chat.partials._record-glyph', ['class' => 'h-3 w-3'])
+                        @include('chat::livewire.chat.partials._record-glyph', ['class' => 'h-3 w-3', 'type' => 'line.chip.type'])
                         <span class="chat-chip-label" x-text="line.chip.label"></span>
                     </a>
                 </template>
@@ -164,13 +164,13 @@
                                     class="chat-chip min-w-0"
                                     data-proposal-record-chip
                                     data-proposal-record-link
-                                    :data-record-type="action.entity_type"
+                                    :data-record-type="recordType(action, item)"
                                     :href="itemResult(action, itemIdx).record.url"
                                     wire:navigate
                                     :title="@js(__('View :label')).replace(':label', proposalItemLabel(item, action) || item.summary)"
                                 >
-                                    <template x-if="window.ChatModules.recordChipIcon(action.entity_type)">
-                                        @include('chat::livewire.chat.partials._record-glyph', ['class' => 'h-3 w-3'])
+                                    <template x-if="window.ChatModules.recordChipIcon(recordType(action, item))">
+                                        @include('chat::livewire.chat.partials._record-glyph', ['class' => 'h-3 w-3', 'type' => 'recordType(action, item)'])
                                     </template>
                                     <span class="chat-chip-label" x-text="proposalItemLabel(item, action) || item.summary"></span>
                                 </a>
@@ -179,8 +179,8 @@
                             <template x-if="!(itemResult(action, itemIdx)?.record?.url && !hasSharedRecordLink(action, itemIdx))">
                                 <span
                                     class="min-w-0 truncate text-sm font-medium text-gray-900 dark:text-white"
-                                    :data-proposal-record-chip="window.ChatModules.recordChipIcon(action.entity_type) && proposalItemLabel(item, action) ? '' : null"
-                                    :data-record-type="action.entity_type"
+                                    :data-proposal-record-chip="window.ChatModules.recordChipIcon(recordType(action, item)) && proposalItemLabel(item, action) ? '' : null"
+                                    :data-record-type="recordType(action, item)"
                                     x-text="proposalItemLabel(item, action) || item.summary"
                                 ></span>
                             </template>

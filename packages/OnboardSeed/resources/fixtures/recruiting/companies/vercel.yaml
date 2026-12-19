@@ -1,5 +1,5 @@
 name: Vercel
-custom_fields:
+custom_attributes:
   domains: www.vercel.com
   icp: true
   linkedin: www.linkedin.com/company/vercel

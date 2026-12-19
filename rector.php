@@ -74,7 +74,9 @@ return RectorConfig::configure()
         ],
         AddHasFactoryToModelsRector::class => [
             __DIR__.'/app/Models/PersonalAccessToken.php',
-            __DIR__.'/app/Models/CustomFieldOption.php',
+            __DIR__.'/app/Models/CustomAttributeLink.php',
+            __DIR__.'/app/Models/CustomAttributeOption.php',
+            __DIR__.'/app/Models/CustomAttributeRelationship.php',
             __DIR__.'/app/Models/ActivityLog/Activity.php',
             __DIR__.'/app/Models/Passport/*',
             __DIR__.'/app/Models/Pivots/*',

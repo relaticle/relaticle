@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-use App\Enums\CustomFields\PeopleField;
+use App\Enums\CustomAttributes\PeopleField;
 use App\Filament\Resources\CompanyResource\Pages\ViewCompany;
 use App\Filament\Resources\OpportunityResource\Pages\ViewOpportunity;
 use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
 use App\Filament\Resources\PeopleResource\RelationManagers\MeetingsRelationManager;
 use App\Models\Company;
-use App\Models\CustomField;
+use App\Models\CustomAttribute;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\User;
@@ -61,6 +61,7 @@ it('shows meetings linked to this person only', function (): void {
         'ownerRecord' => $person,
         'pageClass' => ViewPeople::class,
     ])
+        ->loadTable()
         ->assertCanSeeTableRecords([$linked])
         ->assertCanNotSeeTableRecords([$other]);
 });
@@ -87,6 +88,7 @@ it('can render the meetings relation manager', function (): void {
         'ownerRecord' => $person,
         'pageClass' => ViewPeople::class,
     ])
+        ->loadTable()
         ->assertOk();
 });
 
@@ -97,6 +99,7 @@ it('names meetings in the empty state heading', function (): void {
         'ownerRecord' => $person,
         'pageClass' => ViewPeople::class,
     ])
+        ->loadTable()
         ->assertSee('No meetings')
         ->assertDontSee('No :model');
 });
@@ -136,6 +139,7 @@ it('shows one copy per occurrence and prefers the viewers calendar', function (s
     }
 
     livewire($manager, ['ownerRecord' => $person, 'pageClass' => $page])
+        ->loadTable()
         ->assertCanSeeTableRecords([$ownCopy, $nextWeek])
         ->assertCanNotSeeTableRecords([$otherCopy])
         ->assertCountTableRecords(2);
@@ -153,6 +157,7 @@ it('does not merge meetings without a shared calendar identity', function (): vo
     $person->meetings()->attach($meetings->modelKeys(), ['link_source' => 'manual']);
 
     livewire(MeetingsRelationManager::class, ['ownerRecord' => $person, 'pageClass' => ViewPeople::class])
+        ->loadTable()
         ->assertCanSeeTableRecords($meetings)
         ->assertCountTableRecords(2);
 });
@@ -176,6 +181,7 @@ it('does not let a hidden or unrelated copy suppress a linked visible meeting', 
     ]);
 
     livewire(MeetingsRelationManager::class, ['ownerRecord' => $person, 'pageClass' => ViewPeople::class])
+        ->loadTable()
         ->assertCanSeeTableRecords([$visible])
         ->assertCanNotSeeTableRecords([$hidden, $unrelated])
         ->assertCountTableRecords(1);
@@ -201,20 +207,21 @@ it('shows the viewers response on a teammates linked copy', function (): void {
     ]);
 
     livewire(MeetingsRelationManager::class, ['ownerRecord' => $person, 'pageClass' => ViewPeople::class])
+        ->loadTable()
         ->assertTableColumnStateSet('response_status', AttendeeResponseStatus::DECLINED, $meeting);
 });
 
 it('hides meetings on a protected person', function (): void {
     $person = People::factory()->for($this->workspace)->create();
 
-    $emailsField = CustomField::query()
+    $emailsField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->id)
         ->where('entity_type', 'people')
         ->where('code', PeopleField::EMAILS->value)
         ->firstOrFail();
 
-    $person->saveCustomFieldValue($emailsField, [$this->user->email], $this->workspace);
+    $person->saveCustomAttributeValue($emailsField, [$this->user->email], $this->workspace);
 
     $meeting = Meeting::factory()->create([
         'workspace_id' => $this->workspace->id,
@@ -227,6 +234,7 @@ it('hides meetings on a protected person', function (): void {
         'ownerRecord' => $person,
         'pageClass' => ViewPeople::class,
     ])
+        ->loadTable()
         ->assertSee(__('filament/pages/record-emails.protected.heading'))
         ->assertCanNotSeeTableRecords([$meeting]);
 });
@@ -252,6 +260,7 @@ it('shows attendee avatars and overflow in the attendees column', function (): v
         'ownerRecord' => $person,
         'pageClass' => ViewPeople::class,
     ])
+        ->loadTable()
         ->assertSee('person-silhouette', escape: false)
         ->assertSee(__('filament/pages/dashboard.meetings.more_participants', ['count' => 1]));
 });
@@ -279,6 +288,7 @@ it('shows the shared meeting detail in the relation manager view modal', functio
         'ownerRecord' => $person,
         'pageClass' => ViewPeople::class,
     ])
+        ->loadTable()
         ->mountAction(TestAction::make('view')->table($meeting))
         ->assertMountedActionModalSee('Shared Detail Meeting')
         ->assertMountedActionModalSee('Host Person')

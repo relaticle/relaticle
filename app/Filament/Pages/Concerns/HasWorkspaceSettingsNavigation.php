@@ -8,7 +8,7 @@ use App\Contracts\Billing;
 use App\Enums\WorkspaceCapability;
 use App\Filament\Pages\EditWorkspace;
 use App\Filament\Pages\Workspace\ActivityLog;
-use App\Filament\Pages\Workspace\CustomFields;
+use App\Filament\Pages\Workspace\CustomAttributes;
 use App\Filament\Pages\Workspace\Members;
 use App\Models\User;
 use App\Models\Workspace;
@@ -75,11 +75,11 @@ trait HasWorkspaceSettingsNavigation
                 ->visible(fn (): bool => Members::canAccess()),
 
             NavigationItem::make()
-                ->label(__('workspaces.tabs.custom_fields'))
-                ->icon(CustomFields::NAVIGATION_ICON)
-                ->url(fn (): string => CustomFields::getUrl())
-                ->isActiveWhen(static::isCurrentPage(CustomFields::class))
-                ->visible(fn (): bool => CustomFields::canAccess()),
+                ->label(__('workspaces.tabs.custom_attributes'))
+                ->icon(CustomAttributes::NAVIGATION_ICON)
+                ->url(fn (): string => CustomAttributes::getUrl())
+                ->isActiveWhen(static::isCurrentPage(CustomAttributes::class))
+                ->visible(fn (): bool => CustomAttributes::canAccess()),
 
             NavigationItem::make()
                 ->label(__('workspaces.tabs.email'))

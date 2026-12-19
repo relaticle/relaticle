@@ -2,9 +2,9 @@
 title: Usa la bacheca delle attività
 description: La bacheca mostra una scheda per attività e, all'inizio, una colonna per Stato. Trascina una scheda in un'altra colonna, o usa Sposta in, e lo stato cambia.
 order: 2
-updated: "2026-12-06"
-related: [help/tasks-and-notes/work-with-tasks, help/custom-fields/edit-the-options-in-a-select-field, help/records/restore-deleted-records]
-source: 8389ee7dcc0c
+updated: "2026-12-11"
+related: [help/tasks-and-notes/work-with-tasks, help/custom-attributes/edit-the-options-in-a-select-field, help/records/restore-deleted-records]
+source: 73154267c8e5
 ---
 
 La bacheca delle attività parte con una colonna per ogni **Stato**, e trascinare una scheda in un'altra colonna cambia lo stato dell'attività. Per aprirla, fai clic su **Attività** nella barra laterale e scegli **Bacheca** nel selettore delle viste.
@@ -44,14 +44,14 @@ Questo layout, i tuoi filtri, l'ordinamento e le corsie vengono salvati solo per
 
 ## Modifica gli stati
 
-Le colonne sono le opzioni dell'attributo **Stato** delle attività: all'inizio Da fare, In corso e Completata. Fai clic su **Aggiungi stato** alla fine della bacheca per aggiungerne uno. Fai clic sull'intestazione di una colonna per rinominarla, cambiarne il colore, nasconderla o comprimerla, oppure fai clic su **Elimina stato**. **Coriandoli** in quel menu lancia coriandoli sullo schermo di chiunque sposti una scheda in quello stato, per tutti nello spazio di lavoro. Puoi anche [modificare le opzioni in Attributi personalizzati](/it/help/custom-fields/edit-the-options-in-a-select-field).
+Le colonne sono le opzioni dell'attributo **Stato** delle attività: all'inizio Da fare, In corso e Completata. Fai clic su **Aggiungi stato** alla fine della bacheca per aggiungerne uno. Fai clic sull'intestazione di una colonna per rinominarla, cambiarne il colore, nasconderla o comprimerla, oppure fai clic su **Elimina stato**. **Coriandoli** in quel menu lancia coriandoli sullo schermo di chiunque sposti una scheda in quello stato, per tutti nello spazio di lavoro. Puoi anche [modificare le opzioni in Attributi personalizzati](/it/help/custom-attributes/edit-the-options-in-a-select-field).
 
 ## Limiti e cosa non è possibile
 
 | Limite | Dettaglio |
 |---|---|
 | Modificare gli stati | {{ fact:roles.can.fields.manage }} Vale per aggiungere, rinominare, eliminare, colorare e per **Coriandoli** |
-| **Completata** | Il suo nome non si può cambiare e il suo menu non ha **Elimina stato**, perché segna un'attività come completata |
+| **Completata** | Puoi rinominarla. Finché è l'unico stato nella sezione **Completato** di **Stato**, il suo menu non ha **Elimina stato**, perché un'attività ha bisogno di uno stato che la segni come completata |
 | Riordinare a mano | Non con un ordinamento attivo. Trascinare all'interno di una colonna mostra "Le schede sono ordinate per" e il campo. Rimuovi prima l'ordinamento |
 | Corsie | **Nessuna corsia** o **Assegnatario**. Un'attività con due assegnatari compare in entrambe le corsie |
 | Colonne lunghe | Le schede si caricano a blocchi. Scorri una colonna verso il basso per caricare le successive. Con le corsie attive, una colonna di una corsia che contiene altre schede termina con **Mostra** e il numero rimanente, ad esempio "Mostra 3 in più" |

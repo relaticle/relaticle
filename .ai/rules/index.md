@@ -7,10 +7,13 @@ Before planning or editing, check every row for a glob matching the file's path 
 | app/Mcp/Tools/**, app/Mcp/Schema/**, app/Queries/**, app/Mcp/Resources/**, packages/Chat/src/Tools/**, packages/Chat/src/Services/Tools/**, app/Http/Requests/Api/** | .ai/rules/agent-surfaces.md |
 | app/Http/**, routes/** | .ai/rules/boost/http-routes.md |
 | app/Livewire/**, resources/views/** | .ai/rules/boost/livewire-views.md |
+| database/migrations/** | .ai/rules/boost/migrations.md |
+| app/Models/**, database/migrations/** | .ai/rules/boost/models-migrations.md |
 | app/Models/** | .ai/rules/boost/models.md |
 | tests/** | .ai/rules/boost/tests.md |
 | packages/Chat/** | .ai/rules/chat.md |
 | packages/Cloud/** | .ai/rules/cloud.md |
+| config/custom-attributes.php, app/Models/CustomAttribute*.php, app/Rules/ValidCustomAttributes.php, packages/Chat/src/Services/**, packages/ImportWizard/src/Data/EntityLink.php | .ai/rules/custom-attributes.md |
 | packages/EmailIntegration/** | .ai/rules/email-integration.md |
 | app/Jobs/Email/**, app/Support/Email/** | .ai/rules/email.md |
 | app/Filament/**, app/Livewire/**, app/Support/Media/**, app/Actions/Upload/**, app/Mcp/Tools/**, app/Http/Controllers/Media/**, app/Observers/**, app/Jobs/FetchFaviconForCompany.php, app/Services/Favicon/**, app/Console/Commands/**, packages/Chat/src/**, packages/ImportWizard/src/**, packages/EmailIntegration/src/Livewire/**, packages/EmailIntegration/src/Services/EmailTemplateRenderService.php, packages/Cloud/src/**/Filament/**, packages/Cloud/src/**/Livewire/**, packages/Cloud/src/**/Commands/** | .ai/rules/file-uploads.md |

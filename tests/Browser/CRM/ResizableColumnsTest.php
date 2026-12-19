@@ -223,7 +223,7 @@ it('stops narrowing where a long name is ellipsized clear of the resize bar and 
     $labels = [
         'name' => 'Annual recurring revenue per account',
         'created_at' => 'Date the first contract was signed',
-        'custom_fields.domains' => 'Every domain the company owns',
+        'custom_attributes.domains' => 'Every domain the company owns',
     ];
 
     foreach ($labels as $column => $label) {
@@ -454,23 +454,23 @@ it('keeps a dragged width after signing in again', function (): void {
 });
 
 it('keeps a dragged width on a column that sets its own width, and the actions column gives up the space', function (): void {
-    hideListColumns($this->user, $this->workspace, CrmEntity::People, 'custom_fields.phone_number', 'custom_fields.linkedin');
+    hideListColumns($this->user, $this->workspace, CrmEntity::People, 'custom_attributes.phone_number', 'custom_attributes.linkedin');
 
     $actionsWidth = '(() => Math.round(document.querySelector("thead th:is(.fi-ta-actions-header-cell, :has(> .fi-ta-add-column))").getBoundingClientRect().width))()';
 
     $page = visitAs($this->user, "/app/{$this->workspace->slug}/people", 1920, 900)
-        ->assertVisible(headerSelector('custom_fields.emails').' .column-resize-handle-bar');
+        ->assertVisible(headerSelector('custom_attributes.emails').' .column-resize-handle-bar');
 
-    $before = $page->script(headerWidth('custom_fields.emails'));
+    $before = $page->script(headerWidth('custom_attributes.emails'));
     $actionsBefore = $page->script($actionsWidth);
 
-    $page->script(dragColumnEdge('custom_fields.emails', 100));
+    $page->script(dragColumnEdge('custom_attributes.emails', 100));
     $page->wait(1)
-        ->assertScript(headerWidth('custom_fields.emails'), $before + 100)
+        ->assertScript(headerWidth('custom_attributes.emails'), $before + 100)
         ->assertScript($actionsWidth, $actionsBefore - 100)
         ->refresh()
-        ->assertVisible(headerSelector('custom_fields.emails').' .column-resize-handle-bar')
-        ->assertScript(headerWidth('custom_fields.emails'), $before + 100)
+        ->assertVisible(headerSelector('custom_attributes.emails').' .column-resize-handle-bar')
+        ->assertScript(headerWidth('custom_attributes.emails'), $before + 100)
         ->assertScript($actionsWidth, $actionsBefore - 100)
         ->assertNoJavaScriptErrors();
 });

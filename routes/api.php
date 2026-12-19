@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Api\V1\CompaniesController;
 use App\Http\Controllers\Api\V1\CompaniesUpsertController;
-use App\Http\Controllers\Api\V1\CustomFieldsController;
+use App\Http\Controllers\Api\V1\CustomAttributesController;
 use App\Http\Controllers\Api\V1\NotesController;
 use App\Http\Controllers\Api\V1\OpportunitiesController;
 use App\Http\Controllers\Api\V1\PeopleController;
@@ -42,5 +42,5 @@ Route::prefix('v1')
             Route::apiResource($resource, $controller);
         }
 
-        Route::get('custom-fields', [CustomFieldsController::class, 'index'])->name('custom-fields.index');
+        Route::get('custom-attributes', [CustomAttributesController::class, 'index'])->name('custom-attributes.index');
     });

@@ -92,9 +92,9 @@ final readonly class ModelDescriptor
             : filled($connection['key'] ?? null);
     }
 
-    public function allowedForPlan(Plan $plan): bool
+    public function allowedForPlan(?Plan $plan): bool
     {
-        return $plan->rank() >= $this->minPlan->rank();
+        return ! $plan instanceof Plan || $plan->rank() >= $this->minPlan->rank();
     }
 
     /**

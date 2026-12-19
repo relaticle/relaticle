@@ -4,7 +4,7 @@ description: Guarde los datos de una empresa a la que vende o con la que trabaja
 order: 1
 updated: "2026-12-04"
 related: [help/getting-started/add-your-first-person, help/records/company-records, help/getting-started/import-your-existing-data]
-source: a12753e17a6f
+source: a0e318d619e0
 ---
 
 Un registro de empresa contiene información sobre una empresa a la que vende o con la que trabaja, y solo su nombre es obligatorio. Haga clic en **Empresas** en la barra lateral, luego en **Crear empresa**, escriba el nombre y haga clic en **Crear**.
@@ -29,5 +29,5 @@ La empresa aparece de inmediato en **Lista completa de empresas**. Ábrala para 
 | Obligatorio | Solo **Nombre**. Los demás campos pueden esperar |
 | Dominios | Una empresa puede tener varios. Cada dominio pertenece a una sola empresa: uno que ya tiene otra empresa se rechaza con "ya está asignado a otro registro" |
 | Responsable | Un miembro por empresa |
-| Sus propios atributos | Los atributos agregados en **Atributos personalizados** aparecen en este formulario en cuanto se guardan. Consulte [Use atributos personalizados](/es/help/getting-started/use-custom-fields) |
+| Sus propios atributos | Los atributos agregados en **Atributos personalizados** aparecen en este formulario en cuanto se guardan. Consulte [Use atributos personalizados](/es/help/getting-started/use-custom-attributes) |
 | Muchas empresas a la vez | El formulario agrega una cada vez. Un archivo CSV agrega muchas, como explica [Importe sus datos existentes](/es/help/getting-started/import-your-existing-data) |

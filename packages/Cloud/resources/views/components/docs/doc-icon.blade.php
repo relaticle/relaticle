@@ -10,7 +10,7 @@
         'help/import' => 'lucide-upload',
         'help/ai-assistant' => 'lucide-sparkles',
         'help/email-and-calendar' => 'lucide-mail',
-        'help/custom-fields' => 'lucide-sliders-horizontal',
+        'help/custom-attributes' => 'lucide-sliders-horizontal',
         'help/records' => 'lucide-rows-3',
         'help/tasks-and-notes' => 'lucide-list-checks',
         'help/workspace' => 'lucide-users',

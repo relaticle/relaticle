@@ -6,13 +6,13 @@ namespace Relaticle\CustomAttributes\Filament\Integration\Components\Forms;
 
 use Filament\Forms\Components\TextInput;
 use Relaticle\CustomAttributes\Filament\Integration\Base\AbstractFormComponent;
-use Relaticle\CustomAttributes\Models\CustomField;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
 
 final readonly class NumberComponent extends AbstractFormComponent
 {
-    public function create(CustomField $customField): TextInput
+    public function create(CustomAttribute $customAttribute): TextInput
     {
-        return TextInput::make($customField->getFieldName())
+        return TextInput::make($customAttribute->getFieldName())
             ->numeric()
             ->placeholder(null);
     }

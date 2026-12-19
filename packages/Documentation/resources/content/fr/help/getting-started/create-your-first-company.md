@@ -4,7 +4,7 @@ description: Suivez une entreprise cliente ou partenaire. Dans Entreprises, cliq
 order: 1
 updated: "2026-12-04"
 related: [help/getting-started/add-your-first-person, help/records/company-records, help/getting-started/import-your-existing-data]
-source: a12753e17a6f
+source: a0e318d619e0
 ---
 
 Un enregistrement d'entreprise suit une entreprise à qui vous vendez ou avec qui vous travaillez, et seul son nom est obligatoire. Cliquez sur **Entreprises** dans la barre latérale, puis sur **Créer**, saisissez le nom et cliquez sur **Créer**.
@@ -29,5 +29,5 @@ L'entreprise apparaît aussitôt dans **Toutes les entreprises**. Ouvrez-la pour
 | Obligatoire | Seulement **Nom**. Tous les autres champs peuvent attendre |
 | Domaines | Une entreprise peut en avoir plusieurs. Chaque domaine appartient à une seule entreprise : un domaine qu'une autre entreprise a déjà est refusé avec « est déjà attribuée à un autre enregistrement » |
 | Responsable | Un membre par entreprise |
-| Vos propres attributs | Les attributs ajoutés dans **Attributs personnalisés** apparaissent dans ce formulaire dès qu'ils sont enregistrés. Voir [Utiliser des attributs personnalisés](/fr/help/getting-started/use-custom-fields) |
+| Vos propres attributs | Les attributs ajoutés dans **Attributs personnalisés** apparaissent dans ce formulaire dès qu'ils sont enregistrés. Voir [Utiliser des attributs personnalisés](/fr/help/getting-started/use-custom-attributes) |
 | Plusieurs entreprises à la fois | Le formulaire en ajoute une à la fois. Un fichier CSV en ajoute beaucoup, comme l'explique [Importer vos données existantes](/fr/help/getting-started/import-your-existing-data) |

@@ -13,15 +13,15 @@ use App\Mcp\Tools\Company\ListCompaniesTool;
 use App\Mcp\Tools\GetCrmSchemaTool;
 use App\Mcp\Tools\GetCrmSummaryTool;
 use App\Mcp\Tools\ListActivityTool;
-use App\Mcp\Tools\ListCustomFieldsTool;
+use App\Mcp\Tools\ListCustomAttributesTool;
 use App\Mcp\Tools\Note\ListNotesTool;
 use App\Mcp\Tools\Opportunity\ListOpportunitiesTool;
 use App\Mcp\Tools\People\ListPeopleTool;
 use App\Mcp\Tools\Task\ListTasksTool;
 use App\Models\ActivityLog\Activity;
 use App\Models\Company;
-use App\Models\CustomField;
-use App\Models\CustomFieldOption;
+use App\Models\CustomAttribute;
+use App\Models\CustomAttributeOption;
 use App\Models\Note;
 use App\Models\Opportunity;
 use App\Models\People;
@@ -33,6 +33,7 @@ use App\Support\CanonicalRecordUrl;
 use App\Support\CurrentSource;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Testing\Fluent\AssertableJson;
+use Relaticle\CustomAttributes\Enums\OptionCategory;
 
 mutates(
     OpportunityAggregatesQuery::class,
@@ -43,7 +44,7 @@ mutates(
     GetCrmSummaryTool::class,
     ListActivityTool::class,
     ListCompaniesTool::class,
-    ListCustomFieldsTool::class,
+    ListCustomAttributesTool::class,
     ListNotesTool::class,
     ListOpportunitiesTool::class,
     ListPeopleTool::class,
@@ -61,17 +62,17 @@ it('returns the current active schema through a tool', function (): void {
         ->assertOk()
         ->assertStructuredContent(fn (AssertableJson $json): AssertableJson => $json
             ->where('entity', 'people')
-            ->has('custom_fields.emails')
+            ->has('custom_attributes.emails')
             ->has('filterable_fields.name.operators')
             ->has('filterable_fields.company.entity')
             ->has('filterable_fields.types.email.sub_fields.domain')
-            ->has('filterable_fields.custom_fields.emails.type')
+            ->has('filterable_fields.custom_attributes.emails.type')
             ->has('relationships')
             ->etc());
 });
 
-it('lists inactive custom fields and their option labels', function (): void {
-    $field = CustomField::query()
+it('lists inactive custom attributes and their option labels', function (): void {
+    $field = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->getKey())
         ->where('entity_type', 'opportunity')
@@ -82,7 +83,7 @@ it('lists inactive custom fields and their option labels', function (): void {
     $option = $field->options->sortBy('sort_order')->firstOrFail();
 
     RelaticleServer::actingAs($this->user)
-        ->tool(ListCustomFieldsTool::class, [
+        ->tool(ListCustomAttributesTool::class, [
             'entity_type' => 'opportunity',
             'active' => false,
         ])
@@ -104,14 +105,14 @@ it('aggregates opportunity counts and amount by company', function (): void {
     $opportunities = Opportunity::factory()->count(2)->recycle([$this->user, $this->workspace])->create([
         'company_id' => $company->id,
     ]);
-    $amount = CustomField::query()
+    $amount = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->getKey())
         ->where('entity_type', 'opportunity')
         ->where('code', 'amount')
         ->firstOrFail();
-    $opportunities[0]->saveCustomFieldValue($amount, 100);
-    $opportunities[1]->saveCustomFieldValue($amount, 200);
+    $opportunities[0]->saveCustomAttributeValue($amount, 100);
+    $opportunities[1]->saveCustomAttributeValue($amount, 200);
 
     RelaticleServer::actingAs($this->user)
         ->tool(AggregateOpportunitiesTool::class, ['group_by' => 'company'])
@@ -253,7 +254,7 @@ it('rejects page numbers that could overflow database offsets', function (string
 })->with([
     ListCompaniesTool::class,
     ListActivityTool::class,
-    ListCustomFieldsTool::class,
+    ListCustomAttributesTool::class,
 ]);
 
 it('links every listed record to its page in the app', function (string $toolClass, string $modelClass, CrmEntity $entity): void {
@@ -312,6 +313,7 @@ it('names the replacement for an argument a list tool no longer takes', function
     'created_before' => [ListNotesTool::class, 'created_before', 'created_at with $lte'],
     'company_id' => [ListOpportunitiesTool::class, 'company_id', 'company (or companies) with $in'],
     'assignee_ids' => [ListTasksTool::class, 'assignee_ids', 'assignees with $in'],
+    'custom_fields' => [ListPeopleTool::class, 'custom_fields', 'custom_attributes'],
 ]);
 
 it('rejects an argument a list tool does not take instead of listing every record', function (string $toolClass, string $argument): void {
@@ -386,13 +388,13 @@ it('computes task due status in the caller timezone', function (): void {
     $this->travelTo(Date::parse('2026-08-26 06:30:00 UTC'));
     $this->user->update(['timezone' => 'America/Los_Angeles']);
     $task = Task::factory()->recycle([$this->user, $this->workspace])->create();
-    $dueDate = CustomField::query()
+    $dueDate = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->getKey())
         ->where('entity_type', 'task')
         ->where('code', 'due_date')
         ->firstOrFail();
-    $task->saveCustomFieldValue($dueDate, '2026-08-25 20:00:00');
+    $task->saveCustomAttributeValue($dueDate, '2026-08-25 20:00:00');
 
     RelaticleServer::actingAs($this->user)
         ->tool(GetCrmSummaryTool::class)
@@ -406,32 +408,32 @@ it('computes task due status in the caller timezone', function (): void {
 });
 
 it('reports each stage separately so a caller can decide what counts as won', function (): void {
-    $stage = CustomField::query()
+    $stage = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->getKey())
         ->where('entity_type', 'opportunity')
         ->where('code', 'stage')
         ->firstOrFail();
-    $amount = CustomField::query()
+    $amount = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->getKey())
         ->where('entity_type', 'opportunity')
         ->where('code', 'amount')
         ->firstOrFail();
     $closedWon = $stage->options()->withoutGlobalScopes()->where('name', 'Closed Won')->firstOrFail();
-    $unwon = CustomFieldOption::query()->create([
+    $unwon = CustomAttributeOption::query()->create([
         'tenant_id' => $this->workspace->getKey(),
-        'custom_field_id' => $stage->getKey(),
+        'custom_attribute_id' => $stage->getKey(),
         'name' => 'Unwon',
         'sort_order' => 99,
     ]);
     $wonOpportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
     $unwonOpportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
 
-    $wonOpportunity->saveCustomFieldValue($stage, $closedWon->getKey());
-    $wonOpportunity->saveCustomFieldValue($amount, 100);
-    $unwonOpportunity->saveCustomFieldValue($stage, $unwon->getKey());
-    $unwonOpportunity->saveCustomFieldValue($amount, 500);
+    $wonOpportunity->saveCustomAttributeValue($stage, $closedWon->getKey());
+    $wonOpportunity->saveCustomAttributeValue($amount, 100);
+    $unwonOpportunity->saveCustomAttributeValue($stage, $unwon->getKey());
+    $unwonOpportunity->saveCustomAttributeValue($amount, 500);
 
     RelaticleServer::actingAs($this->user)
         ->tool(GetCrmSummaryTool::class)
@@ -441,17 +443,111 @@ it('reports each stage separately so a caller can decide what counts as won', fu
             ->where('opportunities.by_stage.Closed Won.total_amount', 100)
             ->where('opportunities.by_stage.Unwon.total_amount', 500)
             ->etc());
+
+    $summary = resolve(CrmSummaryQuery::class)->get($this->user);
+
+    expect($summary['opportunities']['total_won_value'])
+        ->toBe($summary['opportunities']['by_stage']['Closed Won']['total_amount']);
 });
 
-it('keeps custom-field definition reads scoped to the current workspace', function (): void {
+it('reports won and lost value on the stage category, not the stage name', function (): void {
+    $stage = CustomAttribute::query()
+        ->withoutGlobalScopes()
+        ->where('tenant_id', $this->workspace->getKey())
+        ->where('entity_type', 'opportunity')
+        ->where('code', 'stage')
+        ->firstOrFail();
+    $amount = CustomAttribute::query()
+        ->withoutGlobalScopes()
+        ->where('tenant_id', $this->workspace->getKey())
+        ->where('entity_type', 'opportunity')
+        ->where('code', 'amount')
+        ->firstOrFail();
+
+    $options = $stage->options()->withoutGlobalScopes()->get();
+    $won = $options->firstWhere('name', 'Closed Won');
+    $lost = $options->firstWhere('name', 'Closed Lost');
+    $open = $options->firstWhere('name', 'Prospecting');
+
+    $won->update(['name' => 'Signed']);
+    $lost->update(['name' => 'Walked away']);
+
+    foreach ([[$won, 100], [$lost, 30], [$open, 500]] as [$option, $value]) {
+        $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
+        $opportunity->saveCustomAttributeValue($stage, $option->getKey());
+        $opportunity->saveCustomAttributeValue($amount, $value);
+    }
+
+    RelaticleServer::actingAs($this->user)
+        ->tool(GetCrmSummaryTool::class)
+        ->assertOk()
+        ->assertStructuredContent(fn (AssertableJson $json): AssertableJson => $json
+            ->where('opportunities.total_won_value', 100)
+            ->where('opportunities.total_lost_value', 30)
+            ->where('opportunities.total_pipeline_value', 630)
+            ->etc());
+});
+
+it('reports no won value when no stage option is categorised as won', function (): void {
+    $stage = CustomAttribute::query()
+        ->withoutGlobalScopes()
+        ->where('tenant_id', $this->workspace->getKey())
+        ->where('entity_type', 'opportunity')
+        ->where('code', 'stage')
+        ->firstOrFail();
+    $amount = CustomAttribute::query()
+        ->withoutGlobalScopes()
+        ->where('tenant_id', $this->workspace->getKey())
+        ->where('entity_type', 'opportunity')
+        ->where('code', 'amount')
+        ->firstOrFail();
+    $options = $stage->options()->withoutGlobalScopes()->get();
+
+    CustomAttributeOption::query()->withoutGlobalScopes()
+        ->where('custom_attribute_id', $stage->getKey())
+        ->where('settings->category', OptionCategory::Completed->value)
+        ->update(['settings->category' => null]);
+
+    foreach ([['Closed Won', 100], ['Closed Lost', 30]] as [$name, $value]) {
+        $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
+        $opportunity->saveCustomAttributeValue($stage, $options->firstWhere('name', $name)->getKey());
+        $opportunity->saveCustomAttributeValue($amount, $value);
+    }
+
+    RelaticleServer::actingAs($this->user)
+        ->tool(GetCrmSummaryTool::class)
+        ->assertOk()
+        ->assertStructuredContent(fn (AssertableJson $json): AssertableJson => $json
+            ->where('opportunities.total_won_value', null)
+            ->where('opportunities.total_lost_value', 30)
+            ->etc());
+});
+
+it('publishes the option category in the entity schema and the field listing', function (): void {
+    RelaticleServer::actingAs($this->user)
+        ->tool(GetCrmSchemaTool::class, ['entity_type' => 'task'])
+        ->assertOk()
+        ->assertStructuredContent(fn (AssertableJson $json): AssertableJson => $json
+            ->where('custom_attributes.status.options.2.label', 'Done')
+            ->where('custom_attributes.status.options.2.category', 'completed')
+            ->where('custom_attributes.priority.options.0.category', null)
+            ->etc());
+
+    RelaticleServer::actingAs($this->user)
+        ->tool(ListCustomAttributesTool::class, ['entity_type' => 'task'])
+        ->assertOk()
+        ->assertSee('"category":"completed"');
+});
+
+it('keeps custom-attribute definition reads scoped to the current workspace', function (): void {
     $other = User::factory()->withPersonalWorkspace()->create();
-    $otherField = CustomField::query()
+    $otherField = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $other->currentWorkspace->getKey())
         ->firstOrFail();
 
     RelaticleServer::actingAs($this->user)
-        ->tool(ListCustomFieldsTool::class)
+        ->tool(ListCustomAttributesTool::class)
         ->assertOk()
         ->assertDontSee($otherField->id);
 });
@@ -514,15 +610,15 @@ it('returns an excerpt of a long rich text change, not the whole body', function
     Activity::withoutGlobalScopes()->where('subject_id', $company->getKey())->delete();
     Activity::withoutGlobalScopes()->create([
         'log_name' => 'crm',
-        'description' => 'custom_field_changes',
-        'event' => 'custom_field_changes',
+        'description' => 'custom_attribute_changes',
+        'event' => 'custom_attribute_changes',
         'subject_type' => $company->getMorphClass(),
         'subject_id' => $company->getKey(),
         'causer_type' => 'user',
         'causer_id' => $this->user->getKey(),
         'workspace_id' => $this->workspace->getKey(),
         'attribute_changes' => ['attributes' => ['name' => str_repeat('n', 600)], 'old' => ['name' => 'Acme']],
-        'properties' => ['custom_field_changes' => [[
+        'properties' => ['custom_attribute_changes' => [[
             'code' => 'description',
             'label' => 'Description',
             'type' => 'rich-editor',

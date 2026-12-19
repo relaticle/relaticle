@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Actions\CustomFields\CreateCustomField;
+use App\Actions\CustomAttributes\CreateCustomAttribute;
 use App\Enums\CreationSource;
 use App\Enums\FilterKind;
 use App\Mcp\Servers\RelaticleServer;
@@ -12,10 +12,10 @@ use App\Mcp\Tools\People\ListPeopleTool;
 use App\Models\Company;
 use App\Models\People;
 use App\Models\User;
-use App\Queries\CustomFieldFilterSchema;
+use App\Queries\CustomAttributeFilterSchema;
 use App\Queries\EntityFilters;
 use App\Queries\Filters\AssignedToMeFilter;
-use App\Queries\Filters\CustomFieldFilter;
+use App\Queries\Filters\CustomAttributeFilter;
 use App\Queries\Filters\LogicFilter;
 use App\Queries\Filters\NativeFilter;
 use App\Queries\Filters\RelationFilter;
@@ -26,13 +26,13 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Testing\Fluent\AssertableJson;
 use Laravel\Sanctum\Sanctum;
-use Tests\Helpers\WorkspaceCustomField;
+use Tests\Helpers\WorkspaceCustomAttribute;
 
 mutates(
     AssignedToMeFilter::class,
     BaseListTool::class,
-    CustomFieldFilter::class,
-    CustomFieldFilterSchema::class,
+    CustomAttributeFilter::class,
+    CustomAttributeFilterSchema::class,
     EntityFilters::class,
     FilterTree::class,
     LogicFilter::class,
@@ -149,10 +149,10 @@ it('reads a wildcard character in a partial match as a plain character on the ap
 });
 
 it('reads a wildcard character in a partial match on a custom text field as a plain character on the api and mcp', function (): void {
-    $field = resolve(CreateCustomField::class)->execute($this->user, ['entity_type' => 'opportunity', 'name' => 'Probe', 'code' => 'probe', 'type' => 'text']);
-    unlinkedRecord($this->user, 'opportunities', 'Plain')->saveCustomFieldValue($field, 'Acme');
-    unlinkedRecord($this->user, 'opportunities', 'Marked')->saveCustomFieldValue($field, '%off\\promo');
-    $on = fn (array $condition): array => ['custom_fields' => ['probe' => $condition]];
+    $field = resolve(CreateCustomAttribute::class)->execute($this->user, ['entity_type' => 'opportunity', 'name' => 'Probe', 'code' => 'probe', 'type' => 'text']);
+    unlinkedRecord($this->user, 'opportunities', 'Plain')->saveCustomAttributeValue($field, 'Acme');
+    unlinkedRecord($this->user, 'opportunities', 'Marked')->saveCustomAttributeValue($field, '%off\\promo');
+    $on = fn (array $condition): array => ['custom_attributes' => ['probe' => $condition]];
 
     expectTitlesOnEverySurface($this, $this->user, 'opportunities', [
         [$on(['$starts_with' => '%']), ['Marked']],
@@ -174,23 +174,23 @@ it('rejects a blank operand on the api and mcp', function (array $filter, string
     'spaces' => [['name' => ['$eq' => '   ']], 'filter.name.$eq'],
 ]);
 
-it('rejects a blank operand on a list custom field on the api and mcp', function (): void {
+it('rejects a blank operand on a list custom attribute on the api and mcp', function (): void {
     unlinkedRecord($this->user, 'people', 'Ada');
 
-    expectErrorOnEverySurface($this, $this->user, 'people', ['custom_fields' => ['emails' => ['$contains' => '']]], 'filter.custom_fields.emails.$contains', 'must be a non-empty string, or use $is_empty for records without a value.');
+    expectErrorOnEverySurface($this, $this->user, 'people', ['custom_attributes' => ['emails' => ['$contains' => '']]], 'filter.custom_attributes.emails.$contains', 'must be a non-empty string, or use $is_empty for records without a value.');
 });
 
 it('compares a partial operand as typed against the stored phone and link on the api and mcp', function (): void {
     foreach ([['Line', 'line', 'phone'], ['Site', 'site', 'link']] as [$name, $code, $type]) {
-        resolve(CreateCustomField::class)->execute($this->user, ['entity_type' => 'opportunity', 'name' => $name, 'code' => $code, 'type' => $type]);
+        resolve(CreateCustomAttribute::class)->execute($this->user, ['entity_type' => 'opportunity', 'name' => $name, 'code' => $code, 'type' => $type]);
     }
-    $line = WorkspaceCustomField::byCode($this->workspace->getKey(), 'opportunity', 'line');
-    $site = WorkspaceCustomField::byCode($this->workspace->getKey(), 'opportunity', 'site');
+    $line = WorkspaceCustomAttribute::byCode($this->workspace->getKey(), 'opportunity', 'line');
+    $site = WorkspaceCustomAttribute::byCode($this->workspace->getKey(), 'opportunity', 'site');
     $first = unlinkedRecord($this->user, 'opportunities', 'First');
-    $first->saveCustomFieldValue($line, '+14155550100');
-    $first->saveCustomFieldValue($site, 'https://acme.com/team');
-    unlinkedRecord($this->user, 'opportunities', 'Second')->saveCustomFieldValue($site, 'globex.com');
-    $on = fn (string $code, array $condition): array => ['custom_fields' => [$code => $condition]];
+    $first->saveCustomAttributeValue($line, '+14155550100');
+    $first->saveCustomAttributeValue($site, 'https://acme.com/team');
+    unlinkedRecord($this->user, 'opportunities', 'Second')->saveCustomAttributeValue($site, 'globex.com');
+    $on = fn (string $code, array $condition): array => ['custom_attributes' => [$code => $condition]];
 
     expectTitlesOnEverySurface($this, $this->user, 'opportunities', [
         [$on('line', ['$contains' => '+1 415']), []],
@@ -367,8 +367,8 @@ it('treats a missing, null or empty filter as no filter on the api and mcp', fun
     $this->getJson('/api/v1/companies')->assertOk()->assertJsonCount(2, 'data');
     $this->postJson('/api/v1/companies/query', ['filter' => null])->assertOk()->assertJsonCount(2, 'data');
     $this->postJson('/api/v1/companies/query', ['filter' => []])->assertOk()->assertJsonCount(2, 'data');
-    $this->postJson('/api/v1/companies/query', ['filter' => ['custom_fields' => []]])->assertOk()->assertJsonCount(2, 'data');
-    RelaticleServer::actingAs($this->user)->tool(ListCompaniesTool::class, ['filter' => ['custom_fields' => []]])->assertOk()->assertSee(['Acme', 'Globex']);
+    $this->postJson('/api/v1/companies/query', ['filter' => ['custom_attributes' => []]])->assertOk()->assertJsonCount(2, 'data');
+    RelaticleServer::actingAs($this->user)->tool(ListCompaniesTool::class, ['filter' => ['custom_attributes' => []]])->assertOk()->assertSee(['Acme', 'Globex']);
     RelaticleServer::actingAs($this->user)->tool(ListCompaniesTool::class, ['filter' => []])->assertOk()->assertSee(['Acme', 'Globex']);
     RelaticleServer::actingAs($this->user)->tool(ListCompaniesTool::class)->assertOk()->assertSee(['Acme', 'Globex']);
 });
@@ -451,39 +451,39 @@ it('combines $and, $or and $not alike on the api and mcp', function (): void {
     ]);
 });
 
-it('returns a record with an empty custom field under $not on the api and mcp', function (): void {
-    $stage = WorkspaceCustomField::byCode($this->workspace->getKey(), 'opportunity', 'stage');
+it('returns a record with an empty custom attribute under $not on the api and mcp', function (): void {
+    $stage = WorkspaceCustomAttribute::byCode($this->workspace->getKey(), 'opportunity', 'stage');
     $won = unlinkedRecord($this->user, 'opportunities', 'Won');
     $lost = unlinkedRecord($this->user, 'opportunities', 'Lost');
     unlinkedRecord($this->user, 'opportunities', 'Unstaged');
-    $won->saveCustomFieldValue($stage, (string) $stage->options()->where('name', 'Closed Won')->value('id'));
-    $lost->saveCustomFieldValue($stage, (string) $stage->options()->where('name', 'Closed Lost')->value('id'));
-    $isWon = ['custom_fields' => ['stage' => ['$eq' => 'Closed Won']]];
+    $won->saveCustomAttributeValue($stage, (string) $stage->options()->where('name', 'Closed Won')->value('id'));
+    $lost->saveCustomAttributeValue($stage, (string) $stage->options()->where('name', 'Closed Lost')->value('id'));
+    $isWon = ['custom_attributes' => ['stage' => ['$eq' => 'Closed Won']]];
 
     expectTitlesOnEverySurface($this, $this->user, 'opportunities', [
         [$isWon, ['Won']],
         [['$not' => $isWon], ['Lost', 'Unstaged']],
-        [['$or' => [$isWon, ['custom_fields' => ['stage' => ['$is_empty' => true]]]]], ['Won', 'Unstaged']],
-        [['$and' => [['$not' => $isWon], ['custom_fields' => ['stage' => ['$is_empty' => false]]]]], ['Lost']],
+        [['$or' => [$isWon, ['custom_attributes' => ['stage' => ['$is_empty' => true]]]]], ['Won', 'Unstaged']],
+        [['$and' => [['$not' => $isWon], ['custom_attributes' => ['stage' => ['$is_empty' => false]]]]], ['Lost']],
     ]);
 });
 
-it('matches a custom field condition only against its own field on the api and mcp', function (): void {
-    $create = fn (string $code, string $type): mixed => resolve(CreateCustomField::class)->execute($this->user, ['entity_type' => 'company', 'name' => ucfirst($code), 'code' => $code, 'type' => $type]);
+it('matches a custom attribute condition only against its own field on the api and mcp', function (): void {
+    $create = fn (string $code, string $type): mixed => resolve(CreateCustomAttribute::class)->execute($this->user, ['entity_type' => 'company', 'name' => ucfirst($code), 'code' => $code, 'type' => $type]);
     [$motto, $slogan, $labels, $topics] = [$create('motto', 'text'), $create('slogan', 'text'), $create('labels', 'tags-input'), $create('topics', 'tags-input')];
     $own = unlinkedRecord($this->user, 'companies', 'Own Field');
     $other = unlinkedRecord($this->user, 'companies', 'Other Field');
-    $own->saveCustomFieldValue($motto, 'Ship it');
-    $own->saveCustomFieldValue($labels, ['vip']);
-    $other->saveCustomFieldValue($slogan, 'Ship it');
-    $other->saveCustomFieldValue($topics, ['vip']);
+    $own->saveCustomAttributeValue($motto, 'Ship it');
+    $own->saveCustomAttributeValue($labels, ['vip']);
+    $other->saveCustomAttributeValue($slogan, 'Ship it');
+    $other->saveCustomAttributeValue($topics, ['vip']);
 
     expectTitlesOnEverySurface($this, $this->user, 'companies', [
-        [['custom_fields' => ['motto' => ['$eq' => 'Ship it']]], ['Own Field']],
-        [['custom_fields' => ['motto' => ['$contains' => 'ship']]], ['Own Field']],
-        [['custom_fields' => ['labels' => ['$has_any' => ['vip']]]], ['Own Field']],
-        [['custom_fields' => ['labels' => ['$has_none' => ['vip']]]], ['Other Field']],
-        [['custom_fields' => ['motto' => ['$eq' => 'Ship it'], 'topics' => ['$has_any' => ['vip']]]], []],
-        [['custom_fields' => ['motto' => ['$eq' => 'Ship it'], 'labels' => ['$has_any' => ['vip']]]], ['Own Field']],
+        [['custom_attributes' => ['motto' => ['$eq' => 'Ship it']]], ['Own Field']],
+        [['custom_attributes' => ['motto' => ['$contains' => 'ship']]], ['Own Field']],
+        [['custom_attributes' => ['labels' => ['$has_any' => ['vip']]]], ['Own Field']],
+        [['custom_attributes' => ['labels' => ['$has_none' => ['vip']]]], ['Other Field']],
+        [['custom_attributes' => ['motto' => ['$eq' => 'Ship it'], 'topics' => ['$has_any' => ['vip']]]], []],
+        [['custom_attributes' => ['motto' => ['$eq' => 'Ship it'], 'labels' => ['$has_any' => ['vip']]]], ['Own Field']],
     ]);
 });

@@ -23,11 +23,11 @@ final class ViewCompany extends ViewRecord
     {
         return [
             'accountOwner.name',
-            'custom_fields.domains',
-            'custom_fields.icp',
+            'custom_attributes.domains',
+            'custom_attributes.icp',
             RecordOverview::NEXT_TASK,
             RecordOverview::LAST_INTERACTION,
-            'custom_fields.linkedin',
+            'custom_attributes.linkedin',
         ];
     }
 

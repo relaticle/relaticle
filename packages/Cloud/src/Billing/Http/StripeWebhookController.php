@@ -13,6 +13,7 @@ use Laravel\Cashier\Cashier;
 use Laravel\Cashier\Http\Controllers\WebhookController as CashierWebhookController;
 use Laravel\Cashier\Subscription;
 use Relaticle\Cloud\Billing\Actions\ActivateManagedPlan;
+use Relaticle\Cloud\Billing\Actions\ConfirmSubscriptionPayment;
 use Relaticle\Cloud\Billing\Actions\GrantPurchasedCredits;
 use Relaticle\Cloud\Billing\Actions\NotifyWorkspaceOfPaymentFailure;
 use Relaticle\Cloud\Billing\Actions\RestoreWorkspaceTrial;
@@ -41,6 +42,7 @@ final class StripeWebhookController extends CashierWebhookController
         private readonly GrantPurchasedCredits $grantCredits,
         private readonly NotifyWorkspaceOfPaymentFailure $notifyPaymentFailure,
         private readonly ActivateManagedPlan $activateManagedPlan,
+        private readonly ConfirmSubscriptionPayment $confirmPayment,
         private readonly VoidOpenInvoices $voidOpenInvoices,
         private readonly RevokeRefundedPackCredits $revokePackCredits,
     ) {
@@ -212,6 +214,7 @@ final class StripeWebhookController extends CashierWebhookController
     {
         /** @var array<string, mixed> $invoice */
         $invoice = $payload['data']['object'] ?? [];
+        $this->confirmPayment->execute($invoice);
         $stripeSubscriptionId = $invoice['parent']['subscription_details']['subscription'] ?? null;
 
         if (! is_string($stripeSubscriptionId)) {

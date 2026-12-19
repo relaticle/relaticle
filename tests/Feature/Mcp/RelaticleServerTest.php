@@ -156,7 +156,7 @@ it('can read the company schema resource', function (): void {
 
     $response->assertOk()
         ->assertSee('company')
-        ->assertSee('custom_fields');
+        ->assertSee('custom_attributes');
 });
 
 it('validates company_id exists when creating a person via MCP', function (): void {

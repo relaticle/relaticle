@@ -374,7 +374,7 @@ it('lets three pins scroll with the table on a tablet, so the last column can be
 
     waitUntil($page, 'document.querySelector("table.fi-ta-table").hasAttribute("data-scrolled-x")')
         ->assertScript('document.querySelector("table.fi-ta-table").classList.contains("fi-ta-has-pinned")', false)
-        ->assertScript(sprintf('(() => { const box = document.querySelector(`%s`).getBoundingClientRect(); return box.left >= 0 && box.right <= window.innerWidth })()', columnHeader('custom_fields.domains')), true)
+        ->assertScript(sprintf('(() => { const box = document.querySelector(`%s`).getBoundingClientRect(); return box.left >= 0 && box.right <= window.innerWidth })()', columnHeader('custom_attributes.domains')), true)
         ->assertNoJavaScriptErrors();
 });
 

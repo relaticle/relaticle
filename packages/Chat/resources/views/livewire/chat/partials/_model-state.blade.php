@@ -5,10 +5,11 @@
      localStorage (the full chat persists, the dashboard does not). --}}
 @php
     $modelStateWorkspace = auth()->user()?->currentWorkspace;
-    $modelStateIsMetered = $modelStateWorkspace === null || resolve(\App\Contracts\Entitlements::class)->metersCredits($modelStateWorkspace);
+    $modelStateIsMetered = $modelStateWorkspace !== null && resolve(\App\Contracts\Entitlements::class)->metersCredits($modelStateWorkspace);
+    $modelStatePlan = resolve(\App\Contracts\Entitlements::class)->modelPlan($modelStateWorkspace);
+    $currentPlan = $modelStateIsMetered ? $modelStateWorkspace->currentPlan() : null;
 @endphp
-currentPlan: @js($modelStateWorkspace?->plan?->value ?? \App\Enums\Plan::default()->value),
-currentPlanLabel: @js($modelStateIsMetered ? ($modelStateWorkspace?->plan?->getLabel() ?? \App\Enums\Plan::default()->getLabel()) : null),
+currentPlanLabel: @js($modelStateIsMetered ? $modelStateWorkspace->customerPlanLabel() : null),
 {{-- Null when billing is off, no tenant is bound, or the viewer cannot reach
      Billing: the locked-model hint then renders without a link. --}}
 upgradeUrl: @js(
@@ -17,8 +18,8 @@ upgradeUrl: @js(
         ? resolve(\App\Contracts\Billing::class)->url(auth()->user()->currentWorkspace)
         : null
 ),
-allowedModels: @js(app(\Relaticle\Chat\Services\ModelRegistry::class)->allowedIdsFor($modelStateWorkspace)),
-trialLocked: @js(app(\Relaticle\Chat\Services\ModelAccess::class)->isTrialLocked($modelStateWorkspace)),
+allowedModels: @js(app(\Relaticle\Chat\Services\ModelRegistry::class)->allowedIdsFor($modelStatePlan)),
+paymentLocked: @js($currentPlan !== null && $modelStatePlan !== null && $modelStatePlan !== $currentPlan),
 modelOptions: @js(app(\Relaticle\Chat\Services\ModelRegistry::class)->pickerOptions()),
 ...window.ChatModules.modelPickerModule({
     persistSelection: @js($persistSelection ?? false),

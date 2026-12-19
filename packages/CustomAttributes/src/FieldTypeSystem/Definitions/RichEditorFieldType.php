@@ -16,7 +16,7 @@ final class RichEditorFieldType extends BaseFieldType
     {
         return FieldSchema::text()
             ->key('rich-editor')
-            ->label(__('custom-fields::custom-fields.field_types.rich_editor'))
+            ->label(__('custom-attributes::custom-attributes.field_types.rich_editor'))
             ->icon('lucide-square-pen')
             ->formComponent(RichEditorComponent::class)
             ->tableColumn(RichTextColumn::class)

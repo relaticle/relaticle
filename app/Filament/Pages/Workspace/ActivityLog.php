@@ -9,8 +9,8 @@ use App\Enums\CrmEntity;
 use App\Enums\WorkspaceCapability;
 use App\Filament\Pages\Concerns\HasWorkspaceSettingsNavigation;
 use App\Models\ActivityLog\Activity;
-use App\Models\CustomField;
-use App\Models\CustomFieldOption;
+use App\Models\CustomAttribute;
+use App\Models\CustomAttributeOption;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\ActivityLog\ActivityChangeSummary;
@@ -63,15 +63,15 @@ final class ActivityLog extends Page implements HasTable
     use InteractsWithTable;
 
     /**
-     * Custom-field edits are logged under their own event name rather than the
+     * Custom-attribute edits are logged under their own event name rather than the
      * trait's `updated`, but to an admin they are the same act, so they share a
      * label, and filtering on it has to match both.
      */
     private const array EVENT_ALIASES = [
-        'updated' => ['updated', 'custom_field_changes'],
+        'updated' => ['updated', 'custom_attribute_changes'],
     ];
 
-    private const string CUSTOM_FIELD_EVENT = 'custom_field_changes';
+    private const string CUSTOM_ATTRIBUTE_EVENT = 'custom_attribute_changes';
 
     /** Characters of each side of a diff the table shows before the title takes over. */
     private const int VALUE_LENGTH = 60;
@@ -264,11 +264,11 @@ final class ActivityLog extends Page implements HasTable
     }
 
     /**
-     * One save writes the trait's own event plus one `custom_field_changes` row
-     * per custom field that moved, all sharing a `batch_uuid`. Reporting them
+     * One save writes the trait's own event plus one `custom_attribute_changes` row
+     * per custom attribute that moved, all sharing a `batch_uuid`. Reporting them
      * all put a phantom update next to every create, so they collapse onto a
      * single surviving row: the native event when there is one, otherwise the
-     * first custom-field row, whichever carries every sibling payload with it.
+     * first custom-attribute row, whichever carries every sibling payload with it.
      *
      * @return Builder<Activity>
      */
@@ -276,17 +276,17 @@ final class ActivityLog extends Page implements HasTable
     {
         return Activity::query()
             ->select('activity_log.*')
-            ->addSelect(['batch_custom_field_properties' => $this->sameSave(DB::table('activity_log', 'sibling'))
+            ->addSelect(['batch_custom_attribute_properties' => $this->sameSave(DB::table('activity_log', 'sibling'))
                 ->selectRaw('json_agg(sibling.properties order by sibling.id)')
-                ->where('sibling.event', self::CUSTOM_FIELD_EVENT),
+                ->where('sibling.event', self::CUSTOM_ATTRIBUTE_EVENT),
             ])
             ->whereNot(fn (Builder $query): Builder => $query
-                ->where('event', self::CUSTOM_FIELD_EVENT)
+                ->where('event', self::CUSTOM_ATTRIBUTE_EVENT)
                 ->whereNotNull('batch_uuid')
                 ->whereExists(fn (QueryBuilder $sibling): QueryBuilder => $this->sameSave($sibling)
                     ->whereRaw(
                         '(case when sibling.event = ? then 1 else 0 end, sibling.id) < (1, activity_log.id)',
-                        [self::CUSTOM_FIELD_EVENT],
+                        [self::CUSTOM_ATTRIBUTE_EVENT],
                     )))
             ->whereNull('activity_log.properties->import_id')
             ->inAuditTrail()
@@ -382,7 +382,7 @@ final class ActivityLog extends Page implements HasTable
      * request, not per save, so a request touching several records shares it.
      * The subject columns are what keep one record's payload off another's row.
      *
-     * Only ever used to fold a `custom_field_changes` row into its native
+     * Only ever used to fold a `custom_attribute_changes` row into its native
      * sibling. Collapsing the batch itself would swallow a genuine event, since
      * a single request can legitimately create and then delete a record.
      */
@@ -511,8 +511,8 @@ final class ActivityLog extends Page implements HasTable
         $entity = CrmEntity::tryFrom((string) $record->subject_type);
         $tenant = Filament::getTenant();
 
-        if (in_array($record->subject_type, $this->customFieldSubjects(), true) && $tenant instanceof Workspace) {
-            return CustomFields::getUrl(tenant: $tenant);
+        if (in_array($record->subject_type, $this->customAttributeSubjects(), true) && $tenant instanceof Workspace) {
+            return CustomAttributes::getUrl(tenant: $tenant);
         }
 
         if ($record->subject_type === $this->importSubject() && $tenant instanceof Workspace) {
@@ -659,7 +659,7 @@ final class ActivityLog extends Page implements HasTable
             return ActivityValue::EMPTY;
         }
 
-        if ($state === self::CUSTOM_FIELD_EVENT) {
+        if ($state === self::CUSTOM_ATTRIBUTE_EVENT) {
             return __('workspaces.activity.events.updated');
         }
 
@@ -689,7 +689,7 @@ final class ActivityLog extends Page implements HasTable
 
     private function typeIcon(?string $state): ?string
     {
-        if (in_array($state, $this->customFieldSubjects(), true)) {
+        if (in_array($state, $this->customAttributeSubjects(), true)) {
             return 'lucide-sliders-horizontal';
         }
 
@@ -731,7 +731,7 @@ final class ActivityLog extends Page implements HasTable
     {
         $labels = [];
 
-        foreach ([...array_map(fn (CrmEntity $entity): string => $entity->value, CrmEntity::cases()), ...$this->customFieldSubjects(), $this->importSubject()] as $type) {
+        foreach ([...array_map(fn (CrmEntity $entity): string => $entity->value, CrmEntity::cases()), ...$this->customAttributeSubjects(), $this->importSubject()] as $type) {
             $labels[$type] = __('workspaces.activity.types.'.$type);
         }
 
@@ -741,11 +741,11 @@ final class ActivityLog extends Page implements HasTable
     /**
      * @return list<string>
      */
-    private function customFieldSubjects(): array
+    private function customAttributeSubjects(): array
     {
         return [
-            (string) Relation::getMorphAlias(CustomField::class),
-            (string) Relation::getMorphAlias(CustomFieldOption::class),
+            (string) Relation::getMorphAlias(CustomAttribute::class),
+            (string) Relation::getMorphAlias(CustomAttributeOption::class),
         ];
     }
 

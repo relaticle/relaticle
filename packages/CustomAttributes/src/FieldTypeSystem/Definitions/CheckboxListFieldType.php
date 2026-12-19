@@ -16,7 +16,7 @@ final class CheckboxListFieldType extends BaseFieldType
     {
         return FieldSchema::multiChoice()
             ->key('checkbox-list')
-            ->label(__('custom-fields::custom-fields.field_types.checkbox_list'))
+            ->label(__('custom-attributes::custom-attributes.field_types.checkbox_list'))
             ->icon('lucide-list')
             ->formComponent(CheckboxListComponent::class)
             ->tableColumn(MultiChoiceColumn::class)

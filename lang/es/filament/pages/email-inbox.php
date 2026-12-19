@@ -62,13 +62,12 @@ return [
         'access_granted_via' => 'Acceso concedido a través de',
         'timestamp_yesterday' => 'Ayer, :time',
         'request_access' => 'Solicitar acceso a :name',
-        'requested' => 'Solicitado',
+        'requested_level' => 'Solicitado: :level',
         'opening' => 'Abriendo…',
     ],
     'pending_access' => [
         'heading' => '{1}1 solicitud de acceso pendiente|[2,*]:count solicitudes de acceso pendientes',
         'unknown_user' => 'Persona desconocida',
-        'approve' => 'Aprobar',
         'deny' => 'Denegar',
     ],
     'compose' => [

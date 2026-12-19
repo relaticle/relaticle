@@ -655,7 +655,7 @@ it('keeps trial farmers out of genuine signups once their trial has ended', func
 
     foreach ([$farmer, $builder] as $owner) {
         OverviewData::trial(OverviewData::workspaceOf($owner))
-            ->forceFill(['plan' => Plan::Free, 'trial_ends_at' => now()->subDay()])
+            ->forceFill(['plan' => Plan::Baseline, 'trial_ends_at' => now()->subDay()])
             ->save();
     }
 

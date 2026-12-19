@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 use App\Data\BoardStateData;
 use App\Enums\CrmEntity;
-use App\Enums\CustomFields\TaskField;
+use App\Enums\CustomAttributes\TaskField;
 use App\Enums\SavedViewType;
 use App\Filament\Resources\TaskResource\Pages\TasksBoard;
-use App\Models\CustomField;
-use App\Models\CustomFieldOption;
+use App\Models\CustomAttribute;
+use App\Models\CustomAttributeOption;
 use App\Models\SavedView;
 use App\Models\TablePreference;
 use App\Models\Task;
@@ -25,14 +25,14 @@ function tasksBoardChecklistHtml(): string
 
 function tasksBoardCardWithDescription(mixed $test, string $description): Task
 {
-    $descriptionField = CustomField::query()
+    $descriptionField = CustomAttribute::query()
         ->forEntity(Task::class)
         ->where('code', TaskField::DESCRIPTION)
         ->first();
 
     $task = Task::factory()->recycle([$test->user, $test->workspace])->create();
-    $task->saveCustomFieldValue($test->statusField, $test->statusField->options->firstWhere('name', 'To do')->getKey());
-    $task->saveCustomFieldValue($descriptionField, $description);
+    $task->saveCustomAttributeValue($test->statusField, $test->statusField->options->firstWhere('name', 'To do')->getKey());
+    $task->saveCustomAttributeValue($descriptionField, $description);
 
     return $task;
 }
@@ -40,7 +40,7 @@ function tasksBoardCardWithDescription(mixed $test, string $description): Task
 function taskInStatus(object $test, string $title, string $status): Task
 {
     $task = Task::factory()->recycle([$test->user, $test->workspace])->create(['title' => $title]);
-    $task->saveCustomFieldValue($test->statusField, $test->statusField->options->firstWhere('name', $status)->getKey());
+    $task->saveCustomAttributeValue($test->statusField, $test->statusField->options->firstWhere('name', $status)->getKey());
 
     return $task;
 }
@@ -48,9 +48,9 @@ function taskInStatus(object $test, string $title, string $status): Task
 /**
  * @return list<string>
  */
-function statusIds(CustomField $field): array
+function statusIds(CustomAttribute $field): array
 {
-    return CustomFieldOption::query()->withoutGlobalScopes()->where('custom_field_id', $field->getKey())->orderBy('sort_order')->pluck('id')->map(strval(...))->all();
+    return CustomAttributeOption::query()->withoutGlobalScopes()->where('custom_attribute_id', $field->getKey())->orderBy('sort_order')->pluck('id')->map(strval(...))->all();
 }
 
 function freshTasksBoard(): Testable

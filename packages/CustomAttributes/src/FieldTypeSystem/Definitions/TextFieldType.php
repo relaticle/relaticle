@@ -16,7 +16,7 @@ final class TextFieldType extends BaseFieldType
     {
         return FieldSchema::text()
             ->key('text')
-            ->label(__('custom-fields::custom-fields.field_types.text'))
+            ->label(__('custom-attributes::custom-attributes.field_types.text'))
             ->icon('lucide-text-align-start')
             ->formComponent(TextInputComponent::class)
             ->tableColumn(TextColumn::class)

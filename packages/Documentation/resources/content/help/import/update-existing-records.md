@@ -29,6 +29,7 @@ When several matching columns are mapped, the import uses only the first of Reco
 | An empty cell in a mapped column | Clears that attribute. Name, Title and links keep their value |
 | A column you did not map, or a value you skipped on **Review** | Leaves the stored value as it is |
 | New emails, domains or multi-select options | Joins the ones the record already has |
+| Records named in a column that links several | Join the records it already links. A column that links one record replaces it |
 | Two rows that match the same record | The later row updates what the earlier row wrote |
 | A Record ID that matches no record | Skips the row. **Import History** counts it under **Skipped** |
 

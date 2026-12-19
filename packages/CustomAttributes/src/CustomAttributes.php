@@ -1,0 +1,332 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Relaticle\CustomAttributes;
+
+use Closure;
+use Illuminate\Database\Eloquent\Model;
+use Relaticle\CustomAttributes\Data\WriteContext;
+use Relaticle\CustomAttributes\Enums\WriteSource;
+use Relaticle\CustomAttributes\Models\CustomAttribute;
+use Relaticle\CustomAttributes\Models\CustomAttributeLink;
+use Relaticle\CustomAttributes\Models\CustomAttributeOption;
+use Relaticle\CustomAttributes\Models\CustomAttributeRelationship;
+use Relaticle\CustomAttributes\Models\CustomAttributeValue;
+use Relaticle\CustomAttributes\Services\TenantContextService;
+
+final class CustomAttributes
+{
+    /**
+     * The custom attribute model that should be used by Custom Attributes.
+     */
+    public static string $customAttributeModel = CustomAttribute::class;
+
+    /**
+     * The custom attribute value model that should be used by Custom Attributes.
+     */
+    public static string $valueModel = CustomAttributeValue::class;
+
+    /**
+     * The custom attribute option model that should be used by Custom Attributes.
+     */
+    public static string $optionModel = CustomAttributeOption::class;
+
+    /**
+     * @var class-string<CustomAttributeRelationship>
+     */
+    public static string $relationshipModel = CustomAttributeRelationship::class;
+
+    /**
+     * @var class-string<CustomAttributeLink>
+     */
+    public static string $linkModel = CustomAttributeLink::class;
+
+    private static ?WriteContext $writeContext = null;
+
+    /**
+     * The display format for date fields (e.g., 'm/d/Y', 'Y-m-d', 'd.m.Y').
+     *
+     * When null, each component uses its own default format.
+     */
+    public static ?string $dateDisplayFormat = null;
+
+    /**
+     * The display format for date-time fields (e.g., 'm/d/Y h:i A', 'Y-m-d H:i:s').
+     *
+     * When null, each component uses its own default format.
+     */
+    public static ?string $dateTimeDisplayFormat = null;
+
+    /**
+     * Get the name of the custom attribute model used by the application.
+     *
+     * @return class-string<CustomAttribute>
+     */
+    public static function customAttributeModel(): string
+    {
+        return self::$customAttributeModel;
+    }
+
+    /**
+     * Get a new instance of the custom attribute model.
+     */
+    public static function newCustomAttributeModel(): mixed
+    {
+        $model = self::customAttributeModel();
+
+        return new $model;
+    }
+
+    /**
+     * Specify the custom attribute model that should be used by Custom Attributes.
+     */
+    public static function useCustomAttributeModel(string $model): static
+    {
+        self::$customAttributeModel = $model;
+
+        return new self;
+    }
+
+    /**
+     * Get the name of the custom attribute value model used by the application.
+     *
+     * @return class-string<CustomAttributeValue>
+     */
+    public static function valueModel(): string
+    {
+        return self::$valueModel;
+    }
+
+    /**
+     * Get a new instance of the custom attribute value model.
+     */
+    public static function newValueModel(): mixed
+    {
+        $model = self::valueModel();
+
+        return new $model;
+    }
+
+    /**
+     * Specify the custom attribute value model that should be used by Custom Attributes.
+     */
+    public static function useValueModel(string $model): static
+    {
+        self::$valueModel = $model;
+
+        return new self;
+    }
+
+    /**
+     * Get the name of the custom attribute option model used by the application.
+     *
+     * @return class-string<CustomAttributeOption>
+     */
+    public static function optionModel(): string
+    {
+        return self::$optionModel;
+    }
+
+    /**
+     * Get a new instance of the custom attribute option model.
+     */
+    public static function newOptionModel(): mixed
+    {
+        $model = self::optionModel();
+
+        return new $model;
+    }
+
+    public static function optionModelUsesStringKeys(): bool
+    {
+        $optionModel = self::newOptionModel();
+
+        return $optionModel->getKeyType() === 'string';
+    }
+
+    /**
+     * Specify the custom attribute option model that should be used by Custom Attributes.
+     */
+    public static function useOptionModel(string $model): static
+    {
+        self::$optionModel = $model;
+
+        return new self;
+    }
+
+    /**
+     * Set the display format for date custom attributes.
+     *
+     * This format is used across all Filament components (forms, tables, infolists)
+     * when rendering date custom attribute values.
+     *
+     * Example:
+     * ```
+     * CustomAttributes::useDateDisplayFormat('m/d/Y');
+     * ```
+     */
+    public static function useDateDisplayFormat(?string $format): static
+    {
+        self::$dateDisplayFormat = $format;
+
+        return new self;
+    }
+
+    /**
+     * Set the display format for date-time custom attributes.
+     *
+     * This format is used across all Filament components (forms, tables, infolists)
+     * when rendering date-time custom attribute values.
+     *
+     * Example:
+     * ```
+     * CustomAttributes::useDateTimeDisplayFormat('m/d/Y h:i A');
+     * ```
+     */
+    public static function useDateTimeDisplayFormat(?string $format): static
+    {
+        self::$dateTimeDisplayFormat = $format;
+
+        return new self;
+    }
+
+    /**
+     * Get the configured date display format, or null for component defaults.
+     */
+    public static function dateDisplayFormat(): ?string
+    {
+        return self::$dateDisplayFormat;
+    }
+
+    /**
+     * Get the configured date-time display format, or null for component defaults.
+     */
+    public static function dateTimeDisplayFormat(): ?string
+    {
+        return self::$dateTimeDisplayFormat;
+    }
+
+    /**
+     * Register a custom tenant resolver callback.
+     *
+     * This allows developers to provide their own tenant resolution logic
+     * when they extend the CustomAttribute models with custom tenant handling.
+     *
+     * The resolver will be called whenever the package needs to determine
+     * the current tenant context (validation, queries, scopes, etc.).
+     *
+     * Example:
+     * ```
+     * CustomAttributes::resolveTenantUsing(fn() => auth()->user()?->company_id);
+     * ```
+     *
+     * @param  Closure(): (int|string|null)  $callback
+     */
+    public static function resolveTenantUsing(Closure $callback): void
+    {
+        TenantContextService::setTenantResolver($callback);
+    }
+
+    /**
+     * Declare when a query with no tenant bound reads every tenant instead of none.
+     *
+     * @param  Closure(): bool  $callback
+     */
+    public static function readAcrossTenantsWhen(Closure $callback): void
+    {
+        TenantContextService::readAcrossTenantsWhen($callback);
+    }
+
+    /**
+     * Pin a record's own custom attribute definitions to its tenant, so saving them never depends on the bound tenant.
+     *
+     * @param  Closure(Model): (int|string|null)  $callback
+     */
+    public static function resolveEntityTenantUsing(Closure $callback): void
+    {
+        TenantContextService::resolveEntityTenantUsing($callback);
+    }
+
+    /**
+     * @return class-string<CustomAttributeRelationship>
+     */
+    public static function relationshipModel(): string
+    {
+        return self::$relationshipModel;
+    }
+
+    public static function newRelationshipModel(): CustomAttributeRelationship
+    {
+        $model = self::relationshipModel();
+
+        return new $model;
+    }
+
+    /**
+     * @param  class-string<CustomAttributeRelationship>  $model
+     */
+    public static function useRelationshipModel(string $model): static
+    {
+        self::$relationshipModel = $model;
+
+        return new self;
+    }
+
+    /**
+     * @return class-string<CustomAttributeLink>
+     */
+    public static function linkModel(): string
+    {
+        return self::$linkModel;
+    }
+
+    public static function newLinkModel(): CustomAttributeLink
+    {
+        $model = self::linkModel();
+
+        return new $model;
+    }
+
+    /**
+     * @param  class-string<CustomAttributeLink>  $model
+     */
+    public static function useLinkModel(string $model): static
+    {
+        self::$linkModel = $model;
+
+        return new self;
+    }
+
+    /**
+     * Stamp every write made inside the callback with where it came from.
+     *
+     * @template TReturn
+     *
+     * @param  Closure(): TReturn  $callback
+     * @return TReturn
+     */
+    public static function writing(WriteSource $source, Closure $callback, ?Model $actor = null, ?float $confidence = null): mixed
+    {
+        $previous = self::$writeContext;
+        self::$writeContext = new WriteContext($source, $actor ?? self::authenticatedActor(), $confidence);
+
+        try {
+            return $callback();
+        } finally {
+            self::$writeContext = $previous;
+        }
+    }
+
+    public static function writeContext(): WriteContext
+    {
+        return self::$writeContext ?? new WriteContext(WriteSource::User, self::authenticatedActor());
+    }
+
+    private static function authenticatedActor(): ?Model
+    {
+        $user = auth()->user();
+
+        return $user instanceof Model ? $user : null;
+    }
+}
