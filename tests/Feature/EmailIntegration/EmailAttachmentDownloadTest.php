@@ -69,8 +69,8 @@ it('aborts 403 when user belongs to a different team than the email', function (
 });
 
 it('streams a download when the viewer belongs to the email team but current_workspace_id is another workspace', function (): void {
-    Storage::fake(EmailAttachment::DISK);
-    Storage::disk(EmailAttachment::DISK)->put('attachments/draft.pdf', 'locally stored bytes');
+    Storage::fake(EmailAttachment::disk());
+    Storage::disk(EmailAttachment::disk())->put('attachments/draft.pdf', 'locally stored bytes');
 
     $otherTeam = Workspace::factory()->create(['user_id' => $this->user->getKey()]);
     $this->user->workspaces()->attach($otherTeam, ['role' => 'admin']);
@@ -110,7 +110,7 @@ it('aborts 403 when viewer has no body access (private privacy tier)', function 
 });
 
 it('aborts 404 when there is neither a provider id nor a stored file', function (): void {
-    Storage::fake(EmailAttachment::DISK);
+    Storage::fake(EmailAttachment::disk());
 
     $attachment = makeAttachmentForUser($this->user, $this->workspace, $this->account, attachmentOverrides: [
         'provider_attachment_id' => null,
@@ -130,9 +130,9 @@ it('aborts 404 when a file the user attached has no stored path', function (): v
         ->assertNotFound();
 });
 
-it('streams a file the user attached here, which never went through a provider', function (): void {
-    Storage::fake(EmailAttachment::DISK);
-    Storage::disk(EmailAttachment::DISK)->put('attachments/draft.pdf', 'locally stored bytes');
+it('downloads a draft file from the current disk at its original path', function (): void {
+    Storage::fake('local')->put('attachments/draft.pdf', 'locally stored bytes');
+    config()->set('email-integration.attachments_disk', 'local');
 
     $attachment = makeAttachmentForUser($this->user, $this->workspace, $this->account, attachmentOverrides: [
         'provider_attachment_id' => null,
@@ -140,15 +140,20 @@ it('streams a file the user attached here, which never went through a provider',
         'filename' => 'draft.pdf',
     ]);
 
-    $response = $this->get(route('email-attachments.download', ['attachment' => $attachment->id]));
+    $url = route('email-attachments.download', ['attachment' => $attachment->id]);
+    expect($this->get($url)->assertOk()->streamedContent())->toBe('locally stored bytes');
 
-    $response->assertOk();
-    expect($response->streamedContent())->toBe('locally stored bytes');
+    $archive = Storage::fake('archive');
+    config()->set('email-integration.attachments_disk', 'archive');
+    $this->get($url)->assertNotFound();
+
+    $archive->put('attachments/draft.pdf', 'moved bytes');
+    expect($this->get($url)->assertOk()->streamedContent())->toBe('moved bytes');
 });
 
 it('downloads an attachment whose provider filename has no ASCII form', function (): void {
-    Storage::fake(EmailAttachment::DISK);
-    Storage::disk(EmailAttachment::DISK)->put('attachments/invoice.pdf', 'bytes');
+    Storage::fake(EmailAttachment::disk());
+    Storage::disk(EmailAttachment::disk())->put('attachments/invoice.pdf', 'bytes');
 
     $attachment = makeAttachmentForUser($this->user, $this->workspace, $this->account, attachmentOverrides: [
         'provider_attachment_id' => null,
@@ -165,8 +170,8 @@ it('downloads an attachment whose provider filename has no ASCII form', function
 });
 
 it('downloads an attachment whose provider filename contains path separators', function (): void {
-    Storage::fake(EmailAttachment::DISK);
-    Storage::disk(EmailAttachment::DISK)->put('attachments/report.pdf', 'bytes');
+    Storage::fake(EmailAttachment::disk());
+    Storage::disk(EmailAttachment::disk())->put('attachments/report.pdf', 'bytes');
 
     $attachment = makeAttachmentForUser($this->user, $this->workspace, $this->account, attachmentOverrides: [
         'provider_attachment_id' => null,
@@ -181,8 +186,8 @@ it('downloads an attachment whose provider filename contains path separators', f
 });
 
 it('serves inline image attachments for email body cid references', function (): void {
-    Storage::fake(EmailAttachment::DISK);
-    Storage::disk(EmailAttachment::DISK)->put('attachments/logo.png', 'png-bytes');
+    Storage::fake(EmailAttachment::disk());
+    Storage::disk(EmailAttachment::disk())->put('attachments/logo.png', 'png-bytes');
 
     $attachment = makeAttachmentForUser($this->user, $this->workspace, $this->account, attachmentOverrides: [
         'provider_attachment_id' => null,
@@ -202,8 +207,8 @@ it('serves inline image attachments for email body cid references', function ():
 });
 
 it('serves inline images with no-store', function (): void {
-    Storage::fake(EmailAttachment::DISK);
-    Storage::disk(EmailAttachment::DISK)->put('attachments/logo.png', 'png-bytes');
+    Storage::fake(EmailAttachment::disk());
+    Storage::disk(EmailAttachment::disk())->put('attachments/logo.png', 'png-bytes');
 
     $attachment = makeAttachmentForUser($this->user, $this->workspace, $this->account, attachmentOverrides: [
         'provider_attachment_id' => null,
@@ -222,8 +227,8 @@ it('serves inline images with no-store', function (): void {
 });
 
 it('serves declared raster aliases inline under their canonical type', function (string $declared, string $served): void {
-    Storage::fake(EmailAttachment::DISK);
-    Storage::disk(EmailAttachment::DISK)->put('attachments/pic.bin', 'image-bytes');
+    Storage::fake(EmailAttachment::disk());
+    Storage::disk(EmailAttachment::disk())->put('attachments/pic.bin', 'image-bytes');
 
     $attachment = makeAttachmentForUser($this->user, $this->workspace, $this->account, attachmentOverrides: [
         'provider_attachment_id' => null,
@@ -245,8 +250,8 @@ it('serves declared raster aliases inline under their canonical type', function 
 ]);
 
 it('serves a non-raster inline image as a download instead of inline', function (string $mimeType): void {
-    Storage::fake(EmailAttachment::DISK);
-    Storage::disk(EmailAttachment::DISK)->put('attachments/logo.svg', '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>');
+    Storage::fake(EmailAttachment::disk());
+    Storage::disk(EmailAttachment::disk())->put('attachments/logo.svg', '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>');
 
     $attachment = makeAttachmentForUser($this->user, $this->workspace, $this->account, attachmentOverrides: [
         'provider_attachment_id' => null,

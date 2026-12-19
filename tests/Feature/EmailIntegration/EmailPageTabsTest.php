@@ -319,7 +319,7 @@ it('opens a draft in the composer from a click on its row', function (): void {
 });
 
 it('deletes a draft from the drafts table, attachment rows and files included', function (): void {
-    Storage::fake(EmailAttachment::DISK);
+    Storage::fake(EmailAttachment::disk());
 
     // Save through the composer so the draft carries a real stored attachment.
     Livewire::test(EmailComposer::class)
@@ -338,7 +338,7 @@ it('deletes a draft from the drafts table, attachment rows and files included', 
     expect(Email::withTrashed()->whereKey($draft->getKey())->exists())->toBeFalse()
         ->and(EmailAttachment::query()->where('email_id', $draft->getKey())->exists())->toBeFalse();
 
-    Storage::disk(EmailAttachment::DISK)->assertMissing($path);
+    Storage::disk(EmailAttachment::disk())->assertMissing($path);
 });
 
 it('shows create on the templates empty state', function (): void {

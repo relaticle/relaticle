@@ -31,18 +31,21 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 final class EmailAttachment extends Model
 {
     /**
-     * Filesystem disk that holds outbound attachment bytes between compose and send.
-     * Shared by the compose FileUpload, SendEmailAction (write) and EmailSendingService (read).
-     */
-    public const string DISK = 'local';
-
-    /**
      * @use HasFactory<EmailAttachmentFactory>
      */
     use HasFactory, HasUlids;
 
     /**
-     * Directory on {@see DISK} for RichEditor inline images. Tenant-scoped so
+     * Filesystem disk that holds outbound attachment bytes between compose and send.
+     * Shared by the compose FileUpload, SendEmailAction (write) and EmailSendingService (read).
+     */
+    public static function disk(): string
+    {
+        return config()->string('email-integration.attachments_disk');
+    }
+
+    /**
+     * Directory on {@see disk()} for RichEditor inline images. Tenant-scoped so
      * composer HTML cannot name another workspace's files.
      */
     public static function composeImagesDirectory(string $workspaceId): string

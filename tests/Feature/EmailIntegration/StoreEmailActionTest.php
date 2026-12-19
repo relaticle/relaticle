@@ -304,7 +304,7 @@ it('creates email attachments', function (): void {
 });
 
 it('stores inline attachment metadata', function (): void {
-    Storage::fake(EmailAttachment::DISK);
+    Storage::fake(EmailAttachment::disk());
 
     $data = makeFetchedEmailData([
         'attachments' => [
@@ -329,12 +329,12 @@ it('stores inline attachment metadata', function (): void {
         ->and($attachment->provider_attachment_id)->toBeNull()
         ->and($attachment->storage_path)->not->toBeNull();
 
-    Storage::disk(EmailAttachment::DISK)
+    Storage::disk(EmailAttachment::disk())
         ->assertExists((string) $attachment->storage_path);
 });
 
 it('stores embedded bytes for ordinary attachments that have no provider id', function (): void {
-    Storage::fake(EmailAttachment::DISK);
+    Storage::fake(EmailAttachment::disk());
 
     $data = makeFetchedEmailData([
         'hasAttachments' => true,
@@ -360,10 +360,10 @@ it('stores embedded bytes for ordinary attachments that have no provider id', fu
         ->and($attachment->provider_attachment_id)->toBeNull()
         ->and($attachment->storage_path)->not->toBeNull();
 
-    Storage::disk(EmailAttachment::DISK)
+    Storage::disk(EmailAttachment::disk())
         ->assertExists((string) $attachment->storage_path);
 
-    expect(Storage::disk(EmailAttachment::DISK)->get((string) $attachment->storage_path))
+    expect(Storage::disk(EmailAttachment::disk())->get((string) $attachment->storage_path))
         ->toBe('hello-bytes');
 });
 
@@ -418,7 +418,7 @@ it('stores a nameless file attachment with a generated filename', function (): v
 });
 
 it('cleans up stored inline files when storing the email rolls back', function (): void {
-    Storage::fake(EmailAttachment::DISK);
+    Storage::fake(EmailAttachment::disk());
 
     app()->bind(EmailClassifier::class, fn (): object => new class
     {
@@ -445,7 +445,7 @@ it('cleans up stored inline files when storing the email rolls back', function (
     expect(fn () => resolve(StoreEmailAction::class)->execute($this->account, $data))
         ->toThrow(RuntimeException::class, 'Classification failed.');
 
-    expect(Storage::disk(EmailAttachment::DISK)->allFiles('email-inline-attachments'))->toBe([]);
+    expect(Storage::disk(EmailAttachment::disk())->allFiles('email-inline-attachments'))->toBe([]);
 });
 
 it('marks email as internal when all participants are team members', function (): void {
