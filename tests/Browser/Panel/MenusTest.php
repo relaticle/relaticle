@@ -186,6 +186,34 @@ it('draws one keyboard focus ring on a header trigger, the filter button, a chip
     $page->assertNoJavaScriptErrors();
 });
 
+it('keeps a 4px gap on each side of a rule between menu groups', function (string $open): void {
+    $page = visitAs($this->user, "/app/{$this->workspace->slug}/companies", 1440, 900);
+
+    expect($page->click($open)->wait(0.4)->script(<<<'JS'
+        (() => {
+            const panel = [...document.querySelectorAll('.fi-dropdown-panel')].find((candidate) => getComputedStyle(candidate).display !== 'none');
+            const shown = (element) => [...element.children].filter((child) => child.getClientRects().length > 0);
+            const groups = shown(panel);
+
+            return [...new Set(groups.slice(1).flatMap((group, index) => {
+                const previous = groups[index];
+                const ruleUnderPrevious = parseFloat(getComputedStyle(previous).borderBottomWidth);
+                const ruleTop = ruleUnderPrevious > 0 ? previous.getBoundingClientRect().bottom - ruleUnderPrevious : group.getBoundingClientRect().top;
+                const ruleBottom = ruleUnderPrevious > 0 ? previous.getBoundingClientRect().bottom : ruleTop + parseFloat(getComputedStyle(group).borderTopWidth);
+
+                return [
+                    ...(previous.matches('.fi-dropdown-list') ? [Math.round(ruleTop - shown(previous).at(-1).getBoundingClientRect().bottom)] : []),
+                    ...(group.matches('.fi-dropdown-list') ? [Math.round(shown(group)[0].getBoundingClientRect().top - ruleBottom)] : []),
+                ];
+            }))];
+        })()
+        JS))->toBe([4]);
+    $page->assertNoJavaScriptErrors();
+})->with([
+    'user menu' => ['button[aria-label="User menu"]'],
+    'column header' => ["th[x-data^=\"resizableColumn('created_at'\"] [data-column-menu-trigger]"],
+]);
+
 it('draws a rule only between the groups a menu shows', function (array $steps, string $panel): void {
     $page = visitAs($this->user, "/app/{$this->workspace->slug}/companies", 1440, 900);
 
