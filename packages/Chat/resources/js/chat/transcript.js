@@ -1809,15 +1809,49 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         return new Set(outcomes).size > 1;
     },
 
+    // Like the pending card: a value every record of a batch shares is said once above the records.
+    // A batch update that sets one new value over different old ones shares the new value only.
+    sharedDetailFields(action) {
+        const items = action.display?.items || [];
+        if (!['create', 'update'].includes(action.operation) || items.length < 2) return [];
+
+        const titleLabels = action.operation === 'update' ? [] : (this.proposalTexts.receipts[action.entity_type]?.titleLabels ?? []);
+        const shownAs = (field) => JSON.stringify([field.old ?? null, field.new ?? field.value ?? null, field.values ?? null]);
+        const fieldsOf = (item) => item.fields || [];
+        const excludedAnywhere = (field) => items.some((item, index) => this.isExcluded(this.itemResult(action, index)?.excluded, field));
+        const shared = [];
+
+        for (const candidate of fieldsOf(items[0])) {
+            if (!candidate.label || candidate.group || titleLabels.includes(candidate.label) || excludedAnywhere(candidate)) continue;
+
+            const matches = (test) => items.every((item) => fieldsOf(item).some((field) => field.label === candidate.label && test(field)));
+            const newValue = candidate.new ?? null;
+
+            if (matches((field) => shownAs(field) === shownAs(candidate))) {
+                shared.push({ field: candidate, newOnly: false });
+            } else if (action.operation === 'update' && newValue !== null && newValue !== '' && matches((field) => (field.new ?? null) === newValue)) {
+                const { old, ...rest } = candidate;
+                shared.push({ field: rest, newOnly: true });
+            }
+        }
+
+        return shared;
+    },
+
     // A created item's header already shows its name. An update keeps the row, which holds a rename.
     itemDetailFields(item, action) {
+        const shared = new Map(this.sharedDetailFields(action).map((entry) => [entry.field.label, entry.newOnly]));
+        const fields = (item.fields || [])
+            .filter((field) => !(shared.has(field.label) && !shared.get(field.label)))
+            .map((field) => (shared.get(field.label) ? Object.fromEntries(Object.entries(field).filter(([key]) => !['new', 'values'].includes(key))) : field));
+
         if (action.operation === 'update' || !window.ChatModules.recordChipIcon(this.recordType(action, item)) || !this.proposalItemLabel(item, action)) {
-            return item.fields || [];
+            return fields;
         }
 
         const titleLabels = this.proposalTexts.receipts[action.entity_type]?.titleLabels ?? [];
 
-        return (item.fields || []).filter((field) => !titleLabels.includes(field.label));
+        return fields.filter((field) => !titleLabels.includes(field.label));
     },
 
     // A batch item's display title holds the operation ("Create Task"), so the

@@ -155,6 +155,16 @@
                     </div>
                 </template>
 
+                <template x-if="sharedDetailFields(action).length > 0">
+                    <div class="pb-1" data-proposal-shared-values>
+                        <template x-for="(entry, entryIdx) in sharedDetailFields(action)" :key="entryIdx">
+                            <div data-proposal-field-row x-data="{ field: entry.field }">
+                                @include('chat::livewire.chat.partials._proposal-field')
+                            </div>
+                        </template>
+                    </div>
+                </template>
+
                 {{-- One block per record of a batch: its name, which links to it, then the values it wrote. --}}
                 <template x-for="(item, itemIdx) in (action.display?.items || [])" :key="itemIdx">
                     <div class="py-1" data-proposal-item>

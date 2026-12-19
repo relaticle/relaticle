@@ -19,7 +19,7 @@
             </template>
 
             <span class="flex min-w-0 max-w-full items-center gap-x-1.5">
-                <template x-if="field.old">
+                <template x-if="field.old && ((field.new ?? field.value ?? '') !== '' || (Array.isArray(field.values) && field.values.length > 0))">
                     <x-lucide-arrow-right class="chat-value-arrow" aria-hidden="true" />
                 </template>
 

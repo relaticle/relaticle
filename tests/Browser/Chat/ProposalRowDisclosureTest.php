@@ -250,15 +250,16 @@ it('leads each decided batch item with the record pill, beside its outcome chip'
  * "0 created" would.
  *
  * @param  list<array<string, mixed>>  $resultItems
+ * @param  list<array<string, mixed>>|null  $items
  */
-function seedResolvedBatch(User $user, int|string $workspaceId, string $conversationId, PendingActionStatus $status, array $resultItems): void
+function seedResolvedBatch(User $user, int|string $workspaceId, string $conversationId, PendingActionStatus $status, array $resultItems, ?array $items = null, PendingActionOperation $operation = PendingActionOperation::Create): void
 {
     $pending = PendingAction::query()->create([
         'workspace_id' => $workspaceId,
         'user_id' => $user->getKey(),
         'conversation_id' => $conversationId,
-        'action_class' => 'App\\Actions\\Task\\CreateTask',
-        'operation' => PendingActionOperation::Create,
+        'action_class' => $operation === PendingActionOperation::Create ? 'App\\Actions\\Task\\CreateTask' : 'App\\Actions\\Task\\UpdateTask',
+        'operation' => $operation,
         'entity_type' => 'task',
         'action_data' => ['_batch' => true, 'records' => [
             ['title' => 'Draft the renewal note'],
@@ -267,7 +268,7 @@ function seedResolvedBatch(User $user, int|string $workspaceId, string $conversa
         'display_data' => [
             'title' => 'Create Tasks',
             'summary' => 'Create 2 tasks',
-            'items' => [
+            'items' => $items ?? [
                 ['title' => 'Create Task', 'summary' => 'Create task "Draft the renewal note"', 'fields' => [['label' => 'Title', 'value' => 'Draft the renewal note']]],
                 ['title' => 'Create Task', 'summary' => 'Create task "Book onboarding session"', 'fields' => [['label' => 'Title', 'value' => 'Book onboarding session']]],
             ],
@@ -296,7 +297,7 @@ function seedResolvedBatch(User $user, int|string $workspaceId, string $conversa
                 'pending_action_id' => $pending->id,
                 'action' => 'CreateTask',
                 'entity_type' => 'task',
-                'operation' => 'create',
+                'operation' => $operation->value,
                 'data' => $pending->action_data,
                 'display' => $pending->display_data,
             ]),
@@ -330,6 +331,41 @@ it('receipts a part-skipped batch from its per-item results rather than its Appr
         ->and($receipt)->toContain('Book onboarding session · left out')
         ->and($receipt)->not->toContain('Approved')
         ->and($receipt)->not->toContain('skipped');
+});
+
+it('says a value every record of a decided batch shares once, above the records', function (): void {
+    $user = User::factory()->withWorkspace()->create();
+    $workspace = $user->ownedWorkspaces()->first();
+    $tasks = Task::factory()->for($workspace)->count(2)->create();
+
+    $conversationId = (string) Str::uuid7();
+    ChatBrowser::seedConversation($user, $workspace->getKey(), 'shared receipt values', $conversationId);
+    seedResolvedBatch($user, $workspace->getKey(), $conversationId, PendingActionStatus::Approved, [
+        ['status' => 'approved', 'id' => (string) $tasks[0]->id],
+        ['status' => 'approved', 'id' => (string) $tasks[1]->id],
+    ], [
+        ['title' => 'Update Task', 'summary' => 'Update task "Draft the renewal note"', 'name' => 'Draft the renewal note', 'fields' => [
+            ['label' => 'Priority', 'old' => 'Low', 'new' => 'High', 'values' => ['High'], 'type' => 'badges'],
+            ['label' => 'Due Date', 'old' => 'Jan 5, 2027', 'new' => 'Jan 8, 2027'],
+        ]],
+        ['title' => 'Update Task', 'summary' => 'Update task "Book onboarding session"', 'name' => 'Book onboarding session', 'fields' => [
+            ['label' => 'Priority', 'old' => 'Medium', 'new' => 'High', 'values' => ['High'], 'type' => 'badges'],
+            ['label' => 'Due Date', 'old' => 'Jan 5, 2027', 'new' => 'Jan 8, 2027'],
+        ]],
+    ], PendingActionOperation::Update);
+
+    $page = ChatBrowser::logIn($user, $workspace->slug, $conversationId);
+    $page->click('[data-proposal-row]')->assertVisible('[data-proposal-details]');
+
+    $details = $page->script(<<<'JS'
+        (() => ({
+            shared: Array.from(document.querySelectorAll('[data-proposal-shared-values] [data-proposal-field-row]')).map((row) => row.textContent.replace(/\s+/g, ' ').trim()),
+            items: Array.from(document.querySelectorAll('[data-proposal-item]')).map((item) => item.textContent.replace(/\s+/g, ' ').trim()),
+        }))();
+    JS);
+
+    expect($details['shared'])->toBe(['Priority High', 'Due Date Jan 5, 2027 Jan 8, 2027'])
+        ->and($details['items'])->toBe(['Draft the renewal note Priority Low', 'Book onboarding session Priority Medium']);
 });
 
 it('settles a fully-skipped batch as discarded, since it wrote nothing', function (): void {
