@@ -10,7 +10,7 @@ return [
         'org' => env('ENRICHMENT_TREG_ORG'),
         'daily_micro' => env('ENRICHMENT_TREG_DAILY_MICRO'),
     ],
-    // Web search runs only on Anthropic and OpenAI, so the default keeps it available.
+    // Web agent runs only on Anthropic, so the default keeps it available.
     'autofill' => [
         'provider' => env('ENRICHMENT_AUTOFILL_PROVIDER', 'anthropic'),
     ],
