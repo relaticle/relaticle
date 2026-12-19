@@ -121,7 +121,11 @@ page, action, route or tool") fails when one comes back.
   either. A new enriched attribute is a new case, never a setting
 - AI autofill has the four `AutofillType` cases. A run reserves its credits through
   `App\Contracts\AiCredits` before it queues. Chat binds that contract, and core's default charges
-  nothing. `AttributeAutofillTest` fails a price, a hold or a refund that changes
+  nothing. `AttributeAutofillTest` fails a price, a hold or a refund that changes.
+  `ReleaseOrphanedReservationsCommand` refunds `reserve-autofill-*` holds older than 24 hours that
+  have no queued or running attempt in `enrichments` (`CreditReservationLedgerTest`). Multi-attribute
+  autofill runs continue past unaffordable attributes so cheaper attributes still run when the
+  remaining balance fits them (`AttributeAutofillTest`)
 - A write stamps its value `WriteSource::Enrichment` or `WriteSource::Ai`, and the edit history
   names the actor from it. A member's clear sets `custom_attribute_values.cleared_at`, and neither
   writer fills a cleared value. `EditHistoryTest` and `EnrichedAttributesTest` fail when a clear

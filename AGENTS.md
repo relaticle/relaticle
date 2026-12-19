@@ -124,7 +124,11 @@ page, action, route or tool") fails when one comes back.
   either. A new enriched attribute is a new case, never a setting
 - AI autofill has the four `AutofillType` cases. A run reserves its credits through
   `App\Contracts\AiCredits` before it queues. Chat binds that contract, and core's default charges
-  nothing. `AttributeAutofillTest` fails a price, a hold or a refund that changes
+  nothing. `AttributeAutofillTest` fails a price, a hold or a refund that changes.
+  `ReleaseOrphanedReservationsCommand` refunds `reserve-autofill-*` holds older than 24 hours that
+  have no queued or running attempt in `enrichments` (`CreditReservationLedgerTest`). Multi-attribute
+  autofill runs continue past unaffordable attributes so cheaper attributes still run when the
+  remaining balance fits them (`AttributeAutofillTest`)
 - A write stamps its value `WriteSource::Enrichment` or `WriteSource::Ai`, and the edit history
   names the actor from it. A member's clear sets `custom_attribute_values.cleared_at`, and neither
   writer fills a cleared value. `EditHistoryTest` and `EnrichedAttributesTest` fail when a clear
@@ -695,6 +699,8 @@ is the exception that admits the code could not.
 - Retire a field type by deleting its definition from `FieldManager::DEFAULT_FIELD_TYPES` in `packages/CustomAttributes` and keep its `CustomAttributeType` case. Stored rows still need a type name and a write format when a schema lists them, and `CustomAttributeType::from()` throws without the case. `FILE_UPLOAD` is the precedent
 - Sections, field width, conditional visibility and validation rules were removed from `packages/CustomAttributes`, so no custom attribute is ever required. The REST API, MCP schema and chat tools still report `required` as `false` to keep their shape. The `width`, `custom_attribute_section_id` and `validation_rules` columns and the `custom_attribute_sections` table remain unread. These features are never a parity gap: do not add them back to a chat tool, an MCP tool or the API. No test reads for this, so a reviewer does
 - Deleting a field definition is permanent: the package observer deletes its options and every stored value with it. `CustomAttributeDefinitionValidator::forDelete()` owns the gate the settings form applies: never a system-defined field, and an active field only when no record holds a value. `DeleteCustomAttribute` re-checks it inside the approving transaction
+- Pass `attributeCode` to `CustomAttributes::writing()` whenever a write carries provenance (`source`, `confidence`, `reasoning`, `citations`), so sibling attributes written in the same save keep their own metadata (`AttributeAutofillTest`)
+- Custom Livewire actions outside Filament's table action wrapper (`ValueMenu::act()`) enforce `Gate::allows('update', $model)` and refuse `read_only` attributes themselves (`AttributeAutofillTest`)
 
 === .ai/relaticle/testing rules ===
 
