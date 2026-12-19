@@ -45,21 +45,21 @@ final readonly class CreditService
      */
     public function reserveCredit(Workspace $workspace, ?string $reservationKey = null, ?string $conversationId = null, ?string $userId = null, int $credits = 1): bool
     {
-        if (! $this->entitlements->metersCredits($workspace)) {
+        if (! $this->entitlements->metersCredits($workspace) || $credits < 1) {
             return true;
         }
 
         $this->ensureBalance($workspace);
 
         return DB::transaction(function () use ($workspace, $reservationKey, $conversationId, $userId, $credits): bool {
-            if ($this->isRecorded($workspace, $reservationKey)) {
-                return true;
-            }
-
             $balance = AiCreditBalance::query()
                 ->where('workspace_id', $workspace->getKey())
                 ->lockForUpdate()
                 ->first();
+
+            if ($this->isRecorded($workspace, $reservationKey)) {
+                return true;
+            }
 
             if (! $balance instanceof AiCreditBalance || $balance->credits_remaining < $credits) {
                 return false;
@@ -164,7 +164,10 @@ final readonly class CreditService
             usedDelta: $adjustment,
             userId: (string) $user->getKey(),
             conversationId: null,
-            metadata: ['web_searches_count' => $webSearchCount],
+            metadata: [
+                'web_searches_count' => $webSearchCount,
+                'tokens' => ['prompt' => $inputTokens, 'cache_read' => null, 'cache_write' => null],
+            ],
         );
     }
 

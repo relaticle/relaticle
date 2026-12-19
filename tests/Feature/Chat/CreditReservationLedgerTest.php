@@ -13,6 +13,7 @@ use Relaticle\Chat\Commands\ReleaseOrphanedReservationsCommand;
 use Relaticle\Chat\Enums\AiCreditType;
 use Relaticle\Chat\Models\AiCreditBalance;
 use Relaticle\Chat\Models\AiCreditTransaction;
+use Relaticle\Chat\Queries\ChatSpendQuery;
 use Relaticle\Chat\Services\CreditService;
 use Relaticle\Cloud\Entitlements\PlanEntitlements;
 
@@ -256,4 +257,49 @@ it('fails the reservation when the workspace has no credits left', function (): 
         ->where('workspace_id', $workspace->getKey())
         ->where('idempotency_key', 'reserve-broke-1')
         ->exists())->toBeFalse();
+});
+
+it('ignores non-positive reservation amounts without altering balance or ledger', function (): void {
+    withHostedBilling();
+
+    $user = User::factory()->withPersonalWorkspace()->create();
+    $workspace = $user->currentWorkspace;
+    $service = app(CreditService::class);
+    $service->resetPeriod($workspace);
+    $before = $service->getBalance($workspace);
+
+    expect($service->reserveCredit($workspace, reservationKey: 'reserve-zero-1', credits: 0))->toBeTrue()
+        ->and($service->reserveCredit($workspace, reservationKey: 'reserve-neg-1', credits: -5))->toBeTrue()
+        ->and($service->getBalance($workspace))->toBe($before)
+        ->and(AiCreditTransaction::query()->where('workspace_id', $workspace->getKey())->where('type', AiCreditType::Reservation->value)->count())->toBe(0);
+});
+
+it('records token metadata when settling a flat reservation so spend reporting counts it', function (): void {
+    withHostedBilling();
+
+    $user = User::factory()->withPersonalWorkspace()->create();
+    $workspace = $user->currentWorkspace;
+    $service = app(CreditService::class);
+    $service->resetPeriod($workspace);
+
+    expect($service->reserveCredit($workspace, reservationKey: 'reserve-autofill-spend', credits: 2))->toBeTrue();
+
+    $service->settleFlatReservation(
+        workspace: $workspace,
+        user: $user,
+        type: AiCreditType::Autofill,
+        credits: 2,
+        model: 'claude-haiku-4-5',
+        inputTokens: 450,
+        outputTokens: 80,
+        webSearchCount: 1,
+        reservationKey: 'reserve-autofill-spend',
+        resolutionKey: 'resolve-autofill-spend',
+    );
+
+    $spend = app(ChatSpendQuery::class)->forWindow(now()->subMinute(), now()->addMinute());
+
+    expect($spend['rows_without_tokens'])->toBe(0)
+        ->and($spend['by_model']['claude-haiku-4-5']['prompt_tokens'] ?? null)->toBe(450)
+        ->and($spend['by_model']['claude-haiku-4-5']['output_tokens'] ?? null)->toBe(80);
 });
