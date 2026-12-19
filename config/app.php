@@ -184,7 +184,7 @@ return [
 
     'default_locale' => env('APP_LOCALE', 'en'),
 
-    'available_locales' => ['en', 'de', 'es', 'fr', 'it'],
+    'available_locales' => ['en', 'de', 'es', 'fr', 'it', 'sv'],
 
     'fallback_locale' => env('APP_FALLBACK_LOCALE', 'en'),
 

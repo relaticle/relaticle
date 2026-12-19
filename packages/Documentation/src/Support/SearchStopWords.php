@@ -54,6 +54,14 @@ final readonly class SearchStopWords
         'un', 'una', 'uno', 'voglio',
     ];
 
+    private const array SWEDISH = [
+        'alla', 'att', 'av', 'behöver', 'den', 'det', 'detta', 'din', 'dina', 'ditt',
+        'du', 'eller', 'en', 'ett', 'finns', 'från', 'för', 'har', 'hur', 'här', 'i',
+        'inte', 'jag', 'kan', 'kunna', 'man', 'med', 'men', 'mig', 'min', 'mina', 'mitt',
+        'när', 'och', 'om', 'på', 'sig', 'ska', 'skulle', 'som', 'så', 'till', 'utan',
+        'vad', 'var', 'vara', 'varför', 'vi', 'vilka', 'vilken', 'vilket', 'vill', 'är',
+    ];
+
     /** @return list<string> */
     public static function for(string $locale): array
     {
@@ -62,6 +70,7 @@ final readonly class SearchStopWords
             'es' => self::SPANISH,
             'fr' => self::FRENCH,
             'it' => self::ITALIAN,
+            'sv' => self::SWEDISH,
             default => self::ENGLISH,
         };
     }
