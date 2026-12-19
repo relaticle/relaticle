@@ -18,6 +18,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Js;
 use Illuminate\Support\Number;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
@@ -206,6 +207,33 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
             ->modalSubmitActionLabel(__('filament-actions::edit.single.modal.actions.save.label'))
             ->databaseTransaction()
             ->modalWidth(Width::ThreeExtraLarge);
+    }
+
+    public function copyFieldIdAction(): Action
+    {
+        return $this->copyAction('copyFieldId', 'copy_id', fn (CustomAttribute $field): string => (string) $field->getKey());
+    }
+
+    public function copyFieldCodeAction(): Action
+    {
+        return $this->copyAction('copyFieldCode', 'copy_code', fn (CustomAttribute $field): string => (string) $field->code);
+    }
+
+    /** @param  Closure(CustomAttribute): string  $value */
+    private function copyAction(string $name, string $label, Closure $value): Action
+    {
+        return Action::make($name)
+            ->label(__("custom-attributes::custom-attributes.field.actions.{$label}"))
+            ->icon('lucide-copy')
+            ->actionJs(function (array $arguments) use ($value): string {
+                $field = $this->findField($arguments['fieldId']);
+
+                return sprintf(
+                    'navigator.clipboard.writeText(%s).then(() => new FilamentNotification().title(%s).success().send()); close()',
+                    Js::from($field instanceof CustomAttribute ? $value($field) : ''),
+                    Js::from(__('custom-attributes::custom-attributes.value_menu.copied')),
+                );
+            });
     }
 
     public function activateFieldAction(): Action

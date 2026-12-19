@@ -91,10 +91,23 @@ final class EnrichmentServiceProvider extends ServiceProvider
             resolve(EnrichImportedRecords::class)->execute($event);
         });
 
+        $this->registerAttributeHooks();
+        Event::listen(static function (WorkspaceCreated $event): void {
+            resolve(CreateEnrichedAttributes::class)->execute($event->workspace);
+        });
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([RunQueuedEnrichmentsCommand::class, PruneEnrichmentsCommand::class, CreateEnrichedAttributesCommand::class, SweepEnrichmentsCommand::class, RefreshEnrichmentsCommand::class]);
+        }
+    }
+
+    private function registerAttributeHooks(): void
+    {
         CustomAttributes::registerFieldFormSection(AutofillFormSection::components(...));
         // The set stays enriched without an allowance, because its lock does too.
         $enriched = static fn (CustomAttribute $attribute): bool => EnrichedAttribute::inSet($attribute)
-            || (EnrichedAttribute::written($attribute) && EnrichmentGate::allowance((string) $attribute->tenant_id) > 0);
+            || (EnrichedAttribute::written($attribute) && ($attribute->isSystemDefined() || EnrichmentGate::allowance((string) $attribute->tenant_id) > 0));
+        CustomAttributes::lockWhen(static fn (CustomAttribute $attribute): bool => $attribute->isSystemDefined() && EnrichedAttribute::marks($attribute));
         CustomAttributes::hasSourceWhen(WriteSource::Enrichment, $enriched, static fn (): string => (string) __('enrichment::enrichment.marker.enriched'));
         CustomAttributes::hasSourceWhen(
             WriteSource::Ai,
@@ -108,13 +121,6 @@ final class EnrichmentServiceProvider extends ServiceProvider
 
             return $enriched($attribute) && is_string($badge) ? $badge : null;
         });
-        Event::listen(static function (WorkspaceCreated $event): void {
-            resolve(CreateEnrichedAttributes::class)->execute($event->workspace);
-        });
-
-        if ($this->app->runningInConsole()) {
-            $this->commands([RunQueuedEnrichmentsCommand::class, PruneEnrichmentsCommand::class, CreateEnrichedAttributesCommand::class, SweepEnrichmentsCommand::class, RefreshEnrichmentsCommand::class]);
-        }
     }
 
     private function active(): bool

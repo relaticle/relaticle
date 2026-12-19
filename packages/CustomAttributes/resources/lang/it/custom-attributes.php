@@ -91,6 +91,8 @@ return [
             ],
         ],
         'actions' => [
+            'copy_id' => 'Copia ID',
+            'copy_code' => 'Copia codice',
             'activate' => 'Attiva',
             'deactivate' => 'Disattiva',
             'reorder' => 'Sposta :name',

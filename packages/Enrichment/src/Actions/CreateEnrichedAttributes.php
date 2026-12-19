@@ -27,7 +27,12 @@ final readonly class CreateEnrichedAttributes
 
     public function execute(Workspace $workspace): int
     {
-        if (! EnrichmentGate::configured() || $this->pending($this->attributes($workspace), $workspace) === [] || EnrichmentGate::allowance($workspace->getKey()) <= 0) {
+        if (! EnrichmentGate::configured()) {
+            return 0;
+        }
+
+        $attributes = $this->attributes($workspace);
+        if (($this->pending($attributes, $workspace) === [] && $this->unlocked($attributes) === []) || EnrichmentGate::allowance($workspace->getKey()) <= 0) {
             return 0;
         }
 
@@ -35,7 +40,6 @@ final readonly class CreateEnrichedAttributes
             Workspace::query()->whereKey($workspace->getKey())->lockForUpdate()->first();
             $attributes = $this->attributes($workspace);
             $changed = 0;
-            $sortOrders = $attributes->groupBy('entity_type')->map(static fn (Collection $own): int => (int) $own->max('sort_order'))->all();
             foreach ($this->pending($attributes, $workspace) as [$enriched, $adoptable, $locale]) {
                 if ($adoptable instanceof CustomAttribute) {
                     $changed += $this->adopt($adoptable, $enriched) ? 1 : 0;
@@ -43,9 +47,17 @@ final readonly class CreateEnrichedAttributes
                     continue;
                 }
 
-                $sortOrders[$enriched->entityType()] = ($sortOrders[$enriched->entityType()] ?? 0) + 1;
-                $this->insert($workspace, $enriched, $locale, $sortOrders[$enriched->entityType()]);
+                $this->insert($workspace, $enriched, $locale);
                 $changed++;
+            }
+
+            // The attributes a lookup writes, such as LinkedIn, are locked with the set.
+            foreach ($this->unlocked($attributes) as $attribute) {
+                $changed += $attribute->forceFill(['system_defined' => true])->saveQuietly() ? 1 : 0;
+            }
+
+            if ($changed > 0) {
+                $this->reorder($workspace);
             }
 
             return $changed;
@@ -104,6 +116,38 @@ final readonly class CreateEnrichedAttributes
         return $owner instanceof User ? $owner->effectiveLocale() : (string) config('app.default_locale');
     }
 
+    /**
+     * @param  Collection<int, CustomAttribute>  $attributes
+     * @return list<CustomAttribute>
+     */
+    private function unlocked(Collection $attributes): array
+    {
+        return array_values($attributes->filter(static fn (CustomAttribute $attribute): bool => ! $attribute->isSystemDefined() && EnrichedAttribute::written($attribute))->all());
+    }
+
+    // Built-in system attributes first, then the enriched set in its own order, then the members' attributes as they had them.
+    private function reorder(Workspace $workspace): void
+    {
+        $all = CustomAttribute::query()->withoutGlobalScopes()->where('tenant_id', $workspace->getKey())
+            ->whereIn('entity_type', array_unique(array_map(static fn (EnrichedAttribute $enriched): string => $enriched->entityType(), EnrichedAttribute::cases())))
+            ->orderBy('sort_order')->orderBy('code')
+            ->get(['id', 'entity_type', 'code', 'system_defined', 'sort_order']);
+        foreach ($all->groupBy('entity_type') as $entityType => $current) {
+            $set = array_map(static fn (EnrichedAttribute $enriched): string => $enriched->code(), EnrichedAttribute::of((string) $entityType));
+            $inSet = static fn (CustomAttribute $attribute): bool => $attribute->isSystemDefined() && in_array($attribute->code, $set, true);
+            $ordered = [
+                ...$current->filter(static fn (CustomAttribute $attribute): bool => $attribute->isSystemDefined() && ! $inSet($attribute)),
+                ...array_filter(array_map(static fn (string $code): ?CustomAttribute => $current->first(static fn (CustomAttribute $attribute): bool => $inSet($attribute) && $attribute->code === $code), $set)),
+                ...$current->reject(static fn (CustomAttribute $attribute): bool => $attribute->isSystemDefined()),
+            ];
+            foreach ($ordered as $index => $attribute) {
+                if ($attribute->sort_order !== $index) {
+                    CustomAttribute::query()->withoutGlobalScopes()->whereKey($attribute->getKey())->update(['sort_order' => $index]);
+                }
+            }
+        }
+    }
+
     /** @param Collection<int, CustomAttribute> $own */
     private function adoptable(Collection $own, EnrichedAttribute $enriched): ?CustomAttribute
     {
@@ -141,7 +185,7 @@ final readonly class CreateEnrichedAttributes
         ])->saveQuietly();
     }
 
-    private function insert(Workspace $workspace, EnrichedAttribute $enriched, string $locale, int $sortOrder): void
+    private function insert(Workspace $workspace, EnrichedAttribute $enriched, string $locale): void
     {
         $now = now();
         $attribute = new CustomAttribute;
@@ -152,7 +196,7 @@ final readonly class CreateEnrichedAttributes
             'code' => $enriched->code(),
             'name' => $enriched->label($locale),
             'type' => $enriched->type()->value,
-            'sort_order' => $sortOrder,
+            'sort_order' => 0,
             'active' => true,
             'system_defined' => true,
             'settings' => new CustomAttributeSettingsData,

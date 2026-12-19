@@ -27,6 +27,8 @@ final class CustomAttributes
 
     private const string BADGES = 'custom-attributes.badges';
 
+    private const string LOCKS = 'custom-attributes.locks';
+
     private const string HISTORY = 'custom-attributes.history';
 
     private const string VALUE_WRITER = 'custom-attributes.value-writer';
@@ -403,6 +405,21 @@ final class CustomAttributes
     }
 
     /**
+     * Declare when an attribute is locked: its settings menu offers only Copy ID and Copy code.
+     *
+     * @param  Closure(CustomAttribute): bool  $callback
+     */
+    public static function lockWhen(Closure $callback): void
+    {
+        app()->instance(self::LOCKS, [...self::lockCallbacks(), $callback]);
+    }
+
+    public static function locked(CustomAttribute $attribute): bool
+    {
+        return array_any(self::lockCallbacks(), static fn (Closure $locked): bool => $locked($attribute));
+    }
+
+    /**
      * Declare when a query with no tenant bound reads every tenant instead of none.
      *
      * @param  Closure(): bool  $callback
@@ -508,6 +525,12 @@ final class CustomAttributes
     private static function sourceChecks(): array
     {
         return app()->bound(self::SOURCE_CHECKS) ? resolve(self::SOURCE_CHECKS) : [];
+    }
+
+    /** @return list<Closure(CustomAttribute): bool> */
+    private static function lockCallbacks(): array
+    {
+        return app()->bound(self::LOCKS) ? resolve(self::LOCKS) : [];
     }
 
     /** @return list<Closure(CustomAttribute): ?string> */

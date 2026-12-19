@@ -165,7 +165,7 @@ The reference CRM ships enriched attributes as system attributes. Its attribute 
 | Person | Description | Text, from the profile's headline |
 | Person | Location | Text |
 
-The existing `linkedin` attributes and the person's `job_title` get the "Enriched" badge too, because enrichment writes them. The company's `domains` stays "System" only: a member types it, and lookups read it. The badge is a lilac pill the size of "System", placed right after it, and the row's menu sits apart from both.
+The existing `linkedin` attributes and the person's `job_title` get the "Enriched" badge too, because enrichment writes them, and in a workspace with an allowance they are locked as system attributes like the set. The company's `domains` stays "System" only: a member types it, and lookups read it. The badge is a lilac pill the size of "System", placed right after it, and the row's menu sits apart from both. A locked enriched attribute's menu offers only Copy ID and Copy code, where the reference CRM says "Copy slug", because our API calls it the code. The list shows the built-in system attributes first, then the set in the order of the table above, then the members' own attributes.
 
 - They are created as `system_defined` attributes the way `CreateWorkspaceCustomAttributes` creates today's system fields, so the deletion gate already refuses them. Rename and switch-off are refused the same way.
 - They exist only in a workspace with an allowance above 0. A migration creates them for HQ. A workspace that gains an allowance gets them that day, from the code that grants it.

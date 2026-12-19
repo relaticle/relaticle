@@ -125,18 +125,13 @@
                             {{-- Actions --}}
                             <div class="flex items-center justify-center py-3">
                                 <x-filament-actions::group
-                                        :actions="array_filter([
-                                        ($this->editFieldAction)(['fieldId' => $field->getKey()]),
-                                        $field->isActive() && !$field->isSystemDefined()
-                                            ? ($this->deactivateFieldAction)(['fieldId' => $field->getKey()])
-                                            : null,
-                                        !$field->isActive()
-                                            ? ($this->activateFieldAction)(['fieldId' => $field->getKey()])
-                                            : null,
-                                        !$field->isActive() && !$field->isSystemDefined()
-                                            ? ($this->deleteFieldAction)(['fieldId' => $field->getKey()])
-                                            : null,
-                                    ])"
+                                        :actions="array_filter(\Relaticle\CustomAttributes\CustomAttributes::locked($field) ? [
+                                            ($this->copyFieldIdAction)(['fieldId' => $field->getKey()]),
+                                            ($this->copyFieldCodeAction)(['fieldId' => $field->getKey()]),
+                                        ] : [
+                                            ($this->editFieldAction)(['fieldId' => $field->getKey()]),
+                                            !$field->isSystemDefined() ? ($this->deactivateFieldAction)(['fieldId' => $field->getKey()]) : null,
+                                        ])"
                                         dropdown-placement="bottom-end"
                                 />
                             </div>
@@ -229,13 +224,15 @@
                                     {{-- Actions (no opacity) --}}
                                     <div class="flex items-center justify-center py-3">
                                         <x-filament-actions::group
-                                                :actions="array_filter([
-                                                ($this->editFieldAction)(['fieldId' => $field->getKey()]),
-                                                ($this->activateFieldAction)(['fieldId' => $field->getKey()]),
-                                                !$field->isSystemDefined()
-                                                    ? ($this->deleteFieldAction)(['fieldId' => $field->getKey()])
-                                                    : null,
-                                            ])"
+                                                :actions="array_filter(\Relaticle\CustomAttributes\CustomAttributes::locked($field) ? [
+                                                    ($this->copyFieldIdAction)(['fieldId' => $field->getKey()]),
+                                                    ($this->copyFieldCodeAction)(['fieldId' => $field->getKey()]),
+                                                    ($this->activateFieldAction)(['fieldId' => $field->getKey()]),
+                                                ] : [
+                                                    ($this->editFieldAction)(['fieldId' => $field->getKey()]),
+                                                    ($this->activateFieldAction)(['fieldId' => $field->getKey()]),
+                                                    !$field->isSystemDefined() ? ($this->deleteFieldAction)(['fieldId' => $field->getKey()]) : null,
+                                                ])"
                                                 dropdown-placement="bottom-end"
                                         />
                                     </div>

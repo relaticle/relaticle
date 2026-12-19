@@ -182,6 +182,40 @@ it('refuses to delete, rename or switch off an enriched attribute', function ():
             ->etc());
 });
 
+it('locks the attributes a lookup writes and lists the enriched set after the built-in ones', function (): void {
+    mappingAttribute($this->workspace, 'company', 'Tier', 'text');
+    withHostedBilling();
+    config(['hq.workspace_id' => $this->workspace->getKey()]);
+    $other = User::factory()->withWorkspace()->create()->currentWorkspace;
+    $this->artisan('enrichment:attributes', ['--force' => true])->assertSuccessful();
+    $order = fn (string $entityType): array => CustomAttribute::query()->where('entity_type', $entityType)->orderBy('sort_order')->pluck('code')->all();
+    $locked = fn (Workspace $workspace): array => CustomAttribute::query()->withoutGlobalScopes()->where('tenant_id', $workspace->id)
+        ->whereIn('code', ['linkedin', 'job_title'])->orderBy('entity_type')->orderBy('code')->get()
+        ->mapWithKeys(static fn (CustomAttribute $attribute): array => ["{$attribute->entity_type}.{$attribute->code}" => $attribute->system_defined])->all();
+
+    expect($order('company'))->toBe(['domains', 'linkedin', 'description', 'industry', 'location', 'employee_range', 'founded_year', 'revenue_range', 'tier', 'icp'])
+        ->and($order('people'))->toBe(['emails', 'job_title', 'linkedin', 'description', 'location', 'phone_number'])
+        ->and($locked($this->workspace))->toBe(['company.linkedin' => true, 'people.job_title' => true, 'people.linkedin' => true])
+        ->and($locked($other))->toBe(['company.linkedin' => false, 'people.job_title' => false, 'people.linkedin' => false]);
+});
+
+it('offers only Copy ID and Copy code on a locked enriched attribute', function (): void {
+    $this->artisan('enrichment:attributes', ['--force' => true])->assertSuccessful();
+    $tier = mappingAttribute($this->workspace, 'company', 'Tier', 'text');
+    $html = livewire('manage-fields-table', ['entityType' => 'company'])->html();
+    $row = fn (string $id): string => Str::before(Str::after($html, 'wire:key="field-'.$id.'"'), 'wire:key="field-');
+    $copy = [__('custom-attributes::custom-attributes.field.actions.copy_id'), __('custom-attributes::custom-attributes.field.actions.copy_code')];
+    $edit = __('filament-actions::edit.single.label');
+
+    foreach (['industry', 'linkedin'] as $code) {
+        $locked = $row(enrichedAttribute($this->workspace, 'company', $code)->id);
+        expect($locked)->toContain(...$copy)->not->toContain($edit);
+    }
+
+    expect($row(enrichedAttribute($this->workspace, 'company', 'domains')->id))->toContain($edit)->not->toContain($copy[0])
+        ->and($row($tier->id))->toContain($edit)->not->toContain($copy[0]);
+});
+
 it('badges the enriched set always and the attributes a lookup writes while the allowance lasts', function (): void {
     $this->artisan('enrichment:attributes', ['--force' => true])->assertSuccessful();
     mappingAttribute($this->workspace, 'company', 'Tier', 'text');
@@ -203,8 +237,12 @@ it('badges the enriched set always and the attributes a lookup writes while the 
 
     expect($badges('industry'))->toBe(2)
         ->and($badges('revenue_range'))->toBe(2)
-        ->and($badges('linkedin'))->toBe(0)
+        ->and($badges('linkedin'))->toBe(2)
         ->and($badges('domains'))->toBe(0);
+
+    enrichedAttribute($this->workspace, 'company', 'linkedin')->forceFill(['system_defined' => false])->saveQuietly();
+
+    expect($badges('linkedin'))->toBe(0);
 });
 
 it('fills the set from a profile stored before it existed without a call', function (): void {
