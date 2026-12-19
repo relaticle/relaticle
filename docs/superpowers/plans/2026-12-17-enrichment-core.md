@@ -692,6 +692,7 @@ Tasks 13 to 20 replace the old Tasks 13 to 16. The spec's decisions 19 to 24 dri
 
 - [ ] **Step 1: Write the failing tests:**
   - `it('offers each type only on its attribute types')`: dataset of the spec's table.
+  - `tests/Feature/Chat/UpdateCustomAttributeToolTest.php` "says a field takes no settings when a retired one is asked of a field type with none left" fails since Task 12, because a date field now lists the autofill settings. The spec offers no type on dates, so this task makes it pass unchanged.
   - `it('hides Web agent while the workspace web search switch is off')`.
   - `it('lets prompt completion read only its variables')`.
   - `it('creates an option only when new options are allowed')`.

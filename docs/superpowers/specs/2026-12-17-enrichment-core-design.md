@@ -165,7 +165,7 @@ The reference CRM ships enriched attributes as system attributes. Its attribute 
 | Person | Description | Text, from the profile's headline |
 | Person | Location | Text |
 
-The existing `linkedin` attributes, the person's `job_title` and the company's `domains` get the "Enriched" badge too, because enrichment writes them.
+The existing `linkedin` attributes and the person's `job_title` get the "Enriched" badge too, because enrichment writes them. The company's `domains` stays "System" only: a member types it, and lookups read it. The badge is a lilac pill the size of "System", placed right after it, and the row's menu sits apart from both.
 
 - They are created as `system_defined` attributes the way `CreateWorkspaceCustomAttributes` creates today's system fields, so the deletion gate already refuses them. Rename and switch-off are refused the same way.
 - They exist only in a workspace with an allowance above 0. A migration creates them for HQ. A workspace that gains an allowance gets them that day, from the code that grants it.
