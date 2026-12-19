@@ -199,10 +199,7 @@ final class AutofillActions
                 try {
                     resolve(FieldWriter::class)->update($record, ['settings' => ['additional' => [AutofillSetting::KEY => data_get($data, 'settings.additional.'.AutofillSetting::KEY)]]]);
                 } catch (ValidationException $exception) {
-                    throw ValidationException::withMessages(Arr::mapWithKeys(
-                        $exception->errors(),
-                        fn (array $messages, string $key): array => ["{$schema->getStatePath()}.{$key}" => $messages],
-                    ));
+                    throw ValidationException::withMessages(Arr::prependKeysWith($exception->errors(), "{$schema->getStatePath()}."));
                 }
 
                 Notification::make()->success()->title(__('filament-actions::edit.single.notifications.saved.title'))->send();
@@ -226,9 +223,8 @@ final class AutofillActions
                 ->visible(fn (Get $get): bool => self::runnable($entityType)->firstWhere('id', $get('attribute')) instanceof CustomAttribute)
                 ->viewData(function (Get $get) use ($entityType, $records): array {
                     $attribute = self::runnable($entityType)->firstWhere('id', $get('attribute'));
-                    $count = $attribute instanceof CustomAttribute ? self::openCount($attribute, array_values(array_map(strval(...), $records->modelKeys()))) : 0;
 
-                    return self::cost('records', $count, $attribute instanceof CustomAttribute ? resolve(AttributesAutofill::class)->quote(self::workspace(), $attribute, $count) : 0);
+                    return self::recordsCost($attribute instanceof CustomAttribute ? $attribute : null, array_values(array_map(strval(...), $records->modelKeys())));
                 }),
         ];
     }
@@ -316,7 +312,17 @@ final class AutofillActions
     private static function columnCost(string $entityType, array $arguments): array
     {
         $attribute = self::attribute($entityType, $arguments);
-        $count = $attribute instanceof CustomAttribute ? self::openCount($attribute, resolve(AutofillQuery::class)->fillableRecordIds($attribute)) : 0;
+
+        return self::recordsCost($attribute, $attribute instanceof CustomAttribute ? resolve(AutofillQuery::class)->fillableRecordIds($attribute) : []);
+    }
+
+    /**
+     * @param  list<string>  $recordIds
+     * @return array{body: string, credits: string|null}
+     */
+    private static function recordsCost(?CustomAttribute $attribute, array $recordIds): array
+    {
+        $count = $attribute instanceof CustomAttribute ? self::openCount($attribute, $recordIds) : 0;
 
         return self::cost('records', $count, $attribute instanceof CustomAttribute ? resolve(AttributesAutofill::class)->quote(self::workspace(), $attribute, $count) : 0);
     }

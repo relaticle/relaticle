@@ -70,7 +70,8 @@ final readonly class ValueMenuTarget
     {
         $values = $record->relationLoaded('customAttributeValues') ? $record->getRelation('customAttributeValues') : null;
         $row = $values instanceof Collection ? $values->firstWhere('custom_attribute_id', $attribute->getKey()) : null;
-        if (! $row instanceof CustomAttributeValue || $attribute->settings->encrypted) {
+        $fieldType = CustomAttributesType::getFieldType($attribute->type);
+        if (! $row instanceof CustomAttributeValue || $attribute->settings->encrypted || $fieldType === null) {
             return null;
         }
 
@@ -79,7 +80,7 @@ final readonly class ValueMenuTarget
             return null;
         }
 
-        return match (CustomAttributesType::getFieldType($attribute->type)?->dataType) {
+        return match ($fieldType->dataType) {
             FieldDataType::SINGLE_CHOICE => self::label($attribute, $value),
             FieldDataType::MULTI_CHOICE => self::list($attribute, $value),
             FieldDataType::BOOLEAN => (string) __($value ? 'Yes' : 'No'),

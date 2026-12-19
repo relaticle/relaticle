@@ -206,7 +206,7 @@ trait HasCustomAttributeColumns
             ->icon('lucide-pencil')
             ->visible(fn (): bool => CustomAttributesPlugin::get()->isAuthorized())
             ->action(fn (array $arguments) => $this->redirect(CustomAttributesPage::getUrl([
-                'currentEntityType' => new ($this->getModel())()->getMorphClass(),
+                'currentEntityType' => $this->tableEntity()->value,
                 'action' => 'editField',
                 'actionArguments' => ['fieldId' => (string) ($arguments['attribute'] ?? '')],
                 'actionComponent' => 'fields',

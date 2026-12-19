@@ -624,91 +624,73 @@ final class FieldForm implements FormInterface
             ]);
     }
 
+    private static function settingFields(): Grid
+    {
+        return Grid::make(2)
+            ->columnSpanFull()
+            ->schema([
+                Toggle::make('settings.enable_option_colors')
+                    ->inline()
+                    ->live()
+                    ->label(__('custom-attributes::custom-attributes.field.form.enable_option_colors'))
+                    ->helperText(__('custom-attributes::custom-attributes.field.form.enable_option_colors_help'))
+                    ->visible(fn (Get $get): bool => FeatureManager::isEnabled(CustomAttributesFeature::FIELD_OPTION_COLORS)
+                        && CustomAttributesType::getFieldType((string) $get('type'))?->supportsOptionColors === true),
+                Toggle::make('settings.allow_multiple')
+                    ->inline()
+                    ->live()
+                    ->label(__('custom-attributes::custom-attributes.field.form.allow_multiple'))
+                    ->helperText(__('custom-attributes::custom-attributes.field.form.allow_multiple_help'))
+                    ->visible(fn (Get $get): bool => FeatureManager::isEnabled(CustomAttributesFeature::FIELD_MULTI_VALUE)
+                        && CustomAttributesType::getFieldType($get('type'))?->supportsMultiValue === true)
+                    ->afterStateUpdated(function (Set $set, bool $state): void {
+                        if ($state) {
+                            $set('settings.max_values', 2);
+                        }
+                    })
+                    ->default(false),
+                TextInput::make('settings.max_values')
+                    ->label(__('custom-attributes::custom-attributes.field.form.max_values'))
+                    ->helperText(__('custom-attributes::custom-attributes.field.form.max_values_help'))
+                    ->numeric()
+                    ->minValue(1)
+                    ->maxValue(20)
+                    ->default(5)
+                    ->visible(function (Get $get): bool {
+                        $fieldType = CustomAttributesType::getFieldType($get('type'));
+
+                        return FeatureManager::isEnabled(CustomAttributesFeature::FIELD_MULTI_VALUE)
+                            && $fieldType?->supportsMultiValue === true
+                            && $fieldType->requiresRelationship !== true
+                            && $get('settings.allow_multiple') === true;
+                    }),
+                Toggle::make('settings.unique_per_entity_type')
+                    ->inline()
+                    ->label(__('custom-attributes::custom-attributes.field.form.unique_per_entity_type'))
+                    ->helperText(__('custom-attributes::custom-attributes.field.form.unique_per_entity_type_help'))
+                    ->visible(fn (Get $get): bool => FeatureManager::isEnabled(CustomAttributesFeature::FIELD_UNIQUE_VALUE)
+                        && CustomAttributesType::getFieldType($get('type'))?->supportsUniqueConstraint === true)
+                    ->disabled(self::disabledForSystemFields())
+                    ->default(false),
+            ]);
+    }
+
     /**
      * @return array<int, Component>
      */
     public static function schema(): array
     {
-        $generalSchema = [
+        return [
             Hidden::make('entity_type')
                 ->default(fn (ManageFieldsTable $livewire): string => $livewire->entityType)
                 ->dehydrated(false),
             self::identityFields(),
-            Grid::make(2)
-                ->columnSpanFull()
-                ->schema([
-                    Toggle::make('settings.enable_option_colors')
-                        ->inline()
-                        ->live()
-                        ->label(
-                            __(
-                                'custom-attributes::custom-attributes.field.form.enable_option_colors'
-                            )
-                        )
-                        ->helperText(__('custom-attributes::custom-attributes.field.form.enable_option_colors_help'))
-                        ->visible(
-                            fn (
-                                Get $get
-                            ): bool => FeatureManager::isEnabled(CustomAttributesFeature::FIELD_OPTION_COLORS)
-                                && CustomAttributesType::getFieldType((string) $get('type'))?->supportsOptionColors === true
-                        ),
-                    Toggle::make('settings.allow_multiple')
-                        ->inline()
-                        ->live()
-                        ->label(__('custom-attributes::custom-attributes.field.form.allow_multiple'))
-                        ->helperText(__('custom-attributes::custom-attributes.field.form.allow_multiple_help'))
-                        ->visible(
-                            fn (Get $get): bool => FeatureManager::isEnabled(CustomAttributesFeature::FIELD_MULTI_VALUE) &&
-                                CustomAttributesType::getFieldType($get('type'))?->supportsMultiValue === true
-                        )
-                        ->afterStateUpdated(function (Set $set, bool $state): void {
-                            if ($state) {
-                                $set('settings.max_values', 2);
-                            }
-                        })
-                        ->default(false),
-                    TextInput::make('settings.max_values')
-                        ->label(
-                            __(
-                                'custom-attributes::custom-attributes.field.form.max_values'
-                            )
-                        )
-                        ->helperText(__('custom-attributes::custom-attributes.field.form.max_values_help'))
-                        ->numeric()
-                        ->minValue(1)
-                        ->maxValue(20)
-                        ->default(5)
-                        ->visible(function (Get $get): bool {
-                            $fieldType = CustomAttributesType::getFieldType($get('type'));
-
-                            return FeatureManager::isEnabled(CustomAttributesFeature::FIELD_MULTI_VALUE) &&
-                                $fieldType?->supportsMultiValue === true &&
-                                $fieldType->requiresRelationship !== true &&
-                                $get('settings.allow_multiple') === true;
-                        }),
-                    Toggle::make('settings.unique_per_entity_type')
-                        ->inline()
-                        ->label(
-                            __(
-                                'custom-attributes::custom-attributes.field.form.unique_per_entity_type'
-                            )
-                        )
-                        ->helperText(__('custom-attributes::custom-attributes.field.form.unique_per_entity_type_help'))
-                        ->visible(
-                            fn (Get $get): bool => FeatureManager::isEnabled(CustomAttributesFeature::FIELD_UNIQUE_VALUE) &&
-                                CustomAttributesType::getFieldType($get('type'))?->supportsUniqueConstraint === true
-                        )
-                        ->disabled(self::disabledForSystemFields())
-                        ->default(false),
-                ]),
-
-            // Dynamic type-specific settings from field type definition
+            self::settingFields(),
             ...self::getTypeSettingsSchema(),
             ...CustomAttributes::fieldFormSections(),
+            self::recordConfiguration(),
+            self::optionsRepeater(),
+            self::optionSections(),
         ];
-
-        $generalSchema[] = self::recordConfiguration();
-
-        return [...$generalSchema, self::optionsRepeater(), self::optionSections()];
     }
 }

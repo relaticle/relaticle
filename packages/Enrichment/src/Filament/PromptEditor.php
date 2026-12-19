@@ -28,15 +28,10 @@ final class PromptEditor extends Field
     }
 
     /** @return list<array{path: string, label: string, icon: string, children?: list<array{path: string, label: string, icon: string}>}> */
-    public function getVariables(): array
-    {
-        /** @var list<array{path: string, label: string, icon: string, children?: list<array{path: string, label: string, icon: string}>}> */
-        return $this->evaluate($this->variables);
-    }
-
-    /** @return list<array{path: string, label: string, icon: string, children?: list<array{path: string, label: string, icon: string}>}> */
     public function getVariablesWithIcons(): array
     {
+        /** @var list<array{path: string, label: string, icon: string, children?: list<array{path: string, label: string, icon: string}>}> $variables */
+        $variables = $this->evaluate($this->variables);
         $leaf = static fn (array $node): array => [
             'path' => $node['path'],
             'label' => $node['label'],
@@ -46,14 +41,13 @@ final class PromptEditor extends Field
         return array_map(static fn (array $node): array => [
             ...$leaf($node),
             ...(isset($node['children']) ? ['children' => array_map($leaf, $node['children'])] : []),
-        ], $this->getVariables());
+        ], $variables);
     }
 
     /** @return array<string, string> */
     public function getTexts(): array
     {
         return [
-            'useVariable' => __('enrichment::enrichment.autofill.use_variable'),
             'search' => __('enrichment::enrichment.autofill.search_variables'),
             'noMatches' => __('enrichment::enrichment.autofill.no_variables'),
             'settings' => __('enrichment::enrichment.autofill.variable.settings'),

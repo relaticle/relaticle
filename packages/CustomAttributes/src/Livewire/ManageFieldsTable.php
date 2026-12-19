@@ -186,7 +186,7 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
                 $fieldId = $arguments['fieldId'] ?? null;
                 $field = is_string($fieldId) || is_int($fieldId) ? $this->findField($fieldId) : null;
 
-                abort_if($field === null || CustomAttributes::locked($field), 403);
+                abort_if(! $field instanceof CustomAttribute || CustomAttributes::locked($field), 403);
 
                 return $field;
             })
