@@ -52,6 +52,10 @@ enum CreationSource: string implements HasColor, HasLabel
 
     case SYSTEM = 'system';
 
+    case ENRICHMENT = 'enrichment';
+
+    case AI = 'ai';
+
     /** @return list<self> */
     public static function automated(): array
     {
@@ -75,6 +79,8 @@ enum CreationSource: string implements HasColor, HasLabel
             self::CHAT => 'indigo',
             self::MAILBOX => 'gray',
             self::SYSTEM => 'gray',
+            self::ENRICHMENT => 'primary',
+            self::AI => 'primary',
         };
     }
 
@@ -90,6 +96,8 @@ enum CreationSource: string implements HasColor, HasLabel
             self::CHAT => '#008300',
             self::MAILBOX => '#6250d6',
             self::SYSTEM => '#e34948',
+            self::ENRICHMENT => '#00838f',
+            self::AI => '#a855c7',
         };
     }
 
@@ -109,6 +117,8 @@ enum CreationSource: string implements HasColor, HasLabel
             self::CHAT => __('enums/creation-source.chat', ['assistant' => config('chat.assistant_name')]),
             self::MAILBOX => __('enums/creation-source.mailbox'),
             self::SYSTEM => __('enums/creation-source.system'),
+            self::ENRICHMENT => __('enums/creation-source.enrichment'),
+            self::AI => __('enums/creation-source.ai'),
         };
     }
 }

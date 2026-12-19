@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Relaticle\Enrichment\Actions;
 
+use App\Enums\CreationSource;
 use App\Enums\CrmEntity;
 use App\Models\Company;
 use App\Models\People;
 use App\Models\Scopes\WorkspaceScope;
 use App\Models\User;
 use App\Rules\ValidCustomAttributes;
+use App\Support\CurrentSource;
 use App\Support\CustomAttributeMerger;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -46,9 +48,9 @@ final readonly class WriteEnrichedValues
         $before = $this->current($locked, array_keys($values));
         $data = $this->data($values);
         if ($data !== []) {
-            CustomAttributes::writing(WriteSource::Enrichment, static fn (): mixed => DB::transaction(
+            CurrentSource::during(CreationSource::ENRICHMENT, static fn (): mixed => CustomAttributes::writing(WriteSource::Enrichment, static fn (): mixed => DB::transaction(
                 static fn (): bool => $locked->update(CustomAttributeMerger::merge($locked, $data)),
-            ), $actor);
+            ), $actor));
         }
 
         $at = now()->toIso8601ZuluString();

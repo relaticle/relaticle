@@ -46,6 +46,12 @@ final class Activity extends SpatieActivity
 
     public function causerLabel(): string
     {
+        $source = $this->source;
+
+        if ($source === CreationSource::ENRICHMENT || $source === CreationSource::AI) {
+            return $source->getLabel();
+        }
+
         $name = $this->causer?->getAttribute('name');
 
         if (is_string($name) && $name !== '') {

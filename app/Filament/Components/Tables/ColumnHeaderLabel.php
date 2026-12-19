@@ -20,13 +20,13 @@ final readonly class ColumnHeaderLabel
         return trim((string) preg_replace('/\s+/', ' ', $text));
     }
 
-    public static function make(string $label, string|BackedEnum|null $icon, ?Htmlable $after = null): HtmlString
+    public static function make(string $label, string|BackedEnum|null $icon, ?Htmlable $after = null, ?Htmlable $before = null): HtmlString
     {
         $icon = generate_icon_html($icon, size: IconSize::Small)?->toHtml();
         $label = e($label);
 
         return new HtmlString(
-            "<span class=\"fi-ta-header-cell-field inline-flex min-w-0 max-w-full items-center gap-1.5 align-middle\">{$icon}<span class=\"truncate\">{$label}</span>{$after?->toHtml()}</span>"
+            "<span class=\"fi-ta-header-cell-field inline-flex min-w-0 max-w-full items-center gap-1.5 align-middle\">{$icon}{$before?->toHtml()}<span class=\"truncate\">{$label}</span>{$after?->toHtml()}</span>"
         );
     }
 }

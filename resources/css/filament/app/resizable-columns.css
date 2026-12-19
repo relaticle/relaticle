@@ -186,8 +186,22 @@ th[data-column-pinned="1"] > .fi-ta-resizable-label::after {
 
 /* Fixed, so the scrolling table cannot clip it. The script places it from the trigger.
    Filament transitions `display`, which keeps a closed menu on screen for the duration. */
-.fi-dropdown-panel:is(.fi-ta-column-menu, .fi-view-settings-row-menu) {
+.fi-dropdown-panel:is(.fi-ta-column-menu, .fi-view-settings-row-menu, .fi-value-menu) {
     @apply fixed z-60 w-56 transition-none;
+}
+
+/* An enriched or autofilled column marks the end of its header, clear of the name. */
+.fi-ta-resizable-table thead th:has(.fi-ta-source-marks) {
+    @apply pe-9;
+}
+
+.fi-ta-source-marks {
+    @apply absolute end-3 top-1/2 flex -translate-y-1/2 items-center gap-1;
+}
+
+/* A long press opens the value menu, so the phone's own text callout stays away. */
+[data-value-menu] {
+    -webkit-touch-callout: none;
 }
 
 .fi-ta-column-menu [role="menuitemradio"] .fi-dropdown-list-item-label {

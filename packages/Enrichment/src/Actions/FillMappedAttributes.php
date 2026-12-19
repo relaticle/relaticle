@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\Enrichment\Actions;
 
+use App\Enums\CreationSource;
 use App\Enums\CustomAttributeType;
 use App\Models\Company;
 use App\Models\CustomAttribute;
@@ -11,6 +12,7 @@ use App\Models\CustomAttributeOption;
 use App\Models\People;
 use App\Models\User;
 use App\Rules\ValidCustomAttributes;
+use App\Support\CurrentSource;
 use App\Support\CurrentWorkspace;
 use App\Support\CustomAttributeMerger;
 use Illuminate\Database\Eloquent\Model;
@@ -67,7 +69,11 @@ final readonly class FillMappedAttributes
         }
 
         $actor = $locked->requested_by === null ? null : User::query()->find($locked->requested_by);
-        CustomAttributes::writing(WriteSource::Enrichment, static fn (): bool => $fresh->update(CustomAttributeMerger::merge($fresh, ['custom_attributes' => $values])), $actor);
+        CurrentSource::during(CreationSource::ENRICHMENT, static fn (): bool => CustomAttributes::writing(
+            WriteSource::Enrichment,
+            static fn (): bool => $fresh->update(CustomAttributeMerger::merge($fresh, ['custom_attributes' => $values])),
+            $actor,
+        ));
         $at = now()->toIso8601ZuluString();
         $locked->update(['written' => [...$locked->writtenEntries(), ...array_map(static fn (string $code): array => [
             'target' => $code, 'before' => null, 'after' => $values[$code], 'rule' => 'mapped', 'at' => $at, 'candidate' => null,

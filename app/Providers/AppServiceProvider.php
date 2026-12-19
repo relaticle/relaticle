@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Actions\CustomAttributes\SetCustomAttributeValue;
 use App\Console\Commands\MakeFilamentUserCommand;
 use App\Contracts\AiCredits;
 use App\Contracts\Billing;
@@ -40,6 +41,7 @@ use App\Models\WorkspaceInvitation;
 use App\Notifications\Channels\InboxChannel;
 use App\Onboarding\ActivationSteps;
 use App\Onboarding\ContinueWithSetupChat;
+use App\Queries\CustomAttributes\ValueHistoryQuery;
 use App\Services\FreeAiCredits;
 use App\Services\NoBilling;
 use App\Services\SelfHostedEntitlements;
@@ -703,6 +705,17 @@ final class AppServiceProvider extends ServiceProvider
         CustomAttributes::resolveTenantUsing(fn (): ?string => resolve(CurrentWorkspace::class)->get()?->getKey());
         CustomAttributes::readAcrossTenantsWhen(fn (): bool => resolve(CurrentWorkspace::class)->readsAcrossWorkspaces());
         CustomAttributes::resolveEntityTenantUsing(fn (Model $entity): mixed => $entity->getAttribute('workspace_id'));
+        CustomAttributes::resolveHistoryUsing(function (Model $record, CustomAttribute $attribute): array {
+            $user = auth()->user();
+
+            return $user instanceof User ? resolve(ValueHistoryQuery::class)->changes($user, $record, $attribute) : [];
+        });
+        CustomAttributes::writeValuesUsing(function (Model $record, CustomAttribute $attribute, mixed $value): void {
+            $user = auth()->user();
+            abort_unless($user instanceof User, 403);
+
+            resolve(SetCustomAttributeValue::class)->execute($user, $record, $attribute, $value);
+        });
 
         // Replaces the package's definitions so custom-attribute dates read the same as the
         // native columns beside them: `date-time` swaps the table column, which otherwise

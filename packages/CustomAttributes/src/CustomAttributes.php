@@ -7,6 +7,8 @@ namespace Relaticle\CustomAttributes;
 use Closure;
 use Filament\Schemas\Components\Component;
 use Illuminate\Database\Eloquent\Model;
+use LogicException;
+use Relaticle\CustomAttributes\Data\ValueChange;
 use Relaticle\CustomAttributes\Data\WriteContext;
 use Relaticle\CustomAttributes\Enums\WriteSource;
 use Relaticle\CustomAttributes\Models\CustomAttribute;
@@ -23,6 +25,10 @@ final class CustomAttributes
     private const string SOURCE_CHECKS = 'custom-attributes.source-checks';
 
     private const string BADGES = 'custom-attributes.badges';
+
+    private const string HISTORY = 'custom-attributes.history';
+
+    private const string VALUE_WRITER = 'custom-attributes.value-writer';
 
     /**
      * The custom attribute model that should be used by Custom Attributes.
@@ -253,18 +259,51 @@ final class CustomAttributes
     }
 
     /**
-     * Declare when an attribute's values are filled from a source, read from settings the package stores and never interprets.
+     * Declare when a source fills an attribute's values, read from settings the package stores and never interprets.
      *
      * @param  Closure(CustomAttribute): bool  $callback
      */
-    public static function hasSourceWhen(Closure $callback): void
+    public static function hasSourceWhen(WriteSource $source, Closure $callback): void
     {
-        app()->instance(self::SOURCE_CHECKS, [...self::sourceChecks(), $callback]);
+        app()->instance(self::SOURCE_CHECKS, [...self::sourceChecks(), [$source, $callback]]);
     }
 
-    public static function hasSource(CustomAttribute $attribute): bool
+    public static function hasSource(CustomAttribute $attribute, WriteSource $source): bool
     {
-        return array_any(self::sourceChecks(), static fn (Closure $check): bool => $check($attribute) === true);
+        return array_any(self::sourceChecks(), static fn (array $check): bool => $check[0] === $source && $check[1]($attribute) === true);
+    }
+
+    /**
+     * Read the changes to one value, newest first, for its edit history.
+     *
+     * @param  Closure(Model, CustomAttribute): list<ValueChange>  $callback
+     */
+    public static function resolveHistoryUsing(Closure $callback): void
+    {
+        app()->instance(self::HISTORY, $callback);
+    }
+
+    /** @return list<ValueChange> */
+    public static function history(Model $record, CustomAttribute $attribute): array
+    {
+        return app()->bound(self::HISTORY) ? resolve(self::HISTORY)($record, $attribute) : [];
+    }
+
+    /**
+     * Save one value a member pasted or cleared, through the app's own update path.
+     *
+     * @param  Closure(Model, CustomAttribute, mixed): void  $callback
+     */
+    public static function writeValuesUsing(Closure $callback): void
+    {
+        app()->instance(self::VALUE_WRITER, $callback);
+    }
+
+    public static function writeValue(Model $record, CustomAttribute $attribute, mixed $value): void
+    {
+        throw_unless(app()->bound(self::VALUE_WRITER), LogicException::class, 'No custom attribute value writer is registered.');
+
+        resolve(self::VALUE_WRITER)($record, $attribute, $value);
     }
 
     /**
@@ -384,7 +423,7 @@ final class CustomAttributes
         return app()->bound(self::FIELD_FORM_SECTIONS) ? resolve(self::FIELD_FORM_SECTIONS) : [];
     }
 
-    /** @return list<Closure(CustomAttribute): bool> */
+    /** @return list<array{WriteSource, Closure(CustomAttribute): bool}> */
     private static function sourceChecks(): array
     {
         return app()->bound(self::SOURCE_CHECKS) ? resolve(self::SOURCE_CHECKS) : [];

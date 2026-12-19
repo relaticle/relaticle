@@ -51,25 +51,15 @@ afterEach(function (): void {
     Http::assertNothingSent();
 });
 
-it('marks an enriched value with its source and date', function (string $writtenAt, string $timezone, string $date): void {
-    $this->user->update(['timezone' => $timezone]);
-    Filament::setCurrentPanel(Filament::getPanel('app'));
-    $this->travelTo('2025-06-01 09:00:00');
+it('tints an enriched value with no hover label', function (): void {
     $person = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Nora Reyes']);
-    $person->saveCustomAttributes(['job_title' => null]);
-    $this->travelTo($writtenAt);
     CustomAttributes::writing(WriteSource::Enrichment, fn () => $person->saveCustomAttributes(['job_title' => 'Founder']));
-    $this->travelTo('2026-12-15 09:00:00');
 
-    expect(CustomAttributeValue::query()->where('entity_id', $person->id)->whereRelation('customAttribute', 'code', 'job_title')->count())->toBe(1);
     livewire(ListPeople::class)
         ->assertSeeHtml('data-enriched="enrichment"')
-        ->assertSee("Filled from enrichment, {$date}");
-})->with([
-    'this year' => ['2026-12-12 10:00:00', 'UTC', 'Dec 12'],
-    'a previous year' => ['2025-11-30 10:00:00', 'UTC', 'Nov 30, 2025'],
-    'the viewer timezone past midnight' => ['2026-12-12 23:30:00', 'Asia/Tokyo', 'Dec 13'],
-]);
+        ->assertDontSeeHtml('data-enriched="enrichment" title=')
+        ->assertDontSee('Filled from enrichment');
+});
 
 it('draws no mark on the record page', function (): void {
     $person = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Nora Reyes']);
@@ -78,7 +68,8 @@ it('draws no mark on the record page', function (): void {
     livewire(ViewPeople::class, ['record' => $person->id])
         ->assertSee('Founder')
         ->assertDontSeeHtml('data-enriched')
-        ->assertDontSee('Filled from enrichment');
+        ->assertDontSeeHtml('data-source-mark')
+        ->assertDontSeeHtml('data-ai-badge');
 });
 
 it('marks a value filled by AI', function (): void {
@@ -97,9 +88,7 @@ it('marks a value filled by AI', function (): void {
 
     expect(CustomAttributeValue::query()->where('entity_id', $person->id)->whereRelation('customAttribute', 'code', 'job_title')->sole()->source)
         ->toBe(WriteSource::Ai);
-    livewire(ListPeople::class)
-        ->assertSeeHtml('data-enriched="ai_inferred"')
-        ->assertSee('Filled by AI, Dec 12');
+    livewire(ListPeople::class)->assertSeeHtml('data-enriched="ai_inferred"');
 });
 
 it('drops the mark when a member edits the value', function (): void {
@@ -140,7 +129,8 @@ it('keeps the mark on a value the edit left unchanged', function (): void {
         ->toBe(WriteSource::Enrichment);
 });
 
-it('shows the header icon for an attribute with a source', function (): void {
+it('shows the bolt and its tooltip on an enriched column and the AI badge on an autofill column', function (): void {
+    config(['enrichment.live' => true, 'enrichment.treg.token' => 'offline-only', 'enrichment.treg.org' => 42, 'enrichment.treg.daily_micro' => 100000]);
     foreach ([
         'Headline' => ['autofill' => ['mode' => 'ai', 'prompt' => 'Summarize this record.']],
         'Segment' => [],
@@ -153,10 +143,13 @@ it('shows the header icon for an attribute with a source', function (): void {
     }
 
     livewire(ListPeople::class)
-        ->assertSeeHtml('<span class="truncate">Headline</span><span data-sourced x-tooltip')
-        ->assertSee('Enrichment fills this attribute automatically.')
-        ->assertDontSeeHtml('<span class="truncate">Segment</span><span data-sourced')
-        ->assertDontSeeHtml('<span class="truncate">Tier</span><span data-sourced');
+        ->assertSeeHtml('<span data-ai-badge data-label="AI"')
+        ->assertSeeHtml('<span class="truncate">Headline</span><span class="fi-ta-source-marks"><span data-source-mark="ai_inferred"')
+        ->assertSee('AI autofill')
+        ->assertSeeHtml('<span class="truncate">Job Title</span><span class="fi-ta-source-marks"><span data-source-mark="enrichment"')
+        ->assertSee('This is an enriched attribute. Relaticle fills it with data from GetLeads, Descovo, Crawl4AI and HarvestAPI.')
+        ->assertDontSeeHtml('<span class="truncate">Segment</span><span class="fi-ta-source-marks"')
+        ->assertDontSeeHtml('<span class="truncate">Tier</span><span class="fi-ta-source-marks"');
 });
 
 it('shows the header icon on the attributes a lookup writes while the allowance lasts', function (int $allowance): void {
@@ -167,7 +160,7 @@ it('shows the header icon on the attributes a lookup writes while the allowance 
         'enrichment.treg.org' => 42,
         'enrichment.treg.daily_micro' => 100000,
     ]);
-    $sourced = fn (string $label): string => "<span class=\"truncate\">{$label}</span><span data-sourced";
+    $sourced = fn (string $label): string => "<span class=\"truncate\">{$label}</span><span class=\"fi-ta-source-marks\"><span data-source-mark=\"enrichment\"";
 
     $people = livewire(ListPeople::class)->assertSeeHtml('<span class="truncate">Job Title</span>');
     $companies = livewire(ListCompanies::class)->assertSeeHtml('<span class="truncate">LinkedIn</span>')
@@ -208,6 +201,6 @@ it('adds no query to the people table', function (): void {
 
     livewire(ListPeople::class)
         ->assertSeeHtml('data-enriched="enrichment"')
-        ->assertSeeHtml('<span class="truncate">Headline</span><span data-sourced');
+        ->assertSeeHtml('<span class="truncate">Headline</span><span class="fi-ta-source-marks">');
     expect($renderQueryCount())->toBe($unmarked);
 });

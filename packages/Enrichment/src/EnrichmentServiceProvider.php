@@ -13,6 +13,7 @@ use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Relaticle\CustomAttributes\CustomAttributes;
+use Relaticle\CustomAttributes\Enums\WriteSource;
 use Relaticle\Enrichment\Actions\CreateEnrichedAttributes;
 use Relaticle\Enrichment\Actions\EnrichImportedRecords;
 use Relaticle\Enrichment\Actions\StoreEnrichedImage;
@@ -81,8 +82,8 @@ final class EnrichmentServiceProvider extends ServiceProvider
         // The set stays enriched without an allowance, because its lock does too.
         $enriched = static fn (CustomAttribute $attribute): bool => EnrichedAttribute::inSet($attribute)
             || (EnrichedAttribute::written($attribute) && EnrichmentGate::allowance((string) $attribute->tenant_id) > 0);
-        CustomAttributes::hasSourceWhen(static fn (CustomAttribute $attribute): bool => AutofillSetting::fromAdditional($attribute->settings->additional)->mode !== AutofillMode::Off
-            || $enriched($attribute));
+        CustomAttributes::hasSourceWhen(WriteSource::Enrichment, $enriched);
+        CustomAttributes::hasSourceWhen(WriteSource::Ai, static fn (CustomAttribute $attribute): bool => AutofillSetting::fromAdditional($attribute->settings->additional)->mode !== AutofillMode::Off);
         CustomAttributes::registerBadge(static function (CustomAttribute $attribute) use ($enriched): ?string {
             $badge = __('enrichment::enrichment.badge');
 

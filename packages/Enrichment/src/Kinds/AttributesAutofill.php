@@ -6,6 +6,7 @@ namespace Relaticle\Enrichment\Kinds;
 
 use App\Contracts\AiCredits;
 use App\Contracts\Entitlements;
+use App\Enums\CreationSource;
 use App\Enums\CustomAttributeType;
 use App\Models\Company;
 use App\Models\CustomAttribute;
@@ -14,6 +15,7 @@ use App\Models\People;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Rules\ValidCustomAttributes;
+use App\Support\CurrentSource;
 use App\Support\CurrentWorkspace;
 use App\Support\CustomAttributeMerger;
 use Carbon\CarbonInterface;
@@ -243,9 +245,9 @@ final readonly class AttributesAutofill
             $previous = $this->last($locked);
             $before = blank(self::normalized($fresh->getCustomAttributeValue($attribute))) ? null : $previous['before'] ?? null;
             $confidence = is_numeric($answer['confidence'] ?? null) ? round(min(1, max(0, (float) $answer['confidence'])), 2) : null;
-            CustomAttributes::writing(WriteSource::Ai, static fn (): bool => $fresh->update(
+            CurrentSource::during(CreationSource::AI, static fn (): bool => CustomAttributes::writing(WriteSource::Ai, static fn (): bool => $fresh->update(
                 CustomAttributeMerger::merge($fresh, ['custom_attributes' => [$attribute->code => $value]]),
-            ), $actor, $confidence);
+            ), $actor, $confidence));
             $locked->update(['written' => [...$locked->writtenEntries(), [
                 'target' => $attribute->code, 'before' => $before, 'after' => $value, 'rule' => 'ai', 'at' => now()->toIso8601ZuluString(),
                 'candidate' => null, 'confidence' => $confidence, 'sources' => $this->sources($answer['sources'] ?? null),
