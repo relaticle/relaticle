@@ -53,4 +53,9 @@ final readonly class SelfHostedEntitlements implements Entitlements
 
         return max(0, (int) config('enrichment.allowance'));
     }
+
+    public function allowsAutofill(Workspace $workspace): bool
+    {
+        return true;
+    }
 }

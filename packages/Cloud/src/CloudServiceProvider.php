@@ -100,8 +100,6 @@ use Relaticle\Cloud\Marketing\Services\GitHubService;
 use Relaticle\Cloud\Marketing\Support\LocalizedUrl;
 use Relaticle\Documentation\Events\DocsSearchMissed;
 use Relaticle\Documentation\Facts\DocFacts;
-use Relaticle\Enrichment\Data\LinkedInSuggestion;
-use Relaticle\Enrichment\LinkedInReview;
 use Relaticle\Ink\Models\Post;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -373,9 +371,6 @@ final class CloudServiceProvider extends ServiceProvider
             'Relaticle\Cloud\Billing\Jobs\RefreshManagedRenewal' => RefreshRenewal::class,
             'Relaticle\SystemAdmin\Mail\ManagedPlanInvoiceMail' => ManagedPlanInvoiceMail::class,
             'App\Mail\NewContactSubmissionMail' => NewContactSubmissionMail::class,
-            // A review lives ten minutes in Redis, so these two matter only across the deploy that moved them.
-            'Relaticle\Cloud\Enrichment\LinkedInReview' => LinkedInReview::class,
-            'Relaticle\Cloud\Enrichment\Data\LinkedInSuggestion' => LinkedInSuggestion::class,
         ];
 
         spl_autoload_register(static function (string $class) use ($aliases): void {

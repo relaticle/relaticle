@@ -33,6 +33,12 @@ final class PublicSuffixList
     /** @var array<string, true> Exception rules without the leading "!", e.g. "www.ck". */
     private array $exceptions = [];
 
+    /** @var array<string, true> Exact private-section rules, e.g. "myshopify.com". */
+    private array $privateRules = [];
+
+    /** @var array<string, true> Fixed part of private-section wildcard rules. */
+    private array $privateWildcards = [];
+
     public function __construct(?string $path = null)
     {
         $this->load($path ?? __DIR__.'/../../resources/public_suffix_list.dat');
@@ -74,6 +80,24 @@ final class PublicSuffixList
         }
 
         return explode('.', $domain)[0];
+    }
+
+    public function isPrivateSuffixHost(string $host): bool
+    {
+        $labels = $this->labels($host);
+        $count = count($labels);
+
+        for ($i = 0; $i < $count; $i++) {
+            $rest = implode('.', array_slice($labels, $i + 1));
+
+            if (isset($this->privateRules[implode('.', array_slice($labels, $i))])
+                || ($rest !== '' && isset($this->privateWildcards[$rest]))
+            ) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -128,11 +152,22 @@ final class PublicSuffixList
             return;
         }
 
-        // Only the ICANN section: private suffixes (github.io, blogspot.com) would
-        // wrongly split a real company domain into a "public suffix".
-        $icann = strstr($contents, '// ===END ICANN DOMAINS===', true) ?: $contents;
+        // Private suffixes (github.io, blogspot.com) stay out of the registrable domain,
+        // because they would wrongly split a real company domain into a "public suffix".
+        [$icann, $private] = explode('// ===END ICANN DOMAINS===', $contents, 2) + [1 => ''];
 
-        foreach (explode("\n", $icann) as $line) {
+        [$this->rules, $this->wildcards, $this->exceptions] = $this->parse($icann);
+        [$this->privateRules, $this->privateWildcards] = $this->parse($private);
+    }
+
+    /**
+     * @return array{array<string, true>, array<string, true>, array<string, true>}
+     */
+    private function parse(string $section): array
+    {
+        $rules = $wildcards = $exceptions = [];
+
+        foreach (explode("\n", $section) as $line) {
             $rule = trim($line);
 
             if ($rule === '') {
@@ -144,12 +179,14 @@ final class PublicSuffixList
             }
 
             if (str_starts_with($rule, '!')) {
-                $this->exceptions[substr($rule, 1)] = true;
+                $exceptions[substr($rule, 1)] = true;
             } elseif (str_starts_with($rule, '*.')) {
-                $this->wildcards[substr($rule, 2)] = true;
+                $wildcards[substr($rule, 2)] = true;
             } else {
-                $this->rules[$rule] = true;
+                $rules[$rule] = true;
             }
         }
+
+        return [$rules, $wildcards, $exceptions];
     }
 }

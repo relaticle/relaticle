@@ -42,6 +42,7 @@ return [
         'column_menu' => [
             'options' => 'Opciones de la columna',
             'edit_label' => 'Editar la etiqueta de la columna',
+            'edit_attribute' => 'Editar atributo',
             'label' => 'Etiqueta',
             'label_hint' => 'Este nombre solo es visible para usted. Déjelo vacío para usar el original.',
             'save_label' => 'Guardar',

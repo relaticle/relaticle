@@ -137,7 +137,7 @@ final readonly class FilterFieldCatalog
                 'label' => $case instanceof HasLabel && is_string($case->getLabel()) ? $case->getLabel() : $case->name,
                 'color' => self::cssColor($color),
             ];
-        }, $definition->enumClass::cases());
+        }, $definition->enumCases());
     }
 
     /** @return array<string, FilterField> */

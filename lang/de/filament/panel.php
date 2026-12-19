@@ -42,6 +42,7 @@ return [
         'column_menu' => [
             'options' => 'Spaltenoptionen',
             'edit_label' => 'Spaltenbezeichnung bearbeiten',
+            'edit_attribute' => 'Attribut bearbeiten',
             'label' => 'Bezeichnung',
             'label_hint' => 'Nur Sie sehen diesen Namen. Lassen Sie das Feld leer, um den ursprünglichen Namen zu verwenden.',
             'save_label' => 'Speichern',

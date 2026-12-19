@@ -7,6 +7,7 @@
     /** @var string|null $outcome */
     /** @var string|null $importFile */
     /** @var string|null $viaSource */
+    /** @var string $actor */
 
     $count = count($rows);
     // Only updates (and custom-attribute-only saves, whose event isn't a known operation)
@@ -44,7 +45,7 @@
 
     <div class="min-w-0">
         <p class="text-[13px] leading-5 text-gray-700 dark:text-gray-300">
-            <span class="font-medium text-gray-900 dark:text-gray-100">{{ $summary->causerName }}</span>
+            <span class="font-medium text-gray-900 dark:text-gray-100">{{ $actor }}</span>
             @if ($isChange)
                 <span>{{ __('activity-log::messages.entry.changed') }}</span>
                 @if ($count === 1)

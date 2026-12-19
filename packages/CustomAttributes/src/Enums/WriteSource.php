@@ -10,4 +10,5 @@ enum WriteSource: string
     case Import = 'import';
     case Migration = 'migration';
     case Ai = 'ai_inferred';
+    case Enrichment = 'enrichment';
 }

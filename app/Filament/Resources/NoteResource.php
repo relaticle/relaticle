@@ -79,7 +79,7 @@ final class NoteResource extends Resource
             ->filters([
                 SelectFilter::make('creation_source')
                     ->label(__('filament/resources/note.filters.creation_source.label'))
-                    ->options(CreationSource::class)
+                    ->options(CreationSource::recordOptions())
                     ->multiple(),
                 TrashedFilter::make(),
             ])

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\Chat;
 
+use App\Contracts\AiCredits;
 use App\Models\Company;
 use App\Models\Note;
 use App\Models\Opportunity;
@@ -44,6 +45,7 @@ use Relaticle\Chat\Livewire\App\Chat\ChatSidePanel;
 use Relaticle\Chat\Livewire\Chat\ChatInterface;
 use Relaticle\Chat\Livewire\Chat\ProposalCard;
 use Relaticle\Chat\Models\AgentConversation;
+use Relaticle\Chat\Services\MeteredAiCredits;
 use Relaticle\Chat\Services\ModelRegistry;
 use Relaticle\Chat\Settings\ChatSettings;
 use Relaticle\Chat\Storage\SupersededAwareConversationStore;
@@ -61,6 +63,7 @@ final class ChatServiceProvider extends ServiceProvider
         $this->mergeConfigFrom(__DIR__.'/../config/chat.php', 'chat');
 
         $this->app->singleton(ModelRegistry::class);
+        $this->app->bind(AiCredits::class, MeteredAiCredits::class);
 
         $this->registerRoutes();
 

@@ -11,4 +11,6 @@ return [
     'chat' => ':assistant',
     'mailbox' => 'Postfach-Synchronisierung',
     'system' => 'System',
+    'enrichment' => 'Anreicherung',
+    'ai' => 'KI-Autofill',
 ];
