@@ -16,6 +16,11 @@ final readonly class DailyBudget
         $this->day = today('UTC')->toDateString();
     }
 
+    public function exhausted(int $capMicro): bool
+    {
+        return $capMicro > 0 && (int) $this->today()->value('spent_micro') >= $capMicro;
+    }
+
     public function reserve(int $micro, int $capMicro): bool
     {
         DB::table('enrichment_spend')->insertOrIgnore(['day' => $this->day]);

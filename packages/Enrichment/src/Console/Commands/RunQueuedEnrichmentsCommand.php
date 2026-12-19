@@ -14,6 +14,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Relaticle\Enrichment\Actions\EnrichAsOwner;
 use Relaticle\Enrichment\Actions\RequestEnrichments;
+use Relaticle\Enrichment\DailyBudget;
 use Relaticle\Enrichment\EnrichmentUsage;
 use Relaticle\Enrichment\Enums\EnrichmentKind;
 use Relaticle\Enrichment\Enums\EnrichmentStatus;
@@ -37,7 +38,12 @@ final class RunQueuedEnrichmentsCommand extends Command
         }
 
         $dispatched = 0;
-        foreach ($this->rows(EnrichmentStatus::Queued)->addSelect(['kind', 'attempt'])->lazyById() as $row) {
+        $budgetExhausted = new DailyBudget()->exhausted((int) config('enrichment.treg.daily_micro'));
+        $queued = $this->rows(EnrichmentStatus::Queued)
+            ->addSelect(['kind', 'attempt'])
+            ->when($budgetExhausted, static fn (Builder $query): Builder => $query->where(static fn (Builder $inner): Builder => $inner->whereNull('error')->orWhere('error', '!=', 'budget')));
+
+        foreach ($queued->lazyById() as $row) {
             dispatch($row->kind === EnrichmentKind::AttributesAutofill
                 ? new FillWithAi($row->id, $row->workspace_id, $row->attempt)
                 : new LookUpEnrichment($row->id, $row->workspace_id));
@@ -46,10 +52,12 @@ final class RunQueuedEnrichmentsCommand extends Command
 
         // After the queued rows, so a row this queues is dispatched once.
         $resumed = 0;
-        foreach ($this->waiting()->distinct()->pluck('workspace_id') as $workspaceId) {
-            $workspace = Workspace::query()->find($workspaceId);
-            $resumed += $workspace instanceof Workspace ? $this->resume($enrich, $workspace) : 0;
-        }
+        Workspace::query()
+            ->whereIn('id', $this->waiting()->select('workspace_id'))
+            ->has('owner')
+            ->eachById(function (Workspace $workspace) use ($enrich, &$resumed): void {
+                $resumed += $this->resume($enrich, $workspace);
+            });
 
         $this->info("Failed {$failed}, dispatched {$dispatched} and resumed {$resumed} enrichment(s).");
     }
