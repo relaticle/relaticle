@@ -466,7 +466,7 @@ it('drops the clear action', function (): void {
     assignTaskNotification($this->user, $this->workspaceA, 'Task in A');
 
     Livewire::actingAs($this->user)->test(AppDatabaseNotifications::class)
-        ->assertDontSee(__('filament-notifications::database.modal.actions.clear.label'));
+        ->assertDontSeeText(__('filament-notifications::database.modal.actions.clear.label'));
 });
 
 it('announces new notifications once after a refresh', function (): void {

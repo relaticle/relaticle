@@ -29,12 +29,12 @@ final readonly class PlanEntitlements implements Entitlements
     {
         if ($this->hasPremiumAi($workspace)) {
             return ! $workspace->plan->isManaged() && $workspace->subscription()?->pastDue() === true
-                ? Plan::Free->credits()
+                ? Plan::Baseline->credits()
                 : $workspace->plan->credits();
         }
 
         if ($workspace->hosted_free_grandfathered_at !== null) {
-            return Plan::Free->credits();
+            return Plan::Baseline->credits();
         }
 
         return DB::table('trial_credit_grants')->where('user_id', $workspace->user_id)
@@ -43,7 +43,7 @@ final readonly class PlanEntitlements implements Entitlements
 
     public function canStartTrial(Workspace $workspace): bool
     {
-        if ($workspace->plan !== Plan::Free || $workspace->pro_trial_used_at !== null || $workspace->subscriptions()->exists()) {
+        if ($workspace->plan !== Plan::Baseline || $workspace->pro_trial_used_at !== null || $workspace->subscriptions()->exists()) {
             return false;
         }
 
@@ -83,7 +83,7 @@ final readonly class PlanEntitlements implements Entitlements
         }
 
         return match ($workspace->billingStatus()) {
-            BillingStatus::Granted, BillingStatus::Grandfathered => $workspace->plan !== Plan::Free,
+            BillingStatus::Granted, BillingStatus::Grandfathered => $workspace->plan !== Plan::Baseline,
             BillingStatus::Subscribed, BillingStatus::PastDue => $this->payments->isPaid($subscription?->stripe_id),
             default => false,
         };
@@ -91,7 +91,7 @@ final readonly class PlanEntitlements implements Entitlements
 
     public function modelPlan(?Workspace $workspace): Plan
     {
-        return $workspace instanceof Workspace && $this->hasPremiumAi($workspace) ? $workspace->plan : Plan::Free;
+        return $workspace instanceof Workspace && $this->hasPremiumAi($workspace) ? $workspace->plan : Plan::Baseline;
     }
 
     public function chatRateLimit(Workspace $workspace): int

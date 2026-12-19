@@ -5,7 +5,11 @@ declare(strict_types=1);
 namespace Relaticle\Cloud\Admin\Metrics;
 
 use App\Enums\CreationSource;
+use App\Enums\CustomAttributes\PeopleField;
+use App\Enums\StripeSubscriptionStatus;
 use App\Enums\SubscriptionType;
+use App\Models\CustomAttributeValue;
+use App\Models\People;
 use App\Models\User;
 use App\Models\Workspace;
 use Carbon\CarbonImmutable;
@@ -14,6 +18,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 use Laravel\Cashier\Subscription;
 use Propaganistas\LaravelDisposableEmail\DisposableDomains;
+use Relaticle\Cloud\Billing\SubscriptionPayment;
 use Relaticle\SystemAdmin\Metrics\ActivityDays;
 use Relaticle\SystemAdmin\Metrics\Scopes\ExternalWorkspace;
 use Relaticle\SystemAdmin\Metrics\Scopes\InternalWorkspace;
@@ -30,10 +35,10 @@ final readonly class GoodUsersQuery
     /**
      * @return Builder<User>
      */
-    public static function make(?CarbonImmutable $signedUpSince = null): Builder
+    public static function make(Workspace $hq, CarbonImmutable $signedUpSince): Builder
     {
-        return self::qualifying()
-            ->when($signedUpSince, fn (Builder $query, CarbonImmutable $since): Builder => $query->where('users.created_at', '>=', $since))
+        return self::qualifying($hq)
+            ->where('users.created_at', '>=', $signedUpSince)
             ->select('users.*')
             ->addSelect(['usage.own_records', 'usage.chat_messages', 'usage.sources', 'usage.entities'])
             ->selectRaw('payers.user_id is not null as pays')
@@ -48,7 +53,7 @@ final readonly class GoodUsersQuery
     /**
      * @return Builder<User>
      */
-    private static function qualifying(): Builder
+    private static function qualifying(Workspace $hq): Builder
     {
         return User::query()
             ->leftJoinSub(self::usage(), 'usage', 'usage.user_id', '=', DB::raw('users.id::text'))
@@ -59,12 +64,27 @@ final readonly class GoodUsersQuery
             ->whereNotIn(DB::raw("split_part(lower(users.email), '@', 2)"), self::disposableDomains())
             ->where(fn (Builder $good): Builder => $good
                 ->whereNotNull('payers.user_id')
+                ->orWhereIn('users.email', self::syncedEmails($hq))
                 ->orWhere(fn (Builder $active): Builder => $active
                     ->whereNull('farmers.user_id')
                     ->where(fn (Builder $signal): Builder => $signal
                         ->where('usage.own_records', '>=', self::MANY_RECORDS)
                         ->orWhere('usage.used_api', true)
                         ->orWhere('usage.came_back', true))));
+    }
+
+    private static function syncedEmails(Workspace $hq): QueryBuilder
+    {
+        $synced = $hq->people()->whereHas('customAttributeValues', fn (Builder $value): Builder => $value
+            ->whereRelation('customAttribute', 'code', GoodUserFacts::SIGNED_UP)
+            ->whereNotNull('date_value'))->select('people.id');
+
+        return CustomAttributeValue::query()->withoutGlobalScopes()
+            ->where('tenant_id', $hq->getKey())
+            ->where('entity_type', (new People)->getMorphClass())
+            ->whereRelation('customAttribute', 'code', PeopleField::EMAILS->value)
+            ->whereIn('entity_id', $synced)
+            ->selectRaw('lower('.CustomAttributeValue::LIST_ELEMENTS.')')->toBase();
     }
 
     private static function usage(): QueryBuilder
@@ -136,8 +156,10 @@ final readonly class GoodUsersQuery
     {
         $paying = Subscription::query()
             ->active()
+            ->where('stripe_status', StripeSubscriptionStatus::Active->value)
+            ->whereIn('stripe_id', resolve(SubscriptionPayment::class)->paidIds())
             ->where(fn (Builder $paid): Builder => $paid->notOnTrial())
-            ->where('type', '!=', SubscriptionType::ManagedPending->value)
+            ->whereIn('type', [SubscriptionType::Default->value, SubscriptionType::Managed->value])
             ->select('workspace_id');
 
         return DB::table('workspaces')

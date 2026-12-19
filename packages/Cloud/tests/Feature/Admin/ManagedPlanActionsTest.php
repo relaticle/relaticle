@@ -112,7 +112,7 @@ it('starts an Enterprise subscription billed by invoice at the configured yearly
         ->and($params['metadata']['type'])->toBe('managed_pending')
         ->and($this->stripe->paramsFor('/v1/invoices/in_managed_test/send'))->toBe([])
         ->and($subscription?->stripe_id)->toBe('sub_managed_test')
-        ->and($workspace->refresh()->plan)->toBe(Plan::Free);
+        ->and($workspace->refresh()->plan)->toBe(Plan::Baseline);
 });
 
 it('creates the Stripe customer with the owner email and the workspace name', function (): void {
@@ -322,11 +322,11 @@ it('refuses a workspace whose owner is gone', function (): void {
     expect(subscriptionRequests($this->stripe))->toBe(0);
 });
 
-it('names the Free plan as Free when refusing it', function (): void {
+it('rejects the baseline without presenting it as a product', function (): void {
     $administrator = SystemAdministrator::factory()->create();
 
-    expect(fn () => resolve(StartManagedPlan::class)->execute($administrator, managedPlanWorkspace(), Plan::Free, 708))
-        ->toThrow(ValidationException::class, 'Free is not a managed plan.');
+    expect(fn () => resolve(StartManagedPlan::class)->execute($administrator, managedPlanWorkspace(), Plan::Baseline, 708))
+        ->toThrow(ValidationException::class, 'Choose a managed plan.');
 });
 
 it('refuses a plan that is not managed when the action is called directly', function (): void {
@@ -431,7 +431,7 @@ it('voids the unpaid invoice and cancels its subscription', function (): void {
         ->and($this->stripe->paramsFor('DELETE /v1/subscriptions/sub_managed_test')['prorate'])->toBe('false')
         ->and($subscription->refresh()->stripe_status)->toBe('canceled')
         ->and($subscription->ends_at)->not->toBeNull()
-        ->and($workspace->refresh()->plan)->toBe(Plan::Free);
+        ->and($workspace->refresh()->plan)->toBe(Plan::Baseline);
 });
 
 it('withdraws the invoice of a workspace that also holds an ended Pro subscription', function (): void {

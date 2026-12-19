@@ -14,6 +14,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Laravel\Passport\Client;
 use Relaticle\Chat\Enums\AiCreditType;
 use Relaticle\Chat\Enums\MessageOrigin;
 use Relaticle\Chat\Models\AiCreditTransaction;
@@ -74,6 +75,40 @@ function askRela(Workspace $workspace, int $times, MessageOrigin $origin = Messa
             'updated_at' => now(),
         ]);
     }
+}
+
+function connectAgent(Workspace $workspace, string $through, ?string $at): void
+{
+    $owner = $workspace->owner;
+
+    if ($through === 'access token') {
+        $owner->createToken('agent')->accessToken->forceFill(['workspace_id' => $workspace->getKey(), 'last_used_at' => $at])->save();
+
+        return;
+    }
+
+    $client = Client::query()->forceCreate([
+        'id' => (string) Str::uuid(),
+        'name' => 'Claude',
+        'redirect_uris' => ['https://claude.ai/api/mcp/auth_callback'],
+        'grant_types' => ['authorization_code', 'refresh_token'],
+        'revoked' => false,
+        'owner_type' => $owner->getMorphClass(),
+        'owner_id' => $owner->getKey(),
+    ]);
+
+    DB::table('oauth_access_tokens')->insert([
+        'id' => Str::random(80),
+        'user_id' => $owner->getKey(),
+        'client_id' => $client->getKey(),
+        'workspace_id' => $workspace->getKey(),
+        'name' => 'Claude',
+        'scopes' => '["mcp:use"]',
+        'revoked' => false,
+        'created_at' => $at,
+        'updated_at' => $at,
+        'expires_at' => now()->addDays(30),
+    ]);
 }
 
 it('renders the trial end time in the owner timezone with the paused-access outcome', function (): void {
@@ -257,4 +292,36 @@ it('groups thousands in the record count', function (): void {
     );
 
     endingSoonMail($workspace)->assertSeeInHtml('So far your team has added 12,500 records.');
+});
+
+it('warns that connected assistants lose access when an access token or MCP connector ran during the trial', function (string $through): void {
+    $workspace = trialWorkspace('UTC', ['pro_trial_used_at' => '2026-09-01 00:00:00']);
+    connectAgent($workspace, $through, '2026-09-01 00:00:00');
+
+    endingSoonMail($workspace)->assertSeeInHtml(__('mail.trial_ending.connected', ['workspace' => 'Acme']));
+})->with(['access token', 'mcp connector']);
+
+it('says nothing about connected assistants when no token of the workspace ran during the trial', function (Closure $arrange): void {
+    $workspace = trialWorkspace('UTC', ['pro_trial_used_at' => '2026-09-01 00:00:00']);
+    $arrange($workspace);
+
+    endingSoonMail($workspace)->assertDontSeeInHtml(__('mail.trial_ending.connected', ['workspace' => 'Acme']));
+})->with([
+    'access token last used before the trial' => fn (Workspace $workspace) => connectAgent($workspace, 'access token', '2026-08-31 23:59:59'),
+    'mcp connector authorized before the trial' => fn (Workspace $workspace) => connectAgent($workspace, 'mcp connector', '2026-08-31 23:59:59'),
+    'another workspace used one' => fn (Workspace $workspace) => connectAgent(trialWorkspace(), 'mcp connector', '2026-09-02 00:00:00'),
+]);
+
+it('counts an access token that was never used as no connection', function (): void {
+    $workspace = trialWorkspace();
+    connectAgent($workspace, 'access token', null);
+
+    endingSoonMail($workspace)->assertDontSeeInHtml(__('mail.trial_ending.connected', ['workspace' => 'Acme']));
+});
+
+it('does not warn a grandfathered workspace, which keeps its API and MCP access', function (): void {
+    $workspace = trialWorkspace('UTC', ['hosted_free_grandfathered_at' => now()->subMonth()]);
+    connectAgent($workspace, 'mcp connector', now()->toDateTimeString());
+
+    endingSoonMail($workspace)->assertDontSeeInHtml(__('mail.trial_ending.connected', ['workspace' => 'Acme']));
 });

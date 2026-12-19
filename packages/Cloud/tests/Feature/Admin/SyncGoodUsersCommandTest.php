@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Actions\Company\CreateCompany;
 use App\Actions\People\CreatePeople;
 use App\Enums\CreationSource;
+use App\Enums\Plan;
 use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\People;
@@ -31,13 +32,13 @@ beforeEach(function (): void {
     config()->set('hq.workspace_id', $this->hq->getKey());
 });
 
-function createHqFields(Workspace $hq): void
+function createHqFields(Workspace $hq, ?string $omit = null): void
 {
     $fields = [
         ['people', 'signed_up', 'date', []],
         ['people', 'last_active', 'date', []],
         ['people', 'days_used', 'number', []],
-        ['people', 'plan', 'select', ['Trial', 'Trial ended', 'Free', 'Paid', 'Past due']],
+        ['people', 'plan', 'select', ['Trial', 'Trial ended', 'Free', 'Paid', 'Past due', 'No subscription', 'Legacy Cloud Free', 'Granted', 'Subscription ended', 'Active unpaid']],
         ['people', 'uses_via', 'multi-select', ['App', 'Rela', 'Import', 'API', 'MCP']],
         ['people', 'built', 'multi-select', ['Companies', 'People', 'Opportunities', 'Tasks', 'Notes']],
         ['people', 'teammates', 'number', []],
@@ -56,6 +57,10 @@ function createHqFields(Workspace $hq): void
         ]);
 
         foreach ($options as $order => $option) {
+            if ($option === $omit) {
+                continue;
+            }
+
             $field->options()->create(['tenant_id' => $hq->getKey(), 'name' => $option, 'sort_order' => $order]);
         }
     }
@@ -79,9 +84,10 @@ function payingUser(string $email): User
 
 function payingUserWorkspace(User $user): User
 {
-    OverviewData::workspaceOf($user)->subscriptions()->create([
+    $subscription = OverviewData::workspaceOf($user)->subscriptions()->create([
         'type' => 'default', 'stripe_id' => 'sub_'.Str::random(8), 'stripe_status' => 'active', 'stripe_price' => 'price_x', 'quantity' => 1,
     ]);
+    DB::table('paid_subscriptions')->insert(['stripe_id' => $subscription->stripe_id, 'invoice_id' => 'in_'.Str::random(8), 'paid_at' => now()]);
 
     return $user;
 }
@@ -154,7 +160,7 @@ it('copies each good user into HQ with their plan and lifetime use', function ()
             'signed_up' => '2026-10-10',
             'last_active' => '2026-10-12',
             'days_used' => 1,
-            'plan' => 'Free',
+            'plan' => 'No subscription',
             'uses_via' => ['App'],
             'built' => ['Companies'],
             'teammates' => 1,
@@ -275,6 +281,60 @@ it('counts every day of use since signup and dates the last use from sign-ins an
     expect(hqPeople($this->hq)['ops@vendor.io'])->toMatchArray(['days_used' => 5, 'last_active' => '2026-10-15', 'uses_via' => ['App', 'API', 'MCP']]);
 });
 
+it('qualifies owners and members by verified active payments only', function (): void {
+    createHqFields($this->hq);
+    $workspace = OverviewData::workspaceOf(payingUser('owner@payco.io'));
+    $workspace->users()->attach(goodUser('member@payco.io', now()), ['role' => 'member']);
+    foreach (['past_due', 'trialing', 'canceled'] as $status) {
+        $other = OverviewData::workspaceOf(payingUser("{$status}@other.io"));
+        $other->subscriptions()->update(['stripe_status' => $status]);
+    }
+    OverviewData::workspaceOf(payingUser('pending@other.io'))->subscriptions()->update(['type' => 'managed_pending']);
+    OverviewData::workspaceOf(payingUser('addon@other.io'))->subscriptions()->update(['type' => 'addon']);
+    OverviewData::workspaceOf(goodUser('unpaid@other.io', now()))->subscriptions()->create([
+        'type' => 'default', 'stripe_id' => 'sub_unpaid', 'stripe_status' => 'active',
+    ]);
+
+    $this->artisan('cloud:sync-good-users', ['--force' => true])->assertSuccessful();
+
+    expect(hqPeople($this->hq)->pluck('plan')->all())->toBe(['Paid', 'Paid'])
+        ->and(hqPeople($this->hq)->keys()->sort()->values()->all())->toBe(['member@payco.io', 'owner@payco.io']);
+});
+
+it('reports access separately from payment for users who qualify by activity', function (): void {
+    createHqFields($this->hq);
+    foreach ([
+        'grant' => ['plan' => Plan::Pro],
+        'enterprise' => ['plan' => Plan::Enterprise],
+        'legacy' => ['hosted_free_grandfathered_at' => now()],
+        'legacypro' => ['hosted_free_grandfathered_at' => now(), 'plan' => Plan::Pro],
+        'expired' => ['pro_trial_used_at' => now()->subMonth()],
+        'trial' => ['trial_ends_at' => now()->addDay()],
+    ] as $name => $attributes) {
+        OverviewData::workspaceOf(goodUser("{$name}@gmail.com", now(), 1, source: CreationSource::API))->forceFill($attributes)->save();
+    }
+    foreach (['active', 'trialing', 'canceled'] as $status) {
+        OverviewData::workspaceOf(goodUser("{$status}@{$status}.io", now(), 1, source: CreationSource::API))->subscriptions()->create([
+            'type' => 'default', 'stripe_id' => "sub_{$status}", 'stripe_status' => $status, 'ends_at' => $status === 'canceled' ? now()->subDay() : null,
+        ]);
+    }
+    config()->set('services.stripe.products.enterprise', 'prod_enterprise_sync');
+    $managed = OverviewData::workspaceOf(goodUser('managed@gmail.com', now(), 1, source: CreationSource::API));
+    $managed->forceFill(['plan' => Plan::Enterprise])->save();
+    $managed->subscriptions()->create(['type' => 'managed', 'stripe_id' => 'sub_managed', 'stripe_status' => 'active'])
+        ->items()->create(['stripe_id' => 'si_managed', 'stripe_product' => 'prod_enterprise_sync', 'stripe_price' => 'price_managed', 'quantity' => 1]);
+
+    $this->artisan('cloud:sync-good-users', ['--force' => true])->assertSuccessful();
+
+    $people = hqPeople($this->hq);
+    expect($people->map(fn (array $person): string => $person['plan'])->all())->toMatchArray([
+        'grant@gmail.com' => 'Granted', 'enterprise@gmail.com' => 'Granted', 'legacy@gmail.com' => 'Legacy Cloud Free',
+        'legacypro@gmail.com' => 'Granted', 'managed@gmail.com' => 'Active unpaid',
+        'expired@gmail.com' => 'Trial ended', 'trial@gmail.com' => 'Trial', 'trialing@trialing.io' => 'Trial',
+        'active@active.io' => 'Active unpaid', 'canceled@canceled.io' => 'Subscription ended',
+    ])->and($people['active@active.io']['relationship'])->toBe('User');
+});
+
 it('shows a failing payment as past due, not paid', function (): void {
     createHqFields($this->hq);
     $customer = goodUser('owner@late.io', CarbonImmutable::parse('2026-09-01'), 10);
@@ -284,7 +344,61 @@ it('shows a failing payment as past due, not paid', function (): void {
 
     $this->artisan('cloud:sync-good-users', ['--force' => true])->assertSuccessful();
 
-    expect(hqPeople($this->hq)['owner@late.io']['plan'])->toBe('Past due');
+    expect(hqPeople($this->hq)['owner@late.io'])->toMatchArray(['plan' => 'Past due', 'relationship' => 'User']);
+});
+
+it('shows a user who pays through another workspace as paid while their current workspace is past due', function (): void {
+    createHqFields($this->hq);
+    $payer = payingUser('owner@payco.io');
+    $late = OverviewData::workspaceOf(goodUser('owner@late.io', now()));
+    $late->subscriptions()->create([
+        'type' => 'default', 'stripe_id' => 'sub_late', 'stripe_status' => 'past_due', 'stripe_price' => 'price_x', 'quantity' => 1,
+    ]);
+    $late->users()->attach($payer, ['role' => 'member']);
+    $payer->forceFill(['current_workspace_id' => $late->getKey()])->save();
+
+    $this->artisan('cloud:sync-good-users', ['--force' => true])->assertSuccessful();
+
+    expect(hqPeople($this->hq)['owner@payco.io']['plan'])->toBe('Paid');
+});
+
+it('keeps the customer relationship when a verified subscription lapses', function (): void {
+    createHqFields($this->hq);
+    $owner = payingUserWorkspace(goodUser('owner@payco.io', now(), 1, source: CreationSource::API));
+    $this->artisan('cloud:sync-good-users', ['--force' => true])->assertSuccessful();
+    OverviewData::workspaceOf($owner)->subscriptions()->update(['stripe_status' => 'canceled', 'ends_at' => now()->subDay()]);
+
+    $this->artisan('cloud:sync-good-users')->expectsOutputToContain('Paid -> Subscription ended')->assertSuccessful();
+    $this->artisan('cloud:sync-good-users', ['--force' => true])->assertSuccessful();
+
+    expect(hqPeople($this->hq)['owner@payco.io'])->toMatchArray(['plan' => 'Subscription ended', 'relationship' => 'Customer']);
+});
+
+it('refreshes a payer without activity after payment fails without admitting unrelated users', function (): void {
+    createHqFields($this->hq);
+    $owner = payingUser('owner@payco.io');
+    goodUser('other@payco.io', now());
+    hqRecord($this->hq, $this->hqOwner, 'people', 'Other', ['emails' => ['other@payco.io']]);
+    $this->artisan('cloud:sync-good-users', ['--force' => true])->assertSuccessful();
+    OverviewData::workspaceOf($owner)->subscriptions()->update(['stripe_status' => 'past_due']);
+
+    $this->artisan('cloud:sync-good-users')->expectsOutputToContain('Paid -> Past due')->assertSuccessful();
+    expect(hqPeople($this->hq)['owner@payco.io']['plan'])->toBe('Paid');
+
+    $this->artisan('cloud:sync-good-users', ['--force' => true])->assertSuccessful();
+    $people = hqPeople($this->hq);
+    expect($people['owner@payco.io'])->toMatchArray(['plan' => 'Past due', 'relationship' => 'Customer'])
+        ->and($people['other@payco.io'])->not->toHaveKey('plan');
+});
+
+it('does not preview a plan change for the same option with different casing', function (): void {
+    createHqFields($this->hq);
+    $field = CustomAttribute::withoutGlobalScopes()->where('tenant_id', $this->hq->getKey())->where('code', 'plan')->sole();
+    $field->options()->where('name', 'Paid')->update(['name' => 'paid']);
+    payingUser('owner@payco.io');
+    $this->artisan('cloud:sync-good-users', ['--force' => true])->assertSuccessful();
+
+    $this->artisan('cloud:sync-good-users')->expectsOutputToContain('unchanged')->doesntExpectOutputToContain('paid -> Paid')->assertSuccessful();
 });
 
 it('writes nothing on a second run when nothing changed', function (): void {
@@ -309,9 +423,10 @@ it('updates only the synced fields when a user starts paying', function (): void
     $builder = goodUser('builder@acme.com', CarbonImmutable::parse('2026-10-10'), 10, now());
     $this->artisan('cloud:sync-good-users', ['--force' => true])->assertSuccessful();
 
-    OverviewData::workspaceOf($builder)->subscriptions()->create([
-        'type' => 'default', 'stripe_id' => 'sub_builder', 'stripe_status' => 'active', 'stripe_price' => 'price_x', 'quantity' => 1,
-    ]);
+    payingUserWorkspace($builder);
+
+    $this->artisan('cloud:sync-good-users')->expectsOutputToContain('No subscription -> Paid')->assertSuccessful();
+    expect(hqPeople($this->hq)['builder@acme.com']['plan'])->toBe('No subscription');
 
     $this->artisan('cloud:sync-good-users', ['--force' => true])
         ->expectsOutputToContain('updates plan')
@@ -332,6 +447,21 @@ it('only reports what it would write without --force', function (): void {
         ->expectsOutputToContain('new: Acme (acme.com)')
         ->expectsOutputToContain('Nothing was written')
         ->assertSuccessful();
+
+    expect(hqPeople($this->hq))->toBeEmpty()
+        ->and(resolve(CurrentWorkspace::class)->within($this->hq, fn (): int => Company::query()->count()))->toBe(0);
+});
+
+it('lists missing options and refuses writes before creating any records', function (): void {
+    createHqFields($this->hq, 'No subscription');
+    payingUser('owner@payco.io');
+    goodUser('builder@acme.com', now(), 1, source: CreationSource::API);
+
+    $this->artisan('cloud:sync-good-users')->expectsOutputToContain('builder@acme.com')->expectsOutputToContain('people.plan: No subscription')->assertFailed();
+    $this->artisan('cloud:sync-good-users', ['--force' => true])
+        ->expectsOutputToContain('people.plan: No subscription')
+        ->doesntExpectOutputToContain('builder@acme.com')
+        ->assertFailed();
 
     expect(hqPeople($this->hq))->toBeEmpty()
         ->and(resolve(CurrentWorkspace::class)->within($this->hq, fn (): int => Company::query()->count()))->toBe(0);

@@ -144,7 +144,7 @@ test('a non-owner sees the name and URL read-only and cannot save them', functio
         ->assertFormFieldDisabled('name')
         ->assertFormFieldDisabled('slug')
         ->assertSee(__('workspaces.sections.update_workspace_name.read_only'))
-        ->assertDontSee(__('workspaces.actions.save'))
+        ->assertDontSeeText(__('workspaces.actions.save'))
         ->call('updateWorkspaceName', $workspace)
         ->assertForbidden();
 

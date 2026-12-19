@@ -40,7 +40,7 @@ it('describes the Cloud Pro trial when billing is on', function (): void {
 
     expect(relaPageAnswers($html))->toContain(Workspace::PRO_TRIAL_DAYS.'-day')
         ->and(relaPageAnswers($html))->toContain(Number::format(Plan::Pro->credits()).'-credit')
-        ->and($html)->not->toContain(Number::format(Plan::Free->credits()).'-credit')
+        ->and($html)->not->toContain(Number::format(Plan::Baseline->credits()).'-credit')
         ->and($html)->not->toContain('every workspace, free or paid');
 });
 
@@ -51,7 +51,7 @@ it('says AI credits are not metered when billing is off', function (): void {
 
     expect(relaPageAnswers($html))->not->toContain(Workspace::PRO_TRIAL_DAYS.'-day')
         ->and($html)->not->toContain(Number::format(Plan::Pro->credits()).'-credit')
-        ->and($html)->not->toContain(Number::format(Plan::Free->credits()).'-credit');
+        ->and($html)->not->toContain(Number::format(Plan::Baseline->credits()).'-credit');
 });
 
 it('offers every model without a plan gate when billing is off', function (): void {

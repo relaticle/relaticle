@@ -18,7 +18,8 @@ return [
         'monthly_used' => ':used crédits mensuels utilisés sur :allowance',
         'trial_used' => ':used crédits d\'essai utilisés sur :allowance',
         'awaiting_payment' => 'Les crédits d\'essai ne se rechargent pas. Les modèles premium et vos crédits mensuels commencent avec votre premier paiement d\'abonnement.',
-        'budget_elsewhere' => 'Les crédits d\'essai de votre compte sont allés à un autre espace de travail. Les modèles premium et les crédits mensuels démarrent avec votre premier paiement d\'abonnement.',
+        'budget_elsewhere' => 'Les crédits d\'essai sont attribués une seule fois par compte, et les vôtres sont déjà utilisés sur :workspace. Les modèles premium et les crédits mensuels démarrent avec votre premier paiement d\'abonnement.',
+        'budget_elsewhere_deleted' => 'Les crédits d\'essai sont attribués une seule fois par compte, et les vôtres sont déjà utilisés sur un espace de travail que vous avez supprimé. Les modèles premium et les crédits mensuels démarrent avec votre premier paiement d\'abonnement.',
         'total_used' => ':credits crédits utilisés sur cette période',
         'empty' => 'Votre solde de crédits apparaîtra lorsque votre allocation commencera.',
     ],
@@ -66,15 +67,15 @@ return [
         'extend_owner_only' => 'Seul le propriétaire de l\'espace de travail peut prolonger un essai.',
     ],
     'legacy_free' => [
-        'title' => 'Votre accès Gratuit existant est protégé',
+        'title' => 'Votre accès à :plan est protégé',
         'tagline' => 'Conservé pour cet espace de travail',
-        'body' => 'Vous pouvez continuer à utiliser cet espace de travail avec son offre Cloud Gratuit d\'origine. Les nouveaux espaces de travail démarrent par un essai Cloud Pro de 14 jours.',
+        'body' => 'Vous pouvez continuer à utiliser cet espace de travail avec :plan. Les nouveaux espaces de travail démarrent par un essai Cloud Pro de 14 jours.',
     ],
     'paused' => [
         'heading' => [
             'trial_ended' => 'Votre essai Pro est terminé',
             'subscription_ended' => 'Votre abonnement Cloud est terminé',
-            'free' => 'Choisissez une offre pour :workspace',
+            'no_subscription' => 'Choisissez une offre pour :workspace',
             'managed_ended' => 'Votre offre :plan est terminée',
         ],
         'owner_body' => 'Abonnez-vous pour rouvrir :workspace. Vos enregistrements sont en sécurité et rien n\'a été supprimé.',

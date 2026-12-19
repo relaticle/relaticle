@@ -425,7 +425,7 @@ final class CloudServiceProvider extends ServiceProvider
     private static function pausedTrial(Workspace $workspace, ?CarbonImmutable $extendedAt = null): Workspace
     {
         return $workspace->forceFill([
-            'plan' => Plan::Free,
+            'plan' => Plan::Baseline,
             'trial_ends_at' => null,
             'pro_trial_used_at' => now()->subDay(),
             'trial_extended_at' => $extendedAt,

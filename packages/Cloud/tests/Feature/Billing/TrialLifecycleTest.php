@@ -73,7 +73,7 @@ it('starts no trial on a later workspace while the owner pays for none', functio
     $later = laterWorkspaceOf($user);
 
     expect(app(StartProTrial::class)->execute($user, $later))->toBeFalse()
-        ->and($later->refresh()->plan)->toBe(Plan::Free)
+        ->and($later->refresh()->plan)->toBe(Plan::Baseline)
         ->and($later->trial_ends_at)->toBeNull()
         ->and($later->pro_trial_used_at)->toBeNull();
 });
@@ -163,10 +163,10 @@ it('does not start a second trial on a workspace that already used one', functio
     [$user, $workspace] = trialOwnerAndWorkspace();
     app(StartProTrial::class)->execute($user, $workspace);
 
-    $workspace->forceFill(['plan' => Plan::Free, 'trial_ends_at' => null])->save();
+    $workspace->forceFill(['plan' => Plan::Baseline, 'trial_ends_at' => null])->save();
 
     expect(app(StartProTrial::class)->execute($user, $workspace->refresh()))->toBeFalse()
-        ->and($workspace->refresh()->plan)->toBe(Plan::Free)
+        ->and($workspace->refresh()->plan)->toBe(Plan::Baseline)
         ->and($workspace->trial_ends_at)->toBeNull();
 });
 
@@ -177,7 +177,7 @@ it('refuses a trial to a non-owner', function (): void {
     app(StartProTrial::class)->execute($member, $workspace);
 })->throws(AuthorizationException::class);
 
-it('does not start a trial when the workspace is not on Free', function (): void {
+it('does not start a trial when the workspace is not on the baseline', function (): void {
     [$user, $workspace] = trialOwnerAndWorkspace();
     $workspace->plan = Plan::Pro;
     $workspace->save();
@@ -210,10 +210,10 @@ it('downgrades expired trials and resets the allowance', function (): void {
 
     $balance = AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->sole();
 
-    expect($workspace->refresh()->plan)->toBe(Plan::Free)
+    expect($workspace->refresh()->plan)->toBe(Plan::Baseline)
         ->and($workspace->trial_ends_at)->toBeNull()
         ->and($workspace->paused_at?->toDateTimeString())->toBe(now()->toDateTimeString())
-        ->and($balance->credits_remaining)->toBe(Plan::Free->credits());
+        ->and($balance->credits_remaining)->toBe(Plan::Baseline->credits());
 });
 
 it('does not downgrade an expired trial that converted to a subscription', function (): void {
@@ -257,7 +257,7 @@ it('downgrades an expired trial whose only subscription never started', function
     Mail::assertQueued(ProEndedMail::class, fn (ProEndedMail $mail): bool => $mail->hasTo($owner->email)
         && $mail->status === BillingStatus::TrialEnded);
 
-    expect($workspace->refresh()->plan)->toBe(Plan::Free)
+    expect($workspace->refresh()->plan)->toBe(Plan::Baseline)
         ->and($workspace->trial_ends_at)->toBeNull()
         ->and($workspace->billingStatus())->toBe(BillingStatus::TrialEnded);
 })->with(['incomplete', 'incomplete_expired']);
@@ -374,7 +374,7 @@ it('still pauses expired trials when sending a reminder fails', function (): voi
     });
 
     expect(fn (): int => Artisan::call('billing:process-trials'))->toThrow(RuntimeException::class, 'Queue unavailable')
-        ->and($expired->refresh()->plan)->toBe(Plan::Free);
+        ->and($expired->refresh()->plan)->toBe(Plan::Baseline);
 });
 
 it('sends no trial reminder to a workspace scheduled for deletion', function (): void {
@@ -406,7 +406,7 @@ it('pauses the expired trial of a workspace scheduled for deletion without email
 
     Mail::assertNothingQueued();
 
-    expect($workspace->refresh()->plan)->toBe(Plan::Free)
+    expect($workspace->refresh()->plan)->toBe(Plan::Baseline)
         ->and($workspace->trial_ends_at)->toBeNull();
 });
 
@@ -474,7 +474,7 @@ it('downgrades an expired trial whose only subscription is an unpaid managed inv
 
     Mail::assertQueued(ProEndedMail::class, fn (ProEndedMail $mail): bool => $mail->hasTo($owner->email));
 
-    expect($workspace->refresh()->plan)->toBe(Plan::Free)
+    expect($workspace->refresh()->plan)->toBe(Plan::Baseline)
         ->and($workspace->trial_ends_at)->toBeNull();
 });
 
@@ -592,7 +592,7 @@ it('grants no second pro allowance when the hourly reset runs before the downgra
     $balance = AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->sole();
 
     expect($workspace->refresh()->plan)->toBe(Plan::Pro)
-        ->and($balance->credits_remaining)->toBe(Plan::Free->credits());
+        ->and($balance->credits_remaining)->toBe(Plan::Baseline->credits());
 });
 
 it('keeps the pro allowance for an expired trial that converted to a subscription', function (): void {
@@ -637,18 +637,18 @@ it('downgrades two or more expired trials in a single chunked run', function ():
     $balanceA = AiCreditBalance::query()->where('workspace_id', $workspaceA->getKey())->sole();
     $balanceB = AiCreditBalance::query()->where('workspace_id', $workspaceB->getKey())->sole();
 
-    expect($workspaceA->refresh()->plan)->toBe(Plan::Free)
+    expect($workspaceA->refresh()->plan)->toBe(Plan::Baseline)
         ->and($workspaceA->trial_ends_at)->toBeNull()
-        ->and($balanceA->credits_remaining)->toBe(Plan::Free->credits())
-        ->and($workspaceB->refresh()->plan)->toBe(Plan::Free)
+        ->and($balanceA->credits_remaining)->toBe(Plan::Baseline->credits())
+        ->and($workspaceB->refresh()->plan)->toBe(Plan::Baseline)
         ->and($workspaceB->trial_ends_at)->toBeNull()
-        ->and($balanceB->credits_remaining)->toBe(Plan::Free->credits());
+        ->and($balanceB->credits_remaining)->toBe(Plan::Baseline->credits());
 });
 
 function pauseTrialOf(Workspace $workspace): void
 {
     $workspace->forceFill([
-        'plan' => Plan::Free,
+        'plan' => Plan::Baseline,
         'trial_ends_at' => null,
         'pro_trial_used_at' => now()->subDays(20),
     ])->save();
@@ -724,7 +724,7 @@ it('refuses to extend until the pause has run, then extends and keeps the Free b
 
     expect($afterPause)->toBeTrue()
         ->and($workspace->refresh()->trial_extended_at)->not->toBeNull()
-        ->and($balance->credits_remaining)->toBe(Plan::Free->credits());
+        ->and($balance->credits_remaining)->toBe(Plan::Baseline->credits());
 });
 
 it('refuses to extend a trial that is not ended', function (callable $arrange): void {
@@ -839,7 +839,7 @@ it('never raises the credit balance during an extension, even across a month bou
     $this->travelTo(Date::parse('2026-07-02 09:00:00'));
     $this->artisan('chat:reset-credits')->assertSuccessful();
 
-    expect($beforeExtending)->toBe(Plan::Free->credits())
+    expect($beforeExtending)->toBe(Plan::Baseline->credits())
         ->and($balance())->toBe(180);
 
     $this->travelTo(Date::parse('2026-07-06 09:00:00'));
@@ -895,7 +895,7 @@ it('restores the plan allowance after payment during an extension', function ():
     pauseTrialOf($workspace);
     app(ExtendEndedTrial::class)->execute($owner, $workspace);
 
-    expect(resolve(Entitlements::class)->creditAllowance($workspace->refresh()))->toBe(Plan::Free->credits());
+    expect(resolve(Entitlements::class)->creditAllowance($workspace->refresh()))->toBe(Plan::Baseline->credits());
 
     $workspace->subscriptions()->create([
         'type' => 'default',

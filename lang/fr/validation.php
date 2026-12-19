@@ -216,6 +216,7 @@ return [
     'timezone' => 'Le champ :attribute doit être un fuseau horaire valide.',
     'ulid' => 'Le champ :attribute doit être un ULID valide.',
     'unique' => 'La valeur du champ :attribute est déjà utilisée.',
+    'unknown_argument' => ':name n\'est pas un argument de cet outil. Acceptés : :accepted. Les valeurs des attributs personnalisés vont dans custom_attributes.',
     'uploaded' => 'Le fichier du champ :attribute n\'a pu être téléversé.',
     'uppercase' => 'Le champ :attribute doit être en majuscules.',
     'url' => 'Le format de l\'URL de :attribute n\'est pas valide.',

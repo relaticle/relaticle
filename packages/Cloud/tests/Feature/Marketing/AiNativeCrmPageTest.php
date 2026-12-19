@@ -67,7 +67,7 @@ it('describes the free allowance when billing is off', function (): void {
 
     $answers = aiNativeCrmStructuredData($this->get('/ai-native-crm')->assertOk()->getContent());
 
-    expect($answers)->toContain(Number::format(Plan::Free->credits()).'-credit')
+    expect($answers)->toContain(Number::format(Plan::Baseline->credits()).'-credit')
         ->and($answers)->not->toContain(Workspace::PRO_TRIAL_DAYS.'-day');
 });
 

@@ -5,11 +5,10 @@ declare(strict_types=1);
 return [
     'title' => 'Fatturazione',
     'plans' => [
-        'free' => 'Gratuito',
         'pro' => 'Pro',
         'cloud_pro' => 'Cloud Pro',
         'cloud_scale' => 'Cloud Scale',
-        'legacy_free' => 'Cloud gratuito (legacy)',
+        'legacy_free' => 'Cloud gratuito (storico)',
         'enterprise' => 'Enterprise',
     ],
     'access' => [

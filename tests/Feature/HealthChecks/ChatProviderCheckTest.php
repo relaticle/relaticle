@@ -17,7 +17,7 @@ mutates(ChatProviderCheck::class);
 function chatProviderCatalogueEntry(
     string $provider,
     string $model,
-    string $minPlan = 'free',
+    string $minPlan = 'baseline',
     bool $supportsTools = true,
     bool $enabled = true,
 ): array {

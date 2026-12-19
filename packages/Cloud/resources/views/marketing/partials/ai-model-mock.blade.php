@@ -20,7 +20,7 @@
                     <li class="flex items-center gap-2 px-3 py-1.5 text-xs text-gray-700 dark:text-gray-200">
                         <x-dynamic-component :component="$modelIcon" class="size-4 shrink-0 {{ $modelIconColor }}" aria-hidden="true"/>
                         <span class="flex-1 truncate">{{ $model['label'] }}</span>
-                        @if($billingActive && $model['min_plan'] !== 'free')
+                        @if($billingActive && $model['min_plan'] !== \App\Enums\Plan::Baseline->value)
                             <span class="ms-auto inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-micro font-medium text-amber-800 dark:bg-amber-900/30 dark:text-amber-300">
                                 <x-lucide-lock class="h-2.5 w-2.5" aria-hidden="true"/>
                                 {{ __('Pro') }}
