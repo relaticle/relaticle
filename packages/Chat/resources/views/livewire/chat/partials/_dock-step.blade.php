@@ -50,32 +50,11 @@
     // The header or the row label already names the record; an uneditable row saying it again is noise.
     $repeatsName = static fn (array $row, string $name): bool => ! isset($row['code']) && $name !== '' && ($row['value'] ?? null) === $name;
     $singleRows = array_values(array_filter($step['fields'], static fn (array $row): bool => ! $repeatsName($row, $step['recordLabel'])));
-    $sharedChange = [];
-
-    if ($step['operation'] === 'update' && count($step['items']) > 1) {
-        foreach ($step['items'][0]['fields'] as $candidate) {
-            $label = $candidate['label'] ?? '';
-            $new = $candidate['new'] ?? null;
-
-            if ($label === '' || in_array($new, [null, ''], true)) {
-                continue;
-            }
-
-            $sharedEverywhere = collect($step['items'])->every(
-                fn (array $item): bool => collect($item['fields'])->contains(fn (array $field): bool => ($field['label'] ?? null) === $label && ($field['new'] ?? null) === $new)
-            );
-
-            if ($sharedEverywhere) {
-                $sharedChange[$label] = $new;
-            }
-        }
-    }
-
-    // A value every new record shares is said once under the header, not on every row.
+    // A value every record of the batch shares, before and after, is said once under the header.
     $sharedRows = [];
 
-    if ($step['operation'] === 'create' && count($step['items']) > 1) {
-        $shownAs = static fn (array $field): string => json_encode([$field['new'] ?? $field['value'] ?? null, $field['values'] ?? null], JSON_THROW_ON_ERROR);
+    if (in_array($step['operation'], ['create', 'update'], true) && count($step['items']) > 1) {
+        $shownAs = static fn (array $field): string => json_encode([$field['old'] ?? null, $field['new'] ?? $field['value'] ?? null, $field['values'] ?? null], JSON_THROW_ON_ERROR);
 
         foreach ($step['items'][0]['fields'] as $candidate) {
             $label = $candidate['label'] ?? '';
@@ -90,6 +69,27 @@
 
             if ($sharedEverywhere) {
                 $sharedRows[$label] = $candidate;
+            }
+        }
+    }
+
+    $sharedChange = [];
+
+    if ($step['operation'] === 'update' && count($step['items']) > 1) {
+        foreach ($step['items'][0]['fields'] as $candidate) {
+            $label = $candidate['label'] ?? '';
+            $new = $candidate['new'] ?? null;
+
+            if ($label === '' || isset($sharedRows[$label]) || in_array($new, [null, ''], true)) {
+                continue;
+            }
+
+            $sharedEverywhere = collect($step['items'])->every(
+                fn (array $item): bool => collect($item['fields'])->contains(fn (array $field): bool => ($field['label'] ?? null) === $label && ($field['new'] ?? null) === $new)
+            );
+
+            if ($sharedEverywhere) {
+                $sharedChange[$label] = $new;
             }
         }
     }
@@ -240,7 +240,7 @@
                                     $rowOut = in_array($rowIndex, $leftOutRowsHere, true);
                                     $linkedFrom = $linkedRows[$stepId][$rowIndex] ?? null;
                                     $rowFields = array_values(array_map(
-                                        static fn (array $field): array => isset($sharedChange[$field['label'] ?? '']) ? array_diff_key($field, ['new' => true]) : $field,
+                                        static fn (array $field): array => isset($sharedChange[$field['label'] ?? '']) ? array_diff_key($field, ['new' => true, 'values' => true]) : $field,
                                         array_filter($item['fields'], static fn (array $field): bool => ! isset($field['group']) && ! isset($sharedRows[$field['label'] ?? '']) && ! $repeatsName($field, $item['label'])),
                                     ));
                                     $showsValues = ! $rowOut && $rowFields !== [];

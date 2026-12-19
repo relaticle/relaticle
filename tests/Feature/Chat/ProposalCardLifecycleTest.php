@@ -28,6 +28,7 @@ use Relaticle\Chat\Support\RecordReferenceResolver;
 use Relaticle\Chat\Tools\Opportunity\UpdateOpportunityTool;
 use Relaticle\Chat\Tools\Task\CreateTaskTool;
 use Relaticle\Chat\Tools\Task\DeleteTaskTool;
+use Relaticle\Chat\Tools\Task\UpdateTaskTool;
 use Tests\Helpers\ProposalCardFixture;
 
 mutates(ProposalCard::class, ProposalConflictsQuery::class, ProposalRepeatsQuery::class);
@@ -540,6 +541,22 @@ it('says a value every new record shares once under the header, each with its fi
         ->and($rows)->toContain('Fernhill Logistics')
         ->and($rows)->toContain('Marlow Dental')
         ->and(substr_count($html, 'data-attribute-icon'))->toBe(3);
+});
+
+it('says a change every updated record shares once, never again on its rows', function (): void {
+    $tasks = Task::factory()->count(3)->for($this->workspace)->create();
+
+    resolve(UpdateTaskTool::class)->handle(new Request(['records' => $tasks->map(fn (Task $task): array => [
+        'id' => (string) $task->getKey(),
+        'custom_attributes' => ['priority' => 'High'],
+    ])->all()]));
+
+    $html = Livewire::test(ProposalCard::class, ['context' => 'conversation'])
+        ->dispatch('proposal:set-active', id: PendingAction::query()->where('user_id', $this->user->getKey())->sole()->getKey(), context: 'conversation')
+        ->html();
+
+    expect(Str::before(Str::after($html, 'data-proposal-shared-values'), 'data-proposal-batch-row'))->toContain('High')
+        ->and(Str::after($html, 'data-proposal-batch-row'))->not->toContain('High');
 });
 
 it('words a delete as the count it deletes and gives it no shortcut', function (): void {

@@ -20,6 +20,27 @@ final readonly class AttributeIcon
 {
     public const string KEY = 'attribute_icon';
 
+    /** Rows of emails, invitations, custom attributes and saved views, by the English label their tools write. */
+    private const array LABEL_ICONS_BY_KEY = [
+        'From' => 'lucide-at-sign',
+        'To' => 'lucide-mail',
+        'Email' => 'lucide-mail',
+        'Subject' => 'lucide-type',
+        'Message' => 'lucide-text-align-start',
+        'Signature' => 'lucide-pen-line',
+        'Send at' => 'lucide-clock',
+        'Scheduled for' => 'lucide-clock',
+        'In reply to' => 'lucide-reply',
+        'Role' => 'lucide-shield',
+        'Record type' => 'lucide-shapes',
+        'Type' => 'lucide-blocks',
+        'Options' => 'lucide-list',
+        'Code' => 'lucide-hash',
+        'Links to' => 'lucide-link',
+        'Layout' => 'lucide-layout-grid',
+        'Filters' => 'lucide-funnel',
+    ];
+
     public function __construct(private WorkspaceCustomAttributes $attributes) {}
 
     /**
@@ -53,19 +74,16 @@ final readonly class AttributeIcon
     public function rows(ProposalEntity $entity, string $workspaceId, array $rows): array
     {
         $crmEntity = CrmEntity::tryFrom($entity->value);
-
-        if (! $crmEntity instanceof CrmEntity) {
-            return $rows;
-        }
-
         $byCode = [
-            ...$this->attributes->forEntity($workspaceId, $crmEntity->value)
-                ->mapWithKeys(fn (CustomAttribute $field): array => [$field->code => CustomAttributeType::tryFrom($field->type)?->icon()])
-                ->all(),
+            ...$crmEntity instanceof CrmEntity
+                ? $this->attributes->forEntity($workspaceId, $crmEntity->value)
+                    ->mapWithKeys(fn (CustomAttribute $field): array => [$field->code => CustomAttributeType::tryFrom($field->type)?->icon()])
+                    ->all()
+                : [],
             $entity->titleKey() => FilterFieldCatalog::columnIcon('title'),
             'account_owner_id' => FilterFieldCatalog::columnIcon('accountOwner.name'),
         ];
-        $byLabel = $this->coreIcons($entity);
+        $byLabel = $this->labelIcons($entity);
 
         return array_map(function (mixed $row) use ($byCode, $byLabel): mixed {
             if (! is_array($row)) {
@@ -93,6 +111,7 @@ final readonly class AttributeIcon
             FilterFieldCatalog::columnIcon('accountOwner.name'),
             ...array_map(static fn (CrmEntity $entity): string => $entity->icon(), CrmEntity::cases()),
             ...array_map(static fn (CustomAttributeType $type): string => $type->icon(), CustomAttributeType::cases()),
+            ...array_values(self::LABEL_ICONS_BY_KEY),
         ];
 
         $paths = [];
@@ -113,14 +132,20 @@ final readonly class AttributeIcon
     }
 
     /**
-     * The rows the record tools write without a code, keyed by the label they write.
+     * The rows tools write without a code, keyed by the label they write.
      *
      * @return array<string, string>
      */
-    private function coreIcons(ProposalEntity $entity): array
+    private function labelIcons(ProposalEntity $entity): array
     {
+        $icons = [];
+
+        foreach (self::LABEL_ICONS_BY_KEY as $label => $icon) {
+            $icons[__($label)] = $icon;
+        }
+
         return [
-            $entity->titleLabel() => FilterFieldCatalog::columnIcon('title'),
+            ...$icons,
             __('Company') => CrmEntity::Company->icon(),
             __('Linked companies') => CrmEntity::Company->icon(),
             __('Point of Contact') => CrmEntity::People->icon(),
@@ -128,6 +153,7 @@ final readonly class AttributeIcon
             __('Linked opportunities') => CrmEntity::Opportunity->icon(),
             __('Assignees') => FilterFieldCatalog::columnIcon('assignees.name'),
             __('Account Owner') => FilterFieldCatalog::columnIcon('accountOwner.name'),
+            $entity->titleLabel() => FilterFieldCatalog::columnIcon('title'),
         ];
     }
 }

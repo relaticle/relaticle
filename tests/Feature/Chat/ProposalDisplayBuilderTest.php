@@ -106,15 +106,15 @@ it('does not duplicate custom rows when existingFields already has a type-bearin
     expect($linkedinRows)->toBeEmpty();
 });
 
-it('keeps a badge row on a card that carries no custom attributes', function (ProposalEntity $entity, string $label): void {
+it('keeps a badge row on a card that carries no custom attributes', function (ProposalEntity $entity, string $label, string $icon): void {
     $row = ['label' => $label, 'value' => 'Hot, Cold', 'type' => 'badges', 'values' => ['Hot', 'Cold']];
 
     $display = resolve(ProposalDisplayBuilder::class)->build($this->user, $entity, ['name' => 'Pipeline'], [$row]);
 
-    expect($display['fields'])->toContain($row);
+    expect($display['fields'])->toContain([...$row, 'attribute_icon' => $icon]);
 })->with([
-    'saved view filters' => [ProposalEntity::SavedView, 'Filters'],
-    'custom attribute options' => [ProposalEntity::CustomAttribute, 'Options'],
+    'saved view filters' => [ProposalEntity::SavedView, 'Filters', 'lucide-funnel'],
+    'custom attribute options' => [ProposalEntity::CustomAttribute, 'Options', 'lucide-list'],
 ]);
 
 it('does not duplicate a custom row when the stored display row carries no type key', function (): void {
