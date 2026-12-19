@@ -7,6 +7,7 @@ namespace Relaticle\Chat\Services\Tools;
 use App\Enums\CrmEntity;
 use App\Models\User;
 use Relaticle\Chat\Enums\ProposalEntity;
+use Relaticle\Chat\Support\AttributeIcon;
 use Relaticle\Chat\Support\WorkspaceMembersContext;
 
 /**
@@ -20,6 +21,7 @@ final readonly class ProposalDisplayBuilder
 {
     public function __construct(
         private CustomAttributesDisplayFormatter $formatter,
+        private AttributeIcon $icons,
     ) {}
 
     /**
@@ -49,7 +51,7 @@ final readonly class ProposalDisplayBuilder
         return [
             'title' => $entity->createTitle(),
             'summary' => $entity->createSummary($nameValue),
-            'fields' => array_merge($coreRows, $carried, $customRows),
+            'fields' => array_values($this->icons->rows($entity, (string) $user->currentWorkspace->getKey(), array_merge($coreRows, $carried, $customRows))),
         ];
     }
 

@@ -71,6 +71,29 @@
         }
     }
 
+    // A value every new record shares is said once under the header, not on every row.
+    $sharedRows = [];
+
+    if ($step['operation'] === 'create' && count($step['items']) > 1) {
+        $shownAs = static fn (array $field): string => json_encode([$field['new'] ?? $field['value'] ?? null, $field['values'] ?? null], JSON_THROW_ON_ERROR);
+
+        foreach ($step['items'][0]['fields'] as $candidate) {
+            $label = $candidate['label'] ?? '';
+
+            if ($label === '' || isset($candidate['group']) || $repeatsName($candidate, $step['items'][0]['label'])) {
+                continue;
+            }
+
+            $sharedEverywhere = collect($step['items'])->every(
+                fn (array $item): bool => collect($item['fields'])->contains(fn (array $field): bool => ($field['label'] ?? null) === $label && $shownAs($field) === $shownAs($candidate))
+            );
+
+            if ($sharedEverywhere) {
+                $sharedRows[$label] = $candidate;
+            }
+        }
+    }
+
     $groupOf = fn (array $item): string => (string) (collect($item['fields'])->first(fn (array $field): bool => isset($field['group']))['group'] ?? '');
     $itemGroups = $step['isBatch'] ? collect($step['items'])->groupBy($groupOf)->all() : [];
     $showsGroups = array_keys($itemGroups) !== [''] && $itemGroups !== [];
@@ -119,6 +142,21 @@
                             @foreach ($sharedChange as $label => $new)
                                 {{ __(':field to :value', ['field' => $label, 'value' => $new]) }}@unless ($loop->last) &middot; @endunless
                             @endforeach
+                        </span>
+                    @endif
+
+                    @if ($sharedRows !== [] && ! $isOut)
+                        <span class="block pt-0.5" data-proposal-shared-values>
+                            @include('chat::livewire.chat.partials._dock-line-values', [
+                                'fields' => array_values($sharedRows),
+                                'stepId' => $stepId,
+                                'titleKey' => $step['titleKey'],
+                                'titleLabels' => $step['titleLabels'],
+                                'editableCodes' => [],
+                                'index' => null,
+                                'skipTitle' => $skipTitle,
+                                'refLinks' => $step['refLinks'],
+                            ])
                         </span>
                     @endif
                 </span>
@@ -203,37 +241,38 @@
                                     $linkedFrom = $linkedRows[$stepId][$rowIndex] ?? null;
                                     $rowFields = array_values(array_map(
                                         static fn (array $field): array => isset($sharedChange[$field['label'] ?? '']) ? array_diff_key($field, ['new' => true]) : $field,
-                                        array_filter($item['fields'], static fn (array $field): bool => ! isset($field['group']) && ! $repeatsName($field, $item['label'])),
+                                        array_filter($item['fields'], static fn (array $field): bool => ! isset($field['group']) && ! isset($sharedRows[$field['label'] ?? '']) && ! $repeatsName($field, $item['label'])),
                                     ));
-                                    $showsValues = ! $rowOut && (! $isDelete || $rowFields !== []);
+                                    $showsValues = ! $rowOut && $rowFields !== [];
                                 @endphp
 
                                 <div class="group/row" wire:key="batch-item-{{ $stepId }}-{{ $rowIndex }}">
-                                    <div class="flex min-h-8 items-start gap-x-3 max-sm:flex-wrap">
-                                        <span
-                                            data-proposal-batch-row
-                                            @class([
-                                                'min-w-0 flex-1 truncate py-1.5 text-sm font-medium',
-                                                'sm:w-44 sm:flex-none' => $showsValues,
-                                                'text-gray-900 dark:text-white' => ! $rowOut,
-                                                'text-gray-400 line-through dark:text-gray-500' => $rowOut,
-                                            ])
-                                        >{{ $item['label'] }}</span>
-
-                                        @if ($showsValues)
-                                            <div class="min-w-0 flex-1 py-1.5 text-sm max-sm:order-last max-sm:basis-full max-sm:pt-0">
-                                                @include('chat::livewire.chat.partials._dock-line-values', [
-                                                    'fields' => $rowFields,
-                                                    'stepId' => $stepId,
-                                                    'titleKey' => $step['titleKey'],
-                                                    'titleLabels' => $step['titleLabels'],
-                                                    'editableCodes' => $step['editableCodes'],
-                                                    'index' => $rowIndex,
-                                                    'skipTitle' => $skipTitle,
-                                                    'refLinks' => $step['refLinks'],
+                                    <div class="flex min-h-8 items-start gap-x-3">
+                                        <div class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-0.5 py-1.5">
+                                            <span
+                                                data-proposal-batch-row
+                                                @class([
+                                                    'min-w-0 max-w-full truncate text-sm font-medium',
+                                                    'text-gray-900 dark:text-white' => ! $rowOut,
+                                                    'text-gray-400 line-through dark:text-gray-500' => $rowOut,
                                                 ])
-                                            </div>
-                                        @endif
+                                            >{{ $item['label'] }}</span>
+
+                                            @if ($showsValues)
+                                                <div class="min-w-0 max-w-full text-sm text-gray-700 dark:text-gray-300">
+                                                    @include('chat::livewire.chat.partials._dock-line-values', [
+                                                        'fields' => $rowFields,
+                                                        'stepId' => $stepId,
+                                                        'titleKey' => $step['titleKey'],
+                                                        'titleLabels' => $step['titleLabels'],
+                                                        'editableCodes' => $step['editableCodes'],
+                                                        'index' => $rowIndex,
+                                                        'skipTitle' => $skipTitle,
+                                                        'refLinks' => $step['refLinks'],
+                                                    ])
+                                                </div>
+                                            @endif
+                                        </div>
 
                                         @if ($linkedFrom !== null)
                                             <span class="shrink-0 py-2 text-xs text-gray-500 dark:text-gray-400">{{ __('linked from :step', ['step' => $linkedFrom]) }}</span>
@@ -271,7 +310,7 @@
                     @endforeach
                 </div>
             @elseif ($isPlan)
-                <div class="pb-2.5 pe-3 ps-[3.125rem]">
+                <div class="pb-2.5 pe-3 ps-[3.125rem] text-sm">
                     @include('chat::livewire.chat.partials._dock-line-values', [
                         'fields' => $isDelete ? array_values(array_filter($step['fields'], static fn (array $row): bool => ! $repeatsName($row, $lineName))) : $step['fields'],
                         'stepId' => $stepId,

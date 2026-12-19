@@ -52,6 +52,21 @@ it('builds company display with title, name row, and custom link rows', function
     }
 });
 
+it('gives each row the icon of its field, as the record page does', function (): void {
+    $display = resolve(ProposalDisplayBuilder::class)->build($this->user, ProposalEntity::Company, [
+        'name' => 'Acme Corp',
+        'account_owner_id' => (string) $this->user->getKey(),
+        'custom_attributes' => ['domains' => ['acme.com']],
+    ], [['label' => 'Linked people', 'value' => 'Jane Doe']]);
+
+    expect(collect($display['fields'])->mapWithKeys(fn (array $row): array => [$row['label'] => $row['attribute_icon'] ?? null])->all())->toBe([
+        'Name' => 'lucide-type',
+        'Account Owner' => 'lucide-user',
+        'Linked people' => 'lucide-user',
+        'Domains' => 'lucide-globe',
+    ]);
+});
+
 it('carries forward read-only core rows not owned by the builder', function (): void {
     $record = [
         'name' => 'Jane Doe',

@@ -48,6 +48,7 @@ use Relaticle\Chat\Services\ModelRegistry;
 use Relaticle\Chat\Settings\ChatSettings;
 use Relaticle\Chat\Storage\SupersededAwareConversationStore;
 use Relaticle\Chat\Support\AgentRunTelemetry;
+use Relaticle\Chat\Support\AttributeIcon;
 use Relaticle\Chat\Support\RecordChipRenderer;
 
 final class ChatServiceProvider extends ServiceProvider
@@ -206,9 +207,10 @@ final class ChatServiceProvider extends ServiceProvider
     private function recordChipIconScript(): string
     {
         return sprintf(
-            '<script>window.RECORD_CHIP_ICONS = %s; window.PROPOSAL_ICONS = %s;</script>',
+            '<script>window.RECORD_CHIP_ICONS = %s; window.PROPOSAL_ICONS = %s; window.ATTRIBUTE_ICONS = %s;</script>',
             Js::from(RecordChipRenderer::chipIcons())->toHtml(),
             Js::from(RecordChipRenderer::icons())->toHtml(),
+            Js::from(AttributeIcon::paths())->toHtml(),
         );
     }
 

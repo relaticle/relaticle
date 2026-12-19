@@ -54,6 +54,7 @@ use Relaticle\Chat\Exceptions\ProposalNotResolvable;
 use Relaticle\Chat\Models\AgentConversation;
 use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Queries\ProposalReceiptsQuery;
+use Relaticle\Chat\Support\AttributeIcon;
 use Relaticle\Chat\Support\ProposalLabel;
 use Relaticle\Chat\Support\ProposalOwnership;
 use Relaticle\Chat\Support\ProposalPayload;
@@ -157,7 +158,7 @@ final readonly class PendingActionService
             'operation' => $operation,
             'entity_type' => $entityType,
             'action_data' => $actionData,
-            'display_data' => $displayData,
+            'display_data' => resolve(AttributeIcon::class)->annotate($entityType, (string) $user->currentWorkspace->getKey(), $displayData),
             'status' => PendingActionStatus::Pending,
             'expires_at' => now()->addMinutes($expiryMinutes),
         ]);

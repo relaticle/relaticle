@@ -1,7 +1,13 @@
 {{-- One field row of a receipt or a record card, drawn like the pending card's _dock-field and _dock-value.
-     Expects the Alpine scope var `field`: {label, value?|new?, old?, type?, values?, icon?} --}}
+     Expects the Alpine scope var `field`: {label, value?|new?, old?, type?, values?, icon?, attribute_icon?} --}}
 <div class="chat-field">
-    <span class="chat-field-label" x-text="field.label"></span>
+    <span class="chat-field-label">
+        <template x-if="window.ATTRIBUTE_ICONS?.[field.attribute_icon]">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="chat-field-icon" aria-hidden="true" data-attribute-icon>
+                <path stroke-linecap="round" stroke-linejoin="round" :d="window.ATTRIBUTE_ICONS[field.attribute_icon]"></path>
+            </svg>
+        </template><span x-text="field.label"></span>
+    </span>
 
     <span class="chat-field-value">
         <span class="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">

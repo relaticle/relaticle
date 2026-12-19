@@ -515,6 +515,33 @@ it('lists every record of a standalone batch with its own x and one decision', f
     expect(substr_count($component->html(), 'data-proposal-batch-row'))->toBe(6);
 });
 
+it('says a value every new record shares once under the header, each with its field icon', function (): void {
+    $conversationId = startConversationFor($this->user);
+    $companies = collect(['Fernhill Logistics', 'Marlow Dental'])
+        ->map(fn (string $name): Company => Company::factory()->for($this->workspace)->create(['name' => $name]));
+
+    resolve(CreateTaskTool::class)
+        ->setConversationId($conversationId)
+        ->setTurnId((string) Str::ulid())
+        ->handle(new Request(['records' => $companies->map(fn (Company $company): array => [
+            'title' => "Follow up with {$company->name}",
+            'company_ids' => [(string) $company->getKey()],
+            'assignee_ids' => [(string) $this->user->getKey()],
+        ])->all()]));
+
+    $html = Livewire::test(ProposalCard::class, ['context' => 'conversation'])
+        ->dispatch('proposal:set-active', id: PendingAction::query()->where('conversation_id', $conversationId)->sole()->getKey(), context: 'conversation')
+        ->html();
+    $header = Str::before(Str::after($html, 'data-proposal-shared-values'), 'data-proposal-batch-row');
+    $rows = Str::after($html, 'data-proposal-batch-row');
+
+    expect($header)->toContain(e($this->user->name))
+        ->and($rows)->not->toContain(e($this->user->name))
+        ->and($rows)->toContain('Fernhill Logistics')
+        ->and($rows)->toContain('Marlow Dental')
+        ->and(substr_count($html, 'data-attribute-icon'))->toBe(3);
+});
+
 it('words a delete as the count it deletes and gives it no shortcut', function (): void {
     $tasks = Task::factory()->count(2)->for($this->workspace)->create();
     app(DeleteTaskTool::class)->handle(new Request(['ids' => $tasks->pluck('id')->all()]));

@@ -13,7 +13,14 @@
     $refLinks = $refLinks ?? [];
 @endphp
 <div class="chat-field group/field">
-    <span @class(['chat-field-label', 'line-through opacity-60' => $isExcluded])>{{ $row['label'] ?? '' }}</span>
+    @php($attributeIcon = \Relaticle\Chat\Support\AttributeIcon::path((string) ($row[\Relaticle\Chat\Support\AttributeIcon::KEY] ?? '')))
+    <span @class(['chat-field-label', 'line-through opacity-60' => $isExcluded])>
+        @if ($attributeIcon !== null)
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="chat-field-icon" aria-hidden="true" data-attribute-icon>
+                <path stroke-linecap="round" stroke-linejoin="round" d="{{ $attributeIcon }}"></path>
+            </svg>
+        @endif{{ $row['label'] ?? '' }}
+    </span>
 
     @if ($isEditing)
         {{-- Filament loads field scripts lazily, so the editor grows after it mounts.
