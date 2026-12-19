@@ -32,6 +32,7 @@ use Relaticle\CustomAttributes\Enums\WriteSource;
 use Relaticle\Enrichment\Agents\AutofillAgent;
 use Relaticle\Enrichment\Data\AutofillSetting;
 use Relaticle\Enrichment\Enums\AutofillMode;
+use Relaticle\Enrichment\Enums\EnrichedAttribute;
 use Relaticle\Enrichment\Enums\EnrichmentKind;
 use Relaticle\Enrichment\Enums\EnrichmentStatus;
 use Relaticle\Enrichment\Models\Enrichment;
@@ -69,9 +70,14 @@ final readonly class AttributesAutofill
             && ! in_array($code, EnrichmentKind::targets(), true);
     }
 
+    public static function offers(CustomAttribute $attribute): bool
+    {
+        return self::supports($attribute->entity_type, $attribute->type, $attribute->code) && ! EnrichedAttribute::marks($attribute);
+    }
+
     public static function fills(CustomAttribute $attribute): bool
     {
-        return $attribute->active && self::supports($attribute->entity_type, $attribute->type, $attribute->code)
+        return $attribute->active && self::offers($attribute)
             && AutofillSetting::fromAdditional($attribute->settings->additional)->mode === AutofillMode::Ai;
     }
 

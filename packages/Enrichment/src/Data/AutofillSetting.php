@@ -52,7 +52,7 @@ final class AutofillSetting extends Data
     /** @return list<string> */
     public static function modesFor(CustomAttribute $attribute): array
     {
-        $ai = AttributesAutofill::supports($attribute->entity_type, $attribute->type, $attribute->code) && AttributesAutofill::allowed((string) $attribute->tenant_id);
+        $ai = AttributesAutofill::offers($attribute) && AttributesAutofill::allowed((string) $attribute->tenant_id);
 
         $modes = array_filter([AutofillMode::Off, $ai ? AutofillMode::Ai : null]);
 
@@ -62,7 +62,7 @@ final class AutofillSetting extends Data
     /** @return array<string, array<int, mixed>> */
     public static function settingRules(CustomAttribute $attribute): array
     {
-        if (! AttributesAutofill::supports($attribute->entity_type, $attribute->type, $attribute->code)) {
+        if (! AttributesAutofill::offers($attribute)) {
             return [];
         }
 

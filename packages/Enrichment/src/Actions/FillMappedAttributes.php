@@ -108,12 +108,24 @@ final readonly class FillMappedAttributes
     {
         $option = $attribute->options->first(static fn (CustomAttributeOption $option): bool => mb_strtolower($option->name) === mb_strtolower($stored));
         if (! $option instanceof CustomAttributeOption && $enriched->addsOptions()) {
-            $option = $attribute->options()->create([
-                'tenant_id' => $attribute->tenant_id, 'name' => $stored, 'sort_order' => (int) $attribute->options->max('sort_order') + 1,
-            ]);
+            $option = $this->addOption($attribute, $stored);
         }
 
         return $option instanceof CustomAttributeOption ? (string) $option->getKey() : null;
+    }
+
+    private function addOption(CustomAttribute $attribute, string $name): ?CustomAttributeOption
+    {
+        $tenantKey = config('custom-attributes.database.column_names.tenant_foreign_key');
+
+        try {
+            // A savepoint, so a fill that names the same new range at the same moment loses only this insert.
+            return DB::transaction(static fn (): CustomAttributeOption => activity()->withoutLogging(static fn (): CustomAttributeOption => CustomAttributeOption::query()->create([
+                'custom_attribute_id' => $attribute->getKey(), $tenantKey => $attribute->{$tenantKey}, 'name' => $name, 'sort_order' => (int) $attribute->options->max('sort_order') + 1,
+            ])));
+        } catch (UniqueConstraintViolationException) {
+            return CustomAttributeOption::query()->withoutGlobalScopes()->where('custom_attribute_id', $attribute->getKey())->where('name', $name)->first();
+        }
     }
 
     /**

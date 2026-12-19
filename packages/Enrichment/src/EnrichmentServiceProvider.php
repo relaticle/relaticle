@@ -61,7 +61,9 @@ final class EnrichmentServiceProvider extends ServiceProvider
         }
 
         CustomAttributes::registerFieldFormSection(AutofillFormSection::components(...));
-        $enriched = static fn (CustomAttribute $attribute): bool => EnrichedAttribute::marks($attribute) && EnrichmentGate::allowance((string) $attribute->tenant_id) > 0;
+        // The set stays enriched without an allowance, because its lock does too.
+        $enriched = static fn (CustomAttribute $attribute): bool => EnrichedAttribute::inSet($attribute)
+            || (EnrichedAttribute::written($attribute) && EnrichmentGate::allowance((string) $attribute->tenant_id) > 0);
         CustomAttributes::hasSourceWhen(static fn (CustomAttribute $attribute): bool => AutofillSetting::fromAdditional($attribute->settings->additional)->mode !== AutofillMode::Off
             || $enriched($attribute));
         CustomAttributes::registerBadge(static function (CustomAttribute $attribute) use ($enriched): ?string {

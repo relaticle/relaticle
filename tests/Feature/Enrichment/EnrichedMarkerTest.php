@@ -168,7 +168,9 @@ it('shows the header icon on the attributes a lookup writes while the allowance 
     $sourced = fn (string $label): string => "<span class=\"truncate\">{$label}</span><span data-sourced";
 
     $people = livewire(ListPeople::class)->assertSeeHtml('<span class="truncate">Job Title</span>');
-    $companies = livewire(ListCompanies::class)->assertSeeHtml('<span class="truncate">LinkedIn</span>');
+    $companies = livewire(ListCompanies::class)->assertSeeHtml('<span class="truncate">LinkedIn</span>')
+        ->assertSeeHtml('<span class="truncate">Domains</span>')
+        ->assertDontSeeHtml($sourced('Domains'));
 
     if ($allowance > 0) {
         $people->assertSeeHtml($sourced('Job Title'))->assertSeeHtml($sourced('LinkedIn'));

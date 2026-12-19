@@ -403,6 +403,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('instance:check-for-updates')->dailyAt('04:17')->withoutOverlapping()->onOneServer();
         $schedule->command('enrichment:run')->hourly()->withoutOverlapping()->onOneServer();
         $schedule->command('enrichment:prune')->daily()->withoutOverlapping()->onOneServer();
+        $schedule->command('enrichment:attributes --force')->daily()->withoutOverlapping()->onOneServer();
 
         if (Feature::for(null)->active(EmailIntegration::class)) {
             $schedule->command('email:incremental-sync')

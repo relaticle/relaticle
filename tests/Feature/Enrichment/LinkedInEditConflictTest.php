@@ -203,6 +203,25 @@ it('keeps a value a lookup wrote after the form opened', function (string $targe
     'company' => ['company', ['name' => 'Ella Stone']],
 ]);
 
+it('keeps an enriched value filled while an edit form was open', function (): void {
+    $workspace = $this->user->currentWorkspace;
+    TenantContextService::setTenantId($workspace->getKey());
+    resolve(CreateEnrichedAttributes::class)->execute($workspace);
+    $description = enrichedAttribute($workspace, 'people', 'description');
+    $form = livewire(ViewPeople::class, ['record' => $this->person->getKey()])
+        ->mountAction($this->edit)
+        ->fillForm(['name' => 'Nora R. Reyes']);
+
+    storedProfile($this->person, ['headline' => 'Head of Growth']);
+    dispatch_sync(new FillEnrichedAttributes($workspace->id));
+    expect(mappedValue($this->person, $description))->toBe('Head of Growth');
+
+    $form->callMountedAction()->assertHasNoFormErrors();
+
+    expect($this->person->fresh()->name)->toBe('Nora R. Reyes')
+        ->and(mappedValue($this->person, $description))->toBe('Head of Growth');
+});
+
 it('keeps an enriched value filled while the form was open after the allowance ran out', function (): void {
     $workspace = $this->user->currentWorkspace;
     TenantContextService::setTenantId($workspace->getKey());

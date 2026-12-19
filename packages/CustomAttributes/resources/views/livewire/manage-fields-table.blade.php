@@ -1,5 +1,5 @@
 @php
-    $columns = 'grid-cols-[2rem_minmax(0,1fr)_minmax(0,8rem)_2.5rem] xl:grid-cols-[2.5rem_minmax(10rem,1fr)_minmax(7.5rem,10rem)_minmax(6rem,9rem)_minmax(5rem,7.5rem)_3rem]';
+    $columns = 'grid-cols-[2rem_minmax(0,1fr)_minmax(0,8rem)_2.5rem] xl:grid-cols-[2.5rem_minmax(10rem,1fr)_minmax(7.5rem,10rem)_minmax(6rem,9rem)_minmax(7.5rem,12rem)_3rem]';
 @endphp
 
 <div class="space-y-4">
@@ -108,7 +108,7 @@
                             </div>
 
                             {{-- Properties --}}
-                            <div class="max-xl:hidden px-3 py-3 flex items-center gap-1.5 min-h-[28px]">
+                            <div class="max-xl:hidden px-3 py-3 flex flex-wrap items-center gap-1.5 min-h-[28px]">
                                 @if($field->system_defined)
                                     <span class="inline-flex items-center gap-1 rounded-md bg-gray-100 px-2 py-1 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-400 whitespace-nowrap">
                                         <x-filament::icon icon="lucide-settings" class="h-3 w-3 shrink-0"/>
@@ -116,7 +116,10 @@
                                     </span>
                                 @endif
                                 @foreach($badges as $badge)
-                                    <span data-attribute-badge class="inline-flex items-center rounded-md bg-(--enriched) px-2 py-1 text-xs font-medium text-primary-700 dark:text-primary-300 whitespace-nowrap">{{ $badge }}</span>
+                                    <span data-attribute-badge class="inline-flex items-center gap-1 rounded-md bg-(--enriched) px-2 py-1 text-xs font-medium text-primary-700 dark:text-primary-300 whitespace-nowrap">
+                                        <x-filament::icon :icon="\Relaticle\CustomAttributes\Filament\Integration\Support\SourceMark::ICON" class="h-3 w-3 shrink-0"/>
+                                        {{ $badge }}
+                                    </span>
                                 @endforeach
                             </div>
 
@@ -209,7 +212,7 @@
                                     </div>
 
                                     {{-- Properties --}}
-                                    <div class="max-xl:hidden px-3 py-3 flex items-center gap-1.5 min-h-[28px] opacity-60">
+                                    <div class="max-xl:hidden px-3 py-3 flex flex-wrap items-center gap-1.5 min-h-[28px] opacity-60">
                                         @if($field->system_defined)
                                             <span class="inline-flex items-center gap-1 rounded-md bg-gray-100 px-2 py-1 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-400 whitespace-nowrap">
                                                 <x-filament::icon icon="lucide-settings"
@@ -218,7 +221,10 @@
                                             </span>
                                         @endif
                                         @foreach($badges as $badge)
-                                            <span data-attribute-badge class="inline-flex items-center rounded-md bg-(--enriched) px-2 py-1 text-xs font-medium text-primary-700 dark:text-primary-300 whitespace-nowrap">{{ $badge }}</span>
+                                            <span data-attribute-badge class="inline-flex items-center gap-1 rounded-md bg-(--enriched) px-2 py-1 text-xs font-medium text-primary-700 dark:text-primary-300 whitespace-nowrap">
+                                                <x-filament::icon :icon="\Relaticle\CustomAttributes\Filament\Integration\Support\SourceMark::ICON" class="h-3 w-3 shrink-0"/>
+                                                {{ $badge }}
+                                            </span>
                                         @endforeach
                                     </div>
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\Enrichment\Filament;
 
+use App\Models\CustomAttribute;
 use App\Models\User;
 use Closure;
 use Filament\Facades\Filament;
@@ -18,6 +19,7 @@ use Filament\Schemas\Components\Utilities\Set;
 use Illuminate\Database\Eloquent\Model;
 use Relaticle\Enrichment\Data\AutofillSetting;
 use Relaticle\Enrichment\Enums\AutofillMode;
+use Relaticle\Enrichment\Enums\EnrichedAttribute;
 use Relaticle\Enrichment\Kinds\AttributesAutofill;
 
 final readonly class AutofillFormSection
@@ -105,6 +107,7 @@ final readonly class AutofillFormSection
         $type = $get('type');
         $entityType = $get('entity_type');
         $ai = AttributesAutofill::supports(is_string($entityType) ? $entityType : null, is_string($type) ? $type : null, $record?->getAttribute('code'))
+            && (! $record instanceof CustomAttribute || ! EnrichedAttribute::marks($record))
             && AttributesAutofill::allowed($workspace);
 
         return $ai ? [AutofillMode::Off, AutofillMode::Ai] : [AutofillMode::Off];

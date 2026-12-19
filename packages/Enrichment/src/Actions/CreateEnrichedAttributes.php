@@ -10,8 +10,7 @@ use App\Models\Scopes\WorkspaceScope;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Onboarding\FieldOptionRows;
-use App\Support\Locales;
-use Illuminate\Database\Eloquent\Builder;
+use App\Support\CustomAttributes\CustomAttributeSchemaCache;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -28,20 +27,35 @@ final readonly class CreateEnrichedAttributes
 
     public function execute(Workspace $workspace): int
     {
-        if (EnrichmentGate::allowance($workspace->getKey()) <= 0 || $this->complete($workspace)) {
+        if (! EnrichmentGate::configured() || $this->pending($this->attributes($workspace), $workspace) === [] || EnrichmentGate::allowance($workspace->getKey()) <= 0) {
             return 0;
         }
 
         $changed = DB::transaction(function () use ($workspace): int {
             Workspace::query()->whereKey($workspace->getKey())->lockForUpdate()->first();
-            $owner = $workspace->owner()->first();
-            $locale = $owner instanceof User ? $owner->effectiveLocale() : (string) config('app.default_locale');
+            $attributes = $this->attributes($workspace);
+            $changed = 0;
+            $sortOrders = $attributes->groupBy('entity_type')->map(static fn (Collection $own): int => (int) $own->max('sort_order'))->all();
+            foreach ($this->pending($attributes, $workspace) as [$enriched, $adoptable, $locale]) {
+                if ($adoptable instanceof CustomAttribute) {
+                    $changed += $this->adopt($adoptable, $enriched) ? 1 : 0;
 
-            return Locales::within($locale, fn (): int => array_sum(array_map(
-                fn (EnrichedAttribute $enriched): int => $this->ensure($workspace, $enriched) ? 1 : 0,
-                EnrichedAttribute::cases(),
-            )));
+                    continue;
+                }
+
+                $sortOrders[$enriched->entityType()] = ($sortOrders[$enriched->entityType()] ?? 0) + 1;
+                $this->insert($workspace, $enriched, $locale, $sortOrders[$enriched->entityType()]);
+                $changed++;
+            }
+
+            return $changed;
         });
+
+        if ($changed > 0) {
+            DB::afterCommit(static function () use ($workspace): void {
+                CustomAttributeSchemaCache::forgetTenant($workspace->getKey());
+            });
+        }
 
         if ($changed > 0 && Enrichment::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspace->getKey())->whereNotNull('profile')->exists()) {
             dispatch(new FillEnrichedAttributes($workspace->getKey()))->afterCommit();
@@ -50,39 +64,62 @@ final readonly class CreateEnrichedAttributes
         return $changed;
     }
 
-    private function complete(Workspace $workspace): bool
+    /** @return Collection<int, CustomAttribute> */
+    private function attributes(Workspace $workspace): Collection
     {
-        $present = CustomAttribute::query()->withoutGlobalScopes()
-            ->where('tenant_id', $workspace->getKey())->where('system_defined', true)
-            ->where(static function (Builder $query): void {
-                foreach (EnrichedAttribute::cases() as $enriched) {
-                    $query->orWhere(static fn (Builder $pair): Builder => $pair->where('entity_type', $enriched->entityType())->where('code', $enriched->code()));
-                }
-            })
-            ->count();
-
-        return $present === count(EnrichedAttribute::cases());
+        // The owner's locale rides along, so a settled workspace costs this one query.
+        return CustomAttribute::query()->withoutGlobalScopes()
+            ->where('tenant_id', $workspace->getKey())
+            ->whereIn('entity_type', array_unique(array_map(static fn (EnrichedAttribute $enriched): string => $enriched->entityType(), EnrichedAttribute::cases())))
+            ->addSelect(['owner_locale' => User::query()->select('locale')->whereKey($workspace->user_id)])
+            ->orderBy('sort_order')->get()->toBase();
     }
 
-    private function ensure(Workspace $workspace, EnrichedAttribute $enriched): bool
+    /**
+     * @param  Collection<int, CustomAttribute>  $attributes
+     * @return list<array{EnrichedAttribute, CustomAttribute|null, string}>
+     */
+    private function pending(Collection $attributes, Workspace $workspace): array
     {
-        $existing = $this->existing($workspace, $enriched->entityType());
-        $taken = $existing->firstWhere('code', $enriched->code());
-        if ($taken instanceof CustomAttribute) {
-            return ! $taken->isSystemDefined() && $taken->type === $enriched->type()->value && $this->adopt($taken, $enriched);
+        $locale = $this->locale($attributes, $workspace);
+        $pending = [];
+        foreach (EnrichedAttribute::cases() as $enriched) {
+            $own = $attributes->where('entity_type', $enriched->entityType());
+            $adoptable = $this->adoptable($own, $enriched);
+            // A member's attribute holding the code or the name settles it as skipped.
+            if ($adoptable instanceof CustomAttribute || $this->free($own, $enriched, $locale)) {
+                $pending[] = [$enriched, $adoptable, $locale];
+            }
         }
 
-        $mapped = $existing->first(fn (CustomAttribute $attribute): bool => $attribute->type === $enriched->type()->value && $this->mapsTo($attribute, $enriched));
-
-        return $mapped instanceof CustomAttribute ? $this->adopt($mapped, $enriched) : $this->insert($workspace, $enriched, $existing);
+        return $pending;
     }
 
-    /** @return Collection<int, CustomAttribute> */
-    private function existing(Workspace $workspace, string $entityType): Collection
+    /** @param Collection<int, CustomAttribute> $attributes */
+    private function locale(Collection $attributes, Workspace $workspace): string
     {
-        return CustomAttribute::query()->withoutGlobalScopes()
-            ->where('tenant_id', $workspace->getKey())->where('entity_type', $entityType)
-            ->orderBy('sort_order')->get()->toBase();
+        $first = $attributes->first();
+        $owner = $first instanceof CustomAttribute ? new User()->forceFill(['locale' => $first->getAttribute('owner_locale')]) : $workspace->owner()->first();
+
+        return $owner instanceof User ? $owner->effectiveLocale() : (string) config('app.default_locale');
+    }
+
+    /** @param Collection<int, CustomAttribute> $own */
+    private function adoptable(Collection $own, EnrichedAttribute $enriched): ?CustomAttribute
+    {
+        $candidate = $own->firstWhere('code', $enriched->code())
+            ?? $own->first(fn (CustomAttribute $attribute): bool => $attribute->type === $enriched->type()->value && $this->mapsTo($attribute, $enriched));
+
+        return $candidate instanceof CustomAttribute && ! $candidate->isSystemDefined()
+            && $candidate->type === $enriched->type()->value && $this->mapsTo($candidate, $enriched) ? $candidate : null;
+    }
+
+    /** @param Collection<int, CustomAttribute> $own */
+    private function free(Collection $own, EnrichedAttribute $enriched, string $locale): bool
+    {
+        $name = mb_strtolower($enriched->label($locale));
+
+        return $own->doesntContain(static fn (CustomAttribute $attribute): bool => $attribute->code === $enriched->code() || mb_strtolower((string) $attribute->name) === $name);
     }
 
     private function mapsTo(CustomAttribute $attribute, EnrichedAttribute $enriched): bool
@@ -95,25 +132,17 @@ final readonly class CreateEnrichedAttributes
     private function adopt(CustomAttribute $attribute, EnrichedAttribute $enriched): bool
     {
         $settings = $attribute->settings->toArray();
-        $additional = $this->mapsTo($attribute, $enriched) ? Arr::except($settings['additional'], self::MAPPING) : $settings['additional'];
 
         // Quietly, as the workspace's other system attributes were seeded: nobody edited the attribute.
         return $attribute->forceFill([
             'code' => $enriched->code(),
             'system_defined' => true,
-            'active' => true,
-            'settings' => CustomAttributeSettingsData::from([...$settings, 'additional' => $additional]),
+            'settings' => CustomAttributeSettingsData::from([...$settings, 'additional' => Arr::except($settings['additional'], self::MAPPING)]),
         ])->saveQuietly();
     }
 
-    /** @param Collection<int, CustomAttribute> $existing */
-    private function insert(Workspace $workspace, EnrichedAttribute $enriched, Collection $existing): bool
+    private function insert(Workspace $workspace, EnrichedAttribute $enriched, string $locale, int $sortOrder): void
     {
-        // A member's own attribute already holds the name, and names stay unique per record type.
-        if ($existing->contains(static fn (CustomAttribute $attribute): bool => mb_strtolower((string) $attribute->name) === mb_strtolower($enriched->label()))) {
-            return false;
-        }
-
         $now = now();
         $attribute = new CustomAttribute;
         $row = $attribute->forceFill([
@@ -121,9 +150,9 @@ final readonly class CreateEnrichedAttributes
             'tenant_id' => $workspace->getKey(),
             'entity_type' => $enriched->entityType(),
             'code' => $enriched->code(),
-            'name' => $enriched->label(),
+            'name' => $enriched->label($locale),
             'type' => $enriched->type()->value,
-            'sort_order' => (int) $existing->max('sort_order') + 1,
+            'sort_order' => $sortOrder,
             'active' => true,
             'system_defined' => true,
             'settings' => new CustomAttributeSettingsData,
@@ -135,7 +164,5 @@ final readonly class CreateEnrichedAttributes
         CustomAttributeOption::query()->insert(FieldOptionRows::build(
             (string) $workspace->getKey(), $row['id'], $enriched->type()->value, $enriched->options(), [], [], $now,
         ));
-
-        return true;
     }
 }

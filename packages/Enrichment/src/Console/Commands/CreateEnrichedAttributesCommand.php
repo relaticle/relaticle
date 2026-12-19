@@ -17,20 +17,28 @@ final class CreateEnrichedAttributesCommand extends Command
 {
     public function handle(CreateEnrichedAttributes $create): void
     {
+        if (! EnrichmentGate::configured()) {
+            $this->info('Enrichment is not configured, so no workspace has an allowance.');
+
+            return;
+        }
+
+        $force = $this->option('force') === true;
         $workspaces = 0;
         $attributes = 0;
-        Workspace::query()->eachById(function (Workspace $workspace) use ($create, &$workspaces, &$attributes): void {
-            if (EnrichmentGate::allowance($workspace->getKey()) <= 0) {
+        Workspace::query()->eachById(function (Workspace $workspace) use ($create, $force, &$workspaces, &$attributes): void {
+            if (! $force) {
+                $workspaces += EnrichmentGate::allowance($workspace->getKey()) > 0 ? 1 : 0;
+
                 return;
             }
 
-            $workspaces++;
-            if ($this->option('force') === true) {
-                $attributes += $create->execute($workspace);
-            }
+            $created = $create->execute($workspace);
+            $attributes += $created;
+            $workspaces += $created > 0 ? 1 : 0;
         });
 
-        $this->info($this->option('force') === true
+        $this->info($force
             ? "Created or adopted {$attributes} enriched attribute(s) in {$workspaces} workspace(s)."
             : "{$workspaces} workspace(s) have an allowance. Run with --force to create their enriched attributes.");
     }

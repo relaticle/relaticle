@@ -18,9 +18,6 @@ enum EnrichedAttribute: string
     case PersonDescription = 'people.description';
     case PersonLocation = 'people.location';
 
-    // Built-in attributes enrichment also writes, so they carry the same badge.
-    private const array WRITTEN = ['company' => ['linkedin', 'domains'], 'people' => ['linkedin', 'job_title']];
-
     /** @return list<self> */
     public static function of(string $entityType): array
     {
@@ -29,10 +26,19 @@ enum EnrichedAttribute: string
 
     public static function marks(CustomAttribute $attribute): bool
     {
-        $entityType = (string) $attribute->entity_type;
+        return self::inSet($attribute) || self::written($attribute);
+    }
 
-        return in_array($attribute->code, self::WRITTEN[$entityType] ?? [], true)
-            || ($attribute->isSystemDefined() && in_array($attribute->code, array_map(static fn (self $enriched): string => $enriched->code(), self::of($entityType)), true));
+    public static function inSet(CustomAttribute $attribute): bool
+    {
+        return $attribute->isSystemDefined()
+            && in_array($attribute->code, array_map(static fn (self $enriched): string => $enriched->code(), self::of((string) $attribute->entity_type)), true);
+    }
+
+    // The built-in attributes a lookup writes, such as LinkedIn.
+    public static function written(CustomAttribute $attribute): bool
+    {
+        return in_array($attribute->code, EnrichmentKind::forEntityType((string) $attribute->entity_type)?->attributeTargets() ?? [], true);
     }
 
     public function kind(): EnrichmentKind
@@ -73,9 +79,9 @@ enum EnrichedAttribute: string
         };
     }
 
-    public function label(): string
+    public function label(?string $locale = null): string
     {
-        return __("enrichment::enrichment.attributes.{$this->code()}");
+        return __("enrichment::enrichment.attributes.{$this->code()}", locale: $locale);
     }
 
     /** @return list<string> */

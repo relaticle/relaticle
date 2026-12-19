@@ -3,10 +3,12 @@
 declare(strict_types=1);
 
 use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
+use App\Mcp\Resources\CompanySchemaResource;
 use App\Mcp\Servers\RelaticleServer;
 use App\Mcp\Tools\ListCustomAttributesTool;
 use App\Models\Company;
 use App\Models\CustomAttribute;
+use App\Models\CustomAttributeOption;
 use App\Models\CustomAttributeValue;
 use App\Models\People;
 use App\Models\User;
@@ -92,9 +94,16 @@ it('creates the enriched set only in a workspace with an allowance', function ()
 
     $this->artisan('enrichment:attributes')->assertSuccessful();
     expect(enrichedSet($this->workspace))->toBe([]);
+    RelaticleServer::actingAs($this->user)->resource(CompanySchemaResource::class)->assertOk()->assertDontSee('"revenue_range"');
 
     $this->artisan('enrichment:attributes', ['--force' => true])->assertSuccessful();
     $this->artisan('enrichment:attributes', ['--force' => true])->assertSuccessful();
+    RelaticleServer::actingAs($this->user)->resource(CompanySchemaResource::class)->assertOk()->assertSee('"revenue_range"');
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+    resolve(CreateEnrichedAttributes::class)->execute($this->workspace);
+    DB::disableQueryLog();
+    expect(DB::getQueryLog())->toHaveCount(1);
 
     expect(enrichedSet($this->workspace))->toBe([
         'company.description' => ['textarea', true, true],
@@ -109,6 +118,7 @@ it('creates the enriched set only in a workspace with an allowance', function ()
         ->and(enrichedAttribute($this->workspace, 'company', 'employee_range')->options()->orderBy('sort_order')->pluck('name')->all())
         ->toBe(array_column(EmployeeRange::cases(), 'value'))
         ->and(enrichedAttribute($this->workspace, 'company', 'industry')->name)->toBe(__('enrichment::enrichment.attributes.industry'))
+        ->and(CustomAttribute::query()->where('entity_type', 'company')->whereIn('code', ['description', 'industry', 'location', 'employee_range', 'founded_year', 'revenue_range'])->distinct()->count('sort_order'))->toBe(6)
         ->and(enrichedSet($other))->toBe([]);
 });
 
@@ -129,6 +139,11 @@ it('converts the attributes added before the set instead of adding them again', 
         ->and($clashing->fresh()->only(['code', 'system_defined']))->toBe(['code' => 'founded_year', 'system_defined' => false])
         ->and(array_keys(enrichedSet($this->workspace)))->not->toContain('company.founded_year')
         ->and(CustomAttribute::query()->where('entity_type', 'company')->whereIn('code', ['industry', 'sector'])->count())->toBe(1);
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+    resolve(CreateEnrichedAttributes::class)->execute($this->workspace);
+    DB::disableQueryLog();
+    expect(DB::getQueryLog())->toHaveCount(1);
 });
 
 it('refuses to delete, rename or switch off an enriched attribute', function (): void {
@@ -162,18 +177,29 @@ it('refuses to delete, rename or switch off an enriched attribute', function ():
             ->etc());
 });
 
-it('shows the Enriched badge beside System', function (): void {
+it('badges the enriched set always and the attributes a lookup writes while the allowance lasts', function (): void {
     $this->artisan('enrichment:attributes', ['--force' => true])->assertSuccessful();
     mappingAttribute($this->workspace, 'company', 'Tier', 'text');
-    $badges = fn (): int => substr_count(livewire('manage-fields-table', ['entityType' => 'company'])->html(), 'data-attribute-badge');
+    $row = fn (string $code): string => Str::before(
+        Str::after(livewire('manage-fields-table', ['entityType' => 'company'])->html(), 'wire:key="field-'.enrichedAttribute($this->workspace, 'company', $code)->id.'"'),
+        'wire:key="field-',
+    );
+    $badges = fn (string $code): int => substr_count($row($code), 'data-attribute-badge');
 
     livewire('manage-fields-table', ['entityType' => 'company'])
         ->assertSeeInOrder([__('enrichment::enrichment.attributes.industry'), __('custom-attributes::custom-attributes.common.system'), __('enrichment::enrichment.badge')]);
-    expect($badges())->toBe(16);
+    expect($badges('industry'))->toBe(2)
+        ->and($badges('linkedin'))->toBe(2)
+        ->and($badges('domains'))->toBe(0)
+        ->and($row('domains'))->toContain(__('custom-attributes::custom-attributes.common.system'))
+        ->and($badges('tier'))->toBe(0);
 
     config(['enrichment.allowance' => 0]);
 
-    expect($badges())->toBe(0);
+    expect($badges('industry'))->toBe(2)
+        ->and($badges('revenue_range'))->toBe(2)
+        ->and($badges('linkedin'))->toBe(0)
+        ->and($badges('domains'))->toBe(0);
 });
 
 it('fills the set from a profile stored before it existed without a call', function (): void {
@@ -271,22 +297,76 @@ it('saves a member edit to an enriched value', function (): void {
     expect(mappedValue($person, $description))->toBe('Growth lead, EMEA');
 });
 
-it('offers no From enrichment choice', function (): void {
+it('offers no From enrichment choice and no AI choice on an enriched attribute', function (): void {
     $headline = mappingAttribute($this->workspace, 'people', 'Headline', 'text');
+    $this->artisan('enrichment:attributes', ['--force' => true])->assertSuccessful();
+    $industry = enrichedAttribute($this->workspace, 'company', 'industry');
+    $settings = $industry->settings->toArray();
 
     mappingForm($headline)->assertFormFieldExists(
         'settings.additional.autofill.mode',
         fn (Radio $mode): bool => array_keys($mode->getOptions()) === ['off', 'ai'],
     );
+    mappingForm($industry)->assertFormFieldHidden('settings.additional.autofill.mode');
 
     $conversation = enrichedSetConversation($this->user);
     $refusal = json_decode(enrichedSetTool(UpdateCustomAttributeTool::class, $conversation)->handle(new Request(['records' => [[
         'entity_type' => 'people', 'code' => $headline->code, 'settings' => ['autofill' => ['mode' => 'enrichment', 'field' => 'headline']],
     ]]])), true);
+    $ai = json_decode(enrichedSetTool(UpdateCustomAttributeTool::class, $conversation)->handle(new Request(['records' => [[
+        'entity_type' => 'company', 'code' => 'industry', 'settings' => ['autofill' => ['mode' => 'ai', 'prompt' => 'Name the industry.']],
+    ]]])), true);
 
     expect($refusal['error'] ?? '')->toContain('autofill')
+        ->and($ai['error'] ?? '')->toContain('autofill')
         ->and(PendingAction::query()->where('conversation_id', $conversation)->exists())->toBeFalse()
-        ->and(AutofillSetting::fromAdditional($headline->fresh()->settings->additional)->stored())->toBe(['mode' => 'off']);
+        ->and(AutofillSetting::fromAdditional($headline->fresh()->settings->additional)->stored())->toBe(['mode' => 'off'])
+        ->and($industry->fresh()->settings->toArray())->toBe($settings);
+});
+
+it('leaves a member\'s own attribute with an enriched code alone and keeps an adopted one switched off', function (): void {
+    $own = mappingAttribute($this->workspace, 'people', 'Description', 'text');
+    $location = mappingAttribute($this->workspace, 'people', 'Home base', 'text');
+    $location->update([
+        'active' => false,
+        'settings' => CustomAttributeSettingsData::from([...$location->settings->toArray(), 'additional' => ['autofill' => ['mode' => 'enrichment', 'field' => 'location']]]),
+    ]);
+    $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
+    storedProfile($person, ['headline' => 'Head of Growth', 'city' => 'Porto', 'country' => 'Portugal']);
+
+    $this->artisan('enrichment:attributes', ['--force' => true])->assertSuccessful();
+
+    expect($own->fresh()->only(['code', 'name', 'system_defined', 'active']))->toBe(['code' => 'description', 'name' => 'Description', 'system_defined' => false, 'active' => true])
+        ->and(mappedValue($person, $own))->toBeNull()
+        ->and(array_keys(enrichedSet($this->workspace)))->not->toContain('people.description')
+        ->and($location->fresh()->only(['code', 'system_defined', 'active']))->toBe(['code' => 'location', 'system_defined' => true, 'active' => false])
+        ->and(mappedValue($person, $location))->toBeNull();
+    mappingForm($own)->assertFormFieldEnabled('name');
+});
+
+it('keeps the other values when another fill adds the same revenue range first', function (): void {
+    $this->artisan('enrichment:attributes', ['--force' => true])->assertSuccessful();
+    $company = enrichableCompany($this->user, 'Birch');
+    storedProfile($company, ['industry' => 'Software', 'revenue_range' => '$10M-$50M']);
+    $raced = false;
+    CustomAttributeOption::creating(static function (CustomAttributeOption $option) use (&$raced): void {
+        if ($raced || $option->name !== '$10M-$50M') {
+            return;
+        }
+
+        $raced = true;
+        $row = [...$option->getAttributes(), 'id' => $option->newUniqueId(), 'created_at' => now(), 'updated_at' => now()];
+        DB::afterRollBack(static fn (): bool => DB::table($option->getTable())->insert($row));
+        DB::table($option->getTable())->insert($row);
+    });
+
+    dispatch_sync(new FillEnrichedAttributes($this->workspace->id));
+
+    $revenue = enrichedAttribute($this->workspace, 'company', 'revenue_range');
+    expect($raced)->toBeTrue()
+        ->and($revenue->options()->where('name', '$10M-$50M')->count())->toBe(1)
+        ->and(mappedValue($company, $revenue))->toBe($revenue->options()->where('name', '$10M-$50M')->value('id'))
+        ->and(mappedValue($company, enrichedAttribute($this->workspace, 'company', 'industry')))->toBe('Software');
 });
 
 /** @return array<string, array{string, bool, bool}> */
