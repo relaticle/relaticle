@@ -33,7 +33,13 @@ final readonly class StoreEnrichedImage
     public function execute(HasMedia $record, string $collection, string $url): ?Media
     {
         $parts = parse_url($url);
-        if (($parts['scheme'] ?? null) !== 'https' || ($parts['host'] ?? null) !== self::HOST || isset($parts['port']) || isset($parts['user'])) {
+        if (preg_match('/[\x00-\x1f\x7f]/', $url) === 1
+            || ($parts['scheme'] ?? null) !== 'https'
+            || ($parts['host'] ?? null) !== self::HOST
+            || isset($parts['port'])
+            || isset($parts['user'])
+            || isset($parts['pass'])
+            || ! str_starts_with((string) ($parts['path'] ?? ''), '/')) {
             return null;
         }
 

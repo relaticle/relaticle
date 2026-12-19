@@ -1118,6 +1118,9 @@ it('refuses a photo it cannot trust', function (string $photo, int $status, stri
         ->and(enrichmentRow($person)->status)->toBe(EnrichmentStatus::Applied);
 })->with([
     'another host' => ['https://photos.example.test/nora.jpg', 200, 'jpeg', ['Content-Type' => 'image/jpeg'], 0],
+    'a URL with a password component' => ['https://:secret@media.licdn.com/dms/image/nora.jpg', 200, 'jpeg', ['Content-Type' => 'image/jpeg'], 0],
+    'a URL with control characters' => ["https://media.licdn.com/dms/image/nora.jpg\r\nX-Test: 1", 200, 'jpeg', ['Content-Type' => 'image/jpeg'], 0],
+    'a URL with no path' => ['https://media.licdn.com', 200, 'jpeg', ['Content-Type' => 'image/jpeg'], 0],
     'a redirect' => ['https://media.licdn.com/dms/image/nora.jpg', 302, '', ['Location' => 'https://media.licdn.com/dms/image/moved.jpg'], 1],
     '1 MB plus one byte' => ['https://media.licdn.com/dms/image/nora.jpg', 200, 'oversized', ['Content-Type' => 'image/jpeg'], 1],
     'a stream that passes 1 MB' => ['https://media.licdn.com/dms/image/nora.jpg', 200, 'streamed past the cap', [], 0],
