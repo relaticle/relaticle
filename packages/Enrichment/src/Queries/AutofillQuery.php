@@ -7,6 +7,7 @@ namespace Relaticle\Enrichment\Queries;
 use App\Models\CustomAttribute;
 use App\Models\Scopes\WorkspaceScope;
 use App\Models\User;
+use App\Support\CustomAttributes\WorkspaceCustomAttributes;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
@@ -25,10 +26,10 @@ final readonly class AutofillQuery
     /** @return Collection<int, CustomAttribute> */
     public function attributes(string $workspaceId, string $entityType): Collection
     {
-        return CustomAttribute::query()->withoutGlobalScopes()->where('tenant_id', $workspaceId)->where('entity_type', $entityType)
-            ->active()->with('options')->orderBy('sort_order')->get()
+        return new Collection(resolve(WorkspaceCustomAttributes::class)->forEntity($workspaceId, $entityType)
             ->filter(AttributesAutofill::fills(...))
-            ->values();
+            ->values()
+            ->all());
     }
 
     // A run fills empty values and replaces the ones autofill wrote, so a column run offers both.
