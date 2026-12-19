@@ -129,6 +129,14 @@ by type:
 Stage  Proposal  ✎     →    Stage  [Proposal   ▾]   (Filament select, in the row)
 ```
 
+Deviations found during the build (2026-12-19):
+- Email, phone and link keep the modal, even with one value. The custom-attributes package draws them
+  with its own `MultiValueInputComponent` and `PhoneInputComponent`, which are not plain inputs. Moving
+  them in place needs a single-value check in the package, a follow-up.
+- Date-time keeps the modal. Its picker commits on the day click, before a time can be chosen. Date
+  alone edits in place.
+- The rich editor modal opens at `Width::FiveExtraLarge`.
+
 - Escape cancels and restores the value. The label never moves, and the row keeps its height.
 - A saving indicator shows beside the field, then a brief saved state. Both are announced through a
   `role="status"` region.
