@@ -35,12 +35,16 @@ final readonly class RunAutofill
             return ['queued' => 0, 'open' => 0, 'error' => 'web', 'records' => []];
         }
 
-        $affordable = $this->affordable($workspace, $attribute);
-        if ($affordable === 0) {
-            return ['queued' => 0, 'open' => 0, 'error' => 'credits', 'records' => []];
+        $open = $this->rows->openRecords($user, $attribute, $recordIds);
+        if ($open === []) {
+            return ['queued' => 0, 'open' => 0, 'error' => null, 'records' => []];
         }
 
-        $open = $this->rows->openRecords($user, $attribute, $recordIds);
+        $affordable = $this->affordable($workspace, $attribute);
+        if ($affordable === 0) {
+            return ['queued' => 0, 'open' => count($open), 'error' => 'credits', 'records' => []];
+        }
+
         $rows = $this->create($user, $attribute, $workspace->getKey(), array_slice($open, 0, $affordable, true));
         [$queued, $short] = $this->queue($user, $workspace, $attribute, array_map(strval(...), array_keys($rows)));
         foreach ($queued as $id => $attempt) {

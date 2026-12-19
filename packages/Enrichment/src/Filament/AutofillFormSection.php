@@ -69,7 +69,7 @@ final readonly class AutofillFormSection
     {
         return [
             self::type(),
-            ...self::prompt(),
+            self::prompt(),
             ...self::checkboxes(),
             Hidden::make(self::EVERY_ATTRIBUTE)
                 ->dehydrated(static fn (Get $get): bool => self::readsEveryAttribute($get)),
@@ -91,7 +91,7 @@ final readonly class AutofillFormSection
             ->live()
             ->afterStateHydrated(self::hydrate(...))
             ->afterStateUpdated(static function (Get $get, Set $set, ?Model $record, mixed $state): void {
-                if ($state === true && ! self::chosen($get) instanceof AutofillType) {
+                if ($state === true && ! self::chosen($get, $record) instanceof AutofillType) {
                     $set(self::TYPE, self::types($get, $record)[0]->value ?? null);
                 }
             });
@@ -101,9 +101,17 @@ final readonly class AutofillFormSection
     {
         return Select::make(self::TYPE)
             ->label(__('enrichment::enrichment.autofill.type'))
-            ->options(static fn (Get $get, ?Model $record): array => collect(self::types($get, $record))
-                ->mapWithKeys(static fn (AutofillType $type): array => [$type->value => view('enrichment::autofill-type', ['type' => $type])->render()])
-                ->all())
+            ->options(static function (Get $get, Set $set, ?Model $record): array {
+                $offered = self::types($get, $record);
+
+                if ($get(self::ENABLED) === true && ! in_array(AutofillType::tryFrom((string) $get(self::TYPE)), $offered, true)) {
+                    $set(self::TYPE, $offered[0]->value ?? null);
+                }
+
+                return collect($offered)
+                    ->mapWithKeys(static fn (AutofillType $type): array => [$type->value => view('enrichment::autofill-type', ['type' => $type])->render()])
+                    ->all();
+            })
             ->allowHtml()
             ->native(false)
             ->selectablePlaceholder(false)
@@ -114,33 +122,30 @@ final readonly class AutofillFormSection
             ->markAsRequired(false);
     }
 
-    /** @return list<Component> */
-    private static function prompt(): array
+    private static function prompt(): PromptEditor
     {
-        return [
-            PromptEditor::make(self::PROMPT)
-                ->label(__('enrichment::enrichment.autofill.prompt'))
-                ->afterLabel(static fn (Get $get): array => [
-                    Icon::make('lucide-info')
-                        ->tooltip(self::chosen($get)?->help())
-                        ->extraAttributes(['class' => 'fi-autofill-prompt-info']),
-                ])
-                ->variables(static fn (Get $get, ?Model $record): array => resolve(RecordFactsQuery::class)->tree(self::attribute($get, $record)))
-                ->placeholder(static fn (Get $get): ?string => self::chosen($get)?->placeholder())
-                ->helperText(static fn (Get $get): ?string => self::readsEveryAttribute($get)
-                    ? (string) __('enrichment::enrichment.autofill.reads_every_attribute')
-                    : null)
-                ->maxLength(AutofillSetting::MAX_PROMPT)
-                ->visible(static fn (Get $get): bool => self::chosen($get) instanceof AutofillType)
-                ->required(static fn (Get $get): bool => self::chosen($get)?->requiresPrompt() === true)
-                ->markAsRequired(false),
-        ];
+        return PromptEditor::make(self::PROMPT)
+            ->label(__('enrichment::enrichment.autofill.prompt'))
+            ->afterLabel(static fn (Get $get, ?Model $record): array => [
+                Icon::make('lucide-info')
+                    ->tooltip(self::chosen($get, $record)?->help())
+                    ->extraAttributes(['class' => 'fi-autofill-prompt-info']),
+            ])
+            ->variables(static fn (Get $get, ?Model $record): array => resolve(RecordFactsQuery::class)->tree(self::attribute($get, $record)))
+            ->placeholder(static fn (Get $get, ?Model $record): ?string => self::chosen($get, $record)?->placeholder())
+            ->helperText(static fn (Get $get): ?string => self::readsEveryAttribute($get)
+                ? (string) __('enrichment::enrichment.autofill.reads_every_attribute')
+                : null)
+            ->maxLength(AutofillSetting::MAX_PROMPT)
+            ->visible(static fn (Get $get, ?Model $record): bool => self::chosen($get, $record) instanceof AutofillType)
+            ->required(static fn (Get $get, ?Model $record): bool => self::chosen($get, $record)?->requiresPrompt() === true)
+            ->markAsRequired(false);
     }
 
     /** @return list<Component> */
     private static function checkboxes(): array
     {
-        $is = static fn (AutofillType $type): Closure => static fn (Get $get): bool => self::chosen($get) === $type;
+        $is = static fn (AutofillType $type): Closure => static fn (Get $get, ?Model $record): bool => self::chosen($get, $record) === $type;
 
         return [
             Checkbox::make(self::PATH.'.confidence')
@@ -160,9 +165,16 @@ final readonly class AutofillFormSection
         return $get(self::EVERY_ATTRIBUTE) === true && preg_match(AutofillSetting::VARIABLE, (string) $get(self::PROMPT)) !== 1;
     }
 
-    private static function chosen(Get $get): ?AutofillType
+    private static function chosen(Get $get, ?Model $record): ?AutofillType
     {
-        return $get(self::ENABLED) === true ? AutofillType::tryFrom((string) $get(self::TYPE)) : null;
+        if ($get(self::ENABLED) !== true) {
+            return null;
+        }
+
+        $offered = self::types($get, $record);
+        $type = AutofillType::tryFrom((string) $get(self::TYPE));
+
+        return $type instanceof AutofillType && in_array($type, $offered, true) ? $type : ($offered[0] ?? null);
     }
 
     // Older settings read through the setting, so the form shows them in the current shape.

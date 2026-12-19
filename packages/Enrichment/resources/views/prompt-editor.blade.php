@@ -1,16 +1,19 @@
 @php
     $statePath = $getStatePath();
     $isDisabled = $isDisabled();
+    $variables = $getVariablesWithIcons();
+    $placeholder = $getPlaceholder();
+    $editorHash = md5((string) json_encode([$placeholder, $variables]));
 @endphp
 
 <x-dynamic-component :component="$getFieldWrapperView()" :field="$field">
     <div
-        wire:key="{{ $getKey() }}-{{ $isDisabled ? 'disabled' : 'enabled' }}"
+        wire:key="{{ $getKey() }}-{{ $isDisabled ? 'disabled' : 'enabled' }}-{{ $editorHash }}"
         wire:ignore.self
         x-data="enrichmentPromptEditor({
             state: $wire.{!! $applyStateBindingModifiers("\$entangle('{$statePath}')") !!},
-            variables: @js($getVariablesWithIcons()),
-            placeholder: @js($getPlaceholder()),
+            variables: @js($variables),
+            placeholder: @js($placeholder),
             texts: @js($getTexts()),
             disabled: @js($isDisabled),
         })"

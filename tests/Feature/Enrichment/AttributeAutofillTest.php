@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Support\CustomAttributeDefinitionValidator;
 use App\Support\CustomAttributeMerger;
+use Dom\HTMLDocument;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Select;
@@ -163,7 +164,7 @@ it('refuses a variable that is not an attribute of the record', function (string
             'settings.additional.autofill.prompt' => "Write a pitch about {$variable}.",
         ])
         ->callMountedAction()
-        ->assertHasFormErrors(['settings.additional.autofill']);
+        ->assertHasFormErrors(['settings.additional.autofill.prompt']);
 
     expect(AutofillSetting::of($pitch->fresh())->on())->toBeFalse();
 })->with([
@@ -171,6 +172,39 @@ it('refuses a variable that is not an attribute of the record', function (string
     'on its company' => ['{{company.missing}}'],
     'on a record type it has no link to' => ['{{people.name}}'],
 ]);
+
+it('resets an incompatible autofill type when switching attribute type on create', function (): void {
+    livewire('manage-fields-table', ['entityType' => 'people'])
+        ->mountAction('createField')
+        ->fillForm([
+            'type' => 'text',
+            'settings.additional.autofill.enabled' => true,
+            'settings.additional.autofill.type' => 'web_agent',
+        ])
+        ->assertFormFieldVisible('settings.additional.autofill.confidence')
+        ->fillForm(['type' => 'select'])
+        ->assertSchemaStateSet(['settings.additional.autofill.type' => 'classify'])
+        ->assertFormFieldHidden('settings.additional.autofill.confidence')
+        ->assertFormFieldVisible('settings.additional.autofill.new_options');
+});
+
+it('updates the prompt editor key when the autofill type changes', function (): void {
+    $pitch = mappingAttribute($this->workspace, 'people', 'Pitch', 'text');
+
+    $form = mappingForm($pitch)
+        ->fillForm([
+            'settings.additional.autofill.enabled' => true,
+            'settings.additional.autofill.type' => 'web_agent',
+        ]);
+    $beforeKey = HTMLDocument::createFromString($form->getMountedActionModalHtml(), LIBXML_NOERROR)->querySelector('[data-prompt-editor]')?->getAttribute('wire:key');
+
+    $form->fillForm(['settings.additional.autofill.type' => 'summarize']);
+    $afterKey = HTMLDocument::createFromString($form->getMountedActionModalHtml(), LIBXML_NOERROR)->querySelector('[data-prompt-editor]')?->getAttribute('wire:key');
+
+    expect($beforeKey)->not->toBeNull()
+        ->and($afterKey)->not->toBeNull()
+        ->and($afterKey)->not->toBe($beforeKey);
+});
 
 it('converts the settings saved before the four types', function (string $type, array $saved, array $shown): void {
     $attribute = mappingAttribute($this->workspace, 'people', 'Answer', $type);
@@ -650,6 +684,28 @@ it('keeps a record run going past a Web agent attribute without the web', functi
         ->and(Enrichment::query()->forRecord($person)->where('custom_attribute_id', $news->getKey())->exists())->toBeFalse()
         ->and(autofillBalance($this->workspace))->toBe(99);
 })->with('web unavailable');
+
+it('explains web unavailability in the record modal when no autofill attribute can run', function (Closure $off): void {
+    autofillMeter($this->workspace, 100);
+    autofillAttribute($this->workspace, 'News', kind: AutofillType::WebAgent);
+    $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
+    $off($this->workspace);
+
+    livewire(ViewPeople::class, ['record' => $person->id])
+        ->mountAction(autofillRecordAction())
+        ->assertMountedActionModalSee(__('enrichment::enrichment.autofill.web_unavailable'))
+        ->assertMountedActionModalDontSee(__('enrichment::enrichment.autofill.nothing'));
+})->with('web unavailable');
+
+it('counts unaffordable open attributes in the partial credits notice on a record run', function (): void {
+    autofillMeter($this->workspace, 1);
+    autofillAttribute($this->workspace, 'Summary');
+    autofillAttribute($this->workspace, 'News', kind: AutofillType::WebAgent);
+    $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
+    Queue::fake();
+
+    autofillOnPage($person)->assertNotified(__('enrichment::enrichment.autofill.partial', ['queued' => 1, 'count' => 2]));
+});
 
 it('leaves a value already in flight out of the record confirmation', function (): void {
     autofillMeter($this->workspace, 100);

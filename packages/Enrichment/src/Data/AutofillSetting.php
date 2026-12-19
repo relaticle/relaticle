@@ -126,9 +126,9 @@ final readonly class AutofillSetting
 
         return [
             self::KEY => ['array', static function (string $key, mixed $value, Closure $fail) use ($attribute): void {
-                $message = self::refusal($attribute, is_array($value) ? $value : []);
-                if ($message !== null) {
-                    $fail($message);
+                $refusal = self::refusal($attribute, is_array($value) ? $value : []);
+                if ($refusal !== null) {
+                    $fail("{$key}.{$refusal[0]}", $refusal[1]);
                 }
             }],
             self::KEY.'.enabled' => ['sometimes', 'boolean'],
@@ -143,11 +143,14 @@ final readonly class AutofillSetting
         ];
     }
 
-    /** @param array<array-key, mixed> $value */
-    private static function refusal(CustomAttribute $attribute, array $value): ?string
+    /**
+     * @param  array<array-key, mixed>  $value
+     * @return array{string, string}|null
+     */
+    private static function refusal(CustomAttribute $attribute, array $value): ?array
     {
         if (($value['enabled'] ?? false) === true && ! AutofillType::tryFrom((string) ($value['type'] ?? '')) instanceof AutofillType) {
-            return __('enrichment::enrichment.autofill.type_required');
+            return ['type', (string) __('enrichment::enrichment.autofill.type_required')];
         }
 
         // Switching autofill off needs no entitlement, so a workspace that lost it can still stop the fill.
@@ -160,11 +163,11 @@ final readonly class AutofillSetting
         $unknown = array_diff($setting->variables(), array_keys(resolve(RecordFactsQuery::class)->variables($attribute)));
 
         return match (true) {
-            ! in_array($setting->type, $offered, true) => (string) __('enrichment::enrichment.autofill.type_unavailable', [
+            ! in_array($setting->type, $offered, true) => ['type', (string) __('enrichment::enrichment.autofill.type_unavailable', [
                 'types' => implode(', ', array_map(static fn (AutofillType $type): string => $type->value, $offered)) ?: (string) __('enrichment::enrichment.autofill.off'),
-            ]),
-            $setting->type->requiresPrompt() && $setting->prompt === null => (string) __('enrichment::enrichment.autofill.prompt_required'),
-            $unknown !== [] => (string) __('enrichment::enrichment.autofill.unknown_variable', ['variable' => '{{'.reset($unknown).'}}']),
+            ])],
+            $setting->type->requiresPrompt() && $setting->prompt === null => ['prompt', (string) __('enrichment::enrichment.autofill.prompt_required')],
+            $unknown !== [] => ['prompt', (string) __('enrichment::enrichment.autofill.unknown_variable', ['variable' => '{{'.reset($unknown).'}}'])],
             default => null,
         };
     }

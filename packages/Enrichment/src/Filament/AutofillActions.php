@@ -248,14 +248,16 @@ final class AutofillActions
         // A Web agent attribute without the web stops only itself; running out of credits stops the rest.
         [$queued, $open, $short, $web, $records] = [0, 0, false, false, []];
         foreach ($attributes as $attribute) {
+            if ($short) {
+                $open += AttributesAutofill::runnable(self::workspace(), $attribute) ? self::openCount($attribute, $recordIds) : 0;
+
+                continue;
+            }
+
             $result = resolve(RunAutofill::class)->execute($user, $attribute, $recordIds);
             [$queued, $open, $records] = [$queued + $result['queued'], $open + $result['open'], [...$records, ...$result['records']]];
             $web = $web || $result['error'] === 'web';
-            if ($result['error'] === 'credits') {
-                $short = true;
-
-                break;
-            }
+            $short = $result['error'] === 'credits';
         }
 
         if ($web) {
@@ -322,10 +324,15 @@ final class AutofillActions
     /** @return array{body: string, credits: string|null} */
     private static function recordCost(People|Company $record): array
     {
+        $runnable = self::runnable($record->getMorphClass());
+        if ($runnable->isEmpty()) {
+            return ['body' => (string) __('enrichment::enrichment.autofill.web_unavailable'), 'credits' => null];
+        }
+
         $record->loadMissing('customAttributeValues.customAttribute');
         $rows = resolve(AutofillQuery::class)->rows($record)->keyBy('custom_attribute_id');
         $autofill = resolve(AttributesAutofill::class);
-        $open = self::runnable($record->getMorphClass())->filter(function (CustomAttribute $attribute) use ($rows, $autofill, $record): bool {
+        $open = $runnable->filter(function (CustomAttribute $attribute) use ($rows, $autofill, $record): bool {
             $row = $rows->get($attribute->getKey());
 
             return $row?->status->inFlight() !== true && $autofill->open($row, $record, $attribute);
