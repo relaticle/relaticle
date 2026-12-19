@@ -690,6 +690,10 @@ Tasks 13 to 20 replace the old Tasks 13 to 16. The spec's decisions 19 to 24 dri
 - Modify: `src/Data/AutofillSetting.php` (type, prompt, variables, confidence, new options), `src/Filament/AutofillFormSection.php` (the switch and the type select, "Use variable"), `src/Agents/AutofillAgent.php` and `src/Kinds/AttributesAutofill.php` (four types, attribute types per type, prompt completion reads only its variables, classify may create an option), `src/Filament/AutofillActions.php` (column header items, hover run button, "Recalculate with AI", the "Recalculate values" confirmation, the toast, "AI is thinking..."), `src/Actions/RunAutofill.php` and the `AiCredits` callers (10 or 1 credits, blank text refunded, unmatched classification charged), `resources/views/autofill.blade.php` (the confidence dot and its hover card)
 - Test: `tests/Feature/Enrichment/AttributeAutofillTest.php`
 
+**Carried over from the Task 16 review:**
+- Copy writes the paste format to the clipboard, so another app gets `["nora@birch.test"]`, `1`/`0` or UTC ISO. Copy one item per line, a bare value for one item, and the shown text for toggles and dates. Paste splits on newlines when there are any, else on commas, and maps Yes and No for toggles.
+- Tab leaves the value menu while it stays open. Close it on focus out.
+
 - [ ] **Step 1: Write the failing tests:**
   - `it('offers each type only on its attribute types')`: dataset of the spec's table.
   - `tests/Feature/Chat/UpdateCustomAttributeToolTest.php` "says a field takes no settings when a retired one is asked of a field type with none left" fails since Task 12, because a date field now lists the autofill settings. The spec offers no type on dates, so this task makes it pass unchanged.
@@ -711,6 +715,10 @@ Tasks 13 to 20 replace the old Tasks 13 to 16. The spec's decisions 19 to 24 dri
 - Create: `packages/Enrichment/src/Console/Commands/RefreshEnrichmentsCommand.php`
 - Modify: `bootstrap/app.php` is not touched: `EnrichmentServiceProvider` schedules the daily `enrichment:refresh`. `src/Jobs/LookUpEnrichment.php`
 - Test: `tests/Feature/Enrichment/AutomaticEnrichmentTest.php`
+
+**Carried over from the Task 16 review:**
+- `OpenValueQuery` reads a member's clear from the activity log, which `activitylog:clean` prunes after 365 days, so a clear stops counting after a year. The log is also keyed by attribute code, which a deleted and recreated attribute, or a people attribute coded `company`, shares. Read the clear from the value row instead. `custom_attribute_values` has `source` and `updated_at` but no `created_at`, and a form save at create time also writes a blank `user` row, so the row needs a stamp a member clear sets and a create-time blank write does not (for example `cleared_at`). A migration backfills it from the existing change log once. The company link keeps its own rule. Test: clear, travel 366 days, run `activitylog:clean --force`, then the refresh and an autofill run leave it empty.
+- `AutofillQuery::emptyRecordIds` counts cleared records that the run then skips, so the confirmation's count is wrong. Read the same owner.
 
 - [ ] **Step 1: Write the failing tests:**
   - `it('refreshes a matched record with one profile call and one match')`: `travelTo` 6 months and a day past `looked_up_at`.
