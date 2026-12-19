@@ -11,6 +11,7 @@ use App\Models\CustomAttribute;
 use App\Models\CustomAttributeOption;
 use App\Models\People;
 use App\Models\User;
+use App\Queries\CustomAttributes\OpenValueQuery;
 use App\Rules\ValidCustomAttributes;
 use App\Support\CurrentSource;
 use App\Support\CurrentWorkspace;
@@ -25,6 +26,8 @@ use Relaticle\Enrichment\Models\Enrichment;
 
 final readonly class FillMappedAttributes
 {
+    public function __construct(private OpenValueQuery $openValues) {}
+
     public function execute(Enrichment $row, Model $record): void
     {
         if (! $record instanceof People && ! $record instanceof Company
@@ -57,7 +60,7 @@ final readonly class FillMappedAttributes
         $fresh->setRelation('customAttributeValues', $fresh->customAttributeValues()->lockForUpdate()->with('customAttribute')->get());
         $values = [];
         foreach ($open as $code => [$attribute, $enriched]) {
-            $value = blank($fresh->getCustomAttributeValue($attribute)) ? $this->value($attribute, $enriched, $enriched->field()->read($profile)) : null;
+            $value = $this->openValues->open($fresh, $attribute) ? $this->value($attribute, $enriched, $enriched->field()->read($profile)) : null;
             if ($value !== null) {
                 $values[$code] = $value;
             }

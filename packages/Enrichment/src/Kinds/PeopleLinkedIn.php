@@ -12,6 +12,7 @@ use App\Models\CustomAttribute;
 use App\Models\People;
 use App\Models\Scopes\WorkspaceScope;
 use App\Models\User;
+use App\Queries\CustomAttributes\OpenValueQuery;
 use App\Support\CurrentWorkspace;
 use App\Support\EmailAddress;
 use Closure;
@@ -51,6 +52,7 @@ final readonly class PeopleLinkedIn implements Kind
         private TregClient $client,
         private CompanyDomainMatcher $domains,
         private AutomatedSenderMatcher $automated,
+        private OpenValueQuery $openValues,
     ) {}
 
     public function offers(User $user, People $person): bool
@@ -160,15 +162,15 @@ final readonly class PeopleLinkedIn implements Kind
         }
 
         $record->loadMissing('customAttributeValues.customAttribute');
-        $empty = fn (PeopleField $field): bool => $this->attribute($record, $field) instanceof CustomAttribute
-            && array_filter($this->values($record, $field), filled(...)) === [];
+        $empty = fn (PeopleField $field): bool => ($attribute = $this->attribute($record, $field)) instanceof CustomAttribute
+            && $this->openValues->open($record, $attribute);
 
         return array_keys(array_filter([
             'linkedin' => isset($candidate->values['linkedin']) && $empty(PeopleField::LINKEDIN),
             'photo' => isset($candidate->values['photo']) && ! $record->hasMedia(MediaCollection::Avatar->value),
             'job_title' => isset($candidate->values['job_title']) && $empty(PeopleField::JOB_TITLE),
             'name' => isset($candidate->values['name']) && str_contains($record->name, '@'),
-            'company' => isset($candidate->values['company']) && $record->company_id === null,
+            'company' => isset($candidate->values['company']) && $this->openValues->openRelation($record, 'company'),
         ]));
     }
 

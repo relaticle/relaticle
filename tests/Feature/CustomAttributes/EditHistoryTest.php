@@ -7,21 +7,26 @@ use App\Enums\WorkspaceRole;
 use App\Filament\Resources\PeopleResource\Pages\ListPeople;
 use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
 use App\Models\CustomAttribute;
+use App\Models\CustomAttributeValue;
 use App\Models\People;
 use App\Models\User;
 use App\Queries\CustomAttributes\ValueHistoryQuery;
 use App\Support\ActivityLog\MergedActivityRenderer;
+use Dom\HTMLDocument;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
+use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Relaticle\CustomAttributes\CustomAttributes;
 use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
 use Relaticle\CustomAttributes\Filament\Integration\Support\ValueMenuTarget;
 use Relaticle\CustomAttributes\Livewire\ValueMenu;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 use Relaticle\Enrichment\Agents\AutofillAgent;
 use Relaticle\Enrichment\Jobs\EnrichNewRecord;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 mutates(
     ValueMenu::class,
@@ -93,11 +98,11 @@ it('names Enrichment and AI autofill as the actor', function (): void {
     expect($actor($description))->toBe([['enrichment', 'Enrichment', null, 'Head of Growth']])
         ->and($actor($pricing->fresh()))->toBe([['ai_inferred', 'AI autofill', null, 'Usage based']]);
 
-    $feed = $this->person->timeline()->get()->map(fn ($entry): string => (new MergedActivityRenderer)->render($entry)->render())->implode('');
-    $actorHtml = fn (string $name): string => "<span class=\"font-medium text-gray-900 dark:text-gray-100\">{$name}</span>";
-    expect($feed)->toContain($actorHtml('Enrichment'))
-        ->toContain($actorHtml('AI autofill'))
-        ->toContain('Pricing model')
+    $feed = preg_replace('/\s+/', ' ', strip_tags(livewire(ViewPeople::class, ['record' => $this->person->id])->html()));
+    expect($feed)->toContain('Enrichment changed Description')
+        ->toContain('Head of Growth')
+        ->toContain('AI autofill changed Pricing model')
+        ->toContain('Usage based')
         ->not->toContain('Via Enrichment')
         ->not->toContain('Via AI autofill');
 });
@@ -135,29 +140,86 @@ it('refuses to paste or clear for a viewer and on a read-only attribute', functi
     livewire(ListPeople::class)->assertSeeHtml('data-value-menu-locked');
 });
 
+it('pastes what it copied for every kind of value', function (string $type, array $options, mixed $value): void {
+    $attribute = mappingAttribute($this->workspace, 'people', 'Answer', $type);
+    foreach ($options as $order => $option) {
+        $attribute->options()->create(['tenant_id' => $this->workspace->getKey(), 'name' => $option, 'sort_order' => $order]);
+    }
+    $ids = $attribute->options()->pluck('id', 'name');
+    $stored = is_array($value) ? array_map(fn (string $name): string => $ids[$name], $value) : ($ids[$value] ?? $value);
+    $this->person->saveCustomAttributes(['answer' => $stored]);
+    $target = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Ray Okafor']);
+
+    $html = HTMLDocument::createFromString(livewire(ListPeople::class)->html(), LIBXML_NOERROR);
+    $copied = $html->querySelector("[data-value-menu=\"{$attribute->id}\"][data-value-menu-record=\"{$this->key}\"]")?->getAttribute('data-value-menu-copy');
+    livewire(ValueMenu::class)->call('paste', ValueMenuTarget::key($target), $attribute->id, $copied)->assertReturned(true);
+
+    expect($copied)->not->toBeNull()
+        ->and(mappedValue($target, $attribute))->not->toBeNull()->toBe(mappedValue($this->person, $attribute));
+})->with([
+    'number' => ['number', [], 1234],
+    'currency' => ['currency', [], 1234.5],
+    'select' => ['select', ['Solar', 'Wind, offshore'], 'Wind, offshore'],
+    'multi-select' => ['multi-select', ['Solar', 'Wind, offshore', 'Hydro'], ['Wind, offshore', 'Hydro']],
+    'toggle on' => ['toggle', [], true],
+    'toggle off' => ['toggle', [], false],
+]);
+
+it('offers the menu on email and link values in the table and on the record page', function (string $code, array $value, string $copied): void {
+    $attribute = enrichedAttribute($this->workspace, 'people', $code);
+    $this->person->saveCustomAttributes([$code => $value]);
+    $selector = "[data-value-menu=\"{$attribute->id}\"][data-value-menu-record=\"{$this->key}\"]";
+
+    foreach ([livewire(ListPeople::class), livewire(ViewPeople::class, ['record' => $this->person->id])] as $page) {
+        expect(HTMLDocument::createFromString($page->html(), LIBXML_NOERROR)->querySelector($selector)?->getAttribute('data-value-menu-copy'))->toBe($copied);
+    }
+})->with([
+    'email' => ['emails', ['nora@birch.test'], '["nora@birch.test"]'],
+    'link' => ['linkedin', ['https://www.linkedin.com/in/nora'], '["https://www.linkedin.com/in/nora"]'],
+]);
+
+it('shows why a paste was refused', function (): void {
+    $attribute = mappingAttribute($this->workspace, 'people', 'Seats', 'number');
+
+    livewire(ValueMenu::class)->call('paste', $this->key, $attribute->id, 'twelve')
+        ->assertReturned(false)
+        ->assertNotified(Notification::make()->danger()->title('The value was not saved')->body('The Seats field must be a number.'));
+});
+
+it('refuses an attribute from another workspace or record type', function (string $owner): void {
+    $other = match ($owner) {
+        'workspace' => enrichedAttribute(User::factory()->withWorkspace()->create()->currentWorkspace, 'people', 'job_title'),
+        'record type' => mappingAttribute($this->workspace, 'company', 'Job title', 'text'),
+    };
+
+    expect(fn () => CustomAttributes::writeValue($this->person, $other, 'Founder'))
+        ->toThrow(fn (HttpException $error) => expect($error->getStatusCode())->toBe(403));
+    expect(mappedValue($this->person, $this->jobTitle))->toBeNull()
+        ->and(CustomAttributeValue::query()->withoutGlobalScopes()->where('custom_attribute_id', $other->id)->exists())->toBeFalse();
+})->with(['workspace', 'record type']);
+
 it('adds no query to the people table', function (): void {
+    foreach (range(1, 9) as $row) {
+        $person = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => "Person {$row}"]);
+        $person->saveCustomAttributes(['job_title' => "Title {$row}"]);
+        $person->saveCustomAttributes(['job_title' => "Title {$row} again"]);
+    }
     $renderQueries = function (): array {
-        livewire(ListPeople::class);
         DB::flushQueryLog();
         DB::enableQueryLog();
-        livewire(ListPeople::class)->assertSeeHtml('data-value-menu=')->assertSee('Title 1');
+        $html = livewire(ListPeople::class)->assertSee('Title 1 again')->html();
         DB::disableQueryLog();
 
-        return array_column(DB::getQueryLog(), 'query');
+        return [array_column(DB::getQueryLog(), 'query'), substr_count($html, 'data-value-menu=')];
     };
-    $addPeople = function (int $from, int $to): void {
-        foreach (range($from, $to) as $row) {
-            $person = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => "Person {$row}"]);
-            $person->saveCustomAttributes(['job_title' => "Title {$row}"]);
-            $person->saveCustomAttributes(['job_title' => "Title {$row} again"]);
-        }
-    };
+    CustomAttributes::writeValuesUsing(null);
+    livewire(ListPeople::class);
 
-    $addPeople(1, 3);
-    $three = $renderQueries();
-    $addPeople(4, 9);
-    $nine = $renderQueries();
+    [$withoutMenu, $plainCells] = $renderQueries();
+    CustomAttributes::writeValuesUsing(fn (): null => null);
+    [$withMenu, $menuCells] = $renderQueries();
 
-    expect($nine)->toHaveSameSize($three)
-        ->and(array_filter($nine, static fn (string $sql): bool => str_contains($sql, 'activity_log')))->toBe([]);
+    expect($menuCells)->toBeGreaterThanOrEqual(10)
+        ->and($plainCells)->toBe(0)
+        ->and($withMenu)->toBe($withoutMenu);
 });

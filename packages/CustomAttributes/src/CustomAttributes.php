@@ -262,15 +262,23 @@ final class CustomAttributes
      * Declare when a source fills an attribute's values, read from settings the package stores and never interprets.
      *
      * @param  Closure(CustomAttribute): bool  $callback
+     * @param  Closure(): string  $tooltip
      */
-    public static function hasSourceWhen(WriteSource $source, Closure $callback): void
+    public static function hasSourceWhen(WriteSource $source, Closure $callback, Closure $tooltip): void
     {
-        app()->instance(self::SOURCE_CHECKS, [...self::sourceChecks(), [$source, $callback]]);
+        app()->instance(self::SOURCE_CHECKS, [...self::sourceChecks(), [$source, $callback, $tooltip]]);
     }
 
     public static function hasSource(CustomAttribute $attribute, WriteSource $source): bool
     {
-        return array_any(self::sourceChecks(), static fn (array $check): bool => $check[0] === $source && $check[1]($attribute) === true);
+        return self::sourceTooltip($attribute, $source) !== null;
+    }
+
+    public static function sourceTooltip(CustomAttribute $attribute, WriteSource $source): ?string
+    {
+        $check = array_find(self::sourceChecks(), static fn (array $check): bool => $check[0] === $source && $check[1]($attribute) === true);
+
+        return $check === null ? null : $check[2]();
     }
 
     /**
@@ -292,16 +300,27 @@ final class CustomAttributes
     /**
      * Save one value a member pasted or cleared, through the app's own update path.
      *
-     * @param  Closure(Model, CustomAttribute, mixed): void  $callback
+     * @param  (Closure(Model, CustomAttribute, mixed): void)|null  $callback
      */
-    public static function writeValuesUsing(Closure $callback): void
+    public static function writeValuesUsing(?Closure $callback): void
     {
+        if (! $callback instanceof Closure) {
+            app()->forgetInstance(self::VALUE_WRITER);
+
+            return;
+        }
+
         app()->instance(self::VALUE_WRITER, $callback);
+    }
+
+    public static function writesValues(): bool
+    {
+        return app()->bound(self::VALUE_WRITER);
     }
 
     public static function writeValue(Model $record, CustomAttribute $attribute, mixed $value): void
     {
-        throw_unless(app()->bound(self::VALUE_WRITER), LogicException::class, 'No custom attribute value writer is registered.');
+        throw_unless(self::writesValues(), LogicException::class, 'No custom attribute value writer is registered.');
 
         resolve(self::VALUE_WRITER)($record, $attribute, $value);
     }
@@ -423,7 +442,7 @@ final class CustomAttributes
         return app()->bound(self::FIELD_FORM_SECTIONS) ? resolve(self::FIELD_FORM_SECTIONS) : [];
     }
 
-    /** @return list<array{WriteSource, Closure(CustomAttribute): bool}> */
+    /** @return list<array{WriteSource, Closure(CustomAttribute): bool, Closure(): string}> */
     private static function sourceChecks(): array
     {
         return app()->bound(self::SOURCE_CHECKS) ? resolve(self::SOURCE_CHECKS) : [];

@@ -14,6 +14,7 @@ use App\Models\CustomAttributeOption;
 use App\Models\People;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Queries\CustomAttributes\OpenValueQuery;
 use App\Rules\ValidCustomAttributes;
 use App\Support\CurrentSource;
 use App\Support\CurrentWorkspace;
@@ -54,7 +55,7 @@ final readonly class AttributesAutofill
 
     private const array WEB_PROVIDERS = [Lab::Anthropic->value, Lab::OpenAI->value];
 
-    public function __construct(private AiCredits $credits, private RecordFactsQuery $facts) {}
+    public function __construct(private AiCredits $credits, private RecordFactsQuery $facts, private OpenValueQuery $openValues) {}
 
     public static function allowed(?string $workspaceId): bool
     {
@@ -109,7 +110,7 @@ final readonly class AttributesAutofill
 
         $current = self::normalized($record->getCustomAttributeValue($attribute));
 
-        return blank($current) || ($row instanceof Enrichment && $this->last($row) !== null && $current === self::normalized($this->last($row)['after']));
+        return $this->openValues->open($record, $attribute) || ($row instanceof Enrichment && $this->last($row) !== null && $current === self::normalized($this->last($row)['after']));
     }
 
     /** @return array<string, mixed> */

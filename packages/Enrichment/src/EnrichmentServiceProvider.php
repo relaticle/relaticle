@@ -82,8 +82,12 @@ final class EnrichmentServiceProvider extends ServiceProvider
         // The set stays enriched without an allowance, because its lock does too.
         $enriched = static fn (CustomAttribute $attribute): bool => EnrichedAttribute::inSet($attribute)
             || (EnrichedAttribute::written($attribute) && EnrichmentGate::allowance((string) $attribute->tenant_id) > 0);
-        CustomAttributes::hasSourceWhen(WriteSource::Enrichment, $enriched);
-        CustomAttributes::hasSourceWhen(WriteSource::Ai, static fn (CustomAttribute $attribute): bool => AutofillSetting::fromAdditional($attribute->settings->additional)->mode !== AutofillMode::Off);
+        CustomAttributes::hasSourceWhen(WriteSource::Enrichment, $enriched, static fn (): string => (string) __('enrichment::enrichment.marker.enriched'));
+        CustomAttributes::hasSourceWhen(
+            WriteSource::Ai,
+            static fn (CustomAttribute $attribute): bool => AutofillSetting::fromAdditional($attribute->settings->additional)->mode !== AutofillMode::Off,
+            static fn (): string => (string) __('enrichment::enrichment.marker.ai_autofill'),
+        );
         CustomAttributes::registerBadge(static function (CustomAttribute $attribute) use ($enriched): ?string {
             $badge = __('enrichment::enrichment.badge');
 

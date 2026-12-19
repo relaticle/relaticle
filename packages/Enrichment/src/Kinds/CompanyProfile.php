@@ -9,6 +9,7 @@ use App\Enums\MediaCollection;
 use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\User;
+use App\Queries\CustomAttributes\OpenValueQuery;
 use App\Support\CurrentWorkspace;
 use Closure;
 use DomainException;
@@ -40,6 +41,7 @@ final readonly class CompanyProfile implements Kind
         private TregClient $client,
         private CompanyDomainMatcher $domains,
         private PublicSuffixList $suffixes,
+        private OpenValueQuery $openValues,
     ) {}
 
     public function offers(User $user, Company $company): bool
@@ -140,8 +142,8 @@ final readonly class CompanyProfile implements Kind
         $name = $candidate->values['name'] ?? null;
 
         return array_keys(array_filter([
-            'linkedin' => isset($candidate->values['linkedin']) && $this->attribute($record, CompanyField::LINKEDIN) instanceof CustomAttribute
-                && array_filter($this->values($record, CompanyField::LINKEDIN), filled(...)) === [],
+            'linkedin' => isset($candidate->values['linkedin']) && ($linkedin = $this->attribute($record, CompanyField::LINKEDIN)) instanceof CustomAttribute
+                && $this->openValues->open($record, $linkedin),
             'name' => is_string($name) && $this->labelled($record, $candidate) && mb_strtolower($name) !== mb_strtolower(trim($record->name)),
             'logo' => isset($candidate->values['logo']) && ! $record->hasMedia(MediaCollection::Logo->value),
         ]));

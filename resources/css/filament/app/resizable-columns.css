@@ -195,13 +195,23 @@ th[data-column-pinned="1"] > .fi-ta-resizable-label::after {
     @apply pe-9;
 }
 
+/* Below sm a stacked cell prints the header label too, and there the marks stay inline beside the name. */
 .fi-ta-source-marks {
-    @apply absolute end-3 top-1/2 flex -translate-y-1/2 items-center gap-1;
+    @apply inline-flex items-center gap-1 align-middle;
+}
+
+.fi-ta-resizable-table thead th .fi-ta-source-marks {
+    @apply absolute end-3 top-1/2 -translate-y-1/2;
 }
 
 /* A long press opens the value menu, so the phone's own text callout stays away. */
 [data-value-menu] {
     -webkit-touch-callout: none;
+}
+
+/* The cell or entry the value menu and its edit history belong to. */
+[data-value-menu-active] {
+    @apply rounded-sm outline-2 -outline-offset-2 outline-primary-500 dark:outline-primary-400;
 }
 
 .fi-ta-column-menu [role="menuitemradio"] .fi-dropdown-list-item-label {

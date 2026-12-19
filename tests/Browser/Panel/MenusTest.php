@@ -20,7 +20,9 @@ beforeEach(function (): void {
 
     $this->user = User::factory()->withWorkspace()->create();
     $this->workspace = $this->user->ownedWorkspaces()->first();
-    Company::factory()->recycle([$this->user, $this->workspace])->count(3)->create();
+    $companies = Company::factory()->recycle([$this->user, $this->workspace])->count(3)->create();
+    TenantContextService::setTenantId($this->workspace->getKey());
+    $companies->first()->saveCustomAttributes(['domains' => ['birch.test']]);
     hideListColumns($this->user, $this->workspace, CrmEntity::Company, 'custom_attributes.linkedin');
 
     foreach (['Hot leads', 'Renewals'] as $name) {
@@ -52,6 +54,10 @@ const REGION_CHIP_RULES = "js:Livewire.all().find((component) => component.name.
 
 const ADD_COLUMN_IN_VIEW = 'js:document.querySelector("[data-add-column-trigger]").scrollIntoView({ inline: "end" })';
 
+const FILLED_DOMAIN = '[class~="fi-ta-cell-custom-attributes.domains"] [data-value-menu-copy]';
+
+const VALUE_MENU_IN_VIEW = "(() => { document.querySelector('[class~=\"fi-ta-cell-custom-attributes.domains\"] [data-value-menu-copy]').scrollIntoView({ inline: 'center' }); return true; })()";
+
 const DELETED_CHIP = "js:Livewire.all().find((component) => component.name.includes('ListCompanies')).\$wire.\$call('setDeletedRecordsFilter', 'included')";
 
 function addCompanyRegionField(User $user): void
@@ -79,7 +85,7 @@ function runMenuSteps(AwaitableWebpage $page, array $steps): void
     }
 }
 
-it('draws every menu with the shared row, icon and corner spec', function (string $open, string $panel, string $rows, string $icons, string $path = 'companies', array $steps = [], array $differs = [], bool $region = false, bool $favorites = false, bool $links = false): void {
+it('draws every menu with the shared row, icon and corner spec', function (mixed $open, string $panel, string $rows, string $icons, string $path = 'companies', array $steps = [], array $differs = [], bool $region = false, bool $favorites = false, bool $links = false): void {
     if ($path === 'opportunities/board') {
         addBoardChoiceField($this->user);
     }
@@ -108,7 +114,8 @@ it('draws every menu with the shared row, icon and corner spec', function (strin
 
     runMenuSteps($page, $steps);
 
-    $page->click($open)->assertVisible($panel);
+    $open instanceof Closure ? $open($page) : $page->click($open);
+    $page->assertVisible($panel);
 
     expect($page->script(menuMetrics($panel, $rows, $icons)))->toBe([
         'rows' => [32],
@@ -148,6 +155,10 @@ it('draws every menu with the shared row, icon and corner spec', function (strin
     'favorites folder menu' => ['.fi-sidebar-favorites-folder [aria-label="Folder options"]', '.fi-sidebar-favorites-folder-menu', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg', 'companies', [], [], false, true],
     'favorite row menu' => ['[data-favorite-kind="record"] button[aria-label$=" options"]', '.fi-sidebar-favorite-menu', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg', 'companies', [], [], false, true],
     'relationship cell records' => ['[class~="fi-ta-cell-custom-attributes.contacts"] [aria-haspopup=menu] span[aria-hidden=true]', '[data-menu-panel][role=menu]', '[role=menuitem]', '[role=menuitem] :is(img, [data-record-icon])', 'companies', [], ['icons' => [20]], false, false, true],
+    'value menu' => [function (AwaitableWebpage $page): void {
+        $page->script(VALUE_MENU_IN_VIEW);
+        $page->wait(0.5)->rightClick(FILLED_DOMAIN);
+    }, '.fi-value-menu', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg'],
     'favorite row folder picker' => ['.fi-sidebar-favorite-menu button[aria-haspopup=menu]', '.fi-sidebar-favorite-folder-picker', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg', 'companies', ['[data-favorite-kind="record"] button[aria-label$=" options"]'], ['pitch' => []], false, true],
 ]);
 

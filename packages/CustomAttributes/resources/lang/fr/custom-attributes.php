@@ -288,8 +288,6 @@ return [
         ],
     ],
     'marker' => [
-        'enriched' => 'Cet attribut est enrichi. Relaticle le remplit avec des données de GetLeads, Descovo, Crawl4AI et HarvestAPI.',
-        'ai_autofill' => 'Remplissage par IA',
         'ai_badge' => 'IA',
     ],
     'value_menu' => [

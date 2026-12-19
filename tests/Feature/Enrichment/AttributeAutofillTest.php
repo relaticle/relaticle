@@ -29,6 +29,8 @@ use Relaticle\Chat\Services\MeteredAiCredits;
 use Relaticle\CustomAttributes\CustomAttributes;
 use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
 use Relaticle\CustomAttributes\Enums\WriteSource;
+use Relaticle\CustomAttributes\Filament\Integration\Support\ValueMenuTarget;
+use Relaticle\CustomAttributes\Livewire\ValueMenu;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 use Relaticle\Enrichment\Actions\RunAutofill;
 use Relaticle\Enrichment\Agents\AutofillAgent;
@@ -207,6 +209,26 @@ it('replaces only its own value on Run again', function (): void {
         ->and(mappedValue($rela, $summary))->toBe('Written by Rela')
         ->and(mappedValue($typed, $summary))->toBe('Typed by a member')
         ->and(autofillRow($own, $summary)->attempt)->toBe(2);
+});
+
+it('keeps a value cleared from the value menu empty, whoever wrote it', function (): void {
+    $summary = autofillAttribute($this->workspace, 'Summary');
+    $filled = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
+    $typed = enrichablePerson($this->user, 'ray@example.test', 'Ray Okafor');
+    AutofillAgent::fake([autofillAnswer('Filled by AI'), autofillAnswer('Second answer'), autofillAnswer('Third answer')]);
+    autofillOnPage($filled);
+    expect(mappedValue($filled, $summary))->toBe('Filled by AI');
+
+    livewire(ValueMenu::class)->call('paste', ValueMenuTarget::key($typed), $summary->id, 'Typed by a member')->assertReturned(true);
+    foreach ([$filled, $typed] as $person) {
+        livewire(ValueMenu::class)->call('clear', ValueMenuTarget::key($person), $summary->id)->assertReturned(true);
+    }
+    autofillOnPage($filled);
+    autofillSelection([$filled, $typed], $summary);
+
+    AutofillAgent::assertPromptedTimes(1);
+    expect(mappedValue($filled, $summary))->toBeNull()
+        ->and(mappedValue($typed, $summary))->toBeNull();
 });
 
 it('charges again when a row that failed after its charge runs again', function (): void {

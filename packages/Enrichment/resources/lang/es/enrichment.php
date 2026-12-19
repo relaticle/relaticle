@@ -34,6 +34,10 @@ return [
         'sources' => 'Fuentes',
     ],
     'badge' => 'Enriquecido',
+    'marker' => [
+        'enriched' => 'Este es un atributo enriquecido. Relaticle lo completa con datos de GetLeads, Descovo, Crawl4AI y HarvestAPI.',
+        'ai_autofill' => 'Autocompletado con IA',
+    ],
     'attributes' => [
         'location' => 'Ubicación',
         'description' => 'Descripción',

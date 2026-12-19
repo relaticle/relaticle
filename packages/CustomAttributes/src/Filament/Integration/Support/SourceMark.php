@@ -46,17 +46,22 @@ final readonly class SourceMark
     public static function after(CustomAttribute $attribute): ?HtmlString
     {
         $marks = array_filter([
-            CustomAttributes::hasSource($attribute, WriteSource::Enrichment) ? self::mark(WriteSource::Enrichment, self::ENRICHED_ICON, 'marker.enriched') : null,
-            CustomAttributes::hasSource($attribute, WriteSource::Ai) ? self::mark(WriteSource::Ai, self::AI_ICON, 'marker.ai_autofill') : null,
+            self::mark($attribute, WriteSource::Enrichment, self::ENRICHED_ICON),
+            self::mark($attribute, WriteSource::Ai, self::AI_ICON),
         ]);
 
         return $marks === [] ? null : new HtmlString('<span class="fi-ta-source-marks">'.implode('', $marks).'</span>');
     }
 
-    private static function mark(WriteSource $source, string $icon, string $tooltip): string
+    private static function mark(CustomAttribute $attribute, WriteSource $source, string $icon): ?string
     {
+        $tooltip = CustomAttributes::sourceTooltip($attribute, $source);
+        if ($tooltip === null) {
+            return null;
+        }
+
         $svg = generate_icon_html($icon, size: IconSize::Small)?->toHtml();
-        $content = Js::from(__("custom-attributes::custom-attributes.{$tooltip}"))->toHtml();
+        $content = Js::from($tooltip)->toHtml();
 
         return "<span data-source-mark=\"{$source->value}\" x-tooltip=\"{ content: {$content}, theme: \$store.theme }\" class=\"inline-flex shrink-0 text-gray-400 dark:text-gray-500\">{$svg}</span>";
     }

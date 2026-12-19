@@ -4,12 +4,10 @@ declare(strict_types=1);
 
 namespace App\Queries\CustomAttributes;
 
-use App\Enums\CreationSource;
 use App\Models\ActivityLog\Activity;
 use App\Models\CustomAttribute;
 use App\Models\User;
 use App\Support\ActivityLog\ActivityValue;
-use App\Support\ActivityLog\LabelledChangeLog;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Relaticle\CustomAttributes\Data\ValueChange;
@@ -29,17 +27,15 @@ final readonly class ValueHistoryQuery
         $changes = [];
 
         $entries = Activity::query()
-            ->where('subject_type', $record->getMorphClass())
-            ->where('subject_id', $record->getKey())
-            ->where('event', LabelledChangeLog::EVENT)
-            ->whereJsonContains('properties->'.LabelledChangeLog::EVENT, [['code' => $attribute->code]])
+            ->forSubject($record)
+            ->changingAttribute($attribute->code)
             ->with('causer')
             ->latest('id')
             ->limit(self::LIMIT)
             ->get();
 
         foreach ($entries as $entry) {
-            $change = $this->changeOf($entry, $attribute->code);
+            $change = $entry->attributeChange($attribute->code);
 
             if ($change !== null) {
                 $changes[] = $this->change($entry, $change['new'] ?? null);
@@ -49,28 +45,10 @@ final readonly class ValueHistoryQuery
         return $changes;
     }
 
-    /** @return array<array-key, mixed>|null */
-    private function changeOf(Activity $entry, string $code): ?array
-    {
-        $changes = $entry->properties->get(LabelledChangeLog::EVENT);
-
-        foreach (is_array($changes) ? $changes : [] as $change) {
-            if (is_array($change) && ($change['code'] ?? null) === $code) {
-                return $change;
-            }
-        }
-
-        return null;
-    }
-
     private function change(Activity $entry, mixed $new): ValueChange
     {
-        $source = match ($entry->source) {
-            CreationSource::ENRICHMENT => WriteSource::Enrichment,
-            CreationSource::AI => WriteSource::Ai,
-            default => WriteSource::User,
-        };
-        $member = $source === WriteSource::User ? $entry->causer : null;
+        $source = $entry->source?->writeSource() ?? WriteSource::User;
+        $member = $entry->source?->namesActor() === true ? null : $entry->causer;
         $value = ActivityValue::display($new);
 
         return new ValueChange(

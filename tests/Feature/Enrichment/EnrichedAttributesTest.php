@@ -32,6 +32,8 @@ use Relaticle\Chat\Tools\CustomAttribute\UpdateCustomAttributeTool;
 use Relaticle\CustomAttributes\CustomAttributes;
 use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
 use Relaticle\CustomAttributes\Enums\WriteSource;
+use Relaticle\CustomAttributes\Filament\Integration\Support\ValueMenuTarget;
+use Relaticle\CustomAttributes\Livewire\ValueMenu;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 use Relaticle\Enrichment\Actions\CreateEnrichedAttributes;
 use Relaticle\Enrichment\Actions\FillMappedAttributes;
@@ -249,6 +251,31 @@ it('fills only empty values and stamps them enrichment', function (): void {
 
     expect(mappedValue($company, $description))->toBeNull()
         ->and(mappedValue($company, $industry))->toBe('Typed by a member');
+});
+
+it('keeps a value cleared from the value menu empty, whoever wrote it', function (): void {
+    $this->artisan('enrichment:attributes', ['--force' => true])->assertSuccessful();
+    $description = enrichedAttribute($this->workspace, 'people', 'description');
+    $enriched = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
+    storedProfile($enriched, ['headline' => 'Head of Growth']);
+    $typed = enrichablePerson($this->user, 'ray@example.test', 'Ray Okafor');
+    $blank = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Sam Thomas', 'custom_attributes' => ['description' => null]]);
+    dispatch_sync(new FillEnrichedAttributes($this->workspace->id));
+    expect(mappedValue($enriched, $description))->toBe('Head of Growth');
+
+    livewire(ValueMenu::class)->call('paste', ValueMenuTarget::key($typed), $description->id, 'Typed by a member')->assertReturned(true);
+    foreach ([$enriched, $typed] as $person) {
+        livewire(ValueMenu::class)->call('clear', ValueMenuTarget::key($person), $description->id)->assertReturned(true);
+    }
+    foreach ([$typed, $blank] as $person) {
+        storedProfile($person, ['headline' => 'Head of Sales']);
+    }
+    dispatch_sync(new FillEnrichedAttributes($this->workspace->id));
+    $this->artisan('enrichment:attributes', ['--force' => true])->assertSuccessful();
+
+    expect(mappedValue($enriched, $description))->toBeNull()
+        ->and(mappedValue($typed, $description))->toBeNull()
+        ->and(mappedValue($blank, $description))->toBe('Head of Sales');
 });
 
 it('keeps a member\'s value written at the same moment as the fill', function (): void {

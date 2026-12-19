@@ -1010,6 +1010,32 @@ it('never refills a field a member cleared', function (): void {
         ->and($row->attempt)->toBe(1);
 });
 
+it('never fills a job title or company a member cleared before any lookup', function (): void {
+    Feature::deactivate(EmailIntegration::class);
+    $birch = Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Birch Group', 'custom_attributes' => ['domains' => ['birch.test']]]);
+    $calls = linkedinGateway()->fakeSequence('https://treg.to/call/*');
+    $lookUp = function (People $person) use ($calls): void {
+        linkedInMatch($calls, 'nora', [
+            'firstName' => 'Nora', 'lastName' => 'Reyes', 'currentPosition' => [['position' => 'Founder', 'companyName' => 'Birch Works']],
+        ], ['org_domain' => 'birch.test']);
+        enrichNow($person);
+    };
+    $untouched = enrichablePerson($this->user, 'nora@birch.test', 'Nora Reyes');
+    $lookUp($untouched);
+    expect(enrichedTitle($untouched))->toBe('Founder')
+        ->and($untouched->fresh()->company_id)->toBe($birch->id);
+
+    $cleared = enrichablePerson($this->user, 'nora@birch.test', 'Nora Reyes');
+    resolve(UpdatePeople::class)->execute($this->user, $cleared->fresh(), ['company_id' => $birch->id, 'custom_attributes' => ['job_title' => 'Director']]);
+    resolve(UpdatePeople::class)->execute($this->user, $cleared->fresh(), ['company_id' => null, 'custom_attributes' => ['job_title' => null]]);
+    $lookUp($cleared);
+
+    expect(enrichedTitle($cleared))->toBeNull()
+        ->and($cleared->fresh()->company_id)->toBeNull()
+        ->and(writtenTargets($cleared))->toBe(['linkedin'])
+        ->and(enrichmentRow($cleared)->status)->toBe(EnrichmentStatus::Applied);
+});
+
 it('stores eleven profile fields and nothing else', function (): void {
     $person = enrichablePerson($this->user, 'nora@birch.test', 'Nora Reyes');
     linkedInMatch(linkedinGateway()->fakeSequence('https://treg.to/call/*'), 'nora', [

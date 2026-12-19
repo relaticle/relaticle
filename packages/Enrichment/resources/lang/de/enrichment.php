@@ -34,6 +34,10 @@ return [
         'sources' => 'Quellen',
     ],
     'badge' => 'Angereichert',
+    'marker' => [
+        'enriched' => 'Dies ist ein angereichertes Attribut. Relaticle füllt es mit Daten von GetLeads, Descovo, Crawl4AI und HarvestAPI.',
+        'ai_autofill' => 'KI-Autofill',
+    ],
     'attributes' => [
         'location' => 'Standort',
         'description' => 'Beschreibung',

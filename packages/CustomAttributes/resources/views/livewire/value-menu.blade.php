@@ -11,20 +11,39 @@
         left: 0,
         press: null,
         pressedAt: null,
-        swallowClick: false,
+        longPressed: false,
+        swallowUntil: 0,
+        opener: null,
         cell(event) {
             return event.target.closest?.('[data-value-menu]')
                 ?? event.target.closest?.('.fi-ta-cell')?.querySelector('[data-value-menu]')
                 ?? null
         },
+        frame(cell) {
+            return cell?.closest('.fi-ta-cell') ?? cell
+        },
         open(cell, x, y) {
+            this.frame(this.target)?.removeAttribute('data-value-menu-active')
+            this.opener = this.frame(cell).contains(document.activeElement) ? document.activeElement : null
             this.target = cell
             this.record = cell.dataset.valueMenuRecord
             this.attribute = cell.dataset.valueMenu
             this.locked = cell.hasAttribute('data-value-menu-locked')
             this.history = false
             this.menu = true
-            this.$nextTick(() => this.place(this.$refs.menu, x, y))
+            this.frame(cell).setAttribute('data-value-menu-active', '')
+            this.$nextTick(() => {
+                this.place(this.$refs.menu, x, y)
+                this.items()[0]?.focus({ preventScroll: true })
+            })
+        },
+        items() {
+            return [...this.$refs.menu.querySelectorAll('[data-value-menu-item]:not([disabled])')]
+        },
+        step(by) {
+            const items = this.items()
+            const at = items.indexOf(document.activeElement)
+            items[(at + by + items.length) % items.length]?.focus({ preventScroll: true })
         },
         place(panel, x, y) {
             const room = 8
@@ -39,9 +58,17 @@
                 return
             }
             event.preventDefault()
+            if (event.clientX === 0 && event.clientY === 0) {
+                const rect = this.frame(cell).getBoundingClientRect()
+                this.open(cell, rect.left, rect.bottom)
+
+                return
+            }
             this.open(cell, event.clientX, event.clientY)
         },
         pressStart(event) {
+            this.longPressed = false
+            this.swallowUntil = 0
             if (event.pointerType === 'mouse') {
                 return
             }
@@ -52,7 +79,7 @@
             this.pressedAt = { x: event.clientX, y: event.clientY }
             this.press = setTimeout(() => {
                 this.press = null
-                this.swallowClick = true
+                this.longPressed = true
                 this.open(cell, this.pressedAt.x, this.pressedAt.y)
             }, 500)
         },
@@ -64,10 +91,14 @@
         pressEnd() {
             clearTimeout(this.press)
             this.press = null
+            if (this.longPressed) {
+                this.longPressed = false
+                this.swallowUntil = performance.now() + 400
+            }
         },
         click(event) {
-            if (this.swallowClick) {
-                this.swallowClick = false
+            if (performance.now() < this.swallowUntil) {
+                this.swallowUntil = 0
                 event.preventDefault()
                 event.stopPropagation()
             }
@@ -75,19 +106,34 @@
         close() {
             this.menu = false
             this.history = false
+            this.frame(this.target)?.removeAttribute('data-value-menu-active')
             this.target = null
+        },
+        escape() {
+            const frame = this.frame(this.target)
+            const opener = this.opener
+            this.close()
+            if (opener?.isConnected) {
+                opener.focus({ preventScroll: true })
+
+                return
+            }
+            if (frame?.isConnected) {
+                frame.hasAttribute('tabindex') || frame.setAttribute('tabindex', '-1')
+                frame.focus({ preventScroll: true })
+            }
         },
         notify(title, danger = false) {
             const notification = new window.FilamentNotification().title(title)
             ;(danger ? notification.danger() : notification.success()).send()
         },
-        refresh() {
-            const owner = this.target?.closest('[wire\\:id]')
+        refresh(target) {
+            const owner = target?.closest('[wire\\:id]')
             owner && window.Livewire.find(owner.getAttribute('wire:id'))?.$refresh()
         },
         async copy() {
-            const text = this.target?.innerText.trim() ?? ''
-            this.menu = false
+            const text = this.target?.dataset.valueMenuCopy ?? this.target?.innerText.trim() ?? ''
+            this.close()
             try {
                 await navigator.clipboard.writeText(text)
                 this.notify(@js(__('custom-attributes::custom-attributes.value_menu.copied')))
@@ -99,7 +145,8 @@
             if (this.locked) {
                 return
             }
-            this.menu = false
+            const target = this.target
+            this.close()
             let text = null
             try {
                 text = await navigator.clipboard.readText()
@@ -109,24 +156,28 @@
                 return
             }
             if (await this.$wire.paste(this.record, this.attribute, text)) {
-                this.refresh()
+                this.refresh(target)
             }
         },
         async clear() {
             if (this.locked) {
                 return
             }
-            this.menu = false
+            const target = this.target
+            this.close()
             if (await this.$wire.clear(this.record, this.attribute)) {
-                this.refresh()
+                this.refresh(target)
             }
         },
         async showHistory() {
-            const rect = this.target.getBoundingClientRect()
+            const rect = this.frame(this.target).getBoundingClientRect()
             this.menu = false
             this.loading = true
             this.history = true
-            this.$nextTick(() => this.placeBeside(rect))
+            this.$nextTick(() => {
+                this.placeBeside(rect)
+                this.$refs.history.focus({ preventScroll: true })
+            })
             await this.$wire.loadHistory(this.record, this.attribute)
             this.loading = false
             this.$nextTick(() => this.placeBeside(rect))
@@ -145,7 +196,7 @@
     x-on:pointerup.window="pressEnd()"
     x-on:pointercancel.window="pressEnd()"
     x-on:click.window.capture="click($event)"
-    x-on:keydown.escape.window="(menu || history) && close()"
+    x-on:keydown.escape.window="(menu || history) && escape()"
     x-on:resize.window="close()"
     x-on:scroll.window.capture="$event.target.closest?.('[data-value-history]') || close()"
     x-on:livewire:navigating.window="close()"
@@ -156,7 +207,9 @@
         x-cloak
         x-bind:class="{ 'hidden': ! menu }"
         x-bind:style="{ top: `${top}px`, left: `${left}px` }"
-        x-on:click.outside="menu = false"
+        x-on:click.outside="menu && ! history && close()"
+        x-on:keydown.arrow-down.prevent="step(1)"
+        x-on:keydown.arrow-up.prevent="step(-1)"
         role="menu"
         aria-label="{{ __('custom-attributes::custom-attributes.value_menu.label') }}"
         class="fi-dropdown-panel fi-value-menu"
@@ -202,10 +255,11 @@
         x-cloak
         x-bind:class="{ 'hidden': ! history }"
         x-bind:style="{ top: `${top}px`, left: `${left}px` }"
-        x-on:click.outside="$event.target.closest('[data-value-menu-item]') || (history = false)"
+        x-on:click.outside="$event.target.closest('[data-value-menu-item]') || close()"
         role="dialog"
+        tabindex="-1"
         aria-label="{{ __('custom-attributes::custom-attributes.history.title') }}"
-        class="fi-value-history fixed z-60 flex max-h-96 w-80 max-w-[calc(100vw-1rem)] flex-col rounded-menu bg-white shadow-lg ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10"
+        class="fi-value-history fixed z-60 flex outline-none max-h-96 w-80 max-w-[calc(100vw-1rem)] flex-col rounded-menu bg-white shadow-lg ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10"
         data-value-history
     >
         <p class="px-3 pt-3 pb-2 text-sm font-medium text-gray-950 dark:text-white">

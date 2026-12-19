@@ -34,7 +34,7 @@ final readonly class MergedActivityRenderer implements TimelineRenderer
         return view('activity-log.merged-activity', [
             'entry' => $entry,
             'summary' => $summary,
-            'actor' => in_array($source, [CreationSource::ENRICHMENT, CreationSource::AI], true) ? $source->getLabel() : $summary->causerName,
+            'actor' => $source?->namesActor() === true ? $source->getLabel() : $summary->causerName,
             'outcome' => $this->outcome($summary, $entry),
             'rows' => $this->rows($entry, $summary),
             'importFile' => is_string($importFile) ? $importFile : null,
@@ -75,7 +75,7 @@ final readonly class MergedActivityRenderer implements TimelineRenderer
             return null;
         }
 
-        if (in_array($source, [CreationSource::WEB, CreationSource::IMPORT, CreationSource::ENRICHMENT, CreationSource::AI], true)) {
+        if ($source->namesActor() || in_array($source, [CreationSource::WEB, CreationSource::IMPORT], true)) {
             return null;
         }
 
