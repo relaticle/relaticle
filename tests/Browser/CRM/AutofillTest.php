@@ -99,6 +99,12 @@ it('shows the confidence level, the reasoning and the links when the dot is hove
         ->assertSeeIn('[data-confidence-card]', 'High')
         ->assertSeeIn('[data-confidence-card]', 'The company blog announced it.')
         ->assertSeeIn('[data-confidence-card] [data-confidence-citation]', 'news.example.test')
+        ->rightClick($dot)
+        ->assertVisible('.fi-value-menu [data-value-menu-item="confidence"]')
+        ->click('.fi-value-menu [data-value-menu-item="confidence"]')
+        ->assertVisible('[data-confidence-card]')
+        ->keys('[data-confidence-card]', 'Escape')
+        ->assertMissing('[data-confidence-card]')
         ->assertNoJavaScriptErrors();
 });
 

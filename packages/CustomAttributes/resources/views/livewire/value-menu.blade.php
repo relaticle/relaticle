@@ -5,9 +5,10 @@
         record: null,
         attribute: null,
         locked: false,
+        hasConfidence: false,
         actions: [],
         hover: { cell: null, action: null, top: 0, left: 0 },
-        card: { cell: null, level: null, reasoning: '', citations: [], top: 0, left: 0 },
+        card: { cell: null, level: null, reasoning: '', citations: [], top: 0, left: 0, pinned: false },
         cardTimer: null,
         menu: false,
         history: false,
@@ -62,6 +63,7 @@
             this.record = cell.dataset.valueMenuRecord
             this.attribute = cell.dataset.valueMenu
             this.locked = cell.hasAttribute('data-value-menu-locked')
+            this.hasConfidence = (cell.hasAttribute('data-confidence') ? cell : cell.closest('[data-confidence]')) !== null
             this.actions = (cell.dataset.valueActions ?? '').split(' ').filter(Boolean)
             this.hideHover()
             this.hideCard()
@@ -147,9 +149,10 @@
             this.target = null
         },
         escape() {
-            const frame = this.frame(this.target)
+            const frame = this.frame(this.target ?? this.card.cell)
             const opener = this.opener
             this.close()
+            this.hideCard()
             if (opener?.isConnected) {
                 opener.focus({ preventScroll: true })
 
@@ -253,6 +256,9 @@
             this.cardTimer = null
         },
         pointerMove(event) {
+            if (this.card.pinned) {
+                return
+            }
             if (event.target.closest?.('[data-confidence-card]')) {
                 this.keepCard()
 
@@ -272,12 +278,22 @@
                 this.cardTimer = setTimeout(() => this.hideCard(), 200)
             }
         },
-        showCard(cell, dot) {
+        openConfidence() {
+            const cell = this.target?.hasAttribute('data-confidence') ? this.target : this.target?.closest('[data-confidence]')
+            if (! cell) {
+                return
+            }
+            const rect = this.frame(cell).getBoundingClientRect()
+            this.close()
+            this.showCard(cell, { x: rect.left + 12, y: rect.bottom }, true)
+            this.$nextTick(() => this.$refs.card.focus({ preventScroll: true }))
+        },
+        showCard(cell, dot, pinned = false) {
             let citations = []
             try {
                 citations = JSON.parse(cell.dataset.confidenceCitations ?? '[]').filter((url) => /^https?:\/\//i.test(url))
             } catch {}
-            this.card = { cell, at: this.spot(cell), level: cell.dataset.confidence, reasoning: cell.dataset.confidenceReasoning ?? '', citations, top: dot.y + 10, left: dot.x - 12 }
+            this.card = { cell, at: this.spot(cell), level: cell.dataset.confidence, reasoning: cell.dataset.confidenceReasoning ?? '', citations, top: dot.y + 10, left: dot.x - 12, pinned }
             this.$nextTick(() => {
                 const panel = this.$refs.card
                 this.card.left = Math.max(8, Math.min(this.card.left, window.innerWidth - panel.offsetWidth - 8))
@@ -287,7 +303,7 @@
         hideCard() {
             clearTimeout(this.cardTimer)
             this.cardTimer = null
-            this.card = { cell: null, level: null, reasoning: '', citations: [], top: 0, left: 0 }
+            this.card = { cell: null, level: null, reasoning: '', citations: [], top: 0, left: 0, pinned: false }
         },
         host(url) {
             try {
@@ -328,7 +344,7 @@
     x-on:pointerup.window="pressEnd()"
     x-on:pointercancel.window="pressEnd()"
     x-on:click.window.capture="click($event)"
-    x-on:keydown.escape.window="(menu || history) && escape()"
+    x-on:keydown.escape.window="(menu || history || card.cell) && escape()"
     x-on:resize.window="close(); hideHover(); hideCard()"
     x-on:scroll.window.capture="scrolled($event)"
     x-on:livewire:navigating.window="pressEnd(); close(); hideHover(); hideCard()"
@@ -381,6 +397,15 @@
             </div>
         @endif
         <div class="fi-dropdown-list">
+            <x-filament::dropdown.list.item
+                icon="lucide-info"
+                role="menuitem"
+                data-value-menu-item="confidence"
+                x-show="hasConfidence"
+                x-on:click="openConfidence()"
+            >
+                {{ __('custom-attributes::custom-attributes.value_menu.confidence') }}
+            </x-filament::dropdown.list.item>
             <x-filament::dropdown.list.item icon="lucide-history" role="menuitem" data-value-menu-item="history" x-on:click="showHistory()">
                 {{ __('custom-attributes::custom-attributes.value_menu.history') }}
             </x-filament::dropdown.list.item>
@@ -484,11 +509,13 @@
         x-cloak
         x-show="card.cell !== null"
         x-bind:style="{ top: `${card.top}px`, left: `${card.left}px` }"
-        x-on:pointerleave="cardTimer || (cardTimer = setTimeout(() => hideCard(), 200))"
+        x-on:pointerleave="! card.pinned && ! cardTimer && (cardTimer = setTimeout(() => hideCard(), 200))"
+        x-on:click.outside="card.pinned && ! $event.target.closest('[data-value-menu-item]') && hideCard()"
         role="dialog"
+        tabindex="-1"
         aria-label="{{ __('custom-attributes::custom-attributes.confidence.title') }}"
         data-confidence-card
-        class="fixed z-60 w-72 max-w-[calc(100vw-1rem)] rounded-menu bg-white p-3 shadow-lg ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10"
+        class="fixed z-60 w-72 max-w-[calc(100vw-1rem)] rounded-menu bg-white p-3 outline-none shadow-lg ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10"
     >
         <p class="flex items-center gap-2 text-sm font-medium text-gray-950 dark:text-white">
             <span class="size-2 shrink-0 rounded-full" x-bind:data-confidence-level="card.level"></span>

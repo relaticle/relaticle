@@ -707,6 +707,21 @@ it('counts unaffordable open attributes in the partial credits notice on a recor
     autofillOnPage($person)->assertNotified(__('enrichment::enrichment.autofill.partial', ['queued' => 1, 'count' => 2]));
 });
 
+it('skips an unaffordable Web agent attribute and still runs cheaper attributes in the same record run', function (): void {
+    autofillMeter($this->workspace, 5);
+    $news = autofillAttribute($this->workspace, 'News', kind: AutofillType::WebAgent);
+    $summary = autofillAttribute($this->workspace, 'Summary');
+    $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
+    Queue::fake();
+
+    autofillOnPage($person)->assertNotified(__('enrichment::enrichment.autofill.partial', ['queued' => 1, 'count' => 2]));
+
+    Queue::assertPushed(FillWithAi::class, 1);
+    expect(autofillRow($person, $summary)->status)->toBe(EnrichmentStatus::Queued)
+        ->and(Enrichment::query()->forRecord($person)->where('custom_attribute_id', $news->getKey())->exists())->toBeFalse()
+        ->and(autofillBalance($this->workspace))->toBe(4);
+});
+
 it('leaves a value already in flight out of the record confirmation', function (): void {
     autofillMeter($this->workspace, 100);
     $summary = autofillAttribute($this->workspace, 'Summary');

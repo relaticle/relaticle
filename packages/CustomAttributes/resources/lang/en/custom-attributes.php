@@ -299,6 +299,7 @@ return [
         'label' => 'Value options',
         'copy' => 'Copy',
         'paste' => 'Paste',
+        'confidence' => 'View confidence',
         'history' => 'View edit history',
         'clear' => 'Clear value',
         'copied' => 'Copied to the clipboard',

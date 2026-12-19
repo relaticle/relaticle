@@ -241,19 +241,13 @@ final class AutofillActions
             return [];
         }
 
-        // A Web agent attribute without the web stops only itself; running out of credits stops the rest.
+        // A Web agent attribute without the web or credits stops only itself so cheaper attributes still run.
         [$queued, $open, $short, $web, $records] = [0, 0, false, false, []];
         foreach ($attributes as $attribute) {
-            if ($short) {
-                $open += AttributesAutofill::runnable(self::workspace(), $attribute) ? self::openCount($attribute, $recordIds) : 0;
-
-                continue;
-            }
-
             $result = resolve(RunAutofill::class)->execute($user, $attribute, $recordIds);
             [$queued, $open, $records] = [$queued + $result['queued'], $open + $result['open'], [...$records, ...$result['records']]];
             $web = $web || $result['error'] === 'web';
-            $short = $result['error'] === 'credits';
+            $short = $short || $result['error'] === 'credits';
         }
 
         if ($web) {

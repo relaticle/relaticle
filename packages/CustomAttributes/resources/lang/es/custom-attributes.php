@@ -299,6 +299,7 @@ return [
         'label' => 'Opciones del valor',
         'copy' => 'Copiar',
         'paste' => 'Pegar',
+        'confidence' => 'Ver confianza',
         'history' => 'Ver historial de cambios',
         'clear' => 'Borrar valor',
         'copied' => 'Copiado al portapapeles',

@@ -299,6 +299,7 @@ return [
         'label' => 'Wertoptionen',
         'copy' => 'Kopieren',
         'paste' => 'Einfügen',
+        'confidence' => 'Konfidenz anzeigen',
         'history' => 'Bearbeitungsverlauf anzeigen',
         'clear' => 'Wert löschen',
         'copied' => 'In die Zwischenablage kopiert',

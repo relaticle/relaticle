@@ -299,6 +299,7 @@ return [
         'label' => 'Options de la valeur',
         'copy' => 'Copier',
         'paste' => 'Coller',
+        'confidence' => 'Voir la confiance',
         'history' => 'Voir l\'historique des modifications',
         'clear' => 'Effacer la valeur',
         'copied' => 'Copié dans le presse-papiers',
