@@ -31,6 +31,7 @@ use Filament\Actions\ActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Field;
 use Filament\Infolists\Components\Entry;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
@@ -82,6 +83,9 @@ trait HasRecordPageLayout
 
     #[Locked]
     public ?string $editingField = null;
+
+    #[Locked]
+    public ?string $editingRow = null;
 
     /** @var array<string, mixed>|null */
     public ?array $inlineEditData = [];
@@ -156,6 +160,7 @@ trait HasRecordPageLayout
                     'class' => 'fi-record-layout',
                     'x-data' => 'recordLayout',
                 ]),
+            View::make('filament.app.inline-edit-status'),
         ]);
     }
 
@@ -283,10 +288,10 @@ trait HasRecordPageLayout
         return $schema
             ->model($this->crmRecord())
             ->statePath('inlineEditData')
-            ->components($field instanceof EditableField ? [$field->component($schema, static::getResource())] : []);
+            ->components($field instanceof EditableField ? [$field->component($schema, static::getResource(), fn (Field $component): Field => EditableField::inPlace($component, $this->saveInlineEdit(...)))] : []);
     }
 
-    public function startInlineEdit(string $field): void
+    public function startInlineEdit(string $field, ?string $row = null): void
     {
         $editable = $this->guardedField($field);
 
@@ -295,6 +300,7 @@ trait HasRecordPageLayout
         }
 
         $this->editingField = $field;
+        $this->editingRow = $row;
         $this->editLoadedAt = $this->crmRecord()->updated_at?->toIso8601String();
         unset($this->cachedSchemas['inlineEditForm']);
 
@@ -322,6 +328,7 @@ trait HasRecordPageLayout
     public function cancelInlineEdit(): void
     {
         $this->editingField = null;
+        $this->editingRow = null;
         $this->inlineEditData = [];
     }
 
@@ -330,7 +337,7 @@ trait HasRecordPageLayout
         $editable = $this->guardedField($field);
         abort_unless($editable instanceof EditableField, 403);
 
-        $previous = [$this->editingField, $this->editLoadedAt, $this->inlineEditData];
+        $previous = [$this->editingField, $this->editingRow, $this->editLoadedAt, $this->inlineEditData];
 
         $this->editingField = $field;
         $this->editLoadedAt = $loadedAt;
@@ -342,7 +349,7 @@ trait HasRecordPageLayout
         } catch (ValidationException $exception) {
             Notification::make()->danger()->title((string) collect($exception->errors())->flatten()->first())->send();
         } finally {
-            [$this->editingField, $this->editLoadedAt, $this->inlineEditData] = $previous;
+            [$this->editingField, $this->editingRow, $this->editLoadedAt, $this->inlineEditData] = $previous;
             unset($this->cachedSchemas['inlineEditForm']);
         }
     }
@@ -369,6 +376,7 @@ trait HasRecordPageLayout
         }
 
         $this->refreshRecordPage();
+        $this->dispatch('inline-edit-saved');
         Notification::make()->success()->title(__('filament/record-page.inline_edit.saved'))->send();
 
         return true;

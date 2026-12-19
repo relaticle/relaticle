@@ -76,7 +76,7 @@ final readonly class EditableField
         return Gate::allows('update', $record);
     }
 
-    public static function mountJs(string $key): string
+    private static function mountJs(string $key): string
     {
         return '$wire.mountAction('.Js::from(self::ACTION).', '.Js::from(['field' => $key]).')';
     }
@@ -89,30 +89,35 @@ final readonly class EditableField
             return $entry;
         }
 
-        $mount = self::mountJs($key);
-        $guarded = "if (! \$event.target.closest('a, button')) { \$event.preventDefault(); ".$mount.' }';
         $pencil = svg('lucide-pencil', 'fi-editable-pencil size-menu-icon')->toHtml();
+        $attributes = ['data-editable-field' => $key, 'data-loaded-at' => $record->updated_at?->toIso8601String()];
 
         if ($entry instanceof RecordChipEntry) {
-            $button = '<button type="button" class="fi-editable-pencil-button" aria-label="'.__('filament/record-page.inline_edit.edit', ['field' => e($entry->getLabel())]).'" x-on:click="'.e($mount).'">'.$pencil.'</button>';
+            $button = '<button type="button" class="fi-editable-pencil-button" aria-label="'.__('filament/record-page.inline_edit.edit', ['field' => e($entry->getLabel())]).'" x-on:click="'.e(self::mountJs($key)).'">'.$pencil.'</button>';
 
             return $entry
                 ->afterContent(new HtmlString($button))
-                ->extraEntryWrapperAttributes(['data-editable-field' => $key, 'data-loaded-at' => $record->updated_at?->toIso8601String(), 'class' => 'fi-editable-linked'], merge: true);
+                ->extraEntryWrapperAttributes([...$attributes, 'class' => 'fi-editable-linked'], merge: true);
         }
 
         return $entry
             ->afterContent(new HtmlString($pencil))
-            ->extraEntryWrapperAttributes([
-                'data-editable-field' => $key,
-                'data-loaded-at' => $record->updated_at?->toIso8601String(),
-                'role' => 'button',
-                'tabindex' => '0',
-                'class' => 'fi-editable-entry',
-                'x-on:click' => $guarded,
-                'x-on:keydown.enter' => $guarded,
-                'x-on:keydown.space' => $guarded,
+            ->entryWrapperView('filament.app.inline-edit-entry')
+            ->extraEntryWrapperAttributes($attributes, merge: true);
+    }
+
+    public static function inPlace(Field $field, Closure $save): Field
+    {
+        $field->hiddenLabel();
+
+        if ($field instanceof TextInput) {
+            return $field->extraInputAttributes([
+                'x-on:keydown.enter.prevent' => 'save()',
+                'x-on:blur' => 'saveOnBlur($el)',
             ], merge: true);
+        }
+
+        return $field->live()->afterStateUpdated($save);
     }
 
     /**

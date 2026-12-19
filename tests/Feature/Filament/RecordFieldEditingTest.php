@@ -258,7 +258,7 @@ it('marks the stage bar as editable', function (): void {
 
     livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
         ->assertSeeHtml('fi-record-stage-button')
-        ->assertSeeHtml('editField')
+        ->assertSeeHtml('saveFieldValue')
         ->assertSeeHtml('custom_attributes.stage');
 });
 
@@ -336,7 +336,7 @@ it('lets a link inside an editable value keep its own click', function (): void 
     $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
 
     livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
-        ->assertSeeHtml("closest('a, button')");
+        ->assertSeeHtml('closest(&#039;a, button&#039;)');
 });
 
 it('saves a text custom attribute in place', function (): void {
@@ -349,9 +349,22 @@ it('saves a text custom attribute in place', function (): void {
         ->set('inlineEditData.custom_attributes.deal_code', 'NEW-002')
         ->call('saveInlineEdit')
         ->assertSet('editingField', null)
+        ->assertDispatched('inline-edit-saved')
         ->assertSee('NEW-002');
 
     expect(customValue($opportunity, $code))->toBe('NEW-002');
+});
+
+it('draws the editor only in the row that opened it', function (): void {
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
+
+    $html = livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->call('startInlineEdit', 'custom_attributes.amount', 'content.relationManagerTabs.custom_attributes.amount')
+        ->assertSet('editingRow', 'content.relationManagerTabs.custom_attributes.amount')
+        ->html();
+
+    expect(substr_count($html, 'id="inlineEditForm.custom_attributes.amount"'))->toBe(1)
+        ->and(substr_count($html, 'fi-inline-editing'))->toBe(1);
 });
 
 it('stores null when a select is cleared in place', function (): void {

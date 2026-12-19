@@ -47,7 +47,10 @@ return [
     'inline_edit' => [
         'save' => 'Speichern',
         'edit' => ':field bearbeiten',
+        'saving' => 'Wird gespeichert…',
         'saved' => 'Gespeichert',
+        'failed' => 'Diese Änderung wurde nicht gespeichert.',
+        'retry' => 'Erneut versuchen',
         'stale' => 'Jemand hat diesen Eintrag geändert. Prüfe die aktuellen Werte und versuche es erneut.',
     ],
     'empty' => '—',

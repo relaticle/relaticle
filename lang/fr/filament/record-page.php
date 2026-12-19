@@ -47,7 +47,10 @@ return [
     'inline_edit' => [
         'save' => 'Enregistrer',
         'edit' => 'Modifier :field',
+        'saving' => 'Enregistrement…',
         'saved' => 'Enregistré',
+        'failed' => "Cette modification n'a pas été enregistrée.",
+        'retry' => 'Réessayer',
         'stale' => "Quelqu'un d'autre a modifié cet enregistrement. Vérifiez les valeurs actuelles et réessayez.",
     ],
     'empty' => '—',

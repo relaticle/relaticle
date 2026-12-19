@@ -1,0 +1,173 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Filament\Components\Infolists\EditableField;
+use App\Models\Company;
+use App\Models\CustomAttribute;
+use App\Models\Opportunity;
+use App\Models\User;
+use App\Support\CurrentWorkspace;
+use Pest\Browser\Api\AwaitableWebpage;
+
+mutates(EditableField::class);
+
+beforeEach(function (): void {
+    $this->withVite();
+
+    $this->user = User::factory()->withWorkspace()->create();
+    $this->workspace = $this->user->ownedWorkspaces()->first();
+});
+
+function inlineAttribute(object $test, string $code, string $type, array $settings = []): CustomAttribute
+{
+    return CustomAttribute::factory()->create([
+        'tenant_id' => $test->workspace->getKey(),
+        'entity_type' => 'opportunity',
+        'type' => $type,
+        'code' => $code,
+        'name' => ucfirst(str_replace('_', ' ', $code)),
+        'settings' => $settings,
+        'sort_order' => -1,
+    ]);
+}
+
+function inlineOpportunity(object $test, array $customAttributes = []): Opportunity
+{
+    return resolve(CurrentWorkspace::class)->within($test->workspace, fn (): Opportunity => Opportunity::factory()
+        ->recycle([$test->user, $test->workspace])
+        ->create(['custom_attributes' => $customAttributes]));
+}
+
+function inlineValue(object $test, Opportunity $opportunity, CustomAttribute $attribute): mixed
+{
+    return resolve(CurrentWorkspace::class)->within($test->workspace, fn (): mixed => $opportunity->fresh()->load('customAttributeValues.customAttribute')->getCustomAttributeValue($attribute));
+}
+
+function opportunityPage(object $test, Opportunity $opportunity, int $width = 1440, int $height = 900): AwaitableWebpage
+{
+    return visitAs($test->user, "/app/{$test->workspace->slug}/opportunities/{$opportunity->getKey()}", $width, $height);
+}
+
+function inlineRow(string $code): string
+{
+    return "[data-editable-field=\"custom_attributes.{$code}\"]";
+}
+
+it('edits a text attribute in place with Enter', function (): void {
+    $code = inlineAttribute($this, 'deal_code', 'text');
+    $opportunity = inlineOpportunity($this, ['deal_code' => 'OLD-001']);
+
+    $page = opportunityPage($this, $opportunity)->click(inlineRow('deal_code'));
+    waitUntil($page, sprintf('document.activeElement?.matches(`%s input`) === true', inlineRow('deal_code')));
+
+    $page->type(inlineRow('deal_code').' input', 'NEW-002')->keys(inlineRow('deal_code').' input', 'Enter');
+    waitUntil($page, sprintf('document.querySelector(`%1$s input`) === null && document.querySelector(`%1$s`).textContent.includes("NEW-002")', inlineRow('deal_code')));
+
+    $page->assertNoJavaScriptErrors();
+    expect(inlineValue($this, $opportunity, $code))->toBe('NEW-002');
+});
+
+it('opens the editor from the keyboard', function (): void {
+    inlineAttribute($this, 'deal_code', 'text');
+    $opportunity = inlineOpportunity($this, ['deal_code' => 'OLD-001']);
+
+    $page = opportunityPage($this, $opportunity);
+    $page->script(sprintf('document.querySelector(`%s`).focus()', inlineRow('deal_code')));
+    $page->keys(inlineRow('deal_code'), 'Enter');
+
+    waitUntil($page, sprintf('document.querySelector(`%s input`)?.checkVisibility() === true', inlineRow('deal_code')));
+});
+
+it('cancels with Escape and restores the value', function (): void {
+    $code = inlineAttribute($this, 'deal_code', 'text');
+    $opportunity = inlineOpportunity($this, ['deal_code' => 'OLD-001']);
+
+    $page = opportunityPage($this, $opportunity)->click(inlineRow('deal_code'));
+    waitUntil($page, sprintf('document.activeElement?.matches(`%s input`) === true', inlineRow('deal_code')));
+
+    $page->type(inlineRow('deal_code').' input', 'MINE')->keys(inlineRow('deal_code').' input', 'Escape');
+    waitUntil($page, sprintf('document.querySelector(`%1$s input`) === null && document.querySelector(`%1$s`).textContent.includes("OLD-001")', inlineRow('deal_code')));
+
+    expect(inlineValue($this, $opportunity, $code))->toBe('OLD-001');
+});
+
+it('saves a select on pick', function (): void {
+    $pick = inlineAttribute($this, 'stage_pick', 'select');
+    $first = $pick->options()->create(['tenant_id' => $this->workspace->getKey(), 'name' => 'Alpha', 'sort_order' => 1]);
+    $second = $pick->options()->create(['tenant_id' => $this->workspace->getKey(), 'name' => 'Beta', 'sort_order' => 2]);
+    $opportunity = inlineOpportunity($this, ['stage_pick' => $first->getKey()]);
+
+    $page = opportunityPage($this, $opportunity)->click(inlineRow('stage_pick'));
+    waitUntil($page, sprintf('document.querySelector(`%s select`) !== null', inlineRow('stage_pick')));
+
+    $page->select(inlineRow('stage_pick').' select', 'Beta');
+    waitUntil($page, sprintf('document.querySelector(`%1$s select`) === null && document.querySelector(`%1$s`).textContent.includes("Beta")', inlineRow('stage_pick')));
+
+    expect(inlineValue($this, $opportunity, $pick))->toBe($second->getKey());
+});
+
+it('keeps the editor open on a validation error', function (): void {
+    $code = inlineAttribute($this, 'deal_code', 'text', ['unique_per_entity_type' => true]);
+    inlineOpportunity($this, ['deal_code' => 'TAKEN']);
+    $opportunity = inlineOpportunity($this, ['deal_code' => 'OLD-001']);
+
+    $page = opportunityPage($this, $opportunity)->click(inlineRow('deal_code'));
+    waitUntil($page, sprintf('document.activeElement?.matches(`%s input`) === true', inlineRow('deal_code')));
+
+    $page->type(inlineRow('deal_code').' input', 'TAKEN')->keys(inlineRow('deal_code').' input', 'Enter');
+    waitUntil($page, sprintf('document.querySelector(`%s .fi-fo-field-wrp-error-message`)?.checkVisibility() === true', inlineRow('deal_code')));
+
+    expect($page->script(sprintf('document.querySelector(`%s input`).value', inlineRow('deal_code'))))->toBe('TAKEN')
+        ->and(inlineValue($this, $opportunity, $code))->toBe('OLD-001');
+});
+
+it('saves the stage from the stage bar', function (): void {
+    $stage = CustomAttribute::query()->withoutGlobalScopes()->where('tenant_id', $this->workspace->getKey())->where('entity_type', 'opportunity')->where('code', 'stage')->firstOrFail();
+    [$first, $second] = $stage->options()->withoutGlobalScopes()->orderBy('sort_order')->get()->all();
+    $opportunity = inlineOpportunity($this, ['stage' => $first->getKey()]);
+
+    $page = opportunityPage($this, $opportunity);
+    $page->script('document.querySelectorAll(".fi-record-stage-button")[1].click()');
+    waitUntil($page, sprintf('document.querySelector(".fi-record-stage-name")?.textContent.trim() === %s', json_encode($second->name)));
+
+    expect(inlineValue($this, $opportunity, $stage))->toBe($second->getKey());
+});
+
+it('opens the modal for a multi-select', function (): void {
+    inlineAttribute($this, 'tags_pick', 'multi-select');
+    $opportunity = inlineOpportunity($this);
+
+    $page = opportunityPage($this, $opportunity)->click(inlineRow('tags_pick'));
+
+    waitUntil($page, 'document.querySelector(".fi-inline-edit-modal")?.checkVisibility() === true');
+});
+
+it('keeps a link inside an editable value navigating instead of opening the editor', function (): void {
+    $company = resolve(CurrentWorkspace::class)->within($this->workspace, fn (): Company => Company::factory()
+        ->recycle([$this->user, $this->workspace])
+        ->create(['custom_attributes' => ['linkedin' => ['https://www.linkedin.com/company/northwind']]]));
+
+    $page = visitAs($this->user, "/app/{$this->workspace->slug}/companies/{$company->getKey()}", 1440, 900);
+    $link = '#record-details '.inlineRow('linkedin').' a';
+    $page->script("document.querySelector(`{$link}`).addEventListener('click', (event) => { event.preventDefault(); window.linkClicked = true })");
+    $page->click($link);
+
+    $page->wait(1.2)->assertScript('window.linkClicked === true && document.querySelector(".fi-inline-edit-modal")?.checkVisibility() !== true && document.querySelector(`[data-editable-field="custom_attributes.linkedin"] input`) === null', true);
+});
+
+it('fits the in-place editor on a phone', function (): void {
+    $pick = inlineAttribute($this, 'stage_pick', 'select', ['enable_option_colors' => true]);
+    $pick->options()->create(['tenant_id' => $this->workspace->getKey(), 'name' => 'Alpha', 'sort_order' => 1]);
+    $opportunity = inlineOpportunity($this);
+
+    $page = opportunityPage($this, $opportunity, 390, 844)->click(inlineRow('stage_pick'));
+    waitUntil($page, sprintf('document.querySelector(`%s .fi-select-input-btn`) !== null', inlineRow('stage_pick')));
+    $page->click(inlineRow('stage_pick').' .fi-select-input-btn');
+    waitUntil($page, sprintf('document.querySelector(`%s .fi-dropdown-panel`)?.checkVisibility() === true', inlineRow('stage_pick')));
+
+    $bounds = $page->script(sprintf('(() => { const box = document.querySelector(`%s .fi-dropdown-panel`).getBoundingClientRect(); return box.left >= 0 && box.right <= window.innerWidth; })()', inlineRow('stage_pick')));
+
+    expect($bounds)->toBeTrue()
+        ->and($page->script('document.documentElement.scrollWidth <= document.documentElement.clientWidth'))->toBeTrue();
+});

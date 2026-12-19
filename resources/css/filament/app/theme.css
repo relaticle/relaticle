@@ -1469,7 +1469,7 @@ html.fi-record-stacked .fi-record-layout {
     }
 
     .fi-record-stage-button {
-        @apply absolute inset-0 cursor-pointer rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-primary-500;
+        @apply absolute inset-x-0 -inset-y-1.5 cursor-pointer rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-primary-500;
     }
 
     .fi-record-overview-activity {
@@ -3126,4 +3126,30 @@ html.fi-record-stacked .fi-record-layout {
 
 .fi-inline-edit-modal .fi-fo-field-label-ctn {
     @apply sr-only;
+}
+
+.fi-inline-editing {
+    & .fi-in-entry-content-ctn {
+        @apply items-center gap-2;
+    }
+
+    & .fi-in-entry-content {
+        @apply flex min-w-0 flex-1 flex-wrap items-center gap-x-2;
+    }
+
+    & .fi-inline-edit-control {
+        @apply -my-2 min-w-0 flex-1;
+    }
+
+    & .fi-in-entry-content-ctn > .fi-sc {
+        @apply hidden;
+    }
+}
+
+.fi-inline-edit-saving {
+    @apply size-4 shrink-0 text-gray-400 dark:text-gray-500;
+}
+
+.fi-inline-edit-failed {
+    @apply mt-3 flex basis-full items-center gap-2 text-xs text-danger-600 dark:text-danger-400;
 }

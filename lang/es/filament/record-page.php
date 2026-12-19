@@ -47,7 +47,10 @@ return [
     'inline_edit' => [
         'save' => 'Guardar',
         'edit' => 'Editar :field',
+        'saving' => 'Guardando…',
         'saved' => 'Guardado',
+        'failed' => 'Este cambio no se guardó.',
+        'retry' => 'Reintentar',
         'stale' => 'Alguien más modificó este registro. Revisa los valores actuales e inténtalo de nuevo.',
     ],
     'empty' => '—',
