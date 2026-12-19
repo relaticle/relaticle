@@ -6,6 +6,7 @@ use App\Actions\Auth\CompleteAuthentication;
 use App\Actions\Auth\VerifyMfa;
 use App\Actions\Auth\VerifyTotpCode;
 use App\Enums\AuthMethod;
+use App\Http\Controllers\Auth\MfaEnrollmentConfirmationController;
 use App\Models\User;
 use App\Support\Auth\AuthenticationSession;
 use Illuminate\Support\Facades\Auth;
@@ -15,7 +16,7 @@ use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Fortify;
 use PragmaRX\Google2FA\Google2FA;
 
-mutates(CompleteAuthentication::class, AuthenticationSession::class, VerifyMfa::class, VerifyTotpCode::class);
+mutates(CompleteAuthentication::class, AuthenticationSession::class, VerifyMfa::class, VerifyTotpCode::class, MfaEnrollmentConfirmationController::class);
 
 test('completing authentication rotates the session id so a fixated session cannot be reused', function (): void {
     $user = User::factory()->withWorkspace()->create();
@@ -100,20 +101,38 @@ test('a next-step code is accepted once and refused after', function (): void {
     $this->assertGuest();
 });
 
-test('a code that confirmed enrolment through the direct Fortify route is refused at the sign-in challenge', function (): void {
-    $user = User::factory()->withWorkspace()->create();
+function startDirectMfaEnrollment(User $user): string
+{
     $secret = resolve(Google2FA::class)->generateSecretKey();
     $user->forceFill([
         'two_factor_secret' => Fortify::currentEncrypter()->encrypt($secret),
         'two_factor_recovery_codes' => Fortify::currentEncrypter()->encrypt(json_encode(['recovery-code'])),
     ])->save();
-    $code = resolve(Google2FA::class)->getCurrentOtp($secret);
 
-    $this->actingAs($user);
+    test()->actingAs($user);
     AuthenticationSession::markComplete($user);
-    $this->withSession(['auth.password_confirmed_at' => time()]);
+    test()->withSession(['auth.password_confirmed_at' => time()]);
     AuthenticationSession::startOperation($user, 'manage_mfa', 'confirm');
     AuthenticationSession::proveOperation($user, 'manage_mfa', 'confirm');
+
+    return $secret;
+}
+
+test('the direct Fortify enrolment route refuses a missing or wrong code and leaves MFA off', function (array $payload): void {
+    $user = User::factory()->withWorkspace()->create();
+    startDirectMfaEnrollment($user);
+
+    $this->postJson(route('two-factor.confirm'), $payload)->assertUnprocessable()->assertJsonValidationErrors('code');
+
+    expect($user->fresh()->hasEnabledTwoFactorAuthentication())->toBeFalse();
+})->with([
+    'no code' => [[]],
+    'a wrong code' => [['code' => 'not-a-code']],
+]);
+
+test('a code that confirmed enrolment through the direct Fortify route is refused at the sign-in challenge', function (): void {
+    $user = User::factory()->withWorkspace()->create();
+    $code = resolve(Google2FA::class)->getCurrentOtp(startDirectMfaEnrollment($user));
 
     $this->postJson(route('two-factor.confirm'), ['code' => $code])->assertOk();
     expect($user->fresh()->hasEnabledTwoFactorAuthentication())->toBeTrue();
