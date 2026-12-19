@@ -59,6 +59,7 @@ final class ShowcaseFixture implements WorkspaceFixture
     public function __construct(
         private readonly ShowcaseMail $mail,
         private readonly ShowcaseAssistant $assistant,
+        private readonly ShowcaseEnrichment $enrichment,
     ) {}
 
     public function seed(Workspace $workspace): string
@@ -80,10 +81,11 @@ final class ShowcaseFixture implements WorkspaceFixture
             $this->invitation($workspace);
 
             $missing = $this->logos();
+            $enrichment = $this->enrichment->seed($workspace, $this->members['marcus'], $this->records);
             $this->mail->seed($workspace, $this->members);
             $this->assistant->seed($workspace, $this->members, $this->records);
 
-            return $missing === 0 ? '' : "{$missing} companies have no logo: set LOGO_FINDER_URL and LOGO_FINDER_KEY";
+            return implode('. ', array_filter([$missing === 0 ? '' : "{$missing} companies have no logo: set LOGO_FINDER_URL and LOGO_FINDER_KEY", $enrichment]));
         });
     }
 
