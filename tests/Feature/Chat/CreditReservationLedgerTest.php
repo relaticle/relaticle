@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\SelfHostedEntitlements;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Laravel\Ai\Responses\Data\TextUsage;
 use Laravel\Pennant\Feature;
 use Relaticle\Chat\Commands\ReleaseOrphanedReservationsCommand;
@@ -130,6 +131,94 @@ it('leaves an autofill hold waiting in the queue to autofill', function (): void
 
     expect($service->getBalance($workspace))->toBe($before - 10)
         ->and(AiCreditTransaction::query()->where('idempotency_key', 'resolve-autofill-01row-1')->exists())->toBeFalse()
+        ->and(Artisan::output())->toContain('Refunded 0 orphaned reservations.');
+});
+
+it('refunds an autofill hold older than 24 hours when its enrichment row is no longer active', function (): void {
+    withHostedBilling();
+
+    $user = User::factory()->withPersonalWorkspace()->create();
+    $workspace = $user->currentWorkspace;
+    $service = app(CreditService::class);
+    $service->resetPeriod($workspace);
+    $before = $service->getBalance($workspace);
+
+    $failedId = (string) Str::ulid();
+    DB::table('enrichments')->insert([
+        'id' => $failedId,
+        'workspace_id' => $workspace->getKey(),
+        'record_type' => 'company',
+        'record_id' => (string) Str::ulid(),
+        'kind' => 'attributes_autofill',
+        'status' => 'failed',
+        'source' => 'web',
+        'attempt' => 1,
+        'created_at' => now()->subHours(25),
+        'updated_at' => now()->subHours(25),
+    ]);
+
+    $service->reserveCredit($workspace, reservationKey: "reserve-autofill-{$failedId}-1", userId: (string) $user->getKey(), credits: 6);
+    $service->reserveCredit($workspace, reservationKey: 'reserve-autofill-missing-1', userId: (string) $user->getKey(), credits: 4);
+    AiCreditTransaction::query()
+        ->whereIn('idempotency_key', ["reserve-autofill-{$failedId}-1", 'reserve-autofill-missing-1'])
+        ->update(['created_at' => now()->subHours(25)]);
+
+    Artisan::call('chat:release-orphaned-reservations', ['--age' => 30]);
+
+    expect($service->getBalance($workspace))->toBe($before)
+        ->and(AiCreditTransaction::query()->where('idempotency_key', "resolve-autofill-{$failedId}-1")->where('metadata->cause', 'orphaned')->exists())->toBeTrue()
+        ->and(AiCreditTransaction::query()->where('idempotency_key', 'resolve-autofill-missing-1')->where('metadata->cause', 'orphaned')->exists())->toBeTrue()
+        ->and(Artisan::output())->toContain('Refunded 2 orphaned reservations.');
+});
+
+it('keeps an autofill hold older than 24 hours while its enrichment attempt is still queued or running', function (): void {
+    withHostedBilling();
+
+    $user = User::factory()->withPersonalWorkspace()->create();
+    $workspace = $user->currentWorkspace;
+    $service = app(CreditService::class);
+    $service->resetPeriod($workspace);
+    $before = $service->getBalance($workspace);
+
+    $queuedId = (string) Str::ulid();
+    $runningId = (string) Str::ulid();
+    DB::table('enrichments')->insert([
+        [
+            'id' => $queuedId,
+            'workspace_id' => $workspace->getKey(),
+            'record_type' => 'company',
+            'record_id' => (string) Str::ulid(),
+            'kind' => 'attributes_autofill',
+            'status' => 'queued',
+            'source' => 'web',
+            'attempt' => 1,
+            'created_at' => now()->subHours(25),
+            'updated_at' => now()->subHours(25),
+        ],
+        [
+            'id' => $runningId,
+            'workspace_id' => $workspace->getKey(),
+            'record_type' => 'company',
+            'record_id' => (string) Str::ulid(),
+            'kind' => 'attributes_autofill',
+            'status' => 'running',
+            'source' => 'web',
+            'attempt' => 2,
+            'created_at' => now()->subHours(25),
+            'updated_at' => now()->subHours(25),
+        ],
+    ]);
+
+    $service->reserveCredit($workspace, reservationKey: "reserve-autofill-{$queuedId}-1", userId: (string) $user->getKey(), credits: 6);
+    $service->reserveCredit($workspace, reservationKey: "reserve-autofill-{$runningId}-2", userId: (string) $user->getKey(), credits: 4);
+    AiCreditTransaction::query()
+        ->whereIn('idempotency_key', ["reserve-autofill-{$queuedId}-1", "reserve-autofill-{$runningId}-2"])
+        ->update(['created_at' => now()->subHours(25)]);
+
+    Artisan::call('chat:release-orphaned-reservations', ['--age' => 30]);
+
+    expect($service->getBalance($workspace))->toBe($before - 10)
+        ->and(AiCreditTransaction::query()->whereIn('idempotency_key', ["resolve-autofill-{$queuedId}-1", "resolve-autofill-{$runningId}-2"])->exists())->toBeFalse()
         ->and(Artisan::output())->toContain('Refunded 0 orphaned reservations.');
 });
 
