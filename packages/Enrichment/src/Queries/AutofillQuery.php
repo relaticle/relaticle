@@ -43,8 +43,12 @@ final readonly class AutofillQuery
 
         $ids = $model::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $attribute->tenant_id)
             ->whereDoesntHave('customAttributeValues', static fn (Builder $value): Builder => $value
-                ->where('custom_attribute_id', $attribute->getKey())->whereNotNull($attribute->getValueColumn())
-                ->where(static fn (Builder $source): Builder => $source->whereNull('source')->orWhere('source', '!=', WriteSource::Ai)))
+                ->where('custom_attribute_id', $attribute->getKey())
+                ->where(static fn (Builder $blocked): Builder => $blocked
+                    ->whereNotNull('cleared_at')
+                    ->orWhere(static fn (Builder $filled): Builder => $filled
+                        ->whereNotNull($attribute->getValueColumn())
+                        ->where(static fn (Builder $source): Builder => $source->whereNull('source')->orWhere('source', '!=', WriteSource::Ai)))))
             ->orderBy('id')
             ->pluck('id')
             ->all();
@@ -86,7 +90,8 @@ final readonly class AutofillQuery
      */
     public function rowsByRecord(CustomAttribute $attribute, array $recordIds): Collection
     {
-        return Enrichment::query()->where('kind', EnrichmentKind::AttributesAutofill)->where('custom_attribute_id', $attribute->getKey())
+        return Enrichment::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $attribute->tenant_id)
+            ->where('kind', EnrichmentKind::AttributesAutofill)->where('custom_attribute_id', $attribute->getKey())
             ->where('record_type', $attribute->entity_type)->whereIn('record_id', $recordIds)->get()->keyBy('record_id');
     }
 

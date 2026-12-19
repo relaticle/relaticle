@@ -1007,6 +1007,77 @@ it('ignores a stale autofill job attempt when a newer attempt is queued', functi
     AutofillAgent::assertNeverPrompted();
 });
 
+it('excludes manually cleared records from fillableRecordIds', function (): void {
+    $summary = autofillAttribute($this->workspace, 'Summary');
+    $open = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
+    $cleared = enrichablePerson($this->user, 'ivo@example.test', 'Ivo Brandt');
+    autofillWrite($cleared, $summary, 'Manual note');
+    $fresh = $cleared->fresh();
+    $fresh->update(CustomAttributeMerger::merge($fresh, ['custom_attributes' => [$summary->code => null]]));
+
+    expect(resolve(AutofillQuery::class)->fillableRecordIds($summary))
+        ->toBe([$open->getKey()]);
+});
+
+it('matches existing options over 50 characters and deduplicates case-variant new options', function (): void {
+    $longName = str_repeat('Enterprise-Segment-', 3).'Tier';
+    $tags = autofillAttribute($this->workspace, 'Tags', type: 'multi-select', options: [$longName], newOptions: true);
+    $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
+    AutofillAgent::fake([autofillAnswer([$longName, 'Solar', 'solar'])]);
+
+    autofillOnPage($person);
+
+    $options = $tags->options()->pluck('name')->all();
+    expect($options)->toHaveCount(2)
+        ->and($options)->toContain($longName)
+        ->and($options)->toContain('Solar');
+});
+
+it('does not create new options when new_options is turned off mid-flight and handles deleted records cleanly', function (): void {
+    Exceptions::fake();
+    $tags = autofillAttribute($this->workspace, 'Segment', type: 'select', options: ['Startup'], newOptions: true);
+    $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
+    AutofillAgent::fake([function () use ($tags): array {
+        $tags->update(['settings' => new CustomAttributeSettingsData(additional: ['autofill' => [
+            'enabled' => true, 'type' => AutofillType::Classify->value, 'new_options' => false,
+        ]])]);
+
+        return autofillAnswer('Enterprise');
+    }]);
+
+    autofillOnPage($person);
+
+    expect($tags->options()->pluck('name')->all())->toBe(['Startup'])
+        ->and(autofillWritten($person, $tags))->toBeFalse();
+
+    $summary = autofillAttribute($this->workspace, 'Summary');
+    $doomed = enrichablePerson($this->user, 'ivo@example.test', 'Ivo Brandt');
+    AutofillAgent::fake([function () use ($doomed): array {
+        $doomed->delete();
+
+        return autofillAnswer('Gone');
+    }]);
+
+    resolve(RunAutofill::class)->execute($this->user, $summary, [$doomed->getKey()]);
+
+    Exceptions::assertNothingReported();
+});
+
+it('supports hyphenated custom attribute codes in autofill prompt variables', function (): void {
+    $score = mappingAttribute($this->workspace, 'people', 'Lead Score', 'text');
+    $score->update(['code' => 'lead-score']);
+    $pitch = autofillAttribute($this->workspace, 'Pitch', kind: AutofillType::PromptCompletion, prompt: 'Explain {{lead-score}}.');
+    $person = enrichablePerson($this->user, 'nora@example.test', 'Nora Reyes');
+    autofillWrite($person, $score, 'High');
+    AutofillAgent::fake([autofillAnswer('Priority lead')]);
+
+    autofillOnPage($person);
+
+    AutofillAgent::assertPrompted(static fn (AgentPrompt $prompt): bool => str_contains($prompt->prompt, 'Explain [Lead Score].')
+        && str_contains($prompt->prompt, 'Lead Score: High'));
+    expect(mappedValue($person, $pitch))->toBe('Priority lead');
+});
+
 dataset('web unavailable', [
     'web search switched off' => [fn (Workspace $workspace): bool => $workspace->update(['ai_settings' => AiSettings::from(['web_search' => false])])],
     'an OpenAI model' => [fn (): mixed => config(['enrichment.autofill.provider' => 'openai'])],

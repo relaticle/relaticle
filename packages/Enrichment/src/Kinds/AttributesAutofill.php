@@ -244,9 +244,7 @@ final readonly class AttributesAutofill
 
     private function ask(Model $record, CustomAttribute $attribute, AutofillSetting $setting, bool $web): AgentResponse
     {
-        $facts = $setting->readsEveryAttribute()
-            ? $this->facts->for($record, $attribute) + $this->facts->for($record, $attribute, $setting->variables())
-            : $this->facts->for($record, $attribute, $setting->variables());
+        $facts = $this->facts->for($record, $attribute, $setting->variables(), every: $setting->readsEveryAttribute());
         $labels = $this->facts->variables($attribute);
         foreach ($setting->fallbacks() as $path => $fallback) {
             if (isset($labels[$path]) && ! isset($facts[$labels[$path]])) {
@@ -299,15 +297,29 @@ final readonly class AttributesAutofill
             return [$this->valid($record, $attribute, $this->value($type, $answer)), []];
         }
 
-        $names = array_values(array_unique(array_filter(array_map(
-            static fn (mixed $item): string => is_string($item) ? Str::limit(trim($item), self::MAX_OPTION_NAME, '') : '',
+        $raw = array_values(array_filter(array_map(
+            static fn (mixed $item): string => is_string($item) ? trim($item) : '',
             is_array($answer) ? $answer : [$answer],
-        ), static fn (string $item): bool => $item !== '')));
-        $known = $this->options($attribute, $names);
-        $existing = array_map(mb_strtolower(...), $attribute->options->pluck('name')->all());
-        $new = $setting->newOptions && $setting->type === AutofillType::Classify
-            ? array_slice(array_values(array_filter($names, static fn (string $name): bool => ! in_array(mb_strtolower($name), $existing, true))), 0, self::MAX_NEW_OPTIONS)
-            : [];
+        ), static fn (string $item): bool => $item !== ''));
+        $known = $this->options($attribute, $raw);
+        $new = [];
+        if ($setting->newOptions && $setting->type === AutofillType::Classify) {
+            $seen = array_flip(array_map(mb_strtolower(...), $attribute->options->pluck('name')->all()));
+            foreach ($raw as $item) {
+                if (isset($seen[mb_strtolower($item)])) {
+                    continue;
+                }
+
+                $truncated = Str::limit($item, self::MAX_OPTION_NAME, '');
+                $key = mb_strtolower($truncated);
+                if (! isset($seen[$key])) {
+                    $seen[$key] = true;
+                    $new[] = $truncated;
+                }
+            }
+
+            $new = array_slice($new, 0, self::MAX_NEW_OPTIONS);
+        }
 
         return $type === CustomAttributeType::SELECT
             ? [$known[0] ?? null, $known === [] ? array_slice($new, 0, 1) : []]
@@ -367,13 +379,19 @@ final readonly class AttributesAutofill
                 return false;
             }
 
-            $fresh = $record->newQuery()->whereKey($record->getKey())->lockForUpdate()->firstOrFail();
+            $fresh = $record->newQuery()->whereKey($record->getKey())->lockForUpdate()->first();
+            if (! $fresh instanceof People && ! $fresh instanceof Company) {
+                return false;
+            }
+
             $fresh->setRelation('customAttributeValues', $fresh->customAttributeValues()->lockForUpdate()->with('customAttribute')->get());
             if (! $this->open($locked, $fresh, $attribute)) {
                 return false;
             }
 
-            $value = $this->withCreatedOptions($current, ...$answered);
+            $currentSetting = AutofillSetting::of($current);
+            $newNames = $currentSetting->newOptions && $currentSetting->type === AutofillType::Classify ? $answered[1] : [];
+            $value = $this->withCreatedOptions($current, $answered[0], $newNames);
             if ($value === null) {
                 return false;
             }
@@ -398,28 +416,39 @@ final readonly class AttributesAutofill
     /** @param list<string> $names */
     private function withCreatedOptions(CustomAttribute $attribute, mixed $value, array $names): mixed
     {
-        if ($names === []) {
+        $type = CustomAttributeType::from($attribute->type);
+        if (! in_array($type, [CustomAttributeType::SELECT, CustomAttributeType::MULTI_SELECT], true)) {
             return $value;
         }
 
         $options = $attribute->options()->get();
+        $liveIds = array_map(strval(...), $options->modelKeys());
+        $kept = $type === CustomAttributeType::SELECT
+            ? ($value !== null && in_array((string) $value, $liveIds, true) ? $value : null)
+            : array_values(array_filter(is_array($value) ? $value : [], static fn (mixed $id): bool => in_array((string) $id, $liveIds, true)));
+
         $byName = $options->keyBy(static fn (CustomAttributeOption $option): string => mb_strtolower($option->name));
         $room = max(0, CustomAttributeDefinitionValidator::maxOptions() - $options->count());
         $order = (int) $options->max('sort_order');
         $ids = [];
         foreach ($names as $name) {
-            $existing = $byName->get(mb_strtolower($name));
-            if ($existing instanceof CustomAttributeOption || $room > 0) {
-                $ids[] = $existing?->getKey() ?? $attribute->options()->create(['name' => $name, 'tenant_id' => $attribute->tenant_id, 'sort_order' => ++$order])->getKey();
-                $room -= $existing instanceof CustomAttributeOption ? 0 : 1;
+            $key = mb_strtolower($name);
+            $existing = $byName->get($key);
+            if ($existing instanceof CustomAttributeOption) {
+                $ids[] = $existing->getKey();
+            } elseif ($room > 0) {
+                $created = $attribute->options()->create(['name' => $name, 'tenant_id' => $attribute->tenant_id, 'sort_order' => ++$order]);
+                $byName->put($key, $created);
+                $ids[] = $created->getKey();
+                $room--;
             }
         }
 
-        if ($attribute->type === CustomAttributeType::SELECT->value) {
-            return $value ?? $ids[0] ?? null;
+        if ($type === CustomAttributeType::SELECT) {
+            return $kept ?? $ids[0] ?? null;
         }
 
-        $merged = array_values(array_unique([...$value ?? [], ...$ids]));
+        $merged = array_values(array_unique([...$kept, ...$ids]));
 
         return $merged === [] ? null : $merged;
     }

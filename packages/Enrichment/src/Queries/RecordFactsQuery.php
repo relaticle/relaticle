@@ -11,6 +11,7 @@ use App\Models\CustomAttribute;
 use App\Models\CustomAttributeOption;
 use App\Models\CustomAttributeValue;
 use App\Models\People;
+use App\Models\Scopes\WorkspaceScope;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -72,17 +73,18 @@ final readonly class RecordFactsQuery
      * @param  list<string>|null  $only
      * @return array<string, string>
      */
-    public function for(Model $record, ?CustomAttribute $except = null, ?array $only = null): array
+    public function for(Model $record, ?CustomAttribute $except = null, ?array $only = null, bool $every = false): array
     {
         if (! $record instanceof People && ! $record instanceof Company) {
             return [];
         }
 
-        $wanted = static fn (string $path): bool => $only === null || in_array($path, $only, true);
+        $all = $only === null || $every;
+        $wanted = static fn (string $path): bool => $all || in_array($path, $only, true);
         $relationPath = $record instanceof People ? 'company' : 'people';
         $relationLabel = (string) __("enrichment::enrichment.autofill.variables.{$relationPath}");
         // Reading every attribute keeps the person's company it always sent, and a company's people only when named.
-        $named = $only !== null ? $wanted($relationPath) : $record instanceof People;
+        $named = ($only !== null && in_array($relationPath, $only, true)) || ($all && $record instanceof People);
 
         $facts = array_filter([
             (string) __('enrichment::enrichment.autofill.variables.name') => $wanted('name') ? $record->name : null,
@@ -131,8 +133,8 @@ final readonly class RecordFactsQuery
     private function relatedNames(People|Company $record): ?string
     {
         $names = $record instanceof People
-            ? [$record->company()->value('name')]
-            : $record->people()->orderBy('name')->limit(self::MAX_RELATED_RECORDS)->pluck('name')->all();
+            ? [$record->company()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $record->workspace_id)->value('name')]
+            : $record->people()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $record->workspace_id)->orderBy('name')->limit(self::MAX_RELATED_RECORDS)->pluck('name')->all();
 
         $names = array_filter($names, static fn (mixed $name): bool => is_string($name) && trim($name) !== '');
 
@@ -146,8 +148,8 @@ final readonly class RecordFactsQuery
     private function relatedFacts(People|Company $record, string $relationLabel, array $codes): array
     {
         $related = $record instanceof People
-            ? $record->company()->with('customAttributeValues.customAttribute.options')->get()
-            : $record->people()->with('customAttributeValues.customAttribute.options')->orderBy('name')->limit(self::MAX_RELATED_RECORDS)->get();
+            ? $record->company()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $record->workspace_id)->with('customAttributeValues.customAttribute.options')->get()
+            : $record->people()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $record->workspace_id)->with('customAttributeValues.customAttribute.options')->orderBy('name')->limit(self::MAX_RELATED_RECORDS)->get();
 
         $collected = [];
         foreach ($related as $relatedRecord) {

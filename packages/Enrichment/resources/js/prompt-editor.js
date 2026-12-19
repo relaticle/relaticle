@@ -7,7 +7,7 @@ import Suggestion from '@tiptap/suggestion';
 import { PluginKey } from '@tiptap/pm/state';
 
 // The same grammar AutofillSetting::VARIABLE reads on the server.
-const TOKEN = /\{\{\s*([A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)?)\s*(?:\|([^{}|]*))?\}\}/g;
+const TOKEN = /\{\{\s*([A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)?)\s*(?:\|([^{}|]*))?\}\}/g;
 const GAP = 4;
 const EDGE = 16;
 

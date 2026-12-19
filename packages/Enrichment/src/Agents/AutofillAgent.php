@@ -39,7 +39,7 @@ final class AutofillAgent implements Agent, HasStructuredOutput, HasTools
     {
         $task = match ($this->kind) {
             AutofillType::WebAgent => 'Research what the member\'s <instruction> asks about this record and answer it.',
-            AutofillType::PromptCompletion => 'Complete the member\'s <instruction>. A {{code}} in it names the <record> fact with that meaning, and the <record> holds only those facts.',
+            AutofillType::PromptCompletion => 'Complete the member\'s <instruction>. A [Label] in it names the <record> fact with that label, and the <record> holds only those facts.',
             AutofillType::Summarize => 'Summarize the <record> in plain prose. Follow the member\'s <instruction> when there is one, otherwise write at most two sentences.',
             AutofillType::Classify => 'Classify the <record>: choose the option that fits it best, or every option that fits for a list. Follow the member\'s <instruction> when there is one.',
         };

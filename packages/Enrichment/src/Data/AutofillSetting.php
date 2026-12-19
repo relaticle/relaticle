@@ -21,7 +21,7 @@ final class AutofillSetting extends Data
     public const int MAX_FALLBACK = 100;
 
     // {{code}}, {{company.domains}} or {{code|fallback}}: the fallback stands in when the record has no value.
-    public const string VARIABLE = '/\{\{\s*([A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)?)\s*(?:\|([^{}|]*))?\}\}/';
+    public const string VARIABLE = '/\{\{\s*([A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)?)\s*(?:\|([^{}|]*))?\}\}/';
 
     public function __construct(
         public readonly ?AutofillType $type = null,
