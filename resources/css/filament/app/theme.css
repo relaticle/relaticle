@@ -1004,6 +1004,39 @@ a.fi-linked-records-chip {
     @apply border-r border-gray-200/60 dark:border-gray-800;
 }
 
+/* The lazy table's first paint: real column headings over pulsing bars, so the rows land where the bars were. */
+.fi-ta-skeleton {
+    @apply w-full;
+
+    & .fi-ta-resizable-table thead th {
+        @apply bg-(--surface-table-head-bg);
+    }
+
+    & .fi-ta-cell {
+        @apply px-3 py-2 sm:first-of-type:ps-6 sm:last-of-type:pe-6;
+    }
+
+    & .fi-ta-skeleton-trailing-cell {
+        @apply w-auto min-w-56;
+    }
+
+    & thead .fi-ta-skeleton-trailing-cell {
+        @apply py-1.5;
+    }
+
+    & .fi-ta-skeleton-bar,
+    & .fi-ta-skeleton-box {
+        @apply block h-3.5;
+        animation: var(--loading-skeleton-animation);
+        background-color: var(--loading-skeleton-bg);
+        border-radius: var(--loading-skeleton-border-radius);
+    }
+
+    & .fi-ta-skeleton-box {
+        @apply size-4;
+    }
+}
+
 /* Rounded corners only. overflow-hidden made this box Floating UI's flip
    clipping ancestor. Row action menus teleport out so they stay visible, then
    flip to the top of a short relation-manager table and cover + New / Attach. */
