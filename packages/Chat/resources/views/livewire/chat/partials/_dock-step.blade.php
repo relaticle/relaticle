@@ -156,6 +156,8 @@
                                 'index' => null,
                                 'skipTitle' => $skipTitle,
                                 'refLinks' => $step['refLinks'],
+                                'compact' => $step['operation'] === 'create',
+                                'muted' => true,
                             ])
                         </span>
                     @endif
@@ -248,7 +250,7 @@
 
                                 <div class="group/row" wire:key="batch-item-{{ $stepId }}-{{ $rowIndex }}">
                                     <div class="flex min-h-8 items-start gap-x-3">
-                                        <div class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-0.5 py-1.5">
+                                        <div class="flex min-w-0 flex-1 flex-col gap-0.5 py-1.5">
                                             <span
                                                 data-proposal-batch-row
                                                 @class([
@@ -259,7 +261,7 @@
                                             >{{ $item['label'] }}</span>
 
                                             @if ($showsValues)
-                                                <div class="min-w-0 max-w-full text-sm text-gray-700 dark:text-gray-300">
+                                                <div class="min-w-0 max-w-full text-sm">
                                                     @include('chat::livewire.chat.partials._dock-line-values', [
                                                         'fields' => $rowFields,
                                                         'stepId' => $stepId,
@@ -269,6 +271,8 @@
                                                         'index' => $rowIndex,
                                                         'skipTitle' => $skipTitle,
                                                         'refLinks' => $step['refLinks'],
+                                                        'compact' => $step['operation'] === 'create',
+                                                        'muted' => true,
                                                     ])
                                                 </div>
                                             @endif
@@ -320,6 +324,8 @@
                         'index' => null,
                         'skipTitle' => $skipTitle,
                         'refLinks' => $step['refLinks'],
+                        'compact' => $step['operation'] === 'create',
+                        'muted' => true,
                     ])
                 </div>
             @elseif ($singleRows !== [])

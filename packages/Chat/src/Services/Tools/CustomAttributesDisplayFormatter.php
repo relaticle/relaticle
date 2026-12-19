@@ -392,8 +392,9 @@ final readonly class CustomAttributesDisplayFormatter
             return 'link';
         }
 
+        // Emails and phones are stored as a list but typed freely, so they read as text, not option chips.
         return match ($dataType) {
-            FieldDataType::SINGLE_CHOICE, FieldDataType::MULTI_CHOICE => 'badges',
+            FieldDataType::SINGLE_CHOICE, FieldDataType::MULTI_CHOICE => CustomAttributeType::tryFrom($field->type)?->isChoice() === false ? 'text' : 'badges',
             FieldDataType::BOOLEAN => 'boolean',
             default => 'text',
         };

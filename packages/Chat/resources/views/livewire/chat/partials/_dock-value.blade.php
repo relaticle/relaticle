@@ -1,10 +1,12 @@
 {{-- The value half of one display row, shared by the single-record field grid and the plan line pairs.
 
-     Expects: $row, $clampable (long text gets two lines and "more"), $refLinks (the plan steps this value links to, drawn as "new" chips).
+     Expects: $row, $clampable (long text gets two lines and "more"), $refLinks (the plan steps this value links to, drawn as "new" chips),
+     and $muted for a value that sits under its record's name.
      The arrow and the new value wrap as one, so a change too wide for its row puts "-> new" under the old value. --}}
 @php
     $clampable = $clampable ?? false;
     $refLinks = $refLinks ?? [];
+    $valueTone = ($muted ?? false) ? 'text-gray-600 dark:text-gray-300' : 'text-gray-900 dark:text-white';
     $newValue = $row['new'] ?? $row['value'] ?? null;
     $oldValue = $row['old'] ?? null;
     $hasOld = ! in_array($oldValue, [null, ''], true);
@@ -13,7 +15,7 @@
     $type = $row['type'] ?? null;
     $isPlainText = $values === [] && ! in_array($type, ['boolean', 'link', 'badges'], true);
     $isLong = $clampable && $isPlainText && $hasNew && (mb_strlen((string) $newValue) > 48 || str_contains((string) $newValue, "\n"));
-    $oldIsChip = $type === 'badges' || ($values !== [] && $type !== 'link');
+    $oldIsChip = $type === 'badges';
 @endphp
 @if ($hasOld || $hasNew || $values !== [])
     <span class="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
@@ -39,10 +41,12 @@
                                 >{{ $url }}</a>
                             @endforeach
                         </span>
-                    @else
+                    @elseif ($type === 'badges')
                         @foreach ($values as $badge)
                             <span class="chat-chip">{{ $badge }}</span>
                         @endforeach
+                    @else
+                        <span class="min-w-0 break-words text-sm {{ $valueTone }}">{{ implode(', ', $values) }}</span>
                     @endif
                 @elseif ($type === 'boolean' && $hasNew)
                     <span class="chat-chip">{{ $newValue }}</span>
@@ -61,7 +65,7 @@
                         >
                             <span
                                 x-ref="text"
-                                class="line-clamp-2 whitespace-pre-wrap break-words text-sm text-gray-900 dark:text-white"
+                                class="line-clamp-2 whitespace-pre-wrap break-words text-sm {{ $valueTone }}"
                                 x-bind:class="open && '!line-clamp-none'"
                             >{{ $newValue }}</span>
                             <button
@@ -86,7 +90,8 @@
                                 </span>
                             @else
                                 <span @class([
-                                    'min-w-0 break-words text-sm text-gray-900 dark:text-white',
+                                    'min-w-0 break-words text-sm',
+                                    $valueTone,
                                     'whitespace-pre-wrap' => str_contains($part['text'], "\n"),
                                 ])>{{ $part['text'] }}</span>
                             @endif

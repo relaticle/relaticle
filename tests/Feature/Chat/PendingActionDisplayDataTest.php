@@ -136,3 +136,17 @@ it('emits a per-url values list for multi-value link fields', function (): void 
     expect($row)->not->toBeNull()
         ->and($row['values'])->toBe(['acme.com', 'acme.io']);
 });
+
+it('shows typed email addresses as text rather than option chips', function (): void {
+    app(CreatePersonTool::class)->handle(new Request([
+        'records' => [[
+            'name' => 'Priya Raman',
+            'custom_attributes' => ['emails' => ['priya@marlow.com', 'p.raman@gmail.com']],
+        ]],
+    ]));
+
+    $row = collect(PendingAction::query()->latest('created_at')->firstOrFail()->display_data['fields'])->firstWhere('code', 'emails');
+
+    expect($row['type'])->toBe('text')
+        ->and($row['values'])->toBe(['priya@marlow.com', 'p.raman@gmail.com']);
+});

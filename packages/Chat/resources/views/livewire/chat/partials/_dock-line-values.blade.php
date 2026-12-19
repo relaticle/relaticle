@@ -1,7 +1,8 @@
 {{-- The values of one plan line or batch row, as compact `label value` pairs.
 
      Expects: $fields (display rows), $stepId, $titleKey / $titleLabels (the identity row the line header already shows), $editableCodes,
-     $index (the batch row, or null for a whole step), $skipTitle, $refLinks.
+     $index (the batch row, or null for a whole step), $skipTitle, $refLinks, and optionally $compact (a create, where an icon
+     unique among the pairs stands in for its label) and $muted (values under a record's name).
 
      Short values flow on one wrapped row. Text over 48 characters gets its own row, clamped to two lines with "more". --}}
 @php
@@ -9,6 +10,8 @@
     $skipTitle ??= true;
     $editableCodes ??= [];
     $refLinks ??= [];
+    $compact ??= false;
+    $muted ??= false;
     $pairs = [];
     $longRows = [];
     $editingRows = [];
@@ -52,6 +55,10 @@
         : 'editField('.\Illuminate\Support\Js::from($row['code']).', '.\Illuminate\Support\Js::from($stepId).', '.$index.')';
 @endphp
 
+@php
+    $iconCounts = array_count_values(array_filter(array_map(static fn (array $row): ?string => is_string($row[\Relaticle\Chat\Support\AttributeIcon::KEY] ?? null) ? $row[\Relaticle\Chat\Support\AttributeIcon::KEY] : null, $pairs)));
+@endphp
+
 @if ($pairs !== [])
     {{-- Each pair draws its separator before itself; the clip hides the one on a pair that starts a line. --}}
     <div class="overflow-hidden">
@@ -59,7 +66,8 @@
             @foreach ($pairs as $row)
                 @php
                     $attributeIcon = \Relaticle\Chat\Support\AttributeIcon::path((string) ($row[\Relaticle\Chat\Support\AttributeIcon::KEY] ?? ''));
-                    $hidesLabel = (is_string($row['icon'] ?? null) && $row['icon'] !== '') || ($attributeIcon !== null && ! isset($row['code']));
+                    $hidesLabel = (is_string($row['icon'] ?? null) && $row['icon'] !== '')
+                        || ($attributeIcon !== null && (! isset($row['code']) || ($compact && ! in_array($row['type'] ?? null, ['badges', 'boolean'], true) && ($row['code'] ?? null) !== 'account_owner_id' && ($iconCounts[$row[\Relaticle\Chat\Support\AttributeIcon::KEY]] ?? 0) === 1)));
                 @endphp
                 <span
                     class="group/pair relative inline-flex min-w-0 max-w-full items-baseline gap-1.5 ps-4 before:absolute before:start-1.5 before:text-gray-300 before:content-['·'] dark:before:text-gray-600"
@@ -72,7 +80,7 @@
                         </svg>
                     @endif
                     <span @class(['shrink-0 text-xs text-gray-500 dark:text-gray-400', 'sr-only' => $hidesLabel])>{{ $row['label'] ?? '' }}</span>
-                    @include('chat::livewire.chat.partials._dock-value', ['row' => $row, 'clampable' => false, 'refLinks' => $refLinks])
+                    @include('chat::livewire.chat.partials._dock-value', ['row' => $row, 'clampable' => false, 'refLinks' => $refLinks, 'muted' => $muted])
                     @if ($editFor($row))
                         <button
                             type="button"
@@ -101,7 +109,7 @@
                 @endif
                 {{ $row['label'] ?? '' }}
             </p>
-            @include('chat::livewire.chat.partials._dock-value', ['row' => $row, 'clampable' => true, 'refLinks' => $refLinks])
+            @include('chat::livewire.chat.partials._dock-value', ['row' => $row, 'clampable' => true, 'refLinks' => $refLinks, 'muted' => $muted])
         </div>
         @if ($editFor($row))
             <button

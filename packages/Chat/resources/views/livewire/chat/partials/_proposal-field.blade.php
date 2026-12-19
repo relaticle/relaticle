@@ -13,7 +13,7 @@
         <span class="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
             <template x-if="field.old">
                 <span
-                    :class="field.type === 'badges' || (Array.isArray(field.values) && field.values.length > 0 && field.type !== 'link') ? 'chat-chip chat-chip-old' : 'chat-value-old'"
+                    :class="field.type === 'badges' ? 'chat-chip chat-chip-old' : 'chat-value-old'"
                     x-text="field.old"
                 ></span>
             </template>
@@ -24,7 +24,7 @@
                 </template>
 
                 <span class="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
-                    <template x-if="field.type !== 'link' && Array.isArray(field.values) && field.values.length > 0">
+                    <template x-if="field.type === 'badges' && Array.isArray(field.values) && field.values.length > 0">
                         <span class="flex flex-wrap gap-1">
                             <template x-for="(badge, badgeIdx) in field.values" :key="badgeIdx">
                                 <span class="chat-chip" x-text="badge"></span>
@@ -57,11 +57,11 @@
                         </svg>
                     </template>
 
-                    <template x-if="!['badges', 'boolean', 'link'].includes(field.type) && !(Array.isArray(field.values) && field.values.length > 0)">
+                    <template x-if="!['badges', 'boolean', 'link'].includes(field.type)">
                         <span
                             class="min-w-0 break-words"
                             :class="String(field.new ?? field.value ?? '').includes('\n') ? 'whitespace-pre-wrap' : ''"
-                            x-text="field.new ?? field.value"
+                            x-text="Array.isArray(field.values) && field.values.length > 0 ? field.values.join(', ') : (field.new ?? field.value)"
                         ></span>
                     </template>
                 </span>
