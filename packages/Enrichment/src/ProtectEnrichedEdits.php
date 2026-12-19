@@ -76,9 +76,11 @@ final class ProtectEnrichedEdits
 
             $draft = Arr::get($data, $key);
             $current = self::current($locked, $key);
-            if ($originals[$key] === self::fingerprint($locked, $key, $draft)) {
+            $draftFingerprint = self::fingerprint($locked, $key, $draft);
+            $currentFingerprint = self::fingerprint($locked, $key, $current);
+            if ($originals[$key] === $draftFingerprint) {
                 Arr::set($data, $key, $current);
-            } elseif ($draft !== $current && $originals[$key] !== self::fingerprint($locked, $key, $current)) {
+            } elseif ($draftFingerprint !== $currentFingerprint && $originals[$key] !== $currentFingerprint) {
                 throw ValidationException::withMessages([
                     "mountedActions.{$action->getNestingIndex()}.data.{$key}" => __('enrichment::enrichment.edit_conflict'),
                 ]);
@@ -95,7 +97,7 @@ final class ProtectEnrichedEdits
         $written = $rows->flatMap(static fn (Enrichment $row): array => array_column($row->written ?? [], 'target'))->all();
         $mapped = $rows->flatMap(static fn (Enrichment $row): array => array_map(
             static fn (array $entry): string => "custom_attributes.{$entry['target']}",
-            array_filter($row->written ?? [], static fn (array $entry): bool => ($entry['rule'] ?? null) === 'mapped'),
+            array_filter($row->written ?? [], static fn (array $entry): bool => in_array($entry['rule'] ?? null, ['mapped', 'ai'], true)),
         ))->all();
 
         return array_values(array_unique([...array_intersect_key(self::FORM_KEYS, array_flip(['linkedin', ...$written])), ...$mapped]));

@@ -12,8 +12,12 @@ use App\Models\User;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Queue;
+use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 use Relaticle\Enrichment\Actions\CreateEnrichedAttributes;
+use Relaticle\Enrichment\Actions\RunAutofill;
+use Relaticle\Enrichment\Agents\AutofillAgent;
+use Relaticle\Enrichment\Enums\AutofillType;
 use Relaticle\Enrichment\Enums\EnrichmentStatus;
 use Relaticle\Enrichment\Jobs\EnrichNewRecord;
 use Relaticle\Enrichment\Jobs\FillEnrichedAttributes;
@@ -243,4 +247,26 @@ it('keeps an enriched value filled while the form was open after the allowance r
 
     expect($this->person->fresh()->name)->toBe('Ella Stone')
         ->and(mappedValue($this->person, $description))->toBe('Head of Growth');
+});
+
+it('keeps an AI-autofilled value filled while an edit form was open', function (): void {
+    $workspace = $this->user->currentWorkspace;
+    TenantContextService::setTenantId($workspace->getKey());
+    $summary = mappingAttribute($workspace, 'people', 'Summary', 'text');
+    $summary->update(['settings' => new CustomAttributeSettingsData(additional: ['autofill' => [
+        'enabled' => true, 'type' => AutofillType::Summarize->value, 'prompt' => 'Summarize this person.',
+    ]])]);
+
+    $form = livewire(ViewPeople::class, ['record' => $this->person->getKey()])
+        ->mountAction($this->edit)
+        ->fillForm(['name' => 'Nora R. Reyes']);
+
+    AutofillAgent::fake([['value' => 'Solar advisor', 'confidence' => 0.9, 'reasoning' => 'From bio', 'sources' => []]]);
+    resolve(RunAutofill::class)->execute($this->user, $summary, [$this->person->getKey()]);
+    expect(mappedValue($this->person, $summary))->toBe('Solar advisor');
+
+    $form->callMountedAction()->assertHasNoFormErrors();
+
+    expect($this->person->fresh()->name)->toBe('Nora R. Reyes')
+        ->and(mappedValue($this->person, $summary))->toBe('Solar advisor');
 });

@@ -229,7 +229,10 @@ final readonly class PeopleLinkedIn implements Kind
         }
 
         $surname = str_replace(' ', '', $this->plain($last));
-        $addresses = array_map(fn (string $email): string => str_replace(' ', '', $this->plain(Str::before($email, '@'))), $this->values($person, PeopleField::EMAILS));
+        $addresses = array_map(
+            fn (string $email): string => str_replace(' ', '', $this->plain(Str::before($email, '@'))),
+            $this->personalAddresses($person),
+        );
 
         return mb_strlen($surname) >= 4 && array_any($addresses, static fn (string $local): bool => str_contains($local, $surname)) ? 'address' : null;
     }
@@ -238,7 +241,7 @@ final readonly class PeopleLinkedIn implements Kind
     {
         $person->loadMissing('company');
         $company = $person->company;
-        $domain = $candidate->fields[EnrichmentField::EmployerDomain->value] ?? null;
+        $domain = Company::domainFrom($candidate->fields[EnrichmentField::EmployerDomain->value] ?? null);
         $url = LinkedInUrl::company($candidate->fields[EnrichmentField::EmployerUrl->value] ?? null);
         $employer = $candidate->fields[EnrichmentField::Employer->value] ?? null;
         $name = is_string($employer) ? $this->plain($employer) : '';
@@ -248,7 +251,7 @@ final readonly class PeopleLinkedIn implements Kind
         ];
 
         return match (true) {
-            is_string($domain) && $this->domains->skippedHosts($person->workspace_id)->doesntContain($this->domains->host($domain))
+            $domain !== null && $this->domains->skippedHosts($person->workspace_id)->doesntContain($this->domains->host($domain))
                 && in_array($this->domains->host($domain), $hosts, true) => 'employer_domain',
             $url !== null && $company instanceof Company && in_array($url, $this->companyLinks($company), true) => 'employer_linkedin',
             $name !== '' && $company instanceof Company && $name === $this->plain($company->name) => 'employer_name',
@@ -260,9 +263,16 @@ final readonly class PeopleLinkedIn implements Kind
     {
         $url = LinkedInUrl::company($candidate->fields[EnrichmentField::EmployerUrl->value] ?? null);
         if ($url !== null) {
-            $slug = addcslashes(rawurldecode(Str::afterLast($url, '/')), '%_\\');
+            $encoded = addcslashes(Str::afterLast($url, '/'), '%_\\');
+            $decoded = addcslashes(rawurldecode(Str::afterLast($url, '/')), '%_\\');
             $linked = Company::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $person->workspace_id)
-                ->whereHas('customAttributeValues', fn (Builder $value): Builder => $value->whereRaw('json_value::text ilike ?', ["%{$slug}%"])
+                ->whereHas('customAttributeValues', fn (Builder $value): Builder => $value
+                    ->where(static function (Builder $match) use ($decoded, $encoded): void {
+                        $match->whereRaw('json_value::text ilike ?', ["%{$decoded}%"]);
+                        if ($encoded !== $decoded) {
+                            $match->orWhereRaw('json_value::text ilike ?', ["%{$encoded}%"]);
+                        }
+                    })
                     ->whereHas('customAttribute', fn (Builder $field): Builder => $field->where('code', CompanyField::LINKEDIN->value)))
                 ->get()
                 ->first(fn (Company $company): bool => in_array($url, $this->companyLinks($company), true));
@@ -271,9 +281,9 @@ final readonly class PeopleLinkedIn implements Kind
             }
         }
 
-        $domain = $candidate->fields[EnrichmentField::EmployerDomain->value] ?? null;
+        $domain = Company::domainFrom($candidate->fields[EnrichmentField::EmployerDomain->value] ?? null);
 
-        return is_string($domain) && $this->domains->skippedHosts($person->workspace_id)->doesntContain($this->domains->host($domain))
+        return $domain !== null && $this->domains->skippedHosts($person->workspace_id)->doesntContain($this->domains->host($domain))
             ? $this->domains->firstMatching($domain, $person->workspace_id)
             : null;
     }
@@ -287,10 +297,21 @@ final readonly class PeopleLinkedIn implements Kind
     /** @return list<string> */
     private function companyHosts(Company $company): array
     {
-        return array_map(
-            fn (string $domain): string => $this->domains->host(Str::before(Str::after($domain, '://'), '/')),
+        return array_values(array_filter(array_map(
+            fn (string $domain): ?string => ($host = Company::domainFrom($domain)) !== null ? $this->domains->host($host) : null,
             $this->values($company, CompanyField::DOMAINS),
-        );
+        ), is_string(...)));
+    }
+
+    /** @return list<string> */
+    private function personalAddresses(People $person): array
+    {
+        return array_values(array_unique(array_filter(
+            array_map(EmailAddress::canonicalize(...), $this->values($person, PeopleField::EMAILS)),
+            fn (string $email): bool => filter_var($email, FILTER_VALIDATE_EMAIL) !== false
+                && ! preg_match(self::ROLE_ADDRESS, $email)
+                && ! $this->automated->matches($email),
+        )));
     }
 
     private function plain(string $text): string

@@ -1476,3 +1476,40 @@ it('clears a stored profile 12 months after its lookup and keeps the row', funct
         ->and(writtenTargets($this->person))->toBe(['linkedin'])
         ->and(enrichmentRow($this->person)->status)->toBe(EnrichmentStatus::Applied);
 });
+
+it('matches a percent-encoded company LinkedIn slug and normalized provider domain', function (): void {
+    $cafe = Company::factory()->recycle([$this->user, $this->workspace])->create([
+        'name' => 'Cafe Sol',
+        'custom_attributes' => [
+            'linkedin' => ['https://www.linkedin.com/company/caf%C3%A9'],
+            'domains' => ['https://cafesol.test:443/about'],
+        ],
+    ]);
+    $person = enrichablePerson($this->user, 'nora@cafesol.test', 'Nora Reyes');
+    $calls = linkedinGateway()->fakeSequence('https://treg.to/call/*');
+    linkedInMatch($calls, 'nora', [
+        'firstName' => 'Nora',
+        'lastName' => 'Reyes',
+        'currentPosition' => [['companyName' => 'Other', 'companyLinkedinUrl' => 'https://www.linkedin.com/company/café']],
+    ], ['org_domain' => 'https://www.cafesol.test/team']);
+
+    enrichNow($person);
+
+    expect($person->fresh()->company_id)->toBe($cafe->getKey())
+        ->and(enrichmentRow($person)->status)->toBe(EnrichmentStatus::Applied);
+});
+
+it('ignores role addresses when checking surname evidence on a multi-email person', function (): void {
+    $person = People::factory()->recycle([$this->user, $this->workspace])->create([
+        'name' => 'sam@example.test',
+        'custom_attributes' => ['emails' => ['sam@example.test', 'support@example.test']],
+    ]);
+    $calls = linkedinGateway()->fakeSequence('https://treg.to/call/*');
+    linkedInMatch($calls, 'alex-support', ['firstName' => 'Alex', 'lastName' => 'Support']);
+
+    enrichNow($person);
+
+    expect(enrichmentRow($person)->status)->toBe(EnrichmentStatus::NoMatch)
+        ->and(savedLinkedIn($person))->toBe([])
+        ->and($person->fresh()->name)->toBe('sam@example.test');
+});

@@ -83,12 +83,14 @@ final class LookUpEnrichment implements ShouldQueue
 
         try {
             $candidate = $kind->lookup($row, $record, $inputs, hrtime(true) + self::HTTP_DEADLINE_SECONDS * 1_000_000_000);
-            $this->settle([
+            $applied = $this->settle([
                 'status' => $candidate instanceof Candidate ? EnrichmentStatus::Applied : EnrichmentStatus::NoMatch,
                 'error' => null,
                 'looked_up_at' => now(),
             ], fn (Enrichment $locked): array => $candidate instanceof Candidate ? $this->saveOwnFields($locked, $actor, $record, $candidate) : []);
-            $this->fillMapped($record);
+            if ($applied) {
+                $this->fillMapped($record);
+            }
         } catch (RateLimited) {
             $this->settle(['status' => EnrichmentStatus::Queued, 'error' => 'rate_limited']);
         } catch (AnswerLost) {
@@ -109,13 +111,13 @@ final class LookUpEnrichment implements ShouldQueue
      * @param  array<string, mixed>  $attributes
      * @param  (Closure(Enrichment): array<string, mixed>)|null  $decide
      */
-    private function settle(array $attributes, ?Closure $decide = null): void
+    private function settle(array $attributes, ?Closure $decide = null): bool
     {
-        DB::transaction(function () use ($attributes, $decide): void {
+        return DB::transaction(function () use ($attributes, $decide): bool {
             // A row that is no longer running belongs to the sweep or to a later run, and this job leaves it alone.
             $row = $this->row()->where('status', EnrichmentStatus::Running)->lockForUpdate()->first();
             if (! $row instanceof Enrichment) {
-                return;
+                return false;
             }
 
             $attributes = [...$attributes, ...($decide instanceof Closure ? $decide($row) : [])];
@@ -125,6 +127,8 @@ final class LookUpEnrichment implements ShouldQueue
             if (! $matched && $attributes['status'] !== EnrichmentStatus::Queued) {
                 EnrichmentUsage::release($row->id);
             }
+
+            return $matched;
         });
     }
 
