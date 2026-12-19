@@ -289,7 +289,7 @@ trait HasRecordPageLayout
         return $schema
             ->model($this->crmRecord())
             ->statePath('inlineEditData')
-            ->components($field instanceof EditableField ? [$field->component($schema, static::getResource(), fn (Field $component): Field => EditableField::inPlace($component, $this->saveInlineEdit(...)))] : []);
+            ->components($field instanceof EditableField ? [$field->component($schema, $this->crmResource(), fn (Field $component): Field => EditableField::inPlace($component, $this->saveInlineEdit(...)))] : []);
     }
 
     public function startInlineEdit(string $field, string $row): void
@@ -390,7 +390,7 @@ trait HasRecordPageLayout
     {
         try {
             $expected = $this->editLoadedAt === null ? null : CarbonImmutable::parse($this->editLoadedAt);
-            $field->save(auth()->user(), $this->crmRecord(), $value, $expected);
+            $field->save($this->editingUser(), $this->crmRecord(), $value, $expected);
         } catch (StaleRecordException|InvalidFormatException) {
             $this->refreshRecordPage();
             $this->notifyStale();
