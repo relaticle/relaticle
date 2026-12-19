@@ -960,6 +960,22 @@ describe('filtering and sorting', function (): void {
         expect($zuluIndex)->toBeLessThan($alphaIndex);
     });
 
+    it('sorts companies by their latest email with never-emailed companies last', function (): void {
+        Sanctum::actingAs($this->user);
+
+        foreach (['Older Email' => '2026-11-01 10:00:00', 'Newer Email' => '2026-12-01 10:00:00', 'Never Emailed' => null] as $name => $lastEmailAt) {
+            Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => $name])
+                ->forceFill(['last_email_at' => $lastEmailAt])->save();
+        }
+
+        $names = collect($this->getJson('/api/v1/companies?sort=-last_email_at')->assertOk()->json('data'))
+            ->pluck('attributes.name')
+            ->intersect(['Older Email', 'Newer Email', 'Never Emailed'])
+            ->values();
+
+        expect($names->all())->toBe(['Newer Email', 'Older Email', 'Never Emailed']);
+    });
+
     it('rejects disallowed filter fields', function (): void {
         Sanctum::actingAs($this->user);
 

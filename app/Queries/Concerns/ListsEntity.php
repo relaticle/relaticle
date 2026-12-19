@@ -12,12 +12,14 @@ use App\Queries\CustomAttributeFilterSchema;
 use App\Queries\EntityFilters;
 use App\Queries\FilterErrors;
 use App\Queries\FilterTree;
+use App\Queries\Sorts\NullsLastSort;
 use App\Support\CustomAttributes\IncludedCustomAttributes;
 use Illuminate\Contracts\Pagination\CursorPaginator;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use LogicException;
+use Spatie\QueryBuilder\AllowedSort;
 use Spatie\QueryBuilder\QueryBuilder;
 use UnexpectedValueException;
 
@@ -32,7 +34,13 @@ trait ListsEntity
     /** @return list<string> */
     public static function sorts(): array
     {
-        return [static::entity()->titleColumn(), 'created_at', 'updated_at'];
+        return [static::entity()->titleColumn(), 'created_at', 'updated_at', ...static::nullableSorts()];
+    }
+
+    /** @return list<string> */
+    public static function nullableSorts(): array
+    {
+        return [];
     }
 
     /** @return QueryBuilder<Model> */
@@ -54,7 +62,11 @@ trait ListsEntity
             ->allowedFields(...static::fields())
             ->allowedIncludes(...static::includes())
             ->allowedSorts(
-                ...static::sorts(),
+                ...array_values(array_diff(static::sorts(), static::nullableSorts())),
+                ...($list->cursor ? [] : array_map(
+                    fn (string $name): AllowedSort => AllowedSort::custom($name, new NullsLastSort),
+                    static::nullableSorts(),
+                )),
                 ...($list->cursor ? [] : new CustomAttributeFilterSchema()->allowedSorts($user, $entity->value)),
             )
             ->defaultSort('-created_at');

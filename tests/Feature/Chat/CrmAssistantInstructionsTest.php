@@ -561,7 +561,7 @@ it('has the greeting give the next step for each mailbox state and ask no questi
         ->toContain('With no arrived line and the mailbox line not_connected, the fact is what their workspace is ready for')
         ->toContain('the question asks how they want to bring their clients in')
         ->toContain('the closing sentence only points them to the choices below and says a pasted list works too')
-        ->toContain('call no tools in this turn')
+        ->toContain('call no tool besides the ones the follow-ups need')
         ->not->toContain('data_source')
         ->not->toContain('where their clients live')
         ->not->toContain(chr(0x2014));
@@ -799,12 +799,12 @@ it('has the greeting read the mailbox and arrived lines and the data arrived tur
     expect($greeting)
         ->toContain('mailbox line')
         ->toContain('arrived line')
-        ->toContain('call no tools in this turn')
+        ->toContain('call no tool besides the ones the follow-ups need')
         ->not->toContain('contact')
         ->and($arrived)
         ->toContain('arrived line')
         ->toContain('who to work on first')
-        ->toContain('call no tools in this turn')
+        ->toContain('call no tool besides the ones the follow-ups need')
         ->and(MessageOrigin::DataArrived->opener())->toBe('Records just arrived in the workspace.')
         ->and(MessageOrigin::DataArrived->getLabel())->toBe('Data arrived')
         ->and(MessageOrigin::DataArrived->isTyped())->toBeFalse();

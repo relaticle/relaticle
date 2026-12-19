@@ -6,6 +6,7 @@ namespace Tests\Evals\Support;
 
 use App\Actions\CustomAttributes\CreateCustomAttribute;
 use App\Actions\CustomAttributes\SetCustomAttributeOptions;
+use App\Enums\CreationSource;
 use App\Enums\CustomAttributes\PeopleField;
 use App\Models\Company;
 use App\Models\CustomAttribute;
@@ -131,6 +132,27 @@ final readonly class EvalWorkspace
             Task::factory()->for($this->workspace)->create(['title' => 'Send the renewal quote'])
                 ->assignees()->attach($assignee->getKey());
         });
+    }
+
+    /** @return list<string> the ids of the five companies emailed most recently */
+    public function withMailboxArrivals(): array
+    {
+        $lastEmails = [
+            'Harbor & Pike' => now()->subHours(3), 'Tessel Analytics' => now()->subDays(1), 'Quillstone Labs' => now()->subDays(2),
+            'Juniper Health' => now()->subDays(5), 'Orchard Row Studio' => now()->subDays(9), 'Calder Mills' => now()->subDays(20),
+            'Brightline Freight' => now()->subDays(40), 'Vantage Print Co' => null,
+        ];
+        $ids = [];
+
+        resolve(CurrentWorkspace::class)->within($this->workspace, function () use ($lastEmails, &$ids): void {
+            foreach ($lastEmails as $name => $lastEmailAt) {
+                $company = Company::factory()->for($this->workspace)->create(['name' => $name, 'creation_source' => CreationSource::MAILBOX]);
+                $company->forceFill(['last_email_at' => $lastEmailAt])->save();
+                $ids[] = (string) $company->getKey();
+            }
+        });
+
+        return array_slice($ids, 0, 5);
     }
 
     public function withNoteBody(): void
