@@ -19,6 +19,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Queries\Companies\CompaniesQuery;
 use App\Queries\Concerns\ListsEntity;
+use App\Queries\Sorts\VisibleLastEmailSort;
 use App\Support\CurrentWorkspace;
 use App\Support\CustomAttributes\IncludedCustomAttributes;
 use Illuminate\Database\Eloquent\Collection;
@@ -30,8 +31,10 @@ use Laravel\Sanctum\Sanctum;
 use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
 use Relaticle\CustomAttributes\Models\CustomAttributeValue;
 use Relaticle\CustomAttributes\Services\TenantContextService;
+use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
+use Relaticle\EmailIntegration\Models\EmailShare;
 use Tests\Helpers\LegacyCompanyDomains;
 use Tests\Helpers\WorkspaceCustomAttribute;
 
@@ -42,6 +45,8 @@ mutates(
     DeleteCompany::class,
     CompaniesQuery::class,
     ListsEntity::class,
+    VisibleLastEmailSort::class,
+    ListQuery::class,
     CompanyResource::class,
     IncludedCustomAttributes::class,
 );
@@ -1057,6 +1062,54 @@ describe('filtering and sorting', function (): void {
 
         expect($descending->all())->toBe(['Visible Co', 'Private Target'])
             ->and($ascending->all())->toBe(['Visible Co', 'Private Target']);
+    });
+
+    it('ranks shared teammate mail, skips internal mail and keeps the order under a filter', function (): void {
+        $teammate = User::factory()->create(['current_workspace_id' => $this->workspace->getKey()]);
+        $this->workspace->users()->attach($teammate, ['role' => 'member']);
+
+        $account = fn (User $user): ConnectedAccount => ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create([
+            'workspace_id' => $this->workspace->getKey(),
+            'user_id' => $user->getKey(),
+        ]));
+        $viewerAccount = $account($this->user);
+        $teammateAccount = $account($teammate);
+
+        $emailCompany = function (string $name, User $sender, ConnectedAccount $from, string $sentAt, array $state = []): Email {
+            $company = Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => $name, 'creation_source' => CreationSource::MAILBOX]);
+            $email = Email::factory()->create([
+                'workspace_id' => $this->workspace->getKey(),
+                'user_id' => $sender->getKey(),
+                'connected_account_id' => $from->getKey(),
+                'sent_at' => $sentAt,
+                'is_internal' => false,
+                ...$state,
+            ]);
+            $company->emails()->attach($email->getKey(), ['link_source' => 'auto']);
+
+            return $email;
+        };
+
+        $emailCompany('Own Mail', $this->user, $viewerAccount, '2026-11-01 10:00:00');
+        $emailCompany('Teammate Shared', $teammate, $teammateAccount, '2026-11-20 10:00:00', ['privacy_tier' => EmailPrivacyTier::METADATA_ONLY]);
+        $sharedPrivate = $emailCompany('Shared To Viewer', $teammate, $teammateAccount, '2026-12-01 10:00:00', ['privacy_tier' => EmailPrivacyTier::PRIVATE]);
+        EmailShare::factory()->create(['email_id' => $sharedPrivate->getKey(), 'shared_by' => $teammate->getKey(), 'shared_with' => $this->user->getKey(), 'tier' => EmailPrivacyTier::METADATA_ONLY->value]);
+        $emailCompany('Internal Only', $this->user, $viewerAccount, '2026-12-10 10:00:00', ['is_internal' => true]);
+        Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Typed By Hand']);
+
+        Sanctum::actingAs($this->user);
+
+        $names = fn (string $query): array => collect($this->getJson('/api/v1/companies?'.$query)->assertOk()->json('data'))
+            ->pluck('attributes.name')
+            ->intersect(['Own Mail', 'Teammate Shared', 'Shared To Viewer', 'Internal Only', 'Typed By Hand'])
+            ->values()
+            ->all();
+
+        expect($names('sort=-last_email_at'))->toBe(['Shared To Viewer', 'Teammate Shared', 'Own Mail', 'Internal Only', 'Typed By Hand'])
+            ->and($names('sort=-last_email_at&filter[creation_source][$in][]=mailbox&per_page=2'))->toBe(['Shared To Viewer', 'Teammate Shared'])
+            ->and($names('sort=-last_email_at,last_email_at'))->toBe(['Shared To Viewer', 'Teammate Shared', 'Own Mail', 'Internal Only', 'Typed By Hand']);
+
+        $this->getJson('/api/v1/companies?cursor=true&sort=-last_email_at')->assertStatus(400);
     });
 
     it('rejects disallowed filter fields', function (): void {
