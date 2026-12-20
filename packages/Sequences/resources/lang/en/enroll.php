@@ -1,0 +1,38 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'action' => 'Preview sequence',
+    'heading' => 'Enroll in sequence',
+    'sequence' => 'Sequence',
+    'none' => 'Publish a sequence to preview it with records.',
+    'choose' => 'Choose a published sequence',
+    'disabled' => 'Enable this sequence to accept new enrollments.',
+    'stale' => 'Choose the latest published version.',
+    'unavailable' => 'Record unavailable',
+    'unlinked' => 'Link a person, company or opportunity first.',
+    'follow' => 'Choose a record to follow',
+    'person' => 'Choose a person',
+    'no_person' => 'Link a person to this company first.',
+    'optional' => 'No recipient',
+    'contact' => 'Point of contact',
+    'owner' => 'Choose a current workspace member.',
+    'search_owner' => 'Search members',
+    'no_members' => 'No matching members',
+    'address' => 'No address',
+    'address_changed' => 'Choose an address again.',
+    'invalid' => 'Check the title, instructions and wait. You can only change wording and timing.',
+    'records' => 'Records',
+    'add' => 'Search or add records',
+    'no_results' => 'No matching records',
+    'empty' => 'Search for a record to preview its schedule.',
+    'remove' => 'Remove :name',
+    'start' => 'Start',
+    'review' => 'Review',
+    'skip' => 'Skip',
+    'first' => 'First reminder',
+    'preview' => 'Preview only. Nothing starts or sends.',
+    'close' => 'Close preview',
+    'change' => 'Switch sequences and discard your changes to this preview?',
+];

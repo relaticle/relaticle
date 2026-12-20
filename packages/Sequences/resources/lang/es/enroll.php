@@ -1,0 +1,38 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'action' => 'Vista previa de la secuencia',
+    'heading' => 'Inscribir en una secuencia',
+    'sequence' => 'Secuencia',
+    'none' => 'Publica una secuencia para previsualizarla con registros.',
+    'choose' => 'Elige una secuencia publicada',
+    'disabled' => 'Activa esta secuencia para aceptar nuevas inscripciones.',
+    'stale' => 'Elige la última versión publicada.',
+    'unavailable' => 'Registro no disponible',
+    'unlinked' => 'Vincula primero una persona, empresa u oportunidad.',
+    'follow' => 'Elige un registro para el seguimiento',
+    'person' => 'Elige una persona',
+    'no_person' => 'Vincula primero una persona con esta empresa.',
+    'optional' => 'Sin destinatario',
+    'contact' => 'Persona de contacto',
+    'owner' => 'Elige un miembro actual del espacio de trabajo.',
+    'search_owner' => 'Buscar miembros',
+    'no_members' => 'Ningún miembro coincide',
+    'address' => 'Sin dirección',
+    'address_changed' => 'Vuelve a elegir una dirección.',
+    'invalid' => 'Revisa el título, las instrucciones y la espera. Solo puedes cambiar el texto y los plazos.',
+    'records' => 'Registros',
+    'add' => 'Buscar o añadir registros',
+    'no_results' => 'Ningún registro coincide',
+    'empty' => 'Busca un registro para ver su calendario.',
+    'remove' => 'Quitar a :name',
+    'start' => 'Iniciar',
+    'review' => 'Revisar',
+    'skip' => 'Omitir',
+    'first' => 'Primer recordatorio',
+    'preview' => 'Solo vista previa. No inicia ni envía nada.',
+    'close' => 'Cerrar vista previa',
+    'change' => '¿Cambiar de secuencia y descartar los cambios de esta vista previa?',
+];

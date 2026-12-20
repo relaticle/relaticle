@@ -47,6 +47,7 @@ use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Relaticle\EmailIntegration\Filament\Actions\ComposeEmailAction;
 use Relaticle\EmailIntegration\Filament\Infolists\CommunicationIntelligenceInfolist;
+use Relaticle\Sequences\Filament\Actions\EnrollRecordsAction;
 
 /**
  * @mixin ViewRecord
@@ -236,6 +237,7 @@ trait HasRecordPageLayout
     {
         return Actions::make([
             ComposeEmailAction::make()->size(Size::Small),
+            EnrollRecordsAction::make()->button()->hiddenLabel()->tooltip(__('sequences::enroll.action'))->size(Size::Small),
             $this->quickCreateAction(CreateAction::make('createNote'), __('filament/record-page.actions.new_note'))
                 ->model(Note::class)
                 ->icon(CrmEntity::Note->icon())

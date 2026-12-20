@@ -35,6 +35,12 @@
                     <span x-text="preview ? @js(__('sequences::editor.steps')) : @js(__('sequences::editor.preview'))"></span>
                 </x-filament::button>
             @endif
+            @if ($version)
+                <x-filament::button size="sm" color="gray" icon="lucide-users" data-enroll-version="{{ $version->id }}"
+                    x-on:click="$dispatch('preview-sequence', { versionId: $el.dataset.enrollVersion })">
+                    {{ __('sequences::enroll.action') }}
+                </x-filament::button>
+            @endif
             <x-filament::button color="gray" size="sm" data-save-draft wire:click="saveDraft" wire:loading.attr="disabled"
                 x-on:mousedown.prevent x-bind:disabled="!dirty || !!$wire.conflictRevision">
                 {{ __('sequences::sequences.save') }}

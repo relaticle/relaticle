@@ -1,0 +1,44 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Relaticle\Sequences\Filament\Actions;
+
+use App\Models\Task;
+use Filament\Actions\Action;
+use Filament\Actions\BulkAction;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
+use Livewire\Component;
+
+final class EnrollRecordsAction extends Action
+{
+    public static function getDefaultName(): string
+    {
+        return 'previewSequence';
+    }
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->label(__('sequences::enroll.action'))
+            ->icon('lucide-send-horizontal')->color('gray')
+            ->authorize('create', Task::class)
+            ->extraAttributes(['data-enroll-record' => true])
+            ->dispatch('preview-sequence', fn (Model $record): array => ['sources' => [$record->getKey() => $record->getMorphClass()]]);
+    }
+
+    public static function forSelection(): BulkAction
+    {
+        return BulkAction::make('previewSequence')
+            ->label(__('sequences::enroll.action'))->icon('lucide-send-horizontal')
+            ->authorize('create', Task::class)
+            ->extraAttributes(['data-enroll-bulk' => true])
+            ->action(function (Collection $records, Component $livewire): void {
+                $livewire->dispatch('preview-sequence', sources: $records->mapWithKeys(
+                    static fn (Model $record): array => [$record->getKey() => $record->getMorphClass()],
+                )->all());
+            });
+    }
+}

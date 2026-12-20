@@ -1,0 +1,38 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'action' => 'Aperçu de la séquence',
+    'heading' => 'Inscrire à une séquence',
+    'sequence' => 'Séquence',
+    'none' => 'Publiez une séquence pour la prévisualiser avec des fiches.',
+    'choose' => 'Choisir une séquence publiée',
+    'disabled' => 'Activez cette séquence pour accepter de nouvelles inscriptions.',
+    'stale' => 'Choisissez la dernière version publiée.',
+    'unavailable' => 'Fiche indisponible',
+    'unlinked' => 'Associez d’abord une personne, une entreprise ou une opportunité.',
+    'follow' => 'Choisir une fiche à suivre',
+    'person' => 'Choisir une personne',
+    'no_person' => 'Associez d’abord une personne à cette entreprise.',
+    'optional' => 'Aucun destinataire',
+    'contact' => 'Interlocuteur',
+    'owner' => 'Choisissez un membre actuel de l’espace de travail.',
+    'search_owner' => 'Rechercher un membre',
+    'no_members' => 'Aucun membre correspondant',
+    'address' => 'Aucune adresse',
+    'address_changed' => 'Choisissez à nouveau une adresse.',
+    'invalid' => 'Vérifiez le titre, les consignes et le délai. Vous pouvez seulement modifier le texte et le calendrier.',
+    'records' => 'Fiches',
+    'add' => 'Rechercher ou ajouter des fiches',
+    'no_results' => 'Aucune fiche correspondante',
+    'empty' => 'Recherchez une fiche pour voir son calendrier.',
+    'remove' => 'Retirer :name',
+    'start' => 'Démarrer',
+    'review' => 'Vérifier',
+    'skip' => 'Ignorer',
+    'first' => 'Premier rappel',
+    'preview' => 'Aperçu uniquement. Aucun démarrage ni envoi.',
+    'close' => 'Fermer l’aperçu',
+    'change' => 'Changer de séquence et abandonner vos modifications dans cet aperçu ?',
+];

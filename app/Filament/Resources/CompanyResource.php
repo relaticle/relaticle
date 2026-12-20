@@ -40,6 +40,7 @@ use Relaticle\ActivityLog\Filament\RelationManagers\ActivityLogRelationManager;
 use Relaticle\CustomAttributes\Facades\CustomAttributes;
 use Relaticle\EmailIntegration\Filament\Actions\MassSendBulkAction;
 use Relaticle\ImportWizard\Filament\Pages\ImportCompanies;
+use Relaticle\Sequences\Filament\Actions\EnrollRecordsAction;
 
 final class CompanyResource extends Resource
 {
@@ -83,6 +84,7 @@ final class CompanyResource extends Resource
             ])
             ->toolbarActions([
                 BulkBar::make([
+                    EnrollRecordsAction::forSelection(),
                     MassSendBulkAction::forCompanies(),
                     ExportBulkAction::make()
                         ->authorize('exportAny', Company::class)

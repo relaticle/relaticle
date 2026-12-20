@@ -1,0 +1,38 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'action' => 'Anteprima sequenza',
+    'heading' => 'Iscrivi alla sequenza',
+    'sequence' => 'Sequenza',
+    'none' => 'Pubblica una sequenza per visualizzare l’anteprima con i record.',
+    'choose' => 'Scegli una sequenza pubblicata',
+    'disabled' => 'Attiva questa sequenza per accettare nuove iscrizioni.',
+    'stale' => 'Scegli l’ultima versione pubblicata.',
+    'unavailable' => 'Record non disponibile',
+    'unlinked' => 'Collega prima una persona, un’azienda o un’opportunità.',
+    'follow' => 'Scegli un record da seguire',
+    'person' => 'Scegli una persona',
+    'no_person' => 'Collega prima una persona a questa azienda.',
+    'optional' => 'Nessun destinatario',
+    'contact' => 'Referente',
+    'owner' => 'Scegli un membro attuale dello spazio di lavoro.',
+    'search_owner' => 'Cerca membri',
+    'no_members' => 'Nessun membro corrispondente',
+    'address' => 'Nessun indirizzo',
+    'address_changed' => 'Scegli di nuovo un indirizzo.',
+    'invalid' => 'Controlla titolo, istruzioni e attesa. Puoi modificare solo il testo e le tempistiche.',
+    'records' => 'Record',
+    'add' => 'Cerca o aggiungi record',
+    'no_results' => 'Nessun record corrispondente',
+    'empty' => 'Cerca un record per visualizzarne il calendario.',
+    'remove' => 'Rimuovi :name',
+    'start' => 'Avvia',
+    'review' => 'Verifica',
+    'skip' => 'Salta',
+    'first' => 'Primo promemoria',
+    'preview' => 'Solo anteprima. Nessun avvio o invio.',
+    'close' => 'Chiudi anteprima',
+    'change' => 'Cambiare sequenza e scartare le modifiche a questa anteprima?',
+];

@@ -47,6 +47,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Relaticle\CustomAttributes\Contracts\ValueResolvers;
 use Relaticle\ImportWizard\Filament\Pages\ImportTasks;
+use Relaticle\Sequences\Filament\Actions\EnrollRecordsAction;
 
 final class TaskResource extends Resource
 {
@@ -142,13 +143,14 @@ final class TaskResource extends Resource
             ]))
             ->recordActions([
                 RowActions::withoutMenu([
-                    EditTaskAction::make(),
+                    EditTaskAction::make()->extraModalFooterActions([EnrollRecordsAction::make()]),
                     ViewAction::make()
                         ->visible(fn (Task $record): bool => Gate::denies('update', $record)),
                 ]),
             ])
             ->toolbarActions([
                 BulkBar::make([
+                    EnrollRecordsAction::forSelection(),
                     RestoreBulkAction::make(),
                 ], more: [
                     DeleteBulkAction::make(),

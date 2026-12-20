@@ -1,0 +1,38 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'action' => 'Sequenzvorschau',
+    'heading' => 'In Sequenz aufnehmen',
+    'sequence' => 'Sequenz',
+    'none' => 'Veröffentliche eine Sequenz, um sie mit Datensätzen anzusehen.',
+    'choose' => 'Veröffentlichte Sequenz auswählen',
+    'disabled' => 'Aktiviere die Sequenz für neue Aufnahmen.',
+    'stale' => 'Wähle die zuletzt veröffentlichte Version.',
+    'unavailable' => 'Datensatz nicht verfügbar',
+    'unlinked' => 'Verknüpfe zuerst eine Person, ein Unternehmen oder eine Verkaufschance.',
+    'follow' => 'Datensatz zum Nachverfolgen wählen',
+    'person' => 'Person auswählen',
+    'no_person' => 'Verknüpfe zuerst eine Person mit diesem Unternehmen.',
+    'optional' => 'Kein Empfänger',
+    'contact' => 'Ansprechperson',
+    'owner' => 'Wähle ein aktuelles Mitglied des Arbeitsbereichs.',
+    'search_owner' => 'Mitglieder suchen',
+    'no_members' => 'Keine passenden Mitglieder',
+    'address' => 'Keine Adresse',
+    'address_changed' => 'Wähle erneut eine Adresse.',
+    'invalid' => 'Prüfe Titel, Anweisungen und Wartezeit. Du kannst nur Text und Zeitplan ändern.',
+    'records' => 'Datensätze',
+    'add' => 'Datensätze suchen oder hinzufügen',
+    'no_results' => 'Keine passenden Datensätze',
+    'empty' => 'Suche einen Datensatz, um den Zeitplan zu sehen.',
+    'remove' => ':name entfernen',
+    'start' => 'Starten',
+    'review' => 'Prüfen',
+    'skip' => 'Überspringen',
+    'first' => 'Erste Erinnerung',
+    'preview' => 'Nur Vorschau. Kein Start oder Versand.',
+    'close' => 'Vorschau schließen',
+    'change' => 'Sequenz wechseln und Änderungen an der Vorschau verwerfen?',
+];

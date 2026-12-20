@@ -1,0 +1,208 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Models\Company;
+use App\Models\Note;
+use App\Models\Opportunity;
+use App\Models\People;
+use App\Models\Task;
+use App\Models\User;
+use Filament\Facades\Filament;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
+use Livewire\Livewire;
+use Relaticle\Sequences\Actions\PublishSequence;
+use Relaticle\Sequences\Actions\SaveSequence;
+use Relaticle\Sequences\Actions\SetSequenceEnabled;
+use Relaticle\Sequences\Data\EnrollmentInput;
+use Relaticle\Sequences\Data\EnrollmentPreview;
+use Relaticle\Sequences\Livewire\EnrollRecords;
+use Relaticle\Sequences\Queries\EnrollmentPreviewQuery;
+use Relaticle\Sequences\Timing\StepSchedule;
+
+mutates(EnrollRecords::class, EnrollmentInput::class, EnrollmentPreview::class, EnrollmentPreviewQuery::class, StepSchedule::class);
+
+beforeEach(function (): void {
+    $this->travelTo('2027-03-12 14:00:00');
+    $this->user = User::factory()->withWorkspace()->create(['timezone' => 'America/New_York']);
+    $this->workspace = $this->user->currentWorkspace;
+    $this->actingAs($this->user);
+    Filament::setTenant($this->workspace);
+    $this->first = (string) Str::ulid();
+    $this->second = (string) Str::ulid();
+    $this->sequence = resolve(SaveSequence::class)->execute($this->user, null, [
+        'name' => 'Trial follow-up',
+        'steps' => [
+            ['id' => $this->first, 'kind' => 'email', 'title' => 'Check in', 'policy' => 'required'],
+            ['id' => $this->second, 'kind' => 'call', 'title' => 'Discuss trial', 'gap' => 1, 'unit' => 'business'],
+        ],
+    ], 0);
+    $this->version = resolve(PublishSequence::class)->execute($this->user, $this->sequence, 1);
+    $this->sequence = resolve(SetSequenceEnabled::class)->execute($this->user, $this->sequence, 2, true);
+});
+
+it('asks which opportunity to follow and creates no tasks for a mixed selection', function (): void {
+    $note = Note::factory()->for($this->workspace)->create();
+    $choices = Opportunity::factory()->count(2)->for($this->workspace)->create();
+    $note->opportunities()->attach($choices);
+    $person = People::factory()->for($this->workspace)->create();
+    $task = Task::factory()->for($this->workspace)->create();
+    Mail::fake();
+    Queue::fake();
+
+    $dialog = livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: [
+        $note->id => 'note', $task->id => 'task', $person->id => 'people',
+    ])->assertSee('Choose a record to follow')->assertSee($choices[0]->name)->assertSee($choices[1]->name)
+        ->assertSee('Link a person, company or opportunity first.')->assertSee('Start 1')->assertSee('Review 1')->assertSee('Skip 1');
+    $dialog->call('follow', $note->id, 'opportunity:'.$choices[1]->id)->assertSee('Start 2');
+    $preview = $dialog->viewData('previews')[$note->id];
+    expect($preview->target->is($choices[1]))->toBeTrue()
+        ->and($preview->recipient)->toBeNull()->and($preview->address)->toBeNull()->and($preview->sender)->toBeNull()
+        ->and($preview->owner->is($this->user))->toBeTrue()
+        ->and($preview->dates[$this->second]->toIso8601String())->toBe('2027-03-15T13:00:00+00:00');
+    $openTasks = Task::query()->whereKeyNot($task->id)->count();
+    expect($openTasks)->toBe(0);
+    Mail::assertNothingOutgoing();
+    Queue::assertNothingPushed();
+});
+
+it('distinguishes same-name opportunities and people without revealing another workspace', function (): void {
+    $company = Company::factory()->for($this->workspace)->create(['name' => 'Northwind']);
+    $other = Company::factory()->for($this->workspace)->create(['name' => 'Contoso']);
+    $hidden = Company::factory()->for(User::factory()->withWorkspace()->create()->currentWorkspace)->create(['name' => 'Hidden company']);
+    $note = Note::factory()->for($this->workspace)->create();
+    foreach ([$company, $other, $hidden] as $business) {
+        $note->opportunities()->attach(Opportunity::factory()->for($this->workspace)->for($business)->create(['name' => 'Renewal']));
+    }
+    foreach (['alex@northwind.test', 'kim@northwind.test'] as $address) {
+        People::factory()->for($this->workspace)->for($company)->create(['name' => 'Alex Kim', 'custom_attributes' => ['emails' => [$address]]]);
+    }
+    $namesakes = People::factory()->count(2)->for($this->workspace)->for($company)->create(['name' => 'Lee Park']);
+
+    $dialog = livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: [$note->id => 'note'])
+        ->assertSee('Renewal · Northwind')->assertSee('Renewal · Contoso')->assertDontSee('Hidden company')->assertSee('Review 1');
+    $dialog->call('add', 'company', $company->id)->assertSee('Alex Kim · alex@northwind.test')->assertSee('Alex Kim · kim@northwind.test')
+        ->assertSee('Review 2')->set('search', 'Renewal')->assertSee('Renewal · Northwind')->assertSee('Renewal · Contoso')->assertDontSee('Hidden company');
+    $people = $dialog->viewData('active')->people;
+    expect($people[$namesakes[0]->id])->toContain('Lee Park · Northwind')->not->toBe($people[$namesakes[1]->id]);
+});
+
+it('keeps large published notes out of inactive rows and can still remove a row', function (): void {
+    $steps = array_map(static fn (int $index): array => [
+        'id' => (string) Str::ulid(), 'kind' => 'task', 'title' => "Review $index", 'notes' => str_repeat('a', 10000),
+    ], range(1, 10));
+    $draft = resolve(SaveSequence::class)->execute($this->user, $this->sequence, ['name' => 'Trial', 'steps' => $steps], 3);
+    $version = resolve(PublishSequence::class)->execute($this->user, $draft, 4);
+    $ids = People::factory()->count(11)->for($this->workspace)->create()->modelKeys();
+    $dialog = livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: array_fill_keys($ids, 'people'), versionId: $version->id);
+    $first = "rows.$ids[0].overrides.{$steps[0]['id']}";
+    $dialog->set("$first.title", 'Review terms')->set("$first.gap", '4');
+    foreach (array_slice($ids, 1) as $id) {
+        $dialog->call('select', $id)->assertSet('selected', $id);
+    }
+
+    $this->withHeaders(['X-Livewire' => 'true'])->postJson(Livewire::getUpdateUri(), ['components' => [[
+        'snapshot' => json_encode($dialog->snapshot, JSON_THROW_ON_ERROR), 'updates' => [],
+        'calls' => [['method' => 'remove', 'params' => [$ids[10]], 'path' => '']],
+    ]]])->assertOk()->assertSee('Start 10');
+    expect($dialog->get($first))->toHaveCount(2);
+    $dialog->call('select', $ids[0])->assertSet("$first.title", 'Review terms')->assertSet("$first.gap", '4')
+        ->assertSet("$first.notes", $steps[0]['notes']);
+});
+
+it('withholds dates until an invalid title is fixed without losing a four day wait', function (): void {
+    $person = People::factory()->for($this->workspace)->create();
+    $dialog = livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: [$person->id => 'people'])
+        ->set("rows.$person->id.overrides.$this->first.gap", '4')->assertSee('2027-03-16T13:00:00')
+        ->set("rows.$person->id.overrides.$this->second.title", '')->assertSee('Review 1');
+    expect($dialog->viewData('active')->dates)->toBeEmpty();
+    $dialog->assertDontSeeHtml('<time ')->set("rows.$person->id.overrides.$this->second.title", 'Discuss renewal')
+        ->assertSee('Start 1')->assertSee('2027-03-16T13:00:00');
+});
+
+it('requires a person for company outreach but not for internal work or manual opportunities', function (): void {
+    $company = Company::factory()->for($this->workspace)->create();
+    $person = People::factory()->for($this->workspace)->for($company)->create();
+    $opportunity = Opportunity::factory()->for($this->workspace)->create(['contact_id' => $person->id]);
+    $dialog = livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: [
+        $company->id => 'company', $opportunity->id => 'opportunity',
+    ])->assertSee('Choose a person')->assertSee('Start 1')
+        ->call('recipient', $company->id, $person->id)->assertSee('Start 2');
+    expect($dialog->viewData('previews')[$company->id]->recipient->is($person))->toBeTrue();
+    $dialog->call('select', $opportunity->id)->assertSee($person->name)->call('recipient', $opportunity->id, '')->assertSee('Start 2');
+    expect($dialog->viewData('previews')[$opportunity->id]->recipient)->toBeNull();
+
+    $internal = resolve(SaveSequence::class)->execute($this->user, null, [
+        'name' => 'Review', 'steps' => [['id' => $this->first, 'kind' => 'task', 'title' => 'Read proposal']],
+    ], 0);
+    $version = resolve(PublishSequence::class)->execute($this->user, $internal, 1);
+    resolve(SetSequenceEnabled::class)->execute($this->user, $internal, 2, true);
+    $dialog->call('chooseVersion', $version->id)->assertSee('Start 2');
+    expect($dialog->viewData('previews')[$company->id]->recipient)->toBeNull();
+});
+
+it('never replaces a removed link, person or address with the next match', function (): void {
+    $first = People::factory()->for($this->workspace)->create(['custom_attributes' => ['emails' => ['sales@northwind.test', 'alex@northwind.test']]]);
+    $second = People::factory()->for($this->workspace)->create();
+    $opportunity = Opportunity::factory()->for($this->workspace)->create(['contact_id' => $first->id]);
+    $task = Task::factory()->for($this->workspace)->create();
+    $task->opportunities()->attach($opportunity);
+    $dialog = livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: [$task->id => 'task'])
+        ->call('recipient', $task->id, $first->id)->set("rows.$task->id.address", 'alex@northwind.test')->assertSee('Start 1');
+    expect($dialog->viewData('previews')[$task->id]->address)->toBe('alex@northwind.test');
+    $first->update(['custom_attributes' => ['emails' => ['sales@northwind.test']]]);
+    $dialog->call('$refresh')->assertSee('Review 1')->assertSee('Choose an address again.');
+    expect($dialog->viewData('previews')[$task->id]->address)->toBeNull();
+    $opportunity->update(['contact_id' => $second->id]);
+    $dialog->call('$refresh')->assertSee('Review 1');
+    expect($dialog->viewData('previews')[$task->id]->recipient)->toBeNull();
+    $task->opportunities()->detach();
+    $task->people()->attach($second);
+    $dialog->call('$refresh')->assertSee('Review 1');
+    expect($dialog->viewData('previews')[$task->id]->target)->toBeNull();
+});
+
+it('rejects changes to authority, unknown steps and invalid waits while keeping the publication intact', function (): void {
+    $person = People::factory()->for($this->workspace)->create();
+    $dialog = livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: [$person->id => 'people']);
+    foreach ([['policy' => 'ask'], ['mode' => 'send'], ['assignee_id' => $this->user->id], ['gap' => -1], ['title' => '']] as $invalid) {
+        $dialog->set("rows.$person->id.overrides", [$this->first => $invalid])->assertSee('Review 1');
+    }
+    $dialog->set("rows.$person->id.overrides", ['missing' => ['gap' => 1]])->assertSee('Review 1')
+        ->set("rows.$person->id.overrides", [$this->first => ['title' => 'Ask Alex', 'gap' => 4]])->assertSee('Start 1');
+    $preview = $dialog->viewData('previews')[$person->id];
+    expect($preview->steps[0]->title)->toBe('Ask Alex')->and($preview->steps[0]->policy)->toBe('required')
+        ->and($preview->dates[$this->first]->toDateString())->toBe('2027-03-16')
+        ->and($this->version->refresh()->definition->steps[0]->title)->toBe('Check in');
+});
+
+it('keeps disabled and superseded versions out of start totals and respects local hours over autumn', function (): void {
+    $this->travelTo('2027-11-05 21:00:00');
+    $person = People::factory()->for($this->workspace)->create();
+    $dialog = livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: [$person->id => 'people']);
+    expect($dialog->viewData('previews')[$person->id]->dates[$this->first]->toIso8601String())->toBe('2027-11-08T14:00:00+00:00');
+    resolve(SetSequenceEnabled::class)->execute($this->user, $this->sequence, 3, false);
+    $dialog->call('$refresh')->assertSee('Start 0')->assertSee('Review 1');
+    $new = resolve(SaveSequence::class)->execute($this->user, $this->sequence, ['name' => 'Trial', 'days' => [2]], 4);
+    $version = resolve(PublishSequence::class)->execute($this->user, $new, 5);
+    resolve(SetSequenceEnabled::class)->execute($this->user, $new, 6, true);
+    $dialog->call('$refresh')->assertSee('Start 0')->call('chooseVersion', $version->id)->assertSee('Start 1');
+    expect($dialog->viewData('previews')[$person->id]->dates[$this->first]->toDateString())->toBe('2027-11-09');
+});
+
+it('checks workspace, owner, source, links and recipients and reauthorizes on update', function (): void {
+    $other = User::factory()->withWorkspace()->create();
+    $stranger = People::factory()->for($other->currentWorkspace)->create(['name' => 'Hidden person']);
+    $note = Note::factory()->for($this->workspace)->create();
+    $note->people()->attach($stranger);
+    $person = People::factory()->for($this->workspace)->create();
+    $dialog = livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: [
+        $person->id => 'people', $note->id => 'note', $stranger->id => 'people',
+    ])->assertDontSee('Hidden person')->assertSee('Skip 2')->assertSee('Start 1')
+        ->set('search', 'Hidden person')->assertDontSee('Hidden person')
+        ->call('recipient', $person->id, $stranger->id)->assertSee('Start 0')->assertDontSee('Hidden person')
+        ->call('recipient', $person->id, $person->id)->set("rows.$person->id.ownerId", $other->id)->assertSee('Start 0');
+    $this->user->update(['email_verified_at' => null]);
+    $dialog->call('$refresh')->assertForbidden();
+});

@@ -12,6 +12,7 @@ use App\Models\User;
 use Pest\Browser\Api\AwaitableWebpage;
 use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
 use Relaticle\CustomAttributes\Services\TenantContextService;
+use Relaticle\Sequences\Actions\PublishSequence;
 use Relaticle\Sequences\Actions\SaveSequence;
 use Tests\Helpers\RecordFieldFixture;
 use Tests\Helpers\WorkspaceCustomAttribute;
@@ -85,12 +86,18 @@ it('draws every menu with the shared row, icon and corner spec', function (strin
         addBoardChoiceField($this->user);
     }
 
-    if ($path === 'sequences/editor') {
+    if (in_array($path, ['sequences/editor', 'sequences/enrollment'], true)) {
         $sequence = resolve(SaveSequence::class)->execute($this->user, null, [
             'name' => 'Annual renewal',
             'steps' => [['id' => (string) Str::ulid(), 'kind' => 'call', 'title' => 'Review terms']],
         ], 0);
-        $path = 'sequences/'.$sequence->id;
+        if ($path === 'sequences/enrollment') {
+            resolve(PublishSequence::class)->execute($this->user, $sequence, 1);
+            $person = People::factory()->for($this->workspace)->create(['custom_attributes' => ['emails' => ['alex@northwind.test']]]);
+            $path = 'people/'.$person->id;
+        } else {
+            $path = 'sequences/'.$sequence->id;
+        }
     }
 
     if ($links) {
@@ -137,6 +144,8 @@ it('draws every menu with the shared row, icon and corner spec', function (strin
     'sequence view settings' => ['[data-sequence-settings]', '[data-sequence-settings-panel]', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg', 'sequences'],
     'sequence add step' => ['[data-add-step]', '[data-step-picker]', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg', 'sequences/editor'],
     'sequence step actions' => ['[data-step-actions]', '[data-step-menu]', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg', 'sequences/editor'],
+    'sequence owner' => ['[data-owner]', 'dialog .fi-ta-views-panel', '[data-owner-id]', '[data-owner-id] img', 'sequences/enrollment', ['[data-enroll-record]'], ['pitch' => []]],
+    'sequence address' => ['[data-address]', 'dialog aside .fi-dropdown-panel', '[data-option]', '.fi-menu-check', 'sequences/enrollment', ['[data-enroll-record]']],
     'import and export' => ['.fi-header button.fi-ac-btn-group:visible', '.fi-header .fi-dropdown-panel:not([style*="display: none"])', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg'],
     'column header' => ["th[x-data^=\"resizableColumn('created_at'\"] [data-column-menu-trigger]", '.fi-ta-column-menu', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg'],
     'add column' => ['[data-add-column-trigger]', '.fi-ta-add-column-menu', '.fi-ta-add-column-menu .fi-dropdown-list-item', '.fi-ta-add-column-menu .fi-dropdown-list-item > svg', 'companies', [ADD_COLUMN_IN_VIEW]],
