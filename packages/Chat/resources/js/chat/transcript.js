@@ -1801,12 +1801,13 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         };
     },
 
-    // At most two names, then how many more, so the line never wraps.
     namesMeta(names) {
-        const shown = names.filter(Boolean);
-        if (shown.length <= 2) return shown.join(', ');
+        return this.truncateList(names.filter(Boolean), 2).join(', ');
+    },
 
-        return `${shown.slice(0, 2).join(', ')}, ${this.proposalTexts.more.replace(':count', shown.length - 2)}`;
+    // A list longer than max keeps its first two and says how many more, so the line never wraps.
+    truncateList(items, max) {
+        return items.length <= max ? items : [...items.slice(0, 2), this.proposalTexts.more.replace(':count', items.length - 2)];
     },
 
     // "Priority → High" for one change; the field names for several.
@@ -1827,9 +1828,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
 
         const labels = changed.map((f) => f.label);
 
-        return labels.length > 3
-            ? `${labels.slice(0, 2).join(', ')}, ${this.proposalTexts.more.replace(':count', labels.length - 2)}`
-            : this.listFormat(labels);
+        return labels.length > 3 ? this.truncateList(labels, 3).join(', ') : this.listFormat(labels);
     },
 
     // A value that named a record an earlier plan step would create reads as that record's name once it exists.
