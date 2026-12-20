@@ -95,6 +95,8 @@ export default defineConfig(({mode}) => {
                     'resources/js/passkeys.js',
                     // Chat
                     'packages/Chat/resources/js/chat.js',
+                    // Sequences (loaded on demand by the step editor)
+                    'packages/Sequences/resources/js/sequence-editor.js',
                     // Filament
                     'resources/css/filament/app/theme.css',
                     'resources/css/filament/admin/theme.css',

@@ -102,6 +102,7 @@ final readonly class EnrollRecord
             'address' => $preview->address,
             'overrides' => $input->overrides,
             'protected_values' => $preview->protectedValues(),
+            'baselines' => $preview->baselines ?: null,
         ]);
 
         return new EnrollmentResult($preview->overlap ? 'pending' : 'started', $reason, $enrollment->id);

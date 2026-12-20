@@ -2,7 +2,21 @@
     x-data="{
         tab: @js($enrollment ? 'recipients' : 'steps'), count: 0, preview: false, selected: null, detail: false, caret: null, edits: 0, failed: false,
         entry: window.navigation?.currentEntry?.key, returning: false,
+        variables: @js(array_map(static fn ($variable) => $variable->toArray(), $variables)),
+        scopes: @js(__('sequences::variables.scopes')),
+        fieldTexts: @js(['unknown' => __('sequences::variables.unknown_chip'), 'protected' => __('sequences::variables.protected'), 'fallback' => __('sequences::variables.fallback')]),
+        stepTexts: @js(__('sequences::variables.step')),
         get dirty() { return this.edits > 0 || this.$wire.changed },
+        variablesFor(id) {
+            const earlier = {};
+            this.$wire.order.slice(0, this.$wire.order.indexOf(id)).forEach((step, index) => {
+                for (const part of ['result', 'date']) {
+                    const path = `step.${step}.${part}`;
+                    earlier[path] = { path, scope: 'step', label: this.stepTexts[part].replace(':number', index + 1), detail: this.$wire.steps[step]?.title, protected: false };
+                }
+            });
+            return { ...this.variables, ...earlier };
+        },
         init() {
             this.$wire.$interceptMessage(({ message, onSuccess, onFailure, onError }) => {
                 const edits = this.edits;
@@ -59,13 +73,17 @@
         remember(field) {
             if (field.matches('[data-writing]')) {
                 this.caret = { id: field.id, start: field.selectionStart, end: field.selectionEnd };
+            } else if (field.closest('[data-sequence-field]')) {
+                this.caret = { id: field.closest('[data-sequence-field]').id, rich: true };
             }
         },
         resume(id) {
             this.$nextTick(() => {
                 const field = this.caret && document.getElementById(this.caret.id);
                 if (field && field.offsetWidth && (!id || field.closest('[data-sequence-step]').dataset.sequenceStep === id)) {
-                    if (field !== document.activeElement) {
+                    if (this.caret.rich) {
+                        Alpine.$data(field).focusEditor();
+                    } else if (field !== document.activeElement) {
                         field.focus({ preventScroll: true });
                         field.setSelectionRange(this.caret.start, this.caret.end);
                     }

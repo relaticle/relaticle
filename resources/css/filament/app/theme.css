@@ -4,6 +4,7 @@
 
 /* EmailIntegration package styles */
 @import '../../../../packages/EmailIntegration/resources/css/email-integration.css';
+@import '../../../../packages/Sequences/resources/css/sequences.css';
 
 @import './resizable-columns.css';
 @import './saved-views.css';
@@ -35,6 +36,7 @@
 @source '../../../../packages/Enrichment/src';
 
 @source '../../../../packages/Sequences/resources/views';
+@source '../../../../packages/Sequences/resources/js';
 
 /* Custom Attributes */
 @source '../../../../packages/CustomAttributes/resources';

@@ -6,16 +6,21 @@ namespace Relaticle\Sequences\Livewire;
 
 use App\Models\User;
 use Filament\Facades\Filament;
+use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Relaticle\EmailIntegration\EmailIntegrationServiceProvider;
+use Relaticle\EmailIntegration\Models\EmailTemplate;
+use Relaticle\Sequences\Actions\CopyTemplate;
 use Relaticle\Sequences\Actions\PublishSequence;
 use Relaticle\Sequences\Actions\SaveSequence;
 use Relaticle\Sequences\Actions\SetSequenceEnabled;
 use Relaticle\Sequences\Data\Step;
 use Relaticle\Sequences\Models\Sequence;
+use Relaticle\Sequences\Queries\VariableValuesQuery;
 use Throwable;
 
 final class SequenceEditor extends Component
@@ -144,6 +149,14 @@ final class SequenceEditor extends Component
         }
     }
 
+    public function insertTemplate(string $id, string $templateId, CopyTemplate $copy): void
+    {
+        abort_unless(($this->steps[$id]['kind'] ?? null) === 'email', 422);
+        $this->steps[$id] = [...$this->steps[$id], ...$copy->execute($this->user(), $templateId)];
+        $this->changed = true;
+        $this->resetValidation();
+    }
+
     public function saveDraft(SaveSequence $save): void
     {
         $this->persist($save, $this->revision);
@@ -185,9 +198,17 @@ final class SequenceEditor extends Component
 
     public function render(): View
     {
+        $user = $this->user();
+
         return view('sequences::livewire.sequence-editor', [
             'sequence' => $this->sequence(),
-            'members' => User::query()->memberOf($this->user()->currentWorkspace)->orderBy('name')->pluck('name', 'id'),
+            'members' => User::query()->memberOf($user->currentWorkspace)->orderBy('name')->pluck('name', 'id'),
+            'variables' => resolve(VariableValuesQuery::class)->catalog($user->currentWorkspace),
+            'templates' => EmailIntegrationServiceProvider::enabled()
+                ? EmailTemplate::query()->where('workspace_id', $user->currentWorkspace->id)
+                    ->where(static fn (Builder $query): Builder => $query->where('is_shared', true)->orWhere('created_by', $user->id))
+                    ->orderBy('name')->pluck('name', 'id')
+                : collect(),
         ]);
     }
 
@@ -209,7 +230,7 @@ final class SequenceEditor extends Component
     {
         [$id, $field] = explode('.', $key, 2) + [1 => null];
         abort_unless(isset($this->steps[$id]) && (is_scalar($value) || $value === null)
-            && in_array($field, ['title', 'notes', 'gap', 'unit', 'policy', 'assignee_id'], true), 422);
+            && in_array($field, ['title', 'notes', 'subject', 'body', 'gap', 'unit', 'policy', 'assignee_id'], true), 422);
     }
 
     /** @param array<string, mixed> $step */

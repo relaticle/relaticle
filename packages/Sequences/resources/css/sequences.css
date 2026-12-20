@@ -1,0 +1,69 @@
+.sequence-field {
+    @apply min-h-[inherit] outline-none wrap-anywhere;
+}
+
+.sequence-field p + p {
+    @apply mt-2;
+}
+
+.sequence-field p.is-editor-empty:first-child::before {
+    @apply pointer-events-none float-left h-0 font-normal text-gray-400;
+
+    content: attr(data-placeholder);
+}
+
+.dark .sequence-field p.is-editor-empty:first-child::before {
+    @apply text-gray-500;
+}
+
+.sequence-variable {
+    @apply mx-px cursor-default whitespace-normal;
+}
+
+.sequence-variable[data-known='false'] {
+    @apply border-dashed border-danger-400 text-danger-700 line-through;
+}
+
+.dark .sequence-variable[data-known='false'] {
+    @apply text-danger-300;
+}
+
+.sequence-variable.ProseMirror-selectednode {
+    @apply border-primary-500 outline-2 outline-primary-500;
+}
+
+.sequence-text {
+    @apply wrap-anywhere;
+}
+
+.sequence-text p + p {
+    @apply mt-2;
+}
+
+.sequence-value {
+    @apply rounded-sm bg-primary-50 px-0.5 text-primary-800;
+}
+
+.dark .sequence-value {
+    @apply bg-primary-400/10 text-primary-200;
+}
+
+.sequence-value[data-state='fallback'] {
+    @apply italic;
+}
+
+.sequence-value[data-state='future'] {
+    @apply bg-transparent text-gray-600 outline-1 -outline-offset-1 outline-gray-400 outline-dashed;
+}
+
+.dark .sequence-value[data-state='future'] {
+    @apply text-gray-300 outline-gray-500;
+}
+
+.sequence-value[data-state='missing'] {
+    @apply bg-danger-50 text-danger-700 underline decoration-dashed underline-offset-2;
+}
+
+.dark .sequence-value[data-state='missing'] {
+    @apply bg-danger-400/10 text-danger-300;
+}

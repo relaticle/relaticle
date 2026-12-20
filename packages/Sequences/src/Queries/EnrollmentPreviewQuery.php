@@ -28,6 +28,9 @@ use Relaticle\CustomAttributes\Models\Scopes\TenantScope;
 use Relaticle\Sequences\Data\Definition;
 use Relaticle\Sequences\Data\EnrollmentInput;
 use Relaticle\Sequences\Data\EnrollmentPreview;
+use Relaticle\Sequences\Data\PreparedStep;
+use Relaticle\Sequences\Data\Step;
+use Relaticle\Sequences\Data\VariableContext;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\Sequence;
 use Relaticle\Sequences\Models\SequenceVersion;
@@ -35,7 +38,7 @@ use Relaticle\Sequences\Timing\StepSchedule;
 
 final readonly class EnrollmentPreviewQuery
 {
-    public function __construct(private StepSchedule $schedule) {}
+    public function __construct(private StepSchedule $schedule, private VariableValuesQuery $values) {}
 
     public function preview(User $user, SequenceVersion $version, EnrollmentInput $input): EnrollmentPreview
     {
@@ -121,7 +124,7 @@ final readonly class EnrollmentPreviewQuery
         foreach ($inputs as $key => $input) {
             $target = $targets[$key];
             $people = $options[$target?->getKey()] ?? [];
-            $previews[$key] = $this->row($input, $sources[$key] ?? null, $choices[$key], $target, $people, $labels, $addresses,
+            $previews[$key] = $this->row($user, $input, $sources[$key] ?? null, $choices[$key], $target, $people, $labels, $addresses,
                 $owners->get($input->ownerId ?? $user->id), $definition, $anchor->setTimestamp($input->previewAt ?? $anchor->timestamp), $issues, $outreach);
         }
 
@@ -432,7 +435,7 @@ final readonly class EnrollmentPreviewQuery
      * @param  array<string, list<string>>  $addresses
      * @param  list<string>  $issues
      */
-    private function row(EnrollmentInput $input, ?Model $source, array $choices, Company|People|Opportunity|null $target,
+    private function row(User $user, EnrollmentInput $input, ?Model $source, array $choices, Company|People|Opportunity|null $target,
         array $people, array $labels, array $addresses, ?User $owner, Definition $definition, CarbonImmutable $anchor, array $issues, bool $outreach): EnrollmentPreview
     {
         if (! $source instanceof Model) {
@@ -464,12 +467,39 @@ final readonly class EnrollmentPreviewQuery
             $steps = $definition->steps;
             $issues[] = __('sequences::enroll.invalid');
         }
+        [$rendered, $baselines, $missing] = $target && $owner instanceof User
+            ? $this->personalized($user, new VariableContext($target, $recipient, $address, $owner, $definition->timezone, $dates), $steps)
+            : [[], [], []];
+        $issues = [...$issues, ...$missing];
 
         return new EnrollmentPreview(
             $source instanceof Model ? $labels[$source->getKey()] : __('sequences::enroll.unavailable'),
             $target, $recipient, $address, $owner,
             array_map(static fn (Model $record): string => CrmEntity::from($record->getMorphClass())->label().' · '.$labels[$record->getKey()], $choices),
             array_map(static fn (People $person): string => $labels[$person->id], $people), $options, $dates, $steps, $issues,
+            rendered: $rendered, baselines: $baselines,
         );
+    }
+
+    /**
+     * @param  list<Step>  $steps
+     * @return array{array<string, PreparedStep>, array<string, array{value: mixed, text: ?string}>, list<string>}
+     */
+    public function personalized(User $user, VariableContext $context, array $steps): array
+    {
+        $rendered = $baselines = $missing = [];
+        $values = $this->values->values($user, $context, $steps);
+        foreach ($steps as $index => $step) {
+            if ($step->subject === '' && $step->body === '') {
+                continue;
+            }
+            $rendered[$step->id] = PreparedStep::render($step, $values[$step->id] ?? []);
+            $baselines += $rendered[$step->id]->values;
+            foreach ($rendered[$step->id]->reasonTexts() as $reason) {
+                $missing[] = __('sequences::variables.step_reason', ['position' => $index + 1, 'reason' => $reason]);
+            }
+        }
+
+        return [$rendered, $baselines, array_values(array_unique($missing))];
     }
 }

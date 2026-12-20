@@ -4,7 +4,7 @@ description: La API REST de Relaticle lee y escribe las empresas, personas, opor
 order: 1
 updated: "2026-12-10"
 related: [docs/rest-api/authentication, docs/rest-api/pagination, docs/mcp/overview]
-source: 9a8079fa648f
+source: 71c35895c3f5
 ---
 
 La API REST de Relaticle en `https://api.relaticle.com/v1` lee, crea, actualiza y elimina las empresas, personas, oportunidades, tareas y notas de un espacio de trabajo. Autentique sus solicitudes con un token de acceso personal.
@@ -40,6 +40,7 @@ Relaticle Cloud ofrece la API en `https://api.relaticle.com/v1`. Una instalació
 | Tareas | `/v1/tasks` |
 | Notas | `/v1/notes` |
 | Atributos personalizados | `/v1/custom-attributes` (solo lectura) |
+| Secuencias | `/v1/sequences`, recordatorios de seguimiento que se convierten en tareas. Consulte la [referencia de la API](/developers/api) |
 | Autenticación | `/v1/user`, el miembro como el que actúa un token. Consulte [Autenticar solicitudes a la API REST](/es/developers/rest-api/authentication) |
 {{ fact:api.extra_resources }}
 

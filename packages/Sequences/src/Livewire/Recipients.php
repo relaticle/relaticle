@@ -11,12 +11,14 @@ use Filament\Facades\Filament;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
 use Relaticle\CustomAttributes\Facades\CustomAttributesType;
 use Relaticle\Sequences\Actions\ResolveOverlap;
 use Relaticle\Sequences\Actions\RetryReminder;
+use Relaticle\Sequences\Actions\ReviewPreparedStep;
 use Relaticle\Sequences\Execution\Models\RunEvent;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\Sequence;
@@ -97,18 +99,32 @@ final class Recipients extends Component
         $this->status = '';
     }
 
+    public function review(string $id, string $stepId, string $hold, ReviewPreparedStep $review): void
+    {
+        abort_unless($this->selected === $id, 409);
+        $this->resetValidation();
+        try {
+            $review->execute($this->user(), $this->rows()->findOrFail($id), $stepId, $hold, (string) Str::ulid());
+        } catch (ValidationException $e) {
+            throw_unless(isset($e->errors()['stale']), $e);
+            $this->addError('review', __('sequences::variables.review_stale'));
+        }
+        $this->preferred = $id;
+        $this->status = '';
+    }
+
     public function render(): View
     {
         $query = $this->rows();
         $counts = (clone $query)->join('sequence_runs', 'sequence_runs.id', '=', 'sequence_enrollments.run_id')
-            ->groupBy('state')->selectRaw('state, count(*) as total')->pluck('total', 'state');
+            ->groupBy('progress')->selectRaw(Enrollment::PROGRESS_SQL.' as progress, count(*) as total')->pluck('total', 'progress');
         if (filled($this->search)) {
             $pattern = '%'.LikePattern::escape(trim($this->search)).'%';
             $query->where(static fn (Builder $query): Builder => $query->where('protected_values->target', 'ilike', $pattern)
                 ->orWhere('protected_values->recipient', 'ilike', $pattern)->orWhere('address', 'ilike', $pattern));
         }
         if ($this->status !== '') {
-            $query->whereRelation('run', 'state', $this->status);
+            $query->inProgressState($this->status);
         }
         $rows = (clone $query)->with('run', 'recipient.media')->orderByDesc('id')->limit($this->limit + 1)->get();
         $more = $rows->count() > $this->limit;
@@ -128,17 +144,16 @@ final class Recipients extends Component
             'rows' => $rows, 'more' => $more, 'active' => $active, 'counts' => $counts,
             'labels' => resolve(EnrollmentPreviewQuery::class)->progressLabels($this->user(), $rows),
             'progress' => $progress,
-            'recovery' => ($progress['state'] ?? null) === 'failed' ? $this->recovery($progress['events']->last()) : null,
+            'recovery' => ($progress['state'] ?? null) === 'failed' && ! $progress['hold'] ? $this->recovery($progress['events']->last()) : null,
         ]);
     }
 
     private function recovery(RunEvent $event): string
     {
-        if ($event->reason !== 'blocked') {
+        $reason = $event->blockReason();
+        if ($reason === null) {
             return __('sequences::progress.exhausted');
         }
-
-        $reason = Str::between($event->event_key, 'blocked:', ':');
         if ($reason === 'workspace') {
             return __('sequences::progress.restore_workspace');
         }

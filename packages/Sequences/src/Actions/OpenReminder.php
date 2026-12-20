@@ -9,7 +9,9 @@ use App\Enums\CustomAttributes\TaskField;
 use App\Models\CustomAttribute;
 use App\Models\Task;
 use App\Models\User;
+use App\Support\Locales;
 use Illuminate\Auth\Access\AuthorizationException;
+use Relaticle\Sequences\Data\PreparedStep;
 use Relaticle\Sequences\Data\Step;
 use Relaticle\Sequences\Exceptions\ReminderBlocked;
 use Relaticle\Sequences\Models\Enrollment;
@@ -21,7 +23,7 @@ final readonly class OpenReminder
 {
     public function __construct(private CreateTask $create, private EnrollmentPreviewQuery $previews) {}
 
-    public function execute(User $owner, Enrollment $enrollment, Step $step): void
+    public function execute(User $owner, Enrollment $enrollment, Step $step, PreparedStep $prepared): void
     {
         $run = $enrollment->run;
         throw_if($owner->id !== $enrollment->owner_id || $owner->cannot('create', Task::class)
@@ -31,8 +33,10 @@ final readonly class OpenReminder
         $assignee = $enrollment->assignee($step);
         $due = $run->steps()->where('step_id', $step->id)->sole()->planned_at;
         $attributes = [TaskField::DUE_DATE->value => $due->toDateTimeString()];
-        if ($step->notes !== '') {
-            $attributes[TaskField::DESCRIPTION->value] = '<p>'.nl2br(e($step->notes)).'</p>';
+        $description = ($step->notes === '' ? '' : '<p>'.nl2br(e($step->notes)).'</p>')
+            .Locales::within($owner->effectiveLocale(), $prepared->message(...));
+        if ($description !== '') {
+            $attributes[TaskField::DESCRIPTION->value] = $description;
         }
 
         $codes = array_keys($attributes);

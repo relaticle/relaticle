@@ -4,7 +4,7 @@ description: Las herramientas del MCP server de Relaticle, el lenguaje de filtro
 order: 7
 updated: "2026-12-19"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
-source: 233c91f5a256
+source: 6ec4533c19dd
 ---
 
 El MCP server de Relaticle ofrece {{ fact:mcp.tool_count }} herramientas para los registros, las secuencias de seguimiento, el correo y los archivos de un espacio de trabajo. Las herramientas de lista de empresas, personas, oportunidades, tareas y notas devuelven hasta 25 registros por página y aceptan un `filter` JSON de hasta 20 condiciones.
@@ -58,6 +58,8 @@ Las herramientas de escritura aceptan hasta {{ fact:sequences.max_records }} reg
 Para inscribir un registro, llame a `preview-enrollment-tool` y pase cada `record` devuelto a `enroll-records-tool` con un `request_id`. Cada resultado lleva una `disposition`: `started`, `pending`, `existing`, `review` o `skip`. Solo `started` y `pending` indican que existe una inscripción. Las otras tres no llevan `error`. `request_id` es una clave de idempotencia, al inscribir y en `update-sequence-run-tool`: una repetición con el mismo id no cambia nada y devuelve la inscripción tal como está ahora. Use un id nuevo en cada intento nuevo, también después de `review`.
 
 `publish-sequence-tool` publica el borrador guardado y establece `accept_starts`. Para activar o desactivar las nuevas inscripciones sin publicar los cambios del borrador, pase `publish: false` junto con `accept_starts`.
+
+Un paso de correo puede llevar `subject` y `body`. Escriba una variable como `{{recipient.first_name}}`, o como `{{recipient.first_name|there}}` para usar un texto alternativo cuando el valor esté vacío. `get-sequence-tool` enumera todas las variables del espacio de trabajo en `variables`. `preview-enrollment-tool` devuelve el texto rellenado para cada registro en `messages`. Los valores se rellenan de nuevo cuando llega el paso. Un número, una fecha o una opción que aparece en la vista previa queda protegido: si cambia después de la inscripción, la ejecución informa `review_needed` con un `hold`, y su responsable revisa el valor nuevo en la aplicación.
 
 ### Correo electrónico
 

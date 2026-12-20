@@ -10,12 +10,16 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Relaticle\Sequences\Data\PreparedStep;
+use Relaticle\Sequences\Data\VariableContext;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\Sequence;
 use Relaticle\Sequences\Models\SequenceVersion;
 
 final readonly class RunProgressQuery
 {
+    public function __construct(private EnrollmentPreviewQuery $previews) {}
+
     /** @return list<string> */
     public function forRecord(User $user, Model $record): array
     {
@@ -49,7 +53,20 @@ final readonly class RunProgressQuery
             ->whereKey(array_filter([$row->owner_id, ...array_values($row->assignments ?? []), ...array_column($steps, 'assigneeId'), ...$row->run->events->pluck('actor_id')]))
             ->pluck('name', 'id');
 
+        $prepared = array_filter(array_map(
+            static fn (array $stored, string $stepId): ?PreparedStep => isset($stored['revision']) ? PreparedStep::fromArray($stepId, $stored) : null,
+            $row->prepared ?? [], array_keys($row->prepared ?? []),
+        ));
+        $prepared = array_column($prepared, null, 'stepId');
+        $target = $row->target;
+        $canPreview = ! $row->ended_at && count($prepared) < count($steps) && $target && $user->can('view', $target) && (! $row->recipient || $user->can('view', $row->recipient));
+
         return [
+            'prepared' => $prepared,
+            'previews' => $canPreview ? array_diff_key($this->previews->personalized($user, VariableContext::forRun(
+                $row, User::query()->inWorkspace($workspaceId)->find($row->owner_id), $version->definition->timezone, $steps,
+            ), $steps)[0], $prepared) : [],
+            'hold' => $row->heldStep(),
             'state' => $row->run->state,
             'currentStep' => $row->run->step_id,
             'expectedEvent' => $row->run->expected_event,

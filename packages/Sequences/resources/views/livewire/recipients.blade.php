@@ -1,5 +1,7 @@
 @use('App\Enums\CrmEntity')
+@use('Illuminate\Support\Facades\Date')
 @use('Relaticle\Sequences\Data\Step')
+@use('Relaticle\Sequences\Models\Enrollment')
 
 <div x-data="{
         showing: false, offline: false,
@@ -43,9 +45,9 @@
                     placeholder="{{ __('sequences::progress.search') }}" aria-label="{{ __('sequences::progress.search') }}"
                     class="h-8 min-w-0 flex-1 border-0 bg-transparent p-0 text-sm focus:ring-0 focus:outline-none" />
                 <x-filament::loading-indicator wire:loading class="size-4 shrink-0" />
-                <select wire:model.live="status" aria-label="{{ __('sequences::progress.all') }}" class="h-7 max-w-32 truncate rounded-lg border border-dashed border-gray-300 bg-transparent py-0 ps-2 pe-6 text-xs dark:border-white/20">
+                <select wire:model.live="status" data-status-filter aria-label="{{ __('sequences::progress.all') }}" class="h-7 max-w-40 truncate rounded-lg border border-dashed border-gray-300 bg-transparent py-0 ps-2 pe-6 text-xs dark:border-white/20">
                     <option value="">{{ __('sequences::progress.all') }}</option>
-                    @foreach (['waiting', 'open', 'paused', 'failed', 'pending', 'dismissed', 'stopped', 'reached', 'finished'] as $state)
+                    @foreach (['waiting', 'open', 'paused', 'review_needed', 'failed', 'pending', 'dismissed', 'stopped', 'reached', 'finished'] as $state)
                         <option value="{{ $state }}">{{ __('sequences::progress.'.$state) }}</option>
                     @endforeach
                 </select>
@@ -69,7 +71,7 @@
                             </span>
                             <span class="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
                                 <x-filament::icon :icon="match ($row->run->state) { 'pending', 'failed' => 'lucide-circle-alert', 'open' => 'lucide-square-check', 'dismissed' => 'lucide-circle-x', default => 'lucide-clock-3' }" class="size-3 shrink-0" />
-                                <span class="shrink-0">{{ __('sequences::progress.'.$row->progressState()) }}</span>
+                                <span class="shrink-0" data-row-state>{{ __('sequences::progress.'.$row->progressState()) }}</span>
                                 <span class="truncate">{{ $row->address ?? ($row->target_id !== $row->recipient_id ? $row->protected_values['recipient'] : '') }}</span>
                             </span>
                         </span>
@@ -82,9 +84,9 @@
                 @endif
             </div>
             <footer class="grid shrink-0 grid-cols-3 gap-1 border-t border-gray-200 p-3 dark:border-white/10">
-                @php($insights = ['waiting', ...array_intersect(['failed', 'paused', 'open'], $counts->keys()->all()), 'pending', 'dismissed'])
+                @php($insights = ['waiting', ...array_intersect(['review_needed', 'failed', 'paused', 'open'], $counts->keys()->all()), 'pending', 'dismissed'])
                 @foreach (array_slice($insights, 0, 3) as $state)
-                    <button type="button" wire:key="total-{{ $state }}" wire:click="$set('status', '{{ $status === $state ? '' : $state }}')" aria-pressed="{{ $status === $state ? 'true' : 'false' }}"
+                    <button type="button" wire:key="total-{{ $state }}" data-total="{{ $state }}" wire:click="$set('status', '{{ $status === $state ? '' : $state }}')" aria-pressed="{{ $status === $state ? 'true' : 'false' }}"
                         class="min-w-0 rounded-xl border border-gray-200 px-2 py-1.5 text-start hover:bg-gray-50 aria-pressed:border-primary-500 dark:border-white/10 dark:hover:bg-white/5">
                         <span class="block font-semibold tabular-nums">{{ $counts[$state] ?? 0 }}</span>
                         <span class="block truncate text-xs text-gray-500 dark:text-gray-400">{{ __('sequences::progress.'.$state) }}</span>
@@ -111,7 +113,7 @@
                         @endif
                         <span class="truncate text-gray-500 dark:text-gray-400">{{ $active->address }}</span>
                         <span class="truncate rounded-md bg-gray-100 px-2 py-0.5 text-xs text-gray-600 dark:bg-white/10 dark:text-gray-300">{{ __('sequences::editor.owner') }} · {{ $members[$active->owner_id] ?? __('sequences::sequences.former_member') }}</span>
-                        <span class="ms-auto text-xs font-medium">{{ __('sequences::progress.'.$active->progressState()) }}</span>
+                        <span class="ms-auto text-xs font-medium" data-run-state>{{ __('sequences::progress.'.$active->progressState()) }}</span>
                     </header>
                     <div class="min-h-0 flex-1 overflow-y-auto px-4 py-3 md:px-6">
                         @if ($progress['state'] === 'pending')
@@ -124,6 +126,47 @@
                                         <x-filament::button size="sm" color="gray" wire:click="resolve('{{ $active->id }}', false)" wire:loading.attr="disabled">{{ __('sequences::progress.dismiss') }}</x-filament::button>
                                     </div>
                                 @endif
+                            </div>
+                        @elseif ($progress['hold'])
+                            @php($hold = $progress['hold'])
+                            <div role="alert" data-held-step="{{ $hold->stepId }}" class="mb-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+                                <p class="flex items-center gap-2 font-medium"><x-filament::icon icon="lucide-shield-alert" class="size-4 shrink-0" />{{ __('sequences::variables.held') }}</p>
+                                <p class="mt-1">{{ __('sequences::variables.'.($hold->changes ? 'held_changes' : 'held_values')) }}</p>
+                                @if ($hold->changes)
+                                    <dl class="mt-2 divide-y divide-amber-200 dark:divide-amber-500/20">
+                                        @foreach ($hold->changeTexts() as $path => $change)
+                                            <div class="chat-field" data-change="{{ $path }}">
+                                                <dt class="chat-field-label whitespace-normal text-amber-900! dark:text-amber-200!" title="{{ $change['label'] }}">{{ $change['label'] }}</dt>
+                                                <dd class="chat-field-value flex flex-wrap items-center gap-x-2 gap-y-1 text-amber-950! dark:text-amber-50!">
+                                                    <span><span class="text-xs">{{ __('sequences::variables.approved') }}</span> <span data-approved class="font-medium">{{ $change['approved'] ?? __('sequences::variables.empty') }}</span></span>
+                                                    <x-filament::icon icon="lucide-arrow-right" class="size-3 shrink-0" />
+                                                    <span><span class="text-xs">{{ __('sequences::variables.now') }}</span> <span data-current class="font-semibold">{{ $change['current'] ?? __('sequences::variables.empty') }}</span></span>
+                                                </dd>
+                                            </div>
+                                        @endforeach
+                                    </dl>
+                                @endif
+                                @foreach ($hold->reasonTexts() as $reason)
+                                    <p class="mt-1 flex items-start gap-2"><x-filament::icon icon="lucide-circle-alert" class="mt-0.5 size-4 shrink-0" />{{ $reason }}</p>
+                                @endforeach
+                                @foreach (['review', 'hold'] as $key)
+                                    @error($key)<p role="alert" class="mt-1 font-medium">{{ $message }}</p>@enderror
+                                @endforeach
+                                <div class="mt-2 flex flex-wrap items-center gap-2">
+                                    @if (! $progress['canResolve'])
+                                        <p>{{ __('sequences::variables.review_owner') }}</p>
+                                    @elseif ($hold->changes)
+                                        <x-filament::button size="sm" data-accept-values wire:loading.attr="disabled"
+                                            wire:click="review('{{ $active->id }}', '{{ $hold->stepId }}', '{{ $hold->hold() }}')">
+                                            {{ __('sequences::variables.accept') }}
+                                        </x-filament::button>
+                                    @else
+                                        <x-filament::button size="sm" data-retry-reminder wire:loading.attr="disabled"
+                                            wire:click="retry('{{ $active->id }}', '{{ $progress['currentStep'] }}', '{{ $progress['expectedEvent'] }}')">
+                                            {{ __('sequences::variables.check_again') }}
+                                        </x-filament::button>
+                                    @endif
+                                </div>
                             </div>
                         @elseif ($progress['state'] === 'failed')
                             <div role="alert" class="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
@@ -155,7 +198,11 @@
                                     @else
                                         <x-filament::icon icon="lucide-circle-check" class="absolute -start-7 size-4 rounded-full bg-white text-emerald-600 dark:bg-gray-900 dark:text-emerald-400" />
                                     @endif
-                                    <span class="text-gray-500 dark:text-gray-400">{{ __('sequences::progress.'.($event->reason === 'overlap' ? 'pending' : $event->reason)) }}</span>
+                                    <span class="text-gray-500 dark:text-gray-400">{{ __('sequences::progress.'.match (true) {
+                                        in_array($event->blockReason(), Enrollment::HOLDS, true) => 'blocked_'.$event->blockReason(),
+                                        $event->reason === 'overlap' => 'pending',
+                                        default => $event->reason,
+                                    }) }}</span>
                                     @if (in_array($event->reason, ['paused', 'stopped']))
                                         <span class="wrap-anywhere">{{ $event->detail }}</span>
                                     @endif
@@ -197,6 +244,25 @@
                                         <div class="space-y-1 py-2 wrap-anywhere">
                                             <p class="font-medium">{{ $step->title }}</p>
                                             @if ($step->notes)<p class="whitespace-pre-wrap text-gray-600 dark:text-gray-300">{{ $step->notes }}</p>@endif
+                                            @php($frozen = $progress['prepared'][$step->id] ?? null)
+                                            @php($shown = $frozen ?? $progress['previews'][$step->id] ?? null)
+                                            @if ($shown)
+                                                <div data-step-text="{{ $frozen ? 'frozen' : 'preview' }}" class="my-2 rounded-lg border border-gray-200 p-3 dark:border-white/10 {{ $frozen ? '' : 'border-dashed' }}">
+                                                    <p class="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
+                                                        <x-filament::icon :icon="$frozen ? 'lucide-lock' : 'lucide-eye'" class="size-3.5 shrink-0" />
+                                                        {{ $frozen
+                                                            ? __('sequences::variables.prepared', ['time' => Date::parse($frozen->preparedAt)->setTimezone($zone)->translatedFormat('j M Y, H:i')])
+                                                            : __('sequences::variables.live') }}
+                                                    </p>
+                                                    @if ($step->subject !== '')
+                                                        <p class="sequence-text mt-1 font-medium"><span class="sr-only">{{ __('sequences::variables.subject') }}:</span> {!! $frozen ? e($frozen->subject) : $shown->subjectPreview !!}</p>
+                                                    @endif
+                                                    <div class="sequence-text mt-1">{!! $frozen ? $frozen->body : $shown->bodyPreview !!}</div>
+                                                    @if (! $frozen && $shown->pending)
+                                                        <p class="mt-2 flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400"><x-filament::icon icon="lucide-circle-dashed" class="size-3.5 shrink-0" />{{ __('sequences::variables.future') }}</p>
+                                                    @endif
+                                                </div>
+                                            @endif
                                             <p class="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
                                                 <x-filament::icon icon="lucide-user-round" class="size-3.5 shrink-0" />{{ $members[$active->assignee($step)] ?? __('sequences::sequences.former_member') }}
                                             </p>

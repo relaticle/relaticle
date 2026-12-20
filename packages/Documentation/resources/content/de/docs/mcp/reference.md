@@ -4,7 +4,7 @@ description: Alle Tools des MCP-Servers von Relaticle, die Filtersprache seiner 
 order: 7
 updated: "2026-12-19"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
-source: 233c91f5a256
+source: 6ec4533c19dd
 ---
 
 Der MCP-Server von Relaticle bietet {{ fact:mcp.tool_count }} Tools für die Einträge, Follow-up-Sequenzen, E-Mails und Dateien eines Arbeitsbereichs. Die Listen-Tools für Unternehmen, Personen, Verkaufschancen, Aufgaben und Notizen liefern bis zu 25 Einträge pro Seite und nehmen einen JSON-`filter` mit bis zu 20 Bedingungen an.
@@ -58,6 +58,8 @@ Die schreibenden Tools nehmen in `records` bis zu {{ fact:sequences.max_records 
 Um einen Eintrag aufzunehmen, rufen Sie `preview-enrollment-tool` auf und übergeben Sie jedes zurückgegebene `record` mit einer `request_id` an `enroll-records-tool`. Jedes Ergebnis enthält eine `disposition`: `started`, `pending`, `existing`, `review` oder `skip`. Nur `started` und `pending` bedeuten, dass eine Aufnahme existiert. Die anderen drei enthalten kein `error`. `request_id` ist ein Idempotenzschlüssel, beim Aufnehmen und bei `update-sequence-run-tool`: Eine Wiederholung mit derselben ID ändert nichts und liefert die Aufnahme in ihrem aktuellen Zustand. Verwenden Sie für jeden neuen Versuch eine neue ID, auch nach `review`.
 
 `publish-sequence-tool` veröffentlicht den gespeicherten Entwurf und setzt `accept_starts`. Um neue Aufnahmen ein- oder auszuschalten, ohne Entwurfsänderungen zu veröffentlichen, übergeben Sie `publish: false` zusammen mit `accept_starts`.
+
+Ein E-Mail-Schritt kann `subject` und `body` enthalten. Schreiben Sie eine Variable als `{{recipient.first_name}}` oder als `{{recipient.first_name|there}}`, um einen Ersatztext zu verwenden, wenn der Wert leer ist. `get-sequence-tool` listet alle Variablen des Arbeitsbereichs unter `variables` auf. `preview-enrollment-tool` gibt den für jeden Datensatz ausgefüllten Text unter `messages` zurück. Die Werte werden erneut ausgefüllt, wenn ein Schritt fällig ist. Eine Zahl, ein Datum oder eine Auswahl aus der Vorschau ist geschützt: Ändert sich der Wert nach der Aufnahme, meldet der Lauf `review_needed` mit einem `hold`, und die zuständige Person prüft den neuen Wert in der App.
 
 ### E-Mail
 

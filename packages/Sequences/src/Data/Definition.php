@@ -7,7 +7,11 @@ namespace Relaticle\Sequences\Data;
 use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Relaticle\EmailIntegration\Services\HtmlSanitizerService;
+use Relaticle\Sequences\Queries\VariableValuesQuery;
 use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Attributes\MapName;
 use Spatie\LaravelData\Data;
@@ -39,11 +43,14 @@ final class Definition extends Data
 
         $validator = Validator::make($input, [
             'steps' => [$publishing ? 'required' : 'present', 'array', 'list'],
-            'steps.*' => ['array:id,kind,title,gap,unit,mode,policy,assignee_id,notes'],
+            'steps.*' => ['array:id,kind,title,gap,unit,mode,policy,assignee_id,notes,subject,body,variables'],
             'steps.*.id' => ['required', 'ulid', 'distinct:ignore_case'],
             'steps.*.kind' => ['required', Rule::in(array_keys(Step::ICONS))],
             'steps.*.title' => ['required', 'string', 'max:255'],
-            'steps.*.notes' => ['string', 'max:10000'],
+            'steps.*.notes' => ['nullable', 'string', 'max:10000'],
+            'steps.*.subject' => ['nullable', 'string', 'max:255', 'not_regex:/\v/', 'prohibited_unless:steps.*.kind,email'],
+            'steps.*.body' => ['nullable', 'string', 'max:'.Step::BODY_MAX_LENGTH, 'prohibited_unless:steps.*.kind,email'],
+            'steps.*.variables' => ['array'],
             'steps.*.gap' => ['sometimes', 'required', 'integer', 'between:0,365'],
             'steps.*.unit' => ['sometimes', 'required', Rule::in(Step::UNITS)],
             'steps.*.mode' => ['sometimes', 'required', 'in:reminder'],
@@ -60,6 +67,8 @@ final class Definition extends Data
             'steps.*.assignee_id.in' => __('sequences::editor.invalid_member'),
             'steps.*.title.required' => __('sequences::editor.invalid_title'),
             'steps.*.gap.*' => __('sequences::editor.invalid_gap'),
+            'steps.*.subject.*' => __('sequences::variables.invalid_subject'),
+            'steps.*.body.*' => __('sequences::variables.invalid_body'),
             'days.required' => __('sequences::editor.invalid_days'),
             'ends_at.after' => __('sequences::editor.invalid_hours'),
         ]);
@@ -74,11 +83,88 @@ final class Definition extends Data
             if (blank($step['assignee_id'] ?? null)) {
                 $data['steps'][$index]['assignee_id'] = null;
             }
+            $data['steps'][$index]['notes'] = (string) ($step['notes'] ?? '');
         }
 
         $data['days'] = array_map(intval(...), $data['days']);
         sort($data['days']);
+        $data['steps'] = self::personalized($data['steps'] ?? [], $workspace);
 
         return self::from($data);
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $steps
+     * @return list<array<string, mixed>>
+     */
+    private static function personalized(array $steps, Workspace $workspace): array
+    {
+        $catalog = null;
+        $earlier = [];
+        foreach ($steps as $index => $step) {
+            $subject = trim((string) ($step['subject'] ?? ''));
+            $body = self::paragraphs((string) ($step['body'] ?? ''));
+            $pins = [];
+            if ($subject !== '' || $body !== '') {
+                $body = resolve(HtmlSanitizerService::class)->sanitizeRichText($body);
+                $catalog ??= resolve(VariableValuesQuery::class)->catalog($workspace);
+                $pins = self::pins($subject, $body, $index, $catalog, $earlier);
+            }
+            $steps[$index] = [...$step, 'subject' => $subject, 'body' => $body, 'variables' => $pins];
+            $earlier[] = "step.{$step['id']}.result";
+            $earlier[] = "step.{$step['id']}.date";
+        }
+
+        return $steps;
+    }
+
+    private static function paragraphs(string $body): string
+    {
+        if (trim($body) === '' || $body !== strip_tags($body)) {
+            return $body;
+        }
+
+        return implode('', array_map(
+            static fn (string $part): string => '<p>'.preg_replace('/\R/u', '<br>', e(trim($part), false)).'</p>',
+            preg_split('/\R{2,}/u', trim($body)) ?: [],
+        ));
+    }
+
+    /**
+     * @param  array<string, Variable>  $catalog
+     * @param  list<string>  $earlier
+     * @return list<array{path: string, id: string}>
+     */
+    private static function pins(string $subject, string $body, int $index, array $catalog, array $earlier): array
+    {
+        $refuse = static fn (string $key, array $replace = []): ValidationException => ValidationException::withMessages([
+            "steps.$index.body" => __('sequences::variables.'.$key, [...$replace, 'position' => $index + 1]),
+        ]);
+        if (preg_match('/<[^>]*\{\{[^>]*>/', $body) === 1) {
+            throw $refuse('in_markup');
+        }
+        $text = $subject.' '.$body;
+        preg_match_all(Variable::BRACED, $text, $braced);
+        foreach ($braced[0] as $piece) {
+            if (preg_match(Variable::TOKEN, $piece, $match) !== 1 || $match[0] !== $piece) {
+                throw $refuse('not_variable', ['text' => Str::limit(strip_tags($piece), 60)]);
+            }
+        }
+        $pins = [];
+        foreach (Variable::tokens($text) as $token) {
+            $path = $token['path'];
+            $known = $catalog[$path] ?? null;
+            if (! $known && ! in_array($path, $earlier, true)) {
+                throw $refuse('unknown', ['variable' => '{{'.$path.'}}']);
+            }
+            if ($token['fallback'] !== '' && $known && ! $known->fallback) {
+                throw $refuse('no_fallback', ['variable' => '{{'.$path.'}}']);
+            }
+            if ($known?->attributeId) {
+                $pins[$path] = ['path' => $path, 'id' => $known->attributeId];
+            }
+        }
+
+        return array_values($pins);
     }
 }

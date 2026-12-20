@@ -28,6 +28,7 @@ final readonly class RunDueStep
     public function __construct(
         private CurrentWorkspace $current,
         private Entitlements $entitlements,
+        private PrepareStep $prepare,
         private OpenReminder $open,
         private AdvanceRun $advance,
         private ResolveStep $resolve,
@@ -87,7 +88,15 @@ final readonly class RunDueStep
                     return;
                 }
 
-                $this->open->execute($owner, $row, $steps[0]);
+                $prepared = $this->prepare->execute($owner, $row, $steps[0]->id);
+                if ($prepared->held()) {
+                    $reason = $prepared->changes === [] ? 'values' : 'review';
+                    $this->advance->execute($run, $run->step_id, "blocked:$reason:".Str::ulid(), 'blocked', now(), null);
+
+                    return;
+                }
+
+                $this->open->execute($owner, $row, $steps[0], $prepared);
                 $this->advance->execute($run, $run->step_id, "open:$run->step_id", 'opened', now(), $expiry);
             });
         } catch (AuthorizationException|ValidationException|ReminderBlocked $error) {

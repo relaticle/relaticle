@@ -17,6 +17,9 @@ final class Step extends Data
 
     public const array UNITS = ['calendar', 'business'];
 
+    public const int BODY_MAX_LENGTH = 20000;
+
+    /** @param  list<array{path: string, id: string}>  $variables */
     public function __construct(
         public readonly string $id,
         public readonly string $kind,
@@ -27,6 +30,9 @@ final class Step extends Data
         public readonly string $policy = 'ask',
         public readonly ?string $assigneeId = null,
         public readonly string $notes = '',
+        public readonly string $subject = '',
+        public readonly string $body = '',
+        public readonly array $variables = [],
     ) {}
 
     public function canExpire(): bool

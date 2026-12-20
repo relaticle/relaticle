@@ -85,6 +85,19 @@
                         </label>
                         <textarea wire:model="{{ $binding }}.notes" rows="3" maxlength="10000" aria-label="{{ __('sequences::editor.notes') }}" placeholder="{{ __('sequences::editor.notes') }}"
                             class="block w-full resize-y border-0 bg-transparent px-0 py-3 text-sm placeholder:text-gray-400 focus:ring-0 focus:outline-none"></textarea>
+                        @isset($active->rendered[$step->id])
+                            @php($shown = $active->rendered[$step->id])
+                            <div data-personalized="{{ $step->id }}" class="border-t border-dashed border-gray-200 py-3 dark:border-white/10">
+                                <p class="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400"><x-filament::icon icon="lucide-eye" class="size-3.5 shrink-0" />{{ __('sequences::variables.preview') }}</p>
+                                @if ($step->subject !== '')
+                                    <p class="sequence-text mt-1 font-medium"><span class="sr-only">{{ __('sequences::variables.subject') }}:</span> {!! $shown->subjectPreview !!}</p>
+                                @endif
+                                <div class="sequence-text mt-1">{!! $shown->bodyPreview !!}</div>
+                                @if ($shown->pending)
+                                    <p class="mt-2 flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400"><x-filament::icon icon="lucide-circle-dashed" class="size-3.5 shrink-0" />{{ __('sequences::variables.future') }}</p>
+                                @endif
+                            </div>
+                        @endisset
                     </div>
                     <div class="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-b-xl border-t border-gray-100 bg-gray-50/80 px-3 py-2 text-xs text-gray-600 dark:border-white/10 dark:bg-white/5 dark:text-gray-300">
                         <span class="flex min-w-0 items-center gap-1"><x-filament::icon icon="lucide-user-round" class="size-4 shrink-0" /><span class="truncate">{{ $members[$step->assigneeId ?? $active->owner?->id]->name ?? __('sequences::sequences.former_member') }}</span></span>

@@ -4,7 +4,7 @@ description: Ogni tool del server MCP di Relaticle, il linguaggio dei filtri dei
 order: 7
 updated: "2026-12-19"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
-source: 233c91f5a256
+source: 6ec4533c19dd
 ---
 
 Il server MCP di Relaticle offre {{ fact:mcp.tool_count }} tool per i record, le sequenze di follow-up, le email e i file di uno spazio di lavoro. I tool di elenco per aziende, persone, opportunità, attività e note restituiscono fino a 25 record per pagina e accettano un `filter` JSON con un massimo di 20 condizioni.
@@ -58,6 +58,8 @@ I tool di scrittura accettano fino a {{ fact:sequences.max_records }} record in 
 Per iscrivere un record, chiama `preview-enrollment-tool` e passa ogni `record` restituito a `enroll-records-tool` con un `request_id`. Ogni risultato contiene una `disposition`: `started`, `pending`, `existing`, `review` o `skip`. Solo `started` e `pending` indicano che esiste un'iscrizione. Gli altri tre non contengono `error`. `request_id` è una chiave di idempotenza, nell'iscrizione e in `update-sequence-run-tool`: una ripetizione con lo stesso id non cambia nulla e restituisce l'iscrizione nel suo stato attuale. Usa un nuovo id per ogni nuovo tentativo, anche dopo `review`.
 
 `publish-sequence-tool` pubblica la bozza salvata e imposta `accept_starts`. Per attivare o disattivare le nuove iscrizioni senza pubblicare le modifiche della bozza, passa `publish: false` insieme ad `accept_starts`.
+
+Un passaggio email può avere `subject` e `body`. Scrivi una variabile come `{{recipient.first_name}}`, oppure `{{recipient.first_name|there}}` per usare un testo alternativo quando il valore è vuoto. `get-sequence-tool` elenca tutte le variabili dell’area di lavoro in `variables`. `preview-enrollment-tool` restituisce il testo compilato per ogni record in `messages`. I valori vengono compilati di nuovo quando un passaggio è in scadenza. Un numero, una data o una scelta mostrati nell’anteprima sono protetti: se cambiano dopo l’iscrizione, l’esecuzione segnala `review_needed` con un `hold`, e il responsabile verifica il nuovo valore nell’app.
 
 ### Email
 

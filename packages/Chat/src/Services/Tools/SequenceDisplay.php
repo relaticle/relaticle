@@ -7,6 +7,7 @@ namespace Relaticle\Chat\Services\Tools;
 use App\Models\Task;
 use App\Models\User;
 use App\Support\CustomAttributeOptionPlan;
+use App\Support\PlainText;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Date;
@@ -292,6 +293,7 @@ final readonly class SequenceDisplay
             ...$this->audienceRows($preview, $record),
             ['label' => __('sequences::enroll.first'), 'value' => $this->date($user, Arr::first(Arr::wrap($preview['dates'])))],
             ...$this->overrideRows($user, $preview),
+            ...$this->messageRows($preview),
         ], $record);
     }
 
@@ -405,6 +407,7 @@ final readonly class SequenceDisplay
         return match (true) {
             $user->cannot('create', Task::class), $user->cannot('update', $this->query->find($user, $this->text($run['sequence_id']))) => (string) __('sequences::work.denied'),
             $run['ended'] === true => 'This enrollment has ended, so it takes no update.',
+            $run['state'] === 'review_needed' && $command !== 'stopped' => 'The current step is held for review, because a value approved at enrollment changed or is missing. The enrollment owner reviews it in the app, on the Recipients tab of the sequence. Until then the run can only be stopped.',
             $allowed !== null && ! in_array($state, $allowed, true) => "A run can be {$command} only while it is ".implode(' or ', $allowed).". This run is {$state}.",
             ! $hasAssignee => __('sequences::work.member').' Call ListWorkspaceMembersTool for the member ids.',
             $allowed !== null || $command === 'stopped' || in_array($command, $outcomes, true) => null,
@@ -485,10 +488,40 @@ final readonly class SequenceDisplay
         $rows = [];
 
         foreach (array_values(Arr::wrap($draft['steps'] ?? [])) as $index => $step) {
-            $notes = is_array($step) ? trim($this->text($step['notes'] ?? null)) : '';
+            $label = __('sequences::editor.step', ['number' => $index + 1]);
+            $texts = is_array($step) ? [
+                $label => trim($this->text($step['notes'] ?? null)),
+                $label.' · '.__('sequences::variables.subject') => trim($this->text($step['subject'] ?? null)),
+                $label.' · '.__('sequences::variables.body') => PlainText::paragraphsFromHtml($this->text($step['body'] ?? null)),
+            ] : [];
 
-            if ($notes !== '') {
-                $rows[] = ['label' => __('sequences::editor.step', ['number' => $index + 1]), 'value' => $notes];
+            foreach (array_filter($texts, static fn (string $text): bool => $text !== '') as $name => $text) {
+                $rows[] = ['label' => $name, 'value' => $text];
+            }
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @param  array<string, mixed>  $preview
+     * @return list<array{label: string, value: string}>
+     */
+    private function messageRows(array $preview): array
+    {
+        $rows = [];
+        $messages = Arr::wrap($preview['messages'] ?? []);
+
+        foreach (array_values(Arr::wrap($preview['steps'])) as $index => $step) {
+            $message = is_array($step) ? ($messages[$step['id'] ?? ''] ?? null) : null;
+            $label = __('sequences::editor.step', ['number' => $index + 1]);
+            $texts = is_array($message) ? [
+                $label.' · '.__('sequences::variables.subject') => trim($this->text($message['subject'] ?? null)),
+                $label.' · '.__('sequences::variables.body') => PlainText::paragraphsFromHtml($this->text($message['body'] ?? null)),
+            ] : [];
+
+            foreach (array_filter($texts, static fn (string $text): bool => $text !== '') as $name => $text) {
+                $rows[] = ['label' => $name, 'value' => $text];
             }
         }
 

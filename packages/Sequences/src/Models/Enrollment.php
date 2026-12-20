@@ -22,6 +22,7 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Str;
 use Relaticle\Sequences\Data\Definition;
 use Relaticle\Sequences\Data\EnrollmentInput;
+use Relaticle\Sequences\Data\PreparedStep;
 use Relaticle\Sequences\Data\Step;
 use Relaticle\Sequences\Execution\Models\Run;
 use Relaticle\Sequences\Models\Concerns\ScopedToWorkspace;
@@ -30,20 +31,31 @@ use Relaticle\Sequences\Models\Concerns\ScopedToWorkspace;
  * @property array<string, string>|null $assignments
  * @property array<string, array<string, mixed>> $overrides
  * @property array<string, string|null> $protected_values
+ * @property array<string, array{value: mixed, text: ?string}>|null $baselines
+ * @property array<string, array<string, mixed>>|null $prepared
  */
 #[Table('sequence_enrollments')]
 #[Fillable([
     'workspace_id', 'sequence_id', 'run_id', 'source_type', 'source_id', 'target_type', 'target_id', 'recipient_id',
-    'owner_id', 'address', 'overrides', 'protected_values', 'ended_at', 'assignments',
+    'owner_id', 'address', 'overrides', 'protected_values', 'ended_at', 'assignments', 'baselines', 'prepared',
 ])]
 final class Enrollment extends Model
 {
     use ScopedToWorkspace;
 
+    /** @var list<string> */
+    public const array HOLDS = ['review', 'values'];
+
+    public const string PROGRESS_SQL = "case when sequence_runs.state = 'failed' and exists (select 1 from sequence_run_events"
+        ." where sequence_run_events.run_id = sequence_runs.id and sequence_run_events.reason = 'blocked'"
+        ." and sequence_runs.expected_event = 'retry:' || sequence_run_events.id"
+        ." and split_part(sequence_run_events.event_key, ':', 2) in ('review', 'values')) then 'review_needed' else sequence_runs.state end";
+
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['address' => AsCanonicalEmail::class, 'overrides' => 'array', 'protected_values' => 'array', 'ended_at' => 'immutable_datetime', 'assignments' => 'array'];
+        return ['address' => AsCanonicalEmail::class, 'overrides' => 'array', 'protected_values' => 'array', 'ended_at' => 'immutable_datetime', 'assignments' => 'array',
+            'baselines' => 'array', 'prepared' => 'array'];
     }
 
     /** @return HasMany<SequenceTask, $this> */
@@ -61,7 +73,34 @@ final class Enrollment extends Model
 
     public function progressState(): string
     {
+        if ($this->heldStep() instanceof PreparedStep) {
+            return 'review_needed';
+        }
+
         return $this->run->expected_event === "outcome:{$this->run->step_id}" ? 'outcome_needed' : $this->run->state;
+    }
+
+    public function blockReason(): ?string
+    {
+        $run = $this->run;
+        if ($run->state !== 'failed') {
+            return null;
+        }
+        $id = Str::after((string) $run->expected_event, 'retry:');
+        $event = $run->relationLoaded('events')
+            ? $run->events->firstWhere('id', $id)
+            : $run->events()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $this->workspace_id)->find($id);
+
+        return $event?->blockReason();
+    }
+
+    public function heldStep(): ?PreparedStep
+    {
+        if (! in_array($this->blockReason(), self::HOLDS, true)) {
+            return null;
+        }
+
+        return PreparedStep::fromArray($this->run->step_id, $this->prepared[$this->run->step_id] ?? []);
     }
 
     public function assignee(Step $step): ?string
@@ -131,6 +170,13 @@ final class Enrollment extends Model
         $bound = static fn (Builder $query): Builder => $query->withoutGlobalScope(WorkspaceScope::class)->where($query->qualifyColumn('workspace_id'), $workspaceId);
         $bound($query)->whereHas('run', $bound);
         $query->withLiveTarget();
+    }
+
+    /** @param Builder<self> $query */
+    #[Scope]
+    protected function inProgressState(Builder $query, string $state): void
+    {
+        $query->whereHas('run', static fn (Builder $run): Builder => $run->whereRaw(self::PROGRESS_SQL.' = ?', [$state]));
     }
 
     /** @param Builder<self> $query */

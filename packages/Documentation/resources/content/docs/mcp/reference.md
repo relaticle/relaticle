@@ -58,6 +58,8 @@ To enroll a record, call `preview-enrollment-tool` and pass each `record` it ret
 
 `publish-sequence-tool` publishes the saved draft and sets `accept_starts`. To turn new enrollments on or off without publishing draft edits, pass `publish: false` with `accept_starts`.
 
+An email step can carry a `subject` and a `body`. Write a variable as `{{recipient.first_name}}`, or `{{recipient.first_name|there}}` to use a fallback when the value is empty. `get-sequence-tool` lists every variable of the workspace under `variables`. `preview-enrollment-tool` returns the text filled in for each record under `messages`. Values are filled in again when a step is due. A number, date or choice shown in the preview is protected: when it changes after enrollment, the run reports `review_needed` with a `hold`, and its owner reviews the new value in the app.
+
 ### Email
 
 These tools appear only for a connection that was given email access. The reading tools show the synced email its user may see, at the sharing level the mailbox owner chose, plus the user's own drafts and outbox. The mailbox, draft, send and outbox tools work on the user's own mailboxes and emails.

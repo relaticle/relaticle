@@ -20,6 +20,8 @@ final readonly class EnrollmentPreview
      * @param  array<string, CarbonImmutable>  $dates
      * @param  list<Step>  $steps
      * @param  list<string>  $reasons
+     * @param  array<string, PreparedStep>  $rendered
+     * @param  array<string, array{value: mixed, text: ?string}>  $baselines
      */
     public function __construct(
         public string $name,
@@ -38,6 +40,8 @@ final readonly class EnrollmentPreview
         public ?string $restartId = null,
         public bool $overlap = false,
         public bool $duplicate = false,
+        public array $rendered = [],
+        public array $baselines = [],
     ) {}
 
     public function duplicate(string $id): self
@@ -69,6 +73,7 @@ final readonly class EnrollmentPreview
         return hash('sha256', json_encode([
             $versionId, $this->target?->getMorphClass(), $this->target?->getKey(), $this->recipient?->id, $this->owner?->id,
             $this->protectedValues(), $steps, $this->dates, $this->reasons === [], $this->restartId, $this->existingId, $this->overlap, $this->duplicate,
+            ...($this->baselines === [] ? [] : [Arr::pluck($this->baselines, 'value')]),
         ], JSON_THROW_ON_ERROR));
     }
 

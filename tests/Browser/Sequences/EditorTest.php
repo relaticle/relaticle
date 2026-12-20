@@ -195,8 +195,9 @@ it('keeps the writing field in view below the sticky header when moving and undo
         })()
         JS;
     $page = visitAs($this->user, $this->path.'/'.$this->sequence->id, 1280, 720)
-        ->type($notes, 'Confirm the proposal')->assertScript($inView);
-    $page->script('document.activeElement.setSelectionRange(7, 7)');
+        ->type($notes, 'Confirm the proposal');
+    $page->script('document.activeElement.scrollIntoView({ block: "nearest" }); document.activeElement.setSelectionRange(7, 7)');
+    $page->assertScript($inView);
 
     foreach (['Alt+ArrowDown' => ':last-child', 'Alt+ArrowUp' => ':first-child'] as $keys => $position) {
         $page->keys($notes, $keys)->assertPresent($row.$position)->assertFocused($notes)

@@ -13,15 +13,17 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
+use Relaticle\Sequences\Data\PreparedStep;
 use Relaticle\Sequences\Data\SequenceOperation;
 use Relaticle\Sequences\Data\Step;
+use Relaticle\Sequences\Data\Variable;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\Sequence;
 use Relaticle\Sequences\Models\SequenceVersion;
 
 final readonly class SequencesQuery
 {
-    public function __construct(private EnrollmentPreviewQuery $previews) {}
+    public function __construct(private EnrollmentPreviewQuery $previews, private VariableValuesQuery $variables) {}
 
     /**
      * @return array{data: list<array<string, mixed>>, total?: int, from?: int, page?: int, has_more?: bool}
@@ -35,7 +37,10 @@ final readonly class SequencesQuery
         return match ($operation) {
             SequenceOperation::LIST => $this->page($this->listed($user, $input), $input, fn (Sequence $row): array => $this->sequence($row)),
             SequenceOperation::RUNS => $this->page($this->runs($user, $input), $input, fn (Enrollment $row): array => $this->run($user, $row)),
-            SequenceOperation::GET => ['data' => [$this->sequence($this->find($user, (string) $input['sequence_id']), detail: true)]],
+            SequenceOperation::GET => ['data' => [[
+                ...$this->sequence($this->find($user, (string) $input['sequence_id']), detail: true),
+                'variables' => array_values(array_map(static fn (Variable $variable): array => $variable->toArray(), $this->variables->catalog($user->currentWorkspace))),
+            ]]],
             SequenceOperation::PREVIEW => ['data' => $request->each(
                 is_array($input['records']) ? $input['records'] : [],
                 fn (array $row): array => $this->preview($user, $row),
@@ -75,6 +80,8 @@ final readonly class SequencesQuery
         $run = $row->run;
         $step = $row->remaining($row->definition())[0];
         $target = $row->target;
+        $prepared = $row->prepared[$step->id] ?? null;
+        $hold = $row->heldStep();
 
         return [
             'id' => $row->id,
@@ -94,6 +101,8 @@ final readonly class SequencesQuery
             'step' => $step->toArray(),
             'outcomes' => $run->state === 'open' ? $step->outcomes() : [],
             'planned_at' => $run->steps->firstWhere('step_id', $step->id)?->planned_at?->toIso8601String(),
+            'message' => isset($prepared['revision']) ? Arr::only($prepared, ['subject', 'body', 'prepared_at']) : null,
+            'hold' => $hold instanceof PreparedStep ? ['changes' => $hold->changeTexts(), 'reasons' => $hold->reasonTexts()] : null,
         ];
     }
 
@@ -141,6 +150,10 @@ final readonly class SequencesQuery
             'owner' => $preview->owner?->name,
             'steps' => array_map(static fn (Step $step): array => $step->toArray(), $preview->steps),
             'dates' => array_map(static fn (CarbonImmutable $date): string => $date->toIso8601String(), $preview->dates),
+            'messages' => array_map(static fn (PreparedStep $step): array => [
+                'subject' => $step->subject, 'body' => $step->body, 'pending' => $step->pending,
+            ], $preview->rendered),
+            'protected' => array_map(static fn (array $value): ?string => $value['text'], $preview->baselines),
             'record' => $record,
         ];
     }

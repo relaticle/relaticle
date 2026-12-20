@@ -39,6 +39,7 @@ Relaticle Cloud serves the API at `https://api.relaticle.com/v1`. A self-hosted 
 | Tasks | `/v1/tasks` |
 | Notes | `/v1/notes` |
 | Custom attributes | `/v1/custom-attributes` (read only) |
+| Sequences | `/v1/sequences`, follow-up reminders that become tasks. See the [API reference](/developers/api) |
 | Authentication | `/v1/user`, the member a token acts as. See [Authenticate REST API requests](/developers/rest-api/authentication) |
 {{ fact:api.extra_resources }}
 

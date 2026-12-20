@@ -47,7 +47,7 @@ final readonly class SequenceController
     #[BodyParam('records[].name', 'string', required: true, example: 'Renewal follow-up')]
     #[BodyParam('records[].revision', 'integer', 'Use 0 for a new sequence.', required: true, example: 0)]
     #[BodyParam('records[].sequence_id', 'string', 'Omit for a new sequence.', required: false)]
-    #[BodyParam('records[].steps', 'object[]', 'Ordered reminders. Each has kind (email, call or task), title, gap in days, and optional id, notes, unit, policy and assignee_id. Keep the id of each step you keep.', required: false)]
+    #[BodyParam('records[].steps', 'object[]', 'Ordered reminders. Each has kind (email, call or task), title, gap in days, and optional id, notes, unit, policy and assignee_id. An email step may also carry subject and body, with variables written as {{path}} or {{path|fallback}}. Keep the id of each step you keep.', required: false)]
     #[BodyParam('records[].days', 'integer[]', 'Weekdays reminders may fall on. Monday is 1.', required: false)]
     #[BodyParam('records[].starts_at', 'string', 'Start of the working hours, as HH:mm.', required: false, example: '09:00')]
     #[BodyParam('records[].ends_at', 'string', 'End of the working hours, as HH:mm.', required: false, example: '17:00')]

@@ -104,6 +104,7 @@ final class StepControls extends Component
         $step = $row->remaining($definition)[0];
         $live = ! $row->ended_at && $this->stepId === $step->id;
         $editable = $actor->can('update', $sequence);
+        $hold = $row->blockReason();
         $pending = $row->reminders()->where('cancellation_pending', true);
         if ($this->taskId) {
             $pending->where('task_id', $this->taskId);
@@ -111,7 +112,7 @@ final class StepControls extends Component
 
         return view('sequences::components.resolve-step', [
             'sequence' => $sequence, 'step' => $step, 'state' => $row->run->state, 'zone' => $definition->timezone,
-            'needsOutcome' => $row->progressState() === 'outcome_needed',
+            'needsOutcome' => $row->progressState() === 'outcome_needed', 'hold' => in_array($hold, Enrollment::HOLDS, true) ? $hold : null,
             'recipient' => $this->progress ? null : $previews->recipientLabel($actor, $row), 'address' => $row->address,
             'url' => $editable ? EditSequence::getUrl(['sequenceId' => $sequence->id, 'enrollment' => $row->id]) : null,
             'members' => User::query()->memberOf($actor->currentWorkspace)->orderBy('name')->pluck('name', 'id'),
