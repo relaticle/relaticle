@@ -114,9 +114,10 @@ it('returns bounded related tasks with count and truncation metadata', function 
 
 it('bounds every to-many relationship expanded by a show tool', function (): void {
     $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
-    People::factory()->count(27)->recycle([$this->user, $this->workspace])->create([
-        'company_id' => $company->getKey(),
-    ]);
+    $people = People::factory()->count(27)->recycle([$this->user, $this->workspace])
+        ->sequence(fn (Sequence $sequence): array => ['created_at' => now()->subDays(26 - $sequence->index)])
+        ->create(['company_id' => $company->getKey()]);
+    $newestFirst = $people->sortByDesc('created_at')->pluck('id')->values();
 
     RelaticleServer::actingAs($this->user)
         ->tool(GetCompanyTool::class, [
@@ -126,6 +127,8 @@ it('bounds every to-many relationship expanded by a show tool', function (): voi
         ->assertOk()
         ->assertStructuredContent(fn (AssertableJson $json): AssertableJson => $json
             ->has('data.people', 25)
+            ->where('data.people.0.id', $newestFirst[0])
+            ->where('data.people.24.id', $newestFirst[24])
             ->where('relationship_meta.people.returned', 25)
             ->where('relationship_meta.people.total', 27)
             ->where('relationship_meta.people.truncated', true)
