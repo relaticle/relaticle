@@ -434,7 +434,7 @@
         role="dialog"
         tabindex="-1"
         aria-label="{{ __('custom-attributes::custom-attributes.history.title') }}"
-        class="fi-value-history fixed z-60 flex outline-none max-h-[min(24rem,calc(100dvh-1rem))] w-80 max-w-[calc(100vw-1rem)] flex-col rounded-menu bg-white shadow-lg ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10"
+        class="fi-value-history fixed z-60 flex outline-none max-h-[min(24rem,calc(100dvh-1rem))] w-80 max-w-[calc(100vw-1rem)] flex-col rounded-menu popover-surface"
         data-value-history
     >
         <p class="px-3 pt-3 pb-2 text-sm font-medium text-gray-950 dark:text-white">
@@ -515,7 +515,7 @@
         tabindex="-1"
         aria-label="{{ __('custom-attributes::custom-attributes.confidence.title') }}"
         data-confidence-card
-        class="fixed z-60 w-72 max-w-[calc(100vw-1rem)] rounded-menu bg-white p-3 outline-none shadow-lg ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10"
+        class="fixed z-60 w-72 max-w-[calc(100vw-1rem)] rounded-menu popover-surface p-3 outline-none"
     >
         <p class="flex items-center gap-2 text-sm font-medium text-gray-950 dark:text-white">
             <span class="size-2 shrink-0 rounded-full" x-bind:data-confidence-level="card.level"></span>

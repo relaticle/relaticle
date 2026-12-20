@@ -70,7 +70,7 @@
                 role="listbox"
                 data-sheet
                 x-bind:data-open="open"
-                class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lg dark:border-white/10 dark:bg-gray-900"
+                class="overflow-hidden rounded-menu popover-surface"
             >
                 @foreach (EmailVisibilityEnforcement::cases() as $option)
                     @php

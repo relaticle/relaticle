@@ -1,7 +1,7 @@
 /* Centred with auto margins, not a translate: a transformed box would anchor the More menu to itself.
    The margins win over the toolbar slot rule in theme.css that spaces its children. */
 .fi-bulk-bar {
-    @apply fixed inset-x-4 bottom-6 z-30 mx-auto! flex w-fit max-w-[calc(100vw-2rem)] items-center gap-1.5 rounded-xl p-1.5 bg-(--surface-elevated-bg) shadow-(--shadow-popover) ring-1 ring-(--border-default);
+    @apply fixed inset-x-4 bottom-6 z-30 mx-auto! flex w-fit max-w-[calc(100vw-2rem)] items-center gap-1.5 rounded-xl p-1.5 popover-surface;
     @apply max-sm:bottom-[calc(var(--bottom-nav-height)+env(safe-area-inset-bottom)+0.75rem)] max-sm:flex-wrap max-sm:justify-center;
 
     @media (width >= 64rem) {

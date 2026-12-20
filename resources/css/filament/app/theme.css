@@ -180,7 +180,7 @@ html.fi:has(body.fi-panel-app :is(.fi-app-layout, .fi-settings-layout)),
 
 @media (width >= 64rem) {
     .fi-inbox-panel {
-        @apply inset-auto top-2 max-h-[calc(100dvh-1rem)] w-96 rounded-xl bg-(--surface-elevated-bg) shadow-(--shadow-popover) ring-1 ring-(--border-default);
+        @apply inset-auto top-2 max-h-[calc(100dvh-1rem)] w-96 rounded-xl popover-surface;
 
         left: var(--inbox-left, 0.5rem);
     }
@@ -845,7 +845,7 @@ a.fi-linked-records-chip {
 }
 
 .fi-linked-records-panel {
-    @apply absolute z-20 w-full rounded-xl bg-(--surface-elevated-bg) shadow-(--shadow-popover) ring-1 ring-(--border-default);
+    @apply absolute z-20 w-full rounded-xl popover-surface;
 }
 
 .fi-linked-records-panel-body {
@@ -944,7 +944,7 @@ a.fi-linked-records-chip {
 }
 
 .fi-linked-records-cell-panel {
-    @apply absolute z-50 max-h-72 w-64 overflow-y-auto overscroll-contain rounded-xl p-1 text-sm text-gray-950 dark:text-white bg-(--surface-elevated-bg) shadow-(--shadow-popover) ring-1 ring-(--border-default);
+    @apply absolute z-50 max-h-72 w-64 overflow-y-auto overscroll-contain rounded-xl p-1 text-sm text-gray-950 dark:text-white popover-surface;
 
     .fi-linked-records-cell-link {
         @apply mx-0 rounded-lg px-2 py-1.5;
@@ -2123,7 +2123,7 @@ html.fi-record-stacked .fi-record-layout {
 /* The table toolbar sits at z-index 21 (resizable-columns.css), above Filament's default panel at 20,
    so a page-header or row menu would open behind it. 22 clears the toolbar and stays under the topbar (30). */
 .fi-dropdown-panel {
-    @apply z-[22] rounded-menu p-1 bg-(--surface-elevated-bg) shadow-(--shadow-popover) ring-1 ring-(--border-default);
+    @apply z-[22] rounded-menu p-1 popover-surface;
 }
 
 .fi-dropdown-list {
@@ -2235,7 +2235,7 @@ html.fi-record-stacked .fi-record-layout {
 }
 
 .fi-modal-window.fi-column-popover {
-    @apply fixed m-0 flex w-[22rem] max-w-[calc(100vw-1rem)] flex-col rounded-menu bg-(--surface-elevated-bg) shadow-(--shadow-popover) ring-1 ring-(--border-default);
+    @apply fixed m-0 flex w-[22rem] max-w-[calc(100vw-1rem)] flex-col rounded-menu popover-surface;
 
     & .fi-modal-header {
         @apply px-3 py-2.5;

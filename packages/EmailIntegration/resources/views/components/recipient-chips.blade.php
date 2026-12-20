@@ -295,7 +295,7 @@
             x-bind:style="popoverStyle"
             id="{{ $listboxId }}"
             role="listbox"
-            class="fixed z-50 max-h-72 overflow-y-auto rounded-md border border-gray-200 bg-white py-1 text-sm shadow-lg ring-1 ring-black/5 dark:border-white/10 dark:bg-gray-900 dark:ring-white/10"
+            class="fixed z-50 max-h-72 overflow-y-auto rounded-menu popover-surface py-1 text-sm"
         >
             <template x-for="(chip, index) in matches" :key="chip.type + ':' + chip.id">
                 <button

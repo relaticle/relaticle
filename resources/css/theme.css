@@ -137,6 +137,11 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* The surface every floating menu, picker and popover draws on, in the panels, the chat and the package views. */
+@utility popover-surface {
+    @apply bg-(--surface-elevated-bg) shadow-(--shadow-popover) ring-1 ring-(--border-default);
+}
+
 /* Lucide draws a 2px stroke on a 24 grid; 1.75 keeps 16px icons crisp without
    reading heavier than the label beside them. */
 .lucide {
@@ -335,10 +340,9 @@
         @apply rounded-sm font-medium underline decoration-current/40 underline-offset-2 transition-colors duration-150 hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 disabled:cursor-not-allowed disabled:opacity-60;
     }
 
-    /* The panel of a chat menu: model picker, mentions, side-panel popovers.
-       The app theme draws .fi-dropdown-panel and every panel popover from the same three tokens. */
+    /* The panel of a chat menu: model picker, mentions, side-panel popovers. */
     .chat-menu-panel {
-        @apply rounded-menu bg-[var(--surface-elevated-bg)] p-1 shadow-[var(--shadow-popover)] ring-1 ring-[var(--border-default)];
+        @apply rounded-menu popover-surface p-1;
     }
 
     /* The frame of every chat text field: the composer, the inline edit box, feedback, rename and search.

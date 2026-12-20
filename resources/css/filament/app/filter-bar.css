@@ -135,7 +135,7 @@ button.fi-filter-seg {
 }
 
 .fi-filter-pop {
-    @apply fixed z-30 flex max-h-[min(var(--spacing-menu-max),var(--menu-room,100dvh))] min-w-52 cursor-default flex-col overflow-y-auto rounded-menu p-1 font-normal text-gray-950 dark:text-white bg-(--surface-elevated-bg) shadow-(--shadow-popover) ring-1 ring-(--border-default);
+    @apply fixed z-30 flex max-h-[min(var(--spacing-menu-max),var(--menu-room,100dvh))] min-w-52 cursor-default flex-col overflow-y-auto rounded-menu p-1 font-normal text-gray-950 dark:text-white popover-surface;
 
     &.fi-filter-pop-picker {
         @apply min-w-70;
