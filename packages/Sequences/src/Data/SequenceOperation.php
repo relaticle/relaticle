@@ -87,7 +87,7 @@ final readonly class SequenceOperation
         $rules = match ($this->operation) {
             self::SAVE => [...$revision, 'name' => 'required|string|max:'.Sequence::NAME_MAX_LENGTH, 'sequence_id' => 'ulid',
                 'steps' => 'array|list', 'days' => 'array|list', 'starts_at' => 'string', 'ends_at' => 'string', 'timezone' => 'string',
-                'exit_on_meeting' => 'boolean:strict', 'exit_stages' => 'array|list'],
+                'exit_on_meeting' => 'boolean:strict', 'exit_stages' => 'array|list', 'trigger' => 'nullable|array'],
             self::PUBLISH => [...$revision, 'sequence_id' => $proposal ? 'required|string' : 'required|ulid',
                 'publish' => 'boolean:strict', 'accept_starts' => 'required_if:row.publish,false|boolean:strict'],
             self::PREVIEW, self::ENROLL => ['sequence_id' => 'required|ulid',
@@ -168,7 +168,7 @@ final readonly class SequenceOperation
             }
         }
 
-        return Definition::checked([...$row, 'steps' => $steps], $user->currentWorkspace);
+        return Definition::checked([...$row, 'steps' => $steps], $user->currentWorkspace, author: $user);
     }
 
     /** @param  array<string, mixed>  $row */

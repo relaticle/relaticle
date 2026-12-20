@@ -42,10 +42,11 @@ final class Definition extends Data
         public readonly string $timezone = 'UTC',
         public readonly bool $exitOnMeeting = false,
         public readonly array $exitStages = [],
+        public readonly ?Trigger $trigger = null,
     ) {}
 
     /** @param array<string, mixed> $input */
-    public static function checked(array $input, Workspace $workspace, bool $publishing = false): self
+    public static function checked(array $input, Workspace $workspace, bool $publishing = false, ?User $author = null): self
     {
         $steps = is_array($input['steps'] ?? null) ? $input['steps'] : [];
         $assigned = array_filter(array_column($steps, 'assignee_id'), is_string(...));
@@ -96,6 +97,7 @@ final class Definition extends Data
         $data['exit_on_meeting'] = (bool) ($data['exit_on_meeting'] ?? false);
         $data['exit_stages'] = array_values($data['exit_stages'] ?? []);
         $data['steps'] = self::personalized(self::settled($data['steps'] ?? [], $workspace, $publishing), $workspace);
+        $data['trigger'] = Trigger::checked($input['trigger'] ?? null, $workspace, $author);
 
         return self::from($data);
     }

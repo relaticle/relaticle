@@ -21,6 +21,7 @@ use Relaticle\Chat\Support\ProposalPayload;
 use Relaticle\Chat\Support\RecordNameResolver;
 use Relaticle\Sequences\Data\SequenceOperation;
 use Relaticle\Sequences\Data\Step;
+use Relaticle\Sequences\Data\Trigger;
 use Relaticle\Sequences\Models\Sequence;
 use Relaticle\Sequences\Queries\RecordChangesQuery;
 use Relaticle\Sequences\Queries\SequencesQuery;
@@ -141,6 +142,7 @@ final readonly class SequenceDisplay
                 ),
                 [...$this->stepsRow($user, $draft), 'type' => 'badges'],
                 ['label' => __('sequences::editor.schedule'), 'value' => $this->schedule($draft), 'type' => 'text'],
+                ['label' => __('sequences::trigger.heading'), 'value' => $this->entryState($user, $row) ?? $this->entry($user, $draft), 'type' => 'text'],
                 ['label' => __('sequences::editor.exits'), 'value' => $this->exits($user, $draft), 'type' => 'text'],
                 ...(is_string($row['automation_note'] ?? null) ? [['label' => __('sequences::authority.heading'), 'value' => str_replace('review_url', $this->text($row['review_url'] ?? null), $row['automation_note']), 'type' => 'text']] : []),
             ],
@@ -193,6 +195,7 @@ final readonly class SequenceDisplay
             $this->stepsRow($user, $draft),
             ...$this->noteRows($user, $draft),
             ['label' => __('sequences::editor.schedule'), 'value' => $this->schedule($draft)],
+            ['label' => __('sequences::trigger.heading'), 'value' => $this->entry($user, $draft)],
             ['label' => __('sequences::editor.exits'), 'value' => $this->exits($user, $draft)],
             ...$this->authorityRows($draft),
         ], $row);
@@ -235,6 +238,7 @@ final readonly class SequenceDisplay
                 ['label' => __('sequences::enroll.sequence'), 'value' => $sequence->name],
                 $this->stepsRow($user, $sequence->draft->toArray()),
                 ...$this->noteRows($user, $sequence->draft->toArray()),
+                ['label' => __('sequences::trigger.heading'), 'value' => $this->entry($user, $sequence->draft->toArray())],
                 ['label' => __('sequences::editor.exits'), 'value' => $this->exits($user, $sequence->draft->toArray())],
                 ...$this->authorityRows($sequence->draft->toArray()),
                 ...$enrollment,
@@ -632,6 +636,30 @@ final readonly class SequenceDisplay
             $this->text($draft['starts_at'] ?? null).' - '.$this->text($draft['ends_at'] ?? null),
             $this->text($draft['timezone'] ?? null),
         ]));
+    }
+
+    /**
+     * The trigger new matches go through and the state a read reports for it, where a draft only says it stays off.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    private function entryState(User $user, array $row): ?string
+    {
+        $published = data_get($row, 'published.trigger');
+        $note = data_get($row, 'entry.note');
+        $trigger = is_array($published) ? rescue(static fn (): Trigger => Trigger::from($published), report: false) : null;
+
+        return $trigger instanceof Trigger && is_string($note) ? $trigger->summary($user->currentWorkspace->id).'. '.$note : null;
+    }
+
+    /** @param  array<array-key, mixed>  $draft */
+    private function entry(User $user, array $draft): string
+    {
+        $trigger = is_array($draft['trigger'] ?? null) ? rescue(static fn (): Trigger => Trigger::from($draft['trigger']), report: false) : null;
+
+        return $trigger instanceof Trigger
+            ? $trigger->summary($user->currentWorkspace->id).'. '.__('sequences::trigger.card_off')
+            : (string) __('sequences::trigger.state_none');
     }
 
     /** @param  array<array-key, mixed>  $draft */

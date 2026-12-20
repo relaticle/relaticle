@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace Relaticle\Sequences\Livewire;
 
+use App\Enums\CrmEntity;
 use App\Enums\CustomAttributes\TaskField;
+use App\Models\Task;
 use App\Models\User;
 use App\Support\LikePattern;
 use Filament\Facades\Filament;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -22,14 +26,17 @@ use Relaticle\Sequences\Actions\ConfirmRecordChange;
 use Relaticle\Sequences\Actions\LinkRunMessage;
 use Relaticle\Sequences\Actions\ResolveMatch;
 use Relaticle\Sequences\Actions\ResolveOverlap;
+use Relaticle\Sequences\Actions\ResolveProposal;
 use Relaticle\Sequences\Actions\RetryReminder;
 use Relaticle\Sequences\Actions\ReviewPreparedStep;
 use Relaticle\Sequences\Actions\SettleMessage;
 use Relaticle\Sequences\Execution\Models\RunEvent;
 use Relaticle\Sequences\Models\Enrollment;
+use Relaticle\Sequences\Models\Proposal;
 use Relaticle\Sequences\Models\Sequence;
 use Relaticle\Sequences\Models\SequenceMessage;
 use Relaticle\Sequences\Queries\EnrollmentPreviewQuery;
+use Relaticle\Sequences\Queries\EntryQuery;
 use Relaticle\Sequences\Queries\RunProgressQuery;
 
 final class Recipients extends Component
@@ -42,6 +49,9 @@ final class Recipients extends Component
 
     #[Locked]
     public ?string $preferred = null;
+
+    #[Locked]
+    public ?string $proposal = null;
 
     #[Locked]
     public int $limit = 50;
@@ -69,6 +79,38 @@ final class Recipients extends Component
     {
         $this->resetValidation();
         $this->preferred = $this->rows()->findOrFail($id)->id;
+        $this->proposal = null;
+    }
+
+    public function selectProposal(string $id): void
+    {
+        $this->resetValidation();
+        $this->proposal = $this->proposals()->findOrFail($id)->id;
+    }
+
+    public function accept(string $id, ResolveProposal $resolve): void
+    {
+        abort_unless($this->proposal === $id, 409);
+        $this->resetValidation();
+        try {
+            $enrollment = $resolve->execute($this->user(), $this->proposals()->findOrFail($id), true);
+        } catch (ValidationException $e) {
+            $this->addError('proposal', __('sequences::trigger.refused', ['reason' => Arr::first(Arr::flatten($e->errors()))]));
+
+            return;
+        }
+        $this->proposal = null;
+        $this->preferred = $enrollment;
+        $this->status = '';
+    }
+
+    public function dismiss(string $id, ResolveProposal $resolve): void
+    {
+        abort_unless($this->proposal === $id, 409);
+        $this->resetValidation();
+        $resolve->execute($this->user(), $this->proposals()->findOrFail($id), false);
+        $open = $this->proposals()->where('state', Proposal::OPEN);
+        $this->proposal = (clone $open)->where('id', '<', $id)->orderByDesc('id')->value('id') ?? $open->orderBy('id')->value('id');
     }
 
     public function more(): void
@@ -206,12 +248,18 @@ final class Recipients extends Component
                 $rows->prepend($selected);
             }
         }
-        $active = $rows->find($preferred) ?? $rows->first();
+        $proposals = in_array($this->status, ['', 'pending'], true) ? $this->proposed() : new Collection;
+        $proposed = $this->proposals()->where('state', Proposal::OPEN)->count();
+        $this->proposal = ($proposals->find($this->proposal) ?? ($rows->isEmpty() ? $proposals->first() : null))?->id;
+        $active = $this->proposal ? null : ($rows->find($preferred) ?? $rows->first());
         $this->selected = $active?->id;
         $progress = $active ? resolve(RunProgressQuery::class)->forUser($this->user(), $active) : null;
 
         return view('sequences::livewire.recipients', [
             'rows' => $rows, 'more' => $more, 'active' => $active, 'counts' => $counts,
+            'proposals' => $proposals, 'proposed' => $proposed, 'entry' => resolve(EntryQuery::class),
+            'canEnroll' => $this->user()->can('create', Task::class),
+            'versionId' => Sequence::query()->whereKey($this->sequenceId)->value('published_version_id'),
             'labels' => resolve(EnrollmentPreviewQuery::class)->progressLabels($this->user(), $rows),
             'progress' => $progress,
             'recovery' => ($progress['state'] ?? null) === 'failed' && ! $progress['hold'] && ! $progress['automation'] ? $this->recovery($progress['events']->last()) : null,
@@ -234,6 +282,26 @@ final class Recipients extends Component
             'field' => $field->getDisplayName(),
             'type' => CustomAttributesType::getFieldType($field->getFieldType())->label,
         ]) : __('sequences::progress.check_access');
+    }
+
+    /** @return Collection<int, Proposal> */
+    private function proposed(): Collection
+    {
+        $query = $this->proposals()->where('state', Proposal::OPEN);
+        if (filled($this->search)) {
+            $pattern = '%'.LikePattern::escape(trim($this->search)).'%';
+            $query->whereHasMorph('target', array_column(CrmEntity::linkable(), 'value'),
+                static fn (Builder $record, string $model): Builder => $record
+                    ->where(CrmEntity::from((string) array_search($model, CrmEntity::morphMap(), true))->titleColumn(), 'ilike', $pattern));
+        }
+
+        return $query->with('target', 'recipient.media')->orderByDesc('id')->limit(50)->get();
+    }
+
+    /** @return Builder<Proposal> */
+    private function proposals(): Builder
+    {
+        return Proposal::query()->visibleTo($this->user())->where('sequence_id', $this->sequenceId);
     }
 
     /** @return Builder<Enrollment> */

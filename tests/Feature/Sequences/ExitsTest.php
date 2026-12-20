@@ -569,6 +569,12 @@ it('refuses a signal and an email of another workspace', function (): void {
     ]);
 
     ($this->recipients)($enrollment)->call('confirmMatch', $enrollment->id, $foreign)->assertNotFound();
+    $entry = (string) Str::ulid();
+    DB::table('sequence_signals')->insert([
+        'id' => $entry, 'workspace_id' => $this->workspace->id, 'kind' => 'entry', 'event_id' => 'created:opportunity:1', 'source' => 'web',
+        'data' => '{}', 'occurred_at' => now(), 'created_at' => now(),
+    ]);
+    ($this->recipients)($enrollment)->call('confirmMatch', $enrollment->id, $entry)->assertNotFound();
 
     expect(($this->states)())->toBe(['match_needed']);
 });

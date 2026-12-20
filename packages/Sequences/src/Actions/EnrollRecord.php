@@ -17,6 +17,7 @@ use Relaticle\Sequences\Data\EnrollmentInput;
 use Relaticle\Sequences\Data\EnrollmentResult;
 use Relaticle\Sequences\Execution\Actions\StartRun;
 use Relaticle\Sequences\Models\Enrollment;
+use Relaticle\Sequences\Models\Proposal;
 use Relaticle\Sequences\Models\Sequence;
 use Relaticle\Sequences\Models\SequenceVersion;
 use Relaticle\Sequences\Queries\AuthorityQuery;
@@ -111,6 +112,10 @@ final readonly class EnrollRecord
             ...($connection?->isCredential() === true && AuthorityQuery::sendsMail($version->definition)
                 ? ['credential_user_id' => $user->id, ...$connection->credential()] : []),
         ]);
+
+        // A run that starts for a proposed record answers its proposal, whoever started it and from wherever.
+        Proposal::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $version->workspace_id)->where('sequence_id', $version->sequence_id)
+            ->where('target_type', $enrollment->target_type)->where('target_id', $enrollment->target_id)->where('state', Proposal::OPEN)->update(['state' => Proposal::ACCEPTED, 'enrollment_id' => $enrollment->id, 'resolved_by' => $user->id, 'resolved_at' => now()]);
 
         return new EnrollmentResult($preview->overlap ? 'pending' : 'started', $reason, $enrollment->id);
     }

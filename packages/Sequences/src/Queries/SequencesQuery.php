@@ -35,6 +35,7 @@ final readonly class SequencesQuery
         private AuthorityQuery $authority,
         private DeliveryQuery $delivery,
         private RecordChangesQuery $changes,
+        private EntryQuery $entry,
     ) {}
 
     /**
@@ -58,7 +59,8 @@ final readonly class SequencesQuery
                 return array_map(fn (Enrollment $row): array => $this->run($user, $row, $suppressed), $rows);
             }),
             SequenceOperation::GET => ['data' => [[
-                ...$this->sequence($this->find($user, (string) $input['sequence_id']), detail: true),
+                ...$this->sequence($sequence = $this->find($user, (string) $input['sequence_id']), detail: true),
+                'entry' => $this->entry($user, $sequence),
                 'variables' => array_values(array_map(static fn (Variable $variable): array => $variable->toArray(), $this->variables->catalog($user->currentWorkspace))),
                 'exit_stage_options' => collect($this->stages->names($user->currentWorkspace))
                     ->map(static fn (string $name, string $id): array => ['id' => $id, 'name' => $name])->values()->all(),
@@ -97,6 +99,17 @@ final readonly class SequencesQuery
                 'draft' => $sequence->draft->toArray(),
                 'published' => $sequence->publishedVersion?->definition->toArray(),
             ] : []),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function entry(User $user, Sequence $sequence): array
+    {
+        $state = $this->entry->state($user, $sequence);
+
+        return [
+            'state' => $state['state'], 'note' => $state['note'], 'since' => $state['at'], 'starts_as' => $state['starter'],
+            'open_proposals' => $state['open'], 'proposals' => $this->entry->proposals($user, $sequence),
         ];
     }
 

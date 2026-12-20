@@ -32,6 +32,7 @@
             </select>
         </label>
     </div>
+    @include('sequences::components.trigger-rule')
     <h2 class="mt-6 mb-1 text-base font-semibold">{{ __('sequences::editor.exits') }}</h2>
     <p class="mb-4 text-xs text-gray-500 dark:text-gray-400">{{ __($synced ? 'sequences::editor.exit_sync' : 'sequences::editor.exit_manual') }}</p>
     <div data-exits class="divide-y divide-gray-100 rounded-2xl border border-gray-200 text-gray-600 dark:divide-white/10 dark:border-white/10 dark:text-gray-300">

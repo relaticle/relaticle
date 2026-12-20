@@ -156,6 +156,7 @@ final readonly class DeliveryQuery
                     SequenceSignal::STAGE => $row->target_type === CrmEntity::Opportunity->value && ($signal->data['opportunity_id'] ?? null) === $row->target_id,
                     SequenceSignal::BOUNCE => in_array($row->address, array_column($signal->data['recipients'] ?? [], 'recipient'), true)
                         || in_array(($signal->data['account_id'] ?? '').':'.($signal->data['thread_id'] ?? ''), $threads ??= $this->threads($row), true),
+                    SequenceSignal::ENTRY => false,
                     default => true,
                 };
             });

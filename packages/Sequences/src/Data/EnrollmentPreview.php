@@ -46,6 +46,17 @@ final readonly class EnrollmentPreview
         public array $notices = [],
     ) {}
 
+    public function onlyAddress(): ?string
+    {
+        return $this->address === null && count($this->addresses) === 1 ? $this->addresses[0] : null;
+    }
+
+    // Nobody picked an address, and the recipient offers several or none to send to.
+    public function lacksAddress(bool $sendsMail): bool
+    {
+        return $this->recipient instanceof People && $this->address === null && (count($this->addresses) > 1 || ($sendsMail && $this->addresses === []));
+    }
+
     public function refused(string ...$reasons): self
     {
         return $reasons === [] ? $this : clone($this, ['reasons' => array_values(array_unique([...$this->reasons, ...$reasons]))]);

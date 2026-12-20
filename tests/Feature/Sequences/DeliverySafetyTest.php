@@ -834,6 +834,25 @@ it('waits for a signal that could belong to the run and holds when it never fini
     expect(($this->held)($enrollment))->toBe('signal_stalled');
 });
 
+it('sends past an entry signal, which can end no run, and still waits on a signal kind it does not know', function (string $kind, int $attempts, array $expected): void {
+    Queue::fake([ProcessSignalJob::class]);
+    $enrollment = ($this->ready)();
+    DB::table('sequence_signals')->insert([
+        'id' => (string) Str::ulid(), 'workspace_id' => $this->workspace->id, 'kind' => $kind, 'event_id' => 'created:company:1', 'source' => 'web',
+        'data' => '{"entity":"company","record_id":"1","event":"created"}', 'attempts' => $attempts, 'occurred_at' => now(), 'created_at' => now(),
+    ]);
+
+    ($this->due)();
+
+    $run = ($this->run)($enrollment);
+    expect([$run['automation'], $run['wait']])->toBe($expected);
+})->with([
+    'an entry signal nobody tried yet' => ['entry', 0, [null, 'outbox']],
+    'an entry signal out of attempts' => ['entry', 5, [null, 'outbox']],
+    'an unknown kind nobody tried yet' => ['later', 0, [null, 'signals']],
+    'an unknown kind out of attempts' => ['later', 5, ['signal_stalled', null]],
+]);
+
 it('reads no mailbox for a version with only reminders, where only the address key and the suppression lookup are allowed', function (): void {
     ($this->publish)(($this->steps)(['manual']));
     $this->account->update(['inbound_gap_reason' => InboundCoverage::FAILED_ITEMS, 'inbound_gap_at' => now(), 'inbound_covered_at' => null, 'sync_cursor' => null]);

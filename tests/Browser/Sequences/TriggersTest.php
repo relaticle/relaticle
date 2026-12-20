@@ -1,0 +1,86 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Models\Opportunity;
+use App\Models\People;
+use App\Models\User;
+use App\Support\CurrentWorkspace;
+use Illuminate\Support\Facades\DB;
+use Relaticle\Sequences\Actions\PublishSequence;
+use Relaticle\Sequences\Actions\SaveSequence;
+use Relaticle\Sequences\Actions\SetSequenceEnabled;
+use Relaticle\Sequences\Actions\SwitchTrigger;
+use Relaticle\Sequences\Livewire\Recipients;
+use Relaticle\Sequences\Livewire\SequenceEditor;
+use Relaticle\Sequences\Models\Sequence;
+use Relaticle\Sequences\Queries\StageOptionsQuery;
+
+pest()->group('webkit');
+
+mutates(SequenceEditor::class, Recipients::class);
+
+beforeEach(function (): void {
+    $this->withVite();
+    $this->travelTo('2027-01-04 09:00:00');
+    $this->owner = User::factory()->withWorkspace()->create(['name' => 'Olivia Owner', 'timezone' => 'UTC']);
+    $this->workspace = $this->owner->currentWorkspace;
+    resolve(CurrentWorkspace::class)->set($this->workspace);
+    $this->stage = (string) array_flip(resolve(StageOptionsQuery::class)->names($this->workspace))['Proposal/Price Quote'];
+    $this->publish = function (?array $trigger): Sequence {
+        $sequence = resolve(SaveSequence::class)->execute($this->owner, null, ['name' => 'Proposal follow-up', 'trigger' => $trigger, 'steps' => [
+            ['id' => (string) Str::ulid(), 'kind' => 'task', 'title' => 'Send the proposal'],
+        ]], 0);
+        resolve(PublishSequence::class)->execute($this->owner, $sequence, 1);
+
+        return resolve(SetSequenceEnabled::class)->execute($this->owner, $sequence, 2, true);
+    };
+    $this->url = fn (Sequence $sequence, string $tab): string => "/app/{$this->workspace->slug}/sequences/$sequence->id?tab=$tab";
+});
+
+it('sets up a trigger in settings, turns it on and starts by itself only after a confirmation', function (): void {
+    $sequence = ($this->publish)(null);
+
+    $page = visitAs($this->owner, ($this->url)($sequence, 'settings'), 1440, 900)
+        ->assertSeeIn('[data-entry=none]', 'No trigger')
+        ->click('[data-entry-add]')->assertVisible('[data-entry-rule]')
+        ->select('[data-entry-value]', $this->stage)->assertSeeIn('[data-entry-unpublished]', 'Publish to use it')
+        ->click('[data-publish]')->assertSeeIn('[data-entry=off]', 'Set up, off')
+        ->keys('[data-entry-on]', 'Enter')->assertSeeIn('[data-entry=review]', 'On, proposes for review')
+        ->keys('[data-entry-automatic]', 'Enter')->assertFocused('[data-entry-confirm]')
+        ->keys('[data-entry-confirm]', 'Escape')->assertFocused('[data-entry-automatic]');
+
+    expect(DB::table('sequence_trigger_switches')->whereNotNull('automatic_by')->count())->toBe(0);
+
+    $page->keys('[data-entry-automatic]', 'Enter')->keys('[data-entry-confirm]', 'Enter')
+        ->assertSeeIn('[data-entry=automatic]', 'On, starts by itself')->assertSeeIn('[data-entry=automatic]', 'Set by Olivia Owner')
+        ->click('[data-entry-off]')->assertSeeIn('[data-entry=off]', 'Turned off by Olivia Owner')
+        ->assertScript('document.documentElement.scrollWidth', 1440)->assertNoJavaScriptErrors();
+
+    expect(DB::table('sequence_trigger_switches')->sole())->toMatchObject(['entity' => 'opportunity', 'event' => 'changed', 'field' => 'stage', 'value' => $this->stage, 'off_by' => $this->owner->id]);
+});
+
+it('reviews proposals from the keyboard on a phone and keeps focus on what is shown', function (): void {
+    $sequence = ($this->publish)(['entity' => 'opportunity', 'event' => 'changed', 'field' => 'stage', 'value' => $this->stage]);
+    resolve(SwitchTrigger::class)->execute($this->owner, $sequence->publishedVersion, 'review');
+    $person = People::factory()->for($this->workspace)->create(['name' => 'Lee Park']);
+    [$renewal, $pilot] = array_map(fn (string $name): Opportunity => tap(
+        Opportunity::factory()->for($this->workspace)->create(['name' => $name, 'contact_id' => $person->id]),
+        fn (Opportunity $deal) => $deal->update(['custom_attributes' => ['stage' => $this->stage]]),
+    ), ['Northwind renewal', 'Contoso pilot']);
+    $proposal = fn (Opportunity $deal): string => DB::table('sequence_proposals')->where('target_id', $deal->id)->value('id');
+
+    $page = visitAs($this->owner, ($this->url)($sequence, 'recipients'), 390, 844)
+        ->assertSeeIn('[data-total=pending]', '2')->assertSeeIn("[data-proposal='{$proposal($renewal)}']", 'Stage changed to Proposal/Price Quote')
+        ->keys("[data-proposal='{$proposal($renewal)}']", 'Enter')
+        ->assertSeeIn('[data-proposal-detail]', 'Northwind renewal')->assertFocused('[data-proposal-detail] h2')
+        ->keys('[data-dismiss-proposal]', 'Enter')
+        ->assertSeeIn("[data-proposal-detail='{$proposal($pilot)}']", 'Contoso pilot')->assertFocused('[data-proposal-detail] h2')
+        ->keys('[data-accept-proposal]', 'Enter')
+        ->assertSeeIn('[data-timeline]', 'Contoso pilot')->assertFocused('[data-timeline] h2')->assertMissing('[data-proposal-detail]')
+        ->assertScript('document.documentElement.scrollWidth', 390)->assertNoJavaScriptErrors();
+
+    expect(DB::table('sequence_proposals')->orderBy('id')->pluck('state')->all())->toBe(['dismissed', 'accepted'])
+        ->and(DB::table('sequence_enrollments')->where('target_id', $pilot->id)->value('owner_id'))->toBe($this->owner->id);
+    $page->click('[data-back-recipients]')->assertMissing('[data-proposal]')->assertSeeIn('[data-total=pending]', '0');
+});

@@ -22,7 +22,7 @@ final readonly class ResolveMatch
 
             return;
         }
-        $exit = Enrollment::EXITS[$signal->kind];
+        $exit = Enrollment::EXITS[$signal->kind] ?? abort(404);
         $this->address->execute($enrollment->workspace_id, $enrollment->address, fn () => $this->change->execute($user, $enrollment, null, $requestId, $exit, function (Enrollment $row, User $actor) use ($signalId, $exit): void {
             abort_unless($row->owner_id === $actor->id, 403);
             if ($row->pendingSignal() !== $signalId) {

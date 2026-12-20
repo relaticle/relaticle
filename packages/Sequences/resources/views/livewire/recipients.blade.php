@@ -14,9 +14,13 @@
                 onError(() => this.offline = true);
                 onSuccess(({ onMorphed }) => onMorphed(() => {
                     this.offline = false;
-                    if ([...message.actions].some(action => ['show', 'select', 'resolve', 'retry', 'refreshStep', 'confirmMatch', 'confirmChange', 'link', 'approve', 'settle'].includes(action.name))) {
+                    if ([...message.actions].some(action => ['show', 'select', 'selectProposal', 'accept', 'dismiss', 'resolve', 'retry', 'refreshStep', 'confirmMatch', 'confirmChange', 'link', 'approve', 'settle'].includes(action.name))) {
                         this.showing = true;
-                        this.$nextTick(() => this.$refs.heading?.focus({ preventScroll: true }));
+                        this.$nextTick(() => {
+                            if (this.$refs.heading?.isConnected) return this.$refs.heading.focus({ preventScroll: true });
+                            this.showing = false;
+                            this.$refs.search.focus();
+                        });
                     }
                 }));
             });
@@ -55,6 +59,27 @@
                 </select>
             </div>
             <div class="min-h-0 flex-1 divide-y divide-gray-100 overflow-y-auto dark:divide-white/10">
+                @foreach ($proposals as $row)
+                    @php($title = $row->target?->getAttribute(CrmEntity::from($row->target_type)->titleColumn()))
+                    <button type="button" wire:key="proposal-{{ $row->id }}" wire:click="selectProposal('{{ $row->id }}')" data-proposal="{{ $row->id }}" data-target="{{ $row->target_id }}"
+                        aria-pressed="{{ $proposal === $row->id ? 'true' : 'false' }}"
+                        class="flex min-h-15 w-full items-center gap-2 px-4 py-2 text-start hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-inset aria-pressed:bg-gray-100/70 dark:hover:bg-white/5 dark:aria-pressed:bg-white/10">
+                        <span class="grid size-6 shrink-0 place-content-center rounded-full bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
+                            <x-filament::icon :icon="CrmEntity::from($row->target_type)->icon()" class="size-4" />
+                        </span>
+                        <span class="min-w-0 flex-1">
+                            <span class="flex items-center gap-2">
+                                <span class="me-auto truncate font-medium" title="{{ $title }}">{{ $title }}</span>
+                                <time class="shrink-0 text-xs text-gray-500 dark:text-gray-400" datetime="{{ $row->matched_at->toIso8601String() }}">{{ $row->matched_at->diffForHumans(short: true) }}</time>
+                            </span>
+                            <span class="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
+                                <x-filament::icon :icon="$row->unclear ? 'lucide-circle-help' : 'lucide-circle-alert'" class="size-3 shrink-0" />
+                                <span class="shrink-0" data-row-state>{{ __('sequences::progress.pending') }}</span>
+                                <span class="truncate">{{ $entry->reason($row) }}</span>
+                            </span>
+                        </span>
+                    </button>
+                @endforeach
                 @forelse ($rows as $row)
                     <button type="button" wire:key="recipient-{{ $row->id }}" wire:click="select('{{ $row->id }}')" data-target="{{ $row->target_id }}"
                         aria-pressed="{{ $selected === $row->id ? 'true' : 'false' }}"
@@ -79,7 +104,9 @@
                         </span>
                     </button>
                 @empty
-                    <p class="p-4 text-center text-gray-500 dark:text-gray-400">{{ $counts->sum() ? __('sequences::enroll.no_results') : __('sequences::progress.empty') }}</p>
+                    @if ($proposals->isEmpty())
+                        <p class="p-4 text-center text-gray-500 dark:text-gray-400">{{ $counts->sum() + $proposed ? __('sequences::enroll.no_results') : __('sequences::progress.empty') }}</p>
+                    @endif
                 @endforelse
                 @if ($more)
                     <button type="button" class="fi-filter-ghost fi-set mx-auto my-2" wire:click="more">{{ __('sequences::progress.more') }}</button>
@@ -90,7 +117,7 @@
                 @foreach (array_slice($insights, 0, 3) as $state)
                     <button type="button" wire:key="total-{{ $state }}" data-total="{{ $state }}" wire:click="$set('status', '{{ $status === $state ? '' : $state }}')" aria-pressed="{{ $status === $state ? 'true' : 'false' }}"
                         class="min-w-0 rounded-xl border border-gray-200 px-2 py-1.5 text-start hover:bg-gray-50 aria-pressed:border-primary-500 dark:border-white/10 dark:hover:bg-white/5">
-                        <span class="block font-semibold tabular-nums">{{ $counts[$state] ?? 0 }}</span>
+                        <span class="block font-semibold tabular-nums">{{ ($counts[$state] ?? 0) + ($state === 'pending' ? $proposed : 0) }}</span>
                         <span class="block truncate text-xs text-gray-500 dark:text-gray-400">{{ __('sequences::progress.'.$state) }}</span>
                     </button>
                 @endforeach
@@ -100,7 +127,51 @@
             <button type="button" data-back-recipients x-on:click="back()" class="fi-filter-ghost fi-set mx-2 mt-2 self-start md:hidden!">
                 <x-filament::icon icon="lucide-arrow-left" /> {{ __('sequences::progress.recipients') }}
             </button>
-            @if ($active)
+            @if ($proposal)
+                @php($row = $proposals->find($proposal))
+                @php($title = $row->target?->getAttribute(CrmEntity::from($row->target_type)->titleColumn()))
+                <div data-proposal-detail="{{ $row->id }}" wire:key="proposal-detail-{{ $row->id }}" class="flex min-h-0 flex-1 flex-col">
+                    <header class="flex min-h-11 shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-gray-200 px-4 py-2 dark:border-white/10">
+                        <x-filament::icon :icon="CrmEntity::from($row->target_type)->icon()" class="size-4 shrink-0 text-gray-500 dark:text-gray-400" />
+                        <h2 tabindex="-1" x-ref="heading" class="max-w-full truncate font-semibold focus:outline-none" title="{{ $title }}">{{ $title }}</h2>
+                        @if ($row->recipient && $row->recipient_id !== $row->target_id)
+                            <span class="truncate">{{ $row->recipient->name }}</span>
+                        @endif
+                        <span class="ms-auto text-xs font-medium" data-run-state>{{ __('sequences::progress.pending') }}</span>
+                    </header>
+                    <div class="min-h-0 flex-1 overflow-y-auto px-4 py-3 md:px-6">
+                        <div class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+                            <p class="flex items-center gap-2 font-medium" data-proposal-reason><x-filament::icon icon="lucide-log-in" class="size-4 shrink-0" />{{ $entry->reason($row) }}</p>
+                            <p class="mt-1 text-xs">
+                                {{ $entry->origin($row) }} ·
+                                <time datetime="{{ $row->matched_at->toIso8601String() }}">{{ $row->matched_at->setTimezone(auth()->user()->effectiveTimezone())->translatedFormat('j M Y, H:i') }}</time>
+                            </p>
+                            @if ($row->unclear)
+                                <p data-proposal-unclear="{{ $row->unclear }}" class="mt-2 flex items-start gap-2">
+                                    <x-filament::icon icon="lucide-circle-help" class="mt-0.5 size-4 shrink-0" />
+                                    <span><span class="font-medium">{{ __('sequences::trigger.unclear') }}.</span> {{ $entry->unclear($row) }}</span>
+                                </p>
+                            @endif
+                            <p class="mt-2">{{ __('sequences::trigger.proposal_hint') }}</p>
+                            @error('proposal')<p role="alert" data-proposal-refused class="mt-1 font-medium">{{ $message }}</p>@enderror
+                            @if ($canEnroll)
+                                <div class="mt-2 flex flex-wrap gap-2">
+                                    @unless (in_array($row->unclear, ['recipient', 'preview'], true))
+                                        <x-filament::button size="sm" data-accept-proposal wire:click="accept('{{ $row->id }}')" wire:loading.attr="disabled">{{ __('sequences::trigger.accept') }}</x-filament::button>
+                                    @endunless
+                                    @if ($row->unclear && $versionId)
+                                        <x-filament::button size="sm" :color="in_array($row->unclear, ['recipient', 'preview'], true) ? 'primary' : 'gray'" data-enroll-proposal
+                                            x-on:click="$dispatch('preview-sequence', { sources: { '{{ $row->target_id }}': '{{ $row->target_type }}' }, versionId: '{{ $versionId }}' })">
+                                            {{ __('sequences::trigger.enroll') }}
+                                        </x-filament::button>
+                                    @endif
+                                    <x-filament::button size="sm" color="gray" data-dismiss-proposal wire:click="dismiss('{{ $row->id }}')" wire:loading.attr="disabled">{{ __('sequences::trigger.dismiss') }}</x-filament::button>
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+            @elseif ($active)
                 @php($members = $progress['members'])
                 @php($zone = $progress['zone'])
                 @php($last = $progress['events']->last()?->reason)

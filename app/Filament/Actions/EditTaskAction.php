@@ -43,9 +43,9 @@ final class EditTaskAction extends EditAction
                         'date' => 'custom_attributes.due_date',
                         'assignee', 'assignees', 'assignee_ids' => 'assignees',
                         'hold', 'stale' => 'title',
-                        default => $key,
+                        default => null,
                     };
-                    $messages["mountedActions.{$this->getNestingIndex()}.data.$field"] = $errors;
+                    $messages[$field === null ? $key : "mountedActions.{$this->getNestingIndex()}.data.$field"] = $errors;
                 }
 
                 throw ValidationException::withMessages($messages);

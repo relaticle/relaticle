@@ -153,7 +153,7 @@ final class Workspace extends Model implements HasAvatar, HasMedia, Onboardable
         'workspace-invitations', 'join',
 
         // App routes
-        'companies', 'people', 'tasks', 'opportunities', 'notes',
+        'companies', 'people', 'tasks', 'opportunities', 'notes', 'sequences',
         'api-tokens', 'import-history', 'profile', 'scheduled-deletion',
         'opportunities-board', 'tasks-board', 'chat', 'r',
 

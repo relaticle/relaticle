@@ -153,15 +153,22 @@ it('forgets a request that is still being written when the popover closes or ano
         ->click(($this->open)($this->task, 'notes'))->assertFocused("$notes [data-wording-instruction]")
         ->typeSlowly("$notes [data-wording-instruction]", 'Softer', 5)->keys("$notes [data-wording-instruction]", 'Enter')
         ->assertVisible("$notes [data-wording-pending]");
-    expect($waiting())->toBe([true]);
-    $page->click("$notes [data-cancel-wording]")->assertMissing($notes)->wait(0.5);
-    expect($waiting())->toBe([false]);
+    $settle = function (array $expected) use ($page, $waiting): array {
+        for ($tries = 0; $tries < 50 && $waiting() !== $expected; $tries++) {
+            $page->wait(0.1);
+        }
+
+        return $waiting();
+    };
+    expect($settle([true]))->toBe([true]);
+    $page->click("$notes [data-cancel-wording]")->assertMissing($notes);
+    expect($settle([false]))->toBe([false]);
 
     $page->click(($this->open)($this->task, 'notes'))->assertFocused("$notes [data-wording-instruction]")
         ->typeSlowly("$notes [data-wording-instruction]", 'Shorter', 5)->keys("$notes [data-wording-instruction]", 'Enter')
         ->assertVisible("$notes [data-wording-pending]")
-        ->click("#title-$this->email")->assertVisible("$notes [data-wording-stale]")->wait(0.5);
-    expect($waiting())->toBe([false, false]);
+        ->click("#title-$this->email")->assertVisible("$notes [data-wording-stale]");
+    expect($settle([false, false]))->toBe([false, false]);
 });
 
 it('forgets a request when checking on it fails', function (): void {

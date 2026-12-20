@@ -21,4 +21,7 @@ final class SequenceSettings extends Form
 
     /** @var list<string> */
     public array $exit_stages = [];
+
+    /** @var array<string, mixed>|null */
+    public ?array $trigger = null;
 }

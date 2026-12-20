@@ -20,12 +20,14 @@ use Relaticle\EmailIntegration\Services\MicrosoftGraphMailService;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\RunMessage;
 use Relaticle\Sequences\Models\SequenceSignal;
+use Relaticle\Sequences\Models\SequenceVersion;
+use Relaticle\Sequences\Models\TriggerSwitch;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Throwable;
 
 final readonly class ProcessSignal
 {
-    public function __construct(private ActAsSystem $system, private CloseReminder $close, private ProcessDeliveryReport $reports, private CancelRunMail $cancel) {}
+    public function __construct(private ActAsSystem $system, private CloseReminder $close, private ProcessDeliveryReport $reports, private CancelRunMail $cancel, private EvaluateTrigger $entry) {}
 
     public function execute(string $workspaceId, string $signalId): void
     {
@@ -49,6 +51,12 @@ final readonly class ProcessSignal
 
                     return;
                 }
+                if ($signal->kind === SequenceSignal::ENTRY) {
+                    $this->enter($signal);
+                    $signal->update(['processed_at' => now()]);
+
+                    return;
+                }
                 $exit = Enrollment::EXITS[$signal->kind];
                 [$ids, $doubt] = match ($signal->kind) {
                     SequenceSignal::REPLY => $this->replied($signal),
@@ -61,6 +69,15 @@ final readonly class ProcessSignal
                 $signal->update(['processed_at' => now()]);
             });
         });
+    }
+
+    private function enter(SequenceSignal $signal): void
+    {
+        $versions = SequenceVersion::query()->whereIn('id', TriggerSwitch::query()->live()->where('entity', $signal->data['entity'])
+            ->where('event', $signal->data['event'])->select('version_id'))->orderBy('id')->get();
+        foreach ($versions as $version) {
+            $this->entry->execute($signal, $version);
+        }
     }
 
     /** @return array{list<string>, ?string} */

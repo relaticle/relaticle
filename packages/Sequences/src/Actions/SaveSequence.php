@@ -38,14 +38,14 @@ final readonly class SaveSequence
                 'author_id' => $user->getKey(),
                 'name' => $validated['name'],
                 'revision' => 1,
-                'draft' => Definition::checked($draft + $defaults->toArray(), $user->currentWorkspace),
+                'draft' => Definition::checked($draft + $defaults->toArray(), $user->currentWorkspace, author: $user),
             ]);
         }
 
         return DB::transaction(function () use ($user, $sequence, $expectedRevision, $validated, $draft): Sequence {
             $current = $this->lock->execute($user, $sequence, $expectedRevision);
             if ($draft !== []) {
-                $current->draft = Definition::checked($draft + $current->draft->toArray(), $user->currentWorkspace);
+                $current->draft = Definition::checked($draft + $current->draft->toArray(), $user->currentWorkspace, author: $user);
             }
 
             $current->update(['name' => $validated['name'], 'revision' => $expectedRevision + 1]);

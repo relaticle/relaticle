@@ -5,17 +5,22 @@ declare(strict_types=1);
 namespace Relaticle\Sequences;
 
 use App\Events\CustomAttributeValuesChanged;
+use App\Events\RecordsCreated;
 use App\Filament\Resources\CompanyResource;
 use App\Filament\Resources\NoteResource;
 use App\Filament\Resources\OpportunityResource;
 use App\Filament\Resources\PeopleResource;
 use App\Filament\Resources\TaskResource;
+use App\Models\Company;
 use App\Models\Membership;
+use App\Models\Opportunity;
+use App\Models\People;
 use App\Models\User;
 use App\Models\Workspace;
 use Filament\Support\Facades\FilamentView;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Blade;
@@ -29,10 +34,13 @@ use Relaticle\EmailIntegration\Events\EmailStored;
 use Relaticle\EmailIntegration\Events\MeetingStored;
 use Relaticle\Sequences\Actions\PauseDepartedRuns;
 use Relaticle\Sequences\Actions\RevokeMemberApprovals;
+use Relaticle\Sequences\Actions\WithdrawAutomaticStart;
+use Relaticle\Sequences\Actions\WithdrawLostAutomaticStart;
 use Relaticle\Sequences\Console\Commands\RunDueSequencesCommand;
 use Relaticle\Sequences\Contracts\WordingAssistant;
 use Relaticle\Sequences\Delivery\SequenceMail;
 use Relaticle\Sequences\Filament\Pages\EditSequence;
+use Relaticle\Sequences\Listeners\CaptureEntryListener;
 use Relaticle\Sequences\Listeners\CaptureMeetingListener;
 use Relaticle\Sequences\Listeners\CaptureReplyListener;
 use Relaticle\Sequences\Listeners\CaptureStageChangeListener;
@@ -43,6 +51,7 @@ use Relaticle\Sequences\Livewire\StepControls;
 use Relaticle\Sequences\Livewire\Suppressions;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\Sequence;
+use Relaticle\Sequences\Models\TriggerSwitch;
 use Relaticle\Sequences\Wording\NoWordingAssistant;
 
 final class SequencesServiceProvider extends ServiceProvider
@@ -71,6 +80,7 @@ final class SequencesServiceProvider extends ServiceProvider
             $remover = auth()->user();
             resolve(RevokeMemberApprovals::class)->execute($workspace, $memberId, $remover instanceof User ? $remover->id : null);
             resolve(PauseDepartedRuns::class)->execute($workspace, $memberId);
+            resolve(WithdrawAutomaticStart::class)->execute($workspace->id, $memberId);
         };
         Event::listen(TeamMemberRemoved::class, static fn (TeamMemberRemoved $event) => $departed($event->team, $event->user->id));
         Membership::deleted(static function (Membership $membership) use ($departed): void {
@@ -79,9 +89,24 @@ final class SequencesServiceProvider extends ServiceProvider
                 $departed($membership->workspace()->firstOrFail(), $membership->user_id);
             }
         });
+        Membership::updated(static function (Membership $membership): void {
+            if ($membership->wasChanged('role')) {
+                resolve(WithdrawLostAutomaticStart::class)->execute($membership->workspace()->firstOrFail(), $membership->user_id);
+            }
+        });
         Event::listen(EmailStored::class, CaptureReplyListener::class);
         Event::listen(MeetingStored::class, CaptureMeetingListener::class);
         Event::listen(CustomAttributeValuesChanged::class, CaptureStageChangeListener::class);
+        Event::listen([CustomAttributeValuesChanged::class, RecordsCreated::class], CaptureEntryListener::class);
+        foreach ([Company::class, People::class, Opportunity::class] as $record) {
+            // Booting the model first puts this hook after the one that stores custom attributes: the final save boundary.
+            new $record;
+            $record::saved(static fn (Model $saved) => resolve(CaptureEntryListener::class)->recordSaved($saved));
+        }
+        // The capture lookup is remembered for one request or job, so a switch made in it has to be seen at once.
+        foreach ([TriggerSwitch::class, Sequence::class] as $switching) {
+            $switching::saved(static fn () => resolve(CaptureEntryListener::class)->forget());
+        }
         Livewire::component('sequences.step-controls', StepControls::class);
         Livewire::component('sequences.editor', SequenceEditor::class);
         Livewire::component('sequences.enroll-records', EnrollRecords::class);

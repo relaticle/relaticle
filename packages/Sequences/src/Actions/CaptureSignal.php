@@ -11,8 +11,11 @@ use Relaticle\Sequences\Models\SequenceSignal;
 
 final readonly class CaptureSignal
 {
-    /** @param array<string, mixed> $data */
-    public function execute(string $workspaceId, string $kind, string $eventId, string $source, CarbonInterface $occurredAt, array $data, ?string $actorId = null): void
+    /**
+     * @param  array<string, mixed>  $data
+     * @return ?string the id of the signal this call stored
+     */
+    public function execute(string $workspaceId, string $kind, string $eventId, string $source, CarbonInterface $occurredAt, array $data, ?string $actorId = null, bool $push = true): ?string
     {
         $id = new SequenceSignal()->newUniqueId();
         $inserted = SequenceSignal::query()->withoutGlobalScope(WorkspaceScope::class)->insertOrIgnore([
@@ -21,8 +24,10 @@ final readonly class CaptureSignal
             'created_at' => now()->toDateTimeString(),
         ]);
 
-        if ($inserted === 1) {
+        if ($inserted === 1 && $push) {
             ProcessSignalJob::push($workspaceId, $id);
         }
+
+        return $inserted === 1 ? $id : null;
     }
 }

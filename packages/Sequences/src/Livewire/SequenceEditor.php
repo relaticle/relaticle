@@ -30,12 +30,16 @@ use Relaticle\Sequences\Actions\RequestWording;
 use Relaticle\Sequences\Actions\RevokeApproval;
 use Relaticle\Sequences\Actions\SaveSequence;
 use Relaticle\Sequences\Actions\SetSequenceEnabled;
+use Relaticle\Sequences\Actions\SwitchTrigger;
 use Relaticle\Sequences\Contracts\WordingAssistant;
 use Relaticle\Sequences\Data\Step;
+use Relaticle\Sequences\Data\Trigger;
 use Relaticle\Sequences\Models\MailboxConsent;
 use Relaticle\Sequences\Models\PlanApproval;
 use Relaticle\Sequences\Models\Sequence;
+use Relaticle\Sequences\Models\SequenceVersion;
 use Relaticle\Sequences\Queries\AuthorityQuery;
+use Relaticle\Sequences\Queries\EntryQuery;
 use Relaticle\Sequences\Queries\RecordChangesQuery;
 use Relaticle\Sequences\Queries\StageOptionsQuery;
 use Relaticle\Sequences\Queries\VariableValuesQuery;
@@ -282,6 +286,31 @@ final class SequenceEditor extends Component
         $activate->execute($this->user(), $version, $digest);
     }
 
+    public function addTrigger(): void
+    {
+        $this->settings->trigger = $this->rule(['entity' => 'opportunity', 'event' => Trigger::CHANGED]);
+        $this->touch();
+    }
+
+    public function removeTrigger(): void
+    {
+        $this->settings->trigger = null;
+        $this->touch();
+    }
+
+    public function setTrigger(string $key, ?string $value): void
+    {
+        abort_unless($this->settings->trigger !== null && in_array($key, ['entity', 'event', 'field', 'value', 'filter'], true), 422);
+        $this->settings->trigger = $this->rule([...$this->settings->trigger, $key => $value, ...($key === 'field' ? ['value' => null] : [])]);
+        $this->touch();
+    }
+
+    public function switchTrigger(string $versionId, string $mode, SwitchTrigger $switch): void
+    {
+        $this->resetValidation();
+        $switch->execute($this->user(), SequenceVersion::query()->where('sequence_id', $this->sequence()->id)->findOrFail($versionId), $mode);
+    }
+
     public function consent(string $mailboxId, ConsentToMailbox $consent): void
     {
         $this->resetValidation();
@@ -331,6 +360,8 @@ final class SequenceEditor extends Component
             'changeFields' => $this->changeFields($user),
             'writing' => resolve(WordingAssistant::class)->availability($user),
             'authority' => resolve(AuthorityQuery::class)->forUser($user, $sequence),
+            'entry' => resolve(EntryQuery::class)->state($user, $sequence),
+            'triggerChoices' => $this->settings->trigger === null ? [] : Trigger::choices($user->currentWorkspace->id, (string) $this->settings->trigger['entity']),
             'synced' => EmailIntegrationServiceProvider::enabled(),
             'templates' => EmailIntegrationServiceProvider::enabled()
                 ? EmailTemplate::query()->where('workspace_id', $user->currentWorkspace->id)
@@ -371,6 +402,26 @@ final class SequenceEditor extends Component
         $this->undo = null;
         $this->changed = true;
         $this->dispatch('select-step', id: $step['id']);
+    }
+
+    // A rule always names a field its record type has, so a change of type or event never keeps a stale one.
+    /**
+     * @param  array<string, mixed>  $rule
+     * @return array<string, mixed>
+     */
+    private function rule(array $rule): array
+    {
+        $entity = in_array($rule['entity'] ?? null, Step::ENTITIES, true) ? $rule['entity'] : 'opportunity';
+        $changed = ($rule['event'] ?? null) !== Trigger::CREATED;
+        $choices = $changed ? Trigger::choices($this->user()->currentWorkspace->id, $entity) : [];
+        $field = isset($choices[$rule['field'] ?? '']) ? $rule['field'] : array_key_first($choices);
+        $value = $rule['value'] ?? null;
+
+        return [
+            'entity' => $entity, 'event' => $changed ? Trigger::CHANGED : Trigger::CREATED, 'field' => $field,
+            'value' => isset($choices[$field]['options'][$value]) ? (string) $value : null, 'filter' => ($rule['filter'] ?? null) ?: null,
+            'imports' => (bool) ($rule['imports'] ?? false), 'mailbox' => (bool) ($rule['mailbox'] ?? false),
+        ];
     }
 
     private function touch(): void

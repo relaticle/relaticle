@@ -18,7 +18,7 @@ final readonly class PublishSequence
     {
         return DB::transaction(function () use ($user, $sequence, $expectedRevision): SequenceVersion {
             $current = $this->lock->execute($user, $sequence, $expectedRevision);
-            $definition = Definition::checked($current->draft->toArray(), $user->currentWorkspace, publishing: true);
+            $definition = Definition::checked($current->draft->toArray(), $user->currentWorkspace, publishing: true, author: $user);
             $previous = $current->publishedVersion;
 
             if ($previous && ! $current->hasUnpublishedChanges()) {
