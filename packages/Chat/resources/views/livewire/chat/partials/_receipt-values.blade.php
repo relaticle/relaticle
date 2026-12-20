@@ -15,7 +15,7 @@
                         class="relative inline-flex min-w-0 max-w-full items-baseline gap-1.5 ps-4 before:absolute before:start-1.5 before:text-gray-300 before:content-['·'] dark:before:text-gray-600"
                         data-proposal-field-row
                         :data-left-out="isExcluded({{ $excluded }}, field) ? 'true' : 'false'"
-                        :title="showsFieldLabel(field, rows, action) ? null : field.label"
+                        :title="showsFieldLabel(field, action, {{ $item ?? 'null' }}) ? null : field.label"
                     >
                         <template x-if="!field.icon && window.ATTRIBUTE_ICONS?.[field.attribute_icon]">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="size-3.5 shrink-0 self-center text-gray-400 dark:text-gray-500" aria-hidden="true" data-attribute-icon>
@@ -29,7 +29,7 @@
                             </svg>
                         </template>
 
-                        <span class="shrink-0 text-xs text-gray-500 dark:text-gray-400" :class="showsFieldLabel(field, rows, action) ? '' : 'sr-only'" x-text="field.label"></span>
+                        <span class="shrink-0 text-xs text-gray-500 dark:text-gray-400" :class="showsFieldLabel(field, action, {{ $item ?? 'null' }}) ? '' : 'sr-only'" x-text="field.label"></span>
 
                         <span
                             class="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm {{ $valueTone }}"

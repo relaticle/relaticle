@@ -581,6 +581,53 @@ it('marks a left-out field in the disclosure of an update', function (): void {
     expect($page->wait(0.2)->script($measureLongValue)['lines'])->toBeGreaterThan(2);
 });
 
+it('labels an opened batch like the pending card: by code, and by icon only where it is unique', function (): void {
+    $user = User::factory()->withWorkspace()->create();
+    $workspace = $user->ownedWorkspaces()->first();
+    $conversationId = (string) Str::uuid7();
+    ChatBrowser::seedConversation($user, $workspace->getKey(), 'batch labels', $conversationId);
+
+    $page = ChatBrowser::logIn($user, $workspace->slug, $conversationId)
+        ->assertSourceHas('placeholder="Ask anything..."');
+
+    $page->script(seedReceiptMessages(<<<'JS'
+        [message('m1', [step('pa-1', 'approved', 'task', 'create', 'Create 2 tasks', {
+            outcome: 'applied',
+            items: ['Call Kite', 'Email Kite'].map((name, index) => ({
+                name,
+                summary: 'Create task "' + name + '"',
+                fields: [
+                    { label: 'Title', value: name },
+                    { label: 'Due Date', code: 'due_date', attribute_icon: 'lucide-calendar', value: 'Jan 8, 2027' },
+                    { label: 'Reminder', code: 'reminder', attribute_icon: 'lucide-calendar', value: index === 0 ? 'Jan 7' : 'Jan 6' },
+                    { label: 'Assignee', code: 'assignees', attribute_icon: 'lucide-user', value: index === 0 ? 'Sam Hill' : 'Lena Ward', keeps_label: true },
+                    { label: 'Stage', code: 'stage', type: 'badges', attribute_icon: 'lucide-list', value: 'Won', values: ['Won'], keeps_label: true },
+                    { label: 'Stage', code: 'deal_stage', attribute_icon: 'lucide-circle-dot', value: index === 0 ? 'Early' : 'Late' },
+                ],
+            })),
+            itemResults: { 0: { status: 'approved', record: { url: '/tasks/1' } }, 1: { status: 'approved', record: { url: '/tasks/2' } } },
+        })])]
+    JS));
+
+    $page->script("document.querySelector('[data-proposal-row]').click()");
+
+    $rows = $page->script(<<<'JS'
+        (() => {
+            const read = (row) => row.textContent.replace(/\s+/g, ' ').trim() + (row.querySelector('.sr-only') ? ' [icon]' : '');
+
+            return {
+                shared: Array.from(document.querySelectorAll('[data-proposal-shared-values] [data-proposal-field-row]'), read),
+                first: Array.from(document.querySelector('[data-proposal-item]').querySelectorAll('[data-proposal-field-row]'), read),
+            };
+        })();
+    JS);
+
+    expect($rows)->toBe([
+        'shared' => ['Due Date Jan 8, 2027', 'Stage Won'],
+        'first' => ['Reminder Jan 7', 'Assignee Sam Hill', 'Stage Early [icon]'],
+    ]);
+});
+
 it('settles a proposal that lapses or is replaced while open, with the outcome the server would give', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->ownedWorkspaces()->first();

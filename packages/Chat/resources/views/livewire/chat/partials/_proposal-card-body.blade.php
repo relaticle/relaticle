@@ -212,7 +212,7 @@
 
                                 <template x-if="itemDetailFields(item, action).length > 0">
                                     <div :class="isSkipped(action, itemIdx) ? 'opacity-60' : ''">
-                                        @include('chat::livewire.chat.partials._receipt-values', ['fields' => 'itemDetailFields(item, action)', 'excluded' => 'itemResult(action, itemIdx)?.excluded', 'muted' => true])
+                                        @include('chat::livewire.chat.partials._receipt-values', ['fields' => 'itemDetailFields(item, action)', 'excluded' => 'itemResult(action, itemIdx)?.excluded', 'item' => 'item', 'muted' => true])
                                     </div>
                                 </template>
                             </div>
