@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\ImportWizard\Data;
 
+use DateTimeZone;
 use Relaticle\CustomAttributes\Enums\FieldDataType;
 use Spatie\LaravelData\Data;
 
@@ -195,6 +196,9 @@ final class ImportField extends Data
         );
     }
 
+    /** @var array<string, true>|null */
+    private static ?array $sanitizedTimezones = null;
+
     /**
      * Check if this field matches a given column header.
      *
@@ -203,10 +207,51 @@ final class ImportField extends Data
     public function matchesHeader(string $header): bool
     {
         $normalized = $this->normalizeHeader($header);
+        $withoutTimezone = $this->stripTimezoneSuffix($header);
+        $normalizedWithoutTimezone = $withoutTimezone !== null ? $this->normalizeHeader($withoutTimezone) : null;
 
         $candidates = array_merge([$this->key, $this->label], $this->guesses);
 
-        return array_any($candidates, fn (string $candidate): bool => $this->normalizeHeader($candidate) === $normalized);
+        return array_any($candidates, function (string $candidate) use ($normalized, $normalizedWithoutTimezone): bool {
+            $normalizedCandidate = $this->normalizeHeader($candidate);
+
+            return $normalizedCandidate === $normalized
+                || ($normalizedWithoutTimezone !== null && $normalizedCandidate === $normalizedWithoutTimezone);
+        });
+    }
+
+    private function stripTimezoneSuffix(string $header): ?string
+    {
+        if (preg_match('/^(.+?)\s+\(([^()]+)\)\s*$/', $header, $matches) === 1
+            && in_array($matches[2], DateTimeZone::listIdentifiers(), true)) {
+            return $matches[1];
+        }
+
+        if (preg_match('/^(.+?)\s+([a-zA-Z0-9_\-]+)\s*$/', $header, $matches) === 1
+            && isset($this->sanitizedTimezones()[$matches[2]])) {
+            return $matches[1];
+        }
+
+        return null;
+    }
+
+    /**
+     * @return array<string, true>
+     */
+    private function sanitizedTimezones(): array
+    {
+        if (self::$sanitizedTimezones === null) {
+            $zones = [];
+
+            foreach (DateTimeZone::listIdentifiers() as $identifier) {
+                $sanitized = (string) preg_replace('/[^a-zA-Z0-9_ \-]/', '', $identifier);
+                $zones[$sanitized] = true;
+            }
+
+            self::$sanitizedTimezones = $zones;
+        }
+
+        return self::$sanitizedTimezones;
     }
 
     private function normalizeHeader(string $value): string

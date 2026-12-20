@@ -44,7 +44,7 @@ This page is for a [self-hosted install](/developers/self-hosting). Relaticle Cl
    docker compose exec horizon php artisan chat:models --probe=ollama
    ```
 
-   The probe prints `qwen3:14b: accepted by ollama`. `model 'qwen3:14b' not found` means the model is not pulled. `Could not connect to AI provider [ollama].` means either the address does not answer or the 30-second probe timed out while Ollama loaded or read the prompt. Warm the model first or retry once it is loaded in memory.
+   The probe prints `qwen3:14b: accepted by ollama`. `model 'qwen3:14b' not found` means the model is not pulled. `Could not connect to AI provider [ollama].` means the address does not answer. `Timed out after 120s waiting for [ollama] to respond.` means the model did not finish loading or reading the prompt within 120 seconds, so warm the model first or retry once it is in memory.
 
 6. In Rela, open the model picker and choose `qwen3:14b`. The picker shows a local model by its tag. With no cloud provider key set, **Auto** uses it too.
 ::::

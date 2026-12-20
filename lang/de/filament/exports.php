@@ -22,6 +22,10 @@ return [
         'tasks_count' => 'Anzahl der Aufgaben',
         'person_name' => 'Name',
         'title' => 'Titel',
+        'companies' => 'Unternehmen',
+        'people' => 'Personen',
+        'opportunity_id' => 'Verkaufschancen-ID',
+        'assignee_email' => 'E-Mail des Zuständigen',
     ],
     'notifications' => [
         'completed' => [

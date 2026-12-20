@@ -117,15 +117,22 @@
 
                     @if (!$this->isSelectedColumnValidating)
                         @if ($this->selectedColumn->getType()->isDateOrDateTime())
-                            <x-import-wizard-new::select-menu
-                                wire:key="date-format-{{ $this->selectedColumn->getType()->value }}"
-                                :options="DateFormat::toOptions($this->selectedColumn->getType()->isTimestamp())"
-                                :searchable="false"
-                                :inline-label="$this->selectedColumn->getType()->isTimestamp() ? __('Timestamp format:') : __('Date format:')"
-                                icon="lucide-settings"
-                                :value="$this->selectedColumn->dateFormat ?? DateFormat::ISO"
-                                @input="$wire.setColumnFormat('date', $event.detail)"
-                            />
+                            <div class="flex flex-col items-end gap-1">
+                                <x-import-wizard-new::select-menu
+                                    wire:key="date-format-{{ $this->selectedColumn->getType()->value }}"
+                                    :options="DateFormat::toOptions($this->selectedColumn->getType()->isTimestamp())"
+                                    :searchable="false"
+                                    :inline-label="$this->selectedColumn->getType()->isTimestamp() ? __('Timestamp format:') : __('Date format:')"
+                                    icon="lucide-settings"
+                                    :value="$this->selectedColumn->dateFormat ?? DateFormat::ISO"
+                                    @input="$wire.setColumnFormat('date', $event.detail)"
+                                />
+                                @if ($this->selectedColumn->getType()->isTimestamp())
+                                    <p class="text-[10px] text-gray-500 dark:text-gray-400">
+                                        {{ __('import-wizard-new::preview.timestamp_timezone', ['timezone' => $this->importerTimezone]) }}
+                                    </p>
+                                @endif
+                            </div>
                         @endif
 
                         @if ($this->selectedColumn->getType()->isFloat())

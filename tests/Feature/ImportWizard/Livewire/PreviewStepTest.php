@@ -962,6 +962,29 @@ it('shows readable record names instead of raw IDs in preview relationship tabs'
         ->assertDontSeeText('Record #'.$company->id);
 });
 
+it('warns about duplicate risk when no unique matching column is mapped', function (): void {
+    createPreviewReadyStore($this, ['Name'], [
+        makePreviewRow(2, ['Name' => 'Maya Chen']),
+    ], [
+        ColumnData::toField(source: 'Name', target: 'name'),
+    ]);
+
+    mountPreviewStep($this)
+        ->assertSeeText(__('import-wizard-new::preview.no_match_field_warning'));
+});
+
+it('hides the duplicate risk warning when a unique matching column is mapped', function (): void {
+    createPreviewReadyStore($this, ['Name', 'Emails'], [
+        makePreviewRow(2, ['Name' => 'Maya Chen', 'Emails' => 'maya@example.com']),
+    ], [
+        ColumnData::toField(source: 'Name', target: 'name'),
+        ColumnData::toField(source: 'Emails', target: 'custom_attributes_emails'),
+    ]);
+
+    mountPreviewStep($this)
+        ->assertDontSeeText(__('import-wizard-new::preview.no_match_field_warning'));
+});
+
 describe('on a remote store disk', function (): void {
     beforeEach(function (): void {
         useRemoteImportStore();

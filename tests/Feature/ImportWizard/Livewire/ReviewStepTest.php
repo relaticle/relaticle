@@ -731,3 +731,32 @@ it('shows unmatched entity link errors inline as visible text rather than only i
         ->call('checkProgress')
         ->assertDontSeeText("No Account Owner found matching 'missing@example.invalid' by Email");
 });
+
+it('shows the active importer timezone for datetime columns and hides it for text columns', function (): void {
+    $this->user->forceFill(['timezone' => 'Asia/Yerevan'])->save();
+
+    $this->import->update([
+        'entity_type' => ImportEntityType::Task,
+        'headers' => ['Title', 'Due Date (Asia/Yerevan)'],
+        'column_mappings' => [
+            ColumnData::toField(source: 'Title', target: 'title')->toArray(),
+            ColumnData::toField(source: 'Due Date (Asia/Yerevan)', target: 'custom_attributes_due_date')->toArray(),
+        ],
+    ]);
+
+    $this->store->query()->where('row_number', 2)->update([
+        'raw_data' => json_encode(['Title' => 'Follow up', 'Due Date (Asia/Yerevan)' => '2026-08-19 08:30:00']),
+    ]);
+    $this->store->query()->where('row_number', 3)->delete();
+
+    $component = Livewire::test(ReviewStep::class, [
+        'storeId' => $this->store->id(),
+        'entityType' => ImportEntityType::Task,
+    ])->call('checkProgress');
+
+    $component->call('selectColumn', 'Title')
+        ->assertDontSeeText(__('import-wizard-new::preview.timestamp_timezone', ['timezone' => 'Asia/Yerevan']));
+
+    $component->call('selectColumn', 'Due Date (Asia/Yerevan)')
+        ->assertSeeText(__('import-wizard-new::preview.timestamp_timezone', ['timezone' => 'Asia/Yerevan']));
+});
