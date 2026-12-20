@@ -92,7 +92,7 @@
             </div>
         </div>
     @endif
-    @foreach (collect($errors->messages())->except(['revision', 'authority'])->flatten() as $message)
+    @foreach (collect($errors->messages())->reject(fn (array $messages, string $key): bool => in_array($key, ['revision', 'authority'], true) || str_starts_with($key, 'mailbox.'))->flatten() as $message)
         <p role="alert" class="px-4 py-1 text-danger-600 dark:text-danger-400">{{ $message }}</p>
     @endforeach
 </div>

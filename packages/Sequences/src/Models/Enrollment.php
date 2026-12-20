@@ -105,6 +105,19 @@ final class Enrollment extends Model
         return $this->run->state === 'paused' && str_starts_with($expected, 'match:') ? Str::after($expected, 'match:') : null;
     }
 
+    public function waitReason(): ?string
+    {
+        $expected = (string) $this->run->expected_event;
+
+        return $this->run->state === 'waiting' && str_starts_with($expected, Run::WAIT) ? Str::after($expected, Run::WAIT) : null;
+    }
+
+    public function canSkipHeld(Step $step): bool
+    {
+        return $this->run->step_id === $step->id && $step->isUnattended() && $step->policy !== 'required'
+            && in_array($this->automationHold(), AutomationHold::SKIPPABLE, true);
+    }
+
     public function end(string $state): void
     {
         $this->run->transition($state);

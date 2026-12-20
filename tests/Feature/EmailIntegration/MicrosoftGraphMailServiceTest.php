@@ -13,6 +13,7 @@ use Relaticle\EmailIntegration\Enums\EmailAccountStatus;
 use Relaticle\EmailIntegration\Enums\EmailDirection;
 use Relaticle\EmailIntegration\Enums\EmailFolder;
 use Relaticle\EmailIntegration\Exceptions\MailHistoryExpired;
+use Relaticle\EmailIntegration\Exceptions\MailMessageUnresolved;
 use Relaticle\EmailIntegration\Jobs\IncrementalEmailSyncJob;
 use Relaticle\EmailIntegration\Jobs\StoreEmailJob;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
@@ -1213,4 +1214,72 @@ it('downloads an attachment after a folder move by translating a stored rest id'
 
     Http::assertSent(fn (Request $r): bool => $r->method() === 'GET'
         && str_contains((string) $r->url(), '/me/messages/IMMUTABLE1/attachments/att-1'));
+});
+
+it('reads the delivery status of a Microsoft report from its MIME content', function (string $mime, int $status, ?array $recipients): void {
+    Http::fake([
+        ...graphWellKnownFolderFakes(),
+        'https://graph.microsoft.com/v1.0/me/messages/DSN1/$value*' => Http::response($mime, $status),
+        'https://graph.microsoft.com/v1.0/me/messages/DSN1*' => Http::response(graphMessagePayload([
+            'id' => 'DSN1',
+            'internetMessageHeaders' => [['name' => 'Content-Type', 'value' => 'multipart/report; report-type=delivery-status']],
+            'from' => ['emailAddress' => ['address' => 'postmaster@outlook.com', 'name' => null]],
+        ])),
+    ]);
+
+    $email = resolve(MicrosoftGraphServiceFactory::class)->make(makeAzureAccount())->fetchMessage('DSN1');
+
+    expect($email->automatic)->toBe('report')->and($email->report?->recipients)->toBe($recipients);
+})->with([
+    'a permanent failure' => [
+        "Content-Type: multipart/report; report-type=delivery-status; boundary=\"b1\"\r\n\r\n--b1\r\nContent-Type: text/plain\r\n\r\nYour message was not delivered.\r\n--b1\r\nContent-Type: message/delivery-status\r\n\r\nReporting-MTA: dns;AM0PR01MB1234.eurprd01.prod.exchangelabs.com\r\n\r\nFinal-Recipient: rfc822;Lee@Northwind.test\r\nAction: failed\r\nStatus: 5.1.10\r\nDiagnostic-Code: smtp;550 5.1.10 RESOLVER.ADR.RecipientNotFound\r\n\r\n--b1\r\nContent-Type: message/rfc822\r\n\r\nSubject: Your renewal offer\r\n\r\n--b1--\r\n",
+        200, [['recipient' => 'lee@northwind.test', 'action' => 'failed', 'status' => '5.1.10']],
+    ],
+    'a delay, base64 encoded' => [
+        "Content-Type: multipart/report; boundary=\"b1\"\r\n\r\n--b1\r\nContent-Type: message/delivery-status\r\nContent-Transfer-Encoding: base64\r\n\r\n".base64_encode("Reporting-MTA: dns;mail.example\r\n\r\nFinal-Recipient: rfc822;lee@northwind.test\r\nAction: delayed\r\nStatus: 4.4.7\r\n")."\r\n--b1--\r\n",
+        200, [['recipient' => 'lee@northwind.test', 'action' => 'delayed', 'status' => '4.4.7']],
+    ],
+    'content without a status part' => ["Content-Type: text/plain\r\n\r\nYour message was not delivered.\r\n", 200, null],
+    'content Graph does not return' => ['', 404, null],
+    'a content request Graph throttles' => ['', 429, null],
+    'a content request Graph fails' => ['', 503, null],
+]);
+
+it('keeps a Microsoft report unclassified when the request for its MIME content times out', function (): void {
+    Http::fake([
+        ...graphWellKnownFolderFakes(),
+        'https://graph.microsoft.com/v1.0/me/messages/DSN1/$value*' => Http::failedConnection(),
+        'https://graph.microsoft.com/v1.0/me/messages/DSN1*' => Http::response(graphMessagePayload([
+            'id' => 'DSN1',
+            'internetMessageHeaders' => [['name' => 'Content-Type', 'value' => 'multipart/report; report-type=delivery-status']],
+            'from' => ['emailAddress' => ['address' => 'postmaster@outlook.com', 'name' => null]],
+        ])),
+    ]);
+
+    $email = resolve(MicrosoftGraphServiceFactory::class)->make(makeAzureAccount())->fetchMessage('DSN1');
+
+    expect([$email->automatic, $email->report])->toBe(['report', null]);
+});
+
+it('asks for no MIME content when the message is not a delivery report', function (): void {
+    Http::preventStrayRequests();
+    Http::fake([
+        ...graphWellKnownFolderFakes(),
+        'https://graph.microsoft.com/v1.0/me/messages/MSG1?*' => Http::response(graphMessagePayload()),
+    ]);
+
+    expect(resolve(MicrosoftGraphServiceFactory::class)->make(makeAzureAccount())->fetchMessage('MSG1')->report)->toBeNull();
+    Http::assertNotSent(fn (Request $r): bool => str_contains((string) $r->url(), '$value'));
+});
+
+it('reports a moved message as unresolved when Graph translates its id to nothing', function (): void {
+    Http::preventStrayRequests();
+    Http::fake([
+        ...graphWellKnownFolderFakes(),
+        'https://graph.microsoft.com/v1.0/me/messages/OLDREST*' => Http::response(['error' => ['code' => 'ErrorItemNotFound']], 404),
+        'https://graph.microsoft.com/v1.0/me/translateExchangeIds' => Http::response(['value' => []]),
+    ]);
+
+    expect(fn () => resolve(MicrosoftGraphServiceFactory::class)->make(makeAzureAccount())->fetchMessage('OLDREST'))
+        ->toThrow(MailMessageUnresolved::class);
 });

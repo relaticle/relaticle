@@ -22,6 +22,7 @@ final readonly class EnrollmentPreview
      * @param  list<string>  $reasons
      * @param  array<string, PreparedStep>  $rendered
      * @param  array<string, array{value: mixed, text: ?string}>  $baselines
+     * @param  list<string>  $notices
      */
     public function __construct(
         public string $name,
@@ -42,7 +43,18 @@ final readonly class EnrollmentPreview
         public bool $duplicate = false,
         public array $rendered = [],
         public array $baselines = [],
+        public array $notices = [],
     ) {}
+
+    public function refused(string ...$reasons): self
+    {
+        return $reasons === [] ? $this : clone($this, ['reasons' => array_values(array_unique([...$this->reasons, ...$reasons]))]);
+    }
+
+    public function noticed(string $notice): self
+    {
+        return clone($this, ['notices' => [...$this->notices, $notice]]);
+    }
 
     public function duplicate(string $id): self
     {

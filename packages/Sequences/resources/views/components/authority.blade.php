@@ -170,6 +170,41 @@
                                     </x-filament::button>
                                 @endif
                             </div>
+                            @php($detection = $sender['detection'])
+                            <div data-detection="{{ $detection['state'] }}" class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                                <p @class(['flex min-w-0 flex-1 basis-56 items-start gap-1', 'text-amber-800 dark:text-amber-300' => $detection['state'] === 'gap'])>
+                                    <x-filament::icon :icon="match ($detection['state']) { 'working' => 'lucide-check', 'waiting' => 'lucide-refresh-cw', default => 'lucide-circle-alert' }" class="mt-0.5 size-3 shrink-0" />
+                                    <span>
+                                        <span class="font-medium">{{ __('sequences::authority.detection_'.$detection['state']) }}</span>
+                                        @if ($detection['state'] === 'gap')
+                                            @if ($detection['since'])
+                                                · {{ __('sequences::authority.detection_gap_since', ['time' => $when($detection['since'])]) }}
+                                            @endif
+                                            <span class="block">{{ __('sequences::authority.'.$detection['reason']) }}</span>
+                                        @else
+                                            · {{ $detection['since'] ? __('sequences::authority.detection_covered', ['time' => $when($detection['since'])]) : __('sequences::authority.detection_never') }}
+                                        @endif
+                                    </span>
+                                </p>
+                                @if (in_array($detection['action'], ['reconnect', 'sync_on'], true) && $sender['own'])
+                                    <x-filament::button tag="a" size="sm" color="gray" data-recover-mailbox="{{ $detection['action'] }}" :href="EmailAccountsPage::getUrl()">
+                                        {{ __('sequences::authority.recover_'.$detection['action']) }}
+                                    </x-filament::button>
+                                @elseif ($detection['action'] === 'wait')
+                                    <span data-recover-mailbox="wait">{{ __('sequences::authority.recover_wait') }}</span>
+                                @elseif ($detection['canConfirm'])
+                                    <x-filament::button size="sm" color="gray" data-confirm-mailbox="{{ $sender['mailbox_id'] }}"
+                                        wire:click="confirmMailbox('{{ $sender['mailbox_id'] }}', '{{ $detection['seen'] }}')" wire:loading.attr="disabled">
+                                        {{ __('sequences::authority.recover_confirm') }}
+                                    </x-filament::button>
+                                @elseif ($detection['action'] === 'confirm')
+                                    <span>{{ __('sequences::authority.recover_owner', ['name' => $sender['name']]) }}</span>
+                                @endif
+                            </div>
+                            @error('mailbox.'.$sender['mailbox_id'])<p role="alert" data-gap-changed class="mt-1 text-xs font-medium text-danger-600 dark:text-danger-400">{{ $message }}</p>@enderror
+                            @if ($detection['canConfirm'])
+                                <p class="mt-1 text-xs">{{ __('sequences::authority.recover_confirm_hint') }}</p>
+                            @endif
                             @if ($sender['canRevoke'])
                                 <div hidden x-bind:hidden="confirming !== '{{ $sender['consent_id'] }}'" class="mt-2 flex flex-wrap items-center gap-2"
                                     x-on:keydown.escape.stop.prevent="confirming = null; $nextTick(() => $el.closest('[data-sender]').querySelector('[data-revoke-consent]').focus())">

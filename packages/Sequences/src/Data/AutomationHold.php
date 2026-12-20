@@ -17,6 +17,25 @@ final readonly class AutomationHold
     /** @var list<string> */
     private const array NEEDS_PUBLISHED_VERSION = ['plan', 'plan_revoked', 'plan_changed', 'activator', 'sender'];
 
+    /** @var list<string> */
+    public const array SETTLED_ON_RUN = ['address', 'suppressed', 'reply_check', 'signal_stalled'];
+
+    /** @var list<string> */
+    public const array SKIPPABLE = ['address', 'suppressed'];
+
+    /** @var array<string, string> */
+    private const array RECOVERY = [
+        'sync_inactive' => 'reconnect', 'sync_inbound_off' => 'sync_on', 'sync_importing' => 'wait',
+        'sync_failed_items' => 'confirm', 'sync_skipped_items' => 'confirm', 'sync_history_expired' => 'confirm',
+        'sync_unresolved_items' => 'confirm', 'sync_inbound_was_off' => 'confirm',
+        'address' => 'skip_or_stop', 'suppressed' => 'skip_or_stop', 'reply_check' => 'check', 'signal_stalled' => 'support',
+    ];
+
+    public static function recovery(string $reason): ?string
+    {
+        return self::RECOVERY[$reason] ?? null;
+    }
+
     public static function eventKey(string $reason): string
     {
         return 'blocked:'.self::PREFIX.":$reason:".Str::ulid();

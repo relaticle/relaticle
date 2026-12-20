@@ -39,4 +39,5 @@ return [
     'to_address' => 'Adresse',
     'followed' => 'Verfolgter Datensatz',
     'restarts' => 'Startet nach der beendeten Aufnahme neu',
+    'notice' => 'Hinweis',
 ];

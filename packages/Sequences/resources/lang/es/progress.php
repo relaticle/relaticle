@@ -89,4 +89,10 @@ return [
     'link_choose' => 'Elige un correo que enviaste a :address',
     'link_empty' => 'No se encontró ningún correo enviado a esta dirección en tus buzones. Los correos nuevos aparecen tras la sincronización.',
     'link_refused' => 'Vincula un correo que enviaste desde tu propio buzón a la dirección de este destinatario.',
+    'opted_out' => 'Baja registrada',
+    'bounced' => 'Rebote permanente. Dirección suprimida',
+    'delivery_delayed' => 'Entrega retrasada',
+    'match_bounce' => 'Posible rebote',
+    'match_bounce_report' => 'Llegó un informe de entrega en una conversación vinculada y no deja claro que el correo a esta dirección falló de forma permanente. La ejecución queda en pausa hasta que decidas.',
+    'match_confirm_bounce' => 'Rebotó de forma permanente. Suprimir la dirección',
 ];

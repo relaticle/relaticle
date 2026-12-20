@@ -89,4 +89,10 @@ return [
     'link_choose' => 'Scegli un’email che hai inviato a :address',
     'link_empty' => 'Nessuna email inviata a questo indirizzo è stata trovata nelle tue caselle. Le nuove email compaiono dopo la sincronizzazione.',
     'link_refused' => 'Collega un’email che hai inviato dalla tua casella all’indirizzo di questo destinatario.',
+    'opted_out' => 'Rinuncia registrata',
+    'bounced' => 'Mancata consegna permanente. Indirizzo soppresso',
+    'delivery_delayed' => 'Consegna in ritardo',
+    'match_bounce' => 'Possibile mancata consegna',
+    'match_bounce_report' => 'In una conversazione collegata è arrivato un rapporto di consegna che non dice chiaramente che la posta a questo indirizzo è fallita in modo permanente. L’esecuzione resta in pausa finché non decidi.',
+    'match_confirm_bounce' => 'Mancata consegna permanente. Sopprimi l’indirizzo',
 ];

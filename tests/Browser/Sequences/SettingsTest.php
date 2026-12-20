@@ -33,6 +33,7 @@ beforeEach(function (): void {
     resolve(CurrentWorkspace::class)->set($this->workspace);
     $this->mailbox = fn (User $user): ConnectedAccount => ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
         'workspace_id' => $this->workspace->id, 'user_id' => $user->id, 'email_address' => Str::slug($user->name).'@acme.test',
+        'sync_cursor' => 'cursor', 'inbound_covered_at' => now(),
     ]));
     $this->publish = function (array $steps): Sequence {
         $sequence = resolve(SaveSequence::class)->execute($this->owner, null, ['name' => 'Renewal follow-up', 'steps' => $steps], 0);
@@ -212,4 +213,42 @@ it('lets a member who can only view sequences stop allowing their own mailbox fr
         ->assertMissing('[data-own-consents]')
         ->assertScript('document.documentElement.scrollWidth', 390)->assertNoJavaScriptErrors();
     expect(DB::table('sequence_mailbox_consents')->value('revoked_by'))->toBe($member->id);
+});
+
+it('shows on a mailbox row whether reply detection works and lets its owner confirm a known gap by keyboard', function (): void {
+    $account = ($this->mailbox)($this->owner);
+    $account->update(['inbound_covered_at' => now()->subMinutes(2)]);
+    $sequence = ($this->publish)($this->unattended);
+
+    visitAs($this->owner, ($this->url)($sequence), 1440, 900)
+        ->assertVisible('[data-detection=working]')->assertSeeIn('[data-detection]', 'Reply detection is working')
+        ->assertSeeIn('[data-detection]', 'Incoming mail is stored up to 4 Jan 2027, 08:58')
+        ->assertMissing('[data-confirm-mailbox]')->assertNoJavaScriptErrors();
+
+    $account->update(['inbound_gap_reason' => 'failed_items', 'inbound_gap_at' => now()->subMinutes(30), 'inbound_gap_items' => ['M1']]);
+
+    visitAs($this->owner, ($this->url)($sequence), 1440, 900)
+        ->assertVisible('[data-detection=gap]')->assertSeeIn('[data-detection]', 'Reply detection is not working')
+        ->assertSeeIn('[data-detection]', 'Since 4 Jan 2027, 08:30')->assertSeeIn('[data-detection]', 'could not be stored')
+        ->keys("[data-confirm-mailbox='$account->id']", 'Enter')
+        ->assertVisible('[data-detection=working]')->assertMissing('[data-confirm-mailbox]')
+        ->assertScript('document.documentElement.scrollWidth', 1440)->assertNoJavaScriptErrors();
+    expect([$account->refresh()->inbound_gap_reason, $account->inbound_checked_by, $account->inbound_checked_items])->toBe([null, $this->owner->id, ['M1']]);
+});
+
+it('names the recovery for incoming sync that is off and for a gap only a teammate can confirm, on a phone', function (): void {
+    $own = ($this->mailbox)($this->owner);
+    $own->update(['sync_inbox' => false]);
+    $member = ($this->member)(WorkspaceRole::Member, 'Tom Teammate');
+    $theirs = ($this->mailbox)($member);
+    $theirs->update(['inbound_gap_reason' => 'history_expired', 'inbound_gap_at' => now()]);
+    $sequence = ($this->publish)($this->unattended);
+
+    visitAs($this->owner, ($this->url)($sequence), 390, 844)
+        ->assertSeeIn("[data-sender='$own->id']", 'incoming sync is switched off')
+        ->assertAttributeContains("[data-sender='$own->id'] [data-recover-mailbox=sync_on]", 'href', '/workspace/email')
+        ->assertSeeIn("[data-sender='$theirs->id']", 'had to be imported again')
+        ->assertSeeIn("[data-sender='$theirs->id']", 'Only Tom Teammate can confirm this mailbox')
+        ->assertMissing('[data-confirm-mailbox]')
+        ->assertScript($this->covered, 0)->assertScript('document.documentElement.scrollWidth', 390)->assertNoJavaScriptErrors();
 });

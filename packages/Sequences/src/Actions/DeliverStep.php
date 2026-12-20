@@ -13,12 +13,12 @@ final readonly class DeliverStep
 {
     public const string UNAVAILABLE = 'delivery';
 
-    public function __construct(private CheckExecution $check) {}
+    public function __construct(private CheckDelivery $check) {}
 
     // The seam for unattended delivery: a step that passed every check is still held until delivery exists.
     public function execute(User $owner, Enrollment $enrollment, Step $step): never
     {
-        $this->check->execute($owner, $enrollment, $step->id);
+        $this->check->execute($enrollment, $step->id);
 
         throw new ExecutionRefused(self::UNAVAILABLE);
     }

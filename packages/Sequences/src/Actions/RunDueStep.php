@@ -14,6 +14,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Relaticle\Sequences\Data\AutomationHold;
 use Relaticle\Sequences\Data\StepOutcome;
+use Relaticle\Sequences\Exceptions\DeliveryWaiting;
 use Relaticle\Sequences\Exceptions\ExecutionRefused;
 use Relaticle\Sequences\Exceptions\ReminderBlocked;
 use Relaticle\Sequences\Execution\Actions\AdvanceRun;
@@ -31,6 +32,7 @@ final readonly class RunDueStep
         private AdvanceRun $advance,
         private ResolveStep $resolve,
         private DeliverStep $deliver,
+        private LockAddress $address,
     ) {}
 
     public function execute(string $workspaceId, string $runId, string $stepId): void
@@ -41,14 +43,16 @@ final readonly class RunDueStep
         }
 
         $this->system->execute($workspace, function () use ($workspace, $runId, $stepId): void {
-            DB::transaction(function () use ($workspace, $runId, $stepId): void {
+            // No path changes the address after enrollment, so this read needs no lock.
+            $address = Enrollment::query()->where('run_id', $runId)->value('address');
+            $this->address->execute($workspace->id, $address, fn () => DB::transaction(function () use ($workspace, $runId, $stepId): void {
                 $row = Enrollment::query()->where('run_id', $runId)->whereNull('ended_at')->lockForUpdate()->first();
                 $run = $row?->run()->due()->where('step_id', $stepId)->lockForUpdate()->first();
                 if ($row && $run) {
                     $row->setRelation('run', $run);
                     $this->attempt($workspace, $row, $run);
                 }
-            });
+            }));
         });
     }
 
@@ -86,6 +90,8 @@ final readonly class RunDueStep
                 $this->open->execute($owner, $row, $steps[0], $prepared);
                 $this->advance->execute($run, $run->step_id, "open:$run->step_id", 'opened', now(), $expiry);
             });
+        } catch (DeliveryWaiting $wait) {
+            $run->defer($wait->reason, now()->addMinutes(DeliveryWaiting::RECHECK_MINUTES));
         } catch (ExecutionRefused $error) {
             $this->advance->execute($run, $run->step_id, AutomationHold::eventKey($error->reason), 'blocked', now(), null);
         } catch (AuthorizationException|ValidationException|ReminderBlocked $error) {

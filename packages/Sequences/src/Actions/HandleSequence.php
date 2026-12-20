@@ -32,6 +32,7 @@ final readonly class HandleSequence
         private PauseRun $pause,
         private ResumeRun $resume,
         private ReassignStep $reassign,
+        private OptOutRun $optOut,
     ) {}
 
     /**
@@ -130,6 +131,7 @@ final readonly class HandleSequence
             'paused' => $this->pause->execute($user, $run, $step, (string) $row['reason'], $id, $revision),
             'resumed' => $this->resume->execute($user, $run, $step, $at ?? now(), $id, $revision, $connection),
             'reassigned' => $this->reassign->execute($user, $run, $step, (string) $row['assignee_id'], $id, $revision),
+            'opted_out' => $this->optOut->execute($user, $run, $step, $id, $revision),
             default => $this->resolve->execute($user, $run, $step, new StepOutcome($command, $at, $revision), $id),
         };
 

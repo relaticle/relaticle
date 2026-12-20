@@ -1,0 +1,161 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Relaticle\Sequences\Queries;
+
+use App\Enums\CrmEntity;
+use App\Models\Scopes\WorkspaceScope;
+use App\Models\User;
+use App\Support\EmailAddress;
+use App\Support\LikePattern;
+use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Date;
+use Relaticle\EmailIntegration\EmailIntegrationServiceProvider;
+use Relaticle\EmailIntegration\Enums\EmailDirection;
+use Relaticle\EmailIntegration\Models\ConnectedAccount;
+use Relaticle\EmailIntegration\Models\Email;
+use Relaticle\Sequences\Data\ReplyDetection;
+use Relaticle\Sequences\Execution\Models\Run;
+use Relaticle\Sequences\Execution\Models\RunEvent;
+use Relaticle\Sequences\Models\Enrollment;
+use Relaticle\Sequences\Models\RunMessage;
+use Relaticle\Sequences\Models\Sequence;
+use Relaticle\Sequences\Models\SequenceSignal;
+use Relaticle\Sequences\Models\SequenceSuppression;
+
+final readonly class DeliveryQuery
+{
+    /**
+     * @param  array<array-key, ?string>  $addresses
+     * @return array<string, SequenceSuppression>
+     */
+    public function suppressed(string $workspaceId, array $addresses): array
+    {
+        $addresses = array_values(array_unique(array_map(EmailAddress::canonicalize(...), array_filter($addresses))));
+        if ($addresses === []) {
+            return [];
+        }
+
+        return SequenceSuppression::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspaceId)
+            ->live()->whereIn('address', $addresses)->get()->keyBy('address')->all();
+    }
+
+    /**
+     * @return array{rows: Collection<int, SequenceSuppression>, more: bool, members: array<string, string>, canLift: bool}
+     */
+    public function suppressions(User $user, string $search = '', int $limit = 50): array
+    {
+        $workspace = $user->currentWorkspace;
+        abort_unless($workspace && $user->can('viewAny', Sequence::class), 403);
+        $rows = SequenceSuppression::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspace->id)->live()
+            ->when(trim($search) !== '', static fn ($query) => $query->where('address', 'ilike', '%'.LikePattern::escape(trim($search)).'%'))
+            ->orderByDesc('created_at')->orderByDesc('id')->limit($limit + 1)->get();
+        $more = $rows->count() > $limit;
+        $rows = $rows->take($limit);
+
+        return [
+            'rows' => $rows,
+            'more' => $more,
+            'members' => User::query()->inWorkspace($workspace->id)->whereKey($rows->pluck('recorded_by')->filter()->unique()->all())->pluck('name', 'id')->all(),
+            'canLift' => $user->hasWorkspaceCapability($workspace->id, AuthorityQuery::ACTIVATES),
+        ];
+    }
+
+    /**
+     * @param  list<string>  $mailboxIds
+     * @return array<string, ReplyDetection>
+     */
+    public function detections(string $workspaceId, array $mailboxIds): array
+    {
+        if ($mailboxIds === [] || ! EmailIntegrationServiceProvider::enabled()) {
+            return [];
+        }
+
+        return ConnectedAccount::query()->where('workspace_id', $workspaceId)->whereKey($mailboxIds)->get()
+            ->mapWithKeys(static fn (ConnectedAccount $mailbox): array => [$mailbox->id => ReplyDetection::of($mailbox)])->all();
+    }
+
+    /**
+     * @param  array<string, string>  $mailboxes  mailbox id by owner id
+     * @return array<string, string> the known gap by owner id
+     */
+    public function gaps(string $workspaceId, array $mailboxes): array
+    {
+        $detections = $this->detections($workspaceId, array_values($mailboxes));
+        $gaps = [];
+        foreach ($mailboxes as $ownerId => $mailboxId) {
+            $detection = $detections[$mailboxId] ?? null;
+            if ($detection?->state === ReplyDetection::GAP) {
+                $gaps[$ownerId] = (string) $detection->reason;
+            }
+        }
+
+        return $gaps;
+    }
+
+    /**
+     * @param  array<array-key, ?string>  $addresses
+     * @return list<string>
+     */
+    public function awaitingCheck(string $workspaceId, array $addresses): array
+    {
+        $addresses = array_values(array_unique(array_filter($addresses)));
+        if ($addresses === []) {
+            return [];
+        }
+
+        return array_values(Enrollment::query()->withoutGlobalScope(WorkspaceScope::class)->where('sequence_enrollments.workspace_id', $workspaceId)
+            ->whereNull('ended_at')->whereIn('address', $addresses)
+            ->whereIn('run_id', Run::query()->withoutGlobalScope(WorkspaceScope::class)->select('id')->where('workspace_id', $workspaceId)
+                ->where('state', 'paused')->where('expected_event', 'like', 'match:%'))
+            ->distinct()->pluck('address')->all());
+    }
+
+    /** @return 'stalled'|'pending'|null */
+    public function openSignals(Enrollment $row): ?string
+    {
+        $threads = null;
+        $signals = SequenceSignal::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $row->workspace_id)
+            ->whereNull('processed_at')->get(['id', 'kind', 'data', 'attempts'])
+            ->filter(function (SequenceSignal $signal) use ($row, &$threads): bool {
+                // Read raw: a stored kind this code does not list holds every run, because that fails closed.
+                return match ($signal->getRawOriginal('kind')) {
+                    SequenceSignal::REPLY => ($signal->data['from'] ?? null) === $row->address,
+                    SequenceSignal::MEETING => ($signal->data['owner_id'] ?? null) === $row->owner_id && in_array($row->address, $signal->data['attendees'] ?? [], true),
+                    SequenceSignal::STAGE => $row->target_type === CrmEntity::Opportunity->value && ($signal->data['opportunity_id'] ?? null) === $row->target_id,
+                    SequenceSignal::BOUNCE => in_array($row->address, array_column($signal->data['recipients'] ?? [], 'recipient'), true)
+                        || in_array(($signal->data['account_id'] ?? '').':'.($signal->data['thread_id'] ?? ''), $threads ??= $this->threads($row), true),
+                    default => true,
+                };
+            });
+        if ($signals->isEmpty()) {
+            return null;
+        }
+
+        return $signals->contains(static fn (SequenceSignal $signal): bool => $signal->attempts >= SequenceSignal::MAX_ATTEMPTS) ? 'stalled' : 'pending';
+    }
+
+    /** @return list<string> the conversations of the messages linked to the run, as mailbox id and thread id */
+    private function threads(Enrollment $row): array
+    {
+        return array_values(Email::query()->where('workspace_id', $row->workspace_id)->where('direction', EmailDirection::OUTBOUND)
+            ->whereIn('id', RunMessage::query()->withoutGlobalScope(WorkspaceScope::class)->select('email_id')
+                ->where('workspace_id', $row->workspace_id)->where('run_id', $row->run_id))
+            ->get(['connected_account_id', 'thread_id'])
+            ->map(static fn (Email $email): string => "$email->connected_account_id:$email->thread_id")->unique()->all());
+    }
+
+    public function lastOutgoingAt(Enrollment $row): ?CarbonInterface
+    {
+        $logged = RunEvent::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $row->workspace_id)
+            ->where('run_id', $row->run_id)->where('reason', 'sent')->max('occurred_at');
+        $linked = Email::query()->where('workspace_id', $row->workspace_id)->where('direction', EmailDirection::OUTBOUND)
+            ->whereIn('id', RunMessage::query()->withoutGlobalScope(WorkspaceScope::class)->select('email_id')
+                ->where('workspace_id', $row->workspace_id)->where('run_id', $row->run_id))->max('sent_at');
+        $latest = max((string) $logged, (string) $linked);
+
+        return $latest === '' ? null : Date::parse($latest, 'UTC');
+    }
+}

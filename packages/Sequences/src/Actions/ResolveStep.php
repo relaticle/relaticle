@@ -28,10 +28,11 @@ final readonly class ResolveStep
             $expiry = $outcome->result === 'expired' && CurrentSource::get() === CreationSource::SYSTEM
                 && $run->wake_at?->lessThanOrEqualTo(now()) && $row->expiryAt($step, $next)?->lessThanOrEqualTo(now());
             $open = $run->state === 'open' && in_array($run->expected_event, ["resolve:$stepId", "outcome:$stepId"], true);
-            if (! $open && (! $expiry || $run->state !== 'waiting')) {
+            $passes = $outcome->result === 'skipped' && $row->canSkipHeld($step);
+            if (! $open && ! $passes && (! $expiry || $run->state !== 'waiting')) {
                 throw ValidationException::withMessages(['stale' => __('sequences::work.stale')]);
             }
-            if (! $expiry && ! in_array($outcome->result, $step->outcomes(), true)) {
+            if (! $expiry && ! $passes && ! in_array($outcome->result, $step->outcomes(), true)) {
                 throw ValidationException::withMessages(['outcome' => __('sequences::work.invalid')]);
             }
             $at = $outcome->attemptedAt;

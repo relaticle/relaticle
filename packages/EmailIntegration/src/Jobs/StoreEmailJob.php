@@ -18,11 +18,14 @@ use Illuminate\Queue\Middleware\Skip;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
 use Illuminate\Support\Facades\Config;
 use Relaticle\EmailIntegration\Actions\StoreEmailAction;
+use Relaticle\EmailIntegration\Data\FetchedEmailData;
 use Relaticle\EmailIntegration\Enums\EmailFolder;
+use Relaticle\EmailIntegration\Exceptions\MailMessageUnresolved;
 use Relaticle\EmailIntegration\Jobs\Concerns\ReleasesOnProviderRateLimit;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Services\Contracts\MailServiceFactoryInterface;
+use Relaticle\EmailIntegration\Services\InboundCoverage;
 use Relaticle\EmailIntegration\Services\SyncItemFailures;
 use Throwable;
 
@@ -105,29 +108,15 @@ final class StoreEmailJob implements ShouldBeUnique, ShouldQueue
          * This check is cheap (one indexed query) and happens before the API call.
          **/
         if ($this->doesItAlreadyExists()) {
+            InboundCoverage::stored($this->connectedAccount, $this->messageId);
+
             return;
         }
 
-        $accountId = (string) $this->connectedAccount->getKey();
+        $fetched = $this->fetch($mailFactory);
 
-        if ($this->releaseIfProviderCoolingDown($accountId)) {
+        if (! $fetched instanceof FetchedEmailData) {
             return;
-        }
-
-        try {
-            $fetched = $mailFactory->make($this->connectedAccount)->fetchMessage($this->messageId);
-        } catch (Throwable $exception) {
-            if ($this->releaseIfProviderRateLimited($accountId, $exception) || $this->releaseIfProviderUnavailable($accountId, $exception)) {
-                return;
-            }
-
-            // Permanently deleted between list and fetch. Retrying a 404 fails
-            // the batch and parks the mailbox as ERROR, stopping later imports.
-            if ($this->isMissingProviderMessage($exception)) {
-                return;
-            }
-
-            throw $exception;
         }
 
         /**
@@ -139,12 +128,16 @@ final class StoreEmailJob implements ShouldBeUnique, ShouldQueue
          * through linked CRM records.
          **/
         if ($fetched->folder === EmailFolder::Drafts) {
+            InboundCoverage::stored($this->connectedAccount, $this->messageId);
+
             return;
         }
 
         // Newsletters, notifications and social mail stay out of the CRM. The Gmail
         // listing query filters them on the first import, incremental history does not.
         if ($fetched->isBulkMail) {
+            InboundCoverage::stored($this->connectedAccount, $this->messageId);
+
             return;
         }
 
@@ -158,11 +151,45 @@ final class StoreEmailJob implements ShouldBeUnique, ShouldQueue
         }
 
         $action->execute($this->connectedAccount, $fetched);
+        InboundCoverage::stored($this->connectedAccount, $this->messageId);
+    }
+
+    /**
+     * @throws Throwable
+     */
+    private function fetch(MailServiceFactoryInterface $mailFactory): ?FetchedEmailData
+    {
+        $accountId = (string) $this->connectedAccount->getKey();
+
+        if ($this->releaseIfProviderCoolingDown($accountId)) {
+            return null;
+        }
+
+        try {
+            return $mailFactory->make($this->connectedAccount)->fetchMessage($this->messageId);
+        } catch (Throwable $exception) {
+            if ($this->releaseIfProviderRateLimited($accountId, $exception) || $this->releaseIfProviderUnavailable($accountId, $exception)) {
+                return null;
+            }
+
+            // Permanently deleted between list and fetch. Retrying a 404 fails
+            // the batch and parks the mailbox as ERROR, stopping later imports.
+            if ($this->isMissingProviderMessage($exception)) {
+                $exception instanceof MailMessageUnresolved
+                    ? InboundCoverage::gap($this->connectedAccount, InboundCoverage::UNRESOLVED_ITEMS, [$this->messageId])
+                    : InboundCoverage::stored($this->connectedAccount, $this->messageId);
+
+                return null;
+            }
+
+            throw $exception;
+        }
     }
 
     public function failed(Throwable $exception): void
     {
         SyncItemFailures::record($this->connectedAccount, self::class, $this->messageId);
+        InboundCoverage::gap($this->connectedAccount, InboundCoverage::FAILED_ITEMS, [$this->messageId]);
     }
 
     private function doesItAlreadyExists(): bool

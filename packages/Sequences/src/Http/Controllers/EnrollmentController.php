@@ -22,7 +22,7 @@ final readonly class EnrollmentController
     public function __construct(private SequencesQuery $query, private HandleSequence $handler, private SequenceLinks $links) {}
 
     /** @return array<string, mixed> */
-    #[Endpoint('Preview enrollments', 'Nothing starts. Each result carries a disposition (start, review or skip), its reasons, the planned dates and a `record` to send to the enroll endpoint unchanged. A sequence with steps that run without a person adds a reason until its version is activated in the app, the owner has allowed their mailbox there, the token holds email:send and the owner is the user of the token.')]
+    #[Endpoint('Preview enrollments', 'Nothing starts. Each result carries a disposition (start, review or skip), its reasons, the planned dates and a `record` to send to the enroll endpoint unchanged. A sequence with steps that run without a person adds a reason until its version is activated in the app, the owner has allowed their mailbox there, the token holds email:send and the owner is the user of the token. It also adds a reason when the address opted out of sequence email or hard-bounced, and while reply detection has a known gap on the mailbox of the owner. A sequence with only reminders still starts for such an address and says so under `notices`.')]
     #[BodyParam('records', 'object[]', 'Records to preview.', required: true)]
     #[BodyParam('records[].sequence_id', 'string', 'A published sequence.', required: true)]
     #[BodyParam('records[].source_type', 'string', 'company, people, opportunity, task or note.', required: true, example: 'opportunity')]
@@ -48,7 +48,7 @@ final readonly class EnrollmentController
     }
 
     /** @return array<string, mixed> */
-    #[Endpoint('List runs', 'One run per enrolled record, with its current step, the outcomes that step accepts and the revision an update needs. A run in state automation_held carries `automation_hold`: why a step that runs without a person was not allowed to run, and how to recover.')]
+    #[Endpoint('List runs', 'One run per enrolled record, with its current step, the outcomes that step accepts and the revision an update needs. A run in state automation_held carries `automation_hold`: why a step that runs without a person was not allowed to run, and how to recover. `suppressed` is true when the address of the run opted out of sequence email or hard-bounced, and `wait` is set while a step waits for the mailbox to sync, which clears by itself.')]
     #[QueryParam('sequence_id', 'string', required: false)]
     #[QueryParam('enrollment_id', 'string', 'One run.', required: false)]
     #[QueryParam('target_id', 'string', 'The followed company, person or opportunity.', required: false)]
@@ -62,13 +62,13 @@ final readonly class EnrollmentController
     }
 
     /** @return array<string, mixed> */
-    #[Endpoint('Update runs', 'Logs what happened on the current step, or pauses, resumes, stops or reassigns the run. Nothing is sent: sent records that the person sent the email themselves. Resuming a run with steps that run without a person needs email:send, is allowed only to the enrollment owner and ties the run to this token. reassigned is refused while the current step runs without a person.')]
+    #[Endpoint('Update runs', 'Logs what happened on the current step, pauses, resumes, stops or reassigns the run, or records that the recipient opted out. Nothing is sent: sent records that the person sent the email themselves. Resuming a run with steps that run without a person needs email:send, is allowed only to the enrollment owner and ties the run to this token. reassigned is refused while the current step runs without a person. opted_out suppresses the address of the run for the whole workspace and leaves the run in its state. It is refused for a run without an address.')]
     #[BodyParam('records', 'object[]', 'Updates to apply.', required: true)]
     #[BodyParam('records[].enrollment_id', 'string', required: true)]
     #[BodyParam('records[].step_id', 'string', 'The current step from the run listing.', required: true)]
     #[BodyParam('records[].revision', 'integer', 'The revision from the run listing.', required: true, example: 2)]
     #[BodyParam('records[].request_id', 'string', 'An idempotency key. A repeat with the same id changes nothing and returns the run as it is now. Use a new id for every new update.', required: true, example: 'log-0001')]
-    #[BodyParam('records[].command', 'string', 'sent, reached, no_answer, completed, skipped, paused, resumed, stopped or reassigned.', required: true, example: 'reached')]
+    #[BodyParam('records[].command', 'string', 'sent, reached, no_answer, completed, skipped, paused, resumed, stopped, reassigned or opted_out.', required: true, example: 'reached')]
     #[BodyParam('records[].at', 'string', 'ISO 8601 with seconds and offset. Required for sent, reached, no_answer, completed and resumed. Ignored when resumed continues a run in state match_needed, which goes back to where it was.', required: false, example: '2027-01-06T10:00:00+00:00')]
     #[BodyParam('records[].reason', 'string', 'Required for paused and stopped.', required: false)]
     #[BodyParam('records[].assignee_id', 'string', 'Required for reassigned.', required: false)]

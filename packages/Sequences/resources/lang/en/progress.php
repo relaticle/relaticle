@@ -89,4 +89,10 @@ return [
     'link_choose' => 'Choose an email you sent to :address',
     'link_empty' => 'No sent email to this address was found in your mailboxes. New emails appear after they sync.',
     'link_refused' => 'Link an email you sent from your own mailbox to this recipient’s address.',
+    'opted_out' => 'Opt-out recorded',
+    'bounced' => 'Hard bounce. Address suppressed',
+    'delivery_delayed' => 'Delivery delayed',
+    'match_bounce' => 'Possible bounce',
+    'match_bounce_report' => 'A delivery report arrived in a linked conversation, and it does not clearly say that mail to this address failed for good. The run is paused until you decide.',
+    'match_confirm_bounce' => 'It bounced for good. Suppress the address',
 ];

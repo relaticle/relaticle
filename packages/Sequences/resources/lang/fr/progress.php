@@ -89,4 +89,10 @@ return [
     'link_choose' => 'Choisissez un e-mail que vous avez envoyé à :address',
     'link_empty' => 'Aucun e-mail envoyé à cette adresse n’a été trouvé dans vos boîtes. Les nouveaux e-mails apparaissent après la synchronisation.',
     'link_refused' => 'Liez un e-mail que vous avez envoyé depuis votre propre boîte à l’adresse de ce destinataire.',
+    'opted_out' => 'Désabonnement enregistré',
+    'bounced' => 'Rebond définitif. Adresse supprimée des envois',
+    'delivery_delayed' => 'Remise retardée',
+    'match_bounce' => 'Rebond possible',
+    'match_bounce_report' => 'Un rapport de remise est arrivé dans une conversation liée, et il ne dit pas clairement que l’envoi à cette adresse a échoué définitivement. L’exécution est en pause jusqu’à votre décision.',
+    'match_confirm_bounce' => 'Rebond définitif. Supprimer l’adresse des envois',
 ];

@@ -148,6 +148,11 @@
                     @endforeach
                 </div>
             </x-filament::dropdown>
+            <x-filament::button color="gray" size="sm" class="fi-view-settings-trigger" data-open-suppressions
+                x-on:click="$dispatch('open-modal', { id: 'sequence-suppressions' })">
+                <x-filament::icon icon="lucide-mail-x" class="fi-view-settings-icon" />
+                <span class="fi-view-settings-text">{{ __('sequences::suppressions.title') }}</span>
+            </x-filament::button>
             @can('create', Sequence::class)
                 <x-filament::button icon="lucide-send-horizontal" size="sm" class="shrink-0" data-new-sequence wire:click="openDraft" x-on:click="$el.focus()">
                     {{ __('sequences::sequences.new') }}
@@ -271,4 +276,8 @@
             </x-slot>
         </x-filament::modal>
     @endif
+
+    <x-filament::modal id="sequence-suppressions" width="lg" :heading="__('sequences::suppressions.title')">
+        <livewire:sequences.suppressions lazy />
+    </x-filament::modal>
 </x-filament-panels::page>

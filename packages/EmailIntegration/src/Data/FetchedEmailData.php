@@ -43,6 +43,7 @@ final readonly class FetchedEmailData
         public bool $isBulkMail = false,
         /** @var self::AUTOMATIC_*|null */
         public ?string $automatic = null,
+        public ?DeliveryReport $report = null,
     ) {}
 
     public const string AUTOMATIC_REPLY = 'reply';

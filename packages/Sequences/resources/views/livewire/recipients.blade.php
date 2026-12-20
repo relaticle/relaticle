@@ -189,7 +189,7 @@
                                 </div>
                             </div>
                         @elseif ($progress['automation'])
-                            <div role="alert" data-automation-hold="{{ $progress['automation'] }}" class="mb-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+                            <div role="alert" data-automation-hold="{{ $progress['automation'] }}" data-recovery="{{ $progress['recovery'] }}" class="mb-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
                                 <p class="flex items-center gap-2 font-medium"><x-filament::icon icon="lucide-shield-alert" class="size-4 shrink-0" />{{ __('sequences::authority.held') }}</p>
                                 <p class="mt-1">{{ $progress['automationText'] }}</p>
                                 <div class="mt-2 flex flex-wrap items-center gap-2">
@@ -201,10 +201,15 @@
                                     @else
                                         <p>{{ __('sequences::authority.retry_owner') }}</p>
                                     @endif
-                                    @unless (in_array($progress['automation'], AutomationHold::CONNECTION, true))
+                                    @unless (in_array($progress['automation'], [...AutomationHold::CONNECTION, ...AutomationHold::SETTLED_ON_RUN], true))
                                         <x-filament::button size="sm" color="gray" data-open-settings x-on:click="tab = 'settings'; preview = false">{{ __('sequences::authority.open_settings') }}</x-filament::button>
                                     @endunless
                                 </div>
+                            </div>
+                        @elseif ($progress['wait'])
+                            <div role="status" data-delivery-wait="{{ $progress['wait'] }}" class="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gray-200 bg-white p-3 dark:border-white/10 dark:bg-gray-900">
+                                <span class="flex min-w-0 flex-1 basis-56 items-start gap-2"><x-filament::icon icon="lucide-refresh-cw" class="mt-0.5 size-4 shrink-0 text-gray-500 dark:text-gray-400" />{{ __('sequences::authority.wait_'.$progress['wait']) }}</span>
+                                <x-filament::button size="sm" color="gray" wire:click="$refresh">{{ __('sequences::progress.refresh') }}</x-filament::button>
                             </div>
                         @elseif ($progress['state'] === 'failed')
                             <div role="alert" class="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
@@ -286,7 +291,7 @@
                         <ol aria-label="{{ __('sequences::progress.history') }}" class="ms-2 border-s border-gray-200 ps-5 dark:border-white/15">
                             @foreach ($progress['events'] as $event)
                                 <li wire:key="event-{{ $event->id }}" class="relative flex flex-wrap items-center gap-2 py-2">
-                                    @if (in_array($event->reason, ['failed', 'retrying', 'blocked', 'match']))
+                                    @if (in_array($event->reason, ['failed', 'retrying', 'blocked', 'match', 'bounced', 'delivery_delayed']))
                                         <x-filament::icon icon="lucide-circle-alert" class="absolute -start-7 size-4 rounded-full bg-white text-amber-800 dark:bg-gray-900 dark:text-amber-300" />
                                     @else
                                         <x-filament::icon icon="lucide-circle-check" class="absolute -start-7 size-4 rounded-full bg-white text-emerald-600 dark:bg-gray-900 dark:text-emerald-400" />

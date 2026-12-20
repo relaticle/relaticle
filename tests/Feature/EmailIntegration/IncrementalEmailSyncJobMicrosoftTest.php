@@ -11,8 +11,10 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Testing\Fakes\BatchFake;
 use Laravel\SerializableClosure\SerializableClosure;
+use Relaticle\EmailIntegration\Actions\ConfirmInboundCheck;
 use Relaticle\EmailIntegration\Data\MailDeltaResult;
 use Relaticle\EmailIntegration\Enums\EmailAccountStatus;
+use Relaticle\EmailIntegration\Exceptions\InboundGapChanged;
 use Relaticle\EmailIntegration\Exceptions\MailHistoryExpired;
 use Relaticle\EmailIntegration\Jobs\IncrementalEmailSyncJob;
 use Relaticle\EmailIntegration\Jobs\InitialEmailSyncJob;
@@ -23,6 +25,8 @@ use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailRead;
 use Relaticle\EmailIntegration\Services\Contracts\MailServiceFactoryInterface;
 use Relaticle\EmailIntegration\Services\Contracts\MailServiceInterface;
+use Relaticle\EmailIntegration\Services\InboundCoverage;
+use Relaticle\EmailIntegration\Services\MailboxHistoryImportService;
 use Relaticle\EmailIntegration\Services\ProviderRateLimit;
 use Relaticle\EmailIntegration\Services\SyncItemFailures;
 
@@ -320,50 +324,6 @@ it('releases instead of failing when the provider rate limits the delta listing'
         ->and(ProviderRateLimit::remainingSeconds((string) $account->getKey()))->toBeGreaterThan(0);
 });
 
-function syncDeltaOf(ConnectedAccount $account, array $messageIds): void
-{
-    $service = Mockery::mock(MailServiceInterface::class);
-    $service->shouldReceive('fetchDelta')->with('old-cursor')->andReturn(new MailDeltaResult(
-        messageIds: collect($messageIds),
-        readMessageIds: collect([]),
-        newCursor: 'new-cursor',
-    ));
-
-    $factory = Mockery::mock(MailServiceFactoryInterface::class);
-    $factory->shouldReceive('make')->andReturn($service);
-    app()->instance(MailServiceFactoryInterface::class, $factory);
-
-    (new IncrementalEmailSyncJob($account))->handle($factory);
-}
-
-function failStoringMessage(ConnectedAccount $account, string $messageId, int $syncs): void
-{
-    foreach (range(1, $syncs) as $ignored) {
-        (new StoreEmailJob($account, $messageId))->failed(new RuntimeException('Unparseable message'));
-    }
-}
-
-function completeIncrementalEmailBatch(int $failedJobs = 0): void
-{
-    Bus::assertBatched(function (PendingBatch $batch) use ($failedJobs): bool {
-        foreach ($batch->finallyCallbacks() as $callback) {
-            $closure = $callback instanceof SerializableClosure ? $callback->getClosure() : $callback;
-            $closure(new BatchFake(
-                id: 'batch-1',
-                name: 'Incremental sync',
-                totalJobs: $batch->jobs->count(),
-                pendingJobs: 0,
-                failedJobs: $failedJobs,
-                failedJobIds: array_fill(0, $failedJobs, 'failed-job'),
-                options: [],
-                createdAt: now()->toImmutable(),
-            ));
-        }
-
-        return true;
-    });
-}
-
 it('skips a message that failed three times over a day and advances the cursor past it', function (): void {
     Bus::fake();
     Log::spy();
@@ -435,4 +395,132 @@ it('forgets a failed message after a week so a later sync tries it again', funct
     syncDeltaOf($account, ['POISON']);
 
     Bus::assertBatched(fn (PendingBatch $batch): bool => $batch->jobs->pluck('messageId')->all() === ['POISON']);
+});
+
+it('advances inbound coverage to the fetch time only when the delta was empty or fully stored', function (string $provider, array $ids, int $failed, string $covered): void {
+    Bus::fake();
+    $this->travelTo('2027-01-04 09:00:00');
+    $account = syncableAccount();
+    $account->update(['provider' => $provider, 'inbound_covered_at' => now()->subHour()]);
+
+    syncDeltaOf($account, $ids);
+    $this->travel(3)->minutes();
+    if ($ids !== []) {
+        completeIncrementalEmailBatch(failedJobs: $failed);
+    }
+
+    $account->refresh();
+    expect($account->inbound_covered_at->toDateTimeString())->toBe($covered)
+        ->and($account->last_synced_at->toDateTimeString())->toBe($ids === [] ? '2027-01-04 09:00:00' : '2027-01-04 09:03:00');
+})->with(['gmail', 'azure'])->with([
+    'an empty delta' => [[], 0, '2027-01-04 09:00:00'],
+    'a fully stored batch' => [['M1', 'M2'], 0, '2027-01-04 09:00:00'],
+    'a batch with a failed item' => [['M1', 'M2'], 1, '2027-01-04 08:00:00'],
+]);
+
+it('never moves inbound coverage back when an older fetch settles last', function (): void {
+    Bus::fake();
+    $this->travelTo('2027-01-04 09:00:00');
+    $account = syncableAccount();
+
+    syncDeltaOf($account, ['M1']);
+    $account->update(['inbound_covered_at' => '2027-01-04 09:05:00']);
+    completeIncrementalEmailBatch();
+
+    expect($account->refresh()->inbound_covered_at->toDateTimeString())->toBe('2027-01-04 09:05:00');
+});
+
+it('records a known gap for an item it gives up on and for an expired history', function (): void {
+    Bus::fake([InitialEmailSyncJob::class, RelinkMailboxHistoryJob::class, StoreEmailJob::class]);
+    $this->travelTo('2027-01-04 09:00:00');
+    $account = syncableAccount();
+    failStoringMessage($account, 'POISON', syncs: 3);
+    $account->update(['inbound_gap_reason' => null, 'inbound_gap_at' => null, 'inbound_gap_items' => null]);
+    $this->travel(25)->hours();
+
+    syncDeltaOf($account, ['POISON']);
+
+    $account->refresh();
+    expect([$account->inbound_gap_reason, $account->inbound_gap_items, $account->sync_cursor])->toBe(['skipped_items', ['POISON'], 'new-cursor']);
+
+    $service = Mockery::mock(MailServiceInterface::class);
+    $service->shouldReceive('fetchDelta')->andThrow(MailHistoryExpired::forAccount((string) $account->getKey()));
+    $factory = Mockery::mock(MailServiceFactoryInterface::class);
+    $factory->shouldReceive('make')->andReturn($service);
+    (new IncrementalEmailSyncJob($account))->handle($factory);
+
+    $account->refresh();
+    expect([$account->inbound_gap_reason, $account->inbound_gap_at->toDateTimeString(), $account->sync_cursor])
+        ->toBe(['history_expired', '2027-01-05 10:00:00', null]);
+});
+
+it('keeps a confirmed failing item from holding coverage back or opening the gap again', function (): void {
+    Bus::fake();
+    $this->travelTo('2027-01-04 09:00:00');
+    $account = syncableAccount();
+    failStoringMessage($account, 'FLAKY', syncs: 1);
+    resolve(ConfirmInboundCheck::class)->execute($account->user->forceFill(['current_workspace_id' => $account->workspace_id]), (string) $account->getKey(), InboundCoverage::state($account)->seen);
+
+    $this->travel(5)->minutes();
+    syncDeltaOf($account, ['FLAKY', 'M2']);
+    failStoringMessage($account, 'FLAKY', syncs: 1);
+    Email::factory()->create(['connected_account_id' => $account->getKey(), 'workspace_id' => $account->workspace_id, 'provider_message_id' => 'M2']);
+    completeIncrementalEmailBatch(failedJobs: 1);
+
+    $account->refresh();
+    expect([$account->inbound_gap_reason, $account->inbound_checked_by, $account->inbound_checked_items])->toBe([null, $account->user_id, ['FLAKY']])
+        ->and($account->inbound_covered_at->toDateTimeString())->toBe('2027-01-04 09:05:00')
+        ->and($account->sync_cursor)->toBe('old-cursor');
+});
+
+it('holds coverage back when a confirmed item stores and a different item of the batch fails', function (): void {
+    Bus::fake();
+    $this->travelTo('2027-01-04 09:00:00');
+    $account = syncableAccount();
+    failStoringMessage($account, 'FLAKY', syncs: 1);
+    resolve(ConfirmInboundCheck::class)->execute($account->user->forceFill(['current_workspace_id' => $account->workspace_id]), (string) $account->getKey(), InboundCoverage::state($account)->seen);
+    $covered = $account->refresh()->inbound_covered_at?->toDateTimeString();
+
+    $this->travel(5)->minutes();
+    syncDeltaOf($account, ['FLAKY', 'M2']);
+    Email::factory()->create(['connected_account_id' => $account->getKey(), 'workspace_id' => $account->workspace_id, 'provider_message_id' => 'FLAKY']);
+    completeIncrementalEmailBatch(failedJobs: 1);
+
+    expect($account->refresh()->inbound_covered_at?->toDateTimeString())->toBe($covered);
+
+    failStoringMessage($account, 'M2', syncs: 1);
+    expect([$account->refresh()->inbound_gap_reason, $account->inbound_gap_items])->toBe(['failed_items', ['M2']]);
+});
+
+it('does not advance coverage while a history import is running, and advances again once it has finished', function (): void {
+    $this->travelTo('2027-01-04 09:00:00');
+    $account = syncableAccount();
+    $account->update(['inbound_covered_at' => now()->subHour()]);
+    $batchId = attachHistoryImportBatch($account);
+    $import = resolve(MailboxHistoryImportService::class);
+    $import->markHistoryListingPending($batchId);
+
+    syncDeltaOf($account->refresh(), []);
+    expect(InboundCoverage::state($account->refresh())->gap)->toBe('importing')
+        ->and($account->inbound_covered_at->toDateTimeString())->toBe('2027-01-04 08:00:00')
+        ->and($account->sync_cursor)->toBe('new-cursor');
+
+    $import->markHistoryListingFinished($batchId);
+    syncDeltaOf($account->refresh(), [], 'new-cursor', 'newer-cursor');
+    expect(InboundCoverage::state($account->refresh())->gap)->toBeNull()
+        ->and($account->inbound_covered_at->toDateTimeString())->toBe('2027-01-04 09:00:00');
+});
+
+it('refuses a confirmation of a gap that is not the one that was shown', function (): void {
+    $account = syncableAccount();
+    failStoringMessage($account, 'M2', syncs: 1);
+    $seen = InboundCoverage::state($account->refresh())->seen;
+    failStoringMessage($account, 'M7', syncs: 1);
+    $owner = $account->user->forceFill(['current_workspace_id' => $account->workspace_id]);
+
+    expect(fn () => resolve(ConfirmInboundCheck::class)->execute($owner, (string) $account->getKey(), $seen))->toThrow(InboundGapChanged::class);
+    expect([$account->refresh()->inbound_gap_items, $account->inbound_checked_by])->toBe([['M2', 'M7'], null]);
+
+    resolve(ConfirmInboundCheck::class)->execute($owner, (string) $account->getKey(), InboundCoverage::state($account)->seen);
+    expect([$account->refresh()->inbound_gap_reason, $account->inbound_checked_items])->toBe([null, ['M2', 'M7']]);
 });

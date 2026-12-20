@@ -15,9 +15,12 @@ use App\Models\User;
 use App\Models\Workspace;
 use Filament\Support\Facades\FilamentView;
 use Filament\View\PanelsRenderHook;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Jetstream\Events\TeamMemberRemoved;
 use Livewire\Livewire;
@@ -34,6 +37,7 @@ use Relaticle\Sequences\Livewire\EnrollRecords;
 use Relaticle\Sequences\Livewire\Recipients;
 use Relaticle\Sequences\Livewire\SequenceEditor;
 use Relaticle\Sequences\Livewire\StepControls;
+use Relaticle\Sequences\Livewire\Suppressions;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\Sequence;
 
@@ -46,7 +50,13 @@ final class SequencesServiceProvider extends ServiceProvider
         }
 
         Relation::morphMap(['sequence' => Sequence::class, 'sequence_enrollment' => Enrollment::class]);
+        // A gateway that scans every link shares its address with real recipients, so a confirmation is limited
+        // per link and never per address. Only page views are limited per address.
+        RateLimiter::for('sequences-unsubscribe-view', static fn (Request $request): Limit => Limit::perMinute(120)->by((string) $request->ip()));
+        RateLimiter::for('sequences-unsubscribe-confirm', static fn (Request $request): Limit => Limit::perMinute(10)
+            ->by(hash('sha256', (string) $request->route('token'))));
         $this->loadRoutesFrom(__DIR__.'/../routes/api.php');
+        $this->loadRoutesFrom(__DIR__.'/../routes/web.php');
         $departed = static function (Workspace $workspace, string $memberId): void {
             $remover = auth()->user();
             resolve(RevokeMemberApprovals::class)->execute($workspace, $memberId, $remover instanceof User ? $remover->id : null);
@@ -66,6 +76,7 @@ final class SequencesServiceProvider extends ServiceProvider
         Livewire::component('sequences.editor', SequenceEditor::class);
         Livewire::component('sequences.enroll-records', EnrollRecords::class);
         Livewire::component('sequences.recipients', Recipients::class);
+        Livewire::component('sequences.suppressions', Suppressions::class);
         FilamentView::registerRenderHook(
             PanelsRenderHook::BODY_END,
             static fn (): string => Blade::render("@livewire('sequences.enroll-records')"),

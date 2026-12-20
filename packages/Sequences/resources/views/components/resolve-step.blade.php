@@ -39,6 +39,11 @@
             @endif
         </p>
     @endforeach
+    @if ($suppressed && ! ($progress && $automation === 'suppressed'))
+        <p role="status" data-suppressed-notice class="flex items-start gap-2 text-amber-800 dark:text-amber-300">
+            <x-filament::icon icon="lucide-mail-x" class="mt-0.5 size-4 shrink-0" />{{ __('sequences::work.suppressed_notice') }}
+        </p>
+    @endif
     @if ($canAct)
         @if ($needsOutcome)
             <p role="status" class="font-medium text-amber-800 dark:text-amber-300">{{ __('sequences::work.outcome_needed') }}</p>
@@ -49,6 +54,8 @@
                     <x-filament::button type="button" size="sm" :color="$loop->first ? 'primary' : 'gray'" data-outcome="{{ $result }}"
                         x-on:click="choose($event, '{{ $result }}')">{{ __('sequences::work.'.$result) }}</x-filament::button>
                 @endforeach
+            @elseif ($canSkip)
+                <x-filament::button type="button" size="sm" data-outcome="skipped" x-on:click="choose($event, 'skipped')">{{ __('sequences::work.skipped') }}</x-filament::button>
             @endif
             @if (in_array($state, ['waiting', 'open', 'paused']))
                 @unless ($step->isUnattended())
@@ -59,6 +66,9 @@
                 @else
                     <x-filament::button type="button" size="sm" color="gray" icon="lucide-pause" data-pause-run x-on:click="choose($event, 'paused')">{{ __('sequences::work.paused') }}</x-filament::button>
                 @endif
+            @endif
+            @if ($address && ! $suppressed)
+                <x-filament::button type="button" size="sm" color="gray" icon="lucide-mail-x" data-opt-out x-on:click="choose($event, 'opted_out')">{{ __('sequences::work.opted_out') }}</x-filament::button>
             @endif
             <x-filament::button type="button" size="sm" color="gray" icon="lucide-square" data-stop-run x-on:click="choose($event, 'stopped')">{{ __('sequences::work.stopped') }}</x-filament::button>
         </div>
@@ -81,13 +91,14 @@
                 </x-filament::input.wrapper>
             </label>
             @unless ($matchNeeded)
-                <label class="min-w-0 flex-auto" x-bind:hidden="['paused','stopped','reassigned','skipped'].includes(choice)">
+                <label class="min-w-0 flex-auto" x-bind:hidden="['paused','stopped','reassigned','skipped','opted_out'].includes(choice)">
                     {{ __('sequences::work.'.($state === 'paused' ? 'new_date' : 'attempt')) }} · {{ $zone }}
                     <x-filament::input.wrapper>
-                        <x-filament::input type="datetime-local" data-attempt-date wire:model="date" x-bind:disabled="['paused','stopped','reassigned','skipped'].includes(choice)" x-on:keydown.enter.prevent.stop="$refs.confirm.click()" />
+                        <x-filament::input type="datetime-local" data-attempt-date wire:model="date" x-bind:disabled="['paused','stopped','reassigned','skipped','opted_out'].includes(choice)" x-on:keydown.enter.prevent.stop="$refs.confirm.click()" />
                     </x-filament::input.wrapper>
                 </label>
             @endunless
+            <p class="min-w-0 flex-auto basis-full" x-bind:hidden="choice !== 'opted_out'">{{ __('sequences::work.opted_out_hint') }}</p>
             <x-filament::button type="button" size="sm" color="gray" x-on:click="cancel()">{{ __('sequences::work.cancel') }}</x-filament::button>
             <x-filament::button type="button" size="sm" data-confirm-step x-ref="confirm" wire:loading.attr="disabled"
                 x-on:click="offline = false; $wire.apply(choice).catch(() => offline = true)">

@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Relaticle\Sequences\Models\Concerns\ScopedToWorkspace;
 
 /**
- * @property self::REPLY|self::MEETING|self::STAGE $kind
+ * @property self::REPLY|self::MEETING|self::STAGE|self::BOUNCE $kind
  * @property array<string, mixed> $data
  */
 #[Table('sequence_signals', timestamps: false)]
@@ -24,6 +24,8 @@ final class SequenceSignal extends Model
     public const string MEETING = 'meeting';
 
     public const string STAGE = 'stage';
+
+    public const string BOUNCE = 'bounce';
 
     public const int MAX_ATTEMPTS = 5;
 

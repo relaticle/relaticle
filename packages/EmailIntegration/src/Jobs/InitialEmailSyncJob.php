@@ -238,6 +238,11 @@ final class InitialEmailSyncJob implements ShouldBeUnique, ShouldQueue
 
         $account->update(['initial_sync_imported' => $imported]);
 
+        // The mark lives in the cache: each page puts it again, so a cleared cache cannot end a running import.
+        if ($historyImportBatchId !== null) {
+            resolve(MailboxHistoryImportService::class)->markHistoryListingPending($historyImportBatchId);
+        }
+
         if ($nextPageToken !== null && $nextPageToken !== '') {
             dispatch(new self($account, $nextPageToken, $historyCursor, $historyImportBatchId)->forPass($pass));
 

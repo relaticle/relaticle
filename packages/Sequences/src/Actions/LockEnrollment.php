@@ -6,7 +6,6 @@ namespace Relaticle\Sequences\Actions;
 
 use App\Models\Scopes\WorkspaceScope;
 use App\Support\Database\AdvisoryLock;
-use App\Support\EmailAddress;
 use Closure;
 use Relaticle\Sequences\Data\EnrollmentInput;
 use Relaticle\Sequences\Models\Sequence;
@@ -14,7 +13,7 @@ use Relaticle\Sequences\Models\SequenceVersion;
 
 final readonly class LockEnrollment
 {
-    public function __construct(private AdvisoryLock $lock) {}
+    public function __construct(private AdvisoryLock $lock, private LockAddress $address) {}
 
     /**
      * @template T
@@ -36,8 +35,6 @@ final readonly class LockEnrollment
         });
         $recipient = fn (): mixed => $person ? $this->lock->transactional("outreach:$workspace:person:$person", $acquire) : $acquire();
 
-        return $input->address
-            ? $this->lock->transactional("outreach:$workspace:address:".EmailAddress::canonicalize($input->address), $recipient)
-            : $recipient();
+        return $this->address->execute($workspace, $input->address ?: null, $recipient);
     }
 }

@@ -31,6 +31,7 @@ use Relaticle\Chat\Tools\Sequences\UpdateSequenceRunTool;
 use Relaticle\CustomAttributes\Enums\OptionCategory;
 use Relaticle\EmailIntegration\Actions\StoreEmailAction;
 use Relaticle\EmailIntegration\Actions\StoreMeetingAction;
+use Relaticle\EmailIntegration\Data\DeliveryReport;
 use Relaticle\EmailIntegration\Data\FetchedEmailData;
 use Relaticle\EmailIntegration\Data\NormalizedAttendee;
 use Relaticle\EmailIntegration\Data\NormalizedMeetingPayload;
@@ -132,6 +133,7 @@ beforeEach(function (): void {
         ],
         attachments: $state['attachments'] ?? [],
         automatic: $state['automatic'] ?? null,
+        report: $state['report'] ?? null,
     );
     $this->store = fn (FetchedEmailData $data, ?ConnectedAccount $account = null): Email => resolve(StoreEmailAction::class)->execute($account ?? $this->account, $data);
     $this->sent = fn (string $thread, array $state = []): Email => ($this->store)(($this->mail)($thread, EmailDirection::OUTBOUND, $state), $state['account'] ?? null);
@@ -252,13 +254,14 @@ it('leaves a run alone for another mailbox, another conversation, an earlier rep
         ->and($linked->refresh()->ended_at)->toBeNull()->and($unlinked->refresh()->ended_at)->toBeNull();
 });
 
-it('pauses for an out-of-office note and ignores a delivery report', function (): void {
+it('pauses for an out-of-office note and keeps running through a delivery delay', function (): void {
     ($this->publish)();
     $enrollment = ($this->linked)($this->renewal, 'thread-renewal');
     $this->travel(1)->hours();
 
-    ($this->reply)('thread-renewal', ['automatic' => FetchedEmailData::AUTOMATIC_REPORT, 'subject' => 'Undeliverable: Your renewal offer']);
-    expect(DB::table('sequence_signals')->count())->toBe(0)->and(($this->states)())->toBe(['waiting']);
+    ($this->reply)('thread-renewal', ['automatic' => FetchedEmailData::AUTOMATIC_REPORT, 'subject' => 'Delivery delayed: Your renewal offer',
+        'report' => new DeliveryReport([['recipient' => 'lee@northwind.test', 'action' => 'delayed', 'status' => '4.4.7']])]);
+    expect(($this->states)())->toBe(['waiting'])->and(($this->events)('delivery_delayed'))->toBe(1)->and(($this->events)('match'))->toBe(0);
 
     ($this->reply)('thread-renewal', ['automatic' => FetchedEmailData::AUTOMATIC_REPLY, 'subject' => 'Out of office']);
     expect(($this->states)())->toBe(['match_needed'])->and(($this->events)('replied'))->toBe(0);

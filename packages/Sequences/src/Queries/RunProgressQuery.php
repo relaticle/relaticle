@@ -15,6 +15,7 @@ use Illuminate\Support\Str;
 use Relaticle\EmailIntegration\EmailIntegrationServiceProvider;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\Meeting;
+use Relaticle\Sequences\Data\AutomationHold;
 use Relaticle\Sequences\Data\PreparedStep;
 use Relaticle\Sequences\Data\VariableContext;
 use Relaticle\Sequences\Execution\Models\RunEvent;
@@ -30,6 +31,7 @@ final readonly class RunProgressQuery
         private EnrollmentPreviewQuery $previews,
         private LinkableMessagesQuery $linkable,
         private StageOptionsQuery $stages,
+        private DeliveryQuery $delivery,
     ) {}
 
     /** @return list<string> */
@@ -82,6 +84,9 @@ final readonly class RunProgressQuery
             'hold' => $row->heldStep(),
             'automation' => $row->automationHold(),
             'automationText' => $row->automationHoldText(),
+            'recovery' => $row->automationHold() === null ? null : AutomationHold::recovery($row->automationHold()),
+            'wait' => $row->waitReason(),
+            'suppressed' => $this->delivery->suppressed($workspaceId, [$row->address]) !== [],
             'state' => $row->run->state,
             'currentStep' => $row->run->step_id,
             'expectedEvent' => $row->run->expected_event,
@@ -116,6 +121,7 @@ final readonly class RunProgressQuery
             $details[$events[$id]->id] = match ($signal->kind) {
                 SequenceSignal::REPLY => $mail[$signal->data['email_id']]['subject'] ?? null,
                 SequenceSignal::MEETING => $synced ? $this->meeting($user, $signal->data['meeting_id']) : null,
+                SequenceSignal::BOUNCE => $mail[$signal->data['email_id']]['subject'] ?? null,
                 default => $row->target && $user->can('view', $row->target) ? $this->stages->names($workspace)[$signal->data['to']] ?? null : null,
             };
         }

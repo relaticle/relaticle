@@ -89,4 +89,10 @@ return [
     'link_choose' => 'Wählen Sie eine E-Mail, die Sie an :address gesendet haben',
     'link_empty' => 'In deinen Postfächern wurde keine gesendete E-Mail an diese Adresse gefunden. Neue E-Mails erscheinen nach der Synchronisierung.',
     'link_refused' => 'Verknüpfe eine E-Mail, die du aus deinem eigenen Postfach an die Adresse dieses Empfängers gesendet hast.',
+    'opted_out' => 'Abmeldung vermerkt',
+    'bounced' => 'Dauerhaft unzustellbar. Adresse gesperrt',
+    'delivery_delayed' => 'Zustellung verzögert',
+    'match_bounce' => 'Mögliche Unzustellbarkeit',
+    'match_bounce_report' => 'In einer verknüpften Unterhaltung kam ein Zustellbericht an, der nicht eindeutig sagt, dass E-Mails an diese Adresse dauerhaft fehlschlagen. Der Lauf pausiert, bis du entscheidest.',
+    'match_confirm_bounce' => 'Dauerhaft unzustellbar. Adresse sperren',
 ];

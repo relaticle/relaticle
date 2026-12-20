@@ -39,4 +39,5 @@ return [
     'to_address' => 'Address',
     'followed' => 'Record to follow',
     'restarts' => 'Starts a new run after the ended enrollment',
+    'notice' => 'Note',
 ];

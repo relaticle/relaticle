@@ -283,6 +283,7 @@ final readonly class SequenceDisplay
         $preview = $this->query->preview($user, Arr::except($row, ['version_id']));
         $record = is_array($preview['record']) ? $preview['record'] : [];
         $reasons = array_filter(is_array($preview['reasons']) ? $preview['reasons'] : [], is_string(...));
+        $notices = array_values(array_filter(is_array($preview['notices'] ?? null) ? $preview['notices'] : [], is_string(...)));
         $isCurrent = ($record['version_id'] ?? null) === $row['version_id'];
 
         if (is_string($preview['existing_id'])) {
@@ -303,6 +304,7 @@ final readonly class SequenceDisplay
             ['label' => __('Record'), 'value' => $name],
             ['label' => __('sequences::enroll.sequence'), 'value' => $this->text($preview['sequence'])],
             ...$this->audienceRows($preview, $record),
+            ...array_map(static fn (string $notice): array => ['label' => __('sequences::enroll.notice'), 'value' => $notice], $notices),
             ['label' => __('sequences::enroll.first'), 'value' => $this->date($user, Arr::first(Arr::wrap($preview['dates'])))],
             ...$this->overrideRows($user, $preview),
             ...$this->messageRows($preview),
@@ -399,6 +401,7 @@ final readonly class SequenceDisplay
             ['label' => __('sequences::enroll.sequence'), 'value' => $this->text($run['name'] ?? null)],
             ['label' => __('sequences::progress.current'), 'value' => $this->text(is_array($run['step'] ?? null) ? ($run['step']['title'] ?? null) : null)],
             ['label' => __('sequences::sequences.status'), 'value' => __("sequences::work.{$command}")],
+            $command === 'opted_out' ? ['label' => __('sequences::enroll.address'), 'value' => $this->text($run['address'] ?? null)] : null,
             $check === null ? null : ['label' => __("sequences::progress.match_$check"), 'value' => __('sequences::progress.match_dismissed')],
             is_string($row['at'] ?? null) && $check === null ? ['label' => __('When'), 'value' => $this->date($user, $row['at'])] : null,
             is_string($row['reason'] ?? null) ? ['label' => __('sequences::work.reason'), 'value' => $row['reason']] : null,
@@ -425,9 +428,10 @@ final readonly class SequenceDisplay
         return match (true) {
             $user->cannot('create', Task::class), $user->cannot('update', $this->query->find($user, $this->text($run['sequence_id']))) => (string) __('sequences::work.denied'),
             $run['ended'] === true => 'This enrollment has ended, so it takes no update.',
-            $run['state'] === 'match_needed' && ! in_array($command, ['resumed', 'stopped', 'reassigned'], true) => 'This run needs a check: a possible reply or meeting arrived and nobody has confirmed it. The enrollment owner confirms it in the app, on the Recipients tab of the sequence, which ends the run. If it was not one, resume the run and it continues where it was. Until then it takes no outcome and no pause.',
+            $command === 'opted_out' => blank($run['address'] ?? null) ? (string) __('sequences::work.no_address') : null,
+            $run['state'] === 'match_needed' && ! in_array($command, ['resumed', 'stopped', 'reassigned'], true) => $this->checkNeeded($run),
             $command === 'reassigned' && is_array($run['step']) && ($run['step']['mode'] ?? 'reminder') !== 'reminder' => (string) __('sequences::authority.reassign'),
-            $run['state'] === 'automation_held' && $command !== 'stopped' => 'The current step runs without a person and is held: '.$this->text($run['automation_hold']['detail'] ?? null).' That is settled in the app, on the Settings tab of the sequence. Until then the run can only be stopped.',
+            $run['state'] === 'automation_held' && $command !== 'stopped' && ! in_array($command, $outcomes, true) => 'The current step runs without a person and is held: '.$this->text($run['automation_hold']['detail'] ?? null).' '.$this->wayOut($run, in_array('skipped', $outcomes, true)),
             $run['state'] === 'review_needed' && $command !== 'stopped' => 'The current step is held for review, because a value approved at enrollment changed or is missing. The enrollment owner reviews it in the app, on the Recipients tab of the sequence. Until then the run can only be stopped.',
             $allowed !== null && ! in_array($state, $allowed, true) => "A run can be {$command} only while it is ".implode(' or ', $allowed).". This run is {$state}.",
             ! $hasAssignee => __('sequences::work.member').' Call ListWorkspaceMembersTool for the member ids.',
@@ -435,6 +439,28 @@ final readonly class SequenceDisplay
             $outcomes === [] => 'The current step is not open for an outcome yet. It opens when its task is created at the planned time.',
             default => 'The current step accepts: '.implode(', ', $outcomes).'.',
         };
+    }
+
+    /** @param  array<string, mixed>  $run */
+    private function wayOut(array $run, bool $skippable): string
+    {
+        if (($run['automation_hold']['recovery'] ?? null) !== 'skip_or_stop') {
+            return 'That is settled in the app, on the Settings tab of the sequence. Until then the run can only be stopped.';
+        }
+
+        return $skippable
+            ? 'Nothing in the app settings changes that. Send the outcome skipped to skip this step, or stop the run.'
+            : 'Nothing in the app settings changes that, and this step is required, so the run can only be stopped.';
+    }
+
+    /** @param  array<string, mixed>  $run */
+    private function checkNeeded(array $run): string
+    {
+        if (is_array($run['match'] ?? null) && ($run['match']['reason'] ?? null) === 'report') {
+            return 'This run needs a check: a delivery report arrived for an email of this run, and it does not clearly say that the address failed for good. The enrollment owner reads the report in the app, on the Recipients tab of the sequence. Confirming it as a bounce suppresses the address and leaves the run where it was. If it was not a bounce, resume the run and it continues where it was. Until then it takes no outcome and no pause.';
+        }
+
+        return 'This run needs a check: a possible reply or meeting arrived and nobody has confirmed it. The enrollment owner confirms it in the app, on the Recipients tab of the sequence, which ends the run. If it was not one, resume the run and it continues where it was. Until then it takes no outcome and no pause.';
     }
 
     /**

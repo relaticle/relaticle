@@ -122,6 +122,47 @@ function fetchGmailMessageFromHeader(string $from, array $labelIds = ['INBOX'], 
     return new GmailService($account, $gmail)->fetchMessage('gmail-msg-from');
 }
 
+function fetchGmailReport(MessagePart ...$parts): FetchedEmailData
+{
+    $payload = new MessagePart(['mimeType' => 'multipart/report']);
+    $payload->setBody(new MessagePartBody(['size' => 0]));
+    $payload->setHeaders([
+        new MessagePartHeader(['name' => 'Message-ID', 'value' => '<dsn@example.test>']),
+        new MessagePartHeader(['name' => 'Subject', 'value' => 'Delivery Status Notification (Failure)']),
+        new MessagePartHeader(['name' => 'From', 'value' => 'Mail Delivery Subsystem <mailer-daemon@googlemail.com>']),
+        new MessagePartHeader(['name' => 'To', 'value' => 'Owner <owner@example.test>']),
+        new MessagePartHeader(['name' => 'Content-Type', 'value' => 'multipart/report; report-type=delivery-status']),
+    ]);
+    $payload->setParts(array_values($parts));
+
+    $message = new Message(['id' => 'gmail-dsn', 'threadId' => 'gmail-thread-dsn', 'internalDate' => (string) (now()->timestamp * 1000), 'labelIds' => ['INBOX'], 'snippet' => 'Address not found']);
+    $message->setPayload($payload);
+
+    $messages = Mockery::mock();
+    $messages->shouldReceive('get')->once()->with('me', 'gmail-dsn', ['format' => 'full'])->andReturn($message);
+    $gmail = Mockery::mock(Gmail::class);
+    $gmail->users_messages = $messages;
+
+    return new GmailService(ConnectedAccount::factory()->make(), $gmail)->fetchMessage('gmail-dsn');
+}
+
+/**
+ * @param  array<string, string>  $headers
+ */
+function gmailPart(string $mimeType, string $body = '', array $headers = [], MessagePart ...$parts): MessagePart
+{
+    $part = new MessagePart(['mimeType' => $mimeType]);
+    $part->setBody(new MessagePartBody(['data' => rtrim(strtr(base64_encode($body), '+/', '-_'), '='), 'size' => strlen($body)]));
+    $part->setHeaders(array_map(
+        fn (string $name, string $value): MessagePartHeader => new MessagePartHeader(['name' => $name, 'value' => $value]),
+        array_keys($headers),
+        $headers,
+    ));
+    $part->setParts(array_values($parts));
+
+    return $part;
+}
+
 /**
  * @param  Closure(string, array<string, mixed>): ListHistoryResponse  $responder
  */
@@ -1068,3 +1109,35 @@ it('flags a newsletter with a List-Unsubscribe header even when it replies to an
 
     expect($data->isBulkMail)->toBeTrue();
 });
+
+it('hands over the delivery status of a report in either shape the Gmail API returns it', function (Closure $status): void {
+    $email = fetchGmailReport(gmailPart('text/plain', 'Address not found'), $status());
+
+    expect($email->automatic)->toBe('report')
+        ->and($email->report?->recipients)->toBe([['recipient' => 'lee@northwind.test', 'action' => 'failed', 'status' => '5.1.1']]);
+})->with([
+    'as the body of the status part' => [fn (): MessagePart => gmailPart(
+        'message/delivery-status',
+        "Reporting-MTA: dns; googlemail.com\r\nArrival-Date: Mon, 04 Jan 2027 09:00:00 +0000\r\n\r\nFinal-Recipient: rfc822; Lee@Northwind.test\r\nAction: failed\r\nStatus: 5.1.1\r\nDiagnostic-Code: smtp; 550-5.1.1 The email account that you tried to reach does not exist.\r\n 550 5.1.1 Check the address.\r\n",
+    )],
+    'parsed into the headers and body of a child part' => [fn (): MessagePart => gmailPart('message/delivery-status', '', [], gmailPart(
+        'text/plain',
+        "Final-Recipient: rfc822; Lee@Northwind.test\nAction: failed\nStatus: 5.1.1\n",
+        ['Reporting-MTA' => 'dns; googlemail.com', 'Arrival-Date' => 'Mon, 04 Jan 2027 09:00:00 +0000'],
+    ))],
+    'parsed into the headers of two child parts' => [fn (): MessagePart => gmailPart(
+        'message/delivery-status', '', [],
+        gmailPart('text/plain', '', ['Reporting-MTA' => 'dns; googlemail.com']),
+        gmailPart('text/plain', '', ['Final-Recipient' => 'rfc822; Lee@Northwind.test', 'Action' => 'failed', 'Status' => '5.1.1 (Bad destination mailbox address)']),
+    )],
+]);
+
+it('hands over no delivery status for a notice that carries none it can read', function (Closure $parts): void {
+    $email = fetchGmailReport(...$parts());
+
+    expect($email->automatic)->toBe('report')->and($email->report)->toBeNull();
+})->with([
+    'no status part' => [fn (): array => [gmailPart('text/plain', 'Address not found')]],
+    'a status part without a recipient' => [fn (): array => [gmailPart('message/delivery-status', "Reporting-MTA: dns; googlemail.com\n\nAction: failed\nStatus: 5.0.0\n")]],
+    'a status part without a status code' => [fn (): array => [gmailPart('message/delivery-status', "Reporting-MTA: dns; googlemail.com\n\nFinal-Recipient: rfc822; lee@northwind.test\nAction: failed\n")]],
+]);

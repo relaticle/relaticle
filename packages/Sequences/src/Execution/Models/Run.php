@@ -39,6 +39,14 @@ final class Run extends Model
         ]);
     }
 
+    public const string WAIT = 'wait:';
+
+    // A wait that clears by itself: no event, no attempt, only a later look.
+    public function defer(string $reason, CarbonImmutable $until): void
+    {
+        $this->update(['wake_at' => $until, 'expected_event' => self::WAIT.$reason]);
+    }
+
     public function suspend(string $expectedEvent): void
     {
         $this->update([

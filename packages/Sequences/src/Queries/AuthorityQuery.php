@@ -17,6 +17,7 @@ use Relaticle\EmailIntegration\EmailIntegrationServiceProvider;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\Sequences\Data\Definition;
 use Relaticle\Sequences\Data\PlanTerms;
+use Relaticle\Sequences\Data\ReplyDetection;
 use Relaticle\Sequences\Data\Step;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\MailboxConsent;
@@ -33,7 +34,7 @@ final readonly class AuthorityQuery
         'unavailable' => null, 'unreviewed' => false, 'earlier' => [], 'canActivate' => false, 'activators' => [],
     ];
 
-    public function __construct(private PlanTermsQuery $terms, private MembersQuery $members, private LiveAgentCredentialsQuery $credentials) {}
+    public function __construct(private PlanTermsQuery $terms, private MembersQuery $members, private LiveAgentCredentialsQuery $credentials, private DeliveryQuery $delivery) {}
 
     /** @return array<string, mixed> */
     public function forUser(User $user, Sequence $sequence): array
@@ -126,11 +127,13 @@ final readonly class AuthorityQuery
         $credential = $connection?->isCredential() === true;
         $grant = $credential && $this->callerRefusal($version->workspace_id, $actor, $connection) !== null ? 'start_grant' : null;
         $mailboxes = array_column($standing['terms']->senders, 'mailbox_id', 'user_id');
+        $gaps = $this->delivery->gaps($version->workspace_id, array_intersect_key($mailboxes, array_flip($ownerIds)));
         $refusals = ['' => array_values(array_filter([$plan, $grant]))];
         foreach (array_unique($ownerIds) as $ownerId) {
             $refusals[$ownerId] = array_values(array_filter([
                 $plan,
                 $this->senderRefusal($standing, $ownerId, $mailboxes[$ownerId] ?? null),
+                $gaps[$ownerId] ?? null,
                 $credential && $ownerId !== $actor->id ? 'start_owner' : null,
                 $grant,
             ]));
@@ -307,8 +310,16 @@ final readonly class AuthorityQuery
             ];
         }, $candidates);
         usort($rows, static fn (array $a, array $b): int => [! $a['own'], ! $a['current'], $a['name']] <=> [! $b['own'], ! $b['current'], $b['name']]);
+        $detections = $this->delivery->detections($sequence->workspace_id, array_values(array_unique(array_column($rows, 'mailbox_id'))));
 
-        return $rows;
+        return array_map(static function (array $row) use ($detections): array {
+            $detection = $detections[$row['mailbox_id']] ?? ReplyDetection::of(null);
+
+            return [...$row, 'detection' => [
+                'state' => $detection->state, 'reason' => $detection->reason, 'since' => $detection->since, 'action' => $detection->action,
+                'canConfirm' => $row['own'] && $detection->action === 'confirm', 'seen' => $detection->seen,
+            ]];
+        }, $rows);
     }
 
     private function publishesUnattended(Sequence $sequence): bool

@@ -16,6 +16,7 @@ use Illuminate\Queue\Attributes\Queue;
 use Illuminate\Queue\Attributes\UniqueFor;
 use Illuminate\Queue\Middleware\Skip;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Date;
 use Relaticle\EmailIntegration\Actions\StartMailboxHistoryImportAction;
 use Relaticle\EmailIntegration\Enums\EmailAccountStatus;
 use Relaticle\EmailIntegration\Exceptions\MailHistoryExpired;
@@ -26,6 +27,7 @@ use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailRead;
 use Relaticle\EmailIntegration\Services\Contracts\MailServiceFactoryInterface;
+use Relaticle\EmailIntegration\Services\InboundCoverage;
 use Relaticle\EmailIntegration\Services\MailboxSyncTracker;
 use Relaticle\EmailIntegration\Services\SyncItemFailures;
 use Sentry\Laravel\Jobs\Middleware\SentryTracesSampleRate;
@@ -74,6 +76,7 @@ final class IncrementalEmailSyncJob implements ShouldBeUnique, ShouldQueue
         MailboxSyncTracker::markEmailStarted($account);
 
         $service = $mailFactory->make($account);
+        $fetchedAt = now();
 
         try {
             $delta = $service->fetchDelta($account->sync_cursor);
@@ -102,7 +105,12 @@ final class IncrementalEmailSyncJob implements ShouldBeUnique, ShouldQueue
             ->all();
 
         $newIds = array_values(array_diff($allIds, $storedIds));
-        $newIds = array_values(array_diff($newIds, SyncItemFailures::toSkip($account, StoreEmailJob::class, $newIds)));
+        $skipped = SyncItemFailures::toSkip($account, StoreEmailJob::class, $newIds);
+        $newIds = array_values(array_diff($newIds, $skipped));
+
+        if ($skipped !== []) {
+            InboundCoverage::gap($account, InboundCoverage::SKIPPED_ITEMS, $skipped);
+        }
 
         // Read state is per-viewer; the provider delta reflects the OWNER's mailbox,
         // so toggle only the owner's read rows (teammates' read state is untouched).
@@ -146,6 +154,7 @@ final class IncrementalEmailSyncJob implements ShouldBeUnique, ShouldQueue
         // With nothing left to store the delta is read-only state, so advance inline.
         if ($newIds === []) {
             $this->advanceCursor($account, $delta->newCursor);
+            InboundCoverage::advance($account, $fetchedAt);
 
             return;
         }
@@ -154,6 +163,7 @@ final class IncrementalEmailSyncJob implements ShouldBeUnique, ShouldQueue
 
         $accountId = (string) $account->getKey();
         $newCursor = $delta->newCursor;
+        $fetched = $fetchedAt->toIso8601String();
 
         Bus::batch(array_map(
             fn (string $messageId): StoreEmailJob => new StoreEmailJob($account, $messageId),
@@ -162,37 +172,51 @@ final class IncrementalEmailSyncJob implements ShouldBeUnique, ShouldQueue
             ->name("Incremental sync: {$account->email_address}")
             ->onQueue('emails-sync')
             ->allowFailures()
-            ->finally(static function (Batch $batch) use ($accountId, $newCursor): void {
-                $account = ConnectedAccount::query()->whereKey($accountId)->first();
-
-                if (! $account instanceof ConnectedAccount) {
-                    return;
-                }
-
-                // Keep the mailbox ACTIVE: email:incremental-sync dispatches for active
-                // accounts only, and the cursor stays put here, so the next run refetches
-                // exactly what failed. Parking it would end all future mail for this mailbox.
-                if ($batch->failedJobs > 0) {
-                    $account->update([
-                        'last_synced_at' => now(),
-                        'last_error' => "{$batch->failedJobs} email(s) could not be stored during sync.",
-                    ]);
-
-                    MailboxSyncTracker::markEmailFinished($account);
-
-                    return;
-                }
-
-                $account->update([
-                    'sync_cursor' => $newCursor,
-                    'last_synced_at' => now(),
-                    'status' => EmailAccountStatus::ACTIVE,
-                    'last_error' => null,
-                ]);
-
-                MailboxSyncTracker::markEmailFinished($account);
+            ->finally(static function (Batch $batch) use ($accountId, $newCursor, $newIds, $fetched): void {
+                self::settle($batch, $accountId, $newCursor, $newIds, $fetched);
             })
             ->dispatch();
+    }
+
+    /** @param  list<string>  $newIds */
+    private static function settle(Batch $batch, string $accountId, string $newCursor, array $newIds, string $fetched): void
+    {
+        $account = ConnectedAccount::query()->whereKey($accountId)->first();
+
+        if (! $account instanceof ConnectedAccount) {
+            return;
+        }
+
+        // Keep the mailbox ACTIVE: email:incremental-sync dispatches for active
+        // accounts only, and the cursor stays put here, so the next run refetches
+        // exactly what failed. Parking it would end all future mail for this mailbox.
+        if ($batch->failedJobs > 0) {
+            $account->update([
+                'last_synced_at' => now(),
+                'last_error' => "{$batch->failedJobs} email(s) could not be stored during sync.",
+            ]);
+
+            // Items the owner already confirmed keep failing until they are skipped. Coverage moves only when
+            // every item of the batch that is not stored is one of them, by id and never by count.
+            $stored = Email::query()->where('connected_account_id', $accountId)->whereIn('provider_message_id', $newIds)->pluck('provider_message_id')->all();
+            if (InboundCoverage::acknowledged($account, array_values(array_diff($newIds, $stored)))) {
+                InboundCoverage::advance($account, Date::parse($fetched));
+            }
+
+            MailboxSyncTracker::markEmailFinished($account);
+
+            return;
+        }
+
+        $account->update([
+            'sync_cursor' => $newCursor,
+            'last_synced_at' => now(),
+            'status' => EmailAccountStatus::ACTIVE,
+            'last_error' => null,
+        ]);
+        InboundCoverage::advance($account, Date::parse($fetched));
+
+        MailboxSyncTracker::markEmailFinished($account);
     }
 
     private function advanceCursor(ConnectedAccount $account, string $newCursor): void

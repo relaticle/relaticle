@@ -30,6 +30,7 @@ final readonly class PreparedStep
         public string $bodyPreview = '',
         public ?string $reviewedBy = null,
         public ?string $reviewedAt = null,
+        public bool $hasFooter = false,
     ) {}
 
     /** @param  array<string, array{value: mixed, text: ?string, state: string, field: ?string, number: ?int, protected: bool, fallback: bool}>  $values */
@@ -82,7 +83,7 @@ final readonly class PreparedStep
         return new self($stepId, (string) ($stored['subject'] ?? ''), (string) ($stored['body'] ?? ''), $stored['values'] ?? [],
             $stored['changes'] ?? [], $stored['reasons'] ?? [], revision: $stored['revision'] ?? null,
             accepted: $stored['accepted'] ?? [], preparedAt: $stored['prepared_at'] ?? null,
-            reviewedBy: $stored['reviewed_by'] ?? null, reviewedAt: $stored['reviewed_at'] ?? null);
+            reviewedBy: $stored['reviewed_by'] ?? null, reviewedAt: $stored['reviewed_at'] ?? null, hasFooter: ($stored['footer'] ?? false) === true);
     }
 
     public function held(): bool
@@ -153,6 +154,13 @@ final readonly class PreparedStep
         return clone($this, ['accepted' => $accepted, 'reviewedBy' => $by, 'reviewedAt' => $at]);
     }
 
+    public function withFooter(string $html): self
+    {
+        $signed = clone($this, ['body' => $this->body.$html, 'hasFooter' => true]);
+
+        return $this->revision === null ? $signed : clone($signed, ['revision' => $signed->digest()]);
+    }
+
     public function frozen(string $at): self
     {
         return clone($this, ['revision' => $this->digest(), 'preparedAt' => $at, 'changes' => [], 'reasons' => []]);
@@ -165,6 +173,7 @@ final readonly class PreparedStep
             'revision' => $this->revision, 'subject' => $this->subject, 'body' => $this->body, 'values' => $this->values,
             'prepared_at' => $this->preparedAt, 'changes' => $this->changes, 'reasons' => $this->reasons,
             'hold' => $this->hold(), 'accepted' => $this->accepted, 'reviewed_by' => $this->reviewedBy, 'reviewed_at' => $this->reviewedAt,
+            ...($this->hasFooter ? ['footer' => true] : []),
         ];
     }
 

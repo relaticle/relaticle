@@ -39,4 +39,5 @@ return [
     'to_address' => 'Adresse',
     'followed' => 'Fiche suivie',
     'restarts' => 'Recommence après l’inscription terminée',
+    'notice' => 'Remarque',
 ];

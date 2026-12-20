@@ -38,7 +38,7 @@ final readonly class SequenceOperation
     public const array WRITES = [self::SAVE, self::PUBLISH, self::ENROLL, self::COMMAND];
 
     /** @var list<string> */
-    public const array COMMANDS = ['sent', 'no_answer', 'reached', 'completed', 'skipped', 'paused', 'resumed', 'stopped', 'reassigned'];
+    public const array COMMANDS = ['sent', 'no_answer', 'reached', 'completed', 'skipped', 'paused', 'resumed', 'stopped', 'reassigned', 'opted_out'];
 
     public const int MAX_RECORDS = 25;
 

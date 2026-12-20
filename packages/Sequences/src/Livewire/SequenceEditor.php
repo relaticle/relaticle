@@ -12,7 +12,9 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Relaticle\EmailIntegration\Actions\ConfirmInboundCheck;
 use Relaticle\EmailIntegration\EmailIntegrationServiceProvider;
+use Relaticle\EmailIntegration\Exceptions\InboundGapChanged;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\EmailTemplate;
 use Relaticle\Sequences\Actions\ActivatePlan;
@@ -227,6 +229,16 @@ final class SequenceEditor extends Component
     {
         $this->resetValidation();
         $revoke->execute($this->user(), MailboxConsent::query()->where('sequence_id', $this->sequence()->id)->findOrFail($consentId));
+    }
+
+    public function confirmMailbox(string $mailboxId, string $seen, ConfirmInboundCheck $confirm): void
+    {
+        $this->resetValidation();
+        try {
+            $confirm->execute($this->user(), $mailboxId, $seen);
+        } catch (InboundGapChanged) {
+            $this->addError("mailbox.$mailboxId", __('sequences::authority.gap_changed'));
+        }
     }
 
     public function exception(Throwable $e): void

@@ -61,6 +61,13 @@ use Relaticle\EmailIntegration\Services\MailboxSyncTracker;
  * @property string|null $history_import_batch_id
  * @property string|null $history_import_notified_batch_id
  * @property EmailPrivacyTier|null $sharing_tier
+ * @property CarbonInterface|null $inbound_covered_at
+ * @property string|null $inbound_gap_reason
+ * @property CarbonInterface|null $inbound_gap_at
+ * @property list<string>|null $inbound_gap_items
+ * @property string|null $inbound_checked_by
+ * @property CarbonInterface|null $inbound_checked_at
+ * @property list<string>|null $inbound_checked_items
  */
 #[Fillable([
     'workspace_id',
@@ -93,6 +100,13 @@ use Relaticle\EmailIntegration\Services\MailboxSyncTracker;
     'sync_sent',
     'daily_send_limit',
     'hourly_send_limit',
+    'inbound_covered_at',
+    'inbound_gap_reason',
+    'inbound_gap_at',
+    'inbound_gap_items',
+    'inbound_checked_by',
+    'inbound_checked_at',
+    'inbound_checked_items',
 ])]
 final class ConnectedAccount extends Model
 {
@@ -729,6 +743,11 @@ final class ConnectedAccount extends Model
             'calendar_push_verification_token' => 'encrypted',
             'daily_send_limit' => 'integer',
             'hourly_send_limit' => 'integer',
+            'inbound_covered_at' => 'datetime',
+            'inbound_gap_at' => 'datetime',
+            'inbound_gap_items' => 'array',
+            'inbound_checked_at' => 'datetime',
+            'inbound_checked_items' => 'array',
         ];
     }
 }

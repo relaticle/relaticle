@@ -19,6 +19,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Relaticle\Sequences\Actions\OptOutRun;
 use Relaticle\Sequences\Actions\PauseRun;
 use Relaticle\Sequences\Actions\ReassignStep;
 use Relaticle\Sequences\Actions\ResolveStep;
@@ -28,6 +29,7 @@ use Relaticle\Sequences\Data\StepOutcome;
 use Relaticle\Sequences\Filament\Pages\EditSequence;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\Sequence;
+use Relaticle\Sequences\Queries\DeliveryQuery;
 use Relaticle\Sequences\Queries\EnrollmentPreviewQuery;
 
 final class StepControls extends Component
@@ -83,6 +85,7 @@ final class StepControls extends Component
                 'paused' => resolve(PauseRun::class)->execute($actor, $row, $this->stepId, $this->reason, $this->requestId, $this->revision),
                 'resumed' => resolve(ResumeRun::class)->execute($actor, $row, $this->stepId, $row->pendingSignal() === null ? $this->date($row) : null, $this->requestId, $this->revision),
                 'reassigned' => resolve(ReassignStep::class)->execute($actor, $row, $this->stepId, $this->assignee, $this->requestId, $this->revision),
+                'opted_out' => resolve(OptOutRun::class)->execute($actor, $row, $this->stepId, $this->requestId, $this->revision),
                 default => resolve(ResolveStep::class)->execute($actor, $row, $this->stepId,
                     new StepOutcome($result, $result === 'skipped' ? null : $this->date($row), $this->revision, $this->taskId), $this->requestId),
             };
@@ -114,6 +117,8 @@ final class StepControls extends Component
             'sequence' => $sequence, 'step' => $step, 'state' => $row->run->state, 'zone' => $definition->timezone,
             'needsOutcome' => $row->progressState() === 'outcome_needed', 'matchNeeded' => $row->pendingSignal() !== null, 'hold' => in_array($hold, Enrollment::HOLDS, true) ? $hold : null, 'automation' => $row->automationHold(),
             'recipient' => $this->progress ? null : $previews->recipientLabel($actor, $row), 'address' => $row->address,
+            'suppressed' => $row->address !== null && resolve(DeliveryQuery::class)->suppressed($row->workspace_id, [$row->address]) !== [],
+            'canSkip' => $row->canSkipHeld($step),
             'url' => $editable ? EditSequence::getUrl(['sequenceId' => $sequence->id, 'enrollment' => $row->id]) : null,
             'members' => User::query()->memberOf($actor->currentWorkspace)->orderBy('name')->pluck('name', 'id'),
             'canAct' => $live && $editable && $actor->can('create', Task::class),

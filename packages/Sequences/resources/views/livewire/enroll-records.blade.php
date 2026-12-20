@@ -238,7 +238,7 @@
                                         <span class="block truncate text-xs text-gray-500 dark:text-gray-400">{{ $row->recipient && $row->recipient->id !== $id ? $row->people[$row->recipient->id] : CrmEntity::from($sources[$id])->label() }}</span>
                                     @endif
                                 </div>
-                                <span class="text-xs text-gray-600 dark:text-gray-300" title="{{ implode(' ', $row->reasons) }}">{{ __('sequences::enroll.'.$row->disposition()) }}</span>
+                                <span class="text-xs text-gray-600 dark:text-gray-300" title="{{ implode(' ', [...$row->reasons, ...$row->notices]) }}">{{ __('sequences::enroll.'.$row->disposition()) }}</span>
                                 <button type="button" class="fi-filter-ghost fi-set relative shrink-0 px-1!" data-remove="{{ $id }}" wire:click="remove('{{ $id }}')" aria-label="{{ __('sequences::enroll.remove', ['name' => $row->name]) }}">
                                     <x-filament::icon icon="lucide-x" />
                                 </button>

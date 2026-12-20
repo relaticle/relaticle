@@ -66,7 +66,8 @@ beforeEach(function (): void {
         return $member;
     };
     $this->mailbox = fn (User $user, array $state = []): ConnectedAccount => ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
-        'workspace_id' => $this->workspace->id, 'user_id' => $user->id, 'email_address' => Str::slug($user->name).'@acme.test', ...$state,
+        'workspace_id' => $this->workspace->id, 'user_id' => $user->id, 'email_address' => Str::slug($user->name).'@acme.test',
+        'sync_cursor' => 'cursor', 'inbound_covered_at' => now(), ...$state,
     ]));
     $this->account = ($this->mailbox)($this->owner);
     $this->auto = (string) Str::ulid();
@@ -525,6 +526,7 @@ it('changes nothing about who sends when a reminder task is reassigned', functio
     ($this->as)($teammate);
     livewire(StepControls::class, ['enrollmentId' => $enrollment->id, 'taskId' => $task->id])->call('apply', 'completed')->assertHasNoErrors();
     $this->travelTo('2027-01-06 09:00:00');
+    $this->account->update(['inbound_covered_at' => now()]);
     ($this->due)();
 
     $stored = Enrollment::query()->findOrFail($enrollment->id);
@@ -706,7 +708,7 @@ it('lists an earlier version that is still approved, lets an owner or admin revo
         ->assertSee(__('sequences::authority.superseded'))->assertDontSee(__('sequences::authority.plan_revoked'));
     ($this->agent)();
     expect($this->getJson("/api/v1/sequences/runs?enrollment_id=$enrollment->id")->assertOk()->json('data.0.automation_hold'))
-        ->toBe(['reason' => 'plan_revoked', 'detail' => __('sequences::authority.superseded')])
+        ->toBe(['reason' => 'plan_revoked', 'detail' => __('sequences::authority.superseded'), 'recovery' => null])
         ->and($this->getJson("/api/v1/sequences/{$this->sequence->id}")->assertOk()->json('data.automation'))->toBe('tasks');
 });
 
@@ -869,6 +871,7 @@ it('releases a run from its connection when it is resumed in the app', function 
     livewire(StepControls::class, ['enrollmentId' => $enrollment->id])->set('date', '2027-01-04T10:00')->call('apply', 'resumed')->assertHasNoErrors();
     DB::table('personal_access_tokens')->delete();
     $this->travelTo('2027-01-04 10:00:00');
+    $this->account->update(['inbound_covered_at' => now()]);
     ($this->due)();
 
     expect(($this->credential)($enrollment))->toBe([null, null, null])

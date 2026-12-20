@@ -50,7 +50,7 @@ final readonly class ChangeEnrollment
                 || ($revision !== null && $run->events()->count() !== $revision)) {
                 throw ValidationException::withMessages(['stale' => __('sequences::work.stale')]);
             }
-            if (! in_array($event, ['paused', 'stopped', ...array_values(Enrollment::EXITS)], true)) {
+            if (! in_array($event, ['paused', 'stopped', 'opted_out', 'bounced', ...array_values(Enrollment::EXITS)], true)) {
                 $this->checkAccess($actor, $row, $event);
             }
 

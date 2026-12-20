@@ -12,6 +12,7 @@ use Google\Service\Gmail\MessagePart;
 use Google\Service\Gmail\MessagePartHeader;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
+use Relaticle\EmailIntegration\Data\DeliveryReport;
 use Relaticle\EmailIntegration\Data\FetchedEmailData;
 use Relaticle\EmailIntegration\Data\MailBackfillPage;
 use Relaticle\EmailIntegration\Data\MailDeltaResult;
@@ -143,6 +144,7 @@ final readonly class GmailService implements MailServiceInterface
         $referencedContentIds = $this->extractReferencedContentIds(($bodyHtml ?? '').' '.($bodyText ?? ''));
         $attachments = $this->extractAttachments($payload, $referencedContentIds);
         $participants = $this->extractParticipants($headers);
+        $status = $this->deliveryStatus($payload);
 
         return new FetchedEmailData(
             providerMessageId: $message->getId(),
@@ -166,6 +168,7 @@ final readonly class GmailService implements MailServiceInterface
                 $headers->map(fn (MessagePartHeader $header): string => (string) $header->getValue())->all(),
                 collect($participants)->firstWhere('role', EmailParticipantRole::FROM->value)['email_address'] ?? '',
             ),
+            report: $status === null ? null : DeliveryReport::fromStatus($status),
         );
     }
 
@@ -625,6 +628,25 @@ final readonly class GmailService implements MailServiceInterface
         }
 
         return null;
+    }
+
+    // Gmail may hand the RFC 3464 fields as the body of the status part, or parsed into the headers and body of its child parts.
+    private function deliveryStatus(MessagePart $payload): ?string
+    {
+        if ($payload->getMimeType() !== 'message/delivery-status') {
+            return array_find(
+                array_map($this->deliveryStatus(...), $payload->getParts()),
+                static fn (?string $status): bool => $status !== null,
+            );
+        }
+
+        $decode = static fn (MessagePart $part): string => base64_decode(strtr((string) $part->getBody()->getData(), '-_', '+/'));
+        $groups = array_map(static fn (MessagePart $part): string => implode("\n", array_map(
+            static fn (MessagePartHeader $header): string => $header->getName().': '.$header->getValue(),
+            $part->getHeaders(),
+        ))."\n\n".$decode($part), $payload->getParts());
+
+        return trim($decode($payload)."\n\n".implode("\n\n", $groups));
     }
 
     /**

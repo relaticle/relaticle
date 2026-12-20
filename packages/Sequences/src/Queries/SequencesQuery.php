@@ -14,6 +14,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use Relaticle\EmailIntegration\Data\AgentConnection;
+use Relaticle\Sequences\Data\AutomationHold;
 use Relaticle\Sequences\Data\PreparedStep;
 use Relaticle\Sequences\Data\SequenceOperation;
 use Relaticle\Sequences\Data\Step;
@@ -21,6 +22,7 @@ use Relaticle\Sequences\Data\Variable;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\Sequence;
 use Relaticle\Sequences\Models\SequenceSignal;
+use Relaticle\Sequences\Models\SequenceSuppression;
 use Relaticle\Sequences\Models\SequenceVersion;
 
 final readonly class SequencesQuery
@@ -30,6 +32,7 @@ final readonly class SequencesQuery
         private VariableValuesQuery $variables,
         private StageOptionsQuery $stages,
         private AuthorityQuery $authority,
+        private DeliveryQuery $delivery,
     ) {}
 
     /**
@@ -47,8 +50,11 @@ final readonly class SequencesQuery
 
                 return array_map(fn (Sequence $row): array => $this->sequence($row, automation: $states[$row->id]), $rows);
             }),
-            SequenceOperation::RUNS => $this->page($this->runs($user, $input), $input,
-                fn (array $rows): array => array_map(fn (Enrollment $row): array => $this->run($user, $row), $rows)),
+            SequenceOperation::RUNS => $this->page($this->runs($user, $input), $input, function (array $rows) use ($user): array {
+                $suppressed = $rows === [] ? [] : $this->delivery->suppressed($rows[0]->workspace_id, array_map(static fn (Enrollment $row): ?string => $row->address, $rows));
+
+                return array_map(fn (Enrollment $row): array => $this->run($user, $row, $suppressed), $rows);
+            }),
             SequenceOperation::GET => ['data' => [[
                 ...$this->sequence($this->find($user, (string) $input['sequence_id']), detail: true),
                 'variables' => array_values(array_map(static fn (Variable $variable): array => $variable->toArray(), $this->variables->catalog($user->currentWorkspace))),
@@ -111,8 +117,11 @@ final readonly class SequencesQuery
         return ['automation' => $state, 'automation_note' => $notes === [] ? null : implode(' ', $notes)];
     }
 
-    /** @return array<string, mixed> */
-    public function run(User $user, Enrollment $row): array
+    /**
+     * @param  array<string, SequenceSuppression>|null  $suppressed  the suppressed addresses of the page, looked up once
+     * @return array<string, mixed>
+     */
+    public function run(User $user, Enrollment $row, ?array $suppressed = null): array
     {
         $run = $row->run;
         $step = $row->remaining($row->definition())[0];
@@ -132,18 +141,25 @@ final readonly class SequencesQuery
             'owner_id' => $row->owner_id,
             'assignee_id' => $row->assignee($step),
             'recipient_id' => $row->recipient_id,
+            'address' => $row->address,
             'version_id' => $run->version_id,
             'state' => $row->progressState(),
             'ended' => $row->ended_at !== null,
             'revision' => $run->events()->count(),
             'step_id' => $step->id,
             'step' => $step->toArray(),
-            'outcomes' => $run->state === 'open' ? $step->outcomes() : [],
+            'outcomes' => match (true) {
+                $run->state === 'open' => $step->outcomes(),
+                $row->canSkipHeld($step) => ['skipped'],
+                default => [],
+            },
             'planned_at' => $run->steps->firstWhere('step_id', $step->id)?->planned_at?->toIso8601String(),
             'message' => isset($prepared['revision']) ? Arr::only($prepared, ['subject', 'body', 'prepared_at']) : null,
             'hold' => $hold instanceof PreparedStep ? ['changes' => $hold->changeTexts(), 'reasons' => $hold->reasonTexts()] : null,
             'match' => $this->match($row),
-            'automation_hold' => $automation === null ? null : ['reason' => $automation, 'detail' => $detail],
+            'automation_hold' => $automation === null ? null : ['reason' => $automation, 'detail' => $detail, 'recovery' => AutomationHold::recovery($automation)],
+            'wait' => $row->waitReason(),
+            'suppressed' => isset(($suppressed ?? $this->delivery->suppressed($row->workspace_id, [$row->address]))[(string) $row->address]),
         ];
     }
 
@@ -195,6 +211,7 @@ final readonly class SequencesQuery
             'name' => $preview->name,
             'disposition' => $preview->disposition(),
             'reasons' => $preview->reasons,
+            'notices' => $preview->notices,
             'overlap' => $preview->overlap,
             'restart_after' => $preview->restartId,
             'existing_id' => $preview->existingId,

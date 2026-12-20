@@ -25,7 +25,7 @@ use Throwable;
 
 final readonly class ProcessSignal
 {
-    public function __construct(private ActAsSystem $system, private CloseReminder $close) {}
+    public function __construct(private ActAsSystem $system, private CloseReminder $close, private ProcessDeliveryReport $reports) {}
 
     public function execute(string $workspaceId, string $signalId): void
     {
@@ -43,13 +43,20 @@ final readonly class ProcessSignal
                     return;
                 }
 
+                if ($signal->kind === SequenceSignal::BOUNCE) {
+                    $this->reports->execute($workspace, $signal);
+                    $signal->update(['processed_at' => now()]);
+
+                    return;
+                }
+                $exit = Enrollment::EXITS[$signal->kind];
                 [$ids, $doubt] = match ($signal->kind) {
                     SequenceSignal::REPLY => $this->replied($signal),
                     SequenceSignal::MEETING => $this->met($signal),
                     default => [$this->moved($signal), null],
                 };
                 foreach ($ids as $id) {
-                    $this->apply($workspace, $signal, $id, $doubt);
+                    $this->apply($workspace, $signal, $id, $exit, $doubt);
                 }
                 $signal->update(['processed_at' => now()]);
             });
@@ -103,7 +110,7 @@ final readonly class ProcessSignal
             ->filter(static fn (Enrollment $row): bool => in_array($signal->data['to'], $row->definition()->exitStages, true))->pluck('id')->all());
     }
 
-    private function apply(Workspace $workspace, SequenceSignal $signal, string $enrollmentId, ?string $doubt): void
+    private function apply(Workspace $workspace, SequenceSignal $signal, string $enrollmentId, string $exit, ?string $doubt): void
     {
         $row = Enrollment::query()->whereNull('ended_at')->lockForUpdate()->find($enrollmentId);
         $run = $row?->run()->lockForUpdate()->first();
@@ -116,13 +123,13 @@ final readonly class ProcessSignal
         $step = $run->step_id;
         if ($doubt === null) {
             $this->cancelReminder($workspace, $row);
-            $row->end(Enrollment::EXITS[$signal->kind]);
+            $row->end($exit);
         } else {
             $run->suspend("match:$signal->id");
         }
         $run->events()->create([
             'workspace_id' => $workspace->id, 'step_id' => $step, 'event_key' => $key, 'actor_id' => $signal->actor_id, 'source' => $signal->source,
-            'reason' => $doubt === null ? Enrollment::EXITS[$signal->kind] : 'match', 'detail' => $doubt, 'occurred_at' => now(),
+            'reason' => $doubt === null ? $exit : 'match', 'detail' => $doubt, 'occurred_at' => now(),
         ]);
     }
 

@@ -6,12 +6,14 @@ namespace Relaticle\Sequences\Actions;
 
 use App\Models\Scopes\WorkspaceScope;
 use App\Models\User;
+use App\Models\Workspace;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Relaticle\Sequences\Data\PreparedStep;
 use Relaticle\Sequences\Data\Step;
 use Relaticle\Sequences\Data\VariableContext;
+use Relaticle\Sequences\Http\UnsubscribeLink;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\Sequence;
 use Relaticle\Sequences\Queries\EnrollmentPreviewQuery;
@@ -41,12 +43,22 @@ final readonly class PrepareStep
             $context = VariableContext::forRun($row, $owner, $row->definition()->timezone, $steps);
             $values = $this->values->values($user, $context, $steps, $stepId)[$stepId] ?? [];
             $prepared = $this->compared($row, PreparedStep::render($step, $values), $values);
+            if ($step->isUnattended() && $row->address !== null && ! $prepared->held() && ! $prepared->hasFooter) {
+                $prepared = $prepared->withFooter($this->footer($owner, $user->currentWorkspace, $row->address));
+            }
             if ($prepared->toArray() !== ($row->prepared[$stepId] ?? null)) {
                 $row->update(['prepared' => [...($row->prepared ?? []), $stepId => $prepared->toArray()]]);
             }
 
             return $prepared;
         });
+    }
+
+    private function footer(?User $owner, Workspace $workspace, string $address): string
+    {
+        $text = e(__('sequences::work.unsubscribe_footer', locale: $owner?->preferredLocale()));
+
+        return '<p data-sequence-unsubscribe><a href="'.e(UnsubscribeLink::for($workspace, $address)).'">'.$text.'</a></p>';
     }
 
     /** @param  array<string, array{value: mixed, text: ?string, state: string, field: ?string, number: ?int, protected: bool, fallback: bool}>  $values */

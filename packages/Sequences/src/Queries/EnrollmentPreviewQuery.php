@@ -37,7 +37,7 @@ use Relaticle\Sequences\Timing\StepSchedule;
 
 final readonly class EnrollmentPreviewQuery
 {
-    public function __construct(private StepSchedule $schedule, private VariableValuesQuery $values, private MembersQuery $members, private AuthorityQuery $authority) {}
+    public function __construct(private StepSchedule $schedule, private VariableValuesQuery $values, private MembersQuery $members, private AuthorityQuery $authority, private DeliveryQuery $delivery) {}
 
     public function preview(User $user, SequenceVersion $version, EnrollmentInput $input, ?AgentConnection $connection = null): EnrollmentPreview
     {
@@ -122,7 +122,33 @@ final readonly class EnrollmentPreviewQuery
                 $owner, $definition, $anchor->setTimestamp($input->previewAt ?? $anchor->timestamp), [...$issues, ...$refused], $outreach);
         }
 
-        return $this->withHistory($version, $inputs, $previews);
+        return $this->withHistory($version, $inputs, $this->withDelivery($version, $previews));
+    }
+
+    /**
+     * @param  array<string, EnrollmentPreview>  $previews
+     * @return array<string, EnrollmentPreview>
+     */
+    private function withDelivery(SequenceVersion $version, array $previews): array
+    {
+        $addresses = array_filter(array_column($previews, 'address'));
+        $suppressed = $this->delivery->suppressed($version->workspace_id, $addresses);
+        $unattended = AuthorityQuery::isUnattended($version->definition);
+        $checks = $unattended ? $this->delivery->awaitingCheck($version->workspace_id, $addresses) : [];
+        foreach ($previews as $key => $preview) {
+            $isSuppressed = $preview->address !== null && isset($suppressed[$preview->address]);
+            if (! $unattended) {
+                $previews[$key] = $isSuppressed ? $preview->noticed(__('sequences::work.suppressed_notice')) : $preview;
+
+                continue;
+            }
+            $previews[$key] = $preview->refused(...array_map(static fn (string $reason): string => __("sequences::authority.$reason"), array_filter([
+                $isSuppressed ? 'suppressed' : null,
+                in_array($preview->address, $checks, true) ? 'reply_check' : null,
+            ])));
+        }
+
+        return $previews;
     }
 
     /**

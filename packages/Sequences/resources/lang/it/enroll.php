@@ -39,4 +39,5 @@ return [
     'to_address' => 'Indirizzo',
     'followed' => 'Record seguito',
     'restarts' => 'Ricomincia dopo l’iscrizione terminata',
+    'notice' => 'Avviso',
 ];
