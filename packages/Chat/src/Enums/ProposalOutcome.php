@@ -55,14 +55,6 @@ enum ProposalOutcome: string
         };
     }
 
-    public function leadsText(): bool
-    {
-        return match ($this) {
-            self::NotSent => true,
-            self::Applied, self::LeftOut, self::Discarded, self::Expired, self::Replaced => false,
-        };
-    }
-
     public function canProposeAgain(): bool
     {
         return match ($this) {
@@ -123,7 +115,7 @@ enum ProposalOutcome: string
 
     /**
      * @return array{
-     *     outcomes: array<string, array{icon: string, label: string, verb: string, leads: bool, again: bool}>,
+     *     outcomes: array<string, array{icon: string, label: string, verb: string, again: bool}>,
      *     head: array{one: string, other: string},
      *     changes: array{one: string, other: string},
      *     justNow: string,
@@ -139,7 +131,6 @@ enum ProposalOutcome: string
                     'icon' => svg($outcome->icon(), "size-4 shrink-0 {$outcome->iconClass()}")->toHtml(),
                     'label' => $outcome->label(),
                     'verb' => $outcome->verb(),
-                    'leads' => $outcome->leadsText(),
                     'again' => $outcome->canProposeAgain(),
                 ]])
                 ->all(),

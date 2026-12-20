@@ -1231,7 +1231,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
     // per entry, and an update row paints the value it replaces alongside it.
     fieldCopyText(field) {
         const values = Array.isArray(field?.values) ? field.values : [];
-        const value = values.length > 0 && (field?.type === 'badges' || field?.type === 'link')
+        const value = values.length > 0
             ? values.join(', ')
             : String(field?.new ?? field?.value ?? '');
 
@@ -1273,7 +1273,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
             const button = document.createElement('button');
             button.type = 'button';
             button.dataset.codeCopy = '';
-            button.className = 'chat-icon-button absolute end-1.5 top-1.5 bg-[var(--surface-subtle-bg)]/85 backdrop-blur-xs dark:bg-gray-950/85';
+            button.className = 'chat-icon-button absolute end-1.5 top-1.5 bg-[var(--surface-subtle-bg)]/85 hover:bg-[var(--surface-control-hover-bg)] backdrop-blur-xs dark:bg-gray-950/85 dark:hover:bg-[var(--surface-control-hover-bg)]';
             this.showCodeCopyState(button, false);
             button.addEventListener('click', () => this.copyCode(pre, button));
 
@@ -1609,6 +1609,8 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         if (group.actions.length < 2) return '';
 
         if (!this.receiptApplied(group)) {
+            if (!this.receiptSettled(group)) return '';
+
             const records = group.actions.reduce((sum, a) => sum + Math.max(1, this.batchItems(a).length), 0);
 
             return [this.outcomeVerb(this.settledOutcome(group)), this.plural(this.proposalTexts.changes, records), this.relativeWhen(this.lastResolvedAt(group.actions))].join(' · ');
@@ -1669,7 +1671,8 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
     },
 
     canProposeAgain(group) {
-        return !!this.proposalTexts.outcomes[this.settledOutcome(group)]?.again
+        return this.receiptSettled(group)
+            && !!this.proposalTexts.outcomes[this.settledOutcome(group)]?.again
             && !this.hasPendingProposal
             && !this.isStreaming
             && this.latestDecidedGroupKey() === group.key;
@@ -1680,9 +1683,8 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         this.sendNextStep({ prompt: this.proposalTexts.proposeAgainPrompt.replace(':summary', () => summary) });
     },
 
-    // The line a decided step prints in its receipt, as data (outcome key, verb,
-    // chip, label, meta) so the template carries no per-outcome branching. Applied
-    // and undone lines share one shape: what happened, to which record, and what it set.
+    // Normalized receipt line data (outcome, verb, chip, label, meta) so the template
+    // carries no per-outcome branching.
     receiptLines(action, group = null) {
         if (action.status === 'pending') return [];
         const inPlan = !!group && group.actions.length > 1;
@@ -1712,8 +1714,10 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         const asChip = items.length === 0 && !!name && !!window.ChatModules.recordChipIcon(type);
         let label = asChip ? '' : [receipt.noun, name].filter(Boolean).join(' ');
 
-        if (items.length > 0) label = `${items.length} ${items.length === 1 ? receipt.plural?.one : receipt.plural?.other}`;
-        else if (!name) label = action.display?.summary ?? '';
+        if (items.length > 0) {
+            const noun = items.length === 1 ? receipt.plural?.one : receipt.plural?.other;
+            label = noun ? `${items.length} ${noun}` : (action.display?.summary ?? '');
+        } else if (!name) label = action.display?.summary ?? '';
 
         const inline = items.length === 0 && !inPlan ? this.inlineValue(action) : '';
         const metaFor = (compact) => [
@@ -1742,7 +1746,8 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         const receipt = this.proposalTexts.receipts[action.entity_type] ?? {};
         const fields = action.display?.fields;
         const record = action.record?.url ? action.record : null;
-        const name = this.displayValue(this.recordName(action)) || action.display?.summary || '';
+        const name = this.displayValue(this.recordName(action));
+        const summary = action.display?.summary || '';
         const type = this.recordType(action);
         const deleted = action.operation === 'delete';
         const showChip = (!!record || deleted) && !!name && !!window.ChatModules.recordChipIcon(type);
@@ -1762,7 +1767,11 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
             expandable: !inline && this.hasDetails(action),
             verb: receipt.verbs?.[action.operation] ?? '',
             chip: showChip ? { label: name, url: deleted ? null : record.url, type } : null,
-            label: showChip ? '' : (deleted ? [receipt.noun, name].filter(Boolean).join(' ') : name),
+            label: showChip
+                ? ''
+                : (name
+                    ? (deleted ? [receipt.noun, name].filter(Boolean).join(' ') : name)
+                    : (deleted && action.entity_type === 'sample_data' && receipt.noun ? receipt.noun : summary)),
             meta: metaFor(false),
             metaCompact: metaFor(true),
         };
@@ -1860,7 +1869,9 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         const template = this.proposalTexts.planLabel;
         if (!template || !text) return text;
 
-        return text.replace(planLabelPattern(template), '$1');
+        const pattern = planLabelPattern(template);
+
+        return text.split(', ').map((part) => part.replace(pattern, '$1')).join(', ');
     },
 
     // The rows an opened receipt shows: what the line does not already say, and never an empty or "(none)" value
@@ -1884,9 +1895,8 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         });
     },
 
-    // A line opens only when opening shows something it does not already say.
-    // A one-record create whose details would hold one short built-in value (a company, a role) says it on the line;
-    // an attribute value keeps its icon and label behind the chevron, since a bare date or amount says nothing.
+    // Inline one short built-in value on a single-record create; attribute values stay
+    // behind the chevron because a bare date or amount needs its label.
     inlineValue(action) {
         if (action.operation !== 'create' || this.batchItems(action).length > 0) return '';
 
@@ -1911,8 +1921,9 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         if (items.length > 0) {
             const ownRows = items.some((item) => this.itemDetailFields(item, action).length > 0);
             const links = items.some((_, index) => this.itemResult(action, index)?.record?.url);
+            const skipped = items.some((_, index) => this.isSkipped(action, index));
 
-            return ownRows || links || this.shownSharedFields(action).length > 0 || items.length > 2;
+            return ownRows || links || skipped || this.shownSharedFields(action).length > 0 || items.length > 2;
         }
 
         const rows = this.detailFields(action.display?.fields, action);
@@ -1923,6 +1934,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
     // Like the pending card: an icon stands in for a label it names alone, while
     // choices, yes or no, the owner and every update change keep their label.
     showsFieldLabel(field, fields, action) {
+        if (field.icon && action.operation !== 'update') return false;
         if (action.operation === 'update' || !window.ATTRIBUTE_ICONS?.[field.attribute_icon]) return true;
         if (['badges', 'boolean'].includes(field.type) || field.code === 'account_owner_id') return true;
 
@@ -2030,7 +2042,8 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         return this.detailFields(item.fields, action, this.proposalItemLabel(item, action) || item.summary)
             .filter((field) => !(shared.has(field.label) && !shared.get(field.label)))
             .filter((field) => !(field.group && groups.size === 1))
-            .map((field) => (shared.get(field.label) ? Object.fromEntries(Object.entries(field).filter(([key]) => !['new', 'values'].includes(key))) : field));
+            .map((field) => (shared.get(field.label) ? Object.fromEntries(Object.entries(field).filter(([key]) => !['new', 'values'].includes(key))) : field))
+            .filter((field) => (field.old !== null && field.old !== undefined && String(field.old) !== '') || this.fieldValues(field).length > 0);
     },
 
     // A batch item's display title holds the operation ("Create Task"), so the

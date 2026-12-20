@@ -16,9 +16,15 @@
                 :data-left-out="isExcluded({{ $excluded }}, field) ? 'true' : 'false'"
                 :title="showsFieldLabel(field, rows, action) ? null : field.label"
             >
-                <template x-if="window.ATTRIBUTE_ICONS?.[field.attribute_icon]">
+                <template x-if="!field.icon && window.ATTRIBUTE_ICONS?.[field.attribute_icon]">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="size-3.5 shrink-0 self-center text-gray-400 dark:text-gray-500" aria-hidden="true" data-attribute-icon>
                         <path stroke-linecap="round" stroke-linejoin="round" :d="window.ATTRIBUTE_ICONS[field.attribute_icon]"></path>
+                    </svg>
+                </template>
+
+                <template x-if="field.icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="size-3.5 shrink-0 self-center text-gray-400 dark:text-gray-500" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" :d="field.icon"></path>
                     </svg>
                 </template>
 

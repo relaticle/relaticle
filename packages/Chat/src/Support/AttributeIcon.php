@@ -80,13 +80,19 @@ final readonly class AttributeIcon
                     ->mapWithKeys(fn (CustomAttribute $field): array => [$field->code => CustomAttributeType::tryFrom($field->type)?->icon()])
                     ->all()
                 : [],
-            $entity->titleKey() => FilterFieldCatalog::columnIcon('title'),
+            $entity->titleKey() => $entity === ProposalEntity::WorkspaceInvitation
+                ? 'lucide-mail'
+                : FilterFieldCatalog::columnIcon('title'),
             'account_owner_id' => FilterFieldCatalog::columnIcon('accountOwner.name'),
         ];
         $byLabel = $this->labelIcons($entity);
 
         return array_map(function (mixed $row) use ($byCode, $byLabel): mixed {
             if (! is_array($row)) {
+                return $row;
+            }
+
+            if (is_string($row['icon'] ?? null) && $row['icon'] !== '') {
                 return $row;
             }
 
@@ -145,6 +151,7 @@ final readonly class AttributeIcon
         }
 
         return [
+            $entity->titleLabel() => FilterFieldCatalog::columnIcon('title'),
             ...$icons,
             __('Company') => CrmEntity::Company->icon(),
             __('Linked companies') => CrmEntity::Company->icon(),
@@ -153,7 +160,6 @@ final readonly class AttributeIcon
             __('Linked opportunities') => CrmEntity::Opportunity->icon(),
             __('Assignees') => FilterFieldCatalog::columnIcon('assignees.name'),
             __('Account Owner') => FilterFieldCatalog::columnIcon('accountOwner.name'),
-            $entity->titleLabel() => FilterFieldCatalog::columnIcon('title'),
         ];
     }
 }

@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Lang;
 use Laravel\Pennant\Feature;
 use Relaticle\Chat\Enums\ProposalEntity;
 use Relaticle\Chat\Services\Tools\ProposalDisplayBuilder;
+use Relaticle\Chat\Support\AttributeIcon;
 
 mutates(ProposalDisplayBuilder::class);
 
@@ -65,6 +66,23 @@ it('gives each row the icon of its field, as the record page does', function ():
         'Linked people' => 'lucide-user',
         'Domains' => 'lucide-globe',
     ]);
+
+    $invite = resolve(ProposalDisplayBuilder::class)->build($this->user, ProposalEntity::WorkspaceInvitation, [
+        'email' => 'dana@example.com',
+    ], [['label' => 'Role', 'value' => 'Member']]);
+
+    expect(collect($invite['fields'])->mapWithKeys(fn (array $row): array => [$row['label'] => $row['attribute_icon'] ?? null])->all())->toBe([
+        'Email' => 'lucide-mail',
+        'Role' => 'lucide-shield',
+    ]);
+
+    $annotated = resolve(AttributeIcon::class)->rows(
+        ProposalEntity::CustomAttribute,
+        (string) $this->user->currentWorkspace->getKey(),
+        [['label' => 'Type', 'value' => 'Select', 'icon' => 'M1 1']],
+    );
+
+    expect($annotated[0])->not->toHaveKey('attribute_icon');
 });
 
 it('carries forward read-only core rows not owned by the builder', function (): void {

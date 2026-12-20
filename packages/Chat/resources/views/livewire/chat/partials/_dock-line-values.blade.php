@@ -65,9 +65,12 @@
         <div class="-ms-4 flex flex-wrap items-baseline gap-y-1">
             @foreach ($pairs as $row)
                 @php
-                    $attributeIcon = \Relaticle\Chat\Support\AttributeIcon::path((string) ($row[\Relaticle\Chat\Support\AttributeIcon::KEY] ?? ''));
-                    $hidesLabel = (is_string($row['icon'] ?? null) && $row['icon'] !== '')
-                        || ($attributeIcon !== null && (! isset($row['code']) || ($compact && ! in_array($row['type'] ?? null, ['badges', 'boolean'], true) && ($row['code'] ?? null) !== 'account_owner_id' && ($iconCounts[$row[\Relaticle\Chat\Support\AttributeIcon::KEY]] ?? 0) === 1)));
+                    $hasInlineIcon = is_string($row['icon'] ?? null) && $row['icon'] !== '';
+                    $attributeIcon = $hasInlineIcon
+                        ? null
+                        : \Relaticle\Chat\Support\AttributeIcon::path((string) ($row[\Relaticle\Chat\Support\AttributeIcon::KEY] ?? ''));
+                    $hidesLabel = $hasInlineIcon
+                        || ($attributeIcon !== null && $compact && ! in_array($row['type'] ?? null, ['badges', 'boolean'], true) && ($row['code'] ?? null) !== 'account_owner_id' && ($row['label'] ?? null) !== __('Account Owner') && ($iconCounts[$row[\Relaticle\Chat\Support\AttributeIcon::KEY]] ?? 0) === 1);
                 @endphp
                 <span
                     class="group/pair relative inline-flex min-w-0 max-w-full items-baseline gap-1.5 ps-4 before:absolute before:start-1.5 before:text-gray-300 before:content-['·'] dark:before:text-gray-600"

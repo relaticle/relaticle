@@ -5,11 +5,7 @@ declare(strict_types=1);
 use Pest\Browser\Api\AwaitableWebpage;
 use Pest\Browser\Api\Webpage;
 
-/**
- * Each proposal receipt line in the transcript as "verb | record | meta", the parts a reader scans.
- *
- * @return list<string>
- */
+/** @return list<string> */
 function receiptLineTexts(AwaitableWebpage|Webpage $page): array
 {
     return $page->script(<<<'JS'
