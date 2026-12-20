@@ -338,6 +338,12 @@
         @apply rounded-menu bg-[var(--surface-elevated-bg)] p-1 shadow-[var(--shadow-popover)] ring-1 ring-[var(--border-default)];
     }
 
+    /* The frame of every chat text field: the composer, the inline edit box, feedback, rename and search.
+       Focus steps the border up to --border-strong; the field inside draws no ring of its own. */
+    .chat-input-frame {
+        @apply border border-[var(--border-default)] bg-[var(--surface-elevated-bg)] shadow-[var(--shadow-card)] transition-colors duration-150 focus-within:border-[var(--border-strong)];
+    }
+
     /* Overlay dialog shell: conversation switcher and in-transcript search. */
     .chat-dialog-backdrop {
         @apply fixed inset-0 z-[60] flex items-start justify-center bg-gray-950/35 px-4 pt-20 backdrop-blur-xs;

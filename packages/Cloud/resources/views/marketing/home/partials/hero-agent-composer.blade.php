@@ -71,7 +71,7 @@
         </div>
 
         <div class="mcp-el mcp-input w-full">
-            <div class="relative rounded-2xl border border-[var(--surface-input-border)] bg-white transition focus-within:border-primary-400 dark:bg-gray-900 dark:focus-within:border-primary-500/60">
+            <div class="chat-input-frame relative rounded-chat-bubble">
                 {{-- Editor row: placeholder anchored top-left, then the typed text. --}}
                 <div class="px-4 pt-3.5 pb-1.5 min-h-[60px] text-sm leading-snug">
                     <span id="hero-composer-placeholder" class="hero-composer-placeholder text-gray-400 dark:text-gray-500">{{ __('Ask anything...') }}</span>

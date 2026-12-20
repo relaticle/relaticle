@@ -96,7 +96,7 @@
                     wire:model.live.debounce.250ms="search"
                     placeholder="{{ __('Search chats...') }}"
                     aria-label="{{ __('Search chats') }}"
-                    class="w-full rounded-md border border-[var(--border-default)] bg-[var(--surface-elevated-bg)] px-2.5 py-1.5 pe-8 text-sm text-gray-900 placeholder-gray-400 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 dark:text-white"
+                    class="chat-input-frame w-full rounded-chat-control px-2.5 py-1.5 pe-8 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-0 dark:text-white"
                 />
                 <x-lucide-refresh-cw
                     wire:loading
@@ -208,7 +208,7 @@
                                         x-init="$nextTick(() => { $el.focus(); $el.select(); })"
                                         maxlength="255"
                                         aria-label="{{ __('Rename chat') }}"
-                                        class="w-full rounded-md border border-[var(--border-default)] bg-[var(--surface-elevated-bg)] px-2 py-1 text-sm text-gray-900 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 dark:text-white"
+                                        class="chat-input-frame w-full rounded-chat-control px-2 py-1 text-sm text-gray-900 focus:outline-none focus:ring-0 dark:text-white"
                                     />
                                 </form>
                             </template>

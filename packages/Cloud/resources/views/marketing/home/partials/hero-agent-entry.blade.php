@@ -22,7 +22,7 @@
         {{-- Composer twin, identical to hero-agent-composer.blade.php but
              with entry-scoped IDs so the JS factory can target it independently. --}}
         <div class="mcp-entry mcp-entry-composer mt-8 sm:mt-10">
-            <div class="relative rounded-2xl border border-[var(--surface-input-border)] bg-white transition focus-within:border-primary-400 dark:bg-gray-900 dark:focus-within:border-primary-500/60">
+            <div class="chat-input-frame relative rounded-chat-bubble">
                 <div class="px-4 pt-3.5 pb-1.5 min-h-[60px] text-sm leading-snug">
                     <span id="hero-entry-placeholder" class="hero-composer-placeholder text-gray-400 dark:text-gray-500">{{ __('Ask anything...') }}</span>
                     <span id="hero-entry-typed" class="hero-composer-typed text-gray-900 dark:text-gray-100"></span>

@@ -28,7 +28,7 @@
 
 <div
     data-chat-composer
-    class="relative rounded-chat-bubble border border-[var(--border-default)] bg-[var(--surface-elevated-bg)] shadow-[var(--shadow-card)] transition-colors duration-150 focus-within:border-[var(--border-strong)]"
+    class="chat-input-frame relative rounded-chat-bubble"
 >
     {{-- wire:ignore: TipTap mounts into this node imperatively; without it
          Livewire's morphdom wipes the editor on every chat-interface re-render

@@ -215,7 +215,7 @@
                                          message and writing a new one are the same act,
                                          so they get the same control, not a tinted
                                          read-mode bubble with an input dropped in it. --}}
-                                    <div class="ms-auto grid w-fit min-w-[12rem] max-w-full rounded-chat-bubble border border-[var(--surface-input-border)] bg-white transition focus-within:border-primary-400 dark:bg-gray-900 dark:focus-within:border-primary-500/60">
+                                    <div class="chat-input-frame ms-auto grid w-fit min-w-[12rem] max-w-full rounded-chat-bubble">
                                         <textarea
                                             :id="'chat-edit-' + index"
                                             {{-- Focus on mount, not from startEdit(): the click
@@ -515,7 +515,7 @@
                                     maxlength="1000"
                                     placeholder="{{ __('Tell us more (optional)') }}"
                                     aria-label="{{ __('Feedback details') }}"
-                                    class="mt-2 block w-full resize-none rounded-md border-[var(--surface-input-border)] bg-[var(--surface-input-bg)] px-2.5 py-1.5 text-xs text-gray-900 placeholder:text-gray-400 focus:border-primary-500 focus:ring-primary-500 dark:text-gray-100"
+                                    class="chat-input-frame mt-2 block w-full resize-none rounded-chat-control px-2.5 py-1.5 text-xs text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-0 dark:text-gray-100"
                                 ></textarea>
                                 <div class="mt-2 flex justify-end gap-2">
                                     <button
