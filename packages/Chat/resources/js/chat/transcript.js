@@ -2044,7 +2044,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         return this.detailFields(item.fields, action, this.itemName(item, action))
             .filter((field) => !(shared.has(fieldKey(field)) && !shared.get(fieldKey(field))))
             .filter((field) => !(field.group && groups.size === 1))
-            .map((field) => (shared.get(fieldKey(field)) ? Object.fromEntries(Object.entries(field).filter(([key]) => !['new', 'values'].includes(key))) : field))
+            .map((field) => { const { new: _new, values: _values, ...rest } = field; return shared.get(fieldKey(field)) ? rest : field; })
             .filter((field) => this.oldValue(field, action) !== '' || this.fieldValues(field, action).length > 0);
     },
 
