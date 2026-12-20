@@ -352,8 +352,17 @@ it('receipts a mixed outcome on lines of one height: a moved batch with a left-o
         'Moved 5 of 6 opportunities to Negotiation | left out: Kovra add-on seats · $110,200',
         'Not sent | email to Priya Nair | Q4 lanes',
         'Updated | Chase the order form | Priority cleared',
-    ])->and($page->script("Array.from(document.querySelectorAll('[data-proposal-line] > .chat-line'), (line) => line.getBoundingClientRect().height)"))
-        ->each->toBe(32);
+    ]);
+
+    $heights = $page->script(<<<'JS'
+        (() => Array.from(document.querySelectorAll('[data-proposal-line] > .chat-line'), (line) => {
+            const style = getComputedStyle(line);
+
+            return [line.getBoundingClientRect().height, parseFloat(style.paddingTop) + parseFloat(style.lineHeight) + parseFloat(style.paddingBottom)];
+        }))();
+    JS);
+
+    expect($heights)->toHaveCount(3)->each(fn ($line) => $line->toBe($heights[0])->and($line->value[0])->toBe($line->value[1]));
 });
 
 it('words batch deletes, discarded updates, clears, partial moves and plan names truthfully', function (): void {
@@ -417,11 +426,11 @@ it('words a discarded, expired and replaced proposal like an applied one, outcom
 
     $page->script(seedReceiptMessages(<<<'JS'
         [
-            message('m1', [step('pa-1', 'rejected', 'company', 'create', 'Create company "Acme"', { outcome: 'discarded' })]),
-            message('m2', [step('pa-2', 'superseded', 'task', 'create', 'Create task "Call Jane"', { outcome: 'replaced' })]),
+            message('m1', [step('pa-1', 'rejected', 'company', 'create', 'Create company "Acme"', { outcome: 'discarded', fields: [{ label: 'Name', value: 'Acme' }] })]),
+            message('m2', [step('pa-2', 'superseded', 'task', 'create', 'Create task "Call Jane"', { outcome: 'replaced', fields: [{ label: 'Title', value: 'Call Jane' }] })]),
             message('m3', [
-                step('pa-3', 'expired', 'company', 'create', 'Create company "Globex"', { turn: 't3', outcome: 'expired' }),
-                step('pa-4', 'expired', 'task', 'create', 'Create task "Email Globex"', { turn: 't3', outcome: 'expired' }),
+                step('pa-3', 'expired', 'company', 'create', 'Create company "Globex"', { turn: 't3', outcome: 'expired', fields: [{ label: 'Name', value: 'Globex' }] }),
+                step('pa-4', 'expired', 'task', 'create', 'Create task "Email Globex"', { turn: 't3', outcome: 'expired', fields: [{ label: 'Title', value: 'Email Globex' }] }),
             ]),
         ]
     JS));
@@ -429,10 +438,10 @@ it('words a discarded, expired and replaced proposal like an applied one, outcom
     $page->assertSee('Expired · 2 changes');
 
     expect(receiptLineTexts($page))->toBe([
-        'Discarded | Create company "Acme"',
-        'Replaced | Create task "Call Jane"',
-        'Create company "Globex"',
-        'Create task "Email Globex"',
+        'Discarded | Acme',
+        'Replaced | Call Jane',
+        'Globex',
+        'Email Globex',
     ]);
 
     $buttons = $page->script(<<<'JS'
