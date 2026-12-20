@@ -17,13 +17,14 @@ use Laravel\Pennant\Feature;
 use Relaticle\Chat\Enums\PendingActionStatus;
 use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Services\PendingActionService;
+use Relaticle\Chat\Support\AttributeIcon;
 use Relaticle\Chat\Tools\BaseWriteUpdateTool;
 use Relaticle\Chat\Tools\Company\UpdateCompanyTool;
 use Relaticle\Chat\Tools\Note\UpdateNoteTool;
 use Relaticle\Chat\Tools\People\UpdatePersonTool;
 use Relaticle\Chat\Tools\Task\UpdateTaskTool;
 
-mutates(BaseWriteUpdateTool::class, PendingActionService::class);
+mutates(BaseWriteUpdateTool::class, PendingActionService::class, AttributeIcon::class);
 
 beforeEach(function (): void {
     Feature::define(OnboardSeed::class, false);

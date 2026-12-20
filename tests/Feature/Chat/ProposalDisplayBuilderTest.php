@@ -5,13 +5,18 @@ declare(strict_types=1);
 use App\Features\OnboardSeed;
 use App\Models\CustomAttribute;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Lang;
+use Illuminate\Support\Str;
+use Laravel\Ai\Tools\Request;
 use Laravel\Pennant\Feature;
 use Relaticle\Chat\Enums\ProposalEntity;
+use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Services\Tools\ProposalDisplayBuilder;
 use Relaticle\Chat\Support\AttributeIcon;
+use Relaticle\Chat\Tools\CustomAttribute\CreateCustomAttributeTool;
 
-mutates(ProposalDisplayBuilder::class);
+mutates(ProposalDisplayBuilder::class, AttributeIcon::class);
 
 beforeEach(function (): void {
     Feature::define(OnboardSeed::class, false);
@@ -75,14 +80,21 @@ it('gives each row the icon of its field, as the record page does', function ():
         'Email' => 'lucide-mail',
         'Role' => 'lucide-shield',
     ]);
+});
 
-    $annotated = resolve(AttributeIcon::class)->rows(
-        ProposalEntity::CustomAttribute,
-        (string) $this->user->currentWorkspace->getKey(),
-        [['label' => 'Type', 'value' => 'Select', 'icon' => 'M1 1']],
-    );
+it('leaves a row that draws its own icon to that icon', function (): void {
+    $conversationId = (string) Str::uuid7();
+    DB::table('agent_conversations')->insert(['id' => $conversationId, 'participant_type' => 'user', 'participant_id' => (string) $this->user->getKey(), 'workspace_id' => $this->user->currentWorkspace->getKey(), 'title' => '', 'created_at' => now(), 'updated_at' => now()]);
+    $this->actingAs($this->user);
 
-    expect($annotated[0])->not->toHaveKey('attribute_icon');
+    resolve(CreateCustomAttributeTool::class)
+        ->setConversationId($conversationId)
+        ->handle(new Request(['records' => [['entity_type' => 'company', 'name' => 'Tier', 'type' => 'select', 'options' => ['Gold', 'Silver']]]]));
+
+    $rows = collect(PendingAction::query()->where('conversation_id', $conversationId)->sole()->display_data['fields'])->keyBy('label');
+
+    expect($rows['Type'])->toHaveKey('icon')->not->toHaveKey('attribute_icon')
+        ->and($rows['Options'])->toMatchArray(['attribute_icon' => 'lucide-list', 'keeps_label' => true]);
 });
 
 it('carries forward read-only core rows not owned by the builder', function (): void {

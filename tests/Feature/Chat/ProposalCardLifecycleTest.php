@@ -10,6 +10,7 @@ use App\Models\CustomAttribute;
 use App\Models\Opportunity;
 use App\Models\Task;
 use App\Models\User;
+use App\Filament\Tables\FilterBar\FilterFieldCatalog;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
@@ -24,6 +25,7 @@ use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Queries\ProposalConflictsQuery;
 use Relaticle\Chat\Queries\ProposalRepeatsQuery;
 use Relaticle\Chat\Services\PendingActionService;
+use Relaticle\Chat\Support\AttributeIcon;
 use Relaticle\Chat\Support\RecordChipRenderer;
 use Relaticle\Chat\Support\RecordReferenceResolver;
 use Relaticle\Chat\Tools\Company\CreateCompanyTool;
@@ -535,17 +537,15 @@ it('says a value every new record shares once under the header, each with its fi
             'assignee_ids' => [(string) $this->user->getKey()],
         ])->all()]));
 
-    $html = Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: PendingAction::query()->where('conversation_id', $conversationId)->sole()->getKey(), context: 'conversation')
-        ->html();
-    $header = Str::before(Str::after($html, 'data-proposal-shared-values'), 'data-proposal-batch-row');
+    $html = openedProposalHtml(PendingAction::query()->where('conversation_id', $conversationId)->sole());
+    $assignee = Str::after(sharedHeaderOf($html), 'data-attribute-icon');
     $rows = Str::after($html, 'data-proposal-batch-row');
 
-    expect($header)->toContain(e($this->user->name))
+    expect($assignee)->toContain('d="'.AttributeIcon::path(FilterFieldCatalog::columnIcon('assignees.name')).'"')
+        ->toContain(e($this->user->name))
         ->and($rows)->not->toContain(e($this->user->name))
         ->and($rows)->toContain('Fernhill Logistics')
-        ->and($rows)->toContain('Marlow Dental')
-        ->and(substr_count($html, 'data-attribute-icon'))->toBe(3);
+        ->and($rows)->toContain('Marlow Dental');
 });
 
 it('says a change every updated record shares once, never again on its rows', function (): void {
@@ -556,11 +556,9 @@ it('says a change every updated record shares once, never again on its rows', fu
         'custom_attributes' => ['priority' => 'High'],
     ])->all()]));
 
-    $html = Livewire::test(ProposalCard::class, ['context' => 'conversation'])
-        ->dispatch('proposal:set-active', id: PendingAction::query()->where('user_id', $this->user->getKey())->sole()->getKey(), context: 'conversation')
-        ->html();
+    $html = openedProposalHtml(PendingAction::query()->where('user_id', $this->user->getKey())->sole());
 
-    expect(Str::before(Str::after($html, 'data-proposal-shared-values'), 'data-proposal-batch-row'))->toContain('High')
+    expect(sharedHeaderOf($html))->toContain('High')
         ->and(Str::after($html, 'data-proposal-batch-row'))->not->toContain('High');
 });
 
