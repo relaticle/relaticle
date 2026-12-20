@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Relaticle\Chat\Services\ModelProbe;
 
@@ -55,4 +56,18 @@ it('retries a failure rather than caching it', function (): void {
     $probe('anthropic', 'claude-sonnet-5');
 
     expect(Http::recorded())->toHaveCount(2);
+});
+
+it('reports a 120-second timeout clearly for self-hosted providers instead of a connection error', function (): void {
+    resolve(ModelProbe::class)->forget('ollama', 'qwen2.5:7b');
+    config()->set('ai.providers.ollama.url', 'http://127.0.0.1:11434');
+
+    Http::fake([
+        '127.0.0.1:11434/*' => fn () => throw new ConnectionException('cURL error 28: Operation timed out after 120001 milliseconds'),
+    ]);
+
+    $result = resolve(ModelProbe::class)('ollama', 'qwen2.5:7b');
+
+    expect($result['ok'])->toBeFalse()
+        ->and($result['error'])->toBe('Timed out after 120s waiting for [ollama] to respond.');
 });

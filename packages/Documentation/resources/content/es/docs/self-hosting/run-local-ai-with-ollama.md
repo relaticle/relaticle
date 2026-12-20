@@ -4,7 +4,7 @@ description: Ejecute Rela en su propio hardware con un modelo en Ollama u otro s
 order: 2
 updated: "2026-12-20"
 related: [docs/self-hosting/overview, help/ai-assistant/choose-an-ai-model, help/ai-assistant/approve-what-the-assistant-changes]
-source: b6c90f1e42dc
+source: e1ea427ce30a
 ---
 
 Descargue en Ollama un modelo que llame herramientas y defina `OLLAMA_MODEL` y `OLLAMA_BASE_URL` en el `.env` de su instalación autoalojada para ejecutar en él a Rela, el asistente de IA integrado. Cada respuesta corre entonces en su servidor, no consume créditos de IA y se detiene a los {{ fact:chat.reply_timeout }} segundos.
@@ -45,7 +45,7 @@ Esta página es para una [instalación autoalojada](/es/developers/self-hosting)
    docker compose exec horizon php artisan chat:models --probe=ollama
    ```
 
-   La prueba muestra `qwen3:14b: accepted by ollama`. `model 'qwen3:14b' not found` significa que el modelo no está descargado. `Could not connect to AI provider [ollama].` significa que la dirección no responde o que la prueba de 30 segundos venció mientras Ollama cargaba o leía el prompt. Cargue antes el modelo o vuelva a intentarlo cuando ya esté en memoria.
+   La prueba muestra `qwen3:14b: accepted by ollama`. `model 'qwen3:14b' not found` significa que el modelo no está descargado. `Could not connect to AI provider [ollama].` significa que la dirección no responde. `Timed out after 120s waiting for [ollama] to respond.` significa que el modelo no terminó de cargar o leer el prompt en 120 segundos; cargue antes el modelo o vuelva a intentarlo cuando ya esté en memoria.
 
 6. En Rela, abra el selector de modelos y elija `qwen3:14b`. El selector muestra un modelo local por su etiqueta. Si no hay ninguna clave de un proveedor en la nube, **Auto** también lo usa.
 ::::
