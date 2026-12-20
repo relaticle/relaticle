@@ -228,7 +228,7 @@ final class ImportField extends Data
         }
 
         if (preg_match('/^(.+?)\s+([a-zA-Z0-9_\-]+)\s*$/', $header, $matches) === 1
-            && isset(self::sanitizedTimezones()[$matches[2]])) {
+            && isset($this->sanitizedTimezones()[$matches[2]])) {
             return $matches[1];
         }
 
@@ -238,7 +238,7 @@ final class ImportField extends Data
     /**
      * @return array<string, true>
      */
-    private static function sanitizedTimezones(): array
+    private function sanitizedTimezones(): array
     {
         if (self::$sanitizedTimezones === null) {
             $zones = [];
