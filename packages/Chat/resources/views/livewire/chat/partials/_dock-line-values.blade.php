@@ -82,9 +82,7 @@
                     @if ($hidesLabel) title="{{ $row['label'] ?? '' }}" @endif
                 >
                     @if ($attributeIcon !== null)
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="size-3.5 shrink-0 self-center text-gray-400 dark:text-gray-500" aria-hidden="true" data-attribute-icon>
-                            <path stroke-linecap="round" stroke-linejoin="round" d="{{ $attributeIcon }}"></path>
-                        </svg>
+                        <x-chat::attribute-icon :name="$row[\Relaticle\Chat\Support\AttributeIcon::KEY]" class="size-3.5 shrink-0 self-center text-gray-400 dark:text-gray-500" />
                     @endif
                     <span @class(['shrink-0 text-xs text-gray-500 dark:text-gray-400', 'sr-only' => $hidesLabel])>{{ $row['label'] ?? '' }}</span>
                     @include('chat::livewire.chat.partials._dock-value', ['row' => $row, 'clampable' => false, 'refLinks' => $refLinks, 'muted' => $muted])
@@ -107,13 +105,8 @@
 @foreach ($longRows as $row)
     <div class="group/pair mt-1 flex min-w-0 items-start gap-1.5" data-proposal-field-row>
         <div class="min-w-0 flex-1">
-            @php($longIcon = \Relaticle\Chat\Support\AttributeIcon::path((string) ($row[\Relaticle\Chat\Support\AttributeIcon::KEY] ?? '')))
             <p class="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
-                @if ($longIcon !== null)
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="size-3.5 shrink-0 text-gray-400 dark:text-gray-500" aria-hidden="true" data-attribute-icon>
-                        <path stroke-linecap="round" stroke-linejoin="round" d="{{ $longIcon }}"></path>
-                    </svg>
-                @endif
+                <x-chat::attribute-icon :name="$row[\Relaticle\Chat\Support\AttributeIcon::KEY] ?? null" class="size-3.5 shrink-0 text-gray-400 dark:text-gray-500" />
                 {{ $row['label'] ?? '' }}
             </p>
             @include('chat::livewire.chat.partials._dock-value', ['row' => $row, 'clampable' => true, 'refLinks' => $refLinks, 'muted' => $muted])
