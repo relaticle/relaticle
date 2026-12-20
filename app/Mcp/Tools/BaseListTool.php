@@ -116,7 +116,7 @@ abstract class BaseListTool extends Tool
         } catch (ValidationException $exception) {
             return Response::error(FilterErrors::located($exception));
         } catch (InvalidIncludeQuery $e) {
-            return Response::error(trim("{$e->getMessage()} {$this->includeSuggestion($e)}"));
+            return Response::error(FilterErrors::includeMessage($e));
         } catch (InvalidQuery $e) {
             return Response::error($e->getMessage());
         }
@@ -238,17 +238,6 @@ abstract class BaseListTool extends Tool
                 ]];
             })->all(),
         ])->all();
-    }
-
-    private function includeSuggestion(InvalidIncludeQuery $exception): string
-    {
-        $allowed = $exception->allowedIncludes->all();
-
-        return $exception->unknownIncludes
-            ->map(fn (string $include): ?string => FilterErrors::closestName($include, $allowed))
-            ->filter()
-            ->map(fn (string $name): string => "Did you mean `{$name}`?")
-            ->implode(' ');
     }
 
     /**

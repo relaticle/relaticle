@@ -182,6 +182,18 @@ it('can get a note by ID', function (): void {
         ->assertSee('Meeting Notes');
 });
 
+it('refuses an include a note does not have and names the one it meant', function (): void {
+    $note = Note::factory()->recycle([$this->user, $this->workspace])->create(['title' => 'Meeting Notes']);
+
+    RelaticleServer::actingAs($this->user)
+        ->tool(GetNoteTool::class, ['id' => $note->id, 'include' => ['companies', 'opportunity', 'deals']])
+        ->assertHasErrors([
+            'Requested include(s) `opportunity, deals` are not allowed.',
+            'Did you mean `opportunities`?',
+        ])
+        ->assertDontSee('Meeting Notes');
+});
+
 it('can update a note via MCP tool', function (): void {
     $note = Note::factory()->recycle([$this->user, $this->workspace])->create(['title' => 'Old Note']);
 

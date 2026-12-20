@@ -10,6 +10,7 @@ use App\Mcp\Tools\Concerns\HasReadOnlyToolAnnotations;
 use App\Mcp\Tools\Concerns\LinksRecords;
 use App\Mcp\Tools\Concerns\SerializesRelatedModels;
 use App\Models\User;
+use App\Queries\FilterErrors;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
@@ -19,6 +20,7 @@ use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\ResponseFactory;
 use Laravel\Mcp\Server\Tool;
+use Spatie\QueryBuilder\Exceptions\InvalidIncludeQuery;
 
 abstract class BaseShowTool extends Tool
 {
@@ -76,6 +78,10 @@ abstract class BaseShowTool extends Tool
             'include.*' => ['string'],
         ]);
 
+        if (($refused = $this->refuseUnknownIncludes($validated['include'] ?? [])) instanceof Response) {
+            return $refused;
+        }
+
         $modelClass = $this->modelClass();
         $model = $modelClass::query()->find($validated['id']);
 
@@ -89,19 +95,7 @@ abstract class BaseShowTool extends Tool
 
         $model->loadMissing('customAttributeValues.customAttribute.options');
 
-        $requestedIncludes = $validated['include'] ?? [];
-        $validIncludes = array_intersect($requestedIncludes, $this->allowedIncludes());
-
-        $relationIncludes = [];
-        $countIncludes = [];
-
-        foreach ($validIncludes as $include) {
-            if (str_ends_with((string) $include, 'Count')) {
-                $countIncludes[] = lcfirst(substr((string) $include, 0, -5));
-            } else {
-                $relationIncludes[] = $include;
-            }
-        }
+        [$relationIncludes, $countIncludes] = $this->splitIncludes($validated['include'] ?? []);
 
         $boundedIncludes = $this->toManyIncludes($relationIncludes);
         $regularIncludes = array_values(array_diff($relationIncludes, $boundedIncludes));
@@ -179,5 +173,37 @@ abstract class BaseShowTool extends Tool
         $payload = (array) $response;
 
         return Response::structured($payload);
+    }
+
+    /**
+     * @param  list<string>  $includes
+     */
+    private function refuseUnknownIncludes(array $includes): ?Response
+    {
+        $unknown = array_diff($includes, $this->allowedIncludes());
+
+        return $unknown === []
+            ? null
+            : Response::error(FilterErrors::includeMessage(InvalidIncludeQuery::includesNotAllowed(collect($unknown), collect($this->allowedIncludes()))));
+    }
+
+    /**
+     * @param  list<string>  $includes
+     * @return array{list<string>, list<string>}
+     */
+    private function splitIncludes(array $includes): array
+    {
+        $relations = [];
+        $counts = [];
+
+        foreach ($includes as $include) {
+            if (str_ends_with($include, 'Count')) {
+                $counts[] = lcfirst(substr($include, 0, -5));
+            } else {
+                $relations[] = $include;
+            }
+        }
+
+        return [$relations, $counts];
     }
 }
