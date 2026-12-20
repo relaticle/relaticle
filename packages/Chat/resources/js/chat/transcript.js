@@ -1845,12 +1845,12 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
 
         if (changed.length === 1) {
             const field = changed[0];
-            const value = Array.isArray(field.values) && field.values.length > 0 ? field.values.join(', ') : String(field.new ?? field.value ?? '');
+            const value = this.fieldValues(field).join(', ');
             if (value === '') return this.proposalTexts.cleared.replace(':field', () => field.label);
 
-            const old = field.old && !compact ? `${this.displayValue(field.old)} → ` : '→ ';
+            const old = this.oldValue(field);
 
-            return `${field.label} ${old}${this.displayValue(value)}`;
+            return [field.label, old && (compact ? '→' : `${old} →`), value].filter(Boolean).join(' ');
         }
 
         const labels = changed.map((f) => f.label);
@@ -1877,18 +1877,12 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         const titleLabels = this.proposalTexts.receipts[action.entity_type]?.titleLabels ?? [];
         const recordName = this.displayValue(name ?? this.recordName(action));
         const isUpdate = action.operation === 'update';
-        const none = [this.proposalTexts.none, '(none)'];
 
         return (Array.isArray(fields) ? fields : []).filter((field) => {
-            if (titleLabels.includes(field.label) && !(isUpdate && field.old)) return false;
-            if (!field.code && !field.old && this.displayValue(field.value) === recordName) return false;
+            if (titleLabels.includes(field.label) && !(isUpdate && this.oldValue(field))) return false;
+            if (!field.code && !this.oldValue(field) && this.displayValue(field.value) === recordName) return false;
 
-            const value = field.new ?? field.value ?? '';
-            const hasValues = Array.isArray(field.values) && field.values.length > 0;
-
-            if (!hasValues && (value === null || String(value) === '')) return isUpdate && !!field.old;
-
-            return isUpdate || !none.includes(String(value));
+            return this.fieldValues(field).length > 0 || (isUpdate && !!this.oldValue(field));
         });
     },
 
@@ -1909,7 +1903,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
     shownSharedFields(action) {
         return this.sharedDetailFields(action)
             .map((entry) => entry.field)
-            .filter((field) => (field.old || this.fieldValues(field).length > 0) && !(action.moved_to && this.fieldValues(field).join(', ') === action.moved_to));
+            .filter((field) => (this.oldValue(field) || this.fieldValues(field).length > 0) && !(action.moved_to && this.fieldValues(field).join(', ') === action.moved_to));
     },
 
     hasDetails(action) {
@@ -1941,9 +1935,16 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
     fieldValues(field) {
         if (Array.isArray(field.values) && field.values.length > 0) return field.values.map((value) => this.displayValue(value));
 
-        const value = field.new ?? field.value ?? '';
+        return this.isBlank(field.new ?? field.value) ? [] : [this.displayValue(field.new ?? field.value)];
+    },
 
-        return String(value) === '' ? [] : [this.displayValue(value)];
+    oldValue(field) {
+        return this.isBlank(field.old) ? '' : this.displayValue(field.old);
+    },
+
+    // A relation row says "(none)" for no record, which reads as a value nobody set.
+    isBlank(value) {
+        return value === null || value === undefined || ['', this.proposalTexts.none, '(none)'].includes(String(value));
     },
 
     // Whether any item of a batch has been decided. Read by the card's
@@ -2021,7 +2022,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
 
             if (matches((field) => shownAs(field) === shownAs(candidate))) {
                 shared.push({ field: candidate, newOnly: false });
-            } else if (action.operation === 'update' && matches((field) => String(field.new ?? '') === newValue && (newValue !== '' || !!field.old))) {
+            } else if (action.operation === 'update' && matches((field) => String(field.new ?? '') === newValue && (newValue !== '' || !!this.oldValue(field)))) {
                 const { old, ...rest } = candidate;
                 shared.push({ field: rest, newOnly: true });
             }
@@ -2040,7 +2041,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
             .filter((field) => !(shared.has(field.label) && !shared.get(field.label)))
             .filter((field) => !(field.group && groups.size === 1))
             .map((field) => (shared.get(field.label) ? Object.fromEntries(Object.entries(field).filter(([key]) => !['new', 'values'].includes(key))) : field))
-            .filter((field) => (field.old !== null && field.old !== undefined && String(field.old) !== '') || this.fieldValues(field).length > 0);
+            .filter((field) => this.oldValue(field) !== '' || this.fieldValues(field).length > 0);
     },
 
     // A batch item's display title holds the operation ("Create Task"), so the

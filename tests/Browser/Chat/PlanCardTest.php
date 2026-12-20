@@ -374,6 +374,8 @@ it('words batch deletes, discarded updates, clears, partial moves and plan names
                 message('m3', [step('pa-3', 'rejected', 'task', 'update', 'Update 3 tasks', { outcome: 'discarded', items: items('task', ['Call Kite', 'Email Kite', 'Visit Kite'], () => [{ label: 'Priority', code: 'priority', type: 'badges', old: 'Low', new: 'High', values: ['High'] }]) })]),
                 message('m4', [step('pa-4', 'approved', 'task', 'update', 'Update 2 tasks', { outcome: 'applied', items: items('task', ['Call Kite', 'Email Kite'], (index) => [{ label: 'Priority', code: 'priority', type: 'badges', old: index === 0 ? 'High' : 'Low', new: '', values: [] }]) })]),
                 message('m5', [step('pa-5', 'approved', 'opportunity', 'update', 'Update 2 opportunities', { outcome: 'applied', moved_to: 'Won', items: items('opportunity', ['Deal one', 'Deal two'], () => [{ label: 'Stage', code: 'stage', type: 'badges', old: 'Open', new: 'Won', values: ['Won'] }]), itemResults: { 1: { status: 'skipped', outcome: 'left_out', excluded: [], record: null } } })]),
+                message('m6', [step('pa-6', 'approved', 'company', 'update', 'Update company "Acme"', { outcome: 'applied', record: { label: 'Acme', url: '/companies/1' }, fields: [{ label: 'Account Owner', code: 'account_owner_id', old: 'Lena Ward', new: '(none)' }] })]),
+                message('m7', [step('pa-7', 'approved', 'company', 'update', 'Update company "Acme"', { outcome: 'applied', record: { label: 'Acme', url: '/companies/1' }, fields: [{ label: 'Account Owner', code: 'account_owner_id', old: '(none)', new: 'Lena Ward' }] })]),
             ];
         })()
     JS));
@@ -384,6 +386,8 @@ it('words batch deletes, discarded updates, clears, partial moves and plan names
         'Discarded | 3 tasks | Priority Low → High',
         'Updated 2 tasks | Priority cleared',
         'Moved 1 of 2 opportunities to Won | left out: Deal two',
+        'Updated | Acme | Account Owner cleared',
+        'Updated | Acme | Account Owner Lena Ward',
     ]);
 });
 

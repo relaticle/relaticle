@@ -34,11 +34,11 @@
                     class="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm {{ $valueTone }}"
                     :class="isExcluded({{ $excluded }}, field) ? 'opacity-60' : ''"
                 >
-                    <template x-if="field.old">
-                        <span :class="field.type === 'badges' ? 'chat-chip chat-chip-old' : 'chat-value-old'" x-text="displayValue(field.old)"></span>
+                    <template x-if="oldValue(field)">
+                        <span :class="field.type === 'badges' ? 'chat-chip chat-chip-old' : 'chat-value-old'" x-text="oldValue(field)"></span>
                     </template>
 
-                    <template x-if="field.old && fieldValues(field).length > 0">
+                    <template x-if="oldValue(field) && fieldValues(field).length > 0">
                         <x-lucide-arrow-right class="chat-value-arrow" aria-hidden="true" />
                     </template>
 
