@@ -388,13 +388,15 @@ final readonly class CustomAttributesDisplayFormatter
 
     private function displayType(CustomAttribute $field, ?FieldDataType $dataType): string
     {
-        if (CustomAttributeType::tryFrom($field->type)?->isLinkList()) {
+        $type = CustomAttributeType::tryFrom($field->type);
+
+        if ($type?->isLinkList()) {
             return 'link';
         }
 
         // Emails and phones are stored as a list but typed freely, so they read as text, not option chips.
         return match ($dataType) {
-            FieldDataType::SINGLE_CHOICE, FieldDataType::MULTI_CHOICE => CustomAttributeType::tryFrom($field->type)?->isChoice() === false ? 'text' : 'badges',
+            FieldDataType::SINGLE_CHOICE, FieldDataType::MULTI_CHOICE => $type?->isChoice() === false ? 'text' : 'badges',
             FieldDataType::BOOLEAN => 'boolean',
             default => 'text',
         };
