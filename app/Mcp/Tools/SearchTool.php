@@ -22,6 +22,7 @@ use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\ResponseFactory;
@@ -189,7 +190,9 @@ final class SearchTool extends Tool
                 continue;
             }
 
-            foreach (Arr::wrap($value->getValue()) as $text) {
+            $texts = $value->getValue();
+
+            foreach ($texts instanceof Collection ? $texts->all() : Arr::wrap($texts) as $text) {
                 if (! is_string($text)) {
                     continue;
                 }

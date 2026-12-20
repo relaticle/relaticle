@@ -278,25 +278,31 @@ it('returns each result id and a snippet around the text that matched', function
     $note = Note::factory()->recycle([$this->user, $this->workspace])->create(['title' => 'Call recap']);
     $note->saveCustomAttributeValue($body, '<p>'.str_repeat('Opening small talk about the weather. ', 3).'Send a sample crate of <strong>kumquat</strong> to R&amp;D before the review.</p>');
     $company = Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Kumquat Farms']);
+    $person = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Maria Lopez']);
+    $person->saveCustomAttributeValue(WorkspaceCustomAttribute::byCode($this->workspace->getKey(), 'people', 'emails'), ['maria@kumquat.io']);
 
     RelaticleServer::actingAs($this->user)
         ->tool(SearchTool::class, ['query' => 'KUMQUAT'])
         ->assertOk()
         ->assertStructuredContent(fn (AssertableJson $json): AssertableJson => $json
-            ->has('results', 2)
+            ->has('results', 3)
             ->where('results.0.id', $company->getKey())
             ->where('results.0.snippet', 'Kumquat Farms')
-            ->where('results.1.id', $note->getKey())
-            ->where('results.1.title', 'Call recap')
-            ->where('results.1.snippet', 'the weather. Send a sample crate of kumquat to R&D before the review.')
+            ->where('results.1.id', $person->getKey())
+            ->where('results.1.snippet', 'maria@kumquat.io')
+            ->where('results.2.id', $note->getKey())
+            ->where('results.2.title', 'Call recap')
+            ->where('results.2.snippet', 'the weather. Send a sample crate of kumquat to R&D before the review.')
             ->etc());
 });
 
 it('never takes a snippet from a field the search leaves out', function (): void {
     $retired = resolve(CreateCustomAttribute::class)->execute($this->user, ['entity_type' => 'note', 'name' => 'Retired', 'code' => 'retired', 'type' => 'text']);
+    $labels = resolve(CreateCustomAttribute::class)->execute($this->user, ['entity_type' => 'note', 'name' => 'Labels', 'code' => 'labels', 'type' => 'tags-input']);
     $summary = resolve(CreateCustomAttribute::class)->execute($this->user, ['entity_type' => 'note', 'name' => 'Summary', 'code' => 'summary', 'type' => 'text']);
     $note = Note::factory()->recycle([$this->user, $this->workspace])->create(['title' => 'Call recap']);
     $note->saveCustomAttributeValue($retired, 'Old kumquat pricing');
+    $note->saveCustomAttributeValue($labels, ['kumquat']);
     $note->saveCustomAttributeValue($summary, 'Kumquat crate ships Monday.');
     $retired->forceFill(['active' => false])->save();
 
