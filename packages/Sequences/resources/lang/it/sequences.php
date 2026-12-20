@@ -1,0 +1,35 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'title' => 'Sequenze',
+    'new' => 'Nuova sequenza',
+    'rename' => 'Rinomina sequenza',
+    'name' => 'Nome',
+    'sequence_name' => 'Nome della sequenza',
+    'draft' => 'Bozza',
+    'save' => 'Salva bozza',
+    'cancel' => 'Annulla',
+    'saved' => 'Bozza salvata',
+    'conflict' => 'Un’altra persona ha salvato questa bozza. Controlla il nome attuale prima di sostituirlo.',
+    'current_name' => 'Nome attuale: :name',
+    'retry' => 'Salva il mio nome',
+    'empty' => 'Nessuna sequenza',
+    'empty_hint' => 'Scegli «Nuova sequenza» per creare una bozza.',
+    'no_results' => 'Nessuna sequenza corrispondente',
+    'search' => 'Cerca sequenze',
+    'cards' => 'Schede',
+    'table' => 'Tabella',
+    'created_at' => 'Data di creazione',
+    'asc' => 'Crescente',
+    'desc' => 'Decrescente',
+    'filter' => 'Filtra',
+    'created_by' => 'Creato da',
+    'is' => 'è',
+    'search_authors' => 'Cerca autori',
+    'no_authors' => 'Nessun autore corrispondente',
+    'former_member' => 'Ex membro',
+    'clear_author' => 'Rimuovi filtro autore',
+    'status' => 'Stato',
+];

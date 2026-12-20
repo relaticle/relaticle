@@ -18,6 +18,7 @@ parameters:
     databaseMigrationsPath:
         - database/migrations
         - packages/Cloud/database/migrations
+        - packages/Sequences/database/migrations
 
     ignoreErrors:
         # Custom attribute model type covariance - App\Models\CustomAttribute* extends Relaticle\CustomAttributes\Models\CustomAttribute*
@@ -125,6 +126,9 @@ services:
                 - Relaticle\Chat\Livewire
                 - Relaticle\Enrichment\Filament
                 - Relaticle\Enrichment\Http
+                - Relaticle\Sequences\Filament
+                - Relaticle\Sequences\Livewire
+                - Relaticle\Sequences\Http
                 - Relaticle\Cloud\Admin\Filament
                 - Relaticle\Cloud\Billing\Http
                 - Relaticle\Cloud\Billing\Filament
@@ -139,6 +143,7 @@ services:
                 - Relaticle\Documentation\Queries
                 - Relaticle\Cloud\SelfHosted\Queries
                 - Relaticle\EmailIntegration\Queries
+                - Relaticle\Sequences\Queries
                 - Relaticle\CustomAttributes\Livewire
                 - Relaticle\CustomAttributes\Filament
         tags:
@@ -148,6 +153,7 @@ services:
         arguments:
             guardedNamespaces:
                 - App\Policies
+                - Relaticle\Sequences\Policies
         tags:
             - phpstan.rules.rule
     -

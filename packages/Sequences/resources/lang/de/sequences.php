@@ -1,0 +1,35 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'title' => 'Sequenzen',
+    'new' => 'Neue Sequenz',
+    'rename' => 'Sequenz umbenennen',
+    'name' => 'Name',
+    'sequence_name' => 'Name der Sequenz',
+    'draft' => 'Entwurf',
+    'save' => 'Entwurf speichern',
+    'cancel' => 'Abbrechen',
+    'saved' => 'Entwurf gespeichert',
+    'conflict' => 'Jemand hat diesen Entwurf inzwischen gespeichert. Prüfen Sie den aktuellen Namen, bevor Sie ihn ersetzen.',
+    'current_name' => 'Aktueller Name: :name',
+    'retry' => 'Meinen Namen speichern',
+    'empty' => 'Noch keine Sequenzen',
+    'empty_hint' => 'Wählen Sie „Neue Sequenz“, um einen Entwurf zu erstellen.',
+    'no_results' => 'Keine passenden Sequenzen',
+    'search' => 'Sequenzen suchen',
+    'cards' => 'Karten',
+    'table' => 'Tabelle',
+    'created_at' => 'Erstellungsdatum',
+    'asc' => 'Aufsteigend',
+    'desc' => 'Absteigend',
+    'filter' => 'Filter',
+    'created_by' => 'Erstellt von',
+    'is' => 'ist',
+    'search_authors' => 'Autoren suchen',
+    'no_authors' => 'Keine passenden Autoren',
+    'former_member' => 'Ehemaliges Mitglied',
+    'clear_author' => 'Autorenfilter entfernen',
+    'status' => 'Status',
+];

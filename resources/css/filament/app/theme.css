@@ -34,6 +34,8 @@
 @source '../../../../packages/Enrichment/resources';
 @source '../../../../packages/Enrichment/src';
 
+@source '../../../../packages/Sequences/resources/views';
+
 /* Custom Attributes */
 @source '../../../../packages/CustomAttributes/resources';
 @source '../../../../packages/CustomAttributes/src';

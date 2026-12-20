@@ -1,0 +1,35 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'title' => 'Séquences',
+    'new' => 'Nouvelle séquence',
+    'rename' => 'Renommer la séquence',
+    'name' => 'Nom',
+    'sequence_name' => 'Nom de la séquence',
+    'draft' => 'Brouillon',
+    'save' => 'Enregistrer le brouillon',
+    'cancel' => 'Annuler',
+    'saved' => 'Brouillon enregistré',
+    'conflict' => 'Une autre personne a enregistré ce brouillon. Vérifiez le nom actuel avant de le remplacer.',
+    'current_name' => 'Nom actuel : :name',
+    'retry' => 'Enregistrer mon nom',
+    'empty' => 'Aucune séquence pour le moment',
+    'empty_hint' => 'Choisissez « Nouvelle séquence » pour créer un brouillon.',
+    'no_results' => 'Aucune séquence ne correspond',
+    'search' => 'Rechercher des séquences',
+    'cards' => 'Cartes',
+    'table' => 'Tableau',
+    'created_at' => 'Date de création',
+    'asc' => 'Croissant',
+    'desc' => 'Décroissant',
+    'filter' => 'Filtrer',
+    'created_by' => 'Créé par',
+    'is' => 'est',
+    'search_authors' => 'Rechercher un auteur',
+    'no_authors' => 'Aucun auteur ne correspond',
+    'former_member' => 'Ancien membre',
+    'clear_author' => 'Supprimer le filtre par auteur',
+    'status' => 'Statut',
+];

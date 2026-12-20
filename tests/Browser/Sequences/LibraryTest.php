@@ -1,0 +1,210 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Enums\WorkspaceRole;
+use App\Models\User;
+use Relaticle\Sequences\Actions\SaveSequence;
+use Relaticle\Sequences\Filament\Pages\Sequences;
+use Relaticle\Sequences\Models\Sequence;
+
+pest()->group('webkit');
+
+mutates(Sequences::class);
+
+beforeEach(function (): void {
+    $this->withVite();
+    $this->user = User::factory()->withWorkspace()->create(['name' => 'Dana Park']);
+    $this->workspace = $this->user->currentWorkspace;
+    $this->path = "/app/{$this->workspace->slug}/sequences";
+});
+
+it('opens Sequences from a short dashboard with Get started expanded', function (): void {
+    visitAs($this->user, "/app/{$this->workspace->slug}", 1280, 720)
+        ->assertVisible('[data-testid="activation-step"] >> nth=0')
+        ->click('.fi-sidebar-nav a[href$="/sequences"]')
+        ->assertPathIs($this->path)
+        ->assertSee('No sequences yet')
+        ->assertVisible('[data-testid="activation-step"] >> nth=0')
+        ->assertNoJavaScriptErrors();
+});
+
+it("finds only this workspace's sequences", function (): void {
+    $save = resolve(SaveSequence::class);
+    $other = User::factory()->withWorkspace()->create();
+    $member = User::factory()->create(['name' => 'Amira Flores', 'current_workspace_id' => $this->workspace->getKey()]);
+    $this->workspace->users()->attach($member, ['role' => WorkspaceRole::Member->value]);
+    $save->execute($other, null, ['name' => 'Other workspace'], 0);
+    $save->execute($this->user, null, ['name' => 'Renewal follow-up'], 0);
+    $save->execute($member, null, ['name' => 'Renewal reminder'], 0);
+    $save->execute($this->user, null, ['name' => 'Event invitation'], 0);
+
+    $page = visitAs($this->user, $this->path, 1440, 900)
+        ->assertSee('Renewal follow-up')
+        ->assertDontSee('Other workspace')
+        ->assertScript('document.querySelectorAll(".fi-topbar-page-heading h1").length', 1)
+        ->assertScript('document.querySelectorAll(\'.fi-sidebar a[href$="/sequences"]\').length', 1)
+        ->click('[data-sequence-search]')
+        ->type('#sequence-search', 'renewal')
+        ->assertDontSee('Event invitation')
+        ->click('[data-sequence-sort]')
+        ->click('[data-sort="name"]')
+        ->assertQueryStringHas('sort', 'name')
+        ->keys('[data-sequence-filter]', 'Enter')
+        ->assertFocused('#author-search');
+
+    $page->script(<<<'JS'
+        const input = document.querySelector('#author-search');
+        input.value = 'Dana';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+        JS);
+
+    $page->assertDontSee('Amira Flores')
+        ->assertFocused('[data-author="'.$this->user->getKey().'"]')
+        ->keys(':focus', 'Enter')
+        ->assertDontSee('Renewal reminder')
+        ->click('[data-sequence-settings]')
+        ->click('[data-display="table"]')
+        ->assertVisible('[data-sequences-table]')
+        ->assertSee('Renewal follow-up')
+        ->click('Renewal follow-up')
+        ->assertFocused('#sequence-name')
+        ->keys('#sequence-name', 'Escape')
+        ->assertFocused('[data-sequences-table] button')
+        ->assertValue('#sequence-search', 'renewal')
+        ->assertQueryStringHas('author', $this->user->getKey())
+        ->assertQueryStringHas('display', 'table')
+        ->click('[data-clear-author]')
+        ->assertSee('Renewal reminder')
+        ->assertDontSee('Event invitation')
+        ->assertNoJavaScriptErrors();
+});
+
+it('restores all cards and focus when Escape clears a completed search', function (): void {
+    $save = resolve(SaveSequence::class);
+    $save->execute($this->user, null, ['name' => 'Demo follow-up'], 0);
+    $save->execute($this->user, null, ['name' => 'Annual renewal'], 0);
+
+    visitAs($this->user, $this->path, 1440, 900)
+        ->assertVisible('[data-testid="activation-step"] >> nth=0')
+        ->assertSee('Annual renewal')
+        ->click('[data-sequence-search]')
+        ->type('#sequence-search', 'demo')
+        ->assertDontSee('Annual renewal')
+        ->assertSee('Demo follow-up')
+        ->keys('#sequence-search', 'Escape')
+        ->assertFocused('[data-sequence-search]')
+        ->assertQueryStringMissing('search')
+        ->assertSee('Annual renewal')
+        ->assertScript('document.querySelectorAll("[data-sequence-card]").length', 2)
+        ->assertVisible('[data-testid="activation-step"] >> nth=0')
+        ->back()
+        ->assertQueryStringHas('search', 'demo')
+        ->assertDontSee('Annual renewal')
+        ->assertVisible('#sequence-search')
+        ->assertValue('#sequence-search', 'demo')
+        ->assertNoJavaScriptErrors();
+});
+
+it('keeps a decimal search literal after reloading the library', function (): void {
+    $save = resolve(SaveSequence::class);
+    $save->execute($this->user, null, ['name' => 'Release v2.0'], 0);
+    $save->execute($this->user, null, ['name' => 'Release v2.1'], 0);
+
+    visitAs($this->user, $this->path, 1440, 900)
+        ->assertSee('Release v2.1')
+        ->click('[data-sequence-search]')
+        ->type('#sequence-search', '2.0')
+        ->assertDontSee('Release v2.1')
+        ->assertQueryStringHas('search', '2.0')
+        ->refresh()
+        ->assertSee('Release v2.0')
+        ->assertValue('#sequence-search', '2.0')
+        ->assertDontSee('Release v2.1')
+        ->assertNoJavaScriptErrors();
+});
+
+it('restores cards and the matching page when navigating back from table view', function (): void {
+    $save = resolve(SaveSequence::class);
+    foreach (range(1, 25) as $number) {
+        $save->execute($this->user, null, ['name' => "Renewal {$number}"], 0);
+    }
+
+    visitAs($this->user, $this->path, 1440, 900)
+        ->click('.fi-pagination-item[rel="next"] button')
+        ->assertQueryStringHas('page', '2')
+        ->assertScript('document.querySelectorAll("[data-sequence-card]").length', 1)
+        ->click('[data-sequence-settings]')
+        ->click('[data-display="table"]')
+        ->assertVisible('[data-sequences-table]')
+        ->assertQueryStringHas('display', 'table')
+        ->back()
+        ->assertQueryStringMissing('display')
+        ->assertVisible('[data-sequence-card] >> nth=0')
+        ->assertQueryStringHas('page', '2')
+        ->assertScript('document.querySelectorAll("[data-sequence-card]").length', 1)
+        ->back()
+        ->assertQueryStringMissing('page')
+        ->assertScript('document.querySelectorAll("[data-sequence-card]").length', 24)
+        ->assertNoJavaScriptErrors();
+});
+
+it('creates and renames a draft on a phone without spilling past the viewport', function (): void {
+    $name = str_repeat('Quarterly renewal ', 10).'follow-up';
+    $fits = 'document.querySelector(".fi-layout").scrollWidth <= document.querySelector(".fi-layout").clientWidth';
+
+    $page = visitAs($this->user, $this->path, 390, 844)->assertSee('No sequences yet');
+    $height = 'document.querySelector("[data-new-sequence]").offsetHeight';
+    $buttonHeight = $page->script($height);
+
+    $page->click('[data-new-sequence]')
+        ->type('#sequence-name', $name)
+        ->click('[data-save-sequence]')
+        ->assertSee($name)
+        ->assertScript($fits)
+        ->assertScript('(() => { const label = document.querySelector("[data-sequence-card] .fi-badge-label"); return label.scrollWidth <= label.clientWidth; })()')
+        ->click('[data-sequence-card]')
+        ->assertValue('#sequence-name', $name)
+        ->type('#sequence-name', 'Annual renewal')
+        ->keys('#sequence-name', 'Enter')
+        ->assertSee('Annual renewal')
+        ->click('[data-sequence-search]')
+        ->assertFocused('#sequence-search')
+        ->assertScript($height, $buttonHeight)
+        ->assertScript($fits)
+        ->assertNoJavaScriptErrors();
+
+    $this->assertDatabaseHas(Sequence::class, ['name' => 'Annual renewal', 'revision' => 2]);
+});
+
+it('returns to the same card and scroll position on cancel and after visiting People', function (): void {
+    $save = resolve(SaveSequence::class);
+    foreach (range(1, 20) as $number) {
+        $save->execute($this->user, null, ['name' => "Renewal {$number}"], 0);
+    }
+
+    $page = visitAs($this->user, $this->path.'?search=Renewal', 1440, 600)
+        ->assertSee('Renewal 1');
+
+    $page->script('document.querySelector("[data-sequence-card]:last-child").scrollIntoView({ block: "center" })');
+    $scroll = 'document.querySelector(".fi-app-main-wrapper > .fi-layout").scrollTop';
+    $position = $page->script($scroll);
+    expect($position)->toBeGreaterThan(0);
+
+    $page->click('[data-sequence-card]:last-child')
+        ->assertFocused('#sequence-name')
+        ->click('Cancel')
+        ->assertFocused('[data-sequence-card]:last-child')
+        ->assertScript($scroll, $position)
+        ->assertValue('#sequence-search', 'Renewal')
+        ->click('a.fi-sidebar-item-btn[href$="/people"]')
+        ->assertSee('No people')
+        ->assertScript($scroll, 0)
+        ->back()
+        ->assertSee('Renewal 1')
+        ->assertQueryStringHas('search', 'Renewal')
+        ->assertValue('#sequence-search', 'Renewal')
+        ->assertScript($scroll, $position)
+        ->assertNoJavaScriptErrors();
+});

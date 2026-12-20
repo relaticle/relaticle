@@ -1,0 +1,45 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Relaticle\Sequences\Models;
+
+use App\Models\Concerns\HasWorkspace;
+use App\Models\Scopes\WorkspaceScope;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\ScopedBy;
+use Illuminate\Database\Eloquent\Attributes\UsePolicy;
+use Illuminate\Database\Eloquent\Concerns\HasUlids;
+use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Relaticle\Sequences\Data\Definition;
+use Relaticle\Sequences\Policies\SequencePolicy;
+
+#[ScopedBy(WorkspaceScope::class)]
+#[UsePolicy(SequencePolicy::class)]
+#[Fillable(['workspace_id', 'author_id', 'name', 'revision', 'draft'])]
+final class Sequence extends Model
+{
+    /** @use HasFactory<Factory<static>> */
+    use HasFactory;
+
+    use HasUlids;
+    use HasWorkspace;
+
+    public const int NAME_MAX_LENGTH = 255;
+
+    /** @return array<string, string> */
+    protected function casts(): array
+    {
+        return ['draft' => Definition::class];
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function author(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+}

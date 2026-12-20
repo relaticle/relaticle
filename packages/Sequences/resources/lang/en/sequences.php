@@ -1,0 +1,35 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'title' => 'Sequences',
+    'new' => 'New sequence',
+    'rename' => 'Rename sequence',
+    'name' => 'Name',
+    'sequence_name' => 'Sequence name',
+    'draft' => 'Draft',
+    'save' => 'Save draft',
+    'cancel' => 'Cancel',
+    'saved' => 'Draft saved',
+    'conflict' => 'Someone else saved this draft. Review the current name before replacing it.',
+    'current_name' => 'Current name: :name',
+    'retry' => 'Save my name',
+    'empty' => 'No sequences yet',
+    'empty_hint' => 'Choose New sequence to start a draft.',
+    'no_results' => 'No matching sequences',
+    'search' => 'Search sequences',
+    'cards' => 'Cards',
+    'table' => 'Table',
+    'created_at' => 'Creation date',
+    'asc' => 'Ascending',
+    'desc' => 'Descending',
+    'filter' => 'Filter',
+    'created_by' => 'Created by',
+    'is' => 'is',
+    'search_authors' => 'Search authors',
+    'no_authors' => 'No matching authors',
+    'former_member' => 'Former member',
+    'clear_author' => 'Remove author filter',
+    'status' => 'Status',
+];

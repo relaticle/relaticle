@@ -550,13 +550,11 @@ final class AppPanelProvider extends PanelProvider
             /** Filament's own suffix helper renders "⌘+K"; the key cap reads better without the plus. */
             ->globalSearchFieldSuffix(fn (): string => Platform::detect() === Platform::Mac ? '⌘K' : 'Ctrl K')
             ->colors($this->panelColors())
-            ->viteTheme('resources/css/filament/app/theme.css')
-            ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\Resources')
-            ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')
-            ->discoverPages(in: base_path('packages/ImportWizard/src/Filament/Pages'), for: 'Relaticle\\ImportWizard\\Filament\\Pages')
-            ->discoverPages(in: base_path('packages/Chat/src/Filament/Pages'), for: 'Relaticle\\Chat\\Filament\\Pages')
-            ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\\Filament\\Widgets')
-            ->discoverClusters(in: app_path('Filament/Clusters'), for: 'App\\Filament\\Clusters')
+            ->viteTheme('resources/css/filament/app/theme.css');
+
+        $this->discoverAppComponents($panel);
+
+        $panel
             ->readOnlyRelationManagersOnResourceViewPagesByDefault(false)
             ->spa()
             ->sidebarWidth('18rem')
@@ -730,6 +728,18 @@ final class AppPanelProvider extends PanelProvider
         $this->registerTenancy($panel);
 
         return $panel;
+    }
+
+    private function discoverAppComponents(Panel $panel): void
+    {
+        $panel
+            ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\Resources')
+            ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')
+            ->discoverPages(in: base_path('packages/ImportWizard/src/Filament/Pages'), for: 'Relaticle\\ImportWizard\\Filament\\Pages')
+            ->discoverPages(in: base_path('packages/Chat/src/Filament/Pages'), for: 'Relaticle\\Chat\\Filament\\Pages')
+            ->discoverPages(in: base_path('packages/Sequences/src/Filament/Pages'), for: 'Relaticle\\Sequences\\Filament\\Pages')
+            ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\\Filament\\Widgets')
+            ->discoverClusters(in: app_path('Filament/Clusters'), for: 'App\\Filament\\Clusters');
     }
 
     private function registerTenancy(Panel $panel): void

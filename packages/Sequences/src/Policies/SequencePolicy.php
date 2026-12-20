@@ -1,0 +1,31 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Relaticle\Sequences\Policies;
+
+use App\Enums\WorkspaceCapability;
+use App\Models\User;
+use App\Policies\Concerns\ChecksWorkspaceCapability;
+use Relaticle\Sequences\Models\Sequence;
+
+final readonly class SequencePolicy
+{
+    use ChecksWorkspaceCapability;
+
+    public function viewAny(User $user): bool
+    {
+        return $this->allowsInCurrentWorkspace($user, WorkspaceCapability::RecordsView);
+    }
+
+    public function create(User $user): bool
+    {
+        return $this->allowsInCurrentWorkspace($user, WorkspaceCapability::RecordsCreate);
+    }
+
+    public function update(User $user, Sequence $sequence): bool
+    {
+        return $sequence->workspace_id === $user->currentWorkspace?->getKey()
+            && $this->allowsInCurrentWorkspace($user, WorkspaceCapability::RecordsUpdate);
+    }
+}

@@ -1,0 +1,177 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Relaticle\Sequences\Filament\Pages;
+
+use App\Models\User;
+use App\Support\LikePattern;
+use BackedEnum;
+use Filament\Facades\Filament;
+use Filament\Notifications\Notification;
+use Filament\Pages\Page;
+use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Locked;
+use Livewire\Attributes\Url;
+use Livewire\WithPagination;
+use Relaticle\Sequences\Actions\SaveSequence;
+use Relaticle\Sequences\Models\Sequence;
+
+final class Sequences extends Page
+{
+    use WithPagination;
+
+    protected string $view = 'sequences::filament.pages.sequences';
+
+    protected static string|BackedEnum|null $navigationIcon = 'lucide-send-horizontal';
+
+    protected static ?int $navigationSort = 7;
+
+    #[Url(history: true)]
+    public string $search = '';
+
+    #[Url(history: true)]
+    public string $author = '';
+
+    #[Url(history: true)]
+    public string $sort = 'created_at';
+
+    #[Url(history: true)]
+    public string $direction = 'desc';
+
+    #[Url(history: true)]
+    public string $display = 'cards';
+
+    #[Locked]
+    public ?string $sequenceId = null;
+
+    #[Locked]
+    public int $revision = 0;
+
+    #[Locked]
+    public ?string $conflictingName = null;
+
+    public string $name = '';
+
+    public static function canAccess(): bool
+    {
+        $user = Filament::auth()->user();
+
+        return $user instanceof User && $user->isCurrentWorkspace(Filament::getTenant())
+            && $user->can('viewAny', Sequence::class);
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('sequences::sequences.title');
+    }
+
+    public function getTitle(): string
+    {
+        return self::getNavigationLabel();
+    }
+
+    public function getHeadingIcon(): string|BackedEnum|Htmlable|null
+    {
+        return self::getNavigationIcon();
+    }
+
+    public function mount(): void
+    {
+        // Livewire decodes URL values as JSON, turning a literal search like 2.0 into 2.
+        $this->search = request()->string('search', '', strict: true)->toString();
+    }
+
+    public function updating(string $property, mixed $value): void
+    {
+        if (in_array($property, ['search', 'author', 'sort', 'direction'], true) && $this->{$property} !== $value) {
+            $this->resetPage();
+        }
+    }
+
+    public function clearFilters(): void
+    {
+        $this->reset('search', 'author');
+        $this->resetPage();
+    }
+
+    public function openDraft(?string $id = null): void
+    {
+        $sequence = $id === null ? null : Sequence::query()->findOrFail($id);
+        $user = $this->user();
+        abort_unless($sequence ? $user->can('update', $sequence) : $user->can('create', Sequence::class), 403);
+
+        $this->resetValidation();
+        $this->sequenceId = $id;
+        $this->revision = $sequence->revision ?? 0;
+        $this->name = $sequence->name ?? '';
+        $this->conflictingName = null;
+        $this->dispatch('open-modal', id: 'sequence-draft');
+    }
+
+    public function saveDraft(SaveSequence $save): void
+    {
+        $sequence = $this->sequenceId === null ? null : Sequence::query()->findOrFail($this->sequenceId);
+
+        try {
+            $save->execute($this->user(), $sequence, ['name' => $this->name], $this->revision);
+        } catch (ValidationException $exception) {
+            if ($sequence && isset($exception->errors()['revision'])) {
+                $sequence->refresh();
+                $this->revision = $sequence->revision;
+                $this->conflictingName = $sequence->name;
+            }
+
+            throw $exception;
+        }
+
+        $this->resetValidation();
+        $this->conflictingName = null;
+        $this->dispatch('close-modal', id: 'sequence-draft');
+        Notification::make()->success()->title(__('sequences::sequences.saved'))->send();
+    }
+
+    protected function getLayoutData(): array
+    {
+        return ['restoreScroll' => true];
+    }
+
+    protected function getViewData(): array
+    {
+        $column = $this->sort === 'name' ? 'name' : 'created_at';
+        $order = $this->direction === 'asc' ? 'asc' : 'desc';
+        $query = Sequence::query();
+
+        if (filled($this->search)) {
+            $query->whereLike('name', '%'.LikePattern::escape(trim($this->search)).'%');
+        }
+
+        if (filled($this->author)) {
+            $query->where('author_id', $this->author);
+        }
+
+        $sequences = $query->orderBy($column, $order)->orderBy('id', $order)->paginate(24);
+
+        if ($sequences->currentPage() > $sequences->lastPage()) {
+            $this->setPage($sequences->lastPage());
+            $sequences = $query->paginate($sequences->perPage(), total: $sequences->total());
+        }
+
+        return [
+            'sequences' => $sequences,
+            'authors' => User::query()->memberOf($this->user()->currentWorkspace)
+                ->orderBy('name')->get(['id', 'name', 'profile_photo_path'])->keyBy('id'),
+            'column' => $column,
+            'order' => $order,
+        ];
+    }
+
+    private function user(): User
+    {
+        $user = Filament::auth()->user();
+        abort_unless($user instanceof User, 403);
+
+        return $user;
+    }
+}
