@@ -31,6 +31,7 @@ use Relaticle\Chat\Tools\People\CreatePersonTool;
 use Relaticle\Chat\Tools\Task\CreateTaskTool;
 use Relaticle\Chat\Tools\Task\DeleteTaskTool;
 use Relaticle\Chat\Tools\Task\UpdateTaskTool;
+use Relaticle\Chat\Tools\Workspace\InviteWorkspaceMemberTool;
 use Tests\Helpers\ProposalCardFixture;
 
 mutates(ProposalCard::class, ProposalConflictsQuery::class, ProposalRepeatsQuery::class);
@@ -579,6 +580,24 @@ it('keeps a custom attribute named like a built-in row on every row when only th
     expect(sharedHeaderOf($html))->toContain('Acme')
         ->and(Str::after($html, 'data-proposal-batch-row'))->toContain('Acme East')
         ->and(Str::after($html, 'data-proposal-batch-row'))->toContain('Acme West');
+});
+
+it('shows every value of an invitation batch on its own row, labelled', function (): void {
+    $conversationId = startConversationFor($this->user);
+
+    resolve(InviteWorkspaceMemberTool::class)
+        ->setConversationId($conversationId)
+        ->setTurnId((string) Str::ulid())
+        ->handle(new Request(['records' => [
+            ['email' => 'dana@example.com', 'role' => 'member'],
+            ['email' => 'eli@example.com', 'role' => 'member'],
+        ]]));
+
+    $html = openedProposalHtml(PendingAction::query()->where('conversation_id', $conversationId)->sole());
+
+    expect($html)->not->toContain('data-proposal-shared-values')
+        ->and($html)->not->toContain('sr-only">Role</span>')
+        ->and(substr_count(Str::after($html, 'data-proposal-batch-row'), '>Member</span>'))->toBe(2);
 });
 
 it('words a delete as the count it deletes and gives it no shortcut', function (): void {

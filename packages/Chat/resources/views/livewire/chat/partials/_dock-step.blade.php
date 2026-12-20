@@ -53,6 +53,8 @@
 
     $excludableCodes = $isPlan ? [] : ($step['excludableCodes'] ?? []);
     $holdsOwnApproval = $step['needsOwnApproval'];
+    // A step approved on its own is shown in full, so no value trades its label for an icon.
+    $compact = $step['operation'] === 'create' && ! $holdsOwnApproval;
 @endphp
 
 @if ($isPlan && $holdsOwnApproval)
@@ -100,7 +102,7 @@
                                 'index' => null,
                                 'skipTitle' => $skipTitle,
                                 'refLinks' => $step['refLinks'],
-                                'compact' => $step['operation'] === 'create',
+                                'compact' => $compact,
                                 'muted' => true,
                             ])
                         </span>
@@ -211,7 +213,7 @@
                                                         'index' => $rowIndex,
                                                         'skipTitle' => $skipTitle,
                                                         'refLinks' => $step['refLinks'],
-                                                        'compact' => $step['operation'] === 'create',
+                                                        'compact' => $compact,
                                                         'muted' => true,
                                                     ])
                                                 </div>
@@ -264,7 +266,7 @@
                         'index' => null,
                         'skipTitle' => $skipTitle,
                         'refLinks' => $step['refLinks'],
-                        'compact' => $step['operation'] === 'create',
+                        'compact' => $compact,
                         'muted' => true,
                     ])
                 </div>

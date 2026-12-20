@@ -769,7 +769,7 @@ final class ProposalCard extends BaseLivewireComponent
      */
     private function sharedValuesOf(PendingAction $step, array $items): array
     {
-        if (count($items) < 2 || $step->operation === PendingActionOperation::Delete) {
+        if (count($items) < 2 || $step->operation === PendingActionOperation::Delete || $step->needsOwnApproval()) {
             return [];
         }
 
