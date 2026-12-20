@@ -2,9 +2,9 @@
 title: Leggere e scrivere record del CRM con l'API REST
 description: L'API REST di Relaticle legge e scrive aziende, persone, opportunità, attività e note di uno spazio di lavoro. Ogni richiesta invia un token di accesso.
 order: 1
-updated: "2026-12-10"
+updated: "2026-12-20"
 related: [docs/rest-api/authentication, docs/rest-api/pagination, docs/mcp/overview]
-source: 71c35895c3f5
+source: efb5b3145a78
 ---
 
 L'API REST di Relaticle su `https://api.relaticle.com/v1` legge, crea, aggiorna ed elimina le aziende, le persone, le opportunità, le attività e le note di uno spazio di lavoro. Autentica le tue richieste con un token di accesso personale.
@@ -40,7 +40,7 @@ Relaticle Cloud espone l'API su `https://api.relaticle.com/v1`. Un'installazione
 | Attività | `/v1/tasks` |
 | Note | `/v1/notes` |
 | Attributi personalizzati | `/v1/custom-attributes` (sola lettura) |
-| Sequenze | `/v1/sequences`, promemoria di follow-up che diventano attività. Vedi il [riferimento API](/developers/api) |
+| Sequenze | `/v1/sequences`, passaggi di follow-up: promemoria che diventano attività, email, note e modifiche del record. Vedi il [riferimento API](/developers/api) |
 | Autenticazione | `/v1/user`, il membro per conto del quale agisce un token. Vedi [Autenticare le richieste all'API REST](/it/developers/rest-api/authentication) |
 {{ fact:api.extra_resources }}
 

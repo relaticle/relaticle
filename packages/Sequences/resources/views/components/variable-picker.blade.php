@@ -13,6 +13,9 @@
             aria-haspopup="listbox" x-bind:aria-expanded="picking ? 'true' : 'false'" aria-controls="{{ $list }}">
             <x-filament::icon icon="lucide-braces" /> {{ __('sequences::variables.insert') }}
         </button>
+        @if ($writing !== 'unavailable')
+            @include('sequences::components.writing-popover', ['part' => 'trigger', 'labelled' => true])
+        @endif
         @if ($templates->isNotEmpty())
             <x-filament::dropdown placement="bottom-start" width="w-64" shift size>
                 <x-slot name="trigger">
@@ -37,6 +40,12 @@
         aria-label="{{ __('sequences::variables.insert') }}" title="{{ __('sequences::variables.insert') }}">
         <x-filament::icon icon="lucide-braces" />
     </button>
+    @if ($writing !== 'unavailable')
+        @include('sequences::components.writing-popover', ['part' => 'trigger', 'labelled' => false])
+    @endif
+@endif
+@if ($writing !== 'unavailable')
+    @include('sequences::components.writing-popover', ['part' => 'popover'])
 @endif
 
 <div x-cloak x-show="chip?.takesFallback && !picking && !preview" data-variable-fallback

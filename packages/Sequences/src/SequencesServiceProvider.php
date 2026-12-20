@@ -30,6 +30,7 @@ use Relaticle\EmailIntegration\Events\MeetingStored;
 use Relaticle\Sequences\Actions\PauseDepartedRuns;
 use Relaticle\Sequences\Actions\RevokeMemberApprovals;
 use Relaticle\Sequences\Console\Commands\RunDueSequencesCommand;
+use Relaticle\Sequences\Contracts\WordingAssistant;
 use Relaticle\Sequences\Delivery\SequenceMail;
 use Relaticle\Sequences\Filament\Pages\EditSequence;
 use Relaticle\Sequences\Listeners\CaptureMeetingListener;
@@ -42,12 +43,14 @@ use Relaticle\Sequences\Livewire\StepControls;
 use Relaticle\Sequences\Livewire\Suppressions;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\Sequence;
+use Relaticle\Sequences\Wording\NoWordingAssistant;
 
 final class SequencesServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
         $this->app->bind(LinkedMail::class, SequenceMail::class);
+        $this->app->bindIf(WordingAssistant::class, NoWordingAssistant::class);
     }
 
     public function boot(): void

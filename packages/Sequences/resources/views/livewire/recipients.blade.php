@@ -14,7 +14,7 @@
                 onError(() => this.offline = true);
                 onSuccess(({ onMorphed }) => onMorphed(() => {
                     this.offline = false;
-                    if ([...message.actions].some(action => ['show', 'select', 'resolve', 'retry', 'refreshStep', 'confirmMatch', 'link', 'approve', 'settle'].includes(action.name))) {
+                    if ([...message.actions].some(action => ['show', 'select', 'resolve', 'retry', 'refreshStep', 'confirmMatch', 'confirmChange', 'link', 'approve', 'settle'].includes(action.name))) {
                         this.showing = true;
                         this.$nextTick(() => this.$refs.heading?.focus({ preventScroll: true }));
                     }
@@ -189,6 +189,8 @@
                                     @endif
                                 </div>
                             </div>
+                        @elseif ($progress['change'])
+                            @include('sequences::components.record-change', ['change' => $progress['change'], 'enrollment' => $active])
                         @elseif ($progress['automation'])
                             <div role="alert" data-automation-hold="{{ $progress['automation'] }}" data-recovery="{{ $progress['recovery'] }}" class="mb-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
                                 <p class="flex items-center gap-2 font-medium"><x-filament::icon icon="lucide-shield-alert" class="size-4 shrink-0" />{{ __('sequences::authority.held') }}</p>
@@ -203,7 +205,7 @@
                                     @else
                                         <p>{{ __('sequences::authority.retry_owner') }}</p>
                                     @endif
-                                    @unless (in_array($progress['automation'], [...AutomationHold::CONNECTION, ...AutomationHold::SETTLED_ON_RUN], true))
+                                    @unless (in_array($progress['automation'], [...AutomationHold::CONNECTION, ...AutomationHold::SETTLED_ON_RUN, AutomationHold::STEP], true))
                                         <x-filament::button size="sm" color="gray" data-open-settings x-on:click="tab = 'settings'; preview = false">{{ __('sequences::authority.open_settings') }}</x-filament::button>
                                     @endunless
                                 </div>
@@ -324,7 +326,7 @@
                             @endforeach
                             @foreach ($progress['steps'] as $step)
                                 @php($date = $progress['dates'][$step->id])
-                                @php($outcome = $progress['events']->where('step_id', $step->id)->whereIn('reason', [...$step->outcomes(), 'expired', 'message_sent', 'marked_sent'])->first())
+                                @php($outcome = $progress['events']->where('step_id', $step->id)->whereIn('reason', [...$step->outcomes(), 'expired', 'message_sent', 'marked_sent', 'note_added', 'record_changed', 'record_unchanged', 'skipped'])->first())
                                 <li class="relative py-2">
                                     @if ($step->gap)
                                         <div class="relative mb-4 mt-1 text-gray-600 dark:text-gray-300">
@@ -354,6 +356,17 @@
                                         <div class="space-y-1 py-2 wrap-anywhere">
                                             <p class="font-medium">{{ $step->title }}</p>
                                             @if ($step->notes)<p class="whitespace-pre-wrap text-gray-600 dark:text-gray-300">{{ $step->notes }}</p>@endif
+                                            @if ($step->kind === 'update')
+                                                <ul data-step-changes class="text-gray-600 dark:text-gray-300">
+                                                    @foreach ($progress['writes'][$step->id] ?? [] as $write)
+                                                        <li class="flex flex-wrap items-baseline gap-x-2">
+                                                            <span>{{ $write['label'] }}</span>
+                                                            <x-filament::icon icon="lucide-arrow-right" class="size-3 shrink-0 self-center text-gray-400" />
+                                                            <span class="font-medium text-gray-950 dark:text-white">{{ $write['text'] ?? __('sequences::record.cleared') }}</span>
+                                                        </li>
+                                                    @endforeach
+                                                </ul>
+                                            @endif
                                             @php($frozen = $progress['prepared'][$step->id] ?? null)
                                             @php($shown = $frozen ?? $progress['previews'][$step->id] ?? null)
                                             @if ($shown)

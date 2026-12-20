@@ -15,6 +15,10 @@ final readonly class AutomationHold
 
     public const string UNCERTAIN = 'uncertain';
 
+    public const string CHANGE_CONFLICT = 'change_conflict';
+
+    public const string STEP = 'step';
+
     /** @var list<string> */
     public const array CONNECTION = ['connection_revoked', 'connection_expired', 'grant'];
 
@@ -25,7 +29,7 @@ final readonly class AutomationHold
     public const array SETTLED_ON_RUN = ['address', 'suppressed', 'reply_check', 'signal_stalled', self::SEND_FAILED, self::UNCERTAIN];
 
     /** @var list<string> */
-    public const array SKIPPABLE = ['address', 'suppressed'];
+    public const array SKIPPABLE = ['address', 'suppressed', self::CHANGE_CONFLICT, self::STEP];
 
     /** @var array<string, string> */
     private const array RECOVERY = [
@@ -33,7 +37,7 @@ final readonly class AutomationHold
         'sync_failed_items' => 'confirm', 'sync_skipped_items' => 'confirm', 'sync_history_expired' => 'confirm',
         'sync_unresolved_items' => 'confirm', 'sync_inbound_was_off' => 'confirm',
         'address' => 'skip_or_stop', 'suppressed' => 'skip_or_stop', 'reply_check' => 'check', 'signal_stalled' => 'support',
-        self::SEND_FAILED => 'retry_send', self::UNCERTAIN => 'confirm_sent',
+        self::SEND_FAILED => 'retry_send', self::UNCERTAIN => 'confirm_sent', self::CHANGE_CONFLICT => 'confirm_change', self::STEP => 'skip_or_stop',
     ];
 
     public static function recovery(string $reason): ?string

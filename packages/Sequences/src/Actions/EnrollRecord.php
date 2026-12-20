@@ -21,6 +21,7 @@ use Relaticle\Sequences\Models\Sequence;
 use Relaticle\Sequences\Models\SequenceVersion;
 use Relaticle\Sequences\Queries\AuthorityQuery;
 use Relaticle\Sequences\Queries\EnrollmentPreviewQuery;
+use Relaticle\Sequences\Queries\RecordChangesQuery;
 
 final readonly class EnrollRecord
 {
@@ -29,6 +30,7 @@ final readonly class EnrollRecord
         private LockEnrollment $enrollments,
         private EnrollmentPreviewQuery $previews,
         private StartRun $start,
+        private RecordChangesQuery $changes,
     ) {}
 
     public function execute(User $user, SequenceVersion $version, EnrollmentInput $input, string $requestId, ?AgentConnection $connection = null): EnrollmentResult
@@ -105,7 +107,8 @@ final readonly class EnrollRecord
             'overrides' => $input->overrides,
             'protected_values' => $preview->protectedValues(),
             'baselines' => $preview->baselines ?: null,
-            ...($connection?->isCredential() === true && AuthorityQuery::isUnattended($version->definition)
+            'field_values' => $this->changes->snapshot($preview->target, $preview->steps, $version->definition->timezone) ?: null,
+            ...($connection?->isCredential() === true && AuthorityQuery::sendsMail($version->definition)
                 ? ['credential_user_id' => $user->id, ...$connection->credential()] : []),
         ]);
 

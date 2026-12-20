@@ -96,7 +96,7 @@
                     <p class="flex flex-wrap items-center gap-x-2 gap-y-1">
                         <x-filament::icon :icon="Step::ICONS[$step['kind']]" class="size-4 shrink-0 text-gray-500 dark:text-gray-400" />
                         <span class="font-medium text-gray-950 dark:text-white">{{ __('sequences::editor.step', ['number' => $step['position']]) }} · {{ Step::describe($step['kind'], $step['mode']) }}</span>
-                        <span @class(['rounded-md px-2 py-0.5 text-xs font-medium', 'bg-gray-100 dark:bg-white/10' => $step['mode'] === 'reminder', 'bg-amber-100 text-amber-900 dark:bg-amber-500/15 dark:text-amber-200' => $step['mode'] !== 'reminder'])>{{ __('sequences::authority.mode_'.$step['mode']) }}</span>
+                        <span @class(['rounded-md px-2 py-0.5 text-xs font-medium', 'bg-gray-100 dark:bg-white/10' => $step['mode'] === 'reminder', 'bg-amber-100 text-amber-900 dark:bg-amber-500/15 dark:text-amber-200' => $step['mode'] !== 'reminder'])>{{ __('sequences::authority.mode_'.(Step::writesRecord($step['kind']) ? 'record' : $step['mode'])) }}</span>
                         <span class="ms-auto text-xs">{{ $step['wait'] ? __('sequences::editor.wait').' '.$step['wait'].' '.__('sequences::editor.'.$step['unit']) : __('sequences::authority.timing_start') }}</span>
                     </p>
                     @isset($step['subject'])
@@ -117,6 +117,35 @@
                             @endif
                         </dl>
                     @endisset
+                    @if ($step['kind'] === 'note')
+                        <dl data-term-note class="mt-2 space-y-2 rounded-lg border border-gray-200 p-3 text-gray-950 dark:border-white/10 dark:text-white">
+                            <div>
+                                <dt class="text-xs text-gray-500 dark:text-gray-400">{{ __('sequences::record.terms_note') }}</dt>
+                                <dd class="font-medium wrap-anywhere">{{ $step['title'] }}</dd>
+                            </div>
+                            <div>
+                                <dt class="text-xs text-gray-500 dark:text-gray-400">{{ __('sequences::record.note_body') }}</dt>
+                                <dd class="sequence-text wrap-anywhere">{!! $step['body'] !!}</dd>
+                            </div>
+                            @if ($used = array_unique(array_column(Variable::tokens($step['body']), 'path')))
+                                <div data-term-variables>
+                                    <dt class="text-xs text-gray-500 dark:text-gray-400">{{ __('sequences::authority.variables') }}</dt>
+                                    <dd class="wrap-anywhere">{{ implode(', ', array_map($named, $used)) }}</dd>
+                                </div>
+                            @endif
+                        </dl>
+                    @elseif ($step['kind'] === 'update')
+                        <dl data-term-changes class="mt-2 rounded-lg border border-gray-200 p-3 text-gray-950 dark:border-white/10 dark:text-white">
+                            <dt class="text-xs text-gray-500 dark:text-gray-400">{{ __('sequences::record.terms_change_'.$step['entity']) }}</dt>
+                            @foreach ($authority['writes'][$step['id']] ?? [] as $write)
+                                <dd data-term-change="{{ $write['key'] }}" class="mt-1 flex flex-wrap items-baseline gap-x-2 wrap-anywhere">
+                                    <span class="text-gray-600 dark:text-gray-300">{{ $write['label'] }}</span>
+                                    <x-filament::icon icon="lucide-arrow-right" class="size-3 shrink-0 self-center text-gray-400" />
+                                    <span class="font-medium">{{ $write['text'] ?? __('sequences::record.cleared') }}</span>
+                                </dd>
+                            @endforeach
+                        </dl>
+                    @endif
                 </div>
             @endforeach
             <div class="{{ $row }}">
@@ -135,7 +164,7 @@
                 <span>{{ __('sequences::authority.audience') }}</span>
                 <span class="text-end text-gray-950 dark:text-white">{{ __('sequences::authority.'.($terms->acceptsStarts ? 'accepts_on' : 'accepts_off')) }}</span>
             </div>
-            <div data-senders class="px-4 py-3">
+            <div data-senders class="px-4 py-3" @if (! $authority['sendsMail']) hidden @endif>
                 <p class="font-medium text-gray-950 dark:text-white">{{ __('sequences::authority.senders') }}</p>
                 <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('sequences::authority.senders_hint') }}</p>
                 <ul class="mt-2 divide-y divide-gray-100 dark:divide-white/10">

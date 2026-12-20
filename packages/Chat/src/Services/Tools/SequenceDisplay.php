@@ -22,6 +22,7 @@ use Relaticle\Chat\Support\RecordNameResolver;
 use Relaticle\Sequences\Data\SequenceOperation;
 use Relaticle\Sequences\Data\Step;
 use Relaticle\Sequences\Models\Sequence;
+use Relaticle\Sequences\Queries\RecordChangesQuery;
 use Relaticle\Sequences\Queries\SequencesQuery;
 use Relaticle\Sequences\Queries\StageOptionsQuery;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -34,6 +35,7 @@ final readonly class SequenceDisplay
         private SequencesQuery $query,
         private RecordNameResolver $names,
         private StageOptionsQuery $stages,
+        private RecordChangesQuery $changes,
     ) {}
 
     /**
@@ -189,7 +191,7 @@ final readonly class SequenceDisplay
         return $this->card(ProposalEntity::Sequence, $name, [
             ['label' => __('sequences::sequences.name'), 'value' => $name],
             $this->stepsRow($user, $draft),
-            ...$this->noteRows($draft),
+            ...$this->noteRows($user, $draft),
             ['label' => __('sequences::editor.schedule'), 'value' => $this->schedule($draft)],
             ['label' => __('sequences::editor.exits'), 'value' => $this->exits($user, $draft)],
             ...$this->authorityRows($draft),
@@ -232,7 +234,7 @@ final readonly class SequenceDisplay
             ?? $this->card(ProposalEntity::SequencePublication, $sequence->name, [
                 ['label' => __('sequences::enroll.sequence'), 'value' => $sequence->name],
                 $this->stepsRow($user, $sequence->draft->toArray()),
-                ...$this->noteRows($sequence->draft->toArray()),
+                ...$this->noteRows($user, $sequence->draft->toArray()),
                 ['label' => __('sequences::editor.exits'), 'value' => $this->exits($user, $sequence->draft->toArray())],
                 ...$this->authorityRows($sequence->draft->toArray()),
                 ...$enrollment,
@@ -458,6 +460,8 @@ final readonly class SequenceDisplay
                 ? 'Nothing in the app settings changes that. Send the outcome skipped to skip this step, or stop the run.'
                 : 'Nothing in the app settings changes that, and this step is required, so the run can only be stopped.',
             'retry_send' => 'The reason is under `delivery.error` of the run. Once it is fixed, the enrollment owner checks again in the app, on the Recipients tab of the sequence. Until then the run can only be stopped.',
+            'confirm_change' => 'The values at enrollment, now and proposed are under `change` of the run. In the app, on the Recipients tab of the sequence, the enrollment owner confirms the change. No tool can confirm it. '
+                .($skippable ? 'Send the outcome skipped to keep the value as it is now, or stop the run.' : 'Until then the run can only be stopped.'),
             'confirm_sent' => 'In the app, on the Recipients tab of the sequence, the enrollment owner marks it as sent or sends it again on purpose. No tool can do either. Until then the run can only be stopped.',
             default => 'That is settled in the app, on the Settings tab of the sequence. Until then the run can only be stopped.',
         };
@@ -542,7 +546,8 @@ final readonly class SequenceDisplay
      */
     private function authorityRows(array $draft): array
     {
-        $unattended = array_any(Arr::wrap($draft['steps'] ?? []), static fn (mixed $step): bool => is_array($step) && ($step['mode'] ?? 'reminder') !== 'reminder');
+        $unattended = array_any(Arr::wrap($draft['steps'] ?? []), static fn (mixed $step): bool => is_array($step)
+            && (($step['mode'] ?? 'reminder') !== 'reminder' || in_array($step['kind'] ?? null, Step::RECORD_KINDS, true)));
 
         return $unattended ? [['label' => __('sequences::authority.heading'), 'value' => __('sequences::authority.card')]] : [];
     }
@@ -551,7 +556,7 @@ final readonly class SequenceDisplay
      * @param  array<array-key, mixed>  $draft
      * @return list<array{label: string, value: string}>
      */
-    private function noteRows(array $draft): array
+    private function noteRows(User $user, array $draft): array
     {
         $rows = [];
 
@@ -561,6 +566,7 @@ final readonly class SequenceDisplay
                 $label => trim($this->text($step['notes'] ?? null)),
                 $label.' · '.__('sequences::variables.subject') => trim($this->text($step['subject'] ?? null)),
                 $label.' · '.__('sequences::variables.body') => PlainText::paragraphsFromHtml($this->text($step['body'] ?? null)),
+                $label.' · '.__('sequences::record.changes') => $this->changesText($user, $step, $this->text($draft['timezone'] ?? 'UTC')),
             ] : [];
 
             foreach (array_filter($texts, static fn (string $text): bool => $text !== '') as $name => $text) {
@@ -569,6 +575,16 @@ final readonly class SequenceDisplay
         }
 
         return $rows;
+    }
+
+    /** @param  array<array-key, mixed>  $step */
+    private function changesText(User $user, array $step, string $zone): string
+    {
+        $changes = is_array($step['changes'] ?? null) ? $step['changes'] : [];
+        $entity = is_string($step['entity'] ?? null) ? $step['entity'] : null;
+        $listed = $this->changes->listed($user->currentWorkspace->getKey(), new Step('', 'update', '', entity: $entity, changes: $changes), $zone);
+
+        return implode(', ', array_map(static fn (array $field): string => $field['label'].': '.($field['text'] ?? __('sequences::record.cleared')), $listed));
     }
 
     /**

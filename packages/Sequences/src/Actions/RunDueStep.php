@@ -32,6 +32,7 @@ final readonly class RunDueStep
         private AdvanceRun $advance,
         private ResolveStep $resolve,
         private DeliverStep $deliver,
+        private ApplyRecordStep $apply,
         private LockAddress $address,
     ) {}
 
@@ -70,7 +71,9 @@ final readonly class RunDueStep
                 $owner->forceFill(['current_workspace_id' => $workspace->id])->setRelation('currentWorkspace', $workspace);
                 Auth::guard('web')->setUser($owner);
                 if ($steps[0]->isUnattended()) {
-                    $this->deliver->execute($owner, $row, $steps[0]);
+                    $steps[0]->isRecordStep()
+                        ? $this->apply->execute($owner, $row, $steps[0]->id)
+                        : $this->deliver->execute($owner, $row, $steps[0]);
 
                     return;
                 }

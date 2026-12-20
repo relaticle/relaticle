@@ -523,6 +523,26 @@ it('keeps the approval of an older version after the draft is edited and a newer
         ->toEqualCanonicalizing(DB::table('sequence_versions')->pluck('id')->all());
 });
 
+it('does not let an approval of the old wording cover a new subject or body', function (string $field, string $text): void {
+    ($this->ready)();
+    $old = ($this->editor)()->viewData('authority');
+    $approved = DB::table('sequence_versions')->sole()->id;
+
+    ($this->republish)(['steps' => ($this->steps)([$field => $text])]);
+
+    $new = ($this->editor)()->viewData('authority');
+    expect($new['state'])->toBe('inactive')
+        ->and($new['digest'])->not->toBe($old['digest'])
+        ->and($new['terms']->steps[0][$field])->toContain($text)
+        ->and($old['terms']->steps[0][$field])->not->toContain($text);
+    ($this->editor)()->call('activate', $old['digest'])->assertHasErrors('authority');
+    expect(DB::table('sequence_plan_approvals')->whereNull('revoked_at')->pluck('version_id')->all())->toBe([$approved])
+        ->and(($this->dialog)($this->expansion)->viewData('previews')[$this->expansion->id]->reasons)->toBe([__('sequences::authority.plan')]);
+})->with([
+    'subject' => ['subject', 'A different offer'],
+    'body' => ['body', 'Hello, a new offer is attached.'],
+]);
+
 it('changes nothing about who sends when a reminder task is reassigned', function (): void {
     $teammate = ($this->member)(WorkspaceRole::Member, 'Tom Teammate');
     ($this->mailbox)($teammate);

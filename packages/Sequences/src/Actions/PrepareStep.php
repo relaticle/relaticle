@@ -43,7 +43,7 @@ final readonly class PrepareStep
             $context = VariableContext::forRun($row, $owner, $row->definition()->timezone, $steps);
             $values = $this->values->values($user, $context, $steps, $stepId)[$stepId] ?? [];
             $prepared = $this->compared($row, PreparedStep::render($step, $values), $values);
-            if ($step->isUnattended() && $row->address !== null && ! $prepared->held() && ! $prepared->hasFooter) {
+            if ($step->kind === 'email' && $step->isUnattended() && $row->address !== null && ! $prepared->held() && ! $prepared->hasFooter) {
                 $prepared = $prepared->withFooter($this->footer($owner, $user->currentWorkspace, $row->address));
             }
             if ($prepared->toArray() !== ($row->prepared[$stepId] ?? null)) {

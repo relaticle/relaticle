@@ -99,7 +99,7 @@ final readonly class EnrollmentPreviewQuery
         }
 
         $sources = $this->sources($user, $inputs);
-        $outreach = array_diff(array_column($definition->steps, 'kind'), ['task']) !== [];
+        $outreach = array_diff(array_column($definition->steps, 'kind'), ['task', ...Step::RECORD_KINDS]) !== [];
         $targets = $choices = [];
         foreach ($inputs as $key => $input) {
             $choices[$key] = $this->choices($user, $sources[$key] ?? null);
@@ -133,7 +133,7 @@ final readonly class EnrollmentPreviewQuery
     {
         $addresses = array_filter(array_column($previews, 'address'));
         $suppressed = $this->delivery->suppressed($version->workspace_id, $addresses);
-        $unattended = AuthorityQuery::isUnattended($version->definition);
+        $unattended = AuthorityQuery::sendsMail($version->definition);
         $checks = $unattended ? $this->delivery->awaitingCheck($version->workspace_id, $addresses) : [];
         foreach ($previews as $key => $preview) {
             $isSuppressed = $preview->address !== null && isset($suppressed[$preview->address]);
@@ -478,6 +478,11 @@ final readonly class EnrollmentPreviewQuery
         if ($address && ! in_array($address, $options, true)) {
             $issues[] = __('sequences::enroll.address_changed');
             $address = null;
+        }
+        foreach ($definition->steps as $index => $step) {
+            if ($step->kind === 'update' && $target && $step->entity !== $target->getMorphClass()) {
+                $issues[] = __('sequences::record.wrong_entity', ['position' => $index + 1, 'entity' => __('sequences::record.a_'.$step->entity)]);
+            }
         }
         $dates = [];
         try {

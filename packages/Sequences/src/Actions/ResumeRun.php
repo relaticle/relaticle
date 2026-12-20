@@ -69,7 +69,7 @@ final readonly class ResumeRun
 
             return;
         }
-        if (! AuthorityQuery::isUnattended($definition)) {
+        if (! AuthorityQuery::sendsMail($definition)) {
             return;
         }
         if ($row->owner_id !== $actor->id) {

@@ -88,8 +88,22 @@
                             <input data-words wire:model.live.blur="{{ $binding }}.title" maxlength="255" @disabled($step->isUnattended())
                                 class="h-11 min-w-0 grow border-0 bg-transparent p-0 text-sm font-medium text-gray-950 focus:ring-0 focus:outline-none dark:text-white" />
                         </label>
-                        <textarea wire:model="{{ $binding }}.notes" rows="3" maxlength="10000" @disabled($step->isUnattended()) aria-label="{{ __('sequences::editor.notes') }}" placeholder="{{ __('sequences::editor.notes') }}"
-                            class="block w-full resize-y border-0 bg-transparent px-0 py-3 text-sm placeholder:text-gray-400 focus:ring-0 focus:outline-none"></textarea>
+                        @if ($step->isRecordStep())
+                            @if ($step->kind === 'update')
+                                <ul data-step-changes="{{ $step->id }}" class="py-3 text-sm text-gray-600 dark:text-gray-300">
+                                    @foreach ($writes[$step->id] ?? [] as $write)
+                                        <li class="flex flex-wrap items-baseline gap-x-2">
+                                            <span>{{ $write['label'] }}</span>
+                                            <x-filament::icon icon="lucide-arrow-right" class="size-3 shrink-0 self-center text-gray-400" />
+                                            <span class="font-medium text-gray-950 dark:text-white">{{ $write['text'] ?? __('sequences::record.cleared') }}</span>
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            @endif
+                        @else
+                            <textarea wire:model="{{ $binding }}.notes" rows="3" maxlength="10000" @disabled($step->isUnattended()) aria-label="{{ __('sequences::editor.notes') }}" placeholder="{{ __('sequences::editor.notes') }}"
+                                class="block w-full resize-y border-0 bg-transparent px-0 py-3 text-sm placeholder:text-gray-400 focus:ring-0 focus:outline-none"></textarea>
+                        @endif
                         @isset($active->rendered[$step->id])
                             @php($shown = $active->rendered[$step->id])
                             <div data-personalized="{{ $step->id }}" class="border-t border-dashed border-gray-200 py-3 dark:border-white/10">

@@ -52,10 +52,15 @@ enum CreationSource: string implements HasColor, HasLabel
 
     case SYSTEM = 'system';
 
+    /**
+     * Written by a sequence step that runs without a person.
+     */
+    case SEQUENCE = 'sequence';
+
     /** @return list<self> */
     public static function automated(): array
     {
-        return [self::SAMPLE, self::MAILBOX, self::SYSTEM];
+        return [self::SAMPLE, self::MAILBOX, self::SYSTEM, self::SEQUENCE];
     }
 
     /** @return list<string> */
@@ -75,6 +80,7 @@ enum CreationSource: string implements HasColor, HasLabel
             self::CHAT => 'indigo',
             self::MAILBOX => 'gray',
             self::SYSTEM => 'gray',
+            self::SEQUENCE => 'gray',
         };
     }
 
@@ -90,6 +96,7 @@ enum CreationSource: string implements HasColor, HasLabel
             self::CHAT => '#008300',
             self::MAILBOX => '#6250d6',
             self::SYSTEM => '#e34948',
+            self::SEQUENCE => '#7a8699',
         };
     }
 
@@ -109,6 +116,7 @@ enum CreationSource: string implements HasColor, HasLabel
             self::CHAT => __('enums/creation-source.chat', ['assistant' => config('chat.assistant_name')]),
             self::MAILBOX => __('enums/creation-source.mailbox'),
             self::SYSTEM => __('enums/creation-source.system'),
+            self::SEQUENCE => __('enums/creation-source.sequence'),
         };
     }
 }

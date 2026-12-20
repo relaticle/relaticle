@@ -77,8 +77,11 @@ final readonly class PlanTermsQuery
     {
         $timing = ['id' => $step->id, 'position' => $index + 1, 'kind' => $step->kind, 'mode' => $step->mode, 'wait' => $step->gap, 'unit' => $step->unit];
 
-        return $step->isUnattended()
-            ? [...$timing, 'subject' => $step->subject, 'body' => $step->body, 'variables' => $step->variables]
-            : [...$timing, 'policy' => $step->policy];
+        return match (true) {
+            $step->kind === 'note' => [...$timing, 'title' => $step->title, 'body' => $step->body, 'variables' => $step->variables],
+            $step->kind === 'update' => [...$timing, 'title' => $step->title, 'entity' => $step->entity, 'changes' => $step->changes],
+            $step->isUnattended() => [...$timing, 'subject' => $step->subject, 'body' => $step->body, 'variables' => $step->variables],
+            default => [...$timing, 'policy' => $step->policy],
+        };
     }
 }

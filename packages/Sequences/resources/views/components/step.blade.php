@@ -3,6 +3,7 @@
 @php
     $label = __('sequences::editor.step', ['number' => $index + 1]);
     $mode = Step::describe($step['kind'], $step['mode'] ?? 'reminder');
+    $record = Step::writesRecord($step['kind']);
 @endphp
 
 <div data-sequence-step="{{ $id }}" wire:key="step-{{ $id }}" wire:sort:item="{{ $id }}"
@@ -77,14 +78,14 @@
                         class="h-11 min-w-0 grow border-0 bg-transparent p-0 text-sm font-medium text-gray-950 focus:ring-0 focus:outline-none dark:text-white" />
                 </label>
                 <p x-cloak x-show="preview" class="pt-4 font-medium wrap-anywhere" x-text="$wire.steps['{{ $id }}'].title"></p>
-                @if ($step['kind'] === 'email')
-                    @foreach (['subject' => false, 'body' => true] as $field => $rich)
+                @if (in_array($step['kind'], ['email', 'note'], true))
+                    @foreach ($step['kind'] === 'note' ? ['body' => true] : ['subject' => false, 'body' => true] as $field => $rich)
                         <div id="{{ $field }}-{{ $id }}" data-sequence-field="{{ $field }}" wire:key="{{ $field }}-{{ $id }}"
                             x-load x-load-src="{{ Vite::asset('packages/Sequences/resources/js/sequence-editor.js') }}"
                             x-data="sequenceField({
                                 step: '{{ $id }}', field: '{{ $field }}', rich: @js($rich), variables: () => variablesFor('{{ $id }}'), scopes,
-                                placeholder: @js(__('sequences::variables.'.$field.'_placeholder')),
-                                texts: { ...fieldTexts, label: @js(__('sequences::variables.'.$field)) },
+                                placeholder: @js($step['kind'] === 'note' ? __('sequences::record.note_placeholder') : __('sequences::variables.'.$field.'_placeholder')),
+                                texts: { ...fieldTexts, label: @js($step['kind'] === 'note' ? __('sequences::record.note_body') : __('sequences::variables.'.$field)) },
                             })"
                             x-effect="setEditable(!preview)" x-on:step-moved.window="refresh()" x-on:select-step.window="refresh()" x-on:click.outside="picking = false"
                             @class(['relative border-b border-gray-100 dark:border-white/10', 'flex flex-wrap items-center gap-x-3' => ! $rich])>
@@ -92,16 +93,30 @@
                                 <span class="shrink-0 text-xs text-gray-500 dark:text-gray-400" x-on:click="focusEditor()">{{ __('sequences::variables.subject') }}</span>
                             @endunless
                             <div x-ref="editor" wire:ignore data-{{ $field }}="{{ $id }}" @class(['min-w-0 text-sm', 'flex-1 py-3 font-medium' => ! $rich, 'min-h-24 py-3' => $rich])></div>
-                            @include('sequences::components.variable-picker')
+                            @include('sequences::components.variable-picker', $step['kind'] === 'email' ? [] : ['templates' => collect()])
                         </div>
                     @endforeach
                 @endif
-                <textarea id="notes-{{ $id }}" data-writing wire:model="steps.{{ $id }}.notes" rows="{{ $step['kind'] === 'email' ? 2 : 4 }}" maxlength="10000" x-bind:hidden="preview"
-                    aria-label="{{ __('sequences::editor.notes') }}" placeholder="{{ __('sequences::editor.notes') }}"
-                    @class(['block w-full resize-y border-0 bg-transparent px-0 py-3 text-sm placeholder:text-gray-400 focus:ring-0 focus:outline-none', 'min-h-24' => $step['kind'] !== 'email'])></textarea>
+                @if ($step['kind'] === 'update')
+                    @include('sequences::components.record-change-editor')
+                @endif
+                @unless ($record)
+                <div class="relative" x-bind:hidden="preview">
+                    <textarea id="notes-{{ $id }}" data-writing wire:model="steps.{{ $id }}.notes" rows="{{ $step['kind'] === 'email' ? 2 : 4 }}" maxlength="10000"
+                        aria-label="{{ __('sequences::editor.notes') }}" placeholder="{{ __('sequences::editor.notes') }}"
+                        @class(['block w-full resize-y border-0 bg-transparent px-0 py-3 text-sm placeholder:text-gray-400 focus:ring-0 focus:outline-none', 'min-h-24' => $step['kind'] !== 'email'])></textarea>
+                    @if ($writing !== 'unavailable')
+                        <div class="flex pb-1">@include('sequences::components.writing-popover', ['part' => 'trigger', 'labelled' => true, 'field' => 'notes'])</div>
+                        @include('sequences::components.writing-popover', ['part' => 'popover', 'field' => 'notes'])
+                    @endif
+                </div>
                 <p x-cloak x-show="preview" class="py-3 whitespace-pre-wrap wrap-anywhere" x-text="$wire.steps['{{ $id }}'].notes"></p>
+                @endunless
             </div>
             <div class="flex min-h-11 flex-wrap items-center gap-x-3 rounded-b-xl border-t border-gray-100 bg-gray-50/80 px-3 py-1 text-xs text-gray-600 dark:border-white/10 dark:bg-white/5 dark:text-gray-300">
+                @if ($record)
+                    <p data-record-step-hint class="flex items-center gap-1 py-1"><x-filament::icon icon="lucide-shield-check" class="size-4 shrink-0" />{{ __('sequences::record.editor_hint') }}</p>
+                @else
                 <label class="flex min-w-0 items-center gap-1">
                     <x-filament::icon icon="lucide-user-round" class="size-4 shrink-0" />
                     <select wire:model="steps.{{ $id }}.assignee_id" aria-label="{{ __('sequences::editor.assignee') }}" x-bind:disabled="preview"
@@ -124,6 +139,7 @@
                         @endforeach
                     </select>
                 </label>
+                @endif
             </div>
         </div>
     </article>

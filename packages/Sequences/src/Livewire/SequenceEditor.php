@@ -8,9 +8,12 @@ use App\Models\User;
 use Filament\Facades\Filament;
 use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\Renderless;
 use Livewire\Component;
 use Relaticle\EmailIntegration\Actions\ConfirmInboundCheck;
 use Relaticle\EmailIntegration\EmailIntegrationServiceProvider;
@@ -18,17 +21,22 @@ use Relaticle\EmailIntegration\Exceptions\InboundGapChanged;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\EmailTemplate;
 use Relaticle\Sequences\Actions\ActivatePlan;
+use Relaticle\Sequences\Actions\CollectWording;
 use Relaticle\Sequences\Actions\ConsentToMailbox;
 use Relaticle\Sequences\Actions\CopyTemplate;
+use Relaticle\Sequences\Actions\ForgetWording;
 use Relaticle\Sequences\Actions\PublishSequence;
+use Relaticle\Sequences\Actions\RequestWording;
 use Relaticle\Sequences\Actions\RevokeApproval;
 use Relaticle\Sequences\Actions\SaveSequence;
 use Relaticle\Sequences\Actions\SetSequenceEnabled;
+use Relaticle\Sequences\Contracts\WordingAssistant;
 use Relaticle\Sequences\Data\Step;
 use Relaticle\Sequences\Models\MailboxConsent;
 use Relaticle\Sequences\Models\PlanApproval;
 use Relaticle\Sequences\Models\Sequence;
 use Relaticle\Sequences\Queries\AuthorityQuery;
+use Relaticle\Sequences\Queries\RecordChangesQuery;
 use Relaticle\Sequences\Queries\StageOptionsQuery;
 use Relaticle\Sequences\Queries\VariableValuesQuery;
 use Throwable;
@@ -120,7 +128,8 @@ final class SequenceEditor extends Component
             throw ValidationException::withMessages(['kind' => __('sequences::editor.invalid_kind')]);
         }
 
-        $step = new Step((string) Str::ulid(), $kind, __('sequences::editor.'.$kind), gap: $position === 0 ? 0 : 2);
+        $step = new Step((string) Str::ulid(), $kind, __('sequences::editor.'.$kind), gap: $position === 0 ? 0 : 2,
+            mode: Step::writesRecord($kind) ? 'automatic' : 'reminder', entity: $kind === 'update' ? Step::ENTITIES[0] : null);
         $this->insert($step->toArray(), $position);
     }
 
@@ -162,6 +171,67 @@ final class SequenceEditor extends Component
             $this->moveStep($this->undo['id'], $this->undo['position']);
             $this->undo = null;
         }
+    }
+
+    public function setEntity(string $id, string $entity): void
+    {
+        abort_unless(($this->steps[$id]['kind'] ?? null) === 'update' && in_array($entity, Step::ENTITIES, true), 422);
+        if ($this->steps[$id]['entity'] !== $entity) {
+            $this->steps[$id] = [...$this->steps[$id], 'entity' => $entity, 'changes' => []];
+            $this->touch();
+        }
+    }
+
+    public function setChange(string $id, string $key, mixed $value): void
+    {
+        $step = $this->steps[$id] ?? null;
+        $entity = $step['entity'] ?? null;
+        $inputs = ($step['kind'] ?? null) === 'update' && is_string($entity) ? resolve(RecordChangesQuery::class)->inputs($this->user()->currentWorkspace->id, $entity) : [];
+        $isList = is_array($value) && array_is_list($value) && array_all($value, is_scalar(...));
+        abort_unless(isset($inputs[$key]) && ($value === null || is_scalar($value) || $isList), 422);
+        $value = match (true) {
+            $key === 'name' => is_scalar($value) ? (string) $value : '',
+            in_array($value, ['', []], true) => null,
+            $inputs[$key]['input'] === 'boolean' => (bool) $value,
+            $inputs[$key]['input'] === 'datetime' && is_string($value) => rescue(fn (): string => Date::parse($value, $this->settings->timezone)->toIso8601String(), $value, false),
+            default => $value,
+        };
+        data_set($this->steps[$id]['changes'], $key, $value);
+        $this->touch();
+    }
+
+    public function removeChange(string $id, string $key): void
+    {
+        abort_unless(($this->steps[$id]['kind'] ?? null) === 'update', 422);
+        $changes = $this->steps[$id]['changes'];
+        Arr::forget($changes, $key);
+        $this->steps[$id]['changes'] = array_filter($changes, static fn (mixed $part): bool => $part !== []);
+        $this->touch();
+    }
+
+    /** @return array{state: string, id: ?string} */
+    #[Renderless]
+    public function requestWording(string $stepId, string $field, string $instruction, string $text, string $selection, RequestWording $request): array
+    {
+        abort_unless(isset($this->steps[$stepId]), 422);
+
+        return $request->execute($this->user(), $this->sequence(), [
+            'step_id' => $stepId, 'kind' => $this->steps[$stepId]['kind'], 'field' => $field, 'instruction' => $instruction,
+            'text' => $text, 'selection' => $selection, 'earlier' => array_slice($this->order, 0, $this->position($stepId)),
+        ]);
+    }
+
+    /** @return array{state: string, text: ?string} */
+    #[Renderless]
+    public function wording(string $requestId, string $stepId, string $field, string $text, CollectWording $collect): array
+    {
+        return $collect->execute($this->user(), $this->sequence(), $requestId, $stepId, $field, $text);
+    }
+
+    #[Renderless]
+    public function cancelWording(string $requestId, ForgetWording $forget): void
+    {
+        $forget->execute($this->user(), $this->sequence(), $requestId);
     }
 
     public function insertTemplate(string $id, string $templateId, CopyTemplate $copy): void
@@ -258,6 +328,8 @@ final class SequenceEditor extends Component
             'members' => User::query()->memberOf($user->currentWorkspace)->orderBy('name')->pluck('name', 'id'),
             'variables' => resolve(VariableValuesQuery::class)->catalog($user->currentWorkspace),
             'stages' => $this->stages(),
+            'changeFields' => $this->changeFields($user),
+            'writing' => resolve(WordingAssistant::class)->availability($user),
             'authority' => resolve(AuthorityQuery::class)->forUser($user, $sequence),
             'synced' => EmailIntegrationServiceProvider::enabled(),
             'templates' => EmailIntegrationServiceProvider::enabled()
@@ -299,6 +371,21 @@ final class SequenceEditor extends Component
         $this->undo = null;
         $this->changed = true;
         $this->dispatch('select-step', id: $step['id']);
+    }
+
+    private function touch(): void
+    {
+        $this->changed = true;
+        $this->resetValidation();
+    }
+
+    /** @return array<string, array<string, array{label: string, input: string, options: array<array-key, string>}>> */
+    private function changeFields(User $user): array
+    {
+        $entities = array_unique(array_filter(array_column($this->steps, 'entity')));
+        $query = resolve(RecordChangesQuery::class);
+
+        return array_combine($entities, array_map(static fn (string $entity): array => $query->inputs($user->currentWorkspace->id, $entity), $entities));
     }
 
     private function position(string $id): int

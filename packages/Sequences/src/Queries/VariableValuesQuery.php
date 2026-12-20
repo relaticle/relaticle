@@ -37,6 +37,12 @@ final readonly class VariableValuesQuery
         'date.today', 'date.planned',
     ];
 
+    /** @var list<string> */
+    private const array STEP_RESULTS = [
+        'sent', 'reached', 'no_answer', 'completed', 'skipped', 'expired',
+        'message_sent', 'marked_sent', 'note_added', 'record_changed', 'record_unchanged',
+    ];
+
     private const array PROTECTED_TYPES = [
         FieldDataType::NUMERIC, FieldDataType::FLOAT, FieldDataType::DATE, FieldDataType::DATE_TIME,
         FieldDataType::BOOLEAN, FieldDataType::SINGLE_CHOICE, FieldDataType::MULTI_CHOICE,
@@ -221,7 +227,7 @@ final readonly class VariableValuesQuery
             return $this->plain($key === 'first_name' ? $this->firstName($name) : $name);
         }
         $event = $context->events?->first(static fn (RunEvent $event): bool => $event->step_id === $key
-            && in_array($event->reason, ['sent', 'reached', 'no_answer', 'completed', 'skipped', 'expired'], true));
+            && in_array($event->reason, self::STEP_RESULTS, true));
         if (! $event instanceof RunEvent && (! $context->events instanceof Collection || in_array($key, $context->open, true))) {
             return ['value' => null, 'text' => null, 'state' => 'future'];
         }
@@ -238,6 +244,13 @@ final readonly class VariableValuesQuery
     {
         $raw = $record->getRelation('customAttributeValues')->firstWhere('custom_attribute_id', $field->id)
             ?->getAttribute(CustomAttributeValue::getValueColumn($field->type));
+
+        return $this->described($field, $raw, $zone);
+    }
+
+    /** @return array{value: mixed, text: ?string, state: string} */
+    public function described(CustomAttribute $field, mixed $raw, string $zone): array
+    {
         $raw = $raw instanceof Collection ? $raw->all() : $raw;
         if (in_array($raw, [null, '', []], true)) {
             return ['value' => null, 'text' => null, 'state' => 'missing'];

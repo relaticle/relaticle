@@ -100,3 +100,39 @@ it('refuses an approval after the message changed and shows the new message on a
         ->assertScript('document.documentElement.scrollWidth', 390);
     expect(Email::query()->where('status', EmailStatus::QUEUED)->count())->toBe(1);
 });
+
+it('shows a held change with its three values and refuses a confirmation by keyboard after the value changed again', function (): void {
+    $this->sequence = resolve(SaveSequence::class)->execute($this->owner, null, ['name' => 'Renewal follow-up', 'steps' => [
+        ['id' => (string) Str::ulid(), 'kind' => 'update', 'title' => 'Raise the quote', 'entity' => 'opportunity', 'changes' => ['custom_attributes' => ['amount' => 150]]],
+        ['id' => (string) Str::ulid(), 'kind' => 'task', 'title' => 'Check the answer', 'gap' => 2],
+    ]], 0);
+    resolve(PublishSequence::class)->execute($this->owner, $this->sequence, 1);
+    $this->sequence = resolve(SetSequenceEnabled::class)->execute($this->owner, $this->sequence, 2, true);
+    $version = $this->sequence->refresh()->publishedVersion;
+    resolve(ActivatePlan::class)->execute($this->owner, $version, resolve(PlanTermsQuery::class)->forVersion($version)->digest());
+    $person = People::factory()->for($this->workspace)->create(['name' => 'Lee Park']);
+    $opportunity = Opportunity::factory()->for($this->workspace)->create(['name' => 'Northwind renewal', 'contact_id' => $person->id, 'custom_attributes' => ['amount' => 100]]);
+    $preview = resolve(SequencesQuery::class)->read($this->owner, SequenceOperation::PREVIEW, ['records' => [[
+        'sequence_id' => $this->sequence->id, 'source_type' => 'opportunity', 'source_id' => $opportunity->id,
+    ]]])['data'][0];
+    resolve(HandleSequence::class)->execute($this->owner, SequenceOperation::ENROLL, ['records' => [$preview['record'] + ['request_id' => 'enroll-1']]]);
+    $opportunity->update(['custom_attributes' => ['amount' => 120]]);
+    $this->artisan('sequences:run-due')->assertSuccessful();
+    $amount = "[data-change-field='custom_attributes.amount']";
+    $changed = fn (): int => DB::table('sequence_run_events')->where('reason', 'record_changed')->count();
+
+    $page = visitAs($this->owner, ($this->url)(Enrollment::sole()), 390, 844)
+        ->assertSeeIn("$amount [data-enrolled]", '100')->assertSeeIn("$amount [data-current]", '120')->assertSeeIn("$amount [data-proposed]", '150');
+    $opportunity->update(['custom_attributes' => ['amount' => 130]]);
+
+    $page->keys('[data-confirm-change]', 'Enter')
+        ->assertVisible('[data-change-refused]')->assertSeeIn("$amount [data-current]", '130')
+        ->assertScript('document.activeElement === document.querySelector("[data-timeline] h2")', true)
+        ->assertScript('document.documentElement.scrollWidth', 390);
+    expect($changed())->toBe(0);
+
+    $page->keys('[data-confirm-change]', 'Enter')
+        ->assertMissing('[data-record-change]')->assertSeeIn('[data-timeline]', 'Record changed')
+        ->assertScript('document.activeElement === document.querySelector("[data-timeline] h2")', true)->assertNoJavaScriptErrors();
+    expect($changed())->toBe(1);
+});

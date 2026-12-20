@@ -11,7 +11,16 @@ use Spatie\LaravelData\Mappers\SnakeCaseMapper;
 #[MapName(SnakeCaseMapper::class)]
 final class Step extends Data
 {
-    public const array ICONS = ['email' => 'lucide-mail', 'call' => 'lucide-phone', 'task' => 'lucide-square-check'];
+    public const array ICONS = [
+        'email' => 'lucide-mail', 'call' => 'lucide-phone', 'task' => 'lucide-square-check',
+        'note' => 'lucide-sticky-note', 'update' => 'lucide-square-pen',
+    ];
+
+    /** @var list<string> */
+    public const array RECORD_KINDS = ['note', 'update'];
+
+    /** @var list<string> */
+    public const array ENTITIES = ['company', 'people', 'opportunity'];
 
     public const array POLICIES = ['ask', 'required', 'expire'];
 
@@ -21,7 +30,10 @@ final class Step extends Data
 
     public const int BODY_MAX_LENGTH = 20000;
 
-    /** @param  list<array{path: string, id: string}>  $variables */
+    /**
+     * @param  list<array{path: string, id: string}>  $variables
+     * @param  array{name?: string, custom_attributes?: array<string, mixed>}  $changes
+     */
     public function __construct(
         public readonly string $id,
         public readonly string $kind,
@@ -35,7 +47,27 @@ final class Step extends Data
         public readonly string $subject = '',
         public readonly string $body = '',
         public readonly array $variables = [],
+        public readonly ?string $entity = null,
+        public readonly array $changes = [],
     ) {}
+
+    public static function writesRecord(?string $kind): bool
+    {
+        return in_array($kind, self::RECORD_KINDS, true);
+    }
+
+    public function isRecordStep(): bool
+    {
+        return self::writesRecord($this->kind);
+    }
+
+    /** @return list<string> */
+    public function changedFields(): array
+    {
+        $codes = array_keys($this->changes['custom_attributes'] ?? []);
+
+        return [...(array_key_exists('name', $this->changes) ? ['name'] : []), ...array_map(static fn (string|int $code): string => "custom_attributes.$code", $codes)];
+    }
 
     public function isUnattended(): bool
     {
@@ -49,7 +81,11 @@ final class Step extends Data
 
     public static function describe(string $kind, string $mode = 'reminder'): string
     {
-        return $mode === 'reminder' ? __("sequences::editor.{$kind}_reminder") : __("sequences::authority.email_$mode");
+        return match (true) {
+            self::writesRecord($kind) => __("sequences::editor.{$kind}_step"),
+            $mode === 'reminder' => __("sequences::editor.{$kind}_reminder"),
+            default => __("sequences::authority.email_$mode"),
+        };
     }
 
     public function canExpire(): bool

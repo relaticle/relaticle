@@ -34,7 +34,7 @@ final readonly class CheckExecution
         $reason = match (true) {
             $row->ended_at !== null, $run->step_id !== $stepId, ! $step instanceof Step, ! $step->isUnattended() => 'step',
             $owner?->hasWorkspaceCapability($workspace->id, WorkspaceCapability::RecordsCreate) !== true => 'owner',
-            default => $this->authority->executionRefusal($version, $row, $owner),
+            default => $this->authority->executionRefusal($version, $row, $owner, $step),
         };
 
         throw_if($reason !== null, ExecutionRefused::class, (string) $reason);

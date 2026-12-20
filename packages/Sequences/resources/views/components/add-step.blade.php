@@ -15,7 +15,7 @@
     <div class="fi-dropdown-list" data-step-picker>
         @foreach (Step::ICONS as $kind => $icon)
             <x-filament::dropdown.list.item :icon="$icon" wire:click="addStep('{{ $kind }}', {{ $position }})" data-kind="{{ $kind }}">
-                {{ __('sequences::editor.'.$kind.'_reminder') }}
+                {{ Step::describe($kind) }}
             </x-filament::dropdown.list.item>
         @endforeach
     </div>

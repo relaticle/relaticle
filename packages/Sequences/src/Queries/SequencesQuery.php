@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Support\LikePattern;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
@@ -33,6 +34,7 @@ final readonly class SequencesQuery
         private StageOptionsQuery $stages,
         private AuthorityQuery $authority,
         private DeliveryQuery $delivery,
+        private RecordChangesQuery $changes,
     ) {}
 
     /**
@@ -159,6 +161,9 @@ final readonly class SequencesQuery
             'hold' => $hold instanceof PreparedStep ? ['changes' => $hold->changeTexts(), 'reasons' => $hold->reasonTexts()] : null,
             'match' => $this->match($row),
             'automation_hold' => $automation === null ? null : ['reason' => $automation, 'detail' => $detail, 'recovery' => AutomationHold::recovery($automation)],
+            'change' => $automation === AutomationHold::CHANGE_CONFLICT && $target instanceof Model && $user->can('view', $target) ? array_map(static fn (array $field): array => [
+                'field' => $field['label'], 'enrolled' => $field['enrolled']['text'] ?? null, 'current' => $field['current']['text'], 'proposed' => $field['proposed']['text'],
+            ], $this->changes->compare($target, $step, $row->field_values, $row->definition()->timezone)['fields']) : null,
             'wait' => $row->waitReason(),
             'suppressed' => isset(($suppressed ?? $this->delivery->suppressed($row->workspace_id, [$row->address]))[(string) $row->address]),
         ];

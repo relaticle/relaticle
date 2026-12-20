@@ -22,6 +22,7 @@ use Relaticle\Sequences\Filament\Pages\EditSequence;
 use Relaticle\Sequences\Models\Sequence;
 use Relaticle\Sequences\Models\SequenceVersion;
 use Relaticle\Sequences\Queries\EnrollmentPreviewQuery;
+use Relaticle\Sequences\Queries\RecordChangesQuery;
 
 final class EnrollRecords extends Component
 {
@@ -206,6 +207,19 @@ final class EnrollRecords extends Component
             $this->previewAt, $this->approvals[$id] ?? null, $this->restarts[$id] ?? null);
     }
 
+    /** @return array<string, list<array{key: string, label: string, text: ?string}>> */
+    private function writes(SequenceVersion $version): array
+    {
+        $writes = [];
+        foreach ($version->definition->steps as $step) {
+            if ($step->kind === 'update') {
+                $writes[$step->id] = resolve(RecordChangesQuery::class)->listed($version->workspace_id, $step, $version->definition->timezone);
+            }
+        }
+
+        return $writes;
+    }
+
     public function render(): View
     {
         if (! $this->opened) {
@@ -228,6 +242,7 @@ final class EnrollRecords extends Component
             'owners' => $owners,
             'matches' => resolve(EnrollmentPreviewQuery::class)->search($user, $this->search, array_keys($this->sources)),
             'previews' => $previews,
+            'writes' => $version ? $this->writes($version) : [],
             'completed' => $completed,
             'included' => $included,
             'finished' => $finished,

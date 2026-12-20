@@ -32,9 +32,16 @@ final readonly class AuthorityQuery
     private const array NOTHING = [
         'state' => 'tasks', 'version' => null, 'terms' => null, 'digest' => null, 'approval' => null, 'senders' => [],
         'unavailable' => null, 'unreviewed' => false, 'earlier' => [], 'canActivate' => false, 'activators' => [],
+        'sendsMail' => false, 'writes' => [],
     ];
 
-    public function __construct(private PlanTermsQuery $terms, private MembersQuery $members, private LiveAgentCredentialsQuery $credentials, private DeliveryQuery $delivery) {}
+    public function __construct(
+        private PlanTermsQuery $terms,
+        private MembersQuery $members,
+        private LiveAgentCredentialsQuery $credentials,
+        private DeliveryQuery $delivery,
+        private RecordChangesQuery $changes,
+    ) {}
 
     /** @return array<string, mixed> */
     public function forUser(User $user, Sequence $sequence): array
@@ -67,7 +74,7 @@ final readonly class AuthorityQuery
         $senders = $this->senders($user, $sequence, $terms, $live, $context['members'], $shared['canActivate']);
 
         return [...$shared,
-            'state' => $this->derive($terms, $shown, $context['managers']),
+            'state' => $this->derive($terms, $shown, $context['managers'], self::sendsMail($version->definition)),
             'terms' => $terms,
             'digest' => $shared['canActivate'] ? $terms->digest() : null,
             'approval' => $shown instanceof PlanApproval ? [
@@ -75,8 +82,11 @@ final readonly class AuthorityQuery
                 'revoked_by' => $name($shown->revoked_by), 'revoked_at' => $shown->revoked_at,
             ] : null,
             'senders' => $senders,
+            'sendsMail' => self::sendsMail($version->definition),
+            'writes' => $this->writes($version),
             'unreviewed' => array_any($senders, static fn (array $sender): bool => ! $sender['reviewed']),
             'unavailable' => match (true) {
+                ! self::sendsMail($version->definition) => null,
                 ! EmailIntegrationServiceProvider::enabled() => 'integration',
                 $terms->senders === [] => 'mailbox',
                 default => null,
@@ -101,7 +111,7 @@ final readonly class AuthorityQuery
             if ($context !== null && $version instanceof SequenceVersion && $this->publishesUnattended($sequence)) {
                 $own = $approvals->where('version_id', $version->id);
                 $state = $this->derive($this->terms->compose($version, $sequence->enabled, $context['senders']),
-                    $own->firstWhere('revoked_at', null) ?? $own->last(), $context['managers']);
+                    $own->firstWhere('revoked_at', null) ?? $own->last(), $context['managers'], self::sendsMail($version->definition));
             }
             $count = count($earlier[$sequence->id] ?? []);
             $states[$sequence->id] = ['state' => $state === 'tasks' && $count > 0 ? 'earlier' : $state, 'earlier' => $count];
@@ -119,11 +129,14 @@ final readonly class AuthorityQuery
         if (! self::isUnattended($version->definition)) {
             return [];
         }
+        $standing = $this->standing($version);
+        $plan = $this->planRefusal($standing, starting: true);
+        if (! self::sendsMail($version->definition)) {
+            return array_fill_keys(['', ...$ownerIds], $plan === null ? [] : [$plan]);
+        }
         if (! EmailIntegrationServiceProvider::enabled()) {
             return array_fill_keys(['', ...$ownerIds], ['integration']);
         }
-        $standing = $this->standing($version);
-        $plan = $this->planRefusal($standing, starting: true);
         $credential = $connection?->isCredential() === true;
         $grant = $credential && $this->callerRefusal($version->workspace_id, $actor, $connection) !== null ? 'start_grant' : null;
         $mailboxes = array_column($standing['terms']->senders, 'mailbox_id', 'user_id');
@@ -142,8 +155,11 @@ final readonly class AuthorityQuery
         return $refusals;
     }
 
-    public function executionRefusal(SequenceVersion $version, Enrollment $enrollment, User $owner): ?string
+    public function executionRefusal(SequenceVersion $version, Enrollment $enrollment, User $owner, Step $step): ?string
     {
+        if ($step->isRecordStep()) {
+            return $this->planRefusal($this->standing($version));
+        }
         if (! EmailIntegrationServiceProvider::enabled()) {
             return 'integration';
         }
@@ -164,6 +180,11 @@ final readonly class AuthorityQuery
     public static function isUnattended(Definition $definition): bool
     {
         return array_any($definition->steps, static fn (Step $step): bool => $step->isUnattended());
+    }
+
+    public static function sendsMail(Definition $definition): bool
+    {
+        return array_any($definition->steps, static fn (Step $step): bool => $step->isUnattended() && ! $step->isRecordStep());
     }
 
     private function connectionRefusal(string $workspaceId, ?string $userId, ?string $oauthClientId, ?int $personalAccessTokenId): ?string
@@ -242,13 +263,26 @@ final readonly class AuthorityQuery
         };
     }
 
+    /** @return array<string, list<array{key: string, label: string, text: ?string}>> */
+    private function writes(SequenceVersion $version): array
+    {
+        $writes = [];
+        foreach ($version->definition->steps as $step) {
+            if ($step->kind === 'update') {
+                $writes[$step->id] = $this->changes->listed($version->workspace_id, $step, $version->definition->timezone);
+            }
+        }
+
+        return $writes;
+    }
+
     /** @param  Collection<string, User>  $managers */
-    private function derive(PlanTerms $terms, ?PlanApproval $shown, Collection $managers): string
+    private function derive(PlanTerms $terms, ?PlanApproval $shown, Collection $managers, bool $sendsMail): string
     {
         $reviewed = $shown?->reviewed();
 
         return match (true) {
-            ! EmailIntegrationServiceProvider::enabled() => 'off',
+            $sendsMail && ! EmailIntegrationServiceProvider::enabled() => 'off',
             ! $shown instanceof PlanApproval, ! $reviewed instanceof PlanTerms => 'inactive',
             $shown->revoked_at !== null => 'revoked',
             ! $managers->has($shown->activated_by) => 'lapsed',

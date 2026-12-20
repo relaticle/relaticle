@@ -19,6 +19,7 @@ use Relaticle\EmailIntegration\Models\Meeting;
 use Relaticle\Sequences\Data\AutomationHold;
 use Relaticle\Sequences\Data\Definition;
 use Relaticle\Sequences\Data\PreparedStep;
+use Relaticle\Sequences\Data\Step;
 use Relaticle\Sequences\Data\VariableContext;
 use Relaticle\Sequences\Execution\Models\RunEvent;
 use Relaticle\Sequences\Models\Enrollment;
@@ -37,6 +38,7 @@ final readonly class RunProgressQuery
         private StageOptionsQuery $stages,
         private DeliveryQuery $delivery,
         private StepSchedule $schedule,
+        private RecordChangesQuery $changes,
     ) {}
 
     /** @return list<string> */
@@ -88,6 +90,9 @@ final readonly class RunProgressQuery
             ), $steps)[0], $prepared) : [],
             'message' => $this->message($user, $row, $prepared, $version->definition),
             'hold' => $row->heldStep(),
+            'change' => $this->change($user, $row, $steps, $version->definition->timezone),
+            'writes' => array_map(fn (Step $step): array => $this->changes->listed($workspaceId, $step, $version->definition->timezone),
+                array_filter(array_column($steps, null, 'id'), static fn (Step $step): bool => $step->kind === 'update')),
             'automation' => $row->automationHold(),
             'automationText' => $row->automationHoldText(),
             'recovery' => $row->automationHold() === null ? null : AutomationHold::recovery($row->automationHold()),
@@ -105,6 +110,26 @@ final readonly class RunProgressQuery
             'dates' => $row->run->steps->keyBy('step_id'),
             'canResolve' => $row->owner_id === $user->id && $user->can('create', Task::class),
         ];
+    }
+
+    /**
+     * @param  list<Step>  $steps
+     * @return array{stepId: string, fields: list<array<string, mixed>>, seen: string, canConfirm: bool}|null
+     */
+    private function change(User $user, Enrollment $row, array $steps, string $zone): ?array
+    {
+        if ($row->automationHold() !== AutomationHold::CHANGE_CONFLICT) {
+            return null;
+        }
+        $step = Arr::first($steps, static fn (Step $step): bool => $step->id === $row->run->step_id);
+        $target = $row->target;
+        if (! $step instanceof Step || ! $target instanceof Model || $user->cannot('view', $target)) {
+            return null;
+        }
+        $compared = $this->changes->compare($target, $step, $row->field_values, $zone);
+
+        return ['stepId' => $step->id, 'fields' => $compared['fields'], 'seen' => $compared['seen'],
+            'canConfirm' => $row->owner_id === $user->id && $user->can('create', Task::class)];
     }
 
     /** @return array{details: array<string, ?string>, kinds: array<string, string>, match: ?array{id: string, kind: string, doubt: string, detail: ?string}, messages: list<array<string, mixed>>, linkable: ?list<array<string, mixed>>} */

@@ -11,4 +11,5 @@ return [
     'chat' => ':assistant',
     'mailbox' => 'Postfach-Synchronisierung',
     'system' => 'System',
+    'sequence' => 'Sequenz',
 ];

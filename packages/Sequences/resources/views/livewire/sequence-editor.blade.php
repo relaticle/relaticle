@@ -18,6 +18,7 @@
             return { ...this.variables, ...earlier };
         },
         init() {
+            this.$watch('selected', id => id && this.writing.key && id !== this.writing.step && ['pending', 'ready'].includes(this.writing.state) && this.dropWording());
             this.$wire.$interceptMessage(({ message, onSuccess, onFailure, onError }) => {
                 const edits = this.edits;
                 const actions = [...message.actions].map(action => action.name);
@@ -93,6 +94,98 @@
                     document.getElementById('handle-' + id)?.focus({ preventScroll: true });
                 }
             });
+        },
+        writing: { key: null, step: null, field: null, instruction: '', state: 'idle', text: '', id: null, asked: '', timer: null },
+        writingField() {
+            return document.getElementById(`${this.writing.field}-${this.writing.step}`);
+        },
+        fieldText(field) {
+            return field.matches('textarea') ? field.value : Alpine.$data(field).wordingText();
+        },
+        forgetWording(id = this.writing.id) {
+            if (id) this.$wire.cancelWording(id).catch(() => {});
+        },
+        openWriting(step, field) {
+            clearTimeout(this.writing.timer);
+            this.forgetWording();
+            this.writing = { key: `${step}:${field}`, step, field, instruction: '', state: @js($writing === 'no_credits' ? 'no_credits' : 'idle'), text: '', id: null, asked: '', timer: null };
+            this.focusWriting(this.writing.state === 'no_credits' ? 'data-cancel-wording' : 'data-wording-instruction');
+        },
+        focusWriting(name) {
+            const key = this.writing.key;
+            this.$nextTick(() => requestAnimationFrame(() => this.writing.key === key && document.querySelector(`[data-writing-popover='${key}'] [${name}]`)?.focus()));
+        },
+        dropWording() {
+            clearTimeout(this.writing.timer);
+            this.forgetWording();
+            Object.assign(this.writing, { state: 'stale', text: '', id: null });
+        },
+        closeWriting() {
+            const field = this.writingField();
+            clearTimeout(this.writing.timer);
+            this.forgetWording();
+            this.writing = { ...this.writing, key: null, state: 'idle', text: '', id: null };
+            if (field) field.matches('textarea') ? field.focus({ preventScroll: true }) : Alpine.$data(field).focusEditor();
+        },
+        async askWording() {
+            const field = this.writingField();
+            if (!field || !this.writing.instruction.trim() || ['pending', 'no_credits'].includes(this.writing.state)) return;
+            const key = this.writing.key;
+            const asked = this.fieldText(field);
+            const selection = field.matches('textarea') ? field.value.slice(field.selectionStart, field.selectionEnd) : Alpine.$data(field).wordingSelection();
+            Object.assign(this.writing, { state: 'pending', text: '', id: null, asked });
+            try {
+                const result = await this.$wire.requestWording(this.writing.step, this.writing.field, this.writing.instruction, asked, selection);
+                if (this.writing.key !== key || this.writing.state !== 'pending') return this.forgetWording(result.id);
+                if (result.state !== 'pending') {
+                    this.writing.state = ['no_credits', 'rate_limited'].includes(result.state) ? result.state : 'failed';
+                    return;
+                }
+                this.writing.id = result.id;
+                this.pollWording(key, result.id, 0);
+            } catch {
+                if (this.writing.key === key) this.writing.state = 'failed';
+            }
+        },
+        pollWording(key, id, tries) {
+            this.writing.timer = setTimeout(async () => {
+                const waiting = () => this.writing.key === key && this.writing.id === id && this.writing.state === 'pending';
+                const field = this.writingField();
+                if (!waiting()) return;
+                if (!field) return this.dropWording();
+                try {
+                    const result = await this.$wire.wording(id, this.writing.step, this.writing.field, this.fieldText(field));
+                    if (!waiting()) return;
+                    if (result.state === 'pending' && tries >= 60) {
+                        this.forgetWording();
+                        return Object.assign(this.writing, { state: 'failed', id: null });
+                    }
+                    if (result.state === 'pending') return this.pollWording(key, id, tries + 1);
+                    Object.assign(this.writing, { state: result.state, text: result.text ?? '' });
+                    this.focusWriting(result.state === 'ready' ? 'data-insert-wording' : 'data-wording-instruction');
+                } catch {
+                    if (!waiting()) return;
+                    this.forgetWording();
+                    Object.assign(this.writing, { state: 'failed', id: null });
+                }
+            }, 1000);
+        },
+        async insertWording() {
+            const field = this.writingField();
+            const { key, id, text } = this.writing;
+            if (this.writing.state !== 'ready' || !field) return;
+            if (this.fieldText(field) !== this.writing.asked) return this.dropWording();
+            const live = await this.$wire.wording(id, this.writing.step, this.writing.field, this.writing.asked).catch(() => null);
+            if (this.writing.key !== key || this.writing.id !== id || this.writing.state !== 'ready') return;
+            if (live?.state !== 'ready' || this.fieldText(field) !== this.writing.asked) return this.dropWording();
+            this.writing = { ...this.writing, key: null, state: 'idle', text: '', id: null };
+            if (field.matches('textarea')) {
+                field.focus({ preventScroll: true });
+                field.setRangeText(text, field.selectionStart, field.selectionEnd, 'end');
+                field.dispatchEvent(new Event('input', { bubbles: true }));
+            } else {
+                Alpine.$data(field).placeWording(text);
+            }
         },
         select(id) {
             this.selected = id;

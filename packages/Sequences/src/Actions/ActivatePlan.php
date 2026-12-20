@@ -33,7 +33,8 @@ final readonly class ActivatePlan
                 ->lockForUpdate()->findOrFail($version->sequence_id);
             abort_unless($actor->can('activate', $sequence), 403);
 
-            throw_unless(EmailIntegrationServiceProvider::enabled(), ValidationException::withMessages(['authority' => __('sequences::authority.no_integration')]));
+            throw_if(AuthorityQuery::sendsMail($version->definition) && ! EmailIntegrationServiceProvider::enabled(),
+                ValidationException::withMessages(['authority' => __('sequences::authority.no_integration')]));
             $stale = ValidationException::withMessages(['authority' => __('sequences::authority.stale')]);
             throw_unless($sequence->published_version_id === $version->id && AuthorityQuery::isUnattended($version->definition), $stale);
             $terms = $this->terms->forVersion($version);

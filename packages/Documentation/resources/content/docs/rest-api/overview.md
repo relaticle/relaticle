@@ -2,7 +2,7 @@
 title: Read and write CRM records with the REST API
 description: The Relaticle REST API reads and writes the companies, people, opportunities, tasks and notes of one workspace. Each request sends a personal access token.
 order: 1
-updated: "2026-12-10"
+updated: "2026-12-20"
 related: [docs/rest-api/authentication, docs/rest-api/pagination, docs/mcp/overview]
 ---
 
@@ -39,7 +39,7 @@ Relaticle Cloud serves the API at `https://api.relaticle.com/v1`. A self-hosted 
 | Tasks | `/v1/tasks` |
 | Notes | `/v1/notes` |
 | Custom attributes | `/v1/custom-attributes` (read only) |
-| Sequences | `/v1/sequences`, follow-up reminders that become tasks. See the [API reference](/developers/api) |
+| Sequences | `/v1/sequences`, follow-up steps: reminders that become tasks, emails, notes and record updates. See the [API reference](/developers/api) |
 | Authentication | `/v1/user`, the member a token acts as. See [Authenticate REST API requests](/developers/rest-api/authentication) |
 {{ fact:api.extra_resources }}
 

@@ -35,13 +35,14 @@ use Relaticle\Sequences\Models\Concerns\ScopedToWorkspace;
  * @property array<string, string|null> $protected_values
  * @property array<string, array{value: mixed, text: ?string}>|null $baselines
  * @property array<string, array<string, mixed>>|null $prepared
+ * @property array<string, array{value: mixed, text: ?string}>|null $field_values
  * @property int|null $personal_access_token_id
  */
 #[Table('sequence_enrollments')]
 #[Fillable([
     'workspace_id', 'sequence_id', 'run_id', 'source_type', 'source_id', 'target_type', 'target_id', 'recipient_id',
     'owner_id', 'address', 'overrides', 'protected_values', 'ended_at', 'assignments', 'baselines', 'prepared',
-    'credential_user_id', 'oauth_client_id', 'personal_access_token_id',
+    'credential_user_id', 'oauth_client_id', 'personal_access_token_id', 'field_values',
 ])]
 final class Enrollment extends Model
 {
@@ -69,7 +70,7 @@ final class Enrollment extends Model
     protected function casts(): array
     {
         return ['address' => AsCanonicalEmail::class, 'overrides' => 'array', 'protected_values' => 'array', 'ended_at' => 'immutable_datetime', 'assignments' => 'array',
-            'baselines' => 'array', 'prepared' => 'array', 'personal_access_token_id' => 'integer'];
+            'baselines' => 'array', 'prepared' => 'array', 'field_values' => 'array', 'personal_access_token_id' => 'integer'];
     }
 
     /** @return HasMany<SequenceTask, $this> */

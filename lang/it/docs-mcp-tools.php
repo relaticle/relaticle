@@ -56,7 +56,7 @@ return [
         'detach-note-from-entities-tool' => 'Scollega una nota da aziende, persone o opportunità',
         'list-sequences-tool' => 'Elenca le sequenze con la revisione, la versione pubblicata e se accettano nuove iscrizioni',
         'get-sequence-tool' => 'Restituisce una sequenza per ID, con i passaggi della bozza, la pianificazione e la versione pubblicata',
-        'save-sequence-tool' => 'Crea o modifica bozze di sequenze. Ogni passaggio è un promemoria manuale per un\'email, una chiamata o un\'attività, a meno che un passaggio email sia impostato per essere eseguito senza una persona.',
+        'save-sequence-tool' => 'Crea o modifica bozze di sequenze. Un passaggio è un promemoria per un\'email, una chiamata o un\'attività, un\'email eseguita senza una persona, una nota aggiunta al record o una modifica dei suoi campi.',
         'publish-sequence-tool' => 'Pubblica una bozza salvata come nuova versione e attiva o disattiva le nuove iscrizioni',
         'preview-enrollment-tool' => 'Mostra l\'anteprima dell\'iscrizione di record a una sequenza pubblicata, con le date previste e ciò che va risolto prima. Non parte nulla.',
         'enroll-records-tool' => 'Iscrive i record di un\'anteprima. Ogni record restituisce il proprio esito.',

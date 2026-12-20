@@ -57,7 +57,7 @@ return [
         'detach-note-from-entities-tool' => 'Löst die Verknüpfung einer Notiz mit Unternehmen, Personen oder Verkaufschancen',
         'list-sequences-tool' => 'Listet Sequenzen mit Revision, veröffentlichter Version und der Angabe auf, ob sie neue Aufnahmen annehmen',
         'get-sequence-tool' => 'Ruft eine Sequenz per ID mit den Schritten des Entwurfs, dem Zeitplan und der veröffentlichten Version ab',
-        'save-sequence-tool' => 'Erstellt oder bearbeitet Entwürfe von Sequenzen. Jeder Schritt ist eine manuelle Erinnerung an eine E-Mail, einen Anruf oder eine Aufgabe, außer ein E-Mail-Schritt ist so eingestellt, dass er ohne eine Person läuft.',
+        'save-sequence-tool' => 'Erstellt oder bearbeitet Entwürfe von Sequenzen. Ein Schritt ist eine Erinnerung an eine E-Mail, einen Anruf oder eine Aufgabe, eine E-Mail, die ohne eine Person läuft, eine Notiz am Datensatz oder eine Änderung seiner Felder.',
         'publish-sequence-tool' => 'Veröffentlicht einen gespeicherten Entwurf als neue Version und schaltet neue Aufnahmen ein oder aus',
         'preview-enrollment-tool' => 'Zeigt eine Vorschau der Aufnahme von Einträgen in eine veröffentlichte Sequenz, mit den geplanten Terminen und allem, was vorher zu klären ist. Es startet nichts.',
         'enroll-records-tool' => 'Nimmt Einträge aus einer Vorschau in eine Sequenz auf. Jeder Eintrag liefert sein eigenes Ergebnis.',

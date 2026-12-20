@@ -6,11 +6,15 @@ namespace Relaticle\Sequences\Data;
 
 use App\Models\User;
 use App\Models\Workspace;
+use App\Rules\ValidCustomAttributes;
+use App\Support\CustomAttributes\CustomAttributeInput;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Relaticle\EmailIntegration\Services\HtmlSanitizerService;
+use Relaticle\Sequences\Queries\RecordChangesQuery;
 use Relaticle\Sequences\Queries\StageOptionsQuery;
 use Relaticle\Sequences\Queries\VariableValuesQuery;
 use Spatie\LaravelData\Attributes\DataCollectionOf;
@@ -51,13 +55,17 @@ final class Definition extends Data
 
         $validator = Validator::make($input, [
             'steps' => [$publishing ? 'required' : 'present', 'array', 'list'],
-            'steps.*' => ['array:id,kind,title,gap,unit,mode,policy,assignee_id,notes,subject,body,variables'],
+            'steps.*' => ['array:id,kind,title,gap,unit,mode,policy,assignee_id,notes,subject,body,variables,entity,changes'],
             'steps.*.id' => ['required', 'ulid', 'distinct:ignore_case'],
             'steps.*.kind' => ['required', Rule::in(array_keys(Step::ICONS))],
             'steps.*.title' => ['required', 'string', 'max:255'],
             'steps.*.notes' => ['nullable', 'string', 'max:10000'],
             'steps.*.subject' => ['nullable', 'string', 'max:255', 'not_regex:/\v/', 'prohibited_unless:steps.*.kind,email'],
-            'steps.*.body' => ['nullable', 'string', 'max:'.Step::BODY_MAX_LENGTH, 'prohibited_unless:steps.*.kind,email'],
+            'steps.*.body' => ['nullable', 'string', 'max:'.Step::BODY_MAX_LENGTH, 'prohibited_unless:steps.*.kind,email,note'],
+            'steps.*.entity' => ['nullable', Rule::in(Step::ENTITIES), 'prohibited_unless:steps.*.kind,update'],
+            'steps.*.changes' => ['array:name,custom_attributes', 'prohibited_unless:steps.*.kind,update'],
+            'steps.*.changes.name' => ['sometimes', 'required', 'string', 'max:255'],
+            'steps.*.changes.custom_attributes' => ['array'],
             'steps.*.variables' => ['array'],
             'steps.*.gap' => ['sometimes', 'required', 'integer', 'between:0,365'],
             'steps.*.unit' => ['sometimes', 'required', Rule::in(Step::UNITS)],
@@ -72,7 +80,7 @@ final class Definition extends Data
             'exit_on_meeting' => ['boolean'],
             'exit_stages' => ['array', 'list'],
             'exit_stages.*' => ['required', 'string', 'distinct', Rule::in($stages)],
-        ], self::messages());
+        ], self::messages($steps));
 
         // The explicit rule must merge after wildcard expansion to keep the policy allowlist and list order.
         if ($last >= 0) {
@@ -83,20 +91,35 @@ final class Definition extends Data
         }
         $data = $validator->validate();
 
-        foreach ($steps as $index => $step) {
-            if (blank($step['assignee_id'] ?? null)) {
-                $data['steps'][$index]['assignee_id'] = null;
-            }
-            $data['steps'][$index]['notes'] = (string) ($step['notes'] ?? '');
-        }
-
         $data['days'] = array_map(intval(...), $data['days']);
         sort($data['days']);
         $data['exit_on_meeting'] = (bool) ($data['exit_on_meeting'] ?? false);
         $data['exit_stages'] = array_values($data['exit_stages'] ?? []);
-        $data['steps'] = self::personalized($data['steps'] ?? [], $workspace);
+        $data['steps'] = self::personalized(self::settled($data['steps'] ?? [], $workspace, $publishing), $workspace);
 
         return self::from($data);
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $steps
+     * @return list<array<string, mixed>>
+     */
+    private static function settled(array $steps, Workspace $workspace, bool $publishing): array
+    {
+        foreach ($steps as $index => $step) {
+            $steps[$index]['assignee_id'] = blank($step['assignee_id'] ?? null) ? null : $step['assignee_id'];
+            $steps[$index]['notes'] = (string) ($step['notes'] ?? '');
+            if (Step::writesRecord($step['kind'])) {
+                $steps[$index]['mode'] = 'automatic';
+            }
+            if ($step['kind'] === 'update') {
+                $changes = self::changes($step, $index, $workspace);
+                throw_if($publishing && $changes === [], ValidationException::withMessages(["steps.$index.changes" => __('sequences::record.no_changes', ['position' => $index + 1])]));
+                $steps[$index]['changes'] = $changes;
+            }
+        }
+
+        return $steps;
     }
 
     /**
@@ -105,7 +128,14 @@ final class Definition extends Data
      */
     private static function modeRules(int $index, array $step, bool $publishing): array
     {
-        if (($step['kind'] ?? null) !== 'email') {
+        $kind = $step['kind'] ?? null;
+        if ($kind === 'note') {
+            return ["steps.$index.mode" => ['in:automatic'], "steps.$index.body" => $publishing ? ['required', 'regex:'.self::SHOWS_TEXT] : []];
+        }
+        if ($kind === 'update') {
+            return ["steps.$index.mode" => ['in:automatic'], "steps.$index.entity" => ['required'], "steps.$index.changes" => $publishing ? ['required'] : []];
+        }
+        if ($kind !== 'email') {
             return ["steps.$index.mode" => ['in:reminder']];
         }
 
@@ -114,10 +144,50 @@ final class Definition extends Data
             : [];
     }
 
-    /** @return array<string, string> */
-    private static function messages(): array
+    /**
+     * @param  array<string, mixed>  $step
+     * @return array{name?: string, custom_attributes?: array<string, mixed>}
+     */
+    private static function changes(array $step, int $index, Workspace $workspace): array
     {
+        $changes = Arr::only($step['changes'] ?? [], ['name', 'custom_attributes']);
+        $values = array_map(static fn (mixed $value): mixed => in_array($value, ['', []], true) ? null : $value, $changes['custom_attributes'] ?? []);
+        if ($values === []) {
+            return Arr::only($changes, ['name']);
+        }
+        $entity = (string) $step['entity'];
+        $fields = resolve(RecordChangesQuery::class)->fields($workspace->id, $entity);
+        $refuse = static fn (string $message): ValidationException => ValidationException::withMessages(["steps.$index.changes" => $message]);
+        $unknown = array_diff(array_keys($values), $fields->keys()->all());
+        throw_if($unknown !== [], $refuse(__('sequences::record.unknown_field', ['field' => implode(', ', $unknown), 'position' => $index + 1])));
+        try {
+            $values = resolve(CustomAttributeInput::class)->normalize($workspace->id, $entity, $values, definitions: $fields);
+            Validator::make(['custom_attributes' => $values], new ValidCustomAttributes($workspace->id, $entity, definitions: $fields)->toRules($values))->validate();
+        } catch (ValidationException $error) {
+            throw $refuse(__('sequences::record.invalid_value', ['reason' => (string) Arr::first(Arr::flatten($error->errors())), 'position' => $index + 1]));
+        }
+
+        return [...$changes, 'custom_attributes' => $values];
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $steps
+     * @return array<string, string>
+     */
+    private static function messages(array $steps): array
+    {
+        $notes = [];
+        foreach ($steps as $index => $step) {
+            if (is_array($step) && ($step['kind'] ?? null) === 'note') {
+                $notes["steps.$index.body.required"] = $notes["steps.$index.body.regex"] = __('sequences::record.note_empty');
+            }
+        }
+
         return [
+            ...$notes,
+            'steps.*.entity.*' => __('sequences::record.invalid_entity'),
+            'steps.*.changes.required' => __('sequences::record.no_changes'),
+            'steps.*.changes.*' => __('sequences::record.invalid_changes'),
             'steps.*.mode.*' => __('sequences::authority.invalid_mode'),
             'steps.*.subject.required' => __('sequences::authority.invalid_content'),
             'steps.*.body.required' => __('sequences::authority.invalid_content'),

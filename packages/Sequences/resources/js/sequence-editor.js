@@ -267,6 +267,25 @@ export default ({ step, field, rich, placeholder, variables, scopes, texts }) =>
         this.$nextTick(() => this.$refs.list.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest' }))
     },
 
+    wordingText() {
+        return this.editor().getText({ blockSeparator: '\n\n' })
+    },
+
+    wordingSelection() {
+        const { from, to } = this.editor().state.selection
+
+        return from === to ? '' : this.editor().state.doc.textBetween(from, to, '\n\n', (node) => (node.type.name === 'variable' ? token(node.attrs) : '\n'))
+    },
+
+    placeWording(text) {
+        const lines = (block) => block.split('\n').flatMap((line, index) => [...(index ? [{ type: 'hardBreak' }] : []), ...tokensToContent(line)])
+        const blocks = text.trim().split(/\n{2,}/)
+        const content = !rich
+            ? tokensToContent(text.trim().replace(/\s*\n\s*/g, ' '))
+            : blocks.length === 1 ? lines(blocks[0]) : blocks.map((block) => ({ type: 'paragraph', content: lines(block) }))
+        this.editor().chain().focus().insertContent(content).run()
+    },
+
     insert(path = this.active) {
         if (!path) return
         this.picking = false

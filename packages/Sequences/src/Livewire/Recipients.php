@@ -18,6 +18,7 @@ use Livewire\Attributes\On;
 use Livewire\Component;
 use Relaticle\CustomAttributes\Facades\CustomAttributesType;
 use Relaticle\Sequences\Actions\ApproveMessage;
+use Relaticle\Sequences\Actions\ConfirmRecordChange;
 use Relaticle\Sequences\Actions\LinkRunMessage;
 use Relaticle\Sequences\Actions\ResolveMatch;
 use Relaticle\Sequences\Actions\ResolveOverlap;
@@ -157,6 +158,20 @@ final class Recipients extends Component
         $this->resetValidation();
         $link->execute($this->user(), $this->rows()->findOrFail($id), $emailId);
         $this->preferred = $id;
+    }
+
+    public function confirmChange(string $id, string $stepId, string $seen, ConfirmRecordChange $confirm): void
+    {
+        abort_unless($this->selected === $id, 409);
+        $this->resetValidation();
+        try {
+            $confirm->execute($this->user(), $this->rows()->findOrFail($id), $stepId, $seen);
+        } catch (ValidationException $e) {
+            throw_unless(isset($e->errors()['change']), $e);
+            $this->addError('change', $e->errors()['change'][0]);
+        }
+        $this->preferred = $id;
+        $this->status = '';
     }
 
     public function confirmMatch(string $id, string $signalId, ResolveMatch $resolve): void
