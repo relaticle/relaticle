@@ -4,7 +4,7 @@ description: Tous les outils du MCP server de Relaticle, le langage de filtre de
 order: 7
 updated: "2026-12-10"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
-source: 3e819e923df9
+source: 925439bc94fa
 ---
 
 Le MCP server de Relaticle fournit {{ fact:mcp.tool_count }} outils pour les enregistrements, les e-mails et les fichiers d'un espace de travail. Les outils de liste des entreprises, personnes, opportunités, tâches et notes renvoient jusqu'à 25 enregistrements par page et acceptent un `filter` JSON de 20 conditions au plus.
@@ -146,6 +146,7 @@ Les champs texte long, texte enrichi et couleur n'acceptent aucun filtre. Les an
 - Les tags correspondent à la valeur stockée exacte.
 - Un champ d'enregistrement ou de relation accepte les ID des enregistrements auxquels il est lié. `$contains` sur ce champ correspond à une partie du nom d'un enregistrement lié.
 - `$contains`, `$starts_with` et `$ends_with` ignorent la casse. Sur un champ qui contient plusieurs valeurs, ils correspondent quand une valeur correspond. Ils comparent l'opérande tel que saisi à la valeur telle que stockée. Un téléphone est stocké sous la forme `+14155550100`, avec un numéro de poste sous la forme `;ext=12` et sans espaces, donc `+1415` correspond et `+1 415` non. Un lien ne garde un schéma que si un schéma a été saisi, donc `https://acme` correspond à `https://acme.com/team` et `acme` non. Un domaine est stocké sous forme de simple hôte, sans schéma ni `www.`.
+- Sur un champ texte, `$eq` et `$in` comparent la valeur entière, en tenant compte de la casse.
 - `$not_in` et `$has_none` correspondent aussi aux enregistrements dont le champ est vide.
 - Le lien d'un champ d'enregistrement vers un enregistrement supprimé compte comme aucun lien.
 

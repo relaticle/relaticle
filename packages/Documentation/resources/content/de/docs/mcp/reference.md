@@ -4,7 +4,7 @@ description: Alle Tools des MCP-Servers von Relaticle, die Filtersprache seiner 
 order: 7
 updated: "2026-12-10"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
-source: 3e819e923df9
+source: 925439bc94fa
 ---
 
 Der MCP-Server von Relaticle bietet {{ fact:mcp.tool_count }} Tools für die Einträge, E-Mails und Dateien eines Arbeitsbereichs. Die Listen-Tools für Unternehmen, Personen, Verkaufschancen, Aufgaben und Notizen liefern bis zu 25 Einträge pro Seite und nehmen einen JSON-`filter` mit bis zu 20 Bedingungen an.
@@ -146,6 +146,7 @@ Felder vom Typ Langer Text, Rich-Text und Farbe nehmen keinen Filter. Ein älter
 - Tags passen auf den exakt gespeicherten Wert.
 - Ein Eintrags- oder Beziehungsfeld nimmt die IDs der Einträge, mit denen es verknüpft ist. `$contains` darauf trifft einen Teil des Namens eines verknüpften Eintrags.
 - `$contains`, `$starts_with` und `$ends_with` ignorieren die Groß- und Kleinschreibung. Bei einem Feld mit mehreren Werten passen sie, wenn irgendein Wert passt. Sie vergleichen den Operanden, wie getippt, mit dem Wert, wie gespeichert. Eine Telefonnummer wird als `+14155550100` gespeichert, eine Durchwahl als `;ext=12` und ohne Leerzeichen, sodass `+1415` passt und `+1 415` nicht. Ein Link behält ein Schema nur, wenn eines getippt wurde, sodass `https://acme` zu `https://acme.com/team` passt und `acme` nicht. Eine Domain wird als reiner Host gespeichert, ohne Schema oder `www.`.
+- Bei einem Textfeld vergleichen `$eq` und `$in` den ganzen Wert, einschließlich Groß- und Kleinschreibung.
 - `$not_in` und `$has_none` passen auch auf Einträge, bei denen das Feld leer ist.
 - Die Verknüpfung eines Eintragsfelds mit einem gelöschten Eintrag zählt als keine Verknüpfung.
 

@@ -4,7 +4,7 @@ description: Las herramientas del MCP server de Relaticle, el lenguaje de filtro
 order: 7
 updated: "2026-12-10"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
-source: 3e819e923df9
+source: 925439bc94fa
 ---
 
 El MCP server de Relaticle ofrece {{ fact:mcp.tool_count }} herramientas para los registros, el correo y los archivos de un espacio de trabajo. Las herramientas de lista de empresas, personas, oportunidades, tareas y notas devuelven hasta 25 registros por página y aceptan un `filter` JSON de hasta 20 condiciones.
@@ -146,6 +146,7 @@ Los campos de texto largo, texto enriquecido y color no aceptan filtro. Tampoco 
 - Las etiquetas coinciden con el valor almacenado exacto.
 - Un campo de registro o de relación acepta los IDs de los registros a los que se vincula. `$contains` sobre él coincide con parte del nombre de un registro vinculado.
 - `$contains`, `$starts_with` y `$ends_with` ignoran las mayúsculas y minúsculas. En un campo con varios valores, coinciden cuando cualquier valor coincide. Comparan el operando tal como se escribió con el valor tal como está almacenado. Un teléfono se almacena como `+14155550100`, con una extensión como `;ext=12` y sin espacios, así que `+1415` coincide y `+1 415` no. Un enlace conserva un esquema solo cuando se escribió uno, así que `https://acme` coincide con `https://acme.com/team` y `acme` no. Un dominio se almacena como host simple, sin esquema ni `www.`.
+- En un campo de texto, `$eq` y `$in` comparan el valor completo, distinguiendo mayúsculas y minúsculas.
 - `$not_in` y `$has_none` también coinciden con los registros donde el campo está vacío.
 - El vínculo de un campo de registro con un registro eliminado equivale a no tener vínculo.
 

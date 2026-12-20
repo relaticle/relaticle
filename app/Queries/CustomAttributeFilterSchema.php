@@ -29,6 +29,8 @@ final readonly class CustomAttributeFilterSchema
 
     public const string PARTIAL_MATCH_RULE = '$contains, $starts_with and $ends_with ignore letter case. On a field that holds several values they match when any value matches, compared as stored.';
 
+    public const string EXACT_TEXT_RULE = 'On a text field, $eq and $in match the whole value, letter case included.';
+
     public const string EMPTY_MATCH_RULE = '$not_in and $has_none also match records where the field is empty.';
 
     public const string RECORD_LINK_RULE = 'A record field link to a deleted record counts as no link.';
@@ -158,7 +160,7 @@ final readonly class CustomAttributeFilterSchema
 
     public static function generalRules(): string
     {
-        return self::EMPTY_MATCH_RULE.' '.self::EMPTINESS_RULE.' '.self::RECORD_LINK_RULE.' '.self::PARTIAL_MATCH_RULE;
+        return self::EMPTY_MATCH_RULE.' '.self::EMPTINESS_RULE.' '.self::RECORD_LINK_RULE.' '.self::PARTIAL_MATCH_RULE.' '.self::EXACT_TEXT_RULE;
     }
 
     /**

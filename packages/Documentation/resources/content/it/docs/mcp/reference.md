@@ -4,7 +4,7 @@ description: Ogni tool del server MCP di Relaticle, il linguaggio dei filtri dei
 order: 7
 updated: "2026-12-10"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
-source: 3e819e923df9
+source: 925439bc94fa
 ---
 
 Il server MCP di Relaticle offre {{ fact:mcp.tool_count }} tool per i record, le email e i file di uno spazio di lavoro. I tool di elenco per aziende, persone, opportunità, attività e note restituiscono fino a 25 record per pagina e accettano un `filter` JSON con un massimo di 20 condizioni.
@@ -146,6 +146,7 @@ I campi testo lungo, testo formattato e colore non accettano filtri. Lo stesso v
 - I tag corrispondono al valore salvato esatto.
 - Un campo record o relazione accetta gli ID dei record a cui è collegato. `$contains` su questo campo trova una parte del nome di un record collegato.
 - `$contains`, `$starts_with` e `$ends_with` ignorano maiuscole e minuscole. Su un campo con più valori, corrispondono quando un valore qualsiasi corrisponde. Confrontano l'operando così come è scritto con il valore così come è salvato. Un telefono è salvato come `+14155550100`, con un interno come `;ext=12` e senza spazi, quindi `+1415` corrisponde e `+1 415` no. Un link conserva lo schema solo se è stato scritto, quindi `https://acme` corrisponde a `https://acme.com/team` e `acme` no. Un dominio è salvato come host semplice, senza schema né `www.`.
+- Su un campo di testo, `$eq` e `$in` confrontano l'intero valore, maiuscole e minuscole comprese.
 - `$not_in` e `$has_none` corrispondono anche ai record in cui il campo è vuoto.
 - Un collegamento di un campo record a un record eliminato conta come nessun collegamento.
 
