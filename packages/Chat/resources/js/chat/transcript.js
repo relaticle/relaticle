@@ -1720,8 +1720,9 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         } else if (!name) label = action.display?.summary ?? '';
 
         const inline = items.length === 0 && !inPlan ? this.inlineValue(action) : '';
+        const sharedChange = items.length > 0 && action.operation === 'update' ? this.changeSummary(this.sharedDetailFields(action).map((entry) => entry.field)) : '';
         const metaFor = (compact) => [
-            items.length > 0 ? this.namesMeta(items.map((item) => this.proposalItemLabel(item, action) || item.summary)) : '',
+            items.length > 0 ? sharedChange || this.namesMeta(items.map((item) => this.proposalItemLabel(item, action) || item.summary)) : '',
             items.length === 0 && action.operation === 'update' ? this.changeSummary(this.detailFields(fields, action), compact) : '',
             items.length === 0 && receipt.target ? this.fieldValue(fields, receipt.titleLabels, receipt.titleKey) : '',
             inline,

@@ -371,6 +371,7 @@ it('words batch deletes, discarded updates, clears, partial moves and plan names
             return [
                 message('m1', [step('pa-1', 'rejected', 'company', 'delete', 'Delete company "Acme"', { outcome: 'discarded', fields: [{ label: 'Name', value: 'Acme' }] })]),
                 message('m2', [step('pa-2', 'rejected', 'company', 'delete', 'Delete 2 companies', { outcome: 'discarded', items: items('company', ['Kite', 'Anchor']) })]),
+                message('m3', [step('pa-3', 'rejected', 'task', 'update', 'Update 3 tasks', { outcome: 'discarded', items: items('task', ['Call Kite', 'Email Kite', 'Visit Kite'], () => [{ label: 'Priority', code: 'priority', type: 'badges', old: 'Low', new: 'High', values: ['High'] }]) })]),
             ];
         })()
     JS));
@@ -378,6 +379,7 @@ it('words batch deletes, discarded updates, clears, partial moves and plan names
     expect(receiptLineTexts($page))->toBe([
         'Discarded | Acme | deletion',
         'Discarded | 2 companies | Kite, Anchor · deletion',
+        'Discarded | 3 tasks | Priority Low → High',
     ]);
 });
 
