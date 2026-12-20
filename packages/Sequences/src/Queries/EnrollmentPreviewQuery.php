@@ -335,6 +335,27 @@ final readonly class EnrollmentPreviewQuery
         return $this->distinguish($user, $labels, $companyIds->all(), identities: $targets->diff($targets->duplicates())->all());
     }
 
+    public function recipientLabel(User $user, Enrollment $row): ?string
+    {
+        $name = $row->protected_values['recipient'] ?? null;
+        if ($name === null || ! $row->recipient_id || $row->recipient_id === $row->target_id) {
+            return $name;
+        }
+
+        $namesake = Enrollment::query()->visibleTo($user)
+            ->where('sequence_id', $row->sequence_id)
+            ->where('target_type', $row->target_type)
+            ->where('target_id', $row->target_id)
+            ->whereNull('ended_at')
+            ->whereRelation('run', 'state', '!=', 'pending')
+            ->where('recipient_id', '!=', $row->recipient_id)
+            ->where('protected_values->recipient', $name)
+            ->where('address', $row->address)
+            ->exists();
+
+        return $namesake ? $this->withIdentity($name, $row->recipient_id) : $name;
+    }
+
     /**
      * @param  array<string, string>  $labels
      * @param  array<string, string|null>  $companyIds
@@ -362,11 +383,16 @@ final readonly class EnrollmentPreviewQuery
         $counts = array_count_values($labels);
         foreach ($duplicates as $id => $name) {
             if ($counts[$labels[$id]] > 1) {
-                $labels[$id] .= ' · #'.substr($identities[$id] ?? $id, -6);
+                $labels[$id] = $this->withIdentity($labels[$id], $identities[$id] ?? $id);
             }
         }
 
         return $labels;
+    }
+
+    private function withIdentity(string $label, string $id): string
+    {
+        return $label.' · #'.substr($id, -6);
     }
 
     /**
@@ -433,10 +459,7 @@ final readonly class EnrollmentPreviewQuery
         $dates = [];
         try {
             $steps = $input->steps($definition);
-            foreach ($steps as $step) {
-                $anchor = $this->schedule->next($anchor, $step, $definition);
-                $dates[$step->id] = $anchor;
-            }
+            $dates = $this->schedule->forecast($anchor, $steps, $definition);
         } catch (ValidationException) {
             $steps = $definition->steps;
             $issues[] = __('sequences::enroll.invalid');

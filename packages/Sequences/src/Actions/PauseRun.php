@@ -1,0 +1,26 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Relaticle\Sequences\Actions;
+
+use App\Models\User;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
+use Relaticle\Sequences\Models\Enrollment;
+
+final readonly class PauseRun
+{
+    public function __construct(private ChangeEnrollment $change) {}
+
+    public function execute(User $user, Enrollment $enrollment, string $stepId, string $reason, string $requestId, ?int $revision = null): void
+    {
+        Validator::make(['reason' => $reason], ['reason' => ['required', 'max:255']])->validate();
+        $this->change->execute($user, $enrollment, $stepId, $requestId, 'paused', static function (Enrollment $row): void {
+            if (! in_array($row->run->state, ['waiting', 'open'], true)) {
+                throw ValidationException::withMessages(['stale' => __('sequences::work.stale')]);
+            }
+            $row->run->transition('paused');
+        }, $revision, trim($reason));
+    }
+}

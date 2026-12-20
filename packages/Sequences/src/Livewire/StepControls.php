@@ -1,0 +1,197 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Relaticle\Sequences\Livewire;
+
+use App\Enums\CrmEntity;
+use App\Enums\CustomAttributes\TaskField;
+use App\Filament\Components\RecordChip;
+use App\Models\Task;
+use App\Models\User;
+use App\Support\CanonicalRecordUrl;
+use Carbon\CarbonImmutable;
+use Filament\Facades\Filament;
+use Filament\Support\Facades\FilamentTimezone;
+use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Locked;
+use Livewire\Component;
+use Relaticle\Sequences\Actions\PauseRun;
+use Relaticle\Sequences\Actions\ReassignStep;
+use Relaticle\Sequences\Actions\ResolveStep;
+use Relaticle\Sequences\Actions\ResumeRun;
+use Relaticle\Sequences\Actions\StopRun;
+use Relaticle\Sequences\Data\StepOutcome;
+use Relaticle\Sequences\Filament\Pages\EditSequence;
+use Relaticle\Sequences\Models\Enrollment;
+use Relaticle\Sequences\Models\Sequence;
+use Relaticle\Sequences\Queries\EnrollmentPreviewQuery;
+
+final class StepControls extends Component
+{
+    #[Locked]
+    public string $enrollmentId;
+
+    #[Locked]
+    public ?string $taskId = null;
+
+    #[Locked]
+    public bool $progress = false;
+
+    #[Locked]
+    public ?string $stepId = null;
+
+    #[Locked]
+    public string $requestId;
+
+    #[Locked]
+    public int $revision;
+
+    #[Locked]
+    public ?string $saved = null;
+
+    public string $date = '';
+
+    public string $reason = '';
+
+    public string $assignee = '';
+
+    public function mount(string $enrollmentId, bool $progress = false, ?string $taskId = null): void
+    {
+        $this->enrollmentId = $enrollmentId;
+        $this->progress = $progress;
+        $this->taskId = $taskId;
+        $this->resetValidation();
+        $this->loadStep();
+    }
+
+    public function apply(string $result): void
+    {
+        $this->resetValidation();
+        $this->saved = null;
+        $actor = $this->user();
+        $row = $this->row();
+        try {
+            if ($this->stepId === null) {
+                throw ValidationException::withMessages(['stale' => __('sequences::work.stale')]);
+            }
+            match ($result) {
+                'stopped' => resolve(StopRun::class)->execute($actor, $row, $this->reason, $this->requestId),
+                'paused' => resolve(PauseRun::class)->execute($actor, $row, $this->stepId, $this->reason, $this->requestId, $this->revision),
+                'resumed' => resolve(ResumeRun::class)->execute($actor, $row, $this->stepId, $this->date($row), $this->requestId, $this->revision),
+                'reassigned' => resolve(ReassignStep::class)->execute($actor, $row, $this->stepId, $this->assignee, $this->requestId, $this->revision),
+                default => resolve(ResolveStep::class)->execute($actor, $row, $this->stepId,
+                    new StepOutcome($result, $result === 'skipped' ? null : $this->date($row), $this->revision, $this->taskId), $this->requestId),
+            };
+            $this->saved = $result;
+        } catch (ValidationException $e) {
+            throw_unless(isset($e->errors()['stale']), $e);
+            $this->addError('stale', __('sequences::work.stale'));
+        }
+        $this->loadStep();
+        $this->dispatch('step-updated', enrollment: $this->enrollmentId, stale: $this->saved === null, task: $this->taskChanges());
+    }
+
+    public function render(CanonicalRecordUrl $urls, EnrollmentPreviewQuery $previews): View
+    {
+        $actor = $this->user();
+        $row = $this->row();
+        $sequence = Sequence::query()->findOrFail($row->sequence_id);
+        $definition = $row->definition();
+        $step = $row->remaining($definition)[0];
+        $live = ! $row->ended_at && $this->stepId === $step->id;
+        $editable = $actor->can('update', $sequence);
+        $pending = $row->reminders()->where('cancellation_pending', true);
+        if ($this->taskId) {
+            $pending->where('task_id', $this->taskId);
+        }
+
+        return view('sequences::components.resolve-step', [
+            'sequence' => $sequence, 'step' => $step, 'state' => $row->run->state, 'zone' => $definition->timezone,
+            'recipient' => $this->progress ? null : $previews->recipientLabel($actor, $row), 'address' => $row->address,
+            'url' => $editable ? EditSequence::getUrl(['sequenceId' => $sequence->id, 'enrollment' => $row->id]) : null,
+            'members' => User::query()->memberOf($actor->currentWorkspace)->orderBy('name')->pluck('name', 'id'),
+            'canAct' => $live && $editable && $actor->can('create', Task::class),
+            'pending' => Task::query()->whereIn('id', $pending->select('task_id'))->get()->map(static fn (Task $task): array => [
+                'title' => $task->title,
+                'url' => $actor->can('update', $task) ? $urls->buildOrFail(CrmEntity::Task, $task->getKey(), $actor->currentWorkspace) : null,
+            ]),
+        ]);
+    }
+
+    private function hasOpenTask(Enrollment $row): bool
+    {
+        return $row->reminders()->whereNull('closed_at')->where('step_id', $row->run->step_id)->where('task_id', $this->taskId)->exists();
+    }
+
+    /** @return array<string, mixed> */
+    private function taskChanges(): array
+    {
+        if (! $this->taskId || $this->saved === 'paused') {
+            return [];
+        }
+
+        $task = Task::query()->with('customAttributeValues.customAttribute')->find($this->taskId);
+        if (! $task || $this->user()->cannot('update', $task)) {
+            return [];
+        }
+        $changes = [];
+        if (! $this->saved || $this->saved === 'reassigned') {
+            $changes['assignees'] = $task->assignees()->memberOf($this->user()->currentWorkspace)->get()->map(static fn (User $member): array => [
+                'value' => $member->id, 'name' => $member->name, 'html' => RecordChip::forRecord($member)->toHtml(),
+            ]);
+        }
+        $values = $task->customAttributeValues->keyBy('customAttribute.code');
+        if (! $this->saved || $this->saved === 'resumed') {
+            $changes['due_date'] = $values->get(TaskField::DUE_DATE->value)?->datetime_value?->setTimezone(FilamentTimezone::get())->toDateTimeString();
+        }
+        if (! in_array($this->saved, ['reassigned', 'resumed'], true)) {
+            $changes['status'] = $values->get(TaskField::STATUS->value)?->getValue();
+        }
+
+        return $changes;
+    }
+
+    private function date(Enrollment $row): CarbonImmutable
+    {
+        $format = 'Y-m-d\TH:i';
+        $this->validate(['date' => ['required', 'date_format:'.$format]]);
+        $date = Date::createFromFormat('!'.$format, $this->date, $row->definition()->timezone);
+        if ($date->format($format) !== $this->date) {
+            throw ValidationException::withMessages(['date' => __('sequences::work.invalid')]);
+        }
+
+        return $date->utc();
+    }
+
+    private function loadStep(): void
+    {
+        $row = $this->row();
+        $definition = $row->definition();
+        $this->stepId = $this->taskId && ! $this->hasOpenTask($row) ? null : $row->run->step_id;
+        $this->revision = $row->run->events_count;
+        $this->requestId = (string) Str::ulid();
+        $this->date = $row->run->state === 'paused' ? '' : now()->setTimezone($definition->timezone)->format('Y-m-d\TH:i');
+        $this->assignee = $row->assignee($row->remaining($definition)[0]) ?? '';
+        $this->reason = '';
+    }
+
+    private function row(): Enrollment
+    {
+        $row = Enrollment::query()->visibleTo($this->user())->findOrFail($this->enrollmentId);
+        $row->setRelation('run', $row->run()->withCount('events')->firstOrFail());
+
+        return $row;
+    }
+
+    private function user(): User
+    {
+        $user = Filament::auth()->user();
+        abort_unless($user instanceof User && $user->isCurrentWorkspace(Filament::getTenant()), 403);
+
+        return $user;
+    }
+}

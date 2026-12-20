@@ -18,23 +18,27 @@ final readonly class AdvanceRun
 
         $matches = match ($outcome) {
             'retried' => $run->state === 'failed' && $eventKey === $run->expected_event,
-            'opened', 'failed', 'blocked' => $run->state === 'waiting' && $run->wake_at?->lessThanOrEqualTo($occurredAt),
+            'opened' => $run->state === 'waiting' && $run->wake_at?->lessThanOrEqualTo($occurredAt),
+            'failed', 'blocked' => in_array($run->state, ['waiting', 'open'], true) && $run->wake_at?->lessThanOrEqualTo($occurredAt),
         };
         if (! $matches) {
             return;
         }
 
-        if ($outcome === 'failed' && $run->attempts < 2) {
+        if ($run->state === 'open') {
+            $outcome = 'held';
+        } elseif ($outcome === 'failed' && $run->attempts < 2) {
             $outcome = 'retrying';
             $wakeAt = $occurredAt->addMinutes($run->attempts === 0 ? 1 : 5);
         }
 
         $event = $run->events()->create([
-            'workspace_id' => $run->workspace_id, 'event_key' => $eventKey,
+            'workspace_id' => $run->workspace_id, 'step_id' => $stepId, 'event_key' => $eventKey,
             'source' => 'system', 'reason' => $outcome, 'occurred_at' => $occurredAt,
         ]);
         [$state, $expected] = match ($outcome) {
             'opened' => ['open', "resolve:$stepId"],
+            'held' => ['paused', null],
             'failed', 'blocked' => ['failed', "retry:$event->id"],
             'retrying', 'retried' => ['waiting', null],
         };

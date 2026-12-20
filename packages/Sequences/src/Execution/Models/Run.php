@@ -24,7 +24,23 @@ final class Run extends Model
     #[Scope]
     protected function due(Builder $query): void
     {
-        $query->where('state', 'waiting')->where('wake_at', '<=', now());
+        $query->whereIn('state', ['waiting', 'open'])->where('wake_at', '<=', now());
+    }
+
+    public function transition(string $state, ?CarbonImmutable $wakeAt = null, ?string $expectedEvent = null, ?string $stepId = null): void
+    {
+        $this->update([
+            'state' => $state, 'step_id' => $stepId ?? $this->step_id,
+            'wake_at' => $wakeAt, 'expected_event' => $expectedEvent, 'attempts' => 0,
+        ]);
+    }
+
+    /** @param array<string, CarbonImmutable> $dates */
+    public function reschedule(array $dates): void
+    {
+        foreach ($this->steps()->whereIn('step_id', array_keys($dates))->get() as $step) {
+            $step->update(['planned_at' => $dates[$step->step_id]]);
+        }
     }
 
     /** @return array<string, string> */

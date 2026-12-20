@@ -9,13 +9,11 @@ use App\Enums\CustomAttributes\TaskField;
 use App\Models\CustomAttribute;
 use App\Models\Task;
 use App\Models\User;
-use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
+use Relaticle\Sequences\Data\Step;
 use Relaticle\Sequences\Exceptions\ReminderBlocked;
-use Relaticle\Sequences\Execution\Models\Run;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\SequenceTask;
-use Relaticle\Sequences\Models\SequenceVersion;
 use Relaticle\Sequences\Queries\EnrollmentPreviewQuery;
 use RuntimeException;
 
@@ -23,18 +21,14 @@ final readonly class OpenReminder
 {
     public function __construct(private CreateTask $create, private EnrollmentPreviewQuery $previews) {}
 
-    public function execute(User $owner, Enrollment $enrollment, Run $run): ?CarbonImmutable
+    public function execute(User $owner, Enrollment $enrollment, Step $step): void
     {
+        $run = $enrollment->run;
         throw_if($owner->id !== $enrollment->owner_id || $owner->cannot('create', Task::class)
-            || $run->id !== $enrollment->run_id || ! $this->previews->matchesAudience($owner, $enrollment), AuthorizationException::class);
+            || $run->step_id !== $step->id || ! $this->previews->matchesAudience($owner, $enrollment), AuthorizationException::class);
 
-        $version = SequenceVersion::query()->where('sequence_id', $enrollment->sequence_id)->findOrFail($run->version_id);
-        $steps = $enrollment->input()->steps($version->definition);
-        $index = array_search($run->step_id, array_column($steps, 'id'), true);
-        throw_if($index === false || $steps[$index]->mode !== 'reminder', AuthorizationException::class);
-
-        $step = $steps[$index];
-        $assignee = $step->assigneeId ?? $owner->id;
+        throw_if($step->mode !== 'reminder', AuthorizationException::class);
+        $assignee = $enrollment->assignee($step);
         $due = $run->steps()->where('step_id', $step->id)->sole()->planned_at;
         $attributes = [TaskField::DUE_DATE->value => $due->toDateTimeString()];
         if ($step->notes !== '') {
@@ -58,7 +52,5 @@ final readonly class OpenReminder
         SequenceTask::query()->create([
             'workspace_id' => $run->workspace_id, 'run_id' => $run->id, 'step_id' => $step->id, 'task_id' => $task->getKey(),
         ]);
-
-        return $step->policy === 'expire' ? $run->steps()->where('step_id', $steps[$index + 1]->id)->sole()->planned_at : null;
     }
 }

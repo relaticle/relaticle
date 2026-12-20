@@ -10,11 +10,32 @@ use Relaticle\Sequences\Data\Step;
 
 final readonly class StepSchedule
 {
+    /**
+     * @param  list<Step>  $steps
+     * @return array<string, CarbonImmutable>
+     */
+    public function forecast(CarbonImmutable $anchor, array $steps, Definition $definition): array
+    {
+        $dates = [];
+        foreach ($steps as $step) {
+            $anchor = $this->next($anchor, $step, $definition);
+            $dates[$step->id] = $anchor;
+        }
+
+        return $dates;
+    }
+
     public function next(CarbonImmutable $anchor, Step $step, Definition $definition): CarbonImmutable
     {
         $local = $anchor->setTimezone($definition->timezone);
         $due = $step->unit === 'business' ? $local->addWeekdays($step->gap) : $local->addDays($step->gap);
 
+        return $this->window($due, $definition);
+    }
+
+    public function window(CarbonImmutable $date, Definition $definition): CarbonImmutable
+    {
+        $due = $date->setTimezone($definition->timezone);
         while (true) {
             if ($due->format('H:i') < $definition->startsAt) {
                 $due = $due->setTimeFromTimeString($definition->startsAt);

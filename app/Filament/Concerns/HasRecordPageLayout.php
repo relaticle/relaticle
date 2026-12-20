@@ -21,11 +21,13 @@ use App\Models\Note;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Task;
+use App\Models\User;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Facades\Filament;
 use Filament\Infolists\Components\Entry;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Resources\RelationManagers\RelationManager;
@@ -48,6 +50,7 @@ use Livewire\Attributes\On;
 use Relaticle\EmailIntegration\Filament\Actions\ComposeEmailAction;
 use Relaticle\EmailIntegration\Filament\Infolists\CommunicationIntelligenceInfolist;
 use Relaticle\Sequences\Filament\Actions\EnrollRecordsAction;
+use Relaticle\Sequences\Queries\RunProgressQuery;
 
 /**
  * @mixin ViewRecord
@@ -84,6 +87,9 @@ trait HasRecordPageLayout
             return $schema->components([$this->quickActions()]);
         }
 
+        $user = Filament::auth()->user();
+        $ids = $user instanceof User ? resolve(RunProgressQuery::class)->forRecord($user, $this->crmRecord()) : [];
+
         return $schema->columns(1)->components([
             Flex::make([
                 RecordChipEntry::make('name')
@@ -97,6 +103,7 @@ trait HasRecordPageLayout
                 ->verticallyAlignCenter()
                 ->extraAttributes(['class' => 'fi-record-header']),
             $this->quickActions(),
+            View::make('sequences::components.record-runs')->visible($ids !== [])->viewData(['ids' => $ids]),
             RecordDetails::section($this->crmRecord(), static::nativeDetailEntries()),
             CommunicationIntelligenceInfolist::section()
                 ->contained(false)

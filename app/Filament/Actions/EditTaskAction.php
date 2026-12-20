@@ -10,6 +10,8 @@ use App\Models\Task;
 use App\Models\User;
 use Filament\Actions\EditAction;
 use Filament\Facades\Filament;
+use Illuminate\Contracts\View\View;
+use Relaticle\Sequences\Queries\RunProgressQuery;
 
 final class EditTaskAction extends EditAction
 {
@@ -19,6 +21,15 @@ final class EditTaskAction extends EditAction
     protected function setUp(): void
     {
         parent::setUp();
+
+        $this->modalContent(static function (self $action, ?Task $record, RunProgressQuery $progress): ?View {
+            $user = Filament::auth()->user();
+            $ids = $record instanceof Task && $user instanceof User ? $progress->forRecord($user, $record) : [];
+
+            return $ids !== [] ? view('sequences::components.record-runs', [
+                'ids' => $ids, 'taskId' => $record->id, 'actionIndex' => $action->getNestingIndex(),
+            ]) : null;
+        });
 
         $this->using(function (Task $record, array $data): Task {
             /** @var User $user */

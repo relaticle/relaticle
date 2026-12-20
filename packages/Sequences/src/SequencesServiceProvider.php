@@ -9,16 +9,22 @@ use App\Filament\Resources\NoteResource;
 use App\Filament\Resources\OpportunityResource;
 use App\Filament\Resources\PeopleResource;
 use App\Filament\Resources\TaskResource;
+use App\Models\Membership;
+use App\Models\User;
 use Filament\Support\Facades\FilamentView;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Jetstream\Events\TeamMemberRemoved;
 use Livewire\Livewire;
+use Relaticle\Sequences\Actions\PauseDepartedRuns;
 use Relaticle\Sequences\Console\Commands\RunDueSequencesCommand;
 use Relaticle\Sequences\Filament\Pages\EditSequence;
 use Relaticle\Sequences\Livewire\EnrollRecords;
 use Relaticle\Sequences\Livewire\Recipients;
 use Relaticle\Sequences\Livewire\SequenceEditor;
+use Relaticle\Sequences\Livewire\StepControls;
 
 final class SequencesServiceProvider extends ServiceProvider
 {
@@ -28,6 +34,16 @@ final class SequencesServiceProvider extends ServiceProvider
             $this->commands([RunDueSequencesCommand::class]);
         }
 
+        Event::listen(TeamMemberRemoved::class, static function (TeamMemberRemoved $event): void {
+            resolve(PauseDepartedRuns::class)->execute($event->team, $event->user->id);
+        });
+        Membership::deleted(static function (Membership $membership): void {
+            // Account deletion detaches from the user side without a TeamMemberRemoved event.
+            if ($membership->pivotParent instanceof User) {
+                resolve(PauseDepartedRuns::class)->execute($membership->workspace()->firstOrFail(), $membership->user_id);
+            }
+        });
+        Livewire::component('sequences.step-controls', StepControls::class);
         Livewire::component('sequences.editor', SequenceEditor::class);
         Livewire::component('sequences.enroll-records', EnrollRecords::class);
         Livewire::component('sequences.recipients', Recipients::class);

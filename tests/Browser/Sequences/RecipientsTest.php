@@ -169,6 +169,6 @@ it('retries only the failed reminder and returns focus to that recipient on a ph
         ->assertFocused("[data-target='$person->id']");
     $this->artisan('sequences:run-due')->assertSuccessful();
     $page->keys(':focus', 'Enter')->assertSeeIn('[data-timeline]', 'Task open')
-        ->assertMissing('[data-retry-reminder]')->assertNoJavaScriptErrors();
+        ->assertMissing('[data-retry-reminder]')->assertVisible('[data-outcome=sent]')->assertNoJavaScriptErrors();
     expect(Task::sole()->title)->toBe('Email');
 });

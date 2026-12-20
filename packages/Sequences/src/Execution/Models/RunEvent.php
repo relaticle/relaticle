@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Relaticle\Sequences\Models\Concerns\ScopedToWorkspace;
 
 #[Table('sequence_run_events', timestamps: false)]
-#[Fillable(['workspace_id', 'run_id', 'event_key', 'actor_id', 'source', 'reason', 'occurred_at'])]
+#[Fillable(['workspace_id', 'run_id', 'step_id', 'event_key', 'actor_id', 'source', 'reason', 'detail', 'intent', 'occurred_at'])]
 final class RunEvent extends Model
 {
     use ScopedToWorkspace;

@@ -7,12 +7,33 @@ namespace Relaticle\Sequences\Queries;
 use App\Models\Scopes\WorkspaceScope;
 use App\Models\Task;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Relaticle\Sequences\Models\Enrollment;
+use Relaticle\Sequences\Models\Sequence;
 use Relaticle\Sequences\Models\SequenceVersion;
 
 final readonly class RunProgressQuery
 {
+    /** @return list<string> */
+    public function forRecord(User $user, Model $record): array
+    {
+        if ($user->cannot('viewAny', Sequence::class)) {
+            return [];
+        }
+        $query = Enrollment::query()->visibleTo($user);
+        if ($record instanceof Task) {
+            $query->whereHas('reminders', static fn (Builder $links): Builder => $links
+                ->where('task_id', $record->id)
+                ->where(static fn (Builder $link): Builder => $link->whereNull('closed_at')->orWhere('cancellation_pending', true)));
+        } else {
+            $query->whereNull('ended_at')->where('target_type', $record->getMorphClass())->where('target_id', $record->getKey());
+        }
+
+        return array_values($query->whereRelation('run', 'state', '!=', 'pending')->pluck('id')->all());
+    }
+
     /** @return array<string, mixed> */
     public function forUser(User $user, Enrollment $enrollment): array
     {
@@ -25,7 +46,7 @@ final readonly class RunProgressQuery
             ->where('sequence_id', $row->sequence_id)->findOrFail($row->run->version_id);
         $steps = $row->input()->steps($version->definition);
         $members = User::query()->inWorkspace($workspaceId)
-            ->whereKey(array_filter([$row->owner_id, ...array_column($steps, 'assigneeId'), ...$row->run->events->pluck('actor_id')]))
+            ->whereKey(array_filter([$row->owner_id, ...array_values($row->assignments ?? []), ...array_column($steps, 'assigneeId'), ...$row->run->events->pluck('actor_id')]))
             ->pluck('name', 'id');
 
         return [

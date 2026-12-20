@@ -1,0 +1,77 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Relaticle\Sequences\Actions;
+
+use App\Contracts\Entitlements;
+use App\Models\Task;
+use App\Models\User;
+use App\Support\CurrentSource;
+use Carbon\CarbonImmutable;
+use Closure;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
+use Relaticle\Sequences\Models\Enrollment;
+use Relaticle\Sequences\Models\Sequence;
+use Relaticle\Sequences\Queries\EnrollmentPreviewQuery;
+
+final readonly class ChangeEnrollment
+{
+    public function __construct(private EnrollmentPreviewQuery $previews, private Entitlements $entitlements) {}
+
+    /** @param Closure(Enrollment, User): void $change */
+    public function execute(User $user, Enrollment $enrollment, ?string $stepId, string $requestId, string $event, Closure $change,
+        ?int $revision = null, ?string $detail = null, ?CarbonImmutable $attemptedAt = null): void
+    {
+        DB::transaction(function () use ($user, $enrollment, $stepId, $requestId, $event, $change, $revision, $detail, $attemptedAt): void {
+            $workspace = $user->currentWorkspace;
+            $actor = User::query()->memberOf($workspace)->find($user->id);
+            $actor?->setRelation('currentWorkspace', $workspace);
+            abort_unless($actor && $actor->can('create', Task::class), 403);
+            $row = Enrollment::query()->visibleTo($actor)->lockForUpdate()->findOrFail($enrollment->id);
+            abort_unless($actor->can('update', Sequence::query()->findOrFail($row->sequence_id)), 403);
+            $run = $row->run()->lockForUpdate()->firstOrFail();
+            $row->setRelation('run', $run);
+            Validator::make(['request' => $requestId], ['request' => ['required', 'max:255']])->validate();
+            $key = "command:$actor->id:".hash('sha256', $requestId);
+            $intent = hash('sha256', json_encode([$event, $stepId, $detail, $attemptedAt], JSON_THROW_ON_ERROR));
+            $prior = $run->events()->where('event_key', $key)->first();
+            if ($prior) {
+                if ($prior->intent !== $intent) {
+                    throw ValidationException::withMessages(['request' => __('sequences::work.stale')]);
+                }
+
+                return;
+            }
+            if ($row->ended_at || ($stepId !== null && $run->step_id !== $stepId)
+                || ($revision !== null && $run->events()->count() !== $revision)) {
+                throw ValidationException::withMessages(['stale' => __('sequences::work.stale')]);
+            }
+            if (! in_array($event, ['paused', 'stopped'], true)) {
+                $this->checkAccess($actor, $row, $event);
+            }
+
+            $current = $run->step_id;
+            $change($row, $actor);
+            $run->events()->create([
+                'workspace_id' => $workspace->id, 'step_id' => $current, 'event_key' => $key, 'intent' => $intent,
+                'actor_id' => $actor->id, 'source' => CurrentSource::get()->value, 'reason' => $event,
+                'detail' => $detail, 'occurred_at' => $attemptedAt?->utc() ?? now(),
+            ]);
+        });
+    }
+
+    private function checkAccess(User $actor, Enrollment $row, string $event): void
+    {
+        $workspace = $actor->currentWorkspace->fresh()->loadMissing('subscriptions');
+        $owner = User::query()->memberOf($workspace)->find($row->owner_id);
+        $owner?->setRelation('currentWorkspace', $workspace);
+        if (! $this->entitlements->allowsAccess($workspace) || ! $owner?->can('create', Task::class)
+            || ! $this->previews->matchesAudience($actor, $row)
+            || ($event !== 'reassigned' && ! User::query()->memberOf($workspace)->whereKey($row->assignee($row->remaining($row->definition())[0]))->exists())) {
+            throw ValidationException::withMessages(['hold' => __('sequences::work.hold')]);
+        }
+    }
+}

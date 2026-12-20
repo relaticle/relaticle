@@ -67,6 +67,18 @@ final class Recipients extends Component
         $this->limit += 50;
     }
 
+    public function refreshStep(string $enrollment, bool $stale): void
+    {
+        if ($this->selected === $enrollment) {
+            $this->preferred = $enrollment;
+            $this->status = '';
+            $this->resetValidation();
+            if ($stale) {
+                $this->addError('stale', __('sequences::work.stale'));
+            }
+        }
+    }
+
     public function resolve(string $id, bool $approve, ResolveOverlap $resolve): void
     {
         abort_unless($this->selected === $id, 409);
