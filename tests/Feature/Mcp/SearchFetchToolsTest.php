@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Actions\CustomAttributes\CreateCustomAttribute;
 use App\Mcp\Servers\RelaticleServer;
 use App\Mcp\Tools\FetchTool;
 use App\Mcp\Tools\SearchTool;
@@ -288,5 +289,22 @@ it('returns each result id and a snippet around the text that matched', function
             ->where('results.1.id', $note->getKey())
             ->where('results.1.title', 'Call recap')
             ->where('results.1.snippet', 'the weather. Send a sample crate of kumquat to R&D before the review.')
+            ->etc());
+});
+
+it('never takes a snippet from a field the search leaves out', function (): void {
+    $retired = resolve(CreateCustomAttribute::class)->execute($this->user, ['entity_type' => 'note', 'name' => 'Retired', 'code' => 'retired', 'type' => 'text']);
+    $summary = resolve(CreateCustomAttribute::class)->execute($this->user, ['entity_type' => 'note', 'name' => 'Summary', 'code' => 'summary', 'type' => 'text']);
+    $note = Note::factory()->recycle([$this->user, $this->workspace])->create(['title' => 'Call recap']);
+    $note->saveCustomAttributeValue($retired, 'Old kumquat pricing');
+    $note->saveCustomAttributeValue($summary, 'Kumquat crate ships Monday.');
+    $retired->forceFill(['active' => false])->save();
+
+    RelaticleServer::actingAs($this->user)
+        ->tool(SearchTool::class, ['query' => 'kumquat'])
+        ->assertOk()
+        ->assertStructuredContent(fn (AssertableJson $json): AssertableJson => $json
+            ->has('results', 1)
+            ->where('results.0.snippet', 'Kumquat crate ships Monday.')
             ->etc());
 });

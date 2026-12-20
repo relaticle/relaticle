@@ -8,6 +8,7 @@ use App\Enums\CrmEntity;
 use App\Enums\CustomAttributeType;
 use App\Mcp\Tools\Concerns\ChecksTokenAbility;
 use App\Mcp\Tools\Concerns\HasReadOnlyToolAnnotations;
+use App\Models\CustomAttribute;
 use App\Models\CustomAttributeValue;
 use App\Models\User;
 use App\Models\Workspace;
@@ -184,7 +185,7 @@ final class SearchTool extends Tool
         foreach ($values as $value) {
             $field = $value->customAttribute;
 
-            if (! $field->active || $field->settings->encrypted || in_array($field->type, self::EXCLUDED_CUSTOM_ATTRIBUTE_TYPES, true)) {
+            if (! $field instanceof CustomAttribute || $field->settings->encrypted || in_array($field->type, self::EXCLUDED_CUSTOM_ATTRIBUTE_TYPES, true)) {
                 continue;
             }
 
