@@ -593,12 +593,12 @@ Alpine.data('chatInterface', (initialConversationId, sendUrl, initialMessage, in
         return this.currentToolStatus ?? @js(__('Thinking…'));
     },
 
-    // Shared by :title and :aria-label on the transcript's edit/regenerate
-    // buttons, so the four call sites stay one string each.
     copyButtonLabel(msg) {
         return this.copiedKey === msg?.clientKey ? @js(__('Copied')) : @js(__('Copy message'));
     },
 
+    // Shared by :title and :aria-label on the transcript's edit/regenerate
+    // buttons, so the four call sites stay one string each.
     editButtonLabel(index) {
         if (this.rateLimit !== null) return @js(__('Cannot edit: sending too fast'));
         return this.canEdit(index) ? @js(__('Edit message')) : @js(__('Cannot edit: pending approval'));
