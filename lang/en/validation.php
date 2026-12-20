@@ -89,6 +89,7 @@ return [
             'boolean' => 'true or false',
             'record_ids' => 'a list of record IDs',
             'one_of' => 'one of: :values',
+            'unsplit_list' => 'a list such as ["Acme", "Globex"] (in a query string, repeat the operator with []). One string is never split at commas',
         ],
     ],
     'date' => 'The :attribute field must be a valid date.',

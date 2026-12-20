@@ -89,6 +89,7 @@ return [
             'boolean' => 'true o false',
             'record_ids' => 'un elenco di ID di record',
             'one_of' => 'uno tra: :values',
+            'unsplit_list' => 'un elenco come ["Acme", "Globex"] (in una query string, ripeti l\'operatore con []). Una singola stringa non viene mai divisa alle virgole',
         ],
     ],
     'date' => 'Il campo :attribute deve essere una data valida.',

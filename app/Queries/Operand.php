@@ -56,6 +56,13 @@ final readonly class Operand
         return $list;
     }
 
+    public static function refuseCommaString(mixed $operand, string $path, string $name): void
+    {
+        if (is_string($operand) && str_contains($operand, ',')) {
+            throw FilterErrors::at($path, __('validation.filter.operand_type', ['name' => $name, 'expected' => __('validation.filter.expected.unsplit_list')]));
+        }
+    }
+
     public static function string(mixed $operand): ?string
     {
         // Spatie turns the query-string values true and false into booleans before any filter runs.

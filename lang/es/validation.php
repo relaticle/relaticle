@@ -89,6 +89,7 @@ return [
             'boolean' => 'true o false',
             'record_ids' => 'una lista de IDs de registros',
             'one_of' => 'uno de estos: :values',
+            'unsplit_list' => 'una lista como ["Acme", "Globex"] (en una cadena de consulta, repita el operador con []). Una sola cadena nunca se divide por comas',
         ],
     ],
     'date' => 'El campo :attribute debe ser una fecha válida.',

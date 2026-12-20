@@ -136,7 +136,7 @@ it('reads a padded operand as its trimmed value on the api and mcp', function ()
     ]);
 });
 
-it('keeps a comma inside a text value that $in matches on the api and mcp', function (): void {
+it('keeps a comma inside a text value that $in matches and refuses one comma string on the api and mcp', function (): void {
     $field = resolve(CreateCustomAttribute::class)->execute($this->user, ['entity_type' => 'company', 'name' => 'Region', 'code' => 'region', 'type' => 'text']);
     unlinkedRecord($this->user, 'companies', 'Acme')->saveCustomAttributeValue($field, 'North');
     unlinkedRecord($this->user, 'companies', 'Globex')->saveCustomAttributeValue($field, 'South');
@@ -145,12 +145,13 @@ it('keeps a comma inside a text value that $in matches on the api and mcp', func
 
     expectTitlesOnEverySurface($this, $this->user, 'companies', [
         [['name' => ['$in' => ['Acme, Inc.', 'Globex']]], ['Acme, Inc.', 'Globex']],
-        [['name' => ['$in' => 'Acme, Inc.']], ['Acme, Inc.']],
+        [['name' => ['$in' => 'Globex']], ['Globex']],
         [['custom_attributes' => ['region' => ['$in' => ['South', 'North, East']]]], ['Globex', 'Acme, Inc.']],
-        [['custom_attributes' => ['region' => ['$in' => 'North, East']]], ['Acme, Inc.']],
     ]);
 
     expectErrorOnEverySurface($this, $this->user, 'companies', ['name' => ['$in' => []]], 'filter.name.$in', 'must be an array of strings');
+    expectErrorOnEverySurface($this, $this->user, 'companies', ['name' => ['$in' => 'Acme,Globex']], 'filter.name.$in', 'name $in must be a list such as ["Acme", "Globex"]');
+    expectErrorOnEverySurface($this, $this->user, 'companies', ['custom_attributes' => ['region' => ['$in' => 'North, East']]], 'filter.custom_attributes.region.$in', 'region $in must be a list such as ["Acme", "Globex"]');
 });
 
 it('reads a wildcard character in a partial match as a plain character on the api and mcp', function (): void {
