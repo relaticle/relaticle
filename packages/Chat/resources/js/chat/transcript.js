@@ -1688,11 +1688,9 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
     receiptLines(action, group = null) {
         if (action.status === 'pending') return [];
         const inPlan = !!group && group.actions.length > 1;
-        if (action.status !== 'approved') return [this.undoneLine(action, inPlan && this.receiptSettled(group), inPlan)];
-
         const items = this.batchItems(action);
 
-        return [items.length === 0 ? this.appliedLine(action, inPlan) : this.batchLine(action, items)];
+        return [action.status === 'approved' && items.length > 0 ? this.batchLine(action, items) : this.stepLine(action, items, inPlan, inPlan && this.receiptSettled(group))];
     },
 
     recordName(action) {
@@ -1703,76 +1701,50 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         return target || action.record?.label || this.proposalRecordLabel(action) || this.fieldValue(fields, receipt.titleLabels, receipt.titleKey) || '';
     },
 
-    // A plan that was undone as a whole says its outcome once in the head, so its lines name only what each step held.
-    undoneLine(action, headSaysOutcome = false, inPlan = false) {
-        const outcome = action.outcome ?? this.proposalTexts.localOutcomes[action.status] ?? 'discarded';
+    // One step, written or undone. A plan undone as a whole says its outcome once in the head, so its lines name only what each step held.
+    stepLine(action, items, inPlan, headSaysOutcome) {
+        const applied = action.status === 'approved';
+        const outcome = applied ? 'applied' : (action.outcome ?? this.proposalTexts.localOutcomes[action.status] ?? 'discarded');
         const receipt = this.proposalTexts.receipts[action.entity_type] ?? {};
-        const items = this.batchItems(action);
-        const fields = action.display?.fields;
+        const fields = Array.isArray(action.display?.fields) ? action.display.fields : [];
         const name = this.recordName(action);
         const type = this.recordType(action);
-        const asChip = items.length === 0 && !!name && !!window.ChatModules.recordChipIcon(type);
-        let label = asChip ? '' : [receipt.noun, name].filter(Boolean).join(' ');
+        const deleted = action.operation === 'delete';
+        const url = applied && !deleted ? action.record?.url : null;
+        const asChip = items.length === 0 && !!name && !!window.ChatModules.recordChipIcon(type) && (!applied || deleted || !!url);
+        const summary = action.display?.summary ?? '';
+        let label = '';
 
         if (items.length > 0) {
-            const noun = items.length === 1 ? receipt.plural?.one : receipt.plural?.other;
-            label = noun ? `${items.length} ${noun}` : (action.display?.summary ?? '');
-        } else if (!name) label = action.display?.summary ?? '';
+            const noun = receipt.plural ? this.plural(receipt.plural, items.length) : '';
+            label = noun ? `${items.length} ${noun}` : summary;
+        } else if (name && !asChip) {
+            label = applied && !deleted ? name : [receipt.noun, name].filter(Boolean).join(' ');
+        } else if (!name) {
+            label = applied && deleted && action.entity_type === 'sample_data' && receipt.noun ? receipt.noun : summary;
+        }
 
-        const inline = items.length === 0 && !inPlan ? this.inlineValue(action) : '';
+        const kept = applied ? fields.filter((f) => !this.isExcluded(action.excluded, f)) : fields;
         const sharedChange = items.length > 0 && action.operation === 'update' ? this.changeSummary(this.sharedDetailFields(action).map((entry) => entry.field), action) : '';
+        const inline = inPlan ? '' : this.inlineValue(action);
         const metaFor = (compact) => [
             items.length > 0 ? sharedChange || this.namesMeta(items.map((item) => this.proposalItemLabel(item, action) || item.summary)) : '',
-            items.length === 0 && action.operation === 'update' ? this.changeSummary(this.detailFields(fields, action), action, compact) : '',
             items.length === 0 && receipt.target ? this.fieldValue(fields, receipt.titleLabels, receipt.titleKey) : '',
+            items.length === 0 && action.operation === 'update' ? this.changeSummary(this.detailFields(kept, action), action, compact) : '',
             inline,
-            action.operation === 'delete' && (name || items.length > 0) ? this.proposalTexts.deletion : '',
+            applied ? this.leftOutNote(action.excluded, fields) : '',
+            !applied && deleted && (name || items.length > 0) ? this.proposalTexts.deletion : '',
         ].filter(Boolean).join(' · ');
 
         return {
             key: `${action.pending_action_id}:step`,
             outcome,
-            muted: true,
+            muted: !applied,
             expandable: !inline && this.hasDetails(action),
-            verb: headSaysOutcome ? '' : this.outcomeVerb(outcome),
+            verb: applied ? (receipt.verbs?.[action.operation] ?? '') : (headSaysOutcome ? '' : this.outcomeVerb(outcome)),
             fixed: items.length > 0,
-            chip: asChip ? { label: name, url: null, type } : null,
+            chip: asChip ? { label: name, url, type } : null,
             label,
-            meta: metaFor(false),
-            metaCompact: metaFor(true),
-        };
-    },
-
-    appliedLine(action, inPlan = false) {
-        const receipt = this.proposalTexts.receipts[action.entity_type] ?? {};
-        const fields = action.display?.fields;
-        const record = action.record?.url ? action.record : null;
-        const name = this.recordName(action);
-        const summary = action.display?.summary || '';
-        const type = this.recordType(action);
-        const deleted = action.operation === 'delete';
-        const showChip = (!!record || deleted) && !!name && !!window.ChatModules.recordChipIcon(type);
-        const kept = (Array.isArray(fields) ? fields : []).filter((f) => !this.isExcluded(action.excluded, f));
-        const inline = inPlan ? '' : this.inlineValue(action);
-        const metaFor = (compact) => [
-            receipt.target ? this.fieldValue(fields, receipt.titleLabels, receipt.titleKey) : '',
-            action.operation === 'update' ? this.changeSummary(this.detailFields(kept, action), action, compact) : '',
-            inline,
-            this.leftOutNote(action.excluded, fields),
-        ].filter(Boolean).join(' · ');
-
-        return {
-            key: `${action.pending_action_id}:step`,
-            outcome: 'applied',
-            muted: false,
-            expandable: !inline && this.hasDetails(action),
-            verb: receipt.verbs?.[action.operation] ?? '',
-            chip: showChip ? { label: name, url: deleted ? null : record.url, type } : null,
-            label: showChip
-                ? ''
-                : (name
-                    ? (deleted ? [receipt.noun, name].filter(Boolean).join(' ') : name)
-                    : (deleted && action.entity_type === 'sample_data' && receipt.noun ? receipt.noun : summary)),
             meta: metaFor(false),
             metaCompact: metaFor(true),
         };
