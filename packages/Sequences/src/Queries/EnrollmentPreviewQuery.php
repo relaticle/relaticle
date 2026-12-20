@@ -6,6 +6,8 @@ namespace Relaticle\Sequences\Queries;
 
 use App\Enums\CrmEntity;
 use App\Enums\CustomAttributes\PeopleField;
+use App\Enums\WorkspaceCapability;
+use App\Enums\WorkspaceRole;
 use App\Models\Company;
 use App\Models\CustomAttributeValue;
 use App\Models\Note;
@@ -18,6 +20,7 @@ use App\Support\EmailAddress;
 use App\Support\LikePattern;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Validation\ValidationException;
@@ -25,6 +28,7 @@ use Relaticle\CustomAttributes\Models\Scopes\TenantScope;
 use Relaticle\Sequences\Data\Definition;
 use Relaticle\Sequences\Data\EnrollmentInput;
 use Relaticle\Sequences\Data\EnrollmentPreview;
+use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\Sequence;
 use Relaticle\Sequences\Models\SequenceVersion;
 use Relaticle\Sequences\Timing\StepSchedule;
@@ -36,6 +40,23 @@ final readonly class EnrollmentPreviewQuery
     public function preview(User $user, SequenceVersion $version, EnrollmentInput $input): EnrollmentPreview
     {
         return $this->previewMany($user, $version, [$input->sourceId => $input])[$input->sourceId];
+    }
+
+    /** @return array{Collection<string, User>, Collection<string, User>} */
+    public function members(User $user): array
+    {
+        $workspace = $user->currentWorkspace;
+        abort_unless($workspace && $user->can('create', Task::class), 403);
+        $members = $workspace->users()->get()->push($workspace->owner()->firstOrFail())->sortBy('name')->keyBy('id');
+        $owners = $members->filter(static function (User $member) use ($workspace): bool {
+            $capabilities = $workspace->user_id === $member->id
+                ? WorkspaceCapability::forOwner()
+                : WorkspaceRole::tryFrom((string) $member->membership->role)?->capabilities() ?? [];
+
+            return $member->hasVerifiedEmail() && in_array(WorkspaceCapability::RecordsCreate, $capabilities, true);
+        });
+
+        return [$members, $owners];
     }
 
     /**
@@ -50,7 +71,7 @@ final readonly class EnrollmentPreviewQuery
         $sequence = Sequence::query()->withoutGlobalScope(WorkspaceScope::class)
             ->where('workspace_id', $workspace->id)->findOrFail($version->sequence_id);
         $definition = $version->definition;
-        $members = User::query()->memberOf($workspace)->get()->keyBy('id');
+        [$members, $owners] = $this->members($user);
         $issues = [];
         if ($sequence->published_version_id !== $version->id) {
             $issues[] = __('sequences::enroll.stale');
@@ -75,13 +96,62 @@ final readonly class EnrollmentPreviewQuery
         $options = $outreach ? $this->recipients($user, $targets) : [];
         $records = array_merge($sources, ...array_values($choices), ...array_values($options));
         [$labels, $addresses] = $this->recordDetails($user, $records);
-        $anchor = now();
+        $anchor = now()->startOfSecond();
         $previews = [];
         foreach ($inputs as $key => $input) {
             $target = $targets[$key];
             $people = $options[$target?->getKey()] ?? [];
             $previews[$key] = $this->row($input, $sources[$key] ?? null, $choices[$key], $target, $people, $labels, $addresses,
-                $members->get($input->ownerId ?? $user->id), $definition, $anchor, $issues, $outreach);
+                $owners->get($input->ownerId ?? $user->id), $definition, $anchor->setTimestamp($input->previewAt ?? $anchor->timestamp), $issues, $outreach);
+        }
+
+        return $this->withHistory($version, $inputs, $previews);
+    }
+
+    /**
+     * @param  array<string, EnrollmentInput>  $inputs
+     * @param  array<string, EnrollmentPreview>  $previews
+     * @return array<string, EnrollmentPreview>
+     */
+    private function withHistory(SequenceVersion $version, array $inputs, array $previews): array
+    {
+        $history = Enrollment::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $version->workspace_id)
+            ->where(function (Builder $query) use ($previews, $version): void {
+                $query->where('sequence_id', $version->sequence_id)->whereIn('target_id', array_column(array_column($previews, 'target'), 'id'))
+                    ->orWhere(static function (Builder $query) use ($previews): void {
+                        $query->whereNull('ended_at')->where(static fn (Builder $query): Builder => $query
+                            ->whereIn('recipient_id', array_column(array_column($previews, 'recipient'), 'id'))
+                            ->orWhereIn('address', array_filter(array_column($previews, 'address'))));
+                    });
+            })->oldest('ended_at')->orderBy('id')->get();
+
+        $open = $ended = $people = $addresses = [];
+        foreach ($history as $row) {
+            $key = "$row->sequence_id:$row->target_type:$row->target_id:$row->recipient_id";
+            if ($row->ended_at) {
+                $ended[$key] = $row->id;
+
+                continue;
+            }
+            $open[$key] = $row->id;
+            $people[(string) $row->recipient_id] = $addresses[(string) $row->address] = true;
+        }
+        foreach ($previews as $id => $preview) {
+            if ($preview->reasons || ! $preview->target) {
+                continue;
+            }
+            $person = $preview->recipient?->id;
+            $key = $version->sequence_id.':'.$preview->target->getMorphClass().':'.$preview->target->getKey().':'.$person;
+            if (isset($open[$key])) {
+                $previews[$id] = $preview->duplicate($open[$key]);
+            } elseif (($ended[$key] ?? null) !== $inputs[$id]->restartAfter) {
+                $previews[$id] = $preview->needsRestart($ended[$key] ?? null);
+            } else {
+                $overlap = ($person && isset($people[$person])) || ($preview->address && isset($addresses[$preview->address]));
+                $previews[$id] = $preview->withOverlap($overlap);
+                $open[$key] = '';
+                $people[(string) $person] = $addresses[(string) $preview->address] = true;
+            }
         }
 
         return $previews;
@@ -221,29 +291,62 @@ final readonly class EnrollmentPreviewQuery
         $records = collect($records)->keyBy('id');
         $addresses = $this->addresses($user->currentWorkspace->id, array_keys($records->whereInstanceOf(People::class)->all()));
         $labels = $records->map(static fn (Model $record): string => $record->getAttribute(CrmEntity::from($record->getMorphClass())->titleColumn()))->all();
+
+        return [$this->distinguish($user, $labels, $records->pluck('company_id', 'id')->all(), $addresses), $addresses];
+    }
+
+    /**
+     * @param  Collection<int, Enrollment>  $rows
+     * @return array<string, string>
+     */
+    public function progressLabels(User $user, Collection $rows): array
+    {
+        $labels = $rows->pluck('protected_values.target', 'id')->all();
+        if (count(array_unique($labels)) === count($labels)) {
+            return $labels;
+        }
+
+        $opportunities = $rows->where('target_type', CrmEntity::Opportunity->value);
+        $companies = Opportunity::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $user->currentWorkspace->id)
+            ->whereKey($opportunities->pluck('target_id')->all())->pluck('company_id', 'id');
+        $companyIds = $opportunities->mapWithKeys(static fn (Enrollment $row): array => [$row->id => $companies->get($row->target_id)]);
+        $targets = $rows->pluck('target_id', 'id');
+
+        return $this->distinguish($user, $labels, $companyIds->all(), identities: $targets->diff($targets->duplicates())->all());
+    }
+
+    /**
+     * @param  array<string, string>  $labels
+     * @param  array<string, string|null>  $companyIds
+     * @param  array<string, list<string>>  $addresses
+     * @param  array<string, string>  $identities
+     * @return array<string, string>
+     */
+    private function distinguish(User $user, array $labels, array $companyIds, array $addresses = [], array $identities = []): array
+    {
         $counts = array_count_values($labels);
-        $duplicates = $records->filter(static fn (Model $record): bool => $counts[$labels[$record->getKey()]] > 1);
-        if ($duplicates->isEmpty()) {
-            return [$labels, $addresses];
+        $duplicates = array_filter($labels, static fn (string $label): bool => $counts[$label] > 1);
+        if ($duplicates === []) {
+            return $labels;
         }
 
         $companies = Company::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $user->currentWorkspace->id)
-            ->whereKey($duplicates->pluck('company_id')->filter()->all())->get()
+            ->whereKey(array_values(array_filter(array_intersect_key($companyIds, $duplicates))))->get()
             ->filter(static fn (Company $company): bool => $user->can('view', $company))->pluck('name', 'id');
-        foreach ($duplicates as $id => $record) {
-            $detail = $addresses[$id][0] ?? $companies->get($record->company_id ?? null);
+        foreach ($duplicates as $id => $name) {
+            $detail = $addresses[$id][0] ?? $companies->get($companyIds[$id] ?? null);
             if ($detail) {
                 $labels[$id] .= ' · '.$detail;
             }
         }
         $counts = array_count_values($labels);
-        foreach ($duplicates as $id => $record) {
+        foreach ($duplicates as $id => $name) {
             if ($counts[$labels[$id]] > 1) {
-                $labels[$id] .= ' · #'.substr($id, -6);
+                $labels[$id] .= ' · #'.substr($identities[$id] ?? $id, -6);
             }
         }
 
-        return [$labels, $addresses];
+        return $labels;
     }
 
     /**

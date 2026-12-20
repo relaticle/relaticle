@@ -17,7 +17,7 @@ return [
     'no_person' => 'Verknüpfe zuerst eine Person mit diesem Unternehmen.',
     'optional' => 'Kein Empfänger',
     'contact' => 'Ansprechperson',
-    'owner' => 'Wähle ein aktuelles Mitglied des Arbeitsbereichs.',
+    'owner' => 'Wähle ein Mitglied, das Aufgaben erstellen darf.',
     'search_owner' => 'Mitglieder suchen',
     'no_members' => 'Keine passenden Mitglieder',
     'address' => 'Keine Adresse',

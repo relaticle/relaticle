@@ -1,0 +1,109 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Relaticle\Sequences\Actions;
+
+use App\Models\Scopes\WorkspaceScope;
+use App\Models\Task;
+use App\Models\User;
+use App\Support\CurrentSource;
+use App\Support\Database\AdvisoryLock;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
+use Relaticle\Sequences\Data\EnrollmentInput;
+use Relaticle\Sequences\Data\EnrollmentResult;
+use Relaticle\Sequences\Execution\Actions\StartRun;
+use Relaticle\Sequences\Models\Enrollment;
+use Relaticle\Sequences\Models\Sequence;
+use Relaticle\Sequences\Models\SequenceVersion;
+use Relaticle\Sequences\Queries\EnrollmentPreviewQuery;
+
+final readonly class EnrollRecord
+{
+    public function __construct(
+        private AdvisoryLock $requests,
+        private LockEnrollment $enrollments,
+        private EnrollmentPreviewQuery $previews,
+        private StartRun $start,
+    ) {}
+
+    public function execute(User $user, SequenceVersion $version, EnrollmentInput $input, string $requestId): EnrollmentResult
+    {
+        $workspace = $user->currentWorkspace;
+        abort_unless($workspace && $user->can('viewAny', Sequence::class) && $user->can('create', Task::class), 403);
+        $version = SequenceVersion::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspace->id)->findOrFail($version->id);
+        Validator::make(['request' => $requestId], ['request' => ['required', 'max:255']])->validate();
+        $key = ['workspace_id' => $workspace->id, 'actor_id' => $user->id, 'request_id' => $requestId];
+        $intent = $input->intent($version->id);
+
+        return $this->requests->transactional('enroll-request:'.implode(':', $key), function () use ($user, $version, $input, $key, $intent): EnrollmentResult {
+            $previous = DB::table('sequence_enrollment_requests')->where($key)->first();
+            if ($previous) {
+                $this->authorize($user);
+                if ($previous->intent !== $intent) {
+                    throw ValidationException::withMessages(['request' => __('sequences::progress.conflict')]);
+                }
+                if ($previous->enrollment_id) {
+                    Enrollment::query()->visibleTo($user)->findOrFail($previous->enrollment_id);
+                }
+
+                return new EnrollmentResult($previous->disposition, $previous->reason, $previous->enrollment_id);
+            }
+
+            $result = $this->enrollments->execute($version, $input, fn (): EnrollmentResult => $this->enroll($user, $version, $input));
+            DB::table('sequence_enrollment_requests')->insert([
+                ...$key, 'intent' => $intent, 'disposition' => $result->disposition, 'reason' => $result->reason,
+                'enrollment_id' => $result->enrollmentId, 'created_at' => now(),
+            ]);
+
+            return $result;
+        });
+    }
+
+    private function authorize(User $user): void
+    {
+        $actor = User::query()->inWorkspace($user->currentWorkspace->id)->find($user->id);
+        $actor?->setRelation('currentWorkspace', $user->currentWorkspace);
+        abort_unless($actor && $actor->can('viewAny', Sequence::class) && $actor->can('create', Task::class), 403);
+    }
+
+    private function enroll(User $user, SequenceVersion $version, EnrollmentInput $input): EnrollmentResult
+    {
+        $this->authorize($user);
+        $preview = $this->previews->preview($user, $version, $input);
+        if ($preview->existingId) {
+            $existing = Enrollment::query()->visibleTo($user)->findOrFail($preview->existingId);
+
+            return new EnrollmentResult('existing', 'existing', $existing->id);
+        }
+        if ($preview->reasons || ! $preview->target || ! $preview->owner instanceof User || ! $preview->dates) {
+            return new EnrollmentResult($preview->disposition(), 'ineligible');
+        }
+        if ($input->previewAt === null || ! $input->target || ! $input->ownerId
+            || ($input->approval !== $preview->approval($version->id) && $input->approval !== $preview->withOverlap(false)->approval($version->id))) {
+            return new EnrollmentResult('review', 'changed');
+        }
+
+        $reason = $preview->overlap ? 'overlap' : ($input->restartAfter ? 'restarted' : 'started');
+        $run = $this->start->execute($version->workspace_id, $version->id, $preview->dates, $preview->overlap,
+            $user->id, CurrentSource::get()->value, $reason);
+        $enrollment = Enrollment::query()->create([
+            'workspace_id' => $version->workspace_id,
+            'sequence_id' => $version->sequence_id,
+            'run_id' => $run->id,
+            'source_type' => $input->sourceType->value,
+            'source_id' => $input->sourceId,
+            'target_type' => $preview->target->getMorphClass(),
+            'target_id' => $preview->target->getKey(),
+            'owner_id' => $preview->owner->id,
+            'recipient_id' => $preview->recipient?->id,
+            'address' => $preview->address,
+            'overrides' => $input->overrides,
+            'protected_values' => $preview->protectedValues(),
+        ]);
+
+        return new EnrollmentResult($preview->overlap ? 'pending' : 'started', $reason, $enrollment->id);
+    }
+}

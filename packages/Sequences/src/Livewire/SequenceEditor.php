@@ -24,6 +24,9 @@ final class SequenceEditor extends Component
     public string $sequenceId;
 
     #[Locked]
+    public ?string $enrollment = null;
+
+    #[Locked]
     public int $revision;
 
     #[Locked]
@@ -45,9 +48,10 @@ final class SequenceEditor extends Component
 
     public SequenceSettings $settings;
 
-    public function mount(string $sequenceId): void
+    public function mount(string $sequenceId, ?string $enrollment = null): void
     {
         $this->sequenceId = $sequenceId;
+        $this->enrollment = $enrollment;
         $this->reloadDraft();
     }
 

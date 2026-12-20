@@ -15,8 +15,10 @@ use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
+use Relaticle\Sequences\Actions\EnrollRecord;
 use Relaticle\Sequences\Data\EnrollmentInput;
 use Relaticle\Sequences\Data\EnrollmentPreview;
+use Relaticle\Sequences\Filament\Pages\EditSequence;
 use Relaticle\Sequences\Models\Sequence;
 use Relaticle\Sequences\Models\SequenceVersion;
 use Relaticle\Sequences\Queries\EnrollmentPreviewQuery;
@@ -36,10 +38,35 @@ final class EnrollRecords extends Component
     #[Locked]
     public array $sources = [];
 
+    #[Locked]
+    public int $previewAt = 0;
+
+    /** @var array<string, string> */
+    #[Locked]
+    public array $requests = [];
+
+    /** @var array<string, string> */
+    #[Locked]
+    public array $approvals = [];
+
+    /** @var array<string, string> */
+    #[Locked]
+    public array $restarts = [];
+
+    /** @var array<string, array{disposition: string, reason: string, enrollmentId: ?string, reviewRequest?: string}> */
+    #[Locked]
+    public array $results = [];
+
     /** @var array<string, array<string, mixed>> */
     public array $rows = [];
 
     public string $search = '';
+
+    /** @var array<string, true> */
+    private array $reviewed = [];
+
+    /** @var array<string, true> */
+    private array $chosenAddresses = [];
 
     /** @param array<string, string> $sources */
     #[On('preview-sequence')]
@@ -52,14 +79,16 @@ final class EnrollRecords extends Component
         }
         $this->selected = array_key_first($sources);
         $this->opened = true;
-        $this->versionId = $versionId ?? $this->sequences()->first()?->published_version_id;
+        $this->chooseVersion($versionId ?? $this->sequences()->first()?->published_version_id);
         $this->dispatch('show-enrollment');
     }
 
-    public function chooseVersion(string $id): void
+    public function chooseVersion(?string $id): void
     {
+        $this->reset('rows', 'requests', 'approvals', 'restarts', 'results');
+        $this->resetValidation();
+        $this->previewAt = now()->getTimestamp();
         $this->versionId = $id;
-        $this->rows = [];
     }
 
     public function add(string $type, string $id): void
@@ -72,9 +101,10 @@ final class EnrollRecords extends Component
 
     public function remove(string $id): void
     {
-        unset($this->sources[$id], $this->rows[$id]);
+        $this->resetValidation();
+        unset($this->sources[$id], $this->rows[$id], $this->requests[$id], $this->approvals[$id], $this->restarts[$id], $this->results[$id]);
         if ($this->selected === $id) {
-            $this->selected = array_key_first($this->sources);
+            $this->selected = array_key_first(array_diff_key($this->sources, $this->completed()));
         }
     }
 
@@ -82,20 +112,98 @@ final class EnrollRecords extends Component
     {
         abort_unless(isset($this->sources[$id]), 422);
         $this->selected = $id;
+        $this->reviewed[$id] = true;
+    }
+
+    public function updatedRows(mixed $value, ?string $key): void
+    {
+        if ($key === null || str_ends_with($key, '.notes')) {
+            return;
+        }
+
+        $id = Str::before($key, '.');
+        if ($key === "$id.address") {
+            $this->chosenAddresses[$id] = true;
+        } else {
+            $this->reviewed[$id] = true;
+        }
     }
 
     public function follow(string $id, string $target): void
     {
         $this->select($id);
         $this->rows[$id]['target'] = $target;
-        unset($this->rows[$id]['recipientId'], $this->rows[$id]['address']);
+        unset($this->rows[$id]['recipientId'], $this->rows[$id]['address'], $this->restarts[$id]);
     }
 
     public function recipient(string $id, string $person): void
     {
         $this->select($id);
         $this->rows[$id]['recipientId'] = $person;
-        unset($this->rows[$id]['address']);
+        unset($this->rows[$id]['address'], $this->restarts[$id]);
+    }
+
+    public function restart(string $id): void
+    {
+        $this->select($id);
+        $version = SequenceVersion::query()->findOrFail($this->versionId);
+        $preview = resolve(EnrollmentPreviewQuery::class)->preview($this->user(), $version, $this->input($id));
+        if ($preview->restartId && $this->approvals[$id] === $preview->approval($version->id)) {
+            $this->restarts[$id] = $preview->restartId;
+            unset($this->requests[$id], $this->results[$id]);
+        }
+    }
+
+    public function start(EnrollRecord $enroll): void
+    {
+        $user = $this->user();
+        $version = SequenceVersion::query()->findOrFail($this->versionId);
+        $this->resetValidation();
+        $inputs = [];
+        foreach ($this->sources as $id => $type) {
+            abort_unless(isset($this->requests[$id], $this->approvals[$id]), 422);
+            $inputs[$id] = $this->input($id);
+        }
+        $review = [];
+        foreach ($inputs as $id => $input) {
+            if (($this->results[$id]['reviewRequest'] ?? null) === $this->requests[$id]) {
+                $review[] = $id;
+
+                continue;
+            }
+            $result = $enroll->execute($user, $version, $input, $this->requests[$id]);
+            $this->results[$id] = (array) $result;
+            if ($result->disposition === 'review') {
+                $review[] = $id;
+                $this->results[$id]['reviewRequest'] = $this->requests[$id];
+            }
+        }
+        if ($review !== []) {
+            $this->select($review[0]);
+            $this->search = '';
+            if ($this->results[$review[0]]['reason'] === 'changed') {
+                $this->addError('request', __('sequences::progress.changed'));
+            }
+        }
+
+        $enrollment = $this->results[$this->selected]['enrollmentId'] ?? Arr::first(array_filter(array_column($this->results, 'enrollmentId')));
+        if ($enrollment) {
+            $this->opened = $review !== [];
+            $this->dispatch('sequence-enrolled', sequenceId: $version->sequence_id, enrollment: $enrollment, partial: $this->opened,
+                url: EditSequence::getUrl(['sequenceId' => $version->sequence_id, 'enrollment' => $enrollment]));
+        }
+    }
+
+    /** @return array<string, string> */
+    private function completed(): array
+    {
+        return array_filter(array_map(static fn (array $result): ?string => $result['disposition'] === 'review' ? null : $result['disposition'], $this->results));
+    }
+
+    private function input(string $id): EnrollmentInput
+    {
+        return EnrollmentInput::checked(CrmEntity::from($this->sources[$id]), $id, $this->rows[$id] ?? [],
+            $this->previewAt, $this->approvals[$id] ?? null, $this->restarts[$id] ?? null);
     }
 
     public function render(): View
@@ -107,16 +215,25 @@ final class EnrollRecords extends Component
         $user = $this->user();
         $version = SequenceVersion::query()->find($this->versionId);
         $previews = $version ? $this->previews($user, $version) : [];
-        $active = $previews[$this->selected] ?? null;
+        $completed = $this->completed();
+        $remaining = collect(array_diff_key($previews, $completed));
+        $included = count(array_unique(array_filter(array_column($this->results, 'enrollmentId'))));
+        $finished = $remaining->isEmpty() && $included > 0;
+        [$members, $owners] = resolve(EnrollmentPreviewQuery::class)->members($user);
 
         return view('sequences::livewire.enroll-records', [
             'version' => $version,
             'sequences' => $this->sequences(),
-            'members' => User::query()->memberOf($user->currentWorkspace)->orderBy('name')->get()->keyBy('id'),
+            'members' => $members,
+            'owners' => $owners,
             'matches' => resolve(EnrollmentPreviewQuery::class)->search($user, $this->search, array_keys($this->sources)),
             'previews' => $previews,
-            'active' => $active,
-            'counts' => collect($previews)->countBy(static fn (EnrollmentPreview $preview): string => $preview->disposition()),
+            'completed' => $completed,
+            'included' => $included,
+            'finished' => $finished,
+            'active' => $remaining->get($this->selected),
+            'canStart' => $finished || $remaining->contains(static fn (EnrollmentPreview $row): bool => ! $row->reasons && ! $row->duplicate),
+            'counts' => $remaining->countBy(static fn (EnrollmentPreview $preview): string => $preview->disposition()),
         ]);
     }
 
@@ -125,7 +242,7 @@ final class EnrollRecords extends Component
     {
         $inputs = [];
         foreach ($this->sources as $id => $type) {
-            $inputs[$id] = EnrollmentInput::checked(CrmEntity::from($type), $id, $this->rows[$id] ?? []);
+            $inputs[$id] = $this->input($id);
         }
 
         $previews = resolve(EnrollmentPreviewQuery::class)->previewMany($user, $version, $inputs);
@@ -134,7 +251,15 @@ final class EnrollRecords extends Component
             $defaults[$step->id] = Arr::only($step->toArray(), ['gap', 'unit', 'title', 'notes']);
         }
 
-        foreach ($previews as $id => $preview) {
+        foreach (array_diff_key($previews, $this->completed()) as $id => $preview) {
+            $this->requests[$id] ??= (string) Str::ulid();
+            $planShown = $id === $this->selected && isset($this->reviewed[$id]);
+            if (! isset($this->approvals[$id]) || $planShown || isset($this->chosenAddresses[$id])) {
+                $this->approvals[$id] = $preview->approval($version->id);
+                if (isset($this->results[$id]['reviewRequest']) && $inputs[$id]->approval !== $this->approvals[$id]) {
+                    $this->requests[$id] = (string) Str::ulid();
+                }
+            }
             $target = $preview->target;
             $this->rows[$id]['target'] ??= $target ? $target->getMorphClass().':'.$target->getKey() : '';
             $this->rows[$id]['ownerId'] ??= $user->id;

@@ -17,7 +17,7 @@ return [
     'no_person' => 'Associez d’abord une personne à cette entreprise.',
     'optional' => 'Aucun destinataire',
     'contact' => 'Interlocuteur',
-    'owner' => 'Choisissez un membre actuel de l’espace de travail.',
+    'owner' => 'Choisissez un membre qui peut créer des tâches.',
     'search_owner' => 'Rechercher un membre',
     'no_members' => 'Aucun membre correspondant',
     'address' => 'Aucune adresse',

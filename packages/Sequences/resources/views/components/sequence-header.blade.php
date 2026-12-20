@@ -1,13 +1,18 @@
 @php($version = $sequence->publishedVersion)
 
-<div x-ref="header" class="sticky top-0 z-20 border-b border-gray-200/60 bg-white dark:border-white/10 dark:bg-gray-900">
+<div x-ref="header" class="sticky top-0 z-20 shrink-0 border-b border-gray-200/60 bg-white dark:border-white/10 dark:bg-gray-900">
     <div class="flex min-h-(--topbar-height) flex-wrap items-center gap-x-3 px-3 lg:px-6">
-        <div class="fi-record-pane">
+        <div class="fi-record-pane min-w-0 max-w-full">
             <x-filament::tabs class="border-none! px-0!" :label="__('sequences::sequences.title')">
-                @foreach (['steps' => 'lucide-send-horizontal', 'settings' => 'lucide-settings'] as $key => $icon)
+                @foreach (['steps' => 'lucide-send-horizontal', 'recipients' => 'lucide-users', 'settings' => 'lucide-settings'] as $key => $icon)
                     <x-filament::tabs.item :icon="$icon" data-tab="{{ $key }}" alpine-active="tab === '{{ $key }}'"
                         x-bind:aria-current="tab === '{{ $key }}'" x-on:click="tab = '{{ $key }}'; preview = false">
-                        {{ __('sequences::editor.'.$key) }}
+                        @if ($key === 'recipients')
+                            {{ __('sequences::progress.recipients') }}
+                            <span class="ms-1 rounded bg-gray-100 px-1 text-xs tabular-nums dark:bg-white/10" x-text="count"></span>
+                        @else
+                            {{ __('sequences::editor.'.$key) }}
+                        @endif
                     </x-filament::tabs.item>
                 @endforeach
             </x-filament::tabs>
@@ -24,32 +29,34 @@
                     @endif
                 </span>
             </span>
-            @if ($undo)
-                <x-filament::button size="sm" color="gray" icon="lucide-undo-2" wire:click="undoMove" data-undo x-on:mousedown.prevent>
-                    {{ __('sequences::editor.undo') }}
+            <div class="contents" x-show="tab !== 'recipients'">
+                @if ($undo)
+                    <x-filament::button size="sm" color="gray" icon="lucide-undo-2" wire:click="undoMove" data-undo x-on:mousedown.prevent>
+                        {{ __('sequences::editor.undo') }}
+                    </x-filament::button>
+                @endif
+                @if ($order)
+                    <x-filament::button size="sm" color="gray" icon="lucide-eye" data-preview x-bind:aria-pressed="preview"
+                        x-on:click="tab = 'steps'; preview = !preview; if (!preview) resume()">
+                        <span x-text="preview ? @js(__('sequences::editor.steps')) : @js(__('sequences::editor.preview'))"></span>
+                    </x-filament::button>
+                @endif
+                <x-filament::button color="gray" size="sm" data-save-draft wire:click="saveDraft" wire:loading.attr="disabled"
+                    x-on:mousedown.prevent x-bind:disabled="!dirty || !!$wire.conflictRevision">
+                    {{ __('sequences::sequences.save') }}
                 </x-filament::button>
-            @endif
-            @if ($order)
-                <x-filament::button size="sm" color="gray" icon="lucide-eye" data-preview x-bind:aria-pressed="preview"
-                    x-on:click="tab = 'steps'; preview = !preview; if (!preview) resume()">
-                    <span x-text="preview ? @js(__('sequences::editor.steps')) : @js(__('sequences::editor.preview'))"></span>
+                <x-filament::button size="sm" data-publish wire:click="publish" wire:loading.attr="disabled" x-on:mousedown.prevent
+                    :data-current="$sequence->hasUnpublishedChanges() ? 'no' : 'yes'"
+                    x-bind:disabled="!!$wire.conflictRevision || (!dirty && $el.dataset.current === 'yes') || !$wire.order.length">
+                    {{ __('sequences::editor.publish') }}
                 </x-filament::button>
-            @endif
+            </div>
             @if ($version)
-                <x-filament::button size="sm" color="gray" icon="lucide-users" data-enroll-version="{{ $version->id }}"
+                <x-filament::button size="sm" icon="lucide-user-plus" data-enroll-version="{{ $version->id }}"
                     x-on:click="$dispatch('preview-sequence', { versionId: $el.dataset.enrollVersion })">
-                    {{ __('sequences::enroll.action') }}
+                    {{ __('sequences::enroll.heading') }}
                 </x-filament::button>
             @endif
-            <x-filament::button color="gray" size="sm" data-save-draft wire:click="saveDraft" wire:loading.attr="disabled"
-                x-on:mousedown.prevent x-bind:disabled="!dirty || !!$wire.conflictRevision">
-                {{ __('sequences::sequences.save') }}
-            </x-filament::button>
-            <x-filament::button size="sm" data-publish wire:click="publish" wire:loading.attr="disabled" x-on:mousedown.prevent
-                :data-current="$sequence->hasUnpublishedChanges() ? 'no' : 'yes'"
-                x-bind:disabled="!!$wire.conflictRevision || (!dirty && $el.dataset.current === 'yes') || !$wire.order.length">
-                {{ __('sequences::editor.publish') }}
-            </x-filament::button>
         </div>
 
         <button type="button" role="switch" aria-checked="{{ $sequence->enabled ? 'true' : 'false' }}" data-enable wire:click="toggleEnabled"

@@ -1,6 +1,6 @@
-<div
+<div data-sequence-editor="{{ $sequenceId }}"
     x-data="{
-        tab: 'steps', preview: false, selected: null, detail: false, caret: null, edits: 0, failed: false,
+        tab: @js($enrollment ? 'recipients' : 'steps'), count: 0, preview: false, selected: null, detail: false, caret: null, edits: 0, failed: false,
         entry: window.navigation?.currentEntry?.key, returning: false,
         get dirty() { return this.edits > 0 || this.$wire.changed },
         init() {
@@ -88,10 +88,13 @@
         },
     }"
     x-on:input="edits++" x-on:focusout="remember($event.target)"
+    x-on:show-recipients.window="tab = 'recipients'; preview = false"
+    x-on:recipient-count="count = $event.detail"
     x-on:select-step="$event.detail.removed && selected && selected !== $event.detail.removed ? resume(selected) : select($event.detail.id)"
     x-on:step-moved="resume(selected ?? $event.detail.id)"
     x-on:beforeunload.window="if (dirty) $event.preventDefault()"
     x-on:livewire:navigate.document="leaving($event)"
+    x-bind:class="tab === 'recipients' && 'flex h-[calc(100dvh-var(--topbar-height)-var(--bottom-nav-height)-env(safe-area-inset-bottom))] flex-col max-sm:pb-px'"
     class="min-w-0 text-sm text-gray-950 dark:text-white"
 >
     @include('sequences::components.sequence-header')
@@ -121,5 +124,8 @@
         </div>
     </div>
 
+    <div x-cloak x-show="tab === 'recipients'" x-on:input.stop class="min-h-0 flex-1">
+        <livewire:sequences.recipients :sequence-id="$sequenceId" :enrollment="$enrollment" />
+    </div>
     @include('sequences::livewire.sequence-settings')
 </div>

@@ -16,6 +16,7 @@ use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
 use Relaticle\Sequences\Filament\Pages\EditSequence;
 use Relaticle\Sequences\Livewire\EnrollRecords;
+use Relaticle\Sequences\Livewire\Recipients;
 use Relaticle\Sequences\Livewire\SequenceEditor;
 
 final class SequencesServiceProvider extends ServiceProvider
@@ -24,6 +25,7 @@ final class SequencesServiceProvider extends ServiceProvider
     {
         Livewire::component('sequences.editor', SequenceEditor::class);
         Livewire::component('sequences.enroll-records', EnrollRecords::class);
+        Livewire::component('sequences.recipients', Recipients::class);
         FilamentView::registerRenderHook(
             PanelsRenderHook::BODY_END,
             static fn (): string => Blade::render("@livewire('sequences.enroll-records')"),

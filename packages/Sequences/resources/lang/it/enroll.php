@@ -17,7 +17,7 @@ return [
     'no_person' => 'Collega prima una persona a questa azienda.',
     'optional' => 'Nessun destinatario',
     'contact' => 'Referente',
-    'owner' => 'Scegli un membro attuale dello spazio di lavoro.',
+    'owner' => 'Scegli un membro che possa creare attività.',
     'search_owner' => 'Cerca membri',
     'no_members' => 'Nessun membro corrispondente',
     'address' => 'Nessun indirizzo',

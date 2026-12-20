@@ -17,7 +17,7 @@ return [
     'no_person' => 'Vincula primero una persona con esta empresa.',
     'optional' => 'Sin destinatario',
     'contact' => 'Persona de contacto',
-    'owner' => 'Elige un miembro actual del espacio de trabajo.',
+    'owner' => 'Elige un miembro que pueda crear tareas.',
     'search_owner' => 'Buscar miembros',
     'no_members' => 'Ningún miembro coincide',
     'address' => 'Sin dirección',

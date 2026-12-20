@@ -27,6 +27,9 @@ final class EditSequence extends Page
     #[Locked]
     public string $libraryUrl;
 
+    #[Locked]
+    public ?string $enrollment = null;
+
     public static function canAccess(): bool
     {
         return Sequences::canAccess();
@@ -37,6 +40,7 @@ final class EditSequence extends Page
         $sequence = Sequence::query()->findOrFail($sequenceId);
         $this->authorize('update', $sequence);
         $this->sequenceId = $sequenceId;
+        $this->enrollment = request()->string('enrollment')->toString() ?: null;
         $this->name = $sequence->name;
         $this->libraryUrl = Sequences::getUrl(request()->only(['search', 'author', 'sort', 'direction', 'display', 'page']));
     }

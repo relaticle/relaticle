@@ -1,0 +1,171 @@
+@use('App\Enums\CrmEntity')
+@use('Relaticle\Sequences\Data\Step')
+
+<div x-data="{
+        showing: @js(request()->filled('enrollment')), offline: false,
+        init() {
+            this.$wire.$interceptMessage(({ message, onFailure, onError, onSuccess }) => {
+                onFailure(() => this.offline = true);
+                onError(() => this.offline = true);
+                onSuccess(({ onMorphed }) => onMorphed(() => {
+                    this.offline = false;
+                    if ([...message.actions].some(action => ['show', 'select', 'resolve'].includes(action.name))) {
+                        this.showing = true;
+                        this.$nextTick(() => this.$refs.heading?.focus({ preventScroll: true }));
+                    }
+                }));
+            });
+        },
+        syncLink(enrollment) {
+            const url = new URL(window.location.href);
+            if (url.searchParams.get('enrollment') === enrollment) return;
+            if (enrollment) url.searchParams.set('enrollment', enrollment);
+            else url.searchParams.delete('enrollment');
+            history.replaceState(history.state, '', url);
+        },
+        back() {
+            this.showing = false;
+            this.$nextTick(() => (this.$refs.list.querySelector('[aria-pressed=true]') ?? this.$refs.search).focus());
+        },
+    }" x-effect="syncLink(tab === 'recipients' ? $wire.selected : null)" x-on:show-recipients.window="showing = true" class="flex h-full flex-col">
+    <span hidden wire:key="count-{{ $counts->sum() }}" x-init="$dispatch('recipient-count', {{ $counts->sum() }})"></span>
+    <div x-cloak x-show="offline" class="flex items-center gap-3 px-4 py-2 text-danger-600 dark:text-danger-400" role="alert">
+        {{ __('sequences::editor.failed') }}
+        <x-filament::button size="sm" color="gray" wire:click="$refresh">{{ __('sequences::progress.refresh') }}</x-filament::button>
+    </div>
+    <div class="flex min-h-0 flex-1">
+        <aside x-ref="list" x-bind:class="showing && 'max-md:hidden'" class="flex w-full shrink-0 flex-col border-e border-gray-200 md:w-1/3 md:min-w-72 dark:border-white/10">
+            <div class="flex h-11 shrink-0 items-center gap-2 border-b border-gray-200 px-3 dark:border-white/10">
+                <x-filament::icon icon="lucide-search" class="size-4 shrink-0 text-gray-500 dark:text-gray-400" />
+                <input type="search" x-ref="search" data-search-recipients wire:model.live.debounce.250ms="search" maxlength="255"
+                    placeholder="{{ __('sequences::progress.search') }}" aria-label="{{ __('sequences::progress.search') }}"
+                    class="h-8 min-w-0 flex-1 border-0 bg-transparent p-0 text-sm focus:ring-0 focus:outline-none" />
+                <x-filament::loading-indicator wire:loading class="size-4 shrink-0" />
+                <select wire:model.live="status" aria-label="{{ __('sequences::progress.all') }}" class="h-7 max-w-32 truncate rounded-lg border border-dashed border-gray-300 bg-transparent py-0 ps-2 pe-6 text-xs dark:border-white/20">
+                    <option value="">{{ __('sequences::progress.all') }}</option>
+                    @foreach (['waiting', 'pending', 'dismissed'] as $state)
+                        <option value="{{ $state }}">{{ __('sequences::progress.'.$state) }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="min-h-0 flex-1 divide-y divide-gray-100 overflow-y-auto dark:divide-white/10">
+                @forelse ($rows as $row)
+                    <button type="button" wire:key="recipient-{{ $row->id }}" wire:click="select('{{ $row->id }}')" data-target="{{ $row->target_id }}"
+                        aria-pressed="{{ $selected === $row->id ? 'true' : 'false' }}"
+                        class="flex min-h-15 w-full items-center gap-2 px-4 py-2 text-start hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-inset aria-pressed:bg-gray-100/70 dark:hover:bg-white/5 dark:aria-pressed:bg-white/10">
+                        @if ($row->recipient?->getFilamentAvatarUrl())
+                            <x-filament::avatar :src="$row->recipient->getFilamentAvatarUrl()" alt="" size="sm" />
+                        @else
+                            <span class="grid size-6 shrink-0 place-content-center rounded-full bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-200">
+                                <x-filament::icon :icon="CrmEntity::from($row->target_type)->icon()" class="size-4" />
+                            </span>
+                        @endif
+                        <span class="min-w-0 flex-1">
+                            <span class="flex items-center gap-2">
+                                <span class="me-auto truncate font-medium" title="{{ $labels[$row->id] }}">{{ $labels[$row->id] }}</span>
+                                <time class="shrink-0 text-xs text-gray-500 dark:text-gray-400" datetime="{{ $row->created_at->toIso8601String() }}">{{ $row->created_at->diffForHumans(short: true) }}</time>
+                            </span>
+                            <span class="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
+                                <x-filament::icon :icon="match ($row->run->state) { 'pending' => 'lucide-circle-alert', 'dismissed' => 'lucide-circle-x', default => 'lucide-clock-3' }" class="size-3 shrink-0" />
+                                <span class="shrink-0">{{ __('sequences::progress.'.$row->run->state) }}</span>
+                                <span class="truncate">{{ $row->address ?? ($row->target_id !== $row->recipient_id ? $row->protected_values['recipient'] : '') }}</span>
+                            </span>
+                        </span>
+                    </button>
+                @empty
+                    <p class="p-4 text-center text-gray-500 dark:text-gray-400">{{ $counts->sum() ? __('sequences::enroll.no_results') : __('sequences::progress.empty') }}</p>
+                @endforelse
+                @if ($more)
+                    <button type="button" class="fi-filter-ghost fi-set mx-auto my-2" wire:click="more">{{ __('sequences::progress.more') }}</button>
+                @endif
+            </div>
+            <footer class="grid shrink-0 grid-cols-3 gap-1 border-t border-gray-200 p-3 dark:border-white/10">
+                @foreach (['waiting', 'pending', 'dismissed'] as $state)
+                    <button type="button" wire:click="$set('status', '{{ $status === $state ? '' : $state }}')" aria-pressed="{{ $status === $state ? 'true' : 'false' }}"
+                        class="min-w-0 rounded-xl border border-gray-200 px-2 py-1.5 text-start hover:bg-gray-50 aria-pressed:border-primary-500 dark:border-white/10 dark:hover:bg-white/5">
+                        <span class="block font-semibold tabular-nums">{{ $counts[$state] ?? 0 }}</span>
+                        <span class="block truncate text-xs text-gray-500 dark:text-gray-400">{{ __('sequences::progress.'.$state) }}</span>
+                    </button>
+                @endforeach
+            </footer>
+        </aside>
+        <section class="flex min-w-0 flex-1 flex-col bg-gray-50/60 dark:bg-black/10" x-bind:class="!showing && 'max-md:hidden'" x-on:keydown.escape.stop.prevent="back()">
+            <button type="button" data-back-recipients x-on:click="back()" class="fi-filter-ghost fi-set mx-2 mt-2 self-start md:hidden!">
+                <x-filament::icon icon="lucide-arrow-left" /> {{ __('sequences::progress.recipients') }}
+            </button>
+            @if ($active)
+                @php($members = $progress['members'])
+                @php($zone = $progress['zone'])
+                <div data-timeline wire:key="timeline-{{ $active->id }}" class="flex min-h-0 flex-1 flex-col">
+                    <header class="flex min-h-11 shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-gray-200 px-4 py-2 dark:border-white/10">
+                        @if ($active->recipient?->getFilamentAvatarUrl())
+                            <x-filament::avatar :src="$active->recipient->getFilamentAvatarUrl()" alt="" size="sm" />
+                        @endif
+                        <h2 tabindex="-1" x-ref="heading" class="max-w-full truncate font-semibold focus:outline-none" title="{{ $labels[$active->id] }}">{{ $labels[$active->id] }}</h2>
+                        @if ($active->recipient_id && $active->recipient_id !== $active->target_id)
+                            <span class="truncate">{{ $active->protected_values['recipient'] }}</span>
+                        @endif
+                        <span class="truncate text-gray-500 dark:text-gray-400">{{ $active->address }}</span>
+                        <span class="truncate rounded-md bg-gray-100 px-2 py-0.5 text-xs text-gray-600 dark:bg-white/10 dark:text-gray-300">{{ __('sequences::editor.owner') }} · {{ $members[$active->owner_id] ?? __('sequences::sequences.former_member') }}</span>
+                        <span class="ms-auto text-xs font-medium">{{ __('sequences::progress.'.$progress['state']) }}</span>
+                    </header>
+                    <div class="min-h-0 flex-1 overflow-y-auto px-4 py-3 md:px-6">
+                        @if ($progress['state'] === 'pending')
+                            <div class="mb-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+                                <p>{{ __('sequences::progress.overlap') }}</p>
+                                @error('review')<p role="alert" class="mt-1 font-medium">{{ $message }}</p>@enderror
+                                @if ($progress['canResolve'])
+                                    <div class="mt-2 flex gap-2">
+                                        <x-filament::button size="sm" wire:click="resolve('{{ $active->id }}', true)" wire:loading.attr="disabled" :disabled="$errors->has('review')">{{ __('sequences::progress.approve') }}</x-filament::button>
+                                        <x-filament::button size="sm" color="gray" wire:click="resolve('{{ $active->id }}', false)" wire:loading.attr="disabled">{{ __('sequences::progress.dismiss') }}</x-filament::button>
+                                    </div>
+                                @endif
+                            </div>
+                        @endif
+                        <ol aria-label="{{ __('sequences::progress.history') }}" class="ms-2 border-s border-gray-200 ps-5 dark:border-white/15">
+                            @foreach ($progress['events'] as $event)
+                                <li class="relative flex flex-wrap items-center gap-2 py-2">
+                                    <x-filament::icon icon="lucide-circle-check" class="absolute -start-7 size-4 rounded-full bg-white text-emerald-600 dark:bg-gray-900 dark:text-emerald-400" />
+                                    <span class="text-gray-500 dark:text-gray-400">{{ __('sequences::progress.'.($event->reason === 'overlap' ? 'pending' : $event->reason)) }}</span>
+                                    <span class="truncate font-medium">{{ $members[$event->actor_id] ?? __('sequences::sequences.former_member') }} · v{{ $progress['version'] }}</span>
+                                    <time class="ms-auto text-xs text-gray-500 dark:text-gray-400" datetime="{{ $event->occurred_at->toIso8601String() }}">{{ $event->occurred_at->setTimezone($zone)->translatedFormat('j M Y, H:i') }}</time>
+                                </li>
+                            @endforeach
+                            @foreach ($progress['steps'] as $step)
+                                @php($date = $progress['dates'][$step->id])
+                                <li class="relative py-2">
+                                    @if ($step->gap)
+                                        <div class="relative mb-4 mt-1 text-gray-600 dark:text-gray-300">
+                                            <x-filament::icon icon="lucide-clock-3" class="absolute -start-7 top-0.5 size-4 rounded-full bg-white dark:bg-gray-900" />
+                                            {{ __('sequences::editor.wait') }} {{ $step->gap }} {{ __('sequences::editor.'.$step->unit) }}
+                                        </div>
+                                    @endif
+                                    <x-filament::icon icon="lucide-circle-dashed" class="absolute -start-7 mt-3 size-4 rounded-full bg-white text-gray-400 dark:bg-gray-900" />
+                                    <article data-timeline-step class="rounded-2xl border border-gray-200 bg-white px-3 dark:border-white/10 dark:bg-gray-900">
+                                        <div class="flex flex-wrap items-center gap-2 border-b border-dashed border-gray-200 py-2 dark:border-white/10">
+                                            <x-filament::icon :icon="Step::ICONS[$step->kind]" class="size-4 shrink-0 text-gray-500 dark:text-gray-400" />
+                                            <h3 class="font-medium">{{ __('sequences::editor.'.$step->kind.'_reminder') }}</h3>
+                                            <time class="ms-auto text-xs text-gray-500 dark:text-gray-400" datetime="{{ $date->planned_at->toIso8601String() }}">
+                                                {{ __('sequences::progress.planned') }} · {{ $date->planned_at->setTimezone($zone)->translatedFormat('D j M Y, H:i') }} · {{ $zone }}
+                                            </time>
+                                            @if (! $date->original_at->equalTo($date->planned_at))
+                                                <span class="text-xs text-gray-500 dark:text-gray-400">{{ __('sequences::progress.original') }} · {{ $date->original_at->setTimezone($zone)->translatedFormat('j M Y, H:i') }}</span>
+                                            @endif
+                                        </div>
+                                        <div class="space-y-1 py-2 wrap-anywhere">
+                                            <p class="font-medium">{{ $step->title }}</p>
+                                            @if ($step->notes)<p class="whitespace-pre-wrap text-gray-600 dark:text-gray-300">{{ $step->notes }}</p>@endif
+                                            <p class="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
+                                                <x-filament::icon icon="lucide-user-round" class="size-3.5 shrink-0" />{{ $members[$step->assigneeId ?? $active->owner_id] ?? __('sequences::sequences.former_member') }}
+                                            </p>
+                                        </div>
+                                    </article>
+                                </li>
+                            @endforeach
+                        </ol>
+                    </div>
+                </div>
+            @endif
+        </section>
+    </div>
+</div>

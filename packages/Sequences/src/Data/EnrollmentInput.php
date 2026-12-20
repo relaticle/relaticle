@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Relaticle\Sequences\Data;
 
 use App\Enums\CrmEntity;
+use App\Support\EmailAddress;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Spatie\LaravelData\Data;
@@ -20,9 +22,12 @@ final class EnrollmentInput extends Data
         public readonly ?string $address = null,
         public readonly ?string $ownerId = null,
         public readonly array $overrides = [],
+        public readonly ?int $previewAt = null,
+        public readonly ?string $approval = null,
+        public readonly ?string $restartAfter = null,
     ) {}
 
-    public static function checked(CrmEntity $type, string $id, mixed $row): self
+    public static function checked(CrmEntity $type, string $id, mixed $row, ?int $previewAt = null, ?string $approval = null, ?string $restartAfter = null): self
     {
         $validated = Validator::make(['row' => $row], [
             'row' => ['array:ownerId,recipientId,address,target,overrides'],
@@ -33,7 +38,22 @@ final class EnrollmentInput extends Data
             'row.overrides' => ['array'],
         ])->validate();
 
-        return self::from(['sourceType' => $type, 'sourceId' => $id, ...$validated['row']]);
+        return self::from(['sourceType' => $type, 'sourceId' => $id, ...$validated['row'],
+            'previewAt' => $previewAt, 'approval' => $approval, 'restartAfter' => $restartAfter]);
+    }
+
+    public function intent(string $versionId): string
+    {
+        $input = $this->toArray();
+        $input['address'] = filled($this->address) ? EmailAddress::canonicalize($this->address) : null;
+        $input['recipientId'] = $this->recipientId ?: null;
+        foreach ($this->overrides as $id => $values) {
+            if (isset($values['gap']) && filter_var($values['gap'], FILTER_VALIDATE_INT) !== false) {
+                $input['overrides'][$id]['gap'] = (int) $values['gap'];
+            }
+        }
+
+        return hash('sha256', json_encode([$versionId, Arr::sortRecursive($input)], JSON_THROW_ON_ERROR));
     }
 
     /** @return list<Step> */

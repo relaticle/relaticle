@@ -35,6 +35,14 @@
     @foreach ($active->reasons as $reason)
         <p class="mt-2 flex items-center gap-2 text-xs text-amber-800 dark:text-amber-300"><x-filament::icon icon="lucide-circle-alert" class="size-4 shrink-0" />{{ $reason }}</p>
     @endforeach
+    @if ($active->restartId)
+        <x-filament::button size="sm" color="gray" class="mt-2" wire:click="restart('{{ $selected }}')">{{ __('sequences::progress.restart') }}</x-filament::button>
+    @elseif ($active->overlap || $active->duplicate)
+        <p class="mt-2 flex items-center gap-2 text-xs text-amber-800 dark:text-amber-300">
+            <x-filament::icon icon="lucide-circle-alert" class="size-4 shrink-0" />
+            {{ __('sequences::progress.'.($active->duplicate ? 'existing' : 'overlap')) }}
+        </p>
+    @endif
     @if ($active->targets)
         <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __('sequences::editor.manual') }}</p>
         @foreach ($active->steps as $step)

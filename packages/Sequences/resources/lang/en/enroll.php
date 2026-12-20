@@ -17,7 +17,7 @@ return [
     'no_person' => 'Link a person to this company first.',
     'optional' => 'No recipient',
     'contact' => 'Point of contact',
-    'owner' => 'Choose a current workspace member.',
+    'owner' => 'Choose a member who can create tasks.',
     'search_owner' => 'Search members',
     'no_members' => 'No matching members',
     'address' => 'No address',
