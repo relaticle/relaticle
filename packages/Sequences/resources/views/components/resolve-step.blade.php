@@ -26,7 +26,7 @@
             <p class="wrap-anywhere font-medium">{{ implode(' · ', array_filter([$recipient, $address])) }}</p>
         @endif
         @if ($canAct)
-            <p class="wrap-anywhere">{{ $step->title }} · {{ __('sequences::progress.'.$state) }}</p>
+            <p class="wrap-anywhere">{{ $step->title }} · {{ __('sequences::progress.'.($needsOutcome ? 'completed' : $state)) }}</p>
         @endif
     @endunless
     @foreach ($pending as $task)
@@ -40,6 +40,9 @@
         </p>
     @endforeach
     @if ($canAct)
+        @if ($needsOutcome)
+            <p role="status" class="font-medium text-amber-800 dark:text-amber-300">{{ __('sequences::work.outcome_needed') }}</p>
+        @endif
         <div class="flex flex-wrap items-center gap-2">
             @if ($state === 'open')
                 @foreach ($step->outcomes() as $result)

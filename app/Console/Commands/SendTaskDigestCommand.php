@@ -68,7 +68,7 @@ final class SendTaskDigestCommand extends Command
             return false;
         }
 
-        Mail::to($user)->send(new TaskDigestMail($user, $workspace, $digest));
+        Mail::to($user)->queue(new TaskDigestMail($user, $workspace, $digest));
 
         return true;
     }

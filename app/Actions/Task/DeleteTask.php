@@ -9,10 +9,14 @@ use App\Models\User;
 
 final readonly class DeleteTask
 {
+    public function __construct(private ChangeTask $change) {}
+
     public function execute(User $user, Task $task): void
     {
         abort_unless($user->can('delete', $task), 403);
 
-        $task->delete();
+        $this->change->execute($user, $task, static function (Task $locked): void {
+            $locked->delete();
+        });
     }
 }

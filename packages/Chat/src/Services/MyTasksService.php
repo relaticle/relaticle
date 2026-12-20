@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Relaticle\Chat\Services;
 
 use App\Enums\CrmEntity;
+use App\Models\Task;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\CanonicalRecordUrl;
@@ -46,8 +47,8 @@ final readonly class MyTasksService
         $query = DB::table('tasks as t')
             ->join('task_user as tu', 'tu.task_id', '=', 't.id')
             ->where('t.workspace_id', $workspace->getKey())
+            ->whereIn('t.id', Task::actionableIds($workspace))
             ->where('tu.user_id', $user->getKey())
-            ->whereNull('t.deleted_at')
             ->when($meta->terminalOptionIds !== [], function (Builder $query) use ($meta): void {
                 $query->whereNotExists(function (Builder $sub) use ($meta): void {
                     $sub->select(DB::raw(1))

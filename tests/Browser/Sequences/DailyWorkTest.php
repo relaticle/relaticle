@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Actions\Task\CompleteTask;
 use App\Enums\CustomAttributes\TaskField;
 use App\Models\Company;
 use App\Models\CustomAttribute;
@@ -47,6 +48,18 @@ beforeEach(function (): void {
     $this->row = Enrollment::sole();
     $this->progress = "$this->path/sequences/$sequence->id?enrollment={$this->row->id}";
     $this->travelTo('2027-01-06 10:00:00');
+});
+
+it('asks for the missing outcome on a completed reminder and its progress row', function (): void {
+    $task = Task::sole();
+    resolve(CompleteTask::class)->execute($this->user, $task);
+    visitAs($this->user, "$this->path/tasks?task=$task->id", 390, 844)
+        ->assertSeeIn('[data-step-controls]', 'Task complete')->assertSeeIn('[data-step-controls]', 'Record the outcome')
+        ->click('[data-run-link]')->assertSeeIn('[data-timeline]', 'Outcome needed')
+        ->assertScript('document.documentElement.scrollWidth', 390)
+        ->keys('[data-outcome=sent]', 'Enter')->assertFocused('[data-attempt-date]')
+        ->keys('[data-attempt-date]', 'Escape')->assertFocused('[data-outcome=sent]')->assertNoJavaScriptErrors();
+    expect($this->row->run->events()->where('reason', 'sent')->count())->toBe(0);
 });
 
 it('resolves Monday on Wednesday', function (): void {
@@ -96,7 +109,9 @@ it('saves unrelated task edits without undoing reassignment, resume or completio
         ->click('[data-resume-run]')->type('[data-attempt-date]', '2027-01-07T11:00')->click('[data-confirm-step]')->assertSee('Resumed')
         ->click('[data-outcome=sent]')->type('[data-attempt-date]', '2027-01-06T09:00')->click('[data-confirm-step]')->assertSee('Email logged');
     expect($task->assignees()->pluck('users.id')->all())->toBe([$member->id]);
-    $page->click('Save changes')->assertMissing('[data-step-controls]')->assertSee('Send updated pricing')->assertNoJavaScriptErrors();
+    $page->click('Save changes')->assertMissing('[data-step-controls]')->assertDontSee('Send updated pricing')
+        ->navigate("$this->path/tasks?task=$task->id")->assertValue('[id="mountedActionSchema0.title"]', 'Send updated pricing')
+        ->assertMissing('[data-outcome=sent]')->assertNoJavaScriptErrors();
     $task->refresh()->load('customAttributeValues.customAttribute', 'assignees');
     expect([$task->assignees->modelKeys(), $task->customAttributeValues->firstWhere('customAttribute.code', 'due_date')->datetime_value->toDateTimeString(), $task->getCustomAttributeValue($status)])
         ->toBe([[$member->id], '2027-01-07 11:00:00', $status->optionIdsIn(OptionCategory::Completed)[0]]);

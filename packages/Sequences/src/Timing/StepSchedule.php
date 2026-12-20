@@ -5,11 +5,27 @@ declare(strict_types=1);
 namespace Relaticle\Sequences\Timing;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Validation\ValidationException;
 use Relaticle\Sequences\Data\Definition;
 use Relaticle\Sequences\Data\Step;
 
 final readonly class StepSchedule
 {
+    /**
+     * @param  non-empty-list<Step>  $steps
+     * @return array<string, CarbonImmutable>
+     */
+    public function rescheduled(CarbonImmutable $date, array $steps, Definition $definition): array
+    {
+        if (! $date->isFuture() || ! $this->window($date, $definition)->equalTo($date)) {
+            throw ValidationException::withMessages(['date' => __('sequences::work.future')]);
+        }
+
+        $current = array_shift($steps);
+
+        return [$current->id => $date, ...$this->forecast($date, $steps, $definition)];
+    }
+
     /**
      * @param  list<Step>  $steps
      * @return array<string, CarbonImmutable>

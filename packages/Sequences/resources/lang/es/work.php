@@ -24,4 +24,6 @@ return [
     'stale' => 'Este paso ha cambiado. Revisa el progreso actualizado.',
     'hold' => 'Comprueba el acceso al espacio de trabajo, el responsable, la persona asignada, el destinatario y los ajustes de la tarea.',
     'pending' => 'No pudimos cancelar esta tarea. Ciérrala manualmente:',
+    'outcome_needed' => 'Registra el resultado para continuar la secuencia.',
+    'repair' => 'Restaura y vuelve a abrir la tarea. Comprueba el registro vinculado antes de reanudar la secuencia.',
 ];

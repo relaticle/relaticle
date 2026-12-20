@@ -12,6 +12,8 @@ use App\Models\Task;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Resources\Pages\ManageRecords;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\On;
 use Override;
@@ -23,6 +25,21 @@ final class ManageTasks extends ManageRecords
     use KeepsOpenTaskInUrl;
 
     protected static string $resource = TaskResource::class;
+
+    #[Override]
+    protected function makeTable(): Table
+    {
+        return parent::makeTable()->modifyQueryUsing($this->dailyWork(...));
+    }
+
+    /** @param Builder<Task> $query */
+    private function dailyWork(Builder $query, bool $isResolvingRecord): void
+    {
+        if (! $isResolvingRecord) {
+            $query->where(static fn (Builder $tasks): Builder => $tasks->whereNotNull('tasks.deleted_at')
+                ->orWhere(static fn (Builder $live): Builder => $live->actionable()));
+        }
+    }
 
     #[Override]
     public function mount(): void

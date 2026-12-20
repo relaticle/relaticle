@@ -14,6 +14,7 @@ use App\Models\People;
 use App\Models\Scopes\WorkspaceScope;
 use App\Models\Task;
 use App\Models\User;
+use App\Models\Workspace;
 use App\Queries\Opportunities\OpportunityAggregatesQuery;
 use App\Support\CustomAttributes\WorkspaceCustomAttributes;
 use DateTimeInterface;
@@ -71,7 +72,7 @@ final readonly class CrmSummaryQuery
                     ...$this->outcomeValues($workspaceId),
                     'truncated' => $opportunities['truncated'],
                 ],
-                'tasks' => $this->taskSummary($workspaceId, $today->clone()->utc(), $today->clone()->addDays(7)->utc()),
+                'tasks' => $this->taskSummary($user->currentWorkspace, $today->clone()->utc(), $today->clone()->addDays(7)->utc()),
                 'notes' => ['total' => Note::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspaceId)->count()],
             ];
         });
@@ -150,8 +151,9 @@ final readonly class CrmSummaryQuery
     }
 
     /** @return array{total: int, overdue: int, due_this_week: int} */
-    private function taskSummary(string $workspaceId, DateTimeInterface $todayUtc, DateTimeInterface $weekEndUtc): array
+    private function taskSummary(Workspace $workspace, DateTimeInterface $todayUtc, DateTimeInterface $weekEndUtc): array
     {
+        $workspaceId = (string) $workspace->getKey();
         $total = Task::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspaceId)->count();
         $fields = $this->taskFieldMetadata($workspaceId);
         $dueDateFieldId = $fields['due_field_id'];
@@ -166,8 +168,7 @@ final readonly class CrmSummaryQuery
                     ->where('due_cfv.entity_type', 'task')
                     ->where('due_cfv.custom_attribute_id', $dueDateFieldId);
             })
-            ->where('task.workspace_id', $workspaceId)
-            ->whereNull('task.deleted_at')
+            ->whereIn('task.id', Task::actionableIds($workspace))
             ->when($fields['terminal_option_ids'] !== [], function (QueryBuilder $query) use ($fields): void {
                 $query->whereNotExists(function (QueryBuilder $status) use ($fields): void {
                     $status->select(DB::raw(1))

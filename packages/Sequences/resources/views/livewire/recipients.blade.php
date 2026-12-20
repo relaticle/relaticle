@@ -69,7 +69,7 @@
                             </span>
                             <span class="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
                                 <x-filament::icon :icon="match ($row->run->state) { 'pending', 'failed' => 'lucide-circle-alert', 'open' => 'lucide-square-check', 'dismissed' => 'lucide-circle-x', default => 'lucide-clock-3' }" class="size-3 shrink-0" />
-                                <span class="shrink-0">{{ __('sequences::progress.'.$row->run->state) }}</span>
+                                <span class="shrink-0">{{ __('sequences::progress.'.$row->progressState()) }}</span>
                                 <span class="truncate">{{ $row->address ?? ($row->target_id !== $row->recipient_id ? $row->protected_values['recipient'] : '') }}</span>
                             </span>
                         </span>
@@ -111,7 +111,7 @@
                         @endif
                         <span class="truncate text-gray-500 dark:text-gray-400">{{ $active->address }}</span>
                         <span class="truncate rounded-md bg-gray-100 px-2 py-0.5 text-xs text-gray-600 dark:bg-white/10 dark:text-gray-300">{{ __('sequences::editor.owner') }} · {{ $members[$active->owner_id] ?? __('sequences::sequences.former_member') }}</span>
-                        <span class="ms-auto text-xs font-medium">{{ __('sequences::progress.'.$progress['state']) }}</span>
+                        <span class="ms-auto text-xs font-medium">{{ __('sequences::progress.'.$active->progressState()) }}</span>
                     </header>
                     <div class="min-h-0 flex-1 overflow-y-auto px-4 py-3 md:px-6">
                         @if ($progress['state'] === 'pending')

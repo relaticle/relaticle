@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\TaskResource\Pages;
 
+use App\Actions\Task\ChangeTask;
+use App\Actions\Task\DeleteTask;
 use App\Actions\Task\UpdateTask;
 use App\Contracts\OrdersBoardStages;
 use App\Enums\CrmEntity;
@@ -44,7 +46,9 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Relaticle\Flowforge\Board;
+use Relaticle\Flowforge\Exceptions\CardMoveRejectedException;
 use Relaticle\Flowforge\Grouping;
 use Relaticle\Flowforge\Lane;
 use Relaticle\Flowforge\Modern\BoardResourcePage;
@@ -80,7 +84,7 @@ final class TasksBoard extends BoardResourcePage implements OrdersBoardStages
         $card = $this->boardCardComponents();
 
         return $board
-            ->query($this->boardColumnQuery(Task::query()->with($this->cardEagerLoads()), $columnField))
+            ->query($this->boardColumnQuery(Task::query()->actionable()->with($this->cardEagerLoads()), $columnField))
             ->recordTitleAttribute('title')
             ->columnIdentifier($this->boardColumnIdentifier())
             ->positionIdentifier('order_column')
@@ -258,8 +262,8 @@ final class TasksBoard extends BoardResourcePage implements OrdersBoardStages
                 ->icon('lucide-trash')
                 ->color('danger')
                 ->requiresConfirmation()
-                ->action(function (Task $record): void {
-                    $record->delete();
+                ->action(function (Task $record, DeleteTask $delete): void {
+                    $delete->execute($this->viewSwitcherUser(), $record);
                 }),
         ];
     }
@@ -298,6 +302,18 @@ final class TasksBoard extends BoardResourcePage implements OrdersBoardStages
                 fn (Builder $query): Builder => $query->whereDoesntHave('assignees'),
             )
             ->moveUsing($this->moveToAssigneeLane(...));
+    }
+
+    /** @param array{Grouping, Lane, Lane}|null $laneMove */
+    protected function calculateAndUpdatePosition(Model $card, string $targetColumnId, ?string $afterCardId, ?string $beforeCardId, ?array $laneMove = null): string
+    {
+        abort_unless($card instanceof Task, 422);
+        try {
+            return resolve(ChangeTask::class)->execute($this->viewSwitcherUser(), $card,
+                fn (Task $locked): string => parent::calculateAndUpdatePosition($locked, $targetColumnId, $afterCardId, $beforeCardId, $laneMove));
+        } catch (ValidationException $exception) {
+            throw CardMoveRejectedException::because($exception->getMessage());
+        }
     }
 
     private function moveToAssigneeLane(Task $record, Lane $from, Lane $to): void

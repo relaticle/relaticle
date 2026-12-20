@@ -24,4 +24,6 @@ return [
     'stale' => 'Questo passaggio è cambiato. Controlla i progressi aggiornati.',
     'hold' => 'Controlla l’accesso allo spazio di lavoro, il responsabile, la persona assegnata, il destinatario e le impostazioni dell’attività.',
     'pending' => 'Non abbiamo potuto annullare questa attività. Chiudila manualmente:',
+    'outcome_needed' => 'Registra l’esito per continuare la sequenza.',
+    'repair' => 'Ripristina e riapri l’attività. Controlla il record collegato prima di riprendere la sequenza.',
 ];

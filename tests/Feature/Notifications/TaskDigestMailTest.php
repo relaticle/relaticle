@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Actions\Task\CreateTask;
 use App\Data\DigestRecord;
 use App\Data\DigestTaskItem;
 use App\Data\TaskDigest;
@@ -240,6 +241,10 @@ it('writes the digest dates in the language of the recipient', function (): void
     $this->travelTo(Date::parse('2026-11-18 08:00:00', 'UTC'));
 
     $user = User::factory()->withPersonalWorkspace()->create(['timezone' => 'UTC', 'locale' => 'de']);
+    $this->actingAs($user);
+    Filament::setTenant($user->currentWorkspace);
+    resolve(CreateTask::class)->execute($user, ['title' => 'Call client', 'assignee_ids' => [$user->id],
+        'custom_attributes' => ['due_date' => '2026-11-17 09:00:00']]);
     $digest = new TaskDigest(
         overdue: [new DigestTaskItem('Call client', Date::parse('2026-11-17 09:00:00', 'UTC'), 'https://app.test/tasks?a')],
         upcoming: [],

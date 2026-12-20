@@ -85,7 +85,7 @@ return [
                 'Relaticle\EmailIntegration\Services\MicrosoftCalendarService::drainOnePage' => 99,
                 'Relaticle\ImportWizard\Enums\DateFormat::getParseFormats' => 73,
                 'Relaticle\ImportWizard\Filament\Pages\ImportHistory::table' => 100,
-                'Relaticle\ImportWizard\Jobs\ExecuteImportJob::processRow' => 115,
+                'Relaticle\ImportWizard\Jobs\ExecuteImportJob::processRow' => 111,
                 'Relaticle\ImportWizard\Jobs\ExecuteImportJob::runFromStore' => 101,
             ],
         ],

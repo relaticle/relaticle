@@ -25,7 +25,13 @@ final readonly class ReassignStep
 
             $link = $row->reminders()->whereNull('closed_at')->where('step_id', $stepId)->lockForUpdate()->first();
             if ($link) {
-                $this->update->execute($actor, $link->task()->firstOrFail(), ['assignee_ids' => [$assignee]]);
+                $task = $link->task()->lockForUpdate()->first();
+                if (! $task) {
+                    throw ValidationException::withMessages(['hold' => __('sequences::work.repair')]);
+                }
+                if ($task->assignees()->pluck('users.id')->all() !== [$assignee]) {
+                    $this->update->execute($actor, $task, ['assignee_ids' => [$assignee]]);
+                }
             }
             $row->update(['assignments' => [...($row->assignments ?? []), $stepId => $assignee]]);
         }, $revision, $assignee);

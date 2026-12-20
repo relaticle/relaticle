@@ -16,18 +16,24 @@ use App\Support\Media\UploadAllowlist;
 use Carbon\CarbonImmutable;
 use Database\Factories\TaskFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Attributes\ScopedBy;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Relaticle\ActivityLog\Concerns\InteractsWithTimeline;
 use Relaticle\ActivityLog\Contracts\HasTimeline;
 use Relaticle\ActivityLog\Timeline\TimelineBuilder;
 use Relaticle\CustomAttributes\Models\Concerns\UsesCustomAttributes;
 use Relaticle\CustomAttributes\Models\Contracts\HasCustomAttributes;
+use Relaticle\Sequences\Models\Enrollment;
+use Relaticle\Sequences\Models\SequenceTask;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 use Spatie\EloquentSortable\SortableTrait;
@@ -82,6 +88,48 @@ final class Task extends Model implements HasCustomAttributes, HasMedia, HasTime
         'order_column_name' => 'order_column',
         'sort_when_creating' => true,
     ];
+
+    /** @return Builder<self> */
+    public static function actionableIds(Workspace $workspace): Builder
+    {
+        return self::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspace->getKey())->actionable()->select('id');
+    }
+
+    /** @param Builder<self> $query */
+    #[Scope]
+    protected function actionable(Builder $query, ?User $assignee = null): void
+    {
+        $query->whereNotExists(static function (QueryBuilder $links) use ($assignee): void {
+            $links->selectRaw('1')->from('sequence_tasks')
+                ->whereColumn('sequence_tasks.task_id', 'tasks.id')
+                ->whereColumn('sequence_tasks.workspace_id', 'tasks.workspace_id')
+                ->where(static function (QueryBuilder $inactive) use ($assignee): void {
+                    $inactive->whereNotNull('closed_at')
+                        ->orWhereNotExists(static function (QueryBuilder $runs): void {
+                            $runs->selectRaw('1')->from('sequence_runs')
+                                ->whereColumn('sequence_runs.workspace_id', 'tasks.workspace_id')
+                                ->whereColumn('sequence_runs.id', 'sequence_tasks.run_id')
+                                ->whereColumn('sequence_runs.step_id', 'sequence_tasks.step_id')
+                                ->where('state', 'open')
+                                ->whereExists(Enrollment::query()->withoutGlobalScope(WorkspaceScope::class)
+                                    ->whereColumn('sequence_enrollments.workspace_id', 'sequence_runs.workspace_id')
+                                    ->whereColumn('sequence_enrollments.run_id', 'sequence_runs.id')
+                                    ->whereNull('ended_at')->withLiveTarget());
+                        });
+                    if ($assignee instanceof User) {
+                        $inactive->orWhereNotExists(static function (QueryBuilder $members) use ($assignee): void {
+                            $members->selectRaw('1')->from('task_user')->whereColumn('task_id', 'tasks.id')->where('user_id', $assignee->id);
+                        });
+                    }
+                });
+        });
+    }
+
+    /** @return HasOne<SequenceTask, $this> */
+    public function sequenceTask(): HasOne
+    {
+        return $this->hasOne(SequenceTask::class);
+    }
 
     /**
      * @return BelongsToMany<User, $this, TaskAssignee>

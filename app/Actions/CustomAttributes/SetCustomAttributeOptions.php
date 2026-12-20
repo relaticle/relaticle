@@ -5,20 +5,26 @@ declare(strict_types=1);
 namespace App\Actions\CustomAttributes;
 
 use App\Data\StageOptionSettings;
+use App\Enums\CrmEntity;
+use App\Enums\CustomAttributes\TaskField;
 use App\Enums\WorkspaceCapability;
 use App\Models\CustomAttribute;
 use App\Models\CustomAttributeOption;
 use App\Models\CustomAttributeValue;
+use App\Models\Task;
 use App\Models\User;
 use App\Support\ActivityLog\CustomAttributeChangeLog;
+use App\Support\CurrentWorkspace;
 use App\Support\CustomAttributeOptionPlan;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Relaticle\CustomAttributes\Enums\OptionCategory;
-use Relaticle\CustomAttributes\Services\TenantContextService;
+use Relaticle\Sequences\Actions\ReconcileTask;
+use Relaticle\Sequences\Models\SequenceTask;
 
 final readonly class SetCustomAttributeOptions
 {
@@ -41,13 +47,11 @@ final readonly class SetCustomAttributeOptions
 
         abort_unless((string) $field->tenant_id === (string) $workspaceId, 404);
 
-        $previousTenantId = TenantContextService::explicitTenantId();
-        TenantContextService::setTenantId($workspaceId);
-
-        try {
-            DB::transaction(function () use ($field, $data, $capsClears, $keepsColors): void {
+        resolve(CurrentWorkspace::class)->within($user->currentWorkspace, function () use ($user, $field, $data, $capsClears, $keepsColors): void {
+            DB::transaction(function () use ($user, $field, $data, $capsClears, $keepsColors): void {
                 $field = CustomAttribute::query()->withoutGlobalScopes()->whereKey($field->getKey())->lock('for no key update')->sole();
                 $plan = CustomAttributeOptionPlan::validated($field, $data, $capsClears, $keepsColors);
+                $reminders = $this->lockReminders($field, $plan);
                 $options = $this->writeOptions($field, $plan);
                 $this->enableOptionColors($field, $plan);
                 $removed = array_column($plan->removals, 'option');
@@ -71,12 +75,47 @@ final readonly class SetCustomAttributeOptions
 
                 // Sort orders and temporary names bypass option events, which are what clear the schema caches.
                 $field->touch();
+
+                foreach ($reminders as $task) {
+                    resolve(ReconcileTask::class)->execute($user, $task);
+                }
             });
-        } finally {
-            TenantContextService::setTenantId($previousTenantId);
-        }
+        });
 
         return $field->refresh()->load('options');
+    }
+
+    /** @return array<int, Task> */
+    private function lockReminders(CustomAttribute $field, CustomAttributeOptionPlan $plan): array
+    {
+        if ($field->entity_type !== CrmEntity::Task->value || $field->code !== TaskField::STATUS->value) {
+            return [];
+        }
+
+        $changed = array_column($plan->removals, 'option');
+        foreach ($plan->targets as $target) {
+            if ($target['option'] && $target['category'] !== $target['option']->settings->category) {
+                $changed[] = $target['option'];
+            }
+        }
+        if ($changed === []) {
+            return [];
+        }
+
+        // A reminder can enter a changed option until its enrollment is locked, so every open one is locked before reading who holds one.
+        $open = Task::query()
+            ->whereHas('sequenceTask', static fn (Builder $links): Builder => $links->whereNull('closed_at')->orWhere('cancellation_pending', true))
+            ->orderBy('id')
+            ->get();
+        foreach ($open as $task) {
+            SequenceTask::lockForEdit($task);
+        }
+
+        $values = CustomAttributeValue::query()->where('custom_attribute_id', $field->getKey())
+            ->where('entity_type', $field->entity_type)->whereIn($field->getValueColumn(), array_column($changed, 'id'));
+
+        return Task::query()->whereKey($open->modelKeys())->whereIn('id', $values->select('entity_id'))
+            ->orderBy('id')->lockForUpdate()->get()->all();
     }
 
     private function assertUnused(CustomAttribute $field, CustomAttributeOption $option): void

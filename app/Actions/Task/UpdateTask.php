@@ -12,12 +12,12 @@ use App\Models\User;
 use App\Support\CustomAttributeMerger;
 use App\Support\TenantFkValidator;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\DB;
 
 final readonly class UpdateTask
 {
     public function __construct(
         private NotifyTaskAssignees $notifyAssignees,
+        private ChangeTask $change,
     ) {}
 
     /**
@@ -41,12 +41,7 @@ final readonly class UpdateTask
         /** @var array<int, string> $newAssigneeIds */
         $newAssigneeIds = [];
 
-        $task = DB::transaction(function () use ($task, $attributeData, $data, &$newAssigneeIds): Task {
-            $lockedTask = Task::query()
-                ->whereKey($task->getKey())
-                ->lockForUpdate()
-                ->firstOrFail();
-
+        $task = $this->change->execute($user, $task, function (Task $lockedTask) use ($attributeData, $data, &$newAssigneeIds): Task {
             $attributes = CustomAttributeMerger::merge($lockedTask, $attributeData);
             $lockedTask->update($attributes);
 

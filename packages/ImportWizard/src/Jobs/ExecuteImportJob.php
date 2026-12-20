@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Relaticle\ImportWizard\Jobs;
 
 use App\Actions\CustomAttributes\EnsureTagOptionsExist;
+use App\Actions\Task\ChangeTask;
 use App\Enums\CreationSource;
 use App\Models\ActivityLog\Activity;
 use App\Models\CustomAttribute;
+use App\Models\Task;
 use App\Models\User;
 use App\Support\ActivityLog\CurrentImport;
 use App\Support\ActivityLog\CustomAttributeChangeLog;
@@ -434,7 +436,7 @@ final class ExecuteImportJob implements ShouldQueue
                 return;
             }
 
-            $this->inRowTransaction(function () use ($row, $importer, $data, $existing, $context, $isCreate, $matchField, $matchSourceColumn, $allowedKeys, $customAttributeDefs, $customAttributeFormatMap, &$results): void {
+            $this->inRowTransaction($existing, $context['creator_id'], function (?Model $existing) use ($row, $importer, $data, $context, $isCreate, $matchField, $matchSourceColumn, $allowedKeys, $customAttributeDefs, $customAttributeFormatMap): void {
                 $pendingRelationships = $this->resolveEntityLinkRelationships($row, $data, $importer, $context);
 
                 $prepared = $importer->prepareForSave($data, $existing, $context);
@@ -478,13 +480,9 @@ final class ExecuteImportJob implements ShouldQueue
                 if ($isCreate && $matchField instanceof MatchableField && $matchSourceColumn !== null) {
                     $this->registerInMatchableValueCache($row, $matchField, $matchSourceColumn, (string) $record->getKey(), $customAttributeDefs);
                 }
-
-                // Counted last. A rollback undoes the record but not a PHP counter, so
-                // incrementing before the custom-attribute pass could report a row as created
-                // that the database no longer holds.
-                $results[$isCreate ? 'created' : 'updated']++;
             });
 
+            $results[$isCreate ? 'created' : 'updated']++;
             $this->markProcessed($row);
         } catch (\Throwable $e) {
             $results['failed']++;
@@ -495,13 +493,30 @@ final class ExecuteImportJob implements ShouldQueue
     }
 
     // The chunk flush writes what a row staged, so a row that rolls back must drop it too.
-    /** @param  Closure(): void  $callback */
-    private function inRowTransaction(Closure $callback): void
+    /** @param  Closure(?Model): void  $callback */
+    private function inRowTransaction(?Model $existing, ?string $creatorId, Closure $callback): void
     {
         $staged = [$this->pendingCustomAttributeValues, $this->pendingCustomAttributeChanges, $this->pendingTagOptions, $this->claimedUniqueValues, $this->createdRecords];
 
         try {
-            DB::transaction($callback);
+            if (! $existing instanceof Task || ! $existing->sequenceTask) {
+                DB::transaction(static function () use ($callback, $existing): void {
+                    $callback($existing);
+                });
+
+                return;
+            }
+
+            $workspace = resolve(CurrentWorkspace::class)->get();
+            abort_unless($workspace && $workspace->id === $existing->workspace_id, 403);
+            $actor = User::query()->memberOf($workspace)->findOrFail($creatorId);
+            $actor->forceFill(['current_workspace_id' => $workspace->id])->setRelation('currentWorkspace', $workspace);
+            abort_unless($actor->can('update', $existing), 403);
+
+            resolve(ChangeTask::class)->execute($actor, $existing, function (Task $task) use ($callback): void {
+                $callback($task);
+                $this->flushCustomAttributeValues();
+            });
         } catch (\Throwable $throwable) {
             [$this->pendingCustomAttributeValues, $this->pendingCustomAttributeChanges, $this->pendingTagOptions, $this->claimedUniqueValues, $this->createdRecords] = $staged;
 
@@ -939,6 +954,7 @@ final class ExecuteImportJob implements ShouldQueue
         return $modelClass::query()
             ->where('workspace_id', $this->workspaceId)
             ->whereIn((new $modelClass)->getKeyName(), $updateIds)
+            ->when($modelClass === Task::class, fn (Builder $query): Builder => $query->with('sequenceTask'))
             ->when($withCustomAttributeValues, fn (Builder $query): Builder => $query->with('customAttributeValues'))
             ->get()
             ->keyBy(fn (Model $model): string => (string) $model->getKey())

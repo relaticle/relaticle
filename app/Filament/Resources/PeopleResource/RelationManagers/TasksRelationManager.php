@@ -13,8 +13,6 @@ use App\Filament\Resources\TaskResource;
 use App\Filament\Resources\TaskResource\Forms\TaskForm;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteAction;
-use Filament\Actions\DeleteBulkAction;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\Size;
@@ -51,12 +49,12 @@ final class TasksRelationManager extends RelationManager
                 ActionGroup::make([
                     TaskResource::copyActions(),
                     EditTaskAction::make(),
-                    DeleteAction::make(),
+                    TaskResource::deleteAction(),
                 ]),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                    TaskResource::deleteBulkAction(),
                 ]),
             ]);
     }

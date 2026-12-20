@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Support\CurrentSource;
 use Carbon\CarbonImmutable;
 use Closure;
+use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -54,7 +55,9 @@ final readonly class ChangeEnrollment
             }
 
             $current = $run->step_id;
-            $change($row, $actor);
+            Context::scope(static function () use ($change, $row, $actor): void {
+                $change($row, $actor);
+            }, hidden: [self::class => $run->id]);
             $run->events()->create([
                 'workspace_id' => $workspace->id, 'step_id' => $current, 'event_key' => $key, 'intent' => $intent,
                 'actor_id' => $actor->id, 'source' => CurrentSource::get()->value, 'reason' => $event,

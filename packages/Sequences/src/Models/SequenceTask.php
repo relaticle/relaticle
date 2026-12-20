@@ -4,16 +4,42 @@ declare(strict_types=1);
 
 namespace Relaticle\Sequences\Models;
 
+use App\Enums\CustomAttributes\TaskField;
+use App\Models\CustomAttribute;
 use App\Models\Task;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Relaticle\CustomAttributes\Enums\OptionCategory;
 use Relaticle\Sequences\Models\Concerns\ScopedToWorkspace;
 
 #[Fillable(['workspace_id', 'run_id', 'step_id', 'task_id', 'closed_at', 'cancellation_pending'])]
 final class SequenceTask extends Model
 {
     use ScopedToWorkspace;
+
+    public static function lockForEdit(Task $task): ?self
+    {
+        $links = self::query()->where('workspace_id', $task->workspace_id)->where('task_id', $task->getKey());
+        $row = Enrollment::query()->whereIn('run_id', (clone $links)->select('run_id'))->lockForUpdate()->first();
+        if (! $row) {
+            return null;
+        }
+
+        $row->run()->lockForUpdate()->firstOrFail();
+
+        return $links->lockForUpdate()->firstOrFail();
+    }
+
+    public static function status(Task $task): ?OptionCategory
+    {
+        $status = CustomAttribute::query()->forEntity(Task::class)->where('code', TaskField::STATUS)->active()->with('options')->first();
+        if (! $status) {
+            return null;
+        }
+
+        return $status->options->firstWhere('id', $task->getCustomAttributeValue($status))?->settings->category;
+    }
 
     /** @return BelongsTo<Task, $this> */
     public function task(): BelongsTo

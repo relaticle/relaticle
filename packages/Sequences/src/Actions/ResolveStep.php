@@ -27,7 +27,7 @@ final readonly class ResolveStep
             $next = $steps[0] ?? null;
             $expiry = $outcome->result === 'expired' && CurrentSource::get() === CreationSource::SYSTEM
                 && $run->wake_at?->lessThanOrEqualTo(now()) && $row->expiryAt($step, $next)?->lessThanOrEqualTo(now());
-            $open = $run->state === 'open' && $run->expected_event === "resolve:$stepId";
+            $open = $run->state === 'open' && in_array($run->expected_event, ["resolve:$stepId", "outcome:$stepId"], true);
             if (! $open && (! $expiry || $run->state !== 'waiting')) {
                 throw ValidationException::withMessages(['stale' => __('sequences::work.stale')]);
             }
@@ -56,7 +56,7 @@ final readonly class ResolveStep
             }
             $run->transition('waiting', $due, stepId: $next->id);
             if (! User::query()->memberOf($actor->currentWorkspace)->whereKey($row->assignee($next))->exists()) {
-                $row->pauseForDeparture();
+                $row->pauseBySystem('departed');
             }
         }, $outcome->revision, attemptedAt: $outcome->attemptedAt);
     }

@@ -8,6 +8,7 @@ use App\Casts\AsCanonicalEmail;
 use App\Enums\CrmEntity;
 use App\Models\People;
 use App\Models\Scopes\WorkspaceScope;
+use App\Models\Task;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -51,6 +52,18 @@ final class Enrollment extends Model
         return $this->hasMany(SequenceTask::class, 'run_id', 'run_id');
     }
 
+    public function followsTarget(Task $task): bool
+    {
+        $relation = CrmEntity::from($this->target_type)->relationName();
+
+        return $task->{$relation}()->whereKey($this->target_id)->exists();
+    }
+
+    public function progressState(): string
+    {
+        return $this->run->expected_event === "outcome:{$this->run->step_id}" ? 'outcome_needed' : $this->run->state;
+    }
+
     public function assignee(Step $step): ?string
     {
         return $this->assignments[$step->id] ?? $step->assigneeId ?? $this->owner_id;
@@ -61,12 +74,12 @@ final class Enrollment extends Model
         return $step->canExpire() && $next instanceof Step ? $this->run->steps()->where('step_id', $next->id)->sole()->planned_at : null;
     }
 
-    public function pauseForDeparture(): void
+    public function pauseBySystem(string $reason): void
     {
         $this->run->transition('paused');
         $this->run->events()->create([
-            'workspace_id' => $this->workspace_id, 'step_id' => $this->run->step_id, 'event_key' => 'departed:'.Str::ulid(),
-            'source' => 'system', 'reason' => 'departed', 'occurred_at' => now(),
+            'workspace_id' => $this->workspace_id, 'step_id' => $this->run->step_id, 'event_key' => $reason.':'.Str::ulid(),
+            'source' => 'system', 'reason' => $reason, 'occurred_at' => now(),
         ]);
     }
 
@@ -116,9 +129,18 @@ final class Enrollment extends Model
         abort_unless($user->can('viewAny', Sequence::class), 403);
         $workspaceId = $user->currentWorkspace->id;
         $bound = static fn (Builder $query): Builder => $query->withoutGlobalScope(WorkspaceScope::class)->where($query->qualifyColumn('workspace_id'), $workspaceId);
-        $bound($query)->whereHasMorph('target', array_column(CrmEntity::linkable(), 'value'), $bound)
-            ->where(static fn (Builder $query): Builder => $query->whereNull('recipient_id')->orWhereHas('recipient', $bound))
-            ->whereHas('run', $bound);
+        $bound($query)->whereHas('run', $bound);
+        $query->withLiveTarget();
+    }
+
+    /** @param Builder<self> $query */
+    #[Scope]
+    protected function withLiveTarget(Builder $query): void
+    {
+        $bound = static fn (Builder $record): Builder => $record->withoutGlobalScope(WorkspaceScope::class)
+            ->whereColumn($record->qualifyColumn('workspace_id'), 'sequence_enrollments.workspace_id');
+        $query->whereHasMorph('target', array_column(CrmEntity::linkable(), 'value'), $bound)
+            ->where(static fn (Builder $query): Builder => $query->whereNull('recipient_id')->orWhereHas('recipient', $bound));
     }
 
     public function input(): EnrollmentInput

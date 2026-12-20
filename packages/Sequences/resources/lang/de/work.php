@@ -24,4 +24,6 @@ return [
     'stale' => 'Dieser Schritt hat sich geändert. Prüfe den aktuellen Verlauf.',
     'hold' => 'Prüfe den Zugriff auf den Arbeitsbereich, die verantwortliche und die zugewiesene Person, den Empfänger und die Aufgabeneinstellungen.',
     'pending' => 'Wir konnten diese Aufgabe nicht stornieren. Schließe sie manuell:',
+    'outcome_needed' => 'Erfasse das Ergebnis, um die Sequenz fortzusetzen.',
+    'repair' => 'Stelle die Aufgabe wieder her, öffne sie erneut und prüfe vor dem Fortsetzen den verknüpften Datensatz.',
 ];

@@ -7,11 +7,13 @@ namespace App\Mail;
 use App\Data\DigestRecord;
 use App\Data\DigestTaskItem;
 use App\Data\TaskDigest;
+use App\Enums\Notifications\NotificationChannel;
 use App\Enums\Notifications\NotificationType;
 use App\Filament\Pages\NotificationPreferences;
 use App\Filament\Resources\TaskResource;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Notifications\DigestService;
 use Filament\Support\Colors\Color;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -19,6 +21,7 @@ use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Mail\Mailables\Headers;
+use Illuminate\Mail\SentMessage;
 use Illuminate\Queue\Attributes\Backoff;
 use Illuminate\Queue\Attributes\Tries;
 use Illuminate\Queue\SerializesModels;
@@ -41,11 +44,28 @@ final class TaskDigestMail extends Mailable implements ShouldQueue
 
     private const int RECORD_NAME_LIMIT = 24;
 
+    private readonly string $localDate;
+
     public function __construct(
         public User $user,
         public Workspace $workspace,
         public TaskDigest $digest,
-    ) {}
+    ) {
+        $this->localDate = now($user->effectiveTimezone())->toDateString();
+    }
+
+    public function send(mixed $mailer): ?SentMessage
+    {
+        if ($this->localDate !== now($this->user->effectiveTimezone())->toDateString()
+            || ! $this->user->belongsToWorkspaceId($this->workspace->id)
+            || ! $this->user->wantsNotification(NotificationType::TaskDigest, NotificationChannel::Email)) {
+            return null;
+        }
+
+        $this->digest = resolve(DigestService::class)->forWorkspace($this->user, $this->workspace);
+
+        return $this->digest->isEmpty() ? null : parent::send($mailer);
+    }
 
     public function envelope(): Envelope
     {

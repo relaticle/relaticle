@@ -28,7 +28,7 @@ final readonly class PauseDepartedRuns
                         if ($row->owner_id !== $memberId && $row->assignee($row->remaining($row->definition())[0]) !== $memberId) {
                             return;
                         }
-                        $row->pauseForDeparture();
+                        $row->pauseBySystem('departed');
                     });
                 });
         });
