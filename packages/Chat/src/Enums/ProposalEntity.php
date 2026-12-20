@@ -340,6 +340,14 @@ enum ProposalEntity: string
         };
     }
 
+    public function receiptNoun(): string
+    {
+        return match ($this) {
+            self::Email => __('email to'),
+            self::Company, self::People, self::Opportunity, self::Task, self::Note, self::EmailDraft, self::EmailDraftSend, self::EmailDraftDelete, self::EmailCancel, self::EmailReschedule, self::EmailRetry, self::WorkspaceInvitation, self::CustomAttribute, self::SavedView, self::SampleData, self::WebAccess => $this->inlineName(),
+        };
+    }
+
     /** @return ?list<string> */
     public function receiptTarget(): ?array
     {
@@ -414,7 +422,7 @@ enum ProposalEntity: string
                     'other' => $entity->receiptMoved(2),
                 ],
                 'target' => $entity->receiptTarget(),
-                'noun' => $entity === self::Email ? __('email to') : $entity->inlineName(),
+                'noun' => $entity->receiptNoun(),
                 'plural' => ['one' => $entity->plural(1), 'other' => $entity->plural(2)],
                 'title' => $entity->titleLabel(),
                 'titleKey' => $entity->titleKey(),
