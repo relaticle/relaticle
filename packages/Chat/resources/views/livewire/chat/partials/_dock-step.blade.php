@@ -8,7 +8,6 @@
     $stepId = $step['id'];
     $entityIcon = \Relaticle\Chat\Support\RecordChipRenderer::iconPath($step['recordType'])
         ?? \Relaticle\Chat\Enums\ProposalEntity::tryFrom($step['entity_type'])?->iconPath();
-    $isDelete = $step['operation'] === 'delete';
     $verb = match ($step['operation']) {
         'update' => __('Update'),
         'delete' => __('Delete'),
@@ -48,53 +47,6 @@
     $leftOutRowsHere = $leftOutRowIndexes[$stepId] ?? [];
 
     $skipTitle = $step['operation'] !== 'update';
-    // The header or the row label already names the record; an uneditable row saying it again is noise.
-    $repeatsName = static fn (array $row, string $name): bool => ! isset($row['code']) && $name !== '' && ($row['value'] ?? null) === $name;
-    $singleRows = array_values(array_filter($step['fields'], static fn (array $row): bool => ! $repeatsName($row, $step['recordLabel'])));
-    // A value every record of the batch shares, before and after, is said once under the header.
-    $sharedRows = [];
-
-    if (in_array($step['operation'], ['create', 'update'], true) && count($step['items']) > 1) {
-        $shownAs = static fn (array $field): string => json_encode([$field['old'] ?? null, $field['new'] ?? $field['value'] ?? null, $field['values'] ?? null], JSON_THROW_ON_ERROR);
-
-        foreach ($step['items'][0]['fields'] as $candidate) {
-            $label = $candidate['label'] ?? '';
-
-            if ($label === '' || isset($candidate['group']) || $repeatsName($candidate, $step['items'][0]['label'])) {
-                continue;
-            }
-
-            $sharedEverywhere = collect($step['items'])->every(
-                fn (array $item): bool => collect($item['fields'])->contains(fn (array $field): bool => ($field['label'] ?? null) === $label && $shownAs($field) === $shownAs($candidate))
-            );
-
-            if ($sharedEverywhere) {
-                $sharedRows[$label] = $candidate;
-            }
-        }
-    }
-
-    $sharedChange = [];
-
-    if ($step['operation'] === 'update' && count($step['items']) > 1) {
-        foreach ($step['items'][0]['fields'] as $candidate) {
-            $label = $candidate['label'] ?? '';
-            $new = $candidate['new'] ?? null;
-
-            if ($label === '' || isset($sharedRows[$label]) || in_array($new, [null, ''], true)) {
-                continue;
-            }
-
-            $sharedEverywhere = collect($step['items'])->every(
-                fn (array $item): bool => collect($item['fields'])->contains(fn (array $field): bool => ($field['label'] ?? null) === $label && ($field['new'] ?? null) === $new)
-            );
-
-            if ($sharedEverywhere) {
-                $sharedChange[$label] = $new;
-            }
-        }
-    }
-
     $groupOf = fn (array $item): string => (string) (collect($item['fields'])->first(fn (array $field): bool => isset($field['group']))['group'] ?? '');
     $itemGroups = $step['isBatch'] ? collect($step['items'])->groupBy($groupOf)->all() : [];
     $showsGroups = array_keys($itemGroups) !== [''] && $itemGroups !== [];
@@ -137,18 +89,10 @@
                         <span @class(['font-semibold', 'text-gray-900 dark:text-white' => ! $isOut])>{{ $lineName }}</span>
                     </span>
 
-                    @if ($sharedChange !== [] && ! $isOut)
-                        <span class="block text-xs leading-5 text-gray-500 dark:text-gray-400">
-                            @foreach ($sharedChange as $label => $new)
-                                {{ __(':field to :value', ['field' => $label, 'value' => $new]) }}@unless ($loop->last) &middot; @endunless
-                            @endforeach
-                        </span>
-                    @endif
-
-                    @if ($sharedRows !== [] && ! $isOut)
+                    @if ($step['sharedRows'] !== [] && ! $isOut)
                         <span class="block pt-0.5" data-proposal-shared-values>
                             @include('chat::livewire.chat.partials._dock-line-values', [
-                                'fields' => array_values($sharedRows),
+                                'fields' => $step['sharedRows'],
                                 'stepId' => $stepId,
                                 'titleKey' => $step['titleKey'],
                                 'titleLabels' => $step['titleLabels'],
@@ -241,11 +185,7 @@
                                     $rowIndex = $item['index'];
                                     $rowOut = in_array($rowIndex, $leftOutRowsHere, true);
                                     $linkedFrom = $linkedRows[$stepId][$rowIndex] ?? null;
-                                    $rowFields = array_values(array_map(
-                                        static fn (array $field): array => isset($sharedChange[$field['label'] ?? '']) ? array_diff_key($field, ['new' => true, 'values' => true]) : $field,
-                                        array_filter($item['fields'], static fn (array $field): bool => ! isset($field['group']) && ! isset($sharedRows[$field['label'] ?? '']) && ! $repeatsName($field, $item['label'])),
-                                    ));
-                                    $showsValues = ! $rowOut && $rowFields !== [];
+                                    $showsValues = ! $rowOut && $item['rowFields'] !== [];
                                 @endphp
 
                                 <div class="group/row" wire:key="batch-item-{{ $stepId }}-{{ $rowIndex }}">
@@ -263,7 +203,7 @@
                                             @if ($showsValues)
                                                 <div class="min-w-0 max-w-full text-sm">
                                                     @include('chat::livewire.chat.partials._dock-line-values', [
-                                                        'fields' => $rowFields,
+                                                        'fields' => $item['rowFields'],
                                                         'stepId' => $stepId,
                                                         'titleKey' => $step['titleKey'],
                                                         'titleLabels' => $step['titleLabels'],
@@ -316,7 +256,7 @@
             @elseif ($isPlan)
                 <div class="pb-2.5 pe-3 ps-[3.125rem] text-sm">
                     @include('chat::livewire.chat.partials._dock-line-values', [
-                        'fields' => $isDelete ? array_values(array_filter($step['fields'], static fn (array $row): bool => ! $repeatsName($row, $lineName))) : $step['fields'],
+                        'fields' => $step['planRows'],
                         'stepId' => $stepId,
                         'titleKey' => $step['titleKey'],
                         'titleLabels' => $step['titleLabels'],
@@ -328,9 +268,9 @@
                         'muted' => true,
                     ])
                 </div>
-            @elseif ($singleRows !== [])
+            @elseif ($step['singleRows'] !== [])
                 <div class="pb-2 pe-2 ps-[3.125rem]">
-                    @foreach ($singleRows as $row)
+                    @foreach ($step['singleRows'] as $row)
                         <div data-proposal-field-row>
                             @include('chat::livewire.chat.partials._dock-field', [
                                 'row' => $row,
