@@ -1,4 +1,4 @@
-{{-- One field row of a receipt or a record card, drawn like the pending card's _dock-field and _dock-value.
+{{-- One field row of a record card, drawn like the pending card's _dock-field and _dock-value.
      Expects the Alpine scope var `field`: {label, value?|new?, old?, type?, values?, icon?, attribute_icon?} --}}
 <div class="chat-field">
     <span class="chat-field-label">

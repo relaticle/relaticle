@@ -1,7 +1,5 @@
-{{-- One wrapped row of an opened receipt's values, drawn like the pending card's _dock-line-values.
-
-     Expects $fields (an Alpine expression for the rows), $excluded (an expression for the left-out codes) and
-     optionally $muted (values under a record's name). Needs `action` in the Alpine scope. --}}
+{{-- An opened receipt's values, drawn by _dock-line-values' rules so a decided card reads like the pending one.
+     Takes Alpine expressions: $fields, $excluded, and optionally $item and $muted. --}}
 @php
     $valueTone = ($muted ?? false) ? 'text-gray-600 dark:text-gray-300' : 'text-gray-900 dark:text-white';
     $leftOutLabel = \Relaticle\Chat\Enums\ProposalOutcome::LeftOut->label();

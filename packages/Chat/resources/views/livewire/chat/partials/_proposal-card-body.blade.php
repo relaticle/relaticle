@@ -39,9 +39,7 @@
     </div>
 </template>
 
-{{-- An undecided step of a part-decided plan: the same line as a decided one,
-     drawn quieter, because its decision is still open in the dock below. The
-     receipt says once, after its lines, that these steps are waiting. --}}
+{{-- An undecided step of a part-decided plan, drawn quieter because its decision is still open in the dock below. --}}
 <template x-if="action.status === 'pending' && ! hasItemResults(action)">
     <div class="chat-line text-gray-500 dark:text-gray-400" data-proposal-waiting>
         <span class="flex min-w-0 items-center gap-1.5">
@@ -63,11 +61,8 @@
 
 <template x-for="line in receiptLines(action, group)" :key="line.key">
     <div x-data="{ open: false }" x-id="['receipt-details']" :data-outcome="line.outcome" data-proposal-line>
-        {{-- The whole line is the disclosure when it has values to open, because
-             expanding is the safe, reversible read and it deserves the row-sized
-             target. The toggle is a real <button> stretched over the row; the
-             row's contents ignore the pointer, so only the record chip and
-             "Propose again" take it back. --}}
+        {{-- Expanding is the safe, reversible read, so it gets the row-sized target. Only the record chip and
+             "Propose again" take the pointer back from the stretched button. --}}
         <div
             class="chat-line group relative transition-colors"
             :class="[
