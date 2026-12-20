@@ -792,6 +792,17 @@ it('titles and links the follow-up proposals so rela asks for nothing', function
         ->toContain('titled "Follow up with <company name>"');
 });
 
+it('has rela propose one follow-up task per recent mailbox company, once per conversation', function (): void {
+    expect(resolve(CrmAssistant::class)->staticInstructions())
+        ->toContain('"creation_source": {"$in": ["mailbox"]}')
+        ->toContain('`sort: "-last_email_at"` and `per_page: 5`')
+        ->toContain('titled "Follow up with <company name>"')
+        ->toContain('the next business day at 09:00 in their timezone')
+        ->toContain('when the members line is 1, the current user\'s id in `assignee_ids`')
+        ->toContain('Propose no opportunity.')
+        ->toContain('Propose them once per conversation, whatever was decided: when an earlier turn here already proposed follow-up tasks, offer to show the companies their mailbox synced instead.');
+});
+
 it('has the greeting read the mailbox and arrived lines and the data arrived turn offer to pick', function (): void {
     $greeting = MessageOrigin::Greeting->directive();
     $arrived = MessageOrigin::DataArrived->directive();
