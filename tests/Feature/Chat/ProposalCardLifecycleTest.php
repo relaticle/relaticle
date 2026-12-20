@@ -6,6 +6,7 @@ use App\Actions\CustomAttributes\CreateCustomAttribute;
 use App\Actions\Opportunity\UpdateOpportunity;
 use App\Features\OnboardSeed;
 use App\Models\Company;
+use App\Models\CustomAttribute;
 use App\Models\Opportunity;
 use App\Models\Task;
 use App\Models\User;
@@ -26,6 +27,7 @@ use Relaticle\Chat\Services\PendingActionService;
 use Relaticle\Chat\Support\RecordChipRenderer;
 use Relaticle\Chat\Support\RecordReferenceResolver;
 use Relaticle\Chat\Tools\Opportunity\UpdateOpportunityTool;
+use Relaticle\Chat\Tools\People\CreatePersonTool;
 use Relaticle\Chat\Tools\Task\CreateTaskTool;
 use Relaticle\Chat\Tools\Task\DeleteTaskTool;
 use Relaticle\Chat\Tools\Task\UpdateTaskTool;
@@ -559,6 +561,26 @@ it('says a change every updated record shares once, never again on its rows', fu
         ->and(Str::after($html, 'data-proposal-batch-row'))->not->toContain('High');
 });
 
+it('keeps a custom attribute named like a built-in row on every row when only the built-in value is shared', function (): void {
+    CustomAttribute::factory()->create(['tenant_id' => $this->workspace->getKey(), 'entity_type' => 'people', 'code' => 'company_alias', 'name' => 'Company', 'type' => 'text']);
+    $company = Company::factory()->for($this->workspace)->create(['name' => 'Acme']);
+    $conversationId = startConversationFor($this->user);
+
+    resolve(CreatePersonTool::class)
+        ->setConversationId($conversationId)
+        ->setTurnId((string) Str::ulid())
+        ->handle(new Request(['records' => [
+            ['name' => 'Jane Doe', 'company_id' => (string) $company->getKey(), 'custom_attributes' => ['company_alias' => 'Acme East']],
+            ['name' => 'John Roe', 'company_id' => (string) $company->getKey(), 'custom_attributes' => ['company_alias' => 'Acme West']],
+        ]]));
+
+    $html = openedProposalHtml(PendingAction::query()->where('conversation_id', $conversationId)->sole());
+
+    expect(sharedHeaderOf($html))->toContain('Acme')
+        ->and(Str::after($html, 'data-proposal-batch-row'))->toContain('Acme East')
+        ->and(Str::after($html, 'data-proposal-batch-row'))->toContain('Acme West');
+});
+
 it('words a delete as the count it deletes and gives it no shortcut', function (): void {
     $tasks = Task::factory()->count(2)->for($this->workspace)->create();
     app(DeleteTaskTool::class)->handle(new Request(['ids' => $tasks->pluck('id')->all()]));
@@ -840,6 +862,20 @@ function startConversationFor(User $user): string
     ]);
 
     return $conversationId;
+}
+
+function openedProposalHtml(PendingAction $step): string
+{
+    return Livewire::test(ProposalCard::class, ['context' => 'conversation'])
+        ->dispatch('proposal:set-active', id: $step->getKey(), context: 'conversation')
+        ->html();
+}
+
+function sharedHeaderOf(string $html): string
+{
+    expect($html)->toContain('data-proposal-shared-values');
+
+    return Str::before(Str::after($html, 'data-proposal-shared-values'), 'data-proposal-batch-row');
 }
 
 /** @param  list<string>  $titles */

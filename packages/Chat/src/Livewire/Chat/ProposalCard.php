@@ -829,7 +829,8 @@ final class ProposalCard extends BaseLivewireComponent
      */
     private static function rowKey(array $row): ?string
     {
-        $key = $row['label'] ?? null;
+        // A custom attribute may carry a built-in row's label, so only its code tells the two apart.
+        $key = $row['code'] ?? $row['label'] ?? null;
 
         return is_string($key) && $key !== '' ? $key : null;
     }
