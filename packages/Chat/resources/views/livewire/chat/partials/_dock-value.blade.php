@@ -86,6 +86,7 @@
                             @if ($part['isNew'])
                                 <span class="chat-chip chat-chip-new" data-proposal-ref>
                                     <span class="truncate">{{ $part['text'] }}</span>
+                                    <span class="font-normal opacity-75" aria-hidden="true">&middot;</span>
                                     <span class="font-normal opacity-80">{{ __('new') }}</span>
                                 </span>
                             @else

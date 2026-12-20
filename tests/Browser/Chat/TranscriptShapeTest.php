@@ -504,6 +504,7 @@ it('styles inline code and tables in a reply with the chat prose classes', funct
                 codeBackground: getComputedStyle(code).backgroundColor,
                 firstChildMarginTop: getComputedStyle(prose.firstElementChild).marginTop,
                 cellPaddingLeft: getComputedStyle(bubble.querySelector('td')).paddingLeft,
+                secondCellPaddingLeft: getComputedStyle(bubble.querySelector('td:nth-child(2)')).paddingLeft,
                 blockCodeBackground: getComputedStyle(blockCode).backgroundColor,
             };
 
@@ -518,7 +519,8 @@ it('styles inline code and tables in a reply with the chat prose classes', funct
     expect($styles['codeBefore'])->toBe('none')
         ->and($styles['codeBackground'])->not->toBe('rgba(0, 0, 0, 0)')
         ->and($styles['firstChildMarginTop'])->toBe('0px')
-        ->and($styles['cellPaddingLeft'])->toBe('8px')
+        ->and($styles['cellPaddingLeft'])->toBe('0px')
+        ->and($styles['secondCellPaddingLeft'])->toBe('8px')
         ->and($styles['blockCodeBackground'])->toBe('rgba(0, 0, 0, 0)')
         ->and($styles['darkBlockBackground'])->not->toBe($styles['darkPageBackground']);
 });

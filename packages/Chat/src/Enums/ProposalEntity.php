@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Relaticle\Chat\Enums;
 
 use App\Enums\CrmEntity;
+use App\Support\IconPath;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Str;
 
@@ -31,6 +32,28 @@ enum ProposalEntity: string
     public function inlineName(): string
     {
         return __("enums/proposal-entity.noun.{$this->value}");
+    }
+
+    public function icon(): string
+    {
+        return match ($this) {
+            self::Company => CrmEntity::Company->icon(),
+            self::People => CrmEntity::People->icon(),
+            self::Opportunity => CrmEntity::Opportunity->icon(),
+            self::Task => CrmEntity::Task->icon(),
+            self::Note => CrmEntity::Note->icon(),
+            self::Email, self::EmailDraft, self::EmailDraftSend, self::EmailDraftDelete, self::EmailCancel, self::EmailReschedule, self::EmailRetry => 'lucide-mail',
+            self::WorkspaceInvitation => 'lucide-user-plus',
+            self::CustomAttribute => 'lucide-sliders-horizontal',
+            self::SavedView => 'lucide-layout-grid',
+            self::SampleData => 'lucide-database',
+            self::WebAccess => 'lucide-globe',
+        };
+    }
+
+    public function iconPath(): string
+    {
+        return IconPath::for($this->icon());
     }
 
     public function createLabel(): string

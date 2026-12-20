@@ -354,12 +354,15 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
     },
 
     formatDaySeparator(iso) {
+        if (!iso) return null;
+        const parsed = new Date(iso);
+        if (Number.isNaN(parsed.getTime())) return null;
         const now = new Date();
         if (this.sameCalendarDay(iso, now)) return todayLabel;
         const yesterday = new Date(now);
         yesterday.setDate(yesterday.getDate() - 1);
         if (this.sameCalendarDay(iso, yesterday)) return yesterdayLabel;
-        return new Date(iso).toLocaleDateString(document.documentElement.lang || undefined, { month: 'long', day: 'numeric', year: 'numeric' });
+        return parsed.toLocaleDateString(document.documentElement.lang || undefined, { month: 'long', day: 'numeric', year: 'numeric' });
     },
 
     // Per-message render decorations, keyed by position in `messages`.
@@ -379,7 +382,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
             && this.minutesBetween(prev.created_at, msg.created_at) < GROUPING_GAP_MINUTES
             && !(Array.isArray(prev.pending_actions) && prev.pending_actions.length > 0);
 
-        const daySeparator = (prev && !this.sameCalendarDay(prev.created_at, msg.created_at))
+        const daySeparator = (prev && prev.created_at && msg.created_at && !this.sameCalendarDay(prev.created_at, msg.created_at))
             ? this.formatDaySeparator(msg.created_at)
             : null;
 
@@ -1270,11 +1273,12 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
             const button = document.createElement('button');
             button.type = 'button';
             button.dataset.codeCopy = '';
-            button.className = 'absolute end-1.5 top-1.5 inline-flex h-7 w-7 items-center justify-center rounded-md text-gray-400 transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500';
+            button.className = 'chat-icon-button absolute end-1.5 top-1.5 bg-[var(--surface-subtle-bg)]/85 backdrop-blur-xs dark:bg-gray-950/85';
             this.showCodeCopyState(button, false);
             button.addEventListener('click', () => this.copyCode(pre, button));
 
-            pre.classList.add('relative', 'pe-10');
+            pre.classList.add('relative');
+            pre.querySelector('code')?.classList.add('pe-10');
             pre.append(button);
         });
     },

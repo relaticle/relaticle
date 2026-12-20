@@ -195,7 +195,7 @@ it('paints persisted read results as a real table and card, and drops an unknown
     // the CORE column instead of the first one, and the column the row holds
     // no value for renders empty rather than throwing.
     expect($shape['linkedCellIndex'])->toBe(1)
-        ->and($shape['cells'])->toBe(['Referral', 'Acme Corporation', ''])
+        ->and($shape['cells'])->toBe(['Referral', 'Acme Corporation', "\u{2014}"])
         ->and($shape['tableChipCount'])->toBe(1)
         ->and($shape['tableChipHref'])->toBe('/r/company/01ACME')
         ->and($shape['tableChipType'])->toBe('company')

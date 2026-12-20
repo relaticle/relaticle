@@ -6,7 +6,8 @@
      never writes anything the user was not shown. --}}
 @php
     $stepId = $step['id'];
-    $entityIcon = \Relaticle\Chat\Support\RecordChipRenderer::iconPath($step['recordType']);
+    $entityIcon = \Relaticle\Chat\Support\RecordChipRenderer::iconPath($step['recordType'])
+        ?? \Relaticle\Chat\Enums\ProposalEntity::tryFrom($step['entity_type'])?->iconPath();
     $isDelete = $step['operation'] === 'delete';
     $verb = match ($step['operation']) {
         'update' => __('Update'),
@@ -114,13 +115,12 @@
                 @if ($entityIcon)
                     <span
                         @class([
-                            'mt-px flex h-6 w-6 shrink-0 items-center justify-center rounded-md',
-                            'bg-red-50 text-red-600 dark:bg-red-400/10 dark:text-red-400' => $step['deletes'],
-                            'bg-gray-100 text-gray-500 dark:bg-white/10 dark:text-gray-400' => ! $step['deletes'],
+                            'chat-block-icon mt-px',
+                            'chat-block-icon-danger' => $step['deletes'],
                         ])
                         aria-hidden="true"
                     >
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="h-3.5 w-3.5" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="{{ $entityIcon }}" />
                         </svg>
                     </span>
@@ -178,8 +178,8 @@
                     wire:loading.attr="disabled"
                     @disabled($editingFieldCode !== null)
                     @class([
-                        'chat-icon-button size-8 [&>svg]:size-4' => ! $isLeftOut,
-                        'chat-link inline-flex min-h-8 shrink-0 items-center px-1.5 text-xs text-primary-600 dark:text-primary-400' => $isLeftOut,
+                        'chat-icon-button -mt-1 size-8 [&>svg]:size-4' => ! $isLeftOut,
+                        'chat-link -mt-1 inline-flex min-h-8 shrink-0 items-center px-1.5 text-xs text-primary-600 dark:text-primary-400' => $isLeftOut,
                     ])
                     aria-label="{{ $isLeftOut ? __('Keep :name', ['name' => $lineName]) : __('Leave out :name', ['name' => $lineName]) }}"
                 >
@@ -227,15 +227,15 @@
 
         @if (! $isOut)
             @if ($step['isBatch'])
-                <div class="pb-2 pe-2 ps-[3.125rem]">
+                <div class="pb-2 pe-4 ps-[3.125rem]">
                     @foreach ($showsGroups ? $itemGroups : ['' => $step['items']] as $group => $groupItems)
                         @if ($group !== '')
                             <p class="pb-0.5 pt-1.5 text-xs font-medium text-gray-500 dark:text-gray-400" data-proposal-batch-group>
-                                {{ $group }} <span class="font-normal text-gray-500 dark:text-gray-400">&middot; {{ count($groupItems) }}</span>
+                                {{ $group }} <span class="font-normal tabular-nums text-gray-500 dark:text-gray-400">&middot; {{ count($groupItems) }}</span>
                             </p>
                         @endif
 
-                        <div class="divide-y divide-gray-100 dark:divide-white/5">
+                        <div class="divide-y divide-[var(--border-subtle)]">
                             @foreach ($groupItems as $item)
                                 @php
                                     $rowIndex = $item['index'];

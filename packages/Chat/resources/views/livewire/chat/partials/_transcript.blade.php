@@ -14,7 +14,7 @@
     x-on:scroll.passive="trackScrollPosition()"
     {{-- Keep sr-only descendants inside the transcript scroll container.
          Otherwise, their static positions can inflate the page height. --}}
-    class="relative flex-1 overflow-y-auto px-4 py-6"
+    class="relative flex-1 overflow-y-auto px-4 pt-6 pb-7"
 >
     <template x-if="messages.length === 0 && !isStreaming">
         <div class="flex h-full items-center justify-center px-6">
@@ -32,7 +32,7 @@
                     $isSidePanel = ($context ?? 'conversation') === 'side-panel';
                 @endphp
                 <p
-                    class="mt-1 text-sm text-gray-500 dark:text-gray-400"
+                    class="mt-1 text-balance text-sm text-gray-500 dark:text-gray-400"
                     data-chat-empty-greeting
                     @if ($isSidePanel) x-text="pageContext ? @js($recordGreeting) : @js($generalGreeting)" @endif
                 >{{ $isSidePanel && filled($pageContextType) && filled($pageContextId) ? $recordGreeting : $generalGreeting }}</p>
@@ -87,7 +87,7 @@
                     type="button"
                     x-on:click="loadEarlier()"
                     :disabled="loadingEarlier"
-                    class="chat-button rounded-full border border-[var(--surface-card-border)] bg-[var(--surface-card-bg)] disabled:cursor-wait"
+                    class="chat-button chat-button-secondary rounded-full disabled:cursor-wait"
                 >
                     <x-lucide-refresh-cw x-show="loadingEarlier" x-cloak class="h-3 w-3 motion-safe:animate-spin" aria-hidden="true" />
                     <span x-text="loadingEarlier ? @js(__('Loading earlier messages…')) : @js(__('Load earlier messages'))"></span>
@@ -253,7 +253,7 @@
                                     </div>
                                     <div class="mt-2 flex items-center justify-between gap-2">
                                         <span
-                                            class="text-[length:var(--text-micro)]"
+                                            class="text-[length:var(--text-micro)] tabular-nums"
                                             :class="{
                                                 'text-gray-500 dark:text-gray-400': (msg.editText || '').length <= 4900,
                                                 'text-amber-600 dark:text-amber-400': (msg.editText || '').length > 4900 && (msg.editText || '').length <= 5000,
@@ -292,8 +292,8 @@
                                     <x-chat::icon-button
                                         data-copy-button
                                         x-on:click="copyMessage(msg)"
-                                        ::aria-label="copiedKey === msg.clientKey ? @js(__('Copied')) : @js(__('Copy message'))"
-                                        ::title="copiedKey === msg.clientKey ? @js(__('Copied')) : @js(__('Copy message'))"
+                                        ::aria-label="copyButtonLabel(msg)"
+                                        ::title="copyButtonLabel(msg)"
                                     >
                                         <x-lucide-check x-show="copiedKey === msg.clientKey" x-cloak class="text-green-600 dark:text-green-400" aria-hidden="true" />
                                         <x-lucide-copy x-show="copiedKey !== msg.clientKey" aria-hidden="true" />
@@ -453,8 +453,8 @@
                                 <x-chat::icon-button
                                     data-copy-button
                                     x-on:click="copyMessage(msg)"
-                                    ::aria-label="copiedKey === msg.clientKey ? @js(__('Copied')) : @js(__('Copy message'))"
-                                    ::title="copiedKey === msg.clientKey ? @js(__('Copied')) : @js(__('Copy message'))"
+                                    ::aria-label="copyButtonLabel(msg)"
+                                    ::title="copyButtonLabel(msg)"
                                 >
                                     <x-lucide-check x-show="copiedKey === msg.clientKey" x-cloak class="text-green-600 dark:text-green-400" aria-hidden="true" />
                                     <x-lucide-copy x-show="copiedKey !== msg.clientKey" aria-hidden="true" />
@@ -563,7 +563,7 @@
              assistant's text will land --}}
         <template x-if="showThinkingIndicator()">
             <div class="flex justify-start" aria-label="{{ __('Assistant is thinking') }}" role="status">
-                <div data-chat-loading-indicator class="flex items-center gap-2 py-2 text-sm text-gray-600 dark:text-gray-300">
+                <div data-chat-loading-indicator class="flex items-center gap-2 py-2 text-xs text-gray-600 dark:text-gray-300">
                     <span class="h-1.5 w-1.5 rounded-full bg-gray-400 motion-safe:animate-pulse dark:bg-gray-500" aria-hidden="true"></span>
                     <span data-chat-loading-label x-text="pendingLabel"></span>
                 </div>
@@ -661,7 +661,7 @@
          cannot find when they want it. At the bottom there is nowhere to go, so
          it hides rather than sitting there dead. x-show, not x-if, so it fades
          both ways instead of popping in and out of the DOM on every scroll. --}}
-    <div class="sticky bottom-2 z-20 flex h-0 items-end justify-center">
+    <div class="sticky bottom-3 z-20 flex h-0 items-end justify-center">
         <button
             type="button"
             {{-- The panel ships no `[x-cloak]` rule, so the pre-Alpine hidden
@@ -671,8 +671,7 @@
             x-on:click="jumpToLatest()"
             aria-label="{{ __('Scroll to latest messages') }}"
             title="{{ __('Scroll to latest messages') }}"
-            {{-- Solid block surface: it floats over the transcript, and a translucent one let the bubble beneath read through. --}}
-            class="chat-icon-button size-8 rounded-full border border-[var(--surface-block-border)] bg-[var(--surface-block-bg)] text-gray-600 shadow-md hover:bg-[var(--surface-block-bg)] hover:text-gray-900 dark:text-gray-300 dark:hover:text-white [&>svg]:size-4"
+            class="chat-icon-button size-8 rounded-full border border-[var(--border-default)] bg-[var(--surface-elevated-bg)] text-gray-600 shadow-[var(--shadow-popover)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-elevated-bg)] hover:text-gray-900 dark:text-gray-300 dark:hover:text-white [&>svg]:size-4"
             x-transition:enter="motion-safe:transition motion-safe:ease-out motion-safe:duration-150"
             x-transition:enter-start="motion-safe:opacity-0 motion-safe:translate-y-1"
             x-transition:enter-end="motion-safe:opacity-100 motion-safe:translate-y-0"

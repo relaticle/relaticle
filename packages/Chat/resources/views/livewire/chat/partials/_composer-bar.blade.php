@@ -28,7 +28,7 @@
 
 <div
     data-chat-composer
-    class="relative rounded-chat-bubble border border-[var(--surface-input-border)] bg-white shadow-xs transition-colors duration-150 focus-within:border-gray-300 dark:bg-gray-900 dark:focus-within:border-white/20"
+    class="relative rounded-chat-bubble border border-[var(--border-default)] bg-[var(--surface-elevated-bg)] shadow-[var(--shadow-card)] transition-colors duration-150 focus-within:border-[var(--border-strong)]"
 >
     {{-- wire:ignore: TipTap mounts into this node imperatively; without it
          Livewire's morphdom wipes the editor on every chat-interface re-render
@@ -101,7 +101,7 @@
                     'text-amber-600 dark:text-amber-400': text.length > 4900 && text.length <= 5000,
                     'text-red-600 dark:text-red-400': text.length > 5000,
                 }"
-                class="text-[length:var(--text-micro)]"
+                class="text-[length:var(--text-micro)] tabular-nums"
                 aria-live="polite"
             ></span>
 
@@ -201,9 +201,7 @@
                     class="chat-composer-button bg-gray-900 text-white hover:bg-gray-700 dark:bg-gray-200 dark:text-gray-900 dark:hover:bg-gray-300"
                     aria-label="{{ __('Stop generation') }}"
                 >
-                    <svg class="h-3 w-3" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                        <rect x="6" y="6" width="12" height="12" rx="2"/>
-                    </svg>
+                    <x-lucide-square class="size-3 fill-current" aria-hidden="true" />
                 </button>
             @endif
         </div>

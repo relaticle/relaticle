@@ -13,9 +13,11 @@ use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Str;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
+use Relaticle\Chat\Enums\ProposalEntity;
 use Relaticle\Chat\Enums\ResponseFormat;
 use Relaticle\Chat\Services\Tools\CustomAttributesDisplayFormatter;
 use Relaticle\Chat\Services\Tools\DisplayFieldSelector;
+use Relaticle\Chat\Support\AttributeIcon;
 use Relaticle\Chat\Support\LongTextForModel;
 use Relaticle\Chat\Support\RecordReferenceResolver;
 use Relaticle\Chat\Tools\Concerns\LocalisesDatetimes;
@@ -184,6 +186,12 @@ abstract class BaseReadShowTool implements Tool
             $user->effectiveTimezone(),
         );
 
+        $limited = array_slice($rows, 0, self::CARD_FIELD_LIMIT);
+        $proposalEntity = ProposalEntity::tryFrom($this->citationType());
+        $annotated = $proposalEntity instanceof ProposalEntity
+            ? resolve(AttributeIcon::class)->rows($proposalEntity, (string) $user->currentWorkspace->getKey(), $limited)
+            : $limited;
+
         return [
             'block' => 'record_card',
             'title' => $this->cardTitle($model),
@@ -197,6 +205,10 @@ abstract class BaseReadShowTool implements Tool
                         'type' => $row['type'],
                     ];
 
+                    if (isset($row[AttributeIcon::KEY])) {
+                        $field[AttributeIcon::KEY] = $row[AttributeIcon::KEY];
+                    }
+
                     // Choice and link fields carry their members as a list so the
                     // card paints real chips and real hrefs rather than splitting
                     // the joined string back apart in the browser.
@@ -206,7 +218,7 @@ abstract class BaseReadShowTool implements Tool
 
                     return $field;
                 },
-                array_slice($rows, 0, self::CARD_FIELD_LIMIT),
+                $annotated,
             ),
         ];
     }

@@ -238,13 +238,13 @@
 
         {{-- Panel Content --}}
         <div
-            class="flex flex-1 flex-col overflow-hidden border-l border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900"
-            :class="{ 'shadow-xl': !docked }"
+            class="flex flex-1 flex-col overflow-hidden border-l border-[var(--border-default)] bg-[var(--surface-page-bg)]"
+            :class="{ 'shadow-[var(--shadow-dialog)]': !docked }"
         >
             {{-- Panel Header --}}
-            <div class="flex items-center justify-between gap-2 border-b border-gray-200 px-4 py-3 max-sm:py-1.5 dark:border-gray-700">
+            <div class="flex h-(--topbar-height) shrink-0 items-center justify-between gap-2 border-b border-[var(--border-default)] px-4 max-sm:h-auto max-sm:py-1.5">
                 <div class="flex min-w-0 items-center gap-2">
-                    <x-lucide-messages-square class="h-5 w-5 shrink-0 text-primary-600 dark:text-primary-400" />
+                    <x-lucide-messages-square class="size-4 shrink-0 text-primary-600 dark:text-primary-400" />
                     <h3 class="truncate text-sm font-semibold text-gray-900 dark:text-white">{{ config('chat.assistant_name') }}</h3>
                 </div>
 
@@ -260,7 +260,7 @@
                             class="chat-icon-button max-sm:size-11"
                             :class="{ 'bg-[var(--surface-control-hover-bg)] text-gray-700 dark:text-gray-200': historyOpen }"
                         >
-                            <x-lucide-rotate-ccw-clock class="h-4 w-4" aria-hidden="true" />
+                            <x-lucide-rotate-ccw-clock class="size-4" aria-hidden="true" />
                         </button>
 
                         <div
@@ -271,10 +271,10 @@
                             x-transition:enter-end="motion-safe:opacity-100 motion-safe:scale-100"
                             role="dialog"
                             aria-label="{{ __('Chat history') }}"
-                            class="absolute end-0 z-20 mt-1.5 w-80 max-w-[calc(100vw-2rem)] max-sm:inset-x-2 max-sm:w-auto origin-top-right overflow-hidden rounded-menu border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-900"
+                            class="chat-menu-panel absolute end-0 z-20 mt-1.5 w-80 max-w-[calc(100vw-2rem)] origin-top-right overflow-hidden p-0 max-sm:inset-x-2 max-sm:w-auto"
                         >
-                            <div class="flex items-center gap-2 border-b border-gray-200 px-3 py-2 dark:border-gray-700">
-                                <x-lucide-search class="h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
+                            <div class="flex items-center gap-2 border-b border-[var(--border-subtle)] px-3 py-2">
+                                <x-lucide-search class="size-4 shrink-0 text-gray-400" aria-hidden="true" />
                                 <input
                                     x-ref="historySearch"
                                     x-model="historySearch"
@@ -290,7 +290,7 @@
                                     title="{{ __('New chat') }}"
                                     class="chat-icon-button hover:text-primary-600 dark:hover:text-primary-400"
                                 >
-                                    <x-lucide-plus class="h-4 w-4" aria-hidden="true" />
+                                    <x-lucide-plus class="size-4" aria-hidden="true" />
                                 </button>
                             </div>
 
@@ -320,7 +320,7 @@
                                         :class="{ 'bg-[var(--surface-row-hover-bg)] font-medium': item.id === currentConversationId }"
                                         :aria-current="item.id === currentConversationId ? 'true' : null"
                                     >
-                                        <x-lucide-message-square class="h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
+                                        <x-lucide-message-square class="size-4 shrink-0 text-gray-400" aria-hidden="true" />
                                         <span class="truncate" x-text="item.title || @js(__('Untitled chat'))" :title="item.title || @js(__('Untitled chat'))"></span>
                                     </button>
                                 </template>
@@ -339,7 +339,7 @@
                             class="chat-icon-button max-sm:size-11"
                             :class="{ 'bg-[var(--surface-control-hover-bg)] text-gray-700 dark:text-gray-200': menuOpen }"
                         >
-                            <x-lucide-ellipsis-vertical class="h-4 w-4" aria-hidden="true" />
+                            <x-lucide-ellipsis-vertical class="size-4" aria-hidden="true" />
                         </button>
 
                         <div
@@ -350,7 +350,7 @@
                             x-transition:enter-end="motion-safe:opacity-100 motion-safe:scale-100"
                             role="menu"
                             aria-label="{{ __('Chat actions') }}"
-                            class="absolute end-0 z-20 mt-1.5 w-56 origin-top-right overflow-hidden rounded-menu border border-gray-200 bg-white p-1 shadow-lg dark:border-gray-700 dark:bg-gray-900"
+                            class="chat-menu-panel absolute end-0 z-20 mt-1.5 w-56 origin-top-right overflow-hidden"
                         >
                             <button
                                 type="button"
@@ -359,7 +359,7 @@
                                 x-show="fullPageUrl()"
                                 class="chat-menu-row gap-2.5"
                             >
-                                <x-lucide-maximize-2 class="h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
+                                <x-lucide-maximize-2 class="size-4 shrink-0 text-gray-400" aria-hidden="true" />
                                 {{ __('Open in full page') }}
                             </button>
 
@@ -370,11 +370,11 @@
                                 x-show="currentConversationId"
                                 class="chat-menu-row gap-2.5"
                             >
-                                <x-lucide-copy class="h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
+                                <x-lucide-copy class="size-4 shrink-0 text-gray-400" aria-hidden="true" />
                                 <span x-text="copied ? @js(__('Copied!')) : @js(__('Copy chat ID'))"></span>
                             </button>
 
-                            <div x-show="currentConversationId" class="my-1 border-t border-gray-200 dark:border-gray-700"></div>
+                            <div x-show="currentConversationId" class="my-1 border-t border-[var(--border-subtle)]"></div>
 
                             <button
                                 type="button"
@@ -383,7 +383,7 @@
                                 x-show="currentConversationId"
                                 class="chat-menu-row gap-2.5 text-danger-600 hover:bg-danger-50 focus-visible:bg-danger-50 dark:text-danger-400 dark:hover:bg-danger-500/10 dark:focus-visible:bg-danger-500/10"
                             >
-                                <x-lucide-trash class="h-4 w-4 shrink-0" aria-hidden="true" />
+                                <x-lucide-trash class="size-4 shrink-0" aria-hidden="true" />
                                 {{ __('Delete') }}
                             </button>
                         </div>
@@ -395,7 +395,7 @@
                         aria-label="{{ __('Close chat panel') }}"
                         class="chat-icon-button max-sm:size-11"
                     >
-                        <x-lucide-x class="h-5 w-5" aria-hidden="true" />
+                        <x-lucide-x class="size-4" aria-hidden="true" />
                     </button>
                 </div>
             </div>

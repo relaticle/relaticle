@@ -18,8 +18,8 @@
         x-on:click="toggleMenu()"
         class="chat-button h-chat-control gap-1 border px-2 max-sm:h-chat-touch"
         :class="menuOpen
-            ? 'border-gray-200 bg-gray-50 text-gray-900 dark:border-gray-700 dark:bg-gray-700 dark:text-white'
-            : 'border-transparent bg-transparent text-gray-600 hover:border-gray-200 hover:bg-gray-50 hover:text-gray-900 dark:text-gray-300 dark:hover:border-gray-700 dark:hover:bg-gray-700 dark:hover:text-white'"
+            ? 'border-[var(--border-default)] bg-[var(--surface-control-hover-bg)] text-gray-900 dark:text-white'
+            : 'border-transparent bg-transparent text-gray-600 hover:border-[var(--border-default)] hover:bg-[var(--surface-control-hover-bg)] hover:text-gray-900 dark:text-gray-300 dark:hover:text-white'"
         :aria-expanded="menuOpen"
         aria-haspopup="listbox"
         aria-label="{{ __('Select AI model') }}"
