@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Model;
 use LogicException;
 use Spatie\QueryBuilder\AllowedSort;
 use Spatie\QueryBuilder\QueryBuilder;
+use Spatie\QueryBuilder\Sorts\Sort;
 use UnexpectedValueException;
 
 trait ListsEntity
@@ -33,17 +34,17 @@ trait ListsEntity
     /** @return list<string> */
     public static function sorts(): array
     {
-        return [static::entity()->titleColumn(), 'created_at', 'updated_at', ...static::customSortNames()];
+        return [...static::nativeSorts(), ...array_keys(static::customSorts())];
     }
 
     /** @return list<string> */
-    protected static function customSortNames(): array
+    private static function nativeSorts(): array
     {
-        return [];
+        return [static::entity()->titleColumn(), 'created_at', 'updated_at'];
     }
 
-    /** @return list<AllowedSort> */
-    protected static function customSorts(User $user): array
+    /** @return array<string, class-string<Sort<Model>>> */
+    protected static function customSorts(): array
     {
         return [];
     }
@@ -67,8 +68,13 @@ trait ListsEntity
             ->allowedFields(...static::fields())
             ->allowedIncludes(...static::includes())
             ->allowedSorts(
-                ...array_values(array_diff(static::sorts(), static::customSortNames())),
-                ...($list->cursor ? [] : static::customSorts($user)),
+                ...static::nativeSorts(),
+                ...($list->cursor ? [] : array_map(
+                    /** @param class-string<Sort<Model>> $sort */
+                    fn (string $name, string $sort): AllowedSort => AllowedSort::custom($name, new $sort($user)),
+                    array_keys(static::customSorts()),
+                    static::customSorts(),
+                )),
                 ...($list->cursor ? [] : new CustomAttributeFilterSchema()->allowedSorts($user, $entity->value)),
             )
             ->defaultSort('-created_at');
