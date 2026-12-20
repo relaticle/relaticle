@@ -175,19 +175,19 @@ html.fi:has(body.fi-panel-app :is(.fi-app-layout, .fi-settings-layout)),
 
 /* `--inbox-left` is the sidebar's measured right edge, set each time the panel opens. */
 .fi-inbox-panel {
-    @apply fixed inset-0 z-40 flex flex-col overflow-hidden bg-white text-sm dark:bg-gray-900;
+    @apply fixed inset-0 z-40 flex flex-col overflow-hidden bg-(--surface-page-bg) text-sm;
 }
 
 @media (width >= 64rem) {
     .fi-inbox-panel {
-        @apply inset-auto top-2 max-h-[calc(100dvh-1rem)] w-96 rounded-xl shadow-lg ring-1 ring-gray-950/10 dark:ring-white/10;
+        @apply inset-auto top-2 max-h-[calc(100dvh-1rem)] w-96 rounded-xl bg-(--surface-elevated-bg) shadow-(--shadow-popover) ring-1 ring-(--border-default);
 
         left: var(--inbox-left, 0.5rem);
     }
 }
 
 .fi-inbox-header {
-    @apply shrink-0 border-b border-gray-200/60 bg-white dark:border-white/10 dark:bg-gray-900;
+    @apply shrink-0 border-b border-gray-200/60 bg-inherit dark:border-white/10;
 }
 
 .fi-inbox-tab {
@@ -844,7 +844,7 @@ a.fi-linked-records-chip {
 }
 
 .fi-linked-records-panel {
-    @apply absolute z-20 w-full rounded-xl bg-white shadow-lg ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10;
+    @apply absolute z-20 w-full rounded-xl bg-(--surface-elevated-bg) shadow-(--shadow-popover) ring-1 ring-(--border-default);
 }
 
 .fi-linked-records-panel-body {
@@ -854,7 +854,7 @@ a.fi-linked-records-chip {
 }
 
 .fi-linked-records-search {
-    @apply flex shrink-0 items-center gap-2 border-b border-gray-100 px-3 dark:border-white/5;
+    @apply flex shrink-0 items-center gap-2 border-b border-(--border-subtle) px-3;
 
     .fi-icon {
         @apply size-4 shrink-0 text-gray-400 dark:text-gray-500;
@@ -943,7 +943,7 @@ a.fi-linked-records-chip {
 }
 
 .fi-linked-records-cell-panel {
-    @apply absolute z-50 max-h-72 w-64 overflow-y-auto overscroll-contain rounded-xl bg-white p-1 text-sm text-gray-950 shadow-lg ring-1 ring-gray-950/5 dark:bg-gray-900 dark:text-white dark:ring-white/10;
+    @apply absolute z-50 max-h-72 w-64 overflow-y-auto overscroll-contain rounded-xl p-1 text-sm text-gray-950 dark:text-white bg-(--surface-elevated-bg) shadow-(--shadow-popover) ring-1 ring-(--border-default);
 
     .fi-linked-records-cell-link {
         @apply mx-0 rounded-lg px-2 py-1.5;
@@ -2122,7 +2122,7 @@ html.fi-record-stacked .fi-record-layout {
 /* The table toolbar sits at z-index 21 (resizable-columns.css), above Filament's default panel at 20,
    so a page-header or row menu would open behind it. 22 clears the toolbar and stays under the topbar (30). */
 .fi-dropdown-panel {
-    @apply z-[22] rounded-menu p-1;
+    @apply z-[22] rounded-menu p-1 bg-(--surface-elevated-bg) shadow-(--shadow-popover) ring-1 ring-(--border-default);
 }
 
 .fi-dropdown-list {
@@ -2136,7 +2136,7 @@ html.fi-record-stacked .fi-record-layout {
 }
 
 .fi-dropdown-panel > :not([style*='display: none']) ~ :not([style*='display: none']) {
-    @apply border-t border-gray-100 dark:border-white/5;
+    @apply border-t border-(--border-subtle);
 }
 
 .fi-dropdown-panel > :not([style*='display: none']) ~ .fi-dropdown-list:not([style*='display: none']) {
@@ -2234,7 +2234,7 @@ html.fi-record-stacked .fi-record-layout {
 }
 
 .fi-modal-window.fi-column-popover {
-    @apply fixed m-0 flex w-[22rem] max-w-[calc(100vw-1rem)] flex-col rounded-menu shadow-lg ring-1 ring-gray-950/5 dark:ring-white/10;
+    @apply fixed m-0 flex w-[22rem] max-w-[calc(100vw-1rem)] flex-col rounded-menu bg-(--surface-elevated-bg) shadow-(--shadow-popover) ring-1 ring-(--border-default);
 
     & .fi-modal-header {
         @apply px-3 py-2.5;

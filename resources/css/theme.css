@@ -328,7 +328,8 @@
         @apply rounded-sm font-medium underline decoration-current/40 underline-offset-2 transition-colors duration-150 hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 disabled:cursor-not-allowed disabled:opacity-60;
     }
 
-    /* The panel of a chat menu: model picker, mentions, side-panel popovers. */
+    /* The panel of a chat menu: model picker, mentions, side-panel popovers.
+       The app theme draws .fi-dropdown-panel and every panel popover from the same three tokens. */
     .chat-menu-panel {
         @apply rounded-menu bg-[var(--surface-elevated-bg)] p-1 shadow-[var(--shadow-popover)] ring-1 ring-[var(--border-default)];
     }

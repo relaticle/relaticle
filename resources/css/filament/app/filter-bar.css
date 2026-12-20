@@ -135,7 +135,7 @@ button.fi-filter-seg {
 }
 
 .fi-filter-pop {
-    @apply fixed z-30 flex max-h-[min(var(--spacing-menu-max),var(--menu-room,100dvh))] min-w-52 cursor-default flex-col overflow-y-auto rounded-menu bg-white p-1 font-normal text-gray-950 shadow-lg ring-1 ring-gray-950/5 dark:bg-gray-900 dark:text-white dark:ring-white/10;
+    @apply fixed z-30 flex max-h-[min(var(--spacing-menu-max),var(--menu-room,100dvh))] min-w-52 cursor-default flex-col overflow-y-auto rounded-menu p-1 font-normal text-gray-950 dark:text-white bg-(--surface-elevated-bg) shadow-(--shadow-popover) ring-1 ring-(--border-default);
 
     &.fi-filter-pop-picker {
         @apply min-w-70;
@@ -176,7 +176,7 @@ button.fi-filter-seg {
 }
 
 .fi-filter-sort-row {
-    @apply flex items-center gap-1.5 bg-white dark:bg-gray-900;
+    @apply flex items-center gap-1.5 bg-(--surface-elevated-bg);
 }
 
 :is(.fi-filter-sort-grip, .fi-filter-sort-remove) {
