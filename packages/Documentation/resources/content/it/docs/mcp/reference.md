@@ -4,7 +4,7 @@ description: Ogni tool del server MCP di Relaticle, il linguaggio dei filtri dei
 order: 7
 updated: "2026-12-10"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
-source: e8dcc21e459a
+source: ea49263e249d
 ---
 
 Il server MCP di Relaticle offre {{ fact:mcp.tool_count }} tool per i record, le email e i file di uno spazio di lavoro. I tool di elenco per aziende, persone, opportunità, attività e note restituiscono fino a 25 record per pagina e accettano un `filter` JSON con un massimo di 20 condizioni.
