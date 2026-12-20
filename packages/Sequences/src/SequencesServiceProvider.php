@@ -14,6 +14,7 @@ use Filament\View\PanelsRenderHook;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
+use Relaticle\Sequences\Console\Commands\RunDueSequencesCommand;
 use Relaticle\Sequences\Filament\Pages\EditSequence;
 use Relaticle\Sequences\Livewire\EnrollRecords;
 use Relaticle\Sequences\Livewire\Recipients;
@@ -23,6 +24,10 @@ final class SequencesServiceProvider extends ServiceProvider
 {
     public function boot(): void
     {
+        if ($this->app->runningInConsole()) {
+            $this->commands([RunDueSequencesCommand::class]);
+        }
+
         Livewire::component('sequences.editor', SequenceEditor::class);
         Livewire::component('sequences.enroll-records', EnrollRecords::class);
         Livewire::component('sequences.recipients', Recipients::class);

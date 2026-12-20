@@ -4,15 +4,20 @@ declare(strict_types=1);
 
 namespace Relaticle\Sequences\Livewire;
 
+use App\Enums\CustomAttributes\TaskField;
 use App\Models\User;
 use App\Support\LikePattern;
 use Filament\Facades\Filament;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
+use Relaticle\CustomAttributes\Facades\CustomAttributesType;
 use Relaticle\Sequences\Actions\ResolveOverlap;
+use Relaticle\Sequences\Actions\RetryReminder;
+use Relaticle\Sequences\Execution\Models\RunEvent;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\Sequence;
 use Relaticle\Sequences\Queries\EnrollmentPreviewQuery;
@@ -71,6 +76,15 @@ final class Recipients extends Component
         $this->status = '';
     }
 
+    public function retry(string $id, string $stepId, string $eventKey, RetryReminder $retry): void
+    {
+        abort_unless($this->selected === $id, 409);
+        $this->resetValidation();
+        $retry->execute($this->user(), $this->rows()->findOrFail($id), $stepId, $eventKey);
+        $this->preferred = $id;
+        $this->status = '';
+    }
+
     public function render(): View
     {
         $query = $this->rows();
@@ -96,12 +110,33 @@ final class Recipients extends Component
         }
         $active = $rows->find($preferred) ?? $rows->first();
         $this->selected = $active?->id;
+        $progress = $active ? resolve(RunProgressQuery::class)->forUser($this->user(), $active) : null;
 
         return view('sequences::livewire.recipients', [
             'rows' => $rows, 'more' => $more, 'active' => $active, 'counts' => $counts,
             'labels' => resolve(EnrollmentPreviewQuery::class)->progressLabels($this->user(), $rows),
-            'progress' => $active ? resolve(RunProgressQuery::class)->forUser($this->user(), $active) : null,
+            'progress' => $progress,
+            'recovery' => ($progress['state'] ?? null) === 'failed' ? $this->recovery($progress['events']->last()) : null,
         ]);
+    }
+
+    private function recovery(RunEvent $event): string
+    {
+        if ($event->reason !== 'blocked') {
+            return __('sequences::progress.exhausted');
+        }
+
+        $reason = Str::between($event->event_key, 'blocked:', ':');
+        if ($reason === 'workspace') {
+            return __('sequences::progress.restore_workspace');
+        }
+
+        $field = TaskField::tryFrom($reason);
+
+        return $field ? __('sequences::progress.restore_field', [
+            'field' => $field->getDisplayName(),
+            'type' => CustomAttributesType::getFieldType($field->getFieldType())->label,
+        ]) : __('sequences::progress.check_access');
     }
 
     /** @return Builder<Enrollment> */

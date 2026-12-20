@@ -13,6 +13,7 @@ final readonly class ResolveReview
         $run->update([
             'state' => $approved ? 'waiting' : 'dismissed',
             'wake_at' => $approved ? $run->steps()->where('step_id', $run->step_id)->sole()->planned_at : null,
+            'expected_event' => null,
         ]);
         $run->events()->create([
             'workspace_id' => $run->workspace_id, 'event_key' => 'review', 'actor_id' => $actorId,

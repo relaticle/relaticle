@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Models\Company;
 use App\Models\Opportunity;
 use App\Models\People;
+use App\Models\Task;
 use App\Models\User;
 use App\Support\CurrentWorkspace;
 use Relaticle\Sequences\Actions\PublishSequence;
@@ -143,4 +144,31 @@ it('recovers a lost start response and returns to the selected row on a phone', 
         ->assertVisible('[data-timeline]')->keys('[data-back-recipients]', 'Escape')->assertVisible('[data-search-recipients]')
         ->assertNoJavaScriptErrors();
     expect(Enrollment::count())->toBe(1);
+});
+
+it('retries only the failed reminder and returns focus to that recipient on a phone', function (): void {
+    resolve(PublishSequence::class)->execute($this->user, $this->sequence, 1);
+    resolve(SetSequenceEnabled::class)->execute($this->user, $this->sequence, 2, true);
+    $person = People::factory()->for($this->workspace)->create(['name' => 'Lee Martin']);
+    $page = visitAs($this->user, "$this->path/sequences/{$this->sequence->id}", 390, 844)
+        ->click('[data-enroll-version]')->type('[data-add-record]', 'Lee')->click("[data-result='$person->id']")
+        ->assertSee('Start 1')->click('[data-start]')->assertSeeIn('[data-timeline]', 'Lee Martin');
+    $failures = 3;
+    Task::creating(static function () use (&$failures): void {
+        if ($failures-- > 0) {
+            throw new RuntimeException('Interrupted');
+        }
+    });
+    foreach ([1, 5, 10] as $minutes) {
+        $this->artisan('sequences:run-due')->assertSuccessful();
+        $this->travel($minutes)->minutes();
+    }
+    $page->refresh()->assertVisible('[data-retry-reminder]')->keys('[data-retry-reminder]', 'Enter')
+        ->assertSeeIn('[data-timeline]', 'Retry scheduled')->assertFocused('[data-timeline] h2')
+        ->assertScript('document.documentElement.scrollWidth', 390)->keys(':focus', 'Escape')
+        ->assertFocused("[data-target='$person->id']");
+    $this->artisan('sequences:run-due')->assertSuccessful();
+    $page->keys(':focus', 'Enter')->assertSeeIn('[data-timeline]', 'Task open')
+        ->assertMissing('[data-retry-reminder]')->assertNoJavaScriptErrors();
+    expect(Task::sole()->title)->toBe('Email');
 });

@@ -42,6 +42,26 @@ final readonly class EnrollmentPreviewQuery
         return $this->previewMany($user, $version, [$input->sourceId => $input])[$input->sourceId];
     }
 
+    public function matchesAudience(User $user, Enrollment $enrollment): bool
+    {
+        if ($user->currentWorkspace?->id !== $enrollment->workspace_id || $user->cannot('viewAny', Sequence::class)) {
+            return false;
+        }
+
+        $id = $enrollment->target_id;
+        $target = $this->sources($user, [$id => $enrollment->input()])[$id] ?? null;
+        if (! $target instanceof Company && ! $target instanceof People && ! $target instanceof Opportunity) {
+            return false;
+        }
+        $recipient = $enrollment->recipient_id;
+        if ($recipient === null) {
+            return $enrollment->address === null;
+        }
+
+        return isset($this->recipients($user, [$id => $target])[$id][$recipient])
+            && ($enrollment->address === null || in_array($enrollment->address, $this->addresses($enrollment->workspace_id, [$recipient])[$recipient] ?? [], true));
+    }
+
     /** @return array{Collection<string, User>, Collection<string, User>} */
     public function members(User $user): array
     {

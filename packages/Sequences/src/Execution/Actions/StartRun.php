@@ -21,6 +21,7 @@ final readonly class StartRun
                 'state' => $pending ? 'pending' : 'waiting',
                 'step_id' => $first,
                 'wake_at' => $pending ? null : $dates[$first],
+                'expected_event' => $pending ? 'review' : null,
             ]);
             foreach ($dates as $id => $date) {
                 $run->steps()->create([

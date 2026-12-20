@@ -7,6 +7,7 @@ namespace App\Actions\Task;
 use App\Models\Task;
 use App\Models\User;
 use App\Notifications\TaskAssignedNotification;
+use Illuminate\Support\Facades\DB;
 
 final readonly class NotifyTaskAssignees
 {
@@ -19,10 +20,12 @@ final readonly class NotifyTaskAssignees
             return;
         }
 
-        $recipients = User::query()->whereIn('id', array_values(array_unique($assigneeIds)))->get();
+        DB::afterCommit(static function () use ($task, $assigneeIds, $actor): void {
+            $recipients = User::query()->whereIn('id', array_values(array_unique($assigneeIds)))->get();
 
-        foreach ($recipients as $recipient) {
-            $recipient->notify(new TaskAssignedNotification($task, $actor));
-        }
+            foreach ($recipients as $recipient) {
+                $recipient->notify(new TaskAssignedNotification($task, $actor));
+            }
+        });
     }
 }
