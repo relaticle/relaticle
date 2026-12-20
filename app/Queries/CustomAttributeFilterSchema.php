@@ -87,7 +87,10 @@ final readonly class CustomAttributeFilterSchema
         }
 
         $operators = match ($fieldType) {
-            CustomAttributeType::TEXT => self::buildOperators(self::STRING_OPERATORS, 'string'),
+            CustomAttributeType::TEXT => [
+                ...self::buildOperators(self::STRING_OPERATORS, 'string'),
+                ...self::buildOperators(['$in'], 'array'),
+            ],
             CustomAttributeType::EMAIL, CustomAttributeType::LINK => [
                 ...self::buildOperators(['$has_any', '$has_none'], 'array'),
                 ...self::buildOperators(self::PARTIAL_OPERATORS, 'string'),

@@ -129,7 +129,7 @@ Native Felder nehmen die Operatoren des Feldtyps, dem sie entsprechen. `$is_empt
 | Mehrfachauswahl (Mehrfachauswahl, Checkbox-Liste), Tags | `$has_any`, `$has_none`, `$is_empty` |
 | Eintrag, Beziehung | `$has_any`, `$has_none`, `$contains`, `$is_empty` |
 | E-Mail, Telefon, Link, Domain | `$has_any`, `$has_none`, `$contains`, `$starts_with`, `$ends_with`, `$is_empty` |
-| Text | `$eq`, `$contains`, `$starts_with`, `$ends_with`, `$is_empty` |
+| Text | `$eq`, `$in`, `$contains`, `$starts_with`, `$ends_with`, `$is_empty` |
 | Zahl, Währung, Datum, Datum und Uhrzeit | `$eq`, `$gt`, `$gte`, `$lt`, `$lte`, `$is_empty` |
 | Checkbox, Schalter | `$eq`, `$is_empty` |
 

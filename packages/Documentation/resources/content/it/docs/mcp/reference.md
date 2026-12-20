@@ -129,7 +129,7 @@ I campi nativi accettano gli operatori del tipo di campo a cui corrispondono. `$
 | Scelta multipla (selezione multipla, elenco di caselle di controllo), tag | `$has_any`, `$has_none`, `$is_empty` |
 | Record, relazione | `$has_any`, `$has_none`, `$contains`, `$is_empty` |
 | Email, telefono, link, dominio | `$has_any`, `$has_none`, `$contains`, `$starts_with`, `$ends_with`, `$is_empty` |
-| Testo | `$eq`, `$contains`, `$starts_with`, `$ends_with`, `$is_empty` |
+| Testo | `$eq`, `$in`, `$contains`, `$starts_with`, `$ends_with`, `$is_empty` |
 | Numero, valuta, data, data e ora | `$eq`, `$gt`, `$gte`, `$lt`, `$lte`, `$is_empty` |
 | Casella di controllo, interruttore | `$eq`, `$is_empty` |
 

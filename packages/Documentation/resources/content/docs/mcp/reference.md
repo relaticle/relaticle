@@ -128,7 +128,7 @@ Native fields take the operators of the field type they match. `$is_empty` takes
 | Multi choice (multi select, checkbox list), tags | `$has_any`, `$has_none`, `$is_empty` |
 | Record, relationship | `$has_any`, `$has_none`, `$contains`, `$is_empty` |
 | Email, phone, link, domain | `$has_any`, `$has_none`, `$contains`, `$starts_with`, `$ends_with`, `$is_empty` |
-| Text | `$eq`, `$contains`, `$starts_with`, `$ends_with`, `$is_empty` |
+| Text | `$eq`, `$in`, `$contains`, `$starts_with`, `$ends_with`, `$is_empty` |
 | Number, currency, date, date and time | `$eq`, `$gt`, `$gte`, `$lt`, `$lte`, `$is_empty` |
 | Checkbox, toggle | `$eq`, `$is_empty` |
 

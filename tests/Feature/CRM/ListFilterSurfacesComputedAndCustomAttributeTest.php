@@ -210,6 +210,8 @@ it('applies every operator of every custom attribute type alike on the api and m
 })->with([
     'text' => ['text', [], 'Alpha Corp', 'Beta Ltd', [
         [['$eq' => 'Alpha Corp'], ['Low']],
+        [['$in' => ['Alpha Corp', 'Beta Ltd', 'Gamma']], ['Low', 'High']],
+        [['$in' => ['alpha corp']], []],
         [['$contains' => 'beta'], ['High']],
         [['$contains' => 'a'], ['Low', 'High']],
         [['$starts_with' => 'alpha'], ['Low']],

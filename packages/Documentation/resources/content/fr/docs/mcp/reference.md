@@ -129,7 +129,7 @@ Les champs natifs acceptent les opérateurs du type de champ auquel ils correspo
 | Choix multiple (sélection multiple, liste de cases à cocher), tags | `$has_any`, `$has_none`, `$is_empty` |
 | Enregistrement, relation | `$has_any`, `$has_none`, `$contains`, `$is_empty` |
 | E-mail, téléphone, lien, domaine | `$has_any`, `$has_none`, `$contains`, `$starts_with`, `$ends_with`, `$is_empty` |
-| Texte | `$eq`, `$contains`, `$starts_with`, `$ends_with`, `$is_empty` |
+| Texte | `$eq`, `$in`, `$contains`, `$starts_with`, `$ends_with`, `$is_empty` |
 | Nombre, devise, date, date et heure | `$eq`, `$gt`, `$gte`, `$lt`, `$lte`, `$is_empty` |
 | Case à cocher, interrupteur | `$eq`, `$is_empty` |
 
