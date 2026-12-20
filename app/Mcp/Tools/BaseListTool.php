@@ -145,14 +145,10 @@ abstract class BaseListTool extends Tool
 
         $relationshipMap = null;
 
-        foreach (array_keys($items) as $index) {
-            $model = $records[$index] ?? null;
+        foreach ($records as $index => $model) {
+            $item = $items[$index];
 
-            if ($model === null) {
-                continue;
-            }
-
-            $this->linkRecord($items[$index], $model, $user);
+            $this->linkRecord($item, $model, $user);
 
             foreach ($model->getRelations() as $relation => $relatedData) {
                 if (in_array($relation, self::CUSTOM_ATTRIBUTE_RELATIONS, true)) {
@@ -161,11 +157,11 @@ abstract class BaseListTool extends Tool
 
                 $relationshipMap ??= $this->resolveRelationshipMap($resourceClass, $model);
 
-                $items[$index]->{$relation} = $this->serializeRelation($model, $relation, $relationshipMap);
+                $item->{$relation} = $this->serializeRelation($model, $relation, $relationshipMap);
             }
 
             if (isset($relationshipMeta[$model->getKey()])) {
-                $items[$index]->relationship_meta = $relationshipMeta[$model->getKey()];
+                $item->relationship_meta = $relationshipMeta[$model->getKey()];
             }
         }
 
