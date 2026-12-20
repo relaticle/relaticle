@@ -1783,14 +1783,10 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         const operation = action.operation;
         const done = items.filter((_, index) => !this.isSkipped(action, index));
         const skipped = items.length - done.length;
-        const forms = receipt.batch?.[operation] ?? { one: ':count', other: ':count' };
-        let text = skipped > 0
+        const forms = operation === 'update' && action.moved_to ? receipt.moved : (receipt.batch?.[operation] ?? { one: ':count', other: ':count' });
+        const text = (skipped > 0
             ? forms.other.replace(':count', () => this.proposalTexts.partOf.replace(':done', done.length).replace(':total', items.length))
-            : this.plural(forms, done.length);
-
-        if (operation === 'update' && action.moved_to) {
-            text = this.plural(receipt.moved, done.length).replace(':value', () => action.moved_to);
-        }
+            : this.plural(forms, done.length)).replace(':value', () => action.moved_to);
 
         const groups = new Map();
         done.forEach((item) => {

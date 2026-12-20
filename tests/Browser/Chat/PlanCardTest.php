@@ -348,7 +348,7 @@ it('receipts a mixed outcome on lines of one height: a moved batch with a left-o
     $page->assertSee('Applied 6 changes · just now');
 
     expect(receiptLineTexts($page))->toBe([
-        'Moved 5 opportunities to Negotiation | left out: Kovra add-on seats · $110,200',
+        'Moved 5 of 6 opportunities to Negotiation | left out: Kovra add-on seats · $110,200',
         'Not sent | email to Priya Nair | Q4 lanes',
         'Updated | Chase the order form | Priority cleared',
     ])->and($page->script("Array.from(document.querySelectorAll('[data-proposal-line] > .chat-line'), (line) => line.getBoundingClientRect().height)"))
@@ -373,6 +373,7 @@ it('words batch deletes, discarded updates, clears, partial moves and plan names
                 message('m2', [step('pa-2', 'rejected', 'company', 'delete', 'Delete 2 companies', { outcome: 'discarded', items: items('company', ['Kite', 'Anchor']) })]),
                 message('m3', [step('pa-3', 'rejected', 'task', 'update', 'Update 3 tasks', { outcome: 'discarded', items: items('task', ['Call Kite', 'Email Kite', 'Visit Kite'], () => [{ label: 'Priority', code: 'priority', type: 'badges', old: 'Low', new: 'High', values: ['High'] }]) })]),
                 message('m4', [step('pa-4', 'approved', 'task', 'update', 'Update 2 tasks', { outcome: 'applied', items: items('task', ['Call Kite', 'Email Kite'], (index) => [{ label: 'Priority', code: 'priority', type: 'badges', old: index === 0 ? 'High' : 'Low', new: '', values: [] }]) })]),
+                message('m5', [step('pa-5', 'approved', 'opportunity', 'update', 'Update 2 opportunities', { outcome: 'applied', moved_to: 'Won', items: items('opportunity', ['Deal one', 'Deal two'], () => [{ label: 'Stage', code: 'stage', type: 'badges', old: 'Open', new: 'Won', values: ['Won'] }]), itemResults: { 1: { status: 'skipped', outcome: 'left_out', excluded: [], record: null } } })]),
             ];
         })()
     JS));
@@ -382,6 +383,7 @@ it('words batch deletes, discarded updates, clears, partial moves and plan names
         'Discarded | 2 companies | Kite, Anchor · deletion',
         'Discarded | 3 tasks | Priority Low → High',
         'Updated 2 tasks | Priority cleared',
+        'Moved 1 of 2 opportunities to Won | left out: Deal two',
     ]);
 });
 
