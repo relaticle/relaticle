@@ -1648,7 +1648,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         const seconds = iso ? Math.round((Date.parse(iso) - Date.now()) / 1000) : 0;
         if (!iso || Number.isNaN(seconds) || seconds > -60) return this.proposalTexts.justNow;
 
-        const units = [['day', 86400], ['hour', 3600], ['minute', 60]];
+        const units = [['year', 31536000], ['month', 2592000], ['week', 604800], ['day', 86400], ['hour', 3600], ['minute', 60]];
         const [unit, size] = units.find(([, length]) => -seconds >= length);
         const locale = document.documentElement.lang || undefined;
 

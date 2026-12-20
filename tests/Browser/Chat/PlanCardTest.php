@@ -507,6 +507,8 @@ it('ends a one-step receipt with when it was decided', function (): void {
         [
             message('m1', [step('pa-1', 'approved', 'company', 'create', 'Create company "Acme"', { outcome: 'applied', resolvedAt: new Date(Date.now() - 5 * 60000).toISOString(), record: { id: 'c1', type: 'company', label: 'Acme', url: '/x' } })]),
             message('m2', [step('pa-2', 'approved', 'task', 'create', 'Create task "Call Jane"', { outcome: 'applied', resolvedAt: new Date(Date.now() - 20000).toISOString(), record: { id: 't1', type: 'task', label: 'Call Jane', url: '/y' } })]),
+            message('m3', [step('pa-3', 'approved', 'task', 'create', 'Create task "Email Jane"', { outcome: 'applied', resolvedAt: new Date(Date.now() - 21 * 86400000).toISOString(), record: { id: 't2', type: 'task', label: 'Email Jane', url: '/z' } })]),
+            message('m4', [step('pa-4', 'approved', 'task', 'create', 'Create task "Visit Jane"', { outcome: 'applied', resolvedAt: new Date(Date.now() - 2545 * 86400000).toISOString(), record: { id: 't3', type: 'task', label: 'Visit Jane', url: '/w' } })]),
         ]
     JS));
 
@@ -514,7 +516,7 @@ it('ends a one-step receipt with when it was decided', function (): void {
         (() => Array.from(document.querySelectorAll('[data-proposal-when]')).map((when) => when.textContent.trim()))();
     JS);
 
-    expect($when)->toBe(['5 minutes ago', 'just now'])
+    expect($when)->toBe(['5 minutes ago', 'just now', '3 weeks ago', '7 years ago'])
         ->and($page->script("document.querySelectorAll('[data-proposal-receipt-head]').length"))->toBe(0);
 });
 
