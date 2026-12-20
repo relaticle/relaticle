@@ -197,13 +197,13 @@
                                             data-proposal-record-link
                                             :href="itemResult(action, itemIdx).record.url"
                                             wire:navigate
-                                            :title="@js(__('View :label')).replace(':label', () => proposalItemLabel(item, action) || item.summary)"
-                                            x-text="proposalItemLabel(item, action) || item.summary"
+                                            :title="@js(__('View :label')).replace(':label', () => itemName(item, action))"
+                                            x-text="itemName(item, action)"
                                         ></a>
                                     </template>
 
                                     <template x-if="!(itemResult(action, itemIdx)?.record?.url && !hasSharedRecordLink(action, itemIdx))">
-                                        <span class="min-w-0 truncate" :class="isSkipped(action, itemIdx) ? 'font-normal text-gray-500 dark:text-gray-400' : ''" x-text="proposalItemLabel(item, action) || item.summary"></span>
+                                        <span class="min-w-0 truncate" :class="isSkipped(action, itemIdx) ? 'font-normal text-gray-500 dark:text-gray-400' : ''" x-text="itemName(item, action)"></span>
                                     </template>
 
                                     <template x-if="isSkipped(action, itemIdx)">

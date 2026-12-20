@@ -1728,7 +1728,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         const sharedChange = items.length > 0 && action.operation === 'update' ? this.changeSummary(this.sharedDetailFields(action).map((entry) => entry.field), action) : '';
         const inline = inPlan ? '' : this.inlineValue(action);
         const metaFor = (compact) => [
-            items.length > 0 ? sharedChange || this.namesMeta(items.map((item) => this.proposalItemLabel(item, action) || item.summary)) : '',
+            items.length > 0 ? sharedChange || this.namesMeta(items.map((item) => this.itemName(item, action))) : '',
             items.length === 0 && receipt.target ? this.fieldValue(fields, receipt.titleLabels, receipt.titleKey) : '',
             items.length === 0 && action.operation === 'update' ? this.changeSummary(this.detailFields(kept, action), action, compact) : '',
             inline,
@@ -1773,17 +1773,17 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
             names = action.moved_total ?? '';
         } else if (groups.size > 0) {
             names = groups.size === 1 && [...groups.values()][0] === done.length
-                ? this.proposalTexts.groupCount.replace(':count', () => this.namesMeta(done.map((item) => this.proposalItemLabel(item, action) || item.summary))).replace(':group', () => [...groups.keys()][0])
+                ? this.proposalTexts.groupCount.replace(':count', () => this.namesMeta(done.map((item) => this.itemName(item, action)))).replace(':group', () => [...groups.keys()][0])
                 : [...groups].map(([group, count]) => this.proposalTexts.groupCount.replace(':count', count).replace(':group', () => group)).join(', ');
         } else if (sharedChanges.length > 0) {
             names = this.changeSummary(sharedChanges, action);
         } else {
-            names = this.namesMeta(done.map((item) => this.proposalItemLabel(item, action) || item.summary));
+            names = this.namesMeta(done.map((item) => this.itemName(item, action)));
         }
 
         // A left-out row is named first, so truncation never leaves it reading as written; a move, a group or a shared change still follows.
         const namesRecords = !(operation === 'update' && action.moved_to) && groups.size === 0 && sharedChanges.length === 0;
-        const leftOutNames = items.filter((_, index) => this.isSkipped(action, index)).map((item) => this.proposalItemLabel(item, action) || item.summary);
+        const leftOutNames = items.filter((_, index) => this.isSkipped(action, index)).map((item) => this.itemName(item, action));
         const meta = leftOutNames.length > 0
             ? [this.proposalTexts.leftOutRecords.replace(':items', () => this.namesMeta(leftOutNames)), namesRecords ? '' : names].filter(Boolean).join(' · ')
             : names;
@@ -2008,7 +2008,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         if (!['create', 'update'].includes(action.operation) || items.length < 2) return [];
 
         const shownAs = (field) => JSON.stringify([field.old ?? null, field.new ?? field.value ?? null, field.values ?? null]);
-        const fieldsOf = (item) => this.detailFields(item.fields, action, this.proposalItemLabel(item, action) || item.summary);
+        const fieldsOf = (item) => this.detailFields(item.fields, action, this.itemName(item, action));
         const excludedAnywhere = (field) => items.some((item, index) => this.isExcluded(this.itemResult(action, index)?.excluded, field));
         const shared = [];
 
@@ -2035,7 +2035,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
 
         const groups = new Set(this.batchItems(action).map((other) => (other.fields || []).find((f) => f.group)?.group));
 
-        return this.detailFields(item.fields, action, this.proposalItemLabel(item, action) || item.summary)
+        return this.detailFields(item.fields, action, this.itemName(item, action))
             .filter((field) => !(shared.has(fieldKey(field)) && !shared.get(fieldKey(field))))
             .filter((field) => !(field.group && groups.size === 1))
             .map((field) => (shared.get(fieldKey(field)) ? Object.fromEntries(Object.entries(field).filter(([key]) => !['new', 'values'].includes(key))) : field))
@@ -2044,8 +2044,8 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
 
     // A batch item's display title holds the operation ("Create Task"), so the
     // record name is the value of its title row.
-    proposalItemLabel(item, action) {
-        return item?.name || this.proposalTitleValue(action?.entity_type, item?.fields);
+    itemName(item, action) {
+        return item?.name || this.proposalTitleValue(action?.entity_type, item?.fields) || item?.summary || '';
     },
 
     proposalTitleValue(entityType, fields) {
