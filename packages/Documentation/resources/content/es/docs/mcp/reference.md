@@ -4,7 +4,7 @@ description: Las herramientas del MCP server de Relaticle, el lenguaje de filtro
 order: 7
 updated: "2026-12-10"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
-source: ea49263e249d
+source: 3e819e923df9
 ---
 
 El MCP server de Relaticle ofrece {{ fact:mcp.tool_count }} herramientas para los registros, el correo y los archivos de un espacio de trabajo. Las herramientas de lista de empresas, personas, oportunidades, tareas y notas devuelven hasta 25 registros por página y aceptan un `filter` JSON de hasta 20 condiciones.
@@ -63,7 +63,7 @@ Las subidas quedan pendientes durante 24 horas. Guardar un registro cuyo cuerpo 
 
 ## Listar y escribir registros
 
-Las herramientas de lista de entidades aceptan `filter`, `sort`, `include`, `per_page` (15 por defecto, máximo 25) y `page`. `sort` es un objeto con `field` y `direction` (`asc` o `desc`). `include` es una lista de relaciones en singular o de conteos de relaciones. Una herramienta de lista rechaza cualquier otro argumento. Para encontrar registros por palabras en todas las entidades, use la herramienta `search`.
+Las herramientas de lista de entidades aceptan `filter`, `sort`, `include`, `per_page` (15 por defecto, máximo 25) y `page`. `sort` es un objeto con `field` y `direction` (`asc` o `desc`). `include` indica registros relacionados o conteos de relaciones. Una relación a muchos devuelve como máximo 10 registros por elemento, los más recientes primero, y `relationship_meta` da su total. Una herramienta de lista rechaza cualquier otro argumento. Para encontrar registros por palabras en todas las entidades, use la herramienta `search`.
 
 `sort` acepta un campo nativo o un atributo personalizado que guarde un solo valor. Un campo que guarda una lista, como correo, teléfono, enlace o etiquetas, no se puede ordenar.
 

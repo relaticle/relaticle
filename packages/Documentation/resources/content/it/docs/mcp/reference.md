@@ -4,7 +4,7 @@ description: Ogni tool del server MCP di Relaticle, il linguaggio dei filtri dei
 order: 7
 updated: "2026-12-10"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
-source: ea49263e249d
+source: 3e819e923df9
 ---
 
 Il server MCP di Relaticle offre {{ fact:mcp.tool_count }} tool per i record, le email e i file di uno spazio di lavoro. I tool di elenco per aziende, persone, opportunità, attività e note restituiscono fino a 25 record per pagina e accettano un `filter` JSON con un massimo di 20 condizioni.
@@ -63,7 +63,7 @@ I caricamenti restano in sospeso per 24 ore. Salvare un record il cui testo form
 
 ## Elencare e scrivere record
 
-I tool di elenco delle entità accettano `filter`, `sort`, `include`, `per_page` (predefinito 15, massimo 25) e `page`. `sort` è un oggetto con `field` e `direction` (`asc` o `desc`). `include` è un elenco di relazioni singole o di conteggi di relazioni. Un tool di elenco rifiuta qualsiasi altro argomento. Per trovare record per parole in tutte le entità, usa il tool `search`.
+I tool di elenco delle entità accettano `filter`, `sort`, `include`, `per_page` (predefinito 15, massimo 25) e `page`. `sort` è un oggetto con `field` e `direction` (`asc` o `desc`). `include` indica record collegati o conteggi di relazioni. Una relazione multipla restituisce al massimo 10 record per elemento, prima i più recenti, e `relationship_meta` ne indica il totale. Un tool di elenco rifiuta qualsiasi altro argomento. Per trovare record per parole in tutte le entità, usa il tool `search`.
 
 `sort` accetta un campo nativo o un attributo personalizzato che contiene un solo valore. Un campo che contiene un elenco, come email, telefono, link o tag, non si può ordinare.
 

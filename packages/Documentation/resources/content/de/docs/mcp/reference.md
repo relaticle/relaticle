@@ -4,7 +4,7 @@ description: Alle Tools des MCP-Servers von Relaticle, die Filtersprache seiner 
 order: 7
 updated: "2026-12-10"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
-source: ea49263e249d
+source: 3e819e923df9
 ---
 
 Der MCP-Server von Relaticle bietet {{ fact:mcp.tool_count }} Tools für die Einträge, E-Mails und Dateien eines Arbeitsbereichs. Die Listen-Tools für Unternehmen, Personen, Verkaufschancen, Aufgaben und Notizen liefern bis zu 25 Einträge pro Seite und nehmen einen JSON-`filter` mit bis zu 20 Bedingungen an.
@@ -63,7 +63,7 @@ Uploads bleiben 24 Stunden ausstehend. Speichern Sie einen Eintrag, dessen Rich-
 
 ## Einträge auflisten und schreiben
 
-Die Listen-Tools der Entitäten nehmen `filter`, `sort`, `include`, `per_page` (Standard 15, Maximum 25) und `page` entgegen. `sort` ist ein Objekt mit `field` und `direction` (`asc` oder `desc`). `include` ist eine Liste singulärer Beziehungen oder Beziehungszähler. Ein Listen-Tool lehnt jedes andere Argument ab. Um Einträge über alle Entitäten hinweg nach Wörtern zu finden, nutzen Sie das Tool `search`.
+Die Listen-Tools der Entitäten nehmen `filter`, `sort`, `include`, `per_page` (Standard 15, Maximum 25) und `page` entgegen. `sort` ist ein Objekt mit `field` und `direction` (`asc` oder `desc`). `include` nennt verknüpfte Einträge oder Beziehungszähler. Eine To-many-Beziehung liefert höchstens 10 Einträge pro Element, die neuesten zuerst, und `relationship_meta` nennt die Gesamtzahl. Ein Listen-Tool lehnt jedes andere Argument ab. Um Einträge über alle Entitäten hinweg nach Wörtern zu finden, nutzen Sie das Tool `search`.
 
 `sort` nimmt ein natives Feld oder ein benutzerdefiniertes Attribut, das einen Wert hält. Ein Feld, das eine Liste hält, etwa E-Mail, Telefon, Link oder Tags, lässt sich nicht sortieren.
 

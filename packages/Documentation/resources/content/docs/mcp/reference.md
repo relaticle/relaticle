@@ -62,7 +62,7 @@ Uploads stay pending for 24 hours. Saving a record whose rich-editor body embeds
 
 ## List and write records
 
-Entity list tools take `filter`, `sort`, `include`, `per_page` (default 15, maximum 25) and `page`. `sort` is an object with `field` and `direction` (`asc` or `desc`). `include` is a list of singular relationships or relationship counts. A list tool refuses any other argument. To find records by words across every entity, use the `search` tool.
+Entity list tools take `filter`, `sort`, `include`, `per_page` (default 15, maximum 25) and `page`. `sort` is an object with `field` and `direction` (`asc` or `desc`). `include` names related records or relationship counts. A to-many relationship returns at most 10 records per item, newest first, and `relationship_meta` gives its total. A list tool refuses any other argument. To find records by words across every entity, use the `search` tool.
 
 `sort` takes a native field or a custom attribute that holds one value. A field that holds a list, such as email, phone, link or tags, cannot be sorted.
 
