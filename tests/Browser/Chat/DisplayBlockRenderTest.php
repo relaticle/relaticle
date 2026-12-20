@@ -186,20 +186,15 @@ it('paints persisted read results as a real table and card, and drops an unknown
         })();
     JS), true, 512, JSON_THROW_ON_ERROR);
 
-    // The registry decides what paints: 'retired_block_type' leaves no node.
     expect($shape['blockTypes'])->toBe(['records_table', 'record_card']);
 
     expect($shape['headers'])->toBe(['Deal Source', 'Name', 'Segment']);
 
-    // The promoted column leads the table, so the record link must hang off
-    // the CORE column instead of the first one, and the column the row holds
-    // no value for renders empty rather than throwing.
     expect($shape['linkedCellIndex'])->toBe(1)
         ->and($shape['cells'])->toBe(['Referral', 'Acme Corporation', "\u{2014}"])
         ->and($shape['tableChipCount'])->toBe(1)
         ->and($shape['tableChipHref'])->toBe('/r/company/01ACME')
         ->and($shape['tableChipType'])->toBe('company')
-        // `/r/` is a server redirect, so the chip is a plain navigation.
         ->and($shape['tableChipNavigating'])->toBeFalse()
         ->and($shape['footer'])->toBeTrue();
 
