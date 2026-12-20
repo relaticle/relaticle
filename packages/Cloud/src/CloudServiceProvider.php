@@ -328,7 +328,7 @@ final class CloudServiceProvider extends ServiceProvider
             'relaticle.legal.terms_url' => config('relaticle.legal.terms_url') ?: url()->getPublicUrl('terms-of-service'),
             'relaticle.legal.contact_url' => config('relaticle.legal.contact_url') ?: url()->getPublicUrl('contact'),
             'documentation.public_url' => url()->getPublicUrl(),
-            'chat.chatgpt_plugin_url' => config('chat.chatgpt_plugin_url') ?: AssistantPagesController::CHATGPT_PLUGIN_URL,
+            'chat.chatgpt_plugin_url' => AssistantPagesController::CHATGPT_PLUGIN_URL,
         ]);
     }
 
