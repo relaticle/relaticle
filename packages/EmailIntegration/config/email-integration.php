@@ -85,6 +85,38 @@ return [
         'duck.com',
         'qq.com',
         'rediffmail.com',
+        '163.com',
+        '126.com',
+        'yeah.net',
+        'rambler.ru',
+        'ukr.net',
+        'cox.net',
+        'att.net',
+        'gamil.com',
+        'example.com',
+        'example.net',
+        'example.org',
+    ],
+
+    /*
+     * Consumer mail providers by the label they register, matched at any public suffix, so
+     * yahoo.se, hotmail.de, outlook.com.sa and the typo gmail.co are public without listing
+     * every country domain.
+     */
+    'public_domain_labels' => [
+        'gmail',
+        'googlemail',
+        'yahoo',
+        'ymail',
+        'rocketmail',
+        'hotmail',
+        'outlook',
+        'msn',
+        'icloud',
+        'aol',
+        'gmx',
+        'yandex',
+        'protonmail',
     ],
 
     /*
@@ -110,6 +142,27 @@ return [
         'auto-reply',
         'autoreply',
         'automated',
+    ],
+
+    /*
+     * Hosts whose every address is a machine, never a contact: calendar rooms and groups
+     * (group.calendar.google.com). Matches the host and its subdomains.
+     */
+    'automated_hosts' => [
+        'calendar.google.com',
+    ],
+
+    /*
+     * Subdomain labels that route mail to a machine: BCC logging (bcc.na2.hubspot.com),
+     * unsubscribe handlers (unsubscribe.iterable.com) and reply routing (reply.github.com).
+     * Matched only below a registered domain, so reply.io stays a company.
+     */
+    'automated_subdomain_labels' => [
+        'bcc',
+        'unsubscribe',
+        'unsub',
+        'optout',
+        'reply',
     ],
 
     // Laravel Cloud replaces the local disk on every deploy, so production points this at a bucket.

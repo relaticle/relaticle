@@ -20,6 +20,7 @@ use App\Models\Workspace;
 use App\Support\CurrentWorkspace;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 use Relaticle\Chat\Actions\CreateConversation;
 use Relaticle\Chat\Models\AgentConversation;
@@ -70,6 +71,7 @@ final readonly class EvalWorkspace
         ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->default()->create([
             'workspace_id' => $workspace->id,
             'user_id' => $owner->id,
+            'history_import_notified_batch_id' => (string) Str::uuid(),
         ]));
 
         resolve(CurrentWorkspace::class)->within($workspace, function () use ($fixture): void {

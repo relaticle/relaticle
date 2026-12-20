@@ -6,6 +6,7 @@ use App\Enums\OnboardingUseCase;
 use App\Features\SetupConversation;
 use Laravel\Pennant\Feature;
 use Relaticle\Chat\Enums\MessageOrigin;
+use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Tests\Evals\Scorers\NoContactWord;
 use Tests\Evals\Scorers\OneClosingQuestionAtMost;
 use Tests\Evals\Scorers\TextMatches;
@@ -128,4 +129,15 @@ it('proposes a follow-up task for each of the five companies emailed most recent
             },
         ])
         ->not->toMatch('/"name":"CreateOpportunityTool"/');
+})->group('train');
+
+it('greets an owner whose mailbox is still syncing with the count so far and leaves the follow-ups to the sync', function (): void {
+    $w = EvalWorkspace::seed();
+    $w->withMailboxArrivals();
+    ConnectedAccount::query()->whereBelongsTo($w->owner, 'user')->update(['history_import_notified_batch_id' => null]);
+
+    expect((new RelaTurn($w, conversationId: (string) $w->conversation('setup')->getKey(), origin: MessageOrigin::Greeting))(...))
+        ->prompt('')
+        ->not->toMatch('/"name":"CreateTaskTool"/')
+        ->toPassScorer(new TextMatches('/so far/i'));
 })->group('train');

@@ -298,7 +298,7 @@ it('greets an owner who connected a mailbox with what it brought in', function (
 
     $user = User::factory()->create();
     $workspace = personalWorkspaceFor($user, ['onboarding_use_case' => OnboardingUseCase::Sales]);
-    ConnectedAccount::factory()->create(['workspace_id' => $workspace->getKey(), 'user_id' => $user->getKey()]);
+    ConnectedAccount::factory()->create(['workspace_id' => $workspace->getKey(), 'user_id' => $user->getKey(), 'history_import_notified_batch_id' => (string) Str::uuid()]);
 
     People::factory()->count(30)->create(['workspace_id' => $workspace->getKey(), 'creator_id' => null, 'creation_source' => CreationSource::MAILBOX]);
     Company::factory()->count(12)->create(['workspace_id' => $workspace->getKey(), 'creator_id' => null, 'creation_source' => CreationSource::MAILBOX]);
@@ -501,6 +501,7 @@ it('opens a data arrived turn when the mailbox history import completes', functi
     $user = User::factory()->create();
     $workspace = setupWorkspaceWithGreeting($user);
     $account = ConnectedAccount::factory()->create(['workspace_id' => $workspace->getKey(), 'user_id' => $user->getKey()]);
+    People::factory()->for($workspace)->create(['creation_source' => CreationSource::MAILBOX]);
 
     $notification = new MailboxHistoryImportCompletedNotification($account, 'batch-1', importedEmailCount: 40, importedCalendarCount: 0, includesCalendar: false);
     $user->notifyNow($notification, ['database']);
@@ -508,6 +509,17 @@ it('opens a data arrived turn when the mailbox history import completes', functi
     $user->notifyNow(new MailboxHistoryImportCompletedNotification($account, 'batch-1', afterFailedImportRetry: true, importedEmailCount: 40, importedCalendarCount: 0, includesCalendar: false), ['database']);
 
     assertDataArrivedPushed(1);
+});
+
+it('opens no data arrived turn when the mailbox history import created no records', function (): void {
+    Queue::fake([ProcessChatMessage::class]);
+    $user = User::factory()->create();
+    $workspace = setupWorkspaceWithGreeting($user);
+    $account = ConnectedAccount::factory()->create(['workspace_id' => $workspace->getKey(), 'user_id' => $user->getKey()]);
+
+    $user->notifyNow(new MailboxHistoryImportCompletedNotification($account, 'batch-1', importedEmailCount: 157, importedCalendarCount: 0, includesCalendar: false), ['database']);
+
+    assertDataArrivedPushed(0);
 });
 
 it('schedules one data arrived turn ten minutes after an assistant creates its first record', function (): void {

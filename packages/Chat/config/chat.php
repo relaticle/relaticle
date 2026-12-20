@@ -20,11 +20,12 @@ return [
     | ChatGPT Plugin Link
     |--------------------------------------------------------------------------
     |
-    | The page where a user installs the hosted ChatGPT plugin. Empty on a
-    | self-hosted install, where the assistant gives the connector address only.
+    | The page where a user installs the hosted ChatGPT plugin. The plugin only
+    | connects to relaticle.com, so the cloud package sets it and a self-hosted
+    | install leaves it empty, where the assistant gives the connector address only.
     */
 
-    'chatgpt_plugin_url' => env('CHAT_CHATGPT_PLUGIN_URL'),
+    'chatgpt_plugin_url' => null,
 
     /*
     |--------------------------------------------------------------------------

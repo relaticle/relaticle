@@ -6,7 +6,6 @@ namespace Relaticle\EmailIntegration\Support;
 
 use App\Models\Company;
 use Illuminate\Contracts\Database\Query\Builder;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Relaticle\EmailIntegration\Models\PublicEmailDomain;
 
@@ -20,8 +19,10 @@ use Relaticle\EmailIntegration\Models\PublicEmailDomain;
  * are distinct companies. A www. prefix on the same host is not. Parent
  * domains are not a match (cap.so does not own send.cap.so).
  */
-final class CompanyDomainMatcher
+final readonly class CompanyDomainMatcher
 {
+    public function __construct(private PublicSuffixList $suffixes) {}
+
     /**
      * Find the first Company in the workspace whose "domains" custom attribute contains
      * the given host as a complete host token. Returns null when no company
@@ -67,10 +68,7 @@ final class CompanyDomainMatcher
         return '(^|["/])(www\.)?'.preg_quote($this->host($domain)).'(["/:]|$)';
     }
 
-    /**
-     * @return Collection<int, lowercase-string>
-     */
-    public function skippedHosts(string $workspaceId): Collection
+    public function skippedHosts(string $workspaceId): SkippedHosts
     {
         $configDomains = collect((array) config('email-integration.public_domains', []))
             ->map(fn (mixed $d): string => strtolower($this->host((string) $d)));
@@ -79,6 +77,9 @@ final class CompanyDomainMatcher
             ->pluck('domain')
             ->map(fn (mixed $d): string => strtolower($this->host((string) $d)));
 
-        return $configDomains->merge($workspaceDomains)->unique()->values();
+        /** @var list<string> $providerLabels */
+        $providerLabels = array_map(strtolower(...), (array) config('email-integration.public_domain_labels', []));
+
+        return new SkippedHosts($configDomains->merge($workspaceDomains)->unique()->values(), $providerLabels, $this->suffixes);
     }
 }

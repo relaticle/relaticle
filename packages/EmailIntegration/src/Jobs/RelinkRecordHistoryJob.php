@@ -102,9 +102,11 @@ final class RelinkRecordHistoryJob implements ShouldBeUniqueUntilProcessing, Sho
                 ->whereIn(DB::raw('lower(email_address)'), $addresses);
         }
 
+        $skippedHosts = $domainMatcher->skippedHosts($workspaceId);
+
         $hosts = collect($visibility->recordIdentityDomains($this->record))
             ->map(fn (string $domain): string => $domainMatcher->host($domain))
-            ->diff($domainMatcher->skippedHosts($workspaceId))
+            ->reject(fn (string $host): bool => $skippedHosts->contains($host))
             ->unique()
             ->values()
             ->all();
