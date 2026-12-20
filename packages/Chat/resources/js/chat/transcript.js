@@ -1697,11 +1697,9 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
     },
 
     recordName(action) {
-        const receipt = this.proposalTexts.receipts[action.entity_type] ?? {};
-        const fields = action.display?.fields;
-        const target = receipt.target ? this.fieldValue(fields, receipt.target) : '';
+        const target = this.proposalTexts.receipts[action.entity_type]?.target;
 
-        return target || action.record?.label || this.proposalRecordLabel(action) || this.fieldValue(fields, receipt.titleLabels, receipt.titleKey) || '';
+        return (target ? this.fieldValue(action.display?.fields, target) : '') || this.proposalRecordLabel(action) || '';
     },
 
     // One step, written or undone. A plan undone as a whole says its outcome once in the head, so its lines name only what each step held.
