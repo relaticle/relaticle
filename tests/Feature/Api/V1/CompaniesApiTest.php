@@ -35,6 +35,7 @@ use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailShare;
+use Relaticle\EmailIntegration\Models\WorkspaceEmailBlocklist;
 use Tests\Helpers\LegacyCompanyDomains;
 use Tests\Helpers\WorkspaceCustomAttribute;
 
@@ -1062,6 +1063,51 @@ describe('filtering and sorting', function (): void {
 
         expect($descending->all())->toBe(['Visible Co', 'Private Target'])
             ->and($ascending->all())->toBe(['Visible Co', 'Private Target']);
+    });
+
+    it('ranks a protected company as having no mail when sorting by last_email_at', function (): void {
+        $account = ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create([
+            'workspace_id' => $this->workspace->getKey(),
+            'user_id' => $this->user->getKey(),
+        ]));
+        $mail = function (Company $company, string $sentAt) use ($account): void {
+            $company->emails()->attach(Email::factory()->create([
+                'workspace_id' => $this->workspace->getKey(),
+                'user_id' => $this->user->getKey(),
+                'connected_account_id' => $account->getKey(),
+                'sent_at' => $sentAt,
+                'is_internal' => false,
+            ])->getKey(), ['link_source' => 'auto']);
+        };
+
+        $open = Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Open Co']);
+        $protected = Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Protected Counsel']);
+        $vendor = Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Vendor Co']);
+        LegacyCompanyDomains::write($this->workspace, $protected, ['https://www.counsel-firm.test']);
+        LegacyCompanyDomains::write($this->workspace, $vendor, ['vendor.test']);
+        WorkspaceEmailBlocklist::factory()->protected()->domain('counsel-firm.test')->includeSubdomains()->create([
+            'workspace_id' => $this->workspace->getKey(),
+            'created_by' => $this->user->getKey(),
+        ]);
+        WorkspaceEmailBlocklist::factory()->protected()->email('ceo@vendor.test')->create([
+            'workspace_id' => $this->workspace->getKey(),
+            'created_by' => $this->user->getKey(),
+        ]);
+
+        $mail($open, '2026-11-01 10:00:00');
+        $mail($protected, '2026-12-15 10:00:00');
+        $mail($vendor, '2026-12-16 10:00:00');
+
+        Sanctum::actingAs($this->user);
+
+        $order = fn (string $sort): array => collect($this->getJson("/api/v1/companies?sort={$sort}")->assertOk()->json('data'))
+            ->pluck('attributes.name')
+            ->intersect(['Open Co', 'Protected Counsel', 'Vendor Co'])
+            ->values()
+            ->all();
+
+        expect($order('-last_email_at'))->toBe(['Vendor Co', 'Open Co', 'Protected Counsel'])
+            ->and($order('last_email_at'))->toBe(['Open Co', 'Vendor Co', 'Protected Counsel']);
     });
 
     it('ranks shared teammate mail, skips internal mail and keeps the order under a filter', function (): void {

@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\JoinClause;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\Scopes\VisibleEmailScope;
+use Relaticle\EmailIntegration\Services\EmailVisibilityService;
 use Spatie\QueryBuilder\Sorts\Sort;
 
 /**
@@ -35,6 +36,7 @@ final readonly class VisibleLastEmailSort implements Sort
             ->join('emailables', 'emailables.email_id', '=', 'emails.id')
             ->where('emailables.emailable_type', $model->getMorphClass())
             ->whereIn('emailables.emailable_id', $query->clone()->reorder()->select($model->getQualifiedKeyName())->toBase())
+            ->whereNotIn('emailables.emailable_id', resolve(EmailVisibilityService::class)->hiddenMailboxRecordIds($model, (string) $this->user->current_workspace_id))
             ->where('emails.is_internal', false)
             ->whereNotNull('emails.sent_at')
             ->groupBy('emailables.emailable_id')
