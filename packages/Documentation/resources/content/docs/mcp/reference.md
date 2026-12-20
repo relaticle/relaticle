@@ -62,7 +62,7 @@ Uploads stay pending for 24 hours. Saving a record whose rich-editor body embeds
 
 ## List and write records
 
-Entity list tools take `filter`, `sort`, `include`, `per_page` (default 15, maximum 25) and `page`. `sort` is an object with `field` and `direction` (`asc` or `desc`). `include` is a list of singular relationships or relationship counts. A list tool refuses any other argument. To find records by words across every entity, use the `search` tool.
+Entity list tools take `filter`, `sort`, `include`, `per_page` (default 15, maximum 25) and `page`. `sort` is an object with `field` and `direction` (`asc` or `desc`). `include` names related records or relationship counts. A to-many relationship returns at most 10 records per item, newest first, and `relationship_meta` gives its total. A list tool refuses any other argument. To find records by words across every entity, use the `search` tool.
 
 `sort` takes a native field or a custom attribute that holds one value. A field that holds a list, such as email, phone, link or tags, cannot be sorted.
 
@@ -128,7 +128,7 @@ Native fields take the operators of the field type they match. `$is_empty` takes
 | Multi choice (multi select, checkbox list), tags | `$has_any`, `$has_none`, `$is_empty` |
 | Record, relationship | `$has_any`, `$has_none`, `$contains`, `$is_empty` |
 | Email, phone, link, domain | `$has_any`, `$has_none`, `$contains`, `$starts_with`, `$ends_with`, `$is_empty` |
-| Text | `$eq`, `$contains`, `$starts_with`, `$ends_with`, `$is_empty` |
+| Text | `$eq`, `$in`, `$contains`, `$starts_with`, `$ends_with`, `$is_empty` |
 | Number, currency, date, date and time | `$eq`, `$gt`, `$gte`, `$lt`, `$lte`, `$is_empty` |
 | Checkbox, toggle | `$eq`, `$is_empty` |
 
@@ -145,6 +145,7 @@ Long text, rich text and color fields take no filter. Neither does an older encr
 - Tags match the exact stored value.
 - A record or relationship field takes the IDs of the records it links to. `$contains` on it matches part of a linked record's name.
 - `$contains`, `$starts_with` and `$ends_with` ignore letter case. On a field that holds several values, they match when any value matches. They compare the operand as typed against the value as stored. A phone is stored as `+14155550100`, with an extension as `;ext=12` and no spaces, so `+1415` matches and `+1 415` does not. A link keeps a scheme only when one was typed, so `https://acme` matches `https://acme.com/team` and `acme` does not. A domain is stored as a bare host, without a scheme or `www.`.
+- On a text field, `$eq` and `$in` match the whole value, letter case included.
 - `$not_in` and `$has_none` also match records where the field is empty.
 - A record field link to a deleted record counts as no link.
 

@@ -9,11 +9,14 @@ use App\Enums\WorkspaceRole;
 use App\Mcp\Servers\RelaticleServer;
 use App\Mcp\Tools\AggregateOpportunitiesTool;
 use App\Mcp\Tools\BaseListTool;
+use App\Mcp\Tools\BaseShowTool;
+use App\Mcp\Tools\Company\GetCompanyTool;
 use App\Mcp\Tools\Company\ListCompaniesTool;
 use App\Mcp\Tools\GetCrmSchemaTool;
 use App\Mcp\Tools\GetCrmSummaryTool;
 use App\Mcp\Tools\ListActivityTool;
 use App\Mcp\Tools\ListCustomAttributesTool;
+use App\Mcp\Tools\Note\GetNoteTool;
 use App\Mcp\Tools\Note\ListNotesTool;
 use App\Mcp\Tools\Opportunity\ListOpportunitiesTool;
 use App\Mcp\Tools\People\ListPeopleTool;
@@ -39,6 +42,7 @@ mutates(
     OpportunityAggregatesQuery::class,
     AggregateOpportunitiesTool::class,
     BaseListTool::class,
+    BaseShowTool::class,
     CrmSummaryQuery::class,
     GetCrmSchemaTool::class,
     GetCrmSummaryTool::class,
@@ -344,14 +348,16 @@ it('names a registered tool as the source of the filter codes on every list tool
     'notes' => ListNotesTool::class,
 ]);
 
-it('names the includes a list tool expands and how many linked records each item returns', function (string $toolClass, string $include): void {
+it('names the includes a list or get tool expands and how many linked records it returns', function (string $toolClass, string $include, string $cap): void {
     $description = resolve($toolClass)->toArray()['inputSchema']['properties']['include']['description'];
 
-    expect($description)->toContain($include)->toContain('at most 10 records per item');
+    expect($description)->toContain($include)->toContain($cap);
 })->with([
-    'companies' => [ListCompaniesTool::class, 'people'],
-    'tasks' => [ListTasksTool::class, 'assignees'],
-    'notes' => [ListNotesTool::class, 'companies'],
+    'list companies' => [ListCompaniesTool::class, 'people', 'at most 10 records per item'],
+    'list tasks' => [ListTasksTool::class, 'assignees', 'at most 10 records per item'],
+    'list notes' => [ListNotesTool::class, 'companies', 'at most 10 records per item'],
+    'get note' => [GetNoteTool::class, 'opportunities', 'at most 25 records'],
+    'get company' => [GetCompanyTool::class, 'peopleCount', 'at most 25 records'],
 ]);
 
 it('names only registered tools inside a tool definition', function (): void {

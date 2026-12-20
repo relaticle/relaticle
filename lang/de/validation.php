@@ -89,6 +89,7 @@ return [
             'boolean' => 'true oder false',
             'record_ids' => 'eine Liste von Eintrags-IDs',
             'one_of' => 'einen Wert aus: :values',
+            'unsplit_list' => 'eine Liste wie ["Acme", "Globex"] (in einem Query-String den Operator mit [] wiederholen). Ein einzelner String wird nie an Kommas getrennt',
         ],
     ],
     'date' => ':Attribute muss ein gültiges Datum sein.',

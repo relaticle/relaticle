@@ -6,6 +6,7 @@ namespace App\Queries;
 
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Spatie\QueryBuilder\Exceptions\InvalidIncludeQuery;
 
 final readonly class FilterErrors
 {
@@ -42,6 +43,18 @@ final readonly class FilterErrors
             [Str::plural($name), Str::singular($name)],
             static fn (string $candidate): bool => $candidate !== $name && in_array($candidate, $names, true),
         );
+    }
+
+    public static function includeMessage(InvalidIncludeQuery $exception): string
+    {
+        $allowed = $exception->allowedIncludes->all();
+        $suggestions = $exception->unknownIncludes
+            ->map(fn (string $include): ?string => self::closestName($include, $allowed))
+            ->filter()
+            ->map(fn (string $name): string => "Did you mean `{$name}`?")
+            ->implode(' ');
+
+        return trim("{$exception->getMessage()} {$suggestions}");
     }
 
     public static function located(ValidationException $exception): string

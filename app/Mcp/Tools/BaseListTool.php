@@ -25,7 +25,6 @@ use Illuminate\Contracts\Pagination\CursorPaginator;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -116,7 +115,7 @@ abstract class BaseListTool extends Tool
         } catch (ValidationException $exception) {
             return Response::error(FilterErrors::located($exception));
         } catch (InvalidIncludeQuery $e) {
-            return Response::error(trim("{$e->getMessage()} {$this->includeSuggestion($e)}"));
+            return Response::error(FilterErrors::includeMessage($e));
         } catch (InvalidQuery $e) {
             return Response::error($e->getMessage());
         }
@@ -216,14 +215,7 @@ abstract class BaseListTool extends Tool
         }
 
         $records->loadCount($relations);
-        $records->load(array_fill_keys($relations, function (Relation $query): void {
-            $related = $query->getRelated();
-
-            $query
-                ->orderByDesc($related->qualifyColumn('created_at'))
-                ->orderByDesc($related->qualifyColumn('id'))
-                ->limit(self::RELATED_RECORDS_PER_ITEM);
-        }));
+        $records->load(array_fill_keys($relations, $this->newestFirst(self::RELATED_RECORDS_PER_ITEM)));
 
         IncludedCustomAttributes::load($records, $relations);
 
@@ -238,17 +230,6 @@ abstract class BaseListTool extends Tool
                 ]];
             })->all(),
         ])->all();
-    }
-
-    private function includeSuggestion(InvalidIncludeQuery $exception): string
-    {
-        $allowed = $exception->allowedIncludes->all();
-
-        return $exception->unknownIncludes
-            ->map(fn (string $include): ?string => FilterErrors::closestName($include, $allowed))
-            ->filter()
-            ->map(fn (string $name): string => "Did you mean `{$name}`?")
-            ->implode(' ');
     }
 
     /**

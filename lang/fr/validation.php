@@ -89,6 +89,7 @@ return [
             'boolean' => 'true ou false',
             'record_ids' => 'une liste d\'ID d\'enregistrements',
             'one_of' => 'l\'un de : :values',
+            'unsplit_list' => 'une liste comme ["Acme", "Globex"] (dans une chaîne de requête, répétez l\'opérateur avec []). Une seule chaîne n\'est jamais coupée aux virgules',
         ],
     ],
     'date' => 'Le champ :attribute n\'est pas une date valide.',
