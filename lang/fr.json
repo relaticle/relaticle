@@ -764,5 +764,17 @@
     "Preparing saved view changes…": "Préparation des modifications de la vue enregistrée…",
     "Reading your saved views…": "Lecture de vos vues enregistrées…",
     "Update Saved View": "Mettre à jour la vue enregistrée",
-    "Update saved view \":name\"": "Mettre à jour la vue enregistrée « :name »"
+    "Update saved view \":name\"": "Mettre à jour la vue enregistrée « :name »",
+    "Drafting a sequence…": "Préparation d'une séquence…",
+    "Preparing an enrollment update…": "Préparation de la mise à jour d'une inscription…",
+    "Preparing an enrollment…": "Préparation d'une inscription…",
+    "Preparing to publish a sequence…": "Préparation de la publication d'une séquence…",
+    "Previewed an enrollment": "Aperçu d'une inscription consulté",
+    "Previewing an enrollment…": "Aperçu d'une inscription…",
+    "Read a sequence": "Séquence consultée",
+    "Read sequence enrollments": "Inscriptions aux séquences consultées",
+    "Read your sequences": "Vos séquences consultées",
+    "Reading a sequence…": "Lecture d'une séquence…",
+    "Reading sequence enrollments…": "Lecture des inscriptions aux séquences…",
+    "Reading your sequences…": "Lecture de vos séquences…"
 }

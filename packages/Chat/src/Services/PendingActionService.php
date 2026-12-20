@@ -43,6 +43,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Laravel\Pennant\Feature;
+use Relaticle\Chat\Actions\ApplySequenceChange;
 use Relaticle\Chat\Actions\CreateSavedViewFromRules;
 use Relaticle\Chat\Actions\GrantWebAccess;
 use Relaticle\Chat\Actions\UpdateSavedViewFromRules;
@@ -116,6 +117,7 @@ final readonly class PendingActionService
         RescheduleAssistantEmail::class,
         RetryAssistantEmail::class,
         GrantWebAccess::class,
+        ApplySequenceChange::class,
         CreateSavedViewFromRules::class,
         UpdateSavedViewFromRules::class,
     ];

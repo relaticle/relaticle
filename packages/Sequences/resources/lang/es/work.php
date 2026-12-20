@@ -26,4 +26,5 @@ return [
     'pending' => 'No pudimos cancelar esta tarea. Ciérrala manualmente:',
     'outcome_needed' => 'Registra el resultado para continuar la secuencia.',
     'repair' => 'Restaura y vuelve a abrir la tarea. Comprueba el registro vinculado antes de reanudar la secuencia.',
+    'denied' => 'Tu rol en este espacio de trabajo no lo permite.',
 ];

@@ -54,6 +54,7 @@ final readonly class RecordChipRenderer implements NodeRendererInterface
             'custom_attribute' => IconPath::for(CustomAttributes::NAVIGATION_ICON),
             // A batch that mixes table and board views has no one layout to show.
             'saved_view' => IconPath::for('lucide-layout-grid'),
+            'sequence' => IconPath::for('lucide-send-horizontal'),
             ...self::chipIcons(),
         ];
     }

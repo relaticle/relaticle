@@ -1,0 +1,221 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Relaticle\Sequences\Queries;
+
+use App\Enums\CrmEntity;
+use App\Models\Scopes\WorkspaceScope;
+use App\Models\User;
+use App\Support\LikePattern;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Arr;
+use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
+use Relaticle\Sequences\Data\SequenceOperation;
+use Relaticle\Sequences\Data\Step;
+use Relaticle\Sequences\Models\Enrollment;
+use Relaticle\Sequences\Models\Sequence;
+use Relaticle\Sequences\Models\SequenceVersion;
+
+final readonly class SequencesQuery
+{
+    public function __construct(private EnrollmentPreviewQuery $previews) {}
+
+    /**
+     * @return array{data: list<array<string, mixed>>, total?: int, from?: int, page?: int, has_more?: bool}
+     */
+    public function read(User $user, string $operation, mixed $data): array
+    {
+        abort_unless($user->can('viewAny', Sequence::class), 403);
+        $request = new SequenceOperation($operation);
+        $input = $request->input($data);
+
+        return match ($operation) {
+            SequenceOperation::LIST => $this->page($this->listed($user, $input), $input, fn (Sequence $row): array => $this->sequence($row)),
+            SequenceOperation::RUNS => $this->page($this->runs($user, $input), $input, fn (Enrollment $row): array => $this->run($user, $row)),
+            SequenceOperation::GET => ['data' => [$this->sequence($this->find($user, (string) $input['sequence_id']), detail: true)]],
+            SequenceOperation::PREVIEW => ['data' => $request->each(
+                is_array($input['records']) ? $input['records'] : [],
+                fn (array $row): array => $this->preview($user, $row),
+            )],
+            default => throw new InvalidArgumentException("[{$operation}] is not a read."),
+        };
+    }
+
+    public function find(User $user, string $id): Sequence
+    {
+        abort_unless($user->can('viewAny', Sequence::class), 403);
+
+        return $this->sequences($user)->with('publishedVersion')->findOrFail($id);
+    }
+
+    /** @return array<string, mixed> */
+    public function sequence(Sequence $sequence, bool $detail = false): array
+    {
+        return [
+            'id' => $sequence->id,
+            'name' => $sequence->name,
+            'revision' => $sequence->revision,
+            'accept_starts' => $sequence->enabled,
+            'version_id' => $sequence->published_version_id,
+            'version' => $sequence->publishedVersion?->ordinal,
+            'unpublished_changes' => $sequence->hasUnpublishedChanges(),
+            ...($detail ? [
+                'draft' => $sequence->draft->toArray(),
+                'published' => $sequence->publishedVersion?->definition->toArray(),
+            ] : []),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public function run(User $user, Enrollment $row): array
+    {
+        $run = $row->run;
+        $step = $row->remaining($row->definition())[0];
+        $target = $row->target;
+
+        return [
+            'id' => $row->id,
+            'sequence_id' => $row->sequence_id,
+            'name' => $this->sequences($user)->whereKey($row->sequence_id)->value('name'),
+            'target' => $target?->getAttribute(CrmEntity::from($row->target_type)->titleColumn()),
+            'target_id' => $row->target_id,
+            'target_type' => $row->target_type,
+            'owner_id' => $row->owner_id,
+            'assignee_id' => $row->assignee($step),
+            'recipient_id' => $row->recipient_id,
+            'version_id' => $run->version_id,
+            'state' => $row->progressState(),
+            'ended' => $row->ended_at !== null,
+            'revision' => $run->events()->count(),
+            'step_id' => $step->id,
+            'step' => $step->toArray(),
+            'outcomes' => $run->state === 'open' ? $step->outcomes() : [],
+            'planned_at' => $run->steps->firstWhere('step_id', $step->id)?->planned_at?->toIso8601String(),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     * @return array<string, mixed>
+     */
+    public function preview(User $user, array $row): array
+    {
+        $sequence = $this->find($user, (string) $row['sequence_id']);
+        $version = $sequence->publishedVersion;
+
+        if (! $version instanceof SequenceVersion) {
+            throw ValidationException::withMessages(['sequence_id' => __('sequences::editor.publish_first')]);
+        }
+
+        $input = SequenceOperation::enrollment($row);
+        $preview = $this->previews->preview($user, $version, $input);
+        $target = $preview->target;
+        $record = array_filter([
+            ...$row,
+            'version_id' => $version->id,
+            'preview_at' => $input->previewAt,
+            'target' => $target ? $target->getMorphClass().':'.$target->getKey() : null,
+            'owner_id' => $preview->owner?->id,
+            'recipient_id' => $preview->recipient?->id,
+            'address' => $preview->address,
+            'approval' => $preview->approval($version->id),
+        ], static fn (mixed $value): bool => $value !== null);
+
+        return [
+            'sequence_id' => $sequence->id,
+            'sequence' => $sequence->name,
+            'accept_starts' => $sequence->enabled,
+            'source_id' => $input->sourceId,
+            'name' => $preview->name,
+            'disposition' => $preview->disposition(),
+            'reasons' => $preview->reasons,
+            'overlap' => $preview->overlap,
+            'restart_after' => $preview->restartId,
+            'existing_id' => $preview->existingId,
+            'targets' => $preview->targets,
+            'people' => $preview->people,
+            'addresses' => $preview->addresses,
+            'owner' => $preview->owner?->name,
+            'steps' => array_map(static fn (Step $step): array => $step->toArray(), $preview->steps),
+            'dates' => array_map(static fn (CarbonImmutable $date): string => $date->toIso8601String(), $preview->dates),
+            'record' => $record,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     * @return Builder<Sequence>
+     */
+    private function listed(User $user, array $input): Builder
+    {
+        $query = $this->sequences($user)->with('publishedVersion');
+
+        if (is_string($input['search'] ?? null)) {
+            $query->where('name', 'ilike', '%'.LikePattern::escape($input['search']).'%');
+        }
+
+        return $query;
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     * @return Builder<Enrollment>
+     */
+    private function runs(User $user, array $input): Builder
+    {
+        $query = Enrollment::query()->visibleTo($user)->with(['run.steps', 'target'])
+            ->where(Arr::only($input, ['sequence_id', 'owner_id', 'target_id']));
+
+        if (isset($input['enrollment_id'])) {
+            $query->whereKey($input['enrollment_id']);
+        }
+
+        if (isset($input['due'])) {
+            $day = today($user->effectiveTimezone());
+            $query->whereNull('ended_at')->whereHas('run', static fn (Builder $run): Builder => $run
+                ->whereIn('state', ['waiting', 'open'])
+                ->whereHas('steps', static fn (Builder $step): Builder => $step
+                    ->whereColumn('sequence_step_runs.step_id', 'sequence_runs.step_id')
+                    ->where(static fn (Builder $dates): Builder => match ($input['due']) {
+                        'today' => $dates->where('planned_at', '>=', $day->utc())->where('planned_at', '<', $day->addDay()->utc()),
+                        'overdue' => $dates->where('planned_at', '<', $day->utc()),
+                        default => $dates->where('planned_at', '>=', $day->addDay()->utc()),
+                    })));
+        }
+
+        return $query;
+    }
+
+    /**
+     * @template TModel of Sequence|Enrollment
+     *
+     * @param  Builder<TModel>  $query
+     * @param  array<string, mixed>  $input
+     * @param  callable(TModel): array<string, mixed>  $shape
+     * @return array{data: list<array<string, mixed>>, total: int, from: int, page: int, has_more: bool}
+     */
+    private function page(Builder $query, array $input, callable $shape): array
+    {
+        $page = $query->orderBy('id')->paginate(
+            is_numeric($input['per_page'] ?? null) ? (int) $input['per_page'] : 15,
+            page: is_numeric($input['page'] ?? null) ? (int) $input['page'] : 1,
+        );
+
+        return [
+            'data' => array_values(array_map($shape, $page->items())),
+            'total' => $page->total(),
+            'from' => $page->firstItem() ?? 0,
+            'page' => $page->currentPage(),
+            'has_more' => $page->hasMorePages(),
+        ];
+    }
+
+    /** @return Builder<Sequence> */
+    private function sequences(User $user): Builder
+    {
+        return Sequence::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $user->currentWorkspace->getKey());
+    }
+}

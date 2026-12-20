@@ -44,6 +44,7 @@ use Relaticle\EmailIntegration\Services\ForwardAttachmentCopyService;
 use Relaticle\EmailIntegration\Support\EmailForAgent;
 use Relaticle\Enrichment\LinkedInPilot;
 use Relaticle\ImportWizard\Enums\ImportEntityType;
+use Relaticle\Sequences\Data\SequenceOperation;
 
 final readonly class CoreFacts
 {
@@ -168,6 +169,7 @@ final readonly class CoreFacts
             $emailOn() ? McpToolCatalog::registeredCount() : $withoutEmail(),
         ));
         $facts->define('mcp.tool_count_without_email', fn (): string => (string) Number::format($withoutEmail()));
+        $facts->define('sequences.max_records', fn (): string => (string) Number::format(SequenceOperation::MAX_RECORDS));
         $facts->define('mcp.email_max_recipients', fn (): string => (string) Number::format(PrepareAgentEmail::MAX_RECIPIENTS));
         $facts->define('mcp.email_max_due', fn (): string => (string) Number::format(config()->integer('email-integration.outbox.agent_max_held_per_user')));
         $facts->define('mcp.email', fn (): string => $emailOn()

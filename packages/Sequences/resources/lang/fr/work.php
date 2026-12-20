@@ -26,4 +26,5 @@ return [
     'pending' => 'Nous n’avons pas pu annuler cette tâche. Fermez-la manuellement :',
     'outcome_needed' => 'Enregistrez le résultat pour continuer la séquence.',
     'repair' => 'Restaurez et rouvrez la tâche. Vérifiez la fiche liée avant de reprendre la séquence.',
+    'denied' => 'Votre rôle dans cet espace de travail ne le permet pas.',
 ];

@@ -1,0 +1,89 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Mcp\Tools\Concerns;
+
+use App\Mcp\Schema\SequenceSchema;
+use App\Models\User;
+use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\JsonSchema\Types\Type;
+use Laravel\Mcp\Request;
+use Laravel\Mcp\Response;
+use Laravel\Mcp\ResponseFactory;
+use Relaticle\Sequences\Actions\HandleSequence;
+use Relaticle\Sequences\Data\SequenceOperation;
+use Relaticle\Sequences\Filament\SequenceLinks;
+use Relaticle\Sequences\Queries\SequencesQuery;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+
+trait HandlesSequence
+{
+    use ChecksTokenAbility;
+    use HasExplicitToolAnnotations;
+
+    abstract protected function operation(): string;
+
+    public function description(): string
+    {
+        return SequenceSchema::description($this->operation());
+    }
+
+    /** @return array<string, Type> */
+    public function schema(JsonSchema $schema): array
+    {
+        return SequenceSchema::schema($this->operation(), $schema);
+    }
+
+    /** @return array<string, Type> */
+    public function outputSchema(JsonSchema $schema): array
+    {
+        return [
+            'data' => $schema->array()->items($schema->object())->required()
+                ->description('One result per record, in the order sent. A record that failed carries `error`. Read every result before reporting success.'),
+            'total' => $schema->integer(),
+            'page' => $schema->integer(),
+            'has_more' => $schema->boolean(),
+        ];
+    }
+
+    public function handle(Request $request, SequencesQuery $query, HandleSequence $handler, SequenceLinks $links): Response|ResponseFactory
+    {
+        $operation = new SequenceOperation($this->operation());
+
+        foreach ($operation->abilities() as $ability) {
+            if (($denied = $this->denyIfTokenCannot($ability)) instanceof Response) {
+                return $denied;
+            }
+        }
+
+        $user = auth()->user();
+        abort_unless($user instanceof User, 403);
+
+        try {
+            $result = $operation->isWrite()
+                ? $handler->execute($user, $operation->operation, $request->all())
+                : $query->read($user, $operation->operation, $request->all());
+        } catch (ModelNotFoundException|HttpException) {
+            return Response::error(__('sequences::enroll.unavailable'));
+        }
+
+        return Response::structured($links->attach($user, $operation->operation, $result));
+    }
+
+    protected function readOnlyHint(): bool
+    {
+        return ! new SequenceOperation($this->operation())->isWrite();
+    }
+
+    protected function destructiveHint(): bool
+    {
+        return in_array($this->operation(), [SequenceOperation::SAVE, SequenceOperation::COMMAND], true);
+    }
+
+    protected function idempotentHint(): bool
+    {
+        return $this->operation() !== SequenceOperation::SAVE;
+    }
+}

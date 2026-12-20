@@ -35,4 +35,8 @@ return [
     'preview' => 'Preview only. Nothing starts or sends.',
     'close' => 'Close preview',
     'change' => 'Switch sequences and discard your changes to this preview?',
+    'recipient' => 'Recipient',
+    'to_address' => 'Address',
+    'followed' => 'Record to follow',
+    'restarts' => 'Starts a new run after the ended enrollment',
 ];

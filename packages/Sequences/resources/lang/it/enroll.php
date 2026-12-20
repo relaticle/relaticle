@@ -35,4 +35,8 @@ return [
     'preview' => 'Solo anteprima. Nessun avvio o invio.',
     'close' => 'Chiudi anteprima',
     'change' => 'Cambiare sequenza e scartare le modifiche a questa anteprima?',
+    'recipient' => 'Destinatario',
+    'to_address' => 'Indirizzo',
+    'followed' => 'Record seguito',
+    'restarts' => 'Ricomincia dopo l’iscrizione terminata',
 ];

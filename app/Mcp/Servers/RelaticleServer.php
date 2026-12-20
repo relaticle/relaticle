@@ -58,6 +58,7 @@ use App\Mcp\Tools\People\GetPeopleTool;
 use App\Mcp\Tools\People\ListPeopleTool;
 use App\Mcp\Tools\People\UpdatePeopleTool;
 use App\Mcp\Tools\SearchTool;
+use App\Mcp\Tools\Sequences;
 use App\Mcp\Tools\Task\AttachTaskToEntitiesTool;
 use App\Mcp\Tools\Task\CreateTaskTool;
 use App\Mcp\Tools\Task\DeleteTaskTool;
@@ -114,6 +115,14 @@ final class RelaticleServer extends Server
         CreateOpportunityTool::class,
         UpdateOpportunityTool::class,
         DeleteOpportunityTool::class,
+        Sequences\ListSequencesTool::class,
+        Sequences\GetSequenceTool::class,
+        Sequences\SaveSequenceTool::class,
+        Sequences\PublishSequenceTool::class,
+        Sequences\PreviewEnrollmentTool::class,
+        Sequences\EnrollRecordsTool::class,
+        Sequences\ListSequenceRunsTool::class,
+        Sequences\UpdateSequenceRunTool::class,
         ListTasksTool::class,
         GetTaskTool::class,
         CreateTaskTool::class,

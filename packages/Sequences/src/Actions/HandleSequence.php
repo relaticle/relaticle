@@ -1,0 +1,143 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Relaticle\Sequences\Actions;
+
+use App\Models\Scopes\WorkspaceScope;
+use App\Models\User;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+use Relaticle\Sequences\Data\SequenceOperation;
+use Relaticle\Sequences\Data\StepOutcome;
+use Relaticle\Sequences\Models\Enrollment;
+use Relaticle\Sequences\Models\Sequence;
+use Relaticle\Sequences\Models\SequenceVersion;
+use Relaticle\Sequences\Queries\SequencesQuery;
+
+final readonly class HandleSequence
+{
+    public function __construct(
+        private SequencesQuery $query,
+        private SaveSequence $save,
+        private PublishSequence $publish,
+        private SetSequenceEnabled $enable,
+        private LockSequence $lock,
+        private EnrollRecord $enroll,
+        private ResolveStep $resolve,
+        private StopRun $stop,
+        private PauseRun $pause,
+        private ResumeRun $resume,
+        private ReassignStep $reassign,
+    ) {}
+
+    /**
+     * @return array{data: list<array<string, mixed>>}
+     */
+    public function execute(User $user, string $operation, mixed $data): array
+    {
+        abort_unless($user->can('viewAny', Sequence::class), 403);
+        $request = new SequenceOperation($operation);
+        throw_unless($request->isWrite(), InvalidArgumentException::class, "[{$operation}] is not a write.");
+        $records = $request->input($data)['records'];
+
+        return ['data' => $request->each(is_array($records) ? $records : [], fn (array $row): array => match ($operation) {
+            SequenceOperation::SAVE => $this->saved($user, $row),
+            SequenceOperation::PUBLISH => $this->published($user, $row),
+            SequenceOperation::ENROLL => $this->enrolled($user, $row),
+            default => $this->changed($user, $row),
+        })];
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     * @return array<string, mixed>
+     */
+    private function saved(User $user, array $row): array
+    {
+        $sequence = isset($row['sequence_id']) ? $this->query->find($user, (string) $row['sequence_id']) : null;
+        $draft = SequenceOperation::draft($user, $sequence, $row);
+        $saved = $this->save->execute($user, $sequence, ['name' => $row['name'], ...$draft->toArray()], $this->revision($row));
+
+        return $this->query->sequence($this->query->find($user, $saved->id), detail: true);
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     * @return array<string, mixed>
+     */
+    private function published(User $user, array $row): array
+    {
+        return DB::transaction(function () use ($user, $row): array {
+            $sequence = $this->query->find($user, (string) $row['sequence_id']);
+            $revision = $this->revision($row);
+
+            if (($row['publish'] ?? true) !== false) {
+                $this->publish->execute($user, $sequence, $revision);
+                $sequence = $this->query->find($user, $sequence->id);
+                $revision = $sequence->revision;
+            } else {
+                $this->lock->execute($user, $sequence, $revision);
+            }
+
+            if (is_bool($row['accept_starts'] ?? null) && $sequence->enabled !== $row['accept_starts']) {
+                $this->enable->execute($user, $sequence, $revision, $row['accept_starts']);
+                $sequence = $this->query->find($user, $sequence->id);
+            }
+
+            return $this->query->sequence($sequence);
+        });
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     * @return array<string, mixed>
+     */
+    private function enrolled(User $user, array $row): array
+    {
+        $version = SequenceVersion::query()->withoutGlobalScope(WorkspaceScope::class)
+            ->where('workspace_id', $user->currentWorkspace->getKey())
+            ->where('sequence_id', $row['sequence_id'])
+            ->findOrFail((string) $row['version_id']);
+        $result = $this->enroll->execute($user, $version, SequenceOperation::enrollment($row), (string) $row['request_id']);
+        $outcome = ['disposition' => $result->disposition, 'reason' => $result->reason, 'sequence_id' => $version->sequence_id];
+
+        if ($result->enrollmentId === null) {
+            return $outcome;
+        }
+
+        return [...$this->query->run($user, Enrollment::query()->visibleTo($user)->findOrFail($result->enrollmentId)), ...$outcome];
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     * @return array<string, mixed>
+     */
+    private function changed(User $user, array $row): array
+    {
+        $run = Enrollment::query()->visibleTo($user)->findOrFail((string) $row['enrollment_id']);
+        $step = (string) $row['step_id'];
+        $id = (string) $row['request_id'];
+        $revision = $this->revision($row);
+        $at = is_string($row['at'] ?? null) ? CarbonImmutable::instance(Date::parse($row['at']))->utc() : null;
+        $command = (string) $row['command'];
+
+        match ($command) {
+            'stopped' => $this->stop->execute($user, $run, (string) $row['reason'], $id),
+            'paused' => $this->pause->execute($user, $run, $step, (string) $row['reason'], $id, $revision),
+            'resumed' => $this->resume->execute($user, $run, $step, $at ?? now(), $id, $revision),
+            'reassigned' => $this->reassign->execute($user, $run, $step, (string) $row['assignee_id'], $id, $revision),
+            default => $this->resolve->execute($user, $run, $step, new StepOutcome($command, $at, $revision), $id),
+        };
+
+        return $this->query->run($user, Enrollment::query()->visibleTo($user)->findOrFail($run->id));
+    }
+
+    /** @param  array<string, mixed>  $row */
+    private function revision(array $row): int
+    {
+        return is_numeric($row['revision']) ? (int) $row['revision'] : 0;
+    }
+}

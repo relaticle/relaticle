@@ -26,4 +26,5 @@ return [
     'pending' => 'We could not cancel this task. Close it manually:',
     'outcome_needed' => 'Record the outcome to continue the sequence.',
     'repair' => 'Restore the task, reopen it and check the linked record before resuming.',
+    'denied' => 'Your role in this workspace does not allow this.',
 ];

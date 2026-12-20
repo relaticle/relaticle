@@ -2,16 +2,16 @@
 title: Chiamare i tool MCP e filtrare i record
 description: Ogni tool del server MCP di Relaticle, il linguaggio dei filtri dei tool di elenco, le risorse di schema, il prompt CRM Overview e i limiti di frequenza.
 order: 7
-updated: "2026-12-10"
+updated: "2026-12-19"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
-source: 50fece3ceb04
+source: 233c91f5a256
 ---
 
-Il server MCP di Relaticle offre {{ fact:mcp.tool_count }} tool per i record, le email e i file di uno spazio di lavoro. I tool di elenco per aziende, persone, opportunità, attività e note restituiscono fino a 25 record per pagina e accettano un `filter` JSON con un massimo di 20 condizioni.
+Il server MCP di Relaticle offre {{ fact:mcp.tool_count }} tool per i record, le sequenze di follow-up, le email e i file di uno spazio di lavoro. I tool di elenco per aziende, persone, opportunità, attività e note restituiscono fino a 25 record per pagina e accettano un `filter` JSON con un massimo di 20 condizioni.
 
 ## Tool disponibili
 
-Il server fornisce {{ fact:mcp.tool_count }} tool. Coprono il contesto dell'account, la ricerca tra entità, l'analisi dello spazio di lavoro, il CRUD completo su cinque entità del CRM, la gestione delle relazioni, il caricamento di file, la lettura delle email sincronizzate, la gestione delle bozze email e l'invio e la programmazione delle email. Una connessione senza accesso alle email vede {{ fact:mcp.tool_count_without_email }} tool.
+Il server fornisce {{ fact:mcp.tool_count }} tool. Coprono il contesto dell'account, la ricerca tra entità, l'analisi dello spazio di lavoro, il CRUD completo su cinque entità del CRM, la gestione delle relazioni, le sequenze di follow-up, il caricamento di file, la lettura delle email sincronizzate, la gestione delle bozze email e l'invio e la programmazione delle email. Una connessione senza accesso alle email vede {{ fact:mcp.tool_count_without_email }} tool.
 
 ### Ricerca tra entità
 
@@ -46,6 +46,18 @@ Il server fornisce {{ fact:mcp.tool_count }} tool. Coprono il contesto dell'acco
 ### Note
 
 {{ fact:mcp.tools.notes }}
+
+### Sequenze
+
+Una sequenza è un elenco ordinato di promemoria manuali: un'email, una chiamata o un'attività, ciascuno preceduto da un'attesa. Ogni passaggio diventa un'attività per un membro dello spazio di lavoro, e il server non invia mai un'email. La lettura richiede l'accesso in lettura. L'iscrizione richiede anche la creazione, la pubblicazione o l'aggiornamento di un'iscrizione richiede l'aggiornamento, e il salvataggio di una bozza richiede tutti e tre.
+
+{{ fact:mcp.tools.sequences }}
+
+I tool di scrittura accettano fino a {{ fact:sequences.max_records }} record in `records` e restituiscono un risultato per record, nell'ordine di invio. Un record rifiutato contiene `error`, quindi leggi ogni risultato.
+
+Per iscrivere un record, chiama `preview-enrollment-tool` e passa ogni `record` restituito a `enroll-records-tool` con un `request_id`. Ogni risultato contiene una `disposition`: `started`, `pending`, `existing`, `review` o `skip`. Solo `started` e `pending` indicano che esiste un'iscrizione. Gli altri tre non contengono `error`. `request_id` è una chiave di idempotenza, nell'iscrizione e in `update-sequence-run-tool`: una ripetizione con lo stesso id non cambia nulla e restituisce l'iscrizione nel suo stato attuale. Usa un nuovo id per ogni nuovo tentativo, anche dopo `review`.
+
+`publish-sequence-tool` pubblica la bozza salvata e imposta `accept_starts`. Per attivare o disattivare le nuove iscrizioni senza pubblicare le modifiche della bozza, passa `publish: false` insieme ad `accept_starts`.
 
 ### Email
 

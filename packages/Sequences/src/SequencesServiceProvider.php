@@ -13,6 +13,7 @@ use App\Models\Membership;
 use App\Models\User;
 use Filament\Support\Facades\FilamentView;
 use Filament\View\PanelsRenderHook;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
@@ -25,6 +26,8 @@ use Relaticle\Sequences\Livewire\EnrollRecords;
 use Relaticle\Sequences\Livewire\Recipients;
 use Relaticle\Sequences\Livewire\SequenceEditor;
 use Relaticle\Sequences\Livewire\StepControls;
+use Relaticle\Sequences\Models\Enrollment;
+use Relaticle\Sequences\Models\Sequence;
 
 final class SequencesServiceProvider extends ServiceProvider
 {
@@ -34,6 +37,8 @@ final class SequencesServiceProvider extends ServiceProvider
             $this->commands([RunDueSequencesCommand::class]);
         }
 
+        Relation::morphMap(['sequence' => Sequence::class, 'sequence_enrollment' => Enrollment::class]);
+        $this->loadRoutesFrom(__DIR__.'/../routes/api.php');
         Event::listen(TeamMemberRemoved::class, static function (TeamMemberRemoved $event): void {
             resolve(PauseDepartedRuns::class)->execute($event->team, $event->user->id);
         });

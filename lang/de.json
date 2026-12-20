@@ -764,5 +764,17 @@
     "Preparing saved view changes…": "Änderungen an der gespeicherten Ansicht werden vorbereitet…",
     "Reading your saved views…": "Ihre gespeicherten Ansichten werden gelesen…",
     "Update Saved View": "Gespeicherte Ansicht aktualisieren",
-    "Update saved view \":name\"": "Gespeicherte Ansicht „:name“ aktualisieren"
+    "Update saved view \":name\"": "Gespeicherte Ansicht „:name“ aktualisieren",
+    "Drafting a sequence…": "Sequenz wird entworfen…",
+    "Preparing an enrollment update…": "Änderung an einer Aufnahme wird vorbereitet…",
+    "Preparing an enrollment…": "Eine Aufnahme wird vorbereitet…",
+    "Preparing to publish a sequence…": "Veröffentlichen einer Sequenz wird vorbereitet…",
+    "Previewed an enrollment": "Vorschau einer Aufnahme angesehen",
+    "Previewing an enrollment…": "Vorschau einer Aufnahme wird erstellt…",
+    "Read a sequence": "Sequenz gelesen",
+    "Read sequence enrollments": "Aufnahmen in Sequenzen gelesen",
+    "Read your sequences": "Ihre Sequenzen gelesen",
+    "Reading a sequence…": "Eine Sequenz wird gelesen…",
+    "Reading sequence enrollments…": "Aufnahmen in Sequenzen werden gelesen…",
+    "Reading your sequences…": "Ihre Sequenzen werden gelesen…"
 }

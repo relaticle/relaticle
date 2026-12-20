@@ -1,0 +1,92 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Relaticle\Sequences\Http\Controllers;
+
+use App\Models\User;
+use Illuminate\Http\Request;
+use Knuckles\Scribe\Attributes\BodyParam;
+use Knuckles\Scribe\Attributes\Endpoint;
+use Knuckles\Scribe\Attributes\Group;
+use Knuckles\Scribe\Attributes\QueryParam;
+use Relaticle\Sequences\Actions\HandleSequence;
+use Relaticle\Sequences\Data\SequenceOperation;
+use Relaticle\Sequences\Filament\SequenceLinks;
+use Relaticle\Sequences\Queries\SequencesQuery;
+
+#[Group('Sequences')]
+final readonly class EnrollmentController
+{
+    public function __construct(private SequencesQuery $query, private HandleSequence $handler, private SequenceLinks $links) {}
+
+    /** @return array<string, mixed> */
+    #[Endpoint('Preview enrollments', 'Nothing starts. Each result carries a disposition (start, review or skip), its reasons, the planned dates and a `record` to send to the enroll endpoint unchanged.')]
+    #[BodyParam('records', 'object[]', 'Records to preview.', required: true)]
+    #[BodyParam('records[].sequence_id', 'string', 'A published sequence.', required: true)]
+    #[BodyParam('records[].source_type', 'string', 'company, people, opportunity, task or note.', required: true, example: 'opportunity')]
+    #[BodyParam('records[].source_id', 'string', required: true)]
+    #[BodyParam('records[].target', 'string', 'The record to follow, as type:id from the preview choices.', required: false)]
+    #[BodyParam('records[].recipient_id', 'string', required: false)]
+    #[BodyParam('records[].address', 'string', required: false)]
+    #[BodyParam('records[].owner_id', 'string', 'A workspace member who can create tasks.', required: false)]
+    #[BodyParam('records[].restart_after', 'string', 'The ended run a preview offered to restart, from its restart_after.', required: false)]
+    #[BodyParam('records[].overrides', 'object', 'Per step id: title, notes, gap or unit for this record only.', required: false)]
+    public function preview(Request $request): array
+    {
+        return $this->links->attach($this->user($request), SequenceOperation::PREVIEW, $this->query->read($this->user($request), SequenceOperation::PREVIEW, $request->all()));
+    }
+
+    /** @return array<string, mixed> */
+    #[Endpoint('Enroll records', 'Starts a run per record. Each result carries a disposition: started, pending (an overlap waits for its owner), existing (already enrolled), review (preview again) or skip (the record cannot be enrolled). Only started and pending mean a run exists, and the other three carry no `error`.')]
+    #[BodyParam('records', 'object[]', 'Each `record` from the latest preview, unchanged, plus request_id.', required: true)]
+    #[BodyParam('records[].request_id', 'string', 'An idempotency key. A repeat with the same id changes nothing and returns the run as it is now. Use a new id for every new attempt, including after review.', required: true, example: 'enroll-0001')]
+    public function store(Request $request): array
+    {
+        return $this->write($request, SequenceOperation::ENROLL);
+    }
+
+    /** @return array<string, mixed> */
+    #[Endpoint('List runs', 'One run per enrolled record, with its current step, the outcomes that step accepts and the revision an update needs.')]
+    #[QueryParam('sequence_id', 'string', required: false)]
+    #[QueryParam('enrollment_id', 'string', 'One run.', required: false)]
+    #[QueryParam('target_id', 'string', 'The followed company, person or opportunity.', required: false)]
+    #[QueryParam('owner_id', 'string', required: false)]
+    #[QueryParam('due', 'string', 'today, overdue or upcoming, by your local day.', required: false, example: 'today')]
+    #[QueryParam('page', 'integer', required: false, example: 1)]
+    #[QueryParam('per_page', 'integer', 'Up to '.SequenceOperation::MAX_RECORDS.'.', required: false, example: 15)]
+    public function index(Request $request): array
+    {
+        return $this->links->attach($this->user($request), SequenceOperation::RUNS, $this->query->read($this->user($request), SequenceOperation::RUNS, $request->query()));
+    }
+
+    /** @return array<string, mixed> */
+    #[Endpoint('Update runs', 'Logs what happened on the current step, or pauses, resumes, stops or reassigns the run. Nothing is sent: sent records that the person sent the email themselves.')]
+    #[BodyParam('records', 'object[]', 'Updates to apply.', required: true)]
+    #[BodyParam('records[].enrollment_id', 'string', required: true)]
+    #[BodyParam('records[].step_id', 'string', 'The current step from the run listing.', required: true)]
+    #[BodyParam('records[].revision', 'integer', 'The revision from the run listing.', required: true, example: 2)]
+    #[BodyParam('records[].request_id', 'string', 'An idempotency key. A repeat with the same id changes nothing and returns the run as it is now. Use a new id for every new update.', required: true, example: 'log-0001')]
+    #[BodyParam('records[].command', 'string', 'sent, reached, no_answer, completed, skipped, paused, resumed, stopped or reassigned.', required: true, example: 'reached')]
+    #[BodyParam('records[].at', 'string', 'ISO 8601 with seconds and offset. Required for sent, reached, no_answer, completed and resumed.', required: false, example: '2027-01-06T10:00:00+00:00')]
+    #[BodyParam('records[].reason', 'string', 'Required for paused and stopped.', required: false)]
+    #[BodyParam('records[].assignee_id', 'string', 'Required for reassigned.', required: false)]
+    public function update(Request $request): array
+    {
+        return $this->write($request, SequenceOperation::COMMAND);
+    }
+
+    /** @return array<string, mixed> */
+    private function write(Request $request, string $operation): array
+    {
+        return $this->links->attach($this->user($request), $operation, $this->handler->execute($this->user($request), $operation, $request->all()));
+    }
+
+    private function user(Request $request): User
+    {
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+
+        return $user;
+    }
+}

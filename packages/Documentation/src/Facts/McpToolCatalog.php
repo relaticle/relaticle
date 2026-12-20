@@ -46,6 +46,7 @@ use App\Mcp\Tools\People\GetPeopleTool;
 use App\Mcp\Tools\People\ListPeopleTool;
 use App\Mcp\Tools\People\UpdatePeopleTool;
 use App\Mcp\Tools\SearchTool;
+use App\Mcp\Tools\Sequences;
 use App\Mcp\Tools\Task\AttachTaskToEntitiesTool;
 use App\Mcp\Tools\Task\CreateTaskTool;
 use App\Mcp\Tools\Task\DeleteTaskTool;
@@ -100,6 +101,16 @@ final readonly class McpToolCatalog
             DeleteNoteTool::class,
             AttachNoteToEntitiesTool::class,
             DetachNoteFromEntitiesTool::class,
+        ],
+        'sequences' => [
+            Sequences\ListSequencesTool::class,
+            Sequences\GetSequenceTool::class,
+            Sequences\SaveSequenceTool::class,
+            Sequences\PublishSequenceTool::class,
+            Sequences\PreviewEnrollmentTool::class,
+            Sequences\EnrollRecordsTool::class,
+            Sequences\ListSequenceRunsTool::class,
+            Sequences\UpdateSequenceRunTool::class,
         ],
         'email' => [
             ListEmailsTool::class,

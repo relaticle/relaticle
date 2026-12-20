@@ -2,16 +2,16 @@
 title: Appeler les outils MCP et filtrer
 description: Tous les outils du MCP server de Relaticle, le langage de filtre de ses listes, ses ressources de schéma, son prompt CRM Overview et ses limites de débit.
 order: 7
-updated: "2026-12-10"
+updated: "2026-12-19"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
-source: 50fece3ceb04
+source: 233c91f5a256
 ---
 
-Le MCP server de Relaticle fournit {{ fact:mcp.tool_count }} outils pour les enregistrements, les e-mails et les fichiers d'un espace de travail. Les outils de liste des entreprises, personnes, opportunités, tâches et notes renvoient jusqu'à 25 enregistrements par page et acceptent un `filter` JSON de 20 conditions au plus.
+Le MCP server de Relaticle fournit {{ fact:mcp.tool_count }} outils pour les enregistrements, les séquences de suivi, les e-mails et les fichiers d'un espace de travail. Les outils de liste des entreprises, personnes, opportunités, tâches et notes renvoient jusqu'à 25 enregistrements par page et acceptent un `filter` JSON de 20 conditions au plus.
 
 ## Outils disponibles
 
-Le serveur fournit {{ fact:mcp.tool_count }} outils. Ils couvrent le contexte du compte, la découverte entre entités, l'analyse de l'espace de travail, un CRUD complet sur cinq entités du CRM, la gestion des relations, les téléversements de fichiers, la lecture des e-mails synchronisés, la gestion des brouillons d'e-mail, ainsi que l'envoi et la programmation d'e-mails. Une connexion sans accès à l'e-mail voit {{ fact:mcp.tool_count_without_email }} outils.
+Le serveur fournit {{ fact:mcp.tool_count }} outils. Ils couvrent le contexte du compte, la découverte entre entités, l'analyse de l'espace de travail, un CRUD complet sur cinq entités du CRM, la gestion des relations, les séquences de suivi, les téléversements de fichiers, la lecture des e-mails synchronisés, la gestion des brouillons d'e-mail, ainsi que l'envoi et la programmation d'e-mails. Une connexion sans accès à l'e-mail voit {{ fact:mcp.tool_count_without_email }} outils.
 
 ### Découverte entre entités
 
@@ -46,6 +46,18 @@ Le serveur fournit {{ fact:mcp.tool_count }} outils. Ils couvrent le contexte du
 ### Notes
 
 {{ fact:mcp.tools.notes }}
+
+### Séquences
+
+Une séquence est une liste ordonnée de rappels manuels : un e-mail, un appel ou une tâche, chacun précédé d'une attente. Chaque étape devient une tâche pour un membre de l'espace de travail, et le serveur n'envoie jamais d'e-mail. La lecture exige l'accès en lecture. L'inscription exige en plus la création, la publication ou la mise à jour d'une inscription exige la mise à jour, et l'enregistrement d'un brouillon exige les trois.
+
+{{ fact:mcp.tools.sequences }}
+
+Les outils d'écriture acceptent jusqu'à {{ fact:sequences.max_records }} enregistrements dans `records` et renvoient un résultat par enregistrement, dans l'ordre d'envoi. Un enregistrement refusé porte `error`. Lisez donc chaque résultat.
+
+Pour inscrire un enregistrement, appelez `preview-enrollment-tool` et passez chaque `record` renvoyé à `enroll-records-tool` avec un `request_id`. Chaque résultat porte une `disposition` : `started`, `pending`, `existing`, `review` ou `skip`. Seuls `started` et `pending` indiquent qu'une inscription existe. Les trois autres ne portent pas `error`. `request_id` est une clé d'idempotence, à l'inscription et dans `update-sequence-run-tool` : une répétition avec le même identifiant ne change rien et renvoie l'inscription dans son état actuel. Utilisez un nouvel identifiant à chaque nouvelle tentative, y compris après `review`.
+
+`publish-sequence-tool` publie le brouillon enregistré et définit `accept_starts`. Pour activer ou désactiver les nouvelles inscriptions sans publier les modifications du brouillon, passez `publish: false` avec `accept_starts`.
 
 ### E-mail
 

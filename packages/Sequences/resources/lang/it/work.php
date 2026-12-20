@@ -26,4 +26,5 @@ return [
     'pending' => 'Non abbiamo potuto annullare questa attività. Chiudila manualmente:',
     'outcome_needed' => 'Registra l’esito per continuare la sequenza.',
     'repair' => 'Ripristina e riapri l’attività. Controlla il record collegato prima di riprendere la sequenza.',
+    'denied' => 'Il tuo ruolo in questo spazio di lavoro non lo consente.',
 ];

@@ -26,4 +26,5 @@ return [
     'pending' => 'Wir konnten diese Aufgabe nicht stornieren. Schließe sie manuell:',
     'outcome_needed' => 'Erfasse das Ergebnis, um die Sequenz fortzusetzen.',
     'repair' => 'Stelle die Aufgabe wieder her, öffne sie erneut und prüfe vor dem Fortsetzen den verknüpften Datensatz.',
+    'denied' => 'Deine Rolle in diesem Arbeitsbereich erlaubt das nicht.',
 ];

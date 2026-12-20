@@ -1,0 +1,185 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Relaticle\Sequences\Data;
+
+use App\Enums\CrmEntity;
+use App\Models\User;
+use Closure;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
+use Relaticle\Sequences\Models\Sequence;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+
+final readonly class SequenceOperation
+{
+    public const string LIST = 'list_sequences';
+
+    public const string GET = 'get_sequence';
+
+    public const string SAVE = 'save_sequence';
+
+    public const string PUBLISH = 'publish_sequence';
+
+    public const string PREVIEW = 'preview_enrollment';
+
+    public const string ENROLL = 'enroll_records';
+
+    public const string RUNS = 'list_sequence_runs';
+
+    public const string COMMAND = 'update_sequence_run';
+
+    /** @var list<string> */
+    public const array WRITES = [self::SAVE, self::PUBLISH, self::ENROLL, self::COMMAND];
+
+    /** @var list<string> */
+    public const array COMMANDS = ['sent', 'no_answer', 'reached', 'completed', 'skipped', 'paused', 'resumed', 'stopped', 'reassigned'];
+
+    public const int MAX_RECORDS = 25;
+
+    public const int PREVIEW_LEAD_SECONDS = 60;
+
+    /** @var list<string> */
+    public const array DUE = ['today', 'overdue', 'upcoming'];
+
+    public function __construct(public string $operation) {}
+
+    public function isWrite(): bool
+    {
+        return in_array($this->operation, self::WRITES, true);
+    }
+
+    /** @return list<string> */
+    public function abilities(): array
+    {
+        return match ($this->operation) {
+            self::SAVE => ['read', 'create', 'update'],
+            self::PUBLISH, self::COMMAND => ['read', 'update'],
+            self::ENROLL => ['read', 'create'],
+            default => ['read'],
+        };
+    }
+
+    /** @return array<string, mixed> */
+    public function input(mixed $data): array
+    {
+        $page = ['page' => 'integer|between:1,1000000', 'per_page' => 'integer|between:1,'.self::MAX_RECORDS];
+        $rules = match ($this->operation) {
+            self::LIST => [...$page, 'search' => 'string|max:255'],
+            self::GET => ['sequence_id' => 'required|ulid'],
+            self::RUNS => [...$page, 'sequence_id' => 'ulid', 'owner_id' => 'ulid', 'enrollment_id' => 'ulid', 'target_id' => 'ulid', 'due' => Rule::in(self::DUE)],
+            default => ['records' => 'required|array|list|min:1|max:'.self::MAX_RECORDS],
+        };
+
+        return $this->checked($data, $rules);
+    }
+
+    /** @return array<string, mixed> */
+    public function record(mixed $row, bool $proposal = false): array
+    {
+        $revision = ['revision' => 'required|integer|min:0'];
+        $request = $proposal ? [] : ['request_id' => 'required|string|max:255'];
+        $rules = match ($this->operation) {
+            self::SAVE => [...$revision, 'name' => 'required|string|max:'.Sequence::NAME_MAX_LENGTH, 'sequence_id' => 'ulid',
+                'steps' => 'array|list', 'days' => 'array|list', 'starts_at' => 'string', 'ends_at' => 'string', 'timezone' => 'string'],
+            self::PUBLISH => [...$revision, 'sequence_id' => $proposal ? 'required|string' : 'required|ulid',
+                'publish' => 'boolean:strict', 'accept_starts' => 'required_if:row.publish,false|boolean:strict'],
+            self::PREVIEW, self::ENROLL => ['sequence_id' => 'required|ulid',
+                'source_type' => ['required', Rule::enum(CrmEntity::class)],
+                'source_id' => 'required|ulid', 'target' => 'string', 'recipient_id' => 'ulid', 'address' => 'string|max:255',
+                'owner_id' => 'ulid', 'restart_after' => 'ulid', 'overrides' => 'array',
+                ...($this->operation === self::ENROLL ? [...$request, 'version_id' => 'required|ulid',
+                    'preview_at' => 'required|integer|between:1,'.(now()->getTimestamp() + self::PREVIEW_LEAD_SECONDS),
+                    ...($proposal ? [] : ['approval' => 'required|string|size:64'])] : [])],
+            self::COMMAND => [...$revision, ...$request, 'enrollment_id' => 'required|ulid', 'step_id' => 'required|ulid',
+                'command' => ['required', 'string', Rule::in(self::COMMANDS)], 'assignee_id' => 'required_if:row.command,reassigned|ulid',
+                'reason' => 'required_if:row.command,paused,stopped|string|max:255',
+                'at' => ['required_if:row.command,sent,reached,no_answer,completed,resumed', 'date', 'regex:/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(Z|[+-]\d\d:\d\d)$/D']],
+            default => throw new InvalidArgumentException("[{$this->operation}] takes no records."),
+        };
+
+        return $this->checked($row, $rules);
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $records
+     * @param  Closure(array<string, mixed>): array<string, mixed>  $apply
+     * @return list<array<string, mixed>>
+     */
+    public function each(array $records, Closure $apply): array
+    {
+        $results = [];
+
+        foreach ($records as $record) {
+            try {
+                $results[] = $apply($this->record($record));
+            } catch (ValidationException $exception) {
+                $results[] = ['error' => implode(' ', $exception->validator->errors()->all()), 'errors' => $exception->errors()];
+            } catch (ModelNotFoundException) {
+                $results[] = ['error' => __('sequences::enroll.unavailable')];
+            } catch (HttpException $exception) {
+                $results[] = ['error' => match ($exception->getStatusCode()) {
+                    403 => __('sequences::work.denied'),
+                    404 => __('sequences::enroll.unavailable'),
+                    409 => __('sequences::work.stale'),
+                    default => throw $exception,
+                }];
+            }
+        }
+
+        return $results;
+    }
+
+    /**
+     * @param  array<string, mixed>  $rules
+     * @return array<string, mixed>
+     */
+    private function checked(mixed $row, array $rules): array
+    {
+        $checks = ['row' => ['present', 'array:'.implode(',', array_keys($rules))]];
+        $names = ['row' => 'record'];
+        foreach ($rules as $field => $rule) {
+            $checks['row.'.$field] = $rule;
+            $names['row.'.$field] = $field;
+        }
+
+        /** @var array{row: array<string, mixed>} $validated */
+        $validated = Validator::make(['row' => $row], $checks, attributes: $names)->validate();
+
+        return $validated['row'];
+    }
+
+    /** @param  array<string, mixed>  $row */
+    public static function draft(User $user, ?Sequence $sequence, array $row): Definition
+    {
+        $defaults = $sequence instanceof Sequence ? $sequence->draft : new Definition(timezone: $user->effectiveTimezone());
+        $row += $defaults->toArray();
+        $steps = is_array($row['steps']) ? $row['steps'] : [];
+
+        foreach ($steps as $index => $step) {
+            if (is_array($step) && ! isset($step['id'])) {
+                $steps[$index]['id'] = (string) Str::ulid();
+            }
+        }
+
+        return Definition::checked([...$row, 'steps' => $steps], $user->currentWorkspace);
+    }
+
+    /** @param  array<string, mixed>  $row */
+    public static function enrollment(array $row): EnrollmentInput
+    {
+        $previewAt = $row['preview_at'] ?? null;
+
+        return EnrollmentInput::checked(CrmEntity::from((string) $row['source_type']), (string) $row['source_id'], [
+            'target' => $row['target'] ?? null, 'ownerId' => $row['owner_id'] ?? null, 'recipientId' => $row['recipient_id'] ?? null,
+            'address' => $row['address'] ?? null, 'overrides' => $row['overrides'] ?? [],
+        ], is_numeric($previewAt) ? (int) $previewAt : now()->getTimestamp(),
+            is_string($row['approval'] ?? null) ? $row['approval'] : null,
+            is_string($row['restart_after'] ?? null) ? $row['restart_after'] : null);
+    }
+}

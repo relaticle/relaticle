@@ -1,0 +1,85 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Relaticle\Sequences\Http\Controllers;
+
+use App\Models\User;
+use Illuminate\Http\Request;
+use Knuckles\Scribe\Attributes\BodyParam;
+use Knuckles\Scribe\Attributes\Endpoint;
+use Knuckles\Scribe\Attributes\Group;
+use Knuckles\Scribe\Attributes\QueryParam;
+use Knuckles\Scribe\Attributes\UrlParam;
+use Relaticle\Sequences\Actions\HandleSequence;
+use Relaticle\Sequences\Data\SequenceOperation;
+use Relaticle\Sequences\Filament\SequenceLinks;
+use Relaticle\Sequences\Queries\SequencesQuery;
+
+#[Group('Sequences', 'Manage follow-up sequences of manual reminders. Each step becomes a task for a person, and nothing is sent. A write takes up to '.SequenceOperation::MAX_RECORDS.' records and answers 200 with one result per record, in the order sent. A record that was refused carries `error`, so read every result.')]
+final readonly class SequenceController
+{
+    public function __construct(private SequencesQuery $query, private HandleSequence $handler, private SequenceLinks $links) {}
+
+    /** @return array<string, mixed> */
+    #[Endpoint('List sequences', 'Returns each sequence with its revision, its published version and whether it accepts new enrollments.')]
+    #[QueryParam('search', 'string', 'Part of the sequence name.', required: false, example: 'renewal')]
+    #[QueryParam('page', 'integer', required: false, example: 1)]
+    #[QueryParam('per_page', 'integer', 'Up to '.SequenceOperation::MAX_RECORDS.'.', required: false, example: 15)]
+    public function index(Request $request): array
+    {
+        return $this->links->attach($this->user($request), SequenceOperation::LIST, $this->query->read($this->user($request), SequenceOperation::LIST, $request->query()));
+    }
+
+    /** @return array<string, mixed> */
+    #[Endpoint('Get a sequence', 'Returns the draft and the published version. Read it before an edit: a save replaces the whole step list and needs the current revision.')]
+    #[UrlParam('id', 'string', 'The sequence ULID.', example: '01jz8x0m6v1b4n7q2r5t8w9y3a')]
+    public function show(Request $request, string $id): array
+    {
+        $result = $this->links->attach($this->user($request), SequenceOperation::GET, $this->query->read($this->user($request), SequenceOperation::GET, ['sequence_id' => $id]));
+
+        return ['data' => $result['data'][0]];
+    }
+
+    /** @return array<string, mixed> */
+    #[Endpoint('Save drafts', 'Pass revision 0 for a new sequence. To edit, pass sequence_id, its current revision and the full step list. A draft changes nothing for enrolled records until it is published.')]
+    #[BodyParam('records', 'object[]', 'Drafts to save.', required: true)]
+    #[BodyParam('records[].name', 'string', required: true, example: 'Renewal follow-up')]
+    #[BodyParam('records[].revision', 'integer', 'Use 0 for a new sequence.', required: true, example: 0)]
+    #[BodyParam('records[].sequence_id', 'string', 'Omit for a new sequence.', required: false)]
+    #[BodyParam('records[].steps', 'object[]', 'Ordered reminders. Each has kind (email, call or task), title, gap in days, and optional id, notes, unit, policy and assignee_id. Keep the id of each step you keep.', required: false)]
+    #[BodyParam('records[].days', 'integer[]', 'Weekdays reminders may fall on. Monday is 1.', required: false)]
+    #[BodyParam('records[].starts_at', 'string', 'Start of the working hours, as HH:mm.', required: false, example: '09:00')]
+    #[BodyParam('records[].ends_at', 'string', 'End of the working hours, as HH:mm.', required: false, example: '17:00')]
+    #[BodyParam('records[].timezone', 'string', required: false, example: 'Europe/Berlin')]
+    public function store(Request $request): array
+    {
+        return $this->write($request, SequenceOperation::SAVE);
+    }
+
+    /** @return array<string, mixed> */
+    #[Endpoint('Publish sequences', 'Publishes the saved draft as a new version and sets whether records can be enrolled. Runs already started keep the version they began with. To change accept_starts alone and leave draft edits unpublished, send publish false.')]
+    #[BodyParam('records', 'object[]', 'Sequences to publish.', required: true)]
+    #[BodyParam('records[].sequence_id', 'string', required: true)]
+    #[BodyParam('records[].revision', 'integer', 'The revision the last save or read returned.', required: true, example: 1)]
+    #[BodyParam('records[].accept_starts', 'boolean', 'True lets records be enrolled. False stops new enrollments. Required when publish is false.', required: false, example: true)]
+    #[BodyParam('records[].publish', 'boolean', 'Defaults to true. False changes accept_starts only.', required: false, example: true)]
+    public function publish(Request $request): array
+    {
+        return $this->write($request, SequenceOperation::PUBLISH);
+    }
+
+    /** @return array<string, mixed> */
+    private function write(Request $request, string $operation): array
+    {
+        return $this->links->attach($this->user($request), $operation, $this->handler->execute($this->user($request), $operation, $request->all()));
+    }
+
+    private function user(Request $request): User
+    {
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+
+        return $user;
+    }
+}

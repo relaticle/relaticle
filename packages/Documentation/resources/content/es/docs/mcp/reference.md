@@ -2,16 +2,16 @@
 title: Llamar a herramientas MCP y filtrar registros
 description: Las herramientas del MCP server de Relaticle, el lenguaje de filtros de sus listas, sus recursos de esquema, su prompt CRM Overview y sus límites.
 order: 7
-updated: "2026-12-10"
+updated: "2026-12-19"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
-source: 50fece3ceb04
+source: 233c91f5a256
 ---
 
-El MCP server de Relaticle ofrece {{ fact:mcp.tool_count }} herramientas para los registros, el correo y los archivos de un espacio de trabajo. Las herramientas de lista de empresas, personas, oportunidades, tareas y notas devuelven hasta 25 registros por página y aceptan un `filter` JSON de hasta 20 condiciones.
+El MCP server de Relaticle ofrece {{ fact:mcp.tool_count }} herramientas para los registros, las secuencias de seguimiento, el correo y los archivos de un espacio de trabajo. Las herramientas de lista de empresas, personas, oportunidades, tareas y notas devuelven hasta 25 registros por página y aceptan un `filter` JSON de hasta 20 condiciones.
 
 ## Herramientas disponibles
 
-El servidor ofrece {{ fact:mcp.tool_count }} herramientas. Cubren el contexto de la cuenta, el descubrimiento entre entidades, el análisis del espacio de trabajo, CRUD completo en cinco entidades del CRM, la administración de relaciones, la subida de archivos, la lectura del correo sincronizado, la administración de borradores de correo y el envío y la programación de correo. Una conexión sin acceso al correo ve {{ fact:mcp.tool_count_without_email }} herramientas.
+El servidor ofrece {{ fact:mcp.tool_count }} herramientas. Cubren el contexto de la cuenta, el descubrimiento entre entidades, el análisis del espacio de trabajo, CRUD completo en cinco entidades del CRM, la administración de relaciones, las secuencias de seguimiento, la subida de archivos, la lectura del correo sincronizado, la administración de borradores de correo y el envío y la programación de correo. Una conexión sin acceso al correo ve {{ fact:mcp.tool_count_without_email }} herramientas.
 
 ### Descubrimiento entre entidades
 
@@ -46,6 +46,18 @@ El servidor ofrece {{ fact:mcp.tool_count }} herramientas. Cubren el contexto de
 ### Notas
 
 {{ fact:mcp.tools.notes }}
+
+### Secuencias
+
+Una secuencia es una lista ordenada de recordatorios manuales: un correo, una llamada o una tarea, cada uno con una espera previa. Cada paso se convierte en una tarea para un miembro del espacio de trabajo, y el servidor nunca envía un correo. Leer requiere acceso de lectura. Inscribir requiere además el permiso de creación, publicar o actualizar una inscripción requiere el de actualización, y guardar un borrador requiere los tres.
+
+{{ fact:mcp.tools.sequences }}
+
+Las herramientas de escritura aceptan hasta {{ fact:sequences.max_records }} registros en `records` y devuelven un resultado por registro, en el orden enviado. Un registro rechazado lleva `error`, así que lea cada resultado.
+
+Para inscribir un registro, llame a `preview-enrollment-tool` y pase cada `record` devuelto a `enroll-records-tool` con un `request_id`. Cada resultado lleva una `disposition`: `started`, `pending`, `existing`, `review` o `skip`. Solo `started` y `pending` indican que existe una inscripción. Las otras tres no llevan `error`. `request_id` es una clave de idempotencia, al inscribir y en `update-sequence-run-tool`: una repetición con el mismo id no cambia nada y devuelve la inscripción tal como está ahora. Use un id nuevo en cada intento nuevo, también después de `review`.
+
+`publish-sequence-tool` publica el borrador guardado y establece `accept_starts`. Para activar o desactivar las nuevas inscripciones sin publicar los cambios del borrador, pase `publish: false` junto con `accept_starts`.
 
 ### Correo electrónico
 

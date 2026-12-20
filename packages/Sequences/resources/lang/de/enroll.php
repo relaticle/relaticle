@@ -35,4 +35,8 @@ return [
     'preview' => 'Nur Vorschau. Kein Start oder Versand.',
     'close' => 'Vorschau schließen',
     'change' => 'Sequenz wechseln und Änderungen an der Vorschau verwerfen?',
+    'recipient' => 'Empfänger',
+    'to_address' => 'Adresse',
+    'followed' => 'Verfolgter Datensatz',
+    'restarts' => 'Startet nach der beendeten Aufnahme neu',
 ];

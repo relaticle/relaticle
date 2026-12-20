@@ -2,15 +2,15 @@
 title: Call MCP tools and filter records
 description: Every tool of the Relaticle MCP server, the filter language its list tools read, its schema resources, its CRM Overview prompt and its rate limits.
 order: 7
-updated: "2026-12-10"
+updated: "2026-12-19"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
 ---
 
-The Relaticle MCP server offers {{ fact:mcp.tool_count }} tools for one workspace's records, email and files. List tools for companies, people, opportunities, tasks and notes return up to 25 records a page and accept a JSON `filter` of up to 20 conditions.
+The Relaticle MCP server offers {{ fact:mcp.tool_count }} tools for one workspace's records, follow-up sequences, email and files. List tools for companies, people, opportunities, tasks and notes return up to 25 records a page and accept a JSON `filter` of up to 20 conditions.
 
 ## Available tools
 
-The server provides {{ fact:mcp.tool_count }} tools. They cover account context, cross-entity discovery, workspace analysis, full CRUD across five CRM entities, relationship management, file uploads, reading synced email, managing email drafts, and sending and scheduling email. A connection without email access sees {{ fact:mcp.tool_count_without_email }} tools.
+The server provides {{ fact:mcp.tool_count }} tools. They cover account context, cross-entity discovery, workspace analysis, full CRUD across five CRM entities, relationship management, follow-up sequences, file uploads, reading synced email, managing email drafts, and sending and scheduling email. A connection without email access sees {{ fact:mcp.tool_count_without_email }} tools.
 
 ### Cross-entity discovery
 
@@ -45,6 +45,18 @@ The server provides {{ fact:mcp.tool_count }} tools. They cover account context,
 ### Notes
 
 {{ fact:mcp.tools.notes }}
+
+### Sequences
+
+A sequence is an ordered list of manual reminders: an email, a call or a task, each with a wait before it. Every step becomes a task for a workspace member, and the server never sends an email. Reading needs read access. Enrolling also needs create, publishing or updating an enrollment needs update, and saving a draft needs all three.
+
+{{ fact:mcp.tools.sequences }}
+
+The write tools take up to {{ fact:sequences.max_records }} records in `records` and return one result per record, in the order sent. A record that was refused carries `error`, so read every result.
+
+To enroll a record, call `preview-enrollment-tool` and pass each `record` it returns to `enroll-records-tool` with a `request_id`. Each result carries a `disposition`: `started`, `pending`, `existing`, `review` or `skip`. Only `started` and `pending` mean an enrollment exists. The other three carry no `error`. `request_id` is an idempotency key, on enrolling and on `update-sequence-run-tool`: a repeat with the same id changes nothing and returns the enrollment as it is now. Use a new id for every new attempt, including after `review`.
+
+`publish-sequence-tool` publishes the saved draft and sets `accept_starts`. To turn new enrollments on or off without publishing draft edits, pass `publish: false` with `accept_starts`.
 
 ### Email
 

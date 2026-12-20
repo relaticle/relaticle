@@ -35,4 +35,8 @@ return [
     'preview' => 'Aperçu uniquement. Aucun démarrage ni envoi.',
     'close' => 'Fermer l’aperçu',
     'change' => 'Changer de séquence et abandonner vos modifications dans cet aperçu ?',
+    'recipient' => 'Destinataire',
+    'to_address' => 'Adresse',
+    'followed' => 'Fiche suivie',
+    'restarts' => 'Recommence après l’inscription terminée',
 ];

@@ -2,16 +2,16 @@
 title: MCP-Tools aufrufen und Einträge filtern
 description: Alle Tools des MCP-Servers von Relaticle, die Filtersprache seiner Listen-Tools, seine Schema-Ressourcen, sein Prompt CRM Overview und seine Ratenlimits.
 order: 7
-updated: "2026-12-10"
+updated: "2026-12-19"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
-source: 50fece3ceb04
+source: 233c91f5a256
 ---
 
-Der MCP-Server von Relaticle bietet {{ fact:mcp.tool_count }} Tools für die Einträge, E-Mails und Dateien eines Arbeitsbereichs. Die Listen-Tools für Unternehmen, Personen, Verkaufschancen, Aufgaben und Notizen liefern bis zu 25 Einträge pro Seite und nehmen einen JSON-`filter` mit bis zu 20 Bedingungen an.
+Der MCP-Server von Relaticle bietet {{ fact:mcp.tool_count }} Tools für die Einträge, Follow-up-Sequenzen, E-Mails und Dateien eines Arbeitsbereichs. Die Listen-Tools für Unternehmen, Personen, Verkaufschancen, Aufgaben und Notizen liefern bis zu 25 Einträge pro Seite und nehmen einen JSON-`filter` mit bis zu 20 Bedingungen an.
 
 ## Verfügbare Tools
 
-Der Server stellt {{ fact:mcp.tool_count }} Tools bereit. Sie decken Kontokontext, entitätsübergreifende Suche, Analyse des Arbeitsbereichs, vollständiges CRUD für fünf CRM-Entitäten, Beziehungsverwaltung, Datei-Uploads, das Lesen synchronisierter E-Mails, die Verwaltung von E-Mail-Entwürfen sowie das Senden und Terminieren von E-Mails ab. Eine Verbindung ohne E-Mail-Zugriff sieht {{ fact:mcp.tool_count_without_email }} Tools.
+Der Server stellt {{ fact:mcp.tool_count }} Tools bereit. Sie decken Kontokontext, entitätsübergreifende Suche, Analyse des Arbeitsbereichs, vollständiges CRUD für fünf CRM-Entitäten, Beziehungsverwaltung, Follow-up-Sequenzen, Datei-Uploads, das Lesen synchronisierter E-Mails, die Verwaltung von E-Mail-Entwürfen sowie das Senden und Terminieren von E-Mails ab. Eine Verbindung ohne E-Mail-Zugriff sieht {{ fact:mcp.tool_count_without_email }} Tools.
 
 ### Entitätsübergreifende Suche
 
@@ -46,6 +46,18 @@ Der Server stellt {{ fact:mcp.tool_count }} Tools bereit. Sie decken Kontokontex
 ### Notizen
 
 {{ fact:mcp.tools.notes }}
+
+### Sequenzen
+
+Eine Sequenz ist eine geordnete Liste manueller Erinnerungen: eine E-Mail, ein Anruf oder eine Aufgabe, jeweils mit einer Wartezeit davor. Jeder Schritt wird zu einer Aufgabe für ein Mitglied des Arbeitsbereichs, und der Server sendet nie eine E-Mail. Das Lesen erfordert Lesezugriff. Das Aufnehmen erfordert zusätzlich die Berechtigung zum Erstellen, das Veröffentlichen oder das Aktualisieren einer Aufnahme die Berechtigung zum Aktualisieren, und das Speichern eines Entwurfs alle drei.
+
+{{ fact:mcp.tools.sequences }}
+
+Die schreibenden Tools nehmen in `records` bis zu {{ fact:sequences.max_records }} Einträge an und liefern pro Eintrag ein Ergebnis, in der gesendeten Reihenfolge. Ein abgelehnter Eintrag enthält `error`. Lesen Sie daher jedes Ergebnis.
+
+Um einen Eintrag aufzunehmen, rufen Sie `preview-enrollment-tool` auf und übergeben Sie jedes zurückgegebene `record` mit einer `request_id` an `enroll-records-tool`. Jedes Ergebnis enthält eine `disposition`: `started`, `pending`, `existing`, `review` oder `skip`. Nur `started` und `pending` bedeuten, dass eine Aufnahme existiert. Die anderen drei enthalten kein `error`. `request_id` ist ein Idempotenzschlüssel, beim Aufnehmen und bei `update-sequence-run-tool`: Eine Wiederholung mit derselben ID ändert nichts und liefert die Aufnahme in ihrem aktuellen Zustand. Verwenden Sie für jeden neuen Versuch eine neue ID, auch nach `review`.
+
+`publish-sequence-tool` veröffentlicht den gespeicherten Entwurf und setzt `accept_starts`. Um neue Aufnahmen ein- oder auszuschalten, ohne Entwurfsänderungen zu veröffentlichen, übergeben Sie `publish: false` zusammen mit `accept_starts`.
 
 ### E-Mail
 
