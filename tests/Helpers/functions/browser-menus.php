@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Actions\CustomAttributes\CreateCustomAttribute;
+use App\Models\User;
 use Pest\Browser\Api\AwaitableWebpage;
 
 function menuMetrics(string $panel, string $rows, string $icons): string
@@ -96,4 +98,58 @@ function expectHoverHeldWhileOpen(AwaitableWebpage $page, string $item, string $
     $page->hover($away);
 
     expect($page->script(holdLook($targets, $trigger)))->toBe($hovered);
+}
+
+function addBoardChoiceField(User $user): void
+{
+    resolve(CreateCustomAttribute::class)->execute($user, [
+        'entity_type' => 'opportunity',
+        'name' => 'Region',
+        'code' => 'region',
+        'type' => 'select',
+        'options' => [['name' => 'Americas'], ['name' => 'Europe']],
+    ]);
+}
+
+const CHIP_RULES = "js:Livewire.all().find((component) => component.name.includes('ListCompanies')).\$wire.\$call('setFilterRules', [{ field: 'name', condition: 'contains', value: 'chip' }])";
+
+const REGION_CHIP_RULES = "js:Livewire.all().find((component) => component.name.includes('ListCompanies')).\$wire.\$call('setFilterRules', [{ field: 'custom_attributes.region', condition: 'is_any_of', value: ['%option%'] }])";
+
+const ADD_COLUMN_IN_VIEW = 'js:document.querySelector("[data-add-column-trigger]").scrollIntoView({ inline: "end" })';
+
+const FILLED_DOMAIN = '[class~="fi-ta-cell-custom-attributes.domains"] [data-value-menu-copy]';
+
+const VALUE_MENU_IN_VIEW = "(() => { document.querySelector('[class~=\"fi-ta-cell-custom-attributes.domains\"] [data-value-menu-copy]').scrollIntoView({ inline: 'center' }); return true; })()";
+
+const OPEN_SIDE_PANEL = '.fi-topbar-ask-btn';
+
+const SIDE_PANEL_HISTORY = '[data-chat-side-panel] button[aria-label="View history"]';
+
+const PICK_SIDE_PANEL_CHAT = '[data-chat-side-panel] [data-history-row] span[title="Acme onboarding"]';
+
+const DELETED_CHIP = "js:Livewire.all().find((component) => component.name.includes('ListCompanies')).\$wire.\$call('setDeletedRecordsFilter', 'included')";
+
+function addCompanyRegionField(User $user): void
+{
+    resolve(CreateCustomAttribute::class)->execute($user, [
+        'entity_type' => 'company',
+        'name' => 'Region',
+        'code' => 'region',
+        'type' => 'select',
+        'options' => array_map(static fn (int $number): array => ['name' => "Region {$number}"], range(1, 14)),
+    ]);
+}
+
+function runMenuSteps(AwaitableWebpage $page, array $steps): void
+{
+    foreach ($steps as $step) {
+        if (str_starts_with($step, 'js:')) {
+            $page->script(substr($step, 3));
+            $page->wait(0.5);
+
+            continue;
+        }
+
+        $page->click($step);
+    }
 }
