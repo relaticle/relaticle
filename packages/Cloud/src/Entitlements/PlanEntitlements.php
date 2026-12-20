@@ -117,8 +117,18 @@ final readonly class PlanEntitlements implements Entitlements
 
     public function enrichmentAllowance(Workspace $workspace): int
     {
+        return $this->isHq($workspace) ? self::HQ_ENRICHMENT_ALLOWANCE : 0;
+    }
+
+    public function allowsAutofill(Workspace $workspace): bool
+    {
+        return $this->isHq($workspace);
+    }
+
+    private function isHq(Workspace $workspace): bool
+    {
         $hq = config('hq.workspace_id');
 
-        return filled($hq) && $workspace->getKey() === $hq ? self::HQ_ENRICHMENT_ALLOWANCE : 0;
+        return filled($hq) && $workspace->getKey() === $hq;
     }
 }

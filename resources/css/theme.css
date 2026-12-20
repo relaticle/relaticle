@@ -99,6 +99,7 @@
     --surface-row-hover-bg: rgb(249 250 251);             /* gray-50: a list row or a clickable item */
     --surface-control-hover-bg: rgb(243 244 246);         /* gray-100: an icon button or a text link */
     --surface-table-head-bg: var(--gray-50);               /* a table head, and the row tint a pinned cell repeats */
+    --enriched: color-mix(in oklab, var(--primary-500) 6%, transparent); /* a table cell that enrichment or AI filled */
 
     --shadow-card: 0 1px 2px rgb(9 9 11 / 0.05), 0 4px 12px -2px rgb(9 9 11 / 0.04);
     --shadow-popover: 0 2px 6px -1px rgb(9 9 11 / 0.08), 0 10px 24px -4px rgb(9 9 11 / 0.1);
@@ -128,6 +129,7 @@
     --surface-row-hover-bg: rgb(255 255 255 / 0.05);
     --surface-control-hover-bg: rgb(255 255 255 / 0.1);
     --surface-table-head-bg: color-mix(in oklab, var(--gray-900), white 5%);
+    --enriched: color-mix(in oklab, var(--primary-400) 10%, transparent);
 
     --shadow-card: 0 1px 2px rgb(0 0 0 / 0.35), 0 6px 16px -4px rgb(0 0 0 / 0.3);
     --shadow-popover: 0 2px 8px -1px rgb(0 0 0 / 0.45), 0 12px 28px -4px rgb(0 0 0 / 0.5);

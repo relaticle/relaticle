@@ -42,7 +42,7 @@
         x-on:keydown.enter.prevent="togglePanel()"
         x-on:keydown.space.prevent="togglePanel()"
     @endif
-    @class(['fi-ta-text relative', 'cursor-pointer' => $hiddenCount > 0])
+    {{ $getExtraAttributeBag()->class(['fi-ta-text relative', 'cursor-pointer' => $hiddenCount > 0]) }}
 >
     <div x-ref="announcer" aria-live="polite" aria-atomic="true" class="sr-only"></div>
 

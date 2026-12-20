@@ -15,6 +15,7 @@ use Relaticle\CustomAttributes\Contracts\ValueResolvers;
 use Relaticle\CustomAttributes\Enums\CustomAttributesFeature;
 use Relaticle\CustomAttributes\FeatureSystem\FeatureManager;
 use Relaticle\CustomAttributes\Livewire\ManageFieldsTable;
+use Relaticle\CustomAttributes\Livewire\ValueMenu;
 use Relaticle\CustomAttributes\Models\CustomAttribute;
 use Relaticle\CustomAttributes\Providers\EntityServiceProvider;
 use Relaticle\CustomAttributes\Providers\FieldTypeServiceProvider;
@@ -66,5 +67,6 @@ final class CustomAttributesServiceProvider extends ServiceProvider
         }
 
         Livewire::component('manage-fields-table', ManageFieldsTable::class);
+        Livewire::component('custom-attributes-value-menu', ValueMenu::class);
     }
 }

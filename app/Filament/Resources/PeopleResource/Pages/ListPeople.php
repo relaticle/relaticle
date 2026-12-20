@@ -17,14 +17,26 @@ use Filament\Resources\Pages\ListRecords;
 use Filament\Support\Enums\Size;
 use Livewire\Attributes\On;
 use Override;
+use Relaticle\CustomAttributes\Contracts\TracksPendingValues;
+use Relaticle\Enrichment\Filament\AutofillActions;
 use Relaticle\ImportWizard\Filament\Pages\ImportPeople;
 
-final class ListPeople extends ListRecords
+final class ListPeople extends ListRecords implements TracksPendingValues
 {
     use HasCustomAttributeColumns;
     use HasViewSwitcher;
 
     protected static string $resource = PeopleResource::class;
+
+    public function autofillColumnAction(): Action
+    {
+        return AutofillActions::column(People::class);
+    }
+
+    public function autofillSettingsAction(): Action
+    {
+        return AutofillActions::settings(People::class);
+    }
 
     #[Override]
     protected function getHeaderActions(): array

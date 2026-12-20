@@ -95,6 +95,8 @@ export default defineConfig(({mode}) => {
                     'resources/js/passkeys.js',
                     // Chat
                     'packages/Chat/resources/js/chat.js',
+                    // AI autofill prompt editor
+                    'packages/Enrichment/resources/js/prompt-editor.js',
                     // Filament
                     'resources/css/filament/app/theme.css',
                     'resources/css/filament/admin/theme.css',

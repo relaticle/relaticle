@@ -98,7 +98,7 @@ final readonly class EntityFilters
             $entity->titleColumn() => FilterDefinition::text(),
             'created_at' => FilterDefinition::dateTime(),
             'updated_at' => FilterDefinition::dateTime(),
-            'creation_source' => FilterDefinition::enum(CreationSource::class),
+            'creation_source' => FilterDefinition::enum(CreationSource::class, CreationSource::recordSources()),
             'creator' => FilterDefinition::members(),
         ];
 
