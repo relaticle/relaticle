@@ -24,6 +24,7 @@ use InvalidArgumentException;
 use Relaticle\Chat\Actions\CreateConversation;
 use Relaticle\Chat\Models\AgentConversation;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
+use Relaticle\EmailIntegration\Models\Email;
 
 final readonly class EvalWorkspace
 {
@@ -134,7 +135,7 @@ final readonly class EvalWorkspace
         });
     }
 
-    /** @return list<string> the ids of the five companies emailed most recently */
+    /** @return list<string> */
     public function withMailboxArrivals(): array
     {
         $lastEmails = [
@@ -145,9 +146,26 @@ final readonly class EvalWorkspace
         $ids = [];
 
         resolve(CurrentWorkspace::class)->within($this->workspace, function () use ($lastEmails, &$ids): void {
+            $account = ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create([
+                'workspace_id' => $this->workspace->getKey(),
+                'user_id' => $this->user->getKey(),
+            ]));
+
             foreach ($lastEmails as $name => $lastEmailAt) {
                 $company = Company::factory()->for($this->workspace)->create(['name' => $name, 'creation_source' => CreationSource::MAILBOX]);
                 $company->forceFill(['last_email_at' => $lastEmailAt])->save();
+
+                if ($lastEmailAt !== null) {
+                    $email = Email::factory()->create([
+                        'workspace_id' => $this->workspace->getKey(),
+                        'user_id' => $this->user->getKey(),
+                        'connected_account_id' => $account->getKey(),
+                        'sent_at' => $lastEmailAt,
+                        'is_internal' => false,
+                    ]);
+                    $company->emails()->attach($email->getKey(), ['link_source' => 'auto']);
+                }
+
                 $ids[] = (string) $company->getKey();
             }
         });
