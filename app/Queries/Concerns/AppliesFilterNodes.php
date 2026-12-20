@@ -26,10 +26,11 @@ trait AppliesFilterNodes
             $filter = array_find($registry, static fn (AllowedFilter $candidate): bool => $candidate->getName() === (string) $name);
 
             if (! $filter instanceof AllowedFilter) {
-                throw FilterErrors::at((string) $name, __('validation.filter.unknown_name', [
-                    'name' => $name,
-                    'available' => implode(', ', array_map(static fn (AllowedFilter $candidate): string => $candidate->getName(), $registry)),
-                ]));
+                throw FilterErrors::unknownName(
+                    (string) $name,
+                    (string) $name,
+                    array_map(static fn (AllowedFilter $candidate): string => $candidate->getName(), $registry),
+                );
             }
 
             $filter->applyTo($query, $value);

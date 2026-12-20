@@ -66,6 +66,7 @@ return [
         'node_object' => 'Jede Bedingung muss ein Objekt mit Feldbedingungen sein.',
         'logic_list' => ':keyword erwartet eine nicht leere Liste von Bedingungsobjekten.',
         'unknown_name' => 'Unbekannter Filter :name. Verwenden Sie einen von: :available.',
+        'unknown_name_suggestion' => 'Unbekannter Filter :name. Meinten Sie :suggestion? Verwenden Sie einen von: :available.',
         'not_object' => 'Der Filter muss ein Objekt sein.',
         'not_utf8' => 'Der Filter muss gültiges UTF-8 sein.',
         'body_not_object' => 'Der Anfragekörper muss ein JSON-Objekt sein.',
