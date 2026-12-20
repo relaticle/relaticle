@@ -461,8 +461,9 @@ html.fi-chat-docked .fi-app-main-wrapper {
     @apply max-sm:[--bottom-nav-height:3.75rem];
 }
 
+/* One hairline under every bar at this height: the topbar, the chat side panel and the all-chats panel. */
 .fi-topbar {
-    @apply min-h-(--topbar-height) lg:px-6;
+    @apply min-h-(--topbar-height) bg-(--surface-page-bg) shadow-none ring-(--border-subtle) lg:px-6;
 }
 
 .fi-topbar-start .fi-logo:has(> .sr-only:only-child) {

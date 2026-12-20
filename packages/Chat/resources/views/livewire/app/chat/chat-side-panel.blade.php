@@ -242,7 +242,7 @@
             :class="{ 'shadow-[var(--shadow-dialog)]': !docked }"
         >
             {{-- Panel Header --}}
-            <div class="flex h-(--topbar-height) shrink-0 items-center justify-between gap-2 border-b border-[var(--border-default)] px-4 max-sm:h-auto max-sm:py-1.5">
+            <div class="flex h-(--topbar-height) shrink-0 items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-4 max-sm:h-auto max-sm:py-1.5">
                 <div class="flex min-w-0 items-center gap-2">
                     <x-lucide-messages-square class="size-4 shrink-0 text-primary-600 dark:text-primary-400" />
                     <h3 class="truncate text-sm font-semibold text-gray-900 dark:text-white">{{ config('chat.assistant_name') }}</h3>

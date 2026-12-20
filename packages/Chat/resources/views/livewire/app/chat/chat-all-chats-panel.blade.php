@@ -63,7 +63,7 @@
             class="relative flex flex-1 flex-col overflow-hidden border-r border-[var(--border-default)] bg-[var(--surface-page-bg)] shadow-[var(--shadow-dialog)]"
         >
             {{-- Header --}}
-            <div class="flex h-(--topbar-height) shrink-0 items-center justify-between border-b border-[var(--border-default)] px-4 max-sm:h-auto max-sm:py-1.5">
+            <div class="flex h-(--topbar-height) shrink-0 items-center justify-between border-b border-[var(--border-subtle)] px-4 max-sm:h-auto max-sm:py-1.5">
                 <h3 class="text-sm font-semibold text-gray-900 dark:text-white">{{ __('Chats') }}</h3>
 
                 <div class="flex items-center gap-0.5 max-sm:gap-1">
