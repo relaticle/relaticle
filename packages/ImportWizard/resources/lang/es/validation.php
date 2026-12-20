@@ -15,4 +15,5 @@ return [
     'invalid_boolean' => 'El valor debe ser verdadero o falso (se aceptan: true, false, 1, 0, yes, no).',
     'invalid_date_format' => 'Formato de fecha no válido',
     'too_many_values' => '{1} Este atributo admite 1 valor.|[2,*] Este atributo admite como máximo :max valores.',
+    'csv_only' => 'Solo se admiten archivos .csv. Exporta tu hoja de cálculo como CSV y vuelve a subirla.',
 ];

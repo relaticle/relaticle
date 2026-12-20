@@ -17,6 +17,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Relaticle\CustomAttributes\Contracts\FieldWriter;
 use Relaticle\CustomAttributes\Models\CustomAttribute as PackageCustomAttribute;
+use Relaticle\Enrichment\Data\AutofillSetting;
 
 use function Illuminate\Support\enum_value;
 
@@ -150,7 +151,7 @@ final readonly class ActionsFieldWriter implements FieldWriter
     {
         $settings = is_array($data['settings'] ?? null) ? $data['settings'] : [];
 
-        return [...Arr::except($settings, 'additional'), ...Arr::only($settings['additional'] ?? [], self::TYPE_SETTINGS)];
+        return [...Arr::except($settings, 'additional'), ...Arr::only($settings['additional'] ?? [], [...self::TYPE_SETTINGS, AutofillSetting::KEY])];
     }
 
     private function asForm(Closure $write): void
@@ -174,7 +175,7 @@ final readonly class ActionsFieldWriter implements FieldWriter
             $key === 'settings' => 'type',
             str_starts_with($key, 'options') => 'options',
             $key === 'cardinality' => 'relationship.keep_first',
-            in_array($setting, self::TYPE_SETTINGS, true) => "settings.additional.{$setting}",
+            in_array(Str::before($setting, '.'), [...self::TYPE_SETTINGS, AutofillSetting::KEY], true) => "settings.additional.{$setting}",
             default => $key,
         };
     }

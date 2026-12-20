@@ -3,7 +3,7 @@
     $assistantName = (string) config('chat.assistant_name');
     $billingActive = \Laravel\Pennant\Feature::active(\App\Features\Billing::class);
     $documentationActive = \Laravel\Pennant\Feature::active(\App\Features\Documentation::class);
-    $freeCredits = \Illuminate\Support\Number::format(\App\Enums\Plan::Free->credits());
+    $freeCredits = \Illuminate\Support\Number::format(\App\Enums\Plan::Baseline->credits());
     $proCredits = \Illuminate\Support\Number::format(\App\Enums\Plan::Pro->credits());
     $trialDays = \App\Models\Workspace::PRO_TRIAL_DAYS;
 

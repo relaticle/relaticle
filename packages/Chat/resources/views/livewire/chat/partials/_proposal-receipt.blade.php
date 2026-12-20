@@ -1,44 +1,28 @@
 {{-- Transcript receipt for one decided proposal group (a plan, or a plan of
      one). Expects the Alpine scope var `group`.
 
-     Two shapes, chosen by what happened. When any step was approved, the
-     receipt is a head ("Applied 3 changes") over one check line per write, and
-     a step that was left out or declined stays as a struck line beside them.
-     When nothing was approved, the whole proposal is one grey settled line
-     with the "Propose again" button on the latest one. Icons and words come
-     from ProposalOutcome, so no colour carries meaning here. --}}
-<div class="space-y-1" data-proposal-receipt>
-    <template x-if="receiptSettled(group)">
-        <div data-proposal-settled class="chat-line flex-wrap gap-y-1 text-gray-500 dark:text-gray-400">
-            <span class="shrink-0" aria-hidden="true" x-html="outcomeIcon(settledOutcome(group))"></span>
-            <span class="min-w-0 line-through decoration-gray-300 dark:decoration-gray-600" x-text="settledSummary(group)"></span>
-            <span x-text="'· ' + outcomeLabel(settledOutcome(group))"></span>
+     Every step is one line, applied or not: the outcome's icon and verb, the
+     record, what it set, and for a single step the time. A plan adds a head
+     that says once what happened to all of it. Icons and words come from
+     ProposalOutcome, so no colour carries meaning here. --}}
+<div class="space-y-0.5" data-proposal-receipt :data-proposal-settled="receiptSettled(group) ? '' : null">
+    <template x-if="receiptHead(group)">
+        <div class="flex min-w-0 items-center gap-2">
+            <p data-proposal-receipt-head class="chat-caption" x-text="receiptHead(group)"></p>
 
             <template x-if="canProposeAgain(group)">
-                <button
-                    type="button"
-                    data-propose-again
-                    x-on:click="proposeAgain(group)"
-                    x-text="proposalTexts.proposeAgain"
-                    class="chat-link -my-1.5 inline-flex h-chat-button items-center px-1 text-xs text-primary-600 dark:text-primary-400"
-                ></button>
+                @include('chat::livewire.chat.partials._propose-again')
             </template>
         </div>
     </template>
 
-    <template x-if="!receiptSettled(group)">
+    <template x-for="action in group.actions" :key="action.pending_action_id">
         <div>
-            <template x-if="receiptApplied(group)">
-                <p data-proposal-receipt-head class="chat-caption" x-text="receiptHead(group)"></p>
-            </template>
-
-            <div class="mt-1.5 space-y-0.5">
-                <template x-for="action in group.actions" :key="action.pending_action_id">
-                    <div>
-                        @include('chat::livewire.chat.partials._proposal-card-body')
-                    </div>
-                </template>
-            </div>
+            @include('chat::livewire.chat.partials._proposal-card-body')
         </div>
+    </template>
+
+    <template x-if="waitingNote(group)">
+        <p class="chat-caption pt-0.5" data-proposal-waiting-note x-text="waitingNote(group)"></p>
     </template>
 </div>

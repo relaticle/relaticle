@@ -22,6 +22,10 @@ return [
         'tasks_count' => 'Numero di attività',
         'person_name' => 'Nome',
         'title' => 'Qualifica',
+        'companies' => 'Aziende',
+        'people' => 'Persone',
+        'opportunity_id' => 'ID opportunità',
+        'assignee_email' => 'Email assegnatario',
     ],
     'notifications' => [
         'completed' => [

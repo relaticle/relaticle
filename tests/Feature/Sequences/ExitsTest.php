@@ -875,7 +875,7 @@ it('reads no mail for a run once email sync is switched off', function (): void 
 });
 
 it('keeps a stored reply and its inline image when the queue cannot take the signal', function (): void {
-    Storage::fake(EmailAttachment::DISK);
+    Storage::fake(EmailAttachment::disk());
     Exceptions::fake();
     ($this->publish)();
     ($this->linked)($this->renewal, 'thread-renewal');
@@ -889,7 +889,7 @@ it('keeps a stored reply and its inline image when the queue cannot take the sig
     ]]]);
 
     config(['queue.default' => $connection]);
-    expect(Storage::disk(EmailAttachment::DISK)->exists($reply->attachments()->sole()->storage_path))->toBeTrue()
+    expect(Storage::disk(EmailAttachment::disk())->exists($reply->attachments()->sole()->storage_path))->toBeTrue()
         ->and(($this->states)())->toBe(['waiting'])->and(DB::table('sequence_signals')->whereNull('processed_at')->count())->toBe(1);
     Exceptions::assertReported(InvalidArgumentException::class);
     $this->travel(2)->minutes();

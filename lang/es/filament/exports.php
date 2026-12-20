@@ -22,6 +22,10 @@ return [
         'tasks_count' => 'Número de tareas',
         'person_name' => 'Nombre',
         'title' => 'Título',
+        'companies' => 'Empresas',
+        'people' => 'Personas',
+        'opportunity_id' => 'ID de oportunidad',
+        'assignee_email' => 'Correo del responsable',
     ],
 
     'notifications' => [

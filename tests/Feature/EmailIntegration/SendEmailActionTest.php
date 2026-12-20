@@ -550,11 +550,11 @@ it('throws when the user has hit the max queued limit', function (): void {
 });
 
 it('persists uploaded attachments and flags the email', function (): void {
-    Storage::fake('local');
+    Storage::fake(EmailAttachment::disk());
 
     $path = UploadedFile::fake()
         ->createWithContent('quarterly-report.pdf', '%PDF-1.4 fake pdf bytes')
-        ->store('email-attachments', 'local');
+        ->store('email-attachments', EmailAttachment::disk());
 
     $email = app(SendEmailAction::class)->execute($this->user, [
         'connected_account_id' => $this->account->id,
@@ -580,7 +580,8 @@ it('persists uploaded attachments and flags the email', function (): void {
         ->and($attachment->mime_type)->not->toBeEmpty();
 });
 
-it('reads attachment bytes into the provider payload when sending', function (): void {
+it('sends a queued attachment after its bytes move to a different disk', function (): void {
+    config()->set('email-integration.attachments_disk', 'local');
     Storage::fake('local');
 
     $path = UploadedFile::fake()
@@ -601,6 +602,11 @@ it('reads attachment bytes into the provider payload when sending', function ():
         'attachment_file_names' => [$path => 'notes.txt'],
     ]);
 
+    expect($email->attachments()->count())->toBe(1);
+    Storage::fake('archive')->put($path, Storage::disk('local')->get($path));
+    Storage::disk('local')->delete($path);
+    config()->set('email-integration.attachments_disk', 'archive');
+
     $captured = null;
     $service = Mockery::mock(MailServiceInterface::class);
     $service->shouldReceive('sendMessage')->once()->andReturnUsing(function (array $payload) use (&$captured): array {
@@ -618,6 +624,7 @@ it('reads attachment bytes into the provider payload when sending', function ():
 
     app(EmailSendingService::class)->send($email->refresh());
 
+    expect($captured)->toHaveKey('attachments');
     expect($captured['attachments'])->toHaveCount(1)
         ->and($captured['attachments'][0]['filename'])->toBe('notes.txt')
         ->and($captured['attachments'][0]['mime_type'])->not->toBeEmpty()
@@ -625,11 +632,11 @@ it('reads attachment bytes into the provider payload when sending', function ():
 });
 
 it('persists inline cid attachments and includes them in the provider payload', function (): void {
-    Storage::fake('local');
+    Storage::fake(EmailAttachment::disk());
 
     $path = UploadedFile::fake()
         ->createWithContent('logo.png', 'png-bytes')
-        ->store('email-attachments', 'local');
+        ->store('email-attachments', EmailAttachment::disk());
 
     $email = app(SendEmailAction::class)->execute($this->user, [
         'connected_account_id' => $this->account->id,
@@ -679,11 +686,11 @@ it('persists inline cid attachments and includes them in the provider payload', 
 });
 
 it('embeds rich editor inline images from data-id paths when queuing send', function (): void {
-    Storage::fake('local');
+    Storage::fake(EmailAttachment::disk());
     Storage::fake('public');
 
     $editorPath = EmailAttachment::composeImagesDirectory((string) $this->user->current_workspace_id).'/editor-image.png';
-    Storage::disk('local')->put($editorPath, 'png-bytes');
+    Storage::disk(EmailAttachment::disk())->put($editorPath, 'png-bytes');
 
     $email = app(SendEmailAction::class)->execute($this->user, [
         'connected_account_id' => $this->account->id,
@@ -713,10 +720,10 @@ it('embeds rich editor inline images from data-id paths when queuing send', func
 });
 
 it('does not attach a storage file referenced by a composer image url', function (): void {
-    Storage::fake('local');
+    Storage::fake(EmailAttachment::disk());
     Storage::fake('public');
     Storage::disk('public')->put('private.csv', 'secret,tenant,data');
-    Storage::disk('local')->put('private.csv', 'secret,tenant,data');
+    Storage::disk(EmailAttachment::disk())->put('private.csv', 'secret,tenant,data');
 
     $email = app(SendEmailAction::class)->execute($this->user, [
         'connected_account_id' => $this->account->id,
@@ -736,11 +743,11 @@ it('does not attach a storage file referenced by a composer image url', function
 });
 
 it('does not attach another tenant image named in composer html', function (): void {
-    Storage::fake('local');
+    Storage::fake(EmailAttachment::disk());
 
     $otherUser = User::factory()->withWorkspace()->create();
     $foreignPath = EmailAttachment::composeImagesDirectory((string) $otherUser->current_workspace_id).'/secret.png';
-    Storage::disk('local')->put($foreignPath, 'png-bytes-from-other-tenant');
+    Storage::disk(EmailAttachment::disk())->put($foreignPath, 'png-bytes-from-other-tenant');
 
     $email = app(SendEmailAction::class)->execute($this->user, [
         'connected_account_id' => $this->account->id,
@@ -756,14 +763,14 @@ it('does not attach another tenant image named in composer html', function (): v
 
     expect($email->attachments)->toHaveCount(0)
         ->and($email->body?->body_html)->toContain($foreignPath)
-        ->and(Storage::disk('local')->get($foreignPath))->toBe('png-bytes-from-other-tenant');
+        ->and(Storage::disk(EmailAttachment::disk())->get($foreignPath))->toBe('png-bytes-from-other-tenant');
 });
 
 it('does not attach a non-image file from the tenant compose directory', function (): void {
-    Storage::fake('local');
+    Storage::fake(EmailAttachment::disk());
 
     $path = EmailAttachment::composeImagesDirectory((string) $this->user->current_workspace_id).'/notes.csv';
-    Storage::disk('local')->put($path, 'secret,csv,contents');
+    Storage::disk(EmailAttachment::disk())->put($path, 'secret,csv,contents');
 
     $email = app(SendEmailAction::class)->execute($this->user, [
         'connected_account_id' => $this->account->id,
@@ -782,8 +789,8 @@ it('does not attach a non-image file from the tenant compose directory', functio
 });
 
 it('does not follow path traversal in composer image data-id', function (): void {
-    Storage::fake('local');
-    Storage::disk('local')->put('private.csv', 'secret,tenant,data');
+    Storage::fake(EmailAttachment::disk());
+    Storage::disk(EmailAttachment::disk())->put('private.csv', 'secret,tenant,data');
 
     $path = EmailAttachment::composeImagesDirectory((string) $this->user->current_workspace_id).'/../../private.csv';
 
@@ -800,11 +807,11 @@ it('does not follow path traversal in composer image data-id', function (): void
     ]);
 
     expect($email->attachments)->toHaveCount(0)
-        ->and(Storage::disk('local')->get('private.csv'))->toBe('secret,tenant,data');
+        ->and(Storage::disk(EmailAttachment::disk())->get('private.csv'))->toBe('secret,tenant,data');
 });
 
 it('rejects a Graph attachment that exceeds the inline JSON file cap', function (): void {
-    Storage::fake('local');
+    Storage::fake(EmailAttachment::disk());
 
     $account = ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->azure()->create([
         'workspace_id' => $this->workspace->id,
@@ -815,7 +822,7 @@ it('rejects a Graph attachment that exceeds the inline JSON file cap', function 
 
     $path = UploadedFile::fake()
         ->createWithContent('huge.bin', str_repeat('a', (3 * 1024 * 1024) + 1))
-        ->store('email-attachments', 'local');
+        ->store('email-attachments', EmailAttachment::disk());
 
     expect(fn () => app(SendEmailAction::class)->execute($this->user, [
         'connected_account_id' => $account->id,
@@ -835,7 +842,7 @@ it('rejects a Graph attachment that exceeds the inline JSON file cap', function 
 });
 
 it('rejects Graph attachments whose combined encoded size exceeds the JSON request cap', function (): void {
-    Storage::fake('local');
+    Storage::fake(EmailAttachment::disk());
 
     $account = ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->azure()->create([
         'workspace_id' => $this->workspace->id,
@@ -846,10 +853,10 @@ it('rejects Graph attachments whose combined encoded size exceeds the JSON reque
 
     $first = UploadedFile::fake()
         ->createWithContent('one.bin', str_repeat('a', 2_000_000))
-        ->store('email-attachments', 'local');
+        ->store('email-attachments', EmailAttachment::disk());
     $second = UploadedFile::fake()
         ->createWithContent('two.bin', str_repeat('b', 2_000_000))
-        ->store('email-attachments', 'local');
+        ->store('email-attachments', EmailAttachment::disk());
 
     expect(fn () => app(SendEmailAction::class)->execute($this->user, [
         'connected_account_id' => $account->id,
@@ -872,11 +879,11 @@ it('rejects Graph attachments whose combined encoded size exceeds the JSON reque
 });
 
 it('still queues a Gmail attachment that would exceed Graph inline limits', function (): void {
-    Storage::fake('local');
+    Storage::fake(EmailAttachment::disk());
 
     $path = UploadedFile::fake()
         ->createWithContent('report.bin', str_repeat('a', (3 * 1024 * 1024) + 1))
-        ->store('email-attachments', 'local');
+        ->store('email-attachments', EmailAttachment::disk());
 
     $email = app(SendEmailAction::class)->execute($this->user, [
         'connected_account_id' => $this->account->id,

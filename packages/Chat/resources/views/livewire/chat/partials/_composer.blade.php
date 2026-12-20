@@ -1,5 +1,5 @@
 {{-- Input area --}}
-<div class="relative bg-[var(--surface-shell-bg)] px-4 pb-4 before:pointer-events-none before:absolute before:inset-x-0 before:-top-6 before:h-6 before:bg-linear-to-t before:from-[var(--surface-shell-bg)]">
+<div class="relative bg-[var(--surface-page-bg)] px-4 pb-4 before:pointer-events-none before:absolute before:inset-x-0 before:-top-5 before:h-5 before:bg-linear-to-t before:from-[var(--surface-page-bg)] before:to-transparent">
     <div class="mx-auto max-w-3xl pt-2">
         {{-- Docked pending proposal: a nested Livewire component hosts the active proposal so it can
              render real Filament field editors in place (Phase C). Alpine stays the source of truth for
@@ -26,7 +26,7 @@
             {{-- Bounded, but NOT a scroller: the card scrolls its own steps and keeps
                  the decision buttons pinned. Scrolling here instead would push
                  Approve below the fold on any plan taller than the dock. --}}
-            <div class="flex max-h-[55vh] min-h-0 flex-col">
+            <div class="flex max-h-[55vh] min-h-0 flex-col max-sm:max-h-[62vh]">
                 <livewire:chat.proposal-card
                     :context="$context ?? 'conversation'"
                     :initial-pending-action-id="$initialProposalId ?? null"
@@ -45,7 +45,9 @@
             class="mb-2 flex items-center gap-1.5 text-xs"
         >
             <span class="chat-chip">
-                <span class="shrink-0 [&>svg]:size-3 [&>svg]:text-gray-400" x-html="pageContextIcon()"></span>
+                <svg class="size-3 shrink-0 text-gray-400 dark:text-gray-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" :d="pageContextIconPath()" />
+                </svg>
 
                 <span class="chat-chip-label" :title="pageContextLabel" x-text="pageContextLabel"></span>
 
@@ -53,7 +55,7 @@
                     type="button"
                     x-on:click="pageContextDismissed = true"
                     x-bind:aria-label="@js(__('Stop referring to :label')).replace(':label', pageContextLabel)"
-                    class="chat-icon-button -my-1 size-5 rounded-full [&>svg]:size-3"
+                    class="chat-icon-button -my-1 -me-1 size-5 rounded-full [&>svg]:size-3"
                 >
                     <x-lucide-x aria-hidden="true" />
                 </button>
@@ -64,7 +66,6 @@
             <div
                 x-data="chatEditor({
                     placeholder: @js(__('Ask anything...')),
-                    autofocus: @js(($context ?? 'conversation') !== 'side-panel'),
                     mentionTexts: {
                         listLabel: @js(__('Mention suggestions')),
                         searching: @js(__('Searching…')),

@@ -6,6 +6,7 @@ namespace App\Enums;
 
 use Filament\Support\Contracts\HasColor;
 use Filament\Support\Contracts\HasLabel;
+use Relaticle\CustomAttributes\Enums\WriteSource;
 
 enum CreationSource: string implements HasColor, HasLabel
 {
@@ -52,6 +53,10 @@ enum CreationSource: string implements HasColor, HasLabel
 
     case SYSTEM = 'system';
 
+    case ENRICHMENT = 'enrichment';
+
+    case AI = 'ai';
+
     /**
      * Written by a sequence step that runs without a person.
      */
@@ -69,6 +74,33 @@ enum CreationSource: string implements HasColor, HasLabel
         return array_column(self::cases(), 'value');
     }
 
+    /** @return list<self> */
+    public static function recordSources(): array
+    {
+        return array_values(array_filter(self::cases(), static fn (self $source): bool => ! $source->namesActor()));
+    }
+
+    /** @return array<string, string> */
+    public static function recordOptions(): array
+    {
+        return array_column(array_map(static fn (self $source): array => [$source->value, $source->getLabel()], self::recordSources()), 1, 0);
+    }
+
+    public function namesActor(): bool
+    {
+        return $this === self::ENRICHMENT || $this === self::AI;
+    }
+
+    public function writeSource(): WriteSource
+    {
+        return match ($this) {
+            self::ENRICHMENT => WriteSource::Enrichment,
+            self::AI => WriteSource::Ai,
+            self::IMPORT => WriteSource::Import,
+            default => WriteSource::User,
+        };
+    }
+
     public function getColor(): string
     {
         return match ($this) {
@@ -80,6 +112,8 @@ enum CreationSource: string implements HasColor, HasLabel
             self::CHAT => 'indigo',
             self::MAILBOX => 'gray',
             self::SYSTEM => 'gray',
+            self::ENRICHMENT => 'primary',
+            self::AI => 'primary',
             self::SEQUENCE => 'gray',
         };
     }
@@ -96,6 +130,8 @@ enum CreationSource: string implements HasColor, HasLabel
             self::CHAT => '#008300',
             self::MAILBOX => '#6250d6',
             self::SYSTEM => '#e34948',
+            self::ENRICHMENT => '#00838f',
+            self::AI => '#a855c7',
             self::SEQUENCE => '#7a8699',
         };
     }
@@ -116,6 +152,8 @@ enum CreationSource: string implements HasColor, HasLabel
             self::CHAT => __('enums/creation-source.chat', ['assistant' => config('chat.assistant_name')]),
             self::MAILBOX => __('enums/creation-source.mailbox'),
             self::SYSTEM => __('enums/creation-source.system'),
+            self::ENRICHMENT => __('enums/creation-source.enrichment'),
+            self::AI => __('enums/creation-source.ai'),
             self::SEQUENCE => __('enums/creation-source.sequence'),
         };
     }

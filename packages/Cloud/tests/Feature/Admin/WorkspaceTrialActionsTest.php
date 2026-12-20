@@ -10,7 +10,9 @@ use App\Models\ActivityLog\Activity;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
+use Filament\Notifications\Notification;
 use Illuminate\Validation\ValidationException;
+use Laravel\Cashier\Subscription;
 use Relaticle\Chat\Enums\AiCreditType;
 use Relaticle\Chat\Models\AiCreditBalance;
 use Relaticle\Chat\Models\AiCreditTransaction;
@@ -55,12 +57,34 @@ it('ends several trials at once and skips workspaces that are not trialing', fun
     livewire(ListWorkspaces::class)
         ->selectTableRecords([$trialA, $trialB, $free])
         ->callAction(TestAction::make('endTrials')->table()->bulk())
-        ->assertNotified('Ended 2 of 3 trials');
+        ->assertNotified(__('cloud::admin.trials.some_ended', ['ended' => 2, 'total' => 3]));
 
     expect($trialA->refresh()->billingStatus())->toBe(BillingStatus::TrialEnded)
         ->and($trialB->refresh()->billingStatus())->toBe(BillingStatus::TrialEnded)
         ->and($free->refresh()->trial_ends_at)->toBeNull();
 });
+
+it('directs administrators to Stripe when bulk ending trials skips a Stripe trial', function (bool $includeLocal): void {
+    $stripe = OverviewData::trial(OverviewData::workspaceOf(OverviewData::owner()));
+    $endsAt = $stripe->trial_ends_at;
+    Subscription::factory()->create(['workspace_id' => $stripe->getKey(), 'stripe_status' => 'trialing']);
+    $local = OverviewData::trial(OverviewData::workspaceOf(OverviewData::owner()));
+
+    livewire(ListWorkspaces::class)
+        ->assertActionHidden(TestAction::make('endTrial')->table($stripe))
+        ->selectTableRecords($includeLocal ? [$stripe, $local] : [$stripe])
+        ->mountAction(TestAction::make('endTrials')->table()->bulk())
+        ->assertMountedActionModalSee(__('cloud::admin.trials.end_trials_guidance'))
+        ->callMountedAction()
+        ->assertNotified(Notification::make()
+            ->warning()
+            ->persistent()
+            ->title($includeLocal ? __('cloud::admin.trials.some_ended', ['ended' => 1, 'total' => 2]) : __('cloud::admin.trials.none_ended'))
+            ->body(__('cloud::admin.trials.end_trials_guidance')));
+
+    expect($stripe->refresh()->trial_ends_at)->toEqual($endsAt)
+        ->and($local->refresh()->billingStatus())->toBe($includeLocal ? BillingStatus::TrialEnded : BillingStatus::Trialing);
+})->with([true, false]);
 
 it('reports success when every selected workspace is trialing', function (): void {
     $trialA = OverviewData::trial(OverviewData::workspaceOf(OverviewData::owner()));
@@ -104,7 +128,7 @@ it('warns instead of reporting success when no selected workspace is trialing', 
     livewire(ListWorkspaces::class)
         ->selectTableRecords([$free])
         ->callAction(TestAction::make('endTrials')->table()->bulk())
-        ->assertNotified('No trialing workspaces selected');
+        ->assertNotified(__('cloud::admin.trials.none_ended'));
 });
 
 it('offers end trial on the workspace page', function (): void {
@@ -150,7 +174,7 @@ it('restarts a trial the pause step already downgraded and grants the pro allowa
     $this->travelTo(now()->addDays(15));
     $this->artisan('billing:process-trials')->assertSuccessful();
 
-    expect($workspace->refresh()->plan)->toBe(Plan::Free)
+    expect($workspace->refresh()->plan)->toBe(Plan::Baseline)
         ->and(resolve(Entitlements::class)->allowsAccess($workspace))->toBeFalse();
 
     $endsAt = now()->addDays(7)->startOfMinute();
@@ -376,7 +400,7 @@ it('records a restart with the plan it brought back', function (): void {
     $activity = Activity::query()->withoutGlobalScopes()->forSubject($workspace)->sole();
 
     expect($activity->event)->toBe('trial_restarted')
-        ->and($activity->properties['old']['plan'])->toBe(Plan::Free->value)
+        ->and($activity->properties['old']['plan'])->toBe(Plan::Baseline->value)
         ->and($activity->properties['old']['trial_ends_at'])->toBeNull()
         ->and($activity->properties['attributes']['plan'])->toBe(Plan::Pro->value);
 });

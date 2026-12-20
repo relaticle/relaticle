@@ -4,7 +4,7 @@ description: L'API REST di Relaticle legge e scrive aziende, persone, opportunit
 order: 1
 updated: "2026-12-20"
 related: [docs/rest-api/authentication, docs/rest-api/pagination, docs/mcp/overview]
-source: c58179e0a750
+source: af5c6fe86232
 ---
 
 L'API REST di Relaticle su `https://api.relaticle.com/v1` legge, crea, aggiorna ed elimina le aziende, le persone, le opportunità, le attività e le note di uno spazio di lavoro. Autentica le tue richieste con un token di accesso personale.
@@ -42,7 +42,6 @@ Relaticle Cloud espone l'API su `https://api.relaticle.com/v1`. Un'installazione
 | Attributi personalizzati | `/v1/custom-attributes` (sola lettura) |
 | Sequenze | `/v1/sequences`, passaggi di follow-up: promemoria che diventano attività, email, note e modifiche del record, e `/v1/sequences/{id}/report` per i totali di una sequenza. Vedi il [riferimento API](/developers/api) |
 | Autenticazione | `/v1/user`, il membro per conto del quale agisce un token. Vedi [Autenticare le richieste all'API REST](/it/developers/rest-api/authentication) |
-{{ fact:api.extra_resources }}
 
 Ogni risorsa di record supporta elenco (`GET /v1/companies`), creazione (`POST`), lettura (`GET /v1/companies/{id}`), aggiornamento (`PUT` o `PATCH`) ed eliminazione (`DELETE`). Una creazione restituisce `201` con il nuovo record, e un'eliminazione restituisce `204` senza corpo. Scrivi un attributo personalizzato tramite il suo codice dentro `custom_attributes`, come li elenca `GET /v1/custom-attributes`:
 

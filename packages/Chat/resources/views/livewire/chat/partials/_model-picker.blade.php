@@ -18,8 +18,8 @@
         x-on:click="toggleMenu()"
         class="chat-button h-chat-control gap-1 border px-2 max-sm:h-chat-touch"
         :class="menuOpen
-            ? 'border-gray-200 bg-gray-50 text-gray-900 dark:border-gray-700 dark:bg-gray-700 dark:text-white'
-            : 'border-transparent bg-transparent text-gray-600 hover:border-gray-200 hover:bg-gray-50 hover:text-gray-900 dark:text-gray-300 dark:hover:border-gray-700 dark:hover:bg-gray-700 dark:hover:text-white'"
+            ? 'border-[var(--border-default)] bg-[var(--surface-control-hover-bg)] text-gray-900 dark:text-white'
+            : 'border-transparent bg-transparent text-gray-600 hover:border-[var(--border-default)] hover:bg-[var(--surface-control-hover-bg)] hover:text-gray-900 dark:text-gray-300 dark:hover:text-white'"
         :aria-expanded="menuOpen"
         aria-haspopup="listbox"
         aria-label="{{ __('Select AI model') }}"
@@ -27,11 +27,11 @@
         <span
             x-show="selectedModel !== 'auto' && providerIconHtml(modelProvider(selectedModel))"
             x-html="providerIconHtml(modelProvider(selectedModel))"
-            :class="providerIconColor(modelProvider(selectedModel)) + ' inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center'"
+            :class="providerIconColor(modelProvider(selectedModel)) + ' inline-flex size-3.5 shrink-0 items-center justify-center'"
             aria-hidden="true"
         ></span>
         <span x-text="modelLabel(selectedModel)"></span>
-        <x-lucide-chevrons-up-down class="h-3 w-3" aria-hidden="true" />
+        <x-lucide-chevrons-up-down class="size-3" aria-hidden="true" />
     </button>
     <div
         x-show="menuOpen"
@@ -67,7 +67,7 @@
                         x-show="! allowedModels.includes(opt.value)"
                         class="ms-auto inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[length:var(--text-micro)] font-medium text-amber-700 dark:bg-amber-900/30 dark:text-amber-300"
                     >
-                        <x-lucide-lock class="h-2.5 w-2.5" aria-hidden="true" />
+                        <x-lucide-lock class="size-2.5" aria-hidden="true" />
                         <span x-text="paymentLocked ? @js(__('Locked')) : @js(__('Pro'))"></span>
                     </span>
                     <x-lucide-check
@@ -85,14 +85,14 @@
             x-show="lockedModelHint"
             x-cloak
             role="status"
-            class="mt-1 shrink-0 border-t border-gray-100 px-2 pt-2 pb-1 text-xs text-gray-500 dark:border-white/5 dark:text-gray-400"
+            class="mt-1 shrink-0 border-t border-[var(--border-subtle)] px-2 pt-2 pb-1 text-xs text-gray-500 dark:text-gray-400"
         >
             <span x-show="paymentLocked">{{ __('Premium models unlock after your first subscription payment.') }}</span>
             <span x-show="! paymentLocked">{{ __('Available on the Pro plan.') }}</span>
             <template x-if="upgradeUrl">
                 <a
                     :href="upgradeUrl"
-                    class="font-medium text-primary-600 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 dark:text-primary-400"
+                    class="chat-link text-primary-600 dark:text-primary-400"
                     x-text="paymentLocked ? @js(__('View billing')) : @js(__('Upgrade'))"
                 ></a>
             </template>

@@ -22,7 +22,6 @@ use App\Support\Workspaces\InvitationCeiling;
 use App\Support\Workspaces\RoleOptions;
 use Carbon\CarbonInterval;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Number;
 use Laravel\Passport\Passport;
 use Laravel\Pennant\Feature;
@@ -42,7 +41,6 @@ use Relaticle\EmailIntegration\Models\EmailSignature;
 use Relaticle\EmailIntegration\Models\EmailTemplate;
 use Relaticle\EmailIntegration\Services\ForwardAttachmentCopyService;
 use Relaticle\EmailIntegration\Support\EmailForAgent;
-use Relaticle\Enrichment\LinkedInPilot;
 use Relaticle\ImportWizard\Enums\ImportEntityType;
 use Relaticle\Sequences\Data\SequenceOperation;
 
@@ -58,8 +56,6 @@ final readonly class CoreFacts
             __(' and '),
         ));
         $facts->define('api.limits', self::apiLimits(...));
-        $facts->define('api.extra_resources', self::enrichmentResource(...));
-        $facts->define('mcp.extra_tools', self::enrichmentTools(...));
 
         foreach (['workspace', 'read', 'write'] as $counter) {
             $facts->define("api.{$counter}_limit", fn (): string => (string) Number::format(Plan::default()->apiLimits()[$counter]));
@@ -185,32 +181,6 @@ final readonly class CoreFacts
     private static function recordTypeLabel(ImportEntityType $type): string
     {
         return app()->getLocale() === 'de' ? $type->label() : mb_strtolower($type->label());
-    }
-
-    private static function enrichmentResource(): string
-    {
-        return Route::has('enrichments.store')
-            ? '| Enrichment (private pilot) | `/v1/enrichments` requires `read`, `update` and `enrichment:use` on a workspace token. |'
-            : '';
-    }
-
-    private static function enrichmentTools(): string
-    {
-        if (! LinkedInPilot::configured()) {
-            return '';
-        }
-
-        return <<<'MD'
-            ### Private enrichment pilot
-
-            These additional tools require an editor connection with `enrichment:use`. Only grant this permission to clients you trust to ask before spending and saving.
-
-            1. Call `request-enrichment-tool` with `kind: people.linkedin` and the person’s `record_id`. Show the notice, inputs, recipients and monthly limit.
-            2. Ask whether the user has these details outside synced email and calendars and wants to spend one lookup. If confirmed, pass the returned `id` to `run-enrichment-tool`.
-            3. Recover a lost response with `get-enrichment-tool` and the same `id`. Use the same token throughout. Requests expire after ten minutes.
-            4. Show each profile and its evidence. Only after a selection, pass `id` and `suggestion_id` to `apply-enrichment-tool` to save the URL.
-            5. If the user declines either step, call `dismiss-enrichment-tool` with `id`. The person stays unchanged.
-            MD;
     }
 
     private static function apiLimits(): string

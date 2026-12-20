@@ -32,7 +32,7 @@ function seedDecidedProposal(User $user, int|string $workspaceId, string $conver
         'display_data' => [
             'title' => 'Create Person',
             'summary' => "Create person \"{$person->name}\"",
-            'fields' => [['label' => 'Name', 'value' => $person->name]],
+            'fields' => [['label' => 'Name', 'value' => $person->name], ['label' => 'Job Title', 'code' => 'job_title', 'value' => 'Founder']],
         ],
         'status' => PendingActionStatus::Approved,
         'expires_at' => now()->addMinutes(15),
@@ -93,8 +93,7 @@ it('opens the fields from anywhere on the row and reaches the record only from t
             const row = document.querySelector('[data-proposal-row]');
             const link = document.querySelector('[data-proposal-record-link]');
             const chip = document.querySelector('[data-proposal-record-chip]');
-            const pill = Array.from(row.parentElement.querySelectorAll('span'))
-                .find((el) => el.textContent.trim() === 'Created');
+            const pill = row.parentElement.querySelector('[data-proposal-verb]');
             const chevron = document.querySelector('[data-proposal-toggle-icon]');
             const rowBox = row.getBoundingClientRect();
             const linkBox = link.getBoundingClientRect();
@@ -114,6 +113,7 @@ it('opens the fields from anywhere on the row and reaches the record only from t
                 chipText: chip.textContent.trim(),
                 chipType: chip.dataset.recordType,
                 expanded: row.getAttribute('aria-expanded'),
+                controlsDetails: document.getElementById(row.getAttribute('aria-controls')) === document.querySelector('[data-proposal-details]'),
                 anchorsInsideToggle: row.querySelectorAll('a').length,
                 atSummary: at(rowBox.left + rowBox.width / 2, rowBox.top + rowBox.height / 2),
                 atStatusPill: at(pillBox.left + pillBox.width / 2, pillBox.top + pillBox.height / 2),
@@ -130,6 +130,7 @@ it('opens the fields from anywhere on the row and reaches the record only from t
         ->and($hitTest['chipText'])->toBe('Sam')
         ->and($hitTest['chipType'])->toBe('people')
         ->and($hitTest['expanded'])->toBe('false')
+        ->and($hitTest['controlsDetails'])->toBeTrue()
         ->and($hitTest['anchorsInsideToggle'])->toBe(0)
         ->and($hitTest['atSummary'])->toBe('row')
         ->and($hitTest['atStatusPill'])->toBe('row')
@@ -141,7 +142,7 @@ it('opens the fields from anywhere on the row and reaches the record only from t
     $page->click('[data-proposal-row]')
         ->assertVisible('[data-proposal-details]')
         ->assertAriaAttribute('[data-proposal-row]', 'expanded', 'true')
-        ->assertSeeIn('[data-proposal-details]', 'Sam')
+        ->assertSeeIn('[data-proposal-details]', 'Founder')
         ->assertPathIs("/app/{$workspace->slug}/chats/{$conversationId}");
 
     $page->click('[data-proposal-row]')
@@ -152,7 +153,7 @@ it('opens the fields from anywhere on the row and reaches the record only from t
         ->assertPathIs("/app/{$workspace->slug}/people/{$person->id}");
 });
 
-it('leads each decided batch item with the record pill, beside its outcome chip', function (): void {
+it('names each record of a decided batch, links the written one and marks the left-out one', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->ownedWorkspaces()->first();
     $task = Task::factory()->for($workspace)->create(['title' => 'Send proposal to Meridian']);
@@ -217,30 +218,28 @@ it('leads each decided batch item with the record pill, beside its outcome chip'
         'updated_at' => now(),
     ]);
 
-    $page = ChatBrowser::logIn($user, $workspace->slug, $conversationId)
-        ->assertSee('Created 1 task')
-        ->assertSee('Book onboarding session')
-        ->assertSee('left out');
+    $page = ChatBrowser::logIn($user, $workspace->slug, $conversationId);
+
+    expect(receiptLineTexts($page))->toBe(['Created 1 of 2 tasks | left out: Book onboarding session']);
 
     $page->click('[data-proposal-row]')
         ->assertVisible('[data-proposal-details]');
 
     $items = $page->script(<<<'JS'
-        (() => {
-            const details = document.querySelector('[data-proposal-details]');
-            const chips = Array.from(details.querySelectorAll('[data-proposal-record-chip]'));
-
-            return {
-                chipLabels: chips.map((chip) => chip.textContent.trim()),
-                chipTypes: chips.map((chip) => chip.dataset.recordType),
-                outcomes: details.textContent.includes('Created') && details.textContent.includes('left out'),
-            };
-        })();
+        (() => Array.from(document.querySelectorAll('[data-proposal-details] [data-proposal-item]')).map((item) => ({
+            text: item.textContent.replace(/\s+/g, ' ').trim(),
+            link: item.querySelector('[data-proposal-record-link]')?.getAttribute('href') ?? null,
+            leftOut: item.dataset.leftOut,
+        })))();
     JS);
 
-    expect($items['chipLabels'])->toBe(['Send proposal to Meridian', 'Book onboarding session'])
-        ->and($items['chipTypes'])->toBe(['task', 'task'])
-        ->and($items['outcomes'])->toBeTrue();
+    expect($items)->toHaveCount(2)
+        ->and($items[0]['text'])->toBe('Send proposal to Meridian')
+        ->and($items[0]['link'])->toContain((string) $task->id)
+        ->and($items[0]['leftOut'])->toBe('false')
+        ->and($items[1]['text'])->toBe('Book onboarding session left out')
+        ->and($items[1]['link'])->toBeNull()
+        ->and($items[1]['leftOut'])->toBe('true');
 });
 
 /**
@@ -250,15 +249,16 @@ it('leads each decided batch item with the record pill, beside its outcome chip'
  * "0 created" would.
  *
  * @param  list<array<string, mixed>>  $resultItems
+ * @param  list<array<string, mixed>>|null  $items
  */
-function seedResolvedBatch(User $user, int|string $workspaceId, string $conversationId, PendingActionStatus $status, array $resultItems): void
+function seedResolvedBatch(User $user, int|string $workspaceId, string $conversationId, PendingActionStatus $status, array $resultItems, ?array $items = null, PendingActionOperation $operation = PendingActionOperation::Create): void
 {
     $pending = PendingAction::query()->create([
         'workspace_id' => $workspaceId,
         'user_id' => $user->getKey(),
         'conversation_id' => $conversationId,
-        'action_class' => 'App\\Actions\\Task\\CreateTask',
-        'operation' => PendingActionOperation::Create,
+        'action_class' => $operation === PendingActionOperation::Create ? 'App\\Actions\\Task\\CreateTask' : 'App\\Actions\\Task\\UpdateTask',
+        'operation' => $operation,
         'entity_type' => 'task',
         'action_data' => ['_batch' => true, 'records' => [
             ['title' => 'Draft the renewal note'],
@@ -267,7 +267,7 @@ function seedResolvedBatch(User $user, int|string $workspaceId, string $conversa
         'display_data' => [
             'title' => 'Create Tasks',
             'summary' => 'Create 2 tasks',
-            'items' => [
+            'items' => $items ?? [
                 ['title' => 'Create Task', 'summary' => 'Create task "Draft the renewal note"', 'fields' => [['label' => 'Title', 'value' => 'Draft the renewal note']]],
                 ['title' => 'Create Task', 'summary' => 'Create task "Book onboarding session"', 'fields' => [['label' => 'Title', 'value' => 'Book onboarding session']]],
             ],
@@ -296,7 +296,7 @@ function seedResolvedBatch(User $user, int|string $workspaceId, string $conversa
                 'pending_action_id' => $pending->id,
                 'action' => 'CreateTask',
                 'entity_type' => 'task',
-                'operation' => 'create',
+                'operation' => $operation->value,
                 'data' => $pending->action_data,
                 'display' => $pending->display_data,
             ]),
@@ -320,16 +320,45 @@ it('receipts a part-skipped batch from its per-item results rather than its Appr
         ['status' => 'rejected'],
     ]);
 
-    $receipt = ChatBrowser::logIn($user, $workspace->slug, $conversationId)
-        ->assertSee('Applied 1 change')
-        ->script(<<<'JS'
-            (() => document.querySelector('[data-proposal-receipt]').textContent.replace(/\s+/g, ' ').trim())();
-        JS);
+    $page = ChatBrowser::logIn($user, $workspace->slug, $conversationId);
 
-    expect($receipt)->toContain('Created 1 task')
-        ->and($receipt)->toContain('Book onboarding session · left out')
-        ->and($receipt)->not->toContain('Approved')
-        ->and($receipt)->not->toContain('skipped');
+    expect(receiptLineTexts($page))->toBe(['Created 1 of 2 tasks | left out: Book onboarding session'])
+        ->and($page->script("document.querySelector('[data-proposal-receipt]').textContent"))->not->toContain('Approved')->not->toContain('skipped');
+});
+
+it('says a value every record of a decided batch shares once, above the records', function (): void {
+    $user = User::factory()->withWorkspace()->create();
+    $workspace = $user->ownedWorkspaces()->first();
+    $tasks = Task::factory()->for($workspace)->count(2)->create();
+
+    $conversationId = (string) Str::uuid7();
+    ChatBrowser::seedConversation($user, $workspace->getKey(), 'shared receipt values', $conversationId);
+    seedResolvedBatch($user, $workspace->getKey(), $conversationId, PendingActionStatus::Approved, [
+        ['status' => 'approved', 'id' => (string) $tasks[0]->id],
+        ['status' => 'approved', 'id' => (string) $tasks[1]->id],
+    ], [
+        ['title' => 'Update Task', 'summary' => 'Update task "Draft the renewal note"', 'name' => 'Draft the renewal note', 'fields' => [
+            ['label' => 'Priority', 'old' => 'Low', 'new' => 'High', 'values' => ['High'], 'type' => 'badges'],
+            ['label' => 'Due Date', 'old' => 'Jan 5, 2027', 'new' => 'Jan 8, 2027'],
+        ]],
+        ['title' => 'Update Task', 'summary' => 'Update task "Book onboarding session"', 'name' => 'Book onboarding session', 'fields' => [
+            ['label' => 'Priority', 'old' => 'Medium', 'new' => 'High', 'values' => ['High'], 'type' => 'badges'],
+            ['label' => 'Due Date', 'old' => 'Jan 5, 2027', 'new' => 'Jan 8, 2027'],
+        ]],
+    ], PendingActionOperation::Update);
+
+    $page = ChatBrowser::logIn($user, $workspace->slug, $conversationId);
+    $page->click('[data-proposal-row]')->assertVisible('[data-proposal-details]');
+
+    $details = $page->script(<<<'JS'
+        (() => ({
+            shared: Array.from(document.querySelectorAll('[data-proposal-shared-values] [data-proposal-field-row]')).map((row) => row.textContent.replace(/\s+/g, ' ').trim()),
+            items: Array.from(document.querySelectorAll('[data-proposal-item]')).map((item) => item.textContent.replace(/\s+/g, ' ').trim()),
+        }))();
+    JS);
+
+    expect($details['shared'])->toBe(['Priority High', 'Due Date Jan 5, 2027 Jan 8, 2027'])
+        ->and($details['items'])->toBe(['Draft the renewal note Priority Low', 'Book onboarding session Priority Medium']);
 });
 
 it('settles a fully-skipped batch as discarded, since it wrote nothing', function (): void {
@@ -343,16 +372,11 @@ it('settles a fully-skipped batch as discarded, since it wrote nothing', functio
         ['status' => 'rejected'],
     ]);
 
-    $receipt = ChatBrowser::logIn($user, $workspace->slug, $conversationId)
-        ->assertSee('Create 2 tasks')
-        ->assertVisible('[data-propose-again]')
-        ->script(<<<'JS'
-            (() => document.querySelector('[data-proposal-settled]').textContent.replace(/\s+/g, ' ').trim())();
-        JS);
+    $page = ChatBrowser::logIn($user, $workspace->slug, $conversationId)
+        ->assertVisible('[data-proposal-settled] [data-propose-again]');
 
-    expect($receipt)->toContain('Create 2 tasks · discarded')
-        ->and($receipt)->toContain('Propose again')
-        ->and($receipt)->not->toContain('Applied');
+    expect(receiptLineTexts($page))->toBe(['Discarded | 2 tasks | Draft the renewal note, Book onboarding session'])
+        ->and($page->script("document.querySelector('[data-proposal-receipt]').textContent"))->not->toContain('Applied');
 });
 
 it('words a decided email by what happened to it and links to no record', function (): void {

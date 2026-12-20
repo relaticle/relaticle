@@ -42,6 +42,7 @@ return [
         'column_menu' => [
             'options' => 'Column options',
             'edit_label' => 'Edit column label',
+            'edit_attribute' => 'Edit attribute',
             'label' => 'Label',
             'label_hint' => 'Only you see this name. Leave it empty to use the original.',
             'save_label' => 'Save',

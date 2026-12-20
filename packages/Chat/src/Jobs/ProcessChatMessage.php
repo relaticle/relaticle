@@ -67,6 +67,8 @@ use Relaticle\Chat\Services\TurnContinuationService;
 use Relaticle\Chat\Support\AssistantText;
 use Relaticle\Chat\Support\ChatTelemetry;
 use Relaticle\Chat\Support\ConversationTitleGate;
+use Relaticle\Chat\Support\ModelDescriptor;
+use Relaticle\Chat\Support\ProviderConnectionTimeout;
 use Relaticle\Chat\Support\ProviderRateGate;
 use Relaticle\Chat\Support\ProviderStreamError;
 use Relaticle\Chat\Support\StoredSteps;
@@ -509,6 +511,10 @@ final class ProcessChatMessage implements ShouldQueue
      */
     public function isTransient(?Throwable $e): bool
     {
+        if (ProviderConnectionTimeout::matches($e)) {
+            return false;
+        }
+
         if ($e instanceof ProviderConnectionException) {
             return true;
         }
@@ -518,6 +524,12 @@ final class ProcessChatMessage implements ShouldQueue
         }
 
         return $this->isRateLimited($e);
+    }
+
+    private function isTimeout(?Throwable $exception): bool
+    {
+        return $exception instanceof TimeoutExceededException
+            || ProviderConnectionTimeout::matches($exception);
     }
 
     /**
@@ -557,7 +569,7 @@ final class ProcessChatMessage implements ShouldQueue
         // entered, and nothing was ever sent to a provider to pay for.
         resolve(CreditService::class)->refundReservation(
             $this->workspace,
-            $exception instanceof TimeoutExceededException ? RefundCause::Timeout : RefundCause::Failed,
+            $this->isTimeout($exception) ? RefundCause::Timeout : RefundCause::Failed,
             resolutionKey: $this->resolutionKey(),
             conversationId: $this->conversationId,
         );
@@ -715,7 +727,7 @@ final class ProcessChatMessage implements ShouldQueue
             return $this->membershipRevokedMessage();
         }
 
-        if ($exception instanceof TimeoutExceededException) {
+        if ($this->isTimeout($exception)) {
             return $keptProposals
                 ? TurnNotes::timeoutWithProposals(self::TIMEOUT_SECONDS)
                 : TurnNotes::timeout(self::TIMEOUT_SECONDS);
@@ -1185,6 +1197,7 @@ final class ProcessChatMessage implements ShouldQueue
             provider: $this->resolved['provider'],
             pageContext: $this->pageContext,
             reply: $reply,
+            model: $this->backgroundModel(),
         ));
     }
 
@@ -1242,7 +1255,15 @@ final class ProcessChatMessage implements ShouldQueue
                     ->map(static fn (ToolCallData $toolCall): string => $toolCall->name)
                     ->all()
             )),
+            model: $this->backgroundModel(),
         ));
+    }
+
+    private function backgroundModel(): ?string
+    {
+        return ModelDescriptor::isSelfHostedProvider($this->resolved['provider'])
+            ? $this->resolved['model']
+            : null;
     }
 
     private function offersSetupOptions(): bool

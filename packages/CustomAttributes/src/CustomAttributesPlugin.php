@@ -9,6 +9,8 @@ use Filament\Actions\Action;
 use Filament\Contracts\Plugin;
 use Filament\Panel;
 use Filament\Support\Concerns\EvaluatesClosures;
+use Filament\View\PanelsRenderHook;
+use Illuminate\Support\Facades\Blade;
 use InvalidArgumentException;
 use Relaticle\CustomAttributes\Enums\CustomAttributesFeature;
 use Relaticle\CustomAttributes\FeatureSystem\FeatureManager;
@@ -39,7 +41,8 @@ final class CustomAttributesPlugin implements Plugin
             ->pages([
                 $this->getManagementPage(),
             ])
-            ->tenantMiddleware([SetTenantContextMiddleware::class], true);
+            ->tenantMiddleware([SetTenantContextMiddleware::class], true)
+            ->renderHook(PanelsRenderHook::BODY_END, static fn (): string => Blade::render("@livewire('custom-attributes-value-menu')"));
     }
 
     public function boot(Panel $panel): void

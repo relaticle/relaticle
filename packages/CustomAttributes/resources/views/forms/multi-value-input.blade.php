@@ -272,7 +272,7 @@
                         :id="$id('panel')"
                         role="dialog"
                         aria-label="{{ __('custom-attributes::custom-attributes.values.manage') }}"
-                        class="absolute z-50 w-full rounded-menu bg-white shadow-lg ring-1 ring-gray-950/5 transition dark:bg-gray-900 dark:ring-white/10"
+                        class="absolute z-50 w-full rounded-menu popover-surface transition"
                     >
                         {{-- Existing Values List --}}
                         <div wire:ignore>

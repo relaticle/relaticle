@@ -106,7 +106,14 @@ final class ActivationChecklist extends Component
             return false;
         }
 
-        return $this->completedCount < count($this->steps);
+        if ($this->completedCount < count($this->steps)) {
+            return true;
+        }
+
+        // The sidebar mounts this on every page, so a finished checklist is stored instead of re-proven per request.
+        resolve(DismissActivationChecklist::class)->execute($this->user(), $workspace);
+
+        return false;
     }
 
     /**

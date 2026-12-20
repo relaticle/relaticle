@@ -41,7 +41,6 @@ Relaticle Cloud serves the API at `https://api.relaticle.com/v1`. A self-hosted 
 | Custom attributes | `/v1/custom-attributes` (read only) |
 | Sequences | `/v1/sequences`, follow-up steps: reminders that become tasks, emails, notes and record updates, and `/v1/sequences/{id}/report` for the totals of one sequence. See the [API reference](/developers/api) |
 | Authentication | `/v1/user`, the member a token acts as. See [Authenticate REST API requests](/developers/rest-api/authentication) |
-{{ fact:api.extra_resources }}
 
 Each record resource supports list (`GET /v1/companies`), create (`POST`), read (`GET /v1/companies/{id}`), update (`PUT` or `PATCH`) and delete (`DELETE`). A create returns `201` with the new record, and a delete returns `204` with no body. Write a custom attribute by its code inside `custom_attributes`, as `GET /v1/custom-attributes` lists them:
 

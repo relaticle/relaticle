@@ -9,6 +9,7 @@ use App\Models\Company;
 use App\Models\People;
 use App\Models\SavedView;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Pest\Browser\Api\AwaitableWebpage;
 use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
 use Relaticle\CustomAttributes\Services\TenantContextService;
@@ -22,13 +23,27 @@ beforeEach(function (): void {
 
     $this->user = User::factory()->withWorkspace()->create();
     $this->workspace = $this->user->ownedWorkspaces()->first();
-    Company::factory()->recycle([$this->user, $this->workspace])->count(3)->create();
+    $companies = Company::factory()->recycle([$this->user, $this->workspace])->count(3)->create();
+    TenantContextService::setTenantId($this->workspace->getKey());
+    $companies->first()->saveCustomAttributes(['domains' => ['birch.test']]);
     hideListColumns($this->user, $this->workspace, CrmEntity::Company, 'custom_attributes.linkedin');
 
     foreach (['Hot leads', 'Renewals'] as $name) {
         SavedView::factory()->for($this->user)->for($this->workspace)->create([
             'name' => $name,
             'state' => new TableStateData(sort: 'name:desc'),
+        ]);
+    }
+
+    foreach (['menus-acme' => 'Acme onboarding', 'menus-birch' => 'Birch renewal'] as $id => $title) {
+        DB::table('agent_conversations')->insert([
+            'id' => $id,
+            'participant_type' => 'user',
+            'participant_id' => $this->user->getKey(),
+            'workspace_id' => $this->workspace->getKey(),
+            'title' => $title,
+            'created_at' => now(),
+            'updated_at' => now(),
         ]);
     }
 });
@@ -53,6 +68,16 @@ const CHIP_RULES = "js:Livewire.all().find((component) => component.name.include
 const REGION_CHIP_RULES = "js:Livewire.all().find((component) => component.name.includes('ListCompanies')).\$wire.\$call('setFilterRules', [{ field: 'custom_attributes.region', condition: 'is_any_of', value: ['%option%'] }])";
 
 const ADD_COLUMN_IN_VIEW = 'js:document.querySelector("[data-add-column-trigger]").scrollIntoView({ inline: "end" })';
+
+const FILLED_DOMAIN = '[class~="fi-ta-cell-custom-attributes.domains"] [data-value-menu-copy]';
+
+const VALUE_MENU_IN_VIEW = "(() => { document.querySelector('[class~=\"fi-ta-cell-custom-attributes.domains\"] [data-value-menu-copy]').scrollIntoView({ inline: 'center' }); return true; })()";
+
+const OPEN_SIDE_PANEL = '.fi-topbar-ask-btn';
+
+const SIDE_PANEL_HISTORY = '[data-chat-side-panel] button[aria-label="View history"]';
+
+const PICK_SIDE_PANEL_CHAT = '[data-chat-side-panel] [data-history-row] span[title="Acme onboarding"]';
 
 const DELETED_CHIP = "js:Livewire.all().find((component) => component.name.includes('ListCompanies')).\$wire.\$call('setDeletedRecordsFilter', 'included')";
 
@@ -81,7 +106,7 @@ function runMenuSteps(AwaitableWebpage $page, array $steps): void
     }
 }
 
-it('draws every menu with the shared row, icon and corner spec', function (string $open, string $panel, string $rows, string $icons, string $path = 'companies', array $steps = [], array $differs = [], bool $region = false, bool $favorites = false, bool $links = false): void {
+it('draws every menu with the shared row, icon and corner spec', function (mixed $open, string $panel, string $rows, string $icons, string $path = 'companies', array $steps = [], array $differs = [], bool $region = false, bool $favorites = false, bool $links = false): void {
     if ($path === 'opportunities/board') {
         addBoardChoiceField($this->user);
     }
@@ -124,7 +149,8 @@ it('draws every menu with the shared row, icon and corner spec', function (strin
 
     runMenuSteps($page, $steps);
 
-    $page->click($open)->assertVisible($panel);
+    $open instanceof Closure ? $open($page) : $page->click($open);
+    $page->assertVisible($panel);
 
     expect($page->script(menuMetrics($panel, $rows, $icons)))->toBe([
         'rows' => [32],
@@ -168,9 +194,15 @@ it('draws every menu with the shared row, icon and corner spec', function (strin
     'board stage menu' => ['[data-column-root] .ff-column-heading >> nth=1', '.ff-column-menu > .fi-dropdown-panel:not([style*="display: none"])', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg', 'opportunities/board'],
     'board stage row menu' => ['[data-stage-actions] >> nth=0', '.fi-board-stages-row-menu', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg', 'opportunities/board', ['.fi-view-settings-trigger', '[data-board-columns-trigger]']],
     'chat model picker' => ['[data-chat-context="dashboard"] [data-model-picker] > button', '[data-chat-context="dashboard"] [data-model-menu]', '[data-model-option]', '[data-model-option-icon]', ''],
+    'chat side panel history' => [SIDE_PANEL_HISTORY, '[data-history-menu]', '[data-history-row]', '[data-history-row] > svg', 'companies', [OPEN_SIDE_PANEL]],
+    'chat side panel actions' => ['[data-chat-side-panel] button[aria-label="Chat actions"]', '[data-chat-actions-menu]', '.chat-menu-row', '.chat-menu-row > svg', 'companies', [OPEN_SIDE_PANEL, SIDE_PANEL_HISTORY, PICK_SIDE_PANEL_CHAT], ['pitch' => [32, 41]]],
     'favorites folder menu' => ['.fi-sidebar-favorites-folder [aria-label="Folder options"]', '.fi-sidebar-favorites-folder-menu', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg', 'companies', [], [], false, true],
     'favorite row menu' => ['[data-favorite-kind="record"] button[aria-label$=" options"]', '.fi-sidebar-favorite-menu', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg', 'companies', [], [], false, true],
-    'relationship cell records' => ['[class~="fi-ta-cell-custom-attributes.contacts"] [aria-haspopup=menu] span[aria-hidden=true]', '[data-menu-panel][role=menu]', '[role=menuitem]', '[role=menuitem] :is(img, [data-record-icon])', 'companies', [], ['icons' => [20]], false, false, true],
+    'relationship cell records' => ['[class~="fi-ta-cell-custom-attributes.contacts"] [aria-haspopup=menu] span[aria-hidden=true]', '[data-menu-panel][role=menu]:not([data-chat-actions-menu])', '[role=menuitem]', '[role=menuitem] :is(img, [data-record-icon])', 'companies', [], ['icons' => [20]], false, false, true],
+    'value menu' => [function (AwaitableWebpage $page): void {
+        $page->script(VALUE_MENU_IN_VIEW);
+        $page->wait(0.5)->rightClick(FILLED_DOMAIN);
+    }, '.fi-value-menu', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg'],
     'favorite row folder picker' => ['.fi-sidebar-favorite-menu button[aria-haspopup=menu]', '.fi-sidebar-favorite-folder-picker', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg', 'companies', ['[data-favorite-kind="record"] button[aria-label$=" options"]'], ['pitch' => []], false, true],
 ]);
 
@@ -208,6 +240,34 @@ it('draws one keyboard focus ring on a header trigger, the filter button, a chip
     expect($rings[0])->toStartWith('true | solid | 2px | ');
     $page->assertNoJavaScriptErrors();
 });
+
+it('keeps a 4px gap on each side of a rule between menu groups', function (string $open): void {
+    $page = visitAs($this->user, "/app/{$this->workspace->slug}/companies", 1440, 900);
+
+    expect($page->click($open)->wait(0.4)->script(<<<'JS'
+        (() => {
+            const panel = [...document.querySelectorAll('.fi-dropdown-panel')].find((candidate) => getComputedStyle(candidate).display !== 'none');
+            const shown = (element) => [...element.children].filter((child) => child.getClientRects().length > 0);
+            const groups = shown(panel);
+
+            return [...new Set(groups.slice(1).flatMap((group, index) => {
+                const previous = groups[index];
+                const ruleUnderPrevious = parseFloat(getComputedStyle(previous).borderBottomWidth);
+                const ruleTop = ruleUnderPrevious > 0 ? previous.getBoundingClientRect().bottom - ruleUnderPrevious : group.getBoundingClientRect().top;
+                const ruleBottom = ruleUnderPrevious > 0 ? previous.getBoundingClientRect().bottom : ruleTop + parseFloat(getComputedStyle(group).borderTopWidth);
+
+                return [
+                    ...(previous.matches('.fi-dropdown-list') ? [Math.round(ruleTop - shown(previous).at(-1).getBoundingClientRect().bottom)] : []),
+                    ...(group.matches('.fi-dropdown-list') ? [Math.round(shown(group)[0].getBoundingClientRect().top - ruleBottom)] : []),
+                ];
+            }))];
+        })()
+        JS))->toBe([4]);
+    $page->assertNoJavaScriptErrors();
+})->with([
+    'user menu' => ['button[aria-label="User menu"]'],
+    'column header' => ["th[x-data^=\"resizableColumn('created_at'\"] [data-column-menu-trigger]"],
+]);
 
 it('draws a rule only between the groups a menu shows', function (array $steps, string $panel): void {
     $page = visitAs($this->user, "/app/{$this->workspace->slug}/companies", 1440, 900);
@@ -317,7 +377,7 @@ it('marks the current item with a trailing check and no fill', function (string 
 
     $page = visitAs($this->user, "/app/{$this->workspace->slug}/{$path}", 1440, 900);
 
-    if (! in_array($surface, ['views', 'filter group', 'chat model picker', 'favorite folder picker'], true) && ! $onBoard) {
+    if (! in_array($surface, ['views', 'filter group', 'chat model picker', 'chat history', 'favorite folder picker'], true) && ! $onBoard) {
         $page->click($column)->click('[data-column-menu-item="sortAscending"]')->assertPresent('[data-filter-sort-label]');
     }
 
@@ -329,6 +389,7 @@ it('marks the current item with a trailing check and no fill', function (string 
         'board lanes' => ['[data-board-grouping][aria-checked="true"]', '[data-board-grouping][aria-checked="false"]'],
         'filter group' => ['[data-group-option][aria-checked="true"]', '[data-group-option][aria-checked="false"]'],
         'chat model picker' => ['[data-chat-context="dashboard"] [data-model-option][aria-selected="true"]', '[data-chat-context="dashboard"] [data-model-option][aria-selected="false"]:not([aria-disabled="true"])'],
+        'chat history' => ['[data-history-row][aria-current]', '[data-history-row]:not([aria-current])'],
         'favorite folder picker', 'favorite row folder picker' => ['.fi-dropdown-list-item:has(.fi-menu-check)', '.fi-dropdown-panel:has(.fi-menu-check) .fi-dropdown-list-item:not(:has(.fi-menu-check))'],
     };
 
@@ -340,6 +401,7 @@ it('marks the current item with a trailing check and no fill', function (string 
         'board lanes' => $page->click('.fi-view-settings-trigger')->click('[data-board-lanes-trigger]'),
         'filter group' => $page->click('[data-filter-group]')->click('[data-group="priority_group"]'),
         'chat model picker' => $page->click('[data-chat-context="dashboard"] [data-model-picker] > button'),
+        'chat history' => $page->click(OPEN_SIDE_PANEL)->click(SIDE_PANEL_HISTORY)->click(PICK_SIDE_PANEL_CHAT)->wait(0.5)->click(SIDE_PANEL_HISTORY)->assertPresent('[data-history-row][aria-current]'),
         'favorite folder picker' => $page->click('.fi-record-rail-actions [aria-label="Actions"], .fi-record-rail-actions .fi-dropdown-trigger >> nth=0')->click('.fi-dropdown-panel:visible .fi-dropdown-list-item:has-text("'.__('favorites.actions.move').'")')->wait(0.4),
         'favorite row folder picker' => $page->click('[data-favorite-kind="record"] button[aria-label$=" options"]')->click('.fi-sidebar-favorite-menu button[aria-haspopup=menu]')->wait(0.4),
     };
@@ -354,7 +416,7 @@ it('marks the current item with a trailing check and no fill', function (string 
         'otherCheck' => false,
     ]);
     $page->assertNoJavaScriptErrors();
-})->with(['views', 'sort chooser', 'column header', 'board grouped by', 'board lanes', 'filter group', 'chat model picker', 'favorite folder picker', 'favorite row folder picker']);
+})->with(['views', 'sort chooser', 'column header', 'board grouped by', 'board lanes', 'filter group', 'chat model picker', 'chat history', 'favorite folder picker', 'favorite row folder picker']);
 
 it('keeps the chat model picker below the window top and scrolls only its list', function (): void {
     $page = visitAs($this->user, "/app/{$this->workspace->slug}", 1440, 220);

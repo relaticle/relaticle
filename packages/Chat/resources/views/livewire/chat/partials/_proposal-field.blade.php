@@ -1,24 +1,30 @@
-{{-- One field row of a receipt or a record card, drawn like the pending card's _dock-field and _dock-value.
-     Expects the Alpine scope var `field`: {label, value?|new?, old?, type?, values?, icon?} --}}
+{{-- One field row of a record card, drawn like the pending card's _dock-field and _dock-value.
+     Expects the Alpine scope var `field`: {label, value?|new?, old?, type?, values?, icon?, attribute_icon?} --}}
 <div class="chat-field">
-    <span class="chat-field-label" x-text="field.label"></span>
+    <span class="chat-field-label">
+        <template x-if="window.ATTRIBUTE_ICONS?.[field.attribute_icon]">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="chat-field-icon" aria-hidden="true" data-attribute-icon>
+                <path stroke-linecap="round" stroke-linejoin="round" :d="window.ATTRIBUTE_ICONS[field.attribute_icon]"></path>
+            </svg>
+        </template><span x-text="field.label"></span>
+    </span>
 
     <span class="chat-field-value">
         <span class="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
             <template x-if="field.old">
                 <span
-                    :class="field.type === 'badges' || (Array.isArray(field.values) && field.values.length > 0 && field.type !== 'link') ? 'chat-chip chat-chip-old' : 'chat-value-old'"
+                    :class="field.type === 'badges' ? 'chat-chip chat-chip-old' : 'chat-value-old'"
                     x-text="field.old"
                 ></span>
             </template>
 
             <span class="flex min-w-0 max-w-full items-center gap-x-1.5">
-                <template x-if="field.old">
+                <template x-if="field.old && ((field.new ?? field.value ?? '') !== '' || (Array.isArray(field.values) && field.values.length > 0))">
                     <x-lucide-arrow-right class="chat-value-arrow" aria-hidden="true" />
                 </template>
 
                 <span class="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
-                    <template x-if="field.type !== 'link' && Array.isArray(field.values) && field.values.length > 0">
+                    <template x-if="field.type === 'badges' && Array.isArray(field.values) && field.values.length > 0">
                         <span class="flex flex-wrap gap-1">
                             <template x-for="(badge, badgeIdx) in field.values" :key="badgeIdx">
                                 <span class="chat-chip" x-text="badge"></span>
@@ -51,11 +57,11 @@
                         </svg>
                     </template>
 
-                    <template x-if="!['badges', 'boolean', 'link'].includes(field.type) && !(Array.isArray(field.values) && field.values.length > 0)">
+                    <template x-if="!['badges', 'boolean', 'link'].includes(field.type)">
                         <span
                             class="min-w-0 break-words"
                             :class="String(field.new ?? field.value ?? '').includes('\n') ? 'whitespace-pre-wrap' : ''"
-                            x-text="field.new ?? field.value"
+                            x-text="Array.isArray(field.values) && field.values.length > 0 ? field.values.join(', ') : (field.new ?? field.value)"
                         ></span>
                     </template>
                 </span>

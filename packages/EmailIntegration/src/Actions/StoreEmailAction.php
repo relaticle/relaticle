@@ -153,7 +153,7 @@ final readonly class StoreEmailAction
 
             return $email;
         } catch (Throwable $exception) {
-            Storage::disk(EmailAttachment::DISK)->delete($storedInlinePaths);
+            Storage::disk(EmailAttachment::disk())->delete($storedInlinePaths);
 
             // Gmail keeps a separate message for each delivery of one Message-ID, such as a
             // newsletter that arrived twice. The mailbox keeps the first copy.
@@ -228,7 +228,7 @@ final readonly class StoreEmailAction
 
         $path = "email-inline-attachments/{$email->getKey()}/".Str::ulid();
 
-        Storage::disk(EmailAttachment::DISK)->put($path, $binary);
+        Storage::disk(EmailAttachment::disk())->put($path, $binary);
         $storedInlinePaths[] = $path;
 
         return $path;

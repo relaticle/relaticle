@@ -36,7 +36,7 @@ final readonly class SaveEmailDraftAction
      * this was made from"; whether the sent message actually threads is decided at
      * send time, which is why a forward can be restored without threading.
      *
-     * `attachments` holds storage paths already written to {@see EmailAttachment::DISK}
+     * `attachments` holds storage paths already written to {@see EmailAttachment::disk()}
      * by the caller; each becomes an EmailAttachment row on the draft. Rows already
      * attached to the draft are left alone, so re-saving never duplicates them.
      *
@@ -190,7 +190,7 @@ final readonly class SaveEmailDraftAction
      */
     private function attachFiles(Email $draft, array $paths, array $originalNames, array $attributes): void
     {
-        $disk = Storage::disk(EmailAttachment::DISK);
+        $disk = Storage::disk(EmailAttachment::disk());
 
         /** @var list<string> $existingPaths */
         $existingPaths = $draft->attachments()->pluck('storage_path')->all();

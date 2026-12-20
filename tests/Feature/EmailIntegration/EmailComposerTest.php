@@ -348,7 +348,7 @@ it('resolves merge tags from the primary To recipient when compose was not opene
 });
 
 it('persists rich editor inline images when sending from the composer', function (): void {
-    Storage::fake(EmailAttachment::DISK);
+    Storage::fake(EmailAttachment::disk());
 
     $uploadId = 'a2b7d3cd-2222-4ac2-b3aa-6a12efe24763';
 
@@ -371,7 +371,7 @@ it('persists rich editor inline images when sending from the composer', function
 });
 
 it('restores a saved inline image when a draft is reopened', function (): void {
-    Storage::fake(EmailAttachment::DISK);
+    Storage::fake(EmailAttachment::disk());
 
     $uploadId = 'a2b7d3cd-3333-4ac2-b3aa-6a12efe24763';
 
@@ -427,10 +427,10 @@ it('restores a saved inline image when a draft is reopened', function (): void {
 });
 
 it('does not attach a storage file referenced by a composer image url', function (): void {
-    Storage::fake(EmailAttachment::DISK);
+    Storage::fake(EmailAttachment::disk());
     Storage::fake('public');
     Storage::disk('public')->put('private.csv', 'secret,tenant,data');
-    Storage::disk(EmailAttachment::DISK)->put('private.csv', 'secret,tenant,data');
+    Storage::disk(EmailAttachment::disk())->put('private.csv', 'secret,tenant,data');
 
     Livewire::test(EmailComposer::class)
         ->dispatch('composer:open')
@@ -659,7 +659,8 @@ it('rejects an empty body with no signature block and sends nothing', function (
 });
 
 it('passes uploaded attachments through to the send action', function (): void {
-    Storage::fake('local');
+    config()->set('email-integration.attachments_disk', 'mail');
+    $disk = Storage::fake('mail');
 
     Livewire::test(EmailComposer::class)
         ->dispatch('composer:open')
@@ -674,6 +675,8 @@ it('passes uploaded attachments through to the send action', function (): void {
     expect($email->has_attachments)->toBeTrue()
         ->and($email->attachments()->count())->toBe(1)
         ->and($email->attachments()->first()->filename)->toBe('quote.pdf');
+
+    $disk->assertExists($email->attachments()->sole()->storage_path);
 });
 
 it('accepts a real pdf', function (): void {
@@ -1324,7 +1327,7 @@ it('presents composer recipient options as record chips', function (): void {
 });
 
 it('saves pending attachments onto the draft when the composer is closed', function (): void {
-    Storage::fake(EmailAttachment::DISK);
+    Storage::fake(EmailAttachment::disk());
 
     Livewire::test(EmailComposer::class)
         ->dispatch('composer:open')
@@ -1340,11 +1343,11 @@ it('saves pending attachments onto the draft when the composer is closed', funct
         ->and($draft->attachments)->toHaveCount(1)
         ->and($draft->attachments->first()->filename)->toBe('quote.pdf');
 
-    Storage::disk(EmailAttachment::DISK)->assertExists((string) $draft->attachments->first()->storage_path);
+    Storage::disk(EmailAttachment::disk())->assertExists((string) $draft->attachments->first()->storage_path);
 });
 
 it('reopens a draft with its saved attachments listed', function (): void {
-    Storage::fake(EmailAttachment::DISK);
+    Storage::fake(EmailAttachment::disk());
 
     Livewire::test(EmailComposer::class)
         ->dispatch('composer:open')
@@ -1365,7 +1368,7 @@ it('reopens a draft with its saved attachments listed', function (): void {
 });
 
 it('does not attach a saved draft file twice when the draft is saved again', function (): void {
-    Storage::fake(EmailAttachment::DISK);
+    Storage::fake(EmailAttachment::disk());
 
     Livewire::test(EmailComposer::class)
         ->dispatch('composer:open')
@@ -1383,7 +1386,7 @@ it('does not attach a saved draft file twice when the draft is saved again', fun
 });
 
 it('removes a saved attachment from the draft and from disk', function (): void {
-    Storage::fake(EmailAttachment::DISK);
+    Storage::fake(EmailAttachment::disk());
 
     Livewire::test(EmailComposer::class)
         ->dispatch('composer:open')
@@ -1399,13 +1402,13 @@ it('removes a saved attachment from the draft and from disk', function (): void 
         ->call('removeSavedAttachment', (string) $attachment->getKey())
         ->assertSet('savedAttachments', []);
 
-    Storage::disk(EmailAttachment::DISK)->assertMissing((string) $attachment->storage_path);
+    Storage::disk(EmailAttachment::disk())->assertMissing((string) $attachment->storage_path);
     expect($draft->refresh()->attachments)->toHaveCount(0)
         ->and($draft->has_attachments)->toBeFalse();
 });
 
 it('sends a reopened draft with its saved attachments and leaves no orphaned files', function (): void {
-    Storage::fake(EmailAttachment::DISK);
+    Storage::fake(EmailAttachment::disk());
 
     Livewire::test(EmailComposer::class)
         ->dispatch('composer:open')
@@ -1431,13 +1434,13 @@ it('sends a reopened draft with its saved attachments and leaves no orphaned fil
         // does straight after) must not strip the bytes out from under it.
         ->and($sentAttachment->storage_path)->not->toBe($draftPath);
 
-    Storage::disk(EmailAttachment::DISK)->assertExists((string) $sentAttachment->storage_path);
-    Storage::disk(EmailAttachment::DISK)->assertMissing($draftPath);
+    Storage::disk(EmailAttachment::disk())->assertExists((string) $sentAttachment->storage_path);
+    Storage::disk(EmailAttachment::disk())->assertMissing($draftPath);
     expect(Email::query()->whereKey($draft->getKey())->exists())->toBeFalse();
 });
 
 it('does not copy another user\'s saved draft attachment from client-controlled state', function (): void {
-    Storage::fake(EmailAttachment::DISK);
+    Storage::fake(EmailAttachment::disk());
 
     $otherUser = User::factory()->withWorkspace()->create();
     $otherAccount = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
@@ -1455,7 +1458,7 @@ it('does not copy another user\'s saved draft attachment from client-controlled 
         'subject' => 'Foreign draft',
     ]);
 
-    Storage::disk(EmailAttachment::DISK)->put('email-attachments/secret.pdf', 'secret');
+    Storage::disk(EmailAttachment::disk())->put('email-attachments/secret.pdf', 'secret');
 
     $foreignAttachment = EmailAttachment::factory()->create([
         'email_id' => $foreignDraft->getKey(),
@@ -1487,7 +1490,7 @@ it('does not copy another user\'s saved draft attachment from client-controlled 
 });
 
 it('does not copy another email\'s attachments from client-controlled forward state', function (): void {
-    Storage::fake(EmailAttachment::DISK);
+    Storage::fake(EmailAttachment::disk());
 
     $otherUser = User::factory()->withWorkspace()->create();
     $otherAccount = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
@@ -1503,7 +1506,7 @@ it('does not copy another email\'s attachments from client-controlled forward st
         'privacy_tier' => EmailPrivacyTier::FULL,
     ]);
 
-    Storage::disk(EmailAttachment::DISK)->put('email-attachments/secret.pdf', 'secret');
+    Storage::disk(EmailAttachment::disk())->put('email-attachments/secret.pdf', 'secret');
 
     $foreignAttachment = EmailAttachment::factory()->create([
         'email_id' => $foreignEmail->getKey(),
@@ -1536,7 +1539,7 @@ it('does not copy another email\'s attachments from client-controlled forward st
 });
 
 it('downloads a provider-stored attachment when forwarding', function (): void {
-    Storage::fake(EmailAttachment::DISK);
+    Storage::fake(EmailAttachment::disk());
 
     $this->account->update(['email_address' => 'me@example.com']);
 
@@ -1595,12 +1598,12 @@ it('downloads a provider-stored attachment when forwarding', function (): void {
     $sentPath = (string) $forward->attachments->sole()->storage_path;
 
     expect($forward->attachments->sole()->filename)->toBe('contract.pdf');
-    Storage::disk(EmailAttachment::DISK)->assertExists($sentPath);
-    expect(Storage::disk(EmailAttachment::DISK)->get($sentPath))->toBe('gmail-contract-bytes');
+    Storage::disk(EmailAttachment::disk())->assertExists($sentPath);
+    expect(Storage::disk(EmailAttachment::disk())->get($sentPath))->toBe('gmail-contract-bytes');
 });
 
 it('does not queue a forward when a provider attachment cannot be downloaded', function (): void {
-    Storage::fake(EmailAttachment::DISK);
+    Storage::fake(EmailAttachment::disk());
 
     $this->account->update(['email_address' => 'me@example.com']);
 
@@ -1660,7 +1663,7 @@ it('does not queue a forward when a provider attachment cannot be downloaded', f
 });
 
 it('keeps an undownloadable forwarded attachment on a saved draft', function (): void {
-    Storage::fake(EmailAttachment::DISK);
+    Storage::fake(EmailAttachment::disk());
 
     $this->account->update(['email_address' => 'me@example.com']);
 
@@ -1717,7 +1720,7 @@ it('keeps an undownloadable forwarded attachment on a saved draft', function ():
 });
 
 it('does not send a reopened forward when a saved attachment is still unavailable', function (): void {
-    Storage::fake(EmailAttachment::DISK);
+    Storage::fake(EmailAttachment::disk());
 
     $this->account->update(['email_address' => 'me@example.com']);
 
@@ -1779,7 +1782,7 @@ it('does not send a reopened forward when a saved attachment is still unavailabl
 });
 
 it('sends a reopened forward once an unavailable attachment can be downloaded', function (): void {
-    Storage::fake(EmailAttachment::DISK);
+    Storage::fake(EmailAttachment::disk());
 
     $this->account->update(['email_address' => 'me@example.com']);
 
@@ -1847,12 +1850,12 @@ it('sends a reopened forward once an unavailable attachment can be downloaded', 
     $sentPath = (string) $forward->attachments->sole()->storage_path;
 
     expect($forward->attachments->sole()->filename)->toBe('contract.pdf');
-    Storage::disk(EmailAttachment::DISK)->assertExists($sentPath);
-    expect(Storage::disk(EmailAttachment::DISK)->get($sentPath))->toBe('gmail-contract-bytes');
+    Storage::disk(EmailAttachment::disk())->assertExists($sentPath);
+    expect(Storage::disk(EmailAttachment::disk())->get($sentPath))->toBe('gmail-contract-bytes');
 });
 
 it('downloads a reopened forward attachment through the sender own copy when a teammate holds a restricted copy', function (): void {
-    Storage::fake(EmailAttachment::DISK);
+    Storage::fake(EmailAttachment::disk());
 
     $this->account->update(['email_address' => 'me@example.com']);
 
@@ -1941,12 +1944,12 @@ it('downloads a reopened forward attachment through the sender own copy when a t
     $sentPath = (string) $forward->attachments->sole()->storage_path;
 
     expect($forward->attachments->sole()->filename)->toBe('contract.pdf');
-    Storage::disk(EmailAttachment::DISK)->assertExists($sentPath);
-    expect(Storage::disk(EmailAttachment::DISK)->get($sentPath))->toBe('gmail-contract-bytes');
+    Storage::disk(EmailAttachment::disk())->assertExists($sentPath);
+    expect(Storage::disk(EmailAttachment::disk())->get($sentPath))->toBe('gmail-contract-bytes');
 });
 
 it('deletes a draft\'s attachment files when the draft is deleted', function (): void {
-    Storage::fake(EmailAttachment::DISK);
+    Storage::fake(EmailAttachment::disk());
 
     Livewire::test(EmailComposer::class)
         ->dispatch('composer:open')
@@ -1959,7 +1962,7 @@ it('deletes a draft\'s attachment files when the draft is deleted', function ():
 
     resolve(DeleteEmailDraftAction::class)->execute($this->user, (string) $draft->getKey());
 
-    Storage::disk(EmailAttachment::DISK)->assertMissing($path);
+    Storage::disk(EmailAttachment::disk())->assertMissing($path);
     expect(EmailAttachment::query()->where('email_id', $draft->getKey())->exists())->toBeFalse();
 });
 
@@ -2186,7 +2189,7 @@ it('ignores a template belonging to another team', function (): void {
 });
 
 it('rejects attachments over the per-file and total size caps', function (): void {
-    Storage::fake(EmailAttachment::DISK);
+    Storage::fake(EmailAttachment::disk());
 
     Livewire::test(EmailComposer::class)
         ->dispatch('composer:open')
@@ -2213,7 +2216,7 @@ it('rejects attachments over the per-file and total size caps', function (): voi
 });
 
 it('counts saved draft attachments against the total size cap', function (): void {
-    Storage::fake(EmailAttachment::DISK);
+    Storage::fake(EmailAttachment::disk());
 
     Livewire::test(EmailComposer::class)
         ->dispatch('composer:open')
@@ -2243,7 +2246,7 @@ it('counts saved draft attachments against the total size cap', function (): voi
 });
 
 it('drops a pending attachment when it is removed before sending', function (): void {
-    Storage::fake(EmailAttachment::DISK);
+    Storage::fake(EmailAttachment::disk());
 
     Livewire::test(EmailComposer::class)
         ->dispatch('composer:open')

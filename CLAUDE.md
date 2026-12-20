@@ -19,7 +19,7 @@ no composer.json of their own. Service providers are registered in
 | `packages/OnboardSeed` | Demo/onboarding data seeding |
 | `packages/EmailIntegration` | Email + calendar sync (Gmail/Microsoft Graph), sharing, privacy |
 | `packages/Sequences` | Workspace follow-up sequences. Manual drafts need neither a mailbox nor the email integration flag. |
-| `packages/Enrichment` | Paid lookups that fill a record from outside providers: the LinkedIn profile lookup, its REST endpoints, the person action, usage limits and opt-outs. `Entitlements::enrichmentAllowance()` gates it, and it never uses Chat or Cloud |
+| `packages/Enrichment` | Automatic lookups that fill people and companies from outside providers, the fixed set of enriched attributes, AI autofill, usage limits and opt-outs. `Entitlements::enrichmentAllowance()` gates it, and it never uses Chat or Cloud |
 | `packages/CustomAttributes` | The custom attribute engine: field types, stored values, the attributes settings page, and the Filament form, table and infolist integration. Moved in from `relaticle/custom-fields`, it never uses `App` |
 | `packages/Cloud` | The hosted business behind relaticle.com: billing, the business half of the sysadmin panel, the marketing site, the docs and help website, the blog. Proprietary, absent from self-hosted builds |
 
@@ -108,6 +108,34 @@ repository without it.
   no IP address. Usage counts were rejected because they describe the operator's business.
   `UpdateCheckEndpointTest` fails when a reply key changes. No test pins the path, so a reviewer
   reads for it
+
+## Enrichment
+
+A member meets enrichment only in the values it writes. It has no page, no record action, no
+REST endpoint, no MCP tool and no Rela tool. `LinkedInEnrichmentTest` ("offers no enrichment
+page, action, route or tool") fails when one comes back.
+
+- Lookups run on their own. `EnrichmentServiceProvider` queues every created person and company,
+  mailbox-synced ones included, and `EnrichImportedRecords` queues an import's records once their
+  values are saved. Sample records are skipped. `AutomaticEnrichmentTest` pins each source
+- `enrichment:refresh` looks a matched record up again after `Enrichment::REFRESH_MONTHS` (6). It
+  overwrites only a value that still holds what enrichment wrote, and never creates a company.
+  `AutomaticEnrichmentTest` fails a refresh that touches an edited or cleared value
+- The enriched attributes are the fixed set in the `EnrichedAttribute` enum.
+  `CreateEnrichedAttributes` creates them `system_defined`, so they cannot be deleted, renamed or
+  switched off, and only in a workspace whose allowance is above 0. `EnrichedAttributesTest` fails
+  either. A new enriched attribute is a new case, never a setting
+- AI autofill has the four `AutofillType` cases. A run reserves its credits through
+  `App\Contracts\AiCredits` before it queues. Chat binds that contract, and core's default charges
+  nothing. `AttributeAutofillTest` fails a price, a hold or a refund that changes.
+  `ReleaseOrphanedReservationsCommand` refunds `reserve-autofill-*` holds older than 24 hours that
+  have no queued or running attempt in `enrichments` (`CreditReservationLedgerTest`). Multi-attribute
+  autofill runs continue past unaffordable attributes so cheaper attributes still run when the
+  remaining balance fits them (`AttributeAutofillTest`)
+- A write stamps its value `WriteSource::Enrichment` or `WriteSource::Ai`, and the edit history
+  names the actor from it. A member's clear sets `custom_attribute_values.cleared_at`, and neither
+  writer fills a cleared value. `EditHistoryTest` and `EnrichedAttributesTest` fail when a clear
+  loses its stamp or a cleared value comes back
 
 ## Workspace scope (fails closed)
 
@@ -674,6 +702,8 @@ is the exception that admits the code could not.
 - Retire a field type by deleting its definition from `FieldManager::DEFAULT_FIELD_TYPES` in `packages/CustomAttributes` and keep its `CustomAttributeType` case. Stored rows still need a type name and a write format when a schema lists them, and `CustomAttributeType::from()` throws without the case. `FILE_UPLOAD` is the precedent
 - Sections, field width, conditional visibility and validation rules were removed from `packages/CustomAttributes`, so no custom attribute is ever required. The REST API, MCP schema and chat tools still report `required` as `false` to keep their shape. The `width`, `custom_attribute_section_id` and `validation_rules` columns and the `custom_attribute_sections` table remain unread. These features are never a parity gap: do not add them back to a chat tool, an MCP tool or the API. No test reads for this, so a reviewer does
 - Deleting a field definition is permanent: the package observer deletes its options and every stored value with it. `CustomAttributeDefinitionValidator::forDelete()` owns the gate the settings form applies: never a system-defined field, and an active field only when no record holds a value. `DeleteCustomAttribute` re-checks it inside the approving transaction
+- Pass `attributeCode` to `CustomAttributes::writing()` whenever a write carries provenance (`source`, `confidence`, `reasoning`, `citations`), so sibling attributes written in the same save keep their own metadata (`AttributeAutofillTest`)
+- Custom Livewire actions outside Filament's table action wrapper (`ValueMenu::act()`) enforce `Gate::allows('update', $model)` and refuse `read_only` attributes themselves (`AttributeAutofillTest`)
 
 === .ai/relaticle/testing rules ===
 
@@ -1244,6 +1274,13 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 ## URL Generation
 
 - When generating links to other pages, prefer named routes and the `route()` function.
+
+=== laravel/v13 rules ===
+
+# Laravel 13
+
+- Use `search-docs` for version-specific Laravel documentation and code examples before changes that depend on Laravel APIs or behavior.
+- This project uses the streamlined Laravel 11+ structure: register middleware, exceptions, and routing in `bootstrap/app.php` and service providers in `bootstrap/providers.php`. There is no `app/Http/Kernel.php` or `app/Console/Kernel.php`, and commands in `app/Console/Commands/` auto-register.
 
 === pint/core rules ===
 

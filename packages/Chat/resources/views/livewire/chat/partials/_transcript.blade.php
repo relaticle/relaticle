@@ -14,13 +14,13 @@
     x-on:scroll.passive="trackScrollPosition()"
     {{-- Keep sr-only descendants inside the transcript scroll container.
          Otherwise, their static positions can inflate the page height. --}}
-    class="relative flex-1 overflow-y-auto px-4 py-6"
+    class="relative flex-1 overflow-y-auto px-4 pt-6 pb-7"
 >
     <template x-if="messages.length === 0 && !isStreaming">
         <div class="flex h-full items-center justify-center px-6">
             <div class="mx-auto max-w-md text-center">
-                <div class="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary-50 text-primary-600 dark:bg-primary-900/20 dark:text-primary-400">
-                    <x-lucide-sparkles class="h-6 w-6" />
+                <div class="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-primary-50 text-primary-600 dark:bg-primary-900/20 dark:text-primary-400">
+                    <x-lucide-sparkles class="size-6" />
                 </div>
                 <h3 class="text-base font-semibold text-gray-900 dark:text-white">
                     {{ __('What do you need to know?') }}
@@ -32,7 +32,7 @@
                     $isSidePanel = ($context ?? 'conversation') === 'side-panel';
                 @endphp
                 <p
-                    class="mt-1 text-sm text-gray-500 dark:text-gray-400"
+                    class="mt-1 text-balance text-sm text-gray-500 dark:text-gray-400"
                     data-chat-empty-greeting
                     @if ($isSidePanel) x-text="pageContext ? @js($recordGreeting) : @js($generalGreeting)" @endif
                 >{{ $isSidePanel && filled($pageContextType) && filled($pageContextId) ? $recordGreeting : $generalGreeting }}</p>
@@ -59,7 +59,7 @@
             x-transition:leave-end="motion-safe:opacity-0"
             x-text="stickyDateLabel"
             style="display: none;"
-            class="inline-flex h-7 items-center rounded-full border border-[var(--surface-block-border)] bg-[var(--surface-block-bg)] px-3 text-xs font-medium text-gray-700 shadow-md dark:text-gray-200"
+            class="inline-flex h-7 items-center rounded-full border border-[var(--border-default)] bg-[var(--surface-elevated-bg)] px-3 text-xs font-medium text-gray-700 shadow-[var(--shadow-popover)] dark:text-gray-200"
         ></span>
     </div>
 
@@ -83,15 +83,15 @@
     >
         <template x-if="hasMoreMessages">
             <div class="flex justify-center py-2">
-                <button
-                    type="button"
+                <x-chat::button
+                    variant="secondary"
                     x-on:click="loadEarlier()"
-                    :disabled="loadingEarlier"
-                    class="chat-button rounded-full border border-[var(--surface-card-border)] bg-[var(--surface-card-bg)] disabled:cursor-wait"
+                    ::disabled="loadingEarlier"
+                    class="rounded-full disabled:cursor-wait"
                 >
-                    <x-lucide-refresh-cw x-show="loadingEarlier" x-cloak class="h-3 w-3 motion-safe:animate-spin" aria-hidden="true" />
+                    <x-lucide-refresh-cw x-show="loadingEarlier" x-cloak class="size-3 motion-safe:animate-spin" aria-hidden="true" />
                     <span x-text="loadingEarlier ? @js(__('Loading earlier messages…')) : @js(__('Load earlier messages'))"></span>
-                </button>
+                </x-chat::button>
             </div>
         </template>
 
@@ -149,9 +149,9 @@
                                     class="flex max-w-full items-center gap-2.5 rounded-chat-bubble bg-gray-100 px-3 py-2 dark:bg-white/10"
                                     :class="showsTextBubble(msg) ? '' : 'rounded-br-md'"
                                 >
-                                    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-gray-500 ring-1 ring-gray-900/5 dark:bg-white/10 dark:text-gray-300 dark:ring-white/10">
-                                        <x-lucide-table x-show="msg.attachment.kind !== 'text'" class="h-4 w-4" aria-hidden="true" />
-                                        <x-lucide-file-text x-show="msg.attachment.kind === 'text'" class="h-4 w-4" aria-hidden="true" />
+                                    <span class="flex size-8 shrink-0 items-center justify-center rounded-chat-control bg-[var(--surface-elevated-bg)] text-gray-500 ring-1 ring-[var(--border-default)] dark:text-gray-300">
+                                        <x-lucide-table x-show="msg.attachment.kind !== 'text'" class="size-4" aria-hidden="true" />
+                                        <x-lucide-file-text x-show="msg.attachment.kind === 'text'" class="size-4" aria-hidden="true" />
                                     </span>
                                     <span class="flex min-w-0 flex-col text-start">
                                         <span class="truncate text-sm font-medium text-gray-900 dark:text-gray-100" x-text="msg.attachment.name"></span>
@@ -194,7 +194,7 @@
                             <template x-if="msg.sendState === 'failed' && !msg.editing">
                                 <div class="flex items-center gap-1 text-[length:var(--text-micro)] text-red-500 dark:text-red-400">
                                     <span class="inline-flex items-center gap-1" role="alert">
-                                        <x-lucide-triangle-exclamation-point class="h-3 w-3 shrink-0" aria-hidden="true" />
+                                        <x-lucide-triangle-exclamation-point class="size-3 shrink-0" aria-hidden="true" />
                                         <span>{{ __('Not sent') }}</span>
                                         <button
                                             type="button"
@@ -215,7 +215,7 @@
                                          message and writing a new one are the same act,
                                          so they get the same control, not a tinted
                                          read-mode bubble with an input dropped in it. --}}
-                                    <div class="ms-auto grid w-fit min-w-[12rem] max-w-full rounded-chat-bubble border border-[var(--surface-input-border)] bg-white transition focus-within:border-primary-400 dark:bg-gray-900 dark:focus-within:border-primary-500/60">
+                                    <div class="chat-input-frame ms-auto grid w-fit min-w-[12rem] max-w-full rounded-chat-bubble">
                                         <textarea
                                             :id="'chat-edit-' + index"
                                             {{-- Focus on mount, not from startEdit(): the click
@@ -253,7 +253,7 @@
                                     </div>
                                     <div class="mt-2 flex items-center justify-between gap-2">
                                         <span
-                                            class="text-[length:var(--text-micro)]"
+                                            class="text-[length:var(--text-micro)] tabular-nums"
                                             :class="{
                                                 'text-gray-500 dark:text-gray-400': (msg.editText || '').length <= 4900,
                                                 'text-amber-600 dark:text-amber-400': (msg.editText || '').length > 4900 && (msg.editText || '').length <= 5000,
@@ -292,8 +292,8 @@
                                     <x-chat::icon-button
                                         data-copy-button
                                         x-on:click="copyMessage(msg)"
-                                        ::aria-label="copiedKey === msg.clientKey ? @js(__('Copied')) : @js(__('Copy message'))"
-                                        ::title="copiedKey === msg.clientKey ? @js(__('Copied')) : @js(__('Copy message'))"
+                                        ::aria-label="copyButtonLabel(msg)"
+                                        ::title="copyButtonLabel(msg)"
                                     >
                                         <x-lucide-check x-show="copiedKey === msg.clientKey" x-cloak class="text-green-600 dark:text-green-400" aria-hidden="true" />
                                         <x-lucide-copy x-show="copiedKey !== msg.clientKey" aria-hidden="true" />
@@ -375,7 +375,7 @@
                                         </template>
                                         <template x-if="index === messages.length - 1 && isStreaming && currentToolStatus">
                                             <div data-chat-loading-indicator class="flex items-center gap-2 py-1 text-xs" role="status" :class="{ 'mt-2': msg.content }">
-                                                <span class="h-1.5 w-1.5 rounded-full bg-gray-400 motion-safe:animate-pulse dark:bg-gray-500" aria-hidden="true"></span>
+                                                <span class="size-1.5 rounded-full bg-gray-400 motion-safe:animate-pulse dark:bg-gray-500" aria-hidden="true"></span>
                                                 <span data-chat-loading-label x-text="pendingLabel"></span>
                                             </div>
                                         </template>
@@ -453,8 +453,8 @@
                                 <x-chat::icon-button
                                     data-copy-button
                                     x-on:click="copyMessage(msg)"
-                                    ::aria-label="copiedKey === msg.clientKey ? @js(__('Copied')) : @js(__('Copy message'))"
-                                    ::title="copiedKey === msg.clientKey ? @js(__('Copied')) : @js(__('Copy message'))"
+                                    ::aria-label="copyButtonLabel(msg)"
+                                    ::title="copyButtonLabel(msg)"
                                 >
                                     <x-lucide-check x-show="copiedKey === msg.clientKey" x-cloak class="text-green-600 dark:text-green-400" aria-hidden="true" />
                                     <x-lucide-copy x-show="copiedKey !== msg.clientKey" aria-hidden="true" />
@@ -515,7 +515,7 @@
                                     maxlength="1000"
                                     placeholder="{{ __('Tell us more (optional)') }}"
                                     aria-label="{{ __('Feedback details') }}"
-                                    class="mt-2 block w-full resize-none rounded-md border-[var(--surface-input-border)] bg-[var(--surface-input-bg)] px-2.5 py-1.5 text-xs text-gray-900 placeholder:text-gray-400 focus:border-primary-500 focus:ring-primary-500 dark:text-gray-100"
+                                    class="chat-input-frame mt-2 block w-full resize-none rounded-chat-control px-2.5 py-1.5 text-xs text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-0 dark:text-gray-100"
                                 ></textarea>
                                 <div class="mt-2 flex justify-end gap-2">
                                     <button
@@ -563,8 +563,8 @@
              assistant's text will land --}}
         <template x-if="showThinkingIndicator()">
             <div class="flex justify-start" aria-label="{{ __('Assistant is thinking') }}" role="status">
-                <div data-chat-loading-indicator class="flex items-center gap-2 py-2 text-sm text-gray-600 dark:text-gray-300">
-                    <span class="h-1.5 w-1.5 rounded-full bg-gray-400 motion-safe:animate-pulse dark:bg-gray-500" aria-hidden="true"></span>
+                <div data-chat-loading-indicator class="flex items-center gap-2 py-2 text-xs text-gray-600 dark:text-gray-300">
+                    <span class="size-1.5 rounded-full bg-gray-400 motion-safe:animate-pulse dark:bg-gray-500" aria-hidden="true"></span>
                     <span data-chat-loading-label x-text="pendingLabel"></span>
                 </div>
             </div>
@@ -602,7 +602,7 @@
                             x-on:click="sendNextStep(step)"
                             class="chat-line group/step text-gray-500 dark:text-gray-400"
                         >
-                            <x-lucide-corner-down-right class="h-4 w-4 shrink-0 text-gray-400 transition group-hover/step:text-primary-500 dark:text-gray-500" aria-hidden="true" />
+                            <x-lucide-corner-down-right class="size-4 shrink-0 text-gray-400 transition group-hover/step:text-primary-500 dark:text-gray-500" aria-hidden="true" />
 
                             <span class="truncate" x-text="step.label"></span>
                         </button>
@@ -661,7 +661,7 @@
          cannot find when they want it. At the bottom there is nowhere to go, so
          it hides rather than sitting there dead. x-show, not x-if, so it fades
          both ways instead of popping in and out of the DOM on every scroll. --}}
-    <div class="sticky bottom-2 z-20 flex h-0 items-end justify-center">
+    <div class="sticky bottom-3 z-20 flex h-0 items-end justify-center">
         <button
             type="button"
             {{-- The panel ships no `[x-cloak]` rule, so the pre-Alpine hidden
@@ -671,8 +671,7 @@
             x-on:click="jumpToLatest()"
             aria-label="{{ __('Scroll to latest messages') }}"
             title="{{ __('Scroll to latest messages') }}"
-            {{-- Solid block surface: it floats over the transcript, and a translucent one let the bubble beneath read through. --}}
-            class="chat-icon-button size-8 rounded-full border border-[var(--surface-block-border)] bg-[var(--surface-block-bg)] text-gray-600 shadow-md hover:bg-[var(--surface-block-bg)] hover:text-gray-900 dark:text-gray-300 dark:hover:text-white [&>svg]:size-4"
+            class="chat-icon-button size-8 rounded-full border border-[var(--border-default)] bg-[var(--surface-elevated-bg)] text-gray-600 shadow-[var(--shadow-popover)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-elevated-bg)] hover:text-gray-900 dark:text-gray-300 dark:hover:text-white [&>svg]:size-4"
             x-transition:enter="motion-safe:transition motion-safe:ease-out motion-safe:duration-150"
             x-transition:enter-start="motion-safe:opacity-0 motion-safe:translate-y-1"
             x-transition:enter-end="motion-safe:opacity-100 motion-safe:translate-y-0"
@@ -680,7 +679,7 @@
             x-transition:leave-start="motion-safe:opacity-100 motion-safe:translate-y-0"
             x-transition:leave-end="motion-safe:opacity-0 motion-safe:translate-y-1"
         >
-            <x-lucide-arrow-down class="h-4 w-4" aria-hidden="true" />
+            <x-lucide-arrow-down class="size-4" aria-hidden="true" />
         </button>
     </div>
 </div>

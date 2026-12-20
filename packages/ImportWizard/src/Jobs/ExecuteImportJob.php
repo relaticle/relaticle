@@ -602,6 +602,7 @@ final class ExecuteImportJob implements ShouldQueue
             $row[$valueColumn] = $valueColumn === 'json_value' && $safeValue !== null
                 ? json_encode($safeValue)
                 : $safeValue;
+            $row['cleared_at'] = $this->clearedAt($existingValues->get($cf->getKey()), $valueColumn, $safeValue);
 
             $this->pendingCustomAttributeValues[] = $row;
 
@@ -785,6 +786,15 @@ final class ExecuteImportJob implements ShouldQueue
         return $record->getMorphClass().'|'.$record->getKey();
     }
 
+    private function clearedAt(?CustomAttributeValue $existing, string $column, mixed $safeValue): ?CarbonImmutable
+    {
+        return match (true) {
+            is_iterable($safeValue) ? collect($safeValue)->contains(filled(...)) : filled($safeValue) => null,
+            filled($existing?->getAttribute($column)) => now(),
+            default => $existing?->cleared_at,
+        };
+    }
+
     private function stageCustomAttributeChange(Model $record, CustomAttribute $field, ?CustomAttributeValue $existing, string $column, mixed $rawValue): void
     {
         $valueModel = CustomAttributes::valueModel();
@@ -869,9 +879,9 @@ final class ExecuteImportJob implements ShouldQueue
         $updateColumns = [
             'string_value', 'text_value', 'integer_value', 'float_value',
             'json_value', 'boolean_value', 'date_value', 'datetime_value',
-            'source', 'updated_at',
+            'source', 'updated_at', 'confidence', 'reasoning', 'citations', 'cleared_at',
         ];
-        $provenance = ['source' => CustomAttributes::writeContext()->source->value, 'updated_at' => now()];
+        $provenance = ['source' => CustomAttributes::writeContext()->source->value, 'updated_at' => now(), 'confidence' => null, 'reasoning' => null, 'citations' => null];
 
         $deduplicated = [];
 
@@ -1548,6 +1558,7 @@ final class ExecuteImportJob implements ShouldQueue
             'date_value' => null,
             'datetime_value' => null,
             $valueColumn => $isJsonColumn ? json_encode($safeValue) : $safeValue,
+            'cleared_at' => null,
         ];
     }
 

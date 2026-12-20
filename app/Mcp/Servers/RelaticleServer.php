@@ -30,11 +30,6 @@ use App\Mcp\Tools\Email\RetryEmailTool;
 use App\Mcp\Tools\Email\SendEmailDraftTool;
 use App\Mcp\Tools\Email\SendEmailTool;
 use App\Mcp\Tools\Email\UpdateEmailDraftTool;
-use App\Mcp\Tools\Enrichment\ApplyEnrichmentTool;
-use App\Mcp\Tools\Enrichment\DismissEnrichmentTool;
-use App\Mcp\Tools\Enrichment\GetEnrichmentTool;
-use App\Mcp\Tools\Enrichment\RequestEnrichmentTool;
-use App\Mcp\Tools\Enrichment\RunEnrichmentTool;
 use App\Mcp\Tools\FetchTool;
 use App\Mcp\Tools\GetCrmSchemaTool;
 use App\Mcp\Tools\GetCrmSummaryTool;
@@ -166,19 +161,9 @@ final class RelaticleServer extends Server
         CrmOverviewPrompt::class,
     ];
 
-    /** @var array<int, class-string<Tool>> */
-    private const array ENRICHMENT_TOOLS = [
-        RequestEnrichmentTool::class,
-        RunEnrichmentTool::class,
-        GetEnrichmentTool::class,
-        ApplyEnrichmentTool::class,
-        DismissEnrichmentTool::class,
-    ];
-
     #[Override]
     protected function boot(): void
     {
-        $this->tools = [...$this->tools, ...self::ENRICHMENT_TOOLS];
         $this->defaultPaginationLength = count($this->tools);
         $this->maxPaginationLength = $this->defaultPaginationLength;
     }

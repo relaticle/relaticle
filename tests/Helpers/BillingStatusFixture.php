@@ -66,12 +66,12 @@ final class BillingStatusFixture
                 },
                 BillingStatus::Enterprise,
             ],
-            'an expired trial awaiting the nightly downgrade reads Trial ended, not Granted' => [
+            'an expired trial awaiting the trial cleanup reads Trial ended, not Granted' => [
                 fn (Workspace $workspace) => $workspace->forceFill(['plan' => Plan::Pro, 'trial_ends_at' => now()->subHour()])->save(),
                 BillingStatus::TrialEnded,
             ],
-            'a trial paused by the nightly downgrade still reads Trial ended' => [
-                fn (Workspace $workspace) => $workspace->forceFill(['plan' => Plan::Free, 'pro_trial_used_at' => now()->subDays(15)])->save(),
+            'a trial paused by the trial cleanup still reads Trial ended' => [
+                fn (Workspace $workspace) => $workspace->forceFill(['plan' => Plan::Baseline, 'pro_trial_used_at' => now()->subDays(15)])->save(),
                 BillingStatus::TrialEnded,
             ],
             'a trial that ended beside an abandoned checkout reads Trial ended' => [
@@ -106,7 +106,7 @@ final class BillingStatusFixture
                 },
                 BillingStatus::Granted,
             ],
-            'a grandfathered workspace whose subscription ended reads Free (legacy)' => [
+            'a grandfathered workspace whose subscription ended reads Grandfathered' => [
                 function (Workspace $workspace): void {
                     $workspace->forceFill(['hosted_free_grandfathered_at' => now()->subYear()])->save();
                     Subscription::factory()->canceled()->create(['workspace_id' => $workspace->getKey()]);
@@ -127,11 +127,11 @@ final class BillingStatusFixture
                 },
                 BillingStatus::TrialEnded,
             ],
-            'a checkout abandoned without a trial reads Free' => [
+            'a checkout abandoned without a trial reads No subscription' => [
                 function (Workspace $workspace): void {
                     Subscription::factory()->incompleteAndExpired()->create(['workspace_id' => $workspace->getKey()]);
                 },
-                BillingStatus::Free,
+                BillingStatus::NoSubscription,
             ],
             'a hand-assigned plan reads Granted, not Pro' => [
                 fn (Workspace $workspace) => $workspace->forceFill(['plan' => Plan::Pro])->save(),
@@ -145,13 +145,13 @@ final class BillingStatusFixture
                 fn (Workspace $workspace) => $workspace->forceFill(['plan' => Plan::Enterprise, 'trial_ends_at' => now()->subHour()])->save(),
                 BillingStatus::Enterprise,
             ],
-            'a pre-billing workspace reads Free (legacy)' => [
+            'a pre-billing workspace reads Grandfathered' => [
                 fn (Workspace $workspace) => $workspace->forceFill(['hosted_free_grandfathered_at' => now()])->save(),
                 BillingStatus::Grandfathered,
             ],
-            'a workspace with nothing bought reads Free' => [
+            'a workspace with nothing bought reads No subscription' => [
                 fn (Workspace $workspace): null => null,
-                BillingStatus::Free,
+                BillingStatus::NoSubscription,
             ],
         ];
     }

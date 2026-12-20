@@ -32,8 +32,6 @@ The server provides {{ fact:mcp.tool_count }} tools. They cover account context,
 
 {{ fact:mcp.tools.people }}
 
-{{ fact:mcp.extra_tools }}
-
 ### Opportunities
 
 {{ fact:mcp.tools.opportunities }}

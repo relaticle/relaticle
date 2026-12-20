@@ -1,0 +1,108 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Relaticle\Enrichment\Actions;
+
+use App\Enums\CreationSource;
+use App\Models\User;
+use App\Support\CurrentWorkspace;
+use Illuminate\Database\Eloquent\Model;
+use Relaticle\Enrichment\Contracts\Kind;
+use Relaticle\Enrichment\Data\LookupInputs;
+use Relaticle\Enrichment\EnrichmentAccess;
+use Relaticle\Enrichment\Enums\EnrichmentKind;
+use Relaticle\Enrichment\Enums\EnrichmentStatus;
+use Relaticle\Enrichment\Models\Enrichment;
+
+final readonly class RequestEnrichments
+{
+    public const int MAX_ITEMS = 50;
+
+    /**
+     * @param  list<string>  $recordIds
+     * @return list<array{record_id: string, row: Enrichment|null, error: string|null}>
+     */
+    public function execute(User $user, EnrichmentKind $kind, array $recordIds, CreationSource $source): array
+    {
+        $workspaceId = resolve(CurrentWorkspace::class)->get()?->getKey();
+        abort_unless(is_string($workspaceId) && EnrichmentAccess::offered($user, $workspaceId), 403);
+        abort_if($recordIds === [] || count($recordIds) > self::MAX_ITEMS, 422);
+
+        $model = $kind->model();
+        $records = $model::query()->whereKey($recordIds)->with('customAttributeValues.customAttribute')->get()->keyBy(fn (Model $record): string => $record->getKey());
+        $rows = Enrichment::query()
+            ->where('record_type', new $model()->getMorphClass())
+            ->whereIn('record_id', $recordIds)
+            ->where('kind', $kind)
+            ->whereNull('custom_attribute_id')
+            ->get()
+            ->keyBy('record_id');
+        $handler = $kind->handler();
+        $results = [];
+        foreach ($recordIds as $id) {
+            $record = $records->get($id);
+            $visible = $record instanceof Model && $user->can('view', $record) && $user->can('update', $record);
+            $results[] = ['record_id' => $id] + ($visible
+                ? $this->one($user, $handler, $record, $rows->get($id), [
+                    'workspace_id' => $workspaceId, 'kind' => $kind, 'custom_attribute_id' => null, 'source' => $source,
+                ])
+                : ['row' => null, 'error' => 'not_found']);
+        }
+
+        return $results;
+    }
+
+    /**
+     * @param  array{workspace_id: string, kind: EnrichmentKind, custom_attribute_id: string|null, source: CreationSource}  $defaults
+     * @return array{row: Enrichment|null, error: string|null}
+     */
+    private function one(User $user, Kind $handler, Model $record, ?Enrichment $row, array $defaults): array
+    {
+        if ($row instanceof Enrichment && ($row->status->inFlight() || $row->status === EnrichmentStatus::Restricted)) {
+            return ['row' => $row, 'error' => $row->status === EnrichmentStatus::Restricted ? 'restricted' : null];
+        }
+
+        $inputs = $handler->inputs($user, $record);
+        if (! $inputs instanceof LookupInputs) {
+            return ['row' => $row, 'error' => $row?->status === EnrichmentStatus::Applied ? null : 'not_eligible'];
+        }
+
+        if ($row instanceof Enrichment && ! $inputs->matches($row->inputs_fingerprint)) {
+            $this->reopen($row, $inputs->fingerprint());
+            if ($row->status->inFlight() || $row->status === EnrichmentStatus::Restricted) {
+                return ['row' => $row, 'error' => $row->status === EnrichmentStatus::Restricted ? 'restricted' : null];
+            }
+        }
+
+        if (! $row instanceof Enrichment) {
+            return ['row' => Enrichment::query()->createOrFirst([
+                'record_type' => $record->getMorphClass(), 'record_id' => $record->getKey(),
+                'kind' => $defaults['kind'], 'custom_attribute_id' => $defaults['custom_attribute_id'],
+            ], [
+                'workspace_id' => $defaults['workspace_id'], 'status' => EnrichmentStatus::Expired, 'source' => $defaults['source'],
+                'requested_by' => $user->getKey(), 'inputs_fingerprint' => $inputs->fingerprint(),
+            ]), 'error' => null];
+        }
+
+        if (in_array($row->error, ['allowance', 'forbidden'], true)) {
+            Enrichment::query()->whereKey($row->getKey())->whereIn('error', ['allowance', 'forbidden'])->update(['error' => null]);
+            $row->refresh();
+        }
+
+        return ['row' => $row, 'error' => null];
+    }
+
+    private function reopen(Enrichment $row, string $fingerprint): void
+    {
+        // Each write names the statuses it may change, so a row another member just queued keeps its job and its match.
+        $reopened = Enrichment::query()->whereKey($row->getKey())
+            ->whereIn('status', [EnrichmentStatus::NoMatch, EnrichmentStatus::Failed, EnrichmentStatus::Expired])
+            ->update(['inputs_fingerprint' => $fingerprint, 'status' => EnrichmentStatus::Expired, 'error' => null]);
+        if ($reopened === 0) {
+            Enrichment::query()->whereKey($row->getKey())->where('status', EnrichmentStatus::Applied)->update(['inputs_fingerprint' => $fingerprint]);
+        }
+
+        $row->refresh();
+    }
+}

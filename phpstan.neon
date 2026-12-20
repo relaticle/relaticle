@@ -125,7 +125,7 @@ services:
                 - Relaticle\Chat\Tools
                 - Relaticle\Chat\Livewire
                 - Relaticle\Enrichment\Filament
-                - Relaticle\Enrichment\Http
+                - Relaticle\Enrichment\Queries
                 - Relaticle\Sequences\Filament
                 - Relaticle\Sequences\Livewire
                 - Relaticle\Sequences\Http

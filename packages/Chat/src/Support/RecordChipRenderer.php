@@ -6,12 +6,12 @@ namespace Relaticle\Chat\Support;
 
 use App\Enums\CrmEntity;
 use App\Enums\SavedViewType;
-use App\Filament\Pages\Workspace\CustomAttributes;
 use App\Support\IconPath;
 use League\CommonMark\Extension\CommonMark\Node\Inline\Link;
 use League\CommonMark\Node\Node;
 use League\CommonMark\Renderer\ChildNodeRendererInterface;
 use League\CommonMark\Renderer\NodeRendererInterface;
+use Relaticle\Chat\Enums\ProposalEntity;
 
 /**
  * Renders a `[Label](/r/{type}/{id})` citation as a record chip.
@@ -50,11 +50,10 @@ final readonly class RecordChipRenderer implements NodeRendererInterface
      */
     public static function icons(): array
     {
+        $records = array_filter(ProposalEntity::cases(), static fn (ProposalEntity $entity): bool => $entity->isRecord());
+
         return [
-            'custom_attribute' => IconPath::for(CustomAttributes::NAVIGATION_ICON),
-            // A batch that mixes table and board views has no one layout to show.
-            'saved_view' => IconPath::for('lucide-layout-grid'),
-            'sequence' => IconPath::for('lucide-send-horizontal'),
+            ...array_combine(array_column($records, 'value'), array_map(static fn (ProposalEntity $entity): string => $entity->iconPath(), $records)),
             ...self::chipIcons(),
         ];
     }

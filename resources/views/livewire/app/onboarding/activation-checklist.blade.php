@@ -21,7 +21,7 @@
                 x-transition:enter-start="opacity-0 translate-y-1"
                 x-transition:enter-end="opacity-100 translate-y-0"
                 x-on:keydown.escape.window="close()"
-                class="mx-auto mb-2 max-h-[min(33dvh,100dvh-16rem)] max-w-80 overflow-y-auto rounded-xl border border-gray-200 bg-white p-3 shadow-xl max-sm:max-h-[50dvh] max-sm:max-w-none max-sm:shadow-none dark:border-white/10 dark:bg-gray-900"
+                class="mx-auto mb-2 max-h-[min(33dvh,100dvh-16rem)] max-w-80 overflow-y-auto rounded-xl popover-surface p-3 max-sm:max-h-[50dvh] max-sm:max-w-none max-sm:shadow-none"
             >
                 <div class="flex items-start justify-between gap-2">
                     <div class="min-w-0 self-center">
@@ -56,7 +56,7 @@
                             x-show="menu"
                             x-cloak
                             x-transition.opacity.duration.100ms
-                            class="absolute right-0 top-full z-30 mt-1 w-max rounded-xl border border-gray-200 bg-white py-1 shadow-lg dark:border-white/10 dark:bg-gray-900"
+                            class="absolute right-0 top-full z-30 mt-1 w-max rounded-menu popover-surface py-1"
                         >
                             <button
                                 type="button"

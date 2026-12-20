@@ -311,6 +311,13 @@ final class ImportRow extends Model
         return $this->validation?->has($column) ?? false;
     }
 
+    public function validationError(string $column): ?string
+    {
+        $error = $this->validation?->get($column);
+
+        return is_string($error) ? $error : null;
+    }
+
     /** @return array<string, mixed> */
     public function getFinalData(): array
     {

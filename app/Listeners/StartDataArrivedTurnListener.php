@@ -7,6 +7,7 @@ namespace App\Listeners;
 use App\Jobs\OpenDataArrivedTurn;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Queries\Onboarding\ArrivedRecordsQuery;
 use Illuminate\Notifications\Events\NotificationSent;
 use Relaticle\EmailIntegration\Notifications\MailboxHistoryImportCompletedNotification;
 use Relaticle\ImportWizard\Enums\ImportOutcome;
@@ -14,6 +15,8 @@ use Relaticle\ImportWizard\Notifications\ImportFinishedNotification;
 
 final readonly class StartDataArrivedTurnListener
 {
+    public function __construct(private ArrivedRecordsQuery $arrived) {}
+
     public function handle(NotificationSent $event): void
     {
         if ($event->channel !== 'database') {
@@ -26,7 +29,7 @@ final readonly class StartDataArrivedTurnListener
             $this->open($event->notifiable, $notification->workspace(), "import:{$notification->subject()->getKey()}");
         }
 
-        if ($notification instanceof MailboxHistoryImportCompletedNotification && $this->mailboxBroughtMessages($notification)) {
+        if ($notification instanceof MailboxHistoryImportCompletedNotification && $this->mailboxBroughtRecords($event->notifiable, $notification)) {
             $this->open($event->notifiable, $notification->workspace(), 'mailbox:'.($notification->batchId ?? $notification->account->getKey()));
         }
     }
@@ -47,8 +50,10 @@ final readonly class StartDataArrivedTurnListener
         return $facts['outcome'] !== ImportOutcome::Failed->value && (int) $facts['created'] > 0;
     }
 
-    private function mailboxBroughtMessages(MailboxHistoryImportCompletedNotification $notification): bool
+    private function mailboxBroughtRecords(mixed $notifiable, MailboxHistoryImportCompletedNotification $notification): bool
     {
-        return $notification->importedEmailCount > 0 || $notification->importedCalendarCount > 0;
+        return $notifiable instanceof User
+            && ($notification->importedEmailCount > 0 || $notification->importedCalendarCount > 0)
+            && $this->arrived->anySince($notifiable, $notification->workspace(), $notification->account->created_at);
     }
 }

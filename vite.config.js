@@ -95,6 +95,8 @@ export default defineConfig(({mode}) => {
                     'resources/js/passkeys.js',
                     // Chat
                     'packages/Chat/resources/js/chat.js',
+                    // AI autofill prompt editor
+                    'packages/Enrichment/resources/js/prompt-editor.js',
                     // Sequences (loaded on demand by the step editor)
                     'packages/Sequences/resources/js/sequence-editor.js',
                     // Filament

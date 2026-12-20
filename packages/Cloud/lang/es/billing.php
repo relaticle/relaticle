@@ -67,15 +67,15 @@ return [
         'extend_owner_only' => 'Solo el propietario del espacio de trabajo puede extender una prueba.',
     ],
     'legacy_free' => [
-        'title' => 'Su acceso Gratuito actual está protegido',
+        'title' => 'Su acceso a :plan está protegido',
         'tagline' => 'Condición histórica para este espacio de trabajo',
-        'body' => 'Puede seguir usando este espacio de trabajo con su plan original Cloud Gratuito. Los nuevos espacios de trabajo comienzan con una prueba de Cloud Pro de 14 días.',
+        'body' => 'Puede seguir usando este espacio de trabajo con :plan. Los nuevos espacios de trabajo comienzan con una prueba de Cloud Pro de 14 días.',
     ],
     'paused' => [
         'heading' => [
             'trial_ended' => 'Su prueba de Pro terminó',
             'subscription_ended' => 'Su suscripción a Cloud terminó',
-            'free' => 'Elija un plan para :workspace',
+            'no_subscription' => 'Elija un plan para :workspace',
             'managed_ended' => 'Su plan :plan terminó',
         ],
         'owner_body' => 'Suscríbase para reabrir :workspace. Sus registros están a salvo y no se ha eliminado nada.',

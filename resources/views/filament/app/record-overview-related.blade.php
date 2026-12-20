@@ -4,17 +4,19 @@
             <header class="fi-record-overview-related-header">
                 <h3 class="fi-record-overview-related-title">
                     {{ $section['label'] }}
-                    <span class="fi-record-overview-count">{{ $section['count'] }}</span>
+                    @isset($section['count'])
+                        <span class="fi-record-overview-count">{{ $section['count'] }}</span>
+                    @endisset
                 </h3>
 
                 <div class="fi-record-overview-related-actions">
-                    @if ($section['viewAll'])
+                    @if ($section['viewAll'] ?? null)
                         <button type="button" class="fi-record-overview-view-all" x-on:click="{{ $section['viewAll'] }}">
                             {{ __('filament/record-page.overview.view_all') }}
                         </button>
                     @endif
 
-                    @if ($section['create'])
+                    @if ($section['create'] ?? null)
                         <x-filament::icon-button
                             icon="lucide-plus"
                             color="gray"
@@ -28,7 +30,9 @@
                 </div>
             </header>
 
-            @if (filled($section['items']))
+            @if ($section['loading'] ?? false)
+                @include('filament.app.record-overview-skeleton', ['rows' => 2])
+            @elseif (filled($section['items']))
                 <ul class="fi-record-overview-card fi-record-overview-list">
                     @foreach ($section['items'] as $item)
                         <li>
@@ -70,6 +74,8 @@
                         </li>
                     @endforeach
                 </ul>
+            @elseif ($section['empty'])
+                <x-app.record-overview-empty :icon="$section['emptyIcon']">{{ $section['empty'] }}</x-app.record-overview-empty>
             @endif
         </section>
     @endforeach

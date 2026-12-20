@@ -17,8 +17,9 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\On;
 use Override;
+use Relaticle\CustomAttributes\Contracts\TracksPendingValues;
 
-final class ManageTasks extends ManageRecords
+final class ManageTasks extends ManageRecords implements TracksPendingValues
 {
     use HasCustomAttributeColumns;
     use HasViewSwitcher;

@@ -26,24 +26,26 @@ final readonly class CreditsExhaustedResponse
             ->where('workspace_id', $workspace->getKey())
             ->first();
 
-        $isFree = $workspace->plan === Plan::Free;
-        $canTopUp = ! $isFree && $this->billing->sellsCredits($workspace);
-        $awaitingPayment = ! $isFree && ! $this->entitlements->hasPremiumAi($workspace);
+        $plan = $workspace->currentPlan();
+        $legacy = $workspace->hasLegacyPlan();
+        $label = $workspace->customerPlanLabel();
+        $canTopUp = $plan instanceof Plan && $this->billing->sellsCredits($workspace);
+        $awaitingPayment = $plan instanceof Plan && ! $this->entitlements->hasPremiumAi($workspace);
         $billingUrl = $this->billing->url($workspace);
-        // Not $workspace->plan->credits(): a past-due workspace refills at the
-        // Free allowance, so the plan's figure would name credits it never got.
         $allowance = $this->creditService->allowanceFor($workspace);
 
         return response()->json([
             'error' => 'credits_exhausted',
-            'message' => $awaitingPayment
-                ? __("Trial credits don't refill. Your plan's monthly credits start with your first subscription payment.")
-                : __('You have used all :allowance credits for this :plan plan period.', ['allowance' => $allowance, 'plan' => $workspace->plan->getLabel()]),
-            'plan' => $workspace->plan->value,
+            'message' => match (true) {
+                $awaitingPayment => __("Trial credits don't refill. Your plan's monthly credits start with your first subscription payment."),
+                $label === null => __("You've used all your AI credits"),
+                default => __('You have used all :allowance credits for this :plan plan period.', ['allowance' => $allowance, 'plan' => $label]),
+            },
+            'plan' => $legacy ? Plan::Baseline->value : $plan?->value,
             'allowance' => $allowance,
             'reset_on' => $balance?->period_ends_at?->isoFormat('ll'),
-            'upgrade_available' => $isFree,
-            'upgrade_url' => $isFree || $awaitingPayment ? $billingUrl : null,
+            'upgrade_available' => ! $plan instanceof Plan,
+            'upgrade_url' => ! $plan instanceof Plan || $awaitingPayment ? $billingUrl : null,
             'awaiting_payment' => $awaitingPayment,
             // A top-up is only offered when a pack can actually be bought;
             // otherwise the CTA lands on a billing page with nothing to buy.

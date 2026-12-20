@@ -64,7 +64,7 @@ final readonly class DeleteEmailDraftAction
             // Attachment bytes are the draft's own copies (send() duplicates them
             // onto the queued email), so deleting them here cannot strand a sent
             // message, but skipping it would leak files on disk forever.
-            $disk = Storage::disk(EmailAttachment::DISK);
+            $disk = Storage::disk(EmailAttachment::disk());
 
             foreach ($draft->attachments as $attachment) {
                 if ($attachment->storage_path !== null) {

@@ -378,7 +378,7 @@
                 },
 
                 measureRoom() {
-                    root.style.setProperty('--menu-room', `${window.innerHeight - scroller.getBoundingClientRect().bottom - POPOVER_GAP}px`)
+                    scroller.style.setProperty('--menu-room', `${window.innerHeight - scroller.getBoundingClientRect().bottom - POPOVER_GAP}px`)
                 },
 
                 fade() {

@@ -186,8 +186,70 @@ th[data-column-pinned="1"] > .fi-ta-resizable-label::after {
 
 /* Fixed, so the scrolling table cannot clip it. The script places it from the trigger.
    Filament transitions `display`, which keeps a closed menu on screen for the duration. */
-.fi-dropdown-panel:is(.fi-ta-column-menu, .fi-view-settings-row-menu) {
+.fi-dropdown-panel:is(.fi-ta-column-menu, .fi-view-settings-row-menu, .fi-value-menu) {
     @apply fixed z-60 w-56 transition-none;
+}
+
+/* An enriched or autofilled column marks the end of its header, clear of the name. */
+.fi-ta-resizable-table thead th:has(.fi-ta-source-marks) {
+    @apply pe-9;
+}
+
+/* Below sm a stacked cell prints the header label too, and there the marks stay inline beside the name. */
+.fi-ta-source-marks {
+    @apply inline-flex items-center gap-1 align-middle;
+}
+
+.fi-ta-resizable-table thead th .fi-ta-source-marks {
+    @apply absolute end-3 top-1/2 -translate-y-1/2;
+}
+
+/* A long press opens the value menu, so the phone's own text callout stays away. */
+[data-value-menu] {
+    -webkit-touch-callout: none;
+}
+
+/* A rated value carries a dot at its end, and the value menu draws its hover card from the same place. */
+.fi-ta-cell [data-confidence] {
+    @apply relative pe-7;
+}
+
+.fi-ta-cell [data-confidence]::after {
+    @apply absolute end-3 top-1/2 size-2 -translate-y-1/2 rounded-full content-[''];
+}
+
+.fi-ta-cell [data-confidence="high"]::after,
+[data-confidence-level="high"] {
+    @apply bg-success-500;
+}
+
+.fi-ta-cell [data-confidence="medium"]::after,
+[data-confidence-level="medium"] {
+    @apply bg-warning-400;
+}
+
+.fi-ta-cell [data-confidence="low"]::after,
+[data-confidence-level="low"] {
+    @apply bg-danger-500;
+}
+
+/* A value a source is still working on reads as pending until the next refresh brings it. */
+.fi-ta-cell [data-value-pending] {
+    @apply relative;
+}
+
+.fi-ta-cell [data-value-pending] > *,
+.fi-ta-cell [data-value-pending]::after {
+    @apply invisible;
+}
+
+.fi-ta-cell [data-value-pending]::before {
+    @apply absolute inset-0 flex animate-pulse items-center truncate px-3 text-sm text-gray-500 content-[attr(data-value-pending)] dark:text-gray-400;
+}
+
+/* The cell or entry the value menu and its edit history belong to. */
+[data-value-menu-active] {
+    @apply rounded-sm outline-2 -outline-offset-2 outline-primary-500 dark:outline-primary-400;
 }
 
 .fi-ta-column-menu [role="menuitemradio"] .fi-dropdown-list-item-label {
@@ -210,7 +272,7 @@ th[data-column-pinned="1"] > .fi-ta-resizable-label::after {
 }
 
 .fi-ta-column-drag-ghost {
-    @apply pointer-events-none fixed z-61 overflow-hidden rounded-lg bg-white shadow-xl ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10;
+    @apply pointer-events-none fixed z-61 overflow-hidden rounded-lg popover-surface;
 }
 
 /* The header is copied last, so it covers any row that sat under the sticky head. */

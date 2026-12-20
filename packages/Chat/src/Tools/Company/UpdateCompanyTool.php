@@ -81,6 +81,7 @@ final class UpdateCompanyTool extends BaseWriteUpdateTool
             $company = $model;
 
             $fields[] = [
+                'code' => 'account_owner_id',
                 'label' => __('Account Owner'),
                 'old' => $company->accountOwner->name ?? __('(none)'),
                 'new' => $owner === null ? __('(none)') : (WorkspaceMembersContext::nameOf($owner) ?? $owner),

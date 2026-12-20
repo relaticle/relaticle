@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Relaticle\Chat\Enums;
 
 use App\Enums\CrmEntity;
+use App\Filament\Pages\Workspace\CustomAttributes;
+use App\Support\IconPath;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Str;
 
@@ -37,6 +39,39 @@ enum ProposalEntity: string
     public function inlineName(): string
     {
         return __("enums/proposal-entity.noun.{$this->value}");
+    }
+
+    public function icon(): string
+    {
+        return match ($this) {
+            self::Company => CrmEntity::Company->icon(),
+            self::People => CrmEntity::People->icon(),
+            self::Opportunity => CrmEntity::Opportunity->icon(),
+            self::Task => CrmEntity::Task->icon(),
+            self::Note => CrmEntity::Note->icon(),
+            self::Email, self::EmailDraft, self::EmailDraftSend, self::EmailDraftDelete, self::EmailCancel, self::EmailReschedule, self::EmailRetry => 'lucide-mail',
+            self::WorkspaceInvitation => 'lucide-user-plus',
+            self::CustomAttribute => CustomAttributes::NAVIGATION_ICON,
+            // A batch that mixes table and board views has no one layout to show.
+            self::SavedView => 'lucide-layout-grid',
+            self::SampleData => 'lucide-database',
+            self::WebAccess => 'lucide-globe',
+            self::Sequence, self::SequencePublication, self::SequenceEnabling, self::SequenceDisabling, self::SequenceEnrollment, self::SequenceRunUpdate => 'lucide-send-horizontal',
+        };
+    }
+
+    public function iconPath(): string
+    {
+        return IconPath::for($this->icon());
+    }
+
+    public function isRecord(): bool
+    {
+        // The transcript draws what these write as a named record chip.
+        return match ($this) {
+            self::Company, self::People, self::Opportunity, self::Task, self::Note, self::CustomAttribute, self::SavedView => true,
+            self::Email, self::EmailDraft, self::EmailDraftSend, self::EmailDraftDelete, self::EmailCancel, self::EmailReschedule, self::EmailRetry, self::WorkspaceInvitation, self::SampleData, self::WebAccess, self::Sequence, self::SequencePublication, self::SequenceEnabling, self::SequenceDisabling, self::SequenceEnrollment, self::SequenceRunUpdate => false,
+        };
     }
 
     public function createLabel(): string
@@ -323,10 +358,16 @@ enum ProposalEntity: string
     public function receiptVerb(PendingActionOperation $operation): string
     {
         return match ($this) {
-            self::Task => $operation === PendingActionOperation::Create ? __('Created task') : $operation->done(),
-            self::Note => $operation === PendingActionOperation::Create ? __('Added note') : $operation->done(),
             self::Email => __('Queued email to'),
-            self::Company, self::People, self::Opportunity, self::EmailDraft, self::EmailDraftSend, self::EmailDraftDelete, self::EmailCancel, self::EmailReschedule, self::EmailRetry, self::WorkspaceInvitation, self::CustomAttribute, self::SavedView, self::SampleData, self::WebAccess, self::Sequence, self::SequencePublication, self::SequenceEnabling, self::SequenceDisabling, self::SequenceEnrollment, self::SequenceRunUpdate => $this->done($operation),
+            self::Company, self::People, self::Opportunity, self::Task, self::Note, self::EmailDraft, self::EmailDraftSend, self::EmailDraftDelete, self::EmailCancel, self::EmailReschedule, self::EmailRetry, self::WorkspaceInvitation, self::CustomAttribute, self::SavedView, self::SampleData, self::WebAccess, self::Sequence, self::SequencePublication, self::SequenceEnabling, self::SequenceDisabling, self::SequenceEnrollment, self::SequenceRunUpdate => $this->done($operation),
+        };
+    }
+
+    public function receiptNoun(): string
+    {
+        return match ($this) {
+            self::Email => __('email to'),
+            self::Company, self::People, self::Opportunity, self::Task, self::Note, self::EmailDraft, self::EmailDraftSend, self::EmailDraftDelete, self::EmailCancel, self::EmailReschedule, self::EmailRetry, self::WorkspaceInvitation, self::CustomAttribute, self::SavedView, self::SampleData, self::WebAccess, self::Sequence, self::SequencePublication, self::SequenceEnabling, self::SequenceDisabling, self::SequenceEnrollment, self::SequenceRunUpdate => $this->inlineName(),
         };
     }
 
@@ -375,6 +416,8 @@ enum ProposalEntity: string
      *     batch: array<string, array{one: string, other: string}>,
      *     moved: array{one: string, other: string},
      *     target: ?list<string>,
+     *     noun: string,
+     *     plural: array{one: string, other: string},
      *     title: string,
      *     titleKey: string,
      *     titleLabels: list<string>,
@@ -402,6 +445,8 @@ enum ProposalEntity: string
                     'other' => $entity->receiptMoved(2),
                 ],
                 'target' => $entity->receiptTarget(),
+                'noun' => $entity->receiptNoun(),
+                'plural' => ['one' => $entity->plural(1), 'other' => $entity->plural(2)],
                 'title' => $entity->titleLabel(),
                 'titleKey' => $entity->titleKey(),
                 'titleLabels' => $entity->titleLabels(),

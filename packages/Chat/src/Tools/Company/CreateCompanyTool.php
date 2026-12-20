@@ -69,6 +69,7 @@ final class CreateCompanyTool extends BaseWriteCreateTool
 
         if (is_string($ownerId) && $ownerId !== '') {
             $fields[] = [
+                'code' => 'account_owner_id',
                 'label' => __('Account Owner'),
                 'value' => WorkspaceMembersContext::nameOf($ownerId) ?? $ownerId,
             ];

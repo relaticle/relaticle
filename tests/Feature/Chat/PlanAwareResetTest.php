@@ -17,7 +17,7 @@ it('resets a Free workspace to 300 credits via the scheduled reset', function ()
 
     $user = User::factory()->withPersonalWorkspace()->create();
     $workspace = $user->currentWorkspace;
-    expect($workspace->plan)->toBe(Plan::Free);
+    expect($workspace->plan)->toBe(Plan::Baseline);
 
     AiCreditBalance::query()
         ->where('workspace_id', $workspace->getKey())
@@ -30,7 +30,7 @@ it('resets a Free workspace to 300 credits via the scheduled reset', function ()
 
     Artisan::call('chat:reset-credits');
 
-    expect($workspace->fresh()->aiCreditBalance->credits_remaining)->toBe(Plan::Free->credits());
+    expect($workspace->fresh()->aiCreditBalance->credits_remaining)->toBe(Plan::Baseline->credits());
 });
 
 it('resets a Pro workspace to 2000 credits when the scheduled reset runs', function (): void {
@@ -105,7 +105,7 @@ it('refills a past-due Pro workspace at the Free allowance, not the one it stopp
 
     Artisan::call('chat:reset-credits');
 
-    expect($workspace->fresh()->aiCreditBalance->credits_remaining)->toBe(Plan::Free->credits());
+    expect($workspace->fresh()->aiCreditBalance->credits_remaining)->toBe(Plan::Baseline->credits());
 });
 
 it('leaves purchased packs intact when a past-due workspace refills', function (): void {
@@ -140,7 +140,7 @@ it('leaves purchased packs intact when a past-due workspace refills', function (
     $balance = $workspace->fresh()->aiCreditBalance;
 
     expect($balance->purchased_credits)->toBe(500)
-        ->and($balance->credits_remaining)->toBe(Plan::Free->credits() + 500);
+        ->and($balance->credits_remaining)->toBe(Plan::Baseline->credits() + 500);
 });
 
 it('restores the Pro allowance once the past-due charge clears', function (): void {

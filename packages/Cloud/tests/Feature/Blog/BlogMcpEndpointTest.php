@@ -61,9 +61,10 @@ mutates(BlogMcpCommand::class);
 
 /**
  * @param  list<array<string, mixed>>  $messages
+ * @param  array<string, string>  $options
  * @return array<int, array<string, mixed>>
  */
-function runBlogMcp(array $messages, bool $fragmented = false): array
+function runBlogMcp(array $messages, bool $fragmented = false, array $options = []): array
 {
     $payload = implode("\n", array_map(json_encode(...), $messages))."\n";
 
@@ -80,7 +81,7 @@ function runBlogMcp(array $messages, bool $fragmented = false): array
     $output = fopen('php://memory', 'w+');
     app()->instance(BlogMcpStreams::class, new BlogMcpStreams($input, $output));
 
-    test()->artisan('blog:mcp')->assertExitCode(0);
+    test()->artisan('blog:mcp', $options)->assertExitCode(0);
 
     if ($fragmented) {
         stream_wrapper_unregister('fragmented');
@@ -187,6 +188,45 @@ it('reads one whole message from an input that arrives in fragments', function (
     expect(strlen($image))->toBeGreaterThan(200_000)
         ->and($responses[3]['result']['isError'])->toBeFalse()
         ->and(Storage::disk(config('ink.uploads.disk', 'public'))->allFiles())->toHaveCount(1);
+});
+
+it('attaches an image uploaded to a signed url to the upload call, once', function (): void {
+    $disk = Storage::fake(config('ink.uploads.disk', 'public'));
+    SystemAdministrator::factory()->create(['role' => SystemAdministratorRole::SuperAdministrator, 'email' => 'founder@relaticle.com']);
+    $canvas = imagecreatetruecolor(40, 40);
+    ob_start();
+    imagepng($canvas);
+    $image = (string) ob_get_clean();
+    $output = fopen('php://memory', 'w+');
+    app()->instance(BlogMcpStreams::class, new BlogMcpStreams(fopen('php://memory', 'r'), $output));
+
+    $this->artisan('blog:mcp', ['--upload-url' => true])->assertExitCode(0);
+    rewind($output);
+    $upload = json_decode((string) stream_get_contents($output), true);
+    $disk->put($upload['path'], $image);
+    $responses = runBlogMcp([blogToolCall(3, 'upload-image-tool', ['filename' => 'cover.png'])], options: ['--attach' => $upload['path']]);
+
+    expect($upload['url'])->toBeString()
+        ->and($responses[3]['result']['isError'])->toBeFalse()
+        ->and($disk->allFiles())->toHaveCount(1)
+        ->and($disk->get($disk->allFiles()[0]))->toBe($image)
+        ->and($disk->allFiles()[0])->toStartWith(config('ink.uploads.directory', 'ink').'/');
+
+    $this->artisan('blog:mcp', ['--attach' => $upload['path']])->assertExitCode(1);
+});
+
+it('attaches nothing from outside the incoming folder', function (): void {
+    $disk = Storage::fake(config('ink.uploads.disk', 'public'));
+    SystemAdministrator::factory()->create(['role' => SystemAdministratorRole::SuperAdministrator, 'email' => 'founder@relaticle.com']);
+    $disk->put('ink/01KHHHXQNDCWCJJQ85A4RRWM73', 'published');
+    $input = fopen('php://memory', 'w+');
+    fwrite($input, json_encode(blogToolCall(3, 'upload-image-tool', ['filename' => 'cover.png']))."\n");
+    rewind($input);
+    app()->instance(BlogMcpStreams::class, new BlogMcpStreams($input, fopen('php://memory', 'w+')));
+
+    $this->artisan('blog:mcp', ['--attach' => 'ink/01KHHHXQNDCWCJJQ85A4RRWM73'])->assertExitCode(1);
+
+    expect($disk->get('ink/01KHHHXQNDCWCJJQ85A4RRWM73'))->toBe('published');
 });
 
 it('stops quietly when the client disconnects before the answers are written', function (): void {

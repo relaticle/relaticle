@@ -42,6 +42,7 @@ return [
         'column_menu' => [
             'options' => 'Options de la colonne',
             'edit_label' => 'Modifier le libellé de la colonne',
+            'edit_attribute' => 'Modifier l\'attribut',
             'label' => 'Libellé',
             'label_hint' => 'Vous seul voyez ce nom. Laissez vide pour garder l\'original.',
             'save_label' => 'Enregistrer',

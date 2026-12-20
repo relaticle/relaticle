@@ -60,54 +60,54 @@
             x-transition:leave="motion-safe:transition motion-safe:ease-in motion-safe:duration-150"
             x-transition:leave-start="motion-safe:translate-x-0"
             x-transition:leave-end="motion-safe:-translate-x-full"
-            class="relative flex flex-1 flex-col overflow-hidden border-r border-gray-200 bg-white shadow-xl dark:border-gray-700 dark:bg-gray-900"
+            class="relative flex flex-1 flex-col overflow-hidden border-r border-[var(--border-default)] bg-[var(--surface-page-bg)] shadow-[var(--shadow-dialog)]"
         >
             {{-- Header --}}
-            <div class="flex items-center justify-between border-b border-gray-200 px-4 py-3 dark:border-gray-700">
+            <div class="flex h-(--topbar-height) shrink-0 items-center justify-between border-b border-[var(--border-subtle)] px-4 max-sm:h-auto max-sm:py-1.5">
                 <h3 class="text-sm font-semibold text-gray-900 dark:text-white">{{ __('Chats') }}</h3>
 
-                <div class="flex items-center gap-1 max-sm:gap-2">
+                <div class="flex items-center gap-0.5 max-sm:gap-1">
                     <a
                         href="{{ $newChatUrl }}"
                         wire:navigate
                         @click="$wire.close()"
                         aria-label="{{ __('New chat') }}"
                         title="{{ __('New chat') }}"
-                        class="flex h-7 w-7 items-center justify-center rounded-md text-gray-500 transition max-sm:size-11 hover:bg-gray-100 hover:text-primary-600 dark:hover:bg-white/5 dark:hover:text-primary-400"
+                        class="chat-icon-button max-sm:size-11 hover:text-primary-600 dark:hover:text-primary-400"
                     >
-                        <x-lucide-plus class="h-4 w-4" />
+                        <x-lucide-plus class="size-4" />
                     </a>
 
                     <button
                         type="button"
                         @click="$wire.close()"
                         aria-label="{{ __('Close all chats panel') }}"
-                        class="chat-icon-button text-gray-500 max-sm:size-11 hover:text-gray-700 dark:hover:text-gray-200"
+                        class="chat-icon-button max-sm:size-11"
                     >
-                        <x-lucide-x class="h-4 w-4" />
+                        <x-lucide-x class="size-4" />
                     </button>
                 </div>
             </div>
 
             {{-- Search --}}
-            <div class="relative border-b border-gray-200 px-3 py-2 dark:border-gray-700">
+            <div class="relative border-b border-[var(--border-subtle)] px-3 py-2">
                 <input
                     type="search"
                     wire:model.live.debounce.250ms="search"
                     placeholder="{{ __('Search chats...') }}"
                     aria-label="{{ __('Search chats') }}"
-                    class="w-full rounded-md border border-gray-200 bg-white px-2 py-1.5 pe-8 text-sm text-gray-900 placeholder-gray-400 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                    class="chat-input-frame w-full rounded-chat-control px-2.5 py-1.5 pe-8 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-0 dark:text-white"
                 />
                 <x-lucide-refresh-cw
                     wire:loading
                     wire:target="search"
-                    class="absolute end-5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400 motion-safe:animate-spin"
+                    class="absolute end-5 top-1/2 size-3.5 -translate-y-1/2 text-gray-400 motion-safe:animate-spin"
                     aria-hidden="true"
                 />
             </div>
 
             {{-- List --}}
-            <ul class="flex-1 overflow-y-auto py-1">
+            <ul class="flex-1 overflow-y-auto p-1">
                 @if($conversations->isEmpty())
                     <li class="px-4 py-3 text-xs text-gray-500 dark:text-gray-400" role="status">
                         @if($isSearching)
@@ -187,9 +187,9 @@
                                     href="{{ $chatUrl }}"
                                     wire:navigate
                                     @click="$wire.close()"
-                                    class="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 transition hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-500 dark:text-gray-200 dark:hover:bg-white/5"
+                                    class="chat-menu-row"
                                 >
-                                    <x-lucide-message-square class="h-4 w-4 text-gray-400" />
+                                    <x-lucide-message-square class="size-4 shrink-0 text-gray-400" />
                                     <span data-title title="{{ $rawTitle }}" class="truncate pe-20">{{ $displayTitle }}</span>
                                 </a>
                             </template>
@@ -197,7 +197,7 @@
                             <template x-if="editing">
                                 <form
                                     @submit.prevent="save()"
-                                    class="flex items-center gap-2 px-4 py-1.5"
+                                    class="flex items-center gap-2 px-2 py-1"
                                 >
                                     <input
                                         type="text"
@@ -208,7 +208,7 @@
                                         x-init="$nextTick(() => { $el.focus(); $el.select(); })"
                                         maxlength="255"
                                         aria-label="{{ __('Rename chat') }}"
-                                        class="w-full rounded-md border border-gray-200 bg-white px-2 py-1 text-sm text-gray-900 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                                        class="chat-input-frame w-full rounded-chat-control px-2 py-1 text-sm text-gray-900 focus:outline-none focus:ring-0 dark:text-white"
                                     />
                                 </form>
                             </template>
@@ -221,7 +221,7 @@
                                 title="{{ __('Rename chat') }}"
                                 class="chat-icon-button absolute inset-y-0 end-12 my-auto size-8 text-gray-500 hover:text-primary-600 pointer-fine:opacity-0 pointer-fine:group-hover/chat-item:opacity-100 pointer-fine:focus:opacity-100 dark:hover:text-primary-400"
                             >
-                                <x-lucide-square-pen class="h-4 w-4" />
+                                <x-lucide-square-pen class="size-4" />
                             </button>
 
                             <button
@@ -233,7 +233,7 @@
                                 title="{{ __('Delete chat') }}"
                                 class="chat-icon-button absolute inset-y-0 end-3 my-auto size-8 text-gray-500 hover:text-danger-600 pointer-fine:opacity-0 pointer-fine:group-hover/chat-item:opacity-100 pointer-fine:focus:opacity-100 dark:hover:text-danger-400"
                             >
-                                <x-lucide-trash class="h-4 w-4" />
+                                <x-lucide-trash class="size-4" />
                             </button>
                         </li>
                     @endforeach

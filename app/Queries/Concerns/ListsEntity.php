@@ -18,7 +18,9 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use LogicException;
+use Spatie\QueryBuilder\AllowedSort;
 use Spatie\QueryBuilder\QueryBuilder;
+use Spatie\QueryBuilder\Sorts\Sort;
 use UnexpectedValueException;
 
 trait ListsEntity
@@ -32,7 +34,19 @@ trait ListsEntity
     /** @return list<string> */
     public static function sorts(): array
     {
+        return [...static::nativeSorts(), ...array_keys(static::customSorts())];
+    }
+
+    /** @return list<string> */
+    private static function nativeSorts(): array
+    {
         return [static::entity()->titleColumn(), 'created_at', 'updated_at'];
+    }
+
+    /** @return array<string, class-string<Sort<Model>>> */
+    protected static function customSorts(): array
+    {
+        return [];
     }
 
     /** @return QueryBuilder<Model> */
@@ -54,7 +68,13 @@ trait ListsEntity
             ->allowedFields(...static::fields())
             ->allowedIncludes(...static::includes())
             ->allowedSorts(
-                ...static::sorts(),
+                ...static::nativeSorts(),
+                ...($list->cursor ? [] : array_map(
+                    /** @param class-string<Sort<Model>> $sort */
+                    fn (string $name, string $sort): AllowedSort => AllowedSort::custom($name, new $sort($user)),
+                    array_keys(static::customSorts()),
+                    static::customSorts(),
+                )),
                 ...($list->cursor ? [] : new CustomAttributeFilterSchema()->allowedSorts($user, $entity->value)),
             )
             ->defaultSort('-created_at');

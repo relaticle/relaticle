@@ -4,7 +4,7 @@ description: L'API REST de Relaticle lit et écrit les entreprises, personnes, o
 order: 1
 updated: "2026-12-20"
 related: [docs/rest-api/authentication, docs/rest-api/pagination, docs/mcp/overview]
-source: c58179e0a750
+source: af5c6fe86232
 ---
 
 L'API REST de Relaticle, à `https://api.relaticle.com/v1`, lit, crée, met à jour et supprime les entreprises, personnes, opportunités, tâches et notes d'un espace de travail. Authentifiez vos requêtes avec un jeton d'accès personnel.
@@ -42,7 +42,6 @@ Relaticle Cloud sert l'API à l'adresse `https://api.relaticle.com/v1`. Une inst
 | Attributs personnalisés | `/v1/custom-attributes` (lecture seule) |
 | Séquences | `/v1/sequences`, des étapes de suivi : rappels qui deviennent des tâches, e-mails, notes et modifications de la fiche, et `/v1/sequences/{id}/report` pour les totaux d'une séquence. Voir la [référence de l'API](/developers/api) |
 | Authentification | `/v1/user`, le membre au nom duquel agit un jeton. Voir [Authentifier les requêtes à l'API REST](/fr/developers/rest-api/authentication) |
-{{ fact:api.extra_resources }}
 
 Chaque ressource d'enregistrement permet de lister (`GET /v1/companies`), créer (`POST`), lire (`GET /v1/companies/{id}`), mettre à jour (`PUT` ou `PATCH`) et supprimer (`DELETE`). Une création renvoie `201` avec le nouvel enregistrement, et une suppression renvoie `204` sans corps. Écrivez un attribut personnalisé par son code dans `custom_attributes`, tel que `GET /v1/custom-attributes` les liste :
 

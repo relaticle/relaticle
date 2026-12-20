@@ -135,7 +135,7 @@ final readonly class EmailSendingService
      */
     private function resolveAttachments(Email $email): array
     {
-        $disk = Storage::disk(EmailAttachment::DISK);
+        $disk = Storage::disk(EmailAttachment::disk());
 
         return $email->attachments
             ->filter(fn (EmailAttachment $attachment): bool => $attachment->storage_path !== null && $disk->exists($attachment->storage_path))

@@ -1,5 +1,5 @@
 @php
-    $columns = 'grid-cols-[2rem_minmax(0,1fr)_minmax(0,8rem)_2.5rem] xl:grid-cols-[2.5rem_minmax(10rem,1fr)_minmax(7.5rem,10rem)_minmax(6rem,9rem)_minmax(5rem,7.5rem)_3rem]';
+    $columns = 'grid-cols-[2rem_minmax(0,1fr)_minmax(0,8rem)_2.5rem] xl:grid-cols-[2.5rem_minmax(10rem,1fr)_minmax(7.5rem,10rem)_minmax(6rem,9rem)_minmax(7.5rem,12rem)_3rem]';
 @endphp
 
 <div class="space-y-4">
@@ -54,6 +54,7 @@
                         class="divide-y divide-gray-200 dark:divide-white/10"
                 >
                     @foreach($this->activeFields as $field)
+                        @php($badges = \Relaticle\CustomAttributes\CustomAttributes::badges($field))
                         <div
                                 x-sortable-item="{{ $field->getKey() }}"
                                 wire:key="field-{{ $field->getKey() }}"
@@ -89,6 +90,9 @@
                                 @if($field->system_defined)
                                     <span class="xl:hidden shrink-0 rounded-md bg-gray-100 px-2 py-1 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-400">{{ __('custom-attributes::custom-attributes.common.system') }}</span>
                                 @endif
+                                @foreach($badges as $badge)
+                                    <span data-attribute-badge class="xl:hidden shrink-0 rounded-md bg-(--enriched) px-2 py-1 text-xs font-medium text-primary-700 dark:text-primary-300">{{ $badge }}</span>
+                                @endforeach
                             </div>
 
                             {{-- Type --}}
@@ -104,30 +108,30 @@
                             </div>
 
                             {{-- Properties --}}
-                            <div class="max-xl:hidden px-3 py-3 flex items-center min-h-[28px]">
+                            <div class="max-xl:hidden px-3 py-3 flex flex-wrap items-center gap-1.5 min-h-[28px]">
                                 @if($field->system_defined)
                                     <span class="inline-flex items-center gap-1 rounded-md bg-gray-100 px-2 py-1 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-400 whitespace-nowrap">
                                         <x-filament::icon icon="lucide-settings" class="h-3 w-3 shrink-0"/>
                                         {{ __('custom-attributes::custom-attributes.common.system') }}
                                     </span>
                                 @endif
+                                @foreach($badges as $badge)
+                                    <span data-attribute-badge class="inline-flex items-center gap-1 rounded-md bg-(--enriched) px-2 py-1 text-xs font-medium text-primary-700 dark:text-primary-300 whitespace-nowrap">
+                                        {{ $badge }}
+                                    </span>
+                                @endforeach
                             </div>
 
                             {{-- Actions --}}
                             <div class="flex items-center justify-center py-3">
                                 <x-filament-actions::group
-                                        :actions="array_filter([
-                                        ($this->editFieldAction)(['fieldId' => $field->getKey()]),
-                                        $field->isActive() && !$field->isSystemDefined()
-                                            ? ($this->deactivateFieldAction)(['fieldId' => $field->getKey()])
-                                            : null,
-                                        !$field->isActive()
-                                            ? ($this->activateFieldAction)(['fieldId' => $field->getKey()])
-                                            : null,
-                                        !$field->isActive() && !$field->isSystemDefined()
-                                            ? ($this->deleteFieldAction)(['fieldId' => $field->getKey()])
-                                            : null,
-                                    ])"
+                                        :actions="array_filter(\Relaticle\CustomAttributes\CustomAttributes::locked($field) ? [
+                                            ($this->copyFieldIdAction)(['fieldId' => $field->getKey()]),
+                                            ($this->copyFieldCodeAction)(['fieldId' => $field->getKey()]),
+                                        ] : [
+                                            ($this->editFieldAction)(['fieldId' => $field->getKey()]),
+                                            !$field->isSystemDefined() ? ($this->deactivateFieldAction)(['fieldId' => $field->getKey()]) : null,
+                                        ])"
                                         dropdown-placement="bottom-end"
                                 />
                             </div>
@@ -164,6 +168,7 @@
                         {{-- Inactive Fields --}}
                         <div x-show="open" x-collapse class="divide-y divide-gray-200 dark:divide-white/10">
                             @foreach($this->inactiveFields as $field)
+                                @php($badges = \Relaticle\CustomAttributes\CustomAttributes::badges($field))
                                 <div
                                         wire:key="inactive-field-{{ $field->getKey() }}"
                                         class="fi-ta-row grid {{ $columns }} items-center min-h-[50px] hover:bg-gray-50 dark:hover:bg-white/5 transition duration-75"
@@ -183,6 +188,9 @@
                                         @if($field->system_defined)
                                             <span class="xl:hidden shrink-0 rounded-md bg-gray-100 px-2 py-1 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-400">{{ __('custom-attributes::custom-attributes.common.system') }}</span>
                                         @endif
+                                        @foreach($badges as $badge)
+                                            <span data-attribute-badge class="xl:hidden shrink-0 rounded-md bg-(--enriched) px-2 py-1 text-xs font-medium text-primary-700 dark:text-primary-300">{{ $badge }}</span>
+                                        @endforeach
                                     </div>
 
                                     {{-- Type --}}
@@ -198,7 +206,7 @@
                                     </div>
 
                                     {{-- Properties --}}
-                                    <div class="max-xl:hidden px-3 py-3 flex items-center min-h-[28px] opacity-60">
+                                    <div class="max-xl:hidden px-3 py-3 flex flex-wrap items-center gap-1.5 min-h-[28px] opacity-60">
                                         @if($field->system_defined)
                                             <span class="inline-flex items-center gap-1 rounded-md bg-gray-100 px-2 py-1 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-400 whitespace-nowrap">
                                                 <x-filament::icon icon="lucide-settings"
@@ -206,18 +214,25 @@
                                                 {{ __('custom-attributes::custom-attributes.common.system') }}
                                             </span>
                                         @endif
+                                        @foreach($badges as $badge)
+                                            <span data-attribute-badge class="inline-flex items-center gap-1 rounded-md bg-(--enriched) px-2 py-1 text-xs font-medium text-primary-700 dark:text-primary-300 whitespace-nowrap">
+                                                {{ $badge }}
+                                            </span>
+                                        @endforeach
                                     </div>
 
                                     {{-- Actions (no opacity) --}}
                                     <div class="flex items-center justify-center py-3">
                                         <x-filament-actions::group
-                                                :actions="array_filter([
-                                                ($this->editFieldAction)(['fieldId' => $field->getKey()]),
-                                                ($this->activateFieldAction)(['fieldId' => $field->getKey()]),
-                                                !$field->isSystemDefined()
-                                                    ? ($this->deleteFieldAction)(['fieldId' => $field->getKey()])
-                                                    : null,
-                                            ])"
+                                                :actions="array_filter(\Relaticle\CustomAttributes\CustomAttributes::locked($field) ? [
+                                                    ($this->copyFieldIdAction)(['fieldId' => $field->getKey()]),
+                                                    ($this->copyFieldCodeAction)(['fieldId' => $field->getKey()]),
+                                                    ($this->activateFieldAction)(['fieldId' => $field->getKey()]),
+                                                ] : [
+                                                    ($this->editFieldAction)(['fieldId' => $field->getKey()]),
+                                                    ($this->activateFieldAction)(['fieldId' => $field->getKey()]),
+                                                    !$field->isSystemDefined() ? ($this->deleteFieldAction)(['fieldId' => $field->getKey()]) : null,
+                                                ])"
                                                 dropdown-placement="bottom-end"
                                         />
                                     </div>

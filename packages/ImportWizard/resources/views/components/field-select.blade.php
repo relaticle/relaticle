@@ -186,7 +186,7 @@
         x-transition:enter-end="opacity-100 scale-100"
         role="listbox"
         aria-label="{{ __('Available attributes') }}"
-        class="absolute z-50 w-52 rounded-lg bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 shadow-lg ring-1 ring-black/5 dark:ring-white/5 overflow-hidden"
+        class="absolute z-50 w-52 rounded-menu popover-surface overflow-hidden"
     >
         {{-- Search Header --}}
         <div class="relative border-b border-gray-200 dark:border-gray-700">
@@ -298,7 +298,7 @@
                 x-effect="if (activeSubmenu === '{{ $linkKey }}') $nextTick(() => $el.querySelector('button')?.focus())"
                 role="menu"
                 aria-label="{{ __('Match options for :label', ['label' => $link->label]) }}"
-                class="w-56 rounded-lg bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 shadow-lg overflow-hidden z-[60]"
+                class="w-56 rounded-menu popover-surface overflow-hidden z-[60]"
             >
                 <div class="px-2.5 py-2 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50">
                     <span class="text-[10px] font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">{{ __('Match by') }}</span>

@@ -66,6 +66,7 @@ it('lists the connectors a user has authorized', function (): void {
     $connector = connectorFor($this->user, $this->workspace);
 
     Livewire::test(ManageOAuthConnectors::class)
+        ->loadTable()
         ->assertCanSeeTableRecords([$connector]);
 });
 
@@ -74,6 +75,7 @@ it('does not list another user\'s connectors', function (): void {
     $theirs = connectorFor($otherUser, $otherUser->personalWorkspace(), 'Someone else ChatGPT');
 
     Livewire::test(ManageOAuthConnectors::class)
+        ->loadTable()
         ->assertCanNotSeeTableRecords([$theirs]);
 });
 
@@ -81,6 +83,7 @@ it('revokes both the access token and its refresh token', function (): void {
     $connector = connectorFor($this->user, $this->workspace);
 
     Livewire::test(ManageOAuthConnectors::class)
+        ->loadTable()
         ->callAction(TestAction::make('revoke')->table($connector))
         ->assertNotified();
 
@@ -92,6 +95,7 @@ it('drops the connector from the list once revoked', function (): void {
     $connector = connectorFor($this->user, $this->workspace);
 
     Livewire::test(ManageOAuthConnectors::class)
+        ->loadTable()
         ->callAction(TestAction::make('revoke')->table($connector))
         ->assertCanNotSeeTableRecords([$connector]);
 });
@@ -125,6 +129,7 @@ it('keeps listing a dormant connector whose refresh token still works, and revok
     DB::table('oauth_access_tokens')->where('client_id', $connector->getKey())->update(['expires_at' => now()->subDay()]);
 
     Livewire::test(ManageOAuthConnectors::class)
+        ->loadTable()
         ->assertCanSeeTableRecords([$connector])
         ->assertTableColumnStateSet('active_tokens_count', 1, $connector)
         ->callAction(TestAction::make('revoke')->table($connector))
@@ -139,5 +144,6 @@ it('drops a connector once its refresh token has expired too', function (): void
     DB::table('oauth_refresh_tokens')->update(['expires_at' => now()->subDay()]);
 
     Livewire::test(ManageOAuthConnectors::class)
+        ->loadTable()
         ->assertCanNotSeeTableRecords([$connector]);
 });

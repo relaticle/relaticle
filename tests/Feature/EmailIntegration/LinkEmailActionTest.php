@@ -428,6 +428,11 @@ it('does not auto-create a company for a regional consumer mail domain', functio
     'client@orange.fr',
     'klient@mail.ru',
     'cliente@bol.com.br',
+    'kund@yahoo.se',
+    'kunde@hotmail.de',
+    'client@outlook.com.sa',
+    'typo@gmail.co',
+    'user@163.com',
 ]);
 
 it('does not auto-create a company for a www-prefixed public domain', function (): void {
@@ -578,6 +583,7 @@ it('derives the company name from the registrable label across TLD shapes', func
     'two-label TLD (co.us)' => ['john@acme.co.us', 'Acme'],
     'three-label suffix (k12.ak.us)' => ['john@acme.k12.ak.us', 'Acme'],
     'unknown new TLD' => ['john@acme.xyz', 'Acme'],
+    'provider name inside a label' => ['jane@outlookindia.com', 'Outlookindia'],
 ]);
 
 it('does not auto-create a company for a no-reply / automated sender', function (): void {
@@ -600,14 +606,14 @@ it('does not auto-create a company for a no-reply / automated sender', function 
     expect(Company::where('workspace_id', $this->workspace->id)->count())->toBe($countBefore);
 });
 
-it('does not auto-create a person for a no-reply / automated sender', function (): void {
+it('does not auto-create a person for a no-reply / automated sender', function (string $address): void {
     $this->workspace->update(['contact_creation_mode' => ContactCreationMode::All]);
 
     $email = makeLinkEmail();
 
     EmailParticipant::factory()->from()->create([
         'email_id' => $email->getKey(),
-        'email_address' => 'noreply@partner.com',
+        'email_address' => $address,
         'name' => 'Partner Notifications',
     ]);
 
@@ -616,6 +622,29 @@ it('does not auto-create a person for a no-reply / automated sender', function (
     app(LinkEmailAction::class)->execute($email);
 
     expect(People::where('workspace_id', $this->workspace->id)->count())->toBe($countBefore);
+})->with([
+    'noreply@partner.com',
+    'c_1888abc@group.calendar.google.com',
+    'room-4@resource.calendar.google.com',
+    '4811@bcc.na2.hubspot.com',
+    'u.8812@unsubscribe.iterable.com',
+    'reply+AABQ7@reply.github.com',
+]);
+
+it('auto-creates a person whose registered domain is a machine label', function (): void {
+    $this->workspace->update(['contact_creation_mode' => ContactCreationMode::All]);
+
+    $email = makeLinkEmail();
+
+    EmailParticipant::factory()->from()->create([
+        'email_id' => $email->getKey(),
+        'email_address' => 'oleg@reply.io',
+        'name' => 'Oleg Campo',
+    ]);
+
+    app(LinkEmailAction::class)->execute($email);
+
+    expect(People::where('workspace_id', $this->workspace->id)->where('name', 'Oleg Campo')->exists())->toBeTrue();
 });
 
 it('seeds an auto-created company with a protocol-less domain and ICP set to false', function (): void {
