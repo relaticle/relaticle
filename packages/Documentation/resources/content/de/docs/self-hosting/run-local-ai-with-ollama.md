@@ -2,9 +2,9 @@
 title: Rela mit lokalem Modell über Ollama betreiben
 description: Betreiben Sie Rela auf Ihrer eigenen Hardware mit einem Modell in Ollama oder einem anderen OpenAI-kompatiblen Server, ohne Cloud-Anbieter und KI-Credits.
 order: 2
-updated: "2026-12-04"
+updated: "2026-12-20"
 related: [docs/self-hosting/overview, help/ai-assistant/choose-an-ai-model, help/ai-assistant/approve-what-the-assistant-changes]
-source: 1cf963a1d415
+source: b6c90f1e42dc
 ---
 
 Laden Sie in Ollama ein Modell, das Tools aufrufen kann, und setzen Sie `OLLAMA_MODEL` und `OLLAMA_BASE_URL` in der `.env` Ihrer selbst gehosteten Installation, damit Rela, der integrierte KI-Assistent, darauf läuft. Jede Antwort läuft dann auf Ihrem Server, verbraucht keine KI-Credits und stoppt nach {{ fact:chat.reply_timeout }} Sekunden.
@@ -45,7 +45,7 @@ Diese Seite gilt für eine [selbst gehostete Installation](/de/developers/self-h
    docker compose exec horizon php artisan chat:models --probe=ollama
    ```
 
-   Die Prüfung gibt `qwen3:14b: accepted by ollama` aus. `model 'qwen3:14b' not found` bedeutet, dass das Modell nicht geladen ist, und `Could not connect to AI provider [ollama].`, dass die Adresse nicht antwortet.
+   Die Prüfung gibt `qwen3:14b: accepted by ollama` aus. `model 'qwen3:14b' not found` bedeutet, dass das Modell nicht geladen ist. `Could not connect to AI provider [ollama].` bedeutet, dass die Adresse nicht antwortet oder die 30-Sekunden-Prüfung beim Laden oder Lesen des Prompts abgelaufen ist. Wärmen Sie das Modell zuerst auf oder wiederholen Sie die Prüfung, sobald es im Speicher geladen ist.
 
 6. Öffnen Sie in Rela die Modellauswahl und wählen Sie `qwen3:14b`. Die Auswahl zeigt ein lokales Modell unter seinem Tag. Ist kein Schlüssel eines Cloud-Anbieters gesetzt, nutzt auch **Auto** es.
 ::::
@@ -70,9 +70,9 @@ Rela sucht, erstellt und aktualisiert Einträge, indem es Tools aufruft. Wählen
 
 Die Prüfung stellt fest, ob der Server eine Anfrage mit allen Tools annimmt, die Rela aufrufen kann. Sie beweist nicht, dass das Modell sie gut nutzt. Probieren Sie also einige echte Anfragen aus, bevor sich Ihr Team darauf verlässt. Relaticle merkt sich eine bestandene Prüfung, und eine spätere Prüfung bemerkt keinen Server, der inzwischen ausgefallen ist. Die Zeile mit `curl` in Schritt 5 bemerkt es.
 
-Jede Anfrage enthält die Tools und Anweisungen von Rela, in einem Test-Arbeitsbereich etwa 19.000 Tokens. Ollama wählt seine Kontextlänge nach dem Speicher der GPU, und eine kurze schneidet die Anfrage ab. Setzen Sie `OLLAMA_CONTEXT_LENGTH` deshalb auf `32768` oder mehr. Das Laden des Modells und das Lesen der ersten Anfrage machen die erste Antwort langsamer, und spätere Antworten nutzen den Prompt-Cache von Ollama. Standardmäßig entlädt Ollama ein Modell nach 5 Minuten ohne Nutzung.
+Jede Anfrage enthält die Tools und Anweisungen von Rela, in einem Arbeitsbereich mit benutzerdefinierten Attributen etwa 26.000 Tokens. Ollama wählt seine Kontextlänge nach dem Speicher der GPU, und eine kurze schneidet die Anfrage ab. Setzen Sie `OLLAMA_CONTEXT_LENGTH` deshalb auf `32768` oder mehr. Das Laden des Modells und das Lesen der ersten Anfrage machen die erste Antwort langsamer, und spätere Antworten nutzen den Prompt-Cache von Ollama. Standardmäßig entlädt Ollama ein Modell nach 5 Minuten ohne Nutzung.
 
-„Denkende“ Modelle wie `qwen3` überlegen, bevor sie antworten, und lassen so weniger von der Grenze von {{ fact:chat.reply_timeout }} Sekunden für die Antwort. Eine GPU, ein kleineres Modell oder ein nicht denkendes Modell kann jede Antwort verkürzen.
+„Denkende“ Modelle wie `qwen3` verbringen einen Teil der Grenze von {{ fact:chat.reply_timeout }} Sekunden mit Nachdenken, bevor sie ein Tool aufrufen oder antworten, sodass mehrstufige Anfragen auf langsamerer Hardware abbrechen können. Eine schnellere GPU, ein kleineres Modell oder ein nicht denkendes Tool-Calling-Modell wie `qwen2.5:7b` hält Antworten innerhalb des Limits.
 
 ## Grenzen und was nicht möglich ist
 

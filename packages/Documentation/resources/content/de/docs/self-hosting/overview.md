@@ -2,9 +2,9 @@
 title: Relaticle mit Docker Compose selbst hosten
 description: Betreiben Sie Relaticle mit Docker Compose und einer .env-Datei auf Ihrem eigenen Server. Dazu Updates, Sicherungen, Proxys und Hosting-Plattformen.
 order: 1
-updated: "2026-12-06"
+updated: "2026-12-20"
 related: [docs/self-hosting/run-local-ai-with-ollama, docs/rest-api/overview, docs/mcp/overview]
-source: 51095e1a4881
+source: adee17f8a736
 ---
 
 Legen Sie `APP_KEY`, `DB_PASSWORD` und `APP_URL` in einer `.env`-Datei neben der `compose.yml` von Relaticle ab und starten Sie mit `docker compose up -d` die sechs Container. Erstellen Sie dann mit `make:filament-user` im Container `app` Ihren ersten Benutzer und melden Sie sich unter `{APP_URL}/app` an.
@@ -434,14 +434,20 @@ Nur Images, die aus einem Release gebaut wurden, senden die Prüfung. Eine manue
 Sichern Sie die Datenbank:
 
 ```bash
-docker compose exec postgres pg_dump -U relaticle relaticle > backup-$(date +%Y%m%d).sql
+docker compose exec -T postgres pg_dump -U relaticle relaticle > backup-$(date +%Y%m%d).sql
 ```
 
-Stellen Sie sie wieder her:
+Für eine Wiederherstellung in eine bestehende Installation stoppen Sie die Anwendungsdienste, erstellen die Datenbank neu, importieren den Dump mit `ON_ERROR_STOP=1` und starten die Dienste wieder:
 
 ```bash
-docker compose exec -T postgres psql -U relaticle relaticle < backup-20260320.sql
+docker compose stop app horizon scheduler reverb
+docker compose exec -T postgres psql -U relaticle -d postgres -c "DROP DATABASE IF EXISTS relaticle WITH (FORCE);"
+docker compose exec -T postgres psql -U relaticle -d postgres -c "CREATE DATABASE relaticle OWNER relaticle;"
+docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U relaticle -d relaticle < backup-20260320.sql
+docker compose start app horizon scheduler reverb
 ```
+
+Wenn Sie einen Dump direkt in eine bereits migrierte Datenbank einspielen, schlagen bestehende Tabellen und Schlüssel fehl, während `psql` trotzdem mit `0` beendet. Durch das Neuerstellen der Datenbank erhalten Sie eine saubere Wiederherstellung, und `ON_ERROR_STOP=1` bricht beim ersten SQL-Fehler ab.
 
 Sichern Sie hochgeladene Dateien aus dem Storage-Volume:
 

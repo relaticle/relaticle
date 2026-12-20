@@ -2,9 +2,9 @@
 title: Autoalojar Relaticle con Docker Compose
 description: Ejecute Relaticle en su propio servidor con Docker Compose y un archivo .env. La guía también cubre actualizaciones, respaldos, proxies y plataformas.
 order: 1
-updated: "2026-12-06"
+updated: "2026-12-20"
 related: [docs/self-hosting/run-local-ai-with-ollama, docs/rest-api/overview, docs/mcp/overview]
-source: 51095e1a4881
+source: adee17f8a736
 ---
 
 Ponga `APP_KEY`, `DB_PASSWORD` y `APP_URL` en un archivo `.env` junto al `compose.yml` de Relaticle y ejecute `docker compose up -d` para iniciar sus seis contenedores. Luego cree su primer usuario con `make:filament-user` en el contenedor `app` e inicie sesión en `{APP_URL}/app`.
@@ -434,14 +434,20 @@ Solo las imágenes creadas a partir de una versión publicada envían la comprob
 Respalde la base de datos:
 
 ```bash
-docker compose exec postgres pg_dump -U relaticle relaticle > backup-$(date +%Y%m%d).sql
+docker compose exec -T postgres pg_dump -U relaticle relaticle > backup-$(date +%Y%m%d).sql
 ```
 
-Restáurela:
+Para restaurar en una instalación existente, detenga los servicios de la aplicación, recree la base de datos, importe el volcado con `ON_ERROR_STOP=1` y vuelva a iniciar los servicios:
 
 ```bash
-docker compose exec -T postgres psql -U relaticle relaticle < backup-20260320.sql
+docker compose stop app horizon scheduler reverb
+docker compose exec -T postgres psql -U relaticle -d postgres -c "DROP DATABASE IF EXISTS relaticle WITH (FORCE);"
+docker compose exec -T postgres psql -U relaticle -d postgres -c "CREATE DATABASE relaticle OWNER relaticle;"
+docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U relaticle -d relaticle < backup-20260320.sql
+docker compose start app horizon scheduler reverb
 ```
+
+Importar un volcado directamente sobre una base de datos ya migrada falla por las tablas y claves existentes, aunque `psql` salga con código `0`. Recrear la base de datos ofrece una restauración limpia, y `ON_ERROR_STOP=1` se detiene en el primer error SQL.
 
 Respalde los archivos subidos del volumen de almacenamiento:
 
