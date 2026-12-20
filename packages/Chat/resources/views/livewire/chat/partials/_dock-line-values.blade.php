@@ -32,6 +32,7 @@
         }
 
         $isEditing = $code !== null
+            && in_array($code, $editableCodes, true)
             && $editingFieldCode === $code
             && $editingStepId === $stepId
             && ($index === null || $cursor === $index);

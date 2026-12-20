@@ -600,6 +600,28 @@ it('shows every value of an invitation batch on its own row, labelled', function
         ->and(substr_count(Str::after($html, 'data-proposal-batch-row'), '>Member</span>'))->toBe(2);
 });
 
+it('never opens the field editor on a value the batch header states once', function (): void {
+    $conversationId = startConversationFor($this->user);
+
+    resolve(CreateTaskTool::class)
+        ->setConversationId($conversationId)
+        ->setTurnId((string) Str::ulid())
+        ->handle(new Request(['records' => [
+            ['title' => 'Call Jane', 'custom_attributes' => ['priority' => 'High']],
+            ['title' => 'Call John', 'custom_attributes' => ['priority' => 'High']],
+        ]]));
+
+    $step = PendingAction::query()->where('conversation_id', $conversationId)->sole();
+    $card = Livewire::test(ProposalCard::class, ['context' => 'conversation'])
+        ->dispatch('proposal:set-active', id: $step->getKey(), context: 'conversation');
+
+    expect(sharedHeaderOf($card->html()))->toContain('High');
+
+    $card->call('editField', 'priority', (string) $step->getKey());
+
+    expect(sharedHeaderOf($card->html()))->not->toContain('wire:click="saveField"');
+});
+
 it('words a delete as the count it deletes and gives it no shortcut', function (): void {
     $tasks = Task::factory()->count(2)->for($this->workspace)->create();
     app(DeleteTaskTool::class)->handle(new Request(['ids' => $tasks->pluck('id')->all()]));
