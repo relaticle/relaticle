@@ -488,14 +488,15 @@
     }
 }
 
-/* Chat streaming shimmer: keeps baseline text >= 4.5:1 while sweeping a darker highlight in light mode and a brighter highlight in dark mode. */
+/* Chat streaming shimmer on the panel gray: the zinc-500 baseline reads 4.8:1 on white and
+   the dark zinc-400 baseline 6.9:1 on gray-900; the highlight sweeps darker in light, brighter in dark. */
 @keyframes chat-shimmer {
     0%   { background-position: 200% 0%; }
     100% { background-position: -200% 0%; }
 }
 
 [data-chat-loading-label] {
-    background-image: linear-gradient(90deg, #6b7280 0%, #111827 50%, #6b7280 100%);
+    background-image: linear-gradient(90deg, var(--color-gray-500) 0%, var(--color-gray-900) 50%, var(--color-gray-500) 100%);
     background-size: 200% 100%;
     background-clip: text;
     -webkit-background-clip: text;
@@ -504,20 +505,20 @@
 }
 
 .dark [data-chat-loading-label] {
-    background-image: linear-gradient(90deg, #71717a 0%, #f4f4f5 50%, #71717a 100%);
+    background-image: linear-gradient(90deg, var(--color-gray-400) 0%, var(--color-gray-100) 50%, var(--color-gray-400) 100%);
 }
 
 @media (prefers-reduced-motion: reduce) {
     [data-chat-loading-label] {
         animation: none;
         background: none;
-        color: #6b7280;
+        color: var(--color-gray-500);
         -webkit-background-clip: unset;
         background-clip: unset;
     }
 
     .dark [data-chat-loading-label] {
-        color: #9ca3af;
+        color: var(--color-gray-400);
     }
 }
 
