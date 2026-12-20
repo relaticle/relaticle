@@ -272,6 +272,8 @@
                             role="dialog"
                             aria-label="{{ __('Chat history') }}"
                             class="chat-menu-panel absolute end-0 z-20 mt-1.5 w-80 max-w-[calc(100vw-2rem)] origin-top-right overflow-hidden p-0 max-sm:inset-x-2 max-sm:w-auto"
+                            data-history-menu
+                            data-menu-panel
                         >
                             <div class="flex items-center gap-2 border-b border-[var(--border-subtle)] px-3 py-2">
                                 <x-lucide-search class="size-4 shrink-0 text-gray-400" aria-hidden="true" />
@@ -317,11 +319,12 @@
                                         type="button"
                                         @click="selectConversation(item.id)"
                                         class="chat-menu-row"
-                                        :class="{ 'bg-[var(--surface-row-hover-bg)] font-medium': item.id === currentConversationId }"
                                         :aria-current="item.id === currentConversationId ? 'true' : null"
+                                        data-history-row
                                     >
                                         <x-lucide-message-square class="size-4 shrink-0 text-gray-400" aria-hidden="true" />
                                         <span class="truncate" x-text="item.title || @js(__('Untitled chat'))" :title="item.title || @js(__('Untitled chat'))"></span>
+                                        <x-lucide-check x-show="item.id === currentConversationId" class="fi-menu-check" aria-hidden="true" />
                                     </button>
                                 </template>
                             </div>
@@ -351,6 +354,8 @@
                             role="menu"
                             aria-label="{{ __('Chat actions') }}"
                             class="chat-menu-panel absolute end-0 z-20 mt-1.5 w-56 origin-top-right overflow-hidden"
+                            data-chat-actions-menu
+                            data-menu-panel
                         >
                             <button
                                 type="button"

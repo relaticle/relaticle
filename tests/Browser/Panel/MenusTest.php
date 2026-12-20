@@ -9,6 +9,7 @@ use App\Models\Company;
 use App\Models\People;
 use App\Models\SavedView;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Pest\Browser\Api\AwaitableWebpage;
 use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
 use Relaticle\CustomAttributes\Services\TenantContextService;
@@ -29,6 +30,18 @@ beforeEach(function (): void {
         SavedView::factory()->for($this->user)->for($this->workspace)->create([
             'name' => $name,
             'state' => new TableStateData(sort: 'name:desc'),
+        ]);
+    }
+
+    foreach (['menus-acme' => 'Acme onboarding', 'menus-birch' => 'Birch renewal'] as $id => $title) {
+        DB::table('agent_conversations')->insert([
+            'id' => $id,
+            'participant_type' => 'user',
+            'participant_id' => $this->user->getKey(),
+            'workspace_id' => $this->workspace->getKey(),
+            'title' => $title,
+            'created_at' => now(),
+            'updated_at' => now(),
         ]);
     }
 });
@@ -57,6 +70,12 @@ const ADD_COLUMN_IN_VIEW = 'js:document.querySelector("[data-add-column-trigger]
 const FILLED_DOMAIN = '[class~="fi-ta-cell-custom-attributes.domains"] [data-value-menu-copy]';
 
 const VALUE_MENU_IN_VIEW = "(() => { document.querySelector('[class~=\"fi-ta-cell-custom-attributes.domains\"] [data-value-menu-copy]').scrollIntoView({ inline: 'center' }); return true; })()";
+
+const OPEN_SIDE_PANEL = '.fi-topbar-ask-btn';
+
+const SIDE_PANEL_HISTORY = '[data-chat-side-panel] button[aria-label="View history"]';
+
+const PICK_SIDE_PANEL_CHAT = '[data-chat-side-panel] [data-history-row] span[title="Acme onboarding"]';
 
 const DELETED_CHIP = "js:Livewire.all().find((component) => component.name.includes('ListCompanies')).\$wire.\$call('setDeletedRecordsFilter', 'included')";
 
@@ -152,6 +171,8 @@ it('draws every menu with the shared row, icon and corner spec', function (mixed
     'board stage menu' => ['[data-column-root] .ff-column-heading >> nth=1', '.ff-column-menu > .fi-dropdown-panel:not([style*="display: none"])', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg', 'opportunities/board'],
     'board stage row menu' => ['[data-stage-actions] >> nth=0', '.fi-board-stages-row-menu', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg', 'opportunities/board', ['.fi-view-settings-trigger', '[data-board-columns-trigger]']],
     'chat model picker' => ['[data-chat-context="dashboard"] [data-model-picker] > button', '[data-chat-context="dashboard"] [data-model-menu]', '[data-model-option]', '[data-model-option-icon]', ''],
+    'chat side panel history' => [SIDE_PANEL_HISTORY, '[data-history-menu]', '[data-history-row]', '[data-history-row] > svg', 'companies', [OPEN_SIDE_PANEL]],
+    'chat side panel actions' => ['[data-chat-side-panel] button[aria-label="Chat actions"]', '[data-chat-actions-menu]', '.chat-menu-row', '.chat-menu-row > svg', 'companies', [OPEN_SIDE_PANEL, SIDE_PANEL_HISTORY, PICK_SIDE_PANEL_CHAT], ['pitch' => [32, 41]]],
     'favorites folder menu' => ['.fi-sidebar-favorites-folder [aria-label="Folder options"]', '.fi-sidebar-favorites-folder-menu', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg', 'companies', [], [], false, true],
     'favorite row menu' => ['[data-favorite-kind="record"] button[aria-label$=" options"]', '.fi-sidebar-favorite-menu', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg', 'companies', [], [], false, true],
     'relationship cell records' => ['[class~="fi-ta-cell-custom-attributes.contacts"] [aria-haspopup=menu] span[aria-hidden=true]', '[data-menu-panel][role=menu]', '[role=menuitem]', '[role=menuitem] :is(img, [data-record-icon])', 'companies', [], ['icons' => [20]], false, false, true],
@@ -333,7 +354,7 @@ it('marks the current item with a trailing check and no fill', function (string 
 
     $page = visitAs($this->user, "/app/{$this->workspace->slug}/{$path}", 1440, 900);
 
-    if (! in_array($surface, ['views', 'filter group', 'chat model picker', 'favorite folder picker'], true) && ! $onBoard) {
+    if (! in_array($surface, ['views', 'filter group', 'chat model picker', 'chat history', 'favorite folder picker'], true) && ! $onBoard) {
         $page->click($column)->click('[data-column-menu-item="sortAscending"]')->assertPresent('[data-filter-sort-label]');
     }
 
@@ -345,6 +366,7 @@ it('marks the current item with a trailing check and no fill', function (string 
         'board lanes' => ['[data-board-grouping][aria-checked="true"]', '[data-board-grouping][aria-checked="false"]'],
         'filter group' => ['[data-group-option][aria-checked="true"]', '[data-group-option][aria-checked="false"]'],
         'chat model picker' => ['[data-chat-context="dashboard"] [data-model-option][aria-selected="true"]', '[data-chat-context="dashboard"] [data-model-option][aria-selected="false"]:not([aria-disabled="true"])'],
+        'chat history' => ['[data-history-row][aria-current]', '[data-history-row]:not([aria-current])'],
         'favorite folder picker', 'favorite row folder picker' => ['.fi-dropdown-list-item:has(.fi-menu-check)', '.fi-dropdown-panel:has(.fi-menu-check) .fi-dropdown-list-item:not(:has(.fi-menu-check))'],
     };
 
@@ -356,6 +378,7 @@ it('marks the current item with a trailing check and no fill', function (string 
         'board lanes' => $page->click('.fi-view-settings-trigger')->click('[data-board-lanes-trigger]'),
         'filter group' => $page->click('[data-filter-group]')->click('[data-group="priority_group"]'),
         'chat model picker' => $page->click('[data-chat-context="dashboard"] [data-model-picker] > button'),
+        'chat history' => $page->click(OPEN_SIDE_PANEL)->click(SIDE_PANEL_HISTORY)->click(PICK_SIDE_PANEL_CHAT)->wait(0.5)->click(SIDE_PANEL_HISTORY)->assertPresent('[data-history-row][aria-current]'),
         'favorite folder picker' => $page->click('.fi-record-rail-actions [aria-label="Actions"], .fi-record-rail-actions .fi-dropdown-trigger >> nth=0')->click('.fi-dropdown-panel:visible .fi-dropdown-list-item:has-text("'.__('favorites.actions.move').'")')->wait(0.4),
         'favorite row folder picker' => $page->click('[data-favorite-kind="record"] button[aria-label$=" options"]')->click('.fi-sidebar-favorite-menu button[aria-haspopup=menu]')->wait(0.4),
     };
@@ -370,7 +393,7 @@ it('marks the current item with a trailing check and no fill', function (string 
         'otherCheck' => false,
     ]);
     $page->assertNoJavaScriptErrors();
-})->with(['views', 'sort chooser', 'column header', 'board grouped by', 'board lanes', 'filter group', 'chat model picker', 'favorite folder picker', 'favorite row folder picker']);
+})->with(['views', 'sort chooser', 'column header', 'board grouped by', 'board lanes', 'filter group', 'chat model picker', 'chat history', 'favorite folder picker', 'favorite row folder picker']);
 
 it('keeps the chat model picker below the window top and scrolls only its list', function (): void {
     $page = visitAs($this->user, "/app/{$this->workspace->slug}", 1440, 220);
