@@ -535,19 +535,50 @@ it('marks a left-out field in the disclosure of an update', function (): void {
                 record: { id: 'o1', type: 'opportunity', label: 'Renewal', url: '/z' },
                 fields: [{ label: 'Name', code: 'name', old: 'Renewal', new: 'Renewal 2027' }, { label: 'Amount', code: 'amount', old: '1', new: '2' }],
             }),
+        ]), message('m2', [
+            step('pa-2', 'approved', 'task', 'create', 'Create task "Brief Kite"', {
+                outcome: 'applied',
+                record: { id: 't1', type: 'task', label: 'Brief Kite', url: '/tasks/1' },
+                fields: [
+                    { label: 'Title', value: 'Brief Kite' },
+                    { label: 'Description', code: 'description', attribute_icon: 'lucide-text-align-start', value: 'Walk the buyer through the pallet count, the dock schedule and the Q4 lane rates before Friday, then confirm who signs the order form on their side and when legal expects the redlines back from procurement, so the renewal call has nothing open.' },
+                ],
+            }),
         ])]
     JS));
 
-    expect(receiptLineTexts($page))->toBe(['Updated | Renewal | Amount 1 → 2 · Name left out']);
+    expect(receiptLineTexts($page))->toBe(['Updated | Renewal | Amount 1 → 2 · Name left out', 'Created | Brief Kite']);
 
-    $page->click('[data-proposal-row]')
-        ->assertVisible('[data-proposal-details]');
+    $page->script("document.querySelector('[data-proposal-row]').click()");
 
     $rows = $page->script(<<<'JS'
-        (() => Array.from(document.querySelectorAll('[data-proposal-field-row]')).map((row) => [row.dataset.leftOut, row.textContent.includes('left out')]))();
+        (() => Array.from(document.querySelector('[data-proposal-details]').querySelectorAll('[data-proposal-field-row]')).map((row) => [row.dataset.leftOut, row.textContent.includes('left out')]))();
     JS);
 
     expect($rows)->toBe([['true', true], ['false', false]]);
+
+    $measureLongValue = <<<'JS'
+        (() => {
+            const row = document.querySelectorAll('[data-proposal-details]')[1].querySelector('[data-proposal-field-row]');
+            const label = Array.from(row.querySelectorAll('span, p')).find((el) => el.textContent.trim() === 'Description');
+            const value = Array.from(row.querySelectorAll('span')).find((el) => el.children.length === 0 && el.textContent.startsWith('Walk the buyer'));
+            const more = Array.from(row.querySelectorAll('button')).find((button) => button.innerText.trim() === 'more');
+
+            return {
+                label: label.offsetWidth > 1,
+                lines: Math.round(value.getBoundingClientRect().height / parseFloat(getComputedStyle(value).lineHeight)),
+                more: more !== undefined,
+            };
+        })();
+    JS;
+
+    $page->script("document.querySelectorAll('[data-proposal-row]')[1].click()");
+
+    expect($page->wait(0.4)->script($measureLongValue))->toBe(['label' => true, 'lines' => 2, 'more' => true]);
+
+    $page->script("Array.from(document.querySelectorAll('[data-proposal-details]')[1].querySelectorAll('button')).find((button) => button.innerText.trim() === 'more').click()");
+
+    expect($page->wait(0.2)->script($measureLongValue)['lines'])->toBeGreaterThan(2);
 });
 
 it('settles a proposal that lapses or is replaced while open, with the outcome the server would give', function (): void {

@@ -1940,6 +1940,14 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         return fields.filter((f) => f.attribute_icon === field.attribute_icon).length > 1;
     },
 
+    // The pending card's rule: plain text over 48 characters or across lines gets its own row, clamped to two lines.
+    isLongValue(field) {
+        const text = String(field.new ?? field.value ?? '');
+        const hasValues = Array.isArray(field.values) && field.values.length > 0;
+
+        return !hasValues && !['boolean', 'link', 'badges'].includes(field.type) && !this.isBlank(text) && ([...text].length > 48 || text.includes('\n'));
+    },
+
     fieldValues(field, action) {
         if (Array.isArray(field.values) && field.values.length > 0) return field.values.map((value) => this.displayValue(value, action));
 
