@@ -24,6 +24,7 @@ use Livewire\Features\SupportTesting\Testable;
 use Relaticle\Chat\Actions\ApplySequenceChange;
 use Relaticle\Chat\Enums\PendingActionStatus;
 use Relaticle\Chat\Enums\ProposalEntity;
+use Relaticle\Chat\Jobs\ProcessChatMessage;
 use Relaticle\Chat\Livewire\Chat\ProposalCard;
 use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Services\Tools\SequenceDisplay;
@@ -65,6 +66,7 @@ use Tests\Helpers\ProposalCardFixture;
 mutates(SequenceOperation::class, SequenceController::class, EnrollmentController::class, HandleSequence::class, SequencesQuery::class, SequenceLinks::class, ApplySequenceChange::class, SequenceDisplay::class);
 
 beforeEach(function (): void {
+    Bus::fake([ProcessChatMessage::class]);
     $this->travelTo('2027-01-04 09:00:00');
     $this->user = User::factory()->withWorkspace()->create(['timezone' => 'UTC']);
     $this->workspace = $this->user->currentWorkspace;
@@ -720,7 +722,7 @@ it('offers no tool and no route that activates, consents, approves a message, co
 
 describe('approve all', function (): void {
     beforeEach(function (): void {
-        Bus::fake([SendEmailJob::class]);
+        Bus::fake([SendEmailJob::class, ProcessChatMessage::class]);
         $this->as = function (User $user): User {
             auth()->forgetGuards();
             $this->actingAs($user);

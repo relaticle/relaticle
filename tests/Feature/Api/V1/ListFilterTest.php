@@ -279,7 +279,7 @@ it('takes one creation_source value for $eq and rejects a list', function (strin
 it('refuses a creation_source no record is created from', function (string $source): void {
     $this->getJson('/api/v1/companies?'.http_build_query(['filter' => ['creation_source' => ['$eq' => $source]]]))
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['filter.creation_source.$eq' => "creation_source \$eq: {$source} is not one of: web, sample, import, api, mcp, chat, mailbox, system."]);
+        ->assertJsonValidationErrors(['filter.creation_source.$eq' => "creation_source \$eq: {$source} is not one of: web, sample, import, api, mcp, chat, mailbox, system, sequence."]);
 })->with(['ai', 'enrichment']);
 
 it('rejects a relation id that is not a ULID', function (): void {
