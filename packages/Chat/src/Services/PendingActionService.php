@@ -158,7 +158,7 @@ final readonly class PendingActionService
             'operation' => $operation,
             'entity_type' => $entityType,
             'action_data' => $actionData,
-            'display_data' => resolve(AttributeIcon::class)->annotate($entityType, (string) $user->currentWorkspace->getKey(), $displayData),
+            'display_data' => resolve(AttributeIcon::class)->annotate($entityType, $user->currentWorkspace, $displayData),
             'status' => PendingActionStatus::Pending,
             'expires_at' => now()->addMinutes($expiryMinutes),
         ]);

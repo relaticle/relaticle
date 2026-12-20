@@ -189,7 +189,7 @@ abstract class BaseReadShowTool implements Tool
         $limited = array_slice($rows, 0, self::CARD_FIELD_LIMIT);
         $proposalEntity = ProposalEntity::tryFrom($this->citationType());
         $annotated = $proposalEntity instanceof ProposalEntity
-            ? resolve(AttributeIcon::class)->rows($proposalEntity, (string) $user->currentWorkspace->getKey(), $limited)
+            ? resolve(AttributeIcon::class)->rows($proposalEntity, $user->currentWorkspace, $limited)
             : $limited;
 
         return [

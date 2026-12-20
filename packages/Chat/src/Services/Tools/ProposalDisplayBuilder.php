@@ -51,7 +51,7 @@ final readonly class ProposalDisplayBuilder
         return [
             'title' => $entity->createTitle(),
             'summary' => $entity->createSummary($nameValue),
-            'fields' => array_values($this->icons->rows($entity, (string) $user->currentWorkspace->getKey(), array_merge($coreRows, $carried, $customRows))),
+            'fields' => array_values($this->icons->rows($entity, $user->currentWorkspace, array_merge($coreRows, $carried, $customRows))),
         ];
     }
 
