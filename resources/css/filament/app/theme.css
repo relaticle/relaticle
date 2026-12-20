@@ -2767,7 +2767,8 @@ html.fi-record-stacked .fi-record-layout {
     --ff-card-label: 6.5rem;
     --ff-card-padding: 0.75rem;
     --ff-overlay-radius: var(--radius-menu);
-    --ff-overlay-shadow: 0 0 0 1px color-mix(in oklab, var(--gray-950) 5%, transparent), 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+    --ff-surface-raised: var(--surface-elevated-bg);
+    --ff-overlay-shadow: 0 0 0 1px var(--border-default), var(--shadow-popover);
 
     @media (width < 40rem) {
         --ff-column-width: min(300px, calc(100vw - 3.5rem));

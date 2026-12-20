@@ -98,6 +98,6 @@ it('ships only the visible chip of a capped relationship cell and loads the rest
         ->assertScript("document.documentElement.outerHTML.includes('Lena Ortiz')", false)
         ->click(CONTACTS_CELL.' [aria-haspopup=menu] span[aria-hidden=true]');
 
-    $page->assertScript("[...document.querySelectorAll('[data-menu-panel] [role=menuitem]')].map((item) => item.innerText.trim()).join('|')", 'Nora Hale|Ivan Petrov|Lena Ortiz')
+    $page->assertScript("[...document.querySelectorAll('[data-menu-panel][role=menu]:not([data-chat-actions-menu]) [role=menuitem]')].map((item) => item.innerText.trim()).join('|')", 'Nora Hale|Ivan Petrov|Lena Ortiz')
         ->assertNoJavaScriptErrors();
 });
