@@ -344,6 +344,16 @@ it('names a registered tool as the source of the filter codes on every list tool
     'notes' => ListNotesTool::class,
 ]);
 
+it('names the includes a list tool expands and how many linked records each item returns', function (string $toolClass, string $include): void {
+    $description = resolve($toolClass)->toArray()['inputSchema']['properties']['include']['description'];
+
+    expect($description)->toContain($include)->toContain('at most 10 records per item');
+})->with([
+    'companies' => [ListCompaniesTool::class, 'people'],
+    'tasks' => [ListTasksTool::class, 'assignees'],
+    'notes' => [ListNotesTool::class, 'companies'],
+]);
+
 it('names only registered tools inside a tool definition', function (): void {
     $tools = new ReflectionClass(RelaticleServer::class)->getDefaultProperties()['tools'];
     $registeredNames = array_map(fn (string $tool): string => resolve($tool)->name(), $tools);

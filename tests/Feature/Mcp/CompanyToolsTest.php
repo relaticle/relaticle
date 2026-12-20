@@ -21,6 +21,7 @@ use App\Models\Task;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\CurrentWorkspace;
+use Illuminate\Database\Eloquent\Factories\Sequence;
 use Illuminate\Testing\Fluent\AssertableJson;
 use Laravel\Sanctum\Sanctum;
 
@@ -134,14 +135,19 @@ it('bounds every to-many relationship expanded by a show tool', function (): voi
 it('caps the to-many records a list tool expands for each item, not for the page', function (): void {
     $crowded = Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Alpha Crowded']);
     $small = Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Beta Small']);
-    People::factory()->count(12)->recycle([$this->user, $this->workspace])->create(['company_id' => $crowded->getKey()]);
+    $crowdedPeople = People::factory()->count(12)->recycle([$this->user, $this->workspace])
+        ->sequence(fn (Sequence $sequence): array => ['created_at' => now()->subDays(11 - $sequence->index)])
+        ->create(['company_id' => $crowded->getKey()]);
     People::factory()->count(3)->recycle([$this->user, $this->workspace])->create(['company_id' => $small->getKey()]);
+    $newestFirst = $crowdedPeople->sortByDesc('created_at')->pluck('id')->values();
 
     RelaticleServer::actingAs($this->user)
         ->tool(ListCompaniesTool::class, ['include' => ['people'], 'sort' => ['field' => 'name']])
         ->assertOk()
         ->assertStructuredContent(fn (AssertableJson $json): AssertableJson => $json
             ->has('items.0.people', 10)
+            ->where('items.0.people.0.id', $newestFirst[0])
+            ->where('items.0.people.9.id', $newestFirst[9])
             ->where('items.0.relationship_meta.people', ['returned' => 10, 'total' => 12, 'truncated' => true])
             ->has('items.1.people', 3)
             ->where('items.1.relationship_meta.people', ['returned' => 3, 'total' => 3, 'truncated' => false])
