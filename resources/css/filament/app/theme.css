@@ -66,10 +66,9 @@ html.fi:has(body.fi-panel-app :is(.fi-app-layout, .fi-settings-layout)),
 /* The content area is the surface colour on every page; the sidebar carries the canvas grey.
    The chat canvas and composer dock drop their wash so they sit on that surface too. */
 .fi-body.fi-panel-app:has(.fi-app-layout) {
-    @apply bg-white dark:bg-gray-900;
+    @apply bg-(--surface-page-bg);
 
     --surface-canvas-bg: transparent;
-    --surface-shell-bg: transparent;
 }
 
 .fi-app-layout {

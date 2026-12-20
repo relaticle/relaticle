@@ -78,27 +78,25 @@
     --border-default: rgb(9 9 11 / 0.1);
     --border-strong: rgb(9 9 11 / 0.18);
 
-    --surface-page-bg: rgb(255 255 255);                  /* solid page surface for fade masks */
-    --surface-subtle-bg: rgb(249 250 251);                /* gray-50: table heads, code blocks, inset trays */
-    --surface-card-bg: rgb(249 250 251 / 0.8);            /* gray-50/80 */
-    --surface-card-border: rgb(229 231 235 / 0.8);        /* gray-200/80 */
-    --surface-canvas-bg: rgb(249 250 251 / 0.6);          /* chat canvas wash: lifts solid blocks off the page */
+    --surface-page-bg: rgb(255 255 255);                  /* the page itself, and the solid end of fade masks */
+    --surface-subtle-bg: var(--color-gray-50);            /* an inset tray: code blocks, key caps, own-approval rows */
+    --surface-card-bg: color-mix(in oklab, var(--color-gray-50) 80%, transparent);
+    --surface-card-border: color-mix(in oklab, var(--color-gray-200) 80%, transparent);
+    --surface-canvas-bg: color-mix(in oklab, var(--color-gray-50) 60%, transparent); /* chat canvas wash: lifts solid blocks off the page */
     /* Solid data-block tier: proposal cards and rendered read-tool blocks. Kept
        deliberately distinct from the translucent card/pill tier above, and named
        so the six partials that use it can be retuned in one place. */
     --surface-block-bg: rgb(255 255 255);                 /* white */
     --surface-block-border: var(--border-default);
     --surface-elevated-bg: rgb(255 255 255);              /* interactive/floating layer: composer, dock, menus, dialogs */
-    --surface-shell-bg: rgb(249 250 251 / 0.6);           /* gray-50/60 */
-    --surface-shell-divider: var(--border-subtle);
-    --surface-input-bg: rgb(249 250 251 / 0.8);           /* gray-50/80 */
+    --surface-input-bg: var(--surface-card-bg);
     --surface-input-border: var(--border-default);
     --surface-sidebar-bg: rgb(251 251 251);               /* a step lighter than zinc-50 */
     --surface-sidebar-hover-bg: rgb(9 9 11 / 0.025);      /* zinc-950/2.5 */
     --surface-sidebar-active-bg: rgb(9 9 11 / 0.04);      /* zinc-950/4 */
-    --surface-row-hover-bg: rgb(249 250 251);             /* gray-50: a list row or a clickable item */
-    --surface-control-hover-bg: rgb(243 244 246);         /* gray-100: an icon button or a text link */
-    --surface-table-head-bg: var(--gray-50);               /* a table head, and the row tint a pinned cell repeats */
+    --surface-row-hover-bg: var(--color-gray-50);         /* a list row or a clickable item */
+    --surface-control-hover-bg: var(--color-gray-100);    /* an icon button or a text link */
+    --surface-table-head-bg: var(--color-gray-50);        /* every table head, panel and chat, and the row tint a pinned cell repeats */
     --enriched: color-mix(in oklab, var(--primary-500) 6%, transparent); /* a table cell that enrichment or AI filled */
 
     --shadow-card: 0 1px 2px rgb(9 9 11 / 0.05), 0 4px 12px -2px rgb(9 9 11 / 0.04);
@@ -118,17 +116,15 @@
     --surface-block-bg: color-mix(in oklab, var(--color-gray-900), white 2.5%);
     --surface-block-border: var(--border-default);
     --surface-elevated-bg: color-mix(in oklab, var(--color-gray-900), white 5%);
-    --surface-card-border: rgb(255 255 255 / 0.08);
-    --surface-shell-bg: rgb(255 255 255 / 0.015);
-    --surface-shell-divider: var(--border-subtle);
-    --surface-input-bg: rgb(255 255 255 / 0.03);
+    --surface-card-border: var(--border-default);
+    --surface-input-bg: var(--surface-card-bg);
     --surface-input-border: var(--border-default);
     --surface-sidebar-bg: rgb(9 9 11);                     /* zinc-950 */
     --surface-sidebar-hover-bg: rgb(255 255 255 / 0.05);
     --surface-sidebar-active-bg: rgb(255 255 255 / 0.1);
     --surface-row-hover-bg: rgb(255 255 255 / 0.05);
     --surface-control-hover-bg: rgb(255 255 255 / 0.1);
-    --surface-table-head-bg: color-mix(in oklab, var(--gray-900), white 5%);
+    --surface-table-head-bg: color-mix(in oklab, var(--color-gray-900), white 5%);
     --enriched: color-mix(in oklab, var(--primary-400) 10%, transparent);
 
     --shadow-card: 0 1px 2px rgb(0 0 0 / 0.35), 0 6px 16px -4px rgb(0 0 0 / 0.3);
