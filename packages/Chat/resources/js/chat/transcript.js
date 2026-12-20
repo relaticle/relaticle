@@ -1753,11 +1753,12 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
 
     batchLine(action, items) {
         const receipt = this.proposalTexts.receipts[action.entity_type] ?? {};
-        const operation = action.operation;
+        const moved = action.operation === 'update' && !!action.moved_to;
         const done = items.filter((_, index) => !this.isSkipped(action, index));
-        const skipped = items.length - done.length;
-        const forms = operation === 'update' && action.moved_to ? receipt.moved : (receipt.batch?.[operation] ?? { one: ':count', other: ':count' });
-        const text = (skipped > 0
+        const names = done.map((item) => this.itemName(item, action));
+        const leftOutNames = items.filter((_, index) => this.isSkipped(action, index)).map((item) => this.itemName(item, action));
+        const forms = moved ? receipt.moved : (receipt.batch?.[action.operation] ?? { one: ':count', other: ':count' });
+        const label = (leftOutNames.length > 0
             ? forms.other.replace(':count', () => this.proposalTexts.partOf.replace(':done', done.length).replace(':total', items.length))
             : this.plural(forms, done.length)).replace(':value', () => action.moved_to);
 
@@ -1767,27 +1768,11 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
             if (group) groups.set(group, (groups.get(group) ?? 0) + 1);
         });
 
-        const sharedChanges = operation === 'update' ? this.sharedDetailFields(action).map((entry) => entry.field) : [];
-        let names;
-
-        if (operation === 'update' && action.moved_to) {
-            names = action.moved_total ?? '';
-        } else if (groups.size > 0) {
-            names = groups.size === 1 && [...groups.values()][0] === done.length
-                ? this.proposalTexts.groupCount.replace(':count', () => this.namesMeta(done.map((item) => this.itemName(item, action)))).replace(':group', () => [...groups.keys()][0])
-                : [...groups].map(([group, count]) => this.proposalTexts.groupCount.replace(':count', count).replace(':group', () => group)).join(', ');
-        } else if (sharedChanges.length > 0) {
-            names = this.changeSummary(sharedChanges, action);
-        } else {
-            names = this.namesMeta(done.map((item) => this.itemName(item, action)));
-        }
-
-        // A left-out row is named first, so truncation never leaves it reading as written; a move, a group or a shared change still follows.
-        const namesRecords = !(operation === 'update' && action.moved_to) && groups.size === 0 && sharedChanges.length === 0;
-        const leftOutNames = items.filter((_, index) => this.isSkipped(action, index)).map((item) => this.itemName(item, action));
-        const meta = leftOutNames.length > 0
-            ? [this.proposalTexts.leftOutRecords.replace(':items', () => this.namesMeta(leftOutNames)), namesRecords ? '' : names].filter(Boolean).join(' · ')
-            : names;
+        const groupNames = groups.size === 1 && [...groups.values()][0] === done.length
+            ? this.proposalTexts.groupCount.replace(':count', () => this.namesMeta(names)).replace(':group', () => [...groups.keys()][0])
+            : [...groups].map(([group, count]) => this.proposalTexts.groupCount.replace(':count', count).replace(':group', () => group)).join(', ');
+        const sharedChange = action.operation === 'update' ? this.changeSummary(this.sharedDetailFields(action).map((entry) => entry.field), action) : '';
+        const summary = moved ? (action.moved_total ?? '') : (groupNames || sharedChange);
 
         return {
             key: `${action.pending_action_id}:step`,
@@ -1797,10 +1782,15 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
             verb: '',
             fixed: true,
             chip: null,
-            label: text,
-            meta,
+            label,
+            // A left-out row is named first, so truncation never leaves it reading as written; a move, a group or a shared change still follows.
+            meta: [
+                leftOutNames.length > 0 ? this.proposalTexts.leftOutRecords.replace(':items', () => this.namesMeta(leftOutNames)) : '',
+                summary || (moved || leftOutNames.length > 0 ? '' : this.namesMeta(names)),
+            ].filter(Boolean).join(' · '),
         };
     },
+
 
     namesMeta(names) {
         return this.truncateList(names.filter(Boolean), 2).join(', ');
