@@ -64,6 +64,12 @@ final class ReviewStep extends Component
     #[Locked]
     public int $rowRevision = 0;
 
+    #[Computed]
+    public function importerTimezone(): string
+    {
+        return $this->import()->user?->effectiveTimezone() ?? (string) config('app.timezone');
+    }
+
     private function selectedColumnJsonPath(): string
     {
         return "$.{$this->selectedColumn->source}";

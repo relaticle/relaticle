@@ -605,6 +605,37 @@ it('infers the entity link matcher from sample values when the header gives no h
     'company link holding plain names stays on id' => [ImportEntityType::People, 'Company', 'Harbor Lane Logistics', 'company', 'id'],
 ]);
 
+it('auto-maps datetime headers that carry an IANA timezone suffix', function (string $header): void {
+    $this->import->update(['entity_type' => ImportEntityType::Task]);
+
+    createStoreWithHeaders($this, ['Title', $header], [
+        ['Title' => 'Follow up', $header => '2026-08-19 08:30:00'],
+    ]);
+
+    $columns = Livewire::test(MappingStep::class, [
+        'storeId' => $this->store->id(),
+        'entityType' => ImportEntityType::Task,
+    ])->get('columns');
+
+    expect($columns)->toHaveKey($header)
+        ->and($columns[$header]['target'])->toBe('custom_attributes_due_date');
+})->with(['Due Date (Asia/Yerevan)', 'Due Date AsiaYerevan', 'Due Date (UTC)', 'Due Date UTC']);
+
+it('does not strip non-timezone parenthetical suffixes when auto-mapping headers', function (string $header): void {
+    $this->import->update(['entity_type' => ImportEntityType::Opportunity]);
+
+    createStoreWithHeaders($this, ['Name', $header], [
+        ['Name' => 'Renewal', $header => '12000'],
+    ]);
+
+    $columns = Livewire::test(MappingStep::class, [
+        'storeId' => $this->store->id(),
+        'entityType' => ImportEntityType::Opportunity,
+    ])->get('columns');
+
+    expect($columns)->not->toHaveKey($header);
+})->with(['Amount (USD)', 'Amount USD']);
+
 describe('on a remote store disk', function (): void {
     beforeEach(function (): void {
         ImportStore::delete($this->store->id());

@@ -22,6 +22,10 @@ return [
         'tasks_count' => 'Number of Tasks',
         'person_name' => 'Name',
         'title' => 'Title',
+        'companies' => 'Companies',
+        'people' => 'People',
+        'opportunity_id' => 'Opportunity ID',
+        'assignee_email' => 'Assignee Email',
     ],
 
     'notifications' => [
