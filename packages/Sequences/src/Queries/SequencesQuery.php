@@ -19,11 +19,12 @@ use Relaticle\Sequences\Data\Step;
 use Relaticle\Sequences\Data\Variable;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\Sequence;
+use Relaticle\Sequences\Models\SequenceSignal;
 use Relaticle\Sequences\Models\SequenceVersion;
 
 final readonly class SequencesQuery
 {
-    public function __construct(private EnrollmentPreviewQuery $previews, private VariableValuesQuery $variables) {}
+    public function __construct(private EnrollmentPreviewQuery $previews, private VariableValuesQuery $variables, private StageOptionsQuery $stages) {}
 
     /**
      * @return array{data: list<array<string, mixed>>, total?: int, from?: int, page?: int, has_more?: bool}
@@ -40,6 +41,8 @@ final readonly class SequencesQuery
             SequenceOperation::GET => ['data' => [[
                 ...$this->sequence($this->find($user, (string) $input['sequence_id']), detail: true),
                 'variables' => array_values(array_map(static fn (Variable $variable): array => $variable->toArray(), $this->variables->catalog($user->currentWorkspace))),
+                'exit_stage_options' => collect($this->stages->names($user->currentWorkspace))
+                    ->map(static fn (string $name, string $id): array => ['id' => $id, 'name' => $name])->values()->all(),
             ]]],
             SequenceOperation::PREVIEW => ['data' => $request->each(
                 is_array($input['records']) ? $input['records'] : [],
@@ -103,7 +106,21 @@ final readonly class SequencesQuery
             'planned_at' => $run->steps->firstWhere('step_id', $step->id)?->planned_at?->toIso8601String(),
             'message' => isset($prepared['revision']) ? Arr::only($prepared, ['subject', 'body', 'prepared_at']) : null,
             'hold' => $hold instanceof PreparedStep ? ['changes' => $hold->changeTexts(), 'reasons' => $hold->reasonTexts()] : null,
+            'match' => $this->match($row),
         ];
+    }
+
+    /** @return array{kind: string, reason: ?string}|null */
+    private function match(Enrollment $row): ?array
+    {
+        $id = $row->pendingSignal();
+        $signal = $id === null ? null : SequenceSignal::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $row->workspace_id)->find($id);
+
+        return $signal ? [
+            'kind' => $signal->kind,
+            'reason' => $row->run->events()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $row->workspace_id)
+                ->where('event_key', "signal:$id")->value('detail'),
+        ] : null;
     }
 
     /**

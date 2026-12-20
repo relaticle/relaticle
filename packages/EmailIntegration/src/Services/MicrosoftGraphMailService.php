@@ -164,6 +164,10 @@ final class MicrosoftGraphMailService implements MailServiceInterface
             attachments: $this->mapInboundAttachments($message['attachments'] ?? []),
             reconciliationMessageId: $this->reconciliationMessageId($message),
             isBulkMail: ! $isOutbound && $this->hasBulkMailHeaders($message),
+            automatic: $isOutbound ? null : FetchedEmailData::automaticFrom(
+                array_change_key_case(array_column($message['internetMessageHeaders'] ?? [], 'value', 'name')),
+                (string) ($message['from']['emailAddress']['address'] ?? ''),
+            ),
         );
     }
 

@@ -1,6 +1,6 @@
 @php($version = $sequence->publishedVersion)
 
-<div x-ref="header" class="sticky top-0 z-20 shrink-0 border-b border-gray-200/60 bg-white dark:border-white/10 dark:bg-gray-900">
+<div x-ref="header" class="sticky top-0 z-20 shrink-0 max-sm:top-(--topbar-height) border-b border-gray-200/60 bg-white dark:border-white/10 dark:bg-gray-900">
     <div class="flex min-h-(--topbar-height) flex-wrap items-center gap-x-3 px-3 lg:px-6">
         <div class="fi-record-pane min-w-0 max-w-full">
             <x-filament::tabs class="border-none! px-0!" :label="__('sequences::sequences.title')">

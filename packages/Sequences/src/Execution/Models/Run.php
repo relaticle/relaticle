@@ -11,11 +11,15 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Date;
 use Relaticle\Sequences\Models\Concerns\ScopedToWorkspace;
 
-/** @property CarbonImmutable|null $wake_at */
+/**
+ * @property CarbonImmutable|null $wake_at
+ * @property array{state: string, wake_at: ?string, expected_event: ?string, attempts: int}|null $suspended
+ */
 #[Table('sequence_runs')]
-#[Fillable(['workspace_id', 'version_id', 'state', 'step_id', 'wake_at', 'expected_event', 'attempts'])]
+#[Fillable(['workspace_id', 'version_id', 'state', 'step_id', 'wake_at', 'expected_event', 'attempts', 'suspended'])]
 final class Run extends Model
 {
     use ScopedToWorkspace;
@@ -31,7 +35,27 @@ final class Run extends Model
     {
         $this->update([
             'state' => $state, 'step_id' => $stepId ?? $this->step_id,
-            'wake_at' => $wakeAt, 'expected_event' => $expectedEvent, 'attempts' => 0,
+            'wake_at' => $wakeAt, 'expected_event' => $expectedEvent, 'attempts' => 0, 'suspended' => null,
+        ]);
+    }
+
+    public function suspend(string $expectedEvent): void
+    {
+        $this->update([
+            'suspended' => $this->suspended ?? [
+                'state' => $this->state, 'wake_at' => $this->wake_at?->toIso8601String(),
+                'expected_event' => $this->expected_event, 'attempts' => $this->attempts,
+            ],
+            'state' => 'paused', 'wake_at' => null, 'expected_event' => $expectedEvent, 'attempts' => 0,
+        ]);
+    }
+
+    public function restore(): void
+    {
+        $prior = $this->suspended ?? ['state' => 'paused', 'wake_at' => null, 'expected_event' => null, 'attempts' => 0];
+        $this->update([
+            'state' => $prior['state'], 'wake_at' => $prior['wake_at'] === null ? null : Date::parse($prior['wake_at'])->utc(),
+            'expected_event' => $prior['expected_event'], 'attempts' => $prior['attempts'], 'suspended' => null,
         ]);
     }
 
@@ -46,7 +70,7 @@ final class Run extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['wake_at' => 'immutable_datetime'];
+        return ['wake_at' => 'immutable_datetime', 'suspended' => 'array'];
     }
 
     /** @return HasMany<StepRun, $this> */

@@ -11,6 +11,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Relaticle\EmailIntegration\Services\HtmlSanitizerService;
+use Relaticle\Sequences\Queries\StageOptionsQuery;
 use Relaticle\Sequences\Queries\VariableValuesQuery;
 use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Attributes\MapName;
@@ -23,6 +24,7 @@ final class Definition extends Data
     /**
      * @param  list<Step>  $steps
      * @param  list<int>  $days
+     * @param  list<string>  $exitStages
      */
     public function __construct(
         #[DataCollectionOf(Step::class)]
@@ -31,6 +33,8 @@ final class Definition extends Data
         public readonly string $startsAt = '09:00',
         public readonly string $endsAt = '17:00',
         public readonly string $timezone = 'UTC',
+        public readonly bool $exitOnMeeting = false,
+        public readonly array $exitStages = [],
     ) {}
 
     /** @param array<string, mixed> $input */
@@ -40,6 +44,7 @@ final class Definition extends Data
         $assigned = array_filter(array_column($steps, 'assignee_id'), is_string(...));
         $members = $assigned === [] ? [] : User::query()->memberOf($workspace)->whereKey($assigned)->modelKeys();
         $last = count($steps) - 1;
+        $stages = blank($input['exit_stages'] ?? null) ? [] : array_keys(resolve(StageOptionsQuery::class)->names($workspace));
 
         $validator = Validator::make($input, [
             'steps' => [$publishing ? 'required' : 'present', 'array', 'list'],
@@ -61,17 +66,10 @@ final class Definition extends Data
             'starts_at' => ['required', 'date_format:H:i'],
             'ends_at' => ['required', 'date_format:H:i', 'after:starts_at'],
             'timezone' => ['required', 'timezone'],
-        ], [
-            'steps.required' => __('sequences::editor.empty'),
-            'steps.*.policy.not_in' => __('sequences::editor.last_expiry'),
-            'steps.*.assignee_id.in' => __('sequences::editor.invalid_member'),
-            'steps.*.title.required' => __('sequences::editor.invalid_title'),
-            'steps.*.gap.*' => __('sequences::editor.invalid_gap'),
-            'steps.*.subject.*' => __('sequences::variables.invalid_subject'),
-            'steps.*.body.*' => __('sequences::variables.invalid_body'),
-            'days.required' => __('sequences::editor.invalid_days'),
-            'ends_at.after' => __('sequences::editor.invalid_hours'),
-        ]);
+            'exit_on_meeting' => ['boolean'],
+            'exit_stages' => ['array', 'list'],
+            'exit_stages.*' => ['required', 'string', 'distinct', Rule::in($stages)],
+        ], self::messages());
 
         // The explicit rule must merge after wildcard expansion to keep the policy allowlist and list order.
         if ($last >= 0) {
@@ -88,9 +86,28 @@ final class Definition extends Data
 
         $data['days'] = array_map(intval(...), $data['days']);
         sort($data['days']);
+        $data['exit_on_meeting'] = (bool) ($data['exit_on_meeting'] ?? false);
+        $data['exit_stages'] = array_values($data['exit_stages'] ?? []);
         $data['steps'] = self::personalized($data['steps'] ?? [], $workspace);
 
         return self::from($data);
+    }
+
+    /** @return array<string, string> */
+    private static function messages(): array
+    {
+        return [
+            'steps.required' => __('sequences::editor.empty'),
+            'steps.*.policy.not_in' => __('sequences::editor.last_expiry'),
+            'steps.*.assignee_id.in' => __('sequences::editor.invalid_member'),
+            'steps.*.title.required' => __('sequences::editor.invalid_title'),
+            'steps.*.gap.*' => __('sequences::editor.invalid_gap'),
+            'steps.*.subject.*' => __('sequences::variables.invalid_subject'),
+            'steps.*.body.*' => __('sequences::variables.invalid_body'),
+            'days.required' => __('sequences::editor.invalid_days'),
+            'ends_at.after' => __('sequences::editor.invalid_hours'),
+            'exit_stages.*' => __('sequences::editor.invalid_stage'),
+        ];
     }
 
     /**

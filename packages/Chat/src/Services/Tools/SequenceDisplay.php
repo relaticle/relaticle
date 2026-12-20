@@ -22,6 +22,7 @@ use Relaticle\Chat\Support\RecordNameResolver;
 use Relaticle\Sequences\Data\SequenceOperation;
 use Relaticle\Sequences\Models\Sequence;
 use Relaticle\Sequences\Queries\SequencesQuery;
+use Relaticle\Sequences\Queries\StageOptionsQuery;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 final readonly class SequenceDisplay
@@ -31,6 +32,7 @@ final readonly class SequenceDisplay
     public function __construct(
         private SequencesQuery $query,
         private RecordNameResolver $names,
+        private StageOptionsQuery $stages,
     ) {}
 
     /**
@@ -136,6 +138,7 @@ final readonly class SequenceDisplay
                 ),
                 [...$this->stepsRow($user, $draft), 'type' => 'badges'],
                 ['label' => __('sequences::editor.schedule'), 'value' => $this->schedule($draft), 'type' => 'text'],
+                ['label' => __('sequences::editor.exits'), 'value' => $this->exits($user, $draft), 'type' => 'text'],
             ],
         ];
     }
@@ -186,6 +189,7 @@ final readonly class SequenceDisplay
             $this->stepsRow($user, $draft),
             ...$this->noteRows($draft),
             ['label' => __('sequences::editor.schedule'), 'value' => $this->schedule($draft)],
+            ['label' => __('sequences::editor.exits'), 'value' => $this->exits($user, $draft)],
         ], $row);
     }
 
@@ -217,12 +221,16 @@ final readonly class SequenceDisplay
 
         $sequence = $this->query->find($user, $id);
 
+        $deleted = array_diff($sequence->draft->exitStages, array_keys($this->stages->names($user->currentWorkspace)));
+
         return $this->blocked($user, $sequence, $row)
             ?? ($sequence->draft->steps === [] ? (string) __('sequences::editor.empty') : null)
+            ?? ($deleted === [] ? null : (string) __('sequences::editor.invalid_stage', ['input' => implode(', ', $deleted)]))
             ?? $this->card(ProposalEntity::SequencePublication, $sequence->name, [
                 ['label' => __('sequences::enroll.sequence'), 'value' => $sequence->name],
                 $this->stepsRow($user, $sequence->draft->toArray()),
                 ...$this->noteRows($sequence->draft->toArray()),
+                ['label' => __('sequences::editor.exits'), 'value' => $this->exits($user, $sequence->draft->toArray())],
                 ...$enrollment,
             ], $row);
     }
@@ -380,13 +388,15 @@ final readonly class SequenceDisplay
         }
 
         $name = $this->text($run['target'] ?? null);
+        $check = $command === 'resumed' && is_array($run['match'] ?? null) ? $this->text($run['match']['kind'] ?? null) : null;
 
         return $this->card(ProposalEntity::SequenceRunUpdate, $name, array_values(array_filter([
             ['label' => __('Record'), 'value' => $name],
             ['label' => __('sequences::enroll.sequence'), 'value' => $this->text($run['name'] ?? null)],
             ['label' => __('sequences::progress.current'), 'value' => $this->text(is_array($run['step'] ?? null) ? ($run['step']['title'] ?? null) : null)],
             ['label' => __('sequences::sequences.status'), 'value' => __("sequences::work.{$command}")],
-            is_string($row['at'] ?? null) ? ['label' => __('When'), 'value' => $this->date($user, $row['at'])] : null,
+            $check === null ? null : ['label' => __("sequences::progress.match_$check"), 'value' => __('sequences::progress.match_dismissed')],
+            is_string($row['at'] ?? null) && $check === null ? ['label' => __('When'), 'value' => $this->date($user, $row['at'])] : null,
             is_string($row['reason'] ?? null) ? ['label' => __('sequences::work.reason'), 'value' => $row['reason']] : null,
             is_string($assignee) ? ['label' => __('sequences::editor.assignee'), 'value' => $assignee] : null,
         ])), $row);
@@ -395,7 +405,11 @@ final readonly class SequenceDisplay
     /** @param  array<string, mixed>  $run */
     private function refusal(User $user, array $run, string $command, bool $hasAssignee): ?string
     {
-        $state = $run['state'] === 'outcome_needed' ? 'open' : $this->text($run['state']);
+        $state = match ($run['state']) {
+            'outcome_needed' => 'open',
+            'match_needed' => 'paused',
+            default => $this->text($run['state']),
+        };
         $outcomes = array_filter(is_array($run['outcomes']) ? $run['outcomes'] : [], is_string(...));
         $allowed = match ($command) {
             'paused' => ['waiting', 'open'],
@@ -407,6 +421,7 @@ final readonly class SequenceDisplay
         return match (true) {
             $user->cannot('create', Task::class), $user->cannot('update', $this->query->find($user, $this->text($run['sequence_id']))) => (string) __('sequences::work.denied'),
             $run['ended'] === true => 'This enrollment has ended, so it takes no update.',
+            $run['state'] === 'match_needed' && ! in_array($command, ['resumed', 'stopped', 'reassigned'], true) => 'This run needs a check: a possible reply or meeting arrived and nobody has confirmed it. The enrollment owner confirms it in the app, on the Recipients tab of the sequence, which ends the run. If it was not one, resume the run and it continues where it was. Until then it takes no outcome and no pause.',
             $run['state'] === 'review_needed' && $command !== 'stopped' => 'The current step is held for review, because a value approved at enrollment changed or is missing. The enrollment owner reviews it in the app, on the Recipients tab of the sequence. Until then the run can only be stopped.',
             $allowed !== null && ! in_array($state, $allowed, true) => "A run can be {$command} only while it is ".implode(' or ', $allowed).". This run is {$state}.",
             ! $hasAssignee => __('sequences::work.member').' Call ListWorkspaceMembersTool for the member ids.',
@@ -547,6 +562,19 @@ final readonly class SequenceDisplay
             implode(', ', $days),
             $this->text($draft['starts_at'] ?? null).' - '.$this->text($draft['ends_at'] ?? null),
             $this->text($draft['timezone'] ?? null),
+        ]));
+    }
+
+    /** @param  array<array-key, mixed>  $draft */
+    private function exits(User $user, array $draft): string
+    {
+        $chosen = array_filter(Arr::wrap($draft['exit_stages'] ?? []), is_string(...));
+        $stages = $chosen === [] ? [] : array_intersect_key($this->stages->names($user->currentWorkspace), array_flip($chosen));
+
+        return implode(' · ', array_filter([
+            __('sequences::editor.exit_reply'),
+            ($draft['exit_on_meeting'] ?? false) === true ? __('sequences::editor.exit_meeting') : null,
+            $stages === [] ? null : __('sequences::editor.exit_stage').': '.implode(', ', $stages),
         ]));
     }
 

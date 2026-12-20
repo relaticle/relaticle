@@ -16,4 +16,9 @@ final class SequenceSettings extends Form
     public string $ends_at;
 
     public string $timezone;
+
+    public bool $exit_on_meeting = false;
+
+    /** @var list<string> */
+    public array $exit_stages = [];
 }

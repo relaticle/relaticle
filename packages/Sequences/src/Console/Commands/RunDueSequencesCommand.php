@@ -8,10 +8,14 @@ use App\Models\Scopes\WorkspaceScope;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
+use Illuminate\Database\Eloquent\Builder;
+use Relaticle\Sequences\Exceptions\SignalStalled;
 use Relaticle\Sequences\Execution\Models\Run;
+use Relaticle\Sequences\Jobs\ProcessSignalJob;
 use Relaticle\Sequences\Jobs\RunDueStepJob;
+use Relaticle\Sequences\Models\SequenceSignal;
 
-#[Description('Dispatch the current step of each due sequence run.')]
+#[Description('Dispatch the current step of each due sequence run and each signal no worker finished.')]
 #[Signature('sequences:run-due')]
 final class RunDueSequencesCommand extends Command
 {
@@ -24,6 +28,25 @@ final class RunDueSequencesCommand extends Command
             dispatch(new RunDueStepJob($run->workspace_id, $run->id, $run->step_id))->afterCommit();
         }
 
+        $signals = SequenceSignal::query()->withoutGlobalScope(WorkspaceScope::class)->whereNull('processed_at')->where('created_at', '<=', now()->subMinute())
+            ->where(static fn (Builder $query): Builder => $query->where('attempts', '<=', SequenceSignal::MAX_ATTEMPTS)->orWhere('attempted_at', '<=', now()->subHour()))
+            ->select(['workspace_id', 'id', 'kind', 'attempts'])->lazyById(100);
+
+        foreach ($signals as $signal) {
+            $this->reportStalled($signal);
+            ProcessSignalJob::push($signal->workspace_id, $signal->id);
+        }
+
         return self::SUCCESS;
+    }
+
+    private function reportStalled(SequenceSignal $signal): void
+    {
+        $unprocessed = SequenceSignal::query()->withoutGlobalScope(WorkspaceScope::class)->whereKey($signal->id)->whereNull('processed_at');
+        if ((clone $unprocessed)->where('attempts', SequenceSignal::MAX_ATTEMPTS)->increment('attempts', 1, ['attempted_at' => now()]) === 1) {
+            report(SignalStalled::after($signal->id, $signal->kind, SequenceSignal::MAX_ATTEMPTS));
+        } elseif ($signal->attempts > SequenceSignal::MAX_ATTEMPTS) {
+            $unprocessed->update(['attempted_at' => now()]);
+        }
     }
 }

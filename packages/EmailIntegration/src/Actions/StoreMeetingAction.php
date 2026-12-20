@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Relaticle\EmailIntegration\Data\NormalizedMeetingPayload;
 use Relaticle\EmailIntegration\Enums\AttendeeResponseStatus;
 use Relaticle\EmailIntegration\Enums\CalendarEventStatus;
+use Relaticle\EmailIntegration\Events\MeetingStored;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Meeting;
 use Relaticle\EmailIntegration\Services\MailboxSyncTracker;
@@ -85,7 +86,7 @@ final readonly class StoreMeetingAction
                     ->log('meeting.created');
             }
 
-            return $meeting;
+            return tap($meeting, static fn (Meeting $meeting): mixed => event(new MeetingStored($meeting, $account, $isNewMeeting)));
         });
 
         if ($isNewMeeting) {

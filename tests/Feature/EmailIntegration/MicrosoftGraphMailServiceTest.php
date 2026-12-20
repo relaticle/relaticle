@@ -633,6 +633,23 @@ it('marks received mail with a bulk header as bulk mail', function (array $heade
     'no headers' => [[], false],
 ]);
 
+it('marks an automatic answer and a delivery report on received mail', function (array $headers, string $from, ?string $automatic): void {
+    Http::fake([
+        ...graphWellKnownFolderFakes(),
+        'https://graph.microsoft.com/v1.0/me/messages/MSG1*' => Http::response(graphMessagePayload([
+            'internetMessageHeaders' => $headers,
+            'from' => ['emailAddress' => ['address' => $from, 'name' => null]],
+        ])),
+    ]);
+
+    expect(resolve(MicrosoftGraphServiceFactory::class)->make(makeAzureAccount())->fetchMessage('MSG1')->automatic)->toBe($automatic);
+})->with([
+    'an out-of-office note' => [[['name' => 'Auto-Submitted', 'value' => 'auto-replied']], 'lee@northwind.test', 'reply'],
+    'a delivery report' => [[['name' => 'Content-Type', 'value' => 'multipart/report; report-type=delivery-status']], 'lee@northwind.test', 'report'],
+    'a postmaster notice' => [[], 'postmaster@northwind.test', 'report'],
+    'a person' => [[['name' => 'Auto-Submitted', 'value' => 'no']], 'lee@northwind.test', null],
+]);
+
 it('never marks mail the mailbox sent as bulk mail', function (): void {
     Http::fake([
         ...graphWellKnownFolderFakes([

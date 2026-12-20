@@ -52,6 +52,8 @@ final readonly class SequenceController
     #[BodyParam('records[].starts_at', 'string', 'Start of the working hours, as HH:mm.', required: false, example: '09:00')]
     #[BodyParam('records[].ends_at', 'string', 'End of the working hours, as HH:mm.', required: false, example: '17:00')]
     #[BodyParam('records[].timezone', 'string', required: false, example: 'Europe/Berlin')]
+    #[BodyParam('records[].exit_on_meeting', 'boolean', 'End a run when a new meeting with its recipient is confirmed on the calendar of the run owner. Needs a connected calendar.', required: false, example: false)]
+    #[BodyParam('records[].exit_stages', 'string[]', 'Opportunity stage option ids. A run that follows an opportunity ends when the opportunity moves to one of them. A sequence read lists the choices under exit_stage_options.', required: false)]
     public function store(Request $request): array
     {
         return $this->write($request, SequenceOperation::SAVE);

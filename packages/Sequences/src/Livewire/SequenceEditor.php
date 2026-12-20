@@ -20,6 +20,7 @@ use Relaticle\Sequences\Actions\SaveSequence;
 use Relaticle\Sequences\Actions\SetSequenceEnabled;
 use Relaticle\Sequences\Data\Step;
 use Relaticle\Sequences\Models\Sequence;
+use Relaticle\Sequences\Queries\StageOptionsQuery;
 use Relaticle\Sequences\Queries\VariableValuesQuery;
 use Throwable;
 
@@ -66,11 +67,12 @@ final class SequenceEditor extends Component
         $this->resetValidation();
         $this->revision = $sequence->revision;
         $this->settings->fill($sequence->draft->toArray());
+        $this->settings->exit_stages = array_values(array_intersect($sequence->draft->exitStages, array_keys($this->stages())));
         $this->steps = array_column($sequence->draft->toArray()['steps'], null, 'id');
         $this->order = array_keys($this->steps);
         $this->undo = null;
         $this->conflictRevision = null;
-        $this->changed = false;
+        $this->changed = $this->settings->exit_stages !== $sequence->draft->exitStages;
     }
 
     public function updatingSteps(mixed $value, ?string $key): void
@@ -204,6 +206,8 @@ final class SequenceEditor extends Component
             'sequence' => $this->sequence(),
             'members' => User::query()->memberOf($user->currentWorkspace)->orderBy('name')->pluck('name', 'id'),
             'variables' => resolve(VariableValuesQuery::class)->catalog($user->currentWorkspace),
+            'stages' => $this->stages(),
+            'synced' => EmailIntegrationServiceProvider::enabled(),
             'templates' => EmailIntegrationServiceProvider::enabled()
                 ? EmailTemplate::query()->where('workspace_id', $user->currentWorkspace->id)
                     ->where(static fn (Builder $query): Builder => $query->where('is_shared', true)->orWhere('created_by', $user->id))
@@ -251,6 +255,12 @@ final class SequenceEditor extends Component
         abort_if($index === false, 422);
 
         return $index;
+    }
+
+    /** @return array<string, string> */
+    private function stages(): array
+    {
+        return resolve(StageOptionsQuery::class)->names($this->user()->currentWorkspace);
     }
 
     private function sequence(): Sequence

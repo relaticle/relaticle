@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Observers;
 
 use App\Actions\CustomAttributes\EnsureTagOptionsExist;
+use App\Events\CustomAttributeValuesChanged;
 use App\Models\CustomAttributeValue;
 use App\Support\ActivityLog\CustomAttributeChangeLog;
 use App\Support\Media\UploadClaims;
@@ -53,7 +54,7 @@ final readonly class CustomAttributeValueObserver
             return;
         }
 
-        $this->log($value, old: null);
+        $this->changed($value, old: null);
     }
 
     public function updated(CustomAttributeValue $value): void
@@ -68,7 +69,7 @@ final readonly class CustomAttributeValueObserver
             return;
         }
 
-        $this->log($value, $value->getOriginal($column));
+        $this->changed($value, $value->getOriginal($column));
     }
 
     // LogLinkChangeListener logs a link field for both records. A value row left on one is
@@ -78,8 +79,11 @@ final readonly class CustomAttributeValueObserver
         return $value->customAttribute->relationshipDefinition() !== null;
     }
 
-    private function log(CustomAttributeValue $value, mixed $old): void
+    private function changed(CustomAttributeValue $value, mixed $old): void
     {
+        event(new CustomAttributeValuesChanged([
+            ['field' => $value->customAttribute, 'entity_id' => (string) $value->entity_id, 'old' => $old, 'new' => $value->getValue()],
+        ]));
         $entity = $value->ownRecord();
 
         if (! $entity instanceof Model) {

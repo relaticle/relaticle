@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Relaticle\EmailIntegration\Data\FetchedEmailData;
 use Relaticle\EmailIntegration\Enums\EmailStatus;
+use Relaticle\EmailIntegration\Events\EmailStored;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailAttachment;
@@ -145,7 +146,7 @@ final readonly class StoreEmailAction
 
                 resolve(LinkEmailAction::class)->execute($email);
 
-                return $email;
+                return tap($email, static fn (Email $email): mixed => event(new EmailStored($email, $data)));
             });
 
             $this->bumpInitialImportProgress($connectedAccount);

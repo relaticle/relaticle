@@ -162,6 +162,10 @@ final readonly class GmailService implements MailServiceInterface
             attachments: $attachments,
             providerCategory: in_array('CATEGORY_PERSONAL', $labelIds, true) ? EmailCategory::Personal : null,
             isBulkMail: $this->isBulkCategory($labelIds) && ! $this->isRelayedForAnotherSender($participants, $headers),
+            automatic: FetchedEmailData::automaticFrom(
+                $headers->map(fn (MessagePartHeader $header): string => (string) $header->getValue())->all(),
+                collect($participants)->firstWhere('role', EmailParticipantRole::FROM->value)['email_address'] ?? '',
+            ),
         );
     }
 

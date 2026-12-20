@@ -16,6 +16,8 @@ use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
 use Relaticle\CustomAttributes\Facades\CustomAttributesType;
+use Relaticle\Sequences\Actions\LinkRunMessage;
+use Relaticle\Sequences\Actions\ResolveMatch;
 use Relaticle\Sequences\Actions\ResolveOverlap;
 use Relaticle\Sequences\Actions\RetryReminder;
 use Relaticle\Sequences\Actions\ReviewPreparedStep;
@@ -109,6 +111,23 @@ final class Recipients extends Component
             throw_unless(isset($e->errors()['stale']), $e);
             $this->addError('review', __('sequences::variables.review_stale'));
         }
+        $this->preferred = $id;
+        $this->status = '';
+    }
+
+    public function link(string $id, string $emailId, LinkRunMessage $link): void
+    {
+        abort_unless($this->selected === $id, 409);
+        $this->resetValidation();
+        $link->execute($this->user(), $this->rows()->findOrFail($id), $emailId);
+        $this->preferred = $id;
+    }
+
+    public function confirmMatch(string $id, string $signalId, ResolveMatch $resolve): void
+    {
+        abort_unless($this->selected === $id, 409);
+        $this->resetValidation();
+        $resolve->execute($this->user(), $this->rows()->findOrFail($id), $signalId, (string) Str::ulid());
         $this->preferred = $id;
         $this->status = '';
     }

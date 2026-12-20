@@ -81,7 +81,7 @@ final class StepControls extends Component
             match ($result) {
                 'stopped' => resolve(StopRun::class)->execute($actor, $row, $this->reason, $this->requestId),
                 'paused' => resolve(PauseRun::class)->execute($actor, $row, $this->stepId, $this->reason, $this->requestId, $this->revision),
-                'resumed' => resolve(ResumeRun::class)->execute($actor, $row, $this->stepId, $this->date($row), $this->requestId, $this->revision),
+                'resumed' => resolve(ResumeRun::class)->execute($actor, $row, $this->stepId, $row->pendingSignal() === null ? $this->date($row) : null, $this->requestId, $this->revision),
                 'reassigned' => resolve(ReassignStep::class)->execute($actor, $row, $this->stepId, $this->assignee, $this->requestId, $this->revision),
                 default => resolve(ResolveStep::class)->execute($actor, $row, $this->stepId,
                     new StepOutcome($result, $result === 'skipped' ? null : $this->date($row), $this->revision, $this->taskId), $this->requestId),
@@ -112,7 +112,7 @@ final class StepControls extends Component
 
         return view('sequences::components.resolve-step', [
             'sequence' => $sequence, 'step' => $step, 'state' => $row->run->state, 'zone' => $definition->timezone,
-            'needsOutcome' => $row->progressState() === 'outcome_needed', 'hold' => in_array($hold, Enrollment::HOLDS, true) ? $hold : null,
+            'needsOutcome' => $row->progressState() === 'outcome_needed', 'matchNeeded' => $row->pendingSignal() !== null, 'hold' => in_array($hold, Enrollment::HOLDS, true) ? $hold : null,
             'recipient' => $this->progress ? null : $previews->recipientLabel($actor, $row), 'address' => $row->address,
             'url' => $editable ? EditSequence::getUrl(['sequenceId' => $sequence->id, 'enrollment' => $row->id]) : null,
             'members' => User::query()->memberOf($actor->currentWorkspace)->orderBy('name')->pluck('name', 'id'),

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Relaticle\EmailIntegration\Data;
 
 use Carbon\CarbonInterface;
+use Illuminate\Support\Str;
 use Relaticle\EmailIntegration\Enums\EmailCategory;
 use Relaticle\EmailIntegration\Enums\EmailDirection;
 use Relaticle\EmailIntegration\Enums\EmailFolder;
@@ -40,5 +41,32 @@ final readonly class FetchedEmailData
         public ?EmailCategory $providerCategory = null,
         public ?string $reconciliationMessageId = null,
         public bool $isBulkMail = false,
+        /** @var self::AUTOMATIC_*|null */
+        public ?string $automatic = null,
     ) {}
+
+    public const string AUTOMATIC_REPLY = 'reply';
+
+    public const string AUTOMATIC_REPORT = 'report';
+
+    /**
+     * RFC 3834 marks an automatic answer with Auto-Submitted, and RFC 3464 a delivery report with multipart/report.
+     *
+     * @param  array<string, string>  $headers  keyed by lowercase name
+     * @return self::AUTOMATIC_*|null
+     */
+    public static function automaticFrom(array $headers, string $sender): ?string
+    {
+        $local = Str::lower(Str::before($sender, '@'));
+        if (in_array($local, ['mailer-daemon', 'postmaster'], true) || isset($headers['x-failed-recipients'])
+            || str_contains(Str::lower($headers['content-type'] ?? ''), 'multipart/report')) {
+            return self::AUTOMATIC_REPORT;
+        }
+
+        $submitted = Str::lower(trim(Str::before($headers['auto-submitted'] ?? 'no', ';')));
+        $automatic = $submitted !== 'no' || isset($headers['x-autoreply']) || isset($headers['x-autorespond'])
+            || Str::lower(trim($headers['precedence'] ?? '')) === 'auto_reply';
+
+        return $automatic ? self::AUTOMATIC_REPLY : null;
+    }
 }

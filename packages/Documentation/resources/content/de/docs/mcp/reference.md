@@ -4,7 +4,7 @@ description: Alle Tools des MCP-Servers von Relaticle, die Filtersprache seiner 
 order: 7
 updated: "2026-12-19"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
-source: 6ec4533c19dd
+source: 536eb7325977
 ---
 
 Der MCP-Server von Relaticle bietet {{ fact:mcp.tool_count }} Tools für die Einträge, Follow-up-Sequenzen, E-Mails und Dateien eines Arbeitsbereichs. Die Listen-Tools für Unternehmen, Personen, Verkaufschancen, Aufgaben und Notizen liefern bis zu 25 Einträge pro Seite und nehmen einen JSON-`filter` mit bis zu 20 Bedingungen an.
@@ -60,6 +60,8 @@ Um einen Eintrag aufzunehmen, rufen Sie `preview-enrollment-tool` auf und überg
 `publish-sequence-tool` veröffentlicht den gespeicherten Entwurf und setzt `accept_starts`. Um neue Aufnahmen ein- oder auszuschalten, ohne Entwurfsänderungen zu veröffentlichen, übergeben Sie `publish: false` zusammen mit `accept_starts`.
 
 Ein E-Mail-Schritt kann `subject` und `body` enthalten. Schreiben Sie eine Variable als `{{recipient.first_name}}` oder als `{{recipient.first_name|there}}`, um einen Ersatztext zu verwenden, wenn der Wert leer ist. `get-sequence-tool` listet alle Variablen des Arbeitsbereichs unter `variables` auf. `preview-enrollment-tool` gibt den für jeden Datensatz ausgefüllten Text unter `messages` zurück. Die Werte werden erneut ausgefüllt, wenn ein Schritt fällig ist. Eine Zahl, ein Datum oder eine Auswahl aus der Vorschau ist geschützt: Ändert sich der Wert nach der Aufnahme, meldet der Lauf `review_needed` mit einem `hold`, und die zuständige Person prüft den neuen Wert in der App.
+
+Eine Sequenz kann einen Lauf selbst beenden. `save-sequence-tool` nimmt `exit_on_meeting` und `exit_stages` entgegen, und `get-sequence-tool` listet die wählbaren Phasen unter `exit_stage_options` auf. Eine Antwort auf eine E-Mail, die die zuständige Person mit dem Lauf verknüpft hat, beendet ihn immer. Ein so beendeter Lauf meldet `replied`, `meeting_booked` oder `stage_reached`. Kann eine Antwort oder ein Meeting zu mehr als einem Lauf gehören, oder ist die Antwort automatisch, meldet der Lauf `match_needed` mit einem `match`, und die zuständige Person bestätigt ihn in der App.
 
 ### E-Mail
 

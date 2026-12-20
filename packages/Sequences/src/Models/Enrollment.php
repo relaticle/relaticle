@@ -46,7 +46,11 @@ final class Enrollment extends Model
     /** @var list<string> */
     public const array HOLDS = ['review', 'values'];
 
-    public const string PROGRESS_SQL = "case when sequence_runs.state = 'failed' and exists (select 1 from sequence_run_events"
+    /** @var array<string, string> */
+    public const array EXITS = [SequenceSignal::REPLY => 'replied', SequenceSignal::MEETING => 'meeting_booked', SequenceSignal::STAGE => 'stage_reached'];
+
+    public const string PROGRESS_SQL = "case when sequence_runs.state = 'paused' and sequence_runs.expected_event like 'match:%' then 'match_needed'"
+        ." when sequence_runs.state = 'failed' and exists (select 1 from sequence_run_events"
         ." where sequence_run_events.run_id = sequence_runs.id and sequence_run_events.reason = 'blocked'"
         ." and sequence_runs.expected_event = 'retry:' || sequence_run_events.id"
         ." and split_part(sequence_run_events.event_key, ':', 2) in ('review', 'values')) then 'review_needed' else sequence_runs.state end";
@@ -73,11 +77,33 @@ final class Enrollment extends Model
 
     public function progressState(): string
     {
+        if ($this->pendingSignal() !== null) {
+            return 'match_needed';
+        }
         if ($this->heldStep() instanceof PreparedStep) {
             return 'review_needed';
         }
 
         return $this->run->expected_event === "outcome:{$this->run->step_id}" ? 'outcome_needed' : $this->run->state;
+    }
+
+    public function pendingSignal(): ?string
+    {
+        $expected = (string) $this->run->expected_event;
+
+        return $this->run->state === 'paused' && str_starts_with($expected, 'match:') ? Str::after($expected, 'match:') : null;
+    }
+
+    public function end(string $state): void
+    {
+        $this->run->transition($state);
+        $this->update(['ended_at' => now()]);
+    }
+
+    /** @return HasMany<RunMessage, $this> */
+    public function messages(): HasMany
+    {
+        return $this->hasMany(RunMessage::class, 'run_id', 'run_id');
     }
 
     public function blockReason(): ?string

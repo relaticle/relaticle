@@ -26,7 +26,7 @@
             <p class="wrap-anywhere font-medium">{{ implode(' · ', array_filter([$recipient, $address])) }}</p>
         @endif
         @if ($canAct)
-            <p class="wrap-anywhere">{{ $step->title }} · {{ __('sequences::progress.'.match (true) { $hold !== null => 'blocked_'.$hold, $needsOutcome => 'completed', default => $state }) }}</p>
+            <p class="wrap-anywhere">{{ $step->title }} · {{ __('sequences::progress.'.match (true) { $hold !== null => 'blocked_'.$hold, $needsOutcome => 'completed', $matchNeeded => 'match_needed', default => $state }) }}</p>
         @endif
     @endunless
     @foreach ($pending as $task)
@@ -78,12 +78,14 @@
                     </x-filament::input.select>
                 </x-filament::input.wrapper>
             </label>
-            <label class="min-w-0 flex-auto" x-bind:hidden="['paused','stopped','reassigned','skipped'].includes(choice)">
-                {{ __('sequences::work.'.($state === 'paused' ? 'new_date' : 'attempt')) }} · {{ $zone }}
-                <x-filament::input.wrapper>
-                    <x-filament::input type="datetime-local" data-attempt-date wire:model="date" x-bind:disabled="['paused','stopped','reassigned','skipped'].includes(choice)" x-on:keydown.enter.prevent.stop="$refs.confirm.click()" />
-                </x-filament::input.wrapper>
-            </label>
+            @unless ($matchNeeded)
+                <label class="min-w-0 flex-auto" x-bind:hidden="['paused','stopped','reassigned','skipped'].includes(choice)">
+                    {{ __('sequences::work.'.($state === 'paused' ? 'new_date' : 'attempt')) }} · {{ $zone }}
+                    <x-filament::input.wrapper>
+                        <x-filament::input type="datetime-local" data-attempt-date wire:model="date" x-bind:disabled="['paused','stopped','reassigned','skipped'].includes(choice)" x-on:keydown.enter.prevent.stop="$refs.confirm.click()" />
+                    </x-filament::input.wrapper>
+                </label>
+            @endunless
             <x-filament::button type="button" size="sm" color="gray" x-on:click="cancel()">{{ __('sequences::work.cancel') }}</x-filament::button>
             <x-filament::button type="button" size="sm" data-confirm-step x-ref="confirm" wire:loading.attr="disabled"
                 x-on:click="offline = false; $wire.apply(choice).catch(() => offline = true)">

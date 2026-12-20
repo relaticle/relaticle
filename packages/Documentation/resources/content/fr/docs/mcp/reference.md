@@ -4,7 +4,7 @@ description: Tous les outils du MCP server de Relaticle, le langage de filtre de
 order: 7
 updated: "2026-12-19"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
-source: 6ec4533c19dd
+source: 536eb7325977
 ---
 
 Le MCP server de Relaticle fournit {{ fact:mcp.tool_count }} outils pour les enregistrements, les séquences de suivi, les e-mails et les fichiers d'un espace de travail. Les outils de liste des entreprises, personnes, opportunités, tâches et notes renvoient jusqu'à 25 enregistrements par page et acceptent un `filter` JSON de 20 conditions au plus.
@@ -60,6 +60,8 @@ Pour inscrire un enregistrement, appelez `preview-enrollment-tool` et passez cha
 `publish-sequence-tool` publie le brouillon enregistré et définit `accept_starts`. Pour activer ou désactiver les nouvelles inscriptions sans publier les modifications du brouillon, passez `publish: false` avec `accept_starts`.
 
 Une étape d’e-mail peut contenir `subject` et `body`. Écrivez une variable sous la forme `{{recipient.first_name}}`, ou `{{recipient.first_name|there}}` pour utiliser un texte de remplacement quand la valeur est vide. `get-sequence-tool` liste toutes les variables de l’espace de travail dans `variables`. `preview-enrollment-tool` renvoie le texte rempli pour chaque fiche dans `messages`. Les valeurs sont remplies de nouveau quand une étape arrive à échéance. Un nombre, une date ou un choix affiché dans l’aperçu est protégé : s’il change après l’inscription, l’exécution signale `review_needed` avec un `hold`, et son responsable vérifie la nouvelle valeur dans l’application.
+
+Une séquence peut terminer une exécution d’elle-même. `save-sequence-tool` accepte `exit_on_meeting` et `exit_stages`, et `get-sequence-tool` liste les étapes disponibles dans `exit_stage_options`. Une réponse à un e-mail que son responsable a lié à l’exécution la termine toujours. Une exécution terminée ainsi signale `replied`, `meeting_booked` ou `stage_reached`. Si une réponse ou une réunion peut appartenir à plusieurs exécutions, ou si la réponse est automatique, l’exécution signale `match_needed` avec un `match`, et son responsable la confirme dans l’application.
 
 ### E-mail
 

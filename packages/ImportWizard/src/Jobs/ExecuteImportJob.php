@@ -7,6 +7,7 @@ namespace Relaticle\ImportWizard\Jobs;
 use App\Actions\CustomAttributes\EnsureTagOptionsExist;
 use App\Actions\Task\ChangeTask;
 use App\Enums\CreationSource;
+use App\Events\CustomAttributeValuesChanged;
 use App\Models\ActivityLog\Activity;
 use App\Models\CustomAttribute;
 use App\Models\Task;
@@ -880,6 +881,11 @@ final class ExecuteImportJob implements ShouldQueue
         foreach ($this->pendingCustomAttributeChanges as $change) {
             $changeLog->record($change['entity'], $change['field'], $change['old'], $change['new']);
         }
+
+        event(new CustomAttributeValuesChanged(array_values(array_map(
+            static fn (array $change): array => ['field' => $change['field'], 'entity_id' => (string) $change['entity']->getKey(), 'old' => $change['old'], 'new' => $change['new']],
+            $this->pendingCustomAttributeChanges,
+        ))));
 
         $this->pendingCustomAttributeChanges = [];
     }

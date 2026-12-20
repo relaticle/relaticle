@@ -4,7 +4,7 @@ description: Las herramientas del MCP server de Relaticle, el lenguaje de filtro
 order: 7
 updated: "2026-12-19"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
-source: 6ec4533c19dd
+source: 536eb7325977
 ---
 
 El MCP server de Relaticle ofrece {{ fact:mcp.tool_count }} herramientas para los registros, las secuencias de seguimiento, el correo y los archivos de un espacio de trabajo. Las herramientas de lista de empresas, personas, oportunidades, tareas y notas devuelven hasta 25 registros por página y aceptan un `filter` JSON de hasta 20 condiciones.
@@ -60,6 +60,8 @@ Para inscribir un registro, llame a `preview-enrollment-tool` y pase cada `recor
 `publish-sequence-tool` publica el borrador guardado y establece `accept_starts`. Para activar o desactivar las nuevas inscripciones sin publicar los cambios del borrador, pase `publish: false` junto con `accept_starts`.
 
 Un paso de correo puede llevar `subject` y `body`. Escriba una variable como `{{recipient.first_name}}`, o como `{{recipient.first_name|there}}` para usar un texto alternativo cuando el valor esté vacío. `get-sequence-tool` enumera todas las variables del espacio de trabajo en `variables`. `preview-enrollment-tool` devuelve el texto rellenado para cada registro en `messages`. Los valores se rellenan de nuevo cuando llega el paso. Un número, una fecha o una opción que aparece en la vista previa queda protegido: si cambia después de la inscripción, la ejecución informa `review_needed` con un `hold`, y su responsable revisa el valor nuevo en la aplicación.
+
+Una secuencia puede finalizar una ejecución por sí misma. `save-sequence-tool` acepta `exit_on_meeting` y `exit_stages`, y `get-sequence-tool` enumera las etapas disponibles en `exit_stage_options`. Una respuesta a un correo que su responsable vinculó a la ejecución siempre la finaliza. Una ejecución finalizada así informa `replied`, `meeting_booked` o `stage_reached`. Si una respuesta o una reunión puede pertenecer a más de una ejecución, o la respuesta es automática, la ejecución informa `match_needed` con un `match`, y su responsable la confirma en la aplicación.
 
 ### Correo electrónico
 

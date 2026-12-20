@@ -68,7 +68,7 @@ final readonly class EnrollmentController
     #[BodyParam('records[].revision', 'integer', 'The revision from the run listing.', required: true, example: 2)]
     #[BodyParam('records[].request_id', 'string', 'An idempotency key. A repeat with the same id changes nothing and returns the run as it is now. Use a new id for every new update.', required: true, example: 'log-0001')]
     #[BodyParam('records[].command', 'string', 'sent, reached, no_answer, completed, skipped, paused, resumed, stopped or reassigned.', required: true, example: 'reached')]
-    #[BodyParam('records[].at', 'string', 'ISO 8601 with seconds and offset. Required for sent, reached, no_answer, completed and resumed.', required: false, example: '2027-01-06T10:00:00+00:00')]
+    #[BodyParam('records[].at', 'string', 'ISO 8601 with seconds and offset. Required for sent, reached, no_answer, completed and resumed. Ignored when resumed continues a run in state match_needed, which goes back to where it was.', required: false, example: '2027-01-06T10:00:00+00:00')]
     #[BodyParam('records[].reason', 'string', 'Required for paused and stopped.', required: false)]
     #[BodyParam('records[].assignee_id', 'string', 'Required for reassigned.', required: false)]
     public function update(Request $request): array

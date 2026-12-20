@@ -1,0 +1,45 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Models\User;
+use Illuminate\Support\Str;
+use Laravel\Ai\Tools\Request;
+use Relaticle\Chat\Livewire\Chat\ProposalCard;
+use Relaticle\Chat\Models\PendingAction;
+use Tests\TestCase;
+
+/** @return Closure(string, array<string, mixed>, list<string>=, bool=): array<string, mixed> */
+function sequenceSurface(TestCase $test, User $owner, string $surface): Closure
+{
+    $test->withToken($owner->createToken('Sequences', ['read', 'create', 'update'])->plainTextToken);
+
+    return function (string $tool, array $input, array $shown = [], bool $refused = false) use ($test, $surface): array {
+        if ($surface === 'rest') {
+            [$method, $path] = match ($tool) {
+                'SaveSequence' => ['POST', ''], 'PublishSequence' => ['POST', '/publish'], 'PreviewEnrollment' => ['POST', '/preview'],
+                'EnrollRecords' => ['POST', '/enroll'], 'GetSequence' => ['GET', '/'.$input['sequence_id']], 'ListSequenceRuns' => ['GET', '/runs'],
+            };
+
+            return $test->json($method, '/api/v1/sequences'.$path, $method === 'GET' ? [] : $input)->assertOk()->json($tool === 'GetSequence' ? 'data' : 'data.0');
+        }
+        if ($surface === 'mcp') {
+            return $test->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call',
+                'params' => ['name' => Str::kebab($tool).'-tool', 'arguments' => $input],
+            ])->assertOk()->assertJsonMissingPath('error')->json('result.structuredContent.data.0');
+        }
+        $result = json_decode(resolve("Relaticle\\Chat\\Tools\\Sequences\\{$tool}Tool")->handle(new Request($input)), true, flags: JSON_THROW_ON_ERROR);
+        if ($refused) {
+            return $result;
+        }
+        expect($result)->not->toHaveKey('error');
+        if (! isset($result['pending_action_id'])) {
+            return $result['data'][0];
+        }
+        $card = livewire(ProposalCard::class)->call('setActive', $result['pending_action_id']);
+        array_map($card->assertSee(...), $shown);
+        $card->call('createCurrent')->assertHasNoErrors();
+
+        return PendingAction::findOrFail($result['pending_action_id'])->result_data;
+    };
+}

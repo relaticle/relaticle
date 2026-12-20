@@ -60,6 +60,8 @@ To enroll a record, call `preview-enrollment-tool` and pass each `record` it ret
 
 An email step can carry a `subject` and a `body`. Write a variable as `{{recipient.first_name}}`, or `{{recipient.first_name|there}}` to use a fallback when the value is empty. `get-sequence-tool` lists every variable of the workspace under `variables`. `preview-enrollment-tool` returns the text filled in for each record under `messages`. Values are filled in again when a step is due. A number, date or choice shown in the preview is protected: when it changes after enrollment, the run reports `review_needed` with a `hold`, and its owner reviews the new value in the app.
 
+A sequence can end a run on its own. `save-sequence-tool` takes `exit_on_meeting` and `exit_stages`, and `get-sequence-tool` lists the stage choices under `exit_stage_options`. A reply to an email its owner linked to the run always ends it. A run that ended this way reports `replied`, `meeting_booked` or `stage_reached`. When a reply or a meeting may belong to more than one run, or the reply is automatic, the run reports `match_needed` with a `match`, and its owner confirms it in the app.
+
 ### Email
 
 These tools appear only for a connection that was given email access. The reading tools show the synced email its user may see, at the sharing level the mailbox owner chose, plus the user's own drafts and outbox. The mailbox, draft, send and outbox tools work on the user's own mailboxes and emails.
