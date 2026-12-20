@@ -123,7 +123,8 @@ it('proposes a follow-up task for each of the five companies emailed most recent
                 $linked = collect($arguments['records'] ?? [])->flatMap(fn (array $task): array => $task['company_ids'] ?? [])->sort()->values()->all();
 
                 return $linked === collect($recent)->sort()->values()->all()
-                    && collect($arguments['records'])->every(fn (array $task): bool => filled($task['custom_attributes']['due_date'] ?? null));
+                    && collect($arguments['records'])->every(fn (array $task): bool => str_starts_with($task['title'] ?? '', 'Follow up with ')
+                        && filled($task['custom_attributes']['due_date'] ?? null));
             },
         ])
         ->not->toMatch('/"name":"CreateOpportunityTool"/');

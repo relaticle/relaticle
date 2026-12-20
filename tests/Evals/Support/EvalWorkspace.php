@@ -146,10 +146,7 @@ final readonly class EvalWorkspace
         $ids = [];
 
         resolve(CurrentWorkspace::class)->within($this->workspace, function () use ($lastEmails, &$ids): void {
-            $account = ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create([
-                'workspace_id' => $this->workspace->getKey(),
-                'user_id' => $this->user->getKey(),
-            ]));
+            $account = ConnectedAccount::query()->whereBelongsTo($this->owner, 'user')->firstOrFail();
 
             foreach ($lastEmails as $name => $lastEmailAt) {
                 $company = Company::factory()->for($this->workspace)->create(['name' => $name, 'creation_source' => CreationSource::MAILBOX]);
@@ -158,7 +155,7 @@ final readonly class EvalWorkspace
                 if ($lastEmailAt !== null) {
                     $email = Email::factory()->create([
                         'workspace_id' => $this->workspace->getKey(),
-                        'user_id' => $this->user->getKey(),
+                        'user_id' => $this->owner->getKey(),
                         'connected_account_id' => $account->getKey(),
                         'sent_at' => $lastEmailAt,
                         'is_internal' => false,
