@@ -36,7 +36,6 @@
         values: $wire.$entangle('{{ $wireModel }}'),
         newValue: '',
         activeIndex: 0,
-        popoverStyle: {},
         options: @js([...$options, ...$manualOptions]),
         personIconPath: @js($personIconPath),
         removeLabel: @js($removeLabel),
@@ -89,18 +88,6 @@
 
         get isOpen() {
             return this.matches.length > 0;
-        },
-
-        updatePopover() {
-            const rect = this.$refs.input.getBoundingClientRect();
-            const width = Math.min(320, window.innerWidth - 24);
-            const left = Math.min(Math.max(rect.left, 12), window.innerWidth - width - 12);
-
-            this.popoverStyle = {
-                left: left + 'px',
-                top: rect.bottom + 6 + 'px',
-                width: width + 'px',
-            };
         },
 
         typedEmail(raw = null) {
@@ -252,10 +239,6 @@
             }
         },
     }"
-    x-effect="if (isOpen) updatePopover()"
-    x-on:resize.window="updatePopover()"
-    {{-- Capture: a reply or forward sits in the email's own scroll region, whose scroll never reaches the window. --}}
-    x-on:scroll.window.capture="updatePopover()"
     @if ($wireModel) wire:ignore @endif
     {{ $attributes->whereDoesntStartWith('wire:model')->merge(['class' => 'flex min-h-10 min-w-0 flex-wrap content-start items-center gap-2 py-2']) }}
 >
@@ -276,8 +259,6 @@
         x-ref="input"
         type="text"
         x-model="newValue"
-        x-on:input="updatePopover()"
-        x-on:focus="updatePopover()"
         x-on:keydown="handleKeydown($event)"
         x-on:blur="commit()"
         x-bind:aria-expanded="isOpen"
@@ -292,10 +273,10 @@
             x-show="isOpen"
             x-cloak
             x-on:mousedown.prevent
-            x-bind:style="popoverStyle"
+            x-anchor.bottom-start.offset.6.fixed="$refs.input"
             id="{{ $listboxId }}"
             role="listbox"
-            class="fixed z-50 max-h-72 overflow-y-auto rounded-menu popover-surface py-1 text-sm"
+            class="z-50 max-h-72 w-[min(20rem,calc(100vw-1.5rem))] overflow-y-auto rounded-menu popover-surface py-1 text-sm"
         >
             <template x-for="(chip, index) in matches" :key="chip.type + ':' + chip.id">
                 <button
