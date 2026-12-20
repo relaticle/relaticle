@@ -14,7 +14,6 @@ use App\Queries\FilterErrors;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
@@ -117,16 +116,7 @@ abstract class BaseShowTool extends Tool
         $relationshipMeta = [];
 
         foreach ($boundedIncludes as $relation) {
-            $model->loadMissing([
-                $relation => function (Relation $query): void {
-                    $related = $query->getRelated();
-
-                    $query
-                        ->orderByDesc($related->qualifyColumn('created_at'))
-                        ->orderByDesc($related->qualifyColumn('id'))
-                        ->limit(self::RELATED_RECORD_LIMIT);
-                },
-            ]);
+            $model->loadMissing([$relation => $this->newestFirst(self::RELATED_RECORD_LIMIT)]);
 
             $related = $model->getRelation($relation);
 
