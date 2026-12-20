@@ -53,7 +53,8 @@ Makefile
 !INTEGRATION-EXCEPTION.md
 CLAUDE.md
 
-# Cache and logs
+# Cache, logs, and local OAuth keys
+/storage/oauth-*.key
 /storage/app/*
 !/storage/app/.gitignore
 !/storage/app/public
