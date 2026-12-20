@@ -62,7 +62,7 @@
 </template>
 
 <template x-for="line in receiptLines(action, group)" :key="line.key">
-    <div x-data="{ open: false }" :data-outcome="line.outcome" data-proposal-line>
+    <div x-data="{ open: false }" x-id="['receipt-details']" :data-outcome="line.outcome" data-proposal-line>
         {{-- The whole line is the disclosure when it has values to open, because
              expanding is the safe, reversible read and it deserves the row-sized
              target. The toggle is a real <button> stretched over the row; the
@@ -81,6 +81,7 @@
                     data-proposal-row
                     x-on:click="open = !open"
                     :aria-expanded="open ? 'true' : 'false'"
+                    :aria-controls="$id('receipt-details')"
                     :aria-label="(open ? @js(__('Hide details of :line')) : @js(__('Show details of :line'))).replace(':line', () => [line.verb, line.chip?.label ?? line.label, line.meta].filter(Boolean).join(' '))"
                     class="chat-line-trigger"
                 ></button>
@@ -169,7 +170,7 @@
         </div>
 
         <template x-if="line.expandable">
-            <div x-show="open" x-cloak x-collapse.duration.200ms data-proposal-details class="overflow-hidden pb-1.5 pe-2 ps-[1.375rem]">
+            <div x-show="open" x-cloak x-collapse.duration.200ms :id="$id('receipt-details')" data-proposal-details class="overflow-hidden pb-1.5 pe-2 ps-[1.375rem]">
                 <template x-if="batchItems(action).length === 0">
                     @include('chat::livewire.chat.partials._receipt-values', ['fields' => 'detailFields(action.display?.fields, action)', 'excluded' => 'action.excluded'])
                 </template>

@@ -113,6 +113,7 @@ it('opens the fields from anywhere on the row and reaches the record only from t
                 chipText: chip.textContent.trim(),
                 chipType: chip.dataset.recordType,
                 expanded: row.getAttribute('aria-expanded'),
+                controlsDetails: document.getElementById(row.getAttribute('aria-controls')) === document.querySelector('[data-proposal-details]'),
                 anchorsInsideToggle: row.querySelectorAll('a').length,
                 atSummary: at(rowBox.left + rowBox.width / 2, rowBox.top + rowBox.height / 2),
                 atStatusPill: at(pillBox.left + pillBox.width / 2, pillBox.top + pillBox.height / 2),
@@ -129,6 +130,7 @@ it('opens the fields from anywhere on the row and reaches the record only from t
         ->and($hitTest['chipText'])->toBe('Sam')
         ->and($hitTest['chipType'])->toBe('people')
         ->and($hitTest['expanded'])->toBe('false')
+        ->and($hitTest['controlsDetails'])->toBeTrue()
         ->and($hitTest['anchorsInsideToggle'])->toBe(0)
         ->and($hitTest['atSummary'])->toBe('row')
         ->and($hitTest['atStatusPill'])->toBe('row')
