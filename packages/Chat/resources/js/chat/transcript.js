@@ -1725,7 +1725,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
             items.length === 0 && action.operation === 'update' ? this.changeSummary(this.detailFields(fields, action), compact) : '',
             items.length === 0 && receipt.target ? this.fieldValue(fields, receipt.titleLabels, receipt.titleKey) : '',
             inline,
-            action.operation === 'delete' && name ? this.proposalTexts.deletion : '',
+            action.operation === 'delete' && (name || items.length > 0) ? this.proposalTexts.deletion : '',
         ].filter(Boolean).join(' · ');
 
         return {

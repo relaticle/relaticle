@@ -355,6 +355,32 @@ it('receipts a mixed outcome on lines of one height: a moved batch with a left-o
         ->each->toBe(32);
 });
 
+it('words batch deletes, discarded updates, clears, partial moves and plan names truthfully', function (): void {
+    $user = User::factory()->withWorkspace()->create();
+    $workspace = $user->ownedWorkspaces()->first();
+    $conversationId = (string) Str::uuid7();
+    ChatBrowser::seedConversation($user, $workspace->getKey(), 'truthful receipts', $conversationId);
+
+    $page = ChatBrowser::logIn($user, $workspace->slug, $conversationId)
+        ->assertSourceHas('placeholder="Ask anything..."');
+
+    $page->script(seedReceiptMessages(<<<'JS'
+        (() => {
+            const items = (entity, names, fields = () => []) => names.map((name, index) => ({ name, summary: 'Change ' + entity + ' "' + name + '"', fields: fields(index) }));
+
+            return [
+                message('m1', [step('pa-1', 'rejected', 'company', 'delete', 'Delete company "Acme"', { outcome: 'discarded', fields: [{ label: 'Name', value: 'Acme' }] })]),
+                message('m2', [step('pa-2', 'rejected', 'company', 'delete', 'Delete 2 companies', { outcome: 'discarded', items: items('company', ['Kite', 'Anchor']) })]),
+            ];
+        })()
+    JS));
+
+    expect(receiptLineTexts($page))->toBe([
+        'Discarded | Acme | deletion',
+        'Discarded | 2 companies | Kite, Anchor · deletion',
+    ]);
+});
+
 it('words a discarded, expired and replaced proposal like an applied one, outcome first', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->ownedWorkspaces()->first();
