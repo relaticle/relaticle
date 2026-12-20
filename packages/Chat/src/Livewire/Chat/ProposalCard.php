@@ -36,6 +36,7 @@ use Relaticle\Chat\Services\Tools\ProposalDisplayBuilder;
 use Relaticle\Chat\Services\Tools\ProposalFieldSchemaDescriber;
 use Relaticle\Chat\Services\TurnContinuationService;
 use Relaticle\Chat\Support\ApprovalFailureMessage;
+use Relaticle\Chat\Support\AttributeIcon;
 use Relaticle\Chat\Support\PlanReference;
 use Relaticle\Chat\Support\ProposalConflictNotice;
 use Relaticle\Chat\Support\ProposalLabel;
@@ -807,10 +808,14 @@ final class ProposalCard extends BaseLivewireComponent
     /**
      * @param  list<array{index: int, summary: string, label: string, fields: list<array<string, mixed>>}>  $items
      * @param  array<string, array{row: array<string, mixed>, changeOnly: bool}>  $shared
-     * @return array{items: list<array<string, mixed>>, sharedRows: list<array<string, mixed>>}
+     * @return array{items: list<array<string, mixed>>, sharedRows: list<array<string, mixed>>, sharedIconCounts: array<string, int>, rowIconCounts: array<string, int>}
      */
     private function batchValueViews(array $items, array $shared): array
     {
+        $iconsOf = static fn (array $rows): array => array_values(array_filter(array_map(
+            static fn (array $row): ?string => is_string($row[AttributeIcon::KEY] ?? null) ? $row[AttributeIcon::KEY] : null,
+            $rows,
+        )));
         $rowFields = static fn (array $item): array => array_values(array_map(
             static fn (array $field): array => ($shared[self::rowKey($field) ?? '']['changeOnly'] ?? false) ? array_diff_key($field, ['new' => true, 'values' => true]) : $field,
             array_filter($item['fields'], static fn (array $field): bool => ! isset($field['group'])
@@ -818,9 +823,15 @@ final class ProposalCard extends BaseLivewireComponent
                 && ! self::repeatsName($field, $item['label'])),
         ));
 
+        $items = array_map(static fn (array $item): array => [...$item, 'rowFields' => $rowFields($item)], $items);
+        $sharedRows = array_column($shared, 'row');
+
+        // The header sits above every row, so an icon either shows cannot stand in for a label in the other.
         return [
-            'items' => array_map(static fn (array $item): array => [...$item, 'rowFields' => $rowFields($item)], $items),
-            'sharedRows' => array_column($shared, 'row'),
+            'items' => $items,
+            'sharedRows' => $sharedRows,
+            'sharedIconCounts' => array_count_values($iconsOf($sharedRows)),
+            'rowIconCounts' => array_fill_keys(array_unique($iconsOf(array_merge(...array_column($items, 'rowFields')))), 1),
         ];
     }
 

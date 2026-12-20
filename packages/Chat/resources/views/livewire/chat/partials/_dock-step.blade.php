@@ -95,6 +95,7 @@
                         <span class="block pt-0.5" data-proposal-shared-values>
                             @include('chat::livewire.chat.partials._dock-line-values', [
                                 'fields' => $step['sharedRows'],
+                                'otherIconCounts' => $step['rowIconCounts'],
                                 'stepId' => $stepId,
                                 'titleKey' => $step['titleKey'],
                                 'titleLabels' => $step['titleLabels'],
@@ -206,6 +207,7 @@
                                                 <div class="min-w-0 max-w-full text-sm">
                                                     @include('chat::livewire.chat.partials._dock-line-values', [
                                                         'fields' => $item['rowFields'],
+                                                        'otherIconCounts' => $step['sharedIconCounts'],
                                                         'stepId' => $stepId,
                                                         'titleKey' => $step['titleKey'],
                                                         'titleLabels' => $step['titleLabels'],

@@ -27,6 +27,7 @@ use Relaticle\Chat\Services\PendingActionService;
 use Relaticle\Chat\Support\RecordChipRenderer;
 use Relaticle\Chat\Support\RecordReferenceResolver;
 use Relaticle\Chat\Tools\Company\CreateCompanyTool;
+use Relaticle\Chat\Tools\Opportunity\CreateOpportunityTool;
 use Relaticle\Chat\Tools\Opportunity\UpdateOpportunityTool;
 use Relaticle\Chat\Tools\People\CreatePersonTool;
 use Relaticle\Chat\Tools\Task\CreateTaskTool;
@@ -581,6 +582,26 @@ it('keeps a custom attribute named like a built-in row on every row when only th
     expect(sharedHeaderOf($html))->toContain('Acme')
         ->and(Str::after($html, 'data-proposal-batch-row'))->toContain('Acme East')
         ->and(Str::after($html, 'data-proposal-batch-row'))->toContain('Acme West');
+});
+
+it('labels a row value whose icon the shared header already shows', function (): void {
+    CustomAttribute::factory()->create(['tenant_id' => $this->workspace->getKey(), 'entity_type' => 'opportunity', 'code' => 'renewal_date', 'name' => 'Renewal date', 'type' => 'date']);
+    $conversationId = startConversationFor($this->user);
+
+    resolve(CreateOpportunityTool::class)
+        ->setConversationId($conversationId)
+        ->setTurnId((string) Str::ulid())
+        ->handle(new Request(['records' => [
+            ['name' => 'Acme renewal', 'custom_attributes' => ['close_date' => '2027-03-01', 'renewal_date' => '2027-06-01']],
+            ['name' => 'Globex renewal', 'custom_attributes' => ['close_date' => '2027-03-01', 'renewal_date' => '2027-09-01']],
+        ]]));
+
+    $html = openedProposalHtml(PendingAction::query()->where('conversation_id', $conversationId)->sole());
+
+    expect(sharedHeaderOf($html))->toContain('>Close Date</span>')
+        ->and($html)->not->toContain('sr-only">Close Date</span>')
+        ->and($html)->not->toContain('sr-only">Renewal date</span>')
+        ->and(substr_count($html, '>Renewal date</span>'))->toBe(2);
 });
 
 it('shows every value of an invitation batch on its own row, labelled', function (): void {

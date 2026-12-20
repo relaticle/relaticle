@@ -2,7 +2,8 @@
 
      Expects: $fields (display rows), $stepId, $titleKey / $titleLabels (the identity row the line header already shows), $editableCodes,
      $index (the batch row, or null for a whole step), $skipTitle, $refLinks, and optionally $compact (a create, where an icon
-     unique among the pairs stands in for its label) and $muted (values under a record's name).
+     unique among the pairs stands in for its label), $otherIconCounts (icons the card shows beside these pairs) and $muted
+     (values under a record's name).
 
      Short values flow on one wrapped row. Text over 48 characters gets its own row, clamped to two lines with "more". --}}
 @php
@@ -12,6 +13,7 @@
     $refLinks ??= [];
     $compact ??= false;
     $muted ??= false;
+    $otherIconCounts ??= [];
     $pairs = [];
     $longRows = [];
     $editingRows = [];
@@ -54,10 +56,11 @@
     $editCall = fn (array $row): string => $index === null
         ? 'editField('.\Illuminate\Support\Js::from($row['code']).', '.\Illuminate\Support\Js::from($stepId).')'
         : 'editField('.\Illuminate\Support\Js::from($row['code']).', '.\Illuminate\Support\Js::from($stepId).', '.$index.')';
-@endphp
-
-@php
     $iconCounts = array_count_values(array_filter(array_map(static fn (array $row): ?string => is_string($row[\Relaticle\Chat\Support\AttributeIcon::KEY] ?? null) ? $row[\Relaticle\Chat\Support\AttributeIcon::KEY] : null, $pairs)));
+
+    foreach ($otherIconCounts as $icon => $count) {
+        $iconCounts[$icon] = ($iconCounts[$icon] ?? 0) + $count;
+    }
 @endphp
 
 @if ($pairs !== [])
