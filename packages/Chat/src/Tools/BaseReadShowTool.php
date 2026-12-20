@@ -186,39 +186,18 @@ abstract class BaseReadShowTool implements Tool
             $user->effectiveTimezone(),
         );
 
-        $limited = array_slice($rows, 0, self::CARD_FIELD_LIMIT);
+        $rows = array_slice($rows, 0, self::CARD_FIELD_LIMIT);
         $proposalEntity = ProposalEntity::tryFrom($this->citationType());
-        $annotated = $proposalEntity instanceof ProposalEntity
-            ? resolve(AttributeIcon::class)->rows($proposalEntity, $user->currentWorkspace, $limited)
-            : $limited;
 
         return [
             'block' => 'record_card',
             'title' => $this->cardTitle($model),
             'type' => $this->citationType(),
             'url' => $url,
+            // The model reads this block in the same turn, so it carries only what the card paints.
             'fields' => array_map(
-                static function (array $row): array {
-                    $field = [
-                        'label' => $row['label'],
-                        'value' => $row['value'],
-                        'type' => $row['type'],
-                    ];
-
-                    if (isset($row[AttributeIcon::KEY])) {
-                        $field[AttributeIcon::KEY] = $row[AttributeIcon::KEY];
-                    }
-
-                    // Choice and link fields carry their members as a list so the
-                    // card paints real chips and real hrefs rather than splitting
-                    // the joined string back apart in the browser.
-                    if (isset($row['values'])) {
-                        $field['values'] = $row['values'];
-                    }
-
-                    return $field;
-                },
-                $annotated,
+                static fn (array $row): array => array_diff_key($row, ['code' => true, 'more' => true]),
+                $proposalEntity instanceof ProposalEntity ? resolve(AttributeIcon::class)->rows($proposalEntity, $user->currentWorkspace, $rows) : $rows,
             ),
         ];
     }
