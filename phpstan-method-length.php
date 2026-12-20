@@ -16,7 +16,7 @@ return [
                 'App\Filament\Actions\ConfirmIdentityAction::setUp' => 88,
                 'App\Mcp\Tools\BaseShowTool::handle' => 111,
                 'App\Mcp\Tools\ListActivityTool::handle' => 66,
-                'App\Mcp\Tools\SearchTool::handle' => 77,
+                'App\Mcp\Tools\SearchTool::handle' => 68,
                 'App\Providers\AppServiceProvider::configureFilament' => 72,
                 'App\Providers\Filament\AppPanelProvider::panel' => 217,
                 'App\Services\AvatarService::getInitials' => 70,

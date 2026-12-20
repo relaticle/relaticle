@@ -271,3 +271,22 @@ it('finds a note by a word in its body but never by its markup', function (strin
     'an escaped ampersand' => ['R&D', 1],
     'a tag name' => ['strong', 0],
 ]);
+
+it('returns each result id and a snippet around the text that matched', function (): void {
+    $body = WorkspaceCustomAttribute::byCode($this->workspace->getKey(), 'note', 'body');
+    $note = Note::factory()->recycle([$this->user, $this->workspace])->create(['title' => 'Call recap']);
+    $note->saveCustomAttributeValue($body, '<p>'.str_repeat('Opening small talk about the weather. ', 3).'Send a sample crate of <strong>kumquat</strong> to R&amp;D before the review.</p>');
+    $company = Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Kumquat Farms']);
+
+    RelaticleServer::actingAs($this->user)
+        ->tool(SearchTool::class, ['query' => 'KUMQUAT'])
+        ->assertOk()
+        ->assertStructuredContent(fn (AssertableJson $json): AssertableJson => $json
+            ->has('results', 2)
+            ->where('results.0.id', $company->getKey())
+            ->where('results.0.snippet', 'Kumquat Farms')
+            ->where('results.1.id', $note->getKey())
+            ->where('results.1.title', 'Call recap')
+            ->where('results.1.snippet', 'the weather. Send a sample crate of kumquat to R&D before the review.')
+            ->etc());
+});
