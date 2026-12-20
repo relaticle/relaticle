@@ -43,5 +43,6 @@ return [
         'retry_queued' => 'Neuer Versuch eingeplant',
         'bulk_cancelled' => '{1}1 E-Mail abgebrochen|[2,*]:count E-Mails abgebrochen',
         'bulk_cancelled_with_skipped' => ':cancelled abgebrochen, :skipped übersprungen, weil sie bereits gesendet werden',
+        'refused' => 'Nicht geändert',
     ],
 ];

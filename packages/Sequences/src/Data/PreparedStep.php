@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\Sequences\Data;
 
+use DOMDocument;
 use Illuminate\Support\Str;
 
 final readonly class PreparedStep
@@ -114,6 +115,32 @@ final readonly class PreparedStep
         return array_map(static fn (array $reason): string => __('sequences::variables.'.$reason['state'], [
             'field' => Variable::describe($reason['path'], $reason['field'], $reason['number']),
         ]), $this->reasons);
+    }
+
+    // The outbox stores a body with images after one pass through an HTML parser, and an embedded image under a
+    // new content id. Everything else in the stored body is the prepared body, character for character.
+    public function isBody(string $stored): bool
+    {
+        return $this->parsed($stored) === $this->parsed($this->body);
+    }
+
+    private function parsed(string $html): string
+    {
+        if (! str_contains($html, '<img')) {
+            return $html;
+        }
+        $document = new DOMDocument;
+        $errors = libxml_use_internal_errors(true);
+        $document->loadHTML('<?xml encoding="UTF-8"><div>'.$html.'</div>', LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
+        libxml_clear_errors();
+        libxml_use_internal_errors($errors);
+        foreach ($document->getElementsByTagName('img') as $image) {
+            if (preg_match('/^(cid:|data:image\/)/i', trim($image->getAttribute('src'))) === 1) {
+                $image->setAttribute('src', 'cid:');
+            }
+        }
+
+        return (string) $document->saveHTML();
     }
 
     public function digest(): string

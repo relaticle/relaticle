@@ -11,11 +11,10 @@ use Carbon\CarbonImmutable;
 use Illuminate\Validation\ValidationException;
 use Relaticle\Sequences\Data\StepOutcome;
 use Relaticle\Sequences\Models\Enrollment;
-use Relaticle\Sequences\Timing\StepSchedule;
 
 final readonly class ResolveStep
 {
-    public function __construct(private ChangeEnrollment $change, private CloseReminder $close, private StepSchedule $schedule) {}
+    public function __construct(private ChangeEnrollment $change, private CloseReminder $close, private OpenNextStep $next) {}
 
     public function execute(User $user, Enrollment $enrollment, string $stepId, StepOutcome $outcome, string $requestId): void
     {
@@ -41,24 +40,12 @@ final readonly class ResolveStep
             }
 
             $this->close->execute($actor, $row, $outcome->attempted(), $outcome->taskId);
-            if ($outcome->result === 'reached' || ! $next) {
-                $run->transition($outcome->result === 'reached' ? 'reached' : 'finished');
-                $row->update(['ended_at' => now()]);
+            if ($outcome->result === 'reached') {
+                $row->end('reached');
 
                 return;
             }
-
-            if ($at instanceof CarbonImmutable) {
-                $dates = $this->schedule->forecast($at, $steps, $definition);
-                $run->reschedule($dates);
-                $due = $dates[$next->id];
-            } else {
-                $due = $run->steps()->where('step_id', $next->id)->sole()->planned_at;
-            }
-            $run->transition('waiting', $due, stepId: $next->id);
-            if (! User::query()->memberOf($actor->currentWorkspace)->whereKey($row->assignee($next))->exists()) {
-                $row->pauseBySystem('departed');
-            }
+            $this->next->execute($row, $actor->currentWorkspace, $at);
         }, $outcome->revision, attemptedAt: $outcome->attemptedAt);
     }
 }

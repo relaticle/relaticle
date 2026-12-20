@@ -155,6 +155,7 @@ final readonly class SequencesQuery
             },
             'planned_at' => $run->steps->firstWhere('step_id', $step->id)?->planned_at?->toIso8601String(),
             'message' => isset($prepared['revision']) ? Arr::only($prepared, ['subject', 'body', 'prepared_at']) : null,
+            'delivery' => ($delivery = $this->delivery->message($row)) === null ? null : Arr::only($delivery, ['state', 'sender', 'recipient', 'error']),
             'hold' => $hold instanceof PreparedStep ? ['changes' => $hold->changeTexts(), 'reasons' => $hold->reasonTexts()] : null,
             'match' => $this->match($row),
             'automation_hold' => $automation === null ? null : ['reason' => $automation, 'detail' => $detail, 'recovery' => AutomationHold::recovery($automation)],

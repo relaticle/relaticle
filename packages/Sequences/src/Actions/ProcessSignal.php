@@ -25,7 +25,7 @@ use Throwable;
 
 final readonly class ProcessSignal
 {
-    public function __construct(private ActAsSystem $system, private CloseReminder $close, private ProcessDeliveryReport $reports) {}
+    public function __construct(private ActAsSystem $system, private CloseReminder $close, private ProcessDeliveryReport $reports, private CancelRunMail $cancel) {}
 
     public function execute(string $workspaceId, string $signalId): void
     {
@@ -121,6 +121,8 @@ final readonly class ProcessSignal
 
         $row->setRelation('run', $run);
         $step = $run->step_id;
+        // An exit, or a pause until its owner has decided, takes back mail that has not been handed over.
+        $this->cancel->execute($run);
         if ($doubt === null) {
             $this->cancelReminder($workspace, $row);
             $row->end($exit);

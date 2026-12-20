@@ -45,6 +45,7 @@ use Relaticle\EmailIntegration\Actions\DeleteEmailDraftAction;
 use Relaticle\EmailIntegration\Actions\SaveEmailDraftAction;
 use Relaticle\EmailIntegration\Actions\SendEmailAction;
 use Relaticle\EmailIntegration\Actions\SendEmailBatchAction;
+use Relaticle\EmailIntegration\Contracts\LinkedMail;
 use Relaticle\EmailIntegration\Enums\EmailCreationSource;
 use Relaticle\EmailIntegration\Enums\EmailParticipantRole;
 use Relaticle\EmailIntegration\Enums\EmailPriority;
@@ -229,7 +230,7 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
     public function open(array $payload = [], ?string $draftId = null): void
     {
         // Compose belongs to the floating window. Both instances hear the event.
-        if ($this->dock !== 'floating') {
+        if ($this->dock !== 'floating' || $this->opensReview($draftId)) {
             return;
         }
 
@@ -429,7 +430,7 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
 
     public function send(): void
     {
-        if (! $this->canSendFromSelectedAccount()) {
+        if (! $this->canSendFromSelectedAccount() || $this->opensReview($this->draftId)) {
             return;
         }
 
@@ -2024,6 +2025,22 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
             ->all();
 
         $this->savedAttachments = $rows;
+    }
+
+    // A draft another feature holds a link to is sent, changed and deleted in that feature's review.
+    private function opensReview(?string $draftId): bool
+    {
+        $draft = $draftId === null ? null : Email::query()->composedBy($this->authUser())->where('status', EmailStatus::DRAFT)->whereKey($draftId)->first();
+        $url = $draft instanceof Email ? resolve(LinkedMail::class)->reviewUrl($draft) : null;
+
+        if ($url === null) {
+            return false;
+        }
+
+        $this->draftId = null;
+        $this->redirect($url);
+
+        return true;
     }
 
     /**

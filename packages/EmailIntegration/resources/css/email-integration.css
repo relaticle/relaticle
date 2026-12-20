@@ -253,18 +253,25 @@
     & .fi-ta-cell-label, & .fi-badge {
         @apply max-sm:whitespace-normal! max-sm:wrap-anywhere;
     }
+}
 
+/* Below sm, labelled row actions sit under the card. The shared stacked row pins them over its heading, which only fits a single menu button. */
+:is(.ei-access-requests, .ei-outbox) .fi-ta-row {
     & td:has(.fi-ta-actions) {
         @apply max-sm:static!;
     }
 
     & .fi-ta-actions {
         @apply max-sm:flex-wrap max-sm:px-4 max-sm:pt-2;
-
-        & button {
-            @apply max-sm:min-h-9;
-        }
     }
+}
+
+.ei-access-requests .fi-ta-actions button {
+    @apply max-sm:min-h-9;
+}
+
+.ei-outbox .fi-ta-actions .fi-link {
+    @apply max-sm:py-2;
 }
 
 /* Below sm a row is a card, as list tables stack: the heading cell heads it, then one label and value per line, the value under its label on the narrowest phones. */

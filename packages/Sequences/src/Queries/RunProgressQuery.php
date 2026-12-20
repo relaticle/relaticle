@@ -11,19 +11,23 @@ use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 use Relaticle\EmailIntegration\EmailIntegrationServiceProvider;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\Meeting;
 use Relaticle\Sequences\Data\AutomationHold;
+use Relaticle\Sequences\Data\Definition;
 use Relaticle\Sequences\Data\PreparedStep;
 use Relaticle\Sequences\Data\VariableContext;
 use Relaticle\Sequences\Execution\Models\RunEvent;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\RunMessage;
 use Relaticle\Sequences\Models\Sequence;
+use Relaticle\Sequences\Models\SequenceMessage;
 use Relaticle\Sequences\Models\SequenceSignal;
 use Relaticle\Sequences\Models\SequenceVersion;
+use Relaticle\Sequences\Timing\StepSchedule;
 
 final readonly class RunProgressQuery
 {
@@ -32,6 +36,7 @@ final readonly class RunProgressQuery
         private LinkableMessagesQuery $linkable,
         private StageOptionsQuery $stages,
         private DeliveryQuery $delivery,
+        private StepSchedule $schedule,
     ) {}
 
     /** @return list<string> */
@@ -81,6 +86,7 @@ final readonly class RunProgressQuery
             'previews' => $canPreview ? array_diff_key($this->previews->personalized($user, VariableContext::forRun(
                 $row, User::query()->inWorkspace($workspaceId)->find($row->owner_id), $version->definition->timezone, $steps,
             ), $steps)[0], $prepared) : [],
+            'message' => $this->message($user, $row, $prepared, $version->definition),
             'hold' => $row->heldStep(),
             'automation' => $row->automationHold(),
             'automationText' => $row->automationHoldText(),
@@ -140,6 +146,30 @@ final readonly class RunProgressQuery
             ] : null,
             'messages' => array_values($links->map(static fn (string $id): array => $mail[$id] ?? ['id' => null, 'subject' => null, 'sent_at' => null, 'mailbox' => null])->all()),
             'linkable' => $canLink ? array_values($this->linkable->recent($user, $row)->map(fn (Email $email): ?array => $this->mail($user, $email))->filter()->all()) : null,
+        ];
+    }
+
+    /**
+     * @param  array<string, PreparedStep>  $prepared
+     * @return array<string, mixed>|null the message of the current step, for as long as it has not left
+     */
+    private function message(User $user, Enrollment $row, array $prepared, Definition $definition): ?array
+    {
+        $delivery = $this->delivery->message($row);
+        $text = $prepared[$row->run->step_id] ?? null;
+        if ($delivery === null || ! $text instanceof PreparedStep || $delivery['state'] === SequenceMessage::SENT) {
+            return null;
+        }
+        ['message' => $message, 'email' => $email] = $delivery;
+        $window = $this->schedule->window(now(), $definition);
+        $live = $row->ended_at === null && $row->owner_id === $user->id && $user->can('create', Task::class);
+
+        return [
+            'id' => $message->id, 'revision' => $message->revision, 'step' => $message->step_id, ...Arr::only($delivery, ['state', 'sender', 'recipient', 'error']),
+            'subject' => $text->subject, 'body' => $text->body,
+            'sendsAt' => $email?->scheduled_for?->greaterThan($window) ? $email->scheduled_for : $window,
+            'canApprove' => $live && $message->state === SequenceMessage::REVIEW && $row->awaits($message->step_id, SequenceMessage::APPROVAL),
+            'canSettle' => $live && $delivery['state'] === SequenceMessage::UNCERTAIN && $row->automationHold() === AutomationHold::UNCERTAIN,
         ];
     }
 

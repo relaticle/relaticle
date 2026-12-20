@@ -10,6 +10,7 @@ use Illuminate\Queue\Attributes\Tries;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Relaticle\Sequences\Actions\ProcessSignal;
+use Relaticle\Sequences\Exceptions\AddressSetChanged;
 
 #[Tries(1)]
 final class ProcessSignalJob implements ShouldQueue
@@ -29,6 +30,10 @@ final class ProcessSignalJob implements ShouldQueue
 
     public function handle(ProcessSignal $process): void
     {
-        $process->execute($this->workspaceId, $this->signalId);
+        try {
+            $process->execute($this->workspaceId, $this->signalId);
+        } catch (AddressSetChanged) {
+            self::push($this->workspaceId, $this->signalId);
+        }
     }
 }

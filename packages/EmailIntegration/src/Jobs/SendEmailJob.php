@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Log;
 use Relaticle\EmailIntegration\Actions\LinkEmailAction;
 use Relaticle\EmailIntegration\Actions\MarkEmailsSendFailedAction;
 use Relaticle\EmailIntegration\Actions\SyncEmailBatchCountersAction;
+use Relaticle\EmailIntegration\Contracts\LinkedMail;
 use Relaticle\EmailIntegration\Enums\EmailStatus;
 use Relaticle\EmailIntegration\Jobs\Concerns\ReleasesOnProviderRateLimit;
 use Relaticle\EmailIntegration\Models\Email;
@@ -96,6 +97,10 @@ final class SendEmailJob implements ShouldQueue
             $this->syncBatchCounters($email->batch_id);
         }
 
+        if ($email->status !== EmailStatus::SENT) {
+            return;
+        }
+
         $linkEmailAction->execute($email);
 
         $this->syncBatchCounters($email->batch_id);
@@ -103,7 +108,7 @@ final class SendEmailJob implements ShouldQueue
 
     private function claimedEmail(): ?Email
     {
-        return DB::transaction(function (): ?Email {
+        return resolve(LinkedMail::class)->handoff($this->emailId, fn (): ?Email => DB::transaction(function (): ?Email {
             /** @var Email|null $lockedEmail */
             $lockedEmail = Email::query()->withoutGlobalScope(ActiveAccountScope::class)->lockForUpdate()->find($this->emailId);
 
@@ -145,7 +150,7 @@ final class SendEmailJob implements ShouldQueue
             ]);
 
             return $lockedEmail;
-        });
+        }));
     }
 
     private function agentRefusal(Email $email): ?string

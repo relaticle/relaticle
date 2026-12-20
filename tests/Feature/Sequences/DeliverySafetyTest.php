@@ -59,11 +59,13 @@ use Relaticle\Sequences\Actions\LiftSuppression;
 use Relaticle\Sequences\Actions\OptOutRun;
 use Relaticle\Sequences\Actions\PrepareStep;
 use Relaticle\Sequences\Actions\ProcessDeliveryReport;
+use Relaticle\Sequences\Actions\ProcessSignal;
 use Relaticle\Sequences\Actions\PublishSequence;
 use Relaticle\Sequences\Actions\SaveSequence;
 use Relaticle\Sequences\Actions\SetSequenceEnabled;
 use Relaticle\Sequences\Actions\SuppressAddress;
 use Relaticle\Sequences\Data\ReplyDetection;
+use Relaticle\Sequences\Exceptions\AddressSetChanged;
 use Relaticle\Sequences\Http\Controllers\UnsubscribeController;
 use Relaticle\Sequences\Http\UnsubscribeLink;
 use Relaticle\Sequences\Jobs\ProcessSignalJob;
@@ -157,6 +159,7 @@ beforeEach(function (): void {
         ];
     };
     $this->held = fn (Enrollment $row): ?string => ($this->run)($row)['automation'];
+    $this->progress = fn (Enrollment $row): string => ($this->run)($row)['progress'];
     $this->retry = fn (Enrollment $row): Testable => ($this->recipients)($row)
         ->call('retry', $row->id, DB::table('sequence_runs')->where('id', $row->run_id)->value('step_id'), DB::table('sequence_runs')->where('id', $row->run_id)->value('expected_event'));
     $this->again = function (Enrollment $row): ?string {
@@ -331,7 +334,7 @@ it('shows a reply waiting for the owner as the reason a new start needs review',
     expect(Enrollment::query()->count())->toBe(1);
 });
 
-it('lets a step through while coverage is under ten minutes old and waits from ten minutes on', function (int $seconds, ?string $hold, ?string $wait): void {
+it('lets a step through while coverage is under ten minutes old and waits from ten minutes on', function (int $seconds, string $wait, int $queued): void {
     $enrollment = ($this->ready)();
     $before = ($this->effects)();
     $this->account->update(['inbound_covered_at' => now()->subSeconds($seconds)]);
@@ -339,12 +342,12 @@ it('lets a step through while coverage is under ten minutes old and waits from t
     ($this->due)();
 
     $run = ($this->run)($enrollment);
-    expect([$run['automation'], $run['wait']])->toBe([$hold, $wait])
-        ->and($run['row']->state)->toBe($hold === null ? 'waiting' : 'failed')
-        ->and(($this->effects)())->toBe($hold === null ? $before : [0, 0, 0, $before[3] + 1]);
+    expect([$run['automation'], $run['wait'], $run['row']->state])->toBe([null, $wait, 'waiting'])
+        ->and(DB::table('emails')->where('status', EmailStatus::QUEUED)->count())->toBe($queued)
+        ->and(($this->effects)() === $before)->toBe($queued === 0);
 })->with([
-    '9 minutes 59 seconds' => [599, 'delivery', null],
-    '10 minutes' => [600, null, 'sync_stale'],
+    '9 minutes 59 seconds' => [599, 'outbox', 1],
+    '10 minutes' => [600, 'sync_stale', 0],
 ]);
 
 it('rechecks a waiting step once a minute and writes nothing until the mailbox has synced', function (): void {
@@ -372,8 +375,9 @@ it('rechecks a waiting step once a minute and writes nothing until the mailbox h
     $this->travel(1)->minutes();
     ($this->due)();
 
-    expect(($this->held)($enrollment))->toBe('delivery')
-        ->and(DB::table('sequence_run_events')->where('reason', 'blocked')->count())->toBe(1);
+    expect(($this->progress)($enrollment))->toBe('queued')
+        ->and(DB::table('sequence_run_events')->where('reason', 'blocked')->count())->toBe(0)
+        ->and(DB::table('emails')->where('status', EmailStatus::QUEUED)->count())->toBe(1);
 });
 
 it('holds an unattended step on each known gap with its own reason and releases it after recovery', function (string $gap, string $reason, string $recovery): void {
@@ -414,7 +418,8 @@ it('holds an unattended step on each known gap with its own reason and releases 
     }
     $this->account->refresh()->update(['inbound_covered_at' => now()]);
 
-    expect(($this->again)($enrollment))->toBe('delivery');
+    expect(($this->again)($enrollment))->toBeNull()
+        ->and(($this->progress)($enrollment))->toBe('queued');
     $checked = $this->account->refresh();
     expect($recovery === 'confirm' || $gap === 'incoming off' ? [$checked->inbound_checked_by, $checked->inbound_checked_at?->equalTo(now())] : [null, null])
         ->toBe($recovery === 'confirm' || $gap === 'incoming off' ? [$this->owner->id, true] : [null, null]);
@@ -453,7 +458,8 @@ it('records a gap when the history expired and holds until the new import has fi
 
     expect(($this->again)($enrollment))->toBe('sync_history_expired');
     ($this->confirm)()->assertHasNoErrors();
-    expect(($this->again)($enrollment))->toBe('delivery');
+    expect(($this->again)($enrollment))->toBeNull()
+        ->and(($this->progress)($enrollment))->toBe('queued');
 })->with(['gmail', 'azure']);
 
 it('keeps a restarted import closed until it has finished and the owner has checked the mailbox', function (string $restart): void {
@@ -505,7 +511,8 @@ it('keeps a restarted import closed until it has finished and the owner has chec
         ->and(($this->again)($enrollment))->toBe('sync_history_expired')
         ->and(DB::table('emails')->count())->toBe(0);
     ($this->confirm)()->assertHasNoErrors();
-    expect(($this->again)($enrollment))->toBe('delivery');
+    expect(($this->again)($enrollment))->toBeNull()
+        ->and(($this->progress)($enrollment))->toBe('queued');
 })->with(['a reconnect', 'a restore after a disconnect', 'a new import of the history']);
 
 it('opens a first import by itself once it has finished, because no synced period was abandoned', function (): void {
@@ -530,7 +537,7 @@ it('opens a first import by itself once it has finished, because no synced perio
     syncDeltaOf($this->account->refresh(), [], 'history-2', 'history-3');
     $this->travel(1)->minutes();
     ($this->due)();
-    expect(($this->held)($enrollment))->toBe('delivery');
+    expect(($this->progress)($enrollment))->toBe('queued');
 });
 
 it('refuses a mailbox confirmation when the gap changed after the owner saw it, and shows the gap as it is now', function (): void {
@@ -633,6 +640,59 @@ it('takes the address key before it locks a run wherever a suppression can meet 
         expect(($this->suppressions)())->toHaveCount(1);
     }
 })->with(['the due step', 'an opt-out command', 'a confirmed bounce', 'a delivery report']);
+
+it('takes the key of every linked address in sorted order, and starts over when a run is linked while it takes them', function (): void {
+    Queue::fake([ProcessSignalJob::class]);
+    $this->person->update(['custom_attributes' => ['emails' => ['lee@northwind.test', 'lee.park@northwind.test']]]);
+    $first = ($this->ready)(($this->steps)(['manual', 'auto']));
+    livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: [$this->expansion->id => 'opportunity'])
+        ->call('recipient', $this->expansion->id, $this->person->id)->set("rows.{$this->expansion->id}.address", 'lee.park@northwind.test')
+        ->call('start')->assertHasNoErrors();
+    $second = Enrollment::query()->where('target_id', $this->expansion->id)->sole();
+    if ($second->run->state === 'pending') {
+        ($this->recipients)($second)->call('resolve', $second->id, true)->assertHasNoErrors();
+    }
+    ($this->due)();
+    $sent = ($this->linked)($first, 'thread-renewal', ['sent_at' => now()->subMinute()]);
+    ($this->report)('thread-renewal', [['recipient' => 'lee@northwind.test', 'action' => 'failed', 'status' => '5.1.1']]);
+    $signal = DB::table('sequence_signals')->sole();
+    $link = fn (): bool => DB::table('sequence_run_messages')->insert([
+        'id' => strtolower((string) Str::ulid()), 'workspace_id' => $this->workspace->id, 'run_id' => $second->run_id, 'step_id' => $this->manual,
+        'email_id' => $sent->id, 'source' => 'linked', 'actor_id' => $this->owner->id, 'created_at' => now(),
+    ]);
+    $log = [];
+    $between = true;
+    DB::listen(function (QueryExecuted $query) use (&$log, &$between, $link): void {
+        $log[] = $query->sql.' '.implode(' ', array_map(strval(...), array_filter($query->bindings, is_scalar(...))));
+        if ($between && str_contains($query->sql, 'select distinct "address"')) {
+            $between = false;
+            $link();
+        }
+    });
+
+    expect(fn () => resolve(ProcessSignal::class)->execute($this->workspace->id, $signal->id))->toThrow(AddressSetChanged::class)
+        ->and(($this->suppressions)())->toHaveCount(0)
+        ->and(DB::table('sequence_signals')->whereNull('processed_at')->count())->toBe(1)
+        ->and(DB::table('sequence_run_messages')->count())->toBe(1);
+
+    $pushed = Queue::pushed(ProcessSignalJob::class)->count();
+    $between = true;
+    (new ProcessSignalJob($this->workspace->id, $signal->id))->handle(resolve(ProcessSignal::class));
+
+    expect(Queue::pushed(ProcessSignalJob::class)->count())->toBe($pushed + 1)
+        ->and(DB::table('sequence_signals')->whereNull('processed_at')->count())->toBe(1);
+
+    $link();
+    $log = [];
+    resolve(ProcessSignal::class)->execute($this->workspace->id, $signal->id);
+
+    $first = static fn (string ...$needles): ?int => array_key_first(array_filter($log, static fn (string $sql): bool => collect($needles)->every(static fn (string $needle): bool => str_contains($sql, $needle))));
+    $keys = [$first('pg_advisory_xact_lock', ':address:lee.park@northwind.test'), $first('pg_advisory_xact_lock', ':address:lee@northwind.test'), $first('"sequence_enrollments"', 'for update')];
+    expect($keys)->not->toContain(null)
+        ->and($keys)->toBe(collect($keys)->sort()->values()->all())
+        ->and(($this->suppressions)()->pluck('address')->all())->toBe(['lee@northwind.test'])
+        ->and(DB::table('sequence_signals')->whereNull('processed_at')->count())->toBe(0);
+});
 
 it('holds a step that runs without a person on a run without an address, with skip and stop as the way out', function (string $surface): void {
     ($this->publish)();
@@ -739,7 +799,7 @@ it('holds a run whose mailbox needs a reconnect and waits for the first sync aft
     ($this->sync)($this->account);
     $this->travel(1)->minutes();
     ($this->due)();
-    expect(($this->held)($enrollment))->toBe('delivery');
+    expect(($this->progress)($enrollment))->toBe('queued');
 });
 
 it('waits while coverage is not later than the previous outgoing step of the run', function (): void {
@@ -756,7 +816,7 @@ it('waits while coverage is not later than the previous outgoing step of the run
     ($this->sync)($this->account);
     $this->travel(1)->minutes();
     ($this->due)();
-    expect(($this->held)($enrollment))->toBe('delivery');
+    expect(($this->progress)($enrollment))->toBe('queued');
 });
 
 it('waits for a signal that could belong to the run and holds when it never finishes', function (): void {
@@ -1162,7 +1222,7 @@ it('lets an unprocessed delivery report hold only the run it belongs to', functi
     ($this->due)();
     expect([$state($first), $state($second)])->toBe($expected[1]);
 })->with([
-    'a report that names the address of the linked run' => ['lee@northwind.test', [['signals', 'delivery'], ['signal_stalled', 'delivery']]],
+    'a report that names the address of the linked run' => ['lee@northwind.test', [['signals', 'outbox'], ['signal_stalled', 'outbox']]],
     'a report in that conversation that names the address of another run' => ['lee.park@northwind.test', [['signals', 'signals'], ['signal_stalled', 'signal_stalled']]],
 ]);
 
@@ -1253,9 +1313,11 @@ it('lets an owner or admin lift a suppression, refuses a member and restarts not
     expect([$lifted->lifted_by, $lifted->lifted_at])->toBe([$this->owner->id, '2027-01-04 09:05:00'])
         ->and(($this->held)($enrollment))->toBe('suppressed');
     $this->account->update(['inbound_covered_at' => now()]);
-    expect(($this->again)($enrollment))->toBe('delivery');
+    expect(($this->again)($enrollment))->toBeNull()
+        ->and(($this->progress)($enrollment))->toBe('queued');
     ($this->suppress)();
-    expect(($this->suppressions)())->toHaveCount(2);
+    expect(($this->suppressions)())->toHaveCount(2)
+        ->and(DB::table('emails')->where('status', EmailStatus::CANCELLED)->count())->toBe(1);
 });
 
 it('searches the suppressed addresses of the workspace', function (): void {

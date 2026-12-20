@@ -11,22 +11,51 @@ use App\Support\EmailAddress;
 use App\Support\LikePattern;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Date;
 use Relaticle\EmailIntegration\EmailIntegrationServiceProvider;
 use Relaticle\EmailIntegration\Enums\EmailDirection;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
+use Relaticle\EmailIntegration\Models\Scopes\ActiveAccountScope;
+use Relaticle\Sequences\Data\AutomationHold;
 use Relaticle\Sequences\Data\ReplyDetection;
 use Relaticle\Sequences\Execution\Models\Run;
 use Relaticle\Sequences\Execution\Models\RunEvent;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\RunMessage;
 use Relaticle\Sequences\Models\Sequence;
+use Relaticle\Sequences\Models\SequenceMessage;
 use Relaticle\Sequences\Models\SequenceSignal;
 use Relaticle\Sequences\Models\SequenceSuppression;
 
 final readonly class DeliveryQuery
 {
+    public function __construct(private PlanTermsQuery $terms) {}
+
+    /** @return array{message: SequenceMessage, email: ?Email, state: string, sender: ?string, recipient: ?string, error: ?string}|null the message of the step the run is on */
+    public function message(Enrollment $row): ?array
+    {
+        $message = EmailIntegrationServiceProvider::enabled() ? SequenceMessage::query()->withoutGlobalScope(WorkspaceScope::class)
+            ->where('workspace_id', $row->workspace_id)->where('run_id', $row->run_id)->where('step_id', $row->run->step_id)->first() : null;
+        if (! $message instanceof SequenceMessage) {
+            return null;
+        }
+        // A disconnected mailbox keeps its name and the reason its email failed.
+        $email = $message->email_id === null ? null : Email::query()->withoutGlobalScope(ActiveAccountScope::class)->where('workspace_id', $row->workspace_id)
+            ->with(['connectedAccount' => static fn (BelongsTo $account): BelongsTo => $account->withTrashed()])->find($message->email_id);
+
+        // A run held because nobody knows whether the mail left shows that on every surface, in whatever state the message was left.
+        $unknown = $row->automationHold() === AutomationHold::UNCERTAIN && $message->canBeSettled();
+
+        return [
+            'message' => $message, 'email' => $email, 'state' => $unknown ? SequenceMessage::UNCERTAIN : $message->state,
+            'sender' => $email->connectedAccount->email_address ?? $this->terms->mailbox($row->workspace_id, (string) $row->owner_id)?->email_address,
+            'recipient' => $row->address,
+            'error' => $message->state === SequenceMessage::FAILED ? $email?->last_error : null,
+        ];
+    }
+
     /**
      * @param  array<array-key, ?string>  $addresses
      * @return array<string, SequenceSuppression>

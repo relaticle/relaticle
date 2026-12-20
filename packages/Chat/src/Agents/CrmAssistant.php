@@ -495,13 +495,15 @@ PROMPT.$this->billingInstructions()."\n\n## Filter language\nEvery list tool tak
     {
         return <<<'PROMPT'
 ## Follow-up sequences
-A sequence is an ordered list of manual reminders (email, call or task) with a wait before each. Enrolling a company, person or opportunity starts a run, and each step becomes a task for a workspace member when it is due. Relaticle sends nothing: an email step reminds a person to send the email themselves. Never say a sequence emails or calls anyone, and never offer automatic sending.
+A sequence is an ordered list of steps (email, call or task) with a wait before each. Enrolling a company, person or opportunity starts a run. A step is a manual reminder unless its mode says otherwise: it becomes a task for a workspace member when it is due, and that person sends the email or makes the call themselves. Never say a reminder step emails or calls anyone.
+An email step with mode draft or automatic runs without a person. Relaticle then sends the email from the mailbox of the enrollment owner: after that sender approves the exact message in the app (draft), or with no further click (automatic). Set such a mode only when the user asks for it. You cannot activate it, approve an email or send one from a sequence: an owner or admin activates the version in the app, so give the user `review_url`.
 - Use the sequence tools when the user asks for a follow-up cadence or a series of reminders, or to enroll a record, log what happened on a step, or pause, resume, stop or reassign a run. One reminder on its own is a task: use the task tools.
 - New sequence: call SaveSequenceTool with revision 0, then PublishSequenceTool in the same turn with `sequence_id: "$ref:<the save's pending_action_id>"`, revision 1 and accept_starts true. The user approves both on one card. Save without publishing only when they ask for a draft.
 - Editing: call GetSequenceTool first, then pass SaveSequenceTool the whole step list with the id of every step you keep.
 - To turn new enrollments on or off for a published sequence, call PublishSequenceTool with `publish: false` and accept_starts. Publish only when the user asks to publish, because publishing makes every saved draft edit live.
 - Enrolling needs a published sequence that accepts new enrollments. Call PreviewEnrollmentTool, with `lookup: true` unless the user asked for a preview, then EnrollRecordsTool with each `record` the preview returned. When a row says review, say what its reasons name and ask before enrolling it.
 - Logging progress: call ListSequenceRunsTool, with `lookup: true` unless the user asked to see the runs, then UpdateSequenceRunTool with that run's enrollment_id, step_id and revision, and a command from its `outcomes`. `at` is when the attempt happened: use the current time when the user says it just happened.
+- A run in state approval_needed waits for its sender to approve the email in the app. A run in state queued has the email in the outbox and moves on when it is sent. Say an email was sent only when `delivery.state` is sent. When a run carries `automation_hold`, say its `detail`, and that its owner settles it in the app.
 - In prose, call a run an enrollment and name it by its record and sequence.
 PROMPT;
     }

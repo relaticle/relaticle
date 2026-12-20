@@ -40,4 +40,7 @@ return [
     'unsubscribe_invalid' => 'Dieser Link ist nicht gültig',
     'unsubscribe_invalid_body' => 'Nutze den Abmeldelink in der letzten E-Mail, die du erhalten hast.',
     'unsubscribe_footer' => 'Diese E-Mails abbestellen',
+    'approval_stale' => 'Diese Nachricht wartet nicht mehr auf Genehmigung. Prüfe den aktuellen Fortschritt.',
+    'approval_changed' => 'Diese Nachricht hat sich geändert, nachdem sie angezeigt wurde. Lies sie erneut, bevor du sie genehmigst.',
+    'approval_held' => 'Es wurde nichts eingereiht. Eine Prüfung ist fehlgeschlagen und der Lauf ist angehalten. Der Grund steht oben.',
 ];

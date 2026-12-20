@@ -43,5 +43,6 @@ return [
         'retry_queued' => 'Nuovo tentativo in coda',
         'bulk_cancelled' => '{1}1 email annullata|[2,*]:count email annullate',
         'bulk_cancelled_with_skipped' => ':cancelled annullate, :skipped saltate perché già in invio',
+        'refused' => 'Non modificata',
     ],
 ];

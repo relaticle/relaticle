@@ -8,6 +8,7 @@ use App\Models\Workspace;
 use Closure;
 use Relaticle\EmailIntegration\Enums\EmailDirection;
 use Relaticle\EmailIntegration\Models\Email;
+use Relaticle\Sequences\Exceptions\AddressSetChanged;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\RunMessage;
 use Relaticle\Sequences\Models\SequenceSignal;
@@ -20,7 +21,7 @@ final readonly class ProcessDeliveryReport
     /** @var list<string> */
     private const array ADDRESS_FAILURES = ['5.1.1', '5.1.2', '5.1.3', '5.1.6', '5.1.10'];
 
-    public function __construct(private SuppressAddress $suppress, private LockAddress $address) {}
+    public function __construct(private SuppressAddress $suppress, private LockAddress $address, private CancelRunMail $cancel, private LockAddressRuns $runs) {}
 
     public function execute(Workspace $workspace, SequenceSignal $signal): void
     {
@@ -33,8 +34,12 @@ final readonly class ProcessDeliveryReport
         $addresses = (clone $linked)->whereNotNull('address')->distinct()->pluck('address')->all();
         sort($addresses);
 
-        $this->locked($workspace->id, $addresses, function () use ($linked, $workspace, $signal): void {
-            foreach ($linked->orderBy('id')->lockForUpdate()->get() as $row) {
+        $this->locked($workspace->id, $addresses, function () use ($linked, $addresses, $workspace, $signal): void {
+            $this->runs->execute($workspace->id, $addresses, runs: false);
+            $rows = $linked->orderBy('id')->lockForUpdate()->get();
+            // A run linked since the keys were taken has its row locked before its key, so the signal starts over.
+            throw_if($rows->pluck('address')->filter()->diff($addresses)->isNotEmpty(), AddressSetChanged::class);
+            foreach ($rows as $row) {
                 $this->apply($workspace, $signal, $row);
             }
         });
@@ -65,6 +70,7 @@ final readonly class ProcessDeliveryReport
         if ($verdict === 'bounced') {
             $this->suppress->execute($workspace, (string) $row->address, SequenceSuppression::BOUNCED, $key);
         } elseif ($verdict === 'match') {
+            $this->cancel->execute($run);
             $run->suspend("match:$signal->id");
         }
         $run->events()->create([

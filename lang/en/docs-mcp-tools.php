@@ -57,7 +57,7 @@ return [
         'detach-note-from-entities-tool' => 'Unlink a note from companies, people, or opportunities',
         'list-sequences-tool' => 'List sequences with their revision, published version and whether they accept new enrollments',
         'get-sequence-tool' => 'Get one sequence by ID with its draft steps, its schedule and its published version',
-        'save-sequence-tool' => 'Create or edit sequence drafts. Each step is a manual reminder to email, call or do a task, and nothing is sent.',
+        'save-sequence-tool' => 'Create or edit sequence drafts. Each step is a manual reminder to email, call or do a task, unless an email step is set to run without a person.',
         'publish-sequence-tool' => 'Publish a saved draft as a new version, and turn new enrollments on or off',
         'preview-enrollment-tool' => 'Preview enrolling records in a published sequence, with the planned dates and anything to settle first. Nothing starts.',
         'enroll-records-tool' => 'Enroll records from a preview. Each record returns its own outcome.',

@@ -71,6 +71,8 @@ final readonly class RunDueStep
                 Auth::guard('web')->setUser($owner);
                 if ($steps[0]->isUnattended()) {
                     $this->deliver->execute($owner, $row, $steps[0]);
+
+                    return;
                 }
                 $expiry = $row->expiryAt($steps[0], $steps[1] ?? null);
                 if ($run->state === 'open' || $expiry?->lessThanOrEqualTo(now())) {

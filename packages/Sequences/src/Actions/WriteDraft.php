@@ -1,0 +1,27 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Relaticle\Sequences\Actions;
+
+use App\Models\User;
+use Relaticle\EmailIntegration\Actions\SaveEmailDraftAction;
+use Relaticle\EmailIntegration\Enums\EmailCreationSource;
+use Relaticle\Sequences\Data\PreparedStep;
+use Relaticle\Sequences\Models\SequenceMessage;
+
+final readonly class WriteDraft
+{
+    public function __construct(private SaveEmailDraftAction $save, private RemoveDraft $remove) {}
+
+    // The sender finds the waiting message in their Drafts. It is a copy: what is queued is rendered and checked again.
+    public function execute(User $owner, SequenceMessage $message, PreparedStep $prepared, string $mailboxId, string $address): void
+    {
+        $this->remove->execute($message);
+        $draft = $this->save->execute($owner, [
+            'connected_account_id' => $mailboxId, 'subject' => $prepared->subject, 'body_html' => $prepared->body,
+            'to' => [$address], 'cc' => [], 'bcc' => [], 'creation_source' => EmailCreationSource::SEQUENCE,
+        ]);
+        $message->update(['draft_id' => $draft->id]);
+    }
+}

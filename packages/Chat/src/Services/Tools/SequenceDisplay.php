@@ -415,6 +415,7 @@ final readonly class SequenceDisplay
         $state = match ($run['state']) {
             'outcome_needed' => 'open',
             'match_needed' => 'paused',
+            'approval_needed', 'queued' => 'waiting',
             default => $this->text($run['state']),
         };
         $outcomes = array_filter(is_array($run['outcomes']) ? $run['outcomes'] : [], is_string(...));
@@ -433,6 +434,7 @@ final readonly class SequenceDisplay
             $command === 'reassigned' && is_array($run['step']) && ($run['step']['mode'] ?? 'reminder') !== 'reminder' => (string) __('sequences::authority.reassign'),
             $run['state'] === 'automation_held' && $command !== 'stopped' && ! in_array($command, $outcomes, true) => 'The current step runs without a person and is held: '.$this->text($run['automation_hold']['detail'] ?? null).' '.$this->wayOut($run, in_array('skipped', $outcomes, true)),
             $run['state'] === 'review_needed' && $command !== 'stopped' => 'The current step is held for review, because a value approved at enrollment changed or is missing. The enrollment owner reviews it in the app, on the Recipients tab of the sequence. Until then the run can only be stopped.',
+            $allowed === null && $command !== 'stopped' && in_array($run['state'], ['approval_needed', 'queued'], true) => $this->messagePending($run['state'] === 'queued'),
             $allowed !== null && ! in_array($state, $allowed, true) => "A run can be {$command} only while it is ".implode(' or ', $allowed).". This run is {$state}.",
             ! $hasAssignee => __('sequences::work.member').' Call ListWorkspaceMembersTool for the member ids.',
             $allowed !== null || $command === 'stopped' || in_array($command, $outcomes, true) => null,
@@ -441,16 +443,24 @@ final readonly class SequenceDisplay
         };
     }
 
+    private function messagePending(bool $queued): string
+    {
+        return $queued
+            ? 'The email of the current step is queued and leaves at its sending time. The run moves on once the email is recorded as sent, so no outcome is logged for it. Its owner sees it in the app, on the Recipients tab of the sequence. Pausing or stopping the run cancels the email while it has not been handed to the mail provider.'
+            : 'The current step is an email that waits for its sender to approve it. The enrollment owner reads the exact message and approves it in the app, on the Recipients tab of the sequence. No tool can approve it. Until then the run can be paused or stopped.';
+    }
+
     /** @param  array<string, mixed>  $run */
     private function wayOut(array $run, bool $skippable): string
     {
-        if (($run['automation_hold']['recovery'] ?? null) !== 'skip_or_stop') {
-            return 'That is settled in the app, on the Settings tab of the sequence. Until then the run can only be stopped.';
-        }
-
-        return $skippable
-            ? 'Nothing in the app settings changes that. Send the outcome skipped to skip this step, or stop the run.'
-            : 'Nothing in the app settings changes that, and this step is required, so the run can only be stopped.';
+        return match ($run['automation_hold']['recovery'] ?? null) {
+            'skip_or_stop' => $skippable
+                ? 'Nothing in the app settings changes that. Send the outcome skipped to skip this step, or stop the run.'
+                : 'Nothing in the app settings changes that, and this step is required, so the run can only be stopped.',
+            'retry_send' => 'The reason is under `delivery.error` of the run. Once it is fixed, the enrollment owner checks again in the app, on the Recipients tab of the sequence. Until then the run can only be stopped.',
+            'confirm_sent' => 'In the app, on the Recipients tab of the sequence, the enrollment owner marks it as sent or sends it again on purpose. No tool can do either. Until then the run can only be stopped.',
+            default => 'That is settled in the app, on the Settings tab of the sequence. Until then the run can only be stopped.',
+        };
     }
 
     /** @param  array<string, mixed>  $run */

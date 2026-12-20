@@ -107,6 +107,12 @@ return [
             'title' => 'Brouillon enregistré',
         ],
     ],
+    'linked' => [
+        'title' => 'Cet e-mail appartient à une séquence',
+        'body' => 'Il est relu, approuvé et supprimé dans son exécution de séquence. Arrêtez ou mettez en pause l\'exécution à cet endroit pour le retirer.',
+        'open' => 'Ouvrir l\'exécution de la séquence',
+        'refused' => 'Ce brouillon appartient à une séquence. Il est relu, approuvé et supprimé dans son exécution de séquence, pas ici : :url',
+    ],
     'validation' => [
         'body_required' => 'Écrivez un message avant d\'envoyer.',
     ],

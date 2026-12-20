@@ -10,20 +10,24 @@ use App\Support\LikePattern;
 use Filament\Facades\Filament;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
 use Relaticle\CustomAttributes\Facades\CustomAttributesType;
+use Relaticle\Sequences\Actions\ApproveMessage;
 use Relaticle\Sequences\Actions\LinkRunMessage;
 use Relaticle\Sequences\Actions\ResolveMatch;
 use Relaticle\Sequences\Actions\ResolveOverlap;
 use Relaticle\Sequences\Actions\RetryReminder;
 use Relaticle\Sequences\Actions\ReviewPreparedStep;
+use Relaticle\Sequences\Actions\SettleMessage;
 use Relaticle\Sequences\Execution\Models\RunEvent;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\Sequence;
+use Relaticle\Sequences\Models\SequenceMessage;
 use Relaticle\Sequences\Queries\EnrollmentPreviewQuery;
 use Relaticle\Sequences\Queries\RunProgressQuery;
 
@@ -110,6 +114,38 @@ final class Recipients extends Component
         } catch (ValidationException $e) {
             throw_unless(isset($e->errors()['stale']), $e);
             $this->addError('review', __('sequences::variables.review_stale'));
+        }
+        $this->preferred = $id;
+        $this->status = '';
+    }
+
+    public function approve(string $id, string $messageId, string $revision, ApproveMessage $approve): void
+    {
+        abort_unless($this->selected === $id, 409);
+        $this->resetValidation();
+        $row = $this->rows()->findOrFail($id);
+        try {
+            $approve->execute($this->user(), SequenceMessage::query()->where('run_id', $row->run_id)->findOrFail($messageId), $revision);
+        } catch (ValidationException $e) {
+            throw_unless(isset($e->errors()['message']), $e);
+            $this->addError('message', $e->errors()['message'][0]);
+        }
+        $this->preferred = $id;
+        $this->status = '';
+    }
+
+    public function settle(string $id, string $messageId, string $choice, ?string $at = null): void
+    {
+        abort_unless($this->selected === $id, 409);
+        $this->resetValidation();
+        $row = $this->rows()->findOrFail($id);
+        $format = 'Y-m-d\TH:i';
+        $sentAt = $at !== null && Date::hasFormat($at, $format) ? Date::createFromFormat('!'.$format, $at, $row->definition()->timezone)->utc() : null;
+        try {
+            resolve(SettleMessage::class)->execute($this->user(), SequenceMessage::query()->where('run_id', $row->run_id)->findOrFail($messageId), $choice, $sentAt);
+        } catch (ValidationException $e) {
+            throw_unless(isset($e->errors()['message']), $e);
+            $this->addError('message', $e->errors()['message'][0]);
         }
         $this->preferred = $id;
         $this->status = '';

@@ -40,4 +40,7 @@ return [
     'unsubscribe_invalid' => 'Ce lien n’est pas valide',
     'unsubscribe_invalid_body' => 'Utilisez le lien de désabonnement du dernier e-mail reçu.',
     'unsubscribe_footer' => 'Se désabonner de ces e-mails',
+    'approval_stale' => 'Ce message n’attend plus d’approbation. Vérifiez la progression actuelle.',
+    'approval_changed' => 'Ce message a changé après son affichage. Relisez-le avant de l’approuver.',
+    'approval_held' => 'Rien n’a été mis en file d’attente. Une vérification a échoué et l’exécution est retenue. Le motif figure ci-dessus.',
 ];

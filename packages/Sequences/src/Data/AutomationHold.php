@@ -11,6 +11,10 @@ final readonly class AutomationHold
 {
     public const string PREFIX = 'unattended';
 
+    public const string SEND_FAILED = 'send_failed';
+
+    public const string UNCERTAIN = 'uncertain';
+
     /** @var list<string> */
     public const array CONNECTION = ['connection_revoked', 'connection_expired', 'grant'];
 
@@ -18,7 +22,7 @@ final readonly class AutomationHold
     private const array NEEDS_PUBLISHED_VERSION = ['plan', 'plan_revoked', 'plan_changed', 'activator', 'sender'];
 
     /** @var list<string> */
-    public const array SETTLED_ON_RUN = ['address', 'suppressed', 'reply_check', 'signal_stalled'];
+    public const array SETTLED_ON_RUN = ['address', 'suppressed', 'reply_check', 'signal_stalled', self::SEND_FAILED, self::UNCERTAIN];
 
     /** @var list<string> */
     public const array SKIPPABLE = ['address', 'suppressed'];
@@ -29,6 +33,7 @@ final readonly class AutomationHold
         'sync_failed_items' => 'confirm', 'sync_skipped_items' => 'confirm', 'sync_history_expired' => 'confirm',
         'sync_unresolved_items' => 'confirm', 'sync_inbound_was_off' => 'confirm',
         'address' => 'skip_or_stop', 'suppressed' => 'skip_or_stop', 'reply_check' => 'check', 'signal_stalled' => 'support',
+        self::SEND_FAILED => 'retry_send', self::UNCERTAIN => 'confirm_sent',
     ];
 
     public static function recovery(string $reason): ?string

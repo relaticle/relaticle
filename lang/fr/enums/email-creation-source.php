@@ -11,4 +11,5 @@ return [
     'reply_all' => 'Réponse à tous',
     'mass_send' => 'Envoi en masse',
     'mcp' => 'MCP',
+    'sequence' => 'Séquence',
 ];

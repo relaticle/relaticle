@@ -54,6 +54,8 @@ final class Enrollment extends Model
     public const array EXITS = [SequenceSignal::REPLY => 'replied', SequenceSignal::MEETING => 'meeting_booked', SequenceSignal::STAGE => 'stage_reached'];
 
     public const string PROGRESS_SQL = "case when sequence_runs.state = 'paused' and sequence_runs.expected_event like 'match:%' then 'match_needed'"
+        ." when sequence_runs.state = 'waiting' and sequence_runs.expected_event = '".Run::WAIT.SequenceMessage::APPROVAL."' then 'approval_needed'"
+        ." when sequence_runs.state = 'waiting' and sequence_runs.expected_event = '".Run::WAIT.SequenceMessage::OUTBOX."' then 'queued'"
         ." when sequence_runs.state = 'failed' and exists (select 1 from sequence_run_events"
         ." where sequence_run_events.run_id = sequence_runs.id and sequence_run_events.reason = 'blocked'"
         ." and sequence_runs.expected_event = 'retry:' || sequence_run_events.id"
@@ -94,6 +96,10 @@ final class Enrollment extends Model
         if ($this->automationHold() !== null) {
             return 'automation_held';
         }
+        $wait = $this->waitReason();
+        if ($wait === SequenceMessage::APPROVAL || $wait === SequenceMessage::OUTBOX) {
+            return $wait === SequenceMessage::APPROVAL ? 'approval_needed' : 'queued';
+        }
 
         return $this->run->expected_event === "outcome:{$this->run->step_id}" ? 'outcome_needed' : $this->run->state;
     }
@@ -110,6 +116,12 @@ final class Enrollment extends Model
         $expected = (string) $this->run->expected_event;
 
         return $this->run->state === 'waiting' && str_starts_with($expected, Run::WAIT) ? Str::after($expected, Run::WAIT) : null;
+    }
+
+    // Live on this step and waiting for the outbox or for its sender: the only moments a message may move.
+    public function awaits(string $stepId, string ...$reasons): bool
+    {
+        return $this->ended_at === null && $this->run->step_id === $stepId && in_array($this->waitReason(), $reasons, true);
     }
 
     public function canSkipHeld(Step $step): bool

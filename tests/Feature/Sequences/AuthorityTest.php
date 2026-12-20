@@ -15,13 +15,19 @@ use App\Support\CurrentSource;
 use App\Support\Locales;
 use Filament\Facades\Filament;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Laravel\Mcp\Server\Registrar;
 use Laravel\Passport\AccessToken;
 use Laravel\Pennant\Feature;
 use Livewire\Features\SupportTesting\Testable;
+use Relaticle\EmailIntegration\Actions\LinkEmailAction;
 use Relaticle\EmailIntegration\Enums\EmailAccountStatus;
+use Relaticle\EmailIntegration\Enums\EmailStatus;
+use Relaticle\EmailIntegration\Jobs\SendEmailJob;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
+use Relaticle\EmailIntegration\Services\Contracts\MailServiceFactoryInterface;
+use Relaticle\EmailIntegration\Services\EmailSendingService;
 use Relaticle\Sequences\Actions\ActivatePlan;
 use Relaticle\Sequences\Actions\CheckExecution;
 use Relaticle\Sequences\Actions\ConsentToMailbox;
@@ -255,7 +261,7 @@ it('forbids activation to a member and consent for another person\'s mailbox', f
     expect(DB::table('sequence_mailbox_consents')->sole())->revoked_by->toBe($this->owner->id)->revoked_at->toBe('2027-01-04 09:00:00');
 });
 
-it('holds a checked step at the delivery seam and creates no task, draft or email', function (): void {
+it('queues one message for a checked step, once, and creates no task or draft', function (): void {
     $enrollment = ($this->ready)();
     $before = ($this->effects)();
     expect($enrollment->run->state)->toBe('waiting');
@@ -264,15 +270,17 @@ it('holds a checked step at the delivery seam and creates no task, draft or emai
     ($this->due)();
 
     $run = ($this->run)($enrollment);
-    expect(($this->effects)())->toBe($before)->toBe([0, 0, 0, 0])
-        ->and($run['automation'])->toBe('delivery')
-        ->and([$run['row']->state, $run['progress'], $run['sql']])->toBe(['failed', 'automation_held', true])
-        ->and(DB::table('sequence_run_events')->where('reason', 'blocked')->count())->toBe(1);
+    expect($before)->toBe([0, 0, 0, 0])
+        ->and(($this->effects)())->toBe([0, 1, 0, 0])
+        ->and(DB::table('emails')->sole()->status)->toBe(EmailStatus::QUEUED->value)
+        ->and($run['automation'])->toBeNull()
+        ->and([$run['row']->state, $run['progress'], $run['sql'], Enrollment::query()->inProgressState('queued')->whereKey($enrollment->id)->exists()])->toBe(['waiting', 'queued', false, true])
+        ->and(DB::table('sequence_run_events')->where('reason', 'blocked')->count())->toBe(0);
     livewire(Recipients::class, ['sequenceId' => $this->sequence->id, 'enrollment' => $enrollment->id])
-        ->assertSee(__('sequences::progress.automation_held'))->assertSee(__('sequences::authority.delivery'))
-        ->assertSeeHtml('data-total="automation_held"')->assertSeeHtml('<option value="automation_held">')
-        ->set('status', 'automation_held')->assertSee('Northwind renewal')
-        ->set('status', 'failed')->assertDontSee('Northwind renewal');
+        ->assertSee(__('sequences::progress.queued'))
+        ->assertSeeHtml('data-total="queued"')->assertSeeHtml('<option value="queued">')
+        ->set('status', 'queued')->assertSee('Northwind renewal')
+        ->set('status', 'automation_held')->assertDontSee('Northwind renewal');
 });
 
 it('holds the step with its own reason when one condition stops holding', function (string $failure, string $reason): void {
@@ -467,7 +475,7 @@ it('stops new starts when Enable sequence is switched off and leaves a running, 
 
     expect($reasons)->toBe([__('sequences::enroll.disabled')])
         ->and(Enrollment::query()->count())->toBe(1)
-        ->and(($this->run)($enrollment)['automation'])->toBe('delivery')
+        ->and(($this->run)($enrollment)['progress'])->toBe('queued')
         ->and(DB::table('sequence_plan_approvals')->sole()->revoked_at)->toBeNull();
     expect(($this->editor)()->viewData('authority')['state'])->toBe('active');
 });
@@ -508,7 +516,7 @@ it('keeps the approval of an older version after the draft is edited and a newer
     $dialog = ($this->dialog)($this->expansion);
     expect($dialog->viewData('previews')[$this->expansion->id]->reasons)->toBe([__('sequences::authority.plan')]);
     ($this->due)();
-    expect(($this->run)($enrollment)['automation'])->toBe('delivery');
+    expect(($this->run)($enrollment)['progress'])->toBe('queued');
 
     ($this->activate)();
     expect(DB::table('sequence_plan_approvals')->whereNull('revoked_at')->pluck('version_id')->all())
@@ -532,14 +540,20 @@ it('changes nothing about who sends when a reminder task is reassigned', functio
     $stored = Enrollment::query()->findOrFail($enrollment->id);
     expect($stored->owner_id)->toBe($this->owner->id)
         ->and($task->refresh()->assignees()->pluck('users.id')->all())->toBe([$teammate->id])
-        ->and(($this->run)($enrollment)['automation'])->toBe('delivery')
+        ->and(($this->run)($enrollment)['progress'])->toBe('queued')
         ->and(DB::table('sequence_mailbox_consents')->pluck('user_id')->all())->toBe([$this->owner->id]);
 
     ($this->editor)()->call('revokeConsent', DB::table('sequence_mailbox_consents')->value('id'))->assertHasNoErrors();
-    livewire(Recipients::class, ['sequenceId' => $this->sequence->id, 'enrollment' => $enrollment->id])
-        ->call('retry', $enrollment->id, $this->auto, DB::table('sequence_runs')->where('id', $enrollment->run_id)->value('expected_event'))->assertHasNoErrors();
+    Bus::fake([SendEmailJob::class]);
+    $factory = Mockery::mock(MailServiceFactoryInterface::class);
+    $factory->shouldNotReceive('make');
+    app()->instance(MailServiceFactoryInterface::class, $factory);
+    $this->artisan('email:dispatch-outbox')->assertSuccessful();
+    (new SendEmailJob(DB::table('emails')->value('id')))->handle(resolve(EmailSendingService::class), resolve(LinkEmailAction::class));
     ($this->due)();
-    expect(($this->run)($enrollment)['automation'])->toBe('consent_revoked');
+
+    expect(($this->run)($enrollment)['automation'])->toBe('consent_revoked')
+        ->and(DB::table('emails')->sole()->status)->toBe(EmailStatus::CANCELLED->value);
 });
 
 it('explains a hold and how to recover in the language of the person reading it', function (): void {
@@ -815,7 +829,7 @@ it('refuses only the owner whose mailbox was not in the reviewed terms and offer
     ($this->due)();
     expect(DB::table('sequence_plan_approvals')->whereNull('revoked_at')->count())->toBe(1)
         ->and(($this->editor)()->viewData('authority'))->state->toBe('active')->unreviewed->toBeFalse()
-        ->and(($this->run)($enrollment)['automation'])->toBe('delivery')
+        ->and(($this->run)($enrollment)['progress'])->toBe('queued')
         ->and($reasons($teammate))->toBe([]);
 });
 
@@ -831,7 +845,7 @@ it('keeps running after an exit stage the version names is deleted', function ()
 
     $authority = ($this->editor)()->viewData('authority');
     expect(resolve(StageOptionsQuery::class)->names($this->workspace))->not->toHaveKey($stage)
-        ->and(($this->run)($enrollment)['automation'])->toBe('delivery')
+        ->and(($this->run)($enrollment)['progress'])->toBe('queued')
         ->and($authority['state'])->toBe('active')
         ->and($authority['terms']->exits['stages'])->toBe([$stage]);
 });
@@ -876,7 +890,7 @@ it('releases a run from its connection when it is resumed in the app', function 
 
     expect(($this->credential)($enrollment))->toBe([null, null, null])
         ->and(DB::table('sequence_run_events')->where(['reason' => 'released', 'actor_id' => $this->owner->id, 'source' => 'web'])->count())->toBe(1)
-        ->and(($this->run)($enrollment)['automation'])->toBe('delivery');
+        ->and(($this->run)($enrollment)['progress'])->toBe('queued');
     livewire(Recipients::class, ['sequenceId' => $this->sequence->id, 'enrollment' => $enrollment->id])->assertSee(__('sequences::progress.released'));
 });
 
@@ -927,7 +941,7 @@ it('lets the owner continue under their own name after the connection that start
 
     expect(($this->credential)($enrollment))->toBe([null, null, null])
         ->and(DB::table('sequence_run_events')->where(['reason' => 'released', 'actor_id' => $this->owner->id])->count())->toBe(1)
-        ->and(($this->run)($enrollment)['automation'])->toBe('delivery');
+        ->and(($this->run)($enrollment)['progress'])->toBe('queued');
 })->with([['deleted', 'connection_revoked'], ['expired', 'connection_expired'], ['without the send grant', 'grant']]);
 
 it('refuses to reassign a step that runs without a person', function (string $surface): void {

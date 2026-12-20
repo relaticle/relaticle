@@ -43,5 +43,6 @@ return [
         'retry_queued' => 'Retry queued',
         'bulk_cancelled' => '{1}Cancelled 1 email|[2,*]Cancelled :count emails',
         'bulk_cancelled_with_skipped' => 'Cancelled :cancelled, skipped :skipped already sending',
+        'refused' => 'Not changed',
     ],
 ];

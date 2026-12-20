@@ -24,11 +24,13 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Jetstream\Events\TeamMemberRemoved;
 use Livewire\Livewire;
+use Relaticle\EmailIntegration\Contracts\LinkedMail;
 use Relaticle\EmailIntegration\Events\EmailStored;
 use Relaticle\EmailIntegration\Events\MeetingStored;
 use Relaticle\Sequences\Actions\PauseDepartedRuns;
 use Relaticle\Sequences\Actions\RevokeMemberApprovals;
 use Relaticle\Sequences\Console\Commands\RunDueSequencesCommand;
+use Relaticle\Sequences\Delivery\SequenceMail;
 use Relaticle\Sequences\Filament\Pages\EditSequence;
 use Relaticle\Sequences\Listeners\CaptureMeetingListener;
 use Relaticle\Sequences\Listeners\CaptureReplyListener;
@@ -43,6 +45,11 @@ use Relaticle\Sequences\Models\Sequence;
 
 final class SequencesServiceProvider extends ServiceProvider
 {
+    public function register(): void
+    {
+        $this->app->bind(LinkedMail::class, SequenceMail::class);
+    }
+
     public function boot(): void
     {
         if ($this->app->runningInConsole()) {

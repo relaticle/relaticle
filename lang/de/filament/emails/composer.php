@@ -107,6 +107,12 @@ return [
             'title' => 'Entwurf gespeichert',
         ],
     ],
+    'linked' => [
+        'title' => 'Diese E-Mail gehört zu einer Sequenz',
+        'body' => 'Sie wird in ihrem Sequenzlauf geprüft, freigegeben und entfernt. Stoppen oder pausieren Sie dort den Lauf, um sie zurückzuziehen.',
+        'open' => 'Sequenzlauf öffnen',
+        'refused' => 'Dieser Entwurf gehört zu einer Sequenz. Er wird in seinem Sequenzlauf geprüft, freigegeben und entfernt, nicht hier: :url',
+    ],
     'validation' => [
         'body_required' => 'Schreiben Sie vor dem Senden eine Nachricht.',
     ],

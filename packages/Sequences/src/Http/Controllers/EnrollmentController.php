@@ -48,7 +48,7 @@ final readonly class EnrollmentController
     }
 
     /** @return array<string, mixed> */
-    #[Endpoint('List runs', 'One run per enrolled record, with its current step, the outcomes that step accepts and the revision an update needs. A run in state automation_held carries `automation_hold`: why a step that runs without a person was not allowed to run, and how to recover. `suppressed` is true when the address of the run opted out of sequence email or hard-bounced, and `wait` is set while a step waits for the mailbox to sync, which clears by itself.')]
+    #[Endpoint('List runs', 'One run per enrolled record, with its current step, the outcomes that step accepts and the revision an update needs. `delivery` carries the state of the email of a step that runs without a person (review, queued, sending, sent, failed, uncertain or cancelled) with its sender, recipient and error. A run in state approval_needed waits for its sender to approve the email in the app, and a run in state queued moves on when the email is recorded as sent. A run in state automation_held carries `automation_hold`: why a step that runs without a person was not allowed to run, and how to recover. `suppressed` is true when the address of the run opted out of sequence email or hard-bounced, and `wait` is set while a step waits for the mailbox to sync, which clears by itself.')]
     #[QueryParam('sequence_id', 'string', required: false)]
     #[QueryParam('enrollment_id', 'string', 'One run.', required: false)]
     #[QueryParam('target_id', 'string', 'The followed company, person or opportunity.', required: false)]
@@ -62,7 +62,7 @@ final readonly class EnrollmentController
     }
 
     /** @return array<string, mixed> */
-    #[Endpoint('Update runs', 'Logs what happened on the current step, pauses, resumes, stops or reassigns the run, or records that the recipient opted out. Nothing is sent: sent records that the person sent the email themselves. Resuming a run with steps that run without a person needs email:send, is allowed only to the enrollment owner and ties the run to this token. reassigned is refused while the current step runs without a person. opted_out suppresses the address of the run for the whole workspace and leaves the run in its state. It is refused for a run without an address.')]
+    #[Endpoint('Update runs', 'Logs what happened on the current step, pauses, resumes, stops or reassigns the run, or records that the recipient opted out. No command approves or sends an email: sent records that the person sent the email themselves. paused and stopped cancel an email of the run that is still queued. Resuming a run with steps that run without a person needs email:send, is allowed only to the enrollment owner and ties the run to this token. reassigned is refused while the current step runs without a person. opted_out suppresses the address of the run for the whole workspace and leaves the run in its state. It is refused for a run without an address.')]
     #[BodyParam('records', 'object[]', 'Updates to apply.', required: true)]
     #[BodyParam('records[].enrollment_id', 'string', required: true)]
     #[BodyParam('records[].step_id', 'string', 'The current step from the run listing.', required: true)]

@@ -114,6 +114,12 @@ return [
             'title' => 'Bozza salvata',
         ],
     ],
+    'linked' => [
+        'title' => 'Questa email appartiene a una sequenza',
+        'body' => 'Viene rivista, approvata e rimossa nella sua esecuzione della sequenza. Ferma o metti in pausa lì l\'esecuzione per ritirarla.',
+        'open' => 'Apri l\'esecuzione della sequenza',
+        'refused' => 'Questa bozza appartiene a una sequenza. Viene rivista, approvata e rimossa nella sua esecuzione della sequenza, non qui: :url',
+    ],
     'validation' => [
         'body_required' => 'Scrivi un messaggio prima dell\'invio.',
     ],

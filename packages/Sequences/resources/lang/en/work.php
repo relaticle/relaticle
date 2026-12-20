@@ -40,4 +40,7 @@ return [
     'unsubscribe_invalid' => 'This link is not valid',
     'unsubscribe_invalid_body' => 'Use the unsubscribe link in the latest email you received.',
     'unsubscribe_footer' => 'Unsubscribe from these emails',
+    'approval_stale' => 'This message is no longer waiting for approval. Review the latest progress.',
+    'approval_changed' => 'This message changed after it was shown. Read it again before you approve it.',
+    'approval_held' => 'Nothing was queued. A check failed and the run is held. The reason is shown above.',
 ];

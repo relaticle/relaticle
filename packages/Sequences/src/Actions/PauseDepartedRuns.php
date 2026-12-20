@@ -11,14 +11,14 @@ use Relaticle\Sequences\Models\Enrollment;
 
 final readonly class PauseDepartedRuns
 {
-    public function __construct(private CurrentWorkspace $current) {}
+    public function __construct(private CurrentWorkspace $current, private CancelRunMail $cancel) {}
 
     public function execute(Workspace $workspace, string $memberId): void
     {
         $this->current->within($workspace, function () use ($memberId): void {
             Enrollment::query()->whereNull('ended_at')->whereRelation('run', 'state', '!=', 'pending')
                 ->eachById(function (Enrollment $enrollment) use ($memberId): void {
-                    DB::transaction(static function () use ($enrollment, $memberId): void {
+                    DB::transaction(function () use ($enrollment, $memberId): void {
                         $row = Enrollment::query()->whereNull('ended_at')->lockForUpdate()->find($enrollment->id);
                         $run = $row?->run()->whereIn('state', ['open', 'waiting'])->lockForUpdate()->first();
                         if (! $row || ! $run) {
@@ -28,6 +28,7 @@ final readonly class PauseDepartedRuns
                         if ($row->owner_id !== $memberId && $row->assignee($row->remaining($row->definition())[0]) !== $memberId) {
                             return;
                         }
+                        $this->cancel->execute($run);
                         $row->pauseBySystem('departed');
                     });
                 });

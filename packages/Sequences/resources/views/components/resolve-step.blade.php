@@ -26,7 +26,7 @@
             <p class="wrap-anywhere font-medium">{{ implode(' · ', array_filter([$recipient, $address])) }}</p>
         @endif
         @if ($canAct)
-            <p class="wrap-anywhere">{{ $step->title }} · {{ __('sequences::progress.'.match (true) { $hold !== null => 'blocked_'.$hold, $automation !== null => 'automation_held', $needsOutcome => 'completed', $matchNeeded => 'match_needed', default => $state }) }}</p>
+            <p class="wrap-anywhere">{{ $step->title }} · {{ __('sequences::progress.'.match (true) { $hold !== null => 'blocked_'.$hold, $automation !== null => 'automation_held', $needsOutcome => 'completed', $matchNeeded => 'match_needed', $mail !== null => $mail, default => $state }) }}</p>
         @endif
     @endunless
     @foreach ($pending as $task)

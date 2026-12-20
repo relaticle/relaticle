@@ -43,5 +43,6 @@ return [
         'retry_queued' => 'Nouvelle tentative en file d\'attente',
         'bulk_cancelled' => '{1}1 e-mail annulé|[2,*]:count e-mails annulés',
         'bulk_cancelled_with_skipped' => ':cancelled annulés, :skipped ignorés car déjà en cours d\'envoi',
+        'refused' => 'Non modifié',
     ],
 ];

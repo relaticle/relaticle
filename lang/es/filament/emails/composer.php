@@ -107,6 +107,12 @@ return [
             'title' => 'Borrador guardado',
         ],
     ],
+    'linked' => [
+        'title' => 'Este correo electrónico pertenece a una secuencia',
+        'body' => 'Se revisa, se aprueba y se elimina en su ejecución de la secuencia. Detenga o pause allí la ejecución para retirarlo.',
+        'open' => 'Abrir la ejecución de la secuencia',
+        'refused' => 'Este borrador pertenece a una secuencia. Se revisa, se aprueba y se elimina en su ejecución de la secuencia, no aquí: :url',
+    ],
     'validation' => [
         'body_required' => 'Escriba un mensaje antes de enviar.',
     ],

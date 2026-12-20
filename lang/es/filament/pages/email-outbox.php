@@ -43,5 +43,6 @@ return [
         'retry_queued' => 'Reintento en cola',
         'bulk_cancelled' => '{1}1 correo cancelado|[2,*]:count correos cancelados',
         'bulk_cancelled_with_skipped' => 'Cancelados: :cancelled. Omitidos por estar ya en envío: :skipped',
+        'refused' => 'Sin cambios',
     ],
 ];

@@ -107,6 +107,12 @@ return [
             'title' => 'Draft saved',
         ],
     ],
+    'linked' => [
+        'title' => 'This email belongs to a sequence',
+        'body' => 'It is reviewed, approved and removed in its sequence run. Stop or pause the run there to withdraw it.',
+        'open' => 'Open the sequence run',
+        'refused' => 'This draft belongs to a sequence. It is reviewed, approved and removed in its sequence run, not here: :url',
+    ],
     'validation' => [
         'body_required' => 'Write a message before sending.',
     ],

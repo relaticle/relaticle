@@ -41,8 +41,8 @@ final class Run extends Model
 
     public const string WAIT = 'wait:';
 
-    // A wait that clears by itself: no event, no attempt, only a later look.
-    public function defer(string $reason, CarbonImmutable $until): void
+    // A wait that clears by itself: no event, no attempt. Without a time it ends when its reason does.
+    public function defer(string $reason, ?CarbonImmutable $until = null): void
     {
         $this->update(['wake_at' => $until, 'expected_event' => self::WAIT.$reason]);
     }
@@ -61,8 +61,10 @@ final class Run extends Model
     public function restore(): void
     {
         $prior = $this->suspended ?? ['state' => 'paused', 'wake_at' => null, 'expected_event' => null, 'attempts' => 0];
+        // What a wait was waiting for may have changed while the run was held, so its step is looked at again at once.
+        $again = $prior['state'] === 'waiting' && str_starts_with((string) $prior['expected_event'], self::WAIT);
         $this->update([
-            'state' => $prior['state'], 'wake_at' => $prior['wake_at'] === null ? null : Date::parse($prior['wake_at'])->utc(),
+            'state' => $prior['state'], 'wake_at' => $again ? now() : ($prior['wake_at'] === null ? null : Date::parse($prior['wake_at'])->utc()),
             'expected_event' => $prior['expected_event'], 'attempts' => $prior['attempts'], 'suspended' => null,
         ]);
     }

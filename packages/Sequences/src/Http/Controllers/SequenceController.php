@@ -16,7 +16,7 @@ use Relaticle\Sequences\Data\SequenceOperation;
 use Relaticle\Sequences\Filament\SequenceLinks;
 use Relaticle\Sequences\Queries\SequencesQuery;
 
-#[Group('Sequences', 'Manage follow-up sequences. A step is a manual reminder that becomes a task for a person, unless an email step is set to run without a person. Such a step stays held until an owner or admin activates the version in the app, and nothing is sent. A write takes up to '.SequenceOperation::MAX_RECORDS.' records and answers 200 with one result per record, in the order sent. A record that was refused carries `error`, so read every result.')]
+#[Group('Sequences', 'Manage follow-up sequences. A step is a manual reminder that becomes a task for a person, unless an email step is set to run without a person. Such a step sends from the mailbox of the enrollment owner: after that sender approves the email in the app (mode draft), or with no further click (mode automatic). It stays held until an owner or admin activates the version in the app. A write takes up to '.SequenceOperation::MAX_RECORDS.' records and answers 200 with one result per record, in the order sent. A record that was refused carries `error`, so read every result.')]
 final readonly class SequenceController
 {
     public function __construct(private SequencesQuery $query, private HandleSequence $handler, private SequenceLinks $links) {}

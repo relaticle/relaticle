@@ -19,6 +19,8 @@ final class RunMessage extends Model
 
     public const string LINKED = 'linked';
 
+    public const string SENT = 'sent';
+
     /** @return BelongsTo<Email, $this> */
     public function email(): BelongsTo
     {

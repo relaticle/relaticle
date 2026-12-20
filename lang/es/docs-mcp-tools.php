@@ -57,7 +57,7 @@ return [
         'detach-note-from-entities-tool' => 'Desvincula una nota de empresas, personas u oportunidades',
         'list-sequences-tool' => 'Lista las secuencias con su revisión, su versión publicada y si aceptan nuevas inscripciones',
         'get-sequence-tool' => 'Obtiene una secuencia por ID con los pasos del borrador, su horario y su versión publicada',
-        'save-sequence-tool' => 'Crea o edita borradores de secuencias. Cada paso es un recordatorio manual de correo, llamada o tarea, y no se envía nada.',
+        'save-sequence-tool' => 'Crea o edita borradores de secuencias. Cada paso es un recordatorio manual de correo, llamada o tarea, salvo que un paso de correo esté configurado para ejecutarse sin una persona.',
         'publish-sequence-tool' => 'Publica un borrador guardado como una versión nueva y activa o desactiva las nuevas inscripciones',
         'preview-enrollment-tool' => 'Muestra una vista previa de la inscripción de registros en una secuencia publicada, con las fechas previstas y lo que haya que resolver antes. No se inicia nada.',
         'enroll-records-tool' => 'Inscribe los registros de una vista previa. Cada registro devuelve su propio resultado.',

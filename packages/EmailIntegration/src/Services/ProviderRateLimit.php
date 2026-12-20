@@ -189,7 +189,24 @@ final readonly class ProviderRateLimit
         return $header !== '' ? $header : null;
     }
 
+    // A 4xx answer is the provider saying it did not take the request. A timeout or a 5xx says nothing either way,
+    // and neither does an exception that carries no answer: its code is not a status.
+    public static function refused(Throwable $exception): bool
+    {
+        $status = self::answer($exception);
+
+        return $status !== null && $status >= 400 && $status < 500 && $status !== 408;
+    }
+
     private static function httpStatus(Throwable $exception): ?int
+    {
+        $code = $exception->getCode();
+
+        return self::answer($exception) ?? (is_int($code) && $code >= 100 && $code < 600 ? $code : null);
+    }
+
+    // The status of a response the provider gave. A provider SDK reports it as the code of its own exception.
+    private static function answer(Throwable $exception): ?int
     {
         if ($exception instanceof RequestException) {
             return $exception->response->status();
@@ -203,9 +220,7 @@ final readonly class ProviderRateLimit
             }
         }
 
-        $code = $exception->getCode();
-
-        return is_int($code) && $code >= 100 && $code < 600 ? $code : null;
+        return $exception instanceof GoogleServiceException ? $exception->getCode() : null;
     }
 
     private static function clamp(int $seconds): int

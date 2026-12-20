@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Relaticle\EmailIntegration\Actions;
 
 use Illuminate\Support\Collection;
+use Relaticle\EmailIntegration\Contracts\LinkedMail;
 use Relaticle\EmailIntegration\Enums\EmailBatchStatus;
 use Relaticle\EmailIntegration\Enums\EmailStatus;
 use Relaticle\EmailIntegration\Models\Email;
@@ -13,7 +14,7 @@ use Relaticle\EmailIntegration\Notifications\EmailSendFailedNotification;
 
 final readonly class MarkEmailsSendFailedAction
 {
-    public function __construct(private SyncEmailBatchCountersAction $syncBatchCounters) {}
+    public function __construct(private SyncEmailBatchCountersAction $syncBatchCounters, private LinkedMail $linked) {}
 
     /**
      * @param  Collection<int, Email>  $emails
@@ -27,10 +28,10 @@ final readonly class MarkEmailsSendFailedAction
             ->pluck('id')
             ->all();
 
-        $failed->each(fn (Email $email): bool => $email->update([
+        $failed->each(fn (Email $email): bool => $this->linked->changing((string) $email->getKey(), EmailStatus::FAILED, fn (): bool => $email->update([
             'status' => EmailStatus::FAILED,
             'last_error' => $reason,
-        ]));
+        ])));
 
         $emails->pluck('batch_id')->filter()->unique()
             ->each(fn (string $batchId) => $this->syncBatchCounters->execute($batchId, reportFailures: in_array($batchId, $retriedBatchIds, true)));

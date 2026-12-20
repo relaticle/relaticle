@@ -13,6 +13,8 @@ use Relaticle\EmailIntegration\Models\EmailAttachment;
 
 final readonly class DeleteEmailDraftAction
 {
+    public function __construct(private RefuseLinkedMail $refuseLinked) {}
+
     /**
      * User-initiated delete: a missing/foreign draft id is an authorization
      * failure and aborts loudly.
@@ -56,6 +58,8 @@ final readonly class DeleteEmailDraftAction
 
     private function delete(Email $draft): void
     {
+        $this->refuseLinked->execute($draft);
+
         DB::transaction(function () use ($draft): void {
             // Attachment bytes are the draft's own copies (send() duplicates them
             // onto the queued email), so deleting them here cannot strand a sent

@@ -40,4 +40,7 @@ return [
     'unsubscribe_invalid' => 'Questo link non è valido',
     'unsubscribe_invalid_body' => 'Usa il link di annullamento nell’ultima email che hai ricevuto.',
     'unsubscribe_footer' => 'Annulla l’iscrizione a queste email',
+    'approval_stale' => 'Questo messaggio non attende più l’approvazione. Controlla i progressi aggiornati.',
+    'approval_changed' => 'Questo messaggio è cambiato dopo essere stato mostrato. Rileggilo prima di approvarlo.',
+    'approval_held' => 'Non è stato messo in coda nulla. Un controllo non è riuscito e l’esecuzione è trattenuta. Il motivo è indicato sopra.',
 ];
