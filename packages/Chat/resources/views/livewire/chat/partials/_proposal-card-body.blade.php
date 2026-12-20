@@ -173,7 +173,7 @@
                 <template x-if="batchItems(action).length > 0">
                     <div class="space-y-1.5">
                         <template x-if="shownSharedFields(action).length > 0">
-                            <div class="border-b border-gray-100 pb-1.5 dark:border-white/5" data-proposal-shared-values>
+                            <div class="border-b border-[var(--border-subtle)] pb-1.5" data-proposal-shared-values>
                                 @include('chat::livewire.chat.partials._receipt-values', ['fields' => 'shownSharedFields(action)', 'excluded' => 'null'])
                             </div>
                         </template>
