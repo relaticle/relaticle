@@ -40,6 +40,9 @@ function planLabelMatch(template, text) {
 // Two custom attributes may share a label, so a display row is known by its code.
 const fieldKey = (field) => field.code ?? field.label;
 
+// Alpine reads a batch's shared rows once per row it draws, so they are worked out once per display and decision.
+const sharedFieldsCache = new WeakMap();
+
 // Send anchor: an anchored row stops this far below the transcript's top edge. The
 // previous turn's action row and spacing take 56px, leaving three 24px lines of its text.
 const ANCHOR_GAP_PX = 128;
@@ -2003,18 +2006,21 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
     // Like the pending card: a value every record of a batch shares is said once above the records.
     // A batch update that sets one new value over different old ones shares the new value only.
     sharedDetailFields(action) {
+        const cached = sharedFieldsCache.get(action);
+        if (cached?.display === action.display && cached.itemResults === action.itemResults) return cached.shared;
+
         const items = this.batchItems(action);
         if (!['create', 'update'].includes(action.operation) || items.length < 2) return [];
 
         const shownAs = (field) => JSON.stringify([field.old ?? null, field.new ?? field.value ?? null, field.values ?? null]);
-        const fieldsOf = (item) => this.detailFields(item.fields, action, this.itemName(item, action));
+        const rows = items.map((item) => this.detailFields(item.fields, action, this.itemName(item, action)));
         const excludedAnywhere = (field) => items.some((item, index) => this.isExcluded(this.itemResult(action, index)?.excluded, field));
         const shared = [];
 
-        for (const candidate of fieldsOf(items[0])) {
+        for (const candidate of rows[0]) {
             if (candidate.group || excludedAnywhere(candidate)) continue;
 
-            const matches = (test) => items.every((item) => fieldsOf(item).some((field) => fieldKey(field) === fieldKey(candidate) && test(field)));
+            const matches = (test) => rows.every((fields) => fields.some((field) => fieldKey(field) === fieldKey(candidate) && test(field)));
             const newValue = String(candidate.new ?? '');
 
             if (matches((field) => shownAs(field) === shownAs(candidate))) {
@@ -2025,13 +2031,14 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
             }
         }
 
+        sharedFieldsCache.set(action, { display: action.display, itemResults: action.itemResults, shared });
+
         return shared;
     },
 
     // One record's own rows under its name: what the batch does not already say above it.
     itemDetailFields(item, action) {
         const shared = new Map(this.sharedDetailFields(action).map((entry) => [fieldKey(entry.field), entry.newOnly]));
-
         const groups = new Set(this.batchItems(action).map((other) => (other.fields || []).find((f) => f.group)?.group));
 
         return this.detailFields(item.fields, action, this.itemName(item, action))
