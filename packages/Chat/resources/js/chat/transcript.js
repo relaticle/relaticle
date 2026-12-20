@@ -29,15 +29,12 @@ const CONVERSATION_ID_PLACEHOLDER = '__CONVERSATION_ID__';
 const GROUPING_GAP_MINUTES = 3;
 
 // A plan row names a record an earlier step creates as ":name (step :step)", by locale template.
-const planLabelPatterns = new Map();
+let planLabelPattern = null;
 
-function planLabelPattern(template) {
-    if (!planLabelPatterns.has(template)) {
-        const escaped = template.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        planLabelPatterns.set(template, new RegExp(`^${escaped.replace(':name', '(.+)').replace(':step', '\\d+')}$`));
-    }
+function planLabelMatch(template, text) {
+    planLabelPattern ??= new RegExp(`^${template.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(':name', '(?<name>.+)').replace(':step', '(?<step>\\d+)')}$`);
 
-    return planLabelPatterns.get(template);
+    return text.match(planLabelPattern);
 }
 
 // Send anchor: an anchored row stops this far below the transcript's top edge. The
@@ -1709,7 +1706,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         const receipt = this.proposalTexts.receipts[action.entity_type] ?? {};
         const items = this.batchItems(action);
         const fields = action.display?.fields;
-        const name = this.displayValue(this.recordName(action));
+        const name = this.recordName(action);
         const type = this.recordType(action);
         const asChip = items.length === 0 && !!name && !!window.ChatModules.recordChipIcon(type);
         let label = asChip ? '' : [receipt.noun, name].filter(Boolean).join(' ');
@@ -1720,10 +1717,10 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         } else if (!name) label = action.display?.summary ?? '';
 
         const inline = items.length === 0 && !inPlan ? this.inlineValue(action) : '';
-        const sharedChange = items.length > 0 && action.operation === 'update' ? this.changeSummary(this.sharedDetailFields(action).map((entry) => entry.field)) : '';
+        const sharedChange = items.length > 0 && action.operation === 'update' ? this.changeSummary(this.sharedDetailFields(action).map((entry) => entry.field), action) : '';
         const metaFor = (compact) => [
             items.length > 0 ? sharedChange || this.namesMeta(items.map((item) => this.proposalItemLabel(item, action) || item.summary)) : '',
-            items.length === 0 && action.operation === 'update' ? this.changeSummary(this.detailFields(fields, action), compact) : '',
+            items.length === 0 && action.operation === 'update' ? this.changeSummary(this.detailFields(fields, action), action, compact) : '',
             items.length === 0 && receipt.target ? this.fieldValue(fields, receipt.titleLabels, receipt.titleKey) : '',
             inline,
             action.operation === 'delete' && (name || items.length > 0) ? this.proposalTexts.deletion : '',
@@ -1747,7 +1744,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         const receipt = this.proposalTexts.receipts[action.entity_type] ?? {};
         const fields = action.display?.fields;
         const record = action.record?.url ? action.record : null;
-        const name = this.displayValue(this.recordName(action));
+        const name = this.recordName(action);
         const summary = action.display?.summary || '';
         const type = this.recordType(action);
         const deleted = action.operation === 'delete';
@@ -1756,7 +1753,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         const inline = inPlan ? '' : this.inlineValue(action);
         const metaFor = (compact) => [
             receipt.target ? this.fieldValue(fields, receipt.titleLabels, receipt.titleKey) : '',
-            action.operation === 'update' ? this.changeSummary(this.detailFields(kept, action), compact) : '',
+            action.operation === 'update' ? this.changeSummary(this.detailFields(kept, action), action, compact) : '',
             inline,
             this.leftOutNote(action.excluded, fields),
         ].filter(Boolean).join(' · ');
@@ -1804,7 +1801,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
                 ? this.proposalTexts.groupCount.replace(':count', () => this.namesMeta(done.map((item) => this.proposalItemLabel(item, action) || item.summary))).replace(':group', () => [...groups.keys()][0])
                 : [...groups].map(([group, count]) => this.proposalTexts.groupCount.replace(':count', count).replace(':group', () => group)).join(', ');
         } else if (sharedChanges.length > 0) {
-            names = this.changeSummary(sharedChanges);
+            names = this.changeSummary(sharedChanges, action);
         } else {
             names = this.namesMeta(done.map((item) => this.proposalItemLabel(item, action) || item.summary));
         }
@@ -1831,7 +1828,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
 
     // At most two names, then how many more, so the line never wraps.
     namesMeta(names) {
-        const shown = names.filter(Boolean).map((name) => this.displayValue(name));
+        const shown = names.filter(Boolean);
         if (shown.length <= 2) return shown.join(', ');
 
         return `${shown.slice(0, 2).join(', ')}, ${this.proposalTexts.more.replace(':count', shown.length - 2)}`;
@@ -1839,16 +1836,16 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
 
     // "Priority → High" for one change; the field names for several.
     // Compact drops the old value, for a phone where the line would otherwise truncate the new one away.
-    changeSummary(fields, compact = false) {
+    changeSummary(fields, action, compact = false) {
         const changed = (fields || []).filter((f) => f.label && !f.group);
         if (changed.length === 0) return '';
 
         if (changed.length === 1) {
             const field = changed[0];
-            const value = this.fieldValues(field).join(', ');
+            const value = this.fieldValues(field, action).join(', ');
             if (value === '') return this.proposalTexts.cleared.replace(':field', () => field.label);
 
-            const old = this.oldValue(field);
+            const old = this.oldValue(field, action);
 
             return [field.label, old && (compact ? '→' : `${old} →`), value].filter(Boolean).join(' ');
         }
@@ -1861,28 +1858,39 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
     },
 
     // A value that named a record an earlier plan step would create reads as that record's name once it exists.
-    displayValue(value) {
+    // Only a step of the same plan counts, so a record whose own name ends in "(step 2)" keeps it.
+    displayValue(value, action) {
         const text = String(value ?? '');
-        const template = this.proposalTexts.planLabel;
-        if (!template || !text) return text;
+        const steps = this.planStepCount(action);
+        if (steps === 0 || !text || !this.proposalTexts.planLabel) return text;
 
-        const pattern = planLabelPattern(template);
+        return text.split(', ').map((part) => {
+            const match = planLabelMatch(this.proposalTexts.planLabel, part);
 
-        return text.split(', ').map((part) => part.replace(pattern, '$1')).join(', ');
+            return match && Number(match.groups.step) <= steps ? match.groups.name : part;
+        }).join(', ');
+    },
+
+    planStepCount(action) {
+        if (!action?.turn_id) return 0;
+
+        const actions = this.messages.find((m) => m.pending_actions?.includes(action))?.pending_actions ?? [];
+
+        return actions.filter((a) => a.turn_id === action.turn_id).length;
     },
 
     // The rows an opened receipt shows: what the line does not already say, and never an empty or "(none)" value
     // except on an update, where "(none)" means a value was cleared.
     detailFields(fields, action, name = null) {
         const titleLabels = this.proposalTexts.receipts[action.entity_type]?.titleLabels ?? [];
-        const recordName = this.displayValue(name ?? this.recordName(action));
+        const recordName = name ?? this.recordName(action);
         const isUpdate = action.operation === 'update';
 
         return (Array.isArray(fields) ? fields : []).filter((field) => {
-            if (titleLabels.includes(field.label) && !(isUpdate && this.oldValue(field))) return false;
-            if (!field.code && !this.oldValue(field) && this.displayValue(field.value) === recordName) return false;
+            if (titleLabels.includes(field.label) && !(isUpdate && this.oldValue(field, action))) return false;
+            if (!field.code && !this.oldValue(field, action) && String(field.value ?? '') === recordName) return false;
 
-            return this.fieldValues(field).length > 0 || (isUpdate && !!this.oldValue(field));
+            return this.fieldValues(field, action).length > 0 || (isUpdate && !!this.oldValue(field, action));
         });
     },
 
@@ -1894,7 +1902,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         const rows = this.detailFields(action.display?.fields, action);
         if (rows.length !== 1 || rows[0].code || rows[0].type === 'link' || this.isExcluded(action.excluded, rows[0])) return '';
 
-        const text = this.fieldValues(rows[0]).join(', ');
+        const text = this.fieldValues(rows[0], action).join(', ');
 
         return text.length > 0 && text.length <= 40 && !text.includes('\n') ? text : '';
     },
@@ -1903,7 +1911,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
     shownSharedFields(action) {
         return this.sharedDetailFields(action)
             .map((entry) => entry.field)
-            .filter((field) => (this.oldValue(field) || this.fieldValues(field).length > 0) && !(action.moved_to && this.fieldValues(field).join(', ') === action.moved_to));
+            .filter((field) => (this.oldValue(field, action) || this.fieldValues(field, action).length > 0) && !(action.moved_to && this.fieldValues(field, action).join(', ') === action.moved_to));
     },
 
     hasDetails(action) {
@@ -1932,14 +1940,14 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         return fields.filter((f) => f.attribute_icon === field.attribute_icon).length > 1;
     },
 
-    fieldValues(field) {
-        if (Array.isArray(field.values) && field.values.length > 0) return field.values.map((value) => this.displayValue(value));
+    fieldValues(field, action) {
+        if (Array.isArray(field.values) && field.values.length > 0) return field.values.map((value) => this.displayValue(value, action));
 
-        return this.isBlank(field.new ?? field.value) ? [] : [this.displayValue(field.new ?? field.value)];
+        return this.isBlank(field.new ?? field.value) ? [] : [this.displayValue(field.new ?? field.value, action)];
     },
 
-    oldValue(field) {
-        return this.isBlank(field.old) ? '' : this.displayValue(field.old);
+    oldValue(field, action) {
+        return this.isBlank(field.old) ? '' : this.displayValue(field.old, action);
     },
 
     // A relation row says "(none)" for no record, which reads as a value nobody set.
@@ -2022,7 +2030,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
 
             if (matches((field) => shownAs(field) === shownAs(candidate))) {
                 shared.push({ field: candidate, newOnly: false });
-            } else if (action.operation === 'update' && matches((field) => String(field.new ?? '') === newValue && (newValue !== '' || !!this.oldValue(field)))) {
+            } else if (action.operation === 'update' && matches((field) => String(field.new ?? '') === newValue && (newValue !== '' || !!this.oldValue(field, action)))) {
                 const { old, ...rest } = candidate;
                 shared.push({ field: rest, newOnly: true });
             }
@@ -2041,7 +2049,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
             .filter((field) => !(shared.has(field.label) && !shared.get(field.label)))
             .filter((field) => !(field.group && groups.size === 1))
             .map((field) => (shared.get(field.label) ? Object.fromEntries(Object.entries(field).filter(([key]) => !['new', 'values'].includes(key))) : field))
-            .filter((field) => this.oldValue(field) !== '' || this.fieldValues(field).length > 0);
+            .filter((field) => this.oldValue(field, action) !== '' || this.fieldValues(field, action).length > 0);
     },
 
     // A batch item's display title holds the operation ("Create Task"), so the

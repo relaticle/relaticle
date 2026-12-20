@@ -12,7 +12,7 @@
             <span
                 class="relative inline-flex min-w-0 max-w-full items-baseline gap-1.5 ps-4 before:absolute before:start-1.5 before:text-gray-300 before:content-['·'] dark:before:text-gray-600"
                 data-proposal-field-row
-                :class="fieldValues(field).join(', ').length > 60 ? 'basis-full' : ''"
+                :class="fieldValues(field, action).join(', ').length > 60 ? 'basis-full' : ''"
                 :data-left-out="isExcluded({{ $excluded }}, field) ? 'true' : 'false'"
                 :title="showsFieldLabel(field, rows, action) ? null : field.label"
             >
@@ -34,17 +34,17 @@
                     class="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm {{ $valueTone }}"
                     :class="isExcluded({{ $excluded }}, field) ? 'opacity-60' : ''"
                 >
-                    <template x-if="oldValue(field)">
-                        <span :class="field.type === 'badges' ? 'chat-chip chat-chip-old' : 'chat-value-old'" x-text="oldValue(field)"></span>
+                    <template x-if="oldValue(field, action)">
+                        <span :class="field.type === 'badges' ? 'chat-chip chat-chip-old' : 'chat-value-old'" x-text="oldValue(field, action)"></span>
                     </template>
 
-                    <template x-if="oldValue(field) && fieldValues(field).length > 0">
+                    <template x-if="oldValue(field, action) && fieldValues(field, action).length > 0">
                         <x-lucide-arrow-right class="chat-value-arrow" aria-hidden="true" />
                     </template>
 
                     <template x-if="['badges', 'boolean'].includes(field.type)">
                         <span class="flex flex-wrap gap-1">
-                            <template x-for="(chip, chipIdx) in fieldValues(field)" :key="chipIdx">
+                            <template x-for="(chip, chipIdx) in fieldValues(field, action)" :key="chipIdx">
                                 <span class="chat-chip" x-text="chip"></span>
                             </template>
                         </span>
@@ -52,7 +52,7 @@
 
                     <template x-if="field.type === 'link'">
                         <span class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-                            <template x-for="(url, urlIdx) in fieldValues(field)" :key="urlIdx">
+                            <template x-for="(url, urlIdx) in fieldValues(field, action)" :key="urlIdx">
                                 <a
                                     :href="(String(url).startsWith('http') ? '' : 'https://') + url"
                                     target="_blank"
@@ -64,11 +64,11 @@
                         </span>
                     </template>
 
-                    <template x-if="!['badges', 'boolean', 'link'].includes(field.type) && fieldValues(field).length > 0">
+                    <template x-if="!['badges', 'boolean', 'link'].includes(field.type) && fieldValues(field, action).length > 0">
                         <span
                             class="min-w-0 break-words"
-                            :class="fieldValues(field).join(', ').includes('\n') ? 'line-clamp-3 whitespace-pre-wrap' : ''"
-                            x-text="fieldValues(field).join(', ')"
+                            :class="fieldValues(field, action).join(', ').includes('\n') ? 'line-clamp-3 whitespace-pre-wrap' : ''"
+                            x-text="fieldValues(field, action).join(', ')"
                         ></span>
                     </template>
                 </span>

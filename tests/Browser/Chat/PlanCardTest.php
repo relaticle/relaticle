@@ -376,6 +376,11 @@ it('words batch deletes, discarded updates, clears, partial moves and plan names
                 message('m5', [step('pa-5', 'approved', 'opportunity', 'update', 'Update 2 opportunities', { outcome: 'applied', moved_to: 'Won', items: items('opportunity', ['Deal one', 'Deal two'], () => [{ label: 'Stage', code: 'stage', type: 'badges', old: 'Open', new: 'Won', values: ['Won'] }]), itemResults: { 1: { status: 'skipped', outcome: 'left_out', excluded: [], record: null } } })]),
                 message('m6', [step('pa-6', 'approved', 'company', 'update', 'Update company "Acme"', { outcome: 'applied', record: { label: 'Acme', url: '/companies/1' }, fields: [{ label: 'Account Owner', code: 'account_owner_id', old: 'Lena Ward', new: '(none)' }] })]),
                 message('m7', [step('pa-7', 'approved', 'company', 'update', 'Update company "Acme"', { outcome: 'applied', record: { label: 'Acme', url: '/companies/1' }, fields: [{ label: 'Account Owner', code: 'account_owner_id', old: '(none)', new: 'Lena Ward' }] })]),
+                message('m8', [
+                    step('pa-8', 'approved', 'company', 'create', 'Create company "Acme"', { turn: 't8', outcome: 'applied', record: { label: 'Acme', url: '/companies/1' }, fields: [{ label: 'Name', value: 'Acme' }] }),
+                    step('pa-9', 'approved', 'task', 'create', 'Create task "Onboarding (step 2)"', { turn: 't8', outcome: 'applied', record: { label: 'Onboarding (step 2)', url: '/tasks/1' }, fields: [{ label: 'Title', value: 'Onboarding (step 2)' }] }),
+                    step('pa-10', 'approved', 'task', 'update', 'Update task "Call Acme"', { turn: 't8', outcome: 'applied', record: { label: 'Call Acme', url: '/tasks/2' }, fields: [{ label: 'Companies', code: 'companies', old: null, new: 'Acme (step 1)' }] }),
+                ]),
             ];
         })()
     JS));
@@ -388,6 +393,9 @@ it('words batch deletes, discarded updates, clears, partial moves and plan names
         'Moved 1 of 2 opportunities to Won | left out: Deal two',
         'Updated | Acme | Account Owner cleared',
         'Updated | Acme | Account Owner Lena Ward',
+        'Created | Acme',
+        'Created | Onboarding (step 2)',
+        'Updated | Call Acme | Companies Acme',
     ]);
 });
 

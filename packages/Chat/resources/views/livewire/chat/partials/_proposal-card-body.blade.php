@@ -50,7 +50,7 @@
             <template x-if="window.ChatModules.recordChipIcon(recordType(action)) && proposalRecordLabel(action)">
                 <span class="chat-chip -my-px min-w-0 opacity-75" data-proposal-record-chip :data-record-type="recordType(action)">
                     @include('chat::livewire.chat.partials._record-glyph', ['class' => 'h-3 w-3'])
-                    <span class="chat-chip-label" x-text="displayValue(proposalRecordLabel(action))"></span>
+                    <span class="chat-chip-label" x-text="proposalRecordLabel(action)"></span>
                 </span>
             </template>
 
@@ -197,12 +197,12 @@
                                             :href="itemResult(action, itemIdx).record.url"
                                             wire:navigate
                                             :title="@js(__('View :label')).replace(':label', proposalItemLabel(item, action) || item.summary)"
-                                            x-text="displayValue(proposalItemLabel(item, action) || item.summary)"
+                                            x-text="proposalItemLabel(item, action) || item.summary"
                                         ></a>
                                     </template>
 
                                     <template x-if="!(itemResult(action, itemIdx)?.record?.url && !hasSharedRecordLink(action, itemIdx))">
-                                        <span class="min-w-0 truncate" :class="isSkipped(action, itemIdx) ? 'font-normal text-gray-500 dark:text-gray-400' : ''" x-text="displayValue(proposalItemLabel(item, action) || item.summary)"></span>
+                                        <span class="min-w-0 truncate" :class="isSkipped(action, itemIdx) ? 'font-normal text-gray-500 dark:text-gray-400' : ''" x-text="proposalItemLabel(item, action) || item.summary"></span>
                                     </template>
 
                                     <template x-if="isSkipped(action, itemIdx)">
