@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\Sequences\Actions;
 
+use App\Enums\CreationSource;
 use App\Models\Task;
 use App\Models\User;
 use App\Support\CurrentSource;
@@ -26,6 +27,7 @@ final readonly class ApproveMessage
     // The approval is for the message as it was shown. Anything that changed since is shown again instead of sent.
     public function execute(User $sender, SequenceMessage $message, string $revision): void
     {
+        abort_unless(CurrentSource::get() === CreationSource::WEB, 403);
         $workspace = $sender->currentWorkspace;
         $actor = $workspace === null ? null : User::query()->memberOf($workspace)->find($sender->id);
         abort_unless($actor instanceof User && $workspace->id === $message->workspace_id, 403);

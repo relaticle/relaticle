@@ -63,6 +63,7 @@ return [
         'enroll-records-tool' => 'Inscribe los registros de una vista previa. Cada registro devuelve su propio resultado.',
         'list-sequence-runs-tool' => 'Lista las inscripciones con su paso actual, la hora prevista y los resultados que acepta. Filtra por secuencia, registro, responsable o día de vencimiento.',
         'update-sequence-run-tool' => 'Registra lo ocurrido en el paso actual de una inscripción, o la pausa, la reanuda, la detiene o la reasigna',
+        'sequence-report-tool' => 'Obtiene los totales de una secuencia: inscripciones por estado actual, resultados registrados y por qué terminaron las inscripciones finalizadas. Cada total indica cómo listar las inscripciones que lo componen.',
         'list-emails-tool' => 'Lista los correos del más reciente al más antiguo, con búsqueda y filtros opcionales por registro vinculado, dirección, conversación, estado y fecha. El correo de un compañero aparece una vez sincronizado o enviado, y también aparecen los borradores y la bandeja de salida del propio usuario. El asunto y el fragmento aparecen solo donde el nivel de uso compartido lo permite.',
         'get-email-tool' => 'Obtiene un correo por ID, con su estado y su hora de envío. El cuerpo y los nombres de los adjuntos aparecen solo con acceso completo, y un cuerpo largo se recorta.',
         'list-email-accounts-tool' => 'Lista los buzones que el usuario ha conectado en este espacio de trabajo, con el ID que se usa al redactar y si cada uno puede enviar.',

@@ -62,6 +62,7 @@ return [
         'enroll-records-tool' => 'Iscrive i record di un\'anteprima. Ogni record restituisce il proprio esito.',
         'list-sequence-runs-tool' => 'Elenca le iscrizioni con il passaggio attuale, l\'orario previsto e gli esiti che accetta. Filtra per sequenza, record, responsabile o scadenza.',
         'update-sequence-run-tool' => 'Registra che cosa è successo nel passaggio attuale di un\'iscrizione, oppure la mette in pausa, la riprende, la interrompe o la riassegna',
+        'sequence-report-tool' => 'Restituisce i totali di una sequenza: iscrizioni per stato attuale, esiti registrati e perché sono terminate le iscrizioni concluse. Ogni totale indica come elencare le iscrizioni che conta.',
         'list-emails-tool' => 'Elenca le email dalla più recente, con filtri facoltativi per ricerca, record collegato, direzione, conversazione, stato e data. L\'email di un collega compare una volta sincronizzata o inviata, e compaiono anche le bozze e la posta in uscita dell\'utente. Oggetto e anteprima compaiono solo dove il livello di condivisione lo consente.',
         'get-email-tool' => 'Restituisce un\'email per ID, con il suo stato e l\'orario di invio. Il testo e i nomi degli allegati compaiono solo con accesso completo, e un testo lungo viene troncato.',
         'list-email-accounts-tool' => 'Elenca le caselle di posta che l\'utente ha collegato in questo spazio di lavoro, con l\'ID da usare per le bozze e se ciascuna può inviare.',

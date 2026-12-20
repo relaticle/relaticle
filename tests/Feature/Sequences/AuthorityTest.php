@@ -276,11 +276,11 @@ it('queues one message for a checked step, once, and creates no task or draft', 
         ->and($run['automation'])->toBeNull()
         ->and([$run['row']->state, $run['progress'], $run['sql'], Enrollment::query()->inProgressState('queued')->whereKey($enrollment->id)->exists()])->toBe(['waiting', 'queued', false, true])
         ->and(DB::table('sequence_run_events')->where('reason', 'blocked')->count())->toBe(0);
-    livewire(Recipients::class, ['sequenceId' => $this->sequence->id, 'enrollment' => $enrollment->id])
-        ->assertSee(__('sequences::progress.queued'))
-        ->assertSeeHtml('data-total="queued"')->assertSeeHtml('<option value="queued">')
-        ->set('status', 'queued')->assertSee('Northwind renewal')
-        ->set('status', 'automation_held')->assertDontSee('Northwind renewal');
+    $view = livewire(Recipients::class, ['sequenceId' => $this->sequence->id, 'enrollment' => $enrollment->id])
+        ->assertSee(__('sequences::progress.queued'))->assertSeeHtml('<option value="waiting">');
+    expect(sequenceStatusTotals($view))->toBe(['waiting' => 1]);
+    $view->set('status', 'waiting')->assertSee('Northwind renewal')
+        ->set('status', 'held')->assertDontSee('Northwind renewal');
 });
 
 it('holds the step with its own reason when one condition stops holding', function (string $failure, string $reason): void {

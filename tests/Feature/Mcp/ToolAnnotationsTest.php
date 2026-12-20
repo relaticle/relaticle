@@ -59,6 +59,7 @@ use App\Mcp\Tools\Sequences\ListSequencesTool;
 use App\Mcp\Tools\Sequences\PreviewEnrollmentTool;
 use App\Mcp\Tools\Sequences\PublishSequenceTool;
 use App\Mcp\Tools\Sequences\SaveSequenceTool;
+use App\Mcp\Tools\Sequences\SequenceReportTool;
 use App\Mcp\Tools\Sequences\UpdateSequenceRunTool;
 use App\Mcp\Tools\Task\AttachTaskToEntitiesTool;
 use App\Mcp\Tools\Task\CreateTaskTool;
@@ -162,6 +163,7 @@ $toolContracts = [
     EnrollRecordsTool::class => ['title' => 'Enroll Records in Sequence', 'name' => 'enroll-records-tool', 'annotations' => $attachTaskAnnotations],
     ListSequenceRunsTool::class => ['title' => 'List Sequence Runs', 'name' => 'list-sequence-runs-tool', 'annotations' => $readAnnotations],
     UpdateSequenceRunTool::class => ['title' => 'Update Sequence Run', 'name' => 'update-sequence-run-tool', 'annotations' => $updateTaskAnnotations],
+    SequenceReportTool::class => ['title' => 'Sequence Report', 'name' => 'sequence-report-tool', 'annotations' => $readAnnotations],
 ];
 
 mutates(...array_merge(
@@ -185,7 +187,7 @@ it('publishes the exact explicit title and stable technical name for every regis
     $registeredTools = new ReflectionClass(RelaticleServer::class)
         ->getDefaultProperties()['tools'];
 
-    expect($registeredTools)->toBeArray()->toHaveCount(58);
+    expect($registeredTools)->toBeArray()->toHaveCount(59);
     expect($registeredTools)->toEqualCanonicalizing(array_keys($toolContracts));
 
     foreach ($registeredTools as $toolClass) {
@@ -207,7 +209,7 @@ it('declares an output schema on every registered tool', function (): void {
     $tools = new ReflectionClass(RelaticleServer::class)
         ->getDefaultProperties()['tools'];
 
-    expect($tools)->toBeArray()->toHaveCount(58);
+    expect($tools)->toBeArray()->toHaveCount(59);
 
     foreach ($tools as $toolClass) {
         $definition = resolve($toolClass)->toArray();

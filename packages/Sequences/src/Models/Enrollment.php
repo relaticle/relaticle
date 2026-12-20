@@ -86,6 +86,12 @@ final class Enrollment extends Model
         return $task->{$relation}()->whereKey($this->target_id)->exists();
     }
 
+    // A run that ended on a reached call is named as its exit is. The outcome logged on a call step keeps its own label.
+    public static function stateLabel(string $state): string
+    {
+        return (string) __($state === 'reached' ? 'sequences::report.exit.reached' : "sequences::progress.$state");
+    }
+
     public function progressState(): string
     {
         if ($this->pendingSignal() !== null) {
@@ -177,7 +183,8 @@ final class Enrollment extends Model
         ]);
     }
 
-    private function blockEvent(): ?RunEvent
+    // The event a failed run waits on, whatever was recorded on the run after it.
+    public function blockEvent(): ?RunEvent
     {
         $run = $this->run;
         if ($run->state !== 'failed') {

@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Relaticle\EmailIntegration\EmailIntegrationServiceProvider;
 use Relaticle\EmailIntegration\Models\Email;
@@ -109,7 +110,29 @@ final readonly class RunProgressQuery
             'steps' => $steps,
             'dates' => $row->run->steps->keyBy('step_id'),
             'canResolve' => $row->owner_id === $user->id && $user->can('create', Task::class),
+            'exit' => SequenceReportQuery::exit($row),
+            'next' => $this->next($row, $steps, $members, $version->definition->timezone),
         ];
+    }
+
+    /**
+     * @param  list<Step>  $steps
+     * @param  Collection<string, string>  $members
+     */
+    private function next(Enrollment $row, array $steps, Collection $members, string $zone): ?string
+    {
+        $step = Arr::first($steps, static fn (Step $step): bool => $step->id === $row->run->step_id);
+        if ($row->ended_at !== null || ! $step instanceof Step) {
+            return null;
+        }
+        $former = __('sequences::sequences.former_member');
+
+        return __('sequences::report.next.'.$row->progressState(), [
+            'step' => $step->title,
+            'time' => $row->run->steps->firstWhere('step_id', $step->id)?->planned_at->setTimezone($zone)->translatedFormat('D j M Y, H:i') ?? '',
+            'owner' => $members[$row->owner_id] ?? $former,
+            'assignee' => $members[$row->assignee($step)] ?? $former,
+        ]);
     }
 
     /**

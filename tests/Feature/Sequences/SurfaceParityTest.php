@@ -2,18 +2,25 @@
 
 declare(strict_types=1);
 
+use App\Enums\CreationSource;
 use App\Enums\WorkspaceRole;
 use App\Models\Company;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
+use App\Support\CurrentSource;
 use App\Support\CurrentWorkspace;
 use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Routing\Route as RegisteredRoute;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Route;
 use Laravel\Ai\Tools\Request;
+use Livewire\Features\SupportTesting\Testable;
 use Relaticle\Chat\Actions\ApplySequenceChange;
 use Relaticle\Chat\Enums\PendingActionStatus;
 use Relaticle\Chat\Enums\ProposalEntity;
@@ -24,19 +31,35 @@ use Relaticle\Chat\Support\PlanReference;
 use Relaticle\Chat\Tools\Sequences\ListSequencesTool;
 use Relaticle\Chat\Tools\Sequences\PublishSequenceTool;
 use Relaticle\Chat\Tools\Sequences\SaveSequenceTool;
+use Relaticle\EmailIntegration\Enums\EmailAccountStatus;
+use Relaticle\EmailIntegration\Enums\EmailStatus;
+use Relaticle\EmailIntegration\Jobs\SendEmailJob;
+use Relaticle\EmailIntegration\Models\ConnectedAccount;
+use Relaticle\Sequences\Actions\ActivatePlan;
+use Relaticle\Sequences\Actions\ApproveMessage;
+use Relaticle\Sequences\Actions\ConfirmRecordChange;
+use Relaticle\Sequences\Actions\ConsentToMailbox;
 use Relaticle\Sequences\Actions\HandleSequence;
 use Relaticle\Sequences\Actions\SaveSequence;
+use Relaticle\Sequences\Actions\SwitchTrigger;
 use Relaticle\Sequences\Data\SequenceOperation;
+use Relaticle\Sequences\Data\Step;
+use Relaticle\Sequences\Data\Trigger;
 use Relaticle\Sequences\Filament\Pages\Sequences;
 use Relaticle\Sequences\Filament\SequenceLinks;
 use Relaticle\Sequences\Http\Controllers\EnrollmentController;
 use Relaticle\Sequences\Http\Controllers\SequenceController;
 use Relaticle\Sequences\Livewire\EnrollRecords;
+use Relaticle\Sequences\Livewire\Recipients;
 use Relaticle\Sequences\Livewire\SequenceEditor;
 use Relaticle\Sequences\Livewire\StepControls;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\Sequence;
+use Relaticle\Sequences\Models\SequenceMessage;
+use Relaticle\Sequences\Models\SequenceVersion;
+use Relaticle\Sequences\Queries\SequenceReportQuery;
 use Relaticle\Sequences\Queries\SequencesQuery;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\Helpers\ProposalCardFixture;
 
 mutates(SequenceOperation::class, SequenceController::class, EnrollmentController::class, HandleSequence::class, SequencesQuery::class, SequenceLinks::class, ApplySequenceChange::class, SequenceDisplay::class);
@@ -244,10 +267,13 @@ it('saves and publishes a step that runs without a person on every surface and o
         ['kind' => 'call', 'title' => 'Discuss the offer', 'gap' => 2],
     ];
 
-    $saved = $call('SaveSequence', ['records' => [['name' => 'Automatic offer', 'revision' => 0, 'steps' => $steps]]], $card);
+    $opensReview = fn (Testable $card): Testable => $card->assertDispatched('proposal:resolved', fn (string $event, array $params): bool => $params['decision'] === 'approved'
+        && str_contains($params['record']['url'], '/sequences/') && str_ends_with($params['record']['url'], '?tab=settings'));
+
+    $saved = $call('SaveSequence', ['records' => [['name' => 'Automatic offer', 'revision' => 0, 'steps' => $steps]]], $card, false, $opensReview);
     resolve(CurrentWorkspace::class)->set($this->workspace);
     $sequence = Sequence::sole();
-    $published = $call('PublishSequence', ['records' => [['sequence_id' => $sequence->id, 'revision' => 1, 'accept_starts' => true]]], $card);
+    $published = $call('PublishSequence', ['records' => [['sequence_id' => $sequence->id, 'revision' => 1, 'accept_starts' => true]]], $card, false, $opensReview);
     $read = $call('GetSequence', ['sequence_id' => $sequence->id]);
 
     $link = "/sequences/{$sequence->id}?tab=settings";
@@ -551,4 +577,351 @@ it('proposes a record once when the assistant repeats it in one call', function 
     expect($proposal['skipped_records'] ?? [])->toHaveCount(1)
         ->and(($this->approve)($proposal)->action_data)->not->toHaveKey('_batch')
         ->and(Enrollment::count())->toBe(1);
+});
+
+it('stores the same run when a person enrolls with their own wording, assigns, logs late, pauses, resumes, stops and restarts on every surface', function (string $surface): void {
+    $this->actingAs($this->user);
+    Filament::setTenant($this->workspace);
+    $teammate = User::factory()->create(['name' => 'Tom Teammate', 'current_workspace_id' => $this->workspace->getKey(), 'timezone' => 'UTC']);
+    $this->workspace->users()->attach($teammate, ['role' => WorkspaceRole::Member->value]);
+    [$first, $second] = [(string) Str::ulid(), (string) Str::ulid()];
+    $sequence = ($this->publish)($this->user, ['name' => 'Renewal follow-up', 'revision' => 0, 'steps' => [
+        ['id' => $first, 'kind' => 'email', 'title' => 'Send pricing'],
+        ['id' => $second, 'kind' => 'call', 'title' => 'Discuss pricing', 'gap' => 2],
+    ]]);
+    $opportunity = Opportunity::factory()->for($this->workspace)->create(['name' => 'Northwind renewal']);
+    $wording = ['title' => 'Send Northwind its pricing', 'notes' => 'Mention the pilot'];
+    $source = ['sequence_id' => $sequence['id'], 'source_type' => 'opportunity', 'source_id' => $opportunity->id];
+    $call = $surface === 'panel' ? null : sequenceSurface($this, $this->user, $surface);
+    $run = fn (): Enrollment => Enrollment::withoutGlobalScopes()->orderByDesc('id')->firstOrFail();
+    $controls = fn (): Testable => livewire(StepControls::class, ['enrollmentId' => $run()->id]);
+    $update = function (array $change, array $panel) use ($surface, $call, $controls, $run): void {
+        if ($surface === 'panel') {
+            $form = $controls();
+            foreach ($panel as $field => $value) {
+                $form->set($field, $value);
+            }
+            $form->call('apply', $change['command'])->assertHasNoErrors();
+
+            return;
+        }
+        $row = $call('ListSequenceRuns', ['enrollment_id' => $run()->id]);
+        $call('UpdateSequenceRun', ['records' => [[
+            'enrollment_id' => $row['id'], 'step_id' => $row['step_id'], 'revision' => $row['revision'], 'request_id' => (string) Str::ulid(), ...$change,
+        ]]]);
+    };
+
+    if ($surface === 'panel') {
+        livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: [$opportunity->id => 'opportunity'])
+            ->set("rows.{$opportunity->id}.overrides.$first", $wording)->call('start')->assertHasNoErrors();
+    } else {
+        $preview = $call('PreviewEnrollment', ['records' => [[...$source, 'overrides' => [$first => $wording]]]]);
+        $call('EnrollRecords', ['records' => [[...$preview['record'], 'request_id' => 'enroll-own-wording']]]);
+    }
+    $update(['command' => 'reassigned', 'assignee_id' => $teammate->id], ['assignee' => $teammate->id]);
+    $this->artisan('sequences:run-due')->assertSuccessful();
+    $this->travelTo('2027-01-06 10:00:00');
+    $update(['command' => 'sent', 'at' => '2027-01-04T09:00:00Z'], ['date' => '2027-01-04T09:00']);
+    $update(['command' => 'paused', 'reason' => 'Customer is away'], ['reason' => 'Customer is away']);
+    $update(['command' => 'resumed', 'at' => '2027-01-07T10:00:00Z'], ['date' => '2027-01-07T10:00']);
+    $update(['command' => 'stopped', 'reason' => 'Changed plans'], ['reason' => 'Changed plans']);
+    if ($surface === 'panel') {
+        livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: [$opportunity->id => 'opportunity'])
+            ->call('restart', $opportunity->id)->call('start')->assertHasNoErrors();
+        $report = livewire(Recipients::class, ['sequenceId' => $sequence['id']])->viewData('report');
+    } else {
+        $offer = $call('PreviewEnrollment', ['records' => [$source]]);
+        $preview = $call('PreviewEnrollment', ['records' => [[...$source, 'restart_after' => $offer['restart_after']]]]);
+        $call('EnrollRecords', ['records' => [[...$preview['record'], 'request_id' => 'restart']]]);
+        $report = Arr::except($call('SequenceReport', ['sequence_id' => $sequence['id']]), ['url']);
+    }
+
+    resolve(CurrentWorkspace::class)->set($this->workspace);
+    $stored = Enrollment::query()->with('run')->orderBy('id')->get()->map(static fn (Enrollment $row): array => [
+        'state' => $row->progressState(), 'ended' => $row->ended_at !== null, 'assignments' => $row->assignments,
+        'steps' => array_map(static fn (Step $step): array => [$step->title, $step->notes, $step->gap, $step->unit], $row->input()->steps($row->definition())),
+        'events' => DB::table('sequence_run_events')->where('run_id', $row->run_id)->whereNotNull('actor_id')
+            ->get()->map(static fn (object $event): string => trim("$event->reason $event->detail"))->sort()->values()->all(),
+        'sent_at' => DB::table('sequence_run_events')->where('run_id', $row->run_id)->where('reason', 'sent')->value('occurred_at'),
+    ])->all();
+    $strip = static fn (array $totals): array => array_map(static fn (array $total): array => Arr::except($total, ['url']), $totals);
+    $expected = resolve(SequenceReportQuery::class)->forUser($this->user, Sequence::query()->findOrFail($sequence['id']), []);
+
+    expect($stored)->toBe([
+        ['state' => 'stopped', 'ended' => true, 'assignments' => [$first => $teammate->id],
+            'steps' => [['Send Northwind its pricing', 'Mention the pilot', 0, 'calendar'], ['Discuss pricing', '', 2, 'calendar']],
+            'events' => ['paused Customer is away', "reassigned $teammate->id", 'resumed 2027-01-07 10:00:00', 'sent', 'started', 'stopped Changed plans'], 'sent_at' => '2027-01-04 09:00:00'],
+        ['state' => 'waiting', 'ended' => false, 'assignments' => null,
+            'steps' => [['Send pricing', '', 0, 'calendar'], ['Discuss pricing', '', 2, 'calendar']], 'events' => ['restarted'], 'sent_at' => null],
+    ])
+        ->and([...$report, 'statuses' => $strip($report['statuses']), 'events' => $strip($report['events']), 'exits' => $strip($report['exits']), 'owners' => $strip($report['owners'])])->toBe($expected)
+        ->and(array_column($expected['statuses'], 'runs', 'key'))->toMatchArray(['waiting' => 1, 'finished' => 1])
+        ->and(array_filter(array_column($expected['exits'], 'runs', 'key')))->toBe(['stopped' => 1])
+        ->and(array_column($expected['events'], 'events', 'key')['emails_sent'])->toBe(1);
+})->with(['panel', 'rest', 'mcp', 'chat']);
+
+it('keeps activating a plan, consenting to a mailbox, starting automatically and confirming a held change in the app', function (CreationSource $source): void {
+    $this->actingAs($this->user);
+    Filament::setTenant($this->workspace);
+    $sequence = ($this->publish)($this->user, [...$this->draft, 'trigger' => ['entity' => 'opportunity', 'event' => 'created'], 'steps' => [
+        ['kind' => 'email', 'title' => 'Send the offer', 'mode' => 'automatic', 'subject' => 'Your offer', 'body' => 'Hello'],
+    ]]);
+    $version = SequenceVersion::query()->findOrFail($sequence['version_id']);
+    $stored = Sequence::query()->findOrFail($sequence['id']);
+    $run = ($this->enroll)($this->user, ($this->publish)($this->user, [...$this->draft, 'name' => 'Manual follow-up'])['id'], Opportunity::factory()->for($this->workspace)->create());
+    $mailbox = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->user->id]));
+    $digest = livewire(SequenceEditor::class, ['sequenceId' => $stored->id])->viewData('authority')['digest'];
+    $refused = static function (Closure $attempt) use ($source): int {
+        try {
+            CurrentSource::during($source, $attempt);
+        } catch (HttpException $exception) {
+            return $exception->getStatusCode();
+        }
+
+        return 200;
+    };
+
+    expect([
+        $refused(fn () => resolve(ActivatePlan::class)->execute($this->user, $version, $digest)),
+        $refused(fn () => resolve(ConsentToMailbox::class)->execute($this->user, $stored, $mailbox)),
+        $refused(fn () => resolve(SwitchTrigger::class)->execute($this->user, $version, Trigger::AUTOMATIC)),
+        $refused(fn () => resolve(ConfirmRecordChange::class)->execute($this->user, Enrollment::query()->findOrFail($run['id']), $run['step_id'], 'seen')),
+    ])->toBe([403, 403, 403, 403])
+        ->and(DB::table('sequence_plan_approvals')->count() + DB::table('sequence_mailbox_consents')->count() + DB::table('sequence_trigger_switches')->count())->toBe(0)
+        ->and(DB::table('sequence_run_events')->where('reason', 'change_confirmed')->count())->toBe(0);
+})->with([CreationSource::API, CreationSource::MCP, CreationSource::CHAT]);
+
+it('offers no tool and no route that activates, consents, approves a message, confirms a change or starts runs automatically, and says where a person does it', function (): void {
+    $this->withToken($this->user->createToken('Sequences', ['read', 'create', 'update'])->plainTextToken);
+    $tools = $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/list', 'params' => ['per_page' => 200]])->assertOk()->json('result.tools.*.name');
+    $routes = collect(Route::getRoutes()->getRoutes())->filter(static fn (RegisteredRoute $route): bool => str_contains($route->uri(), 'v1/sequences'))
+        ->map(static fn (RegisteredRoute $route): string => $route->methods()[0].' '.Str::after($route->uri(), 'v1/sequences'))->sort()->values()->all();
+    $assistant = array_map(class_basename(...), array_filter(glob(base_path('packages/Chat/src/Tools/Sequences/*.php')) ?: []));
+    $display = new ReflectionClass(SequenceDisplay::class);
+    $message = fn (string $method, mixed ...$arguments): string => $display->getMethod($method)->invoke(resolve(SequenceDisplay::class), ...$arguments);
+
+    expect(array_values(preg_grep('/sequence|enroll/', $tools)))->toEqualCanonicalizing([
+        'list-sequences-tool', 'get-sequence-tool', 'save-sequence-tool', 'publish-sequence-tool', 'preview-enrollment-tool',
+        'enroll-records-tool', 'list-sequence-runs-tool', 'update-sequence-run-tool', 'sequence-report-tool',
+    ])
+        ->and(array_values(preg_grep('/activat|consent|revok|approv|confirm|trigger/', $tools)))->toBe([])
+        ->and($routes)->toBe(['GET ', 'GET /runs', 'GET /{id}', 'GET /{id}/report', 'PATCH /runs', 'POST ', 'POST /enroll', 'POST /preview', 'POST /publish'])
+        ->and($assistant)->toEqualCanonicalizing([
+            'ListSequencesTool.php', 'GetSequenceTool.php', 'SaveSequenceTool.php', 'PublishSequenceTool.php', 'PreviewEnrollmentTool.php',
+            'EnrollRecordsTool.php', 'ListSequenceRunsTool.php', 'UpdateSequenceRunTool.php', 'SequenceReportTool.php',
+        ])
+        ->and(SequenceOperation::COMMANDS)->toBe(['sent', 'no_answer', 'reached', 'completed', 'skipped', 'paused', 'resumed', 'stopped', 'reassigned', 'opted_out'])
+        ->and($message('messagePending', false))->toContain('The enrollment owner reads the exact message and approves it in the app, on the Recipients tab of the sequence. No tool can approve it.')
+        ->and($message('wayOut', ['automation_hold' => ['recovery' => 'confirm_change']], false))->toContain('the enrollment owner confirms the change. No tool can confirm it.')
+        ->and($message('wayOut', ['automation_hold' => ['recovery' => 'activate']], false))->toBe('That is settled in the app, on the Settings tab of the sequence. Until then the run can only be stopped.')
+        ->and(__('sequences::authority.agent_inactive'))->toContain('held until an owner or admin reviews and activates them in the app, at review_url')
+        ->and(__('sequences::trigger.card_off'))->toContain('in the app');
+});
+
+describe('approve all', function (): void {
+    beforeEach(function (): void {
+        Bus::fake([SendEmailJob::class]);
+        $this->as = function (User $user): User {
+            auth()->forgetGuards();
+            $this->actingAs($user);
+            Filament::setTenant($this->workspace);
+
+            return $user;
+        };
+        $this->sender = User::factory()->create(['name' => 'Tom Teammate', 'current_workspace_id' => $this->workspace->getKey(), 'timezone' => 'UTC']);
+        $this->workspace->users()->attach($this->sender, ['role' => WorkspaceRole::Member->value]);
+        $this->mailbox = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
+            'workspace_id' => $this->workspace->id, 'user_id' => $this->sender->id, 'email_address' => 'tom@acme.test', 'sync_cursor' => 'cursor', 'inbound_covered_at' => now(),
+        ]));
+        $this->deal = function (string $name, string $contact = 'Lee Park'): Opportunity {
+            $address = Str::slug($contact, '.').'@northwind.test';
+            $person = People::query()->where('name', $contact)->first()
+                ?? People::factory()->for($this->workspace)->create(['name' => $contact, 'custom_attributes' => ['emails' => [$address]]]);
+
+            return Opportunity::factory()->for($this->workspace)->create(['name' => $name, 'contact_id' => $person->id]);
+        };
+        $this->email = fn (string $mode): array => ['kind' => 'email', 'title' => 'Send the offer', 'mode' => $mode, 'subject' => 'Your renewal offer', 'body' => 'Hello, the offer is attached.'];
+        $this->plan = function (array $draft, int $revision = 0, ?string $sequenceId = null): Sequence {
+            [$conversation, $turn] = ProposalCardFixture::startPlan(auth()->user());
+            $propose = fn (string $tool, array $record): array => json_decode(resolve($tool)->setConversationId($conversation)->setTurnId($turn)
+                ->handle(new Request(['records' => [$record]])), true, flags: JSON_THROW_ON_ERROR);
+            $save = $propose(SaveSequenceTool::class, [...$draft, 'revision' => $revision, ...array_filter(['sequence_id' => $sequenceId])]);
+            $publish = $propose(PublishSequenceTool::class, ['sequence_id' => PlanReference::to($save['pending_action_id']), 'revision' => $revision + 1, 'accept_starts' => true]);
+            expect($publish)->toHaveKey('pending_action_id');
+            livewire(ProposalCard::class)->call('setActive', $save['pending_action_id'])->call('approveAll')->assertHasNoErrors();
+
+            return Sequence::query()->latest('id')->firstOrFail();
+        };
+        $this->preview = fn (Sequence $sequence, Opportunity $deal): array => ($this->read)('PreviewEnrollment', ['lookup' => true, 'records' => [[
+            'sequence_id' => $sequence->id, 'source_type' => 'opportunity', 'source_id' => $deal->id,
+            'recipient_id' => $deal->contact_id, 'address' => $deal->contact->custom_attributes['emails'][0] ?? Str::slug($deal->contact->name, '.').'@northwind.test',
+        ]]])['data'][0];
+        $this->start = function (Sequence $sequence, Opportunity ...$deals): Testable {
+            $proposal = ($this->propose)('EnrollRecords', ...array_map(fn (Opportunity $deal): array => ($this->preview)($sequence, $deal)['record'], $deals));
+
+            return livewire(ProposalCard::class)->call('setActive', $proposal['pending_action_id']);
+        };
+        $this->activate = function (Sequence $sequence): void {
+            ($this->as)($this->user);
+            $editor = livewire(SequenceEditor::class, ['sequenceId' => $sequence->id]);
+            $editor->call('activate', $editor->viewData('authority')['digest'])->assertHasNoErrors();
+            ($this->as)($this->sender);
+            livewire(SequenceEditor::class, ['sequenceId' => $sequence->id])->call('consent', $this->mailbox->id)->assertHasNoErrors();
+        };
+        $this->authority = fn (): array => [
+            'activations' => DB::table('sequence_plan_approvals')->count(), 'consents' => DB::table('sequence_mailbox_consents')->count(),
+            'approved' => DB::table('sequence_messages')->whereNotNull('approved_at')->count(),
+            'emails' => DB::table('emails')->whereNot('status', EmailStatus::DRAFT->value)->count(),
+        ];
+        $this->held = fn (): array => Arr::only(($this->read)('ListSequenceRuns', ['enrollment_id' => Enrollment::withoutGlobalScopes()->sole()->id, 'lookup' => true])['data'][0], ['state', 'automation_hold']);
+        ($this->as)($this->sender);
+    });
+
+    it('authorizes no email when a plan that saves, publishes and enrolls is approved with one click', function (): void {
+        $sequence = ($this->plan)(['name' => 'Automatic offer', 'steps' => [($this->email)('automatic'), ['kind' => 'task', 'title' => 'Check the answer', 'gap' => 2]]]);
+        [$byAssistant, $byHand] = [($this->deal)('Northwind renewal'), ($this->deal)('Northwind expansion')];
+        $preview = ($this->preview)($sequence, $byAssistant);
+        $proposal = ($this->propose)('EnrollRecords', $preview['record']);
+        $dialog = livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: [$byHand->id => 'opportunity'])
+            ->call('recipient', $byHand->id, $byHand->contact_id)->set("rows.$byHand->id.address", 'lee.park@northwind.test');
+        $hand = $dialog->viewData('previews')[$byHand->id];
+        $dialog->call('start');
+        $this->artisan('sequences:run-due')->assertSuccessful();
+
+        $reasons = [__('sequences::authority.plan'), __('sequences::authority.consent')];
+        expect($sequence->refresh()->enabled)->toBeTrue()->and($sequence->published_version_id)->not->toBeNull()
+            ->and([$preview['disposition'], $preview['reasons']])->toBe(['review', $reasons])
+            ->and([$hand->disposition(), $hand->reasons])->toBe(['review', $reasons])
+            ->and($proposal['error'])->toContain(...$reasons)
+            ->and(PendingAction::query()->where('entity_type', ProposalEntity::SequenceEnrollment)->count())->toBe(0)
+            ->and(($this->authority)())->toBe(['activations' => 0, 'consents' => 0, 'approved' => 0, 'emails' => 0])
+            ->and(Enrollment::withoutGlobalScopes()->count())->toBe(0)->and(Task::count())->toBe(0);
+    });
+
+    it('runs an enrollment under an activated plan and asks for a new activation once a new version is published', function (): void {
+        $sequence = ($this->plan)(['name' => 'Automatic offer', 'steps' => [($this->email)('automatic'), ['kind' => 'task', 'title' => 'Check the answer', 'gap' => 2]]]);
+        $first = $sequence->published_version_id;
+        ($this->activate)($sequence);
+        ($this->start)($sequence, ($this->deal)('Northwind renewal'))->call('approveAll')->assertHasNoErrors();
+        $this->artisan('sequences:run-due')->assertSuccessful();
+        expect(($this->authority)())->toBe(['activations' => 1, 'consents' => 1, 'approved' => 0, 'emails' => 1])
+            ->and(DB::table('emails')->sole()->status)->toBe(EmailStatus::QUEUED->value)
+            ->and(($this->held)())->toBe(['state' => 'queued', 'automation_hold' => null]);
+
+        $read = ($this->read)('GetSequence', ['sequence_id' => $sequence->id])['data'][0];
+        ($this->plan)(['name' => 'Automatic offer', 'steps' => [['subject' => 'A better offer'] + $read['draft']['steps'][0], $read['draft']['steps'][1]]], $read['revision'], $sequence->id);
+        $again = ($this->preview)($sequence, ($this->deal)('Contoso pilot', 'Kim Roe'));
+
+        expect($sequence->refresh()->published_version_id)->not->toBe($first)
+            ->and([$again['disposition'], $again['reasons']])->toBe(['review', [__('sequences::authority.plan')]])
+            ->and(($this->propose)('EnrollRecords', $again['record'])['error'])->toContain(__('sequences::authority.plan'))
+            ->and(DB::table('sequence_plan_approvals')->pluck('version_id')->all())->toBe([$first])
+            ->and(Enrollment::withoutGlobalScopes()->count())->toBe(1);
+    });
+
+    it('starts no run and sends nothing when the activation an enrollment was proposed under is gone before one click approves it', function (string $change, string $reason): void {
+        $sequence = ($this->plan)(['name' => 'Automatic offer', 'steps' => [($this->email)('automatic')]]);
+        ($this->activate)($sequence);
+        $deal = ($this->deal)('Northwind renewal');
+        $card = ($this->start)($sequence, $deal);
+        if ($change === 'the activation is revoked') {
+            ($this->as)($this->user);
+            livewire(SequenceEditor::class, ['sequenceId' => $sequence->id])->call('revokePlan', DB::table('sequence_plan_approvals')->value('id'))->assertHasNoErrors();
+            ($this->as)($this->sender);
+        } else {
+            $read = ($this->read)('GetSequence', ['sequence_id' => $sequence->id])['data'][0];
+            ($this->plan)(['name' => 'Automatic offer', 'steps' => [['subject' => 'A better offer'] + $read['draft']['steps'][0]]], $read['revision'], $sequence->id);
+        }
+
+        $card->call('approveAll');
+        $this->artisan('sequences:run-due')->assertSuccessful();
+        $this->artisan('email:dispatch-outbox')->assertSuccessful();
+        $proposal = PendingAction::query()->where('entity_type', ProposalEntity::SequenceEnrollment)->sole();
+        $again = ($this->preview)($sequence, $deal);
+
+        expect([$proposal->status, $proposal->result_data['last_error']])->sequence(PendingActionStatus::Pending, fn ($error) => $error->toContain(__('sequences::progress.changed')))
+            ->and([Enrollment::withoutGlobalScopes()->count(), DB::table('sequence_messages')->count(), Task::count()])->toBe([0, 0, 0])
+            ->and(Arr::only(($this->authority)(), ['approved', 'emails']))->toBe(['approved' => 0, 'emails' => 0])
+            ->and([$again['disposition'], $again['reasons']])->toBe(['review', [__("sequences::authority.$reason")]]);
+        Bus::assertNotDispatched(SendEmailJob::class);
+    })->with([['the activation is revoked', 'plan_revoked'], ['a new version is published', 'plan']]);
+
+    it('approves a prepared draft one message at a time, in the app only, never with the enrollment', function (): void {
+        $sequence = ($this->plan)(['name' => 'Prepared offer', 'steps' => [($this->email)('draft')]]);
+        ($this->activate)($sequence);
+        ($this->start)($sequence, ($this->deal)('Northwind renewal'), ($this->deal)('Contoso pilot', 'Kim Roe'))->call('approveAll')->assertHasNoErrors();
+        $this->artisan('sequences:run-due')->assertSuccessful();
+        [$renewal, $pilot] = Enrollment::withoutGlobalScopes()->orderBy('id')->get()->all();
+        $run = ($this->read)('ListSequenceRuns', ['enrollment_id' => $renewal->id, 'lookup' => true])['data'][0];
+        $states = fn (): array => DB::table('sequence_messages')->orderBy('id')->get()->map(static fn (object $message): array => [$message->state, $message->approved_by])->all();
+
+        expect(($this->authority)())->toBe(['activations' => 1, 'consents' => 1, 'approved' => 0, 'emails' => 0])
+            ->and($states())->toBe([[SequenceMessage::REVIEW, null], [SequenceMessage::REVIEW, null]])
+            ->and([$run['state'], $run['outcomes']])->toBe(['approval_needed', []])
+            ->and(($this->propose)('UpdateSequenceRun', ['enrollment_id' => $run['id'], 'step_id' => $run['step_id'], 'revision' => $run['revision'], 'command' => 'sent', 'at' => '2027-01-04T09:00:00Z'])['error'])
+            ->toContain('approves it in the app, on the Recipients tab of the sequence. No tool can approve it.');
+
+        $recipients = livewire(Recipients::class, ['sequenceId' => $sequence->id, 'enrollment' => $renewal->id]);
+        $message = $recipients->viewData('progress')['message'];
+        $outside = array_map(function (CreationSource $source) use ($message): int {
+            try {
+                CurrentSource::during($source, fn () => resolve(ApproveMessage::class)->execute($this->sender, SequenceMessage::query()->findOrFail($message['id']), $message['revision']));
+            } catch (HttpException $exception) {
+                return $exception->getStatusCode();
+            }
+
+            return 200;
+        }, [CreationSource::API, CreationSource::MCP, CreationSource::CHAT]);
+
+        expect($outside)->toBe([403, 403, 403])
+            ->and($states())->toBe([[SequenceMessage::REVIEW, null], [SequenceMessage::REVIEW, null]])
+            ->and(($this->authority)())->toBe(['activations' => 1, 'consents' => 1, 'approved' => 0, 'emails' => 0]);
+
+        $recipients->call('approve', $renewal->id, $message['id'], $message['revision'])->assertHasNoErrors();
+
+        expect($states())->toBe([[SequenceMessage::QUEUED, $this->sender->id], [SequenceMessage::REVIEW, null]])
+            ->and(($this->authority)())->toBe(['activations' => 1, 'consents' => 1, 'approved' => 1, 'emails' => 1])
+            ->and(Enrollment::query()->with('run')->findOrFail($pilot->id)->progressState())->toBe('approval_needed');
+    });
+
+    it('keeps a record left out of a batch out when the rest is approved', function (): void {
+        $sequence = ($this->plan)(['name' => 'Automatic offer', 'steps' => [($this->email)('automatic')]]);
+        ($this->activate)($sequence);
+        $deals = [($this->deal)('Northwind renewal'), ($this->deal)('Contoso pilot', 'Kim Roe'), ($this->deal)('Fabrikam trial', 'Sam Stone')];
+        $card = ($this->start)($sequence, ...$deals);
+        $proposal = PendingAction::query()->latest('id')->firstOrFail();
+        $card->call('toggleLeftOutRow', $proposal->id, 1)->call('approveAll')->call('approveAll');
+        $this->artisan('sequences:run-due')->assertSuccessful();
+
+        expect(Enrollment::withoutGlobalScopes()->orderBy('id')->pluck('target_id')->all())->toBe([$deals[0]->id, $deals[2]->id])
+            ->and(array_column($proposal->refresh()->result_data['items'], 'status'))->toBe(['approved', 'rejected', 'approved'])
+            ->and(($this->authority)())->toBe(['activations' => 1, 'consents' => 1, 'approved' => 0, 'emails' => 2])
+            ->and(DB::table('emails')->where('status', EmailStatus::QUEUED->value)->count())->toBe(2);
+    });
+
+    it('stops the next unattended step of an enrollment the assistant started', function (string $change, string $reason): void {
+        $sequence = ($this->plan)(['name' => 'Automatic offer', 'steps' => [($this->email)('automatic')]]);
+        ($this->activate)($sequence);
+        ($this->start)($sequence, ($this->deal)('Northwind renewal'))->call('approveAll')->assertHasNoErrors();
+        match ($change) {
+            'the activation is revoked' => ($this->as)($this->user) && livewire(SequenceEditor::class, ['sequenceId' => $sequence->id])
+                ->call('revokePlan', DB::table('sequence_plan_approvals')->value('id'))->assertHasNoErrors(),
+            'the owner loses the role' => $this->workspace->users()->updateExistingPivot($this->sender, ['role' => WorkspaceRole::Viewer->value]),
+            'the owner is removed' => $this->workspace->users()->detach($this->sender),
+            'the mailbox credential is revoked' => $this->mailbox->update(['status' => EmailAccountStatus::REAUTH_REQUIRED]),
+            'the mailbox is disconnected' => $this->mailbox->update(['status' => EmailAccountStatus::DISCONNECTED]),
+        };
+        $this->artisan('sequences:run-due')->assertSuccessful();
+        ($this->as)($this->user);
+
+        expect(($this->held)())->state->toBe('automation_held')->automation_hold->reason->toBe($reason)
+            ->and(($this->authority)())->toBe(['activations' => 1, 'consents' => 1, 'approved' => 0, 'emails' => 0])
+            ->and(DB::table('sequence_messages')->count())->toBe(0)->and(Task::count())->toBe(0);
+    })->with([
+        ['the activation is revoked', 'plan_revoked'],
+        ['the owner loses the role', 'owner'],
+        ['the owner is removed', 'owner'],
+        ['the mailbox credential is revoked', 'mailbox'],
+        ['the mailbox is disconnected', 'mailbox'],
+    ]);
 });

@@ -209,6 +209,7 @@ Alpine.data('chatInterface', (initialConversationId, sendUrl, initialMessage, in
             'get_sequence' => __('Reading a sequence…'),
             'preview_enrollment' => __('Previewing an enrollment…'),
             'list_sequence_runs' => __('Reading sequence enrollments…'),
+            'sequence_report' => __('Reading a sequence report…'),
             'save_sequence' => __('Drafting a sequence…'),
             'publish_sequence' => __('Preparing to publish a sequence…'),
             'enroll_records' => __('Preparing an enrollment…'),
@@ -244,6 +245,7 @@ Alpine.data('chatInterface', (initialConversationId, sendUrl, initialMessage, in
             'get_sequence' => __('Read a sequence'),
             'preview_enrollment' => __('Previewed an enrollment'),
             'list_sequence_runs' => __('Read sequence enrollments'),
+            'sequence_report' => __('Read a sequence report'),
         ]),
     }),
 

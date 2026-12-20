@@ -36,6 +36,7 @@ final readonly class SequencesQuery
         private DeliveryQuery $delivery,
         private RecordChangesQuery $changes,
         private EntryQuery $entry,
+        private SequenceReportQuery $report,
     ) {}
 
     /**
@@ -65,6 +66,7 @@ final readonly class SequencesQuery
                 'exit_stage_options' => collect($this->stages->names($user->currentWorkspace))
                     ->map(static fn (string $name, string $id): array => ['id' => $id, 'name' => $name])->values()->all(),
             ]]],
+            SequenceOperation::REPORT => ['data' => [$this->report->forUser($user, $this->find($user, (string) $input['sequence_id']), $input)]],
             SequenceOperation::PREVIEW => ['data' => $request->each(
                 is_array($input['records']) ? $input['records'] : [],
                 fn (array $row): array => $this->preview($user, $row, $connection),
@@ -269,8 +271,8 @@ final readonly class SequencesQuery
      */
     private function runs(User $user, array $input): Builder
     {
-        $query = Enrollment::query()->visibleTo($user)->with(['run.steps', 'target'])
-            ->where(Arr::only($input, ['sequence_id', 'owner_id', 'target_id']));
+        $query = $this->report->runs($user, $input)->with(['run.steps', 'target'])
+            ->where(Arr::only($input, ['sequence_id', 'target_id']));
 
         if (isset($input['enrollment_id'])) {
             $query->whereKey($input['enrollment_id']);

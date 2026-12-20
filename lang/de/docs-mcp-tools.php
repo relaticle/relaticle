@@ -63,6 +63,7 @@ return [
         'enroll-records-tool' => 'Nimmt Einträge aus einer Vorschau in eine Sequenz auf. Jeder Eintrag liefert sein eigenes Ergebnis.',
         'list-sequence-runs-tool' => 'Listet Aufnahmen mit dem aktuellen Schritt, seinem geplanten Zeitpunkt und den möglichen Ergebnissen auf. Filtert nach Sequenz, Eintrag, zuständiger Person oder Fälligkeit.',
         'update-sequence-run-tool' => 'Hält fest, was beim aktuellen Schritt einer Aufnahme passiert ist, oder pausiert sie, setzt sie fort, stoppt sie oder weist sie neu zu',
+        'sequence-report-tool' => 'Liefert die Summen einer Sequenz: Aufnahmen nach aktuellem Status, erfasste Ergebnisse und warum beendete Aufnahmen endeten. Jede Summe nennt die Filter für die Aufnahmen dahinter.',
         'list-emails-tool' => 'Listet E-Mails mit den neuesten zuerst auf, mit optionaler Suche und Filtern nach verknüpftem Eintrag, Richtung, Thread, Status und Datum. Die E-Mail eines Mitglieds erscheint, sobald sie synchronisiert oder gesendet ist, und die eigenen Entwürfe und der Postausgang des Benutzers erscheinen ebenfalls. Betreff und Vorschautext erscheinen nur, wo die Freigabestufe es erlaubt.',
         'get-email-tool' => 'Ruft eine E-Mail per ID ab, mit Status und Sendezeit. Text und Namen der Anhänge erscheinen nur bei Vollzugriff, und ein langer Text wird gekürzt.',
         'list-email-accounts-tool' => 'Listet die Postfächer auf, die der Benutzer in diesem Arbeitsbereich verbunden hat, mit der ID für das Entwerfen und der Angabe, ob jedes senden kann.',

@@ -71,7 +71,7 @@ it('reviews proposals from the keyboard on a phone and keeps focus on what is sh
     $proposal = fn (Opportunity $deal): string => DB::table('sequence_proposals')->where('target_id', $deal->id)->value('id');
 
     $page = visitAs($this->owner, ($this->url)($sequence, 'recipients'), 390, 844)
-        ->assertSeeIn('[data-total=pending]', '2')->assertSeeIn("[data-proposal='{$proposal($renewal)}']", 'Stage changed to Proposal/Price Quote')
+        ->assertSeeIn('[data-total=proposals]', '2')->assertSeeIn("[data-proposal='{$proposal($renewal)}']", 'Stage changed to Proposal/Price Quote')
         ->keys("[data-proposal='{$proposal($renewal)}']", 'Enter')
         ->assertSeeIn('[data-proposal-detail]', 'Northwind renewal')->assertFocused('[data-proposal-detail] h2')
         ->keys('[data-dismiss-proposal]', 'Enter')
@@ -82,5 +82,5 @@ it('reviews proposals from the keyboard on a phone and keeps focus on what is sh
 
     expect(DB::table('sequence_proposals')->orderBy('id')->pluck('state')->all())->toBe(['dismissed', 'accepted'])
         ->and(DB::table('sequence_enrollments')->where('target_id', $pilot->id)->value('owner_id'))->toBe($this->owner->id);
-    $page->click('[data-back-recipients]')->assertMissing('[data-proposal]')->assertSeeIn('[data-total=pending]', '0');
+    $page->click('[data-back-recipients]')->assertMissing('[data-proposal]')->assertMissing('[data-total=proposals]')->assertSeeIn('[data-insights-runs]', trans_choice('sequences::report.total', 1, ['count' => 1]));
 });

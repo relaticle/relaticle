@@ -14,6 +14,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use Relaticle\Sequences\Models\Sequence;
+use Relaticle\Sequences\Queries\SequenceReportQuery;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 final readonly class SequenceOperation
@@ -33,6 +34,8 @@ final readonly class SequenceOperation
     public const string RUNS = 'list_sequence_runs';
 
     public const string COMMAND = 'update_sequence_run';
+
+    public const string REPORT = 'get_sequence_report';
 
     /** @var list<string> */
     public const array WRITES = [self::SAVE, self::PUBLISH, self::ENROLL, self::COMMAND];
@@ -69,10 +72,13 @@ final readonly class SequenceOperation
     public function input(mixed $data): array
     {
         $page = ['page' => 'integer|between:1,1000000', 'per_page' => 'integer|between:1,'.self::MAX_RECORDS];
+        // The report query checks its own filters, so each fails under its own name.
+        $filters = array_fill_keys(SequenceReportQuery::FILTERS, 'sometimes');
         $rules = match ($this->operation) {
             self::LIST => [...$page, 'search' => 'string|max:255'],
             self::GET => ['sequence_id' => 'required|ulid'],
-            self::RUNS => [...$page, 'sequence_id' => 'ulid', 'owner_id' => 'ulid', 'enrollment_id' => 'ulid', 'target_id' => 'ulid', 'due' => Rule::in(self::DUE)],
+            self::RUNS => [...$page, 'sequence_id' => 'ulid', 'enrollment_id' => 'ulid', 'target_id' => 'ulid', 'due' => Rule::in(self::DUE), ...$filters],
+            self::REPORT => ['sequence_id' => 'required|ulid', ...$filters],
             default => ['records' => 'required|array|list|min:1|max:'.self::MAX_RECORDS],
         };
 

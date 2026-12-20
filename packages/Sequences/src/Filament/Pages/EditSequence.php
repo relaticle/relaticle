@@ -44,7 +44,7 @@ final class EditSequence extends Page
         $this->authorize('update', $sequence);
         $this->sequenceId = $sequenceId;
         $this->enrollment = request()->string('enrollment')->toString() ?: null;
-        $this->tab = request()->string('tab')->toString() ?: 'steps';
+        $this->tab = request()->string('tab')->toString() ?: (request()->hasAny(['status', 'outcome', 'owner']) ? 'recipients' : 'steps');
         $this->name = $sequence->name;
         $this->libraryUrl = Sequences::getUrl(request()->only(['search', 'author', 'sort', 'direction', 'display', 'page']));
     }

@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Relaticle\Sequences\Data\Trigger;
 use Relaticle\Sequences\Models\Concerns\ScopedToWorkspace;
 
@@ -50,7 +51,7 @@ final class TriggerSwitch extends Model
     #[Scope]
     protected function live(Builder $query): void
     {
-        $query->whereNull('off_at')->whereExists(static fn ($sequence) => $sequence->from('sequences')
+        $query->whereNull('off_at')->whereExists(static fn (QueryBuilder $sequence): QueryBuilder => $sequence->from('sequences')
             ->whereColumn('sequences.id', 'sequence_trigger_switches.sequence_id')
             ->whereColumn('sequences.published_version_id', 'sequence_trigger_switches.version_id')->where('sequences.enabled', true));
     }

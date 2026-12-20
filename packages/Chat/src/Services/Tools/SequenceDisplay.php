@@ -22,6 +22,7 @@ use Relaticle\Chat\Support\RecordNameResolver;
 use Relaticle\Sequences\Data\SequenceOperation;
 use Relaticle\Sequences\Data\Step;
 use Relaticle\Sequences\Data\Trigger;
+use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\Sequence;
 use Relaticle\Sequences\Queries\RecordChangesQuery;
 use Relaticle\Sequences\Queries\SequencesQuery;
@@ -73,6 +74,10 @@ final readonly class SequenceDisplay
             return $this->sequenceCard($user, $rows[0] ?? []);
         }
 
+        if ($operation === SequenceOperation::REPORT) {
+            return $this->reportCard($rows[0] ?? []);
+        }
+
         [$title, $core, $columns, $cells] = match ($operation) {
             SequenceOperation::LIST => [
                 __('sequences::sequences.title'),
@@ -98,7 +103,7 @@ final readonly class SequenceDisplay
                 fn (array $row): array => [
                     'target' => $this->text($row['target'] ?? null),
                     'sequence' => $this->text($row['name'] ?? null),
-                    'state' => $this->translated('sequences::progress.', $row['state'] ?? null),
+                    'state' => is_string($row['state'] ?? null) ? Enrollment::stateLabel($row['state']) : '',
                     'step' => $this->text(is_array($row['step'] ?? null) ? ($row['step']['title'] ?? null) : null),
                     'planned' => $this->date($user, $row['planned_at'] ?? null),
                 ],
@@ -145,6 +150,41 @@ final readonly class SequenceDisplay
                 ['label' => __('sequences::trigger.heading'), 'value' => $this->entryState($user, $row) ?? $this->entry($user, $draft), 'type' => 'text'],
                 ['label' => __('sequences::editor.exits'), 'value' => $this->exits($user, $draft), 'type' => 'text'],
                 ...(is_string($row['automation_note'] ?? null) ? [['label' => __('sequences::authority.heading'), 'value' => str_replace('review_url', $this->text($row['review_url'] ?? null), $row['automation_note']), 'type' => 'text']] : []),
+            ],
+        ];
+    }
+
+    /**
+     * Each kind of total keeps its own line, so no reader takes finished runs or recorded events for one sum.
+     *
+     * @param  array<string, mixed>  $row
+     * @return array<string, mixed>
+     */
+    private function reportCard(array $row): array
+    {
+        $line = static function (mixed $totals, string $count): string {
+            $shown = array_filter(is_array($totals) ? $totals : [], static fn (mixed $total): bool => is_array($total) && ($total[$count] ?? 0) > 0);
+            $texts = array_map(static fn (array $total): string => $total['label'].' '.(($total['events'] ?? $total['runs']) === $total['runs']
+                ? $total['runs']
+                : trans_choice('sequences::report.in_runs', $total['runs'], ['events' => $total['events']])), $shown);
+
+            return $texts === [] ? (string) __('None') : implode(' · ', $texts);
+        };
+        $runs = is_int($row['runs'] ?? null) ? $row['runs'] : 0;
+        $opened = is_int($row['opened'] ?? null) ? $row['opened'] : $runs;
+        $proposals = is_int($row['proposals'] ?? null) ? $row['proposals'] : 0;
+
+        return [
+            'block' => 'record_card',
+            'title' => $this->text($row['name'] ?? null),
+            'type' => self::TYPE,
+            'url' => is_string($row['url'] ?? null) ? $row['url'] : null,
+            'fields' => [
+                ['label' => __('sequences::report.heading'), 'value' => trans_choice('sequences::report.'.($opened === $runs ? 'total' : 'opened'), $runs, ['count' => $runs, 'opened' => $opened]), 'type' => 'text'],
+                ['label' => __('sequences::sequences.status'), 'value' => $line($row['statuses'] ?? [], 'runs'), 'type' => 'text'],
+                ['label' => __('sequences::report.recorded'), 'value' => $line($row['events'] ?? [], 'events'), 'type' => 'text'],
+                ['label' => __('sequences::report.ended'), 'value' => $line($row['exits'] ?? [], 'runs'), 'type' => 'text'],
+                ...($proposals > 0 ? [['label' => __('sequences::report.proposals'), 'value' => (string) $proposals, 'type' => 'text']] : []),
             ],
         ];
     }

@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Support\EmailAddress;
 use App\Support\LikePattern;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Date;
@@ -79,7 +80,7 @@ final readonly class DeliveryQuery
         $workspace = $user->currentWorkspace;
         abort_unless($workspace && $user->can('viewAny', Sequence::class), 403);
         $rows = SequenceSuppression::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspace->id)->live()
-            ->when(trim($search) !== '', static fn ($query) => $query->where('address', 'ilike', '%'.LikePattern::escape(trim($search)).'%'))
+            ->when(trim($search) !== '', static fn (Builder $query): Builder => $query->where('address', 'ilike', '%'.LikePattern::escape(trim($search)).'%'))
             ->orderByDesc('created_at')->orderByDesc('id')->limit($limit + 1)->get();
         $more = $rows->count() > $limit;
         $rows = $rows->take($limit);

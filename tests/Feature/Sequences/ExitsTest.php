@@ -530,11 +530,10 @@ it('shows a run that needs a check the same way wherever its state is read', fun
     ($this->reply)('thread-renewal', ['automatic' => FetchedEmailData::AUTOMATIC_REPLY]);
 
     $view = ($this->recipients)($enrollment);
-    expect($view->viewData('counts')->all())->toBe(['match_needed' => 1]);
-    $view->assertSeeHtml('data-total="match_needed"')->assertSeeHtml('<option value="match_needed">')->assertSee('Needs a check')
-        ->assertDontSeeHtml('data-total="paused"')
+    expect(sequenceStatusTotals($view))->toBe(['review' => 1]);
+    $view->assertSeeHtml('<option value="review">')->assertSee('Needs a check')
         ->set('status', 'paused')->assertDontSee('Northwind renewal')
-        ->set('status', 'match_needed')->assertSee('Northwind renewal');
+        ->set('status', 'review')->assertSee('Northwind renewal');
     livewire(StepControls::class, ['enrollmentId' => $enrollment->id])->assertSee('Needs a check');
 
     $read = fn (): array => resolve(SequencesQuery::class)->read($this->owner, SequenceOperation::RUNS, ['enrollment_id' => $enrollment->id])['data'][0];
@@ -552,8 +551,9 @@ it('shows a run that needs a check the same way wherever its state is read', fun
 
     resolve(ResolveMatch::class)->execute($this->owner, $enrollment, DB::table('sequence_signals')->sole()->id, 'confirm-1');
     $view = ($this->recipients)($enrollment);
-    expect($read())->toMatchArray(['state' => 'replied', 'match' => null])->and($view->viewData('counts')->all())->toBe(['replied' => 1]);
-    $view->assertSeeHtml('<option value="replied">')->set('status', 'replied')->assertSee('Northwind renewal');
+    expect($read())->toMatchArray(['state' => 'replied', 'match' => null])->and(sequenceStatusTotals($view))->toBe(['finished' => 1]);
+    $view->assertSeeHtml('data-total="replied"')->set('outcome', 'replied')->assertSee('Northwind renewal')
+        ->set('outcome', 'stopped')->assertDontSee('Northwind renewal');
 });
 
 it('refuses a signal and an email of another workspace', function (): void {

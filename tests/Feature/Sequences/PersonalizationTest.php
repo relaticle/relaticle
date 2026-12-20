@@ -423,11 +423,11 @@ it('previews an earlier step’s result in the recipients view', function (): vo
 it('shows a held run as held for review wherever its state is read', function (): void {
     $enrollment = ($this->held)();
     $view = ($this->recipients)($enrollment);
-    expect($view->viewData('counts')->all())->toBe(['review_needed' => 1]);
-    $view->assertSeeHtml('data-total="review_needed"')->assertSeeHtml('<option value="review_needed">')
-        ->assertSee('Held for review: an approved value changed')->assertDontSeeHtml('data-total="failed"')->assertDontSee('Task blocked')
+    expect(sequenceStatusTotals($view))->toBe(['review' => 1]);
+    $view->assertSeeHtml('<option value="review">')
+        ->assertSee('Held for review: an approved value changed')->assertDontSee('Task blocked')
         ->set('status', 'failed')->assertDontSee('Northwind renewal')
-        ->set('status', 'review_needed')->assertSee('Northwind renewal');
+        ->set('status', 'review')->assertSee('Northwind renewal');
     livewire(StepControls::class, ['enrollmentId' => $enrollment->id])
         ->assertSee('Held for review: an approved value changed')->assertDontSee('Task failed');
 
@@ -454,15 +454,16 @@ it('shows the current reason once a held step is blocked for access', function (
     $this->artisan('sequences:run-due')->assertSuccessful();
     $view = ($this->recipients)($enrollment)->assertSee('This step needs a value before it can continue.')->assertSee('Terms is empty for this record')
         ->assertSee('Held for review: a value is missing');
-    expect($view->viewData('counts')->all())->toBe(['review_needed' => 1]);
+    expect(sequenceStatusTotals($view))->toBe(['review' => 1]);
 
     $this->person->update(['custom_attributes' => ['emails' => ['lee.park@contoso.test']]]);
     $view->call('retry', $enrollment->id, $this->first, Run::sole()->expected_event)->assertHasNoErrors();
     $this->artisan('sequences:run-due')->assertSuccessful();
     expect(Run::sole()->state)->toBe('failed')
         ->and(Run::sole()->events()->latest('id')->first()->event_key)->toStartWith('blocked:access:');
-    ($this->recipients)($enrollment)->assertDontSee('This step needs a value before it can continue.')->assertDontSeeHtml('data-held-step')
-        ->assertSeeHtml('data-total="failed"')->assertSee('Check the recipient, the assignee and the owner’s permissions before retrying.');
+    $view = ($this->recipients)($enrollment)->assertDontSee('This step needs a value before it can continue.')->assertDontSeeHtml('data-held-step');
+    expect(sequenceStatusTotals($view))->toBe(['failed' => 1]);
+    $view->assertSee('Check the recipient, the assignee and the owner’s permissions before retrying.');
 
     $this->person->delete();
     livewire(Recipients::class, ['sequenceId' => $this->sequence->id])->assertDontSee('Northwind renewal')->assertDontSee('This step needs a value');

@@ -111,6 +111,7 @@ final readonly class McpToolCatalog
             Sequences\EnrollRecordsTool::class,
             Sequences\ListSequenceRunsTool::class,
             Sequences\UpdateSequenceRunTool::class,
+            Sequences\SequenceReportTool::class,
         ],
         'email' => [
             ListEmailsTool::class,

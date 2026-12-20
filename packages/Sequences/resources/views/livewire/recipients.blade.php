@@ -14,6 +14,9 @@
                 onError(() => this.offline = true);
                 onSuccess(({ onMorphed }) => onMorphed(() => {
                     this.offline = false;
+                    if (document.activeElement === document.body && [...message.actions].some(action => action.name === 'clearFilters')) {
+                        (this.$refs.list.querySelector('[data-target][aria-pressed=true]') ?? this.$refs.search).focus({ preventScroll: true });
+                    }
                     if ([...message.actions].some(action => ['show', 'select', 'selectProposal', 'accept', 'dismiss', 'resolve', 'retry', 'refreshStep', 'confirmMatch', 'confirmChange', 'link', 'approve', 'settle'].includes(action.name))) {
                         this.showing = true;
                         this.$nextTick(() => {
@@ -38,7 +41,7 @@
         },
     }" x-effect="syncLink(tab === 'recipients' ? $wire.selected : null)" x-on:show-recipients.window="showing = true"
     x-on:step-updated="$wire.refreshStep($event.detail.enrollment, $event.detail.stale)" class="flex h-full flex-col">
-    <span hidden wire:key="count-{{ $counts->sum() }}" x-init="$dispatch('recipient-count', {{ $counts->sum() }})"></span>
+    <span hidden wire:key="count-{{ $count }}" x-init="$dispatch('recipient-count', {{ $count }})"></span>
     <div x-cloak x-show="offline" class="flex items-center gap-3 px-4 py-2 text-danger-600 dark:text-danger-400" role="alert">
         {{ __('sequences::editor.failed') }}
         <x-filament::button size="sm" color="gray" wire:click="$refresh">{{ __('sequences::progress.refresh') }}</x-filament::button>
@@ -53,11 +56,12 @@
                 <x-filament::loading-indicator wire:loading class="size-4 shrink-0" />
                 <select wire:model.live="status" data-status-filter aria-label="{{ __('sequences::progress.all') }}" class="h-7 max-w-40 truncate rounded-lg border border-dashed border-gray-300 bg-transparent py-0 ps-2 pe-6 text-xs dark:border-white/20">
                     <option value="">{{ __('sequences::progress.all') }}</option>
-                    @foreach (['waiting', 'open', 'paused', 'approval_needed', 'queued', 'match_needed', 'review_needed', 'automation_held', 'failed', 'pending', 'dismissed', 'stopped', 'reached', 'replied', 'meeting_booked', 'stage_reached', 'finished'] as $state)
-                        <option value="{{ $state }}">{{ __('sequences::progress.'.$state) }}</option>
+                    @foreach ($report['statuses'] as $choice)
+                        <option value="{{ $choice['key'] }}">{{ $choice['label'] }}</option>
                     @endforeach
                 </select>
             </div>
+            @include('sequences::components.insights', ['part' => 'filters'])
             <div class="min-h-0 flex-1 divide-y divide-gray-100 overflow-y-auto dark:divide-white/10">
                 @foreach ($proposals as $row)
                     @php($title = $row->target?->getAttribute(CrmEntity::from($row->target_type)->titleColumn()))
@@ -98,30 +102,21 @@
                             </span>
                             <span class="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
                                 <x-filament::icon :icon="match ($row->progressState()) { 'pending', 'failed', 'review_needed', 'automation_held', 'match_needed' => 'lucide-circle-alert', 'open', 'outcome_needed' => 'lucide-square-check', 'approval_needed' => 'lucide-eye', 'queued' => 'lucide-send', 'dismissed' => 'lucide-circle-x', 'replied' => 'lucide-reply', 'meeting_booked' => 'lucide-calendar-check', 'stage_reached' => 'lucide-flag', default => 'lucide-clock-3' }" class="size-3 shrink-0" />
-                                <span class="shrink-0" data-row-state>{{ __('sequences::progress.'.$row->progressState()) }}</span>
+                                <span class="shrink-0" data-row-state>{{ Enrollment::stateLabel($row->progressState()) }}</span>
                                 <span class="truncate">{{ $row->address ?? ($row->target_id !== $row->recipient_id ? $row->protected_values['recipient'] : '') }}</span>
                             </span>
                         </span>
                     </button>
                 @empty
                     @if ($proposals->isEmpty())
-                        <p class="p-4 text-center text-gray-500 dark:text-gray-400">{{ $counts->sum() + $proposed ? __('sequences::enroll.no_results') : __('sequences::progress.empty') }}</p>
+                        <p class="p-4 text-center text-gray-500 dark:text-gray-400">{{ array_filter($report['filters']) || $report['runs'] + $report['proposals'] ? __('sequences::enroll.no_results') : __('sequences::progress.empty') }}</p>
                     @endif
                 @endforelse
                 @if ($more)
                     <button type="button" class="fi-filter-ghost fi-set mx-auto my-2" wire:click="more">{{ __('sequences::progress.more') }}</button>
                 @endif
             </div>
-            <footer class="grid shrink-0 grid-cols-3 gap-1 border-t border-gray-200 p-3 dark:border-white/10">
-                @php($insights = ['waiting', ...array_intersect(['approval_needed', 'match_needed', 'review_needed', 'automation_held', 'failed', 'queued', 'paused', 'open'], $counts->keys()->all()), 'pending', 'dismissed'])
-                @foreach (array_slice($insights, 0, 3) as $state)
-                    <button type="button" wire:key="total-{{ $state }}" data-total="{{ $state }}" wire:click="$set('status', '{{ $status === $state ? '' : $state }}')" aria-pressed="{{ $status === $state ? 'true' : 'false' }}"
-                        class="min-w-0 rounded-xl border border-gray-200 px-2 py-1.5 text-start hover:bg-gray-50 aria-pressed:border-primary-500 dark:border-white/10 dark:hover:bg-white/5">
-                        <span class="block font-semibold tabular-nums">{{ ($counts[$state] ?? 0) + ($state === 'pending' ? $proposed : 0) }}</span>
-                        <span class="block truncate text-xs text-gray-500 dark:text-gray-400">{{ __('sequences::progress.'.$state) }}</span>
-                    </button>
-                @endforeach
-            </footer>
+            @include('sequences::components.insights', ['part' => 'totals'])
         </aside>
         <section class="flex min-w-0 flex-1 flex-col bg-gray-50/60 dark:bg-black/10" x-bind:class="!showing && 'max-md:hidden'" x-on:keydown.escape.stop.prevent="back()">
             <button type="button" data-back-recipients x-on:click="back()" class="fi-filter-ghost fi-set mx-2 mt-2 self-start md:hidden!">
@@ -174,7 +169,7 @@
             @elseif ($active)
                 @php($members = $progress['members'])
                 @php($zone = $progress['zone'])
-                @php($last = $progress['events']->last()?->reason)
+                @php($last = $progress['events']->whereNotIn('reason', ['opted_out', 'bounced'])->last()?->reason)
                 <div data-timeline wire:key="timeline-{{ $active->id }}" class="flex min-h-0 flex-1 flex-col">
                     <header class="flex min-h-11 shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-gray-200 px-4 py-2 dark:border-white/10">
                         @if ($active->recipient?->getFilamentAvatarUrl())
@@ -186,9 +181,25 @@
                         @endif
                         <span class="truncate text-gray-500 dark:text-gray-400">{{ $active->address }}</span>
                         <span class="truncate rounded-md bg-gray-100 px-2 py-0.5 text-xs text-gray-600 dark:bg-white/10 dark:text-gray-300">{{ __('sequences::editor.owner') }} · {{ $members[$active->owner_id] ?? __('sequences::sequences.former_member') }}</span>
-                        <span class="ms-auto text-xs font-medium" data-run-state>{{ __('sequences::progress.'.$active->progressState()) }}</span>
+                        <span class="ms-auto text-xs font-medium" data-run-state>{{ Enrollment::stateLabel($active->progressState()) }}</span>
                     </header>
                     <div class="min-h-0 flex-1 overflow-y-auto px-4 py-3 md:px-6">
+                        @if ($progress['exit'])
+                            <p data-run-exit="{{ $progress['exit'] }}" class="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1">
+                                <x-filament::icon icon="lucide-flag" class="size-4 shrink-0 text-gray-500 dark:text-gray-400" />
+                                <span class="text-gray-500 dark:text-gray-400">{{ __('sequences::report.exit_label') }}</span>
+                                <span class="font-medium">{{ __('sequences::report.exit.'.$progress['exit']) }}</span>
+                                @if ($active->ended_at)
+                                    <time class="text-xs text-gray-500 dark:text-gray-400" datetime="{{ $active->ended_at->toIso8601String() }}">{{ __('sequences::report.ended_at', ['time' => $active->ended_at->setTimezone($zone)->translatedFormat('j M Y, H:i')]) }}</time>
+                                @endif
+                            </p>
+                        @elseif ($progress['next'])
+                            <p data-run-next class="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1">
+                                <x-filament::icon icon="lucide-circle-arrow-right" class="size-4 shrink-0 text-gray-500 dark:text-gray-400" />
+                                <span class="text-gray-500 dark:text-gray-400">{{ __('sequences::report.next_label') }}</span>
+                                <span class="min-w-0 wrap-anywhere">{{ $progress['next'] }}</span>
+                            </p>
+                        @endif
                         @if ($progress['state'] === 'pending')
                             <div class="mb-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
                                 <p>{{ __('sequences::progress.overlap') }}</p>
@@ -411,7 +422,7 @@
                                             <x-filament::icon :icon="Step::ICONS[$step->kind]" class="size-4 shrink-0 text-gray-500 dark:text-gray-400" />
                                             <h3 class="font-medium">{{ $step->label() }}</h3>
                                             @if ($outcome)
-                                                <span class="text-xs">{{ __('sequences::progress.'.$outcome->reason) }} · {{ $outcome->occurred_at->setTimezone($zone)->translatedFormat('j M Y, H:i') }}</span>
+                                                <span class="text-xs">{{ __('sequences::progress.'.$outcome->reason) }} · {{ $outcome->occurred_at->setTimezone($zone)->translatedFormat('j M Y, H:i') }}@if ($outcome->actor_id) · <span data-step-actor>{{ $members[$outcome->actor_id] ?? __('sequences::sequences.former_member') }}</span>@endif</span>
                                             @elseif ($step->id === $progress['currentStep'] && in_array($progress['state'], ['open', 'failed', 'waiting', 'paused']))
                                                 <span aria-current="step" class="rounded-md bg-gray-100 px-2 py-0.5 text-xs dark:bg-white/10">{{ __('sequences::progress.current') }}</span>
                                             @elseif (! $active->ended_at)

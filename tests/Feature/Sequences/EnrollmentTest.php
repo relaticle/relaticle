@@ -231,7 +231,7 @@ it('holds outreach added since preview and refuses approval after the address di
     $first->call('start')->assertSet("results.$alex->id.disposition", 'started');
     $second->call('start')->assertSet("results.$lee->id.disposition", 'pending');
     $pending = Enrollment::where('recipient_id', $lee->id)->sole();
-    $progress = livewire(Recipients::class, ['sequenceId' => $this->sequence->id])->set('status', 'pending')
+    $progress = livewire(Recipients::class, ['sequenceId' => $this->sequence->id])->set('status', 'review')
         ->assertSet('selected', $pending->id)->assertSee($lee->name)->assertDontSee($alex->name);
     $lee->update(['custom_attributes' => ['emails' => []]]);
     $progress->call('resolve', $pending->id, true)->assertHasErrors('review');

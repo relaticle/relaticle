@@ -19,6 +19,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use Relaticle\CustomAttributes\Facades\CustomAttributesType;
 use Relaticle\Sequences\Actions\ApproveMessage;
@@ -38,6 +39,7 @@ use Relaticle\Sequences\Models\SequenceMessage;
 use Relaticle\Sequences\Queries\EnrollmentPreviewQuery;
 use Relaticle\Sequences\Queries\EntryQuery;
 use Relaticle\Sequences\Queries\RunProgressQuery;
+use Relaticle\Sequences\Queries\SequenceReportQuery;
 
 final class Recipients extends Component
 {
@@ -58,7 +60,14 @@ final class Recipients extends Component
 
     public string $search = '';
 
+    #[Url(except: '')]
     public string $status = '';
+
+    #[Url(except: '')]
+    public string $outcome = '';
+
+    #[Url(except: '')]
+    public string $owner = '';
 
     public function mount(string $sequenceId, ?string $enrollment = null): void
     {
@@ -71,7 +80,7 @@ final class Recipients extends Component
     #[On('show-recipients')]
     public function show(string $enrollment): void
     {
-        $this->reset('search', 'status', 'limit');
+        $this->reset('search', 'status', 'outcome', 'owner', 'limit');
         $this->select($enrollment);
     }
 
@@ -116,6 +125,11 @@ final class Recipients extends Component
     public function more(): void
     {
         $this->limit += 50;
+    }
+
+    public function clearFilters(): void
+    {
+        $this->reset('status', 'outcome', 'owner', 'limit');
     }
 
     public function refreshStep(string $enrollment, bool $stale): void
@@ -225,18 +239,16 @@ final class Recipients extends Component
         $this->status = '';
     }
 
-    public function render(): View
+    public function render(SequenceReportQuery $reports): View
     {
-        $query = $this->rows();
-        $counts = (clone $query)->join('sequence_runs', 'sequence_runs.id', '=', 'sequence_enrollments.run_id')
-            ->groupBy('progress')->selectRaw(Enrollment::PROGRESS_SQL.' as progress, count(*) as total')->pluck('total', 'progress');
+        $user = $this->user();
+        $report = $this->report($reports, $user);
+        $filters = array_filter($report['filters']);
+        $query = $reports->runs($user, $filters, $this->sequenceId);
         if (filled($this->search)) {
             $pattern = '%'.LikePattern::escape(trim($this->search)).'%';
             $query->where(static fn (Builder $query): Builder => $query->where('protected_values->target', 'ilike', $pattern)
                 ->orWhere('protected_values->recipient', 'ilike', $pattern)->orWhere('address', 'ilike', $pattern));
-        }
-        if ($this->status !== '') {
-            $query->inProgressState($this->status);
         }
         $rows = (clone $query)->with('run', 'recipient.media')->orderByDesc('id')->limit($this->limit + 1)->get();
         $more = $rows->count() > $this->limit;
@@ -248,22 +260,40 @@ final class Recipients extends Component
                 $rows->prepend($selected);
             }
         }
-        $proposals = in_array($this->status, ['', 'pending'], true) ? $this->proposed() : new Collection;
-        $proposed = $this->proposals()->where('state', Proposal::OPEN)->count();
+        $rows->filter(static fn (Enrollment $row): bool => $row->run->state === 'failed')->loadMissing('run.events');
+        $proposals = $filters === [] ? $this->proposed() : new Collection;
         $this->proposal = ($proposals->find($this->proposal) ?? ($rows->isEmpty() ? $proposals->first() : null))?->id;
         $active = $this->proposal ? null : ($rows->find($preferred) ?? $rows->first());
         $this->selected = $active?->id;
-        $progress = $active ? resolve(RunProgressQuery::class)->forUser($this->user(), $active) : null;
+        $progress = $active ? resolve(RunProgressQuery::class)->forUser($user, $active) : null;
 
         return view('sequences::livewire.recipients', [
-            'rows' => $rows, 'more' => $more, 'active' => $active, 'counts' => $counts,
-            'proposals' => $proposals, 'proposed' => $proposed, 'entry' => resolve(EntryQuery::class),
-            'canEnroll' => $this->user()->can('create', Task::class),
+            'rows' => $rows, 'more' => $more, 'active' => $active, 'report' => $report,
+            'count' => $filters === [] ? $report['runs'] : $reports->runs($user, [], $this->sequenceId)->count(),
+            'proposals' => $proposals, 'entry' => resolve(EntryQuery::class),
+            'canEnroll' => $user->can('create', Task::class),
             'versionId' => Sequence::query()->whereKey($this->sequenceId)->value('published_version_id'),
-            'labels' => resolve(EnrollmentPreviewQuery::class)->progressLabels($this->user(), $rows),
+            'labels' => resolve(EnrollmentPreviewQuery::class)->progressLabels($user, $rows),
             'progress' => $progress,
-            'recovery' => ($progress['state'] ?? null) === 'failed' && ! $progress['hold'] && ! $progress['automation'] ? $this->recovery($progress['events']->last()) : null,
+            'recovery' => ($progress['state'] ?? null) === 'failed' && ! $progress['hold'] && ! $progress['automation'] ? $this->recovery($active->blockEvent() ?? $progress['events']->last()) : null,
         ]);
+    }
+
+    /**
+     * A filter value from a link that nobody defined is dropped, so the list shows every run instead of an error.
+     *
+     * @return array<string, mixed>
+     */
+    private function report(SequenceReportQuery $reports, User $user): array
+    {
+        $sequence = Sequence::query()->findOrFail($this->sequenceId);
+        try {
+            return $reports->forUser($user, $sequence, $this->only('status', 'outcome', 'owner'));
+        } catch (ValidationException $e) {
+            $this->reset(...array_keys($e->errors()));
+
+            return $reports->forUser($user, $sequence, $this->only('status', 'outcome', 'owner'));
+        }
     }
 
     private function recovery(RunEvent $event): string

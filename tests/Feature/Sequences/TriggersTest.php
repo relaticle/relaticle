@@ -804,7 +804,7 @@ it('lets a person who can enroll accept or dismiss, and answers the proposal whe
 
     $panel = livewire(Recipients::class, ['sequenceId' => $sequence->id])
         ->assertSee(['Northwind renewal', 'Contoso pilot', 'Fabrikam trial', 'Stage changed to Proposal/Price Quote', 'From Web Interface, by Olivia Owner'])
-        ->assertSeeHtml('data-total="pending"')
+        ->assertSeeHtml('data-total="proposals"')->assertViewHas('report', fn (array $report): bool => $report['proposals'] === 3 && $report['runs'] === 0)
         ->call('selectProposal', $middle)->assertSet('proposal', $middle)
         ->call('dismiss', $middle)->assertHasNoErrors()->assertSet('proposal', $first)
         ->call('accept', $first)->assertHasNoErrors()->assertSet('proposal', null);

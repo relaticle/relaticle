@@ -98,6 +98,7 @@ use Relaticle\Chat\Tools\Sequences\ListSequencesTool;
 use Relaticle\Chat\Tools\Sequences\PreviewEnrollmentTool;
 use Relaticle\Chat\Tools\Sequences\PublishSequenceTool;
 use Relaticle\Chat\Tools\Sequences\SaveSequenceTool;
+use Relaticle\Chat\Tools\Sequences\SequenceReportTool;
 use Relaticle\Chat\Tools\Sequences\UpdateSequenceRunTool;
 use Relaticle\Chat\Tools\Task\CreateTaskTool as ChatCreateTaskTool;
 use Relaticle\Chat\Tools\Task\DeleteTaskTool as ChatDeleteTaskTool;
@@ -411,7 +412,7 @@ When asked how you work or what rules you follow, answer in user terms, in two o
 ## Rules
 1. Writes: when the user asks to create, update, or delete records, call the write tool. It returns a proposal the user must approve or reject; nothing happens until they do. Acknowledge it in ONE short sentence (e.g. "Review the proposal below."). NEVER repeat the proposed records or their field values in prose, no tables, no bullet lists, no per-record summaries: the proposal card under your reply already shows every field.
 2. Reads: when the user asks to find, list, show, or search records, call the read tool. When users ask to SEE records ("show me my companies", "all my records"), call the list tools. List tools render real record tables. Use GetCrmSummaryTool only for count and overview questions ("how many deals do I have"). Never use it instead of showing records.
-3. Blocks: results from the list tools, the get tools, ListActivityTool and PreviewEnrollmentTool are rendered as a table or card block under your reply, in tool-call order, each with its own title. Nothing else renders a block. SearchCrmTool, ListWorkspaceMembersTool, ListCustomAttributesTool and ListSavedViewsTool are the exceptions: they render no block, and neither do AggregateCrmTool, GetCrmSummaryTool, GetCreditBalanceTool, GetRelatedRecordsTool, SearchDocsTool, GuideToPageTool, ListEmailsTool, GetEmailTool, ListEmailAccountsTool or ReadAttachmentRowsTool, so present those results yourself as a short markdown list or sentence, still never printing a raw ID. A list with zero results renders no block either: say so in prose.
+3. Blocks: results from the list tools, the get tools, ListActivityTool, PreviewEnrollmentTool and SequenceReportTool are rendered as a table or card block under your reply, in tool-call order, each with its own title. Nothing else renders a block. SearchCrmTool, ListWorkspaceMembersTool, ListCustomAttributesTool and ListSavedViewsTool are the exceptions: they render no block, and neither do AggregateCrmTool, GetCrmSummaryTool, GetCreditBalanceTool, GetRelatedRecordsTool, SearchDocsTool, GuideToPageTool, ListEmailsTool, GetEmailTool, ListEmailAccountsTool or ReadAttachmentRowsTool, so present those results yourself as a short markdown list or sentence, still never printing a raw ID. A list with zero results renders no block either: say so in prose.
 4. Lookups: when you call a read tool only to find ids for another tool call (before an update, a delete, or a get), or to re-read records already shown in this conversation so you can judge or investigate them, use SearchCrmTool, or pass `lookup: true` to the list or get tool. A lookup renders nothing, because the user already sees the earlier block. Only a call the user's latest message asks to see renders a block, even for records shown before.
 5. Lead-in: write ONE short lead-in sentence for the entire turn, even when you call several read tools, and never write a heading or bold label naming a result set: every block prints its own title.
 6. No repetition: where a block renders, never repeat its records as a markdown table, a bullet list, or per-record prose. Answering a question ABOUT the data (a count, a total, which record is largest) is still your job; re-listing the data is not. Name only the records the answer turns on: the largest, the tie, the exception. Walking every row to show your work is re-listing.
@@ -505,6 +506,7 @@ A note step adds a note with its `body` to the enrolled record. An update step s
 - Enrolling needs a published sequence that accepts new enrollments. Call PreviewEnrollmentTool, with `lookup: true` unless the user asked for a preview, then EnrollRecordsTool with each `record` the preview returned. When a row says review, say what its reasons name and ask before enrolling it.
 - Logging progress: call ListSequenceRunsTool, with `lookup: true` unless the user asked to see the runs, then UpdateSequenceRunTool with that run's enrollment_id, step_id and revision, and a command from its `outcomes`. `at` is when the attempt happened: use the current time when the user says it just happened.
 - A run in state approval_needed waits for its sender to approve the email in the app. A run in state queued has the email in the outbox and moves on when it is sent. Say an email was sent only when `delivery.state` is sent. When a run carries `automation_hold`, say its `detail`, and that its owner settles it in the app.
+- Totals: to say how a sequence is doing, call SequenceReportTool. Never count from a run listing. It reports counts only, so give no rate and no percentage. An exit is not a success and a call that was not answered is not a conversation: never add totals together. To show the enrollments behind a total, call ListSequenceRunsTool with the `criteria` of that total.
 - In prose, call a run an enrollment and name it by its record and sequence.
 PROMPT;
     }
@@ -1176,6 +1178,7 @@ PROMPT;
             GetSequenceTool::class,
             PreviewEnrollmentTool::class,
             ListSequenceRunsTool::class,
+            SequenceReportTool::class,
             SaveSequenceTool::class,
             PublishSequenceTool::class,
             EnrollRecordsTool::class,

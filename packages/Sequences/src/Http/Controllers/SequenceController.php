@@ -42,6 +42,20 @@ final readonly class SequenceController
     }
 
     /** @return array<string, mixed> */
+    #[Endpoint('Get the report of a sequence', 'Counts for the whole life of the sequence, over the runs you may see. `statuses` counts each run once by where it stands now: waiting, review, paused, held, failed, active or finished. `runs` is their sum under any filter: the runs the outcome and owner filters leave, whatever the status filter. `opened` is the number of runs all filters open, equal to `runs` when no status is chosen. `events` counts recorded events by their own identity and says how many runs hold one: emails_sent (a real send or one a person logged), replies, calls_reached, calls_not_reached, meetings, opt_outs (logged by a member, confirmed by the recipient on the unsubscribe link, or added in settings) and bounces. `exits` splits the finished runs by why they ended. completed means the run reached its last step, whatever the outcomes. opted_out and bounced count a stopped run only when that event was recorded before the stop. An exit is not a success, and an unanswered call is not a conversation. `owners` lists each owner with the runs the status and outcome filters leave, and runs with no owner under the id none. Each total carries `criteria`: send them to the run listing to get exactly the runs behind it. `proposals` counts open proposals, which are not runs. There is no rate and no date range.')]
+    #[UrlParam('id', 'string', 'The sequence ULID.', example: '01jz8x0m6v1b4n7q2r5t8w9y3a')]
+    #[QueryParam('status', 'string', 'Narrow the event and exit totals to runs in this status: waiting, review, paused, held, failed, active or finished.', required: false, example: 'finished')]
+    #[QueryParam('outcome', 'string', 'Narrow the status totals to runs with this recorded event or exit reason.', required: false, example: 'replies')]
+    #[QueryParam('owner', 'string', 'Narrow every total to the runs of one workspace member, or none for runs with no owner.', required: false)]
+    public function report(Request $request, string $id): array
+    {
+        $user = $this->user($request);
+        $result = $this->links->attach($user, SequenceOperation::REPORT, $this->query->read($user, SequenceOperation::REPORT, [...$request->query(), 'sequence_id' => $id]));
+
+        return ['data' => $result['data'][0]];
+    }
+
+    /** @return array<string, mixed> */
     #[Endpoint('Save drafts', 'Pass revision 0 for a new sequence. To edit, pass sequence_id, its current revision and the full step list. A draft changes nothing for enrolled records until it is published.')]
     #[BodyParam('records', 'object[]', 'Drafts to save.', required: true)]
     #[BodyParam('records[].name', 'string', required: true, example: 'Renewal follow-up')]

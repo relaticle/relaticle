@@ -5,23 +5,33 @@ declare(strict_types=1);
 use App\Models\User;
 use Illuminate\Support\Str;
 use Laravel\Ai\Tools\Request;
+use Livewire\Features\SupportTesting\Testable;
 use Relaticle\Chat\Livewire\Chat\ProposalCard;
 use Relaticle\Chat\Models\PendingAction;
 use Tests\TestCase;
 
-/** @return Closure(string, array<string, mixed>, list<string>=, bool=): array<string, mixed> */
+/** @return array<string, int> */
+function sequenceStatusTotals(Testable $recipients): array
+{
+    return collect($recipients->viewData('report')['statuses'])->pluck('runs', 'key')->filter()->all();
+}
+
+/** @return Closure(string, array<string, mixed>, list<string>=, bool=, ?Closure=): array<string, mixed> */
 function sequenceSurface(TestCase $test, User $owner, string $surface): Closure
 {
     $test->withToken($owner->createToken('Sequences', ['read', 'create', 'update'])->plainTextToken);
 
-    return function (string $tool, array $input, array $shown = [], bool $refused = false) use ($test, $surface): array {
+    return function (string $tool, array $input, array $shown = [], bool $refused = false, ?Closure $resolved = null) use ($test, $surface): array {
         if ($surface === 'rest') {
             [$method, $path] = match ($tool) {
                 'SaveSequence' => ['POST', ''], 'PublishSequence' => ['POST', '/publish'], 'PreviewEnrollment' => ['POST', '/preview'],
-                'EnrollRecords' => ['POST', '/enroll'], 'GetSequence' => ['GET', '/'.$input['sequence_id']], 'ListSequenceRuns' => ['GET', '/runs'],
+                'EnrollRecords' => ['POST', '/enroll'], 'GetSequence' => ['GET', '/'.$input['sequence_id']],
+                'ListSequenceRuns' => ['GET', rtrim('/runs?'.http_build_query($input), '?')], 'UpdateSequenceRun' => ['PATCH', '/runs'],
+                'SequenceReport' => ['GET', rtrim('/'.$input['sequence_id'].'/report?'.http_build_query(array_diff_key($input, ['sequence_id' => true])), '?')],
             };
 
-            return $test->json($method, '/api/v1/sequences'.$path, $method === 'GET' ? [] : $input)->assertOk()->json($tool === 'GetSequence' ? 'data' : 'data.0');
+            return $test->json($method, '/api/v1/sequences'.$path, $method === 'GET' ? [] : $input)->assertOk()
+                ->json(in_array($tool, ['GetSequence', 'SequenceReport'], true) ? 'data' : 'data.0');
         }
         if ($surface === 'mcp') {
             return $test->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call',
@@ -39,6 +49,9 @@ function sequenceSurface(TestCase $test, User $owner, string $surface): Closure
         $card = livewire(ProposalCard::class)->call('setActive', $result['pending_action_id']);
         array_map($card->assertSee(...), $shown);
         $card->call('createCurrent')->assertHasNoErrors();
+        if ($resolved instanceof Closure) {
+            $resolved($card);
+        }
 
         return PendingAction::findOrFail($result['pending_action_id'])->result_data;
     };

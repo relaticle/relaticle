@@ -772,9 +772,11 @@
     "Previewed an enrollment": "Aperçu d'une inscription consulté",
     "Previewing an enrollment…": "Aperçu d'une inscription…",
     "Read a sequence": "Séquence consultée",
+    "Read a sequence report": "Rapport de séquence consulté",
     "Read sequence enrollments": "Inscriptions aux séquences consultées",
     "Read your sequences": "Vos séquences consultées",
     "Reading a sequence…": "Lecture d'une séquence…",
+    "Reading a sequence report…": "Lecture d'un rapport de séquence…",
     "Reading sequence enrollments…": "Lecture des inscriptions aux séquences…",
     "Reading your sequences…": "Lecture de vos séquences…"
 }

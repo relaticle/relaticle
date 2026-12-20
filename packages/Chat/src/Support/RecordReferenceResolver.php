@@ -136,7 +136,7 @@ final readonly class RecordReferenceResolver
                 // lives in the Members page's list, so every invitation resolves there
                 // regardless of id.
                 'workspace_invitations' => Members::getUrl(panel: 'app', tenant: $workspace),
-                'sequence', 'sequence_publications', 'sequence_enablings', 'sequence_disablings' => resolve(SequenceLinks::class)->sequence($authUser, $recordId),
+                'sequence', 'sequence_publications', 'sequence_enablings', 'sequence_disablings' => resolve(SequenceLinks::class)->review($authUser, $recordId),
                 'sequence_enrollments', 'sequence_run_updates' => resolve(SequenceLinks::class)->run($authUser, $recordId),
                 default => $this->savedViewUrl($authUser, $entityType, $recordId, $workspace),
             };

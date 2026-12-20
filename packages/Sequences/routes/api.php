@@ -28,5 +28,6 @@ Route::group([
     Route::post('enroll', [EnrollmentController::class, 'store'])->middleware($ability(SequenceOperation::ENROLL))->name('enroll');
     Route::get('runs', [EnrollmentController::class, 'index'])->middleware($ability(SequenceOperation::RUNS))->name('runs');
     Route::patch('runs', [EnrollmentController::class, 'update'])->middleware($ability(SequenceOperation::COMMAND))->name('update');
+    Route::get('{id}/report', [SequenceController::class, 'report'])->middleware($ability(SequenceOperation::REPORT))->name('report');
     Route::get('{id}', [SequenceController::class, 'show'])->middleware($ability(SequenceOperation::GET))->name('show');
 });

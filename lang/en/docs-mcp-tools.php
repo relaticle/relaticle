@@ -63,6 +63,7 @@ return [
         'enroll-records-tool' => 'Enroll records from a preview. Each record returns its own outcome.',
         'list-sequence-runs-tool' => 'List enrollments with their current step, its planned time and the outcomes it accepts. Filter by sequence, record, owner or due day.',
         'update-sequence-run-tool' => 'Record what happened on the current step of an enrollment, or pause, resume, stop or reassign it',
+        'sequence-report-tool' => 'Get the totals of one sequence: enrollments by current status, recorded outcomes and why finished enrollments ended. Each total says how to list the enrollments behind it.',
         'list-emails-tool' => 'List emails newest first, with optional search, linked record, direction, thread, status and date filters. A teammate\'s email appears once synced or sent, and the user\'s own drafts and outbox appear too. Subject and snippet appear only where the sharing level allows.',
         'get-email-tool' => 'Get one email by ID, with its status and send time. The body and attachment names appear only at full access, and a long body is cut.',
         'list-email-accounts-tool' => 'List the mailboxes the user has connected in this workspace, with the ID to use when drafting and whether each can send.',
