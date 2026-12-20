@@ -1850,7 +1850,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         if (changed.length === 1) {
             const field = changed[0];
             const value = Array.isArray(field.values) && field.values.length > 0 ? field.values.join(', ') : String(field.new ?? field.value ?? '');
-            if (value === '' && field.old) return this.proposalTexts.cleared.replace(':field', () => field.label);
+            if (value === '') return this.proposalTexts.cleared.replace(':field', () => field.label);
 
             const old = field.old && !compact ? `${this.displayValue(field.old)} → ` : '→ ';
 
@@ -1913,7 +1913,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
     shownSharedFields(action) {
         return this.sharedDetailFields(action)
             .map((entry) => entry.field)
-            .filter((field) => !(action.moved_to && this.fieldValues(field).join(', ') === action.moved_to));
+            .filter((field) => (field.old || this.fieldValues(field).length > 0) && !(action.moved_to && this.fieldValues(field).join(', ') === action.moved_to));
     },
 
     hasDetails(action) {
@@ -2021,11 +2021,11 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
             if (candidate.group || excludedAnywhere(candidate)) continue;
 
             const matches = (test) => items.every((item) => fieldsOf(item).some((field) => field.label === candidate.label && test(field)));
-            const newValue = candidate.new ?? null;
+            const newValue = String(candidate.new ?? '');
 
             if (matches((field) => shownAs(field) === shownAs(candidate))) {
                 shared.push({ field: candidate, newOnly: false });
-            } else if (action.operation === 'update' && newValue !== null && newValue !== '' && matches((field) => (field.new ?? null) === newValue)) {
+            } else if (action.operation === 'update' && matches((field) => String(field.new ?? '') === newValue && (newValue !== '' || !!field.old))) {
                 const { old, ...rest } = candidate;
                 shared.push({ field: rest, newOnly: true });
             }
