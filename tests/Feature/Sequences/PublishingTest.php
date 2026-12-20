@@ -1,0 +1,193 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Enums\WorkspaceRole;
+use App\Models\User;
+use Filament\Facades\Filament;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Validation\ValidationException;
+use Relaticle\Sequences\Actions\PublishSequence;
+use Relaticle\Sequences\Actions\SaveSequence;
+use Relaticle\Sequences\Actions\SetSequenceEnabled;
+use Relaticle\Sequences\Data\Definition;
+use Relaticle\Sequences\Data\Step;
+use Relaticle\Sequences\Filament\Pages\EditSequence;
+use Relaticle\Sequences\Filament\Pages\Sequences;
+use Relaticle\Sequences\Livewire\SequenceEditor;
+use Relaticle\Sequences\Models\SequenceVersion;
+
+mutates(EditSequence::class, SequenceEditor::class, SaveSequence::class, PublishSequence::class, SetSequenceEnabled::class, SequenceVersion::class, Definition::class, Step::class);
+
+beforeEach(function (): void {
+    $this->user = User::factory()->withWorkspace()->create(['timezone' => 'America/New_York']);
+    $this->workspace = $this->user->currentWorkspace;
+    $this->actingAs($this->user);
+    Filament::setTenant($this->workspace);
+    $this->sequence = resolve(SaveSequence::class)->execute($this->user, null, ['name' => 'Trial follow-up'], 0);
+    $this->params = ['sequenceId' => $this->sequence->id];
+});
+
+it('publishes email, call, email without sending', function (): void {
+    Mail::fake();
+    Queue::fake();
+
+    $editor = livewire(SequenceEditor::class, $this->params)
+        ->call('addStep', 'email', 0)
+        ->call('addStep', 'email', 1)
+        ->call('addStep', 'call', 1);
+    $ids = $editor->get('order');
+    $editor->set("steps.{$ids[0]}.title", 'Send proposal')
+        ->set("steps.{$ids[1]}.policy", 'required')
+        ->set("steps.{$ids[2]}.unit", 'business')
+        ->set('settings.days', [1, 3, 5])
+        ->set('settings.starts_at', '10:30')
+        ->call('publish')->assertHasNoErrors();
+
+    $first = SequenceVersion::query()->sole();
+    $steps = $first->definition->steps;
+    $modes = array_column($steps, 'mode');
+    expect($modes)->toBe(['reminder', 'reminder', 'reminder'])
+        ->and(array_column($steps, 'gap'))->toBe([0, 2, 2])
+        ->and(array_column($steps, 'kind'))->toBe(['email', 'call', 'email'])
+        ->and(array_column($steps, 'id'))->toBe($ids)
+        ->and(array_column($steps, 'policy'))->toBe(['ask', 'required', 'ask'])
+        ->and($steps[0]->assigneeId)->toBeNull()
+        ->and($steps[2]->unit)->toBe('business')
+        ->and($first->publisher_id)->toBe($this->user->id)
+        ->and($first->workspace_id)->toBe($this->workspace->id)
+        ->and($first->definition->timezone)->toBe('America/New_York')
+        ->and($first->definition->days)->toBe([1, 3, 5])
+        ->and($first->definition->startsAt)->toBe('10:30')
+        ->and($this->sequence->refresh()->enabled)->toBeFalse();
+
+    $editor->call('toggleEnabled')->assertHasNoErrors()->assertSee('Published v1')
+        ->call('moveStep', $ids[2], 1)
+        ->set("steps.{$ids[0]}.title", 'Send revised proposal')
+        ->call('saveDraft')->assertHasNoErrors()->assertSee('Unpublished changes');
+
+    expect($this->sequence->refresh()->enabled)->toBeTrue()
+        ->and($this->sequence->publishedVersion->id)->toBe($first->id);
+    livewire(Sequences::class)->call('openDraft', $this->sequence->id)->set('name', 'Renewal')->call('saveDraft');
+    $reloaded = livewire(SequenceEditor::class, $this->params)
+        ->assertSet('order', [$ids[0], $ids[2], $ids[1]])
+        ->call('publish')->assertHasNoErrors()->assertSee('Published v2');
+    expect($this->sequence->refresh()->publishedVersion->definition->steps[0]->title)->toBe('Send revised proposal')
+        ->and($first->refresh()->definition->steps[0]->title)->toBe('Send proposal')
+        ->and(array_column($first->definition->steps, 'id'))->toBe($ids)
+        ->and(SequenceVersion::query()->count())->toBe(2);
+    $reloaded->call('toggleEnabled')->assertHasNoErrors();
+    expect($this->sequence->refresh()->enabled)->toBeFalse();
+    Mail::assertNothingOutgoing();
+    Queue::assertNothingPushed();
+});
+
+it('retains text through a stale publish, a second conflict and an explicit retry', function (): void {
+    $first = livewire(SequenceEditor::class, $this->params)->call('addStep', 'task', 0)->call('saveDraft');
+    $id = $first->get('order')[0];
+    $second = livewire(SequenceEditor::class, $this->params)->set("steps.$id.notes", 'Call billing');
+    $first->set("steps.$id.title", 'Send quote')->call('publish')->assertHasNoErrors();
+    $second->call('publish')->assertHasErrors(['revision'])->assertSee('Send quote')
+        ->assertSee('Mon, Tue, Wed, Thu, Fri')->assertSee('Internal task · Send quote')
+        ->assertSet("steps.$id.notes", 'Call billing');
+    $first->set("steps.$id.title", 'Update quote')->call('saveDraft');
+    $second->call('replaceDraft')->assertHasErrors(['revision'])->assertSee('Update quote');
+    expect($this->sequence->refresh()->draft->steps[0]->title)->toBe('Update quote');
+    $second->call('replaceDraft')->assertHasNoErrors();
+    expect($this->sequence->refresh()->draft->steps[0]->notes)->toBe('Call billing')
+        ->and(SequenceVersion::query()->sole()->definition->steps[0]->title)->toBe('Send quote');
+    $first->call('publish')->assertHasErrors(['revision'])->call('reloadDraft')
+        ->assertHasNoErrors()->assertSet("steps.$id.notes", 'Call billing');
+});
+
+it('keeps moves reversible without reverting later text or duplicating an identity', function (): void {
+    $editor = livewire(SequenceEditor::class, $this->params)->call('addStep', 'email', 0);
+    $id = $editor->get('order')[0];
+    $editor->set("steps.$id.notes", 'Keep this')->call('duplicateStep', $id);
+    $copy = $editor->get('order')[1];
+    expect($copy)->not->toBe($id);
+    $editor->assertSet("steps.$copy.notes", 'Keep this')
+        ->call('moveStep', $copy, 0)->assertSet('order', [$copy, $id])
+        ->set("steps.$copy.notes", 'Keep the edit')->call('undoMove')
+        ->assertSet('order', [$id, $copy])->assertSet("steps.$copy.notes", 'Keep the edit')
+        ->call('removeStep', $id)->call('saveDraft')->assertHasNoErrors();
+    expect($this->sequence->refresh()->draft->steps[0]->id)->toBe($copy);
+});
+
+it('refuses invalid manual definitions before saving or publishing', function (): void {
+    $editor = livewire(SequenceEditor::class, $this->params)
+        ->call('toggleEnabled')->assertHasErrors(['enabled'])
+        ->call('publish')->assertHasErrors(['steps'])
+        ->call('addStep', 'automatic', 0)->assertHasErrors(['kind'])
+        ->call('addStep', 'call', 0);
+    $id = $editor->get('order')[0];
+    $outsider = User::factory()->withWorkspace()->create();
+    $editor->set("steps.$id.gap", -1)->set("steps.$id.policy", 'expire')
+        ->set("steps.$id.assignee_id", $outsider->id)
+        ->set("steps.$id.title", ' ')->set('settings.days', [])
+        ->set('settings.timezone', 'Local')->set('settings.ends_at', '08:00')
+        ->call('saveDraft')->assertHasErrors(['steps.0.gap', 'steps.0.policy', 'steps.0.title', 'steps.0.assignee_id', 'days', 'timezone', 'ends_at']);
+    $editor->set("steps.$id.kind", 'automatic')->assertStatus(422);
+    expect($this->sequence->refresh()->revision)->toBe(1);
+    $this->assertDatabaseCount(SequenceVersion::class, 0);
+});
+
+it('accepts consolidated edits only for existing IDs and editable fields', function (): void {
+    $editor = livewire(SequenceEditor::class, $this->params)->call('addStep', 'email', 0)->call('addStep', 'task', 1)->call('saveDraft');
+    $steps = $editor->get('steps');
+    [$first, $second] = array_keys($steps);
+    $steps[$first]['title'] = 'Email Alex';
+    $steps[$second]['notes'] = 'Check the quote';
+    $editor->set('steps', $steps)->assertOk()->call('saveDraft')->assertHasNoErrors();
+    expect($this->sequence->refresh()->draft->steps[1]->notes)->toBe('Check the quote');
+
+    foreach (['id' => $second, 'kind' => 'call', 'mode' => 'automatic', 'unknown' => 'extra', 'notes' => []] as $field => $value) {
+        $edited = $steps;
+        $edited[$first][$field] = $value;
+        livewire(SequenceEditor::class, $this->params)->set('steps', $edited)->assertStatus(422);
+    }
+    unset($steps[$first]);
+    livewire(SequenceEditor::class, $this->params)->set('steps', $steps)->assertStatus(422);
+});
+
+it('rejects duplicate IDs and unsupported kinds, modes and final policies at the shared draft boundary', function (): void {
+    $step = ['id' => (string) Str::ulid(), 'kind' => 'call', 'title' => 'Call'];
+    foreach ([[$step, $step], [array_replace($step, ['kind' => 'webhook'])], [$step + ['mode' => 'automatic']], [$step + ['policy' => 'other']]] as $steps) {
+        expect(fn () => resolve(SaveSequence::class)->execute($this->user, $this->sequence, ['name' => 'Trial', 'steps' => $steps], 1))
+            ->toThrow(ValidationException::class);
+    }
+    expect($this->sequence->refresh()->revision)->toBe(1);
+});
+
+it('keeps a validated draft in list order before storage', function (): void {
+    $steps = [
+        ['id' => (string) Str::ulid(), 'title' => 'Call', 'kind' => 'call', 'policy' => 'expire'],
+        ['id' => (string) Str::ulid(), 'title' => 'Confirm', 'kind' => 'task', 'policy' => 'required'],
+    ];
+    $draft = Definition::checked(['steps' => $steps] + $this->sequence->draft->toArray(), $this->workspace);
+    expect($draft->steps)->toBeList()
+        ->and(array_column($draft->steps, 'id'))->toBe(array_column($steps, 'id'));
+});
+
+it('rechecks the assigned member on publication and the author on every write', function (): void {
+    $member = User::factory()->create(['current_workspace_id' => $this->workspace->id]);
+    $this->workspace->users()->attach($member, ['role' => WorkspaceRole::Member->value]);
+    $editor = livewire(SequenceEditor::class, $this->params)->call('addStep', 'task', 0);
+    $id = $editor->get('order')[0];
+    $editor->set("steps.$id.assignee_id", $member->id)->call('saveDraft')->assertHasNoErrors()
+        ->set("steps.$id.assignee_id", '')->call('saveDraft')->assertHasNoErrors();
+    expect($this->sequence->refresh()->draft->steps[0]->assigneeId)->toBeNull();
+    $editor->set("steps.$id.assignee_id", $member->id)->call('saveDraft')->assertHasNoErrors();
+    $this->workspace->users()->detach($member);
+    $editor->call('publish')->assertHasErrors(['steps.0.assignee_id']);
+
+    $other = User::factory()->withWorkspace()->create();
+    $foreign = resolve(SaveSequence::class)->execute($other, null, ['name' => 'Other'], 0);
+    $this->get("/app/{$this->workspace->slug}/sequences/{$foreign->id}")->assertNotFound();
+    $this->workspace->users()->attach($member, ['role' => WorkspaceRole::Viewer->value]);
+    $this->actingAs($member);
+    $editor->call('publish')->assertForbidden();
+    $this->get("/app/{$this->workspace->slug}/sequences/{$this->sequence->id}")->assertForbidden();
+    $this->assertDatabaseCount(SequenceVersion::class, 0);
+});

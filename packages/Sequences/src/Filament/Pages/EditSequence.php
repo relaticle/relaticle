@@ -1,0 +1,57 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Relaticle\Sequences\Filament\Pages;
+
+use Filament\Pages\Page;
+use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Support\HtmlString;
+use Livewire\Attributes\Locked;
+use Relaticle\Sequences\Models\Sequence;
+
+final class EditSequence extends Page
+{
+    protected static ?string $slug = 'sequences/{sequenceId}';
+
+    protected static bool $shouldRegisterNavigation = false;
+
+    protected string $view = 'sequences::filament.pages.edit-sequence';
+
+    #[Locked]
+    public string $sequenceId;
+
+    #[Locked]
+    public string $name;
+
+    #[Locked]
+    public string $libraryUrl;
+
+    public static function canAccess(): bool
+    {
+        return Sequences::canAccess();
+    }
+
+    public function mount(string $sequenceId): void
+    {
+        $sequence = Sequence::query()->findOrFail($sequenceId);
+        $this->authorize('update', $sequence);
+        $this->sequenceId = $sequenceId;
+        $this->name = $sequence->name;
+        $this->libraryUrl = Sequences::getUrl(request()->only(['search', 'author', 'sort', 'direction', 'display', 'page']));
+    }
+
+    public function getTitle(): string
+    {
+        return $this->name;
+    }
+
+    public function getHeadingStart(): Htmlable
+    {
+        return new HtmlString(view('filament.app.record-breadcrumb', [
+            'url' => $this->libraryUrl,
+            'icon' => Sequences::getNavigationIcon(),
+            'label' => Sequences::getNavigationLabel(),
+        ])->render());
+    }
+}

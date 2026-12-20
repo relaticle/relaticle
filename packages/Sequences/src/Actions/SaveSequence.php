@@ -4,15 +4,16 @@ declare(strict_types=1);
 
 namespace Relaticle\Sequences\Actions;
 
-use App\Models\Scopes\WorkspaceScope;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\ValidationException;
 use Relaticle\Sequences\Data\Definition;
 use Relaticle\Sequences\Models\Sequence;
 
 final readonly class SaveSequence
 {
+    public function __construct(private LockSequence $lock) {}
+
     /** @param  array<string, mixed>  $draft */
     public function execute(User $user, ?Sequence $sequence, array $draft, int $expectedRevision): Sequence
     {
@@ -27,26 +28,29 @@ final readonly class SaveSequence
             'revision' => [$sequence instanceof Sequence ? 'min:1' : 'size:0', 'integer'],
         ])->validate();
 
+        unset($draft['name']);
+
         if (! $sequence instanceof Sequence) {
+            $defaults = new Definition(timezone: $user->effectiveTimezone());
+
             return Sequence::query()->create([
                 'workspace_id' => $user->currentWorkspace->getKey(),
                 'author_id' => $user->getKey(),
                 'name' => $validated['name'],
                 'revision' => 1,
-                'draft' => new Definition,
+                'draft' => Definition::checked($draft + $defaults->toArray(), $user->currentWorkspace),
             ]);
         }
 
-        $saved = Sequence::query()->withoutGlobalScope(WorkspaceScope::class)
-            ->where('workspace_id', $user->currentWorkspace->getKey())
-            ->whereKey($sequence->getKey())
-            ->where('revision', $expectedRevision)
-            ->update(['name' => $validated['name'], 'revision' => $expectedRevision + 1]);
+        return DB::transaction(function () use ($user, $sequence, $expectedRevision, $validated, $draft): Sequence {
+            $current = $this->lock->execute($user, $sequence, $expectedRevision);
+            if ($draft !== []) {
+                $current->draft = Definition::checked($draft + $current->draft->toArray(), $user->currentWorkspace);
+            }
 
-        if (! $saved) {
-            throw ValidationException::withMessages(['revision' => __('sequences::sequences.conflict')]);
-        }
+            $current->update(['name' => $validated['name'], 'revision' => $expectedRevision + 1]);
 
-        return $sequence->refresh();
+            return $current;
+        });
     }
 }

@@ -1,3 +1,4 @@
+@use('Relaticle\Sequences\Data\Step')
 @use('Relaticle\Sequences\Models\Sequence')
 
 <x-filament-panels::page class="fi-edge-to-edge-page">
@@ -6,7 +7,20 @@
         $directions = ['asc' => 'lucide-arrow-up-narrow-wide', 'desc' => 'lucide-arrow-down-wide-narrow'];
     @endphp
 
-    <div class="fi-filter-bar flex-wrap">
+    <div class="fi-filter-bar flex-wrap" x-data="{ key: 'sequence:' + location.pathname }"
+        x-on:livewire:navigate.document="
+            const link = [...document.querySelectorAll('[data-open-sequence]')].find(link => link.href === $event.detail.url.href);
+            if (link) sessionStorage.setItem(key, JSON.stringify([link.id, $el.closest('.fi-layout').scrollTop]));
+        "
+        x-init="$nextTick(() => {
+            const [id, top] = JSON.parse(sessionStorage.getItem(key) || '[]');
+            sessionStorage.removeItem(key);
+            const link = document.getElementById(id);
+            if (link) {
+                $el.closest('.fi-layout').scrollTop = top;
+                link.focus({ preventScroll: true });
+            }
+        })">
         <div class="flex min-w-0 flex-wrap items-center gap-2 max-sm:order-last">
             <x-filament::dropdown placement="bottom-start" width="w-56" shift size>
                 <x-slot name="trigger">
@@ -171,10 +185,9 @@
                     @php($creator = $authors->get($sequence->author_id))
                     <tr wire:key="row-{{ $sequence->id }}" class="hover:bg-gray-50 dark:hover:bg-white/5">
                         <td class="px-4 lg:px-6">
-                            <button type="button" class="block w-full truncate py-3 text-start font-medium enabled:hover:underline" title="{{ $sequence->name }}"
-                                wire:click="openDraft('{{ $sequence->id }}')" x-on:click="$el.focus()" @disabled(auth()->user()->cannot('update', $sequence))>
-                                {{ $sequence->name }}
-                            </button>
+                            <div class="flex items-center gap-1 py-2">
+                                @include('sequences::components.library-link')
+                            </div>
                         </td>
                         <td class="px-4 lg:px-6">
                             <span class="flex items-center gap-2">
@@ -185,7 +198,7 @@
                             </span>
                         </td>
                         <td class="hidden px-4 sm:table-cell lg:px-6">{{ $sequence->created_at->timezone(auth()->user()->effectiveTimezone())->isoFormat('ll') }}</td>
-                        <td class="px-4 lg:px-6"><x-filament::badge size="sm">{{ __('sequences::sequences.draft') }}</x-filament::badge></td>
+                        <td class="px-2">@include('sequences::components.status')</td>
                     </tr>
                 @endforeach
             </tbody>
@@ -193,19 +206,24 @@
     @else
         <div class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,var(--container-3xs)),1fr))] gap-3 bg-gray-50/60 p-4 lg:px-6 dark:bg-transparent">
             @foreach ($sequences as $sequence)
-                <button type="button" data-sequence-card wire:key="card-{{ $sequence->id }}" wire:click="openDraft('{{ $sequence->id }}')"
-                    x-on:click="$el.focus()" title="{{ $sequence->name }}" @disabled(auth()->user()->cannot('update', $sequence))
-                    class="flex min-w-0 flex-col gap-2.5 rounded-xl border border-gray-200 bg-white p-2.5 text-sm font-medium enabled:hover:border-gray-300 enabled:hover:shadow-sm focus-visible:outline-2 focus-visible:outline-primary-500 dark:border-white/10 dark:bg-gray-900 dark:enabled:hover:border-white/25">
-                    <span class="grid h-24.5 w-full place-items-center rounded-lg border border-gray-200/70 bg-gray-50 dark:border-white/10 dark:bg-white/5">
-                        <span class="grid size-7 place-items-center rounded-lg bg-primary-50 text-primary-700 ring-1 ring-primary-200 ring-inset dark:bg-primary-500/15 dark:text-primary-300 dark:ring-primary-400/20">
-                            <x-filament::icon icon="lucide-send-horizontal" class="size-3.5" />
-                        </span>
-                    </span>
-                    <span class="flex w-full items-center justify-between gap-2">
-                        <span class="truncate">{{ $sequence->name }}</span>
-                        <x-filament::badge size="sm" class="shrink-0">{{ __('sequences::sequences.draft') }}</x-filament::badge>
-                    </span>
-                </button>
+                <div data-sequence-card wire:key="card-{{ $sequence->id }}"
+                    class="group relative flex min-w-0 flex-col gap-2.5 rounded-xl border border-gray-200 bg-white p-2.5 text-sm font-medium hover:border-gray-300 hover:shadow-sm dark:border-white/10 dark:bg-gray-900 dark:hover:border-white/25">
+                    @php($steps = $sequence->draft->steps)
+                    <div class="flex h-24.5 w-full items-center justify-center rounded-lg border border-gray-200/70 bg-gray-50 dark:border-white/10 dark:bg-white/5">
+                        @foreach (array_slice($steps, 0, 5) ?: [null] as $step)
+                            @unless ($loop->first)<span class="h-px w-3 bg-gray-300 dark:bg-white/20"></span>@endunless
+                            <span class="grid size-7 place-items-center rounded-lg bg-primary-50 text-primary-700 ring-1 ring-primary-200 ring-inset dark:bg-primary-500/15 dark:text-primary-300 dark:ring-primary-400/20"
+                                @if ($step) data-preview-kind="{{ $step->kind }}" aria-label="{{ __('sequences::editor.'.$step->kind.'_reminder') }}" role="img" @endif>
+                                <x-filament::icon :icon="$step ? Step::ICONS[$step->kind] : 'lucide-send-horizontal'" class="size-3.5" />
+                            </span>
+                        @endforeach
+                        @if (count($steps) > 5)<span class="ms-2 text-xs text-gray-500">+{{ count($steps) - 5 }}</span>@endif
+                    </div>
+                    <div class="flex w-full items-center justify-between gap-2">
+                        @include('sequences::components.library-link')
+                        @include('sequences::components.status')
+                    </div>
+                </div>
             @endforeach
         </div>
     @endif

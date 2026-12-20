@@ -1,0 +1,125 @@
+<div
+    x-data="{
+        tab: 'steps', preview: false, selected: null, detail: false, caret: null, edits: 0, failed: false,
+        entry: window.navigation?.currentEntry?.key, returning: false,
+        get dirty() { return this.edits > 0 || this.$wire.changed },
+        init() {
+            this.$wire.$interceptMessage(({ message, onSuccess, onFailure, onError }) => {
+                const edits = this.edits;
+                const actions = [...message.actions].map(action => action.name);
+                const moving = actions.includes('moveStep') || actions.includes('undoMove');
+                if (moving) onError(() => this.restoreOrder());
+                onFailure(() => {
+                    if (moving) this.restoreOrder();
+                    this.failed = true;
+                });
+                onSuccess(({ onSync, onMorphed }) => {
+                    if (moving || actions.includes('removeStep')) this.remember(document.activeElement);
+                    if (this.edits !== edits && !actions.includes('reloadDraft')) {
+                        const rows = structuredClone(Alpine.raw(this.$wire.steps));
+                        onSync(() => {
+                            for (const id of this.$wire.order) {
+                                if (rows[id]) Object.assign(this.$wire.steps[id], rows[id]);
+                            }
+                        });
+                    }
+                    const layout = moving ? this.$root.closest('.fi-layout') : null;
+                    const scrollTop = layout?.scrollTop;
+                    onMorphed(() => {
+                        if (layout) layout.scrollTop = scrollTop;
+                        this.failed = false;
+                        if (this.edits === edits) this.edits = 0;
+                    });
+                });
+            });
+        },
+        restoreOrder() {
+            const canvas = this.$refs.canvas;
+            this.$wire.order.forEach((id, index) => {
+                const current = canvas.children[index];
+                if (current?.dataset.sequenceStep !== id) {
+                    canvas.insertBefore(canvas.querySelector(`[data-sequence-step='${id}']`), current);
+                }
+            });
+        },
+        leaving(event) {
+            if (this.returning && event.detail.history) {
+                this.returning = false;
+                event.preventDefault();
+                return;
+            }
+            if (!this.dirty || confirm(@js(__('sequences::editor.leave')))) return;
+            event.preventDefault();
+            if (event.detail.history) {
+                this.returning = true;
+                if (this.entry) window.navigation.traverseTo(this.entry);
+                else history.forward();
+            }
+        },
+        remember(field) {
+            if (field.matches('[data-writing]')) {
+                this.caret = { id: field.id, start: field.selectionStart, end: field.selectionEnd };
+            }
+        },
+        resume(id) {
+            this.$nextTick(() => {
+                const field = this.caret && document.getElementById(this.caret.id);
+                if (field && field.offsetWidth && (!id || field.closest('[data-sequence-step]').dataset.sequenceStep === id)) {
+                    if (field !== document.activeElement) {
+                        field.focus({ preventScroll: true });
+                        field.setSelectionRange(this.caret.start, this.caret.end);
+                    }
+                    field.style.scrollMarginTop = this.$refs.header.offsetHeight + 'px';
+                    field.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+                } else if (id) {
+                    document.getElementById('handle-' + id)?.focus({ preventScroll: true });
+                }
+            });
+        },
+        select(id) {
+            this.selected = id;
+            this.detail = !!id;
+            this.caret = null;
+            this.$nextTick(() => {
+                const field = document.getElementById('title-' + id);
+                if (field) field.select();
+                else this.$root.querySelector('[data-add-step]')?.focus();
+            });
+        },
+    }"
+    x-on:input="edits++" x-on:focusout="remember($event.target)"
+    x-on:select-step="$event.detail.removed && selected && selected !== $event.detail.removed ? resume(selected) : select($event.detail.id)"
+    x-on:step-moved="resume(selected ?? $event.detail.id)"
+    x-on:beforeunload.window="if (dirty) $event.preventDefault()"
+    x-on:livewire:navigate.document="leaving($event)"
+    class="min-w-0 text-sm text-gray-950 dark:text-white"
+>
+    @include('sequences::components.sequence-header')
+
+    <div x-show="tab === 'steps'" class="min-h-[calc(100dvh-2*var(--topbar-height))] bg-gray-50/70 px-3 pt-4 pb-24 sm:px-6 dark:bg-black/10">
+        <div class="mx-auto max-w-3xl">
+            @if ($order === [])
+                <div class="flex flex-col items-center gap-2 pt-20 text-center">
+                    <x-filament::icon icon="lucide-list-ordered" class="mb-1 size-6 text-gray-500" />
+                    <h2 class="font-semibold">{{ __('sequences::editor.empty') }}</h2>
+                    <p class="text-gray-500 dark:text-gray-400">{{ __('sequences::editor.manual') }}</p>
+                </div>
+            @endif
+            <button type="button" class="fi-filter-ghost fi-set sm:hidden!" x-cloak x-show="detail && !preview"
+                x-on:click="detail = false; $nextTick(() => document.getElementById('summary-' + selected)?.focus())">
+                <x-filament::icon icon="lucide-arrow-left" /> {{ __('sequences::editor.all_steps') }}
+            </button>
+            <div x-ref="canvas" wire:sort="moveStep" wire:sort:config="{ handle: '[data-handle]', animation: $dragAnimation() }" wire:key="canvas">
+                @foreach ($order as $index => $id)
+                    @include('sequences::components.step', ['step' => $steps[$id]])
+                @endforeach
+            </div>
+            <div x-show="!preview" x-bind:class="detail && 'max-sm:hidden'" class="flex flex-col items-center" wire:key="append-step">
+                <span @class(['h-6 w-px', 'bg-gray-300 dark:bg-white/20' => $order])></span>
+                @include('sequences::components.add-step', ['position' => count($order), 'append' => true])
+            </div>
+        </div>
+    </div>
+
+    @include('sequences::livewire.sequence-settings')
+</div>

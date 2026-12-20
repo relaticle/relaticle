@@ -18,9 +18,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Relaticle\Sequences\Data\Definition;
 use Relaticle\Sequences\Policies\SequencePolicy;
 
+/** @property Definition $draft */
 #[ScopedBy(WorkspaceScope::class)]
 #[UsePolicy(SequencePolicy::class)]
-#[Fillable(['workspace_id', 'author_id', 'name', 'revision', 'draft'])]
+#[Fillable(['workspace_id', 'author_id', 'name', 'revision', 'draft', 'published_version_id', 'enabled'])]
 final class Sequence extends Model
 {
     /** @use HasFactory<Factory<static>> */
@@ -34,7 +35,18 @@ final class Sequence extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['draft' => Definition::class];
+        return ['draft' => Definition::class, 'enabled' => 'boolean'];
+    }
+
+    /** @return BelongsTo<SequenceVersion, $this> */
+    public function publishedVersion(): BelongsTo
+    {
+        return $this->belongsTo(SequenceVersion::class);
+    }
+
+    public function hasUnpublishedChanges(): bool
+    {
+        return $this->publishedVersion?->definition->toArray() !== $this->draft->toArray();
     }
 
     /** @return BelongsTo<User, $this> */

@@ -115,7 +115,7 @@ final class Sequences extends Page
         $sequence = $this->sequenceId === null ? null : Sequence::query()->findOrFail($this->sequenceId);
 
         try {
-            $save->execute($this->user(), $sequence, ['name' => $this->name], $this->revision);
+            $saved = $save->execute($this->user(), $sequence, ['name' => $this->name], $this->revision);
         } catch (ValidationException $exception) {
             if ($sequence && isset($exception->errors()['revision'])) {
                 $sequence->refresh();
@@ -127,9 +127,28 @@ final class Sequences extends Page
         }
 
         $this->resetValidation();
+        if (! $sequence) {
+            $this->redirect($this->editorUrl($saved), navigate: true);
+
+            return;
+        }
+
         $this->conflictingName = null;
         $this->dispatch('close-modal', id: 'sequence-draft');
         Notification::make()->success()->title(__('sequences::sequences.saved'))->send();
+    }
+
+    private function editorUrl(Sequence $sequence): string
+    {
+        return EditSequence::getUrl(array_filter([
+            'sequenceId' => $sequence->getKey(),
+            'search' => $this->search,
+            'author' => $this->author,
+            'sort' => $this->sort === 'name' ? 'name' : null,
+            'direction' => $this->direction === 'asc' ? 'asc' : null,
+            'display' => $this->display === 'table' ? 'table' : null,
+            'page' => $this->getPage() > 1 ? $this->getPage() : null,
+        ], filled(...)));
     }
 
     protected function getLayoutData(): array
@@ -160,6 +179,7 @@ final class Sequences extends Page
 
         return [
             'sequences' => $sequences,
+            'editorUrl' => $this->editorUrl(...),
             'authors' => User::query()->memberOf($this->user()->currentWorkspace)
                 ->orderBy('name')->get(['id', 'name', 'profile_photo_path'])->keyBy('id'),
             'column' => $column,

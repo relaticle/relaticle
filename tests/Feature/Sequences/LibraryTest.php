@@ -9,6 +9,7 @@ use Filament\Facades\Filament;
 use Laravel\Pennant\Feature;
 use Relaticle\Sequences\Actions\SaveSequence;
 use Relaticle\Sequences\Data\Definition;
+use Relaticle\Sequences\Filament\Pages\EditSequence;
 use Relaticle\Sequences\Filament\Pages\Sequences;
 use Relaticle\Sequences\Models\Sequence;
 use Relaticle\Sequences\Policies\SequencePolicy;
@@ -94,7 +95,9 @@ it('lets a member create a named draft without email and keeps its original auth
         ->assertHasErrors(['name' => 'max'])
         ->set('name', '  Renewal <spring>  ')
         ->call('saveDraft')
-        ->assertHasNoErrors()
+        ->assertHasNoErrors()->assertRedirect(EditSequence::getUrl(['sequenceId' => Sequence::query()->sole()->id]));
+
+    livewire(Sequences::class)
         ->assertSee('Renewal <spring>')
         ->assertDontSeeHtml('<spring>');
 
