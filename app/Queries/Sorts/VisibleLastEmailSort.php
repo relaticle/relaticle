@@ -34,6 +34,7 @@ final readonly class VisibleLastEmailSort implements Sort
             ->withGlobalScope('visible', new VisibleEmailScope($this->user))
             ->join('emailables', 'emailables.email_id', '=', 'emails.id')
             ->where('emailables.emailable_type', $model->getMorphClass())
+            ->whereIn('emailables.emailable_id', $query->clone()->reorder()->select($model->getQualifiedKeyName())->toBase())
             ->where('emails.is_internal', false)
             ->whereNotNull('emails.sent_at')
             ->groupBy('emailables.emailable_id')
@@ -49,8 +50,6 @@ final readonly class VisibleLastEmailSort implements Sort
             ->leftJoinSub($latestByRecord, self::ALIAS, function (JoinClause $join) use ($model): void {
                 $join->on(self::ALIAS.'.emailable_id', '=', $model->getQualifiedKeyName());
             })
-            ->orderByRaw($descending
-                ? 'visible_last_emails.visible_last_email_at desc nulls last'
-                : 'visible_last_emails.visible_last_email_at asc nulls last');
+            ->orderByRaw(self::ALIAS.'.visible_last_email_at '.($descending ? 'desc' : 'asc').' nulls last');
     }
 }
