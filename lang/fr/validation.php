@@ -66,6 +66,7 @@ return [
         'node_object' => 'Chaque condition doit être un objet de conditions de champs.',
         'logic_list' => ':keyword attend une liste non vide d\'objets de condition.',
         'unknown_name' => 'Filtre inconnu :name. Utilisez l\'un de : :available.',
+        'unknown_name_suggestion' => 'Filtre inconnu :name. Vouliez-vous dire :suggestion ? Utilisez l\'un de : :available.',
         'not_object' => 'Le filtre doit être un objet.',
         'not_utf8' => 'Le filtre doit être en UTF-8 valide.',
         'body_not_object' => 'Le corps de la requête doit être un objet JSON.',

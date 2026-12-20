@@ -14,7 +14,6 @@ return [
                 'App\Console\Commands\ResetDemoAccountCommand::shapeTasks' => 73,
                 'App\Filament\Actions\ConfirmIdentityAction::identityFields' => 66,
                 'App\Filament\Actions\ConfirmIdentityAction::setUp' => 88,
-                'App\Mcp\Tools\BaseListTool::handle' => 79,
                 'App\Mcp\Tools\BaseShowTool::handle' => 119,
                 'App\Mcp\Tools\ListActivityTool::handle' => 66,
                 'App\Mcp\Tools\SearchTool::handle' => 77,

@@ -27,6 +27,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Support\CurrentWorkspace;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\Fluent\AssertableJson;
 
 mutates(
     AttachNoteRelationships::class,
@@ -51,6 +52,47 @@ mutates(
 beforeEach(function () {
     $this->user = User::factory()->withPersonalWorkspace()->create();
     $this->workspace = $this->user->personalWorkspace();
+});
+
+it('lists the companies and opportunities each note is linked to', function (): void {
+    $note = Note::factory()->recycle([$this->user, $this->workspace])->create(['title' => 'Treasury add-on interest']);
+    $company = Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Oakridge']);
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Oakridge renewal']);
+    $note->companies()->attach($company);
+    $note->opportunities()->attach($opportunity);
+
+    RelaticleServer::actingAs($this->user)
+        ->tool(ListNotesTool::class, ['include' => ['companies', 'opportunities']])
+        ->assertOk()
+        ->assertStructuredContent(fn (AssertableJson $json): AssertableJson => $json
+            ->where('items.0.companies.0.id', $company->id)
+            ->where('items.0.opportunities.0.id', $opportunity->id)
+            ->where('items.0.relationship_meta.companies.total', 1)
+            ->etc());
+});
+
+it('expands linked records for a whole page in the same number of queries', function (): void {
+    Note::factory()->count(6)->recycle([$this->user, $this->workspace])->create()
+        ->each(fn (Note $note) => $note->companies()->attach(Company::factory()->recycle([$this->user, $this->workspace])->create()));
+
+    $queries = 0;
+    DB::listen(function () use (&$queries): void {
+        $queries++;
+    });
+
+    $queriesForPage = function (int $perPage) use (&$queries): int {
+        $queries = 0;
+
+        RelaticleServer::actingAs($this->user)
+            ->tool(ListNotesTool::class, ['include' => ['companies'], 'per_page' => $perPage])
+            ->assertOk();
+
+        return $queries;
+    };
+
+    $queriesForPage(6);
+
+    expect($queriesForPage(6))->toBe($queriesForPage(2));
 });
 
 it('can create a note linked to a company', function (): void {

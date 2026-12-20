@@ -18,11 +18,14 @@ use App\Queries\EntityFilters;
 use App\Queries\FilterErrors;
 use App\Queries\FilterTree;
 use App\Queries\ViewerZone;
+use App\Support\CustomAttributes\IncludedCustomAttributes;
 use Closure;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Contracts\Pagination\CursorPaginator;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -30,6 +33,7 @@ use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\ResponseFactory;
 use Laravel\Mcp\Server\Tool;
+use Spatie\QueryBuilder\Exceptions\InvalidIncludeQuery;
 use Spatie\QueryBuilder\Exceptions\InvalidQuery;
 
 abstract class BaseListTool extends Tool
@@ -41,6 +45,8 @@ abstract class BaseListTool extends Tool
     use SerializesRelatedModels;
 
     private const int MAX_PER_PAGE = 25;
+
+    private const int RELATED_RECORDS_PER_ITEM = 10;
 
     /** @var list<string> */
     private const array ARGUMENTS = ['filter', 'sort', 'include', 'per_page', 'page'];
@@ -58,7 +64,7 @@ abstract class BaseListTool extends Tool
         return [
             'filter' => $schema->object()->description(EntityFilters::grammar($this->entity()).' '.CustomAttributeSchema::filterGuide(resolve(GetCrmSchemaTool::class)->name()).' Example: '.CustomAttributeFilterSchema::json(EntityFilters::example($this->entity())).'.'),
             'sort' => $schema->object()->description('Sort by field. Properties: field (string), direction (asc|desc).'),
-            'include' => $schema->array()->items($schema->string())->description('Singular relationships or relationship counts to expand. Use a show tool for to-many records.'),
+            'include' => $schema->array()->items($schema->string())->description('Related records or relationship counts to expand, from: '.implode(', ', $this->includes()).'. A to-many relationship returns at most '.self::RELATED_RECORDS_PER_ITEM.' records per item, newest first, and relationship_meta gives its total.'),
             'per_page' => $schema->integer()->description('Results per page (default '.ListQuery::DEFAULT_PER_PAGE.', max '.self::MAX_PER_PAGE.').')->default(ListQuery::DEFAULT_PER_PAGE),
             'page' => $schema->integer()->description('Page number (max '.number_format(ListQuery::MAX_PAGE).').')->default(1),
         ];
@@ -96,29 +102,41 @@ abstract class BaseListTool extends Tool
             'include.*' => ['string', 'distinct'],
         ]);
 
-        $requestedIncludes = $request->get('include');
-        $toManyIncludes = is_array($requestedIncludes) ? $this->toManyIncludes($requestedIncludes) : [];
-
-        if ($toManyIncludes !== []) {
-            return Response::error(sprintf(
-                'List tools do not expand to-many relationships [%s]. Use a show tool for one record, or request the corresponding Count include.',
-                implode(', ', $toManyIncludes),
-            ));
-        }
-
         FilterTree::rejectUnknownArguments($request->all(), self::ARGUMENTS);
 
+        /** @var list<string> $requestedIncludes */
+        $requestedIncludes = $validated['include'] ?? [];
+        $boundedIncludes = array_values(array_intersect($this->toManyIncludes($requestedIncludes), $this->includes()));
+
         try {
-            $results = resolve($this->entity()->query())->paginate($user, $this->listQuery($request, $validated, $user));
+            $results = resolve($this->entity()->query())->paginate(
+                $user,
+                $this->listQuery($request, $validated, $user, array_values(array_diff($requestedIncludes, $boundedIncludes))),
+            );
         } catch (ValidationException $exception) {
             return Response::error(FilterErrors::located($exception));
+        } catch (InvalidIncludeQuery $e) {
+            return Response::error(trim("{$e->getMessage()} {$this->includeSuggestion($e)}"));
         } catch (InvalidQuery $e) {
             return Response::error($e->getMessage());
         }
 
+        $relationshipMeta = $this->loadBoundedIncludes(new EloquentCollection($results->items()), $boundedIncludes);
+
+        return Response::structured(['items' => $this->items($results, $user, $relationshipMeta), ...$this->pageOf($results)]);
+    }
+
+    /**
+     * @param  CursorPaginator<int, Model>|LengthAwarePaginator<int, Model>  $results
+     * @param  array<array-key, array<string, array{returned: int, total: int, truncated: bool}>>  $relationshipMeta
+     * @return array<int, mixed>
+     */
+    private function items(CursorPaginator|LengthAwarePaginator $results, User $user, array $relationshipMeta): array
+    {
         /** @var class-string<JsonResource> $resourceClass */
         $resourceClass = $this->resourceClass();
 
+        $records = $results->items();
         $collection = $resourceClass::collection($results);
         $decoded = json_decode($collection->toJson(JSON_PRETTY_PRINT));
         $items = isset($decoded->data) && is_array($decoded->data)
@@ -127,20 +145,10 @@ abstract class BaseListTool extends Tool
 
         $relationshipMap = null;
 
-        foreach (array_keys($items) as $index) {
-            $resultItem = $results[$index] ?? null;
+        foreach ($records as $index => $model) {
+            $item = $items[$index];
 
-            if ($resultItem === null) {
-                continue;
-            }
-
-            $model = $resultItem instanceof JsonResource ? $resultItem->resource : $resultItem;
-
-            if (! $model instanceof Model) {
-                continue;
-            }
-
-            $this->linkRecord($items[$index], $model, $user);
+            $this->linkRecord($item, $model, $user);
 
             foreach ($model->getRelations() as $relation => $relatedData) {
                 if (in_array($relation, self::CUSTOM_ATTRIBUTE_RELATIONS, true)) {
@@ -149,11 +157,15 @@ abstract class BaseListTool extends Tool
 
                 $relationshipMap ??= $this->resolveRelationshipMap($resourceClass, $model);
 
-                $items[$index]->{$relation} = $this->serializeRelation($model, $relation, $relationshipMap);
+                $item->{$relation} = $this->serializeRelation($model, $relation, $relationshipMap);
+            }
+
+            if (isset($relationshipMeta[$model->getKey()])) {
+                $item->relationship_meta = $relationshipMeta[$model->getKey()];
             }
         }
 
-        return Response::structured(['items' => $items, ...$this->pageOf($results)]);
+        return $items;
     }
 
     /**
@@ -186,13 +198,69 @@ abstract class BaseListTool extends Tool
         };
     }
 
-    /** @param  array<string, mixed>  $validated */
-    private function listQuery(Request $request, array $validated, User $user): ListQuery
+    /** @return list<string> */
+    private function includes(): array
+    {
+        return $this->entity()->query()::includes();
+    }
+
+    /**
+     * @param  EloquentCollection<int, Model>  $records
+     * @param  list<string>  $relations
+     * @return array<array-key, array<string, array{returned: int, total: int, truncated: bool}>>
+     */
+    private function loadBoundedIncludes(EloquentCollection $records, array $relations): array
+    {
+        if ($relations === [] || $records->isEmpty()) {
+            return [];
+        }
+
+        $records->loadCount($relations);
+        $records->load(array_fill_keys($relations, function (Relation $query): void {
+            $related = $query->getRelated();
+
+            $query
+                ->orderByDesc($related->qualifyColumn('created_at'))
+                ->orderByDesc($related->qualifyColumn('id'))
+                ->limit(self::RELATED_RECORDS_PER_ITEM);
+        }));
+
+        IncludedCustomAttributes::load($records, $relations);
+
+        return $records->mapWithKeys(fn (Model $record): array => [
+            $record->getKey() => collect($relations)->mapWithKeys(function (string $relation) use ($record): array {
+                $total = (int) $record->getAttribute("{$relation}_count");
+
+                return [$relation => [
+                    'returned' => $record->getRelation($relation)->count(),
+                    'total' => $total,
+                    'truncated' => $total > self::RELATED_RECORDS_PER_ITEM,
+                ]];
+            })->all(),
+        ])->all();
+    }
+
+    private function includeSuggestion(InvalidIncludeQuery $exception): string
+    {
+        $allowed = $exception->allowedIncludes->all();
+
+        return $exception->unknownIncludes
+            ->map(fn (string $include): ?string => FilterErrors::closestName($include, $allowed))
+            ->filter()
+            ->map(fn (string $name): string => "Did you mean `{$name}`?")
+            ->implode(' ');
+    }
+
+    /**
+     * @param  array<string, mixed>  $validated
+     * @param  list<string>  $includes
+     */
+    private function listQuery(Request $request, array $validated, User $user, array $includes): ListQuery
     {
         return new ListQuery(
             filter: FilterTree::trimmed($request->get('filter')),
             sort: $this->sortExpression($request->get('sort')),
-            include: $validated['include'] ?? null,
+            include: $includes === [] ? null : $includes,
             perPage: (int) ($validated['per_page'] ?? ListQuery::DEFAULT_PER_PAGE),
             page: (int) ($validated['page'] ?? 1),
             viewerZone: ViewerZone::lenient($user->effectiveTimezone()),
