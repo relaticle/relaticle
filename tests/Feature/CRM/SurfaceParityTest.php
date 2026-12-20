@@ -332,7 +332,7 @@ it('publishes exactly the filter names the list query accepts for each entity', 
         ->push('custom_attributes')
         ->unique()
         ->values();
-    $publishedText = preg_replace('/\([^)]*\)|\{[^}]*\}/', '', EntityFilters::grammar($entity));
+    $publishedText = preg_replace('/\{[^}]*\}/', '', EntityFilters::grammar($entity));
 
     expect($universe->count())->toBeGreaterThan(count(EntityFilters::definitions($entity)));
 
