@@ -71,9 +71,15 @@
     --duration-slow: 800ms;
 }
 
-/* ─── Surface tokens ─── */
+/* ─── Surface & Border tokens ─── */
 /* Light values in :root; dark overrides in .dark. Used via bg-[var(--name)] in Blade. */
 :root {
+    --border-subtle: rgb(9 9 11 / 0.06);
+    --border-default: rgb(9 9 11 / 0.1);
+    --border-strong: rgb(9 9 11 / 0.18);
+
+    --surface-page-bg: rgb(255 255 255);                  /* solid page surface for fade masks */
+    --surface-subtle-bg: rgb(249 250 251);                /* gray-50: table heads, code blocks, inset trays */
     --surface-card-bg: rgb(249 250 251 / 0.8);            /* gray-50/80 */
     --surface-card-border: rgb(229 231 235 / 0.8);        /* gray-200/80 */
     --surface-canvas-bg: rgb(249 250 251 / 0.6);          /* chat canvas wash: lifts solid blocks off the page */
@@ -81,35 +87,51 @@
        deliberately distinct from the translucent card/pill tier above, and named
        so the six partials that use it can be retuned in one place. */
     --surface-block-bg: rgb(255 255 255);                 /* white */
-    --surface-block-border: rgb(229 231 235);             /* gray-200 */
+    --surface-block-border: var(--border-default);
+    --surface-elevated-bg: rgb(255 255 255);              /* interactive/floating layer: composer, dock, menus, dialogs */
     --surface-shell-bg: rgb(249 250 251 / 0.6);           /* gray-50/60 */
-    --surface-shell-divider: rgb(229 231 235 / 0.6);      /* gray-200/60 */
+    --surface-shell-divider: var(--border-subtle);
     --surface-input-bg: rgb(249 250 251 / 0.8);           /* gray-50/80 */
-    --surface-input-border: rgb(229 231 235 / 0.8);       /* gray-200/80 */
+    --surface-input-border: var(--border-default);
     --surface-sidebar-bg: rgb(251 251 251);               /* a step lighter than zinc-50 */
     --surface-sidebar-hover-bg: rgb(9 9 11 / 0.025);      /* zinc-950/2.5 */
     --surface-sidebar-active-bg: rgb(9 9 11 / 0.04);      /* zinc-950/4 */
     --surface-row-hover-bg: rgb(249 250 251);             /* gray-50: a list row or a clickable item */
     --surface-control-hover-bg: rgb(243 244 246);         /* gray-100: an icon button or a text link */
     --surface-table-head-bg: var(--gray-50);               /* a table head, and the row tint a pinned cell repeats */
+
+    --shadow-card: 0 1px 2px rgb(9 9 11 / 0.05), 0 4px 12px -2px rgb(9 9 11 / 0.04);
+    --shadow-popover: 0 2px 6px -1px rgb(9 9 11 / 0.08), 0 10px 24px -4px rgb(9 9 11 / 0.1);
+    --shadow-dialog: 0 4px 12px -2px rgb(9 9 11 / 0.1), 0 20px 44px -8px rgb(9 9 11 / 0.18);
 }
 
 .dark {
-    --surface-card-bg: rgb(255 255 255 / 0.02);
-    --surface-canvas-bg: transparent;                      /* dark canvas: blocks lift on gray-900 already */
-    --surface-block-bg: var(--color-gray-900);             /* the panel's zinc, not Tailwind's blue gray */
-    --surface-block-border: rgb(255 255 255 / 0.1);        /* white/10 */
-    --surface-card-border: rgb(255 255 255 / 0.06);
+    --border-subtle: rgb(255 255 255 / 0.06);
+    --border-default: rgb(255 255 255 / 0.1);
+    --border-strong: rgb(255 255 255 / 0.18);
+
+    --surface-page-bg: var(--color-gray-900);
+    --surface-subtle-bg: rgb(255 255 255 / 0.03);
+    --surface-card-bg: rgb(255 255 255 / 0.03);
+    --surface-canvas-bg: transparent;
+    --surface-block-bg: color-mix(in oklab, var(--color-gray-900), white 2.5%);
+    --surface-block-border: var(--border-default);
+    --surface-elevated-bg: color-mix(in oklab, var(--color-gray-900), white 5%);
+    --surface-card-border: rgb(255 255 255 / 0.08);
     --surface-shell-bg: rgb(255 255 255 / 0.015);
-    --surface-shell-divider: rgb(255 255 255 / 0.06);
+    --surface-shell-divider: var(--border-subtle);
     --surface-input-bg: rgb(255 255 255 / 0.03);
-    --surface-input-border: rgb(255 255 255 / 0.06);
+    --surface-input-border: var(--border-default);
     --surface-sidebar-bg: rgb(9 9 11);                     /* zinc-950 */
     --surface-sidebar-hover-bg: rgb(255 255 255 / 0.05);
     --surface-sidebar-active-bg: rgb(255 255 255 / 0.1);
     --surface-row-hover-bg: rgb(255 255 255 / 0.05);
     --surface-control-hover-bg: rgb(255 255 255 / 0.1);
     --surface-table-head-bg: color-mix(in oklab, var(--gray-900), white 5%);
+
+    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.35), 0 6px 16px -4px rgb(0 0 0 / 0.3);
+    --shadow-popover: 0 2px 8px -1px rgb(0 0 0 / 0.45), 0 12px 28px -4px rgb(0 0 0 / 0.5);
+    --shadow-dialog: 0 4px 16px -2px rgb(0 0 0 / 0.5), 0 24px 48px -8px rgb(0 0 0 / 0.65);
 }
 
 @custom-variant dark (&:where(.dark, .dark *));
@@ -215,8 +237,28 @@
         @apply text-white;
     }
 
+    .chat-button-secondary {
+        @apply border border-[var(--border-default)] bg-[var(--surface-elevated-bg)] text-gray-700 hover:border-[var(--border-strong)] hover:bg-[var(--surface-row-hover-bg)] hover:text-gray-900 disabled:hover:border-[var(--border-default)] disabled:hover:bg-[var(--surface-elevated-bg)];
+    }
+
+    .dark .chat-button-secondary {
+        @apply text-gray-200 hover:text-white;
+    }
+
     .chat-button-danger {
         @apply bg-red-600 text-white hover:bg-red-500 hover:text-white focus-visible:outline-red-500 disabled:hover:bg-red-600;
+    }
+
+    .chat-kbd {
+        @apply hidden shrink-0 items-center rounded border border-[var(--border-default)] bg-[var(--surface-subtle-bg)] px-1.5 py-0.5 font-sans text-[length:var(--text-pico)] font-medium leading-none text-gray-500 sm:inline-flex;
+    }
+
+    .dark .chat-kbd {
+        @apply text-gray-400;
+    }
+
+    .chat-kbd-on-primary {
+        @apply hidden shrink-0 items-center rounded bg-white/20 px-1 py-0.5 font-sans text-[length:var(--text-pico)] font-medium leading-none text-white/90 sm:inline-flex;
     }
 
     /* One quiet line: a receipt, a next step, a setup step. Icon, words, optional detail.
@@ -288,13 +330,22 @@
         @apply rounded-sm font-medium underline decoration-current/40 underline-offset-2 transition-colors duration-150 hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 disabled:cursor-not-allowed disabled:opacity-60;
     }
 
-    /* The panel of a chat menu: model picker, mentions. */
+    /* The panel of a chat menu: model picker, mentions, side-panel popovers. */
     .chat-menu-panel {
-        @apply rounded-menu bg-white p-1 shadow-lg ring-1 ring-gray-950/5;
+        @apply rounded-menu bg-[var(--surface-elevated-bg)] p-1 shadow-[var(--shadow-popover)] ring-1 ring-[var(--border-default)];
     }
 
-    .dark .chat-menu-panel {
-        @apply bg-gray-900 ring-white/10;
+    /* Overlay dialog shell: conversation switcher and in-transcript search. */
+    .chat-dialog-backdrop {
+        @apply fixed inset-0 z-[60] flex items-start justify-center bg-gray-950/35 px-4 pt-20 backdrop-blur-xs;
+    }
+
+    .dark .chat-dialog-backdrop {
+        @apply bg-gray-950/60;
+    }
+
+    .chat-dialog {
+        @apply w-full max-w-lg overflow-hidden rounded-chat-block border border-[var(--border-default)] bg-[var(--surface-elevated-bg)] shadow-[var(--shadow-dialog)];
     }
 
     /* A row in a chat list or menu: switcher, message search, history, chat actions, model options. */
@@ -311,16 +362,16 @@
         @apply overflow-hidden rounded-chat-block border border-[var(--surface-block-border)] bg-[var(--surface-block-bg)];
     }
 
+    .chat-block-elevated {
+        @apply bg-[var(--surface-elevated-bg)] shadow-[var(--shadow-card)];
+    }
+
     .chat-block-header {
-        @apply flex min-h-11 shrink-0 items-center gap-2 border-b border-gray-100 px-4 py-2;
+        @apply flex min-h-11 shrink-0 items-center gap-2 border-b border-[var(--border-subtle)] px-4 py-2;
     }
 
     .chat-block-footer {
-        @apply flex shrink-0 items-center gap-2 border-t border-gray-100 px-4 py-2;
-    }
-
-    .dark :is(.chat-block-header, .chat-block-footer) {
-        @apply border-white/5;
+        @apply flex shrink-0 items-center gap-2 border-t border-[var(--border-subtle)] px-4 py-2;
     }
 
     .chat-block-icon {
@@ -329,6 +380,14 @@
 
     .dark .chat-block-icon {
         @apply bg-white/10 text-gray-400;
+    }
+
+    .chat-block-icon-danger {
+        @apply bg-red-50 text-red-600;
+    }
+
+    .dark .chat-block-icon-danger {
+        @apply bg-red-400/10 text-red-400;
     }
 
     .chat-block-icon > svg {
@@ -423,6 +482,39 @@
 
     .dark .chat-notice-error {
         @apply bg-red-400/10 text-red-300 ring-red-400/20;
+    }
+}
+
+/* Chat streaming shimmer: keeps baseline text >= 4.5:1 while sweeping a darker highlight in light mode and a brighter highlight in dark mode. */
+@keyframes chat-shimmer {
+    0%   { background-position: 200% 0%; }
+    100% { background-position: -200% 0%; }
+}
+
+[data-chat-loading-label] {
+    background-image: linear-gradient(90deg, #6b7280 0%, #111827 50%, #6b7280 100%);
+    background-size: 200% 100%;
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+    animation: chat-shimmer 1.8s linear infinite;
+}
+
+.dark [data-chat-loading-label] {
+    background-image: linear-gradient(90deg, #71717a 0%, #f4f4f5 50%, #71717a 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-chat-loading-label] {
+        animation: none;
+        background: none;
+        color: #6b7280;
+        -webkit-background-clip: unset;
+        background-clip: unset;
+    }
+
+    .dark [data-chat-loading-label] {
+        color: #9ca3af;
     }
 }
 
