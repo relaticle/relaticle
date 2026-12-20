@@ -2,7 +2,7 @@
 title: Run Rela on a local model with Ollama
 description: Run Rela on your own hardware with a model in Ollama or another OpenAI-compatible server, without a cloud AI provider or AI credits.
 order: 2
-updated: "2026-12-04"
+updated: "2026-12-20"
 related: [docs/self-hosting/overview, help/ai-assistant/choose-an-ai-model, help/ai-assistant/approve-what-the-assistant-changes]
 ---
 
@@ -44,7 +44,7 @@ This page is for a [self-hosted install](/developers/self-hosting). Relaticle Cl
    docker compose exec horizon php artisan chat:models --probe=ollama
    ```
 
-   The probe prints `qwen3:14b: accepted by ollama`. `model 'qwen3:14b' not found` means the model is not pulled, and `Could not connect to AI provider [ollama].` means the address does not answer.
+   The probe prints `qwen3:14b: accepted by ollama`. `model 'qwen3:14b' not found` means the model is not pulled. `Could not connect to AI provider [ollama].` means either the address does not answer or the 30-second probe timed out while Ollama loaded or read the prompt. Warm the model first or retry once it is loaded in memory.
 
 6. In Rela, open the model picker and choose `qwen3:14b`. The picker shows a local model by its tag. With no cloud provider key set, **Auto** uses it too.
 ::::
@@ -69,9 +69,9 @@ Rela searches, creates and updates records by calling tools, so pick a model bui
 
 The probe checks that the server accepts a request carrying every tool Rela can call. It does not prove the model uses them well, so try a few real requests before your team relies on it. Relaticle remembers a probe that passed, and a later probe does not notice a server that stopped. The `curl` line in step 5 does.
 
-Each request carries Rela's tools and instructions, about 19,000 tokens on a test workspace. Ollama picks its context length from the GPU's memory, and a short one cuts the request off, so set `OLLAMA_CONTEXT_LENGTH` to `32768` or more. Loading the model and reading the first request make the first reply slower, and later replies reuse Ollama's prompt cache. By default Ollama unloads a model after 5 idle minutes.
+Each request carries Rela's tools and instructions, about 26,000 tokens on a workspace with custom attributes. Ollama picks its context length from the GPU's memory, and a short one cuts the request off, so set `OLLAMA_CONTEXT_LENGTH` to `32768` or more. Loading the model and reading the first request make the first reply slower, and later replies reuse Ollama's prompt cache. By default Ollama unloads a model after 5 idle minutes.
 
-"Thinking" models such as `qwen3` reason before they answer, which leaves less of the {{ fact:chat.reply_timeout }}-second limit for the answer. A GPU, a smaller model or a non-thinking model can shorten each reply.
+"Thinking" models such as `qwen3` spend part of the {{ fact:chat.reply_timeout }}-second limit reasoning before they call a tool or reply, so a multi-step request can time out on slower hardware. A faster GPU, a smaller model or a non-thinking tool-calling model such as `qwen2.5:7b` keeps replies within the limit.
 
 ## Limits and what it can't do
 

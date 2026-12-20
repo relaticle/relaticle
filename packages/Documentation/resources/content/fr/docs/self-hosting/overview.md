@@ -2,9 +2,9 @@
 title: Auto-héberger Relaticle avec Docker Compose
 description: Exécutez Relaticle sur votre propre serveur avec Docker Compose et un fichier .env. Le guide couvre aussi les mises à jour, sauvegardes, proxys et plateformes.
 order: 1
-updated: "2026-12-06"
+updated: "2026-12-20"
 related: [docs/self-hosting/run-local-ai-with-ollama, docs/rest-api/overview, docs/mcp/overview]
-source: 51095e1a4881
+source: adee17f8a736
 ---
 
 Placez `APP_KEY`, `DB_PASSWORD` et `APP_URL` dans un fichier `.env` à côté du `compose.yml` de Relaticle, puis lancez `docker compose up -d` pour démarrer ses six conteneurs. Créez ensuite votre premier utilisateur avec `make:filament-user` dans le conteneur `app`, et connectez-vous sur `{APP_URL}/app`.
@@ -434,14 +434,20 @@ Seules les images construites à partir d'une version publiée envoient la véri
 Sauvegardez la base de données :
 
 ```bash
-docker compose exec postgres pg_dump -U relaticle relaticle > backup-$(date +%Y%m%d).sql
+docker compose exec -T postgres pg_dump -U relaticle relaticle > backup-$(date +%Y%m%d).sql
 ```
 
-Restaurez-la :
+Pour restaurer sur une installation existante, arrêtez les services de l'application, recréez la base, importez le dump avec `ON_ERROR_STOP=1`, puis redémarrez les services :
 
 ```bash
-docker compose exec -T postgres psql -U relaticle relaticle < backup-20260320.sql
+docker compose stop app horizon scheduler reverb
+docker compose exec -T postgres psql -U relaticle -d postgres -c "DROP DATABASE IF EXISTS relaticle WITH (FORCE);"
+docker compose exec -T postgres psql -U relaticle -d postgres -c "CREATE DATABASE relaticle OWNER relaticle;"
+docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U relaticle -d relaticle < backup-20260320.sql
+docker compose start app horizon scheduler reverb
 ```
+
+Injecter un dump directement dans une base déjà migrée échoue sur les tables et clés existantes alors que `psql` renvoie quand même `0`. Recréer la base garantit une restauration propre, et `ON_ERROR_STOP=1` s'arrête à la première erreur SQL.
 
 Sauvegardez les fichiers téléversés du volume de stockage :
 
