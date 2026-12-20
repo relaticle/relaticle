@@ -18,4 +18,9 @@ final readonly class PhoneSearch
 
         return strlen($digits) >= self::MIN_DIGITS ? "%{$digits}%" : null;
     }
+
+    public static function matches(string $phone, string $query): bool
+    {
+        return self::pattern($query) !== null && str_contains(Str::numbers($phone), Str::numbers($query));
+    }
 }

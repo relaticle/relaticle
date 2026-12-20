@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Support\PhoneSearch;
 use App\Support\RichTextSearch;
+use Illuminate\Support\Str;
 use Illuminate\Testing\Fluent\AssertableJson;
 use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
 use Relaticle\CustomAttributes\Services\TenantContextService;
@@ -138,6 +139,17 @@ it('leaves a link field out of the search, so a linked record never matches by i
         ->assertStructuredContent(fn (AssertableJson $json): AssertableJson => $json
             ->has('results', 0)
             ->etc());
+
+    $reference = resolve(CreateCustomAttribute::class)->execute($this->user, ['entity_type' => 'people', 'name' => 'Reference', 'code' => 'reference', 'type' => 'text']);
+    $person->saveCustomAttributeValue($reference, "Vendor ref {$company->getKey()}");
+
+    RelaticleServer::actingAs($this->user)
+        ->tool(SearchTool::class, ['query' => (string) $company->getKey()])
+        ->assertOk()
+        ->assertStructuredContent(fn (AssertableJson $json): AssertableJson => $json
+            ->has('results', 1)
+            ->where('results.0.snippet', "Vendor ref {$company->getKey()}")
+            ->etc());
 });
 
 it('reports per-entity truncation and orders results deterministically', function (): void {
@@ -228,7 +240,7 @@ it('returns sanitized fetch payload without internal columns', function (): void
         });
 });
 
-it('finds a phone typed in any format', function (string $query, int $count): void {
+it('finds a phone typed in any format and shows it as the snippet', function (string $query, int $count): void {
     $phone = WorkspaceCustomAttribute::byCode($this->workspace->getKey(), 'people', 'phone_number');
     People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Ana Phone'])->saveCustomAttributeValue($phone, ['+1 (415) 555-0100']);
 
@@ -237,6 +249,7 @@ it('finds a phone typed in any format', function (string $query, int $count): vo
         ->assertOk()
         ->assertStructuredContent(fn (AssertableJson $json): AssertableJson => $json
             ->has('results', $count)
+            ->when($count === 1, fn (AssertableJson $json): AssertableJson => $json->where('results.0.snippet', fn (string $snippet): bool => Str::numbers($snippet) === '14155550100'))
             ->etc());
 })->with([
     'dashes' => ['415-555-0100', 1],
@@ -276,7 +289,7 @@ it('finds a note by a word in its body but never by its markup', function (strin
 it('returns each result id and a snippet around the text that matched', function (): void {
     $body = WorkspaceCustomAttribute::byCode($this->workspace->getKey(), 'note', 'body');
     $note = Note::factory()->recycle([$this->user, $this->workspace])->create(['title' => 'Call recap']);
-    $note->saveCustomAttributeValue($body, '<p>'.str_repeat('Opening small talk about the weather. ', 3).'Send a sample crate of <strong>kumquat</strong> to R&amp;D before the review.</p>');
+    $note->saveCustomAttributeValue($body, '<p>'.str_repeat('Opening small talk about the weather. ', 3).'Send a sample crate of <strong>kumquat</strong> to R&amp;D before the &lt;review&gt;.</p>');
     $company = Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Kumquat Farms']);
     $person = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Maria Lopez']);
     $person->saveCustomAttributeValue(WorkspaceCustomAttribute::byCode($this->workspace->getKey(), 'people', 'emails'), ['maria@kumquat.io']);
@@ -292,7 +305,7 @@ it('returns each result id and a snippet around the text that matched', function
             ->where('results.1.snippet', 'maria@kumquat.io')
             ->where('results.2.id', $note->getKey())
             ->where('results.2.title', 'Call recap')
-            ->where('results.2.snippet', 'the weather. Send a sample crate of kumquat to R&D before the review.')
+            ->where('results.2.snippet', 'the weather. Send a sample crate of kumquat to R&D before the <review>.')
             ->etc());
 });
 

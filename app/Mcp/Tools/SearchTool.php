@@ -193,20 +193,25 @@ final class SearchTool extends Tool
             $texts = $value->getValue();
 
             foreach ($texts instanceof Collection ? $texts->all() : Arr::wrap($texts) as $text) {
-                if (! is_string($text)) {
-                    continue;
-                }
-
-                $text = $field->type === CustomAttributeType::RICH_EDITOR->value ? RichTextSearch::plainText($text) : $text;
-                $position = mb_stripos($text, $query);
-
-                if ($position !== false) {
-                    return mb_substr($text, $this->snippetStart($text, $position), self::SNIPPET_LENGTH);
+                if (is_string($text) && ($excerpt = $this->excerpt($field->type, $text, $query)) !== null) {
+                    return $excerpt;
                 }
             }
         }
 
         return mb_substr($title, 0, self::SNIPPET_LENGTH);
+    }
+
+    private function excerpt(string $type, string $text, string $query): ?string
+    {
+        if ($type === CustomAttributeType::PHONE->value && PhoneSearch::matches($text, $query)) {
+            return $text;
+        }
+
+        $text = $type === CustomAttributeType::RICH_EDITOR->value ? RichTextSearch::plainText($text) : $text;
+        $position = mb_stripos($text, $query);
+
+        return $position === false ? null : mb_substr($text, $this->snippetStart($text, $position), self::SNIPPET_LENGTH);
     }
 
     private function snippetStart(string $text, int $position): int

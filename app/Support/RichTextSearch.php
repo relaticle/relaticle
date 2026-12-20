@@ -10,8 +10,8 @@ final readonly class RichTextSearch
 
     public static function plainText(string $html): string
     {
-        $text = str_replace(['&nbsp;', '&amp;'], [' ', '&'], (string) preg_replace('/<[^>]*>/', ' ', $html));
+        $text = html_entity_decode((string) preg_replace('/<[^>]*>/', ' ', $html), ENT_QUOTES | ENT_HTML5);
 
-        return trim((string) preg_replace('/\s+/u', ' ', $text));
+        return trim((string) preg_replace('/[\s\x{00A0}]+/u', ' ', $text));
     }
 }
