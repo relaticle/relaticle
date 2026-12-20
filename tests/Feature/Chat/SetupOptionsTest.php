@@ -109,11 +109,16 @@ it('offers the company pick once companies arrived today', function (bool $mailb
     expect(optionIds())->toBe(['pick_first', 'later']);
 })->with([
     'no mailbox, import' => [false, CreationSource::IMPORT],
-    'no mailbox, mailbox records' => [false, CreationSource::MAILBOX],
     'no mailbox, assistant records' => [false, CreationSource::MCP],
     'mailbox, import' => [true, CreationSource::IMPORT],
-    'mailbox, mailbox records' => [true, CreationSource::MAILBOX],
 ]);
+
+it('offers the mailbox buttons instead of the company pick once mailbox companies arrived', function (): void {
+    connectMailboxFor($this->user);
+    arrivedFrom(CreationSource::MAILBOX);
+
+    expect(optionIds())->toBe(['show_synced', 'add_outside_email']);
+});
 
 it('does not offer the company pick when only people arrived', function (): void {
     peopleArrivedFrom(CreationSource::IMPORT);
@@ -283,7 +288,7 @@ it('writes the company pick on the data arrived turn', function (CreationSource 
 
     expect(array_column(lastAssistantNextSteps($this->workspace->setupConversation->id), 'id'))->toBe(['pick_first', 'later']);
     Queue::assertNotPushed(SuggestNextSteps::class);
-})->with([CreationSource::IMPORT, CreationSource::MAILBOX]);
+})->with([CreationSource::IMPORT, CreationSource::MCP]);
 
 it('keeps suggested next steps for a typed turn in the setup chat once the workspace holds a record', function (?string $nextStep): void {
     suggestNextStepsFake();

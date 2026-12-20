@@ -18,16 +18,10 @@
     <div
         x-data="{
             open: false,
-            top: 0,
-            left: 0,
             width: 320,
             toggle() {
                 if (! this.open) {
-                    const rect = this.$refs.trigger.getBoundingClientRect();
-
-                    this.top = rect.bottom + 4;
-                    this.left = rect.left;
-                    this.width = Math.max(rect.width, 320);
+                    this.width = Math.max(this.$refs.trigger.offsetWidth, 320);
                 }
 
                 this.open = ! this.open;
@@ -66,11 +60,12 @@
                 x-transition:leave="transition ease-in duration-75"
                 x-transition:leave-start="opacity-100 scale-100"
                 x-transition:leave-end="opacity-0 scale-95"
-                x-bind:style="`position: fixed; top: ${top}px; left: ${left}px; width: ${width}px; z-index: 50;`"
+                x-anchor.bottom-start.offset.4.fixed="$refs.trigger"
+                x-bind:style="{ width: `${width}px`, zIndex: 50 }"
                 role="listbox"
                 data-sheet
                 x-bind:data-open="open"
-                class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lg dark:border-white/10 dark:bg-gray-900"
+                class="overflow-hidden rounded-menu popover-surface"
             >
                 @foreach (EmailVisibilityEnforcement::cases() as $option)
                     @php

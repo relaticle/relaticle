@@ -272,7 +272,7 @@ th[data-column-pinned="1"] > .fi-ta-resizable-label::after {
 }
 
 .fi-ta-column-drag-ghost {
-    @apply pointer-events-none fixed z-61 overflow-hidden rounded-lg bg-white shadow-xl ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10;
+    @apply pointer-events-none fixed z-61 overflow-hidden rounded-lg popover-surface;
 }
 
 /* The header is copied last, so it covers any row that sat under the sticky head. */

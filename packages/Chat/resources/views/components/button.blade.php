@@ -5,6 +5,7 @@
     {{ $attributes->class([
         'chat-button',
         'chat-button-primary' => $variant === 'primary',
+        'chat-button-secondary' => $variant === 'secondary',
         'chat-button-danger' => $variant === 'danger',
     ]) }}
 >{{ $slot }}</{{ $tag }}>

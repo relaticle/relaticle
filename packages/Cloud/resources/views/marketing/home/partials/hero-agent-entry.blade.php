@@ -14,7 +14,7 @@
             </h2>
 
             <div class="mcp-entry mcp-entry-recent mt-2 inline-flex items-center gap-1.5 text-xs sm:text-sm text-gray-500 dark:text-zinc-400">
-                <x-lucide-message-square class="h-3.5 w-3.5"/>
+                <x-lucide-message-square class="size-3.5"/>
                 <span>{{ __('Recent chat · :title', ['title' => __("This week's pipeline review")]) }}</span>
             </div>
         </div>
@@ -22,7 +22,7 @@
         {{-- Composer twin, identical to hero-agent-composer.blade.php but
              with entry-scoped IDs so the JS factory can target it independently. --}}
         <div class="mcp-entry mcp-entry-composer mt-8 sm:mt-10">
-            <div class="relative rounded-2xl border border-[var(--surface-input-border)] bg-white transition focus-within:border-primary-400 dark:bg-gray-900 dark:focus-within:border-primary-500/60">
+            <div class="chat-input-frame relative rounded-chat-bubble">
                 <div class="px-4 pt-3.5 pb-1.5 min-h-[60px] text-sm leading-snug">
                     <span id="hero-entry-placeholder" class="hero-composer-placeholder text-gray-400 dark:text-gray-500">{{ __('Ask anything...') }}</span>
                     <span id="hero-entry-typed" class="hero-composer-typed text-gray-900 dark:text-gray-100"></span>
@@ -33,13 +33,13 @@
                     <div class="ms-auto flex items-center gap-1.5">
                         <span class="inline-flex h-7 items-center gap-1 rounded-md border border-transparent px-2 text-xs font-medium text-gray-600 dark:text-gray-300">
                             <span>{{ __('Auto') }}</span>
-                            <x-lucide-chevrons-up-down class="h-3 w-3" aria-hidden="true"/>
+                            <x-lucide-chevrons-up-down class="size-3" aria-hidden="true"/>
                         </span>
-                        <span id="hero-entry-mic" class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-600 text-white">
-                            <x-lucide-mic class="h-4 w-4" aria-hidden="true"/>
+                        <span id="hero-entry-mic" class="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary-600 text-white">
+                            <x-lucide-mic class="size-4" aria-hidden="true"/>
                         </span>
-                        <button id="hero-entry-send" type="button" tabindex="-1" aria-hidden="true" class="flex h-7 w-7 items-center justify-center rounded-full bg-primary-600 text-white" style="display: none">
-                            <x-lucide-arrow-up class="h-4 w-4"/>
+                        <button id="hero-entry-send" type="button" tabindex="-1" aria-hidden="true" class="flex size-7 items-center justify-center rounded-full bg-primary-600 text-white" style="display: none">
+                            <x-lucide-arrow-up class="size-4"/>
                         </button>
                     </div>
                 </div>
@@ -59,11 +59,11 @@
                 </h3>
                 <div class="flex items-center gap-3">
                     <span class="text-xs text-gray-500 dark:text-gray-400">{{ __('View all') }}</span>
-                    <x-lucide-plus class="h-4 w-4 text-gray-400 dark:text-gray-500"/>
+                    <x-lucide-plus class="size-4 text-gray-400 dark:text-gray-500"/>
                 </div>
             </div>
 
-            <ul class="divide-y divide-[var(--surface-block-border)] overflow-hidden rounded-xl border border-[var(--surface-block-border)] bg-[var(--surface-block-bg)]">
+            <ul class="divide-y divide-[var(--surface-block-border)] overflow-hidden rounded-chat-block border border-[var(--surface-block-border)] bg-[var(--surface-block-bg)]">
                 @foreach ([
                     ['title' => __('Call Sarah Chen'), 'due' => now()->subDay()->isoFormat('ll'), 'overdue' => true],
                     ['title' => __('Send proposal to Trellis Labs'), 'due' => now()->subDays(2)->isoFormat('ll'), 'overdue' => true],

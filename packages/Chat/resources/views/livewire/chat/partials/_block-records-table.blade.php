@@ -53,7 +53,7 @@
             </template>
         </span>
         <template x-if="blockHasMore(msg, block)">
-            <span class="chat-block-meta" x-text="blockFooter(msg, block)"></span>
+            <span class="chat-block-meta tabular-nums" x-text="blockFooter(msg, block)"></span>
         </template>
     </div>
 
@@ -87,7 +87,7 @@
                  left every header floating mid-column over left-aligned cells.
                  A single-column table renders no header row at all: the card
                  header already names the block, so a lone TITLE label is noise. --}}
-            <thead x-show="(block.columns || []).length > 1">
+            <thead x-show="(block.columns || []).length > 1" class="border-b border-[var(--border-subtle)] bg-[var(--surface-table-head-bg)]">
                 <tr>
                     <template x-for="column in (block.columns || [])" :key="column.key">
                         <th
@@ -98,11 +98,11 @@
                     </template>
                 </tr>
             </thead>
-            <tbody class="divide-y divide-gray-100 dark:divide-white/5">
+            <tbody class="divide-y divide-[var(--border-subtle)]">
                 <template x-for="row in blockVisibleRows(msg, block)" :key="row.id">
-                    <tr class="transition-colors hover:bg-gray-50 dark:hover:bg-white/[0.03]">
+                    <tr class="transition-colors hover:bg-[var(--surface-row-hover-bg)]">
                         <template x-for="column in (block.columns || [])" :key="column.key">
-                            <td class="max-w-48 px-4 py-2.5 align-top text-sm text-gray-700 dark:text-gray-300">
+                            <td class="max-w-48 px-4 py-2 align-middle text-sm tabular-nums text-gray-700 dark:text-gray-300">
                                 <template x-if="blockCellLinksRecord(block, row, column)">
                                     {{-- No wire:navigate: `/r/` is a server redirect, not a
                                          Livewire page, and the chip family is plain navigation. --}}
@@ -131,7 +131,12 @@
                                 </template>
                                 <template x-if="!blockCellLinksRecord(block, row, column) && !Array.isArray(blockCell(row, column))">
                                     <span class="flex min-w-0 gap-1">
-                                        <span class="min-w-0 truncate" :title="blockCell(row, column)" x-text="blockCell(row, column)"></span>
+                                        <span
+                                            class="min-w-0 truncate"
+                                            :class="!blockCell(row, column) && 'text-gray-400/75 dark:text-gray-500'"
+                                            :title="blockCell(row, column)"
+                                            x-text="blockCell(row, column) || '\u2014'"
+                                        ></span>
                                         <template x-if="blockCellMore(row, column)">
                                             <span class="shrink-0 text-gray-500 dark:text-gray-400" data-block-cell-more x-text="blockCellMore(row, column)"></span>
                                         </template>
@@ -149,14 +154,8 @@
         </template>
     </div>
 
-    {{-- Bottom bar: the client-side row toggle (D4) and the server's own
-         "more pages exist" link (D5), side by side rather than in the header
-         strip - three items (title, count, link) crowded the title into a
-         truncated "Compa…" at narrow widths, and reading top-to-bottom-left-
-         to-right this is also the right escalation order: see the rows you
-         have, expand what's on this page, then leave chat for the rest. --}}
     <template x-if="blockCanExpand(block) || blockOpenUrl(block)">
-        <div class="flex items-center justify-between gap-2 border-t border-gray-100 px-4 py-2 dark:border-white/5">
+        <div class="chat-block-footer justify-between">
             <template x-if="blockCanExpand(block)">
                 <button
                     type="button"
@@ -164,7 +163,7 @@
                     :aria-expanded="blockIsExpanded(msg, block) ? 'true' : 'false'"
                     :aria-controls="blockKey(msg, block)"
                     x-on:click="toggleBlockExpanded(msg, block)"
-                    class="chat-link text-[length:var(--text-micro)] text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+                    class="chat-link text-xs text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
                     x-text="blockToggleLabel(msg, block)"
                 ></button>
             </template>
@@ -172,9 +171,11 @@
                 <a
                     data-block-open-link
                     :href="blockOpenUrl(block)"
-                    class="text-[length:var(--text-micro)] font-medium text-primary-600 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 dark:text-primary-400"
-                    x-text="blockOpenUrlLabel(block)"
-                ></a>
+                    class="chat-link inline-flex items-center gap-1 text-xs text-primary-600 dark:text-primary-400"
+                >
+                    <span x-text="blockOpenUrlLabel(block)"></span>
+                    <x-lucide-arrow-up-right class="size-3 shrink-0" aria-hidden="true" />
+                </a>
             </template>
         </div>
     </template>

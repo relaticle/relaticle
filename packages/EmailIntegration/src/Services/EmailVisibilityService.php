@@ -8,12 +8,15 @@ use App\Enums\CustomAttributes\CompanyField;
 use App\Enums\CustomAttributes\PeopleField;
 use App\Models\Company;
 use App\Models\CustomAttribute;
+use App\Models\CustomAttributeValue;
 use App\Models\Opportunity;
 use App\Models\People;
+use App\Models\Scopes\WorkspaceScope;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
@@ -226,6 +229,64 @@ final class EmailVisibilityService
         }
 
         return $this->recordMailboxHiddenEnforcement($record) instanceof EmailVisibilityEnforcement;
+    }
+
+    /**
+     * Records of this model whose mailbox the workspace hides, for list surfaces that rank by mail.
+     *
+     * @return list<string>
+     */
+    public function hiddenMailboxRecordIds(Model $model, string $workspaceId): array
+    {
+        $field = match (true) {
+            $model instanceof Company => $this->customAttributeFor($workspaceId, 'company', CompanyField::DOMAINS->value),
+            $model instanceof People => $this->customAttributeFor($workspaceId, 'people', PeopleField::EMAILS->value),
+            default => null,
+        };
+        $workspace = $this->workspace($workspaceId);
+
+        if (! $field instanceof CustomAttribute || ! $workspace instanceof Workspace) {
+            return [];
+        }
+
+        $ruleDomains = collect($this->workspaceDomains($workspace))
+            ->merge($this->workspaceMemberEmails($workspaceId))
+            ->merge($this->workspaceEntries($workspaceId)->pluck('value'))
+            ->map(fn (mixed $value): string => Str::afterLast(strtolower(trim((string) $value)), '@'))
+            ->filter()
+            ->unique();
+
+        if ($ruleDomains->isEmpty()) {
+            return [];
+        }
+
+        $column = $field->getValueColumn();
+        $matcher = resolve(BlocklistDomainMatcher::class);
+
+        // Every hidden record's identity contains one of these domains, so the LIKE only narrows and hidesRecordMailbox decides.
+        $candidateIds = CustomAttributeValue::query()
+            ->withoutGlobalScopes()
+            ->where('custom_attribute_id', $field->getKey())
+            ->where(function (EloquentBuilder $query) use ($ruleDomains, $column, $matcher): void {
+                foreach ($ruleDomains as $domain) {
+                    $query->orWhereLike($column, '%'.$matcher->escapeLike($domain).'%');
+                }
+            })
+            ->pluck('entity_id');
+
+        if ($candidateIds->isEmpty()) {
+            return [];
+        }
+
+        return array_values($model->newQuery()
+            ->withoutGlobalScope(WorkspaceScope::class)
+            ->where('workspace_id', $workspaceId)
+            ->whereKey($candidateIds)
+            ->with('customAttributeValues.customAttribute')
+            ->get()
+            ->filter(fn (Model $record): bool => $this->hidesRecordMailbox($record))
+            ->map(fn (Model $record): string => (string) $record->getKey())
+            ->all());
     }
 
     public function recordMailboxHiddenEnforcement(People|Company $record): ?EmailVisibilityEnforcement

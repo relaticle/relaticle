@@ -6,6 +6,7 @@ namespace Tests\Evals\Support;
 
 use App\Actions\CustomAttributes\CreateCustomAttribute;
 use App\Actions\CustomAttributes\SetCustomAttributeOptions;
+use App\Enums\CreationSource;
 use App\Enums\CustomAttributes\PeopleField;
 use App\Models\Company;
 use App\Models\CustomAttribute;
@@ -23,6 +24,7 @@ use InvalidArgumentException;
 use Relaticle\Chat\Actions\CreateConversation;
 use Relaticle\Chat\Models\AgentConversation;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
+use Relaticle\EmailIntegration\Models\Email;
 
 final readonly class EvalWorkspace
 {
@@ -131,6 +133,41 @@ final readonly class EvalWorkspace
             Task::factory()->for($this->workspace)->create(['title' => 'Send the renewal quote'])
                 ->assignees()->attach($assignee->getKey());
         });
+    }
+
+    /** @return list<string> */
+    public function withMailboxArrivals(): array
+    {
+        $lastEmails = [
+            'Harbor & Pike' => now()->subHours(3), 'Tessel Analytics' => now()->subDays(1), 'Quillstone Labs' => now()->subDays(2),
+            'Juniper Health' => now()->subDays(5), 'Orchard Row Studio' => now()->subDays(9), 'Calder Mills' => now()->subDays(20),
+            'Brightline Freight' => now()->subDays(40), 'Vantage Print Co' => null,
+        ];
+        $ids = [];
+
+        resolve(CurrentWorkspace::class)->within($this->workspace, function () use ($lastEmails, &$ids): void {
+            $account = ConnectedAccount::query()->whereBelongsTo($this->owner, 'user')->firstOrFail();
+
+            foreach ($lastEmails as $name => $lastEmailAt) {
+                $company = Company::factory()->for($this->workspace)->create(['name' => $name, 'creation_source' => CreationSource::MAILBOX]);
+                $company->forceFill(['last_email_at' => $lastEmailAt])->save();
+
+                if ($lastEmailAt !== null) {
+                    $email = Email::factory()->create([
+                        'workspace_id' => $this->workspace->getKey(),
+                        'user_id' => $this->owner->getKey(),
+                        'connected_account_id' => $account->getKey(),
+                        'sent_at' => $lastEmailAt,
+                        'is_internal' => false,
+                    ]);
+                    $company->emails()->attach($email->getKey(), ['link_source' => 'auto']);
+                }
+
+                $ids[] = (string) $company->getKey();
+            }
+        });
+
+        return array_slice($ids, 0, 5);
     }
 
     public function withNoteBody(): void

@@ -78,7 +78,7 @@
     <ul
         x-show="matches.length > 0"
         x-cloak
-        class="absolute left-0 right-0 top-full z-20 mt-1 max-h-56 overflow-y-auto rounded-lg border border-gray-200 bg-white py-1 shadow-lg dark:border-white/10 dark:bg-gray-900"
+        class="absolute left-0 right-0 top-full z-20 mt-1 max-h-56 overflow-y-auto rounded-menu popover-surface py-1"
     >
         <template x-for="(chip, index) in matches" x-bind:key="chip.type + ':' + chip.id">
             <li>

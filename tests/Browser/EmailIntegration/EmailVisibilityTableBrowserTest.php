@@ -47,6 +47,33 @@ it('opens the enforcement picker as a sheet along the bottom edge of a phone', f
         ->assertNoJavaScriptErrors();
 });
 
+it('opens the enforcement picker above a trigger at the bottom of the window and keeps it there on scroll', function (): void {
+    $this->withVite();
+
+    $user = User::factory()->withWorkspace()->create();
+    $workspace = $user->currentWorkspace;
+
+    WorkspaceEmailBlocklist::factory()->protected()->email('legal@acme.example')->create([
+        'workspace_id' => $workspace->id,
+        'created_by' => $user->id,
+    ]);
+
+    $page = visitAs($user, "/app/{$workspace->slug}/workspace/email/privacy", 1280, 720)
+        ->waitForText('legal@acme.example');
+
+    $page->script("document.querySelector('.fi-main').style.paddingTop = '600px'; document.querySelector('.fi-main').style.paddingBottom = '600px'; document.querySelector('.ei-enforcement-picker-trigger').scrollIntoView({ block: 'end' })");
+    $page->click('.ei-enforcement-picker-trigger')->wait(0.3);
+
+    $placement = "(() => { const menu = document.querySelector('[data-sheet]').getBoundingClientRect(); const trigger = document.querySelector('.ei-enforcement-picker-trigger').getBoundingClientRect(); return [menu.bottom <= innerHeight, Math.round(trigger.top - menu.bottom)]; })()";
+
+    $anchored = "(() => { const menu = document.querySelector('[data-sheet]').getBoundingClientRect(); const trigger = document.querySelector('.ei-enforcement-picker-trigger').getBoundingClientRect(); return [menu.bottom <= innerHeight, Math.round(Math.min(Math.abs(trigger.top - menu.bottom), Math.abs(menu.top - trigger.bottom)))]; })()";
+
+    $page->assertScript($placement, [true, 4]);
+
+    $page->script('window.scrollBy(0, 200)');
+    $page->wait(0.3)->assertScript($anchored, [true, 4])->assertNoJavaScriptErrors();
+});
+
 it('keeps the enforcement picker inside its card on the narrowest phone', function (): void {
     $this->withVite();
 

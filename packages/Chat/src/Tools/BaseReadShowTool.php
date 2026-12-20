@@ -13,9 +13,11 @@ use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Str;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
+use Relaticle\Chat\Enums\ProposalEntity;
 use Relaticle\Chat\Enums\ResponseFormat;
 use Relaticle\Chat\Services\Tools\CustomAttributesDisplayFormatter;
 use Relaticle\Chat\Services\Tools\DisplayFieldSelector;
+use Relaticle\Chat\Support\AttributeIcon;
 use Relaticle\Chat\Support\LongTextForModel;
 use Relaticle\Chat\Support\RecordReferenceResolver;
 use Relaticle\Chat\Tools\Concerns\LocalisesDatetimes;
@@ -184,29 +186,18 @@ abstract class BaseReadShowTool implements Tool
             $user->effectiveTimezone(),
         );
 
+        $rows = array_slice($rows, 0, self::CARD_FIELD_LIMIT);
+        $proposalEntity = ProposalEntity::tryFrom($this->citationType());
+
         return [
             'block' => 'record_card',
             'title' => $this->cardTitle($model),
             'type' => $this->citationType(),
             'url' => $url,
+            // The model reads this block in the same turn, so it carries only what the card paints.
             'fields' => array_map(
-                static function (array $row): array {
-                    $field = [
-                        'label' => $row['label'],
-                        'value' => $row['value'],
-                        'type' => $row['type'],
-                    ];
-
-                    // Choice and link fields carry their members as a list so the
-                    // card paints real chips and real hrefs rather than splitting
-                    // the joined string back apart in the browser.
-                    if (isset($row['values'])) {
-                        $field['values'] = $row['values'];
-                    }
-
-                    return $field;
-                },
-                array_slice($rows, 0, self::CARD_FIELD_LIMIT),
+                static fn (array $row): array => array_diff_key($row, ['code' => true, 'more' => true]),
+                $proposalEntity instanceof ProposalEntity ? resolve(AttributeIcon::class)->rows($proposalEntity, $user->currentWorkspace, $rows) : $rows,
             ),
         ];
     }

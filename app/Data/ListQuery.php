@@ -37,7 +37,9 @@ final readonly class ListQuery
     {
         return new Request(Arr::whereNotNull([
             'filter' => $this->filter,
-            'sort' => $this->sort,
+            'sort' => $this->sort === null ? null : collect(explode(',', $this->sort))
+                ->unique(fn (string $key): string => ltrim(trim($key), '-'))
+                ->implode(','),
             'include' => $this->include,
             'fields' => $this->fields,
         ]));

@@ -36,11 +36,13 @@ use Relaticle\Chat\Services\Tools\ProposalDisplayBuilder;
 use Relaticle\Chat\Services\Tools\ProposalFieldSchemaDescriber;
 use Relaticle\Chat\Services\TurnContinuationService;
 use Relaticle\Chat\Support\ApprovalFailureMessage;
+use Relaticle\Chat\Support\AttributeIcon;
 use Relaticle\Chat\Support\PlanReference;
 use Relaticle\Chat\Support\ProposalConflictNotice;
 use Relaticle\Chat\Support\ProposalLabel;
 use Relaticle\Chat\Support\ProposalPayload;
 use Relaticle\Chat\Support\ProposalProgress;
+use Relaticle\Chat\Support\RecordChipRenderer;
 use Relaticle\Chat\Support\RecordNameResolver;
 use Relaticle\Chat\Support\RecordReferenceResolver;
 use Relaticle\Chat\Support\WorkspaceMembersContext;
@@ -605,20 +607,31 @@ final class ProposalCard extends BaseLivewireComponent
     private function stepView(PendingAction $step, array $pendingIds): array
     {
         $entity = $step->entity_type;
+        $recordType = is_string($step->display_data['record_type'] ?? null) ? $step->display_data['record_type'] : $entity->value;
+        $fields = $this->withOverwrittenValues($step, 0, $this->visibleRows($step, $this->recordFieldsOf($step)));
+        $recordLabel = $this->stepRecordLabel($step);
+        $summary = $this->stepSummary($step);
+        $lineName = $recordLabel !== '' ? $recordLabel : $summary;
+        $items = $this->batchItemViews($step);
 
         return [
+            ...$this->batchValueViews($items, $this->sharedValuesOf($step, $items)),
+            'singleRows' => array_values(array_filter($fields, static fn (array $row): bool => ! self::repeatsName($row, $recordLabel))),
+            'planRows' => $step->operation === PendingActionOperation::Delete
+                ? array_values(array_filter($fields, static fn (array $row): bool => ! self::repeatsName($row, $lineName)))
+                : $fields,
             'id' => (string) $step->getKey(),
             'operation' => $step->operation->value,
             'entity_type' => $entity->value,
-            'recordType' => is_string($step->display_data['record_type'] ?? null) ? $step->display_data['record_type'] : $entity->value,
-            'summary' => $this->stepSummary($step),
+            'recordType' => $recordType,
+            'entityIcon' => RecordChipRenderer::iconPath($recordType) ?? $entity->iconPath(),
+            'summary' => $summary,
             'title' => is_string($step->display_data['title'] ?? null) ? $step->display_data['title'] : '',
-            'recordLabel' => $this->stepRecordLabel($step),
-            'fields' => $this->withOverwrittenValues($step, 0, $this->visibleRows($step, $this->recordFieldsOf($step))),
+            'recordLabel' => $recordLabel,
+            'fields' => $fields,
             'editableCodes' => $this->editableCodesOf($step),
             'needsOwnApproval' => $step->needsOwnApproval(),
             'isBatch' => ProposalPayload::from($step)->isBatch,
-            'items' => $this->batchItemViews($step),
             'excludableCodes' => $this->excludableCodesOf($step),
             'titleKey' => $entity->titleKey(),
             'titleLabels' => $entity->titleLabels(),
@@ -752,6 +765,97 @@ final class ProposalCard extends BaseLivewireComponent
                 'fields' => $this->withOverwrittenValues($step, $index, $this->visibleRows($step, is_array($fields) ? array_values($fields) : [])),
             ];
         }, $this->unresolvedIndices($step));
+    }
+
+    /**
+     * @param  list<array{index: int, summary: string, label: string, fields: list<array<string, mixed>>}>  $items
+     * @return array<string, array{row: array<string, mixed>, changeOnly: bool}>
+     */
+    private function sharedValuesOf(PendingAction $step, array $items): array
+    {
+        if (count($items) < 2 || $step->operation === PendingActionOperation::Delete || $step->needsOwnApproval()) {
+            return [];
+        }
+
+        $shown = array_map(static function (array $item): array {
+            $byKey = [];
+
+            foreach ($item['fields'] as $field) {
+                $key = self::rowKey($field);
+
+                if ($key !== null) {
+                    $byKey[$key] ??= ['row' => $field, 'new' => $field['new'] ?? null, 'whole' => json_encode([$field['old'] ?? null, $field['new'] ?? $field['value'] ?? null, $field['values'] ?? null], JSON_THROW_ON_ERROR)];
+                }
+            }
+
+            return $byKey;
+        }, $items);
+        $everyItemShows = static fn (string $key, string $part, mixed $value): bool => array_all($shown, static fn (array $byKey): bool => ($byKey[$key][$part] ?? null) === $value);
+        $shared = [];
+
+        foreach ($shown[0] as $key => $candidate) {
+            if (isset($candidate['row']['group']) || self::repeatsName($candidate['row'], $items[0]['label'])) {
+                continue;
+            }
+
+            if ($everyItemShows($key, 'whole', $candidate['whole'])) {
+                $shared[$key] = ['row' => $candidate['row'], 'changeOnly' => false];
+            } elseif ($step->operation === PendingActionOperation::Update && ! in_array($candidate['new'], [null, ''], true) && $everyItemShows($key, 'new', $candidate['new'])) {
+                $shared[$key] = ['row' => array_diff_key($candidate['row'], ['old' => true]), 'changeOnly' => true];
+            }
+        }
+
+        return $shared;
+    }
+
+    /**
+     * @param  list<array{index: int, summary: string, label: string, fields: list<array<string, mixed>>}>  $items
+     * @param  array<string, array{row: array<string, mixed>, changeOnly: bool}>  $shared
+     * @return array{items: list<array<string, mixed>>, sharedRows: list<array<string, mixed>>, sharedIconCounts: array<string, int>, rowIconCounts: array<string, int>}
+     */
+    private function batchValueViews(array $items, array $shared): array
+    {
+        $iconsOf = static fn (array $rows): array => array_values(array_filter(array_map(
+            static fn (array $row): ?string => is_string($row[AttributeIcon::KEY] ?? null) ? $row[AttributeIcon::KEY] : null,
+            $rows,
+        )));
+        $rowFields = static fn (array $item): array => array_values(array_map(
+            static fn (array $field): array => ($shared[self::rowKey($field) ?? '']['changeOnly'] ?? false) ? array_diff_key($field, ['new' => true, 'values' => true]) : $field,
+            array_filter($item['fields'], static fn (array $field): bool => ! isset($field['group'])
+                && ($shared[self::rowKey($field) ?? '']['changeOnly'] ?? true)
+                && ! self::repeatsName($field, $item['label'])),
+        ));
+
+        $items = array_map(static fn (array $item): array => [...$item, 'rowFields' => $rowFields($item)], $items);
+        $sharedRows = array_column($shared, 'row');
+
+        // The header sits above every row, so an icon either shows cannot stand in for a label in the other.
+        return [
+            'items' => $items,
+            'sharedRows' => $sharedRows,
+            'sharedIconCounts' => array_count_values($iconsOf($sharedRows)),
+            'rowIconCounts' => array_fill_keys(array_unique($iconsOf(array_merge(...array_column($items, 'rowFields')))), 1),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     */
+    private static function rowKey(array $row): ?string
+    {
+        // A custom attribute may carry a built-in row's label, so only its code tells the two apart.
+        $key = $row['code'] ?? $row['label'] ?? null;
+
+        return is_string($key) && $key !== '' ? $key : null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     */
+    private static function repeatsName(array $row, string $name): bool
+    {
+        // The line or row header already names the record; an uneditable row saying it again is noise.
+        return ! isset($row['code']) && $name !== '' && ($row['value'] ?? null) === $name;
     }
 
     /**

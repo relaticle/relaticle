@@ -66,10 +66,9 @@ html.fi:has(body.fi-panel-app :is(.fi-app-layout, .fi-settings-layout)),
 /* The content area is the surface colour on every page; the sidebar carries the canvas grey.
    The chat canvas and composer dock drop their wash so they sit on that surface too. */
 .fi-body.fi-panel-app:has(.fi-app-layout) {
-    @apply bg-white dark:bg-gray-900;
+    @apply bg-(--surface-page-bg);
 
     --surface-canvas-bg: transparent;
-    --surface-shell-bg: transparent;
 }
 
 .fi-app-layout {
@@ -176,19 +175,19 @@ html.fi:has(body.fi-panel-app :is(.fi-app-layout, .fi-settings-layout)),
 
 /* `--inbox-left` is the sidebar's measured right edge, set each time the panel opens. */
 .fi-inbox-panel {
-    @apply fixed inset-0 z-40 flex flex-col overflow-hidden bg-white text-sm dark:bg-gray-900;
+    @apply fixed inset-0 z-40 flex flex-col overflow-hidden bg-(--surface-page-bg) text-sm;
 }
 
 @media (width >= 64rem) {
     .fi-inbox-panel {
-        @apply inset-auto top-2 max-h-[calc(100dvh-1rem)] w-96 rounded-xl shadow-lg ring-1 ring-gray-950/10 dark:ring-white/10;
+        @apply inset-auto top-2 max-h-[calc(100dvh-1rem)] w-96 rounded-xl popover-surface;
 
         left: var(--inbox-left, 0.5rem);
     }
 }
 
 .fi-inbox-header {
-    @apply shrink-0 border-b border-gray-200/60 bg-white dark:border-white/10 dark:bg-gray-900;
+    @apply shrink-0 border-b border-gray-200/60 bg-inherit dark:border-white/10;
 }
 
 .fi-inbox-tab {
@@ -462,8 +461,9 @@ html.fi-chat-docked .fi-app-main-wrapper {
     @apply max-sm:[--bottom-nav-height:3.75rem];
 }
 
+/* One hairline under every bar at this height: the topbar, the chat side panel and the all-chats panel. */
 .fi-topbar {
-    @apply min-h-(--topbar-height) lg:px-6;
+    @apply min-h-(--topbar-height) bg-(--surface-page-bg) shadow-none ring-(--border-subtle) lg:px-6;
 }
 
 .fi-topbar-start .fi-logo:has(> .sr-only:only-child) {
@@ -845,7 +845,7 @@ a.fi-linked-records-chip {
 }
 
 .fi-linked-records-panel {
-    @apply absolute z-20 w-full rounded-xl bg-white shadow-lg ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10;
+    @apply absolute z-20 w-full rounded-xl popover-surface;
 }
 
 .fi-linked-records-panel-body {
@@ -855,7 +855,7 @@ a.fi-linked-records-chip {
 }
 
 .fi-linked-records-search {
-    @apply flex shrink-0 items-center gap-2 border-b border-gray-100 px-3 dark:border-white/5;
+    @apply flex shrink-0 items-center gap-2 border-b border-(--border-subtle) px-3;
 
     .fi-icon {
         @apply size-4 shrink-0 text-gray-400 dark:text-gray-500;
@@ -944,7 +944,7 @@ a.fi-linked-records-chip {
 }
 
 .fi-linked-records-cell-panel {
-    @apply absolute z-50 max-h-72 w-64 overflow-y-auto overscroll-contain rounded-xl bg-white p-1 text-sm text-gray-950 shadow-lg ring-1 ring-gray-950/5 dark:bg-gray-900 dark:text-white dark:ring-white/10;
+    @apply absolute z-50 max-h-72 w-64 overflow-y-auto overscroll-contain rounded-xl p-1 text-sm text-gray-950 dark:text-white popover-surface;
 
     .fi-linked-records-cell-link {
         @apply mx-0 rounded-lg px-2 py-1.5;
@@ -2123,7 +2123,7 @@ html.fi-record-stacked .fi-record-layout {
 /* The table toolbar sits at z-index 21 (resizable-columns.css), above Filament's default panel at 20,
    so a page-header or row menu would open behind it. 22 clears the toolbar and stays under the topbar (30). */
 .fi-dropdown-panel {
-    @apply z-[22] rounded-menu p-1;
+    @apply z-[22] rounded-menu p-1 popover-surface;
 }
 
 .fi-dropdown-list {
@@ -2137,7 +2137,7 @@ html.fi-record-stacked .fi-record-layout {
 }
 
 .fi-dropdown-panel > :not([style*='display: none']) ~ :not([style*='display: none']) {
-    @apply border-t border-gray-100 dark:border-white/5;
+    @apply border-t border-(--border-subtle);
 }
 
 .fi-dropdown-panel > :not([style*='display: none']) ~ .fi-dropdown-list:not([style*='display: none']) {
@@ -2235,7 +2235,7 @@ html.fi-record-stacked .fi-record-layout {
 }
 
 .fi-modal-window.fi-column-popover {
-    @apply fixed m-0 flex w-[22rem] max-w-[calc(100vw-1rem)] flex-col rounded-menu shadow-lg ring-1 ring-gray-950/5 dark:ring-white/10;
+    @apply fixed m-0 flex w-[22rem] max-w-[calc(100vw-1rem)] flex-col rounded-menu popover-surface;
 
     & .fi-modal-header {
         @apply px-3 py-2.5;
@@ -2767,7 +2767,8 @@ html.fi-record-stacked .fi-record-layout {
     --ff-card-label: 6.5rem;
     --ff-card-padding: 0.75rem;
     --ff-overlay-radius: var(--radius-menu);
-    --ff-overlay-shadow: 0 0 0 1px color-mix(in oklab, var(--gray-950) 5%, transparent), 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+    --ff-surface-raised: var(--surface-elevated-bg);
+    --ff-overlay-shadow: 0 0 0 1px var(--border-default), var(--shadow-popover);
 
     @media (width < 40rem) {
         --ff-column-width: min(300px, calc(100vw - 3.5rem));
@@ -2916,39 +2917,6 @@ html.fi-record-stacked .fi-record-layout {
 [data-chat-side-panel] [data-chat-messages] {
     scrollbar-width: thin;
     scrollbar-color: theme('colors.gray.400') transparent;
-}
-
-/* Chat Loading Shimmer */
-@keyframes chat-shimmer {
-    0%   { background-position: 200% 0%; }
-    100% { background-position: -200% 0%; }
-}
-
-[data-chat-loading-label] {
-    background-image: linear-gradient(90deg, #9ca3af 0%, #f3f4f6 50%, #9ca3af 100%);
-    background-size: 200% 100%;
-    background-clip: text;
-    -webkit-background-clip: text;
-    color: transparent;
-    animation: chat-shimmer 1.8s linear infinite;
-}
-
-.dark [data-chat-loading-label] {
-    background-image: linear-gradient(90deg, #6b7280 0%, #e5e7eb 50%, #6b7280 100%);
-}
-
-@media (prefers-reduced-motion: reduce) {
-    [data-chat-loading-label] {
-        animation: none;
-        background: none;
-        color: #6b7280;
-        -webkit-background-clip: unset;
-        background-clip: unset;
-    }
-
-    .dark [data-chat-loading-label] {
-        color: #9ca3af;
-    }
 }
 
 /* Chat record chips moved to resources/css/theme.css: the marketing hero

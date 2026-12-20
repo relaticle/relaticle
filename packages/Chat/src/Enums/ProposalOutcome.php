@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Relaticle\Chat\Enums;
 
+use Closure;
+
 enum ProposalOutcome: string
 {
     case Applied = 'applied';
@@ -43,11 +45,15 @@ enum ProposalOutcome: string
         };
     }
 
-    public function leadsText(): bool
+    public function verb(): string
     {
         return match ($this) {
-            self::NotSent => true,
-            self::Applied, self::LeftOut, self::Discarded, self::Expired, self::Replaced => false,
+            self::Applied => __('Applied'),
+            self::LeftOut => __('Left out'),
+            self::Discarded => __('Discarded'),
+            self::Expired => __('Expired'),
+            self::Replaced => __('Replaced'),
+            self::NotSent => __('Not sent'),
         };
     }
 
@@ -110,8 +116,19 @@ enum ProposalOutcome: string
     }
 
     /**
+     * Both forms of one plural key for the browser, which fills :count and picks by the locale's rule.
+     *
+     * @param  Closure(int): string  $choice
+     * @return array{one: string, other: string}
+     */
+    public static function pluralForms(Closure $choice): array
+    {
+        return ['one' => $choice(1), 'other' => $choice(2)];
+    }
+
+    /**
      * @return array{
-     *     outcomes: array<string, array{icon: string, label: string, leads: bool, again: bool}>,
+     *     outcomes: array<string, array{icon: string, label: string, verb: string, again: bool}>,
      *     head: array{one: string, other: string},
      *     changes: array{one: string, other: string},
      *     justNow: string,
@@ -126,18 +143,12 @@ enum ProposalOutcome: string
                 ->mapWithKeys(fn (self $outcome): array => [$outcome->value => [
                     'icon' => svg($outcome->icon(), "size-4 shrink-0 {$outcome->iconClass()}")->toHtml(),
                     'label' => $outcome->label(),
-                    'leads' => $outcome->leadsText(),
+                    'verb' => $outcome->verb(),
                     'again' => $outcome->canProposeAgain(),
                 ]])
                 ->all(),
-            'head' => [
-                'one' => __('Applied :count change · :when', ['count' => ':count', 'when' => ':when']),
-                'other' => __('Applied :count changes · :when', ['count' => ':count', 'when' => ':when']),
-            ],
-            'changes' => [
-                'one' => __(':count change', ['count' => ':count']),
-                'other' => __(':count changes', ['count' => ':count']),
-            ],
+            'head' => self::pluralForms(fn (int $count): string => trans_choice('Applied :count change · :when|Applied :count changes · :when', $count, ['count' => ':count', 'when' => ':when'])),
+            'changes' => self::pluralForms(fn (int $count): string => trans_choice(':count change|:count changes', $count, ['count' => ':count'])),
             'justNow' => __('just now'),
             'localOutcomes' => [
                 PendingActionStatus::Expired->value => self::Expired->value,

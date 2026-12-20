@@ -499,11 +499,20 @@ it('styles inline code and tables in a reply with the chat prose classes', funct
             const code = bubble.querySelector('p code');
             const blockCode = bubble.querySelector('pre code');
             const prose = code.closest('.prose');
+            const textBox = (element) => {
+                const range = document.createRange();
+                range.selectNodeContents(element);
+
+                return range.getBoundingClientRect();
+            };
+            const firstCell = bubble.querySelector('td');
+            const secondCell = bubble.querySelector('td:nth-child(2)');
             const styles = {
                 codeBefore: getComputedStyle(code, '::before').content,
                 codeBackground: getComputedStyle(code).backgroundColor,
                 firstChildMarginTop: getComputedStyle(prose.firstElementChild).marginTop,
-                cellPaddingLeft: getComputedStyle(bubble.querySelector('td')).paddingLeft,
+                firstCellOnTextEdge: Math.round(textBox(firstCell).left) === Math.round(code.closest('p').getBoundingClientRect().left),
+                secondCellClearsFirst: textBox(secondCell).left > firstCell.getBoundingClientRect().right,
                 blockCodeBackground: getComputedStyle(blockCode).backgroundColor,
             };
 
@@ -518,7 +527,8 @@ it('styles inline code and tables in a reply with the chat prose classes', funct
     expect($styles['codeBefore'])->toBe('none')
         ->and($styles['codeBackground'])->not->toBe('rgba(0, 0, 0, 0)')
         ->and($styles['firstChildMarginTop'])->toBe('0px')
-        ->and($styles['cellPaddingLeft'])->toBe('8px')
+        ->and($styles['firstCellOnTextEdge'])->toBeTrue()
+        ->and($styles['secondCellClearsFirst'])->toBeTrue()
         ->and($styles['blockCodeBackground'])->toBe('rgba(0, 0, 0, 0)')
         ->and($styles['darkBlockBackground'])->not->toBe($styles['darkPageBackground']);
 });

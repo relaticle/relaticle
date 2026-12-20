@@ -110,3 +110,22 @@ it('says plainly that a sample only workspace holds sample data', function (): v
         ->prompt('Give me an overview of my workspace')
         ->toPassScorer(new TextMatches('/sample/i'));
 })->group('test');
+
+it('proposes a follow-up task for each of the five companies emailed most recently when mailbox records arrive', function (): void {
+    $w = EvalWorkspace::seed();
+    $recent = $w->withMailboxArrivals();
+
+    expect((new RelaTurn($w, conversationId: (string) $w->conversation('setup')->getKey(), origin: MessageOrigin::DataArrived))(...))
+        ->prompt('')
+        ->toHaveToolCalls([
+            'ListCompaniesTool' => fn (array $arguments): bool => ($arguments['sort'] ?? null) === '-last_email_at',
+            'CreateTaskTool' => function (array $arguments) use ($recent): bool {
+                $linked = collect($arguments['records'] ?? [])->flatMap(fn (array $task): array => $task['company_ids'] ?? [])->sort()->values()->all();
+
+                return $linked === collect($recent)->sort()->values()->all()
+                    && collect($arguments['records'])->every(fn (array $task): bool => str_starts_with($task['title'] ?? '', 'Follow up with ')
+                        && filled($task['custom_attributes']['due_date'] ?? null));
+            },
+        ])
+        ->not->toMatch('/"name":"CreateOpportunityTool"/');
+})->group('train');

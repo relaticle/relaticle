@@ -313,7 +313,7 @@ it('batches several field definitions into one per-item proposal', function (): 
         ->and($pending->action_data['records'][1]['_model_class'])->toBe(CustomAttribute::class)
         ->and($pending->display_data['summary'])->toBe('Update 2 custom attributes')
         ->and(array_column($result['summary']['records'], 'label'))->toBe(['Sector', 'Region'])
-        ->and($pending->display_data['items'][1]['fields'][0])->toEqual(['label' => 'Record type', 'value' => 'Company', 'group' => 'Companies']);
+        ->and($pending->display_data['items'][1]['fields'][0])->toEqual(['label' => 'Record type', 'value' => 'Company', 'group' => 'Companies', 'attribute_icon' => 'lucide-shapes', 'keeps_label' => false]);
 
     $service = resolve(PendingActionService::class);
     $service->approveItem($pending, $this->owner, 0);
