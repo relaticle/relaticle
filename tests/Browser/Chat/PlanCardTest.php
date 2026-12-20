@@ -381,6 +381,8 @@ it('words batch deletes, discarded updates, clears, partial moves and plan names
                     step('pa-9', 'approved', 'task', 'create', 'Create task "Onboarding (step 2)"', { turn: 't8', outcome: 'applied', record: { label: 'Onboarding (step 2)', url: '/tasks/1' }, fields: [{ label: 'Title', value: 'Onboarding (step 2)' }] }),
                     step('pa-10', 'approved', 'task', 'update', 'Update task "Call Acme"', { turn: 't8', outcome: 'applied', record: { label: 'Call Acme', url: '/tasks/2' }, fields: [{ label: 'Companies', code: 'companies', old: null, new: 'Acme (step 1)' }] }),
                 ]),
+                message('m9', [step('pa-11', 'approved', 'company', 'create', 'Create company "Tom $& Jerry"', { outcome: 'applied', record: { label: 'Tom $& Jerry', url: '/companies/2' }, fields: [{ label: 'Name', value: 'Tom $& Jerry' }] })]),
+                message('m10', [step('pa-12', 'approved', 'task', 'create', 'Create 2 tasks', { outcome: 'applied', items: items('task', ['Tom $& Jerry', 'Ben']), itemResults: { 0: { status: 'approved', record: { url: '/tasks/3' } }, 1: { status: 'approved', record: { url: '/tasks/4' } } } })]),
             ];
         })()
     JS));
@@ -396,7 +398,11 @@ it('words batch deletes, discarded updates, clears, partial moves and plan names
         'Created | Acme',
         'Created | Onboarding (step 2)',
         'Updated | Call Acme | Companies Acme',
+        'Created | Tom $& Jerry',
+        'Created 2 tasks | Tom $& Jerry, Ben',
     ]);
+
+    expect($page->script("Array.from(document.querySelectorAll('[data-proposal-record-link]'), (link) => link.title).filter((title) => title.includes('Tom'))"))->toBe(['View Tom $& Jerry', 'View Tom $& Jerry']);
 });
 
 it('words a discarded, expired and replaced proposal like an applied one, outcome first', function (): void {

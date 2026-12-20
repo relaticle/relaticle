@@ -107,7 +107,7 @@
                         :data-record-type="line.chip.type"
                         :href="line.chip.url"
                         wire:navigate
-                        :title="@js(__('View :label')).replace(':label', line.chip.label)"
+                        :title="@js(__('View :label')).replace(':label', () => line.chip.label)"
                     >
                         @include('chat::livewire.chat.partials._record-glyph', ['class' => 'h-3 w-3', 'type' => 'line.chip.type'])
                         <span class="chat-chip-label" x-text="line.chip.label"></span>
@@ -196,7 +196,7 @@
                                             data-proposal-record-link
                                             :href="itemResult(action, itemIdx).record.url"
                                             wire:navigate
-                                            :title="@js(__('View :label')).replace(':label', proposalItemLabel(item, action) || item.summary)"
+                                            :title="@js(__('View :label')).replace(':label', () => proposalItemLabel(item, action) || item.summary)"
                                             x-text="proposalItemLabel(item, action) || item.summary"
                                         ></a>
                                     </template>
