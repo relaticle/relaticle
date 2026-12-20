@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Relaticle\Chat\Enums;
 
+use Closure;
+
 enum ProposalOutcome: string
 {
     case Applied = 'applied';
@@ -114,6 +116,17 @@ enum ProposalOutcome: string
     }
 
     /**
+     * Both forms of one plural key for the browser, which fills :count and picks by the locale's rule.
+     *
+     * @param  Closure(int): string  $choice
+     * @return array{one: string, other: string}
+     */
+    public static function pluralForms(Closure $choice): array
+    {
+        return ['one' => $choice(1), 'other' => $choice(2)];
+    }
+
+    /**
      * @return array{
      *     outcomes: array<string, array{icon: string, label: string, verb: string, again: bool}>,
      *     head: array{one: string, other: string},
@@ -134,14 +147,8 @@ enum ProposalOutcome: string
                     'again' => $outcome->canProposeAgain(),
                 ]])
                 ->all(),
-            'head' => [
-                'one' => __('Applied :count change · :when', ['count' => ':count', 'when' => ':when']),
-                'other' => __('Applied :count changes · :when', ['count' => ':count', 'when' => ':when']),
-            ],
-            'changes' => [
-                'one' => __(':count change', ['count' => ':count']),
-                'other' => __(':count changes', ['count' => ':count']),
-            ],
+            'head' => self::pluralForms(fn (int $count): string => trans_choice('Applied :count change · :when|Applied :count changes · :when', $count, ['count' => ':count', 'when' => ':when'])),
+            'changes' => self::pluralForms(fn (int $count): string => trans_choice(':count change|:count changes', $count, ['count' => ':count'])),
             'justNow' => __('just now'),
             'localOutcomes' => [
                 PendingActionStatus::Expired->value => self::Expired->value,

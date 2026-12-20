@@ -67,6 +67,7 @@ it('renders a part-decided plan without a phantom progress line, and explains a 
     // undecided siblings, and neither of them claims any progress.
     $page->assertSee('Jane')
         ->assertVisible('[data-proposal-record-chip][data-record-type="people"]')
+        ->assertSeeIn('[data-proposal-waiting-note]', '2 steps are waiting for your decision below.')
         ->assertDontSee('0 of 0 resolved')
         ->assertDontSee('Review the rest below')
         ->assertDontSee('Cancelled with the step it depended on');

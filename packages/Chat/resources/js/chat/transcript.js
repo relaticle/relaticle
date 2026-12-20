@@ -1507,8 +1507,11 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         return (action.itemResults && action.itemResults[index]) || null;
     },
 
+    // The server sends both forms of one plural key; the locale's rule picks, as trans_choice would.
     plural(forms, count) {
-        return (count === 1 ? forms.one : forms.other).replace(':count', () => String(count));
+        const one = new Intl.PluralRules(document.documentElement.lang || undefined).select(count) === 'one';
+
+        return (one ? forms.one : forms.other).replace(':count', () => String(count));
     },
 
     outcomeIcon(key) {

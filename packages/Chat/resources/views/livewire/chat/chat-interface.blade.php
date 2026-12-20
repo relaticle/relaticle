@@ -113,7 +113,7 @@ Alpine.data('chatInterface', (initialConversationId, sendUrl, initialMessage, in
             'partOf' => __(':done of :total'),
             'more' => __('+:count more'),
             'deletion' => __('deletion'),
-            'waiting' => ['one' => __(':count step is waiting for your decision below.'), 'other' => __(':count steps are waiting for your decision below.')],
+            'waiting' => \Relaticle\Chat\Enums\ProposalOutcome::pluralForms(fn (int $count): string => trans_choice(':count step is waiting for your decision below.|:count steps are waiting for your decision below.', $count, ['count' => ':count'])),
             'none' => __('(none)'),
             'cleared' => __(':field cleared'),
             'planLabel' => __(':name (step :step)'),
