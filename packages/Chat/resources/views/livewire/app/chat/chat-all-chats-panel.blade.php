@@ -101,7 +101,7 @@
                 <x-lucide-refresh-cw
                     wire:loading
                     wire:target="search"
-                    class="absolute end-5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400 motion-safe:animate-spin"
+                    class="absolute end-5 top-1/2 size-3.5 -translate-y-1/2 text-gray-400 motion-safe:animate-spin"
                     aria-hidden="true"
                 />
             </div>
@@ -221,7 +221,7 @@
                                 title="{{ __('Rename chat') }}"
                                 class="chat-icon-button absolute inset-y-0 end-12 my-auto size-8 text-gray-500 hover:text-primary-600 pointer-fine:opacity-0 pointer-fine:group-hover/chat-item:opacity-100 pointer-fine:focus:opacity-100 dark:hover:text-primary-400"
                             >
-                                <x-lucide-square-pen class="h-4 w-4" />
+                                <x-lucide-square-pen class="size-4" />
                             </button>
 
                             <button
@@ -233,7 +233,7 @@
                                 title="{{ __('Delete chat') }}"
                                 class="chat-icon-button absolute inset-y-0 end-3 my-auto size-8 text-gray-500 hover:text-danger-600 pointer-fine:opacity-0 pointer-fine:group-hover/chat-item:opacity-100 pointer-fine:focus:opacity-100 dark:hover:text-danger-400"
                             >
-                                <x-lucide-trash class="h-4 w-4" />
+                                <x-lucide-trash class="size-4" />
                             </button>
                         </li>
                     @endforeach

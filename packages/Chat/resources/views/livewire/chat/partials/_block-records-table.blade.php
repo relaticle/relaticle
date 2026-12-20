@@ -87,7 +87,7 @@
                  left every header floating mid-column over left-aligned cells.
                  A single-column table renders no header row at all: the card
                  header already names the block, so a lone TITLE label is noise. --}}
-            <thead x-show="(block.columns || []).length > 1" class="border-b border-[var(--border-subtle)] bg-[var(--surface-subtle-bg)]">
+            <thead x-show="(block.columns || []).length > 1" class="border-b border-[var(--border-subtle)] bg-[var(--surface-table-head-bg)]">
                 <tr>
                     <template x-for="column in (block.columns || [])" :key="column.key">
                         <th
@@ -102,7 +102,7 @@
                 <template x-for="row in blockVisibleRows(msg, block)" :key="row.id">
                     <tr class="transition-colors hover:bg-[var(--surface-row-hover-bg)]">
                         <template x-for="column in (block.columns || [])" :key="column.key">
-                            <td class="max-w-48 px-4 py-2 align-middle text-xs tabular-nums text-gray-700 dark:text-gray-300">
+                            <td class="max-w-48 px-4 py-2 align-middle text-sm tabular-nums text-gray-700 dark:text-gray-300">
                                 <template x-if="blockCellLinksRecord(block, row, column)">
                                     {{-- No wire:navigate: `/r/` is a server redirect, not a
                                          Livewire page, and the chip family is plain navigation. --}}
@@ -171,7 +171,7 @@
                 <a
                     data-block-open-link
                     :href="blockOpenUrl(block)"
-                    class="inline-flex items-center gap-1 rounded-sm text-xs font-medium text-primary-600 transition-colors duration-150 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 dark:text-primary-400"
+                    class="chat-link inline-flex items-center gap-1 text-xs text-primary-600 dark:text-primary-400"
                 >
                     <span x-text="blockOpenUrlLabel(block)"></span>
                     <x-lucide-arrow-up-right class="size-3 shrink-0" aria-hidden="true" />

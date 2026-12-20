@@ -64,8 +64,8 @@
                     title="{{ __('Attach a CSV, TXT or MD file') }}"
                     class="chat-composer-button text-gray-500 hover:bg-[var(--surface-control-hover-bg)] hover:text-gray-900 disabled:cursor-progress dark:text-gray-400 dark:hover:text-white"
                 >
-                    <x-lucide-paperclip x-show="!uploading" class="h-4 w-4" aria-hidden="true" />
-                    <x-lucide-refresh-cw x-show="uploading" x-cloak class="h-4 w-4 motion-safe:animate-spin" aria-hidden="true" />
+                    <x-lucide-paperclip x-show="!uploading" class="size-4" aria-hidden="true" />
+                    <x-lucide-refresh-cw x-show="uploading" x-cloak class="size-4 motion-safe:animate-spin" aria-hidden="true" />
                 </button>
 
                 <div
@@ -78,7 +78,7 @@
                     <span class="chat-chip-label" x-text="attachment?.name"></span>
                     <span x-show="attachment?.kind !== 'text'" class="shrink-0 text-gray-500 dark:text-gray-400" x-text="attachment ? (attachment.row_count === 1 ? @js(__(':count row', ['count' => 1])) : @js(__(':count rows')).replace(':count', attachment.row_count)) : ''"></span>
                     <button type="button" x-on:click="remove()" class="chat-icon-button -my-2 -me-1.5 size-8 rounded-full [&>svg]:size-3" aria-label="{{ __('Remove attachment') }}" data-chat-attachment-remove>
-                        <x-lucide-x class="h-3 w-3" aria-hidden="true" />
+                        <x-lucide-x class="size-3" aria-hidden="true" />
                     </button>
                 </div>
 
@@ -156,9 +156,9 @@
                                 : 'text-gray-500 hover:bg-[var(--surface-control-hover-bg)] hover:text-gray-900 dark:text-gray-400 dark:hover:text-white')"
                     >
                         <span x-show="!transcribing" :class="recording ? 'motion-safe:animate-pulse' : ''">
-                            <x-lucide-mic class="h-4 w-4" aria-hidden="true" />
+                            <x-lucide-mic class="size-4" aria-hidden="true" />
                         </span>
-                        <x-lucide-refresh-cw x-show="transcribing" x-cloak class="h-4 w-4 motion-safe:animate-spin" aria-hidden="true" />
+                        <x-lucide-refresh-cw x-show="transcribing" x-cloak class="size-4 motion-safe:animate-spin" aria-hidden="true" />
                     </button>
 
                     {{-- Floated above the bar so a failure never reflows the
@@ -187,7 +187,7 @@
                         :disabled="({{ $sendDisabled }}) || recording || transcribing"
                         aria-label="{{ __('Send message') }}"
                     >
-                        <x-lucide-arrow-up class="h-4 w-4" />
+                        <x-lucide-arrow-up class="size-4" />
                     </button>
                 </div>
             </div>

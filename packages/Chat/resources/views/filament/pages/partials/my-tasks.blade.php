@@ -27,7 +27,7 @@
     </div>
 
     @if($count === 0)
-        <div class="rounded-xl border border-dashed border-[var(--surface-block-border)] px-6 py-10 text-center">
+        <div class="rounded-chat-block border border-dashed border-[var(--surface-block-border)] px-6 py-10 text-center">
             <p class="text-sm font-medium text-gray-900 dark:text-white">
                 {{ __('filament/pages/dashboard.tasks.empty.title') }}
             </p>
@@ -60,7 +60,7 @@
                     :class="checked ? 'grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr] opacity-100'"
                     class="grid transition-all delay-150 duration-300 ease-out motion-reduce:transition-none"
                 >
-                    <div class="flex items-center gap-3 overflow-hidden pl-4 transition hover:bg-gray-50 dark:hover:bg-white/5">
+                    <div class="flex items-center gap-3 overflow-hidden pl-4 transition hover:bg-[var(--surface-row-hover-bg)]">
                         @if($canComplete)
                             <button
                                 type="button"

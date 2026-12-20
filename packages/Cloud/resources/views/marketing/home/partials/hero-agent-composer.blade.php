@@ -17,12 +17,12 @@
     <div class="relative mx-auto w-full max-w-3xl">
         <div id="hero-dock" class="mcp-dock invisible absolute inset-x-0 bottom-0 w-full space-y-2">
             {{-- Data-block tier plus the dock's halo, matching proposal-card.blade.php. --}}
-            <div class="overflow-hidden rounded-xl border border-primary-200 bg-[var(--surface-block-bg)] ring-[3px] ring-primary-100 dark:border-primary-400/30 dark:ring-primary-400/10">
+            <div class="overflow-hidden rounded-chat-block border border-primary-200 bg-[var(--surface-block-bg)] ring-[3px] ring-primary-100 dark:border-primary-400/30 dark:ring-primary-400/10">
                 {{-- Update variant (exchange 2), as _dock-step renders one record. --}}
                 <div class="mcp-dock-update">
                     <div class="flex items-start gap-2.5 px-4 pb-1.5 pt-3" data-proposal-record-chip data-record-type="task">
-                        <span class="mt-px flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-gray-100 text-gray-500 dark:bg-white/10 dark:text-gray-400" aria-hidden="true">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="h-3.5 w-3.5" aria-hidden="true">
+                        <span class="chat-block-icon mt-px" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="size-3.5" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="{{ $heroDockIcons['task'] }}"/>
                             </svg>
                         </span>
@@ -44,8 +44,8 @@
                 {{-- Create variant (exchange 3). Only the job title can be left out, as on the real card. --}}
                 <div class="mcp-dock-create hidden">
                     <div class="flex items-start gap-2.5 px-4 pb-1.5 pt-3" data-proposal-record-chip data-record-type="people">
-                        <span class="mt-px flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-gray-100 text-gray-500 dark:bg-white/10 dark:text-gray-400" aria-hidden="true">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="h-3.5 w-3.5" aria-hidden="true">
+                        <span class="chat-block-icon mt-px" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="size-3.5" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="{{ $heroDockIcons['people'] }}"/>
                             </svg>
                         </span>
@@ -61,7 +61,7 @@
                     </div>
                 </div>
 
-                <div class="flex items-center justify-end gap-2 border-t border-gray-100 px-4 py-2 dark:border-white/5">
+                <div class="flex items-center justify-end gap-2 border-t border-[var(--border-subtle)] px-4 py-2">
                     <button type="button" tabindex="-1" class="inline-flex h-7 items-center rounded-md px-2.5 text-xs font-medium text-gray-600 dark:text-gray-300">
                         {{ __('Discard') }}
                     </button>
@@ -82,24 +82,24 @@
                 {{-- Controls row: attach leads, model picker, mic and send trail,
                      same order and spacing as _composer-bar. --}}
                 <div class="flex items-center gap-2 px-3 pb-2">
-                    <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-gray-500 dark:text-gray-400">
-                        <x-lucide-paperclip class="h-4 w-4" aria-hidden="true"/>
+                    <span class="flex size-7 shrink-0 items-center justify-center rounded-full text-gray-500 dark:text-gray-400">
+                        <x-lucide-paperclip class="size-4" aria-hidden="true"/>
                     </span>
 
                     <div class="ms-auto flex items-center gap-1.5">
                         <span class="inline-flex h-7 items-center gap-1 rounded-md border border-transparent px-2 text-xs font-medium text-gray-600 dark:text-gray-300">
                             <span>{{ __('Auto') }}</span>
-                            <x-lucide-chevrons-up-down class="h-3 w-3" aria-hidden="true"/>
+                            <x-lucide-chevrons-up-down class="size-3" aria-hidden="true"/>
                         </span>
 
                         {{-- Push-to-talk. Present in the real composer whenever a
                              transcription provider key is configured. --}}
-                        <span id="hero-composer-mic" class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-600 text-white">
-                            <x-lucide-mic class="h-4 w-4" aria-hidden="true"/>
+                        <span id="hero-composer-mic" class="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary-600 text-white">
+                            <x-lucide-mic class="size-4" aria-hidden="true"/>
                         </span>
 
-                        <button id="hero-composer-send" type="button" tabindex="-1" aria-hidden="true" class="flex h-7 w-7 items-center justify-center rounded-full bg-primary-600 text-white" style="display: none">
-                            <x-lucide-arrow-up class="h-4 w-4"/>
+                        <button id="hero-composer-send" type="button" tabindex="-1" aria-hidden="true" class="flex size-7 items-center justify-center rounded-full bg-primary-600 text-white" style="display: none">
+                            <x-lucide-arrow-up class="size-4"/>
                         </button>
                     </div>
                 </div>

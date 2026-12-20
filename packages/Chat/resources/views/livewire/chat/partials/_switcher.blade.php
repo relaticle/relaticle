@@ -12,7 +12,7 @@
     x-trap.noscroll.noreturn.noautofocus="switcherOpen"
     x-cloak
     x-on:click.self="closeSwitcher()"
-    class="chat-dialog-backdrop pt-[15vh]"
+    class="chat-dialog-backdrop"
     role="dialog"
     aria-modal="true"
     aria-label="{{ __('Switch conversation') }}"
@@ -25,7 +25,7 @@
 >
     <div class="chat-dialog">
         <div class="flex items-center gap-2 border-b border-[var(--border-subtle)] px-3 py-2.5">
-            <x-lucide-search class="h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
+            <x-lucide-search class="size-4 shrink-0 text-gray-400" aria-hidden="true" />
             <input
                 x-ref="switcherSearch"
                 x-model="switcherQuery"
@@ -74,7 +74,7 @@
                         class="chat-menu-row"
                         :class="idx === switcherActiveIndex ? 'bg-[var(--surface-row-hover-bg)]' : ''"
                     >
-                        <x-lucide-message-square class="h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
+                        <x-lucide-message-square class="size-4 shrink-0 text-gray-400" aria-hidden="true" />
                         <span class="truncate" :title="item.title || @js(__('Untitled chat'))" x-text="item.title || @js(__('Untitled chat'))"></span>
                     </button>
                 </template>

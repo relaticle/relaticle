@@ -13,7 +13,7 @@
     x-trap.noscroll.noreturn.noautofocus="searchOpen"
     x-cloak
     x-on:click.self="closeMessageSearch()"
-    class="chat-dialog-backdrop pt-[15vh]"
+    class="chat-dialog-backdrop"
     role="dialog"
     aria-modal="true"
     aria-label="{{ __('Search this conversation') }}"
@@ -26,7 +26,7 @@
 >
     <div class="chat-dialog">
         <div class="flex items-center gap-2 border-b border-[var(--border-subtle)] px-3 py-2.5">
-            <x-lucide-search class="h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
+            <x-lucide-search class="size-4 shrink-0 text-gray-400" aria-hidden="true" />
             <input
                 x-ref="messageSearchInput"
                 x-model="searchQuery"
@@ -82,7 +82,7 @@
                         class="chat-menu-row items-start"
                         :class="idx === searchActiveIndex ? 'bg-[var(--surface-row-hover-bg)]' : ''"
                     >
-                        <x-lucide-message-square class="mt-0.5 h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
+                        <x-lucide-message-square class="mt-0.5 size-4 shrink-0 text-gray-400" aria-hidden="true" />
                         <span class="line-clamp-2 [overflow-wrap:anywhere]" x-text="match.snippet"></span>
                     </button>
                 </template>
@@ -100,8 +100,8 @@
     role="status"
     aria-live="polite"
 >
-    <span class="inline-flex items-center gap-2 rounded-full border border-[var(--surface-card-border)] bg-[var(--surface-card-bg)] px-3 py-1.5 text-xs font-medium text-gray-700 shadow-lg backdrop-blur-sm dark:text-gray-200">
-        <x-lucide-refresh-cw class="h-3.5 w-3.5 motion-safe:animate-spin" aria-hidden="true" />
+    <span class="inline-flex items-center gap-2 rounded-full border border-[var(--border-default)] bg-[var(--surface-elevated-bg)] px-3 py-1.5 text-xs font-medium text-gray-700 shadow-[var(--shadow-popover)] dark:text-gray-200">
+        <x-lucide-refresh-cw class="size-3.5 motion-safe:animate-spin" aria-hidden="true" />
         {{ __('Loading earlier messages…') }}
     </span>
 </div>

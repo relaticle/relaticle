@@ -346,7 +346,7 @@
 
     /* Overlay dialog shell: conversation switcher and in-transcript search. */
     .chat-dialog-backdrop {
-        @apply fixed inset-0 z-[60] flex items-start justify-center bg-gray-950/35 px-4 pt-20 backdrop-blur-xs;
+        @apply fixed inset-0 z-[60] flex items-start justify-center bg-gray-950/35 px-4 pt-[15vh] backdrop-blur-xs;
     }
 
     .dark .chat-dialog-backdrop {
