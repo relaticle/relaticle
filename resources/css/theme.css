@@ -72,8 +72,10 @@
 }
 
 /* ─── Surface & Border tokens ─── */
-/* Light values in :root; dark overrides in .dark. Used via bg-[var(--name)] in Blade. */
-:root {
+/* Light values in :root; dark overrides in .dark. Used via bg-[var(--name)] in Blade.
+   An element that remaps the gray scale sets data-surface-scope so these mix from its gray. */
+:root,
+[data-surface-scope] {
     --border-subtle: rgb(9 9 11 / 0.06);
     --border-default: rgb(9 9 11 / 0.1);
     --border-strong: rgb(9 9 11 / 0.18);
@@ -104,7 +106,8 @@
     --shadow-dialog: 0 4px 12px -2px rgb(9 9 11 / 0.1), 0 20px 44px -8px rgb(9 9 11 / 0.18);
 }
 
-.dark {
+.dark,
+.dark [data-surface-scope] {
     --border-subtle: rgb(255 255 255 / 0.06);
     --border-default: rgb(255 255 255 / 0.1);
     --border-strong: rgb(255 255 255 / 0.18);
