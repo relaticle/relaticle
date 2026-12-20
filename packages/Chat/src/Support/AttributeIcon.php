@@ -18,6 +18,8 @@ final readonly class AttributeIcon
 {
     public const string KEY = 'attribute_icon';
 
+    public const string KEEPS_LABEL = 'keeps_label';
+
     // Emails, invitations, custom attributes and saved views write these rows with no code.
     private const array LABEL_ICONS_BY_KEY = [
         'From' => 'lucide-at-sign',
@@ -84,8 +86,10 @@ final readonly class AttributeIcon
             'account_owner_id' => FilterFieldCatalog::columnIcon('accountOwner.name'),
         ];
         $byLabel = $this->labelIcons($entity);
+        // A chip, a yes or no, or a person's name does not say which field it fills, so its label stays.
+        $labelKeepers = ['account_owner_id', __('Assignees')];
 
-        return array_map(function (mixed $row) use ($byCode, $byLabel): mixed {
+        return array_map(function (mixed $row) use ($byCode, $byLabel, $labelKeepers): mixed {
             if (! is_array($row)) {
                 return $row;
             }
@@ -98,7 +102,11 @@ final readonly class AttributeIcon
                 ? $byCode[$row['code']] ?? null
                 : $byLabel[(string) ($row['label'] ?? '')] ?? null;
 
-            return $icon === null ? $row : [...$row, self::KEY => $icon];
+            return $icon === null ? $row : [
+                ...$row,
+                self::KEY => $icon,
+                self::KEEPS_LABEL => in_array($row['type'] ?? null, ['badges', 'boolean'], true) || in_array($row['code'] ?? $row['label'] ?? null, $labelKeepers, true),
+            ];
         }, $rows);
     }
 
@@ -140,7 +148,6 @@ final readonly class AttributeIcon
             __('Linked people') => CrmEntity::People->icon(),
             __('Linked opportunities') => CrmEntity::Opportunity->icon(),
             __('Assignees') => FilterFieldCatalog::columnIcon('assignees.name'),
-            __('Account Owner') => FilterFieldCatalog::columnIcon('accountOwner.name'),
         ];
     }
 }

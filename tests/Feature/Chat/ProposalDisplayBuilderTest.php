@@ -129,7 +129,7 @@ it('keeps a badge row on a card that carries no custom attributes', function (Pr
 
     $display = resolve(ProposalDisplayBuilder::class)->build($this->user, $entity, ['name' => 'Pipeline'], [$row]);
 
-    expect($display['fields'])->toContain([...$row, 'attribute_icon' => $icon]);
+    expect($display['fields'])->toContain([...$row, 'attribute_icon' => $icon, 'keeps_label' => true]);
 })->with([
     'saved view filters' => [ProposalEntity::SavedView, 'Filters', 'lucide-funnel'],
     'custom attribute options' => [ProposalEntity::CustomAttribute, 'Options', 'lucide-list'],

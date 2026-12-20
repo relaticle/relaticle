@@ -26,6 +26,7 @@ use Relaticle\Chat\Queries\ProposalRepeatsQuery;
 use Relaticle\Chat\Services\PendingActionService;
 use Relaticle\Chat\Support\RecordChipRenderer;
 use Relaticle\Chat\Support\RecordReferenceResolver;
+use Relaticle\Chat\Tools\Company\CreateCompanyTool;
 use Relaticle\Chat\Tools\Opportunity\UpdateOpportunityTool;
 use Relaticle\Chat\Tools\People\CreatePersonTool;
 use Relaticle\Chat\Tools\Task\CreateTaskTool;
@@ -598,6 +599,40 @@ it('shows every value of an invitation batch on its own row, labelled', function
     expect($html)->not->toContain('data-proposal-shared-values')
         ->and($html)->not->toContain('sr-only">Role</span>')
         ->and(substr_count(Str::after($html, 'data-proposal-batch-row'), '>Member</span>'))->toBe(2);
+});
+
+it('lets an icon stand in only for a label that names nothing the value does not', function (): void {
+    CustomAttribute::factory()->create(['tenant_id' => $this->workspace->getKey(), 'entity_type' => 'task', 'code' => 'billable', 'name' => 'Billable', 'type' => 'checkbox']);
+    CustomAttribute::factory()->create(['tenant_id' => $this->workspace->getKey(), 'entity_type' => 'task', 'code' => 'follow_up_at', 'name' => 'Follow-up at', 'type' => 'date-time']);
+    $teammate = User::factory()->create(['name' => 'Maya Chen']);
+    $this->workspace->users()->attach($teammate, ['role' => 'member']);
+    [$acme, $globex] = [Company::factory()->for($this->workspace)->create(['name' => 'Acme']), Company::factory()->for($this->workspace)->create(['name' => 'Globex'])];
+    $conversationId = startConversationFor($this->user);
+
+    resolve(CreateTaskTool::class)
+        ->setConversationId($conversationId)
+        ->setTurnId((string) Str::ulid())
+        ->handle(new Request(['records' => [
+            ['title' => 'Call Acme', 'company_ids' => [(string) $acme->getKey()], 'assignee_ids' => [(string) $this->user->getKey()], 'custom_attributes' => ['priority' => 'High', 'billable' => true, 'due_date' => '2027-01-10T09:00:00Z', 'follow_up_at' => '2027-06-01T10:00:00Z']],
+            ['title' => 'Call Globex', 'company_ids' => [(string) $globex->getKey()], 'assignee_ids' => [(string) $teammate->getKey()], 'custom_attributes' => ['priority' => 'Low', 'billable' => false, 'due_date' => '2027-01-11T09:00:00Z', 'follow_up_at' => '2027-09-01T10:00:00Z']],
+        ]]));
+    resolve(CreateCompanyTool::class)
+        ->setConversationId($conversationId)
+        ->setTurnId((string) Str::ulid())
+        ->handle(new Request(['records' => [
+            ['name' => 'Initech', 'account_owner_id' => (string) $this->user->getKey()],
+            ['name' => 'Umbrella', 'account_owner_id' => (string) $teammate->getKey()],
+        ]]));
+
+    [$tasks, $companies] = PendingAction::query()->where('conversation_id', $conversationId)->orderBy('id')->get()->map(openedProposalHtml(...))->all();
+
+    expect($tasks)->toContain('sr-only">Linked companies</span>');
+
+    foreach (['Priority', 'Billable', 'Assignees', 'Due Date', 'Follow-up at'] as $label) {
+        expect($tasks)->toContain(">{$label}</span>")->not->toContain("sr-only\">{$label}</span>");
+    }
+
+    expect($companies)->toContain('>Account Owner</span>')->not->toContain('sr-only">Account Owner</span>');
 });
 
 it('never opens the field editor on a value the batch header states once', function (): void {
