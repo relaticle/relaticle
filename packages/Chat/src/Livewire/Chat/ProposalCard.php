@@ -42,6 +42,7 @@ use Relaticle\Chat\Support\ProposalConflictNotice;
 use Relaticle\Chat\Support\ProposalLabel;
 use Relaticle\Chat\Support\ProposalPayload;
 use Relaticle\Chat\Support\ProposalProgress;
+use Relaticle\Chat\Support\RecordChipRenderer;
 use Relaticle\Chat\Support\RecordNameResolver;
 use Relaticle\Chat\Support\RecordReferenceResolver;
 use Relaticle\Chat\Support\WorkspaceMembersContext;
@@ -606,6 +607,7 @@ final class ProposalCard extends BaseLivewireComponent
     private function stepView(PendingAction $step, array $pendingIds): array
     {
         $entity = $step->entity_type;
+        $recordType = is_string($step->display_data['record_type'] ?? null) ? $step->display_data['record_type'] : $entity->value;
         $fields = $this->withOverwrittenValues($step, 0, $this->visibleRows($step, $this->recordFieldsOf($step)));
         $recordLabel = $this->stepRecordLabel($step);
         $summary = $this->stepSummary($step);
@@ -621,7 +623,8 @@ final class ProposalCard extends BaseLivewireComponent
             'id' => (string) $step->getKey(),
             'operation' => $step->operation->value,
             'entity_type' => $entity->value,
-            'recordType' => is_string($step->display_data['record_type'] ?? null) ? $step->display_data['record_type'] : $entity->value,
+            'recordType' => $recordType,
+            'entityIcon' => RecordChipRenderer::iconPath($recordType) ?? $entity->iconPath(),
             'summary' => $summary,
             'title' => is_string($step->display_data['title'] ?? null) ? $step->display_data['title'] : '',
             'recordLabel' => $recordLabel,

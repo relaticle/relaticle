@@ -46,6 +46,7 @@ enum ProposalEntity: string
             self::Email, self::EmailDraft, self::EmailDraftSend, self::EmailDraftDelete, self::EmailCancel, self::EmailReschedule, self::EmailRetry => 'lucide-mail',
             self::WorkspaceInvitation => 'lucide-user-plus',
             self::CustomAttribute => CustomAttributes::NAVIGATION_ICON,
+            // A batch that mixes table and board views has no one layout to show.
             self::SavedView => 'lucide-layout-grid',
             self::SampleData => 'lucide-database',
             self::WebAccess => 'lucide-globe',
@@ -55,6 +56,15 @@ enum ProposalEntity: string
     public function iconPath(): string
     {
         return IconPath::for($this->icon());
+    }
+
+    public function isRecord(): bool
+    {
+        // The transcript draws what these write as a named record chip.
+        return match ($this) {
+            self::Company, self::People, self::Opportunity, self::Task, self::Note, self::CustomAttribute, self::SavedView => true,
+            self::Email, self::EmailDraft, self::EmailDraftSend, self::EmailDraftDelete, self::EmailCancel, self::EmailReschedule, self::EmailRetry, self::WorkspaceInvitation, self::SampleData, self::WebAccess => false,
+        };
     }
 
     public function createLabel(): string

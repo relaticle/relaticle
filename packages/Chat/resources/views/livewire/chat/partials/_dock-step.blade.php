@@ -6,8 +6,7 @@
      never writes anything the user was not shown. --}}
 @php
     $stepId = $step['id'];
-    $entityIcon = \Relaticle\Chat\Support\RecordChipRenderer::iconPath($step['recordType'])
-        ?? \Relaticle\Chat\Enums\ProposalEntity::tryFrom($step['entity_type'])?->iconPath();
+    $entityIcon = $step['entityIcon'];
     $verb = match ($step['operation']) {
         'update' => __('Update'),
         'delete' => __('Delete'),
