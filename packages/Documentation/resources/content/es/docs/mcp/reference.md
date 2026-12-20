@@ -4,7 +4,7 @@ description: Las herramientas del MCP server de Relaticle, el lenguaje de filtro
 order: 7
 updated: "2026-12-19"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
-source: 536eb7325977
+source: 43d53d79c917
 ---
 
 El MCP server de Relaticle ofrece {{ fact:mcp.tool_count }} herramientas para los registros, las secuencias de seguimiento, el correo y los archivos de un espacio de trabajo. Las herramientas de lista de empresas, personas, oportunidades, tareas y notas devuelven hasta 25 registros por página y aceptan un `filter` JSON de hasta 20 condiciones.
@@ -49,7 +49,7 @@ El servidor ofrece {{ fact:mcp.tool_count }} herramientas. Cubren el contexto de
 
 ### Secuencias
 
-Una secuencia es una lista ordenada de recordatorios manuales: un correo, una llamada o una tarea, cada uno con una espera previa. Cada paso se convierte en una tarea para un miembro del espacio de trabajo, y el servidor nunca envía un correo. Leer requiere acceso de lectura. Inscribir requiere además el permiso de creación, publicar o actualizar una inscripción requiere el de actualización, y guardar un borrador requiere los tres.
+Una secuencia es una lista ordenada de recordatorios manuales: un correo, una llamada o una tarea, cada uno con una espera previa. Un paso se convierte en una tarea para un miembro del espacio de trabajo, salvo que un paso de correo esté configurado para ejecutarse sin una persona. El servidor nunca envía un correo. Leer requiere acceso de lectura. Inscribir requiere además el permiso de creación, publicar o actualizar una inscripción requiere el de actualización, y guardar un borrador requiere los tres.
 
 {{ fact:mcp.tools.sequences }}
 
@@ -62,6 +62,8 @@ Para inscribir un registro, llame a `preview-enrollment-tool` y pase cada `recor
 Un paso de correo puede llevar `subject` y `body`. Escriba una variable como `{{recipient.first_name}}`, o como `{{recipient.first_name|there}}` para usar un texto alternativo cuando el valor esté vacío. `get-sequence-tool` enumera todas las variables del espacio de trabajo en `variables`. `preview-enrollment-tool` devuelve el texto rellenado para cada registro en `messages`. Los valores se rellenan de nuevo cuando llega el paso. Un número, una fecha o una opción que aparece en la vista previa queda protegido: si cambia después de la inscripción, la ejecución informa `review_needed` con un `hold`, y su responsable revisa el valor nuevo en la aplicación.
 
 Una secuencia puede finalizar una ejecución por sí misma. `save-sequence-tool` acepta `exit_on_meeting` y `exit_stages`, y `get-sequence-tool` enumera las etapas disponibles en `exit_stage_options`. Una respuesta a un correo que su responsable vinculó a la ejecución siempre la finaliza. Una ejecución finalizada así informa `replied`, `meeting_booked` o `stage_reached`. Si una respuesta o una reunión puede pertenecer a más de una ejecución, o la respuesta es automática, la ejecución informa `match_needed` con un `match`, y su responsable la confirma en la aplicación.
+
+Un paso de correo puede configurarse para ejecutarse sin una persona. Dale el `mode` `draft`, que prepara el correo para que su remitente lo revise, o `automatic`, que lo envía. Ninguna herramienta puede permitirlo. Tras publicar, un propietario o administrador revisa y activa la versión en la aplicación, y cada responsable de una inscripción permite allí su propio buzón. Hasta que la versión esté activa, `save-sequence-tool`, `publish-sequence-tool` y `get-sequence-tool` devuelven `automation`, una `automation_note` y una `review_url` para dar al usuario. Inscribir un registro en una versión así, o reanudar su ejecución, requiere una conexión con acceso de envío de correo, y la ejecución queda vinculada a esa conexión. Una conexión solo puede hacer ambas cosas cuando su propio usuario es el responsable de la inscripción, y un paso de este tipo no se puede reasignar. Cuando la versión publicada solo crea tareas mientras una versión anterior sigue activada para registros en curso, `automation` vale `earlier`. Enviar y preparar borradores desde una secuencia aún no está disponible. Un paso de este tipo que vence queda retenido, la ejecución informa `automation_held` con un `automation_hold`, y no se envía nada.
 
 ### Correo electrónico
 

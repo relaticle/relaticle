@@ -21,6 +21,9 @@ use Spatie\LaravelData\Mappers\SnakeCaseMapper;
 #[MapName(SnakeCaseMapper::class)]
 final class Definition extends Data
 {
+    // Text a recipient would see: something left after tags, spaces and non-breaking spaces.
+    private const string SHOWS_TEXT = '/^(?:\s|&nbsp;|&#160;|\x{00A0}|<[^>]*>)*+(?!$)/u';
+
     /**
      * @param  list<Step>  $steps
      * @param  list<int>  $days
@@ -58,7 +61,7 @@ final class Definition extends Data
             'steps.*.variables' => ['array'],
             'steps.*.gap' => ['sometimes', 'required', 'integer', 'between:0,365'],
             'steps.*.unit' => ['sometimes', 'required', Rule::in(Step::UNITS)],
-            'steps.*.mode' => ['sometimes', 'required', 'in:reminder'],
+            'steps.*.mode' => ['sometimes', 'required', Rule::in(Step::MODES)],
             'steps.*.policy' => ['sometimes', 'required', Rule::in(Step::POLICIES)],
             'steps.*.assignee_id' => ['nullable', 'ulid', Rule::in($members)],
             'days' => ['required', 'array', 'list', 'max:7'],
@@ -74,6 +77,9 @@ final class Definition extends Data
         // The explicit rule must merge after wildcard expansion to keep the policy allowlist and list order.
         if ($last >= 0) {
             $validator->addRules(["steps.$last.policy" => ['not_in:expire']]);
+        }
+        foreach ($steps as $index => $step) {
+            $validator->addRules(self::modeRules($index, is_array($step) ? $step : [], $publishing));
         }
         $data = $validator->validate();
 
@@ -93,10 +99,29 @@ final class Definition extends Data
         return self::from($data);
     }
 
+    /**
+     * @param  array<array-key, mixed>  $step
+     * @return array<string, list<string>>
+     */
+    private static function modeRules(int $index, array $step, bool $publishing): array
+    {
+        if (($step['kind'] ?? null) !== 'email') {
+            return ["steps.$index.mode" => ['in:reminder']];
+        }
+
+        return $publishing && in_array($step['mode'] ?? 'reminder', ['draft', 'automatic'], true)
+            ? ["steps.$index.subject" => ['required'], "steps.$index.body" => ['required', 'regex:'.self::SHOWS_TEXT]]
+            : [];
+    }
+
     /** @return array<string, string> */
     private static function messages(): array
     {
         return [
+            'steps.*.mode.*' => __('sequences::authority.invalid_mode'),
+            'steps.*.subject.required' => __('sequences::authority.invalid_content'),
+            'steps.*.body.required' => __('sequences::authority.invalid_content'),
+            'steps.*.body.regex' => __('sequences::authority.invalid_content'),
             'steps.required' => __('sequences::editor.empty'),
             'steps.*.policy.not_in' => __('sequences::editor.last_expiry'),
             'steps.*.assignee_id.in' => __('sequences::editor.invalid_member'),

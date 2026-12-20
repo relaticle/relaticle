@@ -66,6 +66,9 @@ final readonly class SequenceLinks
             }
 
             $links[$sequenceId] ??= $this->sequence($user, $sequenceId);
+            if (! in_array($row['automation'] ?? 'tasks', ['tasks', null], true)) {
+                $result['data'][$index]['review_url'] = $links[$sequenceId] === null ? null : $links[$sequenceId].'?tab=settings';
+            }
             $result['data'][$index]['url'] = $links[$sequenceId] === null || ! is_string($enrollmentId)
                 ? $links[$sequenceId]
                 : $links[$sequenceId].'?'.http_build_query(['enrollment' => $enrollmentId]);

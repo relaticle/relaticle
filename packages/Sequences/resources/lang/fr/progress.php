@@ -51,6 +51,8 @@ return [
     'rescheduled' => 'Échéance modifiée',
     'outcome_needed' => 'Tâche terminée. Résultat à préciser.',
     'review_needed' => 'En attente de vérification',
+    'automation_held' => 'E-mail retenu',
+    'released' => 'Détachée de la connexion qui l’a démarrée. Elle s’exécute maintenant sous le nom du responsable de l’inscription.',
     'reviewed' => 'Nouvelles valeurs approuvées',
     'reopened' => 'Tâche rouverte',
     'departed' => 'Un membre est parti. Rétablissez son accès ou réattribuez l’étape avant de reprendre.',

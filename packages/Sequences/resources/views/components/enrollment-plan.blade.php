@@ -44,7 +44,9 @@
         </p>
     @endif
     @if ($active->targets)
-        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __('sequences::editor.manual') }}</p>
+        @if (! array_any($active->steps, static fn (Step $step): bool => $step->isUnattended()))
+            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __('sequences::editor.manual') }}</p>
+        @endif
         @foreach ($active->steps as $step)
             @php($binding = 'rows.'.$selected.'.overrides.'.$step->id)
             <div wire:key="preview-{{ $selected }}-{{ $step->id }}">
@@ -53,9 +55,9 @@
                     <div class="relative flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-2 text-xs text-gray-600 dark:border-white/10 dark:bg-gray-900 dark:text-gray-300">
                         <x-filament::icon icon="lucide-clock-3" class="size-3.5" />
                         <label for="wait-{{ $step->id }}">{{ __('sequences::editor.wait') }}</label>
-                        <input data-wait id="wait-{{ $step->id }}" type="number" min="0" max="365" wire:model.live.change="{{ $binding }}.gap"
+                        <input data-wait id="wait-{{ $step->id }}" type="number" min="0" max="365" wire:model.live.change="{{ $binding }}.gap" @disabled($step->isUnattended())
                             class="h-7 w-12 rounded border-0 bg-transparent px-1 text-center text-xs font-medium tabular-nums hover:bg-gray-50 dark:hover:bg-white/5" />
-                        <select wire:model.live="{{ $binding }}.unit" aria-label="{{ __('sequences::editor.unit') }}"
+                        <select wire:model.live="{{ $binding }}.unit" @disabled($step->isUnattended()) aria-label="{{ __('sequences::editor.unit') }}"
                             class="h-7 rounded border-0 bg-transparent py-0 ps-1 pe-6 text-xs hover:bg-gray-50 dark:hover:bg-white/5">
                             @foreach (Step::UNITS as $unit)
                                 <option value="{{ $unit }}">{{ __('sequences::editor.'.$unit) }}</option>
@@ -69,7 +71,7 @@
                             <x-filament::icon :icon="Step::ICONS[$step->kind]" class="size-3.5" />
                         </span>
                         <h4 class="font-medium">{{ __('sequences::editor.step', ['number' => $loop->iteration]) }}</h4>
-                        <span class="me-auto text-gray-500 dark:text-gray-400">{{ __('sequences::editor.'.$step->kind.'_reminder') }}</span>
+                        <span class="me-auto text-gray-500 dark:text-gray-400">{{ $step->label() }}</span>
                         @isset($active->dates[$step->id])
                             <time class="text-xs text-gray-600 dark:text-gray-300" datetime="{{ $active->dates[$step->id]->toIso8601String() }}">
                                 @if ($loop->first)<span class="sr-only">{{ __('sequences::enroll.first') }}</span>@endif
@@ -80,10 +82,10 @@
                     <div class="px-4">
                         <label class="flex items-center gap-3 border-b border-gray-100 text-xs text-gray-500 dark:border-white/10 dark:text-gray-400">
                             {{ __('sequences::editor.title') }}
-                            <input data-words wire:model.live.blur="{{ $binding }}.title" maxlength="255"
+                            <input data-words wire:model.live.blur="{{ $binding }}.title" maxlength="255" @disabled($step->isUnattended())
                                 class="h-11 min-w-0 grow border-0 bg-transparent p-0 text-sm font-medium text-gray-950 focus:ring-0 focus:outline-none dark:text-white" />
                         </label>
-                        <textarea wire:model="{{ $binding }}.notes" rows="3" maxlength="10000" aria-label="{{ __('sequences::editor.notes') }}" placeholder="{{ __('sequences::editor.notes') }}"
+                        <textarea wire:model="{{ $binding }}.notes" rows="3" maxlength="10000" @disabled($step->isUnattended()) aria-label="{{ __('sequences::editor.notes') }}" placeholder="{{ __('sequences::editor.notes') }}"
                             class="block w-full resize-y border-0 bg-transparent px-0 py-3 text-sm placeholder:text-gray-400 focus:ring-0 focus:outline-none"></textarea>
                         @isset($active->rendered[$step->id])
                             @php($shown = $active->rendered[$step->id])

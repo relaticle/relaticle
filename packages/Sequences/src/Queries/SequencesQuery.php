@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
+use Relaticle\EmailIntegration\Data\AgentConnection;
 use Relaticle\Sequences\Data\PreparedStep;
 use Relaticle\Sequences\Data\SequenceOperation;
 use Relaticle\Sequences\Data\Step;
@@ -24,20 +25,30 @@ use Relaticle\Sequences\Models\SequenceVersion;
 
 final readonly class SequencesQuery
 {
-    public function __construct(private EnrollmentPreviewQuery $previews, private VariableValuesQuery $variables, private StageOptionsQuery $stages) {}
+    public function __construct(
+        private EnrollmentPreviewQuery $previews,
+        private VariableValuesQuery $variables,
+        private StageOptionsQuery $stages,
+        private AuthorityQuery $authority,
+    ) {}
 
     /**
      * @return array{data: list<array<string, mixed>>, total?: int, from?: int, page?: int, has_more?: bool}
      */
-    public function read(User $user, string $operation, mixed $data): array
+    public function read(User $user, string $operation, mixed $data, ?AgentConnection $connection = null): array
     {
         abort_unless($user->can('viewAny', Sequence::class), 403);
         $request = new SequenceOperation($operation);
         $input = $request->input($data);
 
         return match ($operation) {
-            SequenceOperation::LIST => $this->page($this->listed($user, $input), $input, fn (Sequence $row): array => $this->sequence($row)),
-            SequenceOperation::RUNS => $this->page($this->runs($user, $input), $input, fn (Enrollment $row): array => $this->run($user, $row)),
+            SequenceOperation::LIST => $this->page($this->listed($user, $input), $input, function (array $rows): array {
+                $states = $this->authority->states($rows);
+
+                return array_map(fn (Sequence $row): array => $this->sequence($row, automation: $states[$row->id]), $rows);
+            }),
+            SequenceOperation::RUNS => $this->page($this->runs($user, $input), $input,
+                fn (array $rows): array => array_map(fn (Enrollment $row): array => $this->run($user, $row), $rows)),
             SequenceOperation::GET => ['data' => [[
                 ...$this->sequence($this->find($user, (string) $input['sequence_id']), detail: true),
                 'variables' => array_values(array_map(static fn (Variable $variable): array => $variable->toArray(), $this->variables->catalog($user->currentWorkspace))),
@@ -46,7 +57,7 @@ final readonly class SequencesQuery
             ]]],
             SequenceOperation::PREVIEW => ['data' => $request->each(
                 is_array($input['records']) ? $input['records'] : [],
-                fn (array $row): array => $this->preview($user, $row),
+                fn (array $row): array => $this->preview($user, $row, $connection),
             )],
             default => throw new InvalidArgumentException("[{$operation}] is not a read."),
         };
@@ -59,8 +70,11 @@ final readonly class SequencesQuery
         return $this->sequences($user)->with('publishedVersion')->findOrFail($id);
     }
 
-    /** @return array<string, mixed> */
-    public function sequence(Sequence $sequence, bool $detail = false): array
+    /**
+     * @param  array{state: string, earlier: int}|null  $automation
+     * @return array<string, mixed>
+     */
+    public function sequence(Sequence $sequence, bool $detail = false, ?array $automation = null): array
     {
         return [
             'id' => $sequence->id,
@@ -70,11 +84,31 @@ final readonly class SequencesQuery
             'version_id' => $sequence->published_version_id,
             'version' => $sequence->publishedVersion?->ordinal,
             'unpublished_changes' => $sequence->hasUnpublishedChanges(),
+            ...$this->automation($automation ?? $this->authority->states([$sequence])[$sequence->id]),
             ...($detail ? [
                 'draft' => $sequence->draft->toArray(),
                 'published' => $sequence->publishedVersion?->definition->toArray(),
             ] : []),
         ];
+    }
+
+    /**
+     * @param  array{state: string, earlier: int}  $automation
+     * @return array{automation: string, automation_note: ?string}
+     */
+    private function automation(array $automation): array
+    {
+        ['state' => $state, 'earlier' => $earlier] = $automation;
+        $notes = array_filter([
+            match (true) {
+                in_array($state, ['tasks', 'earlier'], true) => null,
+                in_array($state, ['draft', 'inactive', 'active', 'off'], true) => (string) __("sequences::authority.agent_$state"),
+                default => (string) __('sequences::authority.agent_review'),
+            },
+            $earlier > 0 ? trans_choice('sequences::authority.agent_earlier', $earlier) : null,
+        ]);
+
+        return ['automation' => $state, 'automation_note' => $notes === [] ? null : implode(' ', $notes)];
     }
 
     /** @return array<string, mixed> */
@@ -85,6 +119,8 @@ final readonly class SequencesQuery
         $target = $row->target;
         $prepared = $row->prepared[$step->id] ?? null;
         $hold = $row->heldStep();
+        $automation = $row->automationHold();
+        $detail = $row->automationHoldText();
 
         return [
             'id' => $row->id,
@@ -107,6 +143,7 @@ final readonly class SequencesQuery
             'message' => isset($prepared['revision']) ? Arr::only($prepared, ['subject', 'body', 'prepared_at']) : null,
             'hold' => $hold instanceof PreparedStep ? ['changes' => $hold->changeTexts(), 'reasons' => $hold->reasonTexts()] : null,
             'match' => $this->match($row),
+            'automation_hold' => $automation === null ? null : ['reason' => $automation, 'detail' => $detail],
         ];
     }
 
@@ -127,7 +164,7 @@ final readonly class SequencesQuery
      * @param  array<string, mixed>  $row
      * @return array<string, mixed>
      */
-    public function preview(User $user, array $row): array
+    public function preview(User $user, array $row, ?AgentConnection $connection = null): array
     {
         $sequence = $this->find($user, (string) $row['sequence_id']);
         $version = $sequence->publishedVersion;
@@ -137,7 +174,7 @@ final readonly class SequencesQuery
         }
 
         $input = SequenceOperation::enrollment($row);
-        $preview = $this->previews->preview($user, $version, $input);
+        $preview = $this->previews->preview($user, $version, $input, $connection);
         $target = $preview->target;
         $record = array_filter([
             ...$row,
@@ -224,7 +261,7 @@ final readonly class SequencesQuery
      *
      * @param  Builder<TModel>  $query
      * @param  array<string, mixed>  $input
-     * @param  callable(TModel): array<string, mixed>  $shape
+     * @param  callable(array<int, TModel>): array<int, array<string, mixed>>  $shape
      * @return array{data: list<array<string, mixed>>, total: int, from: int, page: int, has_more: bool}
      */
     private function page(Builder $query, array $input, callable $shape): array
@@ -235,7 +272,7 @@ final readonly class SequencesQuery
         );
 
         return [
-            'data' => array_values(array_map($shape, $page->items())),
+            'data' => array_values($shape($page->items())),
             'total' => $page->total(),
             'from' => $page->firstItem() ?? 0,
             'page' => $page->currentPage(),

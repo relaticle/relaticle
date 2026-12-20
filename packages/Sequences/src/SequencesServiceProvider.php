@@ -12,6 +12,7 @@ use App\Filament\Resources\PeopleResource;
 use App\Filament\Resources\TaskResource;
 use App\Models\Membership;
 use App\Models\User;
+use App\Models\Workspace;
 use Filament\Support\Facades\FilamentView;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -23,6 +24,7 @@ use Livewire\Livewire;
 use Relaticle\EmailIntegration\Events\EmailStored;
 use Relaticle\EmailIntegration\Events\MeetingStored;
 use Relaticle\Sequences\Actions\PauseDepartedRuns;
+use Relaticle\Sequences\Actions\RevokeMemberApprovals;
 use Relaticle\Sequences\Console\Commands\RunDueSequencesCommand;
 use Relaticle\Sequences\Filament\Pages\EditSequence;
 use Relaticle\Sequences\Listeners\CaptureMeetingListener;
@@ -45,13 +47,16 @@ final class SequencesServiceProvider extends ServiceProvider
 
         Relation::morphMap(['sequence' => Sequence::class, 'sequence_enrollment' => Enrollment::class]);
         $this->loadRoutesFrom(__DIR__.'/../routes/api.php');
-        Event::listen(TeamMemberRemoved::class, static function (TeamMemberRemoved $event): void {
-            resolve(PauseDepartedRuns::class)->execute($event->team, $event->user->id);
-        });
-        Membership::deleted(static function (Membership $membership): void {
+        $departed = static function (Workspace $workspace, string $memberId): void {
+            $remover = auth()->user();
+            resolve(RevokeMemberApprovals::class)->execute($workspace, $memberId, $remover instanceof User ? $remover->id : null);
+            resolve(PauseDepartedRuns::class)->execute($workspace, $memberId);
+        };
+        Event::listen(TeamMemberRemoved::class, static fn (TeamMemberRemoved $event) => $departed($event->team, $event->user->id));
+        Membership::deleted(static function (Membership $membership) use ($departed): void {
             // Account deletion detaches from the user side without a TeamMemberRemoved event.
             if ($membership->pivotParent instanceof User) {
-                resolve(PauseDepartedRuns::class)->execute($membership->workspace()->firstOrFail(), $membership->user_id);
+                $departed($membership->workspace()->firstOrFail(), $membership->user_id);
             }
         });
         Event::listen(EmailStored::class, CaptureReplyListener::class);

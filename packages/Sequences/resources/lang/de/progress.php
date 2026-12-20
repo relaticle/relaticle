@@ -51,6 +51,8 @@ return [
     'rescheduled' => 'Fälligkeit geändert',
     'outcome_needed' => 'Aufgabe abgeschlossen. Ergebnis fehlt.',
     'review_needed' => 'Zur Prüfung angehalten',
+    'automation_held' => 'E-Mail angehalten',
+    'released' => 'Von der Verbindung gelöst, die ihn gestartet hat. Er läuft jetzt unter dem Namen der für die Aufnahme zuständigen Person.',
     'reviewed' => 'Neue Werte freigegeben',
     'reopened' => 'Aufgabe erneut geöffnet',
     'departed' => 'Ein Mitglied ist ausgetreten. Nimm es wieder auf oder weise den Schritt neu zu, bevor du fortfährst.',

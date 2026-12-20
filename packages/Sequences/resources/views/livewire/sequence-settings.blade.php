@@ -89,6 +89,9 @@
             <p>{{ $sequence->publishedVersion ? __('sequences::editor.published', ['number' => $sequence->publishedVersion->ordinal]) : __('sequences::editor.publish_first') }}</p>
             @include('sequences::components.status')
         </div>
-        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __('sequences::editor.manual') }}</p>
+        @if ($authority['state'] === 'tasks')
+            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __('sequences::editor.manual') }}</p>
+        @endif
     </div>
+    @include('sequences::components.authority')
 </div>

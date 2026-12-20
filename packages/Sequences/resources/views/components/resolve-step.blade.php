@@ -26,7 +26,7 @@
             <p class="wrap-anywhere font-medium">{{ implode(' · ', array_filter([$recipient, $address])) }}</p>
         @endif
         @if ($canAct)
-            <p class="wrap-anywhere">{{ $step->title }} · {{ __('sequences::progress.'.match (true) { $hold !== null => 'blocked_'.$hold, $needsOutcome => 'completed', $matchNeeded => 'match_needed', default => $state }) }}</p>
+            <p class="wrap-anywhere">{{ $step->title }} · {{ __('sequences::progress.'.match (true) { $hold !== null => 'blocked_'.$hold, $automation !== null => 'automation_held', $needsOutcome => 'completed', $matchNeeded => 'match_needed', default => $state }) }}</p>
         @endif
     @endunless
     @foreach ($pending as $task)
@@ -51,7 +51,9 @@
                 @endforeach
             @endif
             @if (in_array($state, ['waiting', 'open', 'paused']))
-                <x-filament::button type="button" size="sm" color="gray" data-reassign-step x-on:click="choose($event, 'reassigned')">{{ __('sequences::work.reassigned') }}</x-filament::button>
+                @unless ($step->isUnattended())
+                    <x-filament::button type="button" size="sm" color="gray" data-reassign-step x-on:click="choose($event, 'reassigned')">{{ __('sequences::work.reassigned') }}</x-filament::button>
+                @endunless
                 @if ($state === 'paused')
                     <x-filament::button type="button" size="sm" icon="lucide-play" data-resume-run x-on:click="choose($event, 'resumed')">{{ __('sequences::work.resumed') }}</x-filament::button>
                 @else

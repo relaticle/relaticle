@@ -20,11 +20,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Str;
+use Relaticle\Sequences\Data\AutomationHold;
 use Relaticle\Sequences\Data\Definition;
 use Relaticle\Sequences\Data\EnrollmentInput;
 use Relaticle\Sequences\Data\PreparedStep;
 use Relaticle\Sequences\Data\Step;
 use Relaticle\Sequences\Execution\Models\Run;
+use Relaticle\Sequences\Execution\Models\RunEvent;
 use Relaticle\Sequences\Models\Concerns\ScopedToWorkspace;
 
 /**
@@ -33,11 +35,13 @@ use Relaticle\Sequences\Models\Concerns\ScopedToWorkspace;
  * @property array<string, string|null> $protected_values
  * @property array<string, array{value: mixed, text: ?string}>|null $baselines
  * @property array<string, array<string, mixed>>|null $prepared
+ * @property int|null $personal_access_token_id
  */
 #[Table('sequence_enrollments')]
 #[Fillable([
     'workspace_id', 'sequence_id', 'run_id', 'source_type', 'source_id', 'target_type', 'target_id', 'recipient_id',
     'owner_id', 'address', 'overrides', 'protected_values', 'ended_at', 'assignments', 'baselines', 'prepared',
+    'credential_user_id', 'oauth_client_id', 'personal_access_token_id',
 ])]
 final class Enrollment extends Model
 {
@@ -53,13 +57,17 @@ final class Enrollment extends Model
         ." when sequence_runs.state = 'failed' and exists (select 1 from sequence_run_events"
         ." where sequence_run_events.run_id = sequence_runs.id and sequence_run_events.reason = 'blocked'"
         ." and sequence_runs.expected_event = 'retry:' || sequence_run_events.id"
-        ." and split_part(sequence_run_events.event_key, ':', 2) in ('review', 'values')) then 'review_needed' else sequence_runs.state end";
+        ." and split_part(sequence_run_events.event_key, ':', 2) in ('review', 'values')) then 'review_needed'"
+        ." when sequence_runs.state = 'failed' and exists (select 1 from sequence_run_events"
+        ." where sequence_run_events.run_id = sequence_runs.id and sequence_run_events.reason = 'blocked'"
+        ." and sequence_runs.expected_event = 'retry:' || sequence_run_events.id"
+        ." and split_part(sequence_run_events.event_key, ':', 2) = '".AutomationHold::PREFIX."') then 'automation_held' else sequence_runs.state end";
 
     /** @return array<string, string> */
     protected function casts(): array
     {
         return ['address' => AsCanonicalEmail::class, 'overrides' => 'array', 'protected_values' => 'array', 'ended_at' => 'immutable_datetime', 'assignments' => 'array',
-            'baselines' => 'array', 'prepared' => 'array'];
+            'baselines' => 'array', 'prepared' => 'array', 'personal_access_token_id' => 'integer'];
     }
 
     /** @return HasMany<SequenceTask, $this> */
@@ -82,6 +90,9 @@ final class Enrollment extends Model
         }
         if ($this->heldStep() instanceof PreparedStep) {
             return 'review_needed';
+        }
+        if ($this->automationHold() !== null) {
+            return 'automation_held';
         }
 
         return $this->run->expected_event === "outcome:{$this->run->step_id}" ? 'outcome_needed' : $this->run->state;
@@ -108,16 +119,49 @@ final class Enrollment extends Model
 
     public function blockReason(): ?string
     {
+        return $this->blockEvent()?->blockReason();
+    }
+
+    public function automationHold(): ?string
+    {
+        return AutomationHold::reason($this->blockEvent());
+    }
+
+    public function automationHoldText(): ?string
+    {
+        $reason = $this->automationHold();
+        if ($reason === null) {
+            return null;
+        }
+        $published = Sequence::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $this->workspace_id)
+            ->whereKey($this->sequence_id)->value('published_version_id');
+
+        return AutomationHold::text($reason, $published !== $this->run->version_id);
+    }
+
+    public function releaseFromConnection(?string $actorId, string $source): void
+    {
+        if ($this->credential_user_id === null && $this->oauth_client_id === null && $this->personal_access_token_id === null) {
+            return;
+        }
+        $this->update(['credential_user_id' => null, 'oauth_client_id' => null, 'personal_access_token_id' => null]);
+        $this->run->events()->create([
+            'workspace_id' => $this->workspace_id, 'step_id' => $this->run->step_id, 'event_key' => 'released:'.Str::ulid(),
+            'actor_id' => $actorId, 'source' => $source, 'reason' => 'released', 'occurred_at' => now(),
+        ]);
+    }
+
+    private function blockEvent(): ?RunEvent
+    {
         $run = $this->run;
         if ($run->state !== 'failed') {
             return null;
         }
         $id = Str::after((string) $run->expected_event, 'retry:');
-        $event = $run->relationLoaded('events')
+
+        return $run->relationLoaded('events')
             ? $run->events->firstWhere('id', $id)
             : $run->events()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $this->workspace_id)->find($id);
-
-        return $event?->blockReason();
     }
 
     public function heldStep(): ?PreparedStep

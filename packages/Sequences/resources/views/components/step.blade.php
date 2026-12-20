@@ -2,7 +2,7 @@
 
 @php
     $label = __('sequences::editor.step', ['number' => $index + 1]);
-    $mode = __('sequences::editor.'.$step['kind'].'_reminder');
+    $mode = Step::describe($step['kind'], $step['mode'] ?? 'reminder');
 @endphp
 
 <div data-sequence-step="{{ $id }}" wire:key="step-{{ $id }}" wire:sort:item="{{ $id }}"

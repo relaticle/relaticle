@@ -52,6 +52,14 @@ use App\Mcp\Tools\People\GetPeopleTool;
 use App\Mcp\Tools\People\ListPeopleTool;
 use App\Mcp\Tools\People\UpdatePeopleTool;
 use App\Mcp\Tools\SearchTool;
+use App\Mcp\Tools\Sequences\EnrollRecordsTool;
+use App\Mcp\Tools\Sequences\GetSequenceTool;
+use App\Mcp\Tools\Sequences\ListSequenceRunsTool;
+use App\Mcp\Tools\Sequences\ListSequencesTool;
+use App\Mcp\Tools\Sequences\PreviewEnrollmentTool;
+use App\Mcp\Tools\Sequences\PublishSequenceTool;
+use App\Mcp\Tools\Sequences\SaveSequenceTool;
+use App\Mcp\Tools\Sequences\UpdateSequenceRunTool;
 use App\Mcp\Tools\Task\AttachTaskToEntitiesTool;
 use App\Mcp\Tools\Task\CreateTaskTool;
 use App\Mcp\Tools\Task\DeleteTaskTool;
@@ -146,6 +154,14 @@ $toolContracts = [
     CancelEmailTool::class => ['title' => 'Cancel Email', 'name' => 'cancel-email-tool', 'annotations' => $deleteAnnotations],
     RescheduleEmailTool::class => ['title' => 'Reschedule Email', 'name' => 'reschedule-email-tool', 'annotations' => $updateAnnotations],
     RetryEmailTool::class => ['title' => 'Retry Email', 'name' => 'retry-email-tool', 'annotations' => $sendAnnotations],
+    ListSequencesTool::class => ['title' => 'List Sequences', 'name' => 'list-sequences-tool', 'annotations' => $readAnnotations],
+    GetSequenceTool::class => ['title' => 'Get Sequence', 'name' => 'get-sequence-tool', 'annotations' => $readAnnotations],
+    SaveSequenceTool::class => ['title' => 'Save Sequence', 'name' => 'save-sequence-tool', 'annotations' => $deleteAnnotations],
+    PublishSequenceTool::class => ['title' => 'Publish Sequence', 'name' => 'publish-sequence-tool', 'annotations' => $attachAnnotations],
+    PreviewEnrollmentTool::class => ['title' => 'Preview Sequence Enrollment', 'name' => 'preview-enrollment-tool', 'annotations' => $readAnnotations],
+    EnrollRecordsTool::class => ['title' => 'Enroll Records in Sequence', 'name' => 'enroll-records-tool', 'annotations' => $attachTaskAnnotations],
+    ListSequenceRunsTool::class => ['title' => 'List Sequence Runs', 'name' => 'list-sequence-runs-tool', 'annotations' => $readAnnotations],
+    UpdateSequenceRunTool::class => ['title' => 'Update Sequence Run', 'name' => 'update-sequence-run-tool', 'annotations' => $updateTaskAnnotations],
 ];
 
 mutates(...array_merge(
@@ -169,7 +185,7 @@ it('publishes the exact explicit title and stable technical name for every regis
     $registeredTools = new ReflectionClass(RelaticleServer::class)
         ->getDefaultProperties()['tools'];
 
-    expect($registeredTools)->toBeArray()->toHaveCount(50);
+    expect($registeredTools)->toBeArray()->toHaveCount(58);
     expect($registeredTools)->toEqualCanonicalizing(array_keys($toolContracts));
 
     foreach ($registeredTools as $toolClass) {
@@ -191,7 +207,7 @@ it('declares an output schema on every registered tool', function (): void {
     $tools = new ReflectionClass(RelaticleServer::class)
         ->getDefaultProperties()['tools'];
 
-    expect($tools)->toBeArray()->toHaveCount(50);
+    expect($tools)->toBeArray()->toHaveCount(58);
 
     foreach ($tools as $toolClass) {
         $definition = resolve($toolClass)->toArray();

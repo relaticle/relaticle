@@ -112,7 +112,7 @@ final class StepControls extends Component
 
         return view('sequences::components.resolve-step', [
             'sequence' => $sequence, 'step' => $step, 'state' => $row->run->state, 'zone' => $definition->timezone,
-            'needsOutcome' => $row->progressState() === 'outcome_needed', 'matchNeeded' => $row->pendingSignal() !== null, 'hold' => in_array($hold, Enrollment::HOLDS, true) ? $hold : null,
+            'needsOutcome' => $row->progressState() === 'outcome_needed', 'matchNeeded' => $row->pendingSignal() !== null, 'hold' => in_array($hold, Enrollment::HOLDS, true) ? $hold : null, 'automation' => $row->automationHold(),
             'recipient' => $this->progress ? null : $previews->recipientLabel($actor, $row), 'address' => $row->address,
             'url' => $editable ? EditSequence::getUrl(['sequenceId' => $sequence->id, 'enrollment' => $row->id]) : null,
             'members' => User::query()->memberOf($actor->currentWorkspace)->orderBy('name')->pluck('name', 'id'),

@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace Relaticle\Sequences\Actions;
 
+use App\Enums\CreationSource;
 use App\Models\Task;
 use App\Models\User;
+use App\Support\CurrentSource;
 use Illuminate\Support\Facades\DB;
+use Relaticle\Sequences\Data\AutomationHold;
 use Relaticle\Sequences\Execution\Actions\AdvanceRun;
 use Relaticle\Sequences\Models\Enrollment;
 
@@ -28,6 +31,10 @@ final readonly class RetryReminder
             }
 
             $run = $row->run()->lockForUpdate()->firstOrFail();
+            $row->setRelation('run', $run);
+            if (CurrentSource::get() === CreationSource::WEB && $run->expected_event === $eventKey && in_array($row->automationHold(), AutomationHold::CONNECTION, true)) {
+                $row->releaseFromConnection($actor->id, CreationSource::WEB->value);
+            }
             $now = now();
             $this->advance->execute($run, $stepId, $eventKey, 'retried', $now, $now);
         });

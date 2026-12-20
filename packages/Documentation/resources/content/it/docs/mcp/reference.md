@@ -4,7 +4,7 @@ description: Ogni tool del server MCP di Relaticle, il linguaggio dei filtri dei
 order: 7
 updated: "2026-12-19"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
-source: 536eb7325977
+source: 43d53d79c917
 ---
 
 Il server MCP di Relaticle offre {{ fact:mcp.tool_count }} tool per i record, le sequenze di follow-up, le email e i file di uno spazio di lavoro. I tool di elenco per aziende, persone, opportunità, attività e note restituiscono fino a 25 record per pagina e accettano un `filter` JSON con un massimo di 20 condizioni.
@@ -49,7 +49,7 @@ Il server fornisce {{ fact:mcp.tool_count }} tool. Coprono il contesto dell'acco
 
 ### Sequenze
 
-Una sequenza è un elenco ordinato di promemoria manuali: un'email, una chiamata o un'attività, ciascuno preceduto da un'attesa. Ogni passaggio diventa un'attività per un membro dello spazio di lavoro, e il server non invia mai un'email. La lettura richiede l'accesso in lettura. L'iscrizione richiede anche la creazione, la pubblicazione o l'aggiornamento di un'iscrizione richiede l'aggiornamento, e il salvataggio di una bozza richiede tutti e tre.
+Una sequenza è un elenco ordinato di promemoria manuali: un'email, una chiamata o un'attività, ciascuno preceduto da un'attesa. Un passaggio diventa un'attività per un membro dello spazio di lavoro, a meno che un passaggio email sia impostato per essere eseguito senza una persona. Il server non invia mai un'email. La lettura richiede l'accesso in lettura. L'iscrizione richiede anche la creazione, la pubblicazione o l'aggiornamento di un'iscrizione richiede l'aggiornamento, e il salvataggio di una bozza richiede tutti e tre.
 
 {{ fact:mcp.tools.sequences }}
 
@@ -62,6 +62,8 @@ Per iscrivere un record, chiama `preview-enrollment-tool` e passa ogni `record` 
 Un passaggio email può avere `subject` e `body`. Scrivi una variabile come `{{recipient.first_name}}`, oppure `{{recipient.first_name|there}}` per usare un testo alternativo quando il valore è vuoto. `get-sequence-tool` elenca tutte le variabili dell’area di lavoro in `variables`. `preview-enrollment-tool` restituisce il testo compilato per ogni record in `messages`. I valori vengono compilati di nuovo quando un passaggio è in scadenza. Un numero, una data o una scelta mostrati nell’anteprima sono protetti: se cambiano dopo l’iscrizione, l’esecuzione segnala `review_needed` con un `hold`, e il responsabile verifica il nuovo valore nell’app.
 
 Una sequenza può terminare un’esecuzione da sola. `save-sequence-tool` accetta `exit_on_meeting` ed `exit_stages`, e `get-sequence-tool` elenca le fasi disponibili in `exit_stage_options`. Una risposta a un’email che il responsabile ha collegato all’esecuzione la termina sempre. Un’esecuzione terminata così segnala `replied`, `meeting_booked` o `stage_reached`. Se una risposta o una riunione può appartenere a più esecuzioni, o la risposta è automatica, l’esecuzione segnala `match_needed` con un `match`, e il responsabile la conferma nell’app.
+
+Un passaggio email può essere impostato per essere eseguito senza una persona. Assegnagli il `mode` `draft`, che prepara l’email perché il mittente la verifichi, o `automatic`, che la invia. Nessuno strumento può consentirlo. Dopo la pubblicazione, un proprietario o un amministratore verifica e attiva la versione nell’app, e ogni responsabile di un’iscrizione vi consente la propria casella. Finché la versione non è attiva, `save-sequence-tool`, `publish-sequence-tool` e `get-sequence-tool` restituiscono `automation`, una `automation_note` e una `review_url` da dare all’utente. Iscrivere un record a una versione di questo tipo, o riprenderne l’esecuzione, richiede una connessione con accesso all’invio di email, e l’esecuzione resta legata a quella connessione. Una connessione può fare entrambe le cose solo quando il suo utente è il responsabile dell’iscrizione, e un passaggio di questo tipo non può essere riassegnato. Quando la versione pubblicata crea solo attività mentre una versione precedente resta attivata per record in corso, `automation` vale `earlier`. L’invio e la preparazione di bozze da una sequenza non sono ancora disponibili. Un passaggio di questo tipo in scadenza viene trattenuto, l’esecuzione segnala `automation_held` con un `automation_hold`, e non viene inviato nulla.
 
 ### Email
 

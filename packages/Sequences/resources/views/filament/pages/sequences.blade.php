@@ -156,6 +156,19 @@
         </div>
     </div>
 
+    @if ($ownConsents)
+        <ul data-own-consents class="divide-y divide-gray-100 border-b border-gray-200 px-4 text-sm lg:px-6 dark:divide-white/10 dark:border-white/10">
+            @foreach ($ownConsents as $consent)
+                <li wire:key="own-consent-{{ $consent['id'] }}" class="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
+                    <span class="min-w-0 flex-1 basis-56 wrap-anywhere">{{ __('sequences::authority.own_consent', ['name' => $consent['name']]) }}</span>
+                    <x-filament::button size="sm" color="gray" data-revoke-own-consent wire:click="revokeConsent('{{ $consent['id'] }}')" wire:loading.attr="disabled">
+                        {{ __('sequences::authority.revoke_consent') }}
+                    </x-filament::button>
+                </li>
+            @endforeach
+        </ul>
+    @endif
+
     @if ($sequences->isEmpty())
         <div class="flex flex-col items-center gap-2 px-4 py-24 text-center text-sm text-gray-500 dark:text-gray-400" role="status">
             <x-filament::icon icon="lucide-send-horizontal" class="mb-2 size-6" />
@@ -213,7 +226,7 @@
                         @foreach (array_slice($steps, 0, 5) ?: [null] as $step)
                             @unless ($loop->first)<span class="h-px w-3 bg-gray-300 dark:bg-white/20"></span>@endunless
                             <span class="grid size-7 place-items-center rounded-lg bg-primary-50 text-primary-700 ring-1 ring-primary-200 ring-inset dark:bg-primary-500/15 dark:text-primary-300 dark:ring-primary-400/20"
-                                @if ($step) data-preview-kind="{{ $step->kind }}" aria-label="{{ __('sequences::editor.'.$step->kind.'_reminder') }}" role="img" @endif>
+                                @if ($step) data-preview-kind="{{ $step->kind }}" aria-label="{{ $step->label() }}" role="img" @endif>
                                 <x-filament::icon :icon="$step ? Step::ICONS[$step->kind] : 'lucide-send-horizontal'" class="size-3.5" />
                             </span>
                         @endforeach

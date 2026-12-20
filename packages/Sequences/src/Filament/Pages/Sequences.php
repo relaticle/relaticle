@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\Sequences\Filament\Pages;
 
+use App\Enums\WorkspaceCapability;
 use App\Models\User;
 use App\Support\LikePattern;
 use BackedEnum;
@@ -15,7 +16,9 @@ use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\WithPagination;
+use Relaticle\Sequences\Actions\RevokeApproval;
 use Relaticle\Sequences\Actions\SaveSequence;
+use Relaticle\Sequences\Models\MailboxConsent;
 use Relaticle\Sequences\Models\Sequence;
 
 final class Sequences extends Page
@@ -138,6 +141,11 @@ final class Sequences extends Page
         Notification::make()->success()->title(__('sequences::sequences.saved'))->send();
     }
 
+    public function revokeConsent(string $consentId, RevokeApproval $revoke): void
+    {
+        $revoke->execute($this->user(), MailboxConsent::query()->findOrFail($consentId));
+    }
+
     private function editorUrl(Sequence $sequence): string
     {
         return EditSequence::getUrl(array_filter([
@@ -184,7 +192,22 @@ final class Sequences extends Page
                 ->orderBy('name')->get(['id', 'name', 'profile_photo_path'])->keyBy('id'),
             'column' => $column,
             'order' => $order,
+            'ownConsents' => $this->ownConsents(),
         ];
+    }
+
+    /** @return list<array{id: string, name: string}> */
+    private function ownConsents(): array
+    {
+        $user = $this->user();
+        if ($user->hasWorkspaceCapability($user->currentWorkspace?->getKey(), WorkspaceCapability::RecordsUpdate)) {
+            return [];
+        }
+        $consents = MailboxConsent::query()->where('user_id', $user->id)->whereNull('revoked_at')->orderBy('id')->pluck('sequence_id', 'id');
+        $names = $consents->isEmpty() ? $consents : Sequence::query()->whereKey($consents->values()->all())->pluck('name', 'id');
+
+        return array_values($consents->filter(static fn (string $sequenceId): bool => $names->has($sequenceId))
+            ->map(static fn (string $sequenceId, string $id): array => ['id' => $id, 'name' => (string) $names->get($sequenceId)])->all());
     }
 
     private function user(): User

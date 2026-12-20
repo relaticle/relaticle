@@ -10,6 +10,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
+use Relaticle\EmailIntegration\Data\AgentConnection;
 use Relaticle\Sequences\Data\SequenceOperation;
 use Relaticle\Sequences\Data\StepOutcome;
 use Relaticle\Sequences\Models\Enrollment;
@@ -36,7 +37,7 @@ final readonly class HandleSequence
     /**
      * @return array{data: list<array<string, mixed>>}
      */
-    public function execute(User $user, string $operation, mixed $data): array
+    public function execute(User $user, string $operation, mixed $data, ?AgentConnection $connection = null): array
     {
         abort_unless($user->can('viewAny', Sequence::class), 403);
         $request = new SequenceOperation($operation);
@@ -46,8 +47,8 @@ final readonly class HandleSequence
         return ['data' => $request->each(is_array($records) ? $records : [], fn (array $row): array => match ($operation) {
             SequenceOperation::SAVE => $this->saved($user, $row),
             SequenceOperation::PUBLISH => $this->published($user, $row),
-            SequenceOperation::ENROLL => $this->enrolled($user, $row),
-            default => $this->changed($user, $row),
+            SequenceOperation::ENROLL => $this->enrolled($user, $row, $connection),
+            default => $this->changed($user, $row, $connection),
         })];
     }
 
@@ -95,13 +96,13 @@ final readonly class HandleSequence
      * @param  array<string, mixed>  $row
      * @return array<string, mixed>
      */
-    private function enrolled(User $user, array $row): array
+    private function enrolled(User $user, array $row, ?AgentConnection $connection): array
     {
         $version = SequenceVersion::query()->withoutGlobalScope(WorkspaceScope::class)
             ->where('workspace_id', $user->currentWorkspace->getKey())
             ->where('sequence_id', $row['sequence_id'])
             ->findOrFail((string) $row['version_id']);
-        $result = $this->enroll->execute($user, $version, SequenceOperation::enrollment($row), (string) $row['request_id']);
+        $result = $this->enroll->execute($user, $version, SequenceOperation::enrollment($row), (string) $row['request_id'], $connection);
         $outcome = ['disposition' => $result->disposition, 'reason' => $result->reason, 'sequence_id' => $version->sequence_id];
 
         if ($result->enrollmentId === null) {
@@ -115,7 +116,7 @@ final readonly class HandleSequence
      * @param  array<string, mixed>  $row
      * @return array<string, mixed>
      */
-    private function changed(User $user, array $row): array
+    private function changed(User $user, array $row, ?AgentConnection $connection): array
     {
         $run = Enrollment::query()->visibleTo($user)->findOrFail((string) $row['enrollment_id']);
         $step = (string) $row['step_id'];
@@ -127,7 +128,7 @@ final readonly class HandleSequence
         match ($command) {
             'stopped' => $this->stop->execute($user, $run, (string) $row['reason'], $id),
             'paused' => $this->pause->execute($user, $run, $step, (string) $row['reason'], $id, $revision),
-            'resumed' => $this->resume->execute($user, $run, $step, $at ?? now(), $id, $revision),
+            'resumed' => $this->resume->execute($user, $run, $step, $at ?? now(), $id, $revision, $connection),
             'reassigned' => $this->reassign->execute($user, $run, $step, (string) $row['assignee_id'], $id, $revision),
             default => $this->resolve->execute($user, $run, $step, new StepOutcome($command, $at, $revision), $id),
         };

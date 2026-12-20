@@ -12,12 +12,14 @@ use App\Support\Database\AdvisoryLock;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
+use Relaticle\EmailIntegration\Data\AgentConnection;
 use Relaticle\Sequences\Data\EnrollmentInput;
 use Relaticle\Sequences\Data\EnrollmentResult;
 use Relaticle\Sequences\Execution\Actions\StartRun;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\Sequence;
 use Relaticle\Sequences\Models\SequenceVersion;
+use Relaticle\Sequences\Queries\AuthorityQuery;
 use Relaticle\Sequences\Queries\EnrollmentPreviewQuery;
 
 final readonly class EnrollRecord
@@ -29,7 +31,7 @@ final readonly class EnrollRecord
         private StartRun $start,
     ) {}
 
-    public function execute(User $user, SequenceVersion $version, EnrollmentInput $input, string $requestId): EnrollmentResult
+    public function execute(User $user, SequenceVersion $version, EnrollmentInput $input, string $requestId, ?AgentConnection $connection = null): EnrollmentResult
     {
         $workspace = $user->currentWorkspace;
         abort_unless($workspace && $user->can('viewAny', Sequence::class) && $user->can('create', Task::class), 403);
@@ -38,7 +40,7 @@ final readonly class EnrollRecord
         $key = ['workspace_id' => $workspace->id, 'actor_id' => $user->id, 'request_id' => $requestId];
         $intent = $input->intent($version->id);
 
-        return $this->requests->transactional('enroll-request:'.implode(':', $key), function () use ($user, $version, $input, $key, $intent): EnrollmentResult {
+        return $this->requests->transactional('enroll-request:'.implode(':', $key), function () use ($user, $version, $input, $key, $intent, $connection): EnrollmentResult {
             $previous = DB::table('sequence_enrollment_requests')->where($key)->first();
             if ($previous) {
                 $this->authorize($user);
@@ -52,7 +54,7 @@ final readonly class EnrollRecord
                 return new EnrollmentResult($previous->disposition, $previous->reason, $previous->enrollment_id);
             }
 
-            $result = $this->enrollments->execute($version, $input, fn (): EnrollmentResult => $this->enroll($user, $version, $input));
+            $result = $this->enrollments->execute($version, $input, fn (): EnrollmentResult => $this->enroll($user, $version, $input, $connection));
             DB::table('sequence_enrollment_requests')->insert([
                 ...$key, 'intent' => $intent, 'disposition' => $result->disposition, 'reason' => $result->reason,
                 'enrollment_id' => $result->enrollmentId, 'created_at' => now(),
@@ -69,10 +71,10 @@ final readonly class EnrollRecord
         abort_unless($actor && $actor->can('viewAny', Sequence::class) && $actor->can('create', Task::class), 403);
     }
 
-    private function enroll(User $user, SequenceVersion $version, EnrollmentInput $input): EnrollmentResult
+    private function enroll(User $user, SequenceVersion $version, EnrollmentInput $input, ?AgentConnection $connection): EnrollmentResult
     {
         $this->authorize($user);
-        $preview = $this->previews->preview($user, $version, $input);
+        $preview = $this->previews->preview($user, $version, $input, $connection);
         if ($preview->existingId) {
             $existing = Enrollment::query()->visibleTo($user)->findOrFail($preview->existingId);
 
@@ -103,6 +105,8 @@ final readonly class EnrollRecord
             'overrides' => $input->overrides,
             'protected_values' => $preview->protectedValues(),
             'baselines' => $preview->baselines ?: null,
+            ...($connection?->isCredential() === true && AuthorityQuery::isUnattended($version->definition)
+                ? ['credential_user_id' => $user->id, ...$connection->credential()] : []),
         ]);
 
         return new EnrollmentResult($preview->overlap ? 'pending' : 'started', $reason, $enrollment->id);

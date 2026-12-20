@@ -214,9 +214,9 @@ it('creates no work when a proposal is approved twice or after the approver lost
     expect(Sequence::count())->toBe(1)->and(PendingAction::findOrFail($second)->status)->not->toBe(PendingActionStatus::Approved);
 });
 
-it('answers each record of a batch on its own and never accepts automatic sending', function (string $surface): void {
+it('answers each record of a batch on its own and refuses a call or a task that runs without a person', function (string $surface, string $kind, string $mode): void {
     $this->withToken($this->user->createToken('Sequences', ['read', 'create', 'update'])->plainTextToken);
-    $records = [$this->draft, ['name' => 'Automatic', 'revision' => 0, 'steps' => [['kind' => 'email', 'title' => 'Send pricing', 'mode' => 'automatic']]]];
+    $records = [$this->draft, ['name' => 'Automatic', 'revision' => 0, 'steps' => [['kind' => $kind, 'title' => 'Discuss pricing', 'mode' => $mode]]]];
 
     $rows = $surface === 'rest'
         ? $this->postJson('/api/v1/sequences', ['records' => $records])->assertOk()->json('data')
@@ -229,7 +229,44 @@ it('answers each record of a batch on its own and never accepts automatic sendin
         ->and($rows[0]['id'])->toBe(Sequence::sole()->id)
         ->and($rows[0]['url'])->toContain('/sequences/')
         ->and($rows[1])->toHaveKey('error')->not->toHaveKey('id');
-})->with(['rest', 'mcp']);
+})->with(['rest', 'mcp'])->with([['call', 'automatic'], ['task', 'draft'], ['email', 'scheduled']]);
+
+it('saves and publishes a step that runs without a person on every surface and only points to the review in the app', function (string $surface): void {
+    if ($surface === 'chat') {
+        $this->actingAs($this->user);
+        Filament::setTenant($this->workspace);
+    }
+    $call = sequenceSurface($this, $this->user, $surface);
+    $card = [__('sequences::authority.card')];
+    $steps = [
+        ['kind' => 'email', 'title' => 'Send the offer', 'mode' => 'automatic', 'subject' => 'Your offer', 'body' => 'Hello'],
+        ['kind' => 'email', 'title' => 'Prepare the reminder', 'mode' => 'draft', 'subject' => 'A reminder', 'body' => 'Hello again', 'gap' => 2],
+        ['kind' => 'call', 'title' => 'Discuss the offer', 'gap' => 2],
+    ];
+
+    $saved = $call('SaveSequence', ['records' => [['name' => 'Automatic offer', 'revision' => 0, 'steps' => $steps]]], $card);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
+    $sequence = Sequence::sole();
+    $published = $call('PublishSequence', ['records' => [['sequence_id' => $sequence->id, 'revision' => 1, 'accept_starts' => true]]], $card);
+    $read = $call('GetSequence', ['sequence_id' => $sequence->id]);
+
+    $link = "/sequences/{$sequence->id}?tab=settings";
+    expect($read)->automation->toBe('inactive')
+        ->automation_note->toBe(__('sequences::authority.agent_inactive'))
+        ->review_url->toEndWith($link)
+        ->and(array_column($read['published']['steps'], 'mode'))->toBe(['automatic', 'draft', 'reminder']);
+    if ($surface !== 'chat') {
+        expect($saved)->automation->toBe('draft')->automation_note->toBe(__('sequences::authority.agent_draft'))->review_url->toEndWith($link)
+            ->and($published)->automation->toBe('inactive')->automation_note->toBe(__('sequences::authority.agent_inactive'))->review_url->toEndWith($link);
+    }
+    if ($surface === 'mcp') {
+        $tools = $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/list', 'params' => ['per_page' => 200]])->assertOk()->json('result.tools.*.name');
+        expect($tools)->toContain('publish-sequence-tool')
+            ->and(array_values(preg_grep('/activat|consent|revok|approv/', $tools)))->toBe([]);
+    }
+    expect(DB::table('sequence_plan_approvals')->count())->toBe(0)
+        ->and(DB::table('sequence_mailbox_consents')->count())->toBe(0);
+})->with(['rest', 'mcp', 'chat']);
 
 it('refuses a token without the ability and a sequence of another workspace', function (): void {
     $stranger = User::factory()->withWorkspace()->create();

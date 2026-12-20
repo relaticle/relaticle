@@ -80,13 +80,7 @@ trait ChecksTokenAbility
 
     protected function agentConnection(): AgentConnection
     {
-        $token = $this->currentToken();
-
-        return new AgentConnection(
-            $this->connectionName(),
-            $token instanceof PassportAccessToken ? ($token->oauth_client_id ?: null) : null,
-            $token instanceof PersonalAccessToken && $token->getKey() ? (int) $token->getKey() : null,
-        );
+        return AgentConnection::fromToken($this->currentToken(), $this->connectionName());
     }
 
     private function connectionName(): string

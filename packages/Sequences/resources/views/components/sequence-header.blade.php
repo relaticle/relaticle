@@ -77,7 +77,7 @@
                 <summary class="cursor-pointer font-medium wrap-anywhere">{{ $sequence->name }}</summary>
                 <p>{{ collect($sequence->draft->days)->map(fn (int $day): string => today()->isoWeekday($day)->isoFormat('ddd'))->join(', ') }} · {{ $sequence->draft->startsAt }} – {{ $sequence->draft->endsAt }} · {{ $sequence->draft->timezone }}</p>
                 @foreach ($sequence->draft->steps as $saved)
-                    <p class="mt-1 font-medium wrap-anywhere">{{ $loop->iteration }}. {{ __('sequences::editor.'.$saved->kind.'_reminder') }} · {{ $saved->title }}</p>
+                    <p class="mt-1 font-medium wrap-anywhere">{{ $loop->iteration }}. {{ $saved->label() }} · {{ $saved->title }}</p>
                     <p class="wrap-anywhere">{{ $saved->gap }} {{ __('sequences::editor.'.$saved->unit) }} · {{ $saved->assigneeId ? $members->get($saved->assigneeId, __('sequences::sequences.former_member')) : __('sequences::editor.owner') }} · {{ __('sequences::editor.'.$saved->policy) }}</p>
                     <p class="whitespace-pre-wrap wrap-anywhere">{{ $saved->notes }}</p>
                 @endforeach
@@ -92,7 +92,7 @@
             </div>
         </div>
     @endif
-    @foreach (collect($errors->messages())->except('revision')->flatten() as $message)
+    @foreach (collect($errors->messages())->except(['revision', 'authority'])->flatten() as $message)
         <p role="alert" class="px-4 py-1 text-danger-600 dark:text-danger-400">{{ $message }}</p>
     @endforeach
 </div>

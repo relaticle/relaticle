@@ -6,8 +6,6 @@ namespace Relaticle\Sequences\Queries;
 
 use App\Enums\CrmEntity;
 use App\Enums\CustomAttributes\PeopleField;
-use App\Enums\WorkspaceCapability;
-use App\Enums\WorkspaceRole;
 use App\Models\Company;
 use App\Models\CustomAttributeValue;
 use App\Models\Note;
@@ -25,6 +23,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Validation\ValidationException;
 use Relaticle\CustomAttributes\Models\Scopes\TenantScope;
+use Relaticle\EmailIntegration\Data\AgentConnection;
 use Relaticle\Sequences\Data\Definition;
 use Relaticle\Sequences\Data\EnrollmentInput;
 use Relaticle\Sequences\Data\EnrollmentPreview;
@@ -38,11 +37,11 @@ use Relaticle\Sequences\Timing\StepSchedule;
 
 final readonly class EnrollmentPreviewQuery
 {
-    public function __construct(private StepSchedule $schedule, private VariableValuesQuery $values) {}
+    public function __construct(private StepSchedule $schedule, private VariableValuesQuery $values, private MembersQuery $members, private AuthorityQuery $authority) {}
 
-    public function preview(User $user, SequenceVersion $version, EnrollmentInput $input): EnrollmentPreview
+    public function preview(User $user, SequenceVersion $version, EnrollmentInput $input, ?AgentConnection $connection = null): EnrollmentPreview
     {
-        return $this->previewMany($user, $version, [$input->sourceId => $input])[$input->sourceId];
+        return $this->previewMany($user, $version, [$input->sourceId => $input], $connection)[$input->sourceId];
     }
 
     public function matchesAudience(User $user, Enrollment $enrollment): bool
@@ -70,23 +69,15 @@ final readonly class EnrollmentPreviewQuery
     {
         $workspace = $user->currentWorkspace;
         abort_unless($workspace && $user->can('create', Task::class), 403);
-        $members = $workspace->users()->get()->push($workspace->owner()->firstOrFail())->sortBy('name')->keyBy('id');
-        $owners = $members->filter(static function (User $member) use ($workspace): bool {
-            $capabilities = $workspace->user_id === $member->id
-                ? WorkspaceCapability::forOwner()
-                : WorkspaceRole::tryFrom((string) $member->membership->role)?->capabilities() ?? [];
 
-            return $member->hasVerifiedEmail() && in_array(WorkspaceCapability::RecordsCreate, $capabilities, true);
-        });
-
-        return [$members, $owners];
+        return $this->members->of($workspace);
     }
 
     /**
      * @param  array<string, EnrollmentInput>  $inputs
      * @return array<string, EnrollmentPreview>
      */
-    public function previewMany(User $user, SequenceVersion $version, array $inputs): array
+    public function previewMany(User $user, SequenceVersion $version, array $inputs, ?AgentConnection $connection = null): array
     {
         $workspace = $user->currentWorkspace;
         abort_unless($workspace && $user->can('viewAny', Sequence::class) && $user->can('create', Task::class), 403);
@@ -120,12 +111,15 @@ final readonly class EnrollmentPreviewQuery
         $records = array_merge($sources, ...array_values($choices), ...array_values($options));
         [$labels, $addresses] = $this->recordDetails($user, $records);
         $anchor = now()->startOfSecond();
+        $refusals = $this->authority->startRefusals($user, $version, array_keys($owners->all()), $connection);
         $previews = [];
         foreach ($inputs as $key => $input) {
             $target = $targets[$key];
             $people = $options[$target?->getKey()] ?? [];
+            $owner = $owners->get($input->ownerId ?? $user->id);
+            $refused = array_map(static fn (string $reason): string => __("sequences::authority.$reason"), $refusals[$owner->id ?? ''] ?? []);
             $previews[$key] = $this->row($user, $input, $sources[$key] ?? null, $choices[$key], $target, $people, $labels, $addresses,
-                $owners->get($input->ownerId ?? $user->id), $definition, $anchor->setTimestamp($input->previewAt ?? $anchor->timestamp), $issues, $outreach);
+                $owner, $definition, $anchor->setTimestamp($input->previewAt ?? $anchor->timestamp), [...$issues, ...$refused], $outreach);
         }
 
         return $this->withHistory($version, $inputs, $previews);
@@ -463,9 +457,9 @@ final readonly class EnrollmentPreviewQuery
         try {
             $steps = $input->steps($definition);
             $dates = $this->schedule->forecast($anchor, $steps, $definition);
-        } catch (ValidationException) {
+        } catch (ValidationException $error) {
             $steps = $definition->steps;
-            $issues[] = __('sequences::enroll.invalid');
+            $issues[] = $error->errors()['unattended'][0] ?? __('sequences::enroll.invalid');
         }
         [$rendered, $baselines, $missing] = $target && $owner instanceof User
             ? $this->personalized($user, new VariableContext($target, $recipient, $address, $owner, $definition->timezone, $dates), $steps)

@@ -5,15 +5,21 @@ declare(strict_types=1);
 namespace Relaticle\Sequences\Actions;
 
 use App\Actions\Task\UpdateTask;
+use App\Enums\CreationSource;
 use App\Enums\CustomAttributes\TaskField;
 use App\Models\Task;
 use App\Models\User;
+use App\Support\CurrentSource;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Relaticle\CustomAttributes\Enums\OptionCategory;
+use Relaticle\EmailIntegration\Data\AgentConnection;
+use Relaticle\EmailIntegration\EmailIntegrationServiceProvider;
+use Relaticle\Sequences\Data\Definition;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\SequenceTask;
+use Relaticle\Sequences\Queries\AuthorityQuery;
 use Relaticle\Sequences\Timing\StepSchedule;
 
 final readonly class ResumeRun
@@ -23,19 +29,22 @@ final readonly class ResumeRun
         private UpdateTask $update,
         private StepSchedule $schedule,
         private ReconcileTask $reconcile,
+        private AuthorityQuery $authority,
     ) {}
 
-    public function execute(User $user, Enrollment $enrollment, string $stepId, ?CarbonImmutable $date, string $requestId, ?int $revision = null): void
+    public function execute(User $user, Enrollment $enrollment, string $stepId, ?CarbonImmutable $date, string $requestId, ?int $revision = null, ?AgentConnection $connection = null): void
     {
         $date = $date?->utc();
-        DB::transaction(function () use ($user, $enrollment, $stepId, $date, $requestId, $revision): void {
+        DB::transaction(function () use ($user, $enrollment, $stepId, $date, $requestId, $revision, $connection): void {
             $restored = false;
-            $this->change->execute($user, $enrollment, $stepId, $requestId, 'resumed', function (Enrollment $row, User $actor) use ($date, $stepId, &$restored): void {
+            $this->change->execute($user, $enrollment, $stepId, $requestId, 'resumed', function (Enrollment $row, User $actor) use ($date, $stepId, $connection, &$restored): void {
                 if ($row->run->state !== 'paused') {
                     throw ValidationException::withMessages(['stale' => __('sequences::work.stale')]);
                 }
+                $definition = $row->definition();
+                $this->bind($row, $actor, $connection, $definition);
                 if ($row->pendingSignal() !== null) {
-                    $this->restore($row, $stepId);
+                    $this->restore($row, $stepId, $definition);
                     $restored = true;
 
                     return;
@@ -43,7 +52,7 @@ final readonly class ResumeRun
                 if (! $date instanceof CarbonImmutable) {
                     throw ValidationException::withMessages(['date' => __('sequences::work.invalid')]);
                 }
-                $this->reopen($row, $actor, $stepId, $date);
+                $this->reopen($row, $actor, $stepId, $date, $definition);
             }, $revision, $date?->toDateTimeString());
             if ($restored) {
                 $this->catchUp($user, $enrollment, $stepId);
@@ -51,14 +60,38 @@ final readonly class ResumeRun
         });
     }
 
-    private function restore(Enrollment $row, string $stepId): void
+    private function bind(Enrollment $row, User $actor, ?AgentConnection $connection, Definition $definition): void
+    {
+        if ($connection?->isCredential() !== true) {
+            if (CurrentSource::get() === CreationSource::WEB && $row->owner_id === $actor->id) {
+                $row->releaseFromConnection($actor->id, CreationSource::WEB->value);
+            }
+
+            return;
+        }
+        if (! AuthorityQuery::isUnattended($definition)) {
+            return;
+        }
+        if ($row->owner_id !== $actor->id) {
+            throw ValidationException::withMessages(['connection' => __('sequences::authority.start_owner')]);
+        }
+        if (! EmailIntegrationServiceProvider::enabled()) {
+            throw ValidationException::withMessages(['connection' => __('sequences::authority.integration')]);
+        }
+        if ($this->authority->callerRefusal($row->workspace_id, $actor, $connection) !== null) {
+            throw ValidationException::withMessages(['connection' => __('sequences::authority.start_grant')]);
+        }
+        $row->update(['credential_user_id' => $actor->id, ...$connection->credential()]);
+    }
+
+    private function restore(Enrollment $row, string $stepId, Definition $definition): void
     {
         $run = $row->run;
         $run->restore();
         if ($run->state !== 'open' || $run->expected_event !== "resolve:$stepId") {
             return;
         }
-        $steps = $row->remaining($row->definition());
+        $steps = $row->remaining($definition);
         $run->transition('open', $row->expiryAt($steps[0], $steps[1] ?? null), $run->expected_event);
     }
 
@@ -71,9 +104,8 @@ final readonly class ResumeRun
         }
     }
 
-    private function reopen(Enrollment $row, User $actor, string $stepId, CarbonImmutable $date): void
+    private function reopen(Enrollment $row, User $actor, string $stepId, CarbonImmutable $date, Definition $definition): void
     {
-        $definition = $row->definition();
         $steps = $row->remaining($definition);
         $row->run->reschedule($this->schedule->rescheduled($date, $steps, $definition));
         $link = $row->reminders()->whereNull('closed_at')->where('step_id', $stepId)->lockForUpdate()->first();

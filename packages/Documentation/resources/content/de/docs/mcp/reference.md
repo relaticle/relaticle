@@ -4,7 +4,7 @@ description: Alle Tools des MCP-Servers von Relaticle, die Filtersprache seiner 
 order: 7
 updated: "2026-12-19"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
-source: 536eb7325977
+source: 43d53d79c917
 ---
 
 Der MCP-Server von Relaticle bietet {{ fact:mcp.tool_count }} Tools für die Einträge, Follow-up-Sequenzen, E-Mails und Dateien eines Arbeitsbereichs. Die Listen-Tools für Unternehmen, Personen, Verkaufschancen, Aufgaben und Notizen liefern bis zu 25 Einträge pro Seite und nehmen einen JSON-`filter` mit bis zu 20 Bedingungen an.
@@ -49,7 +49,7 @@ Der Server stellt {{ fact:mcp.tool_count }} Tools bereit. Sie decken Kontokontex
 
 ### Sequenzen
 
-Eine Sequenz ist eine geordnete Liste manueller Erinnerungen: eine E-Mail, ein Anruf oder eine Aufgabe, jeweils mit einer Wartezeit davor. Jeder Schritt wird zu einer Aufgabe für ein Mitglied des Arbeitsbereichs, und der Server sendet nie eine E-Mail. Das Lesen erfordert Lesezugriff. Das Aufnehmen erfordert zusätzlich die Berechtigung zum Erstellen, das Veröffentlichen oder das Aktualisieren einer Aufnahme die Berechtigung zum Aktualisieren, und das Speichern eines Entwurfs alle drei.
+Eine Sequenz ist eine geordnete Liste manueller Erinnerungen: eine E-Mail, ein Anruf oder eine Aufgabe, jeweils mit einer Wartezeit davor. Ein Schritt wird zu einer Aufgabe für ein Mitglied des Arbeitsbereichs, es sei denn, ein E-Mail-Schritt soll ohne Person laufen. Der Server sendet nie eine E-Mail. Das Lesen erfordert Lesezugriff. Das Aufnehmen erfordert zusätzlich die Berechtigung zum Erstellen, das Veröffentlichen oder das Aktualisieren einer Aufnahme die Berechtigung zum Aktualisieren, und das Speichern eines Entwurfs alle drei.
 
 {{ fact:mcp.tools.sequences }}
 
@@ -62,6 +62,8 @@ Um einen Eintrag aufzunehmen, rufen Sie `preview-enrollment-tool` auf und überg
 Ein E-Mail-Schritt kann `subject` und `body` enthalten. Schreiben Sie eine Variable als `{{recipient.first_name}}` oder als `{{recipient.first_name|there}}`, um einen Ersatztext zu verwenden, wenn der Wert leer ist. `get-sequence-tool` listet alle Variablen des Arbeitsbereichs unter `variables` auf. `preview-enrollment-tool` gibt den für jeden Datensatz ausgefüllten Text unter `messages` zurück. Die Werte werden erneut ausgefüllt, wenn ein Schritt fällig ist. Eine Zahl, ein Datum oder eine Auswahl aus der Vorschau ist geschützt: Ändert sich der Wert nach der Aufnahme, meldet der Lauf `review_needed` mit einem `hold`, und die zuständige Person prüft den neuen Wert in der App.
 
 Eine Sequenz kann einen Lauf selbst beenden. `save-sequence-tool` nimmt `exit_on_meeting` und `exit_stages` entgegen, und `get-sequence-tool` listet die wählbaren Phasen unter `exit_stage_options` auf. Eine Antwort auf eine E-Mail, die die zuständige Person mit dem Lauf verknüpft hat, beendet ihn immer. Ein so beendeter Lauf meldet `replied`, `meeting_booked` oder `stage_reached`. Kann eine Antwort oder ein Meeting zu mehr als einem Lauf gehören, oder ist die Antwort automatisch, meldet der Lauf `match_needed` mit einem `match`, und die zuständige Person bestätigt ihn in der App.
+
+Ein E-Mail-Schritt kann so eingestellt werden, dass er ohne Person läuft. Geben Sie ihm den `mode` `draft`, der die E-Mail für den Absender zur Prüfung vorbereitet, oder `automatic`, der sie sendet. Kein Tool kann das erlauben. Nach der Veröffentlichung prüft und aktiviert ein Inhaber oder Admin die Version in der App, und jede für eine Aufnahme zuständige Person erlaubt dort ihr eigenes Postfach. Bis die Version aktiv ist, liefern `save-sequence-tool`, `publish-sequence-tool` und `get-sequence-tool` `automation`, eine `automation_note` und eine `review_url`, die Sie an den Nutzer weitergeben. Einen Eintrag in eine solche Version aufzunehmen oder ihren Lauf fortzusetzen erfordert eine Verbindung mit Zugriff zum Senden von E-Mails, und der Lauf bleibt an diese Verbindung gebunden. Eine Verbindung kann beides nur, wenn ihr eigener Nutzer die für die Aufnahme zuständige Person ist, und ein Schritt dieser Art kann nicht neu zugewiesen werden. Wenn die veröffentlichte Version nur Aufgaben erstellt, während eine frühere Version für Einträge in Arbeit noch aktiviert ist, lautet `automation` `earlier`. Senden und Entwerfen aus einer Sequenz ist noch nicht verfügbar. Ein fälliger Schritt dieser Art wird angehalten, der Lauf meldet `automation_held` mit einem `automation_hold`, und es wird nichts gesendet.
 
 ### E-Mail
 

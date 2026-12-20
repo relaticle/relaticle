@@ -12,7 +12,9 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Relaticle\Sequences\Data\AutomationHold;
 use Relaticle\Sequences\Data\StepOutcome;
+use Relaticle\Sequences\Exceptions\ExecutionRefused;
 use Relaticle\Sequences\Exceptions\ReminderBlocked;
 use Relaticle\Sequences\Execution\Actions\AdvanceRun;
 use Relaticle\Sequences\Execution\Models\Run;
@@ -28,6 +30,7 @@ final readonly class RunDueStep
         private OpenReminder $open,
         private AdvanceRun $advance,
         private ResolveStep $resolve,
+        private DeliverStep $deliver,
     ) {}
 
     public function execute(string $workspaceId, string $runId, string $stepId): void
@@ -56,12 +59,15 @@ final readonly class RunDueStep
             DB::transaction(function () use ($workspace, $row, $run): void {
                 throw_unless($this->entitlements->allowsAccess($workspace->refresh()->loadMissing('subscriptions')), ReminderBlocked::class, 'workspace');
 
+                $steps = $row->remaining($row->definition());
                 $owner = User::query()->memberOf($workspace)->find($row->owner_id);
+                throw_if(! $owner && $steps[0]->isUnattended(), ExecutionRefused::class, 'owner');
                 throw_unless($owner, AuthorizationException::class);
                 $owner->forceFill(['current_workspace_id' => $workspace->id])->setRelation('currentWorkspace', $workspace);
                 Auth::guard('web')->setUser($owner);
-
-                $steps = $row->remaining($row->definition());
+                if ($steps[0]->isUnattended()) {
+                    $this->deliver->execute($owner, $row, $steps[0]);
+                }
                 $expiry = $row->expiryAt($steps[0], $steps[1] ?? null);
                 if ($run->state === 'open' || $expiry?->lessThanOrEqualTo(now())) {
                     $this->resolve->execute($owner, $row, $run->step_id, new StepOutcome('expired'), "expire:$run->step_id");
@@ -80,6 +86,8 @@ final readonly class RunDueStep
                 $this->open->execute($owner, $row, $steps[0], $prepared);
                 $this->advance->execute($run, $run->step_id, "open:$run->step_id", 'opened', now(), $expiry);
             });
+        } catch (ExecutionRefused $error) {
+            $this->advance->execute($run, $run->step_id, AutomationHold::eventKey($error->reason), 'blocked', now(), null);
         } catch (AuthorizationException|ValidationException|ReminderBlocked $error) {
             $reason = $error instanceof ReminderBlocked ? $error->reason : 'access';
             $this->advance->execute($run, $run->step_id, "blocked:$reason:".Str::ulid(), 'blocked', now(), null);

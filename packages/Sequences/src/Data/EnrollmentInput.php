@@ -9,6 +9,7 @@ use App\Support\EmailAddress;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Spatie\LaravelData\Data;
 
 final class EnrollmentInput extends Data
@@ -72,8 +73,13 @@ final class EnrollmentInput extends Data
             'edits.*.unit' => ['sometimes', 'required', 'string', Rule::in(Step::UNITS)],
         ])->validate();
 
-        return array_map(fn (Step $step): Step => isset($this->overrides[$step->id])
-            ? Step::from([...$step->toArray(), ...$this->overrides[$step->id]])
-            : $step, $definition->steps);
+        return array_map(function (Step $step): Step {
+            $edited = isset($this->overrides[$step->id]) ? Step::from([...$step->toArray(), ...$this->overrides[$step->id]]) : $step;
+            if ($step->isUnattended() && $edited->toArray() !== $step->toArray()) {
+                throw ValidationException::withMessages(['unattended' => __('sequences::authority.override')]);
+            }
+
+            return $edited;
+        }, $definition->steps);
     }
 }

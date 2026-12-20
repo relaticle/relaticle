@@ -51,6 +51,8 @@ return [
     'rescheduled' => 'Scadenza modificata',
     'outcome_needed' => 'Attività completata. Manca l’esito.',
     'review_needed' => 'Sospeso per verifica',
+    'automation_held' => 'Email trattenuta',
+    'released' => 'Sganciata dalla connessione che l’ha avviata. Ora viene eseguita a nome del responsabile dell’iscrizione.',
     'reviewed' => 'Nuovi valori approvati',
     'reopened' => 'Attività riaperta',
     'departed' => 'Un membro ha lasciato lo spazio di lavoro. Ripristina il suo accesso o riassegna il passaggio prima di riprendere.',

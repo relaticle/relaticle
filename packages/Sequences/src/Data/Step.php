@@ -17,6 +17,8 @@ final class Step extends Data
 
     public const array UNITS = ['calendar', 'business'];
 
+    public const array MODES = ['reminder', 'draft', 'automatic'];
+
     public const int BODY_MAX_LENGTH = 20000;
 
     /** @param  list<array{path: string, id: string}>  $variables */
@@ -34,6 +36,21 @@ final class Step extends Data
         public readonly string $body = '',
         public readonly array $variables = [],
     ) {}
+
+    public function isUnattended(): bool
+    {
+        return $this->mode !== 'reminder';
+    }
+
+    public function label(): string
+    {
+        return self::describe($this->kind, $this->mode);
+    }
+
+    public static function describe(string $kind, string $mode = 'reminder'): string
+    {
+        return $mode === 'reminder' ? __("sequences::editor.{$kind}_reminder") : __("sequences::authority.email_$mode");
+    }
 
     public function canExpire(): bool
     {

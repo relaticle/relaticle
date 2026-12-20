@@ -12,6 +12,7 @@ use Illuminate\JsonSchema\Types\Type;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\ResponseFactory;
+use Relaticle\EmailIntegration\Data\AgentConnection;
 use Relaticle\Sequences\Actions\HandleSequence;
 use Relaticle\Sequences\Data\SequenceOperation;
 use Relaticle\Sequences\Filament\SequenceLinks;
@@ -61,10 +62,12 @@ trait HandlesSequence
         $user = auth()->user();
         abort_unless($user instanceof User, 403);
 
+        $connection = AgentConnection::fromToken($user->currentAccessToken());
+
         try {
             $result = $operation->isWrite()
-                ? $handler->execute($user, $operation->operation, $request->all())
-                : $query->read($user, $operation->operation, $request->all());
+                ? $handler->execute($user, $operation->operation, $request->all(), $connection)
+                : $query->read($user, $operation->operation, $request->all(), $connection);
         } catch (ModelNotFoundException|HttpException) {
             return Response::error(__('sequences::enroll.unavailable'));
         }
@@ -85,5 +88,10 @@ trait HandlesSequence
     protected function idempotentHint(): bool
     {
         return $this->operation() !== SequenceOperation::SAVE;
+    }
+
+    protected function openWorldHint(): bool
+    {
+        return in_array($this->operation(), [SequenceOperation::ENROLL, SequenceOperation::COMMAND], true);
     }
 }

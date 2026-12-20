@@ -13,13 +13,20 @@ use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Relaticle\EmailIntegration\EmailIntegrationServiceProvider;
+use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\EmailTemplate;
+use Relaticle\Sequences\Actions\ActivatePlan;
+use Relaticle\Sequences\Actions\ConsentToMailbox;
 use Relaticle\Sequences\Actions\CopyTemplate;
 use Relaticle\Sequences\Actions\PublishSequence;
+use Relaticle\Sequences\Actions\RevokeApproval;
 use Relaticle\Sequences\Actions\SaveSequence;
 use Relaticle\Sequences\Actions\SetSequenceEnabled;
 use Relaticle\Sequences\Data\Step;
+use Relaticle\Sequences\Models\MailboxConsent;
+use Relaticle\Sequences\Models\PlanApproval;
 use Relaticle\Sequences\Models\Sequence;
+use Relaticle\Sequences\Queries\AuthorityQuery;
 use Relaticle\Sequences\Queries\StageOptionsQuery;
 use Relaticle\Sequences\Queries\VariableValuesQuery;
 use Throwable;
@@ -31,6 +38,9 @@ final class SequenceEditor extends Component
 
     #[Locked]
     public ?string $enrollment = null;
+
+    #[Locked]
+    public string $tab = 'steps';
 
     #[Locked]
     public int $revision;
@@ -54,10 +64,11 @@ final class SequenceEditor extends Component
 
     public SequenceSettings $settings;
 
-    public function mount(string $sequenceId, ?string $enrollment = null): void
+    public function mount(string $sequenceId, ?string $enrollment = null, ?string $tab = null): void
     {
         $this->sequenceId = $sequenceId;
         $this->enrollment = $enrollment;
+        $this->tab = $enrollment ? 'recipients' : (in_array($tab, ['recipients', 'settings'], true) ? $tab : 'steps');
         $this->reloadDraft();
     }
 
@@ -191,6 +202,33 @@ final class SequenceEditor extends Component
         $this->resetValidation();
     }
 
+    public function activate(string $digest, ActivatePlan $activate): void
+    {
+        $this->resetValidation();
+        $version = $this->sequence()->publishedVersion;
+        throw_unless($version, ValidationException::withMessages(['authority' => __('sequences::authority.stale')]));
+        $activate->execute($this->user(), $version, $digest);
+    }
+
+    public function consent(string $mailboxId, ConsentToMailbox $consent): void
+    {
+        $this->resetValidation();
+        $consent->execute($this->user(), $this->sequence(), ConnectedAccount::query()
+            ->where('workspace_id', $this->user()->currentWorkspace->id)->findOrFail($mailboxId));
+    }
+
+    public function revokePlan(string $approvalId, RevokeApproval $revoke): void
+    {
+        $this->resetValidation();
+        $revoke->execute($this->user(), PlanApproval::query()->where('sequence_id', $this->sequence()->id)->findOrFail($approvalId));
+    }
+
+    public function revokeConsent(string $consentId, RevokeApproval $revoke): void
+    {
+        $this->resetValidation();
+        $revoke->execute($this->user(), MailboxConsent::query()->where('sequence_id', $this->sequence()->id)->findOrFail($consentId));
+    }
+
     public function exception(Throwable $e): void
     {
         if ($e instanceof ValidationException && isset($e->errors()['revision'])) {
@@ -201,12 +239,14 @@ final class SequenceEditor extends Component
     public function render(): View
     {
         $user = $this->user();
+        $sequence = $this->sequence();
 
         return view('sequences::livewire.sequence-editor', [
-            'sequence' => $this->sequence(),
+            'sequence' => $sequence,
             'members' => User::query()->memberOf($user->currentWorkspace)->orderBy('name')->pluck('name', 'id'),
             'variables' => resolve(VariableValuesQuery::class)->catalog($user->currentWorkspace),
             'stages' => $this->stages(),
+            'authority' => resolve(AuthorityQuery::class)->forUser($user, $sequence),
             'synced' => EmailIntegrationServiceProvider::enabled(),
             'templates' => EmailIntegrationServiceProvider::enabled()
                 ? EmailTemplate::query()->where('workspace_id', $user->currentWorkspace->id)

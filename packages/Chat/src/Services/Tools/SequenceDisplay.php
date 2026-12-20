@@ -20,6 +20,7 @@ use Relaticle\Chat\Support\PlanReference;
 use Relaticle\Chat\Support\ProposalPayload;
 use Relaticle\Chat\Support\RecordNameResolver;
 use Relaticle\Sequences\Data\SequenceOperation;
+use Relaticle\Sequences\Data\Step;
 use Relaticle\Sequences\Models\Sequence;
 use Relaticle\Sequences\Queries\SequencesQuery;
 use Relaticle\Sequences\Queries\StageOptionsQuery;
@@ -139,6 +140,7 @@ final readonly class SequenceDisplay
                 [...$this->stepsRow($user, $draft), 'type' => 'badges'],
                 ['label' => __('sequences::editor.schedule'), 'value' => $this->schedule($draft), 'type' => 'text'],
                 ['label' => __('sequences::editor.exits'), 'value' => $this->exits($user, $draft), 'type' => 'text'],
+                ...(is_string($row['automation_note'] ?? null) ? [['label' => __('sequences::authority.heading'), 'value' => str_replace('review_url', $this->text($row['review_url'] ?? null), $row['automation_note']), 'type' => 'text']] : []),
             ],
         ];
     }
@@ -190,6 +192,7 @@ final readonly class SequenceDisplay
             ...$this->noteRows($draft),
             ['label' => __('sequences::editor.schedule'), 'value' => $this->schedule($draft)],
             ['label' => __('sequences::editor.exits'), 'value' => $this->exits($user, $draft)],
+            ...$this->authorityRows($draft),
         ], $row);
     }
 
@@ -231,6 +234,7 @@ final readonly class SequenceDisplay
                 $this->stepsRow($user, $sequence->draft->toArray()),
                 ...$this->noteRows($sequence->draft->toArray()),
                 ['label' => __('sequences::editor.exits'), 'value' => $this->exits($user, $sequence->draft->toArray())],
+                ...$this->authorityRows($sequence->draft->toArray()),
                 ...$enrollment,
             ], $row);
     }
@@ -422,6 +426,8 @@ final readonly class SequenceDisplay
             $user->cannot('create', Task::class), $user->cannot('update', $this->query->find($user, $this->text($run['sequence_id']))) => (string) __('sequences::work.denied'),
             $run['ended'] === true => 'This enrollment has ended, so it takes no update.',
             $run['state'] === 'match_needed' && ! in_array($command, ['resumed', 'stopped', 'reassigned'], true) => 'This run needs a check: a possible reply or meeting arrived and nobody has confirmed it. The enrollment owner confirms it in the app, on the Recipients tab of the sequence, which ends the run. If it was not one, resume the run and it continues where it was. Until then it takes no outcome and no pause.',
+            $command === 'reassigned' && is_array($run['step']) && ($run['step']['mode'] ?? 'reminder') !== 'reminder' => (string) __('sequences::authority.reassign'),
+            $run['state'] === 'automation_held' && $command !== 'stopped' => 'The current step runs without a person and is held: '.$this->text($run['automation_hold']['detail'] ?? null).' That is settled in the app, on the Settings tab of the sequence. Until then the run can only be stopped.',
             $run['state'] === 'review_needed' && $command !== 'stopped' => 'The current step is held for review, because a value approved at enrollment changed or is missing. The enrollment owner reviews it in the app, on the Recipients tab of the sequence. Until then the run can only be stopped.',
             $allowed !== null && ! in_array($state, $allowed, true) => "A run can be {$command} only while it is ".implode(' or ', $allowed).". This run is {$state}.",
             ! $hasAssignee => __('sequences::work.member').' Call ListWorkspaceMembersTool for the member ids.',
@@ -482,7 +488,7 @@ final readonly class SequenceDisplay
             $policy = $this->text($step['policy'] ?? 'ask');
             $assignee = $members[$step['assignee_id'] ?? null] ?? null;
             $lines[] = implode(' · ', array_filter([
-                __('sequences::editor.'.$this->text($step['kind'] ?? null).'_reminder').': '.$this->text($step['title'] ?? null),
+                Step::describe($this->text($step['kind'] ?? null), $this->text($step['mode'] ?? 'reminder')).': '.$this->text($step['title'] ?? null),
                 ($step['gap'] ?? 0) > 0 ? $this->wait($step) : null,
                 $policy === 'ask' ? null : __('sequences::editor.policy').': '.__("sequences::editor.{$policy}"),
                 is_string($assignee) ? __('sequences::editor.assignee').': '.$assignee : null,
@@ -492,6 +498,17 @@ final readonly class SequenceDisplay
         return $lines === []
             ? ['label' => __('sequences::editor.all_steps'), 'value' => __('None')]
             : CustomAttributeOptionPlan::listRow(__('sequences::editor.all_steps'), $lines);
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $draft
+     * @return list<array{label: string, value: string}>
+     */
+    private function authorityRows(array $draft): array
+    {
+        $unattended = array_any(Arr::wrap($draft['steps'] ?? []), static fn (mixed $step): bool => is_array($step) && ($step['mode'] ?? 'reminder') !== 'reminder');
+
+        return $unattended ? [['label' => __('sequences::authority.heading'), 'value' => __('sequences::authority.card')]] : [];
     }
 
     /**

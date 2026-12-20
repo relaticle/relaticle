@@ -51,6 +51,8 @@ return [
     'rescheduled' => 'Fecha de vencimiento modificada',
     'outcome_needed' => 'Tarea completada. Falta el resultado.',
     'review_needed' => 'Retenido para revisión',
+    'automation_held' => 'Correo retenido',
+    'released' => 'Liberada de la conexión que la inició. Ahora se ejecuta bajo el nombre del responsable de la inscripción.',
     'reviewed' => 'Valores nuevos aprobados',
     'reopened' => 'Tarea reabierta',
     'departed' => 'Un miembro se fue. Vuelve a añadirlo o reasigna el paso antes de reanudar la secuencia.',

@@ -51,6 +51,8 @@ return [
     'rescheduled' => 'Due date changed',
     'outcome_needed' => 'Task complete. Outcome needed.',
     'review_needed' => 'Held for review',
+    'automation_held' => 'Email held',
+    'released' => 'Released from the connection that started it. It now runs under the name of the enrollment owner.',
     'reviewed' => 'New values approved',
     'reopened' => 'Task reopened',
     'departed' => 'Member left. Restore membership or reassign before resuming.',

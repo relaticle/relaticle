@@ -80,6 +80,8 @@ final readonly class RunProgressQuery
                 $row, User::query()->inWorkspace($workspaceId)->find($row->owner_id), $version->definition->timezone, $steps,
             ), $steps)[0], $prepared) : [],
             'hold' => $row->heldStep(),
+            'automation' => $row->automationHold(),
+            'automationText' => $row->automationHoldText(),
             'state' => $row->run->state,
             'currentStep' => $row->run->step_id,
             'expectedEvent' => $row->run->expected_event,

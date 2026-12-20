@@ -163,7 +163,7 @@ final class Recipients extends Component
             'rows' => $rows, 'more' => $more, 'active' => $active, 'counts' => $counts,
             'labels' => resolve(EnrollmentPreviewQuery::class)->progressLabels($this->user(), $rows),
             'progress' => $progress,
-            'recovery' => ($progress['state'] ?? null) === 'failed' && ! $progress['hold'] ? $this->recovery($progress['events']->last()) : null,
+            'recovery' => ($progress['state'] ?? null) === 'failed' && ! $progress['hold'] && ! $progress['automation'] ? $this->recovery($progress['events']->last()) : null,
         ]);
     }
 

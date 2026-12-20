@@ -19,6 +19,9 @@ final readonly class ReassignStep
             if (! in_array($row->run->state, ['waiting', 'open', 'paused'], true)) {
                 throw ValidationException::withMessages(['stale' => __('sequences::work.stale')]);
             }
+            if ($row->remaining($row->definition())[0]->isUnattended()) {
+                throw ValidationException::withMessages(['assignee' => __('sequences::authority.reassign')]);
+            }
             if (! User::query()->memberOf($actor->currentWorkspace)->whereKey($assignee)->exists()) {
                 throw ValidationException::withMessages(['assignee' => __('sequences::work.member')]);
             }

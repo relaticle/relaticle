@@ -1,6 +1,6 @@
 <div data-sequence-editor="{{ $sequenceId }}"
     x-data="{
-        tab: @js($enrollment ? 'recipients' : 'steps'), count: 0, preview: false, selected: null, detail: false, caret: null, edits: 0, failed: false,
+        tab: @js($tab), count: 0, preview: false, selected: null, detail: false, caret: null, edits: 0, failed: false,
         entry: window.navigation?.currentEntry?.key, returning: false,
         variables: @js(array_map(static fn ($variable) => $variable->toArray(), $variables)),
         scopes: @js(__('sequences::variables.scopes')),

@@ -16,7 +16,7 @@ use Relaticle\Sequences\Data\SequenceOperation;
 use Relaticle\Sequences\Filament\SequenceLinks;
 use Relaticle\Sequences\Queries\SequencesQuery;
 
-#[Group('Sequences', 'Manage follow-up sequences of manual reminders. Each step becomes a task for a person, and nothing is sent. A write takes up to '.SequenceOperation::MAX_RECORDS.' records and answers 200 with one result per record, in the order sent. A record that was refused carries `error`, so read every result.')]
+#[Group('Sequences', 'Manage follow-up sequences. A step is a manual reminder that becomes a task for a person, unless an email step is set to run without a person. Such a step stays held until an owner or admin activates the version in the app, and nothing is sent. A write takes up to '.SequenceOperation::MAX_RECORDS.' records and answers 200 with one result per record, in the order sent. A record that was refused carries `error`, so read every result.')]
 final readonly class SequenceController
 {
     public function __construct(private SequencesQuery $query, private HandleSequence $handler, private SequenceLinks $links) {}
@@ -32,7 +32,7 @@ final readonly class SequenceController
     }
 
     /** @return array<string, mixed> */
-    #[Endpoint('Get a sequence', 'Returns the draft and the published version. Read it before an edit: a save replaces the whole step list and needs the current revision.')]
+    #[Endpoint('Get a sequence', 'Returns the draft and the published version. Read it before an edit: a save replaces the whole step list and needs the current revision. `automation` is tasks when every step is a manual reminder. Otherwise only active means the published version may run its steps without a person, earlier means an earlier version is still activated for records in progress, and `review_url` opens the review in the app.')]
     #[UrlParam('id', 'string', 'The sequence ULID.', example: '01jz8x0m6v1b4n7q2r5t8w9y3a')]
     public function show(Request $request, string $id): array
     {
@@ -47,7 +47,7 @@ final readonly class SequenceController
     #[BodyParam('records[].name', 'string', required: true, example: 'Renewal follow-up')]
     #[BodyParam('records[].revision', 'integer', 'Use 0 for a new sequence.', required: true, example: 0)]
     #[BodyParam('records[].sequence_id', 'string', 'Omit for a new sequence.', required: false)]
-    #[BodyParam('records[].steps', 'object[]', 'Ordered reminders. Each has kind (email, call or task), title, gap in days, and optional id, notes, unit, policy and assignee_id. An email step may also carry subject and body, with variables written as {{path}} or {{path|fallback}}. Keep the id of each step you keep.', required: false)]
+    #[BodyParam('records[].steps', 'object[]', 'Ordered reminders. Each has kind (email, call or task), title, gap in days, and optional id, notes, unit, policy and assignee_id. An email step may also carry subject and body, with variables written as {{path}} or {{path|fallback}}. Keep the id of each step you keep. An email step may set mode to draft or automatic to run without a person. That needs a subject and a body before publishing, and an owner or admin must then activate the version in the app, at the `review_url` of the result.', required: false)]
     #[BodyParam('records[].days', 'integer[]', 'Weekdays reminders may fall on. Monday is 1.', required: false)]
     #[BodyParam('records[].starts_at', 'string', 'Start of the working hours, as HH:mm.', required: false, example: '09:00')]
     #[BodyParam('records[].ends_at', 'string', 'End of the working hours, as HH:mm.', required: false, example: '17:00')]
@@ -60,7 +60,7 @@ final readonly class SequenceController
     }
 
     /** @return array<string, mixed> */
-    #[Endpoint('Publish sequences', 'Publishes the saved draft as a new version and sets whether records can be enrolled. Runs already started keep the version they began with. To change accept_starts alone and leave draft edits unpublished, send publish false.')]
+    #[Endpoint('Publish sequences', 'Publishes the saved draft as a new version and sets whether records can be enrolled. Runs already started keep the version they began with. To change accept_starts alone and leave draft edits unpublished, send publish false. Publishing activates nothing: steps that run without a person stay held until an owner or admin activates the version in the app.')]
     #[BodyParam('records', 'object[]', 'Sequences to publish.', required: true)]
     #[BodyParam('records[].sequence_id', 'string', required: true)]
     #[BodyParam('records[].revision', 'integer', 'The revision the last save or read returned.', required: true, example: 1)]

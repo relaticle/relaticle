@@ -4,7 +4,7 @@ description: Tous les outils du MCP server de Relaticle, le langage de filtre de
 order: 7
 updated: "2026-12-19"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
-source: 536eb7325977
+source: 43d53d79c917
 ---
 
 Le MCP server de Relaticle fournit {{ fact:mcp.tool_count }} outils pour les enregistrements, les séquences de suivi, les e-mails et les fichiers d'un espace de travail. Les outils de liste des entreprises, personnes, opportunités, tâches et notes renvoient jusqu'à 25 enregistrements par page et acceptent un `filter` JSON de 20 conditions au plus.
@@ -49,7 +49,7 @@ Le serveur fournit {{ fact:mcp.tool_count }} outils. Ils couvrent le contexte du
 
 ### Séquences
 
-Une séquence est une liste ordonnée de rappels manuels : un e-mail, un appel ou une tâche, chacun précédé d'une attente. Chaque étape devient une tâche pour un membre de l'espace de travail, et le serveur n'envoie jamais d'e-mail. La lecture exige l'accès en lecture. L'inscription exige en plus la création, la publication ou la mise à jour d'une inscription exige la mise à jour, et l'enregistrement d'un brouillon exige les trois.
+Une séquence est une liste ordonnée de rappels manuels : un e-mail, un appel ou une tâche, chacun précédé d'une attente. Une étape devient une tâche pour un membre de l'espace de travail, sauf si une étape d'e-mail est réglée pour s'exécuter sans personne. Le serveur n'envoie jamais d'e-mail. La lecture exige l'accès en lecture. L'inscription exige en plus la création, la publication ou la mise à jour d'une inscription exige la mise à jour, et l'enregistrement d'un brouillon exige les trois.
 
 {{ fact:mcp.tools.sequences }}
 
@@ -62,6 +62,8 @@ Pour inscrire un enregistrement, appelez `preview-enrollment-tool` et passez cha
 Une étape d’e-mail peut contenir `subject` et `body`. Écrivez une variable sous la forme `{{recipient.first_name}}`, ou `{{recipient.first_name|there}}` pour utiliser un texte de remplacement quand la valeur est vide. `get-sequence-tool` liste toutes les variables de l’espace de travail dans `variables`. `preview-enrollment-tool` renvoie le texte rempli pour chaque fiche dans `messages`. Les valeurs sont remplies de nouveau quand une étape arrive à échéance. Un nombre, une date ou un choix affiché dans l’aperçu est protégé : s’il change après l’inscription, l’exécution signale `review_needed` avec un `hold`, et son responsable vérifie la nouvelle valeur dans l’application.
 
 Une séquence peut terminer une exécution d’elle-même. `save-sequence-tool` accepte `exit_on_meeting` et `exit_stages`, et `get-sequence-tool` liste les étapes disponibles dans `exit_stage_options`. Une réponse à un e-mail que son responsable a lié à l’exécution la termine toujours. Une exécution terminée ainsi signale `replied`, `meeting_booked` ou `stage_reached`. Si une réponse ou une réunion peut appartenir à plusieurs exécutions, ou si la réponse est automatique, l’exécution signale `match_needed` avec un `match`, et son responsable la confirme dans l’application.
+
+Une étape d’e-mail peut être réglée pour s’exécuter sans personne. Donnez-lui le `mode` `draft`, qui prépare l’e-mail pour que son expéditeur le vérifie, ou `automatic`, qui l’envoie. Aucun outil ne peut l’autoriser. Après la publication, un propriétaire ou un administrateur vérifie et active la version dans l’application, et chaque responsable d’une inscription y autorise sa propre boîte. Tant que la version n’est pas active, `save-sequence-tool`, `publish-sequence-tool` et `get-sequence-tool` renvoient `automation`, une `automation_note` et une `review_url` à donner à l’utilisateur. Inscrire un enregistrement dans une telle version, ou reprendre son exécution, exige une connexion avec l’accès à l’envoi d’e-mails, et l’exécution reste liée à cette connexion. Une connexion peut faire les deux uniquement quand son propre utilisateur est le responsable de l’inscription, et une étape de ce type ne peut pas être réattribuée. Quand la version publiée crée uniquement des tâches alors qu’une version précédente reste activée pour des enregistrements en cours, `automation` vaut `earlier`. L’envoi et la préparation de brouillons depuis une séquence ne sont pas encore disponibles. Une étape de ce type arrivée à échéance est retenue, l’exécution signale `automation_held` avec un `automation_hold`, et rien n’est envoyé.
 
 ### E-mail
 

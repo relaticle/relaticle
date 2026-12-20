@@ -48,7 +48,7 @@ The server provides {{ fact:mcp.tool_count }} tools. They cover account context,
 
 ### Sequences
 
-A sequence is an ordered list of manual reminders: an email, a call or a task, each with a wait before it. Every step becomes a task for a workspace member, and the server never sends an email. Reading needs read access. Enrolling also needs create, publishing or updating an enrollment needs update, and saving a draft needs all three.
+A sequence is an ordered list of manual reminders: an email, a call or a task, each with a wait before it. A step becomes a task for a workspace member, unless an email step is set to run without a person. The server never sends an email. Reading needs read access. Enrolling also needs create, publishing or updating an enrollment needs update, and saving a draft needs all three.
 
 {{ fact:mcp.tools.sequences }}
 
@@ -61,6 +61,8 @@ To enroll a record, call `preview-enrollment-tool` and pass each `record` it ret
 An email step can carry a `subject` and a `body`. Write a variable as `{{recipient.first_name}}`, or `{{recipient.first_name|there}}` to use a fallback when the value is empty. `get-sequence-tool` lists every variable of the workspace under `variables`. `preview-enrollment-tool` returns the text filled in for each record under `messages`. Values are filled in again when a step is due. A number, date or choice shown in the preview is protected: when it changes after enrollment, the run reports `review_needed` with a `hold`, and its owner reviews the new value in the app.
 
 A sequence can end a run on its own. `save-sequence-tool` takes `exit_on_meeting` and `exit_stages`, and `get-sequence-tool` lists the stage choices under `exit_stage_options`. A reply to an email its owner linked to the run always ends it. A run that ended this way reports `replied`, `meeting_booked` or `stage_reached`. When a reply or a meeting may belong to more than one run, or the reply is automatic, the run reports `match_needed` with a `match`, and its owner confirms it in the app.
+
+An email step can be set to run without a person. Give it the `mode` `draft`, which prepares the email for its sender to review, or `automatic`, which sends it. No tool can allow that. After publishing, an owner or admin reviews and activates the version in the app, and each enrollment owner allows their own mailbox there. Until the version is active, `save-sequence-tool`, `publish-sequence-tool` and `get-sequence-tool` return `automation`, an `automation_note` and a `review_url` to give the user. Enrolling a record in such a version, or resuming its run, needs a connection with email send access, and the run stays tied to that connection. A connection can do both only when its own user is the enrollment owner, and a step of this kind cannot be reassigned. When the published version only creates tasks while an earlier version is still activated for records in progress, `automation` reads `earlier`. Sending and drafting from a sequence is not available yet. A due step of this kind is held, the run reports `automation_held` with an `automation_hold`, and nothing is sent.
 
 ### Email
 
