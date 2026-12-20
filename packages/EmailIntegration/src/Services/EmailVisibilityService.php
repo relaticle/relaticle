@@ -30,11 +30,12 @@ use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailBlocklist;
 use Relaticle\EmailIntegration\Models\Meeting;
-use Relaticle\EmailIntegration\Models\PublicEmailDomain;
 use Relaticle\EmailIntegration\Models\Scopes\VisibleEmailScope;
 use Relaticle\EmailIntegration\Models\Scopes\VisibleMeetingScope;
 use Relaticle\EmailIntegration\Models\WorkspaceEmailBlocklist;
 use Relaticle\EmailIntegration\Support\BlocklistDomainMatcher;
+use Relaticle\EmailIntegration\Support\CompanyDomainMatcher;
+use Relaticle\EmailIntegration\Support\SkippedHosts;
 
 final class EmailVisibilityService
 {
@@ -43,7 +44,10 @@ final class EmailVisibilityService
      */
     private array $workspaceEntryCache = [];
 
-    public function __construct(private readonly PreferredEmailCopyService $preferredCopies) {}
+    public function __construct(
+        private readonly PreferredEmailCopyService $preferredCopies,
+        private readonly CompanyDomainMatcher $domainMatcher,
+    ) {}
 
     /**
      * @var array<string, array<int, lowercase-string>>
@@ -66,7 +70,7 @@ final class EmailVisibilityService
     private array $workspaceCache = [];
 
     /**
-     * @var array<string, array<int, lowercase-string>>
+     * @var array<string, SkippedHosts>
      */
     private array $publicDomainCache = [];
 
@@ -813,21 +817,11 @@ final class EmailVisibilityService
 
     public function isPublicEmailDomain(string $domain, Workspace $workspace): bool
     {
-        $normalized = strtolower($domain);
+        $workspaceId = (string) $workspace->getKey();
 
-        if (collect((array) config('email-integration.public_domains', []))
-            ->map(fn (mixed $value): string => strtolower((string) $value))
-            ->contains($normalized)) {
-            return true;
-        }
+        $this->publicDomainCache[$workspaceId] ??= $this->domainMatcher->skippedHosts($workspaceId);
 
-        $this->publicDomainCache[$workspace->getKey()] ??= PublicEmailDomain::query()
-            ->where('workspace_id', $workspace->getKey())
-            ->pluck('domain')
-            ->map(fn (mixed $value): string => strtolower((string) $value))
-            ->all();
-
-        return in_array($normalized, $this->publicDomainCache[$workspace->getKey()], true);
+        return $this->publicDomainCache[$workspaceId]->contains($this->domainMatcher->host($domain));
     }
 
     public function workspace(string $workspaceId): ?Workspace
