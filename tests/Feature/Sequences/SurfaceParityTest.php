@@ -492,6 +492,8 @@ it('refuses a run, a version and a record of another workspace', function (strin
             'enrollment_id' => $foreignRun['id'], 'step_id' => $foreignRun['step_id'], 'revision' => $foreignRun['revision'],
             'command' => 'stopped', 'reason' => 'Not ours', 'request_id' => 'run',
         ]))->toHaveKey('error');
+    $this->travel(2)->hours();
+    expect($row('EnrollRecords', [...$record, 'request_id' => 'stale']))->toMatchArray(['disposition' => 'review', 'reason' => 'changed']);
 
     $stored = Enrollment::withoutGlobalScopes()->sole();
     expect($stored->id)->toBe($foreignRun['id'])->and($stored->ended_at)->toBeNull();

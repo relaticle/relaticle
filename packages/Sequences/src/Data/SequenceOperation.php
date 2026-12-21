@@ -47,6 +47,8 @@ final readonly class SequenceOperation
 
     public const int PREVIEW_LEAD_SECONDS = 60;
 
+    public const int PREVIEW_MAX_AGE_SECONDS = 3600;
+
     /** @var list<string> */
     public const array DUE = ['today', 'overdue', 'upcoming'];
 

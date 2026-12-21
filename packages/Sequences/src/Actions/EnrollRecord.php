@@ -15,6 +15,7 @@ use Illuminate\Validation\ValidationException;
 use Relaticle\EmailIntegration\Data\AgentConnection;
 use Relaticle\Sequences\Data\EnrollmentInput;
 use Relaticle\Sequences\Data\EnrollmentResult;
+use Relaticle\Sequences\Data\SequenceOperation;
 use Relaticle\Sequences\Execution\Actions\StartRun;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\Proposal;
@@ -87,6 +88,7 @@ final readonly class EnrollRecord
             return new EnrollmentResult($preview->disposition(), 'ineligible');
         }
         if ($input->previewAt === null || ! $input->target || ! $input->ownerId
+            || ($connection instanceof AgentConnection && $input->previewAt < now()->getTimestamp() - SequenceOperation::PREVIEW_MAX_AGE_SECONDS)
             || ($input->approval !== $preview->approval($version->id) && $input->approval !== $preview->withOverlap(false)->approval($version->id))) {
             return new EnrollmentResult('review', 'changed');
         }
