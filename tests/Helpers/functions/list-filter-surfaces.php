@@ -31,7 +31,7 @@ const LINK_OPERATORS = ['$has_any', '$has_none', '$contains', '$is_empty'];
 const TEXT_LIST_OPERATORS = ['$has_any', '$has_none', '$contains', '$starts_with', '$ends_with', '$is_empty'];
 
 const FILTER_OPERATORS_BY_TYPE = [
-    'text' => ['$eq', '$contains', '$starts_with', '$ends_with', '$is_empty'],
+    'text' => ['$eq', '$contains', '$starts_with', '$ends_with', '$in', '$is_empty'],
     'number' => COMPARISON_OPERATORS,
     'currency' => COMPARISON_OPERATORS,
     'date' => COMPARISON_OPERATORS,

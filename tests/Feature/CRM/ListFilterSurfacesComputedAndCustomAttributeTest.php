@@ -210,6 +210,8 @@ it('applies every operator of every custom attribute type alike on the api and m
 })->with([
     'text' => ['text', [], 'Alpha Corp', 'Beta Ltd', [
         [['$eq' => 'Alpha Corp'], ['Low']],
+        [['$in' => ['Alpha Corp', 'Beta Ltd', 'Gamma']], ['Low', 'High']],
+        [['$in' => ['alpha corp']], []],
         [['$contains' => 'beta'], ['High']],
         [['$contains' => 'a'], ['Low', 'High']],
         [['$starts_with' => 'alpha'], ['Low']],
@@ -400,6 +402,7 @@ it('names the node to fix under the same key on the api and in the same words on
     'shorthand custom attribute value' => ['opportunities', ['custom_attributes' => ['stage' => 'Won']], 'filter.custom_attributes.stage', 'stage takes an operator object'],
     'unknown name' => ['companies', ['industry' => ['$eq' => 'x']], 'filter.industry', 'name, created_at, updated_at, creation_source, creator, accountOwner, people, opportunities, custom_attributes, $and, $or, $not'],
     'unknown keyword' => ['companies', ['$nor' => [['name' => ['$eq' => 'x']]]], 'filter.$nor', 'Unknown filter $nor.'],
+    'singular of a relation' => ['notes', ['company' => ['$in' => ['01J8Z4Y6T5Q2M9N3B7K1W0X8VD']]], 'filter.company', 'Unknown filter company. Did you mean companies?'],
     'unknown name on a related record' => ['people', ['company' => ['title' => ['$eq' => 'x']]], 'filter.company.title', 'Unknown filter title.'],
     'unknown custom attribute on a related record' => ['people', ['company' => ['custom_attributes' => ['nope' => ['$eq' => 'x']]]], 'filter.company.custom_attributes.nope', '"nope" is not a filterable custom attribute on company'],
     'unknown name inside a group' => ['companies', ['$or' => [['name' => ['$eq' => 'x']], ['industry' => ['$eq' => 'x']]]], 'filter.$or.1.industry', 'Unknown filter industry.'],

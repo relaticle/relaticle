@@ -4,14 +4,10 @@ declare(strict_types=1);
 
 namespace App\Mcp\Tools\Concerns;
 
-/**
- * The relationships a record can hold many of.
- *
- * List and show tools treat them differently. A list tool refuses them outright,
- * a show tool caps them and reports truncation. Both still have to agree on which
- * relationships they are, or a caller gets an include silently expanded on one tool
- * and rejected on the other.
- */
+use Closure;
+use Illuminate\Database\Eloquent\Relations\Relation;
+
+// List and show tools must agree on these, or one of them expands an include unbounded.
 trait BoundsToManyIncludes
 {
     /** @var list<string> */
@@ -31,5 +27,20 @@ trait BoundsToManyIncludes
     protected function toManyIncludes(array $includes): array
     {
         return array_values(array_intersect($includes, self::TO_MANY_INCLUDES));
+    }
+
+    /**
+     * @return Closure(Relation<*, *, *>): void
+     */
+    protected function newestFirst(int $limit): Closure
+    {
+        return function (Relation $query) use ($limit): void {
+            $related = $query->getRelated();
+
+            $query
+                ->orderByDesc($related->qualifyColumn('created_at'))
+                ->orderByDesc($related->qualifyColumn('id'))
+                ->limit($limit);
+        };
     }
 }

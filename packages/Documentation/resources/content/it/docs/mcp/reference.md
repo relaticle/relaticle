@@ -4,7 +4,7 @@ description: Ogni tool del server MCP di Relaticle, il linguaggio dei filtri dei
 order: 7
 updated: "2026-12-20"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
-source: 53e18f12eb45
+source: 141a15b071cd
 ---
 
 Il server MCP di Relaticle offre {{ fact:mcp.tool_count }} tool per i record, le sequenze di follow-up, le email e i file di uno spazio di lavoro. I tool di elenco per aziende, persone, opportunità, attività e note restituiscono fino a 25 record per pagina e accettano un `filter` JSON con un massimo di 20 condizioni.
@@ -93,7 +93,7 @@ I caricamenti restano in sospeso per 24 ore. Salvare un record il cui testo form
 
 ## Elencare e scrivere record
 
-I tool di elenco delle entità accettano `filter`, `sort`, `include`, `per_page` (predefinito 15, massimo 25) e `page`. `sort` è un oggetto con `field` e `direction` (`asc` o `desc`). `include` è un elenco di relazioni singole o di conteggi di relazioni. Un tool di elenco rifiuta qualsiasi altro argomento. Per trovare record per parole in tutte le entità, usa il tool `search`.
+I tool di elenco delle entità accettano `filter`, `sort`, `include`, `per_page` (predefinito 15, massimo 25) e `page`. `sort` è un oggetto con `field` e `direction` (`asc` o `desc`). `include` indica record collegati o conteggi di relazioni. Una relazione multipla restituisce al massimo 10 record per elemento, prima i più recenti, e `relationship_meta` ne indica il totale. Un tool di elenco rifiuta qualsiasi altro argomento. Per trovare record per parole in tutte le entità, usa il tool `search`.
 
 `sort` accetta un campo nativo o un attributo personalizzato che contiene un solo valore. Un campo che contiene un elenco, come email, telefono, link o tag, non si può ordinare.
 
@@ -159,7 +159,7 @@ I campi nativi accettano gli operatori del tipo di campo a cui corrispondono. `$
 | Scelta multipla (selezione multipla, elenco di caselle di controllo), tag | `$has_any`, `$has_none`, `$is_empty` |
 | Record, relazione | `$has_any`, `$has_none`, `$contains`, `$is_empty` |
 | Email, telefono, link, dominio | `$has_any`, `$has_none`, `$contains`, `$starts_with`, `$ends_with`, `$is_empty` |
-| Testo | `$eq`, `$contains`, `$starts_with`, `$ends_with`, `$is_empty` |
+| Testo | `$eq`, `$in`, `$contains`, `$starts_with`, `$ends_with`, `$is_empty` |
 | Numero, valuta, data, data e ora | `$eq`, `$gt`, `$gte`, `$lt`, `$lte`, `$is_empty` |
 | Casella di controllo, interruttore | `$eq`, `$is_empty` |
 
@@ -176,6 +176,7 @@ I campi testo lungo, testo formattato e colore non accettano filtri. Lo stesso v
 - I tag corrispondono al valore salvato esatto.
 - Un campo record o relazione accetta gli ID dei record a cui è collegato. `$contains` su questo campo trova una parte del nome di un record collegato.
 - `$contains`, `$starts_with` e `$ends_with` ignorano maiuscole e minuscole. Su un campo con più valori, corrispondono quando un valore qualsiasi corrisponde. Confrontano l'operando così come è scritto con il valore così come è salvato. Un telefono è salvato come `+14155550100`, con un interno come `;ext=12` e senza spazi, quindi `+1415` corrisponde e `+1 415` no. Un link conserva lo schema solo se è stato scritto, quindi `https://acme` corrisponde a `https://acme.com/team` e `acme` no. Un dominio è salvato come host semplice, senza schema né `www.`.
+- Su un campo di testo, `$eq` e `$in` confrontano l'intero valore, maiuscole e minuscole comprese.
 - `$not_in` e `$has_none` corrispondono anche ai record in cui il campo è vuoto.
 - Un collegamento di un campo record a un record eliminato conta come nessun collegamento.
 

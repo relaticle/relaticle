@@ -4,7 +4,7 @@ description: Tous les outils du MCP server de Relaticle, le langage de filtre de
 order: 7
 updated: "2026-12-20"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
-source: 53e18f12eb45
+source: 141a15b071cd
 ---
 
 Le MCP server de Relaticle fournit {{ fact:mcp.tool_count }} outils pour les enregistrements, les séquences de suivi, les e-mails et les fichiers d'un espace de travail. Les outils de liste des entreprises, personnes, opportunités, tâches et notes renvoient jusqu'à 25 enregistrements par page et acceptent un `filter` JSON de 20 conditions au plus.
@@ -93,7 +93,7 @@ Les téléversements restent en attente pendant 24 heures. Le fichier est récla
 
 ## Lister et écrire des enregistrements
 
-Les outils de liste des entités acceptent `filter`, `sort`, `include`, `per_page` (15 par défaut, 25 au maximum) et `page`. `sort` est un objet avec `field` et `direction` (`asc` ou `desc`). `include` est une liste de relations au singulier ou de décomptes de relations. Un outil de liste refuse tout autre argument. Pour trouver des enregistrements par des mots dans toutes les entités, utilisez l'outil `search`.
+Les outils de liste des entités acceptent `filter`, `sort`, `include`, `per_page` (15 par défaut, 25 au maximum) et `page`. `sort` est un objet avec `field` et `direction` (`asc` ou `desc`). `include` désigne des enregistrements liés ou des décomptes de relations. Une relation multiple renvoie au plus 10 enregistrements par élément, les plus récents d'abord, et `relationship_meta` en donne le total. Un outil de liste refuse tout autre argument. Pour trouver des enregistrements par des mots dans toutes les entités, utilisez l'outil `search`.
 
 `sort` accepte un champ natif ou un attribut personnalisé qui contient une seule valeur. Un champ qui contient une liste, comme l'e-mail, le téléphone, le lien ou les tags, ne peut pas être trié.
 
@@ -159,7 +159,7 @@ Les champs natifs acceptent les opérateurs du type de champ auquel ils correspo
 | Choix multiple (sélection multiple, liste de cases à cocher), tags | `$has_any`, `$has_none`, `$is_empty` |
 | Enregistrement, relation | `$has_any`, `$has_none`, `$contains`, `$is_empty` |
 | E-mail, téléphone, lien, domaine | `$has_any`, `$has_none`, `$contains`, `$starts_with`, `$ends_with`, `$is_empty` |
-| Texte | `$eq`, `$contains`, `$starts_with`, `$ends_with`, `$is_empty` |
+| Texte | `$eq`, `$in`, `$contains`, `$starts_with`, `$ends_with`, `$is_empty` |
 | Nombre, devise, date, date et heure | `$eq`, `$gt`, `$gte`, `$lt`, `$lte`, `$is_empty` |
 | Case à cocher, interrupteur | `$eq`, `$is_empty` |
 
@@ -176,6 +176,7 @@ Les champs texte long, texte enrichi et couleur n'acceptent aucun filtre. Les an
 - Les tags correspondent à la valeur stockée exacte.
 - Un champ d'enregistrement ou de relation accepte les ID des enregistrements auxquels il est lié. `$contains` sur ce champ correspond à une partie du nom d'un enregistrement lié.
 - `$contains`, `$starts_with` et `$ends_with` ignorent la casse. Sur un champ qui contient plusieurs valeurs, ils correspondent quand une valeur correspond. Ils comparent l'opérande tel que saisi à la valeur telle que stockée. Un téléphone est stocké sous la forme `+14155550100`, avec un numéro de poste sous la forme `;ext=12` et sans espaces, donc `+1415` correspond et `+1 415` non. Un lien ne garde un schéma que si un schéma a été saisi, donc `https://acme` correspond à `https://acme.com/team` et `acme` non. Un domaine est stocké sous forme de simple hôte, sans schéma ni `www.`.
+- Sur un champ texte, `$eq` et `$in` comparent la valeur entière, en tenant compte de la casse.
 - `$not_in` et `$has_none` correspondent aussi aux enregistrements dont le champ est vide.
 - Le lien d'un champ d'enregistrement vers un enregistrement supprimé compte comme aucun lien.
 

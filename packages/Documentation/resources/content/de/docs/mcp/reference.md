@@ -4,7 +4,7 @@ description: Alle Tools des MCP-Servers von Relaticle, die Filtersprache seiner 
 order: 7
 updated: "2026-12-20"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
-source: 53e18f12eb45
+source: 141a15b071cd
 ---
 
 Der MCP-Server von Relaticle bietet {{ fact:mcp.tool_count }} Tools für die Einträge, Follow-up-Sequenzen, E-Mails und Dateien eines Arbeitsbereichs. Die Listen-Tools für Unternehmen, Personen, Verkaufschancen, Aufgaben und Notizen liefern bis zu 25 Einträge pro Seite und nehmen einen JSON-`filter` mit bis zu 20 Bedingungen an.
@@ -93,7 +93,7 @@ Uploads bleiben 24 Stunden ausstehend. Speichern Sie einen Eintrag, dessen Rich-
 
 ## Einträge auflisten und schreiben
 
-Die Listen-Tools der Entitäten nehmen `filter`, `sort`, `include`, `per_page` (Standard 15, Maximum 25) und `page` entgegen. `sort` ist ein Objekt mit `field` und `direction` (`asc` oder `desc`). `include` ist eine Liste singulärer Beziehungen oder Beziehungszähler. Ein Listen-Tool lehnt jedes andere Argument ab. Um Einträge über alle Entitäten hinweg nach Wörtern zu finden, nutzen Sie das Tool `search`.
+Die Listen-Tools der Entitäten nehmen `filter`, `sort`, `include`, `per_page` (Standard 15, Maximum 25) und `page` entgegen. `sort` ist ein Objekt mit `field` und `direction` (`asc` oder `desc`). `include` nennt verknüpfte Einträge oder Beziehungszähler. Eine To-many-Beziehung liefert höchstens 10 Einträge pro Element, die neuesten zuerst, und `relationship_meta` nennt die Gesamtzahl. Ein Listen-Tool lehnt jedes andere Argument ab. Um Einträge über alle Entitäten hinweg nach Wörtern zu finden, nutzen Sie das Tool `search`.
 
 `sort` nimmt ein natives Feld oder ein benutzerdefiniertes Attribut, das einen Wert hält. Ein Feld, das eine Liste hält, etwa E-Mail, Telefon, Link oder Tags, lässt sich nicht sortieren.
 
@@ -159,7 +159,7 @@ Native Felder nehmen die Operatoren des Feldtyps, dem sie entsprechen. `$is_empt
 | Mehrfachauswahl (Mehrfachauswahl, Checkbox-Liste), Tags | `$has_any`, `$has_none`, `$is_empty` |
 | Eintrag, Beziehung | `$has_any`, `$has_none`, `$contains`, `$is_empty` |
 | E-Mail, Telefon, Link, Domain | `$has_any`, `$has_none`, `$contains`, `$starts_with`, `$ends_with`, `$is_empty` |
-| Text | `$eq`, `$contains`, `$starts_with`, `$ends_with`, `$is_empty` |
+| Text | `$eq`, `$in`, `$contains`, `$starts_with`, `$ends_with`, `$is_empty` |
 | Zahl, Währung, Datum, Datum und Uhrzeit | `$eq`, `$gt`, `$gte`, `$lt`, `$lte`, `$is_empty` |
 | Checkbox, Schalter | `$eq`, `$is_empty` |
 
@@ -176,6 +176,7 @@ Felder vom Typ Langer Text, Rich-Text und Farbe nehmen keinen Filter. Ein älter
 - Tags passen auf den exakt gespeicherten Wert.
 - Ein Eintrags- oder Beziehungsfeld nimmt die IDs der Einträge, mit denen es verknüpft ist. `$contains` darauf trifft einen Teil des Namens eines verknüpften Eintrags.
 - `$contains`, `$starts_with` und `$ends_with` ignorieren die Groß- und Kleinschreibung. Bei einem Feld mit mehreren Werten passen sie, wenn irgendein Wert passt. Sie vergleichen den Operanden, wie getippt, mit dem Wert, wie gespeichert. Eine Telefonnummer wird als `+14155550100` gespeichert, eine Durchwahl als `;ext=12` und ohne Leerzeichen, sodass `+1415` passt und `+1 415` nicht. Ein Link behält ein Schema nur, wenn eines getippt wurde, sodass `https://acme` zu `https://acme.com/team` passt und `acme` nicht. Eine Domain wird als reiner Host gespeichert, ohne Schema oder `www.`.
+- Bei einem Textfeld vergleichen `$eq` und `$in` den ganzen Wert, einschließlich Groß- und Kleinschreibung.
 - `$not_in` und `$has_none` passen auch auf Einträge, bei denen das Feld leer ist.
 - Die Verknüpfung eines Eintragsfelds mit einem gelöschten Eintrag zählt als keine Verknüpfung.
 
