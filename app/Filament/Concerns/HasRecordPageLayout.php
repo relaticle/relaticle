@@ -309,7 +309,7 @@ trait HasRecordPageLayout
         $schema?->fill(Arr::undot([$editable->statePath() => $editable->currentValue($this->crmRecord())]));
         $leaf = collect($schema?->getFlatFields(withHidden: true))->first();
 
-        if (! $leaf instanceof Component || ! EditableField::editsInPlace($leaf)) {
+        if (! $leaf instanceof Component || EditableField::surface($leaf) === 'modal') {
             $this->cancelInlineEdit();
             $this->mountAction(EditableField::ACTION, ['field' => $field]);
         }
@@ -333,7 +333,16 @@ trait HasRecordPageLayout
             throw $exception;
         }
 
-        $saved = $this->saveEditableField($field, Arr::get($data, $field->statePath()));
+        $value = Arr::get($data, $field->statePath());
+
+        if ($this->editingRow !== null && $value === $field->currentValue($this->crmRecord())) {
+            $this->dispatch('inline-edit-refused', row: $this->editingRow);
+            $this->cancelInlineEdit();
+
+            return true;
+        }
+
+        $saved = $this->saveEditableField($field, $value);
         $this->cancelInlineEdit();
 
         return $saved;

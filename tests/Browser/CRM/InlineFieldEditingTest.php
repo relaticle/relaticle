@@ -95,17 +95,21 @@ it('saves a text attribute when focus leaves it, without pulling focus back', fu
     expect(inlineValue($this, $opportunity, $code))->toBe('BLUR-003');
 });
 
-it('saves a toggle at once and returns focus to the row', function (): void {
+it('flips a toggle with one click and keeps focus on the switch', function (): void {
     $hot = inlineAttribute($this, 'is_hot', 'toggle');
     $opportunity = inlineOpportunity($this, ['is_hot' => false]);
+    $switch = '#record-details '.inlineRow('is_hot').' [role="switch"]';
 
-    $page = opportunityPage($this, $opportunity)->click(inlineRow('is_hot'));
-    waitUntil($page, sprintf('document.querySelector(`%s [role="switch"]`) !== null', inlineRow('is_hot')));
-
-    $page->click(inlineRow('is_hot').' [role="switch"]');
-    waitUntil($page, sprintf('document.querySelector(`%1$s [role="switch"]`) === null && document.activeElement?.matches(`%1$s`) === true', inlineRow('is_hot')));
-
+    $page = opportunityPage($this, $opportunity)->click($switch);
+    waitUntil($page, sprintf('document.querySelector(`%s`).getAttribute("aria-checked") === "true"', $switch));
+    $page->wait(1.2);
     expect(inlineValue($this, $opportunity, $hot))->toBeTrue();
+
+    $page->script(sprintf('document.querySelector(`%s`).focus()', $switch));
+    $page->keys($switch, 'Space');
+    waitUntil($page, sprintf('document.querySelector(`%s`).getAttribute("aria-checked") === "false"', $switch));
+    $page->wait(1.2)->assertScript(sprintf('document.activeElement === document.querySelector(`%s`)', $switch), true);
+    expect(inlineValue($this, $opportunity, $hot))->toBeFalse();
 });
 
 it('saves a date when a day is picked', function (): void {
@@ -178,13 +182,49 @@ it('saves the stage from the stage bar', function (): void {
     expect(inlineValue($this, $opportunity, $stage))->toBe($second->getKey());
 });
 
-it('opens the modal for a multi-select', function (): void {
-    inlineAttribute($this, 'tags_pick', 'multi-select');
+it('edits a text area in a popover and saves it on an outside click', function (): void {
+    $notes = inlineAttribute($this, 'notes', 'textarea');
     $opportunity = inlineOpportunity($this);
 
-    $page = opportunityPage($this, $opportunity)->click(inlineRow('tags_pick'));
+    $page = opportunityPage($this, $opportunity)->click(inlineRow('notes'));
+    waitUntil($page, 'document.activeElement?.matches(".fi-inline-popover textarea") === true');
 
-    waitUntil($page, 'document.querySelector(".fi-inline-edit-modal")?.checkVisibility() === true');
+    $page->type('.fi-inline-popover textarea', 'Renewal in March')->script('document.querySelector(".fi-inline-popover-backdrop").click()');
+    waitUntil($page, sprintf('document.querySelector(".fi-inline-popover") === null && document.querySelector(`%s`).textContent.includes("Renewal in March")', inlineRow('notes')));
+
+    expect(inlineValue($this, $opportunity, $notes))->toBe('Renewal in March');
+});
+
+it('adds an email from its own list panel and saves it on an outside click', function (): void {
+    $emails = inlineAttribute($this, 'contact_emails', 'email', ['allow_multiple' => true, 'max_values' => 5]);
+    $opportunity = inlineOpportunity($this, ['contact_emails' => ['first@example.com']]);
+
+    $page = opportunityPage($this, $opportunity)->click(inlineRow('contact_emails').' .fi-in-entry-label-col');
+    $input = sprintf('%s [x-ref=panel] input', inlineRow('contact_emails'));
+    waitUntil($page, sprintf('document.activeElement?.matches(`%s`) === true', $input));
+
+    $page->type($input, 'second@example.com')->keys($input, 'Enter');
+    waitUntil($page, sprintf('document.querySelector(`%s`).textContent.includes("second@example.com")', inlineRow('contact_emails').' [x-ref=panel]'));
+    $page->script('document.querySelector(".fi-inline-popover-backdrop").click()');
+    waitUntil($page, sprintf('document.querySelector(`%s [x-ref=panel]`) === null', inlineRow('contact_emails')));
+
+    expect(inlineValue($this, $opportunity, $emails))->toBe(['first@example.com', 'second@example.com']);
+});
+
+it('rejects an invalid email inside its list panel before it is added', function (): void {
+    $emails = inlineAttribute($this, 'contact_emails', 'email', ['allow_multiple' => true, 'max_values' => 5]);
+    $opportunity = inlineOpportunity($this, ['contact_emails' => ['first@example.com']]);
+
+    $page = opportunityPage($this, $opportunity)->click(inlineRow('contact_emails').' .fi-in-entry-label-col');
+    $input = sprintf('%s [x-ref=panel] input', inlineRow('contact_emails'));
+    waitUntil($page, sprintf('document.activeElement?.matches(`%s`) === true', $input));
+
+    $page->type($input, 'not-an-email')->keys($input, 'Enter');
+    waitUntil($page, sprintf('document.querySelector(`%s [role=alert]`)?.checkVisibility() === true', inlineRow('contact_emails')));
+
+    $page->assertScript(sprintf('document.querySelector(`%s`).value', $input), 'not-an-email')
+        ->assertScript(sprintf('document.querySelectorAll(`%s [x-ref=panel] [x-sortable-item]`).length', inlineRow('contact_emails')), 1);
+    expect(inlineValue($this, $opportunity, $emails))->toBe(['first@example.com']);
 });
 
 it('keeps a link inside an editable value navigating instead of opening the editor', function (): void {
@@ -200,14 +240,22 @@ it('keeps a link inside an editable value navigating instead of opening the edit
     $page->wait(1.2)->assertScript('window.linkClicked === true && document.querySelector(".fi-inline-edit-modal")?.checkVisibility() !== true && document.querySelector(`[data-editable-field="custom_attributes.linkedin"] input`) === null', true);
 });
 
+it('floats an in-place select list over the scrolling details panel', function (): void {
+    $opportunity = inlineOpportunity($this);
+
+    $page = opportunityPage($this, $opportunity, 1280, 620)->click('#record-details [data-editable-field="contact.name"] .fi-in-entry-label-col');
+    $panel = '#record-details [data-editable-field="contact.name"] .fi-dropdown-panel';
+    waitUntil($page, sprintf('document.querySelector(`%s`)?.checkVisibility() === true', $panel));
+
+    $page->assertScript(sprintf('document.querySelector(`%s`).style.position', $panel), 'fixed');
+});
+
 it('fits the in-place editor on a phone', function (): void {
     $pick = inlineAttribute($this, 'stage_pick', 'select', ['enable_option_colors' => true]);
     $pick->options()->create(['tenant_id' => $this->workspace->getKey(), 'name' => 'Alpha', 'sort_order' => 1]);
     $opportunity = inlineOpportunity($this);
 
     $page = opportunityPage($this, $opportunity, 390, 844)->click(inlineRow('stage_pick'));
-    waitUntil($page, sprintf('document.querySelector(`%s .fi-select-input-btn`) !== null', inlineRow('stage_pick')));
-    $page->click(inlineRow('stage_pick').' .fi-select-input-btn');
     waitUntil($page, sprintf('document.querySelector(`%s .fi-dropdown-panel`)?.checkVisibility() === true', inlineRow('stage_pick')));
 
     $bounds = $page->script(sprintf('(() => { const box = document.querySelector(`%s .fi-dropdown-panel`).getBoundingClientRect(); return box.left >= 0 && box.right <= window.innerWidth; })()', inlineRow('stage_pick')));

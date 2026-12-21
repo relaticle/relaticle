@@ -2134,6 +2134,15 @@ html.fi-record-stacked .fi-record-layout {
     @apply flex flex-col gap-0 p-0;
 }
 
+.fi-select-input-option > span {
+    @apply min-w-0;
+}
+
+/* The panel's p-1 sits outside Filament's sticky search, so options scrolled through that strip above it. */
+.fi-select-input .fi-dropdown-panel .fi-select-input-search-ctn {
+    @apply -top-1 -mt-1 bg-(--surface-elevated-bg) pt-1;
+}
+
 /* `x-show` hides a group with an inline style, which `divide-y` still counts, so the rule tops each group after a visible
    one. Read that style only through sibling selectors: inside :has() it restyled the page on every x-show toggle. */
 .fi-dropdown-panel > * {
@@ -3456,6 +3465,18 @@ html.fi-record-stacked .fi-record-layout {
     }
 }
 
+.fi-editable-switch .fi-toggle {
+    @apply h-5 w-9;
+
+    & > :first-child {
+        @apply size-4;
+    }
+
+    &.fi-toggle-on > :first-child {
+        @apply translate-x-4 rtl:-translate-x-4;
+    }
+}
+
 .fi-inline-opening {
     @apply cursor-progress;
 
@@ -3474,7 +3495,7 @@ html.fi-record-stacked .fi-record-layout {
     }
 
     & .fi-in-entry-content {
-        @apply flex min-w-0 flex-1 flex-wrap items-center gap-x-2;
+        @apply relative flex min-w-0 flex-1 flex-wrap items-center gap-x-2;
     }
 
     & .fi-inline-edit-control {
@@ -3484,6 +3505,42 @@ html.fi-record-stacked .fi-record-layout {
     & .fi-in-entry-content-ctn > .fi-sc {
         @apply hidden;
     }
+}
+
+.fi-inline-popover-anchor {
+    @apply absolute inset-x-0 top-0;
+}
+
+.fi-inline-editing-panel .fi-inline-edit-control {
+    @apply relative z-50;
+
+    & .fi-input-wrp:has([x-ref='trigger'][aria-expanded='true']) {
+        @apply ring-1 ring-gray-950/10 dark:ring-white/20;
+    }
+}
+
+@layer components {
+    .fi-inline-edit-control .fi-select-input .fi-dropdown-panel {
+        @apply w-max! max-w-[min(20rem,calc(100vw-2rem))]! min-w-(--inline-select-width);
+    }
+}
+
+.fi-inline-popover-backdrop {
+    @apply fixed inset-0 z-40;
+}
+
+.fi-inline-popover {
+    @apply z-50 -ms-2 -mt-1.5 min-w-48 max-w-[calc(100vw-2rem)] rounded-menu bg-white p-2 shadow-lg ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10;
+
+    & .fi-inline-edit-control {
+        @apply my-0;
+    }
+
+    & .fi-inline-edit-saving {
+        @apply absolute end-3 top-3;
+    }
+
+    @apply max-sm:inset-x-0! max-sm:top-auto! max-sm:bottom-0! max-sm:m-0 max-sm:w-full! max-sm:max-w-none max-sm:rounded-b-none max-sm:p-4;
 }
 
 .fi-inline-edit-saving {

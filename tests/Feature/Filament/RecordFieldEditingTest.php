@@ -288,7 +288,7 @@ it('keeps the linked chip navigating beside its pencil', function (): void {
     livewire(ViewPeople::class, ['record' => $person->getKey()])
         ->assertSeeHtml('href="'.CompanyResource::getUrl('view', [$company]).'"')
         ->assertSeeHtml('data-editable-field="company.name"')
-        ->assertSeeHtml('fi-editable-pencil-button');
+        ->assertSeeHtml('fi-editable-pencil');
 });
 
 it('makes the whole linked row open the editor, empty value included', function (): void {
@@ -404,14 +404,72 @@ it('stores null when a date is cleared in place', function (): void {
     expect(customValue($opportunity, $closes))->toBeNull();
 });
 
-it('opens the modal for a field that does not edit in place', function (): void {
-    dealCode($this, 'tags_pick', 'multi-select');
+it('edits a field that does not fit the row in a popover', function (): void {
+    $notes = dealCode($this, 'notes', 'textarea');
     $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
 
     livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
-        ->call('startInlineEdit', 'custom_attributes.tags_pick', 'infolist.custom_attributes.tags_pick')
+        ->call('startInlineEdit', 'custom_attributes.notes', 'infolist.custom_attributes.notes')
+        ->assertSet('editingField', 'custom_attributes.notes')
+        ->assertActionNotMounted(editField('custom_attributes.notes'))
+        ->assertSeeHtml('fi-inline-popover')
+        ->set('inlineEditData.custom_attributes.notes', "First line\nSecond line")
+        ->call('saveInlineEdit')
         ->assertSet('editingField', null)
-        ->assertActionMounted(editField('custom_attributes.tags_pick'));
+        ->assertDispatched('inline-edit-saved');
+
+    expect(customValue($opportunity, $notes))->toBe("First line\nSecond line");
+});
+
+it('renders a yes or no attribute as a switch that saves through the stale check', function (): void {
+    $hot = dealCode($this, 'is_hot', 'toggle');
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['custom_attributes' => ['is_hot' => true]]);
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->assertSeeHtml('role="switch"')
+        ->assertSeeHtml('aria-checked="true"')
+        ->call('saveFieldValue', 'custom_attributes.is_hot', false, $opportunity->updated_at->toIso8601String())
+        ->assertDispatched('inline-edit-saved');
+
+    expect(customValue($opportunity, $hot))->toBeFalse();
+});
+
+it('saves a related record picked in place', function (): void {
+    $person = People::factory()->recycle([$this->user, $this->workspace])->create();
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['contact_id' => null]);
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->call('startInlineEdit', 'contact.name', 'infolist.contact.name')
+        ->assertSet('editingField', 'contact.name')
+        ->set('inlineEditData.contact_id', $person->getKey())
+        ->assertSet('editingField', null)
+        ->assertDispatched('inline-edit-saved');
+
+    expect($opportunity->fresh()->contact_id)->toBe($person->getKey());
+});
+
+it('saves nothing when a popover closes unchanged', function (): void {
+    dealCode($this, 'notes', 'textarea');
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['custom_attributes' => ['notes' => 'Keep me']]);
+    $this->travel(1)->minute();
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->call('startInlineEdit', 'custom_attributes.notes', 'infolist.custom_attributes.notes')
+        ->call('saveInlineEdit')
+        ->assertSet('editingField', null)
+        ->assertNotDispatched('inline-edit-saved');
+
+    expect($opportunity->fresh()->updated_at->toIso8601String())->toBe($opportunity->updated_at->toIso8601String());
+});
+
+it('opens the modal for the rich editor', function (): void {
+    dealCode($this, 'brief', 'rich-editor');
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->call('startInlineEdit', 'custom_attributes.brief', 'infolist.custom_attributes.brief')
+        ->assertSet('editingField', null)
+        ->assertActionMounted(editField('custom_attributes.brief'));
 });
 
 it('keeps the editor open with the input on a validation error', function (): void {
@@ -583,17 +641,18 @@ it('writes nothing when the current stage is clicked again', function (): void {
     expect($opportunity->fresh()->updated_at->toIso8601String())->toBe($opportunity->updated_at->toIso8601String());
 });
 
-it('opens the modal for a date-time and edits a date in place', function (): void {
+it('edits a date-time in a popover and a date in place', function (): void {
     dealCode($this, 'meets_at', 'date-time');
     dealCode($this, 'closes_on', 'date');
     $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
 
     livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
         ->call('startInlineEdit', 'custom_attributes.meets_at', 'infolist.custom_attributes.meets_at')
-        ->assertSet('editingField', null)
-        ->assertActionMounted(editField('custom_attributes.meets_at'))
+        ->assertSet('editingField', 'custom_attributes.meets_at')
+        ->assertSeeHtml('fi-inline-popover')
         ->call('startInlineEdit', 'custom_attributes.closes_on', 'infolist.custom_attributes.closes_on')
-        ->assertSet('editingField', 'custom_attributes.closes_on');
+        ->assertSet('editingField', 'custom_attributes.closes_on')
+        ->assertDontSeeHtml('fi-inline-popover"');
 });
 
 it('opens the rich editor modal wide', function (): void {

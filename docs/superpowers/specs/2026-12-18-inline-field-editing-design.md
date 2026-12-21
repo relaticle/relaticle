@@ -23,7 +23,7 @@ look. Controls appear only after the user clicks or presses a key.
 | # | Question | Choice |
 |---|---|---|
 | 1 | Scope of this design | The shared server write path, the conflict check, and click-to-edit for every field on all three record pages. Undo, demoting Edit all, analytics and table editing are later slices |
-| 2 | What a click opens | Staged. PR 1: a small modal holding only that field, for every field type. PR 2: simple types edit in place. Complex types keep the modal |
+| 2 | What a click opens | Staged. PR 1: a small modal holding only that field, for every field type. PR 2: every type but the rich editor edits on the page, in the row, its own panel or a popover |
 | 3 | Where the conflict check lives | In `UpdateCompany`, `UpdatePeople` and `UpdateOpportunity`, as an optional expected `updated_at`. Null means no check |
 | 4 | Edit all | Keeps its place in the header for now. It starts saving through the update action, but sends no expected `updated_at`: it keeps its existing field-level conflict rule (see Edit all below) |
 | 5 | The editing adapter | One class, `App\Filament\Components\Infolists\EditableField`. It resolves a field key to its form component, its write target and whether the member may edit it, and it decorates the existing entries. The page trait keeps only the Livewire entry points |
@@ -130,20 +130,25 @@ Stage  Proposal  ✎     →    Stage  [Proposal   ▾]   (Filament select, in t
 ```
 
 Deviations found during the build (2026-12-19):
-- Email, phone and link keep the modal, even with one value. The custom-attributes package draws them
-  with its own `MultiValueInputComponent` and `PhoneInputComponent`, which are not plain inputs. Moving
-  them in place needs a single-value check in the package, a follow-up.
-- Date-time keeps the modal. Its picker commits on the day click, before a time can be chosen. Date
-  alone edits in place.
 - The rich editor modal opens at `Width::FiveExtraLarge`.
+
+Revised after review (2026-12-21), to match Attio:
+- Email, phone, link and the record pickers edit in the row and open their own list panel at once. The
+  panel checks each new value against the field's rules before adding it, and a click outside saves.
+- Text area, date-time, multi-select, tags, checkbox list and color edit in a popover pinned to the row.
+  A click outside saves and Escape cancels. On a phone the popover is a bottom sheet.
+- Only the rich editor keeps the modal.
+- A yes or no field is a switch in read state. One click flips it and saves through `saveFieldValue`.
+- A select's search list opens as soon as its row is clicked, and floats over the scrolling rail.
+- Closing a field unchanged writes nothing.
 
 - Escape cancels and restores the value. The label never moves, and the row keeps its height.
 - A saving indicator shows beside the field, then a brief saved state. Both are announced through a
   `role="status"` region.
 - A validation error shows under the input, which stays open with the member's input.
 - A network or server failure keeps the input and offers Retry.
-- These types keep the modal: record links, multi-value email, phone and link, multi-select, tags,
-  checkbox list, textarea and color picker. The rich editor keeps the modal too, opened at full width.
+- `EditableField::surface()` picks where each type edits: the row, its own panel, a popover, or the
+  modal (the rich editor only).
 
 ## How it is built
 
@@ -196,10 +201,8 @@ how. Both PRs go through it.
   infolist entry.
 - Save timing comes from the component: choice, toggle and date components are made `->live()` and save
   on change. Text and number components save on Enter or a valid blur. Escape clears `editingField`.
-- Field types not in the PR 2 table keep opening the `editField` modal: record links, multi-value email,
-  phone and link, multi-select, tags, checkbox list, textarea, color picker, the rich editor, and any
-  type added later. The decision of which types edit in place lives in `EditableField`, keyed on the
-  component's class, not on the custom-attribute type.
+- Only the rich editor opens the `editField` modal. The decision of where a type edits lives in
+  `EditableField::surface()`, keyed on the component's class, not on the custom-attribute type.
 
 ### The conflict check
 

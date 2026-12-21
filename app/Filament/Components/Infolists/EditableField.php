@@ -25,14 +25,18 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\ToggleButtons;
 use Filament\Infolists\Components\Entry;
+use Filament\Infolists\Components\IconEntry;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\Width;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\HtmlString;
-use Illuminate\Support\Js;
 use Relaticle\CustomAttributes\Facades\CustomAttributes;
+use Relaticle\CustomAttributes\Filament\Integration\Components\Forms\MultiValueInput\MultiValueInputComponent;
+use Relaticle\CustomAttributes\Filament\Integration\Components\Forms\PhoneInput\PhoneInputComponent;
+use Relaticle\CustomAttributes\Filament\Integration\Components\Forms\RecordSelectInput\RecordSelectInputComponent;
+use Relaticle\CustomAttributes\Filament\Integration\Components\Forms\RelationshipPicker\RelationshipPickerComponent;
 
 final readonly class EditableField
 {
@@ -78,11 +82,6 @@ final readonly class EditableField
         return Gate::allows('update', $record);
     }
 
-    private static function mountJs(string $key): string
-    {
-        return '$wire.mountAction('.Js::from(self::ACTION).', '.Js::from(['field' => $key]).')';
-    }
-
     public static function decorate(Entry $entry, Company|People|Opportunity $record): Entry
     {
         $key = $entry->getName();
@@ -95,32 +94,30 @@ final readonly class EditableField
         $attributes = ['data-editable-field' => $key, 'data-loaded-at' => $record->updated_at?->toIso8601String()];
 
         if ($entry instanceof RecordChipEntry) {
-            $mount = self::mountJs($key);
-            $guarded = "if (! \$event.target.closest('a, button')) { \$event.preventDefault(); \$el.classList.add('fi-inline-opening'); {$mount}.finally(() => \$el.classList.remove('fi-inline-opening')) }";
-            $button = '<button type="button" class="fi-editable-pencil-button" aria-label="'.__('filament/record-page.inline_edit.edit', ['field' => e($entry->getLabel())]).'" x-on:click="'.e($mount).'">'.$pencil.'</button>';
+            $attributes['class'] = 'fi-editable-linked';
+        }
 
-            return $entry
-                ->afterContent(new HtmlString($button))
-                ->extraEntryWrapperAttributes([
-                    ...$attributes,
-                    'class' => 'fi-editable-linked',
-                    'role' => 'button',
-                    'tabindex' => '0',
-                    'x-on:click' => $guarded,
-                    'x-on:keydown.enter' => $guarded,
-                    'x-on:keydown.space' => $guarded,
-                ], merge: true);
+        if (! self::isSwitch($entry)) {
+            $entry->afterContent(new HtmlString($pencil));
         }
 
         return $entry
-            ->afterContent(new HtmlString($pencil))
             ->entryWrapperView('filament.app.inline-edit-entry')
             ->extraEntryWrapperAttributes($attributes, merge: true);
+    }
+
+    public static function isSwitch(Entry $entry): bool
+    {
+        return $entry instanceof IconEntry && $entry->isBoolean();
     }
 
     public static function inPlace(Field $field, Closure $save): Field
     {
         $field->hiddenLabel();
+
+        if (! self::editsInPlace($field)) {
+            return $field;
+        }
 
         if ($field instanceof TextInput) {
             return $field->extraInputAttributes([
@@ -153,6 +150,22 @@ final readonly class EditableField
             $component instanceof DateTimePicker => ! $component->hasTime(),
             $component instanceof TextInput, $component instanceof Radio, $component instanceof Toggle, $component instanceof Checkbox => true,
             default => false,
+        };
+    }
+
+    /**
+     * @return 'row'|'panel'|'popover'|'modal'
+     */
+    public static function surface(Component $component): string
+    {
+        return match (true) {
+            $component instanceof RichEditor => 'modal',
+            self::editsInPlace($component) => 'row',
+            $component instanceof MultiValueInputComponent,
+            $component instanceof PhoneInputComponent,
+            $component instanceof RecordSelectInputComponent,
+            $component instanceof RelationshipPickerComponent => 'panel',
+            default => 'popover',
         };
     }
 
@@ -190,7 +203,7 @@ final readonly class EditableField
     {
         return $this->customAttribute instanceof CustomAttribute
             ? $record->getCustomAttributeValue($this->customAttribute)
-            : $record->{$this->column};
+            : $record->getOriginal((string) $this->column);
     }
 
     public function save(User $user, Company|People|Opportunity $record, mixed $value, ?CarbonImmutable $expectedUpdatedAt): Company|People|Opportunity
