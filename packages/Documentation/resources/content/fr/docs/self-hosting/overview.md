@@ -2,9 +2,9 @@
 title: Auto-héberger Relaticle avec Docker Compose
 description: Exécutez Relaticle sur votre propre serveur avec Docker Compose et un fichier .env. Le guide couvre aussi les mises à jour, sauvegardes, proxys et plateformes.
 order: 1
-updated: "2026-12-20"
+updated: "2026-12-21"
 related: [docs/self-hosting/run-local-ai-with-ollama, docs/rest-api/overview, docs/mcp/overview]
-source: adee17f8a736
+source: 3a40619542dd
 ---
 
 Placez `APP_KEY`, `DB_PASSWORD` et `APP_URL` dans un fichier `.env` à côté du `compose.yml` de Relaticle, puis lancez `docker compose up -d` pour démarrer ses six conteneurs. Créez ensuite votre premier utilisateur avec `make:filament-user` dans le conteneur `app`, et connectez-vous sur `{APP_URL}/app`.
@@ -341,6 +341,18 @@ labels:
 3. Dans les **Settings** du service de l'application, définissez votre domaine. Coolify fournit le certificat.
 4. Cliquez sur **Deploy**.
 5. Dans le **Terminal** de Coolify pour le conteneur `app`, lancez `php artisan make:filament-user`.
+::::
+
+### Simafri
+
+[Simafri](https://www.simafri.com/) exécute Relaticle avec la configuration Docker Compose de ce guide sur un VPS géré, où Simafri maintient le serveur à jour et sauvegardé. Son [guide pas à pas](https://www.simafri.com/en/guides/self-host-relaticle/) fixe l'image sur une version et couvre les sauvegardes et les restaurations.
+
+::::steps
+1. Commandez un VPS avec au moins 6 Go de mémoire et pointez votre domaine vers lui.
+2. Téléchargez `compose.yml` et créez `.env` avec `APP_KEY`, `DB_PASSWORD`, `APP_URL` et `APP_PORT=127.0.0.1:8081`, pour que seul Caddy atteigne l'application.
+3. Fixez `ghcr.io/relaticle/relaticle` sur une version dans `compose.override.yml`, puis lancez `docker compose up -d`.
+4. Créez votre utilisateur avec `docker compose exec app php artisan make:filament-user --panel=app` et l'administrateur système avec `docker compose exec app php artisan sysadmin:create`.
+5. Ajoutez votre domaine à Caddy avec `reverse_proxy 127.0.0.1:8081`, rechargez-le et connectez-vous sur `{APP_URL}/app`.
 ::::
 
 ### Laravel Cloud
