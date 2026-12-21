@@ -8,6 +8,7 @@ use App\Models\Concerns\HasWorkspace;
 use Carbon\CarbonInterface;
 use Database\Factories\EmailThreadFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -31,17 +32,13 @@ use Relaticle\EmailIntegration\Models\Concerns\HasAiSummary;
     'first_email_at',
     'last_email_at',
 ])]
+#[UseFactory(EmailThreadFactory::class)]
 final class EmailThread extends Model
 {
     /**
      * @use HasFactory<EmailThreadFactory>
      */
     use HasAiSummary, HasFactory, HasUlids, HasWorkspace;
-
-    protected static function newFactory(): EmailThreadFactory
-    {
-        return EmailThreadFactory::new();
-    }
 
     /**
      * @return BelongsTo<ConnectedAccount, $this>

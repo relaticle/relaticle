@@ -17,6 +17,7 @@ use Database\Factories\EnrichmentFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Attributes\ScopedBy;
+use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -57,6 +58,7 @@ use Relaticle\Enrichment\Enums\TregEndpoint;
     'inputs_fingerprint', 'attempt', 'profile', 'written', 'error', 'lookups', 'cost_micro',
     'looked_up_at', 'reserved_month', 'refresh_failures', 'refresh_after',
 ])]
+#[UseFactory(EnrichmentFactory::class)]
 final class Enrichment extends Model
 {
     public const int LOST_PHOTO_SECONDS = 3600;
@@ -72,11 +74,6 @@ final class Enrichment extends Model
 
     use HasUlids;
     use HasWorkspace;
-
-    protected static function newFactory(): EnrichmentFactory
-    {
-        return EnrichmentFactory::new();
-    }
 
     /** @return MorphTo<Model, $this> */
     public function record(): MorphTo

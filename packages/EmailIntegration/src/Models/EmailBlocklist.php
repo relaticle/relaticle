@@ -8,6 +8,7 @@ use App\Models\Concerns\HasWorkspace;
 use App\Models\User;
 use Database\Factories\EmailBlocklistFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -27,17 +28,13 @@ use Relaticle\EmailIntegration\Enums\EmailBlocklistType;
     'value',
     'include_subdomains',
 ])]
+#[UseFactory(EmailBlocklistFactory::class)]
 final class EmailBlocklist extends Model
 {
     /**
      * @use HasFactory<EmailBlocklistFactory>
      */
     use HasFactory, HasUlids, HasWorkspace;
-
-    protected static function newFactory(): EmailBlocklistFactory
-    {
-        return EmailBlocklistFactory::new();
-    }
 
     protected function casts(): array
     {

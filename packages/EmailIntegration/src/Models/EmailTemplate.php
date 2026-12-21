@@ -8,6 +8,7 @@ use App\Models\Concerns\HasWorkspace;
 use App\Models\User;
 use Database\Factories\EmailTemplateFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Attributes\UsePolicy;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -31,6 +32,7 @@ use Relaticle\EmailIntegration\Policies\EmailTemplatePolicy;
     'variables',
     'is_shared',
 ])]
+#[UseFactory(EmailTemplateFactory::class)]
 final class EmailTemplate extends Model
 {
     public const int NAME_MAX_LENGTH = 100;
@@ -39,11 +41,6 @@ final class EmailTemplate extends Model
      * @use HasFactory<EmailTemplateFactory>
      */
     use HasFactory, HasUlids, HasWorkspace, SoftDeletes;
-
-    protected static function newFactory(): EmailTemplateFactory
-    {
-        return EmailTemplateFactory::new();
-    }
 
     /**
      * @return BelongsTo<User, $this>

@@ -10,6 +10,7 @@ use Carbon\CarbonImmutable;
 use Database\Factories\ImportFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -54,6 +55,7 @@ use Relaticle\ImportWizard\Importers\BaseImporter;
     'failed_rows',
     'completed_at',
 ])]
+#[UseFactory(ImportFactory::class)]
 final class Import extends Model
 {
     // Longer than the job's timeout plus retries, so a merely slow run is never offered as stalled.
@@ -65,11 +67,6 @@ final class Import extends Model
     use HasUlids;
 
     private ?BaseImporter $importerCache = null;
-
-    protected static function newFactory(): ImportFactory
-    {
-        return ImportFactory::new();
-    }
 
     protected function casts(): array
     {
