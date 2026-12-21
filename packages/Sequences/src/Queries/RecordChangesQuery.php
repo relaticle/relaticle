@@ -8,6 +8,7 @@ use App\Enums\CustomAttributeType;
 use App\Models\CustomAttribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 use Relaticle\CustomAttributes\Enums\FieldDataType;
 use Relaticle\CustomAttributes\Facades\CustomAttributesType;
 use Relaticle\CustomAttributes\Models\CustomAttributeValue;
@@ -57,7 +58,7 @@ final readonly class RecordChangesQuery
         $record->load('customAttributeValues');
         $rows = $missing = [];
         foreach ($step->changedFields() as $key) {
-            $field = $key === 'name' ? null : $fields->get(substr($key, 18));
+            $field = $key === 'name' ? null : $fields->get(Str::after($key, 'custom_attributes.'));
             if ($key !== 'name' && ! $field instanceof CustomAttribute) {
                 $missing[] = $key;
             }
@@ -65,7 +66,7 @@ final readonly class RecordChangesQuery
             $proposed = $this->proposed($step, $field, $key, $zone);
             $was = $enrolled[$key] ?? null;
             $rows[] = [
-                'key' => $key, 'label' => $key === 'name' ? (string) __('sequences::record.name') : ($field->name ?? substr($key, 18)),
+                'key' => $key, 'label' => $key === 'name' ? (string) __('sequences::record.name') : ($field->name ?? Str::after($key, 'custom_attributes.')),
                 'enrolled' => $was, 'current' => $current, 'proposed' => $proposed,
                 'state' => match (true) {
                     $this->same($field, $current['value'], $proposed['value']) => 'same',
@@ -108,10 +109,10 @@ final readonly class RecordChangesQuery
         $fields = $step->entity === null ? collect() : $this->fields($workspaceId, $step->entity);
 
         return array_map(function (string $key) use ($step, $fields, $zone): array {
-            $field = $key === 'name' ? null : $fields->get(substr($key, 18));
+            $field = $key === 'name' ? null : $fields->get(Str::after($key, 'custom_attributes.'));
 
             return [
-                'key' => $key, 'label' => $key === 'name' ? (string) __('sequences::record.name') : ($field->name ?? substr($key, 18)),
+                'key' => $key, 'label' => $key === 'name' ? (string) __('sequences::record.name') : ($field->name ?? Str::after($key, 'custom_attributes.')),
                 'text' => $this->proposed($step, $field, $key, $zone)['text'],
             ];
         }, $step->changedFields());
@@ -128,7 +129,7 @@ final readonly class RecordChangesQuery
 
             return ['value' => $name, 'text' => $name];
         }
-        $field = $fields->get(substr($key, 18));
+        $field = $fields->get(Str::after($key, 'custom_attributes.'));
         if (! $field instanceof CustomAttribute) {
             return ['value' => null, 'text' => null];
         }
@@ -145,7 +146,7 @@ final readonly class RecordChangesQuery
         if ($key === 'name') {
             return ['value' => $step->changes['name'] ?? null, 'text' => $step->changes['name'] ?? null];
         }
-        $raw = $step->changes['custom_attributes'][substr($key, 18)] ?? null;
+        $raw = $step->changes['custom_attributes'][Str::after($key, 'custom_attributes.')] ?? null;
         if (! $field instanceof CustomAttribute) {
             return ['value' => $raw, 'text' => is_scalar($raw) ? (string) $raw : null];
         }

@@ -148,7 +148,7 @@ final readonly class DeliveryQuery
     {
         $threads = null;
         $signals = SequenceSignal::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $row->workspace_id)
-            ->whereNull('processed_at')->get(['id', 'kind', 'data', 'attempts'])
+            ->whereNull('processed_at')->whereNot('kind', SequenceSignal::ENTRY)->get(['id', 'kind', 'data', 'attempts'])
             ->filter(function (SequenceSignal $signal) use ($row, &$threads): bool {
                 // Read raw: a stored kind this code does not list holds every run, because that fails closed.
                 return match ($signal->getRawOriginal('kind')) {
@@ -157,7 +157,6 @@ final readonly class DeliveryQuery
                     SequenceSignal::STAGE => $row->target_type === CrmEntity::Opportunity->value && ($signal->data['opportunity_id'] ?? null) === $row->target_id,
                     SequenceSignal::BOUNCE => in_array($row->address, array_column($signal->data['recipients'] ?? [], 'recipient'), true)
                         || in_array(($signal->data['account_id'] ?? '').':'.($signal->data['thread_id'] ?? ''), $threads ??= $this->threads($row), true),
-                    SequenceSignal::ENTRY => false,
                     default => true,
                 };
             });
