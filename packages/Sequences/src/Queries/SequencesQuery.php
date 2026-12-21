@@ -273,7 +273,7 @@ final readonly class SequencesQuery
     private function runs(User $user, array $input): Builder
     {
         $query = $this->report->runs($user, $input)
-            ->with(['run' => static fn (BelongsTo $run): BelongsTo => $run->withCount('events'), 'run.steps', 'target'])
+            ->with(['run' => static fn (BelongsTo $run): BelongsTo => $run->withCount('events'), 'run.steps', 'run.version', 'run.sequenceMessages', 'run.retryEvent', 'target'])
             ->addSelect(['sequence_name' => $this->sequences($user)->select('name')->whereColumn('sequences.id', 'sequence_enrollments.sequence_id')])
             ->where(Arr::only($input, ['sequence_id', 'target_id']));
 

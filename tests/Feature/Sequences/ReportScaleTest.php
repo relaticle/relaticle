@@ -7,11 +7,13 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Relaticle\Sequences\Actions\SuppressAddress;
+use Relaticle\Sequences\Data\SequenceOperation;
 use Relaticle\Sequences\Livewire\Recipients;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Queries\SequenceReportQuery;
+use Relaticle\Sequences\Queries\SequencesQuery;
 
-mutates(SequenceReportQuery::class, Recipients::class, SuppressAddress::class);
+mutates(SequenceReportQuery::class, SequencesQuery::class, Recipients::class, SuppressAddress::class);
 
 beforeEach(sequenceReportFixture());
 
@@ -44,6 +46,7 @@ it('takes the same number of queries for five runs as for two hundred', function
         'report' => $count(fn () => ($this->report)()),
         'filtered' => $count(fn () => ($this->report)(['status' => 'finished', 'outcome' => 'opt_outs', 'owner' => $this->owner->id])),
         'list' => $count(fn () => ($this->list)()),
+        'runs' => $count(fn () => resolve(SequencesQuery::class)->read($this->owner, SequenceOperation::RUNS, ['sequence_id' => $this->sequence->id, 'per_page' => 25])),
     ];
 
     $grow(5);

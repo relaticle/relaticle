@@ -37,8 +37,13 @@ final readonly class DeliveryQuery
     /** @return array{message: SequenceMessage, email: ?Email, state: string, sender: ?string, recipient: ?string, error: ?string}|null the message of the step the run is on */
     public function message(Enrollment $row): ?array
     {
-        $message = EmailIntegrationServiceProvider::enabled() ? SequenceMessage::query()->withoutGlobalScope(WorkspaceScope::class)
-            ->where('workspace_id', $row->workspace_id)->where('run_id', $row->run_id)->where('step_id', $row->run->step_id)->first() : null;
+        $run = $row->run;
+        $message = match (true) {
+            ! EmailIntegrationServiceProvider::enabled() => null,
+            $run->relationLoaded('sequenceMessages') => $run->sequenceMessages->firstWhere('step_id', $run->step_id),
+            default => SequenceMessage::query()->withoutGlobalScope(WorkspaceScope::class)
+                ->where('workspace_id', $row->workspace_id)->where('run_id', $row->run_id)->where('step_id', $run->step_id)->first(),
+        };
         if (! $message instanceof SequenceMessage) {
             return null;
         }

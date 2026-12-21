@@ -10,9 +10,14 @@ use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\Date;
 use Relaticle\Sequences\Models\Concerns\ScopedToWorkspace;
+use Relaticle\Sequences\Models\SequenceMessage;
+use Relaticle\Sequences\Models\SequenceVersion;
 
 /**
  * @property CarbonImmutable|null $wake_at
@@ -93,5 +98,25 @@ final class Run extends Model
     public function events(): HasMany
     {
         return $this->hasMany(RunEvent::class);
+    }
+
+    /** @return HasOne<RunEvent, $this> */
+    public function retryEvent(): HasOne
+    {
+        return $this->hasOne(RunEvent::class)->whereExists(static fn (QueryBuilder $run): QueryBuilder => $run->from('sequence_runs')
+            ->whereColumn('sequence_runs.id', 'sequence_run_events.run_id')
+            ->whereRaw("sequence_runs.expected_event = 'retry:' || sequence_run_events.id"));
+    }
+
+    /** @return BelongsTo<SequenceVersion, $this> */
+    public function version(): BelongsTo
+    {
+        return $this->belongsTo(SequenceVersion::class);
+    }
+
+    /** @return HasMany<SequenceMessage, $this> */
+    public function sequenceMessages(): HasMany
+    {
+        return $this->hasMany(SequenceMessage::class);
     }
 }

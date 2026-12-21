@@ -192,9 +192,11 @@ final class Enrollment extends Model
         }
         $id = Str::after((string) $run->expected_event, 'retry:');
 
-        return $run->relationLoaded('events')
-            ? $run->events->firstWhere('id', $id)
-            : $run->events()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $this->workspace_id)->find($id);
+        return match (true) {
+            $run->relationLoaded('retryEvent') => $run->retryEvent,
+            $run->relationLoaded('events') => $run->events->firstWhere('id', $id),
+            default => $run->events()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $this->workspace_id)->find($id),
+        };
     }
 
     public function heldStep(): ?PreparedStep
@@ -227,7 +229,10 @@ final class Enrollment extends Model
 
     public function definition(): Definition
     {
-        return SequenceVersion::query()->where('sequence_id', $this->sequence_id)->findOrFail($this->run->version_id)->definition;
+        $loaded = $this->run->relationLoaded('version') ? $this->run->version : null;
+        $version = $loaded?->sequence_id === $this->sequence_id ? $loaded : SequenceVersion::query()->where('sequence_id', $this->sequence_id)->findOrFail($this->run->version_id);
+
+        return $version->definition;
     }
 
     /** @return non-empty-list<Step> */
