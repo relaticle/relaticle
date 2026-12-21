@@ -304,6 +304,26 @@ it('rejects an invalid phone number inside its list panel before it is added', f
     expect(inlineValue($this, $opportunity, $phones))->toBe(['+14155550100']);
 });
 
+it('shows long text on one line and expands it in place without opening the editor', function (): void {
+    inlineAttribute($this, 'summary', 'textarea');
+    inlineAttribute($this, 'deal_code', 'text');
+    $opportunity = inlineOpportunity($this, ['summary' => str_repeat('A long summary that wraps across the narrow details rail. ', 4), 'deal_code' => 'D-1']);
+    $expand = inlineRow('summary').' .fi-editable-expand';
+    $height = sprintf('document.querySelector(`%s`).getBoundingClientRect().height', inlineRow('summary'));
+
+    $page = opportunityPage($this, $opportunity);
+    waitUntil($page, sprintf('document.querySelector(`%s`)?.style.display !== "none"', $expand));
+
+    $page->assertScript(sprintf('document.querySelector(`%s .fi-editable-expand`).style.display', inlineRow('deal_code')), 'none')
+        ->assertScript("{$height} <= 24", true);
+
+    $page->click($expand);
+    waitUntil($page, "{$height} > 40");
+
+    $page->assertScript(sprintf('document.querySelector(`%s`).getAttribute("aria-expanded")', $expand), 'true')
+        ->assertScript(sprintf('document.querySelector(`%s`).classList.contains("fi-inline-editing")', inlineRow('summary')), false);
+});
+
 it('keeps a link inside an editable value navigating instead of opening the editor', function (): void {
     $company = resolve(CurrentWorkspace::class)->within($this->workspace, fn (): Company => Company::factory()
         ->recycle([$this->user, $this->workspace])

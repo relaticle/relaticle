@@ -3452,13 +3452,38 @@ html.fi-record-stacked .fi-record-layout {
     @apply ms-auto shrink-0 text-gray-500 opacity-0 transition-opacity dark:text-gray-400;
 }
 
+.fi-editable-actions {
+    @apply ms-auto flex items-center gap-1.5;
+}
+
+.fi-editable-entry .fi-in-entry-content-ctn > .fi-sc {
+    @apply flex max-h-6 items-center self-stretch;
+}
+
+.fi-editable-entry:has(.fi-in-text-item) .fi-in-entry-content-ctn > .fi-sc {
+    @apply max-h-5;
+}
+
+.fi-editable-expand {
+    @apply flex shrink-0 cursor-pointer items-center justify-center rounded-menu-item text-gray-500 opacity-0 transition-opacity outline-none hover:text-gray-700 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-primary-500 dark:text-gray-400 dark:hover:text-gray-200;
+}
+
+.fi-editable-entry:is(:hover, :focus-visible) .fi-editable-expand {
+    @apply opacity-100;
+}
+
+.fi-editable-expanded .fi-in-text-item {
+    --line-clamp: none !important;
+}
+
 .fi-editable-entry:is(:hover, :focus-visible) .fi-editable-pencil,
 .fi-editable-linked:is(:hover, :focus-within) .fi-editable-pencil {
     @apply opacity-100;
 }
 
 @media (hover: none) {
-    .fi-editable-pencil {
+    .fi-editable-pencil,
+    .fi-editable-expand {
         @apply opacity-100;
     }
 }

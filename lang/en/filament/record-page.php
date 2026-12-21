@@ -60,6 +60,7 @@ return [
     ],
     'empty' => '—',
     'view_all' => 'View all',
+    'show_all' => 'Show all',
     'show_less' => 'Show less',
     'resize_details' => 'Resize details panel',
 ];

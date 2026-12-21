@@ -60,6 +60,7 @@ return [
     ],
     'empty' => '—',
     'view_all' => 'Vedi tutto',
+    'show_all' => 'Mostra tutto',
     'show_less' => 'Mostra meno',
     'resize_details' => 'Ridimensiona il pannello dei dettagli',
 ];

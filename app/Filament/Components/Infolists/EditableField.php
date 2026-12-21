@@ -7,6 +7,7 @@ namespace App\Filament\Components\Infolists;
 use App\Actions\Company\UpdateCompany;
 use App\Actions\Opportunity\UpdateOpportunity;
 use App\Actions\People\UpdatePeople;
+use App\Enums\CustomAttributeType;
 use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\Opportunity;
@@ -25,12 +26,14 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\ToggleButtons;
 use Filament\Infolists\Components\Entry;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\Width;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\HtmlString;
+use Illuminate\Support\Js;
 use Relaticle\CustomAttributes\Facades\CustomAttributes;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Forms\MultiValueInput\MultiValueInputComponent;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Forms\PhoneInput\PhoneInputComponent;
@@ -84,12 +87,18 @@ final readonly class EditableField
     public static function decorate(Entry $entry, Company|People|Opportunity $record): Entry
     {
         $key = $entry->getName();
+        $field = self::resolve($record, $key);
 
-        if (! self::resolve($record, $key) instanceof self) {
+        if (! $field instanceof self) {
             return $entry;
         }
 
         $pencil = svg('lucide-pencil', 'fi-editable-pencil size-menu-icon')->toHtml();
+
+        if ($entry instanceof TextEntry && $field->clampsInReadState()) {
+            $entry->lineClamp(1);
+            $pencil = '<span class="fi-editable-actions">'.self::expandButton().$pencil.'</span>';
+        }
         $attributes = ['data-editable-field' => $key, 'data-loaded-at' => $record->updated_at?->toIso8601String()];
 
         if ($entry instanceof RecordChipEntry) {
@@ -100,6 +109,24 @@ final readonly class EditableField
             ->afterContent(new HtmlString($pencil))
             ->entryWrapperView('filament.app.inline-edit-entry')
             ->extraEntryWrapperAttributes($attributes, merge: true);
+    }
+
+    private static function expandButton(): string
+    {
+        $labels = Js::from(['all' => __('filament/record-page.show_all'), 'less' => __('filament/record-page.show_less')]);
+
+        return '<button type="button" class="fi-editable-expand" x-show="clamped || expanded" x-cloak'
+            .' x-on:click="expanded = ! expanded" x-bind:aria-expanded="expanded"'
+            .' x-bind:aria-label="expanded ? '.e($labels).'.less : '.e($labels).'.all"'
+            .' x-tooltip="{ content: expanded ? '.e($labels).'.less : '.e($labels).'.all, theme: $store.theme }">'
+            .svg('lucide-maximize-2', 'size-menu-icon', ['x-show' => '! expanded'])->toHtml()
+            .svg('lucide-minimize-2', 'size-menu-icon', ['x-show' => 'expanded'])->toHtml()
+            .'</button>';
+    }
+
+    public function clampsInReadState(): bool
+    {
+        return in_array($this->customAttribute?->type, [CustomAttributeType::TEXT->value, CustomAttributeType::TEXTAREA->value], true);
     }
 
     public static function inPlace(Field $field, Closure $save): Field

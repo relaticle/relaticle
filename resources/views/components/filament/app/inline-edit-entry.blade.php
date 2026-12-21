@@ -22,6 +22,8 @@
         x-data="{
             failed: false,
             saving: false,
+            expanded: false,
+            clamped: false,
             closing: false,
             snapshot: JSON.stringify($wire.inlineEditData),
             focusControl(tries = 20) {
@@ -151,6 +153,19 @@
         :entry="$entry"
         class="fi-editable-entry"
         data-inline-row="{{ $row }}"
+        x-data="{
+            expanded: false,
+            clamped: false,
+            init() {
+                this.$nextTick(this.measure.bind(this))
+            },
+            measure() {
+                const text = this.$el.querySelector('.fi-in-text-item')
+
+                this.clamped = !! text && text.clientHeight < text.scrollHeight
+            },
+        }"
+        x-bind:class="{ 'fi-editable-expanded': expanded }"
         role="button"
         tabindex="0"
         x-on:click="{{ $guarded }}"
