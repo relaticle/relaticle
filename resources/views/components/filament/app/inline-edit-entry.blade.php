@@ -57,7 +57,8 @@
                     return calendar && Alpine.$data(calendar).togglePanelVisibility ? Alpine.$data(calendar).togglePanelVisibility() : tries && setTimeout(() => this.focusControl(tries - 1), 50)
                 }
 
-                const control = [...this.$el.querySelectorAll('.fi-inline-edit-control :is(input:not([type=hidden]), select, textarea, button, [tabindex])')].find((element) => element.checkVisibility())
+                const visible = (selector) => [...this.$el.querySelectorAll(`.fi-inline-edit-control :is(${selector})`)].find((element) => element.checkVisibility())
+                const control = visible('input:not([type=hidden]), select, textarea') ?? visible('button, [tabindex]')
 
                 control?.focus()
 

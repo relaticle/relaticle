@@ -340,6 +340,20 @@ it('opens a text area editor on its row after the text was expanded', function (
     $page->assertScript(sprintf('Math.abs(document.querySelector(".fi-inline-popover").getBoundingClientRect().top - document.querySelector(`%s`).getBoundingClientRect().top) < 16', $row), true);
 });
 
+it('types into a single phone number at once and refuses an invalid one', function (): void {
+    $phone = inlineAttribute($this, 'direct_line', 'phone');
+    $opportunity = inlineOpportunity($this, ['direct_line' => ['+14155550100']]);
+    $input = inlineRow('direct_line').' input[type=tel]';
+
+    $page = opportunityPage($this, $opportunity)->click(inlineRow('direct_line').' .fi-in-entry-label-col');
+    waitUntil($page, sprintf('document.activeElement?.matches(`%s`) === true', $input));
+
+    $page->type($input, '454')->keys($input, 'Enter');
+    waitUntil($page, sprintf('document.querySelector(`%s`)?.textContent.includes(%s)', inlineRow('direct_line'), json_encode('valid phone number')));
+
+    expect(inlineValue($this, $opportunity, $phone))->toBe(['+14155550100']);
+});
+
 it('keeps a link inside an editable value navigating instead of opening the editor', function (): void {
     $company = resolve(CurrentWorkspace::class)->within($this->workspace, fn (): Company => Company::factory()
         ->recycle([$this->user, $this->workspace])
