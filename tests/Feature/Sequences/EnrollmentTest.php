@@ -222,6 +222,21 @@ it('holds separate opportunities sharing an address until their owner decides on
         ->and($pending->run->events()->count())->toBe(2)->and(Task::count())->toBe(0);
 });
 
+it('plans the steps of an overlap run from the day its owner approves it', function (): void {
+    [$alex, $lee] = People::factory()->count(2)->for($this->workspace)->create(['custom_attributes' => ['emails' => ['pilot@example.test']]]);
+    livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: [$alex->id => 'people'])
+        ->set("rows.$alex->id.address", 'pilot@example.test')->call('start');
+    livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: [$lee->id => 'people'])
+        ->set("rows.$lee->id.address", 'pilot@example.test')->call('start')->assertSet("results.$lee->id.disposition", 'pending');
+    $pending = Enrollment::where('recipient_id', $lee->id)->sole();
+    $this->travelTo('2027-01-14 10:00:00');
+    livewire(Recipients::class, ['sequenceId' => $this->sequence->id])->call('resolve', $pending->id, true)->assertHasNoErrors();
+    $planned = $pending->run->steps()->pluck('planned_at', 'step_id');
+    expect($pending->run->refresh()->wake_at->toDateTimeString())->toBe('2027-01-14 10:00:00')
+        ->and($planned[$this->first]->toDateTimeString())->toBe('2027-01-14 10:00:00')
+        ->and($planned[$this->second]->toDateTimeString())->toBe('2027-01-18 09:00:00');
+});
+
 it('holds outreach added since preview and refuses approval after the address disappears', function (): void {
     [$alex, $lee] = People::factory()->count(2)->for($this->workspace)->create(['custom_attributes' => ['emails' => ['pilot@example.test']]]);
     $first = livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: [$alex->id => 'people'])

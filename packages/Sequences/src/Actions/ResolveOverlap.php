@@ -36,15 +36,17 @@ final readonly class ResolveOverlap
             if ($run->state !== 'pending' || $current->ended_at) {
                 return;
             }
+            $dates = [];
             if ($approve) {
                 $preview = $this->previews->preview($actor, $version, $current->input());
                 if ($preview->existingId !== $current->id || Arr::sortRecursive($preview->protectedValues()) !== Arr::sortRecursive($current->protected_values)) {
                     throw ValidationException::withMessages(['review' => __('sequences::progress.stale')]);
                 }
+                $dates = $preview->dates;
             } else {
                 $current->update(['ended_at' => now()]);
             }
-            $this->resolve->execute($run, $approve, $actor->id, CurrentSource::get()->value);
+            $this->resolve->execute($run, $approve, $actor->id, CurrentSource::get()->value, $dates);
         });
     }
 }
