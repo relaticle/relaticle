@@ -345,12 +345,12 @@ labels:
 
 ### Simafri
 
-[Simafri](https://www.simafri.com/) betreibt Relaticle mit dem Docker-Compose-Setup dieser Anleitung auf einem verwalteten VPS und hält den Server aktuell und gesichert. Die [Schritt-für-Schritt-Anleitung](https://www.simafri.com/en/guides/self-host-relaticle/) von Simafri pinnt das Image auf ein Release und deckt Sicherungen und Wiederherstellungen ab.
+[Simafri](https://www.simafri.com/) betreibt Relaticle mit dem Docker-Compose-Setup dieser Anleitung auf einem verwalteten VPS und hält den Server aktuell und sichert ihn. Die [Schritt-für-Schritt-Anleitung](https://www.simafri.com/en/guides/self-host-relaticle/) von Simafri pinnt das Image auf ein Release und deckt Sicherungen und Wiederherstellungen ab.
 
 ::::steps
 1. Bestellen Sie einen VPS mit mindestens 6 GB Arbeitsspeicher und richten Sie Ihre Domain darauf aus.
 2. Laden Sie die `compose.yml` herunter und erstellen Sie eine `.env` mit `APP_KEY`, `DB_PASSWORD`, `APP_URL` und `APP_PORT=127.0.0.1:8081`, damit nur Caddy die App erreicht.
-3. Pinnen Sie `ghcr.io/relaticle/relaticle` in einer `compose.override.yml` auf ein Release und führen Sie dann `docker compose up -d` aus.
+3. Pinnen Sie `ghcr.io/relaticle/relaticle` in der `compose.override.yml` auf ein Release und führen Sie dann `docker compose up -d` aus.
 4. Erstellen Sie Ihren Benutzer mit `docker compose exec app php artisan make:filament-user --panel=app` und den Systemadministrator mit `docker compose exec app php artisan sysadmin:create`.
 5. Tragen Sie Ihre Domain mit `reverse_proxy 127.0.0.1:8081` in Caddy ein, laden Sie Caddy neu und melden Sie sich unter `{APP_URL}/app` an.
 ::::
