@@ -12,7 +12,9 @@ use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
 use App\Queries\Opportunities\OpportunityAggregatesQuery;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Laravel\Ai\Tools\Request;
 use Laravel\Pennant\Feature;
 use Relaticle\Chat\Tools\AggregateCrmTool;
@@ -201,9 +203,13 @@ it('separates open deals from won and lost ones inside the date range', function
     $createDeal('Won', 'Closed Won', 100);
     $createDeal('Lost', 'Closed Lost', 30);
 
+    $this->travelTo('2026-11-14 00:00:00');
+    $createDeal('Later', 'Prospecting', 8000);
+
     $data = json_decode((string) resolve(AggregateCrmTool::class)->handle(new Request([
         'group_by' => $groupBy,
         'date_from' => '2026-11-10',
+        'date_to' => '2026-11-13',
     ])), true);
 
     expect($data)->toMatchArray([
@@ -216,25 +222,45 @@ it('separates open deals from won and lost ones inside the date range', function
     ]);
 })->with(['stage', 'company']);
 
-it('counts open deals without a value when the amount attribute is switched off', function (): void {
+it('leaves out what a switched-off attribute cannot answer', function (string $code, ?int $openCount): void {
     CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->getKey())
         ->where('entity_type', 'opportunity')
-        ->where('code', 'amount')
+        ->where('code', $code)
         ->firstOrFail()
         ->update(['active' => false]);
     Opportunity::factory()->for($this->workspace)->create();
 
     $data = json_decode((string) resolve(AggregateCrmTool::class)->handle(new Request(['group_by' => 'stage'])), true);
 
-    expect($data)->toMatchArray([
+    expect(Arr::only($data, ['total_count', 'open_count', 'open_amount', 'won_amount', 'lost_amount']))->toBe([
         'total_count' => 1,
-        'open_count' => 1,
+        'open_count' => $openCount,
         'open_amount' => null,
         'won_amount' => null,
         'lost_amount' => null,
     ]);
+})->with([
+    'amount' => ['amount', 1],
+    'stage' => ['stage', null],
+]);
+
+it('counts every deal when the stages exceed the row cap', function (): void {
+    $stage = CustomAttribute::query()
+        ->withoutGlobalScopes()
+        ->where('tenant_id', $this->workspace->getKey())
+        ->where('entity_type', 'opportunity')
+        ->where('code', 'stage')
+        ->firstOrFail();
+    Opportunity::factory()->count(101)->for($this->workspace)->create()
+        ->each(fn (Opportunity $opportunity) => $opportunity->saveCustomAttributeValue($stage, (string) Str::ulid()));
+
+    $data = json_decode((string) resolve(AggregateCrmTool::class)->handle(new Request(['group_by' => 'stage'])), true);
+
+    expect($data)
+        ->toMatchArray(['total_count' => 101, 'open_count' => 101, 'truncated' => true])
+        ->and($data['rows'])->toHaveCount(100);
 });
 
 it('reports accurate grand totals when company groups exceed the row cap', function (): void {
