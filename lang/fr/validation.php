@@ -67,6 +67,7 @@ return [
         'logic_list' => ':keyword attend une liste non vide d\'objets de condition.',
         'unknown_name' => 'Filtre inconnu :name. Utilisez l\'un de : :available.',
         'unknown_name_suggestion' => 'Filtre inconnu :name. Vouliez-vous dire :suggestion ? Utilisez l\'un de : :available.',
+        'custom_attribute_name' => ':name est un attribut personnalisé. Filtrez-le sous custom_attributes : {"custom_attributes": {":name": {...}}}.',
         'not_object' => 'Le filtre doit être un objet.',
         'not_utf8' => 'Le filtre doit être en UTF-8 valide.',
         'body_not_object' => 'Le corps de la requête doit être un objet JSON.',
