@@ -6,6 +6,7 @@ namespace Relaticle\EmailIntegration\Models;
 
 use Database\Factories\EmailAttachmentFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Attributes\WithoutTimestamps;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -28,6 +29,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'is_inline',
     'provider_attachment_id',
 ])]
+#[UseFactory(EmailAttachmentFactory::class)]
 final class EmailAttachment extends Model
 {
     /**
@@ -51,11 +53,6 @@ final class EmailAttachment extends Model
     public static function composeImagesDirectory(string $workspaceId): string
     {
         return 'email-attachments/'.$workspaceId;
-    }
-
-    protected static function newFactory(): EmailAttachmentFactory
-    {
-        return EmailAttachmentFactory::new();
     }
 
     /**

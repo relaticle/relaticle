@@ -18,6 +18,7 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\Table;
+use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -54,6 +55,7 @@ use Relaticle\SystemAdmin\Enums\SystemAdministratorRole;
     'remember_token',
 ])]
 #[Table(name: 'system_administrators')]
+#[UseFactory(SystemAdministratorFactory::class)]
 final class SystemAdministrator extends Authenticatable implements FilamentUser, HasAppAuthentication, HasAppAuthenticationRecovery, HasAvatar, MustVerifyEmail, PasskeyUser
 {
     use HasApiTokens;
@@ -114,13 +116,5 @@ final class SystemAdministrator extends Authenticatable implements FilamentUser,
     public function getFilamentAvatarUrl(): ?string
     {
         return null;
-    }
-
-    /**
-     * Create a new factory instance for the model.
-     */
-    protected static function newFactory(): SystemAdministratorFactory
-    {
-        return SystemAdministratorFactory::new();
     }
 }

@@ -8,6 +8,7 @@ use App\Models\Company;
 use App\Models\People;
 use Database\Factories\EmailParticipantFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -27,17 +28,13 @@ use Relaticle\EmailIntegration\Enums\EmailParticipantRole;
     'contact_id',
     'company_id',
 ])]
+#[UseFactory(EmailParticipantFactory::class)]
 final class EmailParticipant extends Model
 {
     /**
      * @use HasFactory<EmailParticipantFactory>
      */
     use HasFactory, HasUlids;
-
-    protected static function newFactory(): EmailParticipantFactory
-    {
-        return EmailParticipantFactory::new();
-    }
 
     /**
      * @return BelongsTo<Email, $this>

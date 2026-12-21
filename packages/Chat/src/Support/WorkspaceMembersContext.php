@@ -30,7 +30,7 @@ final readonly class WorkspaceMembersContext
         $memberIds[] = $workspace->user_id;
 
         return array_values(User::query()
-            ->whereIn('id', array_unique(array_map(strval(...), $memberIds)))
+            ->whereKey(array_unique(array_map(strval(...), $memberIds)))
             ->when($search !== null, function (Builder $query) use ($search): void {
                 $pattern = '%'.LikePattern::escape((string) $search).'%';
                 $query->where(function (Builder $inner) use ($pattern): void {

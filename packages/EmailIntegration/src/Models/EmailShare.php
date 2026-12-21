@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use Database\Factories\EmailShareFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -20,17 +21,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'shared_with',
     'tier',
 ])]
+#[UseFactory(EmailShareFactory::class)]
 final class EmailShare extends Model
 {
     /**
      * @use HasFactory<EmailShareFactory>
      */
     use HasFactory, HasUlids;
-
-    protected static function newFactory(): EmailShareFactory
-    {
-        return EmailShareFactory::new();
-    }
 
     /**
      * @return BelongsTo<Workspace, $this>
