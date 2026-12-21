@@ -348,7 +348,8 @@ it('opens a text area editor on its row after the text was expanded', function (
     $page->click("{$row} .fi-in-entry-label-col");
     waitUntil($page, 'document.querySelector(".fi-inline-popover textarea") !== null');
 
-    $page->assertScript(sprintf('Math.abs(document.querySelector(".fi-inline-popover").getBoundingClientRect().top - document.querySelector(`%s`).getBoundingClientRect().top) < 16', $row), true);
+    $page->assertScript('document.querySelector(".fi-inline-popover textarea").rows', 6)
+        ->assertScript(sprintf('Math.abs(document.querySelector(".fi-inline-popover").getBoundingClientRect().top - document.querySelector(`%s`).getBoundingClientRect().top) < 16', $row), true);
 });
 
 it('types into a single phone number at once and refuses an invalid one', function (): void {

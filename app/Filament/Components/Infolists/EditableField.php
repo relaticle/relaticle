@@ -22,6 +22,7 @@ use Filament\Forms\Components\Field;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\ToggleButtons;
@@ -135,6 +136,10 @@ final readonly class EditableField
 
         if ($field instanceof Radio || $field instanceof ToggleButtons) {
             $field->inline();
+        }
+
+        if ($field instanceof Textarea) {
+            $field->rows(6);
         }
 
         if (! self::editsInPlace($field)) {
