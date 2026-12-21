@@ -276,7 +276,9 @@ trait HasRecordPageLayout
                 $field = $this->editableField($arguments);
                 abort_unless($field instanceof EditableField, 404);
 
-                $this->saveEditableField($field, Arr::get($data, $field->statePath()));
+                if ($this->saveEditableField($field, Arr::get($data, $field->statePath()))) {
+                    Notification::make()->success()->title(__('filament/record-page.inline_edit.saved'))->send();
+                }
             });
     }
 
@@ -397,9 +399,8 @@ trait HasRecordPageLayout
             return false;
         }
 
-        $this->refreshRecordPage();
+        $this->refreshRelatedRecordCounts();
         $this->dispatch('inline-edit-saved', row: $this->editingRow);
-        Notification::make()->success()->title(__('filament/record-page.inline_edit.saved'))->send();
 
         return true;
     }
@@ -534,7 +535,7 @@ trait HasRecordPageLayout
                 ->color('gray')
                 ->size(Size::Small)
                 ->using(fn (array $data): Model => EditableField::update($this->editingUser(), $this->crmRecord(), $data))
-                ->after(fn () => $this->refreshRecordPage()),
+                ->after(fn () => $this->refreshRelatedRecordCounts()),
             ActionGroup::make([
                 FavoriteMenuActions::group($this->crmRecord()),
                 ActionGroup::make([

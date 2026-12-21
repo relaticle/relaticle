@@ -96,7 +96,7 @@ final readonly class EditableField
 
         if ($entry instanceof RecordChipEntry) {
             $mount = self::mountJs($key);
-            $guarded = "if (! \$event.target.closest('a, button')) { \$event.preventDefault(); {$mount} }";
+            $guarded = "if (! \$event.target.closest('a, button')) { \$event.preventDefault(); \$el.classList.add('fi-inline-opening'); {$mount}.finally(() => \$el.classList.remove('fi-inline-opening')) }";
             $button = '<button type="button" class="fi-editable-pencil-button" aria-label="'.__('filament/record-page.inline_edit.edit', ['field' => e($entry->getLabel())]).'" x-on:click="'.e($mount).'">'.$pencil.'</button>';
 
             return $entry

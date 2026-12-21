@@ -3456,6 +3456,14 @@ html.fi-record-stacked .fi-record-layout {
     }
 }
 
+.fi-inline-opening {
+    @apply cursor-progress;
+
+    & .fi-in-entry-content-ctn {
+        @apply opacity-60;
+    }
+}
+
 .fi-inline-edit-modal .fi-fo-field-label-ctn {
     @apply sr-only;
 }

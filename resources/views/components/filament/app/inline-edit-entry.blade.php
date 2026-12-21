@@ -71,7 +71,7 @@
 @else
     @php
         $start = '$wire.startInlineEdit('.Js::from($field).', '.Js::from($row).')';
-        $guarded = "if (! \$event.target.closest('a, button')) { \$event.preventDefault(); {$start} }";
+        $guarded = "if (! \$event.target.closest('a, button')) { \$event.preventDefault(); \$el.classList.add('fi-inline-opening'); {$start}.finally(() => \$el.classList.remove('fi-inline-opening')) }";
     @endphp
 
     <x-filament-infolists::entry-wrapper
