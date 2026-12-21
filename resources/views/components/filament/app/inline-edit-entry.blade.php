@@ -11,6 +11,10 @@
 @endphp
 
 @if ($isEditing)
+    @php
+        $entry->url(null);
+    @endphp
+
     <x-filament-infolists::entry-wrapper
         :entry="$entry"
         @class(['fi-inline-editing', 'fi-inline-editing-panel' => $surface === 'panel'])

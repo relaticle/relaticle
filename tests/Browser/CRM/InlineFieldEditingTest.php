@@ -6,6 +6,7 @@ use App\Filament\Components\Infolists\EditableField;
 use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\Opportunity;
+use App\Models\People;
 use App\Models\User;
 use App\Support\CurrentWorkspace;
 use Pest\Browser\Api\AwaitableWebpage;
@@ -256,6 +257,22 @@ it('floats an in-place select list over the scrolling details panel', function (
     waitUntil($page, sprintf('document.querySelector(`%s`)?.checkVisibility() === true', $panel));
 
     $page->assertScript(sprintf('document.querySelector(`%s`).style.position', $panel), 'fixed');
+});
+
+it('clears a linked record in place without following its link', function (): void {
+    $opportunity = inlineOpportunity($this);
+    $person = resolve(CurrentWorkspace::class)->within($this->workspace, fn (): People => People::factory()->recycle([$this->user, $this->workspace])->create());
+    $opportunity->update(['contact_id' => $person->getKey()]);
+    $row = '#record-details [data-editable-field="contact.name"]';
+
+    $page = opportunityPage($this, $opportunity)->click("{$row} .fi-in-entry-label-col");
+    waitUntil($page, sprintf('document.querySelector(`%s .fi-select-input-value-remove-btn`) !== null', $row));
+
+    $page->click("{$row} .fi-select-input-value-remove-btn");
+    waitUntil($page, sprintf('document.querySelector(`%s .fi-select-input-btn`) === null', $row));
+
+    $page->wait(1.2)->assertPathIs("/app/{$this->workspace->slug}/opportunities/{$opportunity->getKey()}");
+    expect($opportunity->fresh()->contact_id)->toBeNull();
 });
 
 it('fits the in-place editor on a phone', function (): void {
