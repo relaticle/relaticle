@@ -560,6 +560,12 @@ it('reports null for a value no stage option is categorised for', function (Opti
     'lost' => [OptionCategory::Cancelled, ['open_count' => 1, 'open' => 30, 'won' => 100, 'lost' => null]],
 ]);
 
+it('allows null in the output schema for every value an unmarked stage leaves unknown', function (string $output): void {
+    $properties = resolve(AggregateOpportunitiesTool::class)->toArray()['outputSchema']['properties'];
+
+    expect($properties[$output]['type'])->toContain('null');
+})->with(['open_count', 'open_amount', 'won_amount', 'lost_amount']);
+
 it('publishes the option category in the entity schema and the field listing', function (): void {
     RelaticleServer::actingAs($this->user)
         ->tool(GetCrmSchemaTool::class, ['entity_type' => 'task'])
