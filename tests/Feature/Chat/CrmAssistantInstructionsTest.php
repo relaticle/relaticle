@@ -23,6 +23,7 @@ use App\Services\SelfHostedEntitlements;
 use App\Services\WorkspaceActivationFacts;
 use Illuminate\JsonSchema\JsonSchemaTypeFactory;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
 use Laravel\Pennant\Feature;
 use Relaticle\Chat\Agents\CrmAssistant;
 use Relaticle\Chat\Enums\EmailReach;
@@ -537,10 +538,17 @@ it('tells rela whether the user connected a mailbox in setup mode', function ():
 
     expect(setupAgent($workspace)->dynamicInstructions())->toContain("mailbox: not_connected\n");
 
-    ConnectedAccount::factory()->create(['workspace_id' => $workspace->getKey(), 'user_id' => $workspace->owner->getKey()]);
+    $account = ConnectedAccount::factory()->create(['workspace_id' => $workspace->getKey(), 'user_id' => $workspace->owner->getKey()]);
+
+    expect(setupAgent($workspace)->dynamicInstructions())
+        ->toContain("mailbox: syncing\n")
+        ->not->toContain('not_connected');
+
+    $account->update(['history_import_notified_batch_id' => (string) Str::uuid()]);
 
     expect(setupAgent($workspace)->dynamicInstructions())
         ->toContain("mailbox: connected\n")
+        ->not->toContain('syncing')
         ->not->toContain('not_connected');
 });
 
@@ -558,10 +566,13 @@ it('has the greeting give the next step for each mailbox state and ask no questi
 
     expect($greeting)
         ->toContain('With no arrived line and the mailbox line connected, the fact is that their mailbox is connected and the people and companies they email appear here as it syncs')
+        ->toContain('When the mailbox line is syncing, the fact is that their mailbox is still syncing')
+        ->toContain('propose no follow-ups yet')
+        ->toContain('When the mailbox line is connected and the arrived line from mailbox counts more than 0 companies')
         ->toContain('With no arrived line and the mailbox line not_connected, the fact is what their workspace is ready for')
         ->toContain('the question asks how they want to bring their clients in')
         ->toContain('the closing sentence only points them to the choices below and says a pasted list works too')
-        ->toContain('call no tools in this turn')
+        ->toContain('call no tool besides the ones the follow-ups need')
         ->not->toContain('data_source')
         ->not->toContain('where their clients live')
         ->not->toContain(chr(0x2014));
@@ -580,7 +591,8 @@ it('keys the setup rules on the mailbox line and stores no answer', function ():
     $setupMode = substr($instructions, $start, (int) strpos($instructions, "\n## ", $start + 1) - $start);
 
     expect($setupMode)
-        ->toContain('The mailbox line says whether the user has connected a mailbox in this workspace: connected or not_connected.')
+        ->toContain('The mailbox line says whether the user has connected a mailbox in this workspace: connected, syncing or not_connected.')
+        ->toContain('A count that grows later is the sync progressing, never an earlier mistake.')
         ->toContain('RemoveSampleDataTool')
         ->not->toContain('data_source')
         ->not->toContain('pick_sources')
@@ -792,6 +804,16 @@ it('titles and links the follow-up proposals so rela asks for nothing', function
         ->toContain('titled "Follow up with <company name>"');
 });
 
+it('has rela propose one follow-up task per recent mailbox company, once per conversation', function (): void {
+    expect(resolve(CrmAssistant::class)->staticInstructions())
+        ->toContain('`filter: {"creation_source": {"$in": ["mailbox"]}}`, `sort: "-last_email_at"` and `per_page: 5`')
+        ->toContain('titled "Follow up with <company name>"')
+        ->toContain('the next business day at 09:00 in their timezone')
+        ->toContain('when the members line is 1, the current user\'s id in `assignee_ids`')
+        ->toContain('Propose no opportunity.')
+        ->toContain('Propose them once per conversation, whatever was decided: when an earlier turn here already proposed follow-up tasks, offer to show the companies their mailbox synced instead.');
+});
+
 it('has the greeting read the mailbox and arrived lines and the data arrived turn offer to pick', function (): void {
     $greeting = MessageOrigin::Greeting->directive();
     $arrived = MessageOrigin::DataArrived->directive();
@@ -799,12 +821,13 @@ it('has the greeting read the mailbox and arrived lines and the data arrived tur
     expect($greeting)
         ->toContain('mailbox line')
         ->toContain('arrived line')
-        ->toContain('call no tools in this turn')
+        ->toContain('call no tool besides the ones the follow-ups need')
         ->not->toContain('contact')
         ->and($arrived)
         ->toContain('arrived line')
         ->toContain('who to work on first')
-        ->toContain('call no tools in this turn')
+        ->toContain('call no tool besides the ones the follow-ups need')
+        ->toContain('never call them wrong, correct them or apologize for them')
         ->and(MessageOrigin::DataArrived->opener())->toBe('Records just arrived in the workspace.')
         ->and(MessageOrigin::DataArrived->getLabel())->toBe('Data arrived')
         ->and(MessageOrigin::DataArrived->isTyped())->toBeFalse();

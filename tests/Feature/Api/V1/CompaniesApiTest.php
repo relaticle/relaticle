@@ -6,6 +6,7 @@ use App\Actions\Company\CreateCompany;
 use App\Actions\Company\DeleteCompany;
 use App\Actions\Company\UpdateCompany;
 use App\Actions\CustomAttributes\CreateCustomAttribute;
+use App\Data\ListQuery;
 use App\Enums\CreationSource;
 use App\Http\Controllers\Api\V1\CompaniesController;
 use App\Http\Resources\V1\CompanyResource;
@@ -18,6 +19,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Queries\Companies\CompaniesQuery;
 use App\Queries\Concerns\ListsEntity;
+use App\Queries\Sorts\VisibleLastEmailSort;
 use App\Support\CurrentWorkspace;
 use App\Support\CustomAttributes\IncludedCustomAttributes;
 use Illuminate\Database\Eloquent\Collection;
@@ -29,6 +31,11 @@ use Laravel\Sanctum\Sanctum;
 use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
 use Relaticle\CustomAttributes\Models\CustomAttributeValue;
 use Relaticle\CustomAttributes\Services\TenantContextService;
+use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
+use Relaticle\EmailIntegration\Models\ConnectedAccount;
+use Relaticle\EmailIntegration\Models\Email;
+use Relaticle\EmailIntegration\Models\EmailShare;
+use Relaticle\EmailIntegration\Models\WorkspaceEmailBlocklist;
 use Tests\Helpers\LegacyCompanyDomains;
 use Tests\Helpers\WorkspaceCustomAttribute;
 
@@ -39,6 +46,8 @@ mutates(
     DeleteCompany::class,
     CompaniesQuery::class,
     ListsEntity::class,
+    VisibleLastEmailSort::class,
+    ListQuery::class,
     CompanyResource::class,
     IncludedCustomAttributes::class,
 );
@@ -958,6 +967,195 @@ describe('filtering and sorting', function (): void {
         $zuluIndex = $names->search('Zulu Corp');
         $alphaIndex = $names->search('Alpha Inc');
         expect($zuluIndex)->toBeLessThan($alphaIndex);
+    });
+
+    it('sorts companies by their latest visible email with never-emailed companies last', function (): void {
+        Sanctum::actingAs($this->user);
+
+        $account = ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create([
+            'workspace_id' => $this->workspace->getKey(),
+            'user_id' => $this->user->getKey(),
+        ]));
+
+        foreach (['Older Email' => '2026-11-01 10:00:00', 'Newer Email' => '2026-12-01 10:00:00', 'Never Emailed' => null] as $name => $sentAt) {
+            $company = Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => $name]);
+
+            if ($sentAt !== null) {
+                $email = Email::factory()->create([
+                    'workspace_id' => $this->workspace->getKey(),
+                    'user_id' => $this->user->getKey(),
+                    'connected_account_id' => $account->getKey(),
+                    'sent_at' => $sentAt,
+                    'is_internal' => false,
+                ]);
+                $company->emails()->attach($email->getKey(), ['link_source' => 'auto']);
+            }
+        }
+
+        $descending = collect($this->getJson('/api/v1/companies?sort=-last_email_at')->assertOk()->json('data'))
+            ->pluck('attributes.name')
+            ->intersect(['Older Email', 'Newer Email', 'Never Emailed'])
+            ->values();
+
+        $ascending = collect($this->getJson('/api/v1/companies?sort=last_email_at')->assertOk()->json('data'))
+            ->pluck('attributes.name')
+            ->intersect(['Older Email', 'Newer Email', 'Never Emailed'])
+            ->values();
+
+        expect($descending->all())->toBe(['Newer Email', 'Older Email', 'Never Emailed'])
+            ->and($ascending->all())->toBe(['Older Email', 'Newer Email', 'Never Emailed']);
+
+        resolve(CurrentWorkspace::class)->forget();
+
+        $unbound = collect(resolve(CompaniesQuery::class)->paginate($this->user, new ListQuery(sort: '-last_email_at'))->items())
+            ->pluck('name')
+            ->intersect(['Older Email', 'Newer Email', 'Never Emailed'])
+            ->values();
+
+        expect($unbound->all())->toBe(['Newer Email', 'Older Email', 'Never Emailed']);
+    });
+
+    it('does not leak private teammate email activity when sorting by last_email_at', function (): void {
+        $teammate = User::factory()->create(['current_workspace_id' => $this->workspace->getKey()]);
+        $this->workspace->users()->attach($teammate, ['role' => 'member']);
+
+        $viewerAccount = ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create([
+            'workspace_id' => $this->workspace->getKey(),
+            'user_id' => $this->user->getKey(),
+        ]));
+        $teammateAccount = ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create([
+            'workspace_id' => $this->workspace->getKey(),
+            'user_id' => $teammate->getKey(),
+        ]));
+
+        $visibleCompany = Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Visible Co']);
+        $visibleEmail = Email::factory()->create([
+            'workspace_id' => $this->workspace->getKey(),
+            'user_id' => $this->user->getKey(),
+            'connected_account_id' => $viewerAccount->getKey(),
+            'sent_at' => '2026-11-01 10:00:00',
+            'is_internal' => false,
+        ]);
+        $visibleCompany->emails()->attach($visibleEmail->getKey(), ['link_source' => 'auto']);
+
+        $privateCompany = Company::factory()->recycle([$teammate, $this->workspace])->create(['name' => 'Private Target']);
+        $privateCompany->forceFill(['last_email_at' => '2026-12-15 10:00:00'])->save();
+        $privateEmail = Email::factory()->private()->create([
+            'workspace_id' => $this->workspace->getKey(),
+            'user_id' => $teammate->getKey(),
+            'connected_account_id' => $teammateAccount->getKey(),
+            'sent_at' => '2026-12-15 10:00:00',
+            'is_internal' => false,
+        ]);
+        $privateCompany->emails()->attach($privateEmail->getKey(), ['link_source' => 'auto']);
+
+        Sanctum::actingAs($this->user);
+
+        $descending = collect($this->getJson('/api/v1/companies?sort=-last_email_at')->assertOk()->json('data'))
+            ->pluck('attributes.name')
+            ->intersect(['Visible Co', 'Private Target'])
+            ->values();
+
+        $ascending = collect($this->getJson('/api/v1/companies?sort=last_email_at')->assertOk()->json('data'))
+            ->pluck('attributes.name')
+            ->intersect(['Visible Co', 'Private Target'])
+            ->values();
+
+        expect($descending->all())->toBe(['Visible Co', 'Private Target'])
+            ->and($ascending->all())->toBe(['Visible Co', 'Private Target']);
+    });
+
+    it('ranks a protected company as having no mail when sorting by last_email_at', function (): void {
+        $account = ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create([
+            'workspace_id' => $this->workspace->getKey(),
+            'user_id' => $this->user->getKey(),
+        ]));
+        $mail = function (Company $company, string $sentAt) use ($account): void {
+            $company->emails()->attach(Email::factory()->create([
+                'workspace_id' => $this->workspace->getKey(),
+                'user_id' => $this->user->getKey(),
+                'connected_account_id' => $account->getKey(),
+                'sent_at' => $sentAt,
+                'is_internal' => false,
+            ])->getKey(), ['link_source' => 'auto']);
+        };
+
+        $open = Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Open Co']);
+        $protected = Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Protected Counsel']);
+        $vendor = Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Vendor Co']);
+        LegacyCompanyDomains::write($this->workspace, $protected, ['https://www.counsel-firm.test']);
+        LegacyCompanyDomains::write($this->workspace, $vendor, ['vendor.test']);
+        WorkspaceEmailBlocklist::factory()->protected()->domain('counsel-firm.test')->includeSubdomains()->create([
+            'workspace_id' => $this->workspace->getKey(),
+            'created_by' => $this->user->getKey(),
+        ]);
+        WorkspaceEmailBlocklist::factory()->protected()->email('ceo@vendor.test')->create([
+            'workspace_id' => $this->workspace->getKey(),
+            'created_by' => $this->user->getKey(),
+        ]);
+
+        $mail($open, '2026-11-01 10:00:00');
+        $mail($protected, '2026-12-15 10:00:00');
+        $mail($vendor, '2026-12-16 10:00:00');
+
+        Sanctum::actingAs($this->user);
+
+        $order = fn (string $sort): array => collect($this->getJson("/api/v1/companies?sort={$sort}")->assertOk()->json('data'))
+            ->pluck('attributes.name')
+            ->intersect(['Open Co', 'Protected Counsel', 'Vendor Co'])
+            ->values()
+            ->all();
+
+        expect($order('-last_email_at'))->toBe(['Vendor Co', 'Open Co', 'Protected Counsel'])
+            ->and($order('last_email_at'))->toBe(['Open Co', 'Vendor Co', 'Protected Counsel']);
+    });
+
+    it('ranks shared teammate mail, skips internal mail and keeps the order under a filter', function (): void {
+        $teammate = User::factory()->create(['current_workspace_id' => $this->workspace->getKey()]);
+        $this->workspace->users()->attach($teammate, ['role' => 'member']);
+
+        $account = fn (User $user): ConnectedAccount => ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create([
+            'workspace_id' => $this->workspace->getKey(),
+            'user_id' => $user->getKey(),
+        ]));
+        $viewerAccount = $account($this->user);
+        $teammateAccount = $account($teammate);
+
+        $emailCompany = function (string $name, User $sender, ConnectedAccount $from, string $sentAt, array $state = []): Email {
+            $company = Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => $name, 'creation_source' => CreationSource::MAILBOX]);
+            $email = Email::factory()->create([
+                'workspace_id' => $this->workspace->getKey(),
+                'user_id' => $sender->getKey(),
+                'connected_account_id' => $from->getKey(),
+                'sent_at' => $sentAt,
+                'is_internal' => false,
+                ...$state,
+            ]);
+            $company->emails()->attach($email->getKey(), ['link_source' => 'auto']);
+
+            return $email;
+        };
+
+        $emailCompany('Own Mail', $this->user, $viewerAccount, '2026-11-01 10:00:00');
+        $emailCompany('Teammate Shared', $teammate, $teammateAccount, '2026-11-20 10:00:00', ['privacy_tier' => EmailPrivacyTier::METADATA_ONLY]);
+        $sharedPrivate = $emailCompany('Shared To Viewer', $teammate, $teammateAccount, '2026-12-01 10:00:00', ['privacy_tier' => EmailPrivacyTier::PRIVATE]);
+        EmailShare::factory()->create(['email_id' => $sharedPrivate->getKey(), 'shared_by' => $teammate->getKey(), 'shared_with' => $this->user->getKey(), 'tier' => EmailPrivacyTier::METADATA_ONLY->value]);
+        $emailCompany('Internal Only', $this->user, $viewerAccount, '2026-12-10 10:00:00', ['is_internal' => true]);
+        Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Typed By Hand']);
+
+        Sanctum::actingAs($this->user);
+
+        $names = fn (string $query): array => collect($this->getJson('/api/v1/companies?'.$query)->assertOk()->json('data'))
+            ->pluck('attributes.name')
+            ->intersect(['Own Mail', 'Teammate Shared', 'Shared To Viewer', 'Internal Only', 'Typed By Hand'])
+            ->values()
+            ->all();
+
+        expect($names('sort=-last_email_at'))->toBe(['Shared To Viewer', 'Teammate Shared', 'Own Mail', 'Internal Only', 'Typed By Hand'])
+            ->and($names('sort=-last_email_at&filter[creation_source][$in][]=mailbox&per_page=2'))->toBe(['Shared To Viewer', 'Teammate Shared'])
+            ->and($names('sort=-last_email_at,last_email_at'))->toBe(['Shared To Viewer', 'Teammate Shared', 'Own Mail', 'Internal Only', 'Typed By Hand']);
+
+        $this->getJson('/api/v1/companies?cursor=true&sort=-last_email_at')->assertStatus(400);
     });
 
     it('rejects disallowed filter fields', function (): void {

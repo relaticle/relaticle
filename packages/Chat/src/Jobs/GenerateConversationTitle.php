@@ -57,6 +57,7 @@ final class GenerateConversationTitle implements ShouldQueue
         private readonly ?string $provider,
         public readonly ?array $pageContext = null,
         public readonly ?string $reply = null,
+        private readonly ?string $model = null,
     ) {
         $this->afterCommit = true;
     }
@@ -126,6 +127,7 @@ final class GenerateConversationTitle implements ShouldQueue
             $response = (new ConversationTitler)->prompt(
                 $this->buildPrompt(),
                 provider: $this->provider,
+                model: $this->model,
             );
 
             rescue(function () use ($response): void {

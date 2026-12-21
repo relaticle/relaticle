@@ -15,7 +15,8 @@ declare(strict_types=1);
  * same reason (Attio, HubSpot) rather than a number, since there is no public
  * repository to count contributors on. Where a public repository exists,
  * `contributors` is the total contributor count from the GitHub API
- * (`contributors_url`, unauthenticated commits only, no `anon=true`).
+ * (`contributors_url`, unauthenticated commits only, no `anon=true`), or
+ * `'n/a'` when that total could not be verified (Odoo).
  *
  * `seat_price` is the cheapest paid plan per user a month in US dollars, billed yearly,
  * promotions included, as `pricing` lists it. Null when not priced per seat in dollars.

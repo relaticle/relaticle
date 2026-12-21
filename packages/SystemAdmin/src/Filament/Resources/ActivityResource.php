@@ -267,7 +267,7 @@ final class ActivityResource extends Resource
                         ->url(RecordLink::to(WorkspaceResource::class, 'workspace')),
                     TextEntry::make('causer.name')
                         ->label('User')
-                        ->placeholder('System')
+                        ->placeholder(fn (Activity $record): string => $record->causer_id === null ? 'System' : 'Deleted user #'.$record->causer_id)
                         ->color('primary')
                         ->url(RecordLink::toMorph(self::causerResources(), 'causer_type', 'causer_id')),
                     TextEntry::make('source')
@@ -288,6 +288,20 @@ final class ActivityResource extends Resource
                         })
                         ->color('primary')
                         ->url(RecordLink::toMorph(self::subjectResources(), 'subject_type', 'subject_id')),
+                    TextEntry::make('replaced_by')
+                        ->label('Replaced by')
+                        ->visible(fn (Activity $record): bool => self::replacementSignup($record) instanceof Activity)
+                        ->state(function (Activity $record): ?string {
+                            $replacement = self::replacementSignup($record);
+
+                            return $replacement instanceof Activity
+                                ? Str::headline((string) $replacement->properties?->get('method')).' sign-up: '.($replacement->causer?->getAttribute('name') ?? 'User #'.$replacement->subject_id)
+                                : null;
+                        })
+                        ->color('primary')
+                        ->url(fn (Activity $record): ?string => ($replacement = self::replacementSignup($record)) instanceof Activity
+                            ? UserResource::getUrl('view', ['record' => $replacement->subject_id])
+                            : null),
                     TextEntry::make('description')->columnSpanFull(),
                 ])->columns(2)->columnSpanFull(),
                 Section::make('Changes')
@@ -322,6 +336,23 @@ final class ActivityResource extends Resource
         $name = $subject->getAttribute('name') ?? $subject->getAttribute('title');
 
         return is_string($name) && $name !== '' ? Str::limit($name, 40) : null;
+    }
+
+    /**
+     * The provider sign-up that deleted this activity's user because it never claimed its address.
+     */
+    private static function replacementSignup(Activity $record): ?Activity
+    {
+        if ($record->subject_type !== 'user' || $record->subject_id === null || $record->subject !== null) {
+            return null;
+        }
+
+        return once(fn (): ?Activity => Activity::query()
+            ->withoutGlobalScope(WorkspaceScope::class)
+            ->where('log_name', Activity::SIGNUP_LOG)
+            ->where('properties->'.Activity::REPLACED_USER_PROPERTY, $record->subject_id)
+            ->with('causer')
+            ->first());
     }
 
     /**

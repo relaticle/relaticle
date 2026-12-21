@@ -64,19 +64,28 @@ final class ChatBrowser
         DB::table('agent_conversation_messages')->insert($rows);
     }
 
+    /**
+     * Without a conversation this opens the dashboard's chat drawer, because
+     * the drawer mounts its chat interface on the first open.
+     */
     public static function logIn(User $user, string $slug, ?string $conversationId = null): AwaitableWebpage
     {
-        return visitAs($user, $conversationId === null ? "/app/{$slug}" : "/app/{$slug}/chats/{$conversationId}");
+        if ($conversationId !== null) {
+            return visitAs($user, "/app/{$slug}/chats/{$conversationId}");
+        }
+
+        $page = visitAs($user, "/app/{$slug}");
+        $page->script('Alpine.$data(document.querySelector("[data-chat-side-panel]")).open = true');
+
+        return $page->assertPresent('[data-chat-side-panel] [x-data^="chatInterface"]');
     }
 
     /**
      * JS that resolves the chat interface's Alpine component on the current page.
      *
-     * Since the chat drawer rework the interface is rendered collapsed on the
-     * dashboard, so `offsetParent` is null even though the component is mounted
-     * and its data is live. Prefer a visible host when there is one, since a page may
-     * mount both the drawer and an inline interface, and otherwise fall back to
-     * the mounted one rather than handing `undefined` to `Alpine.$data()`.
+     * Prefer a visible host when there is one, since a page may mount both the
+     * drawer and an inline interface, and otherwise fall back to the mounted one
+     * rather than handing `undefined` to `Alpine.$data()`.
      */
     public static function resolveInterface(string $variable = 'data'): string
     {

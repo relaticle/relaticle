@@ -317,6 +317,15 @@ final class ConnectedAccount extends Model
     }
 
     /**
+     * Whether a mailbox the user added here is still on its first import: the completion
+     * notice, which opens the data arrived turn, has not gone out yet.
+     */
+    public static function isFirstImportRunningFor(User $user, Workspace $workspace): bool
+    {
+        return self::query()->ownedBy($user, $workspace)->active()->whereNull('history_import_notified_batch_id')->exists();
+    }
+
+    /**
      * Whether the user has at least one account that is safe to sync or send through.
      */
     public static function hasActiveFor(User $user, ?Workspace $workspace): bool

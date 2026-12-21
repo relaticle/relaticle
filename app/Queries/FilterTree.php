@@ -152,10 +152,11 @@ final readonly class FilterTree
                 continue;
             }
 
-            $definition = $definitions[$name] ?? throw FilterErrors::at($child, __('validation.filter.unknown_name', [
-                'name' => $name,
-                'available' => implode(', ', [...array_keys($definitions), 'custom_attributes', ...LogicFilter::KEYWORDS]),
-            ]));
+            $definition = $definitions[$name] ?? throw FilterErrors::unknownName(
+                $child,
+                $name,
+                [...array_keys($definitions), 'custom_attributes', ...LogicFilter::KEYWORDS],
+            );
 
             if ($value === null || $value === '') {
                 throw FilterErrors::at($child, __('validation.filter.operator_object', ['name' => $name, 'operator' => $definition->operators()[0]]));

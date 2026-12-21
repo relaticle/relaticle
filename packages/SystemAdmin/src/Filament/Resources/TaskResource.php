@@ -66,7 +66,8 @@ final class TaskResource extends Resource
                     ->required()
                     ->maxLength(255),
                 Select::make('creation_source')
-                    ->options(CreationSource::class)
+                    ->options(CreationSource::recordOptions())
+                    ->enum(CreationSource::class)
                     ->default(CreationSource::WEB),
             ]);
     }
@@ -115,7 +116,7 @@ final class TaskResource extends Resource
                     ->preload(),
                 SelectFilter::make('creation_source')
                     ->label('Source')
-                    ->options(CreationSource::class)
+                    ->options(CreationSource::recordOptions())
                     ->multiple(),
             ])
             ->recordActions([

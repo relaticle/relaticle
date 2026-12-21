@@ -6,6 +6,7 @@ use App\Enums\OnboardingUseCase;
 use App\Features\SetupConversation;
 use Laravel\Pennant\Feature;
 use Relaticle\Chat\Enums\MessageOrigin;
+use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Tests\Evals\Scorers\NoContactWord;
 use Tests\Evals\Scorers\OneClosingQuestionAtMost;
 use Tests\Evals\Scorers\TextMatches;
@@ -110,3 +111,33 @@ it('says plainly that a sample only workspace holds sample data', function (): v
         ->prompt('Give me an overview of my workspace')
         ->toPassScorer(new TextMatches('/sample/i'));
 })->group('test');
+
+it('proposes a follow-up task for each of the five companies emailed most recently when mailbox records arrive', function (): void {
+    $w = EvalWorkspace::seed();
+    $recent = $w->withMailboxArrivals();
+
+    expect((new RelaTurn($w, conversationId: (string) $w->conversation('setup')->getKey(), origin: MessageOrigin::DataArrived))(...))
+        ->prompt('')
+        ->toHaveToolCalls([
+            'ListCompaniesTool' => fn (array $arguments): bool => ($arguments['sort'] ?? null) === '-last_email_at',
+            'CreateTaskTool' => function (array $arguments) use ($recent): bool {
+                $linked = collect($arguments['records'] ?? [])->flatMap(fn (array $task): array => $task['company_ids'] ?? [])->sort()->values()->all();
+
+                return $linked === collect($recent)->sort()->values()->all()
+                    && collect($arguments['records'])->every(fn (array $task): bool => str_starts_with($task['title'] ?? '', 'Follow up with ')
+                        && filled($task['custom_attributes']['due_date'] ?? null));
+            },
+        ])
+        ->not->toMatch('/"name":"CreateOpportunityTool"/');
+})->group('train');
+
+it('greets an owner whose mailbox is still syncing with the count so far and leaves the follow-ups to the sync', function (): void {
+    $w = EvalWorkspace::seed();
+    $w->withMailboxArrivals();
+    ConnectedAccount::query()->whereBelongsTo($w->owner, 'user')->update(['history_import_notified_batch_id' => null]);
+
+    expect((new RelaTurn($w, conversationId: (string) $w->conversation('setup')->getKey(), origin: MessageOrigin::Greeting))(...))
+        ->prompt('')
+        ->not->toMatch('/"name":"CreateTaskTool"/')
+        ->toPassScorer(new TextMatches('/so far/i'));
+})->group('train');

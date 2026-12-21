@@ -14,7 +14,8 @@ it('renders the side panel on the dashboard', function (): void {
     $workspace = $user->ownedWorkspaces()->first();
 
     visitAs($user, "/app/{$workspace->slug}")
-        ->assertSourceHas('data-chat-side-panel');
+        ->assertSourceHas('data-chat-side-panel')
+        ->assertScript('document.activeElement?.closest("[data-chat-context=dashboard] [contenteditable=true]") !== null', true);
 });
 
 it('stays closed when the browser goes back to a page where it was closed', function (): void {
@@ -72,7 +73,8 @@ it('keeps the open panel docked and on the current record across navigation, and
     $page = visitAs($user, "/app/{$workspace->slug}/people", 1440, 900)
         ->click("button[aria-label=\"Ask {$assistantName}\"]")
         ->assertVisible('[data-chat-side-panel]')
-        ->assertSeeIn($greeting, "Ask about a deal, a person, or what's overdue.");
+        ->assertSeeIn($greeting, "Ask about a deal, a person, or what's overdue.")
+        ->assertScript('document.activeElement?.closest("[data-chat-side-panel] [data-chat-composer] [contenteditable=true]") !== null', true);
 
     $page->script("window.Livewire.navigate('/app/{$workspace->slug}/companies/{$company->getKey()}')");
 

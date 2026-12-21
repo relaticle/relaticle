@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\Cache;
 use Relaticle\Chat\Agents\CrmAssistant;
 use Relaticle\Chat\Agents\ModelProbeAgent;
 use Relaticle\Chat\Enums\WriteGuard;
+use Relaticle\Chat\Support\ModelDescriptor;
+use Relaticle\Chat\Support\ProviderConnectionTimeout;
 use Throwable;
 
 /**
@@ -34,6 +36,8 @@ final readonly class ModelProbe
 {
     private const int TIMEOUT_SECONDS = 30;
 
+    private const int SELF_HOSTED_TIMEOUT_SECONDS = 120;
+
     /**
      * @return array{ok: bool, error: string|null, supports_tools: bool, write_guard: string}
      */
@@ -46,12 +50,16 @@ final readonly class ModelProbe
             return $cached;
         }
 
+        $timeout = ModelDescriptor::isSelfHostedProvider($provider)
+            ? self::SELF_HOSTED_TIMEOUT_SECONDS
+            : self::TIMEOUT_SECONDS;
+
         try {
             new ModelProbeAgent(new CrmAssistant)->prompt(
                 'Reply with the single word OK.',
                 provider: $provider,
                 model: $model,
-                timeout: self::TIMEOUT_SECONDS,
+                timeout: $timeout,
             );
         } catch (Throwable $e) {
             // Claim nothing on failure, and cache nothing either: a rejection may be
@@ -60,7 +68,7 @@ final readonly class ModelProbe
             // path the provider refuses parallel tool calls when it may not.
             return [
                 'ok' => false,
-                'error' => $this->readableMessage($e),
+                'error' => $this->readableMessage($e, $provider, $timeout),
                 'supports_tools' => false,
                 'write_guard' => WriteGuard::Prompt->value,
             ];
@@ -113,8 +121,12 @@ final readonly class ModelProbe
      * "HTTP request returned status code 400" is the reason this bug took a live
      * repro to diagnose in the first place.
      */
-    private function readableMessage(Throwable $e): string
+    private function readableMessage(Throwable $e, string $provider, int $timeoutSeconds): string
     {
+        if (ProviderConnectionTimeout::matches($e)) {
+            return "Timed out after {$timeoutSeconds}s waiting for [{$provider}] to respond.";
+        }
+
         // The exception message is truncated to 120 characters by Laravel, which
         // is usually mid-JSON. The response is not, so read the body when there
         // is one and fall back to the message otherwise.

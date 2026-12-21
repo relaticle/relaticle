@@ -155,10 +155,13 @@ return Application::configure(basePath: dirname(__DIR__))
                 ...config('app.trusted_hosts'),
             ], is_string(...));
 
-            return array_map(
+            $patterns = array_map(
                 fn (string $host): string => '^'.preg_quote($host).'$',
                 array_values(array_unique($hosts)),
             );
+
+            // Cloud's health probes call the pod by its own IPv6 address, which changes every deploy.
+            return laravel_cloud() ? [...$patterns, '^\[[0-9a-f:]+\]$'] : $patterns;
         }, subdomains: false);
 
         // The API and MCP limiters read the plan from the token's workspace, so it must be bound first.
@@ -385,6 +388,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('queue:prune-batches --hours=24')->daily()->onOneServer();
         $schedule->command('invitations:cleanup')->daily()->onOneServer();
         $schedule->command('users:prune-unclaimed')->daily()->onOneServer();
+        $schedule->command('sessions:prune-guests')->daily()->withoutOverlapping()->onOneServer();
         $schedule->command('activitylog:clean --force')->daily()->onOneServer();
         $schedule->command('activitylog:clean '.Activity::SIGNUP_LOG.' --days=90 --force')->daily()->onOneServer();
         $schedule->command('model:prune', ['--model' => [Notification::class]])->daily()->onOneServer();
@@ -401,6 +405,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('notifications:send-task-digest')->hourly()->withoutOverlapping()->onOneServer();
         $schedule->command('notifications:send-setup-nudge')->hourly()->withoutOverlapping()->onOneServer();
         $schedule->command('instance:check-for-updates')->dailyAt('04:17')->withoutOverlapping()->onOneServer();
+        $schedule->command('enrichment:run')->hourly()->withoutOverlapping()->onOneServer();
+        $schedule->command('enrichment:prune')->dailyAt('03:05')->withoutOverlapping()->onOneServer();
+        $schedule->command('enrichment:attributes --force')->dailyAt('03:15')->withoutOverlapping()->onOneServer();
+        $schedule->command('enrichment:sweep --force')->dailyAt('03:25')->withoutOverlapping()->onOneServer()->runInBackground();
+        $schedule->command('enrichment:refresh')->dailyAt('03:40')->withoutOverlapping()->onOneServer()->runInBackground();
 
         if (Feature::for(null)->active(EmailIntegration::class)) {
             $schedule->command('email:incremental-sync')

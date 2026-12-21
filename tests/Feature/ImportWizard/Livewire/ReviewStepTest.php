@@ -704,3 +704,59 @@ it('names the column in a format error instead of the word value', function (str
         ->assertReturned(fn (array $errors): bool => str_contains(mb_strtolower($errors['not-an-email']), mb_strtolower($label))
             && ! str_contains($errors['not-an-email'], 'alue'));
 })->with(['en', 'de', 'es', 'fr']);
+
+it('shows unmatched entity link errors inline as visible text rather than only in a tooltip', function (): void {
+    $this->import->update([
+        'entity_type' => ImportEntityType::Company,
+        'headers' => ['Name', 'Account Owner Email'],
+        'column_mappings' => [
+            ColumnData::toField(source: 'Name', target: 'name')->toArray(),
+            ColumnData::toEntityLink(source: 'Account Owner Email', matcherKey: 'email', entityLinkKey: 'account_owner')->toArray(),
+        ],
+    ]);
+
+    $this->store->query()->where('row_number', 2)->update([
+        'raw_data' => json_encode(['Name' => 'Unassigned Test', 'Account Owner Email' => 'missing@example.invalid']),
+    ]);
+    $this->store->query()->where('row_number', 3)->delete();
+
+    $component = Livewire::test(ReviewStep::class, [
+        'storeId' => $this->store->id(),
+        'entityType' => ImportEntityType::Company,
+    ])->call('checkProgress')->call('selectColumn', 'Account Owner Email');
+
+    $component->assertSeeText("No Account Owner found matching 'missing@example.invalid' by Email");
+
+    $component->call('skipValue', 'missing@example.invalid')
+        ->call('checkProgress')
+        ->assertDontSeeText("No Account Owner found matching 'missing@example.invalid' by Email");
+});
+
+it('shows the active importer timezone for datetime columns and hides it for text columns', function (): void {
+    $this->user->forceFill(['timezone' => 'Asia/Yerevan'])->save();
+
+    $this->import->update([
+        'entity_type' => ImportEntityType::Task,
+        'headers' => ['Title', 'Due Date (Asia/Yerevan)'],
+        'column_mappings' => [
+            ColumnData::toField(source: 'Title', target: 'title')->toArray(),
+            ColumnData::toField(source: 'Due Date (Asia/Yerevan)', target: 'custom_attributes_due_date')->toArray(),
+        ],
+    ]);
+
+    $this->store->query()->where('row_number', 2)->update([
+        'raw_data' => json_encode(['Title' => 'Follow up', 'Due Date (Asia/Yerevan)' => '2026-08-19 08:30:00']),
+    ]);
+    $this->store->query()->where('row_number', 3)->delete();
+
+    $component = Livewire::test(ReviewStep::class, [
+        'storeId' => $this->store->id(),
+        'entityType' => ImportEntityType::Task,
+    ])->call('checkProgress');
+
+    $component->call('selectColumn', 'Title')
+        ->assertDontSeeText(__('import-wizard-new::preview.timestamp_timezone', ['timezone' => 'Asia/Yerevan']));
+
+    $component->call('selectColumn', 'Due Date (Asia/Yerevan)')
+        ->assertSeeText(__('import-wizard-new::preview.timestamp_timezone', ['timezone' => 'Asia/Yerevan']));
+});

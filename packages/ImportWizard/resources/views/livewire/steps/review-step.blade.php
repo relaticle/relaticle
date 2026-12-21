@@ -5,6 +5,7 @@
     use Relaticle\ImportWizard\Enums\ReviewFilter;
     use Relaticle\ImportWizard\Enums\SortField;
     use Relaticle\ImportWizard\Enums\SortDirection;
+    use Relaticle\ImportWizard\Support\Validation\ValidationError;
 @endphp
 <div
     class="flex flex-col h-full md:overflow-hidden"
@@ -116,15 +117,22 @@
 
                     @if (!$this->isSelectedColumnValidating)
                         @if ($this->selectedColumn->getType()->isDateOrDateTime())
-                            <x-import-wizard-new::select-menu
-                                wire:key="date-format-{{ $this->selectedColumn->getType()->value }}"
-                                :options="DateFormat::toOptions($this->selectedColumn->getType()->isTimestamp())"
-                                :searchable="false"
-                                :inline-label="$this->selectedColumn->getType()->isTimestamp() ? __('Timestamp format:') : __('Date format:')"
-                                icon="lucide-settings"
-                                :value="$this->selectedColumn->dateFormat ?? DateFormat::ISO"
-                                @input="$wire.setColumnFormat('date', $event.detail)"
-                            />
+                            <div class="flex flex-col items-end gap-1">
+                                <x-import-wizard-new::select-menu
+                                    wire:key="date-format-{{ $this->selectedColumn->getType()->value }}"
+                                    :options="DateFormat::toOptions($this->selectedColumn->getType()->isTimestamp())"
+                                    :searchable="false"
+                                    :inline-label="$this->selectedColumn->getType()->isTimestamp() ? __('Timestamp format:') : __('Date format:')"
+                                    icon="lucide-settings"
+                                    :value="$this->selectedColumn->dateFormat ?? DateFormat::ISO"
+                                    @input="$wire.setColumnFormat('date', $event.detail)"
+                                />
+                                @if ($this->selectedColumn->getType()->isTimestamp())
+                                    <p class="text-[10px] text-gray-500 dark:text-gray-400">
+                                        {{ __('import-wizard-new::preview.timestamp_timezone', ['timezone' => $this->importerTimezone]) }}
+                                    </p>
+                                @endif
+                            </div>
                         @endif
 
                         @if ($this->selectedColumn->getType()->isFloat())
@@ -310,14 +318,17 @@
                             $isRawBlank = blank($rawValue);
                             $isSkipped = (bool) ($valueData->is_skipped ?? false);
                             $count = (int) $valueData->count;
+                            $inlineError = $isSkipped
+                                ? null
+                                : ValidationError::fromStorageFormat($valueData->validation_error)?->getMessage();
                         @endphp
 
                         <div
                             wire:key="val-{{ $rowRevision }}-{{ $index }}-{{ crc32((string) $rawValue) }}"
-                            class="flex items-center px-3 py-2 border-b border-gray-100 dark:border-gray-800 last:border-b-0"
+                            class="flex items-start px-3 py-2 border-b border-gray-100 dark:border-gray-800 last:border-b-0"
                         >
                             {{-- Raw Data + Row Count --}}
-                            <div class="w-1/2 min-w-0 pr-2 flex items-center gap-2">
+                            <div class="w-1/2 min-w-0 pr-2 py-1 flex items-center gap-2">
                                 <span
                                     @class([
                                         'text-sm truncate',
@@ -333,26 +344,34 @@
                             </div>
 
                             {{-- Arrow --}}
-                            <div class="w-6 text-center">
+                            <div class="w-6 py-2 text-center">
                                 <x-filament::icon icon="lucide-arrow-right" class="w-3 h-3 text-gray-400 mx-auto"/>
                             </div>
 
                             {{-- Mapped Value + Actions --}}
-                            <div class="flex-1 min-w-0 flex items-center gap-2">
-                                @if ($isSkipped)
-                                    @include('import-wizard-new::livewire.steps.partials.value-row-skipped', compact('rawValue', 'selectedColumn'))
-                                @elseif ($isRawBlank)
-                                    <span class="text-sm text-gray-400 dark:text-gray-500 italic">{{ __('(blank)') }}</span>
-                                @elseif ($this->selectedColumn->getType()->isDateOrDateTime())
-                                    @include('import-wizard-new::livewire.steps.partials.value-row-date', compact('rawValue', 'mappedValue', 'hasCorrection', 'selectedColumn', 'valueData'))
-                                @elseif ($this->selectedColumn->getType()->isFloat())
-                                    @include('import-wizard-new::livewire.steps.partials.value-row-number', compact('rawValue', 'mappedValue', 'hasCorrection', 'selectedColumn', 'valueData'))
-                                @elseif ($this->selectedColumn->isMultiChoicePredefined())
-                                    @include('import-wizard-new::livewire.steps.partials.value-row-choice', compact('rawValue', 'mappedValue', 'hasCorrection', 'selectedColumn', 'valueData'))
-                                @elseif ($this->selectedColumn->isMultiChoiceArbitrary())
-                                    @include('import-wizard-new::livewire.steps.partials.value-row-multi-value', compact('rawValue', 'mappedValue', 'hasCorrection', 'selectedColumn', 'valueData'))
-                                @else
-                                    @include('import-wizard-new::livewire.steps.partials.value-row-text', compact('rawValue', 'mappedValue', 'hasCorrection', 'selectedColumn', 'valueData'))
+                            <div class="flex-1 min-w-0 flex flex-col gap-1">
+                                <div class="flex items-center gap-2">
+                                    @if ($isSkipped)
+                                        @include('import-wizard-new::livewire.steps.partials.value-row-skipped', compact('rawValue', 'selectedColumn'))
+                                    @elseif ($isRawBlank)
+                                        <span class="text-sm text-gray-400 dark:text-gray-500 italic py-1">{{ __('(blank)') }}</span>
+                                    @elseif ($this->selectedColumn->getType()->isDateOrDateTime())
+                                        @include('import-wizard-new::livewire.steps.partials.value-row-date', compact('rawValue', 'mappedValue', 'hasCorrection', 'selectedColumn', 'valueData'))
+                                    @elseif ($this->selectedColumn->getType()->isFloat())
+                                        @include('import-wizard-new::livewire.steps.partials.value-row-number', compact('rawValue', 'mappedValue', 'hasCorrection', 'selectedColumn', 'valueData'))
+                                    @elseif ($this->selectedColumn->isMultiChoicePredefined())
+                                        @include('import-wizard-new::livewire.steps.partials.value-row-choice', compact('rawValue', 'mappedValue', 'hasCorrection', 'selectedColumn', 'valueData'))
+                                    @elseif ($this->selectedColumn->isMultiChoiceArbitrary())
+                                        @include('import-wizard-new::livewire.steps.partials.value-row-multi-value', compact('rawValue', 'mappedValue', 'hasCorrection', 'selectedColumn', 'valueData'))
+                                    @else
+                                        @include('import-wizard-new::livewire.steps.partials.value-row-text', compact('rawValue', 'mappedValue', 'hasCorrection', 'selectedColumn', 'valueData'))
+                                    @endif
+                                </div>
+
+                                @if (filled($inlineError))
+                                    <p class="text-xs text-warning-700 dark:text-warning-400 leading-snug">
+                                        {{ $inlineError }}
+                                    </p>
                                 @endif
                             </div>
                         </div>

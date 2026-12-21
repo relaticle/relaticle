@@ -10,6 +10,7 @@ use App\Livewire\BaseLivewireComponent;
 use App\Models\User;
 use Filament\Facades\Filament;
 use Illuminate\Contracts\View\View;
+use Livewire\Attributes\Locked;
 use Relaticle\Chat\Actions\DeleteConversation;
 use Relaticle\Chat\Services\ChatContextService;
 
@@ -23,6 +24,10 @@ final class ChatSidePanel extends BaseLivewireComponent
     private const string CONVERSATION_URL_PLACEHOLDER = '__CONVERSATION_ID__';
 
     public bool $isOpen = false;
+
+    // Stays mounted after a close so a transcript and mid-stream reply survive it.
+    #[Locked]
+    public bool $chatMounted = false;
 
     public ?string $conversationId = null;
 
@@ -135,6 +140,7 @@ final class ChatSidePanel extends BaseLivewireComponent
          * header's full-page link hides itself when these are null.
          */
         $tenant = Filament::getTenant();
+        $this->chatMounted = $this->chatMounted || $this->isOpen;
 
         return view('chat::livewire.app.chat.chat-side-panel', [
             /** Home is where a chat starts; the full-page chat only shows saved transcripts. */

@@ -45,11 +45,11 @@ it('infers workspace domains from member emails and connected accounts', functio
     expect($this->service->workspaceDomains($this->workspace))->toBe(['thefireflytech.com']);
 });
 
-it('ignores consumer email domains when inferring workspace domains', function (): void {
-    $this->user->update(['email' => 'owner@gmail.com']);
+it('ignores consumer email domains when inferring workspace domains', function (string $address): void {
+    $this->user->update(['email' => $address]);
 
     expect($this->service->workspaceDomains($this->workspace))->toBe([]);
-});
+})->with(['owner@gmail.com', 'owner@hotmail.de', 'owner@yahoo.se']);
 
 it('includes system default visibility rows for members and workspace domains', function (): void {
     $rows = $this->service->visibilityTableRows($this->workspace, collect());

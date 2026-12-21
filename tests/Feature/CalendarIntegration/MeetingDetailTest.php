@@ -962,5 +962,5 @@ function meetingDetailsOnRecord(array $meetings): Testable
         $meeting->companies()->attach($company, ['link_source' => 'manual']);
     }
 
-    return livewire(MeetingsRelationManager::class, ['ownerRecord' => $company, 'pageClass' => ViewCompany::class]);
+    return livewire(MeetingsRelationManager::class, ['ownerRecord' => $company, 'pageClass' => ViewCompany::class])->loadTable();
 }

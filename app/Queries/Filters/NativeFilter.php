@@ -65,6 +65,13 @@ final readonly class NativeFilter implements Filter
      */
     private function text(Builder $query, string $property, string $column, string $operator, mixed $operand): void
     {
+        if ($operator === '$in') {
+            Operand::refuseCommaString($operand, $operator, "{$property} {$operator}");
+            $query->whereIn($column, Operand::listOrFail($operand, field: $property, operator: $operator, expected: __('validation.custom_attribute.expected.string_list'), splitsStrings: false));
+
+            return;
+        }
+
         $text = Operand::string($operand) ?? throw FilterErrors::operand($property, $operator, __('validation.filter.expected.string'));
 
         match ($operator) {

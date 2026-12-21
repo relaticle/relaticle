@@ -155,6 +155,46 @@ it('keeps the list table header row on desktop', function (): void {
         ->assertNoJavaScriptErrors();
 });
 
+it('drops a table load that is still running when the member opens another page', function (): void {
+    $this->withVite();
+
+    $user = User::factory()->withWorkspace()->create();
+    $workspace = $user->ownedWorkspaces()->first();
+    seedListRows($user);
+
+    $page = visitAs($user, "/app/{$workspace->slug}/people", 1440, 900)
+        ->assertVisible('.fi-ta-row');
+
+    $page->script(<<<'JS'
+        (() => {
+            const held = [];
+            const send = window.fetch;
+            window.fetch = (url, options = {}) => String(options.body ?? '').includes('"loadTable"')
+                ? new Promise((resolve, reject) => {
+                    options.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
+                    held.push(() => send(url, options).then(resolve, reject));
+                })
+                : send(url, options);
+            window.releaseTableLoads = () => {
+                window.fetch = send;
+                held.splice(0).forEach((release) => release());
+            };
+        })();
+    JS);
+
+    $page->click("a.fi-sidebar-item-btn[href$='/app/{$workspace->slug}/companies']")
+        ->assertPathIs("/app/{$workspace->slug}/companies")
+        ->assertVisible('.fi-ta-skeleton')
+        ->click("a.fi-sidebar-item-btn[href$='/app/{$workspace->slug}/tasks']")
+        ->assertPathIs("/app/{$workspace->slug}/tasks");
+
+    $page->script('window.releaseTableLoads()');
+
+    $page->wait(1)
+        ->assertMissing('.fi-ta-skeleton')
+        ->assertNoJavaScriptErrors();
+});
+
 it('keeps a linked company chip inside its cell link', function (): void {
     $this->withVite();
 

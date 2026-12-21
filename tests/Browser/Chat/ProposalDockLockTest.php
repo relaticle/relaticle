@@ -290,7 +290,8 @@ it('warns about an edit made after the proposal and overwrites it only on a clic
     expect($proposal->fresh()->status)->toBe(PendingActionStatus::Pending);
 
     $page->click(LOCK_TEST_DOCK.' button:has-text("Overwrite")')
-        ->waitForText('Applied 1 change')
+        ->assertSeeIn('[data-proposal-line][data-outcome="applied"] [data-proposal-verb]', 'Updated')
+        ->assertSeeIn('[data-proposal-line][data-outcome="applied"]', 'Figma Enterprise Renewal')
         ->assertMissing('[data-proposal-overwrite-notice]')
         ->assertNoJavaScriptErrors();
 

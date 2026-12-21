@@ -19,12 +19,18 @@ final class RelationshipMatch extends Data
         public readonly ?string $matchField = null,
     ) {}
 
-    public static function existing(string $relationship, string $id, ?MatchBehavior $behavior = null, ?string $matchField = null): self
-    {
+    public static function existing(
+        string $relationship,
+        string $id,
+        ?MatchBehavior $behavior = null,
+        ?string $matchField = null,
+        ?string $name = null,
+    ): self {
         return new self(
             relationship: $relationship,
             action: RowMatchAction::Update,
             id: $id,
+            name: $name,
             behavior: $behavior,
             matchField: $matchField,
         );

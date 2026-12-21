@@ -7,6 +7,7 @@ namespace App\Models\ActivityLog;
 use App\Enums\CreationSource;
 use App\Models\ActivityLog\Scopes\WorkspaceScope;
 use App\Models\Workspace;
+use App\Support\ActivityLog\LabelledChangeLog;
 use App\Support\Impersonation\Impersonator;
 use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -28,6 +29,8 @@ final class Activity extends SpatieActivity
 
     public const string SIGNUP_LOG = 'signup';
 
+    public const string REPLACED_USER_PROPERTY = 'replaced_user_id';
+
     /** @param  array<array-key, mixed>  $properties */
     public static function sourceFrom(array $properties): ?CreationSource
     {
@@ -46,6 +49,12 @@ final class Activity extends SpatieActivity
 
     public function causerLabel(): string
     {
+        $source = $this->source;
+
+        if ($source?->namesActor() === true) {
+            return $source->getLabel();
+        }
+
         $name = $this->causer?->getAttribute('name');
 
         if (is_string($name) && $name !== '') {
@@ -55,6 +64,20 @@ final class Activity extends SpatieActivity
         return $this->causer_id === null
             ? __('workspaces.activity.system')
             : __('workspaces.activity.former_member');
+    }
+
+    /** @return array<array-key, mixed>|null */
+    public function attributeChange(string $code): ?array
+    {
+        $changes = $this->properties?->get(LabelledChangeLog::EVENT);
+
+        foreach (is_array($changes) ? $changes : [] as $change) {
+            if (is_array($change) && ($change['code'] ?? null) === $code) {
+                return $change;
+            }
+        }
+
+        return null;
     }
 
     /** @return Attribute<CreationSource|null, never> */
@@ -68,6 +91,14 @@ final class Activity extends SpatieActivity
     protected function fromSource(Builder $query, CreationSource $source): void
     {
         $query->where('properties->'.self::SOURCE_PROPERTY, $source->value);
+    }
+
+    /** @param  Builder<self>  $query */
+    #[Scope]
+    protected function changingAttribute(Builder $query, string $code): void
+    {
+        $query->where('event', LabelledChangeLog::EVENT)
+            ->whereJsonContains('properties->'.LabelledChangeLog::EVENT, [['code' => $code]]);
     }
 
     /** @param  Builder<self>  $query */

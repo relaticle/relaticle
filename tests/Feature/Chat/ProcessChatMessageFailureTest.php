@@ -16,6 +16,7 @@ use Filament\Facades\Filament;
 use GuzzleHttp\Psr7\NoSeekStream;
 use GuzzleHttp\Psr7\Response as Psr7Response;
 use GuzzleHttp\Psr7\Utils;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response as HttpResponse;
 use Illuminate\Queue\MaxAttemptsExceededException;
@@ -29,6 +30,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Laravel\Ai\Contracts\ConversationStore;
 use Laravel\Ai\Exceptions\InsufficientCreditsException;
+use Laravel\Ai\Exceptions\ProviderConnectionException;
 use Laravel\Ai\Exceptions\RateLimitedException;
 use Laravel\Ai\Streaming\Events\Error;
 use Laravel\Ai\Tools\Request;
@@ -1625,4 +1627,37 @@ describe('a turn retried after its proposal was decided', function () use ($send
             ->and($rows->last()->status)->toBe(PendingActionStatus::Pending)
             ->and($rows->last()->turn_id)->toBe($otherTurn);
     });
+});
+
+it('does not retry a provider HTTP timeout and records it as a timeout failure', function (): void {
+    Event::fake([ChatStreamFailed::class]);
+
+    $user = User::factory()->withPersonalWorkspace()->create();
+    $conversationId = (string) Str::uuid7();
+    DB::table('agent_conversations')->insert([
+        'id' => $conversationId,
+        'participant_type' => 'user',
+        'participant_id' => (string) $user->getKey(),
+        'workspace_id' => $user->currentWorkspace->getKey(),
+        'title' => 'Ollama timeout',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    $job = makeFailedTurnJob($user, $conversationId);
+    $timeout = new ProviderConnectionException(
+        'Could not connect to AI provider [ollama].',
+        previous: new ConnectionException('cURL error 28: Operation timed out after 120001 milliseconds'),
+    );
+    $refused = new ProviderConnectionException(
+        'Could not connect to AI provider [ollama].',
+        previous: new ConnectionException('cURL error 7: Failed to connect to 127.0.0.1 port 11434'),
+    );
+
+    expect($job->isTransient($timeout))->toBeFalse()
+        ->and($job->isTransient($refused))->toBeTrue();
+
+    $job->failed($timeout);
+
+    Event::assertDispatched(ChatStreamFailed::class, fn (ChatStreamFailed $event): bool => str_contains($event->message, '120-second limit'));
 });

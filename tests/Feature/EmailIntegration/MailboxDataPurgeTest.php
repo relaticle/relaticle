@@ -16,7 +16,7 @@ use Relaticle\EmailIntegration\Models\EmailThread;
 mutates(PurgeStoredMailboxData::class);
 
 beforeEach(function (): void {
-    Storage::fake(EmailAttachment::DISK);
+    Storage::fake(EmailAttachment::disk());
 
     $this->owner = User::factory()->withWorkspace()->create();
     $this->workspace = $this->owner->currentWorkspace;
@@ -42,7 +42,7 @@ beforeEach(function (): void {
     ]);
 
     $this->path = "email-attachments/{$email->getKey()}/logo.png";
-    Storage::disk(EmailAttachment::DISK)->put($this->path, 'bytes');
+    Storage::disk(EmailAttachment::disk())->put($this->path, 'bytes');
 
     EmailAttachment::factory()->create([
         'email_id' => $email->getKey(),
@@ -67,17 +67,17 @@ it('removes a deleted member\'s stored attachment files and thread summaries fro
 
     expect(Email::query()->withoutGlobalScopes()->withTrashed()->where('user_id', $this->member->id)->count())->toBe(0)
         ->and(AiSummary::query()->where('summarizable_id', $this->thread->getKey())->count())->toBe(0)
-        ->and(Storage::disk(EmailAttachment::DISK)->exists($this->path))->toBeFalse();
+        ->and(Storage::disk(EmailAttachment::disk())->exists($this->path))->toBeFalse();
 });
 
 it('removes stored attachment files and composer images when the workspace is deleted', function (): void {
     $composerImage = EmailAttachment::composeImagesDirectory((string) $this->workspace->id).'/pasted.png';
-    Storage::disk(EmailAttachment::DISK)->put($composerImage, 'bytes');
+    Storage::disk(EmailAttachment::disk())->put($composerImage, 'bytes');
 
     resolve(DeletesTeams::class)->delete($this->workspace);
 
-    expect(Storage::disk(EmailAttachment::DISK)->exists($this->path))->toBeFalse()
-        ->and(Storage::disk(EmailAttachment::DISK)->exists($composerImage))->toBeFalse();
+    expect(Storage::disk(EmailAttachment::disk())->exists($this->path))->toBeFalse()
+        ->and(Storage::disk(EmailAttachment::disk())->exists($composerImage))->toBeFalse();
 });
 
 it('keeps a teammate\'s stored attachment files and thread summaries when another member is deleted', function (): void {
@@ -96,12 +96,12 @@ it('keeps a teammate\'s stored attachment files and thread summaries when anothe
     ]);
 
     $departingPath = "email-inline-attachments/{$email->getKey()}/file";
-    Storage::disk(EmailAttachment::DISK)->put($departingPath, 'bytes');
+    Storage::disk(EmailAttachment::disk())->put($departingPath, 'bytes');
     EmailAttachment::factory()->create(['email_id' => $email->getKey(), 'storage_path' => $departingPath]);
 
     resolve(DeletesUsers::class)->delete($departing);
 
-    expect(Storage::disk(EmailAttachment::DISK)->exists($departingPath))->toBeFalse()
-        ->and(Storage::disk(EmailAttachment::DISK)->exists($this->path))->toBeTrue()
+    expect(Storage::disk(EmailAttachment::disk())->exists($departingPath))->toBeFalse()
+        ->and(Storage::disk(EmailAttachment::disk())->exists($this->path))->toBeTrue()
         ->and(AiSummary::query()->where('summarizable_id', $this->thread->getKey())->count())->toBe(1);
 });

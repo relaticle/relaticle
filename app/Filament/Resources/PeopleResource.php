@@ -44,6 +44,7 @@ use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Relaticle\ActivityLog\Filament\RelationManagers\ActivityLogRelationManager;
 use Relaticle\CustomAttributes\Facades\CustomAttributes;
 use Relaticle\EmailIntegration\Filament\Actions\MassSendBulkAction;
+use Relaticle\Enrichment\Filament\AutofillActions;
 use Relaticle\ImportWizard\Filament\Pages\ImportPeople;
 
 final class PeopleResource extends Resource
@@ -118,6 +119,7 @@ final class PeopleResource extends Resource
             ->toolbarActions([
                 BulkBar::make([
                     MassSendBulkAction::make(),
+                    AutofillActions::selected(People::class),
                     ExportBulkAction::make()
                         ->authorize('exportAny', People::class)
                         ->exporter(PeopleExporter::class),

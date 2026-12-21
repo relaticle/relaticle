@@ -253,12 +253,14 @@ final readonly class SetCustomAttributeOptions
         $table = (new CustomAttributeValue)->getTable();
         $marks = implode(',', array_fill(0, count($valueIds), '?'));
 
+        // Deleting an option is a member's clear, so a value it empties is stamped and stays empty.
+        $remaining = "case json_typeof(json_value) when 'array' then coalesce((select json_agg(element) from json_array_elements(json_value) as element where element #>> '{}' <> ?), '[]'::json) else '[]'::json end";
         $rows = $column === 'json_value'
             ? DB::select(
-                "update {$table} set json_value = case json_typeof(json_value) when 'array' then coalesce((select json_agg(element) from json_array_elements(json_value) as element where element #>> '{}' <> ?), '[]'::json) else '[]'::json end where id in ({$marks}) and json_value::jsonb @> ?::jsonb returning id",
-                [$optionId, ...$valueIds, json_encode($optionId)],
+                "update {$table} set json_value = {$remaining}, cleared_at = case when ({$remaining})::jsonb = '[]'::jsonb then ?::timestamp else cleared_at end where id in ({$marks}) and json_value::jsonb @> ?::jsonb returning id",
+                [$optionId, $optionId, now()->toDateTimeString(), ...$valueIds, json_encode($optionId)],
             )
-            : DB::select("update {$table} set {$column} = null where id in ({$marks}) and {$column} = ? returning id", [...$valueIds, $optionId]);
+            : DB::select("update {$table} set {$column} = null, cleared_at = ? where id in ({$marks}) and {$column} = ? returning id", [now()->toDateTimeString(), ...$valueIds, $optionId]);
 
         return array_values(array_map(fn (object $row): string => (string) data_get($row, 'id'), $rows));
     }

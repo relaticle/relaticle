@@ -108,6 +108,9 @@ return [
             'driver' => 'ollama',
             'key' => env('OLLAMA_API_KEY', ''),
             'url' => env('OLLAMA_BASE_URL', 'http://localhost:11434'),
+            'models' => [
+                'text' => ['cheapest' => env('OLLAMA_MODEL') ?: null],
+            ],
         ],
 
         'selfhosted' => [

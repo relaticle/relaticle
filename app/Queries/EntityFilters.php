@@ -14,6 +14,7 @@ use App\Queries\Filters\LogicFilter;
 use App\Queries\Filters\NativeFilter;
 use App\Queries\Filters\RelationFilter;
 use App\Queries\Filters\StaleDaysFilter;
+use Illuminate\Support\Str;
 use Spatie\QueryBuilder\AllowedFilter;
 
 final readonly class EntityFilters
@@ -44,18 +45,18 @@ final readonly class EntityFilters
             static fn (FilterDefinition $definition): bool => in_array($definition->kind, $kinds, true),
         ));
         $relations = array_map(
-            static fn (string $name): string => "{$name} (".$definitions[$name]->related?->value.')',
+            static fn (string $name): string => self::namesItsRecord($name, $definitions[$name]->related) ? $name : "{$name} (a {$definitions[$name]->related?->urlType()})",
             $named(FilterKind::Relation),
         );
 
         $sentences = ['Native fields: '.implode(', ', $named(FilterKind::Text, FilterKind::DateTime, FilterKind::Enum)).'.'];
 
         if ($relations !== []) {
-            $sentences[] = 'Relations take '.FilterDefinition::RELATION_OPERAND.': '.implode(', ', $relations).'.';
+            $sentences[] = 'Relations: '.implode(', ', $relations).'. Each takes '.FilterDefinition::RELATION_OPERAND.'.';
         }
 
         if ($named(FilterKind::Members) !== []) {
-            $sentences[] = 'Member relations take '.FilterDefinition::MEMBER_OPERAND.': '.implode(', ', $named(FilterKind::Members)).'.';
+            $sentences[] = 'Member relations: '.implode(', ', $named(FilterKind::Members)).'. Each takes '.FilterDefinition::MEMBER_OPERAND.'.';
         }
 
         foreach ($named(FilterKind::Computed) as $name) {
@@ -98,7 +99,7 @@ final readonly class EntityFilters
             $entity->titleColumn() => FilterDefinition::text(),
             'created_at' => FilterDefinition::dateTime(),
             'updated_at' => FilterDefinition::dateTime(),
-            'creation_source' => FilterDefinition::enum(CreationSource::class),
+            'creation_source' => FilterDefinition::enum(CreationSource::class, CreationSource::recordSources()),
             'creator' => FilterDefinition::members(),
         ];
 
@@ -155,5 +156,10 @@ final readonly class EntityFilters
         }
 
         return $filters;
+    }
+
+    private static function namesItsRecord(string $name, ?CrmEntity $related): bool
+    {
+        return ! $related instanceof CrmEntity || in_array($name, [$related->value, Str::plural($related->value)], true);
     }
 }

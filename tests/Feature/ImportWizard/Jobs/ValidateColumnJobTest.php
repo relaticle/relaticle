@@ -694,3 +694,54 @@ it('writes nothing when its batch is cancelled while it validates', function ():
     expect($job->batch()->cancelled())->toBeTrue()
         ->and(ImportStore::forRead($this->import->id)->query()->first()->validation)->toBeNull();
 });
+
+it('stores the matched record display name on existing entity link matches', function (): void {
+    $domainsField = ensureCustomAttributeExists($this, 'domains', 'link', 'company');
+
+    $company = Company::factory()->create([
+        'name' => 'Harbor Lane Logistics',
+        'workspace_id' => $this->workspace->id,
+    ]);
+    $company->saveCustomAttributeValue($domainsField, ['harborlane.com']);
+
+    $column = ColumnData::toEntityLink(source: 'Company', matcherKey: 'custom_attributes_domains', entityLinkKey: 'company');
+
+    createValidationStore($this, ['Name', 'Company'], [
+        makeValidationRow(1, ['Name' => 'Maya Chen', 'Company' => 'harborlane.com']),
+    ], [
+        ColumnData::toField(source: 'Name', target: 'name'),
+        $column,
+    ]);
+
+    (new ValidateColumnJob($this->import->id, $column))->handle();
+
+    $row = ImportStore::forRead($this->import->id)->query()->firstOrFail();
+
+    expect($row->relationships)->toHaveCount(1)
+        ->and($row->relationships[0]->isExisting())->toBeTrue()
+        ->and($row->relationships[0]->id)->toBe((string) $company->id)
+        ->and($row->relationships[0]->name)->toBe('Harbor Lane Logistics');
+});
+
+it('stores the matched workspace member name on existing account owner matches', function (): void {
+    $owner = User::factory()->create(['name' => 'Maya Chen', 'email' => 'maya@relaticle.test']);
+    $this->workspace->users()->attach($owner);
+
+    $column = ColumnData::toEntityLink(source: 'Account Owner Email', matcherKey: 'email', entityLinkKey: 'account_owner');
+
+    createValidationStore($this, ['Name', 'Account Owner Email'], [
+        makeValidationRow(1, ['Name' => 'Harbor Lane', 'Account Owner Email' => 'maya@relaticle.test']),
+    ], [
+        ColumnData::toField(source: 'Name', target: 'name'),
+        $column,
+    ], ImportEntityType::Company);
+
+    (new ValidateColumnJob($this->import->id, $column))->handle();
+
+    $row = ImportStore::forRead($this->import->id)->query()->firstOrFail();
+
+    expect($row->relationships)->toHaveCount(1)
+        ->and($row->relationships[0]->isExisting())->toBeTrue()
+        ->and($row->relationships[0]->id)->toBe((string) $owner->id)
+        ->and($row->relationships[0]->name)->toBe('Maya Chen');
+});

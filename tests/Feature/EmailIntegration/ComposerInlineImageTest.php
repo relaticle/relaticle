@@ -12,12 +12,12 @@ use Relaticle\EmailIntegration\Support\ComposerInlineImage;
 mutates(ComposerInlineImage::class, ComposerInlineImageController::class);
 
 it('serves a compose image that belongs to the current workspace', function (): void {
-    Storage::fake(EmailAttachment::DISK);
+    Storage::fake(EmailAttachment::disk());
 
     $user = User::factory()->withWorkspace()->create();
     $bytes = UploadedFile::fake()->image('logo.jpg')->getContent();
     $path = EmailAttachment::composeImagesDirectory((string) $user->current_workspace_id).'/logo.jpg';
-    Storage::disk(EmailAttachment::DISK)->put($path, $bytes);
+    Storage::disk(EmailAttachment::disk())->put($path, $bytes);
 
     $response = $this->actingAs($user)
         ->get(route('email-compose-images.show', ['path' => $path]));
@@ -29,11 +29,11 @@ it('serves a compose image that belongs to the current workspace', function (): 
 });
 
 it('serves inline images with no-store', function (): void {
-    Storage::fake(EmailAttachment::DISK);
+    Storage::fake(EmailAttachment::disk());
 
     $user = User::factory()->withWorkspace()->create();
     $path = EmailAttachment::composeImagesDirectory((string) $user->current_workspace_id).'/logo.jpg';
-    Storage::disk(EmailAttachment::DISK)->put($path, UploadedFile::fake()->image('logo.jpg')->getContent());
+    Storage::disk(EmailAttachment::disk())->put($path, UploadedFile::fake()->image('logo.jpg')->getContent());
 
     $cacheControl = (string) $this->actingAs($user)
         ->get(route('email-compose-images.show', ['path' => $path]))
@@ -49,12 +49,12 @@ it('redirects guests away from compose images', function (): void {
 });
 
 it('does not serve a compose image from another workspace', function (): void {
-    Storage::fake(EmailAttachment::DISK);
+    Storage::fake(EmailAttachment::disk());
 
     $owner = User::factory()->withWorkspace()->create();
     $other = User::factory()->withWorkspace()->create();
     $path = EmailAttachment::composeImagesDirectory((string) $owner->current_workspace_id).'/logo.jpg';
-    Storage::disk(EmailAttachment::DISK)->put($path, UploadedFile::fake()->image('logo.jpg')->getContent());
+    Storage::disk(EmailAttachment::disk())->put($path, UploadedFile::fake()->image('logo.jpg')->getContent());
 
     $this->actingAs($other)
         ->get(route('email-compose-images.show', ['path' => $path]))
@@ -62,11 +62,11 @@ it('does not serve a compose image from another workspace', function (): void {
 });
 
 it('does not serve a file outside the workspace compose directory', function (): void {
-    Storage::fake(EmailAttachment::DISK);
+    Storage::fake(EmailAttachment::disk());
 
     $user = User::factory()->withWorkspace()->create();
     $directory = EmailAttachment::composeImagesDirectory((string) $user->current_workspace_id);
-    Storage::disk(EmailAttachment::DISK)->put('email-attachments/secret.jpg', UploadedFile::fake()->image('secret.jpg')->getContent());
+    Storage::disk(EmailAttachment::disk())->put('email-attachments/secret.jpg', UploadedFile::fake()->image('secret.jpg')->getContent());
 
     $this->actingAs($user)
         ->get(route('email-compose-images.show', ['path' => $directory.'/../../secret.jpg']))
@@ -77,11 +77,11 @@ it('does not serve a file outside the workspace compose directory', function ():
 });
 
 it('does not serve a non-image from the compose directory', function (): void {
-    Storage::fake(EmailAttachment::DISK);
+    Storage::fake(EmailAttachment::disk());
 
     $user = User::factory()->withWorkspace()->create();
     $path = EmailAttachment::composeImagesDirectory((string) $user->current_workspace_id).'/notes.csv';
-    Storage::disk(EmailAttachment::DISK)->put($path, 'secret,tenant,data');
+    Storage::disk(EmailAttachment::disk())->put($path, 'secret,tenant,data');
 
     $this->actingAs($user)
         ->get(route('email-compose-images.show', ['path' => $path]))

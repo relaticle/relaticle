@@ -55,7 +55,6 @@ use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 use Laravel\Jetstream\Jetstream;
-use Laravel\Mcp\Server\Registrar;
 use Laravel\Passport\Client;
 use Laravel\Passport\Passport;
 use Laravel\Sanctum\HasApiTokens;
@@ -127,8 +126,6 @@ final class User extends Authenticatable implements FilamentUser, HasAvatar, Has
     public const array PROFILE_PHOTO_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
     public const int SOCIAL_SIGNUP_WINDOW_SECONDS = 60;
-
-    public const string ENRICHMENT_PERMISSION = 'enrichment:use';
 
     private const int VERIFICATION_EMAIL_COOLDOWN_SECONDS = 60;
 
@@ -542,24 +539,18 @@ final class User extends Authenticatable implements FilamentUser, HasAvatar, Has
 
     // An unpinned token follows whichever workspace a request names, so only a
     // pinned one is bounded by the holder's role there.
-    /**
-     * @param  list<string>|null  $oauthScopes
-     * @return list<string>
-     */
-    public function grantableTokenPermissions(?string $workspaceId, ?array $oauthScopes = null): array
+    /** @return list<string> */
+    public function grantableTokenPermissions(?string $workspaceId): array
     {
         if ($workspaceId === null || $workspaceId === '') {
             return array_values(Jetstream::$permissions);
         }
 
         $capabilities = $this->workspaceCapabilities($workspaceId);
-        $offersEnrichment = $oauthScopes === null || in_array(Registrar::OAUTH_SCOPE, $oauthScopes, true)
-            || array_diff(['read', 'update', self::ENRICHMENT_PERMISSION], $oauthScopes) === [];
 
         return [
             ...WorkspaceCapability::tokenPermissions($capabilities),
             ...array_column(EmailGrant::grantableWith($capabilities), 'value'),
-            ...($offersEnrichment && $this->can('offer-enrichment', $workspaceId) ? [self::ENRICHMENT_PERMISSION] : []),
         ];
     }
 

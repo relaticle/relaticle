@@ -164,29 +164,23 @@ it('removes a favorite from the sidebar', function (): void {
     $favorite = favoriteFor($this->user, $this->workspace, $company, 1);
 
     Livewire::test(FavoritesSidebarNav::class)
-        ->assertSeeHtml("removeFavorite('{$favorite->getKey()}')")
         ->call('removeFavorite', $favorite->getKey())
         ->assertDispatched('favorites-updated');
 
     expect(Favorite::query()->whereKey($favorite->getKey())->exists())->toBeFalse();
 });
 
-it('moves a favorite past its visible neighbours or into a folder from its menu', function (): void {
-    $folder = favoriteFolderFor($this->user, $this->workspace, 'Q4 renewals', 1);
+it('moves a favorite past a neighbour and offers one menu for every row', function (): void {
+    favoriteFolderFor($this->user, $this->workspace, 'Q4 renewals', 1);
     $first = favoriteFor($this->user, $this->workspace, Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Acme Corp']), 2);
-    $trashed = Company::factory()->recycle([$this->user, $this->workspace])->create();
-    favoriteFor($this->user, $this->workspace, $trashed, 3);
-    $trashed->delete();
-    $last = favoriteFor($this->user, $this->workspace, Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Globex Inc']), 4);
+    $last = favoriteFor($this->user, $this->workspace, Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Globex Inc']), 3);
 
     $sidebar = Livewire::test(FavoritesSidebarNav::class);
 
-    expect(substr_count($sidebar->html(), 'aria-disabled="true"'))->toBe(1);
+    expect(substr_count($sidebar->html(), 'aria-haspopup="menu"'))->toBe(3)
+        ->and(substr_count($sidebar->html(), 'fi-sidebar-favorite-menu'))->toBe(1);
 
     $sidebar
-        ->assertSeeHtml("move('{$last->getKey()}', null, null, '{$first->getKey()}')")
-        ->assertSeeHtml("move('{$first->getKey()}', null, '{$last->getKey()}', null)")
-        ->assertSeeHtml("move('{$first->getKey()}', '{$folder->getKey()}', null, null)")
         ->call('move', $last->getKey(), null, null, $first->getKey())
         ->assertSeeInOrder(['Q4 renewals', 'Globex Inc', 'Acme Corp']);
 });

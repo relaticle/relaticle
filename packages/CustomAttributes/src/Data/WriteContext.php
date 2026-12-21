@@ -6,13 +6,16 @@ namespace Relaticle\CustomAttributes\Data;
 
 use Illuminate\Database\Eloquent\Model;
 use Relaticle\CustomAttributes\Enums\WriteSource;
-use Spatie\LaravelData\Data;
 
-final class WriteContext extends Data
+final readonly class WriteContext
 {
+    /** @param list<string> $citations */
     public function __construct(
-        public readonly WriteSource $source,
-        public readonly ?Model $actor,
-        public readonly ?float $confidence = null,
+        public WriteSource $source,
+        public ?Model $actor,
+        public ?float $confidence = null,
+        public ?string $reasoning = null,
+        public array $citations = [],
+        public ?string $attributeCode = null,
     ) {}
 }

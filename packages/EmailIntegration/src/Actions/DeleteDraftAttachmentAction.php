@@ -34,7 +34,7 @@ final readonly class DeleteDraftAttachmentAction
 
         DB::transaction(function () use ($attachment, $draftId): void {
             if ($attachment->storage_path !== null) {
-                Storage::disk(EmailAttachment::DISK)->delete($attachment->storage_path);
+                Storage::disk(EmailAttachment::disk())->delete($attachment->storage_path);
             }
 
             $attachment->delete();

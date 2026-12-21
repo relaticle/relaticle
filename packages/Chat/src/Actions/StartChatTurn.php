@@ -16,6 +16,7 @@ use Relaticle\Chat\Services\AiModelResolver;
 use Relaticle\Chat\Services\CreditService;
 use Relaticle\Chat\Support\ChatAttachment;
 use Relaticle\Chat\Support\ConversationTitleGate;
+use Relaticle\Chat\Support\ModelDescriptor;
 use Relaticle\Chat\Support\RecordReferenceResolver;
 use Relaticle\Chat\Support\TurnPresence;
 use stdClass;
@@ -59,7 +60,7 @@ final readonly class StartChatTurn
         $resolved = $this->modelResolver->resolve($user, $model);
         $pageContext = $this->resolvePageContext($pageContext, $user, $workspace);
 
-        $this->maybeTitleConversation($conversationId, $text, $attachment, $resolved['provider'], $pageContext);
+        $this->maybeTitleConversation($conversationId, $text, $attachment, $resolved, $pageContext);
 
         TurnPresence::begin(
             $conversationId,
@@ -136,8 +137,11 @@ final readonly class StartChatTurn
 
     // Races the turn so a long answer never sits in the sidebar under a truncated
     // sentence; ConversationTitleGate never re-titles a chat the user has named.
-    /** @param  array{type: string, id: string, label: string}|null  $pageContext */
-    private function maybeTitleConversation(string $conversationId, string $text, ?ChatAttachment $attachment, ?string $provider, ?array $pageContext): void
+    /**
+     * @param  array{provider: string|null, model: string|null}  $resolved
+     * @param  array{type: string, id: string, label: string}|null  $pageContext
+     */
+    private function maybeTitleConversation(string $conversationId, string $text, ?ChatAttachment $attachment, array $resolved, ?array $pageContext): void
     {
         $message = $attachment instanceof ChatAttachment && $text === '' ? $attachment->name() : $text;
         $provisional = ConversationTitleGate::beforeTurn($conversationId, $message);
@@ -146,12 +150,15 @@ final readonly class StartChatTurn
             return;
         }
 
+        $provider = $resolved['provider'];
+
         dispatch(new GenerateConversationTitle(
             conversationId: $conversationId,
             provisionalTitle: $provisional,
             message: $message,
             provider: $provider,
             pageContext: $pageContext,
+            model: ModelDescriptor::isSelfHostedProvider($provider) ? $resolved['model'] : null,
         ));
     }
 

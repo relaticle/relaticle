@@ -33,7 +33,7 @@ final readonly class ComposerInlineImage
             return null;
         }
 
-        $disk = Storage::disk(EmailAttachment::DISK);
+        $disk = Storage::disk(EmailAttachment::disk());
 
         if (! $disk->exists($path)) {
             return null;

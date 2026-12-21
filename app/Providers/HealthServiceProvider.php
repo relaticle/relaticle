@@ -70,13 +70,7 @@ final class HealthServiceProvider extends ServiceProvider
                 ->name('Queue: imports')
                 ->onQueue('imports'),
 
-            UsedDiskSpaceCheck::new()
-                ->warnWhenUsedSpaceIsAbovePercentage(70)
-                ->failWhenUsedSpaceIsAbovePercentage(90),
-
-            CpuLoadCheck::new()
-                ->failWhenLoadIsHigherInTheLast5Minutes(8.0)
-                ->failWhenLoadIsHigherInTheLast15Minutes(4.0),
+            ...$this->hostChecks(),
 
             DebugModeCheck::new(),
 
@@ -91,6 +85,26 @@ final class HealthServiceProvider extends ServiceProvider
 
             ...$this->applicationChecks(),
         ]);
+    }
+
+    /**
+     * @return list<Check>
+     */
+    private function hostChecks(): array
+    {
+        if (laravel_cloud()) {
+            return [];
+        }
+
+        return [
+            UsedDiskSpaceCheck::new()
+                ->warnWhenUsedSpaceIsAbovePercentage(70)
+                ->failWhenUsedSpaceIsAbovePercentage(90),
+
+            CpuLoadCheck::new()
+                ->failWhenLoadIsHigherInTheLast5Minutes(8.0)
+                ->failWhenLoadIsHigherInTheLast15Minutes(4.0),
+        ];
     }
 
     /**

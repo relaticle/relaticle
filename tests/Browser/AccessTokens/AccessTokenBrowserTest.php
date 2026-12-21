@@ -5,55 +5,9 @@ declare(strict_types=1);
 use App\Livewire\App\AccessTokens\CreateAccessToken;
 use App\Livewire\App\AccessTokens\ManageAccessTokens;
 use App\Models\User;
-use App\Models\Workspace;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
-use Laravel\Passport\ClientRepository;
 
 mutates(CreateAccessToken::class, ManageAccessTokens::class);
-
-it('lists enrichment with other MCP permissions only in eligible workspaces', function (): void {
-    $user = User::factory()->withWorkspace()->create();
-    $workspace = $user->currentWorkspace;
-    $other = Workspace::factory()->create();
-    $other->users()->attach($user, ['role' => 'member']);
-    Gate::define('offer-enrichment', fn (User $actor, string $workspaceId): bool => $workspaceId === $workspace->id);
-    $client = resolve(ClientRepository::class)->createAuthorizationCodeGrantClient('Sales assistant', ['https://example.com/callback'], confidential: false);
-
-    $url = '/oauth/authorize?'.http_build_query([
-        'client_id' => $client->getKey(),
-        'redirect_uri' => 'https://example.com/callback',
-        'response_type' => 'code',
-        'scope' => 'mcp:use',
-        'code_challenge' => str_repeat('a', 43),
-        'code_challenge_method' => 'S256',
-    ]);
-
-    $permission = '#permissionList li[data-abilities-any="enrichment:use"]';
-    visitAs($user->refresh(), $url)
-        ->assertVisible($permission)
-        ->click("input[type=radio][value='{$other->id}']")
-        ->assertDontSee(__('access-tokens.permissions.enrichment_description'))
-        ->click("input[type=radio][value='{$workspace->id}']")
-        ->assertVisible($permission)
-        ->assertNoJavaScriptErrors();
-});
-
-it('explains enrichment without selecting the token permission', function (): void {
-    $user = User::factory()->withWorkspace()->create();
-    Gate::define('offer-enrichment', fn (User $actor, string $workspaceId): bool => true);
-
-    $description = __('access-tokens.permissions.enrichment_description');
-    $checkbox = 'input[value="enrichment:use"]';
-
-    visitAs($user, "/app/{$user->currentWorkspace->slug}/settings/access-tokens")
-        ->assertVisible($checkbox)
-        ->assertDontSee($description)
-        ->click('label:has(input[value="enrichment:use"]) [tabindex="0"]')
-        ->assertSee($description)
-        ->assertNotChecked($checkbox)
-        ->assertNoJavaScriptErrors();
-});
 
 it('copies a newly created access token to the clipboard', function (): void {
     $user = User::factory()->withWorkspace()->create();

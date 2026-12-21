@@ -1,0 +1,58 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Livewire\App\RecordOverview;
+
+use App\Filament\Components\Infolists\RecordOverview;
+use App\Models\Company;
+use App\Models\Opportunity;
+use App\Models\People;
+use Filament\Resources\Pages\Page;
+use Illuminate\Contracts\View\View;
+use Livewire\Attributes\Lazy;
+use Livewire\Attributes\Locked;
+use Livewire\Component;
+
+/**
+ * @phpstan-import-type OverviewTabs from RecordOverview
+ */
+#[Lazy(bundle: true)]
+final class RelatedPreview extends Component
+{
+    #[Locked]
+    public Company|People|Opportunity $record;
+
+    /** @var OverviewTabs */
+    #[Locked]
+    public array $tabs = [];
+
+    /** @var class-string<Page> */
+    #[Locked]
+    public string $pageClass;
+
+    /**
+     * @return array<string, string>
+     */
+    protected function getListeners(): array
+    {
+        return [RecordOverview::REFRESH_EVENT => '$refresh'];
+    }
+
+    /**
+     * @param  array{tabs?: OverviewTabs}  $params
+     */
+    public function placeholder(array $params = []): string
+    {
+        return view('filament.app.record-overview-related', [
+            'sections' => RecordOverview::loadingSections($params['tabs'] ?? []),
+        ])->render();
+    }
+
+    public function render(): View
+    {
+        return view('filament.app.record-overview-related', [
+            'sections' => RecordOverview::relatedSections($this->record, $this->tabs, $this->pageClass),
+        ]);
+    }
+}
