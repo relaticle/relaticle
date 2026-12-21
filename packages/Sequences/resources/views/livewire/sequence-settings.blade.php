@@ -47,15 +47,15 @@
             </div>
             <x-filament::badge size="sm" color="gray" icon="lucide-lock">{{ __('sequences::editor.exit_always') }}</x-filament::badge>
         </x-sequences::settings-row>
-        <x-sequences::settings-row tag="label" class="cursor-pointer">
+        <x-sequences::settings-row>
             <span class="min-w-0 flex-1 basis-56">
-                <span class="flex items-center gap-2 text-gray-950 dark:text-white"><x-filament::icon icon="lucide-calendar-check" class="size-4 shrink-0 text-gray-500 dark:text-gray-400" />{{ __('sequences::editor.exit_meeting') }}</span>
+                <span id="exit-meeting-label" class="flex items-center gap-2 text-gray-950 dark:text-white"><x-filament::icon icon="lucide-calendar-check" class="size-4 shrink-0 text-gray-500 dark:text-gray-400" />{{ __('sequences::editor.exit_meeting') }}</span>
                 <span class="block text-xs text-gray-500 dark:text-gray-400">{{ __('sequences::editor.exit_meeting_hint') }}</span>
             </span>
             <span class="flex items-center gap-2 text-xs font-medium">
                 <span x-text="$wire.settings.exit_on_meeting ? @js(__('sequences::editor.exit_on')) : @js(__('sequences::editor.exit_off'))"></span>
                 <span class="flex" x-on:click="$dispatch('input')">
-                    <x-filament::toggle state="$wire.$entangle('settings.exit_on_meeting')" data-exit-meeting />
+                    <x-filament::toggle state="$wire.$entangle('settings.exit_on_meeting')" data-exit-meeting aria-labelledby="exit-meeting-label" />
                 </span>
             </span>
         </x-sequences::settings-row>

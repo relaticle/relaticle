@@ -65,11 +65,11 @@
             default => __('sequences::editor.enable_hint', ['number' => $version->ordinal]),
         })
         <span id="sequence-enable-hint" class="sr-only">{{ $enableHint }}</span>
-        <label class="flex cursor-pointer items-center gap-2 font-medium text-gray-700 has-disabled:cursor-not-allowed has-disabled:opacity-60 max-lg:ms-auto dark:text-gray-200" title="{{ $enableHint }}">
+        <div class="flex items-center gap-2 font-medium text-gray-700 has-disabled:opacity-60 max-lg:ms-auto dark:text-gray-200" title="{{ $enableHint }}">
             <x-filament::toggle :state="$sequence->enabled ? 'true' : 'false'" data-enable wire:key="enable-{{ $sequence->enabled ? 'on' : 'off' }}" wire:click="toggleEnabled"
-                wire:loading.attr="disabled" :disabled="! $version || $conflictRevision" aria-describedby="sequence-enable-hint" />
-            {{ __('sequences::editor.enable') }}
-        </label>
+                wire:loading.attr="disabled" :disabled="! $version || $conflictRevision" aria-labelledby="sequence-enable-label" aria-describedby="sequence-enable-hint" />
+            <span id="sequence-enable-label">{{ __('sequences::editor.enable') }}</span>
+        </div>
     </div>
 
     <p role="alert" x-show="failed" x-cloak class="px-4 py-2 text-danger-600 dark:text-danger-400">{{ __('sequences::editor.failed') }}</p>

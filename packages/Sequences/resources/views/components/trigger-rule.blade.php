@@ -135,13 +135,13 @@
             </div>
             <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
                 @foreach (['imports', 'mailbox'] as $source)
-                    <label class="flex cursor-pointer items-center gap-2 text-xs font-medium">
-                        <span>{{ __('sequences::trigger.'.$source) }}</span>
+                    <div class="flex items-center gap-2 text-xs font-medium">
+                        <span id="entry-{{ $source }}-label">{{ __('sequences::trigger.'.$source) }}</span>
                         <span class="text-gray-500 dark:text-gray-400" x-text="$wire.settings.trigger?.{{ $source }} ? @js(__('sequences::trigger.counts')) : @js(__('sequences::trigger.ignored'))"></span>
                         <span class="flex" x-on:click="$dispatch('input')">
-                            <x-filament::toggle state="$wire.$entangle('settings.trigger.{{ $source }}')" :data-entry-imports="$source === 'imports'" :data-entry-mailbox="$source === 'mailbox'" />
+                            <x-filament::toggle state="$wire.$entangle('settings.trigger.{{ $source }}')" :data-entry-imports="$source === 'imports'" :data-entry-mailbox="$source === 'mailbox'" aria-labelledby="entry-{{ $source }}-label" />
                         </span>
-                    </label>
+                    </div>
                 @endforeach
             </div>
         </x-sequences::settings-row>

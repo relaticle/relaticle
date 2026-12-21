@@ -132,7 +132,7 @@ it('publishes email, call, email without sending', function (): void {
         ->click('[data-tab="settings"]')->select('#sequence-timezone', 'Europe/Berlin')
         ->click('[data-tab="steps"]')->assertValue('[data-sequence-step]:nth-child(2) textarea', 'Check the budget')
         ->click('[data-publish]')->assertSee('Published v1')
-        ->click('[data-enable]')->assertAttribute('[data-enable]', 'aria-checked', 'true')
+        ->click('[data-enable]')->assertAttribute('[data-enable]', 'wire:key', 'enable-on')->assertAttribute('[data-enable]', 'aria-checked', 'true')
         ->refresh()->assertValue('[data-step-title] >> nth=0', 'Share proposal')
         ->click('.fi-record-breadcrumb-link')->assertPathIs($this->path)
         ->assertFocused('[data-open-sequence]')->assertValue('#sequence-search', 'Trial')
