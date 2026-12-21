@@ -84,27 +84,27 @@ final readonly class EditableField
         $mount = self::mountJs($key);
         $guarded = "if (! \$event.target.closest('a, button')) { \$event.preventDefault(); ".$mount.' }';
         $pencil = svg('lucide-pencil', 'fi-editable-pencil size-menu-icon')->toHtml();
+        $attributes = [
+            'data-editable-field' => $key,
+            'data-loaded-at' => $record->updated_at?->toIso8601String(),
+            'role' => 'button',
+            'tabindex' => '0',
+            'x-on:click' => $guarded,
+            'x-on:keydown.enter' => $guarded,
+            'x-on:keydown.space' => $guarded,
+        ];
 
         if ($entry instanceof RecordChipEntry) {
             $button = '<button type="button" class="fi-editable-pencil-button" aria-label="'.__('filament/record-page.inline_edit.edit', ['field' => e($entry->getLabel())]).'" x-on:click="'.e($mount).'">'.$pencil.'</button>';
 
             return $entry
                 ->afterContent(new HtmlString($button))
-                ->extraEntryWrapperAttributes(['data-editable-field' => $key, 'data-loaded-at' => $record->updated_at?->toIso8601String(), 'class' => 'fi-editable-linked'], merge: true);
+                ->extraEntryWrapperAttributes([...$attributes, 'class' => 'fi-editable-linked'], merge: true);
         }
 
         return $entry
             ->afterContent(new HtmlString($pencil))
-            ->extraEntryWrapperAttributes([
-                'data-editable-field' => $key,
-                'data-loaded-at' => $record->updated_at?->toIso8601String(),
-                'role' => 'button',
-                'tabindex' => '0',
-                'class' => 'fi-editable-entry',
-                'x-on:click' => $guarded,
-                'x-on:keydown.enter' => $guarded,
-                'x-on:keydown.space' => $guarded,
-            ], merge: true);
+            ->extraEntryWrapperAttributes([...$attributes, 'class' => 'fi-editable-entry'], merge: true);
     }
 
     /**

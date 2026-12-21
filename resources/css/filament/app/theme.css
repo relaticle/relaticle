@@ -3411,7 +3411,8 @@ html.fi-record-stacked .fi-record-layout {
     }
 }
 
-.fi-editable-entry {
+.fi-editable-entry,
+.fi-editable-linked {
     @apply cursor-pointer outline-none hover:bg-(--surface-row-hover-bg) focus-visible:bg-(--surface-row-hover-bg) focus-visible:ring-2 focus-visible:ring-primary-500;
 }
 
@@ -3429,7 +3430,8 @@ html.fi-record-stacked .fi-record-layout {
     @apply bg-(--surface-row-hover-bg);
 }
 
-.fi-editable-entry.fi-in-entry-has-inline-label:focus-visible .fi-in-entry-content-ctn {
+.fi-editable-entry.fi-in-entry-has-inline-label:focus-visible .fi-in-entry-content-ctn,
+.fi-editable-linked.fi-in-entry-has-inline-label:focus-visible .fi-in-entry-content-ctn {
     @apply bg-(--surface-row-hover-bg) ring-2 ring-primary-500;
 }
 
