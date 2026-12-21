@@ -257,6 +257,18 @@ it('puts the cursor in a tags field as soon as its popover opens', function (): 
     waitUntil($page, 'document.activeElement?.matches(".fi-inline-popover input") === true');
 });
 
+it('shows a cut-off email in full on hover inside its list panel', function (): void {
+    $long = 'bartholomew.maximilian.worthington-smythe@enterprise-holdings-international.example.com';
+    inlineAttribute($this, 'contact_emails', 'email', ['allow_multiple' => true, 'max_values' => 5]);
+    $opportunity = inlineOpportunity($this, ['contact_emails' => ['first@example.com', $long]]);
+    $link = sprintf('%s [x-ref=panel] a[href="mailto:%s"]', inlineRow('contact_emails'), $long);
+
+    $page = opportunityPage($this, $opportunity)->click(inlineRow('contact_emails').' .fi-in-entry-label-col');
+    waitUntil($page, sprintf('document.querySelector(`%s`)?.checkVisibility() === true', $link));
+
+    $page->hover($link)->assertScript(sprintf('document.querySelector(`%s`).title', $link), $long);
+});
+
 it('rejects an invalid email inside its list panel before it is added', function (): void {
     $emails = inlineAttribute($this, 'contact_emails', 'email', ['allow_multiple' => true, 'max_values' => 5]);
     $opportunity = inlineOpportunity($this, ['contact_emails' => ['first@example.com']]);

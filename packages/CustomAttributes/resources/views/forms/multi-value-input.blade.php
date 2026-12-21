@@ -245,6 +245,7 @@
                                         :href="'mailto:' + value"
                                         x-on:click.stop
                                         class="text-sm text-primary-600 dark:text-primary-400 underline decoration-gray-300 dark:decoration-gray-600 decoration-1 underline-offset-2 max-w-30 truncate"
+                                        x-on:mouseenter="$el.title = $el.scrollWidth > $el.clientWidth ? value : ''"
                                         x-text="value"
                                     ></a>
                                     <button
@@ -322,10 +323,11 @@
                                             </div>
 
                                             {{-- Value with mailto link and copy button --}}
-                                            <div class="group/value relative inline-flex items-center py-0.5 rounded hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
+                                            <div class="group/value relative inline-flex min-w-0 items-center py-0.5 rounded hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
                                                 <a
                                                     :href="'mailto:' + value"
-                                                    class="text-sm text-primary-600 dark:text-primary-400 underline decoration-gray-300 dark:decoration-gray-600 decoration-1 underline-offset-2"
+                                                    class="truncate text-sm text-primary-600 dark:text-primary-400 underline decoration-gray-300 dark:decoration-gray-600 decoration-1 underline-offset-2"
+                                                    x-on:mouseenter="$el.title = $el.scrollWidth > $el.clientWidth ? value : ''"
                                                     x-text="value"
                                                 ></a>
                                                 <button
