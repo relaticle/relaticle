@@ -3448,23 +3448,17 @@ html.fi-record-stacked .fi-record-layout {
     @apply bg-(--surface-row-hover-bg) ring-2 ring-primary-500;
 }
 
-.fi-editable-pencil,
-.fi-editable-pencil-button {
+.fi-editable-pencil {
     @apply ms-auto shrink-0 text-gray-500 opacity-0 transition-opacity dark:text-gray-400;
 }
 
-.fi-editable-pencil-button {
-    @apply cursor-pointer rounded-menu-item outline-none hover:text-gray-600 focus-visible:ring-2 focus-visible:ring-primary-500 dark:hover:text-gray-300;
-}
-
 .fi-editable-entry:is(:hover, :focus-visible) .fi-editable-pencil,
-.fi-editable-linked:is(:hover, :focus-within) :is(.fi-editable-pencil-button, .fi-editable-pencil) {
+.fi-editable-linked:is(:hover, :focus-within) .fi-editable-pencil {
     @apply opacity-100;
 }
 
 @media (hover: none) {
-    .fi-editable-pencil,
-    .fi-editable-pencil-button {
+    .fi-editable-pencil {
         @apply opacity-100;
     }
 }
