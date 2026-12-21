@@ -73,11 +73,11 @@ return [
         'contributors' => 465,
         'contributors_verified' => '2026-11-15',
         'pricing' => __('Pro $9/user/mo, Organization $39/user/mo (billed yearly), Enterprise from $50k/yr'),
-        'pricing_verified' => '2026-11-15',
+        'pricing_verified' => '2026-12-21',
         'seat_price' => 9.0,
         'stack' => __('Node/NestJS + Redis + Postgres + background workers'),
         'self_host' => __('Self-hostable core; enterprise-tagged files are license-restricted'),
-        'ai' => __('AI chatbot, workflow agents and a first-party MCP server, all available self-hosted with built-in model providers on every plan. The MCP server finds, creates, updates, merges and deletes records and can change the data model, within the permissions of the connected user or the API key\'s role'),
+        'ai' => __('AI chatbot, workflow agents and a first-party MCP server, all available self-hosted with built-in model providers on every plan. The chatbot can create, update and delete records, and the model decides when to propose a call for a person\'s approval instead of running it, with no per-tool approval rule. The MCP server finds, creates, updates, merges and deletes records and can change the data model, within the permissions of the connected user or the API key\'s role'),
         'extensibility' => __('MIT-licensed apps SDK (twenty-sdk, create-twenty-app) for building custom objects, server logic, and UI components as TypeScript packages, per docs.twenty.com/developers; the core CRM repo itself stays AGPL-3.0 + Twenty Application Exception'),
         'source_urls' => [
             'website' => 'https://twenty.com',
@@ -85,7 +85,7 @@ return [
             'repository' => 'https://github.com/twentyhq/twenty',
             'mcp' => 'https://docs.twenty.com/user-guide/ai/capabilities/mcp',
         ],
-        'verified' => '2026-08-30',
+        'verified' => '2026-12-21',
     ],
     'espocrm' => [
         'name' => 'EspoCRM',
