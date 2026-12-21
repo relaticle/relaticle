@@ -30,7 +30,7 @@
         @endif
     @endunless
     @foreach ($pending as $task)
-        <p role="alert" class="wrap-anywhere text-amber-800 dark:text-amber-300">
+        <p role="alert" class="wrap-anywhere text-warning-600 dark:text-warning-400">
             {{ __('sequences::work.pending') }}
             @if ($task['url'])
                 <a href="{{ $task['url'] }}" class="font-medium underline">{{ $task['title'] }}</a>
@@ -40,13 +40,13 @@
         </p>
     @endforeach
     @if ($suppressed && ! ($progress && $automation === 'suppressed'))
-        <p role="status" data-suppressed-notice class="flex items-start gap-2 text-amber-800 dark:text-amber-300">
+        <p role="status" data-suppressed-notice class="flex items-start gap-2 text-warning-600 dark:text-warning-400">
             <x-filament::icon icon="lucide-mail-x" class="mt-0.5 size-4 shrink-0" />{{ __('sequences::work.suppressed_notice') }}
         </p>
     @endif
     @if ($canAct)
         @if ($needsOutcome)
-            <p role="status" class="font-medium text-amber-800 dark:text-amber-300">{{ __('sequences::work.outcome_needed') }}</p>
+            <p role="status" class="font-medium text-warning-600 dark:text-warning-400">{{ __('sequences::work.outcome_needed') }}</p>
         @endif
         <div class="flex flex-wrap items-center gap-2">
             @if ($state === 'open')

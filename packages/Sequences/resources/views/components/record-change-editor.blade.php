@@ -65,7 +65,7 @@
                             @if ($key === 'name') maxlength="255" @endif wire:change="setChange('{{ $id }}', '{{ $key }}', $event.target.value)" />
                 @endswitch
                 @if ($key !== 'name' && in_array($value, [null, '', []], true) && $input['input'] !== 'gone')
-                    <span data-change-clears class="rounded-md bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900 dark:bg-amber-500/15 dark:text-amber-200">{{ __('sequences::record.clears') }}</span>
+                    <x-filament::badge size="sm" color="warning" data-change-clears>{{ __('sequences::record.clears') }}</x-filament::badge>
                 @endif
                 <button type="button" data-remove-change class="fi-filter-ghost fi-set px-1!" x-show="!preview" aria-label="{{ __('sequences::record.remove_field', ['field' => $input['label']]) }}"
                     wire:click="removeChange('{{ $id }}', '{{ $key }}')">

@@ -4,7 +4,7 @@
     <div class="flex min-h-(--topbar-height) flex-wrap items-center gap-x-3 px-3 lg:px-6">
         <div class="fi-record-pane min-w-0 max-w-full">
             <x-filament::tabs class="border-none! px-0!" :label="__('sequences::sequences.title')">
-                @foreach (['steps' => 'lucide-send-horizontal', 'recipients' => 'lucide-users', 'settings' => 'lucide-settings'] as $key => $icon)
+                @foreach (['steps' => 'lucide-list-ordered', 'recipients' => 'lucide-users', 'settings' => 'lucide-settings'] as $key => $icon)
                     <x-filament::tabs.item :icon="$icon" data-tab="{{ $key }}" alpine-active="tab === '{{ $key }}'"
                         x-bind:aria-current="tab === '{{ $key }}'" x-on:click="tab = '{{ $key }}'; preview = false">
                         @if ($key === 'recipients')
@@ -59,14 +59,17 @@
             @endif
         </div>
 
-        <button type="button" role="switch" aria-checked="{{ $sequence->enabled ? 'true' : 'false' }}" data-enable wire:click="toggleEnabled"
-            wire:loading.attr="disabled" @disabled(! $version || $conflictRevision) class="fi-filter-ghost fi-set max-lg:ms-auto disabled:cursor-not-allowed disabled:opacity-60"
-            title="{{ $version ? __('sequences::editor.enable_hint', ['number' => $version->ordinal]) : __('sequences::editor.publish_first') }}">
-            <span @class(['flex h-4 w-6 items-center rounded-full px-0.5', 'justify-end bg-primary-600' => $sequence->enabled, 'bg-gray-300 dark:bg-gray-600' => ! $sequence->enabled])>
-                <span class="size-3 rounded-full bg-white shadow-xs"></span>
-            </span>
+        @php($enableHint = match (true) {
+            ! $version => __('sequences::editor.publish_first'),
+            (bool) $conflictRevision => __('sequences::editor.conflict'),
+            default => __('sequences::editor.enable_hint', ['number' => $version->ordinal]),
+        })
+        <span id="sequence-enable-hint" class="sr-only">{{ $enableHint }}</span>
+        <label class="flex cursor-pointer items-center gap-2 font-medium text-gray-700 has-disabled:cursor-not-allowed has-disabled:opacity-60 max-lg:ms-auto dark:text-gray-200" title="{{ $enableHint }}">
+            <x-filament::toggle :state="$sequence->enabled ? 'true' : 'false'" data-enable wire:key="enable-{{ $sequence->enabled ? 'on' : 'off' }}" wire:click="toggleEnabled"
+                wire:loading.attr="disabled" :disabled="! $version || $conflictRevision" aria-describedby="sequence-enable-hint" />
             {{ __('sequences::editor.enable') }}
-        </button>
+        </label>
     </div>
 
     <p role="alert" x-show="failed" x-cloak class="px-4 py-2 text-danger-600 dark:text-danger-400">{{ __('sequences::editor.failed') }}</p>

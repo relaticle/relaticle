@@ -117,7 +117,7 @@
                 @if ($record)
                     <p data-record-step-hint class="flex items-center gap-1 py-1"><x-filament::icon icon="lucide-shield-check" class="size-4 shrink-0" />{{ __('sequences::record.editor_hint') }}</p>
                 @else
-                <label class="flex min-w-0 items-center gap-1">
+                <label class="flex min-w-0 items-center gap-1" title="{{ __('sequences::editor.assignee') }}">
                     <x-filament::icon icon="lucide-user-round" class="size-4 shrink-0" />
                     <select wire:model="steps.{{ $id }}.assignee_id" aria-label="{{ __('sequences::editor.assignee') }}" x-bind:disabled="preview"
                         class="h-8 max-w-56 truncate rounded-md border-0 bg-transparent py-0 ps-1 pe-6 text-xs hover:bg-gray-100 dark:hover:bg-white/5">
@@ -130,8 +130,9 @@
                         @endforeach
                     </select>
                 </label>
-                <label class="flex items-center gap-1">
-                    <x-filament::icon icon="lucide-circle-check" class="size-4" />
+                <label class="flex items-center gap-1" title="{{ __('sequences::editor.policy') }}">
+                    <x-filament::icon icon="lucide-alarm-clock" class="size-4 shrink-0" />
+                    <span class="shrink-0 text-gray-500 dark:text-gray-400">{{ __('sequences::editor.policy') }}</span>
                     <select wire:model="steps.{{ $id }}.policy" aria-label="{{ __('sequences::editor.policy') }}" x-bind:disabled="preview"
                         class="h-8 max-w-56 truncate rounded-md border-0 bg-transparent py-0 ps-1 pe-6 text-xs hover:bg-gray-100 dark:hover:bg-white/5">
                         @foreach (Step::POLICIES as $policy)

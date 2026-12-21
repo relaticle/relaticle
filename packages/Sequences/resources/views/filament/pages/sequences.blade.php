@@ -154,7 +154,7 @@
                 <span class="fi-view-settings-text">{{ __('sequences::suppressions.title') }}</span>
             </x-filament::button>
             @can('create', Sequence::class)
-                <x-filament::button icon="lucide-send-horizontal" size="sm" class="shrink-0" data-new-sequence wire:click="openDraft" x-on:click="$el.focus()">
+                <x-filament::button icon="lucide-plus" size="sm" class="shrink-0" data-new-sequence wire:click="openDraft" x-on:click="$el.focus()">
                     {{ __('sequences::sequences.new') }}
                 </x-filament::button>
             @endcan
@@ -235,7 +235,7 @@
                                 <x-filament::icon :icon="$step ? Step::ICONS[$step->kind] : 'lucide-send-horizontal'" class="size-3.5" />
                             </span>
                         @endforeach
-                        @if (count($steps) > 5)<span class="ms-2 text-xs text-gray-500">+{{ count($steps) - 5 }}</span>@endif
+                        @if (count($steps) > 5)<span class="ms-2 text-xs text-gray-500 dark:text-gray-400">+{{ count($steps) - 5 }}</span>@endif
                     </div>
                     <div class="flex w-full items-center justify-between gap-2">
                         @include('sequences::components.library-link')

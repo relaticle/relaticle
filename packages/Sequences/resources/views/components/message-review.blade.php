@@ -5,7 +5,7 @@
 @endphp
 
 <section data-message-review="{{ $state }}" aria-labelledby="message-{{ $mail['id'] }}"
-    class="mb-3 rounded-xl border bg-white p-3 dark:bg-gray-900 {{ $alert ? 'border-amber-300 dark:border-amber-500/40' : 'border-gray-200 dark:border-white/10' }}">
+    class="mb-3 rounded-xl border bg-white p-3 dark:bg-gray-900 {{ $alert ? 'border-warning-300 dark:border-warning-400/40' : 'border-gray-200 dark:border-white/10' }}">
     <div class="flex flex-wrap items-center gap-2">
         <h3 id="message-{{ $mail['id'] }}" class="me-auto flex items-center gap-2 font-medium">
             <x-filament::icon icon="lucide-mail" class="size-4 shrink-0 text-gray-500 dark:text-gray-400" />{{ __('sequences::delivery.heading') }}
@@ -37,7 +37,7 @@
     </dl>
     <div data-message-body class="sequence-text mt-2 rounded-lg border border-gray-200 p-3 wrap-anywhere dark:border-white/10">{!! $mail['body'] !!}</div>
     @if ($mail['error'])
-        <p data-message-error class="mt-2 flex items-start gap-2 text-amber-900 wrap-anywhere dark:text-amber-200">
+        <p data-message-error class="mt-2 flex items-start gap-2 text-warning-600 wrap-anywhere dark:text-warning-400">
             <x-filament::icon icon="lucide-circle-alert" class="mt-0.5 size-4 shrink-0" />
             <span><span class="font-medium">{{ __('sequences::delivery.error') }}:</span> {{ $mail['error'] }}</span>
         </p>

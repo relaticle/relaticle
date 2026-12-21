@@ -9,6 +9,7 @@ return [
     'failed' => 'Vérifiez votre connexion et réessayez.',
     'unsaved' => 'Modifications non enregistrées',
     'published' => 'Version :number publiée',
+    'version' => 'v:number',
     'unpublished' => 'Modifications non publiées',
     'undo' => 'Annuler le déplacement',
     'preview' => 'Aperçu',

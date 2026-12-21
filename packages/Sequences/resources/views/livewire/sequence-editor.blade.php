@@ -120,12 +120,12 @@
             this.forgetWording();
             Object.assign(this.writing, { state: 'stale', text: '', id: null });
         },
-        closeWriting() {
+        closeWriting(refocus = true) {
             const field = this.writingField();
             clearTimeout(this.writing.timer);
             this.forgetWording();
             this.writing = { ...this.writing, key: null, state: 'idle', text: '', id: null };
-            if (field) field.matches('textarea') ? field.focus({ preventScroll: true }) : Alpine.$data(field).focusEditor();
+            if (refocus && field) field.matches('textarea') ? field.focus({ preventScroll: true }) : Alpine.$data(field).focusEditor();
         },
         async askWording() {
             const field = this.writingField();

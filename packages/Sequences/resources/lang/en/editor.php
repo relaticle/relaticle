@@ -9,6 +9,7 @@ return [
     'failed' => 'Check your connection and try again.',
     'unsaved' => 'Unsaved changes',
     'published' => 'Published v:number',
+    'version' => 'v:number',
     'unpublished' => 'Unpublished changes',
     'undo' => 'Undo move',
     'preview' => 'Preview',

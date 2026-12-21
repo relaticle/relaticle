@@ -8,8 +8,7 @@
     $approval = $authority['approval'];
     $zone = auth()->user()->effectiveTimezone();
     $when = static fn ($time): string => $time->setTimezone($zone)->translatedFormat('j M Y, H:i');
-    $box = 'divide-y divide-gray-100 rounded-2xl border border-gray-200 text-gray-600 dark:divide-white/10 dark:border-white/10 dark:text-gray-300';
-    $row = 'flex min-h-12 flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2';
+    $box = 'divide-y divide-gray-100 rounded-xl border border-gray-200 text-gray-600 dark:divide-white/10 dark:border-white/10 dark:text-gray-300';
     $positions = $terms ? array_column($terms->steps, 'position', 'id') : [];
     $revocable = $approval && ! $approval['revoked_at'] && $authority['canActivate'];
     $activatable = $authority['canActivate'] && $authority['unavailable'] !== 'integration' && ($state !== 'active' || $authority['unreviewed']);
@@ -21,17 +20,17 @@
     x-data="{ confirming: null }"
     x-on:focusin="if ($event.target.matches('button, a')) { $event.target.style.scrollMarginTop = $refs.header.getBoundingClientRect().bottom + 8 + 'px'; $event.target.style.scrollMarginBottom = '6rem'; $event.target.scrollIntoView({ block: 'nearest' }) }">
     @if ($terms === null)
-        <p class="flex items-start gap-2 rounded-2xl border border-gray-200 bg-gray-50/80 p-4 dark:border-white/10 dark:bg-white/5">
+        <p class="flex items-start gap-2 rounded-xl border border-gray-200 bg-gray-50/80 p-4 dark:border-white/10 dark:bg-white/5">
             <x-filament::icon :icon="$state === 'tasks' && ! $authority['earlier'] ? 'lucide-square-check' : 'lucide-shield-alert'" class="mt-0.5 size-4 shrink-0 text-gray-500 dark:text-gray-400" />
             {{ __('sequences::authority.'.match (true) { $state !== 'tasks' => 'publish_first', (bool) $authority['earlier'] => 'tasks_now', default => 'tasks_only' }) }}
         </p>
     @else
         <p class="mb-4 text-xs text-gray-500 dark:text-gray-400">{{ __('sequences::authority.difference') }}</p>
-        <div class="rounded-2xl border border-gray-200 bg-gray-50/80 p-4 dark:border-white/10 dark:bg-white/5">
+        <div class="rounded-xl border border-gray-200 bg-gray-50/80 p-4 dark:border-white/10 dark:bg-white/5">
             <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
                 <p role="status" class="flex min-w-0 flex-1 basis-56 items-start gap-2 font-medium text-gray-950 dark:text-white">
                     <x-filament::icon :icon="$state === 'active' ? 'lucide-shield-check' : 'lucide-shield-alert'"
-                        @class(['mt-0.5 size-4 shrink-0', 'text-emerald-600 dark:text-emerald-400' => $state === 'active', 'text-amber-800 dark:text-amber-300' => $state !== 'active']) />
+                        @class(['mt-0.5 size-4 shrink-0', 'text-success-600 dark:text-success-400' => $state === 'active', 'text-warning-600 dark:text-warning-400' => $state !== 'active']) />
                     <span>{{ match ($state) {
                         'inactive' => __('sequences::authority.state_inactive'),
                         'off' => __('sequences::authority.state_off'),
@@ -58,7 +57,7 @@
             </div>
             @error('authority')<p role="alert" class="mt-2 font-medium text-danger-600 dark:text-danger-400">{{ $message }}</p>@enderror
             @if ($state === 'active' && $authority['unreviewed'])
-                <p data-unreviewed-note class="mt-1 text-xs text-amber-800 dark:text-amber-300">{{ __('sequences::authority.review_again') }}</p>
+                <p data-unreviewed-note class="mt-1 text-xs text-warning-600 dark:text-warning-400">{{ __('sequences::authority.review_again') }}</p>
             @endif
             @if (! $authority['canActivate'] && $authority['unavailable'] !== 'integration' && ($state !== 'active' || $authority['unreviewed']))
                 <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __('sequences::authority.who_activates', ['names' => implode(', ', $authority['activators'])]) }}</p>
@@ -77,16 +76,18 @@
             @endif
         </div>
         @if ($authority['unavailable'])
-            <div role="status" class="mt-3 flex flex-wrap items-center gap-2 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
-                <p class="min-w-0 flex-1 basis-56">{{ __('sequences::authority.'.($authority['unavailable'] === 'mailbox' ? 'no_mailbox' : 'no_integration')) }}</p>
-                @if ($authority['unavailable'] === 'mailbox')
-                    <x-filament::button tag="a" size="sm" color="gray" icon="lucide-mail-plus" data-connect-mailbox :href="EmailAccountsPage::getUrl()">
-                        {{ __('sequences::authority.connect') }}
-                    </x-filament::button>
-                @else
-                    <x-filament::button size="sm" color="gray" data-open-editor x-on:click="tab = 'steps'">{{ __('sequences::authority.to_editor') }}</x-filament::button>
-                @endif
-            </div>
+            <x-filament::callout color="warning" icon="lucide-mail-x" role="status" class="mt-3"
+                :description="__('sequences::authority.'.($authority['unavailable'] === 'mailbox' ? 'no_mailbox' : 'no_integration'))">
+                <x-slot name="footer">
+                    @if ($authority['unavailable'] === 'mailbox')
+                        <x-filament::button tag="a" size="sm" color="gray" icon="lucide-mail-plus" data-connect-mailbox :href="EmailAccountsPage::getUrl()">
+                            {{ __('sequences::authority.connect') }}
+                        </x-filament::button>
+                    @else
+                        <x-filament::button size="sm" color="gray" data-open-editor x-on:click="tab = 'steps'">{{ __('sequences::authority.to_editor') }}</x-filament::button>
+                    @endif
+                </x-slot>
+            </x-filament::callout>
         @endif
         <h3 class="mt-4 font-medium">{{ __('sequences::authority.terms', ['number' => $terms->version['number']]) }}</h3>
         <p class="mb-2 text-xs text-gray-500 dark:text-gray-400">{{ __('sequences::authority.terms_hint') }}</p>
@@ -96,7 +97,7 @@
                     <p class="flex flex-wrap items-center gap-x-2 gap-y-1">
                         <x-filament::icon :icon="Step::ICONS[$step['kind']]" class="size-4 shrink-0 text-gray-500 dark:text-gray-400" />
                         <span class="font-medium text-gray-950 dark:text-white">{{ __('sequences::editor.step', ['number' => $step['position']]) }} · {{ Step::describe($step['kind'], $step['mode']) }}</span>
-                        <span @class(['rounded-md px-2 py-0.5 text-xs font-medium', 'bg-gray-100 dark:bg-white/10' => $step['mode'] === 'reminder', 'bg-amber-100 text-amber-900 dark:bg-amber-500/15 dark:text-amber-200' => $step['mode'] !== 'reminder'])>{{ __('sequences::authority.mode_'.(Step::writesRecord($step['kind']) ? 'record' : $step['mode'])) }}</span>
+                        <x-filament::badge size="sm" :color="$step['mode'] === 'reminder' ? 'gray' : 'warning'">{{ __('sequences::authority.mode_'.(Step::writesRecord($step['kind']) ? 'record' : $step['mode'])) }}</x-filament::badge>
                         <span class="ms-auto text-xs">{{ $step['wait'] ? __('sequences::editor.wait').' '.$step['wait'].' '.__('sequences::editor.'.$step['unit']) : __('sequences::authority.timing_start') }}</span>
                     </p>
                     @isset($step['subject'])
@@ -148,22 +149,22 @@
                     @endif
                 </div>
             @endforeach
-            <div class="{{ $row }}">
+            <x-sequences::settings-row>
                 <span>{{ __('sequences::editor.schedule') }}</span>
                 <span class="text-end text-gray-950 dark:text-white">{{ collect($terms->schedule['days'])->map(fn (int $day): string => today()->isoWeekday($day)->isoFormat('ddd'))->join(', ') }} · {{ $terms->schedule['starts_at'] }} – {{ $terms->schedule['ends_at'] }} · {{ str_replace('_', ' ', $terms->schedule['timezone']) }}</span>
-            </div>
-            <div class="{{ $row }}">
+            </x-sequences::settings-row>
+            <x-sequences::settings-row>
                 <span>{{ __('sequences::editor.exits') }}</span>
                 <span class="text-end text-gray-950 dark:text-white">{{ collect([
                     $terms->exits['reply'] ? __('sequences::editor.exit_reply') : null,
                     $terms->exits['meeting'] ? __('sequences::editor.exit_meeting') : null,
                     ...array_map(fn (string $id): string => __('sequences::editor.exit_stage').': '.($stages[$id] ?? $id), $terms->exits['stages']),
                 ])->filter()->join(' · ') ?: __('sequences::editor.exit_none') }}</span>
-            </div>
-            <div class="{{ $row }}">
+            </x-sequences::settings-row>
+            <x-sequences::settings-row>
                 <span>{{ __('sequences::authority.audience') }}</span>
                 <span class="text-end text-gray-950 dark:text-white">{{ __('sequences::authority.'.($terms->acceptsStarts ? 'accepts_on' : 'accepts_off')) }}</span>
-            </div>
+            </x-sequences::settings-row>
             <div data-senders class="px-4 py-3" @if (! $authority['sendsMail']) hidden @endif>
                 <p class="font-medium text-gray-950 dark:text-white">{{ __('sequences::authority.senders') }}</p>
                 <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('sequences::authority.senders_hint') }}</p>
@@ -179,13 +180,12 @@
                                     @if (! $sender['current'])
                                         <span data-not-current class="block text-xs">{{ __('sequences::authority.not_current') }}</span>
                                     @elseif (! $sender['reviewed'])
-                                        <span data-unreviewed class="block text-xs text-amber-800 dark:text-amber-300">{{ __('sequences::authority.unreviewed') }}</span>
+                                        <span data-unreviewed class="block text-xs text-warning-600 dark:text-warning-400">{{ __('sequences::authority.unreviewed') }}</span>
                                     @endif
                                 </span>
-                                <span @class(['flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium', 'bg-emerald-50 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300' => $sender['consent'] === 'given', 'bg-gray-100 dark:bg-white/10' => $sender['consent'] !== 'given'])>
-                                    <x-filament::icon :icon="$sender['consent'] === 'given' ? 'lucide-check' : 'lucide-circle-slash'" class="size-3 shrink-0" />
+                                <x-filament::badge size="sm" :color="$sender['consent'] === 'given' ? 'success' : 'gray'" :icon="$sender['consent'] === 'given' ? 'lucide-check' : 'lucide-circle-slash'">
                                     {{ __('sequences::authority.'.($sender['consent'] === 'given' ? 'allowed' : 'not_allowed')) }}
-                                </span>
+                                </x-filament::badge>
                                 @if ($sender['consent'] !== 'given' && $sender['own'])
                                     <x-filament::button size="sm" color="gray" data-consent="{{ $sender['mailbox_id'] }}" wire:click="consent('{{ $sender['mailbox_id'] }}')" wire:loading.attr="disabled">
                                         {{ __('sequences::authority.allow') }}
@@ -201,7 +201,7 @@
                             </div>
                             @php($detection = $sender['detection'])
                             <div data-detection="{{ $detection['state'] }}" class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-                                <p @class(['flex min-w-0 flex-1 basis-56 items-start gap-1', 'text-amber-800 dark:text-amber-300' => $detection['state'] === 'gap'])>
+                                <p @class(['flex min-w-0 flex-1 basis-56 items-start gap-1', 'text-warning-600 dark:text-warning-400' => $detection['state'] === 'gap'])>
                                     <x-filament::icon :icon="match ($detection['state']) { 'working' => 'lucide-check', 'waiting' => 'lucide-refresh-cw', default => 'lucide-circle-alert' }" class="mt-0.5 size-3 shrink-0" />
                                     <span>
                                         <span class="font-medium">{{ __('sequences::authority.detection_'.$detection['state']) }}</span>

@@ -439,7 +439,7 @@ it('shows a held run as held for review wherever its state is read', function ()
     $enrollment = ($this->held)();
     $view = ($this->recipients)($enrollment);
     expect(sequenceStatusTotals($view))->toBe(['review' => 1]);
-    $view->assertSeeHtml('<option value="review">')
+    $view->assertSeeHtml('data-status="review"')
         ->assertSee('Held for review: an approved value changed')->assertDontSee('Task blocked')
         ->set('status', 'failed')->assertDontSee('Northwind renewal')
         ->set('status', 'review')->assertSee('Northwind renewal');

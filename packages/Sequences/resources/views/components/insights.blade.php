@@ -15,13 +15,31 @@
     @if (array_filter($chosen) || count($owners) > 1)
         <div data-insights-filters class="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-gray-200 px-3 py-1.5 text-xs dark:border-white/10">
             @if (count($owners) > 1 || $chosen['owner'])
-                <select wire:model.live="owner" data-owner-filter aria-label="{{ __('sequences::report.owner') }}"
-                    class="h-7 max-w-44 truncate rounded-lg border border-dashed border-gray-300 bg-transparent py-0 ps-2 pe-6 text-xs dark:border-white/20">
-                    <option value="">{{ __('sequences::report.all_owners') }}</option>
-                    @foreach ($owners as $choice)
-                        <option value="{{ $choice['id'] }}">{{ $choice['name'] ?? __($choice['id'] === SequenceReportQuery::NO_OWNER ? 'sequences::report.no_owner' : 'sequences::sequences.former_member') }} · {{ $choice['runs'] }}</option>
-                    @endforeach
-                </select>
+                @php($ownerName = static fn (array $choice): string => $choice['name'] ?? __($choice['id'] === SequenceReportQuery::NO_OWNER ? 'sequences::report.no_owner' : 'sequences::sequences.former_member'))
+                @php($ownerChoice = collect($owners)->firstWhere('id', $chosen['owner']))
+                <x-filament::dropdown placement="bottom-start" width="w-56" shift size class="min-w-0" wire:key="owner-filter">
+                    <x-slot name="trigger" class="min-w-0">
+                        <button type="button" data-owner-filter class="fi-filter-ghost fi-set max-w-44" aria-label="{{ __('sequences::report.owner') }}: {{ $ownerChoice ? $ownerName($ownerChoice) : __('sequences::report.all_owners') }}">
+                            <x-filament::icon icon="lucide-user-round" />
+                            <span class="truncate">{{ $ownerChoice ? $ownerName($ownerChoice) : __('sequences::report.all_owners') }}</span>
+                        </button>
+                    </x-slot>
+                    <div class="fi-dropdown-list" data-owner-panel>
+                        @foreach ([['id' => '', 'name' => __('sequences::report.all_owners'), 'runs' => null], ...$owners] as $choice)
+                            <x-filament::dropdown.list.item data-owner-choice="{{ $choice['id'] }}" wire:click="$set('owner', '{{ $choice['id'] }}')" :aria-current="(string) $chosen['owner'] === (string) $choice['id'] ? 'true' : null">
+                                <span class="flex items-center gap-2">
+                                    <span class="min-w-0 truncate">{{ $ownerName($choice) }}</span>
+                                    @if ($choice['runs'] !== null)
+                                        <span class="shrink-0 text-gray-500 tabular-nums dark:text-gray-400">{{ $choice['runs'] }}</span>
+                                    @endif
+                                </span>
+                                @if ((string) $chosen['owner'] === (string) $choice['id'])
+                                    <x-slot name="badge"><x-filament::icon icon="lucide-check" class="fi-menu-check" /></x-slot>
+                                @endif
+                            </x-filament::dropdown.list.item>
+                        @endforeach
+                    </div>
+                </x-filament::dropdown>
             @endif
             @foreach ($chips as $total)
                 <span data-active-filter="{{ $total['key'] }}" class="inline-flex min-h-7 max-w-full items-center gap-1 rounded-lg bg-primary-50 px-2 font-medium text-primary-700 dark:bg-primary-500/10 dark:text-primary-300">
@@ -44,7 +62,7 @@
             <h3 class="font-medium">{{ __('sequences::report.heading') }}</h3>
             <span data-insights-runs class="text-gray-500 tabular-nums dark:text-gray-400">{{ trans_choice('sequences::report.'.($report['opened'] === $report['runs'] ? 'total' : 'opened'), $report['runs'], ['count' => $report['runs'], 'opened' => $report['opened']]) }}</span>
             @if ($report['proposals'])
-                <button type="button" data-total="proposals" wire:click="clearFilters" class="rounded-md bg-amber-50 px-1.5 py-0.5 text-amber-800 tabular-nums hover:bg-amber-100 focus-visible:ring-2 focus-visible:ring-primary-500 dark:bg-amber-500/10 dark:text-amber-300">
+                <button type="button" data-total="proposals" wire:click="clearFilters" class="rounded-md bg-warning-50 px-1.5 py-0.5 text-warning-700 tabular-nums hover:bg-warning-100 focus-visible:ring-2 focus-visible:ring-primary-500 dark:bg-warning-400/10 dark:text-warning-400 dark:hover:bg-warning-400/20">
                     {{ $report['proposals'] }} {{ __('sequences::report.proposals') }}
                 </button>
             @endif

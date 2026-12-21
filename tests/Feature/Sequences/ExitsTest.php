@@ -531,7 +531,7 @@ it('shows a run that needs a check the same way wherever its state is read', fun
 
     $view = ($this->recipients)($enrollment);
     expect(sequenceStatusTotals($view))->toBe(['review' => 1]);
-    $view->assertSeeHtml('<option value="review">')->assertSee('Needs a check')
+    $view->assertSeeHtml('data-status="review"')->assertSee('Needs a check')
         ->set('status', 'paused')->assertDontSee('Northwind renewal')
         ->set('status', 'review')->assertSee('Northwind renewal');
     livewire(StepControls::class, ['enrollmentId' => $enrollment->id])->assertSee('Needs a check');

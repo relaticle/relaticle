@@ -54,12 +54,26 @@
                     placeholder="{{ __('sequences::progress.search') }}" aria-label="{{ __('sequences::progress.search') }}"
                     class="h-8 min-w-0 flex-1 border-0 bg-transparent p-0 text-sm focus:ring-0 focus:outline-none" />
                 <x-filament::loading-indicator wire:loading class="size-4 shrink-0" />
-                <select wire:model.live="status" data-status-filter aria-label="{{ __('sequences::progress.all') }}" class="h-7 max-w-40 truncate rounded-lg border border-dashed border-gray-300 bg-transparent py-0 ps-2 pe-6 text-xs dark:border-white/20">
-                    <option value="">{{ __('sequences::progress.all') }}</option>
-                    @foreach ($report['statuses'] as $choice)
-                        <option value="{{ $choice['key'] }}">{{ $choice['label'] }}</option>
-                    @endforeach
-                </select>
+                @php($statusChoices = [['key' => '', 'label' => __('sequences::progress.all')], ...$report['statuses']])
+                @php($statusLabel = collect($statusChoices)->firstWhere('key', $status)['label'] ?? __('sequences::progress.all'))
+                <x-filament::dropdown placement="bottom-end" width="w-56" shift size class="min-w-0" wire:key="status-filter">
+                    <x-slot name="trigger" class="min-w-0">
+                        <button type="button" data-status-filter class="fi-filter-ghost fi-set max-w-40" aria-label="{{ __('sequences::sequences.status') }}: {{ $statusLabel }}">
+                            <x-filament::icon icon="lucide-list-filter" />
+                            <span class="truncate">{{ $statusLabel }}</span>
+                        </button>
+                    </x-slot>
+                    <div class="fi-dropdown-list" data-status-panel>
+                        @foreach ($statusChoices as $choice)
+                            <x-filament::dropdown.list.item data-status="{{ $choice['key'] }}" wire:click="$set('status', '{{ $choice['key'] }}')" :aria-current="$status === $choice['key'] ? 'true' : null">
+                                {{ $choice['label'] }}
+                                @if ($status === $choice['key'])
+                                    <x-slot name="badge"><x-filament::icon icon="lucide-check" class="fi-menu-check" /></x-slot>
+                                @endif
+                            </x-filament::dropdown.list.item>
+                        @endforeach
+                    </div>
+                </x-filament::dropdown>
             </div>
             @include('sequences::components.insights', ['part' => 'filters'])
             <div class="min-h-0 flex-1 divide-y divide-gray-100 overflow-y-auto dark:divide-white/10">
@@ -68,7 +82,7 @@
                     <button type="button" wire:key="proposal-{{ $row->id }}" wire:click="selectProposal('{{ $row->id }}')" data-proposal="{{ $row->id }}" data-target="{{ $row->target_id }}"
                         aria-pressed="{{ $proposal === $row->id ? 'true' : 'false' }}"
                         class="flex min-h-15 w-full items-center gap-2 px-4 py-2 text-start hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-inset aria-pressed:bg-gray-100/70 dark:hover:bg-white/5 dark:aria-pressed:bg-white/10">
-                        <span class="grid size-6 shrink-0 place-content-center rounded-full bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
+                        <span class="grid size-6 shrink-0 place-content-center rounded-full bg-warning-50 text-warning-600 dark:bg-warning-400/10 dark:text-warning-400">
                             <x-filament::icon :icon="CrmEntity::from($row->target_type)->icon()" class="size-4" />
                         </span>
                         <span class="min-w-0 flex-1">
@@ -135,35 +149,39 @@
                         <span class="ms-auto text-xs font-medium" data-run-state>{{ __('sequences::progress.pending') }}</span>
                     </header>
                     <div class="min-h-0 flex-1 overflow-y-auto px-4 py-3 md:px-6">
-                        <div class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
-                            <p class="flex items-center gap-2 font-medium" data-proposal-reason><x-filament::icon icon="lucide-log-in" class="size-4 shrink-0" />{{ $entry->reason($row) }}</p>
-                            <p class="mt-1 text-xs">
+                        <x-filament::callout color="warning" icon="lucide-log-in">
+                            <x-slot name="heading"><span data-proposal-reason>{{ $entry->reason($row) }}</span></x-slot>
+                            <x-slot name="description">
                                 {{ $entry->origin($row) }} ·
                                 <time datetime="{{ $row->matched_at->toIso8601String() }}">{{ $row->matched_at->setTimezone(auth()->user()->effectiveTimezone())->translatedFormat('j M Y, H:i') }}</time>
-                            </p>
-                            @if ($row->unclear)
-                                <p data-proposal-unclear="{{ $row->unclear }}" class="mt-2 flex items-start gap-2">
-                                    <x-filament::icon icon="lucide-circle-help" class="mt-0.5 size-4 shrink-0" />
-                                    <span><span class="font-medium">{{ __('sequences::trigger.unclear') }}.</span> {{ $entry->unclear($row) }}</span>
-                                </p>
-                            @endif
-                            <p class="mt-2">{{ __('sequences::trigger.proposal_hint') }}</p>
-                            @error('proposal')<p role="alert" data-proposal-refused class="mt-1 font-medium">{{ $message }}</p>@enderror
-                            @if ($canEnroll)
-                                <div class="mt-2 flex flex-wrap gap-2">
-                                    @unless (in_array($row->unclear, ['recipient', 'preview'], true))
-                                        <x-filament::button size="sm" data-accept-proposal wire:click="accept('{{ $row->id }}')" wire:loading.attr="disabled">{{ __('sequences::trigger.accept') }}</x-filament::button>
-                                    @endunless
-                                    @if ($row->unclear && $versionId)
-                                        <x-filament::button size="sm" :color="in_array($row->unclear, ['recipient', 'preview'], true) ? 'primary' : 'gray'" data-enroll-proposal
-                                            x-on:click="$dispatch('preview-sequence', { sources: { '{{ $row->target_id }}': '{{ $row->target_type }}' }, versionId: '{{ $versionId }}' })">
-                                            {{ __('sequences::trigger.enroll') }}
-                                        </x-filament::button>
+                            </x-slot>
+                            <x-slot name="footer">
+                                <div class="grid w-full gap-2 text-gray-700 dark:text-gray-300">
+                                    @if ($row->unclear)
+                                        <p data-proposal-unclear="{{ $row->unclear }}" class="flex items-start gap-2">
+                                            <x-filament::icon icon="lucide-circle-help" class="mt-0.5 size-4 shrink-0 text-warning-600 dark:text-warning-400" />
+                                            <span><span class="font-medium">{{ __('sequences::trigger.unclear') }}.</span> {{ $entry->unclear($row) }}</span>
+                                        </p>
                                     @endif
-                                    <x-filament::button size="sm" color="gray" data-dismiss-proposal wire:click="dismiss('{{ $row->id }}')" wire:loading.attr="disabled">{{ __('sequences::trigger.dismiss') }}</x-filament::button>
+                                    <p>{{ __('sequences::trigger.proposal_hint') }}</p>
+                                    @error('proposal')<p role="alert" data-proposal-refused class="font-medium text-danger-600 dark:text-danger-400">{{ $message }}</p>@enderror
+                                    @if ($canEnroll)
+                                        <div class="flex flex-wrap gap-2">
+                                            @unless (in_array($row->unclear, ['recipient', 'preview'], true))
+                                                <x-filament::button size="sm" data-accept-proposal wire:click="accept('{{ $row->id }}')" wire:loading.attr="disabled">{{ __('sequences::trigger.accept') }}</x-filament::button>
+                                            @endunless
+                                            @if ($row->unclear && $versionId)
+                                                <x-filament::button size="sm" :color="in_array($row->unclear, ['recipient', 'preview'], true) ? 'primary' : 'gray'" data-enroll-proposal
+                                                    x-on:click="$dispatch('preview-sequence', { sources: { '{{ $row->target_id }}': '{{ $row->target_type }}' }, versionId: '{{ $versionId }}' })">
+                                                    {{ __('sequences::trigger.enroll') }}
+                                                </x-filament::button>
+                                            @endif
+                                            <x-filament::button size="sm" color="gray" data-dismiss-proposal wire:click="dismiss('{{ $row->id }}')" wire:loading.attr="disabled">{{ __('sequences::trigger.dismiss') }}</x-filament::button>
+                                        </div>
+                                    @endif
                                 </div>
-                            @endif
-                        </div>
+                            </x-slot>
+                        </x-filament::callout>
                     </div>
                 </div>
             @elseif ($active)
@@ -180,7 +198,7 @@
                             <span class="truncate">{{ $active->protected_values['recipient'] }}</span>
                         @endif
                         <span class="truncate text-gray-500 dark:text-gray-400">{{ $active->address }}</span>
-                        <span class="truncate rounded-md bg-gray-100 px-2 py-0.5 text-xs text-gray-600 dark:bg-white/10 dark:text-gray-300">{{ __('sequences::editor.owner') }} · {{ $members[$active->owner_id] ?? __('sequences::sequences.former_member') }}</span>
+                        <x-filament::badge size="sm" color="gray" class="max-w-full truncate">{{ __('sequences::editor.owner') }} · {{ $members[$active->owner_id] ?? __('sequences::sequences.former_member') }}</x-filament::badge>
                         <span class="ms-auto text-xs font-medium" data-run-state>{{ Enrollment::stateLabel($active->progressState()) }}</span>
                     </header>
                     <div class="min-h-0 flex-1 overflow-y-auto px-4 py-3 md:px-6">
@@ -201,83 +219,91 @@
                             </p>
                         @endif
                         @if ($progress['state'] === 'pending')
-                            <div class="mb-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
-                                <p>{{ __('sequences::progress.overlap') }}</p>
-                                @error('review')<p role="alert" class="mt-1 font-medium">{{ $message }}</p>@enderror
-                                @if ($progress['canResolve'])
-                                    <div class="mt-2 flex gap-2">
-                                        <x-filament::button size="sm" wire:click="resolve('{{ $active->id }}', true)" wire:loading.attr="disabled" :disabled="$errors->has('review')">{{ __('sequences::progress.approve') }}</x-filament::button>
-                                        <x-filament::button size="sm" color="gray" wire:click="resolve('{{ $active->id }}', false)" wire:loading.attr="disabled">{{ __('sequences::progress.dismiss') }}</x-filament::button>
+                            <x-filament::callout color="warning" icon="lucide-circle-alert" class="mb-3" :description="__('sequences::progress.overlap')">
+                                <x-slot name="footer">
+                                    <div class="grid w-full gap-2 text-gray-700 dark:text-gray-300">
+                                        @error('review')<p role="alert" class="font-medium text-danger-600 dark:text-danger-400">{{ $message }}</p>@enderror
+                                        @if ($progress['canResolve'])
+                                            <div class="flex gap-2">
+                                                <x-filament::button size="sm" wire:click="resolve('{{ $active->id }}', true)" wire:loading.attr="disabled" :disabled="$errors->has('review')">{{ __('sequences::progress.approve') }}</x-filament::button>
+                                                <x-filament::button size="sm" color="gray" wire:click="resolve('{{ $active->id }}', false)" wire:loading.attr="disabled">{{ __('sequences::progress.dismiss') }}</x-filament::button>
+                                            </div>
+                                        @endif
                                     </div>
-                                @endif
-                            </div>
+                                </x-slot>
+                            </x-filament::callout>
                         @elseif ($progress['match'])
                             @php($match = $progress['match'])
-                            <div role="alert" data-match="{{ $match['id'] }}" class="mb-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
-                                <p class="flex items-center gap-2 font-medium"><x-filament::icon icon="lucide-circle-help" class="size-4 shrink-0" />{{ __('sequences::progress.match_'.$match['kind']) }}</p>
-                                <p class="mt-1">{{ __('sequences::progress.match_'.$match['kind'].'_'.$match['doubt']) }}</p>
-                                @if ($match['detail'])
-                                    <p class="mt-1 font-medium wrap-anywhere" data-match-detail>{{ $match['detail'] }}</p>
-                                @endif
-                                <div class="mt-2 flex flex-wrap items-center gap-2">
-                                    @if ($progress['canResolve'])
-                                        <x-filament::button size="sm" data-confirm-match wire:loading.attr="disabled" wire:click="confirmMatch('{{ $active->id }}', '{{ $match['id'] }}')">
-                                            {{ __('sequences::progress.match_confirm_'.$match['kind']) }}
-                                        </x-filament::button>
-                                    @else
-                                        <p>{{ __('sequences::progress.match_owner') }}</p>
-                                    @endif
-                                    <p>{{ __('sequences::progress.match_resume') }}</p>
-                                </div>
-                            </div>
+                            <x-filament::callout color="warning" icon="lucide-circle-help" role="alert" data-match="{{ $match['id'] }}" class="mb-3"
+                                :heading="__('sequences::progress.match_'.$match['kind'])" :description="__('sequences::progress.match_'.$match['kind'].'_'.$match['doubt'])">
+                                <x-slot name="footer">
+                                    <div class="grid w-full gap-2 text-gray-700 dark:text-gray-300">
+                                        @if ($match['detail'])
+                                            <p class="font-medium wrap-anywhere text-gray-950 dark:text-white" data-match-detail>{{ $match['detail'] }}</p>
+                                        @endif
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            @if ($progress['canResolve'])
+                                                <x-filament::button size="sm" data-confirm-match wire:loading.attr="disabled" wire:click="confirmMatch('{{ $active->id }}', '{{ $match['id'] }}')">
+                                                    {{ __('sequences::progress.match_confirm_'.$match['kind']) }}
+                                                </x-filament::button>
+                                            @else
+                                                <p>{{ __('sequences::progress.match_owner') }}</p>
+                                            @endif
+                                            <p>{{ __('sequences::progress.match_resume') }}</p>
+                                        </div>
+                                    </div>
+                                </x-slot>
+                            </x-filament::callout>
                         @elseif ($progress['hold'])
                             @php($hold = $progress['hold'])
-                            <div role="alert" data-held-step="{{ $hold->stepId }}" class="mb-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
-                                <p class="flex items-center gap-2 font-medium"><x-filament::icon icon="lucide-shield-alert" class="size-4 shrink-0" />{{ __('sequences::variables.held') }}</p>
-                                <p class="mt-1">{{ __('sequences::variables.'.($hold->changes ? 'held_changes' : 'held_values')) }}</p>
-                                @if ($hold->changes)
-                                    <dl class="mt-2 divide-y divide-amber-200 dark:divide-amber-500/20">
-                                        @foreach ($hold->changeTexts() as $path => $change)
-                                            <div class="chat-field" data-change="{{ $path }}">
-                                                <dt class="chat-field-label whitespace-normal text-amber-900! dark:text-amber-200!" title="{{ $change['label'] }}">{{ $change['label'] }}</dt>
-                                                <dd class="chat-field-value flex flex-wrap items-center gap-x-2 gap-y-1 text-amber-950! dark:text-amber-50!">
-                                                    <span><span class="text-xs">{{ __('sequences::variables.approved') }}</span> <span data-approved class="font-medium">{{ $change['approved'] ?? __('sequences::variables.empty') }}</span></span>
-                                                    <x-filament::icon icon="lucide-arrow-right" class="size-3 shrink-0" />
-                                                    <span><span class="text-xs">{{ __('sequences::variables.now') }}</span> <span data-current class="font-semibold">{{ $change['current'] ?? __('sequences::variables.empty') }}</span></span>
-                                                </dd>
-                                            </div>
+                            <x-filament::callout color="warning" icon="lucide-shield-alert" role="alert" data-held-step="{{ $hold->stepId }}" class="mb-3"
+                                :heading="__('sequences::variables.held')" :description="__('sequences::variables.'.($hold->changes ? 'held_changes' : 'held_values'))">
+                                <x-slot name="footer">
+                                    <div class="grid w-full gap-2 text-gray-700 dark:text-gray-300">
+                                        @if ($hold->changes)
+                                            <dl class="divide-y divide-warning-600/20 dark:divide-warning-400/30">
+                                                @foreach ($hold->changeTexts() as $path => $change)
+                                                    <div class="chat-field" data-change="{{ $path }}">
+                                                        <dt class="chat-field-label whitespace-normal" title="{{ $change['label'] }}">{{ $change['label'] }}</dt>
+                                                        <dd class="chat-field-value flex flex-wrap items-center gap-x-2 gap-y-1">
+                                                            <span><span class="text-xs">{{ __('sequences::variables.approved') }}</span> <span data-approved class="font-medium">{{ $change['approved'] ?? __('sequences::variables.empty') }}</span></span>
+                                                            <x-filament::icon icon="lucide-arrow-right" class="size-3 shrink-0" />
+                                                            <span><span class="text-xs">{{ __('sequences::variables.now') }}</span> <span data-current class="font-semibold">{{ $change['current'] ?? __('sequences::variables.empty') }}</span></span>
+                                                        </dd>
+                                                    </div>
+                                                @endforeach
+                                            </dl>
+                                        @endif
+                                        @foreach ($hold->reasonTexts() as $reason)
+                                            <p class="flex items-start gap-2"><x-filament::icon icon="lucide-circle-alert" class="mt-0.5 size-4 shrink-0 text-warning-600 dark:text-warning-400" />{{ $reason }}</p>
                                         @endforeach
-                                    </dl>
-                                @endif
-                                @foreach ($hold->reasonTexts() as $reason)
-                                    <p class="mt-1 flex items-start gap-2"><x-filament::icon icon="lucide-circle-alert" class="mt-0.5 size-4 shrink-0" />{{ $reason }}</p>
-                                @endforeach
-                                @foreach (['review', 'hold'] as $key)
-                                    @error($key)<p role="alert" class="mt-1 font-medium">{{ $message }}</p>@enderror
-                                @endforeach
-                                <div class="mt-2 flex flex-wrap items-center gap-2">
-                                    @if (! $progress['canResolve'])
-                                        <p>{{ __('sequences::variables.review_owner') }}</p>
-                                    @elseif ($hold->changes)
-                                        <x-filament::button size="sm" data-accept-values wire:loading.attr="disabled"
-                                            wire:click="review('{{ $active->id }}', '{{ $hold->stepId }}', '{{ $hold->hold() }}')">
-                                            {{ __('sequences::variables.accept') }}
-                                        </x-filament::button>
-                                    @else
-                                        <x-filament::button size="sm" data-retry-reminder wire:loading.attr="disabled"
-                                            wire:click="retry('{{ $active->id }}', '{{ $progress['currentStep'] }}', '{{ $progress['expectedEvent'] }}')">
-                                            {{ __('sequences::variables.check_again') }}
-                                        </x-filament::button>
-                                    @endif
-                                </div>
-                            </div>
+                                        @foreach (['review', 'hold'] as $key)
+                                            @error($key)<p role="alert" class="font-medium text-danger-600 dark:text-danger-400">{{ $message }}</p>@enderror
+                                        @endforeach
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            @if (! $progress['canResolve'])
+                                                <p>{{ __('sequences::variables.review_owner') }}</p>
+                                            @elseif ($hold->changes)
+                                                <x-filament::button size="sm" data-accept-values wire:loading.attr="disabled"
+                                                    wire:click="review('{{ $active->id }}', '{{ $hold->stepId }}', '{{ $hold->hold() }}')">
+                                                    {{ __('sequences::variables.accept') }}
+                                                </x-filament::button>
+                                            @else
+                                                <x-filament::button size="sm" data-retry-reminder wire:loading.attr="disabled"
+                                                    wire:click="retry('{{ $active->id }}', '{{ $progress['currentStep'] }}', '{{ $progress['expectedEvent'] }}')">
+                                                    {{ __('sequences::variables.check_again') }}
+                                                </x-filament::button>
+                                            @endif
+                                        </div>
+                                    </div>
+                                </x-slot>
+                            </x-filament::callout>
                         @elseif ($progress['change'])
                             @include('sequences::components.record-change', ['change' => $progress['change'], 'enrollment' => $active])
                         @elseif ($progress['automation'])
-                            <div role="alert" data-automation-hold="{{ $progress['automation'] }}" data-recovery="{{ $progress['recovery'] }}" class="mb-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
-                                <p class="flex items-center gap-2 font-medium"><x-filament::icon icon="lucide-shield-alert" class="size-4 shrink-0" />{{ __('sequences::authority.held') }}</p>
-                                <p class="mt-1">{{ $progress['automationText'] }}</p>
-                                <div class="mt-2 flex flex-wrap items-center gap-2">
+                            <x-filament::callout color="warning" icon="lucide-shield-alert" role="alert" data-automation-hold="{{ $progress['automation'] }}" data-recovery="{{ $progress['recovery'] }}" class="mb-3"
+                                :heading="__('sequences::authority.held')" :description="$progress['automationText']">
+                                <x-slot name="footer">
                                     @if ($progress['automation'] === AutomationHold::UNCERTAIN)
                                     @elseif ($progress['canResolve'])
                                         <x-filament::button size="sm" data-retry-reminder wire:loading.attr="disabled"
@@ -285,30 +311,31 @@
                                             {{ __('sequences::variables.check_again') }}
                                         </x-filament::button>
                                     @else
-                                        <p>{{ __('sequences::authority.retry_owner') }}</p>
+                                        <p class="text-gray-700 dark:text-gray-300">{{ __('sequences::authority.retry_owner') }}</p>
                                     @endif
                                     @unless (in_array($progress['automation'], [...AutomationHold::CONNECTION, ...AutomationHold::SETTLED_ON_RUN, AutomationHold::STEP], true))
                                         <x-filament::button size="sm" color="gray" data-open-settings x-on:click="tab = 'settings'; preview = false">{{ __('sequences::authority.open_settings') }}</x-filament::button>
                                     @endunless
-                                </div>
-                            </div>
+                                </x-slot>
+                            </x-filament::callout>
                         @elseif ($progress['wait'] && ! in_array($progress['wait'], [SequenceMessage::APPROVAL, SequenceMessage::OUTBOX], true))
                             <div role="status" data-delivery-wait="{{ $progress['wait'] }}" class="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gray-200 bg-white p-3 dark:border-white/10 dark:bg-gray-900">
                                 <span class="flex min-w-0 flex-1 basis-56 items-start gap-2"><x-filament::icon icon="lucide-refresh-cw" class="mt-0.5 size-4 shrink-0 text-gray-500 dark:text-gray-400" />{{ __('sequences::authority.wait_'.$progress['wait']) }}</span>
                                 <x-filament::button size="sm" color="gray" wire:click="$refresh">{{ __('sequences::progress.refresh') }}</x-filament::button>
                             </div>
                         @elseif ($progress['state'] === 'failed')
-                            <div role="alert" class="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
-                                <p class="me-auto">{{ $recovery }}</p>
-                                @if ($progress['canResolve'])
-                                    <x-filament::button size="sm" data-retry-reminder wire:loading.attr="disabled"
-                                        wire:click="retry('{{ $active->id }}', '{{ $progress['currentStep'] }}', '{{ $progress['expectedEvent'] }}')">
-                                        {{ __('sequences::progress.retry_task') }}
-                                    </x-filament::button>
-                                @else
-                                    <p>{{ __('sequences::progress.retry_owner') }}</p>
-                                @endif
-                            </div>
+                            <x-filament::callout color="warning" icon="lucide-circle-alert" role="alert" class="mb-3" :description="$recovery">
+                                <x-slot name="footer">
+                                    @if ($progress['canResolve'])
+                                        <x-filament::button size="sm" data-retry-reminder wire:loading.attr="disabled"
+                                            wire:click="retry('{{ $active->id }}', '{{ $progress['currentStep'] }}', '{{ $progress['expectedEvent'] }}')">
+                                            {{ __('sequences::progress.retry_task') }}
+                                        </x-filament::button>
+                                    @else
+                                        <p class="text-gray-700 dark:text-gray-300">{{ __('sequences::progress.retry_owner') }}</p>
+                                    @endif
+                                </x-slot>
+                            </x-filament::callout>
                         @elseif ($progress['state'] === 'waiting' && $progress['wait'] === null && $progress['wakeAt'] && in_array($last, ['retrying', 'retried']))
                             <div role="status" class="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gray-200 bg-white p-3 dark:border-white/10 dark:bg-gray-900">
                                 <span>{{ __('sequences::progress.retry_at', ['time' => $progress['wakeAt']->setTimezone($zone)->translatedFormat('j M Y, H:i').' · '.$zone]) }}</span>
@@ -383,9 +410,9 @@
                             @foreach ($progress['events'] as $event)
                                 <li wire:key="event-{{ $event->id }}" class="relative flex flex-wrap items-center gap-2 py-2">
                                     @if (in_array($event->reason, ['failed', 'retrying', 'blocked', 'match', 'bounced', 'delivery_delayed', 'send_cancelled']))
-                                        <x-filament::icon icon="lucide-circle-alert" class="absolute -start-7 size-4 rounded-full bg-white text-amber-800 dark:bg-gray-900 dark:text-amber-300" />
+                                        <x-filament::icon icon="lucide-circle-alert" class="absolute -start-7 size-4 rounded-full bg-white text-warning-600 dark:bg-gray-900 dark:text-warning-400" />
                                     @else
-                                        <x-filament::icon icon="lucide-circle-check" class="absolute -start-7 size-4 rounded-full bg-white text-emerald-600 dark:bg-gray-900 dark:text-emerald-400" />
+                                        <x-filament::icon icon="lucide-circle-check" class="absolute -start-7 size-4 rounded-full bg-white text-success-600 dark:bg-gray-900 dark:text-success-400" />
                                     @endif
                                     <span class="text-gray-500 dark:text-gray-400">{{ __('sequences::progress.'.match (true) {
                                         in_array($event->blockReason(), Enrollment::HOLDS, true) => 'blocked_'.$event->blockReason(),
@@ -401,7 +428,7 @@
                                         <span class="wrap-anywhere">{{ $event->detail }}</span>
                                     @endif
                                     @if ($event->actor_id)
-                                        <span class="truncate font-medium">{{ $members[$event->actor_id] ?? __('sequences::sequences.former_member') }} · v{{ $progress['version'] }}</span>
+                                        <span class="truncate font-medium">{{ $members[$event->actor_id] ?? __('sequences::sequences.former_member') }} · {{ __('sequences::editor.version', ['number' => $progress['version']]) }}</span>
                                     @endif
                                     <time class="ms-auto text-xs text-gray-500 dark:text-gray-400" datetime="{{ $event->occurred_at->toIso8601String() }}">{{ $event->occurred_at->setTimezone($zone)->translatedFormat('j M Y, H:i') }}</time>
                                 </li>
@@ -417,14 +444,14 @@
                                         </div>
                                     @endif
                                     <x-filament::icon icon="lucide-circle-dashed" class="absolute -start-7 mt-3 size-4 rounded-full bg-white text-gray-400 dark:bg-gray-900" />
-                                    <article data-timeline-step class="rounded-2xl border border-gray-200 bg-white px-3 dark:border-white/10 dark:bg-gray-900">
+                                    <article data-timeline-step class="rounded-xl border border-gray-200 bg-white px-3 dark:border-white/10 dark:bg-gray-900">
                                         <div class="flex flex-wrap items-center gap-2 border-b border-dashed border-gray-200 py-2 dark:border-white/10">
                                             <x-filament::icon :icon="Step::ICONS[$step->kind]" class="size-4 shrink-0 text-gray-500 dark:text-gray-400" />
                                             <h3 class="font-medium">{{ $step->label() }}</h3>
                                             @if ($outcome)
                                                 <span class="text-xs">{{ __('sequences::progress.'.$outcome->reason) }} · {{ $outcome->occurred_at->setTimezone($zone)->translatedFormat('j M Y, H:i') }}@if ($outcome->actor_id) · <span data-step-actor>{{ $members[$outcome->actor_id] ?? __('sequences::sequences.former_member') }}</span>@endif</span>
                                             @elseif ($step->id === $progress['currentStep'] && in_array($progress['state'], ['open', 'failed', 'waiting', 'paused']))
-                                                <span aria-current="step" class="rounded-md bg-gray-100 px-2 py-0.5 text-xs dark:bg-white/10">{{ __('sequences::progress.current') }}</span>
+                                                <x-filament::badge size="sm" color="primary" aria-current="step">{{ __('sequences::progress.current') }}</x-filament::badge>
                                             @elseif (! $active->ended_at)
                                                 <span class="text-xs">{{ __('sequences::progress.forecast') }}</span>
                                             @endif

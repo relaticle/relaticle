@@ -75,7 +75,7 @@
     ">
     <dialog x-ref="dialog" wire:ignore.self aria-labelledby="enrollment-heading" x-on:close="trigger?.focus()"
         closedby="none" x-on:cancel.prevent x-on:keydown.escape.stop.prevent="$el.close()"
-        class="m-auto h-dvh max-h-dvh w-full max-w-5xl overflow-hidden bg-white p-0 text-sm text-gray-950 shadow-xl backdrop:bg-black/35 open:flex open:flex-col md:h-[85dvh] md:rounded-xl md:has-[.empty-library]:h-auto md:has-[.empty-library]:max-w-md dark:bg-gray-900 dark:text-white">
+        class="m-auto h-dvh max-h-dvh w-full max-w-5xl overflow-hidden bg-(--surface-elevated-bg) p-0 text-sm text-gray-950 shadow-(--shadow-dialog) ring-1 ring-(--border-default) backdrop:bg-gray-950/35 open:flex open:flex-col md:h-[85dvh] md:rounded-xl md:has-[.empty-library]:h-auto md:has-[.empty-library]:max-w-md dark:text-white dark:backdrop:bg-gray-950/60">
         @if ($opened)
             <header class="flex h-12 shrink-0 items-center gap-2 border-b border-gray-200 px-4 dark:border-white/10">
                 <x-filament::icon icon="lucide-send-horizontal" class="size-4 text-gray-500 dark:text-gray-400" />
@@ -92,7 +92,7 @@
                     <span x-text="retryStart ? @js(__('sequences::progress.retry')) : @js(__('sequences::editor.preview'))"></span>
                 </x-filament::button>
             </div>
-            @error('request')<p role="alert" class="px-4 py-2 text-amber-800 dark:text-amber-300">{{ $message }}</p>@enderror
+            @error('request')<p role="alert" class="px-4 py-2 text-warning-600 dark:text-warning-400">{{ $message }}</p>@enderror
 
             @if ($sequences->isEmpty())
                 <div class="empty-library grid flex-1 place-content-center justify-items-center gap-3 p-6 text-center">
@@ -108,26 +108,30 @@
                         <div class="grid gap-3 border-b border-gray-200 px-4 py-3 sm:grid-cols-2 dark:border-white/10">
                             <label class="min-w-0 text-xs text-gray-500 dark:text-gray-400">
                                 {{ __('sequences::enroll.sequence') }}
-                                <span class="relative mt-1 block">
-                                    <x-filament::icon icon="lucide-send-horizontal" class="pointer-events-none absolute start-2 top-2 size-4 rounded bg-pink-50 p-0.5 text-pink-700 dark:bg-pink-500/15 dark:text-pink-300" />
-                                    <select data-choose-version x-on:change="switchVersion($el)" class="h-8 w-full truncate rounded-lg border border-gray-200 bg-transparent py-0 ps-8 pe-7 text-sm text-gray-950 dark:border-white/10 dark:text-white">
+                                <x-filament::input.wrapper inline-prefix class="mt-1">
+                                    <x-slot name="prefix">
+                                        <span class="grid size-5 shrink-0 place-items-center rounded-md bg-primary-50 text-primary-700 ring-1 ring-primary-200 ring-inset dark:bg-primary-500/15 dark:text-primary-300 dark:ring-primary-400/20">
+                                            <x-filament::icon icon="lucide-send-horizontal" class="size-3.5" />
+                                        </span>
+                                    </x-slot>
+                                    <x-filament::input.select inline-prefix data-choose-version x-on:change="switchVersion($el)">
                                         @if (! $sequences->contains('published_version_id', $versionId))
                                             <option value="" selected disabled>{{ __('sequences::enroll.choose') }}</option>
                                         @endif
                                         @foreach ($sequences as $sequence)
                                             <option wire:key="version-{{ $sequence->id }}" value="{{ $sequence->published_version_id }}" @selected($sequence->published_version_id === $versionId)>
-                                                {{ $sequence->name }} · v{{ $sequence->publishedVersion?->ordinal }}{{ $sequence->enabled ? '' : ' · '.__('sequences::editor.disabled') }}
+                                                {{ $sequence->name }} · {{ __('sequences::editor.version', ['number' => $sequence->publishedVersion?->ordinal]) }}{{ $sequence->enabled ? '' : ' · '.__('sequences::editor.disabled') }}
                                             </option>
                                         @endforeach
-                                    </select>
-                                </span>
+                                    </x-filament::input.select>
+                                </x-filament::input.wrapper>
                             </label>
                             @if ($active)
                                 <div class="min-w-0" wire:key="owner-{{ $selected }}">
                                     <div id="enrollment-owner" class="mb-1 text-xs text-gray-500 dark:text-gray-400">{{ __('sequences::editor.owner') }}</div>
                                     <x-filament::dropdown placement="bottom-start" width="xs" shift size :offset="6">
                                         <x-slot name="trigger">
-                                            <button type="button" data-owner aria-labelledby="enrollment-owner" class="flex h-8 w-full items-center gap-1.5 rounded-lg border border-gray-200 px-2 text-start hover:bg-gray-50 dark:border-white/10 dark:hover:bg-white/5">
+                                            <button type="button" data-owner aria-labelledby="enrollment-owner" class="flex h-9 w-full items-center gap-1.5 rounded-lg border border-gray-200 px-2 text-start hover:bg-gray-50 dark:border-white/10 dark:hover:bg-white/5">
                                                 @if ($active->owner)
                                                     <img class="size-4 rounded-full" src="{{ $active->owner->profile_photo_url }}" alt="" />
                                                     <span class="truncate">{{ $active->owner->name }}</span>
@@ -170,20 +174,24 @@
                             @include('sequences::components.enrollment-plan')
                         @elseif ($finished)
                             <div class="grid flex-1 place-content-center justify-items-center gap-2 p-6">
-                                <x-filament::icon icon="lucide-circle-check" class="size-6 text-emerald-600 dark:text-emerald-400" />
+                                <x-filament::icon icon="lucide-circle-check" class="size-6 text-success-600 dark:text-success-400" />
                                 {{ __('sequences::progress.recipients') }} · {{ $included }}
                             </div>
                         @else
-                            <p class="grid flex-1 place-content-center p-6 text-center text-gray-500 dark:text-gray-400">{{ __('sequences::enroll.empty') }}</p>
+                            <div data-plan-empty class="grid flex-1 place-content-center justify-items-center gap-3 p-6 text-center text-gray-500 dark:text-gray-400">
+                                <span class="grid size-10 place-items-center rounded-lg bg-primary-50 text-primary-700 ring-1 ring-primary-200 ring-inset dark:bg-primary-500/15 dark:text-primary-300 dark:ring-primary-400/20">
+                                    <x-filament::icon icon="lucide-calendar-clock" class="size-5" />
+                                </span>
+                                <p class="max-w-xs">{{ __($previews === [] ? 'sequences::enroll.preview' : 'sequences::enroll.empty') }}</p>
+                            </div>
                         @endif
                     </div>
                     <aside x-ref="records" x-bind:class="detail && 'max-md:hidden'" class="flex w-full flex-col gap-1 overflow-y-auto border-s border-gray-200 bg-gray-50/60 p-2 md:w-80 dark:border-white/10 dark:bg-white/3">
-                        <label class="relative mb-1 block">
-                            <x-filament::icon icon="lucide-plus" class="pointer-events-none absolute start-3 top-2.5 size-4 text-gray-500" />
-                            <input type="search" data-add-record wire:model.live.debounce.250ms="search" autofocus maxlength="255"
-                                placeholder="{{ __('sequences::enroll.add') }}" aria-label="{{ __('sequences::enroll.add') }}"
-                                class="h-9 w-full rounded-lg border border-gray-200 bg-white ps-9 text-sm dark:border-white/10 dark:bg-gray-900" />
-                        </label>
+                        <x-filament::input.wrapper prefix-icon="lucide-plus" class="mb-1 shrink-0">
+                            <x-filament::input type="search" data-add-record wire:model.live.debounce.250ms="search" autofocus maxlength="255"
+                                :placeholder="__('sequences::enroll.add')" :aria-label="__('sequences::enroll.add')"
+                                class="[&::-webkit-search-cancel-button]:appearance-none" />
+                        </x-filament::input.wrapper>
                         @foreach ($matches as $type => $records)
                             @foreach ($records as $id => $name)
                                 <button type="button" data-result="{{ $id }}" wire:key="result-{{ $id }}" wire:click="add('{{ $type }}', '{{ $id }}')"

@@ -314,7 +314,7 @@ it('gives each owner the number of runs that owner opens under the other filters
         ->and(array_column(($this->report)()['owners'], 'runs', 'id'))->toBe([$this->owner->id => 3, $tom->id => 1, $vera->id => 1, 'none' => 2])
         ->and(($this->report)(['owner' => 'none'])['filters']['owner'])->toBe('none')
         ->and($nobody->viewData('rows')->pluck('id')->sort()->values()->all())->toBe(collect([$rows['Nobodys waiting']->id, $rows['Nobodys active']->id])->sort()->values()->all());
-    $nobody->assertSeeHtml('<option value="none">')->assertSee(__('sequences::report.no_owner'));
+    $nobody->assertSeeHtml('data-owner-choice="none"')->assertSee(__('sequences::report.no_owner'));
 });
 
 it('lists the runs of one owner on every surface', function (): void {

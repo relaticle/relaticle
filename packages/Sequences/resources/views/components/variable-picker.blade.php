@@ -65,18 +65,17 @@
 </div>
 
 <div hidden x-bind:hidden="!picking" x-on:keydown.escape.stop.prevent="closePicker()" data-variable-picker data-menu-panel
+    x-on:focusout="if ($event.relatedTarget && !$el.contains($event.relatedTarget)) picking = false"
     class="chat-menu-panel absolute start-0 top-full z-20 mt-1 flex max-h-[min(var(--spacing-menu-max),var(--menu-room,100dvh))] w-80 max-w-full flex-col overflow-hidden">
-    <label class="flex h-menu-row shrink-0 items-center gap-2 px-2">
-        <x-filament::icon icon="lucide-search" class="size-menu-icon shrink-0 text-gray-400" />
-        <input type="text" x-ref="search" x-model="query" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="{{ $list }}"
+    <x-filament::input.wrapper prefix-icon="lucide-search" class="shrink-0">
+        <x-filament::input type="text" x-ref="search" x-model="query" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="{{ $list }}"
             x-bind:aria-activedescendant="active ? '{{ $list }}-' + active : null"
             x-on:input.stop="active = options()[0]?.path ?? null"
             x-on:keydown.arrow-down.prevent="move(1)" x-on:keydown.arrow-up.prevent="move(-1)" x-on:keydown.enter.prevent="insert()"
-            aria-label="{{ __('sequences::variables.search') }}" placeholder="{{ __('sequences::variables.search') }}"
-            class="h-full min-w-0 grow border-0 bg-transparent p-0 text-sm text-gray-950 placeholder:text-gray-400 focus:ring-0 focus:outline-none dark:text-white" />
-    </label>
+            :aria-label="__('sequences::variables.search')" :placeholder="__('sequences::variables.search')" />
+    </x-filament::input.wrapper>
     <div x-ref="list" id="{{ $list }}" role="listbox" aria-label="{{ __('sequences::variables.insert') }}"
-        class="min-h-0 overflow-y-auto overscroll-contain border-t border-gray-100 pt-1 dark:border-white/10">
+        class="mt-1 min-h-0 overflow-y-auto overscroll-contain">
         <template x-for="group in picking ? groups() : []" x-bind:key="group.scope">
             <div role="group" x-bind:aria-label="group.label">
                 <p class="px-2 pt-1 pb-0.5 text-xs font-medium text-gray-500 dark:text-gray-400" x-text="group.label"></p>

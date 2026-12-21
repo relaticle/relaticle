@@ -56,7 +56,7 @@ it('draws every menu with the shared row, icon and corner spec', function (mixed
         addBoardChoiceField($this->user);
     }
 
-    if (in_array($path, ['sequences/editor', 'sequences/enrollment'], true)) {
+    if (in_array($path, ['sequences/editor', 'sequences/enrollment', 'sequences/recipients'], true)) {
         $sequence = resolve(SaveSequence::class)->execute($this->user, null, [
             'name' => 'Annual renewal',
             'steps' => [['id' => (string) Str::ulid(), 'kind' => 'call', 'title' => 'Review terms']],
@@ -66,7 +66,7 @@ it('draws every menu with the shared row, icon and corner spec', function (mixed
             $person = People::factory()->for($this->workspace)->create(['custom_attributes' => ['emails' => ['alex@northwind.test']]]);
             $path = 'people/'.$person->id;
         } else {
-            $path = 'sequences/'.$sequence->id;
+            $path = 'sequences/'.$sequence->id.($path === 'sequences/recipients' ? '?tab=recipients' : '');
         }
     }
 
@@ -116,6 +116,7 @@ it('draws every menu with the shared row, icon and corner spec', function (mixed
     'sequence add step' => ['[data-add-step]', '[data-step-picker]', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg', 'sequences/editor'],
     'sequence step actions' => ['[data-step-actions]', '[data-step-menu]', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg', 'sequences/editor'],
     'sequence owner' => ['[data-owner]', 'dialog .fi-ta-views-panel', '[data-owner-id]', '[data-owner-id] img', 'sequences/enrollment', ['[data-enroll-record]'], ['pitch' => []]],
+    'sequence recipients status' => ['[data-status-filter]', '[data-status-panel]', '.fi-dropdown-list-item', '.fi-menu-check', 'sequences/recipients'],
     'sequence address' => ['[data-address]', 'dialog aside .fi-dropdown-panel', '[data-option]', '.fi-menu-check', 'sequences/enrollment', ['[data-enroll-record]']],
     'import and export' => ['.fi-header button.fi-ac-btn-group:visible', '.fi-header .fi-dropdown-panel:not([style*="display: none"])', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg'],
     'column header' => ["th[x-data^=\"resizableColumn('created_at'\"] [data-column-menu-trigger]", '.fi-ta-column-menu', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg'],

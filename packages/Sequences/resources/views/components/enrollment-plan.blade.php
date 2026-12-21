@@ -33,15 +33,15 @@
         @endif
     </div>
     @foreach ($active->reasons as $reason)
-        <p class="mt-2 flex items-center gap-2 text-xs text-amber-800 dark:text-amber-300"><x-filament::icon icon="lucide-circle-alert" class="size-4 shrink-0" />{{ $reason }}</p>
+        <p class="mt-2 flex items-center gap-2 text-xs text-warning-600 dark:text-warning-400"><x-filament::icon icon="lucide-circle-alert" class="size-4 shrink-0" />{{ $reason }}</p>
     @endforeach
     @foreach ($active->notices as $notice)
-        <p data-preview-notice class="mt-2 flex items-center gap-2 text-xs text-amber-800 dark:text-amber-300"><x-filament::icon icon="lucide-mail-x" class="size-4 shrink-0" />{{ $notice }}</p>
+        <p data-preview-notice class="mt-2 flex items-center gap-2 text-xs text-warning-600 dark:text-warning-400"><x-filament::icon icon="lucide-mail-x" class="size-4 shrink-0" />{{ $notice }}</p>
     @endforeach
     @if ($active->restartId)
         <x-filament::button size="sm" color="gray" class="mt-2" wire:click="restart('{{ $selected }}')">{{ __('sequences::progress.restart') }}</x-filament::button>
     @elseif ($active->overlap || $active->duplicate)
-        <p class="mt-2 flex items-center gap-2 text-xs text-amber-800 dark:text-amber-300">
+        <p class="mt-2 flex items-center gap-2 text-xs text-warning-600 dark:text-warning-400">
             <x-filament::icon icon="lucide-circle-alert" class="size-4 shrink-0" />
             {{ __('sequences::progress.'.($active->duplicate ? 'existing' : 'overlap')) }}
         </p>
