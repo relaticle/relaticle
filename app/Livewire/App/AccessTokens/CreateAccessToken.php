@@ -195,30 +195,20 @@ final class CreateAccessToken extends BaseLivewireComponent
             'create' => __('access-tokens.permissions.create'),
             'update' => __('access-tokens.permissions.update'),
             'delete' => __('access-tokens.permissions.delete'),
-            User::ENRICHMENT_PERMISSION => __('access-tokens.permissions.enrichment'),
             default => ucfirst($permission),
         };
     }
 
     public static function permissionsCheckboxList(): CheckboxList
     {
-        $requires = __('access-tokens.permissions.enrichment_requires', [
-            'read' => self::permissionLabel('read'),
-            'update' => self::permissionLabel('update'),
-        ]);
-
         return CheckboxList::make('permissions')
             ->label(__('access-tokens.form.permissions'))
             ->required()
-            ->rule('contains:read,update', fn (mixed $state): bool => in_array(User::ENRICHMENT_PERMISSION, (array) $state, true))
-            ->validationMessages(['contains' => $requires])
             ->options(
                 fn (Get $get): array => collect(self::grantablePermissions($get('workspace_id')))
                     ->mapWithKeys(
                         fn (string $permission): array => [
-                            $permission => $permission === User::ENRICHMENT_PERMISSION
-                                ? view('livewire.app.access-tokens.enrichment-permission', ['requires' => $requires])
-                                : self::permissionLabel($permission),
+                            $permission => self::permissionLabel($permission),
                         ],
                     )
                     ->all(),

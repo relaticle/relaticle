@@ -36,6 +36,7 @@ return [
         'column_menu' => [
             'options' => 'Opzioni colonna',
             'edit_label' => 'Modifica etichetta colonna',
+            'edit_attribute' => 'Modifica attributo',
             'label' => 'Etichetta',
             'label_hint' => 'Solo tu vedi questo nome. Lascialo vuoto per usare quello originale.',
             'save_label' => 'Salva',

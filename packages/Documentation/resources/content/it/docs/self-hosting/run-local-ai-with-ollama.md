@@ -2,9 +2,9 @@
 title: Usa Rela con un modello locale in Ollama
 description: Esegui Rela sul tuo hardware con un modello in Ollama o in un altro server compatibile con OpenAI, senza un provider IA cloud né crediti IA.
 order: 2
-updated: "2026-12-04"
+updated: "2026-12-20"
 related: [docs/self-hosting/overview, help/ai-assistant/choose-an-ai-model, help/ai-assistant/approve-what-the-assistant-changes]
-source: 1cf963a1d415
+source: e1ea427ce30a
 ---
 
 Scarica in Ollama un modello che supporta il tool calling, poi imposta `OLLAMA_MODEL` e `OLLAMA_BASE_URL` nel `.env` della tua installazione self-hosted per eseguire su quel modello Rela, l'assistente IA integrato. Ogni risposta gira così sul tuo server, non usa crediti IA e si interrompe dopo {{ fact:chat.reply_timeout }} secondi.
@@ -45,7 +45,7 @@ Questa pagina riguarda un'[installazione self-hosted](/it/developers/self-hostin
    docker compose exec horizon php artisan chat:models --probe=ollama
    ```
 
-   La verifica stampa `qwen3:14b: accepted by ollama`. `model 'qwen3:14b' not found` significa che il modello non è stato scaricato, e `Could not connect to AI provider [ollama].` significa che l'indirizzo non risponde.
+   La verifica stampa `qwen3:14b: accepted by ollama`. `model 'qwen3:14b' not found` significa che il modello non è stato scaricato. `Could not connect to AI provider [ollama].` significa che l'indirizzo non risponde. `Timed out after 120s waiting for [ollama] to respond.` significa che il modello non ha finito di caricare o leggere il prompt entro 120 secondi; precarica il modello o riprova quando è già in memoria.
 
 6. In Rela, apri il selettore dei modelli e scegli `qwen3:14b`. Il selettore mostra un modello locale con il suo tag. Se non hai impostato la chiave di nessun provider cloud, anche **Auto** lo usa.
 ::::
@@ -70,9 +70,9 @@ Rela cerca, crea e aggiorna i record chiamando degli strumenti, quindi scegli un
 
 La verifica controlla che il server accetti una richiesta con tutti gli strumenti che Rela può chiamare. Non dimostra che il modello li usi bene, quindi prova alcune richieste reali prima che il tuo team ci faccia affidamento. Relaticle ricorda una verifica riuscita, e una verifica successiva non si accorge di un server che ha smesso di rispondere. La riga con `curl` del passaggio 5 invece sì.
 
-Ogni richiesta contiene gli strumenti e le istruzioni di Rela, circa 19.000 token in uno spazio di lavoro di prova. Ollama sceglie la lunghezza del contesto in base alla memoria della GPU, e un contesto corto tronca la richiesta. Imposta quindi `OLLAMA_CONTEXT_LENGTH` a `32768` o più. Caricare il modello e leggere la prima richiesta rendono più lenta la prima risposta, mentre le risposte successive riusano la cache dei prompt di Ollama. Per impostazione predefinita Ollama scarica un modello dalla memoria dopo 5 minuti di inattività.
+Ogni richiesta contiene gli strumenti e le istruzioni di Rela, circa 26.000 token in uno spazio di lavoro con attributi personalizzati. Ollama sceglie la lunghezza del contesto in base alla memoria della GPU, e un contesto corto tronca la richiesta. Imposta quindi `OLLAMA_CONTEXT_LENGTH` a `32768` o più. Caricare il modello e leggere la prima richiesta rendono più lenta la prima risposta, mentre le risposte successive riusano la cache dei prompt di Ollama. Per impostazione predefinita Ollama scarica un modello dalla memoria dopo 5 minuti di inattività.
 
-I modelli che "ragionano", come `qwen3`, riflettono prima di rispondere, e così lasciano alla risposta meno tempo entro il limite di {{ fact:chat.reply_timeout }} secondi. Una GPU, un modello più piccolo o un modello senza ragionamento possono accorciare ogni risposta.
+I modelli che "ragionano", come `qwen3`, spendono parte del limite di {{ fact:chat.reply_timeout }} secondi a riflettere prima di chiamare uno strumento o rispondere, quindi una richiesta in più passaggi può andare in timeout su hardware più lento. Una GPU più veloce, un modello più piccolo o un modello senza ragionamento con tool calling come `qwen2.5:7b` mantiene le risposte entro il limite.
 
 ## Limiti e cosa non può fare
 

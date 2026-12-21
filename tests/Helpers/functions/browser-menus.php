@@ -19,6 +19,8 @@ function menuMetrics(string $panel, string $rows, string $icons): string
                 await settle();
             }
 
+            await Promise.all(panel.getAnimations({ subtree: true }).filter((animation) => animation.effect?.getTiming().iterations !== Infinity).map((animation) => animation.finished.catch(() => null)));
+
             const rows = visibleRows();
 
             return {

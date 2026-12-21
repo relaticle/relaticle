@@ -56,6 +56,8 @@ it('filters every native field of every entity alike on the api and mcp', functi
     $cases = [
         [[$title => ['$eq' => 'Acme Renewal']], ['Acme Renewal']],
         [[$title => ['$eq' => 'acme renewal']], []],
+        [[$title => ['$in' => ['Acme Renewal', 'Initech Upsell', 'Hooli']]], ['Acme Renewal', 'Initech Upsell']],
+        [[$title => ['$in' => ['acme renewal', 'Globex']]], []],
         [[$title => ['$contains' => 'RENEW']], ['Acme Renewal']],
         [[$title => ['$starts_with' => 'acme']], ['Acme Renewal']],
         [[$title => ['$starts_with' => 'Renewal']], []],
@@ -134,6 +136,24 @@ it('reads a padded operand as its trimmed value on the api and mcp', function ()
     ]);
 });
 
+it('keeps a comma inside a text value that $in matches and refuses one comma string on the api and mcp', function (): void {
+    $field = resolve(CreateCustomAttribute::class)->execute($this->user, ['entity_type' => 'company', 'name' => 'Region', 'code' => 'region', 'type' => 'text']);
+    unlinkedRecord($this->user, 'companies', 'Acme')->saveCustomAttributeValue($field, 'North');
+    unlinkedRecord($this->user, 'companies', 'Globex')->saveCustomAttributeValue($field, 'South');
+    unlinkedRecord($this->user, 'companies', 'Acme, Inc.')->saveCustomAttributeValue($field, 'North, East');
+    unlinkedRecord($this->user, 'companies', 'Initech');
+
+    expectTitlesOnEverySurface($this, $this->user, 'companies', [
+        [['name' => ['$in' => ['Acme, Inc.', 'Globex']]], ['Acme, Inc.', 'Globex']],
+        [['name' => ['$in' => 'Globex']], ['Globex']],
+        [['custom_attributes' => ['region' => ['$in' => ['South', 'North, East']]]], ['Globex', 'Acme, Inc.']],
+    ]);
+
+    expectErrorOnEverySurface($this, $this->user, 'companies', ['name' => ['$in' => []]], 'filter.name.$in', 'must be an array of strings');
+    expectErrorOnEverySurface($this, $this->user, 'companies', ['name' => ['$in' => 'Acme,Globex']], 'filter.name.$in', 'name $in must be a list such as ["Acme", "Globex"]');
+    expectErrorOnEverySurface($this, $this->user, 'companies', ['custom_attributes' => ['region' => ['$in' => 'North, East']]], 'filter.custom_attributes.region.$in', 'region $in must be a list such as ["Acme", "Globex"]');
+});
+
 it('reads a wildcard character in a partial match as a plain character on the api and mcp', function (): void {
     unlinkedRecord($this->user, 'companies', 'Acme');
     unlinkedRecord($this->user, 'companies', '%off Promo');
@@ -209,7 +229,7 @@ it('rejects an operator a native field does not take on the api and mcp', functi
     expectErrorOnEverySurface($this, $this->user, $route, [$name => [$operator => $operand]], "filter.{$name}.{$operator}", "{$name} does not support {$operator}.");
 })->with(array_keys(LIST_SURFACES))->with([
     'text $gt' => ['title', '$gt', 'a'],
-    'text $in' => ['title', '$in', ['a']],
+    'text $not_in' => ['title', '$not_in', ['a']],
     'text $has_any' => ['title', '$has_any', ['a']],
     'date-time $contains' => ['created_at', '$contains', '2026'],
     'date-time $in' => ['updated_at', '$in', ['2026-01-01']],
@@ -229,7 +249,7 @@ it('rejects a native operand of the wrong type on the api and mcp', function (ar
     'emptiness that is not a boolean' => [['name' => ['$is_empty' => 'maybe']], 'filter.name.$is_empty', 'must be true or false'],
     'text given a list' => [['name' => ['Acme', 'Globex']], 'filter.name', '{"$eq": ...}'],
     'text given an empty object' => [['name' => []], 'filter.name', '{"$eq": ...}'],
-    'operator of another kind' => [['name' => ['$gt' => 'a']], 'filter.name.$gt', 'Use $eq, $contains, $starts_with, $ends_with, $is_empty.'],
+    'operator of another kind' => [['name' => ['$gt' => 'a']], 'filter.name.$gt', 'Use $eq, $contains, $starts_with, $ends_with, $in, $is_empty.'],
     'enum $eq given a list' => [['creation_source' => ['$eq' => ['api', 'web']]], 'filter.creation_source.$eq', 'must be one of: web, sample, import, api, mcp, chat, mailbox'],
     'enum $eq given a comma list' => [['creation_source' => ['$eq' => 'api,web']], 'filter.creation_source.$eq', 'must be one of: web, sample, import, api, mcp, chat, mailbox'],
     'unknown enum value' => [['creation_source' => ['$eq' => 'fax']], 'filter.creation_source.$eq', 'fax is not one of: web, sample, import, api, mcp, chat, mailbox'],

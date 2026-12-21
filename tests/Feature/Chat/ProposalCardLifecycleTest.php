@@ -5,7 +5,9 @@ declare(strict_types=1);
 use App\Actions\CustomAttributes\CreateCustomAttribute;
 use App\Actions\Opportunity\UpdateOpportunity;
 use App\Features\OnboardSeed;
+use App\Filament\Tables\FilterBar\FilterFieldCatalog;
 use App\Models\Company;
+use App\Models\CustomAttribute;
 use App\Models\Opportunity;
 use App\Models\Task;
 use App\Models\User;
@@ -23,11 +25,17 @@ use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Queries\ProposalConflictsQuery;
 use Relaticle\Chat\Queries\ProposalRepeatsQuery;
 use Relaticle\Chat\Services\PendingActionService;
+use Relaticle\Chat\Support\AttributeIcon;
 use Relaticle\Chat\Support\RecordChipRenderer;
 use Relaticle\Chat\Support\RecordReferenceResolver;
+use Relaticle\Chat\Tools\Company\CreateCompanyTool;
+use Relaticle\Chat\Tools\Opportunity\CreateOpportunityTool;
 use Relaticle\Chat\Tools\Opportunity\UpdateOpportunityTool;
+use Relaticle\Chat\Tools\People\CreatePersonTool;
 use Relaticle\Chat\Tools\Task\CreateTaskTool;
 use Relaticle\Chat\Tools\Task\DeleteTaskTool;
+use Relaticle\Chat\Tools\Task\UpdateTaskTool;
+use Relaticle\Chat\Tools\Workspace\InviteWorkspaceMemberTool;
 use Tests\Helpers\ProposalCardFixture;
 
 mutates(ProposalCard::class, ProposalConflictsQuery::class, ProposalRepeatsQuery::class);
@@ -515,6 +523,159 @@ it('lists every record of a standalone batch with its own x and one decision', f
     expect(substr_count($component->html(), 'data-proposal-batch-row'))->toBe(6);
 });
 
+it('says a value every new record shares once under the header, each with its field icon', function (): void {
+    $conversationId = startConversationFor($this->user);
+    $companies = collect(['Fernhill Logistics', 'Marlow Dental'])
+        ->map(fn (string $name): Company => Company::factory()->for($this->workspace)->create(['name' => $name]));
+
+    resolve(CreateTaskTool::class)
+        ->setConversationId($conversationId)
+        ->setTurnId((string) Str::ulid())
+        ->handle(new Request(['records' => $companies->map(fn (Company $company): array => [
+            'title' => "Follow up with {$company->name}",
+            'company_ids' => [(string) $company->getKey()],
+            'assignee_ids' => [(string) $this->user->getKey()],
+        ])->all()]));
+
+    $html = openedProposalHtml(PendingAction::query()->where('conversation_id', $conversationId)->sole());
+    $assignee = Str::after(sharedHeaderOf($html), 'data-attribute-icon');
+    $rows = Str::after($html, 'data-proposal-batch-row');
+
+    expect($assignee)->toContain('d="'.AttributeIcon::path(FilterFieldCatalog::columnIcon('assignees.name')).'"')
+        ->toContain(e($this->user->name))
+        ->and($rows)->not->toContain(e($this->user->name))
+        ->and($rows)->toContain('Fernhill Logistics')
+        ->and($rows)->toContain('Marlow Dental');
+});
+
+it('says a change every updated record shares once, never again on its rows', function (): void {
+    $tasks = Task::factory()->count(3)->for($this->workspace)->create();
+
+    resolve(UpdateTaskTool::class)->handle(new Request(['records' => $tasks->map(fn (Task $task): array => [
+        'id' => (string) $task->getKey(),
+        'custom_attributes' => ['priority' => 'High'],
+    ])->all()]));
+
+    $html = openedProposalHtml(PendingAction::query()->where('user_id', $this->user->getKey())->sole());
+
+    expect(sharedHeaderOf($html))->toContain('High')
+        ->and(Str::after($html, 'data-proposal-batch-row'))->not->toContain('High');
+});
+
+it('keeps a custom attribute named like a built-in row on every row when only the built-in value is shared', function (): void {
+    CustomAttribute::factory()->create(['tenant_id' => $this->workspace->getKey(), 'entity_type' => 'people', 'code' => 'company_alias', 'name' => 'Company', 'type' => 'text']);
+    $company = Company::factory()->for($this->workspace)->create(['name' => 'Acme']);
+    $conversationId = startConversationFor($this->user);
+
+    resolve(CreatePersonTool::class)
+        ->setConversationId($conversationId)
+        ->setTurnId((string) Str::ulid())
+        ->handle(new Request(['records' => [
+            ['name' => 'Jane Doe', 'company_id' => (string) $company->getKey(), 'custom_attributes' => ['company_alias' => 'Acme East']],
+            ['name' => 'John Roe', 'company_id' => (string) $company->getKey(), 'custom_attributes' => ['company_alias' => 'Acme West']],
+        ]]));
+
+    $html = openedProposalHtml(PendingAction::query()->where('conversation_id', $conversationId)->sole());
+
+    expect(sharedHeaderOf($html))->toContain('Acme')
+        ->and(Str::after($html, 'data-proposal-batch-row'))->toContain('Acme East')
+        ->and(Str::after($html, 'data-proposal-batch-row'))->toContain('Acme West');
+});
+
+it('labels a row value whose icon the shared header already shows', function (): void {
+    CustomAttribute::factory()->create(['tenant_id' => $this->workspace->getKey(), 'entity_type' => 'opportunity', 'code' => 'renewal_date', 'name' => 'Renewal date', 'type' => 'date']);
+    $conversationId = startConversationFor($this->user);
+
+    resolve(CreateOpportunityTool::class)
+        ->setConversationId($conversationId)
+        ->setTurnId((string) Str::ulid())
+        ->handle(new Request(['records' => [
+            ['name' => 'Acme renewal', 'custom_attributes' => ['close_date' => '2027-03-01', 'renewal_date' => '2027-06-01']],
+            ['name' => 'Globex renewal', 'custom_attributes' => ['close_date' => '2027-03-01', 'renewal_date' => '2027-09-01']],
+        ]]));
+
+    $html = openedProposalHtml(PendingAction::query()->where('conversation_id', $conversationId)->sole());
+
+    expect(sharedHeaderOf($html))->toContain('>Close Date</span>')
+        ->and($html)->not->toContain('sr-only">Close Date</span>')
+        ->and($html)->not->toContain('sr-only">Renewal date</span>')
+        ->and(substr_count($html, '>Renewal date</span>'))->toBe(2);
+});
+
+it('shows every value of an invitation batch on its own row, labelled', function (): void {
+    $conversationId = startConversationFor($this->user);
+
+    resolve(InviteWorkspaceMemberTool::class)
+        ->setConversationId($conversationId)
+        ->setTurnId((string) Str::ulid())
+        ->handle(new Request(['records' => [
+            ['email' => 'dana@example.com', 'role' => 'member'],
+            ['email' => 'eli@example.com', 'role' => 'member'],
+        ]]));
+
+    $html = openedProposalHtml(PendingAction::query()->where('conversation_id', $conversationId)->sole());
+
+    expect($html)->not->toContain('data-proposal-shared-values')
+        ->and($html)->not->toContain('sr-only">Role</span>')
+        ->and(substr_count(Str::after($html, 'data-proposal-batch-row'), '>Member</span>'))->toBe(2);
+});
+
+it('lets an icon stand in only for a label that names nothing the value does not', function (): void {
+    CustomAttribute::factory()->create(['tenant_id' => $this->workspace->getKey(), 'entity_type' => 'task', 'code' => 'billable', 'name' => 'Billable', 'type' => 'checkbox']);
+    CustomAttribute::factory()->create(['tenant_id' => $this->workspace->getKey(), 'entity_type' => 'task', 'code' => 'follow_up_at', 'name' => 'Follow-up at', 'type' => 'date-time']);
+    $teammate = User::factory()->create(['name' => 'Maya Chen']);
+    $this->workspace->users()->attach($teammate, ['role' => 'member']);
+    [$acme, $globex] = [Company::factory()->for($this->workspace)->create(['name' => 'Acme']), Company::factory()->for($this->workspace)->create(['name' => 'Globex'])];
+    $conversationId = startConversationFor($this->user);
+
+    resolve(CreateTaskTool::class)
+        ->setConversationId($conversationId)
+        ->setTurnId((string) Str::ulid())
+        ->handle(new Request(['records' => [
+            ['title' => 'Call Acme', 'company_ids' => [(string) $acme->getKey()], 'assignee_ids' => [(string) $this->user->getKey()], 'custom_attributes' => ['priority' => 'High', 'billable' => true, 'due_date' => '2027-01-10T09:00:00Z', 'follow_up_at' => '2027-06-01T10:00:00Z']],
+            ['title' => 'Call Globex', 'company_ids' => [(string) $globex->getKey()], 'assignee_ids' => [(string) $teammate->getKey()], 'custom_attributes' => ['priority' => 'Low', 'billable' => false, 'due_date' => '2027-01-11T09:00:00Z', 'follow_up_at' => '2027-09-01T10:00:00Z']],
+        ]]));
+    resolve(CreateCompanyTool::class)
+        ->setConversationId($conversationId)
+        ->setTurnId((string) Str::ulid())
+        ->handle(new Request(['records' => [
+            ['name' => 'Initech', 'account_owner_id' => (string) $this->user->getKey()],
+            ['name' => 'Umbrella', 'account_owner_id' => (string) $teammate->getKey()],
+        ]]));
+
+    [$tasks, $companies] = PendingAction::query()->where('conversation_id', $conversationId)->orderBy('id')->get()->map(openedProposalHtml(...))->all();
+
+    expect($tasks)->toContain('sr-only">Linked companies</span>');
+
+    foreach (['Priority', 'Billable', 'Assignees', 'Due Date', 'Follow-up at'] as $label) {
+        expect($tasks)->toContain(">{$label}</span>")->not->toContain("sr-only\">{$label}</span>");
+    }
+
+    expect($companies)->toContain('>Account Owner</span>')->not->toContain('sr-only">Account Owner</span>');
+});
+
+it('never opens the field editor on a value the batch header states once', function (): void {
+    $conversationId = startConversationFor($this->user);
+
+    resolve(CreateTaskTool::class)
+        ->setConversationId($conversationId)
+        ->setTurnId((string) Str::ulid())
+        ->handle(new Request(['records' => [
+            ['title' => 'Call Jane', 'custom_attributes' => ['priority' => 'High']],
+            ['title' => 'Call John', 'custom_attributes' => ['priority' => 'High']],
+        ]]));
+
+    $step = PendingAction::query()->where('conversation_id', $conversationId)->sole();
+    $card = Livewire::test(ProposalCard::class, ['context' => 'conversation'])
+        ->dispatch('proposal:set-active', id: $step->getKey(), context: 'conversation');
+
+    expect(sharedHeaderOf($card->html()))->toContain('High');
+
+    $card->call('editField', 'priority', (string) $step->getKey());
+
+    expect(sharedHeaderOf($card->html()))->not->toContain('wire:click="saveField"');
+});
+
 it('words a delete as the count it deletes and gives it no shortcut', function (): void {
     $tasks = Task::factory()->count(2)->for($this->workspace)->create();
     app(DeleteTaskTool::class)->handle(new Request(['ids' => $tasks->pluck('id')->all()]));
@@ -796,6 +957,20 @@ function startConversationFor(User $user): string
     ]);
 
     return $conversationId;
+}
+
+function openedProposalHtml(PendingAction $step): string
+{
+    return Livewire::test(ProposalCard::class, ['context' => 'conversation'])
+        ->dispatch('proposal:set-active', id: $step->getKey(), context: 'conversation')
+        ->html();
+}
+
+function sharedHeaderOf(string $html): string
+{
+    expect($html)->toContain('data-proposal-shared-values');
+
+    return Str::before(Str::after($html, 'data-proposal-shared-values'), 'data-proposal-batch-row');
 }
 
 /** @param  list<string>  $titles */

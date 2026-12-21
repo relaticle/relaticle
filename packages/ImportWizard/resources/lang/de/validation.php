@@ -15,4 +15,5 @@ return [
     'invalid_boolean' => 'Der Wert muss true oder false sein (zulässig: true, false, 1, 0, yes, no).',
     'invalid_date_format' => 'Ungültiges Datumsformat',
     'too_many_values' => '{1} Dieses Attribut nimmt 1 Wert auf.|[2,*] Dieses Attribut nimmt höchstens :max Werte auf.',
+    'csv_only' => 'Nur .csv-Dateien werden unterstützt. Exportieren Sie Ihre Tabelle als CSV und laden Sie sie erneut hoch.',
 ];

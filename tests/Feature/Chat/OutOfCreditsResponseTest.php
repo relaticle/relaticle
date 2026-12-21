@@ -285,6 +285,11 @@ it('offers no billing link when a metered turn runs out of credits while billing
         {
             return 0;
         }
+
+        public function allowsAutofill(Workspace $workspace): bool
+        {
+            return false;
+        }
     });
 
     $user = User::factory()->withPersonalWorkspace()->create();

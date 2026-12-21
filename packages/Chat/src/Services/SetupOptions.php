@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\Chat\Services;
 
+use App\Enums\CreationSource;
 use App\Enums\WorkspaceCapability;
 use App\Models\User;
 use App\Models\Workspace;
@@ -57,10 +58,11 @@ final readonly class SetupOptions
         ]));
     }
 
+    // Mailbox companies get proposed follow-ups in the same turn, so only other arrivals need picking.
     private function companiesArrivedToday(User $user, Workspace $workspace): bool
     {
         return array_any(
-            $this->arrived->today($user, $workspace),
+            array_diff_key($this->arrived->today($user, $workspace), [CreationSource::MAILBOX->value => true]),
             fn (array $counts): bool => $counts['companies'] > 0,
         );
     }

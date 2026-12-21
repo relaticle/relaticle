@@ -35,7 +35,6 @@ it('mints the assistant stub as the same reference the reactive messages array h
     $workspace = $user->ownedWorkspaces()->first();
 
     $page = ChatBrowser::logIn($user, $workspace->slug)
-        ->navigate("/app/{$workspace->slug}/chats")
         ->assertSourceHas('placeholder="Ask anything..."');
 
     $resolveInterface = ChatBrowser::resolveInterface();
@@ -61,7 +60,6 @@ it('paints a later mutation on the reference targetBubbleFor()\'s resume fallbac
     $workspace = $user->ownedWorkspaces()->first();
 
     $page = ChatBrowser::logIn($user, $workspace->slug)
-        ->navigate("/app/{$workspace->slug}/chats")
         ->assertSourceHas('placeholder="Ask anything..."');
 
     $resolveInterface = ChatBrowser::resolveInterface();

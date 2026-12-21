@@ -164,6 +164,7 @@ it('refreshes the outbox badge when a failed email is retried', function (): voi
     expect($page->instance()->tabCounts()['outbox'])->toBe(0);
 
     Livewire::test(OutboxTable::class)
+        ->loadTable()
         ->filterTable('status_tab', 'failed')
         ->callAction(TestAction::make('retry')->table($failed))
         ->assertDispatched('outbox:changed');
@@ -173,10 +174,18 @@ it('refreshes the outbox badge when a failed email is retried', function (): voi
     expect($page->instance()->tabCounts()['outbox'])->toBe(1);
 });
 
+it('draws the drafts skeleton without the add column slot of a list page', function (): void {
+    Livewire::test(DraftsTable::class)
+        ->assertSeeHtml('fi-ta-skeleton')
+        ->assertDontSeeHtml('fi-ta-resizable-table')
+        ->assertDontSeeHtml('fi-ta-skeleton-trailing-cell');
+});
+
 it('offers a direct gmail connect on drafts when no mailbox is connected', function (): void {
     $this->account->forceDelete();
 
     Livewire::test(DraftsTable::class)
+        ->loadTable()
         ->assertSee(__('filament/pages/email-accounts.not_connected.inbox.heading'))
         ->assertSee(__('filament/pages/email-accounts.actions.connect_gmail'))
         ->tap(fn ($component) => assertActionHasMailboxOAuthUrl(
@@ -193,6 +202,7 @@ it('offers a direct gmail connect on drafts when no mailbox is connected', funct
 
 it('opens the composer from the drafts empty state when a mailbox is connected', function (): void {
     Livewire::test(DraftsTable::class)
+        ->loadTable()
         ->assertSee(__('filament/pages/email-inbox.drafts.empty.heading'))
         ->assertSee(__('filament/concerns/email-compose.actions.compose.label'))
         ->assertTableHeaderActionsExistInOrder(['composeEmail'])
@@ -206,6 +216,7 @@ it('offers a microsoft mailbox on drafts once its client is configured', functio
     $this->account->forceDelete();
 
     Livewire::test(DraftsTable::class)
+        ->loadTable()
         ->assertSee(__('filament/pages/email-accounts.actions.connect_azure'))
         ->tap(fn ($component) => assertActionHasMailboxOAuthUrl(
             $component,
@@ -220,6 +231,7 @@ it('hides the microsoft mailbox on drafts without a microsoft client', function 
     $this->account->forceDelete();
 
     Livewire::test(DraftsTable::class)
+        ->loadTable()
         ->assertDontSee(__('filament/pages/email-accounts.actions.connect_azure'))
         ->assertTableActionHidden('connectAzure');
 });
@@ -234,6 +246,7 @@ it('keeps the drafts empty copy when the mailbox cannot send', function (): void
     ]);
 
     Livewire::test(DraftsTable::class)
+        ->loadTable()
         ->assertSee(__('filament/pages/email-inbox.drafts.empty.heading'))
         ->assertDontSee(__('filament/pages/email-accounts.not_connected.inbox.heading'))
         ->assertDontSee(__('filament/emails/composer.grant_send.description'));
@@ -250,12 +263,14 @@ it('keeps the drafts empty copy when the mailbox has a sync error', function ():
     ]);
 
     Livewire::test(DraftsTable::class)
+        ->loadTable()
         ->assertSee(__('filament/pages/email-inbox.drafts.empty.heading'))
         ->assertDontSee(__('filament/pages/email-accounts.not_connected.inbox.heading'));
 });
 
 it('keeps the drafts empty copy when the mailbox can send', function (): void {
     Livewire::test(DraftsTable::class)
+        ->loadTable()
         ->assertSee(__('filament/pages/email-inbox.drafts.empty.heading'))
         ->assertDontSee(__('filament/emails/composer.grant_send.description'));
 });
@@ -272,6 +287,7 @@ it('lists drafts even when the mailbox cannot send', function (): void {
     $draft = makeDraft($this->user, $this->account);
 
     Livewire::test(DraftsTable::class)
+        ->loadTable()
         ->assertCanSeeTableRecords([$draft])
         ->assertDontSee(__('filament/emails/composer.grant_send.description'));
 });
@@ -288,6 +304,7 @@ it('lists only the signed-in user\'s own drafts', function (): void {
     $theirs = makeDraft($teammate, $theirAccount, ['subject' => 'Not yours']);
 
     Livewire::test(DraftsTable::class)
+        ->loadTable()
         ->assertCanSeeTableRecords([$mine])
         ->assertCanNotSeeTableRecords([$theirs]);
 });
@@ -296,6 +313,7 @@ it('previews the draft body on one line under its subject', function (): void {
     $draft = makeDraft($this->user, $this->account, ['snippet' => "Hi Dana,\n\n  thanks &amp; talk soon"]);
 
     Livewire::test(DraftsTable::class)
+        ->loadTable()
         ->assertTableColumnHasDescription('subject', 'Hi Dana, thanks & talk soon', $draft)
         ->assertTableColumnDoesNotExist('participants_to');
 });
@@ -314,12 +332,13 @@ it('opens a draft in the composer from a click on its row', function (): void {
     $draft = makeDraft($this->user, $this->account);
 
     Livewire::test(DraftsTable::class)
+        ->loadTable()
         ->call('mountTableAction', 'openDraft', (string) $draft->getKey())
         ->assertDispatched('composer:open', draftId: (string) $draft->getKey());
 });
 
 it('deletes a draft from the drafts table, attachment rows and files included', function (): void {
-    Storage::fake(EmailAttachment::DISK);
+    Storage::fake(EmailAttachment::disk());
 
     // Save through the composer so the draft carries a real stored attachment.
     Livewire::test(EmailComposer::class)
@@ -332,17 +351,19 @@ it('deletes a draft from the drafts table, attachment rows and files included', 
     $path = (string) $draft->attachments->first()->storage_path;
 
     Livewire::test(DraftsTable::class)
+        ->loadTable()
         ->callAction(TestAction::make('deleteDraft')->table($draft))
         ->assertNotified();
 
     expect(Email::withTrashed()->whereKey($draft->getKey())->exists())->toBeFalse()
         ->and(EmailAttachment::query()->where('email_id', $draft->getKey())->exists())->toBeFalse();
 
-    Storage::disk(EmailAttachment::DISK)->assertMissing($path);
+    Storage::disk(EmailAttachment::disk())->assertMissing($path);
 });
 
 it('shows create on the templates empty state', function (): void {
     Livewire::test(TemplatesTable::class)
+        ->loadTable()
         ->assertSee(__('filament/resources/email-template.empty.heading'))
         ->assertSee(__('filament/resources/email-template.empty.description'))
         ->assertSee(__('filament/resources/email-template.actions.create.label'))
@@ -362,6 +383,7 @@ it('lists shared and own templates in the templates tab', function (): void {
     ]);
 
     Livewire::test(TemplatesTable::class)
+        ->loadTable()
         ->assertCanSeeTableRecords([$mine])
         ->assertCanNotSeeTableRecords([$foreign]);
 });

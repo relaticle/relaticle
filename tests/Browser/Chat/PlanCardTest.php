@@ -67,6 +67,7 @@ it('renders a part-decided plan without a phantom progress line, and explains a 
     // undecided siblings, and neither of them claims any progress.
     $page->assertSee('Jane')
         ->assertVisible('[data-proposal-record-chip][data-record-type="people"]')
+        ->assertSeeIn('[data-proposal-waiting-note]', '2 steps are waiting for your decision below.')
         ->assertDontSee('0 of 0 resolved')
         ->assertDontSee('Review the rest below')
         ->assertDontSee('Cancelled with the step it depended on');
@@ -286,10 +287,13 @@ it('receipts an applied plan as check lines under one head, with no status dots'
         ])]
     JS));
 
-    $page->assertSee('Applied 3 changes · just now')
-        ->assertSee('Created task')
-        ->assertSee('Call Jane')
-        ->assertSee('Stage (Amount left out)');
+    $page->assertSee('Applied 3 changes · just now');
+
+    expect(receiptLineTexts($page))->toBe([
+        'Created | Acme',
+        'Created | Call Jane',
+        'Updated | Renewal | Stage Open → Won · Amount left out',
+    ]);
 
     $receipt = $page->script(<<<'JS'
         (() => {
@@ -309,7 +313,7 @@ it('receipts an applied plan as check lines under one head, with no status dots'
     expect($receipt)->toBe(['lines' => 3, 'icons' => 3, 'dots' => 0]);
 });
 
-it('receipts a mixed outcome: a moved batch with a left-out row and an unsent email', function (): void {
+it('receipts a mixed outcome on lines of one height: a moved batch with a left-out row, a cleared value and an unsent email', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->ownedWorkspaces()->first();
     $conversationId = (string) Str::uuid7();
@@ -333,16 +337,85 @@ it('receipts a mixed outcome: a moved batch with a left-out row and an unsent em
                 itemResults: { 1: { status: 'skipped', outcome: 'left_out', excluded: [], record: null } },
             }),
             step('pa-2', 'rejected', 'emails', 'create', 'Email: Q4 lanes', { turn: 't1', outcome: 'not_sent', fields: [{ label: 'To', value: 'Priya Nair' }, { label: 'Subject', value: 'Q4 lanes' }] }),
+            step('pa-3', 'approved', 'task', 'update', 'Update task "Chase the order form"', {
+                turn: 't1',
+                outcome: 'applied',
+                record: { label: 'Chase the order form', url: '/tasks?task=1' },
+                fields: [{ label: 'Priority', code: 'priority', type: 'badges', old: 'High', new: null, values: [] }],
+            }),
         ])]
     JS));
 
-    $page->assertSee('Applied 5 changes · just now')
-        ->assertSee('Moved 5 opportunities to Negotiation · $110,200')
-        ->assertSee('Kovra add-on seats · left out')
-        ->assertSee('Not sent: Q4 lanes');
+    $page->assertSee('Applied 6 changes · just now');
+
+    expect(receiptLineTexts($page))->toBe([
+        'Moved 5 of 6 opportunities to Negotiation | left out: Kovra add-on seats · $110,200',
+        'Not sent | email to Priya Nair | Q4 lanes',
+        'Updated | Chase the order form | Priority cleared',
+    ]);
+
+    $heights = $page->script(<<<'JS'
+        (() => Array.from(document.querySelectorAll('[data-proposal-line] > .chat-line'), (line) => {
+            const style = getComputedStyle(line);
+
+            return [line.getBoundingClientRect().height, parseFloat(style.paddingTop) + parseFloat(style.lineHeight) + parseFloat(style.paddingBottom)];
+        }))();
+    JS);
+
+    expect($heights)->toHaveCount(3)->each(fn ($line) => $line->toBe($heights[0])->and($line->value[0])->toBe($line->value[1]));
 });
 
-it('settles a discarded, expired and replaced proposal as one grey line', function (): void {
+it('words batch deletes, discarded updates, clears, partial moves and plan names truthfully', function (): void {
+    $user = User::factory()->withWorkspace()->create();
+    $workspace = $user->ownedWorkspaces()->first();
+    $conversationId = (string) Str::uuid7();
+    ChatBrowser::seedConversation($user, $workspace->getKey(), 'truthful receipts', $conversationId);
+
+    $page = ChatBrowser::logIn($user, $workspace->slug, $conversationId)
+        ->assertSourceHas('placeholder="Ask anything..."');
+
+    $page->script(seedReceiptMessages(<<<'JS'
+        (() => {
+            const items = (entity, names, fields = () => []) => names.map((name, index) => ({ name, summary: 'Change ' + entity + ' "' + name + '"', fields: fields(index) }));
+
+            return [
+                message('m1', [step('pa-1', 'rejected', 'company', 'delete', 'Delete company "Acme"', { outcome: 'discarded', fields: [{ label: 'Name', value: 'Acme' }] })]),
+                message('m2', [step('pa-2', 'rejected', 'company', 'delete', 'Delete 2 companies', { outcome: 'discarded', items: items('company', ['Kite', 'Anchor']) })]),
+                message('m3', [step('pa-3', 'rejected', 'task', 'update', 'Update 3 tasks', { outcome: 'discarded', items: items('task', ['Call Kite', 'Email Kite', 'Visit Kite'], () => [{ label: 'Priority', code: 'priority', type: 'badges', old: 'Low', new: 'High', values: ['High'] }]) })]),
+                message('m4', [step('pa-4', 'approved', 'task', 'update', 'Update 2 tasks', { outcome: 'applied', items: items('task', ['Call Kite', 'Email Kite'], (index) => [{ label: 'Priority', code: 'priority', type: 'badges', old: index === 0 ? 'High' : 'Low', new: '', values: [] }]) })]),
+                message('m5', [step('pa-5', 'approved', 'opportunity', 'update', 'Update 2 opportunities', { outcome: 'applied', moved_to: 'Won', items: items('opportunity', ['Deal one', 'Deal two'], () => [{ label: 'Stage', code: 'stage', type: 'badges', old: 'Open', new: 'Won', values: ['Won'] }]), itemResults: { 1: { status: 'skipped', outcome: 'left_out', excluded: [], record: null } } })]),
+                message('m6', [step('pa-6', 'approved', 'company', 'update', 'Update company "Acme"', { outcome: 'applied', record: { label: 'Acme', url: '/companies/1' }, fields: [{ label: 'Account Owner', code: 'account_owner_id', old: 'Lena Ward', new: '(none)' }] })]),
+                message('m7', [step('pa-7', 'approved', 'company', 'update', 'Update company "Acme"', { outcome: 'applied', record: { label: 'Acme', url: '/companies/1' }, fields: [{ label: 'Account Owner', code: 'account_owner_id', old: '(none)', new: 'Lena Ward' }] })]),
+                message('m8', [
+                    step('pa-8', 'approved', 'company', 'create', 'Create company "Acme"', { turn: 't8', outcome: 'applied', record: { label: 'Acme', url: '/companies/1' }, fields: [{ label: 'Name', value: 'Acme' }] }),
+                    step('pa-9', 'approved', 'task', 'create', 'Create task "Onboarding (step 2)"', { turn: 't8', outcome: 'applied', record: { label: 'Onboarding (step 2)', url: '/tasks/1' }, fields: [{ label: 'Title', value: 'Onboarding (step 2)' }] }),
+                    step('pa-10', 'approved', 'task', 'update', 'Update task "Call Acme"', { turn: 't8', outcome: 'applied', record: { label: 'Call Acme', url: '/tasks/2' }, fields: [{ label: 'Companies', code: 'companies', old: null, new: 'Acme (step 1)' }] }),
+                ]),
+                message('m9', [step('pa-11', 'approved', 'company', 'create', 'Create company "Tom $& Jerry"', { outcome: 'applied', record: { label: 'Tom $& Jerry', url: '/companies/2' }, fields: [{ label: 'Name', value: 'Tom $& Jerry' }] })]),
+                message('m10', [step('pa-12', 'approved', 'task', 'create', 'Create 2 tasks', { outcome: 'applied', items: items('task', ['Tom $& Jerry', 'Ben']), itemResults: { 0: { status: 'approved', record: { url: '/tasks/3' } }, 1: { status: 'approved', record: { url: '/tasks/4' } } } })]),
+            ];
+        })()
+    JS));
+
+    expect(receiptLineTexts($page))->toBe([
+        'Discarded | Acme | deletion',
+        'Discarded | 2 companies | Kite, Anchor · deletion',
+        'Discarded | 3 tasks | Priority Low → High',
+        'Updated 2 tasks | Priority cleared',
+        'Moved 1 of 2 opportunities to Won | left out: Deal two',
+        'Updated | Acme | Account Owner cleared',
+        'Updated | Acme | Account Owner Lena Ward',
+        'Created | Acme',
+        'Created | Onboarding (step 2)',
+        'Updated | Call Acme | Companies Acme',
+        'Created | Tom $& Jerry',
+        'Created 2 tasks | Tom $& Jerry, Ben',
+    ]);
+
+    expect($page->script("Array.from(document.querySelectorAll('[data-proposal-record-link]'), (link) => link.title).filter((title) => title.includes('Tom'))"))->toBe(['View Tom $& Jerry', 'View Tom $& Jerry']);
+});
+
+it('words a discarded, expired and replaced proposal like an applied one, outcome first', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->ownedWorkspaces()->first();
     $conversationId = (string) Str::uuid7();
@@ -353,18 +426,23 @@ it('settles a discarded, expired and replaced proposal as one grey line', functi
 
     $page->script(seedReceiptMessages(<<<'JS'
         [
-            message('m1', [step('pa-1', 'rejected', 'company', 'create', 'Create company "Acme"', { outcome: 'discarded' })]),
-            message('m2', [step('pa-2', 'superseded', 'task', 'create', 'Create task "Call Jane"', { outcome: 'replaced' })]),
+            message('m1', [step('pa-1', 'rejected', 'company', 'create', 'Create company "Acme"', { outcome: 'discarded', fields: [{ label: 'Name', value: 'Acme' }] })]),
+            message('m2', [step('pa-2', 'superseded', 'task', 'create', 'Create task "Call Jane"', { outcome: 'replaced', fields: [{ label: 'Title', value: 'Call Jane' }] })]),
             message('m3', [
-                step('pa-3', 'expired', 'company', 'create', 'Create company "Globex"', { turn: 't3', outcome: 'expired' }),
-                step('pa-4', 'expired', 'task', 'create', 'Create task "Email Globex"', { turn: 't3', outcome: 'expired' }),
+                step('pa-3', 'expired', 'company', 'create', 'Create company "Globex"', { turn: 't3', outcome: 'expired', fields: [{ label: 'Name', value: 'Globex' }] }),
+                step('pa-4', 'expired', 'task', 'create', 'Create task "Email Globex"', { turn: 't3', outcome: 'expired', fields: [{ label: 'Title', value: 'Email Globex' }] }),
             ]),
         ]
     JS));
 
-    $page->assertSee('Create company "Acme" · discarded')
-        ->assertSee('Create task "Call Jane" · replaced by a newer proposal')
-        ->assertSee('2 changes · expired');
+    $page->assertSee('Expired · 2 changes');
+
+    expect(receiptLineTexts($page))->toBe([
+        'Discarded | Acme',
+        'Replaced | Call Jane',
+        'Globex',
+        'Email Globex',
+    ]);
 
     $buttons = $page->script(<<<'JS'
         (() => {
@@ -393,7 +471,7 @@ it('offers Propose again on the latest decided proposal only, and never while on
         ]
     JS));
 
-    $page->assertSee('Create task "Call Jane" · discarded');
+    $page->assertSee('Create task "Call Jane"');
 
     $sent = $page->script(<<<'JS'
         (() => {
@@ -426,7 +504,7 @@ it('offers Propose again on the latest decided proposal only, and never while on
     $page->assertMissing('[data-propose-again]');
 });
 
-it('words the head by when the plan was applied', function (): void {
+it('ends a one-step receipt with when it was decided', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->ownedWorkspaces()->first();
     $conversationId = (string) Str::uuid7();
@@ -439,14 +517,20 @@ it('words the head by when the plan was applied', function (): void {
         [
             message('m1', [step('pa-1', 'approved', 'company', 'create', 'Create company "Acme"', { outcome: 'applied', resolvedAt: new Date(Date.now() - 5 * 60000).toISOString(), record: { id: 'c1', type: 'company', label: 'Acme', url: '/x' } })]),
             message('m2', [step('pa-2', 'approved', 'task', 'create', 'Create task "Call Jane"', { outcome: 'applied', resolvedAt: new Date(Date.now() - 20000).toISOString(), record: { id: 't1', type: 'task', label: 'Call Jane', url: '/y' } })]),
+            message('m3', [step('pa-3', 'approved', 'task', 'create', 'Create task "Email Jane"', { outcome: 'applied', resolvedAt: new Date(Date.now() - 21 * 86400000).toISOString(), record: { id: 't2', type: 'task', label: 'Email Jane', url: '/z' } })]),
+            message('m4', [step('pa-4', 'approved', 'task', 'create', 'Create task "Visit Jane"', { outcome: 'applied', resolvedAt: new Date(Date.now() - 2545 * 86400000).toISOString(), record: { id: 't3', type: 'task', label: 'Visit Jane', url: '/w' } })]),
         ]
     JS));
 
-    $page->assertSee('Applied 1 change · 5 minutes ago')
-        ->assertSee('Applied 1 change · just now');
+    $when = $page->script(<<<'JS'
+        (() => Array.from(document.querySelectorAll('[data-proposal-when]')).map((when) => when.textContent.trim()))();
+    JS);
+
+    expect($when)->toBe(['5 minutes ago', 'just now', '3 weeks ago', '7 years ago'])
+        ->and($page->script("document.querySelectorAll('[data-proposal-receipt-head]').length"))->toBe(0);
 });
 
-it('strikes a left-out field in the disclosure of an update', function (): void {
+it('marks a left-out field in the disclosure of an update', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->ownedWorkspaces()->first();
     $conversationId = (string) Str::uuid7();
@@ -463,18 +547,97 @@ it('strikes a left-out field in the disclosure of an update', function (): void 
                 record: { id: 'o1', type: 'opportunity', label: 'Renewal', url: '/z' },
                 fields: [{ label: 'Name', code: 'name', old: 'Renewal', new: 'Renewal 2027' }, { label: 'Amount', code: 'amount', old: '1', new: '2' }],
             }),
+        ]), message('m2', [
+            step('pa-2', 'approved', 'task', 'create', 'Create task "Brief Kite"', {
+                outcome: 'applied',
+                record: { id: 't1', type: 'task', label: 'Brief Kite', url: '/tasks/1' },
+                fields: [
+                    { label: 'Title', value: 'Brief Kite' },
+                    { label: 'Description', code: 'description', attribute_icon: 'lucide-text-align-start', value: 'Walk the buyer through the pallet count, the dock schedule and the Q4 lane rates before Friday, then confirm who signs the order form on their side and when legal expects the redlines back from procurement, so the renewal call has nothing open.' },
+                ],
+            }),
         ])]
     JS));
 
-    $page->assertSee('Amount (Name left out)')
-        ->click('[data-proposal-row]')
-        ->assertVisible('[data-proposal-details]');
+    expect(receiptLineTexts($page))->toBe(['Updated | Renewal | Amount 1 → 2 · Name left out', 'Created | Brief Kite']);
+
+    $page->script("document.querySelector('[data-proposal-row]').click()");
 
     $rows = $page->script(<<<'JS'
-        (() => Array.from(document.querySelectorAll('[data-proposal-field-row]')).map((row) => [row.dataset.leftOut, row.textContent.includes('left out')]))();
+        (() => Array.from(document.querySelector('[data-proposal-details]').querySelectorAll('[data-proposal-field-row]')).map((row) => [row.dataset.leftOut, row.textContent.includes('left out')]))();
     JS);
 
     expect($rows)->toBe([['true', true], ['false', false]]);
+
+    $measureLongValue = <<<'JS'
+        (() => {
+            const row = document.querySelectorAll('[data-proposal-details]')[1].querySelector('[data-proposal-field-row]');
+            const label = Array.from(row.querySelectorAll('span, p')).find((el) => el.textContent.trim() === 'Description');
+            const value = Array.from(row.querySelectorAll('span')).find((el) => el.children.length === 0 && el.textContent.startsWith('Walk the buyer'));
+            const more = Array.from(row.querySelectorAll('button')).find((button) => button.innerText.trim() === 'more');
+
+            return {
+                label: label.offsetWidth > 1,
+                lines: Math.round(value.getBoundingClientRect().height / parseFloat(getComputedStyle(value).lineHeight)),
+                more: more !== undefined,
+            };
+        })();
+    JS;
+
+    $page->script("document.querySelectorAll('[data-proposal-row]')[1].click()");
+
+    expect($page->wait(0.4)->script($measureLongValue))->toBe(['label' => true, 'lines' => 2, 'more' => true]);
+
+    $page->script("Array.from(document.querySelectorAll('[data-proposal-details]')[1].querySelectorAll('button')).find((button) => button.innerText.trim() === 'more').click()");
+
+    expect($page->wait(0.2)->script($measureLongValue)['lines'])->toBeGreaterThan(2);
+});
+
+it('labels an opened batch like the pending card: by code, and by icon only where it is unique', function (): void {
+    $user = User::factory()->withWorkspace()->create();
+    $workspace = $user->ownedWorkspaces()->first();
+    $conversationId = (string) Str::uuid7();
+    ChatBrowser::seedConversation($user, $workspace->getKey(), 'batch labels', $conversationId);
+
+    $page = ChatBrowser::logIn($user, $workspace->slug, $conversationId)
+        ->assertSourceHas('placeholder="Ask anything..."');
+
+    $page->script(seedReceiptMessages(<<<'JS'
+        [message('m1', [step('pa-1', 'approved', 'task', 'create', 'Create 2 tasks', {
+            outcome: 'applied',
+            items: ['Call Kite', 'Email Kite'].map((name, index) => ({
+                name,
+                summary: 'Create task "' + name + '"',
+                fields: [
+                    { label: 'Title', value: name },
+                    { label: 'Due Date', code: 'due_date', attribute_icon: 'lucide-calendar', value: 'Jan 8, 2027' },
+                    { label: 'Reminder', code: 'reminder', attribute_icon: 'lucide-calendar', value: index === 0 ? 'Jan 7' : 'Jan 6' },
+                    { label: 'Assignee', code: 'assignees', attribute_icon: 'lucide-user', value: index === 0 ? 'Sam Hill' : 'Lena Ward', keeps_label: true },
+                    { label: 'Stage', code: 'stage', type: 'badges', attribute_icon: 'lucide-list', value: 'Won', values: ['Won'], keeps_label: true },
+                    { label: 'Stage', code: 'deal_stage', attribute_icon: 'lucide-circle-dot', value: index === 0 ? 'Early' : 'Late' },
+                ],
+            })),
+            itemResults: { 0: { status: 'approved', record: { url: '/tasks/1' } }, 1: { status: 'approved', record: { url: '/tasks/2' } } },
+        })])]
+    JS));
+
+    $page->script("document.querySelector('[data-proposal-row]').click()");
+
+    $rows = $page->script(<<<'JS'
+        (() => {
+            const read = (row) => row.textContent.replace(/\s+/g, ' ').trim() + (row.querySelector('.sr-only') ? ' [icon]' : '');
+
+            return {
+                shared: Array.from(document.querySelectorAll('[data-proposal-shared-values] [data-proposal-field-row]'), read),
+                first: Array.from(document.querySelector('[data-proposal-item]').querySelectorAll('[data-proposal-field-row]'), read),
+            };
+        })();
+    JS);
+
+    expect($rows)->toBe([
+        'shared' => ['Due Date Jan 8, 2027', 'Stage Won'],
+        'first' => ['Reminder Jan 7', 'Assignee Sam Hill', 'Stage Early [icon]'],
+    ]);
 });
 
 it('settles a proposal that lapses or is replaced while open, with the outcome the server would give', function (): void {
@@ -502,8 +665,9 @@ it('settles a proposal that lapses or is replaced while open, with the outcome t
         })();
     JS);
 
-    $page->assertSee('Create company "Acme" · expired')
-        ->assertVisible('[data-propose-again]');
+    expect(receiptLineTexts($page))->toBe(['Expired | Create company "Acme"']);
+
+    $page->assertVisible('[data-propose-again]');
 
     expect($page->script('Math.round(document.querySelector("[data-propose-again]").getBoundingClientRect().height)'))->toBeGreaterThanOrEqual(32);
 
@@ -521,6 +685,7 @@ it('settles a proposal that lapses or is replaced while open, with the outcome t
         })();
     JS);
 
-    $page->assertSee('Create task "Call Jane" · replaced by a newer proposal')
-        ->assertMissing('[data-propose-again]');
+    expect(receiptLineTexts($page))->toBe(['Replaced | Create task "Call Jane"']);
+
+    $page->assertMissing('[data-propose-again]');
 });

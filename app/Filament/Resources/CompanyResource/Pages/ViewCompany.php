@@ -8,9 +8,11 @@ use App\Filament\Components\Infolists\RecordChipEntry;
 use App\Filament\Components\Infolists\RecordOverview;
 use App\Filament\Concerns\HasRecordPageLayout;
 use App\Filament\Resources\CompanyResource;
+use Filament\Actions\Action;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Schemas\Components\Icon;
 use Relaticle\EmailIntegration\Filament\Concerns\ProvidesComposerToAddress;
+use Relaticle\Enrichment\Filament\AutofillActions;
 
 final class ViewCompany extends ViewRecord
 {
@@ -38,5 +40,11 @@ final class ViewCompany extends ViewRecord
                 ->label(__('filament/resources/company.pages.view.infolist.fields.account_owner.label'))
                 ->beforeLabel(Icon::make('lucide-circle-user')),
         ];
+    }
+
+    /** @return array<int, Action> */
+    protected function extraQuickActions(): array
+    {
+        return AutofillActions::record($this->getRecord());
     }
 }

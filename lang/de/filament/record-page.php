@@ -39,6 +39,10 @@ return [
         'tomorrow' => 'Morgen',
         'last_interaction' => 'Letzte Interaktion',
         'no_interaction' => 'Noch keine Interaktion',
+        'empty_activity' => 'Noch keine Aktivität',
+        'empty_notes' => 'Noch keine Notizen',
+        'empty_tasks' => 'Keine offenen Aufgaben',
+        'empty_emails' => 'Noch keine E-Mails',
     ],
     'notifications' => [
         'url_copied' => 'URL in die Zwischenablage kopiert',

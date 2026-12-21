@@ -42,7 +42,7 @@
         x-on:keydown.enter.prevent="togglePanel()"
         x-on:keydown.space.prevent="togglePanel()"
     @endif
-    @class(['fi-ta-text relative', 'cursor-pointer' => $hiddenCount > 0])
+    {{ $getExtraAttributeBag()->class(['fi-ta-text relative', 'cursor-pointer' => $hiddenCount > 0]) }}
 >
     <div x-ref="announcer" aria-live="polite" aria-atomic="true" class="sr-only"></div>
 
@@ -68,7 +68,7 @@
                 role="menu"
                 :id="$id('panel')"
                 aria-label="{{ $menuLabel }}"
-                class="absolute z-50 w-64 rounded-menu bg-white p-1 shadow-lg ring-1 ring-gray-950/5 transition dark:bg-gray-900 dark:ring-white/10"
+                class="absolute z-50 w-64 rounded-menu popover-surface p-1 transition"
             >
                 <div class="max-h-menu-max overflow-y-auto">
                     @foreach ($entries as $index => $entry)

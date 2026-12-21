@@ -17,13 +17,14 @@ use Laravel\Pennant\Feature;
 use Relaticle\Chat\Enums\PendingActionStatus;
 use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Services\PendingActionService;
+use Relaticle\Chat\Support\AttributeIcon;
 use Relaticle\Chat\Tools\BaseWriteUpdateTool;
 use Relaticle\Chat\Tools\Company\UpdateCompanyTool;
 use Relaticle\Chat\Tools\Note\UpdateNoteTool;
 use Relaticle\Chat\Tools\People\UpdatePersonTool;
 use Relaticle\Chat\Tools\Task\UpdateTaskTool;
 
-mutates(BaseWriteUpdateTool::class, PendingActionService::class);
+mutates(BaseWriteUpdateTool::class, PendingActionService::class, AttributeIcon::class);
 
 beforeEach(function (): void {
     Feature::define(OnboardSeed::class, false);
@@ -81,7 +82,7 @@ it('builds ONE per-item batch proposal with an old->new title diff for every not
         ->and($pending->action_data['records'][1]['_model_class'])->toBe(Note::class)
         ->and($pending->display_data['summary'])->toBe('Update 3 notes')
         ->and($pending->display_data['title'])->toBe('Update Notes')
-        ->and($pending->display_data['items'][2]['fields'][0])->toEqual(['label' => 'Title', 'old' => 'Test Note 3', 'new' => 'Test Note 3 🚀']);
+        ->and($pending->display_data['items'][2]['fields'][0])->toEqual(['label' => 'Title', 'old' => 'Test Note 3', 'new' => 'Test Note 3 🚀', 'attribute_icon' => 'lucide-type', 'keeps_label' => false]);
 });
 
 it('keeps the flat single-record shape when one record is passed', function (): void {
@@ -162,7 +163,7 @@ it('shows what a re-linked set gives up: old linked names next to the new ones',
 
     $row = collect(latestPending($this->user)->display_data['fields'])->firstWhere('label', 'Linked people');
 
-    expect($row)->toEqual(['label' => 'Linked people', 'old' => 'Alice', 'new' => 'Bob']);
+    expect($row)->toEqual(['label' => 'Linked people', 'old' => 'Alice', 'new' => 'Bob', 'attribute_icon' => 'lucide-user', 'keeps_label' => false]);
 });
 
 it('clears a nullable link when null is passed and shows the clearing on the card', function (): void {
@@ -176,7 +177,7 @@ it('clears a nullable link when null is passed and shows the clearing on the car
     $pending = latestPending($this->user);
 
     expect($pending->action_data)->toHaveKey('company_id', null)
-        ->and(collect($pending->display_data['fields'])->firstWhere('label', 'Company'))->toEqual(['label' => 'Company', 'old' => 'Acme', 'new' => '(none)']);
+        ->and(collect($pending->display_data['fields'])->firstWhere('label', 'Company'))->toEqual(['label' => 'Company', 'old' => 'Acme', 'new' => '(none)', 'attribute_icon' => 'lucide-building', 'keeps_label' => false]);
 
     resolve(PendingActionService::class)->approve($pending, $this->user);
 

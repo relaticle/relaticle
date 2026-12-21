@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace App\Mcp\Tools;
 
 use App\Enums\CrmEntity;
+use App\Enums\CustomAttributeType;
 use App\Mcp\Tools\Concerns\ChecksTokenAbility;
 use App\Mcp\Tools\Concerns\HasReadOnlyToolAnnotations;
+use App\Models\CustomAttribute;
+use App\Models\CustomAttributeValue;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\CanonicalRecordUrl;
@@ -15,8 +18,11 @@ use App\Support\PhoneSearch;
 use App\Support\RichTextSearch;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\ResponseFactory;
@@ -27,7 +33,7 @@ use Laravel\Mcp\Server\Tool;
 
 #[Name('search')]
 #[Title('Search CRM')]
-#[Description('Find companies, people, opportunities, tasks and notes by name, email, phone, domain or text in a note or task. Use it first when the user names a record, such as "the Acme deal" or "Maria at Acme", to get its id, or asks what the CRM knows about someone. Returns canonical URLs that fetch opens and ChatGPT Company Knowledge can cite.')]
+#[Description('Find companies, people, opportunities, tasks and notes by name, email, phone, domain or text in a note or task. Use it first when the user names a record, such as "the Acme deal" or "Maria at Acme", to get its id, or asks what the CRM knows about someone. Each result carries the record id that the get tools take, a snippet of the text that matched, and a canonical URL that fetch opens and ChatGPT Company Knowledge can cite.')]
 final class SearchTool extends Tool
 {
     use ChecksTokenAbility;
@@ -42,6 +48,10 @@ final class SearchTool extends Tool
         'checkbox-list',
         'tags-input',
     ];
+
+    private const int SNIPPET_LENGTH = 140;
+
+    private const int SNIPPET_LEAD = 40;
 
     public function __construct(private readonly CanonicalRecordUrl $urls) {}
 
@@ -99,33 +109,23 @@ final class SearchTool extends Tool
             return Response::error('No workspace is bound to this token.');
         }
 
-        /** @var array<int, array{type: string, url: string, title: string, snippet: string}> $results */
+        /** @var array<int, array{type: string, id: string, url: string, title: string, snippet: string}> $results */
         $results = [];
 
         /** @var array<string, bool> $truncated */
         $truncated = [];
 
         foreach (CrmEntity::cases() as $entity) {
-            $modelClass = $entity->model();
             $field = $entity->titleColumn();
-            $table = $entity->table();
-            $entityType = $entity->value;
             $type = $entity->urlType();
-
-            $hits = $modelClass::query()
-                ->where('workspace_id', $workspace->getKey())
-                ->where(function (Builder $builder) use ($field, $query, $phonePattern, $workspace, $entityType, $table): void {
-                    $builder->where($field, 'ilike', "%{$query}%");
-                    $this->orMatchesCustomAttributes($builder, $entityType, $table, $query, $phonePattern, $workspace);
-                })
-                ->orderBy($field)
-                ->orderBy('id')
-                ->limit($limit + 1)
-                ->get();
+            $hits = $this->matches($entity, $query, $phonePattern, $workspace, $limit + 1);
 
             $truncated[$type] = $hits->count() > $limit;
+            $hits = $hits->take($limit);
+            $hits->reject(fn (Model $hit): bool => mb_stripos((string) $hit->getAttribute($field), $validated['query']) !== false)
+                ->load('customAttributeValues.customAttribute');
 
-            foreach ($hits->take($limit) as $hit) {
+            foreach ($hits as $hit) {
                 if ($user->cannot('view', $hit)) {
                     continue;
                 }
@@ -140,9 +140,10 @@ final class SearchTool extends Tool
 
                 $results[] = [
                     'type' => $type,
+                    'id' => (string) $hit->getKey(),
                     'url' => $url,
                     'title' => $title,
-                    'snippet' => mb_substr($title, 0, 140),
+                    'snippet' => $this->snippet($hit, $title, $validated['query']),
                 ];
             }
         }
@@ -152,6 +153,73 @@ final class SearchTool extends Tool
             'count' => count($results),
             'truncated' => $truncated,
         ]);
+    }
+
+    /**
+     * @return EloquentCollection<int, Model>
+     */
+    private function matches(CrmEntity $entity, string $query, ?string $phonePattern, Workspace $workspace, int $limit): EloquentCollection
+    {
+        $field = $entity->titleColumn();
+
+        return $entity->model()::query()
+            ->where('workspace_id', $workspace->getKey())
+            ->where(function (Builder $builder) use ($entity, $field, $query, $phonePattern, $workspace): void {
+                $builder->where($field, 'ilike', "%{$query}%");
+                $this->orMatchesCustomAttributes($builder, $entity->value, $entity->table(), $query, $phonePattern, $workspace);
+            })
+            ->orderBy($field)
+            ->orderBy('id')
+            ->limit($limit)
+            ->get();
+    }
+
+    private function snippet(Model $hit, string $title, string $query): string
+    {
+        if (! $hit->relationLoaded('customAttributeValues')) {
+            return mb_substr($title, 0, self::SNIPPET_LENGTH);
+        }
+
+        /** @var EloquentCollection<int, CustomAttributeValue> $values */
+        $values = $hit->getRelation('customAttributeValues');
+
+        foreach ($values as $value) {
+            $field = $value->customAttribute;
+
+            if (! $field instanceof CustomAttribute || $field->settings->encrypted || in_array($field->type, self::EXCLUDED_CUSTOM_ATTRIBUTE_TYPES, true)) {
+                continue;
+            }
+
+            $texts = $value->getValue();
+
+            foreach ($texts instanceof Collection ? $texts->all() : Arr::wrap($texts) as $text) {
+                if (is_string($text) && ($excerpt = $this->excerpt($field->type, $text, $query)) !== null) {
+                    return $excerpt;
+                }
+            }
+        }
+
+        return mb_substr($title, 0, self::SNIPPET_LENGTH);
+    }
+
+    private function excerpt(string $type, string $text, string $query): ?string
+    {
+        if ($type === CustomAttributeType::PHONE->value && PhoneSearch::matches($text, $query)) {
+            return $text;
+        }
+
+        $text = $type === CustomAttributeType::RICH_EDITOR->value ? RichTextSearch::plainText($text) : $text;
+        $position = mb_stripos($text, $query);
+
+        return $position === false ? null : mb_substr($text, $this->snippetStart($text, $position), self::SNIPPET_LENGTH);
+    }
+
+    private function snippetStart(string $text, int $position): int
+    {
+        $start = max(0, $position - self::SNIPPET_LEAD);
+        $space = $start === 0 ? false : mb_strpos(mb_substr($text, $start, $position - $start), ' ');
+
+        return $space === false ? $start : $start + $space + 1;
     }
 
     /**

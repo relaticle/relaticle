@@ -1,4 +1,4 @@
-**Effective date:** December 14, 2026
+**Effective date:** December 19, 2026
 
 This Privacy Policy explains how Relaticle ("we", "us", "our") collects, uses, and protects your personal data when you use our services.
 
@@ -35,7 +35,7 @@ We use your data to:
 - Send product updates to the email address on a verified account. You can unsubscribe from them at any time
 - Improve the service based on aggregated, anonymized usage patterns
 - Compare acquisition sources with activation and payment outcomes using limited first-party account data
-- Find the LinkedIn profiles of people we work with or who sign up, as described in section 3
+- Look up the people and companies we work with or who sign up, as described in section 3
 - Respond to support inquiries
 
 We do **not**:
@@ -52,7 +52,7 @@ The Cloud service uses the following third-party providers:
 - **Hosting infrastructure:** For application and database hosting
 - **Email delivery:** For transactional emails (password resets, invitations)
 - **Error monitoring:** For detecting and fixing bugs. An error report can include data from the request that failed
-- **AI providers:** For AI features you use, such as the assistant and email thread summaries. They receive only the content needed to answer that request.
+- **AI providers:** For AI features you use, such as the assistant, email thread summaries and AI autofill (currently enabled in Relaticle HQ only). They receive only the content needed to answer that request.
 - **Payments:** For Cloud plan billing. Card details go to the payment provider directly
 - **Analytics:** Fathom receives normalized page paths and intentional events. We omit query strings, raw referrer URLs, account identifiers, and CRM content
 - **Company logos:** Your browser loads a company's logo from Brandfetch's CDN, so Brandfetch receives the company domains shown on your screen. Our own logo service receives a company domain when it looks up a logo
@@ -62,15 +62,15 @@ The [Security page](/security#providers) names each provider and what it receive
 
 Relaticle does not sell CRM data. Relaticle does not use CRM data for advertising. Relaticle does not train AI models on CRM data.
 
-### LinkedIn searches in Relaticle HQ
+### Enrichment in Relaticle HQ
 
-Our staff can look up one person at a time in our internal workspace to identify who we are speaking with. We do not search customer workspaces. Staff must have a source for each detail outside synced email and calendars, such as a signup or a direct introduction.
+Enrichment runs only in our own internal workspace, Relaticle HQ. It is off in every customer workspace.
 
-When a staff member starts a search, Treg sends one email address to Descovo. If that finds no match, Treg may send the person's name and their employer's LinkedIn URL to HarvestAPI. HarvestAPI also receives possible profile URLs to check work history. We do not send messages, calendar events or notes.
+When a person or company is added to Relaticle HQ, including one created from synced email, Relaticle looks it up automatically through Treg. For a person, Treg sends their email address to GetLeads, and to Descovo if GetLeads finds no match. For a company, Treg sends its website domain to GetLeads, and to Crawl4AI if GetLeads finds no match. When a record already holds a LinkedIn URL, or when a lookup finds one, Treg sends that URL to HarvestAPI to read it. We also download the profile photo or company logo from LinkedIn (`media.licdn.com`) so we can store a local copy. We never send a name alone, messages, calendar events or notes.
 
-Our review expires after ten minutes. It can show names, roles, employers and profile URLs, including those of other people with similar names. We save only the selected URL on the person's record until we remove the link or permanently delete the record. Activity history may retain the link. Providers and connected clients may retain separate logs.
+A detail is saved only when it matches what we already hold, such as the person's name or employer. For people, we save the LinkedIn link, photo, name, job title, headline, location and employer. For companies, we save the LinkedIn link, logo, name, description, industry, size and location. A value our staff typed or cleared is never replaced. Matched records are refreshed every 6 months using their saved LinkedIn URL or domain.
 
-Email privacy@relaticle.com to object to searches, correct a match or request removal. We keep coded identifiers to prevent repeat searches after an opt-out.
+Email privacy@relaticle.com to object to enrichment, correct a detail or request removal. We keep coded identifiers to prevent repeat lookups after an opt-out.
 
 ## 4. Data Security
 
@@ -91,6 +91,7 @@ We protect your data with:
 - **Sign-up security records:** The IP address and browser used to create an account are kept for 90 days to prevent abuse. Only our administrators can see them
 - **Paused trial workspaces:** Deleted with their records after 60 days without a sign-in or a plan. We email the owner 14 days and 5 days before.
 - **Contact form submissions:** Retained for up to 12 months
+- **Enrichment in Relaticle HQ:** The provider profile behind an enriched record is deleted 12 months after its lookup. Saved details and photos stay on the record until someone removes them or the record is permanently deleted
 - **Server logs:** Retained for up to 90 days
 
 ## 6. Your Rights
@@ -180,6 +181,7 @@ You can connect a Google (Gmail and Google Calendar) or Microsoft account to a w
 - Send email you write in Relaticle from your own address. We send only when you click Send or schedule the message.
 - Accept or decline a meeting invitation when you choose to. This changes only your own response.
 - Summarize an email thread when you ask. The thread content goes to our AI provider to produce that summary. The summary is saved with the thread in your workspace.
+- In Relaticle HQ only, look up people and companies created from email participants, through the enrichment providers in section 3. We send their email address or company domain.
 
 We never change, label, or delete messages in your mailbox.
 

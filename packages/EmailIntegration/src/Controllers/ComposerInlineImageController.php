@@ -26,7 +26,7 @@ final readonly class ComposerInlineImageController
 
         abort_if($path === null, 404);
 
-        $disk = Storage::disk(EmailAttachment::DISK);
+        $disk = Storage::disk(EmailAttachment::disk());
         $mimeType = $disk->mimeType($path);
 
         return response($disk->get($path) ?? '', 200, [

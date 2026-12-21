@@ -28,6 +28,21 @@ const CONVERSATION_ID_PLACEHOLDER = '__CONVERSATION_ID__';
 // visual group (no repeated timestamp/avatar chrome, tighter spacing).
 const GROUPING_GAP_MINUTES = 3;
 
+// A plan row names a record an earlier step creates as ":name (step :step)", by locale template.
+let planLabelPattern = null;
+
+function planLabelMatch(template, text) {
+    planLabelPattern ??= new RegExp(`^${template.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(':name', '(?<name>.+)').replace(':step', '(?<step>\\d+)')}$`);
+
+    return text.match(planLabelPattern);
+}
+
+// Two custom attributes may share a label, so a display row is known by its code.
+const fieldKey = (field) => field.code ?? field.label;
+
+// Alpine reads a batch's shared rows once per row it draws, so they are worked out once per display and decision.
+const sharedFieldsCache = new WeakMap();
+
 // Send anchor: an anchored row stops this far below the transcript's top edge. The
 // previous turn's action row and spacing take 56px, leaving three 24px lines of its text.
 const ANCHOR_GAP_PX = 128;
@@ -342,12 +357,15 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
     },
 
     formatDaySeparator(iso) {
+        if (!iso) return null;
+        const parsed = new Date(iso);
+        if (Number.isNaN(parsed.getTime())) return null;
         const now = new Date();
         if (this.sameCalendarDay(iso, now)) return todayLabel;
         const yesterday = new Date(now);
         yesterday.setDate(yesterday.getDate() - 1);
         if (this.sameCalendarDay(iso, yesterday)) return yesterdayLabel;
-        return new Date(iso).toLocaleDateString(document.documentElement.lang || undefined, { month: 'long', day: 'numeric', year: 'numeric' });
+        return parsed.toLocaleDateString(document.documentElement.lang || undefined, { month: 'long', day: 'numeric', year: 'numeric' });
     },
 
     // Per-message render decorations, keyed by position in `messages`.
@@ -367,7 +385,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
             && this.minutesBetween(prev.created_at, msg.created_at) < GROUPING_GAP_MINUTES
             && !(Array.isArray(prev.pending_actions) && prev.pending_actions.length > 0);
 
-        const daySeparator = (prev && !this.sameCalendarDay(prev.created_at, msg.created_at))
+        const daySeparator = (prev && prev.created_at && msg.created_at && !this.sameCalendarDay(prev.created_at, msg.created_at))
             ? this.formatDaySeparator(msg.created_at)
             : null;
 
@@ -1216,7 +1234,7 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
     // per entry, and an update row paints the value it replaces alongside it.
     fieldCopyText(field) {
         const values = Array.isArray(field?.values) ? field.values : [];
-        const value = values.length > 0 && (field?.type === 'badges' || field?.type === 'link')
+        const value = values.length > 0
             ? values.join(', ')
             : String(field?.new ?? field?.value ?? '');
 
@@ -1258,11 +1276,12 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
             const button = document.createElement('button');
             button.type = 'button';
             button.dataset.codeCopy = '';
-            button.className = 'absolute end-1.5 top-1.5 inline-flex h-7 w-7 items-center justify-center rounded-md text-gray-400 transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-500';
+            button.className = 'chat-icon-button absolute end-1.5 top-1.5 bg-[var(--surface-subtle-bg)]/85 hover:bg-[var(--surface-control-hover-bg)] backdrop-blur-xs dark:bg-gray-950/85 dark:hover:bg-[var(--surface-control-hover-bg)]';
             this.showCodeCopyState(button, false);
             button.addEventListener('click', () => this.copyCode(pre, button));
 
-            pre.classList.add('relative', 'pe-10');
+            pre.classList.add('relative');
+            pre.querySelector('code')?.classList.add('pe-10');
             pre.append(button);
         });
     },
@@ -1488,8 +1507,11 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         return (action.itemResults && action.itemResults[index]) || null;
     },
 
+    // The server sends both forms of one plural key; the locale's rule picks, as trans_choice would.
     plural(forms, count) {
-        return (count === 1 ? forms.one : forms.other).replace(':count', () => String(count));
+        const one = new Intl.PluralRules(document.documentElement.lang || undefined).select(count) === 'one';
+
+        return (one ? forms.one : forms.other).replace(':count', () => String(count));
     },
 
     outcomeIcon(key) {
@@ -1546,15 +1568,16 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         return !!field?.code && Array.isArray(excluded) && excluded.includes(field.code);
     },
 
-    // "(Name left out)": the fields the user unchecked, named the way the card
-    // showed them.
+    // "ICP left out": the fields the user unchecked, named the way the card showed them.
     leftOutNote(excluded, fields) {
         const labels = (Array.isArray(fields) ? fields : []).filter((f) => this.isExcluded(excluded, f)).map((f) => f.label);
         if (labels.length === 0) return '';
 
-        const list = new Intl.ListFormat(document.documentElement.lang || undefined, { style: 'long', type: 'conjunction' }).format(labels);
+        return this.proposalTexts.leftOut.replace(':items', () => this.listFormat(labels));
+    },
 
-        return this.proposalTexts.leftOut.replace(':fields', () => list);
+    listFormat(items) {
+        return new Intl.ListFormat(document.documentElement.lang || undefined, { style: 'long', type: 'conjunction' }).format(items);
     },
 
     // Folds the server's receipt facts for a plan into the actions on screen,
@@ -1587,19 +1610,48 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         return !this.receiptApplied(group) && group.actions.every((a) => a.status !== 'pending');
     },
 
+    // A plan says once what happened to its steps; a single step says it on its own line.
     receiptHead(group) {
+        if (group.actions.length < 2) return '';
+
+        if (!this.receiptApplied(group)) {
+            if (!this.receiptSettled(group)) return '';
+
+            const records = group.actions.reduce((sum, a) => sum + Math.max(1, this.batchItems(a).length), 0);
+
+            return [this.outcomeVerb(this.settledOutcome(group)), this.plural(this.proposalTexts.changes, records), this.relativeWhen(this.lastResolvedAt(group.actions))].join(' · ');
+        }
+
         const approved = group.actions.filter((a) => a.status === 'approved');
         const written = approved.reduce((sum, a) => sum + this.writtenCount(a), 0);
-        const resolvedAt = approved.map((a) => a.resolved_at).filter(Boolean).sort().at(-1);
 
-        return this.plural(this.proposalTexts.head, written).replace(':when', () => this.relativeWhen(resolvedAt));
+        return this.plural(this.proposalTexts.head, written).replace(':when', () => this.relativeWhen(this.lastResolvedAt(approved)));
+    },
+
+    waitingNote(group) {
+        const waiting = group.actions.filter((a) => a.status === 'pending' && !this.hasItemResults(a)).length;
+
+        return waiting > 0 ? this.plural(this.proposalTexts.waiting, waiting) : '';
+    },
+
+    lastResolvedAt(actions) {
+        return actions.map((a) => a.resolved_at).filter(Boolean).sort().at(-1);
+    },
+
+    // The time a one-step receipt ends its line with; a plan's head carries it instead.
+    lineWhen(group, action) {
+        return group.actions.length > 1 ? '' : this.relativeWhen(action.resolved_at);
+    },
+
+    outcomeVerb(key) {
+        return this.proposalTexts.outcomes[key]?.verb ?? '';
     },
 
     relativeWhen(iso) {
         const seconds = iso ? Math.round((Date.parse(iso) - Date.now()) / 1000) : 0;
         if (!iso || Number.isNaN(seconds) || seconds > -60) return this.proposalTexts.justNow;
 
-        const units = [['day', 86400], ['hour', 3600], ['minute', 60]];
+        const units = [['year', 31536000], ['month', 2592000], ['week', 604800], ['day', 86400], ['hour', 3600], ['minute', 60]];
         const [unit, size] = units.find(([, length]) => -seconds >= length);
         const locale = document.documentElement.lang || undefined;
 
@@ -1610,13 +1662,6 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
     // it the same one.
     settledOutcome(group) {
         return group.actions.map((a) => a.outcome).find(Boolean) ?? null;
-    },
-
-    settledSummary(group) {
-        if (group.actions.length === 1) return group.actions[0].display?.summary ?? '';
-
-        const records = group.actions.reduce((sum, a) => sum + Math.max(1, this.batchItems(a).length), 0);
-        return this.plural(this.proposalTexts.changes, records);
     },
 
     latestDecidedGroupKey() {
@@ -1632,7 +1677,8 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
     },
 
     canProposeAgain(group) {
-        return !!this.proposalTexts.outcomes[this.settledOutcome(group)]?.again
+        return this.receiptSettled(group)
+            && !!this.proposalTexts.outcomes[this.settledOutcome(group)]?.again
             && !this.hasPendingProposal
             && !this.isStreaming
             && this.latestDecidedGroupKey() === group.key;
@@ -1643,80 +1689,81 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         this.sendNextStep({ prompt: this.proposalTexts.proposeAgainPrompt.replace(':summary', () => summary) });
     },
 
-    // The lines a decided step prints in its receipt. A line is data (outcome
-    // key, verb, chip, label, meta) so the template carries no per-outcome
-    // branching.
-    receiptLines(action) {
+    // Normalized receipt line data (outcome, verb, chip, label, meta) so the template
+    // carries no per-outcome branching.
+    receiptLines(action, group = null) {
         if (action.status === 'pending') return [];
+        const inPlan = !!group && group.actions.length > 1;
+        const items = this.batchItems(action);
 
-        if (action.status !== 'approved') {
-            return [this.offLine(`${action.pending_action_id}:step`, action.outcome, this.proposalRecordLabel(action) || action.display?.summary || '', action)];
+        return [action.status === 'approved' && items.length > 0 ? this.batchLine(action, items) : this.stepLine(action, items, inPlan, inPlan && this.receiptSettled(group))];
+    },
+
+    recordName(action) {
+        const target = this.proposalTexts.receipts[action.entity_type]?.target;
+
+        return (target ? this.fieldValue(action.display?.fields, target) : '') || this.proposalRecordLabel(action) || '';
+    },
+
+    // One step, written or undone. A plan undone as a whole says its outcome once in the head, so its lines name only what each step held.
+    stepLine(action, items, inPlan, headSaysOutcome) {
+        const applied = action.status === 'approved';
+        const outcome = applied ? 'applied' : (action.outcome ?? this.proposalTexts.localOutcomes[action.status] ?? 'discarded');
+        const receipt = this.proposalTexts.receipts[action.entity_type] ?? {};
+        const fields = Array.isArray(action.display?.fields) ? action.display.fields : [];
+        const name = this.recordName(action);
+        const type = this.recordType(action);
+        const deleted = action.operation === 'delete';
+        const url = applied && !deleted ? action.record?.url : null;
+        const asChip = items.length === 0 && !!name && !!window.ChatModules.recordChipIcon(type) && (!applied || deleted || !!url);
+        const summary = action.display?.summary ?? '';
+        let label = '';
+
+        if (items.length > 0) {
+            const noun = receipt.plural ? this.plural(receipt.plural, items.length) : '';
+            label = noun ? `${items.length} ${noun}` : summary;
+        } else if (name && !asChip) {
+            label = applied && !deleted ? name : [receipt.noun, name].filter(Boolean).join(' ');
+        } else if (!name) {
+            label = applied && deleted && action.entity_type === 'sample_data' && receipt.noun ? receipt.noun : summary;
         }
 
-        const items = this.batchItems(action);
-        if (items.length === 0) return [this.appliedLine(action)];
-
-        return [
-            this.batchLine(action, items),
-            ...items.flatMap((item, index) => this.isSkipped(action, index)
-                ? [this.offLine(`${action.pending_action_id}:${index}`, action.itemResults[index].outcome, this.proposalItemLabel(item, action) || item.summary || '', null)]
-                : []),
-        ];
-    },
-
-    offLine(key, outcome, label, action) {
-        const leads = !!this.proposalTexts.outcomes[outcome]?.leads;
-        const receipt = this.proposalTexts.receipts[action?.entity_type] ?? {};
-        const text = leads && action ? (this.fieldValue(action.display?.fields, receipt.titleLabels, receipt.titleKey) || label) : label;
-
-        return {
-            key,
-            outcome,
-            struck: true,
-            expandable: false,
-            verb: leads ? `${this.outcomeLabel(outcome)}:` : '',
-            chip: null,
-            label: text,
-            meta: leads ? '' : `· ${this.outcomeLabel(outcome)}`,
-        };
-    },
-
-    appliedLine(action) {
-        const receipt = this.proposalTexts.receipts[action.entity_type] ?? {};
-        const fields = action.display?.fields;
-        const record = action.record?.url ? action.record : null;
-        const target = receipt.target ? this.fieldValue(fields, receipt.target) : '';
-        const label = target || record?.label || this.proposalRecordLabel(action) || this.fieldValue(fields, receipt.titleLabels, receipt.titleKey) || action.display?.summary || '';
-        const showChip = !!record && !!label && !!window.ChatModules.recordChipIcon(this.recordType(action));
-        const kept = (Array.isArray(fields) ? fields : []).filter((f) => !this.isExcluded(action.excluded, f));
-        const meta = [
-            receipt.target
-                ? this.fieldValue(fields, receipt.titleLabels, receipt.titleKey)
-                : (action.operation === 'update' ? (action.display?.changes || kept.map((f) => f.label).join(', ')) : ''),
-            this.leftOutNote(action.excluded, fields),
-        ].filter(Boolean).join(' ');
+        const kept = applied ? fields.filter((f) => !this.isExcluded(action.excluded, f)) : fields;
+        const sharedChange = items.length > 0 && action.operation === 'update' ? this.changeSummary(this.sharedDetailFields(action).map((entry) => entry.field), action) : '';
+        const inline = inPlan ? '' : this.inlineValue(action);
+        const metaFor = (compact) => [
+            items.length > 0 ? sharedChange || this.namesMeta(items.map((item) => this.itemName(item, action))) : '',
+            items.length === 0 && receipt.target ? this.fieldValue(fields, receipt.titleLabels, receipt.titleKey) : '',
+            items.length === 0 && action.operation === 'update' ? this.changeSummary(this.detailFields(kept, action), action, compact) : '',
+            inline,
+            applied ? this.leftOutNote(action.excluded, fields) : '',
+            !applied && deleted && (name || items.length > 0) ? this.proposalTexts.deletion : '',
+        ].filter(Boolean).join(' · ');
 
         return {
             key: `${action.pending_action_id}:step`,
-            outcome: 'applied',
-            struck: false,
-            expandable: true,
-            verb: receipt.verbs?.[action.operation] ?? '',
-            chip: showChip ? { label, url: record.url, type: this.recordType(action) } : null,
-            label: showChip ? '' : label,
-            meta: meta ? `· ${meta}` : '',
+            outcome,
+            muted: !applied,
+            expandable: !inline && this.hasDetails(action),
+            verb: applied ? (receipt.verbs?.[action.operation] ?? '') : (headSaysOutcome ? '' : this.outcomeVerb(outcome)),
+            fixed: items.length > 0,
+            chip: asChip ? { label: name, url, type } : null,
+            label,
+            meta: metaFor(false),
+            metaCompact: metaFor(true),
         };
     },
 
     batchLine(action, items) {
         const receipt = this.proposalTexts.receipts[action.entity_type] ?? {};
-        const operation = action.operation;
+        const moved = action.operation === 'update' && !!action.moved_to;
         const done = items.filter((_, index) => !this.isSkipped(action, index));
-        let text = this.plural(receipt.batch?.[operation] ?? { one: ':count', other: ':count' }, done.length);
-
-        if (operation === 'update' && action.moved_to) {
-            text = this.plural(receipt.moved, done.length).replace(':value', () => action.moved_to);
-        }
+        const names = done.map((item) => this.itemName(item, action));
+        const leftOutNames = items.filter((_, index) => this.isSkipped(action, index)).map((item) => this.itemName(item, action));
+        const forms = moved ? receipt.moved : (receipt.batch?.[action.operation] ?? { one: ':count', other: ':count' });
+        const label = (leftOutNames.length > 0
+            ? forms.other.replace(':count', () => this.proposalTexts.partOf.replace(':done', done.length).replace(':total', items.length))
+            : this.plural(forms, done.length)).replace(':value', () => action.moved_to);
 
         const groups = new Map();
         done.forEach((item) => {
@@ -1724,22 +1771,171 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
             if (group) groups.set(group, (groups.get(group) ?? 0) + 1);
         });
 
-        const names = operation === 'delete'
-            ? done.map((item) => this.proposalItemLabel(item, action) || item.summary).filter(Boolean).join(', ')
-            : (groups.size > 0
-                ? [...groups].map(([group, count]) => this.proposalTexts.groupCount.replace(':count', count).replace(':group', () => group)).join(', ')
-                : (action.moved_total ?? ''));
+        const groupNames = groups.size === 1 && [...groups.values()][0] === done.length
+            ? this.proposalTexts.groupCount.replace(':count', () => this.namesMeta(names)).replace(':group', () => [...groups.keys()][0])
+            : [...groups].map(([group, count]) => this.proposalTexts.groupCount.replace(':count', count).replace(':group', () => group)).join(', ');
+        const sharedChange = action.operation === 'update' ? this.changeSummary(this.sharedDetailFields(action).map((entry) => entry.field), action) : '';
+        const summary = moved ? (action.moved_total ?? '') : (groupNames || sharedChange);
 
         return {
             key: `${action.pending_action_id}:step`,
             outcome: 'applied',
-            struck: false,
-            expandable: true,
+            muted: false,
+            expandable: this.hasDetails(action),
             verb: '',
+            fixed: true,
             chip: null,
-            label: text,
-            meta: names ? `· ${names}` : '',
+            label,
+            // A left-out row is named first, so truncation never leaves it reading as written; a move, a group or a shared change still follows.
+            meta: [
+                leftOutNames.length > 0 ? this.proposalTexts.leftOutRecords.replace(':items', () => this.namesMeta(leftOutNames)) : '',
+                summary || (moved || leftOutNames.length > 0 ? '' : this.namesMeta(names)),
+            ].filter(Boolean).join(' · '),
         };
+    },
+
+
+    namesMeta(names) {
+        return this.truncateList(names.filter(Boolean), 2).join(', ');
+    },
+
+    // A list longer than max keeps its first two and says how many more, so the line never wraps.
+    truncateList(items, max) {
+        return items.length <= max ? items : [...items.slice(0, 2), this.proposalTexts.more.replace(':count', items.length - 2)];
+    },
+
+    // "Priority → High" for one change; the field names for several.
+    // Compact drops the old value, for a phone where the line would otherwise truncate the new one away.
+    changeSummary(fields, action, compact = false) {
+        const changed = (fields || []).filter((f) => f.label && !f.group);
+        if (changed.length === 0) return '';
+
+        if (changed.length === 1) {
+            const field = changed[0];
+            const value = this.fieldValues(field, action).join(', ');
+            if (value === '') return this.proposalTexts.cleared.replace(':field', () => field.label);
+
+            const old = this.oldValue(field, action);
+
+            return [field.label, old && (compact ? '→' : `${old} →`), value].filter(Boolean).join(' ');
+        }
+
+        const labels = changed.map((f) => f.label);
+
+        return labels.length > 3 ? this.truncateList(labels, 3).join(', ') : this.listFormat(labels);
+    },
+
+    // A value that named a record an earlier plan step would create reads as that record's name once it exists.
+    // Only a step of the same plan counts, so a record whose own name ends in "(step 2)" keeps it.
+    displayValue(value, action) {
+        const text = String(value ?? '');
+        const steps = this.planStepCount(action);
+        if (steps === 0 || !text || !this.proposalTexts.planLabel) return text;
+
+        return text.split(', ').map((part) => {
+            const match = planLabelMatch(this.proposalTexts.planLabel, part);
+
+            return match && Number(match.groups.step) <= steps ? match.groups.name : part;
+        }).join(', ');
+    },
+
+    planStepCount(action) {
+        if (!action?.turn_id) return 0;
+
+        const actions = this.messages.find((m) => m.pending_actions?.includes(action))?.pending_actions ?? [];
+
+        return actions.filter((a) => a.turn_id === action.turn_id).length;
+    },
+
+    // The rows an opened receipt shows: what the line does not already say, and never an empty or "(none)" value
+    // except on an update, where "(none)" means a value was cleared.
+    detailFields(fields, action, name = null) {
+        const titleLabels = this.proposalTexts.receipts[action.entity_type]?.titleLabels ?? [];
+        const recordName = name ?? this.recordName(action);
+        const isUpdate = action.operation === 'update';
+
+        return (Array.isArray(fields) ? fields : []).filter((field) => {
+            if (titleLabels.includes(field.label) && !(isUpdate && this.oldValue(field, action))) return false;
+            if (!field.code && !this.oldValue(field, action) && String(field.value ?? '') === recordName) return false;
+
+            return this.fieldValues(field, action).length > 0 || (isUpdate && !!this.oldValue(field, action));
+        });
+    },
+
+    // Inline one short built-in value on a single-record create; attribute values stay
+    // behind the chevron because a bare date or amount needs its label.
+    inlineValue(action) {
+        if (action.operation !== 'create' || this.batchItems(action).length > 0) return '';
+
+        const rows = this.detailFields(action.display?.fields, action);
+        if (rows.length !== 1 || rows[0].code || rows[0].type === 'link' || this.isExcluded(action.excluded, rows[0])) return '';
+
+        const text = this.fieldValues(rows[0], action).join(', ');
+
+        return text.length > 0 && text.length <= 40 && !text.includes('\n') ? text : '';
+    },
+
+    // Shared rows opened above a batch, minus the stage a move already names on its line.
+    shownSharedFields(action) {
+        return this.sharedDetailFields(action)
+            .map((entry) => entry.field)
+            .filter((field) => (this.oldValue(field, action) || this.fieldValues(field, action).length > 0) && !(action.moved_to && this.fieldValues(field, action).join(', ') === action.moved_to));
+    },
+
+    hasDetails(action) {
+        const items = this.batchItems(action);
+
+        if (items.length > 0) {
+            const ownRows = items.some((item) => this.itemDetailFields(item, action).length > 0);
+            const links = items.some((_, index) => this.itemResult(action, index)?.record?.url);
+            const skipped = items.some((_, index) => this.isSkipped(action, index));
+
+            return ownRows || links || skipped || this.shownSharedFields(action).length > 0 || items.length > 2;
+        }
+
+        const rows = this.detailFields(action.display?.fields, action);
+
+        return action.operation === 'update' ? rows.length > 1 : rows.length > 0;
+    },
+
+    // Like the pending card: on a create an icon stands in for its label when no other value
+    // shown beside it draws the same icon. A row the server marks keeps_label always keeps it.
+    showsFieldLabel(field, action, item = null) {
+        if (field.icon && action.operation !== 'update') return false;
+        if (action.operation === 'update' || field.keeps_label || !window.ATTRIBUTE_ICONS?.[field.attribute_icon]) return true;
+
+        return this.labelArea(action, item).filter((f) => f.attribute_icon === field.attribute_icon).length > 1;
+    },
+
+    // What a reader sees beside a row: a step's rows, or a batch's shared rows with the record's own (every record's, for a shared row).
+    labelArea(action, item) {
+        const items = this.batchItems(action);
+        if (items.length === 0) return this.detailFields(action.display?.fields, action);
+
+        return [...this.shownSharedFields(action), ...(item ? [item] : items).flatMap((other) => this.itemDetailFields(other, action))];
+    },
+
+    // The pending card's rule: plain text over 48 characters or across lines gets its own row, clamped to two lines.
+    isLongValue(field) {
+        const text = String(field.new ?? field.value ?? '');
+        const hasValues = Array.isArray(field.values) && field.values.length > 0;
+
+        return !hasValues && !['boolean', 'link', 'badges'].includes(field.type) && !this.isBlank(text) && ([...text].length > 48 || text.includes('\n'));
+    },
+
+    fieldValues(field, action) {
+        if (Array.isArray(field.values) && field.values.length > 0) return field.values.map((value) => this.displayValue(value, action));
+
+        return this.isBlank(field.new ?? field.value) ? [] : [this.displayValue(field.new ?? field.value, action)];
+    },
+
+    oldValue(field, action) {
+        return this.isBlank(field.old) ? '' : this.displayValue(field.old, action);
+    },
+
+    // A relation row says "(none)" for no record, which reads as a value nobody set.
+    isBlank(value) {
+        return value === null || value === undefined || ['', this.proposalTexts.none, '(none)'].includes(String(value));
     },
 
     // Whether any item of a batch has been decided. Read by the card's
@@ -1798,32 +1994,55 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         return !!url && this.sharedRecordLinks(action).some((link) => link.url === url);
     },
 
-    // When every record of a batch ended the same way the line's verb already says so, so each repeats it only when they differ.
-    showsItemOutcomes(action) {
-        const outcomes = (action.display?.items || []).map((item, index) => {
-            const result = this.itemResult(action, index);
+    // Like the pending card: a value every record of a batch shares is said once above the records.
+    // A batch update that sets one new value over different old ones shares the new value only.
+    sharedDetailFields(action) {
+        const cached = sharedFieldsCache.get(action);
+        if (cached?.display === action.display && cached.itemResults === action.itemResults) return cached.shared;
 
-            return result ? `${result.status}:${result.outcome ?? ''}` : '';
-        });
+        const items = this.batchItems(action);
+        if (!['create', 'update'].includes(action.operation) || items.length < 2) return [];
 
-        return new Set(outcomes).size > 1;
-    },
+        const shownAs = (field) => JSON.stringify([field.old ?? null, field.new ?? field.value ?? null, field.values ?? null]);
+        const rows = items.map((item) => this.detailFields(item.fields, action, this.itemName(item, action)));
+        const excludedAnywhere = (field) => items.some((item, index) => this.isExcluded(this.itemResult(action, index)?.excluded, field));
+        const shared = [];
 
-    // A created item's header already shows its name. An update keeps the row, which holds a rename.
-    itemDetailFields(item, action) {
-        if (action.operation === 'update' || !window.ChatModules.recordChipIcon(this.recordType(action, item)) || !this.proposalItemLabel(item, action)) {
-            return item.fields || [];
+        for (const candidate of rows[0]) {
+            if (candidate.group || excludedAnywhere(candidate)) continue;
+
+            const matches = (test) => rows.every((fields) => fields.some((field) => fieldKey(field) === fieldKey(candidate) && test(field)));
+            const newValue = String(candidate.new ?? '');
+
+            if (matches((field) => shownAs(field) === shownAs(candidate))) {
+                shared.push({ field: candidate, newOnly: false });
+            } else if (action.operation === 'update' && matches((field) => String(field.new ?? '') === newValue && (newValue !== '' || !!this.oldValue(field, action)))) {
+                const { old, ...rest } = candidate;
+                shared.push({ field: rest, newOnly: true });
+            }
         }
 
-        const titleLabels = this.proposalTexts.receipts[action.entity_type]?.titleLabels ?? [];
+        sharedFieldsCache.set(action, { display: action.display, itemResults: action.itemResults, shared });
 
-        return (item.fields || []).filter((field) => !titleLabels.includes(field.label));
+        return shared;
+    },
+
+    // One record's own rows under its name: what the batch does not already say above it.
+    itemDetailFields(item, action) {
+        const shared = new Map(this.sharedDetailFields(action).map((entry) => [fieldKey(entry.field), entry.newOnly]));
+        const groups = new Set(this.batchItems(action).map((other) => (other.fields || []).find((f) => f.group)?.group));
+
+        return this.detailFields(item.fields, action, this.itemName(item, action))
+            .filter((field) => !(shared.has(fieldKey(field)) && !shared.get(fieldKey(field))))
+            .filter((field) => !(field.group && groups.size === 1))
+            .map((field) => { const { new: _new, values: _values, ...rest } = field; return shared.get(fieldKey(field)) ? rest : field; })
+            .filter((field) => this.oldValue(field, action) !== '' || this.fieldValues(field, action).length > 0);
     },
 
     // A batch item's display title holds the operation ("Create Task"), so the
     // record name is the value of its title row.
-    proposalItemLabel(item, action) {
-        return item?.name || this.proposalTitleValue(action?.entity_type, item?.fields);
+    itemName(item, action) {
+        return item?.name || this.proposalTitleValue(action?.entity_type, item?.fields) || item?.summary || '';
     },
 
     proposalTitleValue(entityType, fields) {

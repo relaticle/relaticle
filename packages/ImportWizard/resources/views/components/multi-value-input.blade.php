@@ -249,7 +249,7 @@
             x-transition:leave-end="opacity-0 scale-95"
             role="dialog"
             aria-label="{{ __('Manage values') }}"
-            class="fixed z-[9999] min-w-[240px] rounded-lg bg-white shadow-lg ring-1 ring-gray-200 dark:bg-gray-900 dark:ring-gray-700 overflow-hidden"
+            class="fixed z-[9999] min-w-[240px] rounded-menu popover-surface overflow-hidden"
             :style="{ width: $refs.trigger?.offsetWidth + 'px' }"
         >
             {{-- Existing Values List --}}

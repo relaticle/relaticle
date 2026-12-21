@@ -444,7 +444,7 @@
                             x-transition:enter-start="opacity-0"
                             x-transition:leave-end="opacity-0"
                             x-ref="countryPanelSingle"
-                            class="absolute z-50 w-64 rounded-menu bg-white shadow-lg ring-1 ring-gray-950/5 transition dark:bg-gray-900 dark:ring-white/10"
+                            class="absolute z-50 w-64 rounded-menu popover-surface transition"
                         >
                             <div class="border-b border-gray-100 dark:border-gray-800">
                                 <div class="relative">
@@ -582,7 +582,7 @@
                         :id="$id('panel')"
                         role="dialog"
                         aria-label="{{ __('custom-attributes::custom-attributes.phone.edit_phone_numbers') }}"
-                        class="absolute z-50 w-full rounded-menu bg-white shadow-lg ring-1 ring-gray-950/5 transition dark:bg-gray-900 dark:ring-white/10"
+                        class="absolute z-50 w-full rounded-menu popover-surface transition"
                     >
                         <div wire:ignore>
                             <div
@@ -685,7 +685,7 @@
                                         x-transition:enter-start="opacity-0"
                                         x-transition:leave-end="opacity-0"
                                         x-ref="countryPanelNew"
-                                        class="absolute z-50 w-64 rounded-menu bg-white shadow-lg ring-1 ring-gray-950/5 transition dark:bg-gray-900 dark:ring-white/10"
+                                        class="absolute z-50 w-64 rounded-menu popover-surface transition"
                                     >
                                         <div class="border-b border-gray-100 dark:border-gray-800">
                                             <div class="relative">

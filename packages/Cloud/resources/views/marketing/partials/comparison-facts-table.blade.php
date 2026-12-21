@@ -12,7 +12,9 @@
 
     $formatContributors = function (array $facts): string {
         if (! is_int($facts['contributors'])) {
-            return __('Not applicable: closed-source, no public repository');
+            return isset($facts['source_urls']['repository'])
+                ? __('Count not verified')
+                : __('Not applicable: closed-source, no public repository');
         }
 
         return __(':count contributors (as of :date)', [
@@ -22,20 +24,20 @@
     };
 
     $rows = [
-        [__('License'), $relaticle['license'], $competitor['license']],
-        [__('Pricing model'), $relaticle['pricing'], $competitor['pricing']],
-        [__('GitHub stars'), $formatStars($relaticle), $formatStars($competitor)],
-        [__('Contributors'), $formatContributors($relaticle), $formatContributors($competitor)],
-        [__('Tech stack'), $relaticle['stack'], $competitor['stack']],
-        [__('AI & MCP capabilities'), $relaticle['ai'], $competitor['ai']],
-        [__('Self-hosting & deployment'), $relaticle['self_host'], $competitor['self_host']],
-        [__('Extensibility'), $relaticle['extensibility'], $competitor['extensibility']],
+        'license' => [__('License'), $relaticle['license'], $competitor['license']],
+        'pricing' => [__('Pricing model'), $relaticle['pricing'], $competitor['pricing']],
+        'stars' => [__('GitHub stars'), $formatStars($relaticle), $formatStars($competitor)],
+        'contributors' => [__('Contributors'), $formatContributors($relaticle), $formatContributors($competitor)],
+        'stack' => [__('Tech stack'), $relaticle['stack'], $competitor['stack']],
+        'ai' => [__('AI & MCP capabilities'), $relaticle['ai'], $competitor['ai']],
+        'self_host' => [__('Self-hosting & deployment'), $relaticle['self_host'], $competitor['self_host']],
+        'extensibility' => [__('Extensibility'), $relaticle['extensibility'], $competitor['extensibility']],
     ];
 @endphp
 
 <div class="bg-rail grid gap-px">
-    @foreach ($rows as [$label, $relaticleValue, $competitorValue])
-        <div class="bg-rail grid grid-cols-1 gap-px md:grid-cols-12">
+    @foreach ($rows as $fact => [$label, $relaticleValue, $competitorValue])
+        <div data-fact="{{ $fact }}" class="bg-rail grid grid-cols-1 gap-px md:grid-cols-12">
             <p class="bg-surface px-6 py-5 text-sm font-medium text-gray-950 md:col-span-3 md:px-10 dark:text-white">{{ $label }}</p>
             <p class="bg-surface px-6 py-5 md:col-span-5 md:px-8">
                 <span class="type-label mb-1 block text-gray-500 dark:text-gray-400">{{ $relaticle['name'] }}:</span>

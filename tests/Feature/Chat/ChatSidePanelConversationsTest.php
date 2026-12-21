@@ -5,8 +5,10 @@ declare(strict_types=1);
 use App\Models\User;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 use Relaticle\Chat\Livewire\App\Chat\ChatSidePanel;
+use Relaticle\Chat\Livewire\Chat\ChatInterface;
 
 mutates(ChatSidePanel::class);
 
@@ -28,6 +30,20 @@ function sidePanelConversation(User $user, string $id, string $title): void
         'updated_at' => now(),
     ]);
 }
+
+it('mounts the chat interface on the first open and keeps it mounted after a close', function (): void {
+    Livewire::test(ChatSidePanel::class)
+        ->assertDontSeeLivewire(ChatInterface::class)
+        ->set('isOpen', true)
+        ->assertSeeLivewire(ChatInterface::class)
+        ->set('isOpen', false)
+        ->assertSet('chatMounted', true);
+});
+
+it('refuses a client attempt to tamper with chatMounted', function (): void {
+    Livewire::test(ChatSidePanel::class)
+        ->set('chatMounted', true);
+})->throws(CannotUpdateLockedPropertyException::class);
 
 it('loads a conversation picked from the history dropdown', function (): void {
     sidePanelConversation($this->user, 'csp-open', 'Pipeline review');

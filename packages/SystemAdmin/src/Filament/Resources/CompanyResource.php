@@ -71,7 +71,8 @@ final class CompanyResource extends Resource
                     ->relationship('accountOwner', 'name')
                     ->searchable(),
                 Select::make('creation_source')
-                    ->options(CreationSource::class)
+                    ->options(CreationSource::recordOptions())
+                    ->enum(CreationSource::class)
                     ->default(CreationSource::WEB),
             ]);
     }
@@ -126,7 +127,7 @@ final class CompanyResource extends Resource
                     ->preload(),
                 SelectFilter::make('creation_source')
                     ->label('Source')
-                    ->options(CreationSource::class)
+                    ->options(CreationSource::recordOptions())
                     ->multiple(),
             ])
             ->recordActions([

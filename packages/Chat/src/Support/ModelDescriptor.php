@@ -97,6 +97,11 @@ final readonly class ModelDescriptor
         return ! $plan instanceof Plan || $plan->rank() >= $this->minPlan->rank();
     }
 
+    public static function isSelfHostedProvider(?string $provider): bool
+    {
+        return in_array($provider, ['ollama', 'selfhosted'], true);
+    }
+
     /**
      * Label shown in the picker. Self-hosted models surface their configured
      * model tag (e.g. "qwen3:8b") so operators recognise their own model; cloud

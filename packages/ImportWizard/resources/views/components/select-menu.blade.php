@@ -434,7 +434,7 @@
         x-transition:enter-start="opacity-0 scale-95"
         x-transition:enter-end="opacity-100 scale-100"
         x-ref="panel"
-        class="absolute z-50 w-full min-w-[200px] rounded-lg bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 shadow-lg ring-1 ring-black/5 dark:ring-white/5 overflow-hidden"
+        class="absolute z-50 w-full min-w-[200px] rounded-menu popover-surface overflow-hidden"
     >
         @if ($searchable)
             <div class="relative border-b border-gray-200 dark:border-gray-700">

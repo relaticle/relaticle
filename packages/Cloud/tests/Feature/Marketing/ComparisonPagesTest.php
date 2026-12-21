@@ -42,6 +42,25 @@ it('renders each declared comparison page with a facts table and dates', functio
         ->and(Str::contains($html, $verified))->toBeTrue("{$url} must date its facts");
 })->with(comparisonPages());
 
+it('never gives a vendor with a public repository the contributors answer of a vendor without one', function (): void {
+    $facts = CompetitorFacts::all();
+    $answers = ['public' => [], 'closed' => []];
+
+    foreach (comparisonPages() as [$url, $slug]) {
+        $row = (new Crawler($this->get($url)->assertOk()->getContent()))->filter('[data-fact="contributors"]');
+
+        if ($row->count() === 0) {
+            continue;
+        }
+
+        $answers[isset($facts[$slug]['source_urls']['repository']) ? 'public' : 'closed'][] = $row->filter('p')->last()->filter('span')->last()->text();
+    }
+
+    expect($answers['public'])->not->toBeEmpty()
+        ->and($answers['closed'])->not->toBeEmpty()
+        ->and(array_values(array_intersect($answers['public'], $answers['closed'])))->toBe([]);
+});
+
 it('404s for undeclared competitors', function (): void {
     $this->get('/compare/relaticle-vs-salesforce')->assertNotFound();
 });

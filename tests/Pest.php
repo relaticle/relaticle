@@ -157,12 +157,12 @@ function livewire(string $component, array $params = []): Testable
  */
 function openList(string $page): Testable
 {
-    return Livewire::withQueryParams(['view' => SavedView::BUILT_IN_LIST_LINK])->test($page);
+    return Livewire::withQueryParams(['view' => SavedView::BUILT_IN_LIST_LINK])->test($page)->loadTable();
 }
 
 function openCards(): Testable
 {
-    return Livewire::withQueryParams(['view' => 'cards'])->test(NotesCards::class);
+    return Livewire::withQueryParams(['view' => 'cards'])->test(NotesCards::class)->loadTable();
 }
 
 function openOpportunitiesOnTheList(User $user, Workspace $workspace): void

@@ -119,6 +119,10 @@ final readonly class CustomAttributeFilter implements Filter
                 continue;
             }
 
+            if ($operator === '$in' && $field->type === CustomAttributeType::TEXT->value) {
+                Operand::refuseCommaString($operand, "{$fieldCode}.{$operator}", "{$fieldCode} {$operator}");
+            }
+
             $operand = $this->recordIds($field, $operator, $this->normalizeOperand($fieldCode, $operator, $operand, $supportedOperators[$operator], $entry !== null));
             $operand = $this->resolveOptions($fieldCode, $operator, $entry, $operand);
             $operand = $this->spellings($field, $operator, $operand);

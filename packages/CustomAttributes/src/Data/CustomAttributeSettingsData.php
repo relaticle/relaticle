@@ -11,6 +11,8 @@ use Spatie\LaravelData\Mappers\SnakeCaseMapper;
 #[MapName(SnakeCaseMapper::class)]
 final class CustomAttributeSettingsData extends Data
 {
+    public const int MAX_DESCRIPTION = 500;
+
     public function __construct(
         public bool $visible_in_list = true,
         public bool $list_toggleable_hidden = false,
@@ -23,5 +25,6 @@ final class CustomAttributeSettingsData extends Data
         public bool $unique_per_entity_type = false,
         public bool $read_only = false,
         public array $additional = [],
+        public ?string $description = null,
     ) {}
 }

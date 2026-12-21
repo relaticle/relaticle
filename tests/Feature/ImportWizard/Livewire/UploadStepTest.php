@@ -108,6 +108,35 @@ it('rejects non-CSV file type', function (): void {
     $component->assertHasErrors(['uploadedFile']);
 });
 
+it('rejects an xlsx workbook with a clear CSV file type error instead of a header error', function (): void {
+    $xlsxPayload = "PK\x03\x04\x14\x00\x06\x00\x08\x00\x00\x00!\x00fake-xlsx-content,,\x00,,";
+    $file = UploadedFile::fake()->createWithContent('template.xlsx', $xlsxPayload);
+
+    $component = mountUploadStep($this);
+    $component->set('uploadedFile', $file);
+
+    $component->assertHasErrors(['uploadedFile' => 'Only .csv files are supported. Export your spreadsheet as CSV and upload it again.']);
+    expect($component->get('isParsed'))->toBeFalse();
+});
+
+it('rejects a binary zip payload even when renamed to .csv', function (): void {
+    $tmp = tempnam(sys_get_temp_dir(), 'xlsx');
+    $zip = new ZipArchive;
+    $zip->open($tmp, ZipArchive::OVERWRITE);
+    $zip->addFromString('[Content_Types].xml', '<?xml version="1.0"?><Types/>');
+    $zip->close();
+    $bytes = file_get_contents($tmp);
+    @unlink($tmp);
+
+    $file = UploadedFile::fake()->createWithContent('renamed.csv', $bytes);
+
+    $component = mountUploadStep($this);
+    $component->set('uploadedFile', $file);
+
+    $component->assertHasErrors(['uploadedFile' => 'Only .csv files are supported. Export your spreadsheet as CSV and upload it again.']);
+    expect($component->get('isParsed'))->toBeFalse();
+});
+
 it('rejects empty CSV with no headers', function (): void {
     $csv = makeCsvFile('');
 

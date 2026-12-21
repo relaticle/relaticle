@@ -99,7 +99,7 @@ it('approves a seeded proposal in the setup thread and completes the first-recor
     }
 
     $page->click('[data-proposal-shortcut]')
-        ->waitForText('Applied 5 changes');
+        ->waitForText('Created 5 people');
 
     expect(People::query()->where('workspace_id', $workspace->getKey())->where('creation_source', CreationSource::CHAT)->count())->toBe(5);
 

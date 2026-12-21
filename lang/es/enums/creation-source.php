@@ -11,4 +11,6 @@ return [
     'chat' => ':assistant',
     'mailbox' => 'Sincronización del buzón',
     'system' => 'Sistema',
+    'enrichment' => 'Enriquecimiento',
+    'ai' => 'Autocompletado con IA',
 ];

@@ -53,9 +53,6 @@ return [
         'email_read' => 'E-Mails lesen',
         'email_draft' => 'E-Mails entwerfen',
         'email_send' => 'E-Mails senden',
-        'enrichment' => 'LinkedIn-Profile finden',
-        'enrichment_description' => 'Daten an Suchdienste senden und im Rahmen Ihres Monatslimits LinkedIn-URLs finden und speichern.',
-        'enrichment_requires' => 'Wählen Sie auch „:read“ und „:update“ aus.',
     ],
 
     'modals' => [

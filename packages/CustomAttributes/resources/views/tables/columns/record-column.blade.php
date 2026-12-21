@@ -81,7 +81,7 @@
                 role="menu"
                 :id="$id('panel')"
                 aria-label="{{ __('custom-attributes::custom-attributes.values.all_records') }}"
-                class="absolute z-50 w-56 rounded-menu bg-white p-1 shadow-lg ring-1 ring-gray-950/5 transition dark:bg-gray-900 dark:ring-white/10"
+                class="absolute z-50 w-56 rounded-menu popover-surface p-1 transition"
             >
                 <div class="max-h-menu-max overflow-y-auto">
                     <template x-for="record in records" :key="record.id">

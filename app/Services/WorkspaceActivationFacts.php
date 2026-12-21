@@ -81,6 +81,11 @@ final class WorkspaceActivationFacts
         return ConnectedAccount::hasConnectedFor($user, $workspace);
     }
 
+    public function isImportingMailbox(User $user, Workspace $workspace): bool
+    {
+        return ConnectedAccount::isFirstImportRunningFor($user, $workspace);
+    }
+
     /**
      * A user row the person actually typed. The setup greeting and every
      * resumed turn store their own prompt as a user message, so the step would

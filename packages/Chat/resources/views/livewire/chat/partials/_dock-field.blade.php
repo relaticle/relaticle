@@ -13,7 +13,9 @@
     $refLinks = $refLinks ?? [];
 @endphp
 <div class="chat-field group/field">
-    <span @class(['chat-field-label', 'line-through opacity-60' => $isExcluded])>{{ $row['label'] ?? '' }}</span>
+    <span @class(['chat-field-label', 'line-through opacity-60' => $isExcluded])>
+        <x-chat::attribute-icon :name="$row[\Relaticle\Chat\Support\AttributeIcon::KEY] ?? null" class="chat-field-icon" />{{ $row['label'] ?? '' }}
+    </span>
 
     @if ($isEditing)
         {{-- Filament loads field scripts lazily, so the editor grows after it mounts.

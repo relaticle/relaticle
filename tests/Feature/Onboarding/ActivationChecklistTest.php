@@ -355,7 +355,7 @@ it('ignores records and conversations belonging to another workspace', function 
         ->assertSeeHtml(stepState('ask_rela', false));
 });
 
-it('disappears once every step is done', function (): void {
+it('disappears for good once every step is done', function (): void {
     People::factory()->create([
         'workspace_id' => $this->workspace->getKey(),
         'creation_source' => CreationSource::IMPORT,
@@ -403,6 +403,14 @@ it('disappears once every step is done', function (): void {
 
     livewire(ActivationChecklist::class)
         ->assertDontSeeHtml('data-testid="activation-step"');
+
+    expect($this->workspace->refresh()->activation_checklist_dismissed_at)->not->toBeNull();
+
+    DB::enableQueryLog();
+
+    livewire(ActivationChecklist::class);
+
+    expect(collect(DB::getQueryLog())->filter(fn (array $entry): bool => str_contains((string) $entry['query'], 'creation_source')))->toBeEmpty();
 });
 
 it('stays hidden after the owner dismisses it', function (): void {
