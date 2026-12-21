@@ -9,6 +9,7 @@ use App\Models\User;
 use Database\Factories\EmailSignatureFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -23,6 +24,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'content_html',
     'is_default',
 ])]
+#[UseFactory(EmailSignatureFactory::class)]
 final class EmailSignature extends Model
 {
     public const int NAME_MAX_LENGTH = 100;
@@ -31,11 +33,6 @@ final class EmailSignature extends Model
      * @use HasFactory<EmailSignatureFactory>
      */
     use HasFactory, HasUlids, HasWorkspace;
-
-    protected static function newFactory(): EmailSignatureFactory
-    {
-        return EmailSignatureFactory::new();
-    }
 
     /**
      * @param  Builder<EmailSignature>  $query

@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Attributes\ScopedBy;
+use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Attributes\UsePolicy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -101,6 +102,7 @@ use Relaticle\EmailIntegration\Support\EmailHtmlSanitizer;
     'linked_at',
     'priority',
 ])]
+#[UseFactory(EmailFactory::class)]
 final class Email extends Model
 {
     public const int SUBJECT_MAX_LENGTH = 255;
@@ -109,11 +111,6 @@ final class Email extends Model
      * @use HasFactory<EmailFactory>
      */
     use HasFactory, HasUlids, HasWorkspace, SoftDeletes;
-
-    protected static function newFactory(): EmailFactory
-    {
-        return EmailFactory::new();
-    }
 
     protected $attributes = [
         'privacy_tier' => EmailPrivacyTier::METADATA_ONLY,

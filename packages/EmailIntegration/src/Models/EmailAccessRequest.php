@@ -10,6 +10,7 @@ use Carbon\CarbonImmutable;
 use Database\Factories\EmailAccessRequestFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -37,6 +38,7 @@ use Relaticle\EmailIntegration\Models\Scopes\ActiveAccountScope;
     'decided_by',
     'expires_at',
 ])]
+#[UseFactory(EmailAccessRequestFactory::class)]
 final class EmailAccessRequest extends Model
 {
     /**
@@ -45,11 +47,6 @@ final class EmailAccessRequest extends Model
     use HasFactory, HasUlids;
 
     public const int EXPIRES_AFTER_DAYS = 30;
-
-    protected static function newFactory(): EmailAccessRequestFactory
-    {
-        return EmailAccessRequestFactory::new();
-    }
 
     protected function casts(): array
     {

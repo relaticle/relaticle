@@ -19,7 +19,7 @@ final readonly class NotifyTaskAssignees
             return;
         }
 
-        $recipients = User::query()->whereIn('id', array_values(array_unique($assigneeIds)))->get();
+        $recipients = User::query()->whereKey(array_values(array_unique($assigneeIds)))->get();
 
         foreach ($recipients as $recipient) {
             $recipient->notify(new TaskAssignedNotification($task, $actor));

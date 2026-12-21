@@ -1718,7 +1718,7 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
             ->with('email.connectedAccount')
             ->where('email_id', $this->draftId)
             ->where('is_inline', false)
-            ->whereIn('id', array_column($this->savedAttachments, 'id'))
+            ->whereKey(array_column($this->savedAttachments, 'id'))
             ->whereHas('email', fn (Builder $query): Builder => $query
                 ->where('user_id', $this->authUser()->getKey())
                 ->where('workspace_id', $this->authUser()->current_workspace_id)

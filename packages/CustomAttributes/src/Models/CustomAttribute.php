@@ -14,7 +14,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
-use Override;
 use Relaticle\CustomAttributes\CustomAttributes;
 use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
 use Relaticle\CustomAttributes\Data\FieldTypeData;
@@ -55,6 +54,7 @@ use Relaticle\CustomAttributes\QueryBuilders\CustomAttributeQueryBuilder;
 #[ScopedBy([TenantScope::class, SortOrderScope::class])]
 #[ObservedBy(CustomAttributeObserver::class)]
 #[\Illuminate\Database\Eloquent\Attributes\Guarded(['id'])]
+#[\Illuminate\Database\Eloquent\Attributes\UseEloquentBuilder(CustomAttributeQueryBuilder::class)]
 class CustomAttribute extends Model
 {
     use Activable;
@@ -70,15 +70,6 @@ class CustomAttribute extends Model
         }
 
         parent::__construct($attributes);
-    }
-
-    /**
-     * @return CustomAttributeQueryBuilder<self>
-     */
-    #[Override]
-    public function newEloquentBuilder($query): CustomAttributeQueryBuilder
-    {
-        return new CustomAttributeQueryBuilder($query);
     }
 
     /**

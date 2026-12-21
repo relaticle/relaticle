@@ -8,6 +8,7 @@ use App\Models\Concerns\HasWorkspace;
 use App\Models\User;
 use Database\Factories\EmailBatchFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -36,6 +37,7 @@ use Relaticle\EmailIntegration\Enums\EmailBatchStatus;
     'failed_count',
     'status',
 ])]
+#[UseFactory(EmailBatchFactory::class)]
 final class EmailBatch extends Model
 {
     /**
@@ -44,11 +46,6 @@ final class EmailBatch extends Model
     use HasFactory;
 
     use HasUlids, HasWorkspace;
-
-    protected static function newFactory(): EmailBatchFactory
-    {
-        return EmailBatchFactory::new();
-    }
 
     protected function casts(): array
     {
