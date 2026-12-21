@@ -18,6 +18,7 @@ use Livewire\Component;
 use Relaticle\Sequences\Actions\EnrollRecord;
 use Relaticle\Sequences\Data\EnrollmentInput;
 use Relaticle\Sequences\Data\EnrollmentPreview;
+use Relaticle\Sequences\Data\SequenceOperation;
 use Relaticle\Sequences\Filament\Pages\EditSequence;
 use Relaticle\Sequences\Models\Sequence;
 use Relaticle\Sequences\Models\SequenceVersion;
@@ -73,6 +74,7 @@ final class EnrollRecords extends Component
     #[On('preview-sequence')]
     public function open(array $sources = [], ?string $versionId = null): void
     {
+        abort_if(count($sources) > SequenceOperation::MAX_RECORDS, 422);
         $this->reset();
         $this->user();
         foreach ($sources as $id => $type) {
@@ -95,9 +97,14 @@ final class EnrollRecords extends Component
     public function add(string $type, string $id): void
     {
         abort_unless(CrmEntity::tryFrom($type) && Str::isUlid($id), 422);
+        $this->search = '';
+        if (! isset($this->sources[$id]) && count($this->sources) >= SequenceOperation::MAX_RECORDS) {
+            $this->addError('request', __('sequences::enroll.limit', ['max' => SequenceOperation::MAX_RECORDS]));
+
+            return;
+        }
         $this->sources[$id] = $type;
         $this->selected = $id;
-        $this->search = '';
     }
 
     public function remove(string $id): void

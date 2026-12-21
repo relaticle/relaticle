@@ -24,6 +24,7 @@ return [
     'address_changed' => 'Vuelve a elegir una dirección.',
     'invalid' => 'Revisa el título, las instrucciones y la espera. Solo puedes cambiar el texto y los plazos.',
     'records' => 'Registros',
+    'limit' => 'Previsualiza hasta :max registros a la vez.',
     'add' => 'Buscar o añadir registros',
     'no_results' => 'Ningún registro coincide',
     'empty' => 'Busca un registro para ver su calendario.',

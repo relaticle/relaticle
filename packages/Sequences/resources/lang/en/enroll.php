@@ -24,6 +24,7 @@ return [
     'address_changed' => 'Choose an address again.',
     'invalid' => 'Check the title, instructions and wait. You can only change wording and timing.',
     'records' => 'Records',
+    'limit' => 'Preview up to :max records at a time.',
     'add' => 'Search or add records',
     'no_results' => 'No matching records',
     'empty' => 'Search for a record to preview its schedule.',

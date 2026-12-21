@@ -24,6 +24,7 @@ return [
     'address_changed' => 'Wähle erneut eine Adresse.',
     'invalid' => 'Prüfe Titel, Anweisungen und Wartezeit. Du kannst nur Text und Zeitplan ändern.',
     'records' => 'Datensätze',
+    'limit' => 'Vorschau für höchstens :max Datensätze auf einmal.',
     'add' => 'Datensätze suchen oder hinzufügen',
     'no_results' => 'Keine passenden Datensätze',
     'empty' => 'Suche einen Datensatz, um den Zeitplan zu sehen.',

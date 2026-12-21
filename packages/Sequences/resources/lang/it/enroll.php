@@ -24,6 +24,7 @@ return [
     'address_changed' => 'Scegli di nuovo un indirizzo.',
     'invalid' => 'Controlla titolo, istruzioni e attesa. Puoi modificare solo il testo e le tempistiche.',
     'records' => 'Record',
+    'limit' => 'Anteprima di massimo :max record alla volta.',
     'add' => 'Cerca o aggiungi record',
     'no_results' => 'Nessun record corrispondente',
     'empty' => 'Cerca un record per visualizzarne il calendario.',

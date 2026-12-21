@@ -7,9 +7,11 @@ namespace Relaticle\Sequences\Filament\Actions;
 use App\Models\Task;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
+use Filament\Notifications\Notification;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Livewire\Component;
+use Relaticle\Sequences\Data\SequenceOperation;
 
 final class EnrollRecordsAction extends Action
 {
@@ -36,6 +38,11 @@ final class EnrollRecordsAction extends Action
             ->authorize('create', Task::class)
             ->extraAttributes(['data-enroll-bulk' => true])
             ->action(function (Collection $records, Component $livewire): void {
+                if ($records->count() > SequenceOperation::MAX_RECORDS) {
+                    Notification::make()->warning()->title(__('sequences::enroll.limit', ['max' => SequenceOperation::MAX_RECORDS]))->send();
+
+                    return;
+                }
                 $livewire->dispatch('preview-sequence', sources: $records->mapWithKeys(
                     static fn (Model $record): array => [$record->getKey() => $record->getMorphClass()],
                 )->all());

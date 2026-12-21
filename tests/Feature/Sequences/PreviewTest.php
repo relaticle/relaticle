@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Filament\Resources\PeopleResource\Pages\ListPeople;
 use App\Models\Company;
 use App\Models\Note;
 use App\Models\Opportunity;
@@ -205,4 +206,15 @@ it('checks workspace, owner, source, links and recipients and reauthorizes on up
         ->call('recipient', $person->id, $person->id)->set("rows.$person->id.ownerId", $other->id)->assertSee('Start 0');
     $this->user->update(['email_verified_at' => null]);
     $dialog->call('$refresh')->assertForbidden();
+});
+
+it('previews at most a page of records at a time', function (): void {
+    $sources = array_fill_keys(array_map(static fn (): string => (string) Str::ulid(), range(1, 25)), 'people');
+    $extra = People::factory()->for($this->workspace)->create();
+
+    livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: $sources)
+        ->call('add', 'people', $extra->id)->assertHasErrors('request')->assertSee('Preview up to 25 records at a time.')
+        ->assertCount('sources', 25)->assertSet('selected', array_key_first($sources));
+    livewire(ListPeople::class)->callTableBulkAction('previewSequence', People::factory()->count(26)->for($this->workspace)->create())
+        ->assertNotified('Preview up to 25 records at a time.')->assertNotDispatched('preview-sequence');
 });

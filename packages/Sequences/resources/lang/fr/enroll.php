@@ -24,6 +24,7 @@ return [
     'address_changed' => 'Choisissez à nouveau une adresse.',
     'invalid' => 'Vérifiez le titre, les consignes et le délai. Vous pouvez seulement modifier le texte et le calendrier.',
     'records' => 'Fiches',
+    'limit' => 'Prévisualisez jusqu\'à :max fiches à la fois.',
     'add' => 'Rechercher ou ajouter des fiches',
     'no_results' => 'Aucune fiche correspondante',
     'empty' => 'Recherchez une fiche pour voir son calendrier.',
