@@ -201,6 +201,15 @@ html:has(#main-header) {
     @apply hidden;
 }
 
+/* An italic last line (`> *Name, role*`) is the attribution, so the closing mark belongs on the quote above it. */
+.blog-prose blockquote p:has(+ p:last-of-type > em:only-child)::after {
+    content: close-quote;
+}
+
+.blog-prose blockquote p:last-of-type:not(:first-of-type):has(> em:only-child)::after {
+    content: none;
+}
+
 :is(.blog-prose, .prose-docs) pre:focus-visible {
     @apply outline-2 -outline-offset-2 outline-primary-400;
 }
