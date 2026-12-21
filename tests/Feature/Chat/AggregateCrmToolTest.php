@@ -216,6 +216,27 @@ it('separates open deals from won and lost ones inside the date range', function
     ]);
 })->with(['stage', 'company']);
 
+it('counts open deals without a value when the amount attribute is switched off', function (): void {
+    CustomAttribute::query()
+        ->withoutGlobalScopes()
+        ->where('tenant_id', $this->workspace->getKey())
+        ->where('entity_type', 'opportunity')
+        ->where('code', 'amount')
+        ->firstOrFail()
+        ->update(['active' => false]);
+    Opportunity::factory()->for($this->workspace)->create();
+
+    $data = json_decode((string) resolve(AggregateCrmTool::class)->handle(new Request(['group_by' => 'stage'])), true);
+
+    expect($data)->toMatchArray([
+        'total_count' => 1,
+        'open_count' => 1,
+        'open_amount' => null,
+        'won_amount' => null,
+        'lost_amount' => null,
+    ]);
+});
+
 it('reports accurate grand totals when company groups exceed the row cap', function (): void {
     Company::factory()->count(101)->for($this->workspace)->create()->each(function (Company $company): void {
         Opportunity::factory()->for($this->workspace)->create(['company_id' => $company->getKey()]);
