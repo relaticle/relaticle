@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Relaticle\CustomAttributes\Enums\OptionCategory;
+use Relaticle\Sequences\Actions\LockAddress;
 use Relaticle\Sequences\Models\Concerns\ScopedToWorkspace;
 
 #[Fillable(['workspace_id', 'run_id', 'step_id', 'task_id', 'closed_at', 'cancellation_pending'])]
@@ -21,14 +22,17 @@ final class SequenceTask extends Model
     public static function lockForEdit(Task $task): ?self
     {
         $links = self::query()->where('workspace_id', $task->workspace_id)->where('task_id', $task->getKey());
-        $row = Enrollment::query()->whereIn('run_id', (clone $links)->select('run_id'))->lockForUpdate()->first();
-        if (! $row) {
+        $enrollment = Enrollment::query()->whereIn('run_id', (clone $links)->select('run_id'));
+        $found = (clone $enrollment)->first(['address']);
+        if (! $found) {
             return null;
         }
 
-        $row->run()->lockForUpdate()->firstOrFail();
+        return resolve(LockAddress::class)->execute($task->workspace_id, $found->address, static function () use ($enrollment, $links): self {
+            $enrollment->lockForUpdate()->firstOrFail()->run()->lockForUpdate()->firstOrFail();
 
-        return $links->lockForUpdate()->firstOrFail();
+            return $links->lockForUpdate()->firstOrFail();
+        });
     }
 
     public static function status(Task $task): ?OptionCategory

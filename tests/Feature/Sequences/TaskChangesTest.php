@@ -23,6 +23,7 @@ use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Mail\SendQueuedMailable;
 use Illuminate\Notifications\SendQueuedNotifications;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
@@ -61,7 +62,7 @@ beforeEach(function (): void {
     $this->done = $this->status->optionIdsIn(OptionCategory::Completed)[0];
     $this->first = (string) Str::ulid();
     $this->second = (string) Str::ulid();
-    $this->start = function (string $kind = 'call', array $options = []): void {
+    $this->start = function (string $kind = 'call', array $options = [], ?string $address = null): void {
         $sequence = resolve(SaveSequence::class)->execute($this->owner, null, [
             'name' => 'Contract renewal', 'steps' => [
                 $options + ['id' => $this->first, 'kind' => $kind, 'title' => 'Check renewal terms'],
@@ -70,13 +71,23 @@ beforeEach(function (): void {
         ], 0);
         resolve(PublishSequence::class)->execute($this->owner, $sequence, 1);
         resolve(SetSequenceEnabled::class)->execute($this->owner, $sequence, 2, true);
-        $this->person = People::factory()->for($this->workspace)->create();
+        $this->person = People::factory()->for($this->workspace)->create(['custom_attributes' => ['emails' => array_filter([$address])]]);
         livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: [$this->person->id => 'people'])
-            ->call('start')->assertHasNoErrors();
+            ->set("rows.{$this->person->id}.address", $address)->call('start')->assertHasNoErrors();
         $this->artisan('sequences:run-due')->assertSuccessful();
         $this->row = Enrollment::sole();
         $this->task = Task::sole();
     };
+});
+
+it('takes the address key before it locks the run of an edited task', function (): void {
+    ($this->start)('call', [], 'lee@northwind.test');
+    DB::enableQueryLog();
+    resolve(ChangeTask::class)->execute($this->owner, $this->task, static fn (Task $task): bool => true);
+    $queries = array_column(DB::getQueryLog(), 'query');
+    $first = static fn (string $needle): int|false => array_key_first(array_filter($queries, static fn (string $query): bool => str_contains($query, $needle))) ?? false;
+    expect($this->row->address)->toBe('lee@northwind.test')
+        ->and($first('pg_advisory_xact_lock'))->toBeInt()->toBeLessThan($first('for update'));
 });
 
 it('does not infer contact from Done', function (): void {
