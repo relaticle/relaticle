@@ -406,6 +406,7 @@ it('names the node to fix under the same key on the api and in the same words on
     'built-in custom attribute as a top-level name' => ['opportunities', ['stage' => ['$not_in' => ['Closed Won', 'Closed Lost']]], 'filter.stage', 'stage is a custom attribute. Filter it under custom_attributes: {"custom_attributes": {"stage": {...}}}.'],
     'built-in custom attribute inside a group' => ['opportunities', ['$or' => [['name' => ['$eq' => 'x']], ['close_date' => ['$gte' => '2026-10-01']]]], 'filter.$or.1.close_date', 'close_date is a custom attribute.'],
     'built-in custom attribute on a related record' => ['companies', ['opportunities' => ['stage' => ['$in' => ['Proposal']]]], 'filter.opportunities.stage', 'stage is a custom attribute.'],
+    'built-in custom attribute that cannot be filtered' => ['notes', ['body' => ['$contains' => 'renewal']], 'filter.body', 'Unknown filter body.'],
     'unknown name on a related record' => ['people', ['company' => ['title' => ['$eq' => 'x']]], 'filter.company.title', 'Unknown filter title.'],
     'unknown custom attribute on a related record' => ['people', ['company' => ['custom_attributes' => ['nope' => ['$eq' => 'x']]]], 'filter.company.custom_attributes.nope', '"nope" is not a filterable custom attribute on company'],
     'unknown name inside a group' => ['companies', ['$or' => [['name' => ['$eq' => 'x']], ['industry' => ['$eq' => 'x']]]], 'filter.$or.1.industry', 'Unknown filter industry.'],

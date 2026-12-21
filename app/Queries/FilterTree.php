@@ -152,7 +152,7 @@ final readonly class FilterTree
                 continue;
             }
 
-            if (! isset($definitions[$name]) && in_array($name, array_column($entity->customAttributeFields()::cases(), 'value'), true)) {
+            if (! isset($definitions[$name]) && self::isFilterableBuiltInAttribute($entity, $name)) {
                 throw FilterErrors::at($child, __('validation.filter.custom_attribute_name', ['name' => $name]));
             }
 
@@ -176,6 +176,17 @@ final readonly class FilterTree
         }
 
         return $conditions;
+    }
+
+    private static function isFilterableBuiltInAttribute(CrmEntity $entity, string $name): bool
+    {
+        foreach ($entity->customAttributeFields()::cases() as $field) {
+            if ($field->value === $name) {
+                return CustomAttributeFilterSchema::operatorsForType($field->getFieldType()) !== [];
+            }
+        }
+
+        return false;
     }
 
     private static function walkLogic(string $keyword, mixed $value, CrmEntity $entity, string $path, int $depth, int $hops): int
