@@ -278,6 +278,22 @@ it('reports accurate grand totals when company groups exceed the row cap', funct
         ->and($data['truncated'])->toBeTrue();
 });
 
+it('leaves out deleted records and keeps companies that share a name apart', function (): void {
+    [$first, $second] = Company::factory()->count(2)->for($this->workspace)->create(['name' => 'Acme'])->all();
+    $deleted = Company::factory()->for($this->workspace)->create(['name' => 'Gone', 'deleted_at' => now()]);
+
+    foreach ([$first, $second, $deleted] as $company) {
+        Opportunity::factory()->for($this->workspace)->create(['company_id' => $company->getKey()]);
+    }
+    Opportunity::factory()->for($this->workspace)->create(['company_id' => $first->getKey(), 'deleted_at' => now()]);
+
+    $data = json_decode((string) resolve(AggregateCrmTool::class)->handle(new Request(['group_by' => 'company'])), true);
+
+    expect($data['total_count'])->toBe(3)
+        ->and(array_column($data['rows'], 'count'))->toBe([1, 1, 1])
+        ->and(array_column($data['rows'], 'label'))->toEqualCanonicalizing(['Acme', 'Acme', 'No Company']);
+});
+
 it('returns an error for invalid group_by value', function (): void {
     $tool = resolve(AggregateCrmTool::class);
     $response = $tool->handle(new Request(['group_by' => 'invalid']));
