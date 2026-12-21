@@ -4,22 +4,34 @@
 @endphp
 
 <x-dynamic-component :component="$getEntryWrapperView()" :entry="$entry">
-    <div class="flex flex-wrap gap-x-4 gap-y-2">
+    <div class="flex min-w-0 flex-wrap gap-1.5">
         @forelse ($records as $record)
-            @if ($record['url'])
-                <a href="{{ $record['url'] }}"
-                   @if (filled($record['provenance'])) title="{{ $record['provenance'] }}" @endif
-                   x-on:click.stop
-                   class="inline-flex items-center gap-2 rounded hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors py-0.5 px-1 -mx-1">
-                    @include('custom-attributes::tables.columns.partials.record-avatar', ['record' => $record])
-                    <span class="text-sm text-gray-950 dark:text-white underline decoration-gray-300 dark:decoration-gray-600 underline-offset-2">{{ $record['name'] }}</span>
-                </a>
-            @else
-                <div @if (filled($record['provenance'])) title="{{ $record['provenance'] }}" @endif class="inline-flex items-center gap-2">
-                    @include('custom-attributes::tables.columns.partials.record-avatar', ['record' => $record])
-                    <span class="text-sm text-gray-950 dark:text-white">{{ $record['name'] }}</span>
-                </div>
-            @endif
+            @php
+                $tag = $record['url'] ? 'a' : 'span';
+            @endphp
+
+            <{{ $tag }}
+                @if ($record['url'])
+                    href="{{ $record['url'] }}"
+                    x-on:click.stop
+                @endif
+                x-data="{
+                    name: @js($record['name']),
+                    note: @js((string) $record['provenance']),
+                    tip: @js((string) $record['provenance']),
+                    measure() {
+                        const text = this.$root.querySelector('.truncate')
+
+                        this.tip = text.clientWidth < text.scrollWidth ? [this.name, this.note].filter(Boolean).join(' · ') : this.note
+                    },
+                }"
+                x-intersect="measure()"
+                x-tooltip="{ content: tip, theme: $store.theme }"
+                class="fi-record-pill"
+            >
+                @include('custom-attributes::tables.columns.partials.record-avatar', ['record' => $record])
+                <span class="truncate">{{ $record['name'] }}</span>
+            </{{ $tag }}>
         @empty
             <span class="text-gray-400 dark:text-gray-500">{{ $getPlaceholder() }}</span>
         @endforelse
