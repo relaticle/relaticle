@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 use App\Actions\Jetstream\RemoveWorkspaceMember;
 use App\Enums\CustomAttributes\TaskField;
+use App\Enums\Plan;
 use App\Models\CustomAttribute;
 use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Validation\ValidationException;
 use Laravel\Jetstream\Contracts\DeletesUsers;
 use Relaticle\CustomAttributes\Enums\OptionCategory;
 use Relaticle\Sequences\Actions\PauseRun;
@@ -297,4 +299,33 @@ it('checks current permissions and membership before changing the same step', fu
     Filament::setTenant($this->workspace);
     expect($row->run->state)->toBe('open')->and($row->run->events()->count())->toBe(2)
         ->and(Task::sole()->assignees->modelKeys())->toBe([$this->owner->id]);
+});
+
+it('applies an exact replay of a request once and refuses the same request id for a different change', function (): void {
+    ($this->start)();
+    $row = Enrollment::sole();
+    $request = (string) Str::ulid();
+    resolve(PauseRun::class)->execute($this->owner, $row, $this->first, 'Away this week', $request);
+    resolve(PauseRun::class)->execute($this->owner, $row->refresh(), $this->first, 'Away this week', $request);
+
+    expect(fn () => resolve(PauseRun::class)->execute($this->owner, $row->refresh(), $this->first, 'Out sick', $request))
+        ->toThrow(ValidationException::class, __('sequences::work.stale'))
+        ->and($row->run->refresh()->state)->toBe('paused')
+        ->and($row->run->events()->where('reason', 'paused')->count())->toBe(1);
+});
+
+it('keeps a paused run paused while the workspace has no access and resumes it once access returns', function (): void {
+    withHostedBilling();
+    $this->workspace->forceFill(['plan' => Plan::Pro, 'trial_ends_at' => now()->addDays(10)])->save();
+    ($this->start)();
+    $row = Enrollment::sole();
+    livewire(StepControls::class, ['enrollmentId' => $row->id])->set('reason', 'Away this week')->call('apply', 'paused')->assertHasNoErrors();
+    $this->workspace->forceFill(['trial_ends_at' => now()->subMinute()])->save();
+
+    livewire(StepControls::class, ['enrollmentId' => $row->id])->set('date', '2027-01-07T11:00')->call('apply', 'resumed')->assertHasErrors('hold');
+    expect($row->run->refresh()->state)->toBe('paused');
+
+    $this->workspace->forceFill(['trial_ends_at' => now()->addDay()])->save();
+    livewire(StepControls::class, ['enrollmentId' => $row->id])->set('date', '2027-01-07T11:00')->call('apply', 'resumed')->assertHasNoErrors();
+    expect($row->run->refresh()->state)->not->toBe('paused');
 });
