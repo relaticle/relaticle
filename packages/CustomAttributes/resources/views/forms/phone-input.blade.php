@@ -751,7 +751,7 @@
                                     x-ref="newPhoneInput"
                                     x-on:keydown.enter.prevent="addEntry()"
                                     :disabled="isDisabled"
-                                    class="flex-1 bg-transparent border-0 p-0 text-sm text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:ring-0 focus:outline-none"
+                                    class="min-w-0 flex-1 bg-transparent border-0 p-0 text-sm text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:ring-0 focus:outline-none"
                                     placeholder="{{ $addLabel }}..."
                                 />
 
