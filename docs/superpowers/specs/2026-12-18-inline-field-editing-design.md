@@ -138,9 +138,16 @@ Revised after review (2026-12-21), to match Attio:
 - Text area, date-time, multi-select, tags, checkbox list and color edit in a popover pinned to the row.
   A click outside saves and Escape cancels. On a phone the popover is a bottom sheet.
 - Only the rich editor keeps the modal.
-- A yes or no field is a switch in read state. One click flips it and saves through `saveFieldValue`.
 - A select's search list opens as soon as its row is clicked, and floats over the scrolling rail.
 - Closing a field unchanged writes nothing.
+
+Revised after review (2026-12-21, second pass):
+- A yes or no field shows its value in read state. A click opens a small toggle in the row, and a flip
+  saves.
+- A date opens its calendar as soon as its row is clicked.
+- A click outside an in-row select or date closes it without saving.
+- Controls drawn in the row are 28px tall with a 1px focus ring, and the row keeps the height it had
+  in read state.
 
 - Escape cancels and restores the value. The label never moves, and the row keeps its height.
 - A saving indicator shows beside the field, then a brief saved state. Both are announced through a
