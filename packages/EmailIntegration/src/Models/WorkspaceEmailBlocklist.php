@@ -8,6 +8,7 @@ use App\Models\User;
 use Database\Factories\WorkspaceEmailBlocklistFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
+use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -33,17 +34,13 @@ use Relaticle\EmailIntegration\Enums\EmailVisibilityEnforcement;
     'created_by',
 ])]
 #[Table(name: 'workspace_email_blocklists')]
+#[UseFactory(WorkspaceEmailBlocklistFactory::class)]
 final class WorkspaceEmailBlocklist extends Model
 {
     /**
      * @use HasFactory<WorkspaceEmailBlocklistFactory>
      */
     use HasFactory, HasUlids;
-
-    protected static function newFactory(): WorkspaceEmailBlocklistFactory
-    {
-        return WorkspaceEmailBlocklistFactory::new();
-    }
 
     protected function casts(): array
     {

@@ -327,10 +327,10 @@ final class AppServiceProvider extends ServiceProvider
             // is exactly when strict lazy loading throws.
             /** @var list<string> $pausedWorkspaceIds */
             $pausedWorkspaceIds = Workspace::query()
-                ->whereIn('id', $workspaces->pluck('id')->all())
+                ->whereKey($workspaces->pluck('id')->all())
                 ->with('subscriptions')
                 ->get()
-                ->filter(fn (Workspace $workspace): bool => ! $access->allowsAccess($workspace))
+                ->reject(fn (Workspace $workspace): bool => $access->allowsAccess($workspace))
                 ->map(fn (Workspace $workspace): string => (string) $workspace->getKey())
                 ->values()
                 ->all();

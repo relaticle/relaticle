@@ -8,6 +8,7 @@ use App\Models\Company;
 use App\Models\People;
 use Database\Factories\MeetingAttendeeFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -38,15 +39,11 @@ use Relaticle\EmailIntegration\Enums\AttendeeResponseStatus;
     'contact_id',
     'company_id',
 ])]
+#[UseFactory(MeetingAttendeeFactory::class)]
 final class MeetingAttendee extends Model
 {
     /** @use HasFactory<MeetingAttendeeFactory> */
     use HasFactory, HasUlids;
-
-    protected static function newFactory(): MeetingAttendeeFactory
-    {
-        return MeetingAttendeeFactory::new();
-    }
 
     protected function casts(): array
     {

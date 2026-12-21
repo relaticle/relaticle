@@ -11,6 +11,7 @@ use Carbon\CarbonInterface;
 use Database\Factories\ConnectedAccountFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
@@ -108,6 +109,7 @@ use Relaticle\EmailIntegration\Services\MailboxSyncTracker;
     'inbound_checked_at',
     'inbound_checked_items',
 ])]
+#[UseFactory(ConnectedAccountFactory::class)]
 final class ConnectedAccount extends Model
 {
     /**
@@ -117,11 +119,6 @@ final class ConnectedAccount extends Model
 
     // The scheduler dispatches an incremental sync every 5 minutes.
     private const int STALE_AFTER_MINUTES = 60;
-
-    protected static function newFactory(): ConnectedAccountFactory
-    {
-        return ConnectedAccountFactory::new();
-    }
 
     // Scopes
 

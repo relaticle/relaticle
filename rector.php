@@ -15,6 +15,7 @@ use RectorLaravel\Rector\ClassMethod\AddGenericBuilderToScopesRector;
 use RectorLaravel\Rector\ClassMethod\AddGenericReturnTypeToRelationsRector;
 use RectorLaravel\Rector\Coalesce\ApplyDefaultInsteadOfNullCoalesceRector;
 use RectorLaravel\Rector\Empty_\EmptyToBlankAndFilledFuncRector;
+use RectorLaravel\Rector\MethodCall\EloquentQueryToModelStaticMethodRector;
 use RectorLaravel\Rector\StaticCall\CarbonToDateFacadeRector;
 use RectorLaravel\Set\LaravelSetList;
 
@@ -39,6 +40,8 @@ return RectorConfig::configure()
         // Rewrites imported `Builder<Model>` scope docblocks to fully qualified
         // `Builder<self>`, which regresses the docblock import rule for no type gain.
         AddGenericBuilderToScopesRector::class,
+        // Undoes LARAVEL_ELOQUENT_MAGIC_METHOD_TO_QUERY_BUILDER below: `Model::query()->with()` becomes `Model::with()`.
+        EloquentQueryToModelStaticMethodRector::class,
         RemoveUnusedPrivateMethodRector::class => [
             // Skip Filament importer lifecycle hooks - they're called dynamically via callHook()
             __DIR__.'/app/Filament/Imports/*',

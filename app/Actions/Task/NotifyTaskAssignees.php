@@ -21,7 +21,7 @@ final readonly class NotifyTaskAssignees
         }
 
         DB::afterCommit(static function () use ($task, $assigneeIds, $actor): void {
-            $recipients = User::query()->whereIn('id', array_values(array_unique($assigneeIds)))->get();
+            $recipients = User::query()->whereKey(array_values(array_unique($assigneeIds)))->get();
 
             foreach ($recipients as $recipient) {
                 $recipient->notify(new TaskAssignedNotification($task, $actor));
