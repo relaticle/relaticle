@@ -381,6 +381,20 @@ it('adds a phone number left in the add box when the panel closes on an outside 
     expect(inlineValue($this, $opportunity, $phones))->toBe(['+14155550100', '+13055550132']);
 });
 
+it('adds a phone number to an empty phone list and saves it on an outside click', function (): void {
+    $phones = inlineAttribute($this, 'contact_phones', 'phone', ['allow_multiple' => true, 'max_values' => 5]);
+    $opportunity = inlineOpportunity($this);
+    $input = sprintf('%s input[type=tel]', inlineRow('contact_phones'));
+
+    $page = opportunityPage($this, $opportunity)->click(inlineRow('contact_phones').' .fi-in-entry-label-col');
+    waitUntil($page, sprintf('document.querySelector(`%s`)?.checkVisibility() === true', $input));
+
+    $page->click($input)->type($input, '305-555-0132')->script('document.querySelector(".fi-inline-popover-backdrop").click()');
+    waitUntil($page, sprintf('document.querySelector(`%s`) === null', $input));
+
+    expect(inlineValue($this, $opportunity, $phones))->toBe(['+13055550132']);
+});
+
 it('keeps an invalid phone number left in the add box open with its error on an outside click', function (): void {
     $phones = inlineAttribute($this, 'contact_phones', 'phone', ['allow_multiple' => true, 'max_values' => 5]);
     $opportunity = inlineOpportunity($this, ['contact_phones' => ['+14155550100']]);

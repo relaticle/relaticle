@@ -432,6 +432,20 @@ it('saves nothing when a number closes with the value it already holds', functio
         ->assertNotDispatched('inline-edit-saved');
 });
 
+it('adds a phone number to an empty phone list in place', function (): void {
+    $phones = dealCode($this, 'contact_phones', 'phone', ['allow_multiple' => true, 'max_values' => 5]);
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->call('startInlineEdit', 'custom_attributes.contact_phones', 'infolist.custom_attributes.contact_phones')
+        ->assertSet('inlineEditData.custom_attributes.contact_phones', [['country' => 'US', 'number' => '']])
+        ->set('inlineEditData.custom_attributes.contact_phones', [['country' => 'US', 'number' => ''], ['country' => 'US', 'number' => '305-555-0132']])
+        ->call('saveInlineEdit')
+        ->assertDispatched('inline-edit-saved');
+
+    expect(customValue($opportunity, $phones))->toBe(['+13055550132']);
+});
+
 it('stores null when a select is cleared in place', function (): void {
     $stage = dealCode($this, 'stage_pick', 'select');
     $first = $stage->options()->create(['tenant_id' => $this->workspace->getKey(), 'name' => 'Alpha', 'sort_order' => 1]);
