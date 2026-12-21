@@ -67,6 +67,7 @@ return [
         'logic_list' => ':keyword erwartet eine nicht leere Liste von Bedingungsobjekten.',
         'unknown_name' => 'Unbekannter Filter :name. Verwenden Sie einen von: :available.',
         'unknown_name_suggestion' => 'Unbekannter Filter :name. Meinten Sie :suggestion? Verwenden Sie einen von: :available.',
+        'custom_attribute_name' => ':name ist ein benutzerdefiniertes Attribut. Filtern Sie es unter custom_attributes: {"custom_attributes": {":name": {...}}}.',
         'not_object' => 'Der Filter muss ein Objekt sein.',
         'not_utf8' => 'Der Filter muss gültiges UTF-8 sein.',
         'body_not_object' => 'Der Anfragekörper muss ein JSON-Objekt sein.',
