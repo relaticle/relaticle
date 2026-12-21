@@ -336,6 +336,18 @@
                     }
                 },
 
+                async settle() {
+                    if (this.newEntry.number.trim()) {
+                        await this.addEntry();
+
+                        if (this.newEntryError) return false;
+                    }
+
+                    this.close();
+
+                    return true;
+                },
+
                 async addEntry() {
                     const number = this.newEntry.number.trim();
                     if (!number || !this.canAddMore || this.isCheckingNewEntry) return;

@@ -366,6 +366,50 @@ it('types into a single phone number at once and refuses an invalid one', functi
     expect(inlineValue($this, $opportunity, $phone))->toBe(['+14155550100']);
 });
 
+it('adds a phone number left in the add box when the panel closes on an outside click', function (): void {
+    $phones = inlineAttribute($this, 'contact_phones', 'phone', ['allow_multiple' => true, 'max_values' => 5]);
+    $opportunity = inlineOpportunity($this, ['contact_phones' => ['+14155550100']]);
+    $input = sprintf('%s input[type=tel]', inlineRow('contact_phones'));
+
+    $page = opportunityPage($this, $opportunity)->click(inlineRow('contact_phones').' .fi-in-entry-label-col');
+    waitUntil($page, sprintf('document.querySelector(`%s`)?.checkVisibility() === true', $input));
+
+    $page->click($input)->type($input, '305-555-0132')->script('document.querySelector(".fi-inline-popover-backdrop").click()');
+    waitUntil($page, sprintf('document.querySelector(`%s`) === null', $input));
+
+    $page->click(inlineRow('contact_phones').' .fi-in-entry-label-col')->assertNoJavaScriptErrors();
+    expect(inlineValue($this, $opportunity, $phones))->toBe(['+14155550100', '+13055550132']);
+});
+
+it('keeps an invalid phone number left in the add box open with its error on an outside click', function (): void {
+    $phones = inlineAttribute($this, 'contact_phones', 'phone', ['allow_multiple' => true, 'max_values' => 5]);
+    $opportunity = inlineOpportunity($this, ['contact_phones' => ['+14155550100']]);
+    $input = sprintf('%s input[type=tel]', inlineRow('contact_phones'));
+
+    $page = opportunityPage($this, $opportunity)->click(inlineRow('contact_phones').' .fi-in-entry-label-col');
+    waitUntil($page, sprintf('document.querySelector(`%s`)?.checkVisibility() === true', $input));
+
+    $page->click($input)->type($input, '454')->script('document.querySelector(".fi-inline-popover-backdrop").click()');
+    waitUntil($page, sprintf('document.querySelector(`%s [role=alert]`)?.checkVisibility() === true', inlineRow('contact_phones')));
+
+    $page->assertScript(sprintf('document.querySelector(`%s`).value', $input), '454');
+    expect(inlineValue($this, $opportunity, $phones))->toBe(['+14155550100']);
+});
+
+it('adds an email left in the add box when the panel closes on an outside click', function (): void {
+    $emails = inlineAttribute($this, 'contact_emails', 'email', ['allow_multiple' => true, 'max_values' => 5]);
+    $opportunity = inlineOpportunity($this, ['contact_emails' => ['first@example.com']]);
+    $input = sprintf('%s [x-ref=panel] input', inlineRow('contact_emails'));
+
+    $page = opportunityPage($this, $opportunity)->click(inlineRow('contact_emails').' .fi-in-entry-label-col');
+    waitUntil($page, sprintf('document.activeElement?.matches(`%s`) === true', $input));
+
+    $page->type($input, 'second@example.com')->script('document.querySelector(".fi-inline-popover-backdrop").click()');
+    waitUntil($page, sprintf('document.querySelector(`%s`) === null', $input));
+
+    expect(inlineValue($this, $opportunity, $emails))->toBe(['first@example.com', 'second@example.com']);
+});
+
 it('keeps a link inside an editable value navigating instead of opening the editor', function (): void {
     $company = resolve(CurrentWorkspace::class)->within($this->workspace, fn (): Company => Company::factory()
         ->recycle([$this->user, $this->workspace])

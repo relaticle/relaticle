@@ -89,7 +89,15 @@
             unchanged() {
                 return JSON.stringify($wire.inlineEditData) === this.snapshot
             },
-            closeOutside() {
+            async closeOutside() {
+                for (const element of this.$root.querySelectorAll('.fi-inline-edit-control [x-data]')) {
+                    const list = Alpine.$data(element)
+
+                    if (typeof list.settle === 'function' && ! await list.settle()) {
+                        return
+                    }
+                }
+
                 this.unchanged() ? this.dismiss() : this.save()
             },
             saveOnBlur(input) {
@@ -109,7 +117,7 @@
 
             {{ $slot }}
 
-            <div class="fi-inline-popover-backdrop" x-show="! saving && ! closing" x-on:click="closeOutside()"></div>
+            <div class="fi-inline-popover-backdrop" x-show="! saving && ! closing" x-on:click.stop="closeOutside()"></div>
 
             <div
                 class="fi-inline-popover"
@@ -126,7 +134,7 @@
             </div>
         @else
             @if ($surface === 'panel')
-                <div class="fi-inline-popover-backdrop" x-show="! saving && ! closing" x-on:click="closeOutside()"></div>
+                <div class="fi-inline-popover-backdrop" x-show="! saving && ! closing" x-on:click.stop="closeOutside()"></div>
             @endif
 
             <div

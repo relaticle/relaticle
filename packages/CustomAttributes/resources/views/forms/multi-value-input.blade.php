@@ -112,6 +112,18 @@
                     this.newValueError = null;
                 },
 
+                async settle() {
+                    if (this.newValue.trim()) {
+                        await this.addValue();
+
+                        if (this.newValueError) return false;
+                    }
+
+                    this.closePanel();
+
+                    return true;
+                },
+
                 async addValue() {
                     const value = this.newValue.trim();
                     if (!value || !this.canAddMore || this.isCheckingNewValue) return;
