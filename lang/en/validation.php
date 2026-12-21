@@ -67,6 +67,7 @@ return [
         'logic_list' => ':keyword takes a non-empty list of condition objects.',
         'unknown_name' => 'Unknown filter :name. Use one of: :available.',
         'unknown_name_suggestion' => 'Unknown filter :name. Did you mean :suggestion? Use one of: :available.',
+        'custom_attribute_name' => ':name is a custom attribute. Filter it under custom_attributes: {"custom_attributes": {":name": {...}}}.',
         'not_object' => 'The filter must be an object.',
         'not_utf8' => 'The filter must be valid UTF-8.',
         'body_not_object' => 'The request body must be a JSON object.',

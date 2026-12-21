@@ -4,19 +4,15 @@ declare(strict_types=1);
 
 namespace App\Listeners;
 
+use App\Enums\CrmEntity;
 use App\Enums\CustomAttributes\CompanyField as CompanyCustomAttribute;
 use App\Enums\CustomAttributes\NoteField as NoteCustomAttribute;
 use App\Enums\CustomAttributes\OpportunityField as OpportunityCustomAttribute;
 use App\Enums\CustomAttributes\PeopleField as PeopleCustomAttribute;
 use App\Enums\CustomAttributes\TaskField as TaskCustomAttribute;
 use App\Events\WorkspaceCreated;
-use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\CustomAttributeOption;
-use App\Models\Note;
-use App\Models\Opportunity;
-use App\Models\People;
-use App\Models\Task;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Onboarding\FieldOptionRows;
@@ -28,15 +24,6 @@ use Relaticle\CustomAttributes\Facades\Entities;
 
 final readonly class CreateWorkspaceCustomAttributes
 {
-    /** @var array<class-string, class-string> */
-    private const array MODEL_ENUM_MAP = [
-        Company::class => CompanyCustomAttribute::class,
-        Opportunity::class => OpportunityCustomAttribute::class,
-        Note::class => NoteCustomAttribute::class,
-        People::class => PeopleCustomAttribute::class,
-        Task::class => TaskCustomAttribute::class,
-    ];
-
     public function handle(WorkspaceCreated $event): void
     {
         $owner = $event->workspace->owner()->first();
@@ -51,10 +38,10 @@ final readonly class CreateWorkspaceCustomAttributes
         $fields = [];
         $options = [];
 
-        foreach (self::MODEL_ENUM_MAP as $modelClass => $enumClass) {
-            $entityType = Entities::getEntity($modelClass)?->getAlias() ?? $modelClass;
+        foreach (CrmEntity::cases() as $entity) {
+            $entityType = Entities::getEntity($entity->model())?->getAlias() ?? $entity->model();
 
-            foreach ($enumClass::cases() as $enum) {
+            foreach ($entity->customAttributeFields()::cases() as $enum) {
                 $field = $this->fieldRow($workspace, $entityType, $enum, $now);
                 $fields[] = $field;
 

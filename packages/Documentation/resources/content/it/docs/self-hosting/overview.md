@@ -2,9 +2,9 @@
 title: Self-hosting di Relaticle con Docker Compose
 description: Esegui Relaticle sul tuo server con Docker Compose e un solo file .env. La guida copre anche aggiornamenti, backup, proxy e piattaforme di hosting.
 order: 1
-updated: "2026-12-20"
+updated: "2026-12-21"
 related: [docs/self-hosting/run-local-ai-with-ollama, docs/rest-api/overview, docs/mcp/overview]
-source: adee17f8a736
+source: 3a40619542dd
 ---
 
 Inserisci `APP_KEY`, `DB_PASSWORD` e `APP_URL` in un file `.env` accanto al `compose.yml` di Relaticle, poi esegui `docker compose up -d` per avviare i suoi sei container. Crea il tuo primo utente con `make:filament-user` nel container `app` e accedi su `{APP_URL}/app`.
@@ -341,6 +341,18 @@ labels:
 3. Nelle **Settings** del servizio app, imposta il tuo dominio. Coolify si occupa del certificato.
 4. Fai clic su **Deploy**.
 5. Nel **Terminal** di Coolify per il container `app`, esegui `php artisan make:filament-user`.
+::::
+
+### Simafri
+
+[Simafri](https://www.simafri.com/) esegue Relaticle con la configurazione Docker Compose di questa guida su un VPS gestito, dove Simafri tiene il server aggiornato e con i backup. La sua [guida passo passo](https://www.simafri.com/en/guides/self-host-relaticle/) fissa l'immagine a un rilascio e copre backup e ripristini.
+
+::::steps
+1. Ordina un VPS con almeno 6 GB di memoria e punta il tuo dominio verso di esso.
+2. Scarica `compose.yml` e crea `.env` con `APP_KEY`, `DB_PASSWORD`, `APP_URL` e `APP_PORT=127.0.0.1:8081`, così solo Caddy raggiunge l'app.
+3. Fissa `ghcr.io/relaticle/relaticle` a un rilascio in `compose.override.yml`, poi esegui `docker compose up -d`.
+4. Crea il tuo utente con `docker compose exec app php artisan make:filament-user --panel=app` e l'amministratore di sistema con `docker compose exec app php artisan sysadmin:create`.
+5. Aggiungi il tuo dominio a Caddy con `reverse_proxy 127.0.0.1:8081`, ricaricalo e accedi su `{APP_URL}/app`.
 ::::
 
 ### Laravel Cloud
