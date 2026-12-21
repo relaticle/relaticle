@@ -95,11 +95,21 @@ final readonly class EditableField
         $attributes = ['data-editable-field' => $key, 'data-loaded-at' => $record->updated_at?->toIso8601String()];
 
         if ($entry instanceof RecordChipEntry) {
-            $button = '<button type="button" class="fi-editable-pencil-button" aria-label="'.__('filament/record-page.inline_edit.edit', ['field' => e($entry->getLabel())]).'" x-on:click="'.e(self::mountJs($key)).'">'.$pencil.'</button>';
+            $mount = self::mountJs($key);
+            $guarded = "if (! \$event.target.closest('a, button')) { \$event.preventDefault(); {$mount} }";
+            $button = '<button type="button" class="fi-editable-pencil-button" aria-label="'.__('filament/record-page.inline_edit.edit', ['field' => e($entry->getLabel())]).'" x-on:click="'.e($mount).'">'.$pencil.'</button>';
 
             return $entry
                 ->afterContent(new HtmlString($button))
-                ->extraEntryWrapperAttributes([...$attributes, 'class' => 'fi-editable-linked'], merge: true);
+                ->extraEntryWrapperAttributes([
+                    ...$attributes,
+                    'class' => 'fi-editable-linked',
+                    'role' => 'button',
+                    'tabindex' => '0',
+                    'x-on:click' => $guarded,
+                    'x-on:keydown.enter' => $guarded,
+                    'x-on:keydown.space' => $guarded,
+                ], merge: true);
         }
 
         return $entry

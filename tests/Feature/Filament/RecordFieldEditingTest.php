@@ -291,6 +291,16 @@ it('keeps the linked chip navigating beside its pencil', function (): void {
         ->assertSeeHtml('fi-editable-pencil-button');
 });
 
+it('makes the whole linked row open the editor, empty value included', function (): void {
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['contact_id' => null]);
+
+    $html = livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])->html();
+
+    expect($html)
+        ->toMatch('/data-editable-field="contact\\.name"[^>]*role="button"[^>]*tabindex="0"/')
+        ->toMatch('/data-editable-field="company\\.name"[^>]*role="button"/');
+});
+
 it('decorates a custom attribute in the details rail with the record timestamp', function (): void {
     dealCode($this);
     $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
