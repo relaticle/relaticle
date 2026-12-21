@@ -24,6 +24,7 @@
             saving: false,
             closing: false,
             initial: null,
+            snapshot: JSON.stringify($wire.inlineEditData),
             focusControl(tries = 20) {
                 const trigger = {{ Js::from($surface === 'panel') }} && this.$el.querySelector('.fi-inline-edit-control [x-ref=trigger]')
 
@@ -84,6 +85,14 @@
                 this.closing = true
                 $wire.cancelInlineEdit()
             },
+            closeOutside() {
+                if (JSON.stringify($wire.inlineEditData) !== this.snapshot) {
+                    return this.save()
+                }
+
+                this.closing = true
+                $wire.cancelInlineEdit()
+            },
             saveOnBlur(input) {
                 if (this.saving || this.failed || ! $wire.editingField) {
                     return
@@ -101,7 +110,7 @@
 
             {{ $slot }}
 
-            <div class="fi-inline-popover-backdrop" x-on:click="save()"></div>
+            <div class="fi-inline-popover-backdrop" x-show="! saving && ! closing" x-on:click="closeOutside()"></div>
 
             <div
                 class="fi-inline-popover"
@@ -118,7 +127,7 @@
             </div>
         @else
             @if ($surface === 'panel')
-                <div class="fi-inline-popover-backdrop" x-on:click="save()"></div>
+                <div class="fi-inline-popover-backdrop" x-show="! saving && ! closing" x-on:click="closeOutside()"></div>
             @endif
 
             <div
