@@ -67,6 +67,8 @@ it('recovers a missed wake without a second task', function (): void {
     Queue::fake([RunDueStepJob::class]);
     Notification::fake();
     $this->artisan('sequences:run-due')->assertSuccessful();
+    $this->artisan('sequences:run-due')->assertSuccessful();
+    Queue::assertPushed(RunDueStepJob::class, 1);
     $this->travelTo('2027-01-06 14:00:00');
     $this->artisan('sequences:run-due')->assertSuccessful();
     Queue::assertPushed(RunDueStepJob::class, 2);

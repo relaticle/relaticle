@@ -27,7 +27,7 @@ final class RunDueSequencesCommand extends Command
             ->select(['workspace_id', 'id', 'step_id'])->lazyById(100);
 
         foreach ($runs as $run) {
-            dispatch(new RunDueStepJob($run->workspace_id, $run->id, $run->step_id))->afterCommit();
+            dispatch(new RunDueStepJob($run->workspace_id, $run->id, $run->step_id));
         }
 
         $signals = SequenceSignal::query()->withoutGlobalScope(WorkspaceScope::class)->whereNull('processed_at')->where('created_at', '<=', now()->subMinute())
