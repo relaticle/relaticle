@@ -7,7 +7,7 @@ import Placeholder from '@tiptap/extension-placeholder'
 import { history, redo, undo } from '@tiptap/pm/history'
 import { NodeSelection } from '@tiptap/pm/state'
 
-const TOKEN = /\{\{\s*([a-z]+(?:\.[A-Za-z0-9_]+){1,2})\s*(?:\|([^{}|<>]*))?\}\}/g
+const TOKEN = /\{\{\s*([a-z]+(?:\.[\p{L}\p{M}\p{N}_-]+){1,2})\s*(?:\|([^{}|<>]*))?\}\}/gu
 
 // A TipTap editor wrapped in Alpine's reactive proxy fails ProseMirror's identity checks.
 const editors = new WeakMap()

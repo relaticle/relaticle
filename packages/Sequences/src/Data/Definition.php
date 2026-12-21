@@ -25,6 +25,8 @@ use Spatie\LaravelData\Mappers\SnakeCaseMapper;
 #[MapName(SnakeCaseMapper::class)]
 final class Definition extends Data
 {
+    public const int MAX_STEPS = 50;
+
     // Text a recipient would see: something left after tags, spaces and non-breaking spaces.
     private const string SHOWS_TEXT = '/^(?:\s|&nbsp;|&#160;|\x{00A0}|<[^>]*>)*+(?!$)/u';
 
@@ -55,7 +57,7 @@ final class Definition extends Data
         $stages = blank($input['exit_stages'] ?? null) ? [] : array_keys(resolve(StageOptionsQuery::class)->names($workspace));
 
         $validator = Validator::make($input, [
-            'steps' => [$publishing ? 'required' : 'present', 'array', 'list'],
+            'steps' => [$publishing ? 'required' : 'present', 'array', 'list', 'max:'.self::MAX_STEPS],
             'steps.*' => ['array:id,kind,title,gap,unit,mode,policy,assignee_id,notes,subject,body,variables,entity,changes'],
             'steps.*.id' => ['required', 'ulid', 'distinct:ignore_case'],
             'steps.*.kind' => ['required', Rule::in(array_keys(Step::ICONS))],
@@ -273,6 +275,11 @@ final class Definition extends Data
             }
             if ($token['fallback'] !== '' && $known && ! $known->fallback) {
                 throw $refuse('no_fallback', ['variable' => '{{'.$path.'}}']);
+            }
+            if (mb_strlen($token['fallback']) > Variable::FALLBACK_MAX_LENGTH) {
+                throw ValidationException::withMessages(["steps.$index.body" => __('validation.max.string', [
+                    'attribute' => __('sequences::variables.fallback'), 'max' => Variable::FALLBACK_MAX_LENGTH,
+                ])]);
             }
             if ($known?->attributeId) {
                 $pins[$path] = ['path' => $path, 'id' => $known->attributeId];

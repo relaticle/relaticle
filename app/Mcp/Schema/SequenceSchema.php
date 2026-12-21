@@ -8,6 +8,7 @@ use App\Enums\CrmEntity;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\JsonSchema\Types\Type;
 use InvalidArgumentException;
+use Relaticle\Sequences\Data\Definition;
 use Relaticle\Sequences\Data\SequenceOperation;
 use Relaticle\Sequences\Data\Step;
 use Relaticle\Sequences\Data\Trigger;
@@ -82,7 +83,7 @@ final readonly class SequenceSchema
             SequenceOperation::SAVE => [...$revision,
                 'sequence_id' => $schema->string()->description('Omit for a new sequence.'),
                 'name' => $schema->string()->required(),
-                'steps' => $schema->array()->items($schema->object(self::stepFields($schema))->withoutAdditionalProperties()),
+                'steps' => $schema->array()->max(Definition::MAX_STEPS)->items($schema->object(self::stepFields($schema))->withoutAdditionalProperties()),
                 'days' => $schema->array()->items($schema->integer()->min(1)->max(7))->description('Weekdays reminders may fall on. Monday is 1.'),
                 'starts_at' => $schema->string()->description('Start of the working hours, as HH:mm.'),
                 'ends_at' => $schema->string()->description('End of the working hours, as HH:mm.'),

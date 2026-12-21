@@ -6,7 +6,7 @@ namespace Relaticle\Sequences\Data;
 
 final readonly class Variable
 {
-    public const string TOKEN = '/\{\{\s*([a-z]+(?:\.[A-Za-z0-9_]+){1,2})\s*(?:\|([^{}|<>]*))?\}\}/';
+    public const string TOKEN = '/\{\{\s*([a-z]+(?:\.[\pL\pM\pN_-]+){1,2})\s*(?:\|([^{}|<>]*))?\}\}/u';
 
     public const string BRACED = '/\{\{[^{}]*\}\}/';
 

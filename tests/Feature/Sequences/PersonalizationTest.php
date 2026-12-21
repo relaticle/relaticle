@@ -31,6 +31,7 @@ use Relaticle\Sequences\Actions\ResolveStep;
 use Relaticle\Sequences\Actions\ReviewPreparedStep;
 use Relaticle\Sequences\Actions\SaveSequence;
 use Relaticle\Sequences\Actions\SetSequenceEnabled;
+use Relaticle\Sequences\Data\Definition;
 use Relaticle\Sequences\Data\PreparedStep;
 use Relaticle\Sequences\Data\SequenceOperation;
 use Relaticle\Sequences\Data\StepOutcome;
@@ -284,7 +285,21 @@ it('rejects an unknown variable, a variable in a link and a later step’s resul
     'in a link' => ['body', '<p><a href="https://example.com/{{opportunity.amount}}">Quote</a></p>'],
     'later step' => ['body', '<p>{{step.01jz8x0m6v1b4n7q2r5t8w9y3a.result}}</p>'],
     'two lines' => ['subject', "Quote\nfor you"],
+    'long fallback' => ['subject', 'Hello {{recipient.first_name|'.str_repeat('a', Variable::FALLBACK_MAX_LENGTH + 1).'}}'],
 ]);
+
+it('fills a variable for an attribute whose code has a dash', function (): void {
+    resolve(CreateCustomAttribute::class)->execute($this->owner, ['name' => 'Profile', 'code' => 'linkedin-url', 'type' => 'text', 'entity_type' => 'people']);
+    $this->person->update(['custom_attributes' => ['linkedin-url' => 'https://example.com/lee']]);
+    ($this->publish)([['id' => $this->first, 'kind' => 'email', 'title' => 'Say hello', 'subject' => 'Hello', 'body' => '<p>{{recipient.linkedin-url}}</p>']]);
+    expect(resolve(PrepareStep::class)->execute($this->owner, ($this->enroll)(), $this->first)->body)->toBe('<p>https://example.com/lee</p>');
+});
+
+it('refuses more steps than a sequence holds', function (): void {
+    $steps = array_map(static fn (int $index): array => ['id' => (string) Str::ulid(), 'kind' => 'task', 'title' => "Task $index"], range(1, Definition::MAX_STEPS + 1));
+    expect(fn () => resolve(SaveSequence::class)->execute($this->owner, null, ['name' => 'Long', 'steps' => $steps], 0))->toThrow(ValidationException::class)
+        ->and(resolve(SaveSequence::class)->execute($this->owner, null, ['name' => 'Long', 'steps' => array_slice($steps, 1)], 0)->draft->steps)->toHaveCount(Definition::MAX_STEPS);
+});
 
 it('saves a subject and body from the editor and strips unsafe markup', function (): void {
     ($this->publish)($this->quoteSteps);
