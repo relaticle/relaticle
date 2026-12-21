@@ -93,7 +93,8 @@ final readonly class EntryQuery
         if ($detail['event'] === Trigger::CREATED) {
             return (string) __('sequences::trigger.reason_created', ['entity' => $entity->label()]);
         }
-        $choice = Trigger::choices($row->workspace_id, $row->target_type)[$detail['field']] ?? null;
+        [$workspace, $type] = [$row->workspace_id, $row->target_type];
+        $choice = once(static fn (): array => Trigger::choices($workspace, $type))[$detail['field']] ?? null;
 
         return (string) __('sequences::trigger.reason_changed', [
             'field' => $choice['label'] ?? $detail['field'], 'value' => $choice['options'][$detail['to']] ?? $detail['to'],

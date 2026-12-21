@@ -11,6 +11,7 @@ use App\Support\LikePattern;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
@@ -151,7 +152,7 @@ final readonly class SequencesQuery
         return [
             'id' => $row->id,
             'sequence_id' => $row->sequence_id,
-            'name' => $this->sequences($user)->whereKey($row->sequence_id)->value('name'),
+            'name' => $row->getAttribute('sequence_name') ?? $this->sequences($user)->whereKey($row->sequence_id)->value('name'),
             'target' => $target?->getAttribute(CrmEntity::from($row->target_type)->titleColumn()),
             'target_id' => $row->target_id,
             'target_type' => $row->target_type,
@@ -162,7 +163,7 @@ final readonly class SequencesQuery
             'version_id' => $run->version_id,
             'state' => $row->progressState(),
             'ended' => $row->ended_at !== null,
-            'revision' => $run->events()->count(),
+            'revision' => $run->getAttribute('events_count') ?? $run->events()->count(),
             'step_id' => $step->id,
             'step' => $step->toArray(),
             'outcomes' => match (true) {
@@ -271,7 +272,9 @@ final readonly class SequencesQuery
      */
     private function runs(User $user, array $input): Builder
     {
-        $query = $this->report->runs($user, $input)->with(['run.steps', 'target'])
+        $query = $this->report->runs($user, $input)
+            ->with(['run' => static fn (BelongsTo $run): BelongsTo => $run->withCount('events'), 'run.steps', 'target'])
+            ->addSelect(['sequence_name' => $this->sequences($user)->select('name')->whereColumn('sequences.id', 'sequence_enrollments.sequence_id')])
             ->where(Arr::only($input, ['sequence_id', 'target_id']));
 
         if (isset($input['enrollment_id'])) {
