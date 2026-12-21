@@ -138,7 +138,7 @@ final class AggregateCrmTool implements Tool
 
         // Counted separately rather than summed off $rows: the group list is
         // capped, so summing it would under-report the moment a workspace has more
-        // than MAX_COMPANY_GROUPS companies. Mirrors OpportunityAggregatesQuery::grandTotals().
+        // than MAX_COMPANY_GROUPS companies.
         return (string) json_encode([
             'group_by' => 'people_per_company',
             'rows' => $mappedRows,
