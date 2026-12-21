@@ -520,7 +520,7 @@ it('reports open, won and lost value on the stage category, not the stage name',
             ->etc());
 });
 
-it('reports no open or won value when no stage option is categorised as won', function (): void {
+it('reports null for a value no stage option is categorised for', function (OptionCategory $unmarked, array $expected): void {
     $stage = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->getKey())
@@ -537,7 +537,7 @@ it('reports no open or won value when no stage option is categorised as won', fu
 
     CustomAttributeOption::query()->withoutGlobalScopes()
         ->where('custom_attribute_id', $stage->getKey())
-        ->where('settings->category', OptionCategory::Completed->value)
+        ->where('settings->category', $unmarked->value)
         ->update(['settings->category' => null]);
 
     foreach ([['Closed Won', 100], ['Closed Lost', 30]] as [$name, $value]) {
@@ -550,12 +550,15 @@ it('reports no open or won value when no stage option is categorised as won', fu
         ->tool(GetCrmSummaryTool::class)
         ->assertOk()
         ->assertStructuredContent(fn (AssertableJson $json): AssertableJson => $json
-            ->where('opportunities.open_count', null)
-            ->where('opportunities.total_open_value', null)
-            ->where('opportunities.total_won_value', null)
-            ->where('opportunities.total_lost_value', 30)
+            ->where('opportunities.open_count', $expected['open_count'])
+            ->where('opportunities.total_open_value', $expected['open'])
+            ->where('opportunities.total_won_value', $expected['won'])
+            ->where('opportunities.total_lost_value', $expected['lost'])
             ->etc());
-});
+})->with([
+    'won' => [OptionCategory::Completed, ['open_count' => null, 'open' => null, 'won' => null, 'lost' => 30]],
+    'lost' => [OptionCategory::Cancelled, ['open_count' => 1, 'open' => 30, 'won' => 100, 'lost' => null]],
+]);
 
 it('publishes the option category in the entity schema and the field listing', function (): void {
     RelaticleServer::actingAs($this->user)

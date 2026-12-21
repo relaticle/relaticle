@@ -37,8 +37,9 @@ final class AggregateCrmTool implements Tool
     {
         return 'Aggregate CRM records into counted groups. "stage" or "company" aggregate opportunities: count and '
             .'total value per group, with optional date range. Each group and total_amount include won and lost deals. '
-            .'open_count and open_amount are the open pipeline, next to won_amount and lost_amount (null when no '
-            .'stage is marked won or lost). "people_per_company" counts contacts per '
+            .'open_count and open_amount are the open pipeline, next to won_amount and lost_amount. The open values and '
+            .'won_amount are null when no stage is marked won. lost_amount is null when no stage is marked lost, and '
+            .'lost deals then count as open. "people_per_company" counts contacts per '
             .'company. "task_status" and "task_priority" count tasks by their option label. Use for "pipeline by '
             .'stage", "deals by company", "total value", "how many deals", "which company has the most contacts", '
             .'or "how many tasks are done" questions.';
