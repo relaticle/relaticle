@@ -18,7 +18,7 @@ use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
 
 #[Title('Aggregate Opportunities')]
-#[Description('Aggregate opportunity counts and amounts by stage or company, with optional creation-date bounds. Each row and total_amount count every opportunity, won and lost included. open_amount is the open pipeline.')]
+#[Description('Aggregate opportunity counts and amounts by stage or company, with optional creation-date bounds. Each row and total_amount count every opportunity, won and lost included. open_count and open_amount are the open pipeline, next to won_amount and lost_amount (null when no stage is marked won or lost).')]
 final class AggregateOpportunitiesTool extends Tool
 {
     use ChecksTokenAbility;
