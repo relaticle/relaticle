@@ -324,6 +324,22 @@ it('shows long text on one line and expands it in place without opening the edit
         ->assertScript(sprintf('document.querySelector(`%s`).classList.contains("fi-inline-editing")', inlineRow('summary')), false);
 });
 
+it('opens a text area editor on its row after the text was expanded', function (): void {
+    inlineAttribute($this, 'summary', 'textarea');
+    $opportunity = inlineOpportunity($this, ['summary' => str_repeat('A long summary that wraps across the narrow details rail. ', 6)]);
+    $row = inlineRow('summary');
+
+    $page = opportunityPage($this, $opportunity);
+    waitUntil($page, sprintf('document.querySelector(`%s .fi-editable-expand`)?.style.display !== "none"', $row));
+    $page->click("{$row} .fi-editable-expand");
+    waitUntil($page, sprintf('document.querySelector(`%s`).getBoundingClientRect().height > 60', $row));
+
+    $page->click("{$row} .fi-in-entry-label-col");
+    waitUntil($page, 'document.querySelector(".fi-inline-popover textarea") !== null');
+
+    $page->assertScript(sprintf('Math.abs(document.querySelector(".fi-inline-popover").getBoundingClientRect().top - document.querySelector(`%s`).getBoundingClientRect().top) < 16', $row), true);
+});
+
 it('keeps a link inside an editable value navigating instead of opening the editor', function (): void {
     $company = resolve(CurrentWorkspace::class)->within($this->workspace, fn (): Company => Company::factory()
         ->recycle([$this->user, $this->workspace])

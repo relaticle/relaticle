@@ -146,7 +146,7 @@
 @else
     @php
         $start = '$wire.startInlineEdit('.Js::from($field).', '.Js::from($row).')';
-        $guarded = "if (! \$event.target.closest('a, button')) { \$event.preventDefault(); document.documentElement.style.setProperty('--inline-row-height', \$el.querySelector('.fi-in-entry-content').offsetHeight + 'px'); \$el.classList.add('fi-inline-opening'); {$start}.finally(() => \$el.classList.remove('fi-inline-opening')) }";
+        $guarded = "if (! \$event.target.closest('a, button')) { \$event.preventDefault(); expanded = false; \$el.classList.remove('fi-editable-expanded'); document.documentElement.style.setProperty('--inline-row-height', \$el.querySelector('.fi-in-entry-content').offsetHeight + 'px'); \$el.classList.add('fi-inline-opening'); {$start}.finally(() => \$el.classList.remove('fi-inline-opening')) }";
     @endphp
 
     <x-filament-infolists::entry-wrapper
