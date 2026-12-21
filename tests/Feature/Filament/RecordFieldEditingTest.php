@@ -463,6 +463,29 @@ it('saves nothing when a popover closes unchanged', function (): void {
     expect($opportunity->fresh()->updated_at->toIso8601String())->toBe($opportunity->updated_at->toIso8601String());
 });
 
+it('saves nothing when the related record already loaded is picked again', function (): void {
+    $person = People::factory()->recycle([$this->user, $this->workspace])->create();
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['contact_id' => $person->getKey()]);
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->call('startInlineEdit', 'contact.name', 'infolist.contact.name')
+        ->set('inlineEditData.contact_id', $person->getKey())
+        ->assertSet('editingField', null)
+        ->assertNotDispatched('inline-edit-saved');
+});
+
+it('stores null when a related record is cleared in place', function (): void {
+    $person = People::factory()->recycle([$this->user, $this->workspace])->create();
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['contact_id' => $person->getKey()]);
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->call('startInlineEdit', 'contact.name', 'infolist.contact.name')
+        ->set('inlineEditData.contact_id', '')
+        ->assertDispatched('inline-edit-saved');
+
+    expect($opportunity->fresh()->contact_id)->toBeNull();
+});
+
 it('opens the modal for the rich editor', function (): void {
     dealCode($this, 'brief', 'rich-editor');
     $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
