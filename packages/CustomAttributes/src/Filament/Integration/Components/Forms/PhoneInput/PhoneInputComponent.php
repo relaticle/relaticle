@@ -9,7 +9,10 @@ use Filament\Forms\Components\Concerns\HasNestedRecursiveValidationRules;
 use Filament\Forms\Components\Concerns\HasPlaceholder;
 use Filament\Forms\Components\Contracts\HasNestedRecursiveValidationRules as HasNestedRecursiveValidationRulesContract;
 use Filament\Forms\Components\Field;
+use Filament\Support\Components\Attributes\ExposedLivewireMethod;
 use Filament\Support\Concerns\HasExtraAlpineAttributes;
+use Illuminate\Support\Facades\Validator;
+use Livewire\Attributes\Renderless;
 use Relaticle\CustomAttributes\Services\Phone\CountryPhoneService;
 
 /**
@@ -42,7 +45,7 @@ final class PhoneInputComponent extends Field implements HasNestedRecursiveValid
 
         $this->default([]);
 
-        // Transform state for validation: convert {country, number} objects to E.164 strings
+        // Keys are kept so Filament maps each validated number back onto the row it came from.
         $this->mutateStateForValidationUsing(function (mixed $state): array {
             if (! is_array($state)) {
                 return [];
@@ -51,7 +54,7 @@ final class PhoneInputComponent extends Field implements HasNestedRecursiveValid
             $service = resolve(CountryPhoneService::class);
             $defaultCountry = $this->getDefaultCountry();
 
-            return array_values(array_filter(
+            return array_filter(
                 array_map(function (mixed $entry) use ($service, $defaultCountry): ?string {
                     if (! is_array($entry)) {
                         return is_string($entry) ? $entry : null;
@@ -67,7 +70,7 @@ final class PhoneInputComponent extends Field implements HasNestedRecursiveValid
                     return $service->formatToE164($country, $number);
                 }, $state),
                 filled(...)
-            ));
+            );
         });
 
         $this->dehydrateStateUsing(function (PhoneInputComponent $component, mixed $state): array {
@@ -191,5 +194,16 @@ final class PhoneInputComponent extends Field implements HasNestedRecursiveValid
     public function getCountryOptionsWithNames(): array
     {
         return resolve(CountryPhoneService::class)->getCountryOptionsWithNames();
+    }
+
+    #[ExposedLivewireMethod]
+    #[Renderless]
+    public function validateNewEntry(string $country, string $number): ?string
+    {
+        return Validator::make(
+            ['value' => resolve(CountryPhoneService::class)->formatToE164($country, trim($number))],
+            ['value' => $this->getNestedRecursiveValidationRules()],
+            attributes: ['value' => $this->getValidationAttribute()],
+        )->errors()->first('value') ?: null;
     }
 }

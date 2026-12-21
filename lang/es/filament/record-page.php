@@ -51,11 +51,16 @@ return [
     'inline_edit' => [
         'save' => 'Guardar',
         'edit' => 'Editar :field',
+        'saving' => 'Guardando…',
         'saved' => 'Guardado',
+        'failed' => 'Este cambio no se guardó.',
+        'invalid' => 'No se guardó: :error',
+        'retry' => 'Reintentar',
         'stale' => 'Alguien más modificó este registro. Revisa los valores actuales e inténtalo de nuevo.',
     ],
     'empty' => '—',
     'view_all' => 'Ver todo',
+    'show_all' => 'Ver todo',
     'show_less' => 'Ver menos',
     'resize_details' => 'Cambiar el tamaño del panel de detalles',
 ];

@@ -7,6 +7,7 @@ namespace App\Filament\Components\Infolists;
 use App\Actions\Company\UpdateCompany;
 use App\Actions\Opportunity\UpdateOpportunity;
 use App\Actions\People\UpdatePeople;
+use App\Enums\CustomAttributeType;
 use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\Opportunity;
@@ -14,15 +15,31 @@ use App\Models\People;
 use App\Models\User;
 use App\Support\CustomAttributes\WorkspaceCustomAttributes;
 use Carbon\CarbonImmutable;
+use Closure;
+use Filament\Forms\Components\Checkbox;
+use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Field;
+use Filament\Forms\Components\Radio;
+use Filament\Forms\Components\RichEditor;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Forms\Components\ToggleButtons;
 use Filament\Infolists\Components\Entry;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Schema;
+use Filament\Support\Enums\Width;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Js;
 use Relaticle\CustomAttributes\Facades\CustomAttributes;
+use Relaticle\CustomAttributes\Filament\Integration\Components\Forms\MultiValueInput\MultiValueInputComponent;
+use Relaticle\CustomAttributes\Filament\Integration\Components\Forms\PhoneInput\PhoneInputComponent;
+use Relaticle\CustomAttributes\Filament\Integration\Components\Forms\RecordSelectInput\RecordSelectInputComponent;
+use Relaticle\CustomAttributes\Filament\Integration\Components\Forms\RelationshipPicker\RelationshipPickerComponent;
 
 final readonly class EditableField
 {
@@ -68,55 +85,120 @@ final readonly class EditableField
         return Gate::allows('update', $record);
     }
 
-    public static function mountJs(string $key): string
-    {
-        return '$wire.mountAction('.Js::from(self::ACTION).', '.Js::from(['field' => $key]).')';
-    }
-
     public static function decorate(Entry $entry, Company|People|Opportunity $record): Entry
     {
         $key = $entry->getName();
+        $field = self::resolve($record, $key);
 
-        if (! self::resolve($record, $key) instanceof self) {
+        if (! $field instanceof self) {
             return $entry;
         }
 
-        $mount = self::mountJs($key);
-        $guarded = "if (! \$event.target.closest('a, button')) { \$event.preventDefault(); ".$mount.' }';
         $pencil = svg('lucide-pencil', 'fi-editable-pencil size-menu-icon')->toHtml();
-        $attributes = [
-            'data-editable-field' => $key,
-            'data-loaded-at' => $record->updated_at?->toIso8601String(),
-            'role' => 'button',
-            'tabindex' => '0',
-            'x-on:click' => $guarded,
-            'x-on:keydown.enter' => $guarded,
-            'x-on:keydown.space' => $guarded,
-        ];
+
+        if ($entry instanceof TextEntry && $field->clampsInReadState()) {
+            $entry->lineClamp(1);
+            $pencil = '<span class="fi-editable-actions">'.self::expandButton().$pencil.'</span>';
+        }
+        $attributes = ['data-editable-field' => $key, 'data-loaded-at' => $record->updated_at?->toIso8601String()];
 
         if ($entry instanceof RecordChipEntry) {
-            $button = '<button type="button" class="fi-editable-pencil-button" aria-label="'.__('filament/record-page.inline_edit.edit', ['field' => e($entry->getLabel())]).'" x-on:click="'.e($mount).'">'.$pencil.'</button>';
-
-            return $entry
-                ->afterContent(new HtmlString($button))
-                ->extraEntryWrapperAttributes([...$attributes, 'class' => 'fi-editable-linked'], merge: true);
+            $attributes['class'] = 'fi-editable-linked';
         }
 
         return $entry
             ->afterContent(new HtmlString($pencil))
-            ->extraEntryWrapperAttributes([...$attributes, 'class' => 'fi-editable-entry'], merge: true);
+            ->entryWrapperView('filament.app.inline-edit-entry')
+            ->extraEntryWrapperAttributes($attributes, merge: true);
+    }
+
+    private static function expandButton(): string
+    {
+        $labels = Js::from(['all' => __('filament/record-page.show_all'), 'less' => __('filament/record-page.show_less')]);
+
+        return '<button type="button" class="fi-editable-expand" x-show="clamped || expanded" x-cloak'
+            .' x-on:click="expanded = ! expanded" x-bind:aria-expanded="expanded"'
+            .' x-bind:aria-label="expanded ? '.e($labels).'.less : '.e($labels).'.all"'
+            .' x-tooltip="{ content: expanded ? '.e($labels).'.less : '.e($labels).'.all, theme: $store.theme }">'
+            .svg('lucide-maximize-2', 'size-menu-icon', ['x-show' => '! expanded'])->toHtml()
+            .svg('lucide-minimize-2', 'size-menu-icon', ['x-show' => 'expanded'])->toHtml()
+            .'</button>';
+    }
+
+    public function clampsInReadState(): bool
+    {
+        return in_array($this->customAttribute?->type, [CustomAttributeType::TEXT->value, CustomAttributeType::TEXTAREA->value], true);
+    }
+
+    public static function inPlace(Field $field, Closure $save): Field
+    {
+        $field->hiddenLabel();
+
+        if ($field instanceof Radio || $field instanceof ToggleButtons) {
+            $field->inline();
+        }
+
+        if ($field instanceof Textarea) {
+            $field->rows(6);
+        }
+
+        if (! self::editsInPlace($field)) {
+            return $field;
+        }
+
+        if ($field instanceof TextInput) {
+            return $field->extraInputAttributes([
+                'x-on:keydown.enter.prevent' => 'save()',
+                'x-on:blur' => 'saveOnBlur($el)',
+            ], merge: true);
+        }
+
+        return $field->live()->afterStateUpdated($save);
     }
 
     /**
      * @param  class-string<\Filament\Resources\Resource>  $resource
      */
-    public function component(Schema $schema, string $resource): Component
+    public function component(Schema $schema, string $resource, ?Closure $configureField = null): Component
     {
         if ($this->customAttribute instanceof CustomAttribute) {
-            return CustomAttributes::form()->only([$this->customAttribute->code])->build();
+            return CustomAttributes::form()->only([$this->customAttribute->code])->build()->configureFieldsUsing($configureField);
         }
 
-        return $this->nativeField($schema, $resource);
+        $field = $this->nativeField($schema, $resource);
+
+        return $configureField instanceof Closure ? $configureField($field) : $field;
+    }
+
+    public static function editsInPlace(Component $component): bool
+    {
+        return match (true) {
+            $component instanceof Select, $component instanceof ToggleButtons => ! $component->isMultiple(),
+            $component instanceof DateTimePicker => ! $component->hasTime(),
+            $component instanceof TextInput, $component instanceof Radio, $component instanceof Toggle, $component instanceof Checkbox => true,
+            default => false,
+        };
+    }
+
+    /**
+     * @return 'row'|'panel'|'popover'|'modal'
+     */
+    public static function surface(Component $component): string
+    {
+        return match (true) {
+            $component instanceof RichEditor => 'modal',
+            self::editsInPlace($component) => 'row',
+            $component instanceof MultiValueInputComponent,
+            $component instanceof PhoneInputComponent,
+            $component instanceof RecordSelectInputComponent,
+            $component instanceof RelationshipPickerComponent => 'panel',
+            default => 'popover',
+        };
+    }
+
+    public static function modalWidth(?Component $component): Width
+    {
+        return $component instanceof RichEditor ? Width::FiveExtraLarge : Width::Medium;
     }
 
     /**
@@ -148,11 +230,25 @@ final readonly class EditableField
     {
         return $this->customAttribute instanceof CustomAttribute
             ? $record->getCustomAttributeValue($this->customAttribute)
-            : $record->{$this->column};
+            : $record->getOriginal((string) $this->column);
+    }
+
+    public function holds(Company|People|Opportunity $record, mixed $value): bool
+    {
+        $current = $this->currentValue($record);
+        $value = $value === '' ? null : $value;
+
+        if (is_scalar($current) && is_scalar($value)) {
+            return (string) $current === (string) $value;
+        }
+
+        return $current === $value;
     }
 
     public function save(User $user, Company|People|Opportunity $record, mixed $value, ?CarbonImmutable $expectedUpdatedAt): Company|People|Opportunity
     {
+        $value = $value === '' ? null : $value;
+
         $data = $this->customAttribute instanceof CustomAttribute
             ? ['custom_attributes' => [$this->customAttribute->code => $value]]
             : [(string) $this->column => $value];

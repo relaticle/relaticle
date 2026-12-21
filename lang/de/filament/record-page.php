@@ -51,11 +51,16 @@ return [
     'inline_edit' => [
         'save' => 'Speichern',
         'edit' => ':field bearbeiten',
+        'saving' => 'Wird gespeichert…',
         'saved' => 'Gespeichert',
+        'failed' => 'Diese Änderung wurde nicht gespeichert.',
+        'invalid' => 'Nicht gespeichert: :error',
+        'retry' => 'Erneut versuchen',
         'stale' => 'Jemand hat diesen Eintrag geändert. Prüfe die aktuellen Werte und versuche es erneut.',
     ],
     'empty' => '—',
     'view_all' => 'Alle anzeigen',
+    'show_all' => 'Alle anzeigen',
     'show_less' => 'Weniger anzeigen',
     'resize_details' => 'Größe des Detailbereichs ändern',
 ];

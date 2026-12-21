@@ -51,11 +51,16 @@ return [
     'inline_edit' => [
         'save' => 'Save',
         'edit' => 'Edit :field',
+        'saving' => 'Saving…',
         'saved' => 'Saved',
+        'failed' => "This change wasn't saved.",
+        'invalid' => "Couldn't save: :error",
+        'retry' => 'Retry',
         'stale' => 'Someone else changed this record. Review the current values and try again.',
     ],
     'empty' => '—',
     'view_all' => 'View all',
+    'show_all' => 'Show all',
     'show_less' => 'Show less',
     'resize_details' => 'Resize details panel',
 ];

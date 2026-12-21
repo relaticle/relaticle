@@ -51,11 +51,16 @@ return [
     'inline_edit' => [
         'save' => 'Salva',
         'edit' => 'Modifica :field',
+        'saving' => 'Salvataggio…',
         'saved' => 'Salvato',
+        'failed' => 'Questa modifica non è stata salvata.',
+        'invalid' => 'Non salvato: :error',
+        'retry' => 'Riprova',
         'stale' => 'Qualcun altro ha modificato questo record. Controlla i valori attuali e riprova.',
     ],
     'empty' => '—',
     'view_all' => 'Vedi tutto',
+    'show_all' => 'Mostra tutto',
     'show_less' => 'Mostra meno',
     'resize_details' => 'Ridimensiona il pannello dei dettagli',
 ];

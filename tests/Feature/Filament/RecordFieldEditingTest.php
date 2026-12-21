@@ -16,11 +16,14 @@ use App\Models\CustomAttribute;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
+use Filament\Support\Enums\Width;
+use Relaticle\CustomAttributes\Filament\Integration\Builders\FormContainer;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 
-mutates(UpdateCompany::class, UpdatePeople::class, UpdateOpportunity::class, ViewCompany::class, ViewPeople::class, ViewOpportunity::class, EditableField::class);
+mutates(UpdateCompany::class, UpdatePeople::class, UpdateOpportunity::class, ViewCompany::class, ViewPeople::class, ViewOpportunity::class, EditableField::class, FormContainer::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create();
@@ -257,7 +260,7 @@ it('marks the stage bar as editable', function (): void {
 
     livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
         ->assertSeeHtml('fi-record-stage-button')
-        ->assertSeeHtml('editField')
+        ->assertSeeHtml('saveFieldValue')
         ->assertSeeHtml('custom_attributes.stage');
 });
 
@@ -286,7 +289,7 @@ it('keeps the linked chip navigating beside its pencil', function (): void {
     livewire(ViewPeople::class, ['record' => $person->getKey()])
         ->assertSeeHtml('href="'.CompanyResource::getUrl('view', [$company]).'"')
         ->assertSeeHtml('data-editable-field="company.name"')
-        ->assertSeeHtml('fi-editable-pencil-button');
+        ->assertSeeHtml('fi-editable-pencil');
 });
 
 it('makes the whole linked row open the editor, empty value included', function (): void {
@@ -341,9 +344,423 @@ it('decorates a detail past the eighth', function (): void {
         ->assertSeeHtml('data-editable-field="custom_attributes.extra_8"');
 });
 
-it('lets a link inside an editable value keep its own click', function (): void {
+it('saves a text custom attribute in place', function (): void {
+    $code = dealCode($this);
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['custom_attributes' => ['deal_code' => 'OLD-001']]);
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->call('startInlineEdit', 'custom_attributes.deal_code', 'infolist.custom_attributes.deal_code')
+        ->assertSet('editingField', 'custom_attributes.deal_code')
+        ->set('inlineEditData.custom_attributes.deal_code', 'NEW-002')
+        ->call('saveInlineEdit')
+        ->assertSet('editingField', null)
+        ->assertDispatched('inline-edit-saved', row: 'infolist.custom_attributes.deal_code')
+        ->assertSee('NEW-002');
+
+    expect(customValue($opportunity, $code))->toBe('NEW-002');
+});
+
+it('draws the editor only in the row that opened it', function (): void {
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
+
+    $html = livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->call('startInlineEdit', 'custom_attributes.amount', 'content.relationManagerTabs.custom_attributes.amount')
+        ->assertSet('editingRow', 'content.relationManagerTabs.custom_attributes.amount')
+        ->html();
+
+    expect(substr_count($html, 'id="inlineEditForm.custom_attributes.amount"'))->toBe(1)
+        ->and(substr_count($html, 'fi-inline-editing'))->toBe(1);
+});
+
+dataset('in-place field types', [
+    'text' => ['text', fn (): string => 'Acme deal', fn (mixed $stored): mixed => $stored],
+    'number' => ['number', fn (): string => '42', fn (mixed $stored): mixed => (string) $stored],
+    'currency' => ['currency', fn (): string => '1250.5', fn (mixed $stored): mixed => (string) $stored],
+    'email' => ['email', fn (): array => ['ceo@example.com'], fn (mixed $stored): mixed => $stored],
+    'phone' => ['phone', fn (): array => ['+14155550100'], fn (mixed $stored): mixed => $stored],
+    'link' => ['link', fn (): array => ['https://example.com'], fn (mixed $stored): mixed => $stored],
+    'text area' => ['textarea', fn (): string => "First\nSecond", fn (mixed $stored): mixed => $stored],
+    'checkbox' => ['checkbox', fn (): bool => true, fn (mixed $stored): mixed => $stored],
+    'toggle' => ['toggle', fn (): bool => true, fn (mixed $stored): mixed => $stored],
+    'date' => ['date', fn (): string => '2026-03-15', fn (mixed $stored): mixed => $stored instanceof CarbonInterface ? $stored->toDateString() : $stored],
+    'date-time' => ['date-time', fn (): string => '2026-03-15 10:30:00', fn (mixed $stored): mixed => $stored instanceof CarbonInterface ? $stored->toDateTimeString() : $stored],
+    'color' => ['color-picker', fn (): string => '#266df0', fn (mixed $stored): mixed => $stored],
+    'tags' => ['tags-input', fn (): array => ['renewal'], fn (mixed $stored): mixed => $stored],
+    'select' => ['select', fn (array $options): string => $options[1], fn (mixed $stored): mixed => $stored],
+    'status' => ['status', fn (array $options): string => $options[1], fn (mixed $stored): mixed => $stored],
+    'radio' => ['radio', fn (array $options): string => $options[1], fn (mixed $stored): mixed => $stored],
+    'toggle buttons' => ['toggle-buttons', fn (array $options): string => $options[1], fn (mixed $stored): mixed => $stored],
+    'multi-select' => ['multi-select', fn (array $options): array => [$options[0], $options[1]], fn (mixed $stored): mixed => $stored],
+    'checkbox list' => ['checkbox-list', fn (array $options): array => [$options[1]], fn (mixed $stored): mixed => $stored],
+]);
+
+it('sets and clears every custom attribute type in place', function (string $type, Closure $value, Closure $read): void {
+    $attribute = dealCode($this, 'qa_field', $type);
+    $options = collect(['Alpha', 'Beta'])->map(fn (string $name, int $index): string => (string) $attribute->options()->create(['tenant_id' => $this->workspace->getKey(), 'name' => $name, 'sort_order' => $index])->getKey())->all();
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
+    $state = $value($options);
+
+    $page = livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->call('startInlineEdit', 'custom_attributes.qa_field', 'infolist.custom_attributes.qa_field')
+        ->set('inlineEditData.custom_attributes.qa_field', $state);
+
+    if ($page->get('editingField') !== null) {
+        $page->call('saveInlineEdit');
+    }
+
+    expect($read(customValue($opportunity, $attribute)))->toBe($read($state));
+
+    $page->call('startInlineEdit', 'custom_attributes.qa_field', 'infolist.custom_attributes.qa_field')
+        ->set('inlineEditData.custom_attributes.qa_field', is_array($state) ? [] : (is_bool($state) ? false : ''));
+
+    if ($page->get('editingField') !== null) {
+        $page->call('saveInlineEdit');
+    }
+
+    expect(customValue($opportunity, $attribute))->toBeIn([null, [], false]);
+})->with('in-place field types');
+
+it('saves nothing when a number closes with the value it already holds', function (): void {
+    dealCode($this, 'seat_count', 'number');
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['custom_attributes' => ['seat_count' => 42]]);
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->call('startInlineEdit', 'custom_attributes.seat_count', 'infolist.custom_attributes.seat_count')
+        ->set('inlineEditData.custom_attributes.seat_count', '42')
+        ->call('saveInlineEdit')
+        ->assertSet('editingField', null)
+        ->assertNotDispatched('inline-edit-saved');
+});
+
+it('adds a phone number to an empty phone list in place', function (): void {
+    $phones = dealCode($this, 'contact_phones', 'phone', ['allow_multiple' => true, 'max_values' => 5]);
     $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
 
     livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
-        ->assertSeeHtml("closest('a, button')");
+        ->call('startInlineEdit', 'custom_attributes.contact_phones', 'infolist.custom_attributes.contact_phones')
+        ->assertSet('inlineEditData.custom_attributes.contact_phones', [['country' => 'US', 'number' => '']])
+        ->set('inlineEditData.custom_attributes.contact_phones', [['country' => 'US', 'number' => ''], ['country' => 'US', 'number' => '305-555-0132']])
+        ->call('saveInlineEdit')
+        ->assertDispatched('inline-edit-saved');
+
+    expect(customValue($opportunity, $phones))->toBe(['+13055550132']);
+});
+
+it('stores null when a select is cleared in place', function (): void {
+    $stage = dealCode($this, 'stage_pick', 'select');
+    $first = $stage->options()->create(['tenant_id' => $this->workspace->getKey(), 'name' => 'Alpha', 'sort_order' => 1]);
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['custom_attributes' => ['stage_pick' => $first->getKey()]]);
+
+    expect(customValue($opportunity, $stage))->not->toBeNull();
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->call('startInlineEdit', 'custom_attributes.stage_pick', 'infolist.custom_attributes.stage_pick')
+        ->assertSet('editingField', 'custom_attributes.stage_pick')
+        ->set('inlineEditData.custom_attributes.stage_pick', '')
+        ->call('saveInlineEdit')
+        ->assertSet('editingField', null);
+
+    expect(customValue($opportunity, $stage))->toBeNull();
+});
+
+it('stores null when a date is cleared in place', function (): void {
+    $closes = dealCode($this, 'closes_on', 'date');
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['custom_attributes' => ['closes_on' => '2026-03-04']]);
+
+    expect(customValue($opportunity, $closes))->not->toBeNull();
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->call('startInlineEdit', 'custom_attributes.closes_on', 'infolist.custom_attributes.closes_on')
+        ->assertSet('editingField', 'custom_attributes.closes_on')
+        ->assertSet('inlineEditData.custom_attributes.closes_on', '2026-03-04 00:00:00')
+        ->set('inlineEditData.custom_attributes.closes_on', '')
+        ->call('saveInlineEdit');
+
+    expect(customValue($opportunity, $closes))->toBeNull();
+});
+
+it('edits a field that does not fit the row in a popover', function (): void {
+    $notes = dealCode($this, 'notes', 'textarea');
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->call('startInlineEdit', 'custom_attributes.notes', 'infolist.custom_attributes.notes')
+        ->assertSet('editingField', 'custom_attributes.notes')
+        ->assertActionNotMounted(editField('custom_attributes.notes'))
+        ->assertSeeHtml('fi-inline-popover')
+        ->set('inlineEditData.custom_attributes.notes', "First line\nSecond line")
+        ->call('saveInlineEdit')
+        ->assertSet('editingField', null)
+        ->assertDispatched('inline-edit-saved');
+
+    expect(customValue($opportunity, $notes))->toBe("First line\nSecond line");
+});
+
+it('shows a yes or no attribute as its value and edits it with a toggle', function (): void {
+    $hot = dealCode($this, 'is_hot', 'toggle');
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['custom_attributes' => ['is_hot' => true]]);
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->assertDontSeeHtml('role="switch"')
+        ->call('startInlineEdit', 'custom_attributes.is_hot', 'infolist.custom_attributes.is_hot')
+        ->assertSeeHtml('fi-toggle')
+        ->set('inlineEditData.custom_attributes.is_hot', false)
+        ->assertSet('editingField', null);
+
+    expect(customValue($opportunity, $hot))->toBeFalse();
+});
+
+it('saves a related record picked in place', function (): void {
+    $person = People::factory()->recycle([$this->user, $this->workspace])->create();
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['contact_id' => null]);
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->call('startInlineEdit', 'contact.name', 'infolist.contact.name')
+        ->assertSet('editingField', 'contact.name')
+        ->set('inlineEditData.contact_id', $person->getKey())
+        ->assertSet('editingField', null)
+        ->assertDispatched('inline-edit-saved');
+
+    expect($opportunity->fresh()->contact_id)->toBe($person->getKey());
+});
+
+it('saves nothing when a popover closes unchanged', function (): void {
+    dealCode($this, 'notes', 'textarea');
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['custom_attributes' => ['notes' => 'Keep me']]);
+    $this->travel(1)->minute();
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->call('startInlineEdit', 'custom_attributes.notes', 'infolist.custom_attributes.notes')
+        ->call('saveInlineEdit')
+        ->assertSet('editingField', null)
+        ->assertNotDispatched('inline-edit-saved');
+
+    expect($opportunity->fresh()->updated_at->toIso8601String())->toBe($opportunity->updated_at->toIso8601String());
+});
+
+it('saves nothing when the related record already loaded is picked again', function (): void {
+    $person = People::factory()->recycle([$this->user, $this->workspace])->create();
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['contact_id' => $person->getKey()]);
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->call('startInlineEdit', 'contact.name', 'infolist.contact.name')
+        ->set('inlineEditData.contact_id', $person->getKey())
+        ->assertSet('editingField', null)
+        ->assertNotDispatched('inline-edit-saved');
+});
+
+it('stores null when a related record is cleared in place', function (): void {
+    $person = People::factory()->recycle([$this->user, $this->workspace])->create();
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['contact_id' => $person->getKey()]);
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->call('startInlineEdit', 'contact.name', 'infolist.contact.name')
+        ->set('inlineEditData.contact_id', '')
+        ->assertDispatched('inline-edit-saved');
+
+    expect($opportunity->fresh()->contact_id)->toBeNull();
+});
+
+it('opens the modal for the rich editor', function (): void {
+    dealCode($this, 'brief', 'rich-editor');
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->call('startInlineEdit', 'custom_attributes.brief', 'infolist.custom_attributes.brief')
+        ->assertSet('editingField', null)
+        ->assertActionMounted(editField('custom_attributes.brief'));
+});
+
+it('keeps the editor open with the input on a validation error', function (): void {
+    $size = dealCode($this, 'seat_count', 'number');
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->call('startInlineEdit', 'custom_attributes.seat_count', 'infolist.custom_attributes.seat_count')
+        ->assertSet('editingField', 'custom_attributes.seat_count')
+        ->set('inlineEditData.custom_attributes.seat_count', 'many')
+        ->call('saveInlineEdit')
+        ->assertHasErrors()
+        ->assertDispatched('inline-edit-invalid')
+        ->assertSet('editingField', 'custom_attributes.seat_count')
+        ->assertSet('inlineEditData.custom_attributes.seat_count', 'many');
+
+    expect(customValue($opportunity, $size))->toBeNull();
+});
+
+it('refuses a stale in-place save', function (): void {
+    $code = dealCode($this);
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['custom_attributes' => ['deal_code' => 'OLD-001']]);
+
+    $page = livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->call('startInlineEdit', 'custom_attributes.deal_code', 'infolist.custom_attributes.deal_code')
+        ->set('inlineEditData.custom_attributes.deal_code', 'MINE');
+
+    $opportunity->fresh()->saveCustomAttributeValue($code, 'THEIRS');
+    Opportunity::query()->whereKey($opportunity)->update(['updated_at' => now()->addMinute()]);
+
+    $page->call('saveInlineEdit')
+        ->assertNotified(__('filament/record-page.inline_edit.stale'))
+        ->assertDispatched('inline-edit-refused', row: 'infolist.custom_attributes.deal_code')
+        ->assertSet('editingField', null);
+
+    expect(customValue($opportunity, $code))->toBe('THEIRS');
+});
+
+it('cancels without saving', function (): void {
+    $code = dealCode($this);
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['custom_attributes' => ['deal_code' => 'OLD-001']]);
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->call('startInlineEdit', 'custom_attributes.deal_code', 'infolist.custom_attributes.deal_code')
+        ->set('inlineEditData.custom_attributes.deal_code', 'MINE')
+        ->call('cancelInlineEdit')
+        ->assertSet('editingField', null);
+
+    expect(customValue($opportunity, $code))->toBe('OLD-001');
+});
+
+it('saves a stage picked on the stage bar', function (): void {
+    $stage = CustomAttribute::query()->forEntity(Opportunity::class)->where('code', 'stage')->firstOrFail();
+    [$first, $second] = $stage->options()->orderBy('sort_order')->get()->all();
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['custom_attributes' => ['stage' => $first->getKey()]]);
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->call('saveFieldValue', 'custom_attributes.stage', $second->getKey(), $opportunity->updated_at->toIso8601String());
+
+    expect(customValue($opportunity, $stage))->toBe($second->getKey());
+});
+
+it('refuses an unknown key in place', function (): void {
+    $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
+
+    livewire(ViewCompany::class, ['record' => $company->getKey()])
+        ->call('startInlineEdit', 'workspace_id', 'infolist.workspace_id')
+        ->assertSet('editingField', null)
+        ->assertSet('inlineEditData', [])
+        ->assertActionNotMounted('editField');
+});
+
+function stageOptions(object $test): array
+{
+    $stage = CustomAttribute::query()->forEntity(Opportunity::class)->where('code', 'stage')->firstOrFail();
+    $options = $stage->options()->orderBy('sort_order')->get()->all();
+    $opportunity = Opportunity::factory()->recycle([$test->user, $test->workspace])->create(['custom_attributes' => ['stage' => $options[0]->getKey()]]);
+
+    return [$stage, $options, $opportunity];
+}
+
+it('writes nothing when the stage bar names an unknown key', function (): void {
+    [$stage, $options, $opportunity] = stageOptions($this);
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->call('saveFieldValue', 'workspace_id', 'x', $opportunity->updated_at->toIso8601String())
+        ->assertForbidden();
+
+    expect(customValue($opportunity, $stage))->toBe($options[0]->getKey());
+});
+
+it('refuses the stage bar save on the embedded page', function (): void {
+    [$stage, $options, $opportunity] = stageOptions($this);
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey(), 'isEmbedded' => true])
+        ->call('saveFieldValue', 'custom_attributes.stage', $options[1]->getKey(), $opportunity->updated_at->toIso8601String())
+        ->assertForbidden();
+
+    expect(customValue($opportunity, $stage))->toBe($options[0]->getKey());
+});
+
+it('refuses a stage bar save from an old page', function (): void {
+    [$stage, $options, $opportunity] = stageOptions($this);
+    $loadedAt = $opportunity->updated_at->toIso8601String();
+    Opportunity::query()->whereKey($opportunity)->update(['updated_at' => now()->addMinute()]);
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->call('saveFieldValue', 'custom_attributes.stage', $options[1]->getKey(), $loadedAt)
+        ->assertNotified(__('filament/record-page.inline_edit.stale'));
+
+    expect(customValue($opportunity, $stage))->toBe($options[0]->getKey());
+});
+
+it('treats an unparsable loaded-at as stale', function (): void {
+    [$stage, $options, $opportunity] = stageOptions($this);
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->call('saveFieldValue', 'custom_attributes.stage', $options[1]->getKey(), 'not a date')
+        ->assertOk()
+        ->assertNotified(__('filament/record-page.inline_edit.stale'));
+
+    expect(customValue($opportunity, $stage))->toBe($options[0]->getKey());
+});
+
+it('rejects a stage that is not one of the options', function (): void {
+    [$stage, $options, $opportunity] = stageOptions($this);
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->call('saveFieldValue', 'custom_attributes.stage', 'not-an-option', $opportunity->updated_at->toIso8601String())
+        ->assertOk()
+        ->assertSet('editingField', null);
+
+    expect(customValue($opportunity, $stage))->toBe($options[0]->getKey());
+});
+
+it('leaves an open inline edit alone when the stage bar save fails', function (): void {
+    $code = dealCode($this);
+    [$stage, $options, $opportunity] = stageOptions($this);
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->call('startInlineEdit', 'custom_attributes.deal_code', 'infolist.custom_attributes.deal_code')
+        ->call('saveFieldValue', 'custom_attributes.stage', 'not-an-option', $opportunity->updated_at->toIso8601String())
+        ->assertSet('editingField', 'custom_attributes.deal_code');
+
+    expect(customValue($opportunity, $stage))->toBe($options[0]->getKey());
+});
+
+it('closes an open inline edit after its own stage bar save', function (): void {
+    dealCode($this);
+    [$stage, $options, $opportunity] = stageOptions($this);
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->call('startInlineEdit', 'custom_attributes.deal_code', 'infolist.custom_attributes.deal_code')
+        ->call('saveFieldValue', 'custom_attributes.stage', $options[1]->getKey(), $opportunity->updated_at->toIso8601String())
+        ->assertSet('editingField', null)
+        ->assertSet('editingRow', null);
+
+    expect(customValue($opportunity, $stage))->toBe($options[1]->getKey());
+});
+
+it('writes nothing when the current stage is clicked again', function (): void {
+    [$stage, $options, $opportunity] = stageOptions($this);
+    $this->travel(5)->minutes();
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->call('saveFieldValue', 'custom_attributes.stage', $options[0]->getKey(), $opportunity->updated_at->toIso8601String())
+        ->assertNotDispatched('inline-edit-saved');
+
+    expect($opportunity->fresh()->updated_at->toIso8601String())->toBe($opportunity->updated_at->toIso8601String());
+});
+
+it('edits a date-time in a popover and a date in place', function (): void {
+    dealCode($this, 'meets_at', 'date-time');
+    dealCode($this, 'closes_on', 'date');
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->call('startInlineEdit', 'custom_attributes.meets_at', 'infolist.custom_attributes.meets_at')
+        ->assertSet('editingField', 'custom_attributes.meets_at')
+        ->assertSeeHtml('fi-inline-popover')
+        ->call('startInlineEdit', 'custom_attributes.closes_on', 'infolist.custom_attributes.closes_on')
+        ->assertSet('editingField', 'custom_attributes.closes_on')
+        ->assertDontSeeHtml('fi-inline-popover"');
+});
+
+it('opens the rich editor modal wide', function (): void {
+    dealCode($this, 'brief', 'rich-editor');
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
+
+    $page = livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->mountAction(editField('custom_attributes.brief'))
+        ->assertActionMounted(editField('custom_attributes.brief'));
+
+    expect($page->instance()->getMountedAction()->getModalWidth())->toBe(Width::FiveExtraLarge);
 });

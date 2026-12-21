@@ -29,9 +29,12 @@
             wire:key="{{ $key }}-{{ $isDisabled ? 'disabled' : 'enabled' }}"
             wire:ignore.self
             x-cloak
+            x-id="['panel', 'new-value-error']"
             x-data="{
                 state: $wire.{{ $applyStateBindingModifiers("\$entangle('{$statePath}')") }},
                 newValue: '',
+                newValueError: null,
+                isCheckingNewValue: false,
                 componentKey: @js($key),
                 allowMultiple: @js($allowMultiple),
                 maxValues: @js($maxValues),
@@ -106,11 +109,24 @@
                 closePanel() {
                     this.$refs.panel?.close();
                     this.newValue = '';
+                    this.newValueError = null;
                 },
 
-                addValue() {
+                async settle() {
+                    if (this.newValue.trim()) {
+                        await this.addValue();
+
+                        if (this.newValueError) return false;
+                    }
+
+                    this.closePanel();
+
+                    return true;
+                },
+
+                async addValue() {
                     const value = this.newValue.trim();
-                    if (!value || !this.canAddMore) return;
+                    if (!value || !this.canAddMore || this.isCheckingNewValue) return;
 
                     if (this.state.includes(value)) {
                         new FilamentNotification()
@@ -118,6 +134,24 @@
                             .body('{{ __('custom-attributes::custom-attributes.validation.value_already_exists') }}')
                             .warning()
                             .send();
+                        return;
+                    }
+
+                    this.isCheckingNewValue = true;
+
+                    try {
+                        this.newValueError = await Livewire.fireAction(
+                            $wire.__instance,
+                            'callSchemaComponentMethod',
+                            [this.componentKey, 'validateNewValue', { value }],
+                            { async: true },
+                        );
+                    } finally {
+                        this.isCheckingNewValue = false;
+                    }
+
+                    if (this.newValueError) {
+                        this.$nextTick(() => this.$refs.newInput?.focus());
                         return;
                     }
 
@@ -223,6 +257,7 @@
                                         :href="'mailto:' + value"
                                         x-on:click.stop
                                         class="text-sm text-primary-600 dark:text-primary-400 underline decoration-gray-300 dark:decoration-gray-600 decoration-1 underline-offset-2 max-w-30 truncate"
+                                        x-on:mouseenter="$el.title = $el.scrollWidth > $el.clientWidth ? value : ''"
                                         x-text="value"
                                     ></a>
                                     <button
@@ -280,7 +315,7 @@
                                 <div
                                     x-sortable
                                     x-on:end.stop="reorderValues($event)"
-                                    class="max-h-menu-max overflow-y-auto overflow-x-auto rounded-t-menu"
+                                    class="max-h-menu-max overflow-y-auto overflow-x-hidden rounded-t-menu"
                                 >
                                     <template x-for="(value, index) in state" :key="`${value}-${index}`">
                                         <div
@@ -300,10 +335,11 @@
                                             </div>
 
                                             {{-- Value with mailto link and copy button --}}
-                                            <div class="group/value relative inline-flex items-center py-0.5 rounded hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
+                                            <div class="group/value relative inline-flex min-w-0 items-center py-0.5 rounded hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
                                                 <a
                                                     :href="'mailto:' + value"
-                                                    class="text-sm text-primary-600 dark:text-primary-400 underline decoration-gray-300 dark:decoration-gray-600 decoration-1 underline-offset-2"
+                                                    class="truncate text-sm text-primary-600 dark:text-primary-400 underline decoration-gray-300 dark:decoration-gray-600 decoration-1 underline-offset-2"
+                                                    x-on:mouseenter="$el.title = $el.scrollWidth > $el.clientWidth ? value : ''"
                                                     x-text="value"
                                                 ></a>
                                                 <button
@@ -353,16 +389,19 @@
                                     type="text"
                                     inputmode="{{ $inputmode }}"
                                     x-model="newValue"
+                                    x-on:input="newValueError = null"
+                                    x-bind:aria-invalid="newValueError ? 'true' : 'false'"
+                                    x-bind:aria-describedby="newValueError ? $id('new-value-error') : null"
                                     x-ref="newInput"
                                     x-on:keydown.enter="handleEnter($event)"
                                     aria-label="{{ $addLabel }}"
-                                    class="flex-1 bg-transparent border-0 p-0 text-sm text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:ring-0 focus:outline-none"
-                                    placeholder="{{ $addLabel }}..."
+                                    class="min-w-0 flex-1 bg-transparent border-0 p-0 text-sm text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:ring-0 focus:outline-none"
+                                    placeholder="{{ $addLabel }}"
                                 />
                                 <button
                                     type="button"
                                     x-on:click.stop="addValue()"
-                                    :disabled="!newValue.trim()"
+                                    :disabled="!newValue.trim() || isCheckingNewValue"
                                     aria-label="{{ __('custom-attributes::custom-attributes.values.add') }}"
                                     class="shrink-0 rounded p-1 text-gray-400 hover:text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-500/10 transition-all disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-1"
                                 >
@@ -370,6 +409,15 @@
                                 </button>
                             </div>
                         </template>
+
+                        <p
+                            x-show="newValueError"
+                            x-text="newValueError"
+                            x-bind:id="$id('new-value-error')"
+                            x-cloak
+                            role="alert"
+                            class="px-3 pb-2 text-xs text-danger-600 dark:text-danger-400"
+                        ></p>
                     </div>
                 </div>
             </template>

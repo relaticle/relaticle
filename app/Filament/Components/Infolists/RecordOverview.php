@@ -203,14 +203,16 @@ final readonly class RecordOverview
         $current = (string) $record->getCustomAttributeValue($field);
         $colorsEnabled = $field->settings->enable_option_colors ?? false;
         $key = 'custom_attributes.'.OpportunityField::STAGE->value;
-        $edit = $editable && EditableField::resolve($record, $key) instanceof EditableField ? EditableField::mountJs($key) : null;
+        $canSave = $editable && EditableField::resolve($record, $key) instanceof EditableField;
 
         return ViewEntry::make(self::STAGE_PROGRESS)
             ->label($field->name)
             ->beforeLabel(Icon::make('lucide-chart-no-axes-column'))
             ->view('filament.app.record-overview-stage', [
-                'edit' => $edit,
+                'field' => $canSave ? $key : null,
+                'loadedAt' => $record->updated_at?->toIso8601String(),
                 'stages' => $field->options->map(fn (CustomAttributeOption $option): array => [
+                    'id' => (string) $option->getKey(),
                     'name' => (string) $option->getAttribute('name'),
                     'color' => $colorsEnabled ? ($option->settings->color ?? null) : null,
                     'current' => (string) $option->getKey() === $current,

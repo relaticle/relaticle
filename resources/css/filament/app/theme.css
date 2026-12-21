@@ -746,6 +746,18 @@ body:has([data-sidebar-workspace-toggle]) .fi-topbar-collapse-sidebar-btn-ctn {
     @apply rounded-lg;
 }
 
+.fi-record-pill {
+    @apply inline-flex h-6 max-w-full min-w-0 items-center gap-1.5 rounded-md bg-gray-950/5 ps-1 pe-2 text-sm text-gray-800 transition-colors dark:bg-white/10 dark:text-gray-100;
+
+    &:is(a):hover {
+        @apply bg-gray-950/10 dark:bg-white/15;
+    }
+
+    & > :first-child:not(:last-child) {
+        @apply size-4 shrink-0 bg-transparent ring-0;
+    }
+}
+
 /* A record picked in a Filament select is a flat pill, the same one the relations picker draws. */
 .fi-select-input-value-badges-ctn .fi-badge:has(.fi-record-chip) {
     @apply h-6 gap-x-0.5 rounded-md bg-gray-950/5 py-0 ps-1 pe-2 text-gray-800 ring-0 dark:bg-white/10 dark:text-gray-100;
@@ -1394,12 +1406,16 @@ html.fi-record-stacked .fi-record-layout {
 }
 
 .fi-record-rail {
-    @apply record-split:sticky record-split:top-0 record-split:max-h-[calc(100dvh-var(--topbar-height))] record-split:overflow-y-auto record-split:px-5 record-split:py-5;
+    @apply record-split:sticky record-split:top-0 record-split:h-[calc(100dvh-var(--topbar-height))] record-split:overflow-y-auto record-split:px-5 record-split:py-5;
 
     /* Safari clips a fixed submenu to this scroller, so the "..." menu's folder submenu was cut at the rail's edge.
        Sticky makes the rail a stacking context, so it rises to the top while its menu is open or the pane's timeline paints over it. */
     &:has(.fi-record-rail-actions .fi-dropdown-trigger [aria-expanded='true']) {
         @apply z-infinity overflow-visible;
+    }
+
+    &:has(.fi-inline-editing) {
+        @apply z-infinity;
     }
 }
 
@@ -1561,7 +1577,7 @@ html.fi-record-stacked .fi-record-layout {
     }
 
     .fi-record-stage-button {
-        @apply absolute inset-0 cursor-pointer rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-primary-500;
+        @apply absolute inset-x-0 -inset-y-1.5 cursor-pointer rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-primary-500;
     }
 
     .fi-record-overview-activity {
@@ -2132,6 +2148,15 @@ html.fi-record-stacked .fi-record-layout {
 
 .fi-dropdown-list {
     @apply flex flex-col gap-0 p-0;
+}
+
+.fi-select-input-option > span {
+    @apply min-w-0;
+}
+
+/* The panel's p-1 sits outside Filament's sticky search, so options scrolled through that strip above it. */
+.fi-select-input .fi-dropdown-panel .fi-select-input-search-ctn {
+    @apply -top-1 -mt-1 bg-(--surface-elevated-bg) pt-1;
 }
 
 /* `x-show` hides a group with an inline style, which `divide-y` still counts, so the rule tops each group after a visible
@@ -3435,27 +3460,158 @@ html.fi-record-stacked .fi-record-layout {
     @apply bg-(--surface-row-hover-bg) ring-2 ring-primary-500;
 }
 
-.fi-editable-pencil,
-.fi-editable-pencil-button {
+.fi-editable-pencil {
     @apply ms-auto shrink-0 text-gray-500 opacity-0 transition-opacity dark:text-gray-400;
 }
 
-.fi-editable-pencil-button {
-    @apply cursor-pointer rounded-menu-item outline-none hover:text-gray-600 focus-visible:ring-2 focus-visible:ring-primary-500 dark:hover:text-gray-300;
+.fi-editable-actions {
+    @apply ms-auto flex items-center gap-1.5;
+}
+
+.fi-editable-entry .fi-in-entry-content-ctn {
+    & > .fi-in-entry-content {
+        @apply min-w-0;
+    }
+
+    & > .fi-sc {
+        @apply flex max-h-6 shrink-0 items-center self-stretch;
+    }
+}
+
+.fi-editable-entry:has(.fi-in-text-item) .fi-in-entry-content-ctn > .fi-sc {
+    @apply max-h-5;
+}
+
+.fi-editable-expand {
+    @apply flex shrink-0 cursor-pointer items-center justify-center rounded-menu-item text-gray-500 opacity-0 transition-opacity outline-none hover:text-gray-700 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-primary-500 dark:text-gray-400 dark:hover:text-gray-200;
+}
+
+.fi-editable-entry:is(:hover, :focus-visible) .fi-editable-expand {
+    @apply opacity-100;
+}
+
+.fi-editable-expanded .fi-in-text-item {
+    --line-clamp: none !important;
 }
 
 .fi-editable-entry:is(:hover, :focus-visible) .fi-editable-pencil,
-.fi-editable-linked:is(:hover, :focus-within) :is(.fi-editable-pencil-button, .fi-editable-pencil) {
+.fi-editable-linked:is(:hover, :focus-within) .fi-editable-pencil {
     @apply opacity-100;
 }
 
 @media (hover: none) {
     .fi-editable-pencil,
-    .fi-editable-pencil-button {
+    .fi-editable-expand {
         @apply opacity-100;
+    }
+}
+
+.fi-editable-entry .fi-in-icon .fi-icon {
+    @apply size-5;
+}
+
+.fi-inline-editing .fi-inline-edit-control:has([role='switch']) {
+    @apply my-0;
+}
+
+.fi-inline-edit-control .fi-toggle {
+    @apply h-4 w-7;
+
+    & > :first-child {
+        @apply size-3;
+    }
+
+    &.fi-toggle-on > :first-child {
+        @apply translate-x-3 rtl:-translate-x-3;
+    }
+}
+
+.fi-inline-opening {
+    @apply cursor-progress;
+
+    & .fi-in-entry-content-ctn {
+        @apply opacity-60;
     }
 }
 
 .fi-inline-edit-modal .fi-fo-field-label-ctn {
     @apply sr-only;
+}
+
+.fi-inline-editing {
+    & .fi-in-entry-content-ctn {
+        @apply min-h-(--inline-row-height) items-center gap-2;
+    }
+
+    & .fi-in-entry-content {
+        @apply relative flex min-w-0 flex-1 flex-wrap items-center gap-x-2;
+    }
+
+    & .fi-inline-edit-control {
+        @apply -my-1 min-w-0 flex-1;
+
+        & :is(input.fi-input, select.fi-select-input, .fi-fo-date-time-picker-display-text-input, .fi-select-input-btn, .fi-select-input-ctn-multiple .fi-select-input-value-ctn, .fi-linked-records-field, [x-ref='trigger']) {
+            @apply min-h-7 py-0.5;
+        }
+
+        & .fi-select-input div[x-ref='select'] {
+            @apply min-h-7;
+        }
+
+        & .fi-input-wrp {
+            @apply focus-within:ring-1!;
+        }
+    }
+
+    & .fi-in-entry-content-ctn > .fi-sc {
+        @apply hidden;
+    }
+}
+
+.fi-inline-editing.fi-editable-linked .fi-in-entry-content-ctn {
+    @apply my-0 py-0;
+}
+
+.fi-inline-popover-anchor {
+    @apply absolute inset-x-0 top-0;
+}
+
+.fi-inline-editing-panel .fi-inline-edit-control {
+    @apply relative z-50;
+
+    & .fi-input-wrp:has([x-ref='trigger'][aria-expanded='true']) {
+        @apply ring-1 ring-gray-950/10 dark:ring-white/20;
+    }
+}
+
+@layer components {
+    .fi-inline-edit-control .fi-select-input .fi-dropdown-panel {
+        @apply w-max! max-w-[min(20rem,calc(100vw-2rem))]! min-w-(--inline-select-width);
+    }
+}
+
+.fi-inline-popover-backdrop {
+    @apply fixed inset-0 z-40;
+}
+
+.fi-inline-popover {
+    @apply z-50 -ms-2 -mt-1.5 min-w-48 max-w-[calc(100vw-2rem)] rounded-menu popover-surface p-2;
+
+    & .fi-inline-edit-control {
+        @apply my-0;
+    }
+
+    & .fi-inline-edit-saving {
+        @apply absolute end-3 top-3;
+    }
+
+    @apply max-sm:inset-x-0! max-sm:top-auto! max-sm:bottom-0! max-sm:m-0 max-sm:w-full! max-sm:max-w-none max-sm:rounded-b-none max-sm:p-4;
+}
+
+.fi-inline-edit-saving {
+    @apply size-4 shrink-0 text-gray-400 dark:text-gray-500;
+}
+
+.fi-inline-edit-failed {
+    @apply mt-3 flex basis-full items-center gap-2 text-xs text-danger-600 dark:text-danger-400;
 }

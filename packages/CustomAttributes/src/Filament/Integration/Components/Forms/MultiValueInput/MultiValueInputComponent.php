@@ -9,7 +9,10 @@ use Filament\Forms\Components\Concerns\HasNestedRecursiveValidationRules;
 use Filament\Forms\Components\Concerns\HasPlaceholder;
 use Filament\Forms\Components\Contracts\HasNestedRecursiveValidationRules as HasNestedRecursiveValidationRulesContract;
 use Filament\Forms\Components\Field;
+use Filament\Support\Components\Attributes\ExposedLivewireMethod;
 use Filament\Support\Concerns\HasExtraAlpineAttributes;
+use Illuminate\Support\Facades\Validator;
+use Livewire\Attributes\Renderless;
 
 /**
  * A custom Filament form field for managing single or multiple values
@@ -141,5 +144,16 @@ final class MultiValueInputComponent extends Field implements HasNestedRecursive
     public function url(): static
     {
         return $this->inputType('url');
+    }
+
+    #[ExposedLivewireMethod]
+    #[Renderless]
+    public function validateNewValue(string $value): ?string
+    {
+        return Validator::make(
+            ['value' => trim($value)],
+            ['value' => $this->getNestedRecursiveValidationRules()],
+            attributes: ['value' => $this->getValidationAttribute()],
+        )->errors()->first('value') ?: null;
     }
 }
