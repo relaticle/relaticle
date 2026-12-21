@@ -36,7 +36,10 @@ final class AggregateCrmTool implements Tool
     public function description(): string
     {
         return 'Aggregate CRM records into counted groups. "stage" or "company" aggregate opportunities: count and '
-            .'total pipeline value per group, with optional date range. "people_per_company" counts contacts per '
+            .'total value per group, with optional date range. Each group and total_amount include won and lost deals. '
+            .'open_count and open_amount are the open pipeline, next to won_amount and lost_amount. The open values and '
+            .'won_amount are null when no stage is marked won. lost_amount is null when no stage is marked lost, and '
+            .'lost deals then count as open. "people_per_company" counts contacts per '
             .'company. "task_status" and "task_priority" count tasks by their option label. Use for "pipeline by '
             .'stage", "deals by company", "total value", "how many deals", "which company has the most contacts", '
             .'or "how many tasks are done" questions.';
@@ -136,7 +139,7 @@ final class AggregateCrmTool implements Tool
 
         // Counted separately rather than summed off $rows: the group list is
         // capped, so summing it would under-report the moment a workspace has more
-        // than MAX_COMPANY_GROUPS companies. Mirrors OpportunityAggregatesQuery::grandTotals().
+        // than MAX_COMPANY_GROUPS companies.
         return (string) json_encode([
             'group_by' => 'people_per_company',
             'rows' => $mappedRows,

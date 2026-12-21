@@ -115,8 +115,16 @@ it('aggregates opportunity counts and amount by company', function (): void {
         ->where('entity_type', 'opportunity')
         ->where('code', 'amount')
         ->firstOrFail();
+    $stage = CustomAttribute::query()
+        ->withoutGlobalScopes()
+        ->where('tenant_id', $this->workspace->getKey())
+        ->where('entity_type', 'opportunity')
+        ->where('code', 'stage')
+        ->firstOrFail();
+    $won = $stage->options()->withoutGlobalScopes()->where('name', 'Closed Won')->firstOrFail();
     $opportunities[0]->saveCustomAttributeValue($amount, 100);
     $opportunities[1]->saveCustomAttributeValue($amount, 200);
+    $opportunities[1]->saveCustomAttributeValue($stage, $won->getKey());
 
     RelaticleServer::actingAs($this->user)
         ->tool(AggregateOpportunitiesTool::class, ['group_by' => 'company'])
@@ -127,6 +135,11 @@ it('aggregates opportunity counts and amount by company', function (): void {
             ->where('rows.0.count', 2)
             ->where('rows.0.total_amount', 300)
             ->where('total_count', 2)
+            ->where('total_amount', 300)
+            ->where('open_count', 1)
+            ->where('open_amount', 100)
+            ->where('won_amount', 200)
+            ->where('lost_amount', 0)
             ->etc());
 });
 
@@ -455,7 +468,9 @@ it('reports each stage separately so a caller can decide what counts as won', fu
         ->tool(GetCrmSummaryTool::class)
         ->assertOk()
         ->assertStructuredContent(fn (AssertableJson $json): AssertableJson => $json
-            ->where('opportunities.total_pipeline_value', 600)
+            ->where('opportunities.open_count', 1)
+            ->where('opportunities.total_open_value', 500)
+            ->missing('opportunities.total_pipeline_value')
             ->where('opportunities.by_stage.Closed Won.total_amount', 100)
             ->where('opportunities.by_stage.Unwon.total_amount', 500)
             ->etc());
@@ -466,7 +481,7 @@ it('reports each stage separately so a caller can decide what counts as won', fu
         ->toBe($summary['opportunities']['by_stage']['Closed Won']['total_amount']);
 });
 
-it('reports won and lost value on the stage category, not the stage name', function (): void {
+it('reports open, won and lost value on the stage category, not the stage name', function (): void {
     $stage = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->getKey())
@@ -500,11 +515,12 @@ it('reports won and lost value on the stage category, not the stage name', funct
         ->assertStructuredContent(fn (AssertableJson $json): AssertableJson => $json
             ->where('opportunities.total_won_value', 100)
             ->where('opportunities.total_lost_value', 30)
-            ->where('opportunities.total_pipeline_value', 630)
+            ->where('opportunities.open_count', 1)
+            ->where('opportunities.total_open_value', 500)
             ->etc());
 });
 
-it('reports no won value when no stage option is categorised as won', function (): void {
+it('reports null for a value no stage option is categorised for', function (OptionCategory $unmarked, array $expected): void {
     $stage = CustomAttribute::query()
         ->withoutGlobalScopes()
         ->where('tenant_id', $this->workspace->getKey())
@@ -521,7 +537,7 @@ it('reports no won value when no stage option is categorised as won', function (
 
     CustomAttributeOption::query()->withoutGlobalScopes()
         ->where('custom_attribute_id', $stage->getKey())
-        ->where('settings->category', OptionCategory::Completed->value)
+        ->where('settings->category', $unmarked->value)
         ->update(['settings->category' => null]);
 
     foreach ([['Closed Won', 100], ['Closed Lost', 30]] as [$name, $value]) {
@@ -534,10 +550,21 @@ it('reports no won value when no stage option is categorised as won', function (
         ->tool(GetCrmSummaryTool::class)
         ->assertOk()
         ->assertStructuredContent(fn (AssertableJson $json): AssertableJson => $json
-            ->where('opportunities.total_won_value', null)
-            ->where('opportunities.total_lost_value', 30)
+            ->where('opportunities.open_count', $expected['open_count'])
+            ->where('opportunities.total_open_value', $expected['open'])
+            ->where('opportunities.total_won_value', $expected['won'])
+            ->where('opportunities.total_lost_value', $expected['lost'])
             ->etc());
-});
+})->with([
+    'won' => [OptionCategory::Completed, ['open_count' => null, 'open' => null, 'won' => null, 'lost' => 30]],
+    'lost' => [OptionCategory::Cancelled, ['open_count' => 1, 'open' => 30, 'won' => 100, 'lost' => null]],
+]);
+
+it('allows null in the output schema for every value an unmarked stage leaves unknown', function (string $output): void {
+    $properties = resolve(AggregateOpportunitiesTool::class)->toArray()['outputSchema']['properties'];
+
+    expect($properties[$output]['type'])->toContain('null');
+})->with(['open_count', 'open_amount', 'won_amount', 'lost_amount']);
 
 it('publishes the option category in the entity schema and the field listing', function (): void {
     RelaticleServer::actingAs($this->user)

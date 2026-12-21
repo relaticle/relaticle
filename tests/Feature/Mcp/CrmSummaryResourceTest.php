@@ -63,7 +63,7 @@ it('includes opportunity pipeline breakdown', function (): void {
 
     $response->assertOk()
         ->assertSee('by_stage')
-        ->assertSee('total_pipeline_value');
+        ->assertSee('total_open_value');
 });
 
 it('includes task overdue and due this week counts', function (): void {
@@ -102,7 +102,8 @@ it('keeps unstaged and orphaned-stage opportunities in separate pipeline buckets
         ->and($summary['by_stage']['Unspecified']['total_amount'])->toBe(1000.0)
         ->and($summary['by_stage']["Unknown stage ({$optionId})"]['total_amount'])->toBe(2000.0)
         ->and(array_sum(array_column($summary['by_stage'], 'total_amount')))
-        ->toBe($summary['total_pipeline_value']);
+        ->toBe($summary['total_open_value'])
+        ->and($summary['open_count'])->toBe(2);
 });
 
 it('never lets a client cache the summary', function (): void {
