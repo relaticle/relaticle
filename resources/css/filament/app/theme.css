@@ -3456,8 +3456,14 @@ html.fi-record-stacked .fi-record-layout {
     @apply ms-auto flex items-center gap-1.5;
 }
 
-.fi-editable-entry .fi-in-entry-content-ctn > .fi-sc {
-    @apply flex max-h-6 items-center self-stretch;
+.fi-editable-entry .fi-in-entry-content-ctn {
+    & > .fi-in-entry-content {
+        @apply min-w-0;
+    }
+
+    & > .fi-sc {
+        @apply flex max-h-6 shrink-0 items-center self-stretch;
+    }
 }
 
 .fi-editable-entry:has(.fi-in-text-item) .fi-in-entry-content-ctn > .fi-sc {

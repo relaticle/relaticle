@@ -257,6 +257,17 @@ it('puts the cursor in a tags field as soon as its popover opens', function (): 
     waitUntil($page, 'document.activeElement?.matches(".fi-inline-popover input") === true');
 });
 
+it('keeps the pencil inside the row beside a long email', function (): void {
+    inlineAttribute($this, 'contact_emails', 'email', ['allow_multiple' => true, 'max_values' => 5]);
+    $opportunity = inlineOpportunity($this, ['contact_emails' => ['bartholomew.maximilian.worthington-smythe@enterprise-holdings-international.example.com']]);
+    $row = inlineRow('contact_emails').' .fi-in-entry-content-ctn';
+
+    $page = opportunityPage($this, $opportunity);
+    waitUntil($page, sprintf('document.querySelector(`%s .fi-editable-pencil`) !== null', $row));
+
+    $page->assertScript(sprintf('document.querySelector(`%1$s .fi-editable-pencil`).getBoundingClientRect().right <= document.querySelector(`%1$s`).getBoundingClientRect().right', $row), true);
+});
+
 it('truncates a long email in its list panel, keeps delete in reach and shows the address on hover', function (): void {
     $long = 'bartholomew.maximilian.worthington-smythe@enterprise-holdings-international.example.com';
     inlineAttribute($this, 'contact_emails', 'email', ['allow_multiple' => true, 'max_values' => 5]);
