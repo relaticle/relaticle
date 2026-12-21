@@ -175,6 +175,47 @@ it('applies date_from filter correctly', function (): void {
         ->and((float) $data['total_amount'])->toBe(1000.0);
 });
 
+it('separates open deals from won and lost ones inside the date range', function (string $groupBy): void {
+    $createOpportunity = resolve(CreateOpportunity::class);
+    $stageIds = CustomAttribute::query()
+        ->withoutGlobalScopes()
+        ->where('tenant_id', $this->workspace->getKey())
+        ->where('entity_type', 'opportunity')
+        ->where('code', 'stage')
+        ->with('options')
+        ->firstOrFail()
+        ->options
+        ->pluck('id', 'name');
+    $createDeal = fn (string $name, ?string $stage, int $amount): Opportunity => $createOpportunity->execute($this->user, [
+        'name' => $name,
+        'custom_attributes' => ['amount' => $amount, ...($stage === null ? [] : ['stage' => (string) $stageIds[$stage]])],
+    ]);
+
+    $this->travelTo('2026-11-02 10:00:00');
+    $createDeal('Old open', 'Prospecting', 7000);
+    $createDeal('Old won', 'Closed Won', 9000);
+
+    $this->travelTo('2026-11-13 10:00:00');
+    $createDeal('Open', 'Prospecting', 500);
+    $createDeal('No stage', null, 40);
+    $createDeal('Won', 'Closed Won', 100);
+    $createDeal('Lost', 'Closed Lost', 30);
+
+    $data = json_decode((string) resolve(AggregateCrmTool::class)->handle(new Request([
+        'group_by' => $groupBy,
+        'date_from' => '2026-11-10',
+    ])), true);
+
+    expect($data)->toMatchArray([
+        'total_count' => 4,
+        'total_amount' => 670,
+        'open_count' => 2,
+        'open_amount' => 540,
+        'won_amount' => 100,
+        'lost_amount' => 30,
+    ]);
+})->with(['stage', 'company']);
+
 it('reports accurate grand totals when company groups exceed the row cap', function (): void {
     Company::factory()->count(101)->for($this->workspace)->create()->each(function (Company $company): void {
         Opportunity::factory()->for($this->workspace)->create(['company_id' => $company->getKey()]);

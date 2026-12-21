@@ -17,7 +17,7 @@ use Laravel\Mcp\Server\Attributes\MimeType;
 use Laravel\Mcp\Server\Attributes\Uri;
 use Laravel\Mcp\Server\Resource;
 
-#[Description('CRM summary with record counts, pipeline breakdown by stage, and task status. Use for overview and analytics questions.')]
+#[Description('CRM summary with record counts, pipeline breakdown by stage, open, won and lost value, and task status. Use for overview and analytics questions.')]
 #[Uri('relaticle://summary/crm')]
 #[MimeType('application/json')]
 #[Audience([Role::User, Role::Assistant])]
