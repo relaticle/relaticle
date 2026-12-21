@@ -17,6 +17,7 @@
         x-data="{
             failed: false,
             saving: false,
+            closing: false,
             initial: null,
             focusControl(tries = 20) {
                 const trigger = {{ Js::from($surface === 'panel') }} && this.$el.querySelector('.fi-inline-edit-control [x-ref=trigger]')
@@ -43,6 +44,12 @@
                     return select ? select.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })) : tries && setTimeout(() => this.focusControl(tries - 1), 50)
                 }
 
+                if (this.$el.querySelector('.fi-inline-edit-control .fi-fo-date-time-picker') && ! this.$el.querySelector('.fi-inline-edit-control .fi-fo-date-time-picker input[type^=date]')) {
+                    const calendar = this.$el.querySelector('.fi-inline-edit-control .fi-fo-date-time-picker-trigger')
+
+                    return calendar && Alpine.$data(calendar).togglePanelVisibility ? Alpine.$data(calendar).togglePanelVisibility() : tries && setTimeout(() => this.focusControl(tries - 1), 50)
+                }
+
                 const control = this.$el.querySelector('.fi-inline-edit-control :is(input:not([type=hidden]), select, textarea, button, [tabindex])')
 
                 if (! control) {
@@ -64,12 +71,20 @@
                     .catch(() => {})
                     .finally(() => this.saving = false)
             },
+            dismiss() {
+                if (this.saving || this.failed || this.closing) {
+                    return
+                }
+
+                this.closing = true
+                $wire.cancelInlineEdit()
+            },
             saveOnBlur(input) {
                 if (this.saving || this.failed || ! $wire.editingField) {
                     return
                 }
 
-                input.value === this.initial ? $wire.cancelInlineEdit() : input.checkValidity() && this.save()
+                input.value === this.initial ? this.dismiss() : input.checkValidity() && this.save()
             },
         }"
         x-init="focusControl()"
@@ -103,6 +118,9 @@
 
             <div
                 class="fi-inline-edit-control fi-fixed-positioning-context"
+                @if ($surface === 'row')
+                    x-on:click.outside="dismiss()"
+                @endif
                 @if ($surface === 'panel')
                     x-on:keydown.enter="$event.target.matches('input') && ! $event.defaultPrevented && save()"
                 @endif
@@ -113,41 +131,10 @@
             @include('components.filament.app.inline-edit-feedback')
         @endif
     </x-filament-infolists::entry-wrapper>
-@elseif (\App\Filament\Components\Infolists\EditableField::isSwitch($entry))
-    @php
-        $isOn = (bool) $entry->getState();
-        $onClasses = 'fi-toggle-on fi-color fi-color-primary fi-bg-color-500 fi-text-color-500 dark:fi-bg-color-400';
-        $save = '$wire.saveFieldValue('.Js::from($field).', state, '.Js::from($entry->getRecord()?->updated_at?->toIso8601String() ?? '').')';
-    @endphp
-
-    <x-filament-infolists::entry-wrapper
-        :entry="$entry"
-        class="fi-editable-entry fi-editable-switch"
-        data-inline-row="{{ $row }}"
-        x-on:click="$event.target.closest('a, button') || $el.querySelector('.fi-toggle')?.click()"
-    >
-        <button
-            type="button"
-            role="switch"
-            x-data="{ state: {{ Js::from($isOn) }}, pending: false }"
-            x-on:inline-edit-refused.window="pending && (state = ! state)"
-            x-bind:aria-checked="state ? 'true' : 'false'"
-            x-bind:class="{ {{ Js::from($onClasses) }}: state, 'fi-toggle-off': ! state }"
-            x-on:click="state = ! state; pending = true; {{ $save }}.catch(() => state = ! state).finally(() => pending = false)"
-            aria-checked="{{ $isOn ? 'true' : 'false' }}"
-            aria-label="{{ $entry->getLabel() }}"
-            @class(['fi-toggle', $onClasses => $isOn, 'fi-toggle-off' => ! $isOn])
-        >
-            <div>
-                <div aria-hidden="true"></div>
-                <div aria-hidden="true"></div>
-            </div>
-        </button>
-    </x-filament-infolists::entry-wrapper>
 @else
     @php
         $start = '$wire.startInlineEdit('.Js::from($field).', '.Js::from($row).')';
-        $guarded = "if (! \$event.target.closest('a, button')) { \$event.preventDefault(); \$el.classList.add('fi-inline-opening'); {$start}.finally(() => \$el.classList.remove('fi-inline-opening')) }";
+        $guarded = "if (! \$event.target.closest('a, button')) { \$event.preventDefault(); document.documentElement.style.setProperty('--inline-row-height', \$el.querySelector('.fi-in-entry-content').offsetHeight + 'px'); \$el.classList.add('fi-inline-opening'); {$start}.finally(() => \$el.classList.remove('fi-inline-opening')) }";
     @endphp
 
     <x-filament-infolists::entry-wrapper

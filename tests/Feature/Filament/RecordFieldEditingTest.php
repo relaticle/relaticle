@@ -421,15 +421,16 @@ it('edits a field that does not fit the row in a popover', function (): void {
     expect(customValue($opportunity, $notes))->toBe("First line\nSecond line");
 });
 
-it('renders a yes or no attribute as a switch that saves through the stale check', function (): void {
+it('shows a yes or no attribute as its value and edits it with a toggle', function (): void {
     $hot = dealCode($this, 'is_hot', 'toggle');
     $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['custom_attributes' => ['is_hot' => true]]);
 
     livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
-        ->assertSeeHtml('role="switch"')
-        ->assertSeeHtml('aria-checked="true"')
-        ->call('saveFieldValue', 'custom_attributes.is_hot', false, $opportunity->updated_at->toIso8601String())
-        ->assertDispatched('inline-edit-saved');
+        ->assertDontSeeHtml('role="switch"')
+        ->call('startInlineEdit', 'custom_attributes.is_hot', 'infolist.custom_attributes.is_hot')
+        ->assertSeeHtml('fi-toggle')
+        ->set('inlineEditData.custom_attributes.is_hot', false)
+        ->assertSet('editingField', null);
 
     expect(customValue($opportunity, $hot))->toBeFalse();
 });

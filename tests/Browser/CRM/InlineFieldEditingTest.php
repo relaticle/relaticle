@@ -95,31 +95,26 @@ it('saves a text attribute when focus leaves it, without pulling focus back', fu
     expect(inlineValue($this, $opportunity, $code))->toBe('BLUR-003');
 });
 
-it('flips a toggle with one click and keeps focus on the switch', function (): void {
+it('opens a toggle from a yes or no value and saves it on a flip', function (): void {
     $hot = inlineAttribute($this, 'is_hot', 'toggle');
     $opportunity = inlineOpportunity($this, ['is_hot' => false]);
-    $switch = '#record-details '.inlineRow('is_hot').' [role="switch"]';
+    $toggle = inlineRow('is_hot').' [role="switch"]';
 
-    $page = opportunityPage($this, $opportunity)->click($switch);
-    waitUntil($page, sprintf('document.querySelector(`%s`).getAttribute("aria-checked") === "true"', $switch));
-    $page->wait(1.2);
+    $page = opportunityPage($this, $opportunity)->assertScript(sprintf('document.querySelector(`%s`) === null', $toggle), true);
+    $page->click(inlineRow('is_hot'));
+    waitUntil($page, sprintf('document.activeElement === document.querySelector(`%s`)', $toggle));
+
+    $page->click($toggle);
+    waitUntil($page, sprintf('document.querySelector(`%s`) === null', $toggle));
     expect(inlineValue($this, $opportunity, $hot))->toBeTrue();
-
-    $page->script(sprintf('document.querySelector(`%s`).focus()', $switch));
-    $page->keys($switch, 'Space');
-    waitUntil($page, sprintf('document.querySelector(`%s`).getAttribute("aria-checked") === "false"', $switch));
-    $page->wait(1.2)->assertScript(sprintf('document.activeElement === document.querySelector(`%s`)', $switch), true);
-    expect(inlineValue($this, $opportunity, $hot))->toBeFalse();
 });
 
-it('saves a date when a day is picked', function (): void {
+it('opens the calendar at once and saves a date when a day is picked', function (): void {
     $closes = inlineAttribute($this, 'closes_on', 'date');
     $opportunity = inlineOpportunity($this, ['closes_on' => '2026-03-04']);
 
     $page = opportunityPage($this, $opportunity)->click(inlineRow('closes_on'));
-    waitUntil($page, sprintf('document.querySelector(`%s .fi-fo-date-time-picker-trigger`) !== null', inlineRow('closes_on')));
 
-    $page->click(inlineRow('closes_on').' .fi-fo-date-time-picker-trigger');
     waitUntil($page, sprintf('document.querySelector(`%s .fi-fo-date-time-picker-panel`)?.checkVisibility() === true', inlineRow('closes_on')));
     $page->script(sprintf('[...document.querySelectorAll(`%s .fi-fo-date-time-picker-calendar-day`)].find((day) => day.textContent.trim() === "15").click()', inlineRow('closes_on')));
 
@@ -153,6 +148,19 @@ it('saves a select on pick', function (): void {
     waitUntil($page, sprintf('document.querySelector(`%1$s select`) === null && document.querySelector(`%1$s`).textContent.includes("Beta")', inlineRow('stage_pick')));
 
     expect(inlineValue($this, $opportunity, $pick))->toBe($second->getKey());
+});
+
+it('closes an open date picker on an outside click and keeps the value', function (): void {
+    $closes = inlineAttribute($this, 'closes_on', 'date');
+    $opportunity = inlineOpportunity($this, ['closes_on' => '2026-03-04']);
+
+    $page = opportunityPage($this, $opportunity)->click(inlineRow('closes_on'));
+
+    waitUntil($page, sprintf('document.querySelector(`%s .fi-fo-date-time-picker-panel`)?.checkVisibility() === true', inlineRow('closes_on')));
+    $page->click('Highlights');
+
+    waitUntil($page, sprintf('document.querySelector(`%s .fi-fo-date-time-picker-trigger`) === null', inlineRow('closes_on')));
+    expect(inlineValue($this, $opportunity, $closes)->toDateString())->toBe('2026-03-04');
 });
 
 it('keeps the editor open on a validation error', function (): void {

@@ -25,7 +25,6 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\ToggleButtons;
 use Filament\Infolists\Components\Entry;
-use Filament\Infolists\Components\IconEntry;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\Width;
@@ -97,18 +96,10 @@ final readonly class EditableField
             $attributes['class'] = 'fi-editable-linked';
         }
 
-        if (! self::isSwitch($entry)) {
-            $entry->afterContent(new HtmlString($pencil));
-        }
-
         return $entry
+            ->afterContent(new HtmlString($pencil))
             ->entryWrapperView('filament.app.inline-edit-entry')
             ->extraEntryWrapperAttributes($attributes, merge: true);
-    }
-
-    public static function isSwitch(Entry $entry): bool
-    {
-        return $entry instanceof IconEntry && $entry->isBoolean();
     }
 
     public static function inPlace(Field $field, Closure $save): Field

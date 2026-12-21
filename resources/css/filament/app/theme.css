@@ -1394,12 +1394,16 @@ html.fi-record-stacked .fi-record-layout {
 }
 
 .fi-record-rail {
-    @apply record-split:sticky record-split:top-0 record-split:max-h-[calc(100dvh-var(--topbar-height))] record-split:overflow-y-auto record-split:px-5 record-split:py-5;
+    @apply record-split:sticky record-split:top-0 record-split:h-[calc(100dvh-var(--topbar-height))] record-split:overflow-y-auto record-split:px-5 record-split:py-5;
 
     /* Safari clips a fixed submenu to this scroller, so the "..." menu's folder submenu was cut at the rail's edge.
        Sticky makes the rail a stacking context, so it rises to the top while its menu is open or the pane's timeline paints over it. */
     &:has(.fi-record-rail-actions .fi-dropdown-trigger [aria-expanded='true']) {
         @apply z-infinity overflow-visible;
+    }
+
+    &:has(.fi-inline-editing) {
+        @apply z-infinity;
     }
 }
 
@@ -3465,15 +3469,23 @@ html.fi-record-stacked .fi-record-layout {
     }
 }
 
-.fi-editable-switch .fi-toggle {
-    @apply h-5 w-9;
+.fi-editable-entry .fi-in-icon .fi-icon {
+    @apply size-5;
+}
+
+.fi-inline-editing .fi-inline-edit-control:has([role='switch']) {
+    @apply my-0;
+}
+
+.fi-inline-edit-control .fi-toggle {
+    @apply h-4 w-7;
 
     & > :first-child {
-        @apply size-4;
+        @apply size-3;
     }
 
     &.fi-toggle-on > :first-child {
-        @apply translate-x-4 rtl:-translate-x-4;
+        @apply translate-x-3 rtl:-translate-x-3;
     }
 }
 
@@ -3491,7 +3503,7 @@ html.fi-record-stacked .fi-record-layout {
 
 .fi-inline-editing {
     & .fi-in-entry-content-ctn {
-        @apply items-center gap-2;
+        @apply min-h-(--inline-row-height) items-center gap-2;
     }
 
     & .fi-in-entry-content {
@@ -3499,12 +3511,28 @@ html.fi-record-stacked .fi-record-layout {
     }
 
     & .fi-inline-edit-control {
-        @apply -my-2 min-w-0 flex-1;
+        @apply -my-1 min-w-0 flex-1;
+
+        & :is(input.fi-input, .fi-fo-date-time-picker-display-text-input, .fi-select-input-btn, .fi-select-input-ctn-multiple .fi-select-input-value-ctn, [x-ref='trigger']) {
+            @apply min-h-7 py-0.5;
+        }
+
+        & .fi-select-input div[x-ref='select'] {
+            @apply min-h-7;
+        }
+
+        & .fi-input-wrp {
+            @apply focus-within:ring-1!;
+        }
     }
 
     & .fi-in-entry-content-ctn > .fi-sc {
         @apply hidden;
     }
+}
+
+.fi-inline-editing.fi-editable-linked .fi-in-entry-content-ctn {
+    @apply my-0 py-0;
 }
 
 .fi-inline-popover-anchor {
