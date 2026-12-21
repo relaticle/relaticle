@@ -9,7 +9,10 @@ use Filament\Forms\Components\Concerns\HasNestedRecursiveValidationRules;
 use Filament\Forms\Components\Concerns\HasPlaceholder;
 use Filament\Forms\Components\Contracts\HasNestedRecursiveValidationRules as HasNestedRecursiveValidationRulesContract;
 use Filament\Forms\Components\Field;
+use Filament\Support\Components\Attributes\ExposedLivewireMethod;
 use Filament\Support\Concerns\HasExtraAlpineAttributes;
+use Illuminate\Support\Facades\Validator;
+use Livewire\Attributes\Renderless;
 use Relaticle\CustomAttributes\Services\Phone\CountryPhoneService;
 
 /**
@@ -191,5 +194,16 @@ final class PhoneInputComponent extends Field implements HasNestedRecursiveValid
     public function getCountryOptionsWithNames(): array
     {
         return resolve(CountryPhoneService::class)->getCountryOptionsWithNames();
+    }
+
+    #[ExposedLivewireMethod]
+    #[Renderless]
+    public function validateNewEntry(string $country, string $number): ?string
+    {
+        return Validator::make(
+            ['value' => resolve(CountryPhoneService::class)->formatToE164($country, trim($number))],
+            ['value' => $this->getNestedRecursiveValidationRules()],
+            attributes: ['value' => $this->getValidationAttribute()],
+        )->errors()->first('value') ?: null;
     }
 }

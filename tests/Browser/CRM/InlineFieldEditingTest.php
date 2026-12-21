@@ -285,6 +285,21 @@ it('rejects an invalid email inside its list panel before it is added', function
     expect(inlineValue($this, $opportunity, $emails))->toBe(['first@example.com']);
 });
 
+it('rejects an invalid phone number inside its list panel before it is added', function (): void {
+    $phones = inlineAttribute($this, 'contact_phones', 'phone', ['allow_multiple' => true, 'max_values' => 5]);
+    $opportunity = inlineOpportunity($this, ['contact_phones' => ['+14155550100']]);
+
+    $page = opportunityPage($this, $opportunity)->click(inlineRow('contact_phones').' .fi-in-entry-label-col');
+    $input = sprintf('%s input[type=tel]', inlineRow('contact_phones'));
+    waitUntil($page, sprintf('document.querySelector(`%s`)?.checkVisibility() === true', $input));
+
+    $page->click($input)->type($input, '454')->keys($input, 'Enter');
+    waitUntil($page, sprintf('document.querySelector(`%s [role=alert]`)?.checkVisibility() === true', inlineRow('contact_phones')));
+
+    $page->assertScript(sprintf('document.querySelector(`%s`).value', $input), '454');
+    expect(inlineValue($this, $opportunity, $phones))->toBe(['+14155550100']);
+});
+
 it('keeps a link inside an editable value navigating instead of opening the editor', function (): void {
     $company = resolve(CurrentWorkspace::class)->within($this->workspace, fn (): Company => Company::factory()
         ->recycle([$this->user, $this->workspace])

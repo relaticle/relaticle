@@ -31,9 +31,12 @@
             wire:key="{{ $key }}-{{ $isDisabled ? 'disabled' : 'enabled' }}"
             wire:ignore.self
             x-cloak
+            x-id="['new-phone-error']"
             x-data="{
                 state: $wire.{{ $applyStateBindingModifiers("\$entangle('{$statePath}')") }},
                 isOpen: false,
+                newEntryError: null,
+                isCheckingNewEntry: false,
                 componentKey: @js($key),
                 allowMultiple: @js($allowMultiple),
                 maxValues: @js($maxValues),
@@ -185,6 +188,7 @@
                     this.activeCountryDropdown = null;
                     this.countrySearch = '';
                     this.highlightedIndex = -1;
+                    this.newEntryError = null;
                     this.newEntry = { country: this.defaultCountry, number: '' };
                 },
 
@@ -332,9 +336,9 @@
                     }
                 },
 
-                addEntry() {
+                async addEntry() {
                     const number = this.newEntry.number.trim();
-                    if (!number || !this.canAddMore) return;
+                    if (!number || !this.canAddMore || this.isCheckingNewEntry) return;
 
                     const isDuplicate = this.state.some(entry =>
                         entry.country === this.newEntry.country && entry.number === number
@@ -349,12 +353,31 @@
                         return;
                     }
 
+                    this.isCheckingNewEntry = true;
+
+                    try {
+                        this.newEntryError = await Livewire.fireAction(
+                            $wire.__instance,
+                            'callSchemaComponentMethod',
+                            [this.componentKey, 'validateNewEntry', { country: this.newEntry.country, number }],
+                            { async: true },
+                        );
+                    } finally {
+                        this.isCheckingNewEntry = false;
+                    }
+
+                    if (this.newEntryError) {
+                        this.$nextTick(() => this.$refs.newPhoneInput?.focus());
+                        return;
+                    }
+
                     this.state.push({
                         country: this.newEntry.country,
                         number: number
                     });
 
                     this.newEntry = { country: this.defaultCountry, number: '' };
+                    this.newEntryError = null;
 
                     this.$nextTick(() => {
                         this.$refs.newPhoneInput?.focus();
@@ -748,6 +771,9 @@
                                     type="tel"
                                     inputmode="tel"
                                     x-model="newEntry.number"
+                                    x-on:input="newEntryError = null"
+                                    x-bind:aria-invalid="newEntryError ? 'true' : 'false'"
+                                    x-bind:aria-describedby="newEntryError ? $id('new-phone-error') : null"
                                     x-ref="newPhoneInput"
                                     x-on:keydown.enter.prevent="addEntry()"
                                     :disabled="isDisabled"
@@ -759,7 +785,7 @@
                                 <button
                                     type="button"
                                     x-on:click.stop="addEntry()"
-                                    :disabled="isDisabled || !newEntry.number.trim()"
+                                    :disabled="isDisabled || !newEntry.number.trim() || isCheckingNewEntry"
                                     class="shrink-0 rounded p-1 text-gray-400 hover:text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-500/10 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                                     aria-label="{{ $addLabel }}"
                                 >
@@ -767,6 +793,15 @@
                                 </button>
                             </div>
                         </template>
+
+                        <p
+                            x-show="newEntryError"
+                            x-text="newEntryError"
+                            x-bind:id="$id('new-phone-error')"
+                            x-cloak
+                            role="alert"
+                            class="px-3 pb-2 text-xs text-danger-600 dark:text-danger-400"
+                        ></p>
                     </div>
                 </div>
             </template>
