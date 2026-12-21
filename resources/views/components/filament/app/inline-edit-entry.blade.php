@@ -23,7 +23,6 @@
             failed: false,
             saving: false,
             closing: false,
-            initial: null,
             snapshot: JSON.stringify($wire.inlineEditData),
             focusControl(tries = 20) {
                 const trigger = {{ Js::from($surface === 'panel') }} && this.$el.querySelector('.fi-inline-edit-control [x-ref=trigger]')
@@ -56,14 +55,13 @@
                     return calendar && Alpine.$data(calendar).togglePanelVisibility ? Alpine.$data(calendar).togglePanelVisibility() : tries && setTimeout(() => this.focusControl(tries - 1), 50)
                 }
 
-                const control = this.$el.querySelector('.fi-inline-edit-control :is(input:not([type=hidden]), select, textarea, button, [tabindex])')
+                const control = [...this.$el.querySelectorAll('.fi-inline-edit-control :is(input:not([type=hidden]), select, textarea, button, [tabindex])')].find((element) => element.checkVisibility())
 
-                if (! control) {
+                control?.focus()
+
+                if (document.activeElement !== control) {
                     return tries && setTimeout(() => this.focusControl(tries - 1), 50)
                 }
-
-                control.focus()
-                this.initial = control.value
             },
             save() {
                 if (this.saving) {
@@ -83,26 +81,24 @@
                 }
 
                 this.closing = true
-                $wire.cancelInlineEdit()
+                $wire.cancelInlineEdit().catch(() => this.closing = false)
+            },
+            unchanged() {
+                return JSON.stringify($wire.inlineEditData) === this.snapshot
             },
             closeOutside() {
-                if (JSON.stringify($wire.inlineEditData) !== this.snapshot) {
-                    return this.save()
-                }
-
-                this.closing = true
-                $wire.cancelInlineEdit()
+                this.unchanged() ? this.dismiss() : this.save()
             },
             saveOnBlur(input) {
                 if (this.saving || this.failed || ! $wire.editingField) {
                     return
                 }
 
-                input.value === this.initial ? this.dismiss() : input.checkValidity() && this.save()
+                this.unchanged() ? this.dismiss() : input.checkValidity() && this.save()
             },
         }"
-        x-init="focusControl()"
-        x-on:keydown.escape.window="$wire.cancelInlineEdit().then(() => {{ $focusRow }})"
+        x-init="$nextTick(() => focusControl())"
+        x-on:keydown.escape.window="$wire.cancelInlineEdit().then(() => {{ $focusRow }}).catch(() => {})"
         x-on:inline-edit-failed.window="if ($event.detail.row === {{ Js::from($row) }}) { failed = true; saving = false }"
     >
         @if ($surface === 'popover')

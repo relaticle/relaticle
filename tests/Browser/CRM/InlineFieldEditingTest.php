@@ -234,6 +234,29 @@ it('closes an unchanged list panel on an outside click without saving', function
     $page->wait(0.5)->assertScript(sprintf('window.announced.includes(%s)', json_encode(__('filament/record-page.inline_edit.saving'))), false);
 });
 
+it('closes an unchanged number on an outside click without saving', function (): void {
+    inlineAttribute($this, 'seat_count', 'number');
+    $opportunity = inlineOpportunity($this, ['seat_count' => 42]);
+
+    $page = opportunityPage($this, $opportunity)->click(inlineRow('seat_count'));
+    waitUntil($page, sprintf('document.activeElement?.matches(`%s input`) === true', inlineRow('seat_count')));
+
+    $page->script('window.announced = []; new MutationObserver(() => window.announced.push(document.querySelector(".fi-inline-edit-status").textContent)).observe(document.querySelector(".fi-inline-edit-status"), { childList: true, characterData: true, subtree: true })');
+    $page->click('Highlights');
+    waitUntil($page, sprintf('document.querySelector(`%s input`) === null', inlineRow('seat_count')));
+
+    $page->wait(0.5)->assertScript(sprintf('window.announced.includes(%s)', json_encode(__('filament/record-page.inline_edit.saving'))), false);
+});
+
+it('puts the cursor in a tags field as soon as its popover opens', function (): void {
+    inlineAttribute($this, 'labels', 'tags-input');
+    $opportunity = inlineOpportunity($this, ['labels' => ['renewal']]);
+
+    $page = opportunityPage($this, $opportunity)->click(inlineRow('labels'));
+
+    waitUntil($page, 'document.activeElement?.matches(".fi-inline-popover input") === true');
+});
+
 it('rejects an invalid email inside its list panel before it is added', function (): void {
     $emails = inlineAttribute($this, 'contact_emails', 'email', ['allow_multiple' => true, 'max_values' => 5]);
     $opportunity = inlineOpportunity($this, ['contact_emails' => ['first@example.com']]);

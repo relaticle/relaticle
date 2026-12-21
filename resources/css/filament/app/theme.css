@@ -3507,7 +3507,7 @@ html.fi-record-stacked .fi-record-layout {
     & .fi-inline-edit-control {
         @apply -my-1 min-w-0 flex-1;
 
-        & :is(input.fi-input, .fi-fo-date-time-picker-display-text-input, .fi-select-input-btn, .fi-select-input-ctn-multiple .fi-select-input-value-ctn, [x-ref='trigger']) {
+        & :is(input.fi-input, select.fi-select-input, .fi-fo-date-time-picker-display-text-input, .fi-select-input-btn, .fi-select-input-ctn-multiple .fi-select-input-value-ctn, .fi-linked-records-field, [x-ref='trigger']) {
             @apply min-h-7 py-0.5;
         }
 

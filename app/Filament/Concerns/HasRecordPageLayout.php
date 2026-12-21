@@ -335,7 +335,7 @@ trait HasRecordPageLayout
 
         $value = Arr::get($data, $field->statePath());
 
-        if ($this->editingRow !== null && $value === $field->currentValue($this->crmRecord())) {
+        if ($this->editingRow !== null && $field->holds($this->crmRecord(), $value)) {
             $this->dispatch('inline-edit-refused', row: $this->editingRow);
             $this->cancelInlineEdit();
 
@@ -360,7 +360,7 @@ trait HasRecordPageLayout
         $editable = $this->guardedField($field);
         abort_unless($editable instanceof EditableField, 403);
 
-        if ((string) $editable->currentValue($this->crmRecord()) === (string) $value) {
+        if ($editable->holds($this->crmRecord(), $value)) {
             return;
         }
 

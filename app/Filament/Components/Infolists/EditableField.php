@@ -106,6 +106,10 @@ final readonly class EditableField
     {
         $field->hiddenLabel();
 
+        if ($field instanceof Radio || $field instanceof ToggleButtons) {
+            $field->inline();
+        }
+
         if (! self::editsInPlace($field)) {
             return $field;
         }
@@ -195,6 +199,18 @@ final readonly class EditableField
         return $this->customAttribute instanceof CustomAttribute
             ? $record->getCustomAttributeValue($this->customAttribute)
             : $record->getOriginal((string) $this->column);
+    }
+
+    public function holds(Company|People|Opportunity $record, mixed $value): bool
+    {
+        $current = $this->currentValue($record);
+        $value = $value === '' ? null : $value;
+
+        if (is_scalar($current) && is_scalar($value)) {
+            return (string) $current === (string) $value;
+        }
+
+        return $current === $value;
     }
 
     public function save(User $user, Company|People|Opportunity $record, mixed $value, ?CarbonImmutable $expectedUpdatedAt): Company|People|Opportunity

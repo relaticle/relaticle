@@ -16,6 +16,7 @@ use App\Models\CustomAttribute;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Filament\Support\Enums\Width;
@@ -369,6 +370,66 @@ it('draws the editor only in the row that opened it', function (): void {
 
     expect(substr_count($html, 'id="inlineEditForm.custom_attributes.amount"'))->toBe(1)
         ->and(substr_count($html, 'fi-inline-editing'))->toBe(1);
+});
+
+dataset('in-place field types', [
+    'text' => ['text', fn (): string => 'Acme deal', fn (mixed $stored): mixed => $stored],
+    'number' => ['number', fn (): string => '42', fn (mixed $stored): mixed => (string) $stored],
+    'currency' => ['currency', fn (): string => '1250.5', fn (mixed $stored): mixed => (string) $stored],
+    'email' => ['email', fn (): array => ['ceo@example.com'], fn (mixed $stored): mixed => $stored],
+    'phone' => ['phone', fn (): array => ['+14155550100'], fn (mixed $stored): mixed => $stored],
+    'link' => ['link', fn (): array => ['https://example.com'], fn (mixed $stored): mixed => $stored],
+    'text area' => ['textarea', fn (): string => "First\nSecond", fn (mixed $stored): mixed => $stored],
+    'checkbox' => ['checkbox', fn (): bool => true, fn (mixed $stored): mixed => $stored],
+    'toggle' => ['toggle', fn (): bool => true, fn (mixed $stored): mixed => $stored],
+    'date' => ['date', fn (): string => '2026-03-15', fn (mixed $stored): mixed => $stored instanceof CarbonInterface ? $stored->toDateString() : $stored],
+    'date-time' => ['date-time', fn (): string => '2026-03-15 10:30:00', fn (mixed $stored): mixed => $stored instanceof CarbonInterface ? $stored->toDateTimeString() : $stored],
+    'color' => ['color-picker', fn (): string => '#266df0', fn (mixed $stored): mixed => $stored],
+    'tags' => ['tags-input', fn (): array => ['renewal'], fn (mixed $stored): mixed => $stored],
+    'select' => ['select', fn (array $options): string => $options[1], fn (mixed $stored): mixed => $stored],
+    'status' => ['status', fn (array $options): string => $options[1], fn (mixed $stored): mixed => $stored],
+    'radio' => ['radio', fn (array $options): string => $options[1], fn (mixed $stored): mixed => $stored],
+    'toggle buttons' => ['toggle-buttons', fn (array $options): string => $options[1], fn (mixed $stored): mixed => $stored],
+    'multi-select' => ['multi-select', fn (array $options): array => [$options[0], $options[1]], fn (mixed $stored): mixed => $stored],
+    'checkbox list' => ['checkbox-list', fn (array $options): array => [$options[1]], fn (mixed $stored): mixed => $stored],
+]);
+
+it('sets and clears every custom attribute type in place', function (string $type, Closure $value, Closure $read): void {
+    $attribute = dealCode($this, 'qa_field', $type);
+    $options = collect(['Alpha', 'Beta'])->map(fn (string $name, int $index): string => (string) $attribute->options()->create(['tenant_id' => $this->workspace->getKey(), 'name' => $name, 'sort_order' => $index])->getKey())->all();
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
+    $state = $value($options);
+
+    $page = livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->call('startInlineEdit', 'custom_attributes.qa_field', 'infolist.custom_attributes.qa_field')
+        ->set('inlineEditData.custom_attributes.qa_field', $state);
+
+    if ($page->get('editingField') !== null) {
+        $page->call('saveInlineEdit');
+    }
+
+    expect($read(customValue($opportunity, $attribute)))->toBe($read($state));
+
+    $page->call('startInlineEdit', 'custom_attributes.qa_field', 'infolist.custom_attributes.qa_field')
+        ->set('inlineEditData.custom_attributes.qa_field', is_array($state) ? [] : (is_bool($state) ? false : ''));
+
+    if ($page->get('editingField') !== null) {
+        $page->call('saveInlineEdit');
+    }
+
+    expect(customValue($opportunity, $attribute))->toBeIn([null, [], false]);
+})->with('in-place field types');
+
+it('saves nothing when a number closes with the value it already holds', function (): void {
+    dealCode($this, 'seat_count', 'number');
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['custom_attributes' => ['seat_count' => 42]]);
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->call('startInlineEdit', 'custom_attributes.seat_count', 'infolist.custom_attributes.seat_count')
+        ->set('inlineEditData.custom_attributes.seat_count', '42')
+        ->call('saveInlineEdit')
+        ->assertSet('editingField', null)
+        ->assertNotDispatched('inline-edit-saved');
 });
 
 it('stores null when a select is cleared in place', function (): void {
