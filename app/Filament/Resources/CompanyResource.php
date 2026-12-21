@@ -39,6 +39,7 @@ use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Relaticle\ActivityLog\Filament\RelationManagers\ActivityLogRelationManager;
 use Relaticle\CustomAttributes\Facades\CustomAttributes;
 use Relaticle\EmailIntegration\Filament\Actions\MassSendBulkAction;
+use Relaticle\Enrichment\Filament\AutofillActions;
 use Relaticle\ImportWizard\Filament\Pages\ImportCompanies;
 
 final class CompanyResource extends Resource
@@ -84,6 +85,7 @@ final class CompanyResource extends Resource
             ->toolbarActions([
                 BulkBar::make([
                     MassSendBulkAction::forCompanies(),
+                    AutofillActions::selected(Company::class),
                     ExportBulkAction::make()
                         ->authorize('exportAny', Company::class)
                         ->exporter(CompanyExporter::class),

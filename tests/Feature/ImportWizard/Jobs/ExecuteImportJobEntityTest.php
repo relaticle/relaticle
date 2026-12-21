@@ -2,9 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Actions\Onboarding\ApplyStagePreset;
 use App\Enums\CreationSource;
+use App\Enums\CustomAttributes\OpportunityField;
+use App\Enums\OnboardingUseCase;
 use App\Events\WorkspaceCreated;
 use App\Models\Company;
+use App\Models\CustomAttribute;
 use App\Models\Note;
 use App\Models\Opportunity;
 use App\Models\People;
@@ -18,6 +22,7 @@ use Relaticle\ImportWizard\Data\ColumnData;
 use Relaticle\ImportWizard\Enums\ImportEntityType;
 use Relaticle\ImportWizard\Enums\RowMatchAction;
 use Relaticle\ImportWizard\Jobs\ExecuteImportJob;
+use Relaticle\ImportWizard\Jobs\ValidateColumnJob;
 use Relaticle\ImportWizard\Store\ImportStore;
 use Relaticle\ImportWizard\Support\EntityLinkResolver;
 use Tests\Helpers\ImportExecutionFixture;
@@ -278,3 +283,50 @@ it('imports company with custom attribute values for toggle and link', function 
     expect($linkedinCfv)->not->toBeNull()
         ->and(collect($linkedinCfv->json_value)->all())->toBe(['https://linkedin.com/company/great']);
 });
+
+it('validates and imports opportunity stages for non-sales workspace presets', function (OnboardingUseCase $useCase): void {
+    $preset = $useCase->stagePreset();
+    expect($preset)->not->toBeNull();
+
+    resolve(ApplyStagePreset::class)->execute($this->workspace, $preset, $useCase->stageCategories());
+
+    $stageField = CustomAttribute::query()
+        ->withoutGlobalScopes()
+        ->where('tenant_id', $this->workspace->id)
+        ->where('entity_type', 'opportunity')
+        ->where('code', OpportunityField::STAGE->value)
+        ->with('options')
+        ->sole();
+
+    $stageLabel = array_key_first($preset);
+    $expectedOption = $stageField->options->firstWhere('name', $stageLabel);
+    expect($expectedOption)->not->toBeNull();
+
+    $stageColumn = ColumnData::toField(source: 'Stage', target: "custom_attributes_{$stageField->code}");
+
+    ImportExecutionFixture::readyStore($this, ['Name', 'Stage'], [
+        ImportExecutionFixture::row(2, ['Name' => 'Preset Pipeline Deal', 'Stage' => $stageLabel], ['match_action' => RowMatchAction::Create->value]),
+    ], [
+        ColumnData::toField(source: 'Name', target: 'name'),
+        $stageColumn,
+    ], ImportEntityType::Opportunity);
+
+    new ValidateColumnJob($this->import->id, $stageColumn)->handle();
+
+    $validatedRow = ImportStore::forRead($this->import->id)->query()->where('row_number', 2)->first();
+    expect($validatedRow->validation_errors)->toBeNull();
+
+    ImportExecutionFixture::run($this);
+
+    $opportunity = Opportunity::where('workspace_id', $this->workspace->id)
+        ->where('name', 'Preset Pipeline Deal')
+        ->sole();
+
+    $stageValue = ImportExecutionFixture::customAttributeValue($this, (string) $opportunity->id, (string) $stageField->id);
+    expect($stageValue)->not->toBeNull()
+        ->and($stageValue->string_value)->toBe((string) $expectedOption->id);
+})->with([
+    'recruiting' => [OnboardingUseCase::Recruiting],
+    'customer success' => [OnboardingUseCase::CustomerSuccess],
+    'fundraising' => [OnboardingUseCase::Fundraising],
+]);

@@ -122,6 +122,24 @@ it('filters a list tool by a record custom attribute', function (): void {
     expect(Arr::pluck($rows, 'attributes.name'))->toBe(['With Globex']);
 });
 
+it('searches a record custom attribute by the name of the linked record', function (string $operand, array $expected): void {
+    $user = User::factory()->withPersonalWorkspace()->create();
+    $this->actingAs($user);
+    $partner = resolve(CreateCustomAttribute::class)->execute($user, ['entity_type' => 'opportunity', 'name' => 'Partner', 'code' => 'partner', 'type' => 'record', 'lookup_type' => 'company']);
+
+    foreach (['Acme Holdings', 'Globex Holdings', '50% Off', '500 Off'] as $name) {
+        $company = Company::factory()->for($user->currentWorkspace)->create(['name' => $name]);
+        Opportunity::factory()->for($user->currentWorkspace)->create(['name' => "With {$name}"])->saveCustomAttributeValue($partner, [$company->getKey()]);
+    }
+
+    $rows = listToolRows(new ListOpportunitiesTool()->handle(new Request(['filter' => ['custom_attributes' => ['partner' => ['$contains' => $operand]]]])));
+
+    expect(Arr::pluck($rows, 'attributes.name'))->toEqualCanonicalizing($expected);
+})->with([
+    'every word in any case' => ['holdings ACME', ['With Acme Holdings']],
+    'a percent sign as text' => ['50%', ['With 50% Off']],
+]);
+
 it('serves an empty page for a page number no list can reach', function (mixed $page): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     $this->actingAs($user);

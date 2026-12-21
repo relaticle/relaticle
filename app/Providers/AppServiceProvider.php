@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Actions\CustomAttributes\SetCustomAttributeValue;
 use App\Console\Commands\MakeFilamentUserCommand;
+use App\Contracts\AiCredits;
 use App\Contracts\Billing;
 use App\Contracts\Entitlements;
 use App\Enums\CrmEntity;
@@ -32,12 +34,15 @@ use App\Models\CustomAttributeValue;
 use App\Models\Export;
 use App\Models\Passport\AuthCode as McpAuthCode;
 use App\Models\PersonalAccessToken;
+use App\Models\SavedView;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
 use App\Notifications\Channels\InboxChannel;
 use App\Onboarding\ActivationSteps;
 use App\Onboarding\ContinueWithSetupChat;
+use App\Queries\CustomAttributes\ValueHistoryQuery;
+use App\Services\FreeAiCredits;
 use App\Services\NoBilling;
 use App\Services\SelfHostedEntitlements;
 use App\Services\WorkspaceActivationFacts;
@@ -115,7 +120,6 @@ use Laravel\Mcp\Server\Http\Controllers\OAuthRegisterController as BaseOAuthRegi
 use Laravel\Passport\AccessToken as PassportAccessToken;
 use Laravel\Passport\ClientRepository as BaseClientRepository;
 use Laravel\Passport\Passport;
-use Laravel\Passport\Scope;
 use Laravel\Sanctum\Sanctum;
 use League\CommonMark\Extension\Table\TableExtension;
 use Livewire\Livewire;
@@ -228,6 +232,7 @@ final class AppServiceProvider extends ServiceProvider
     {
         $this->app->bind(Entitlements::class, SelfHostedEntitlements::class);
         $this->app->bind(Billing::class, NoBilling::class);
+        $this->app->bind(AiCredits::class, FreeAiCredits::class);
     }
 
     private function registerPassport(): void
@@ -322,10 +327,10 @@ final class AppServiceProvider extends ServiceProvider
             // is exactly when strict lazy loading throws.
             /** @var list<string> $pausedWorkspaceIds */
             $pausedWorkspaceIds = Workspace::query()
-                ->whereIn('id', $workspaces->pluck('id')->all())
+                ->whereKey($workspaces->pluck('id')->all())
                 ->with('subscriptions')
                 ->get()
-                ->filter(fn (Workspace $workspace): bool => ! $access->allowsAccess($workspace))
+                ->reject(fn (Workspace $workspace): bool => $access->allowsAccess($workspace))
                 ->map(fn (Workspace $workspace): string => (string) $workspace->getKey())
                 ->values()
                 ->all();
@@ -342,12 +347,9 @@ final class AppServiceProvider extends ServiceProvider
                 ? $currentWorkspaceId
                 : $workspaces->first(fn (Workspace $workspace): bool => ! in_array((string) $workspace->getKey(), $pausedWorkspaceIds, true))?->getKey();
 
-            /** @var Scope[] $scopes */
-            $scopes = $parameters['scopes'];
-            $requestedScopes = array_column($scopes, 'id');
             $parameters['abilitiesByWorkspace'] = $user instanceof User
                 ? $workspaces->mapWithKeys(fn (Workspace $workspace): array => [
-                    (string) $workspace->getKey() => $user->grantableTokenPermissions((string) $workspace->getKey(), $requestedScopes),
+                    (string) $workspace->getKey() => $user->grantableTokenPermissions((string) $workspace->getKey()),
                 ])->all()
                 : [];
 
@@ -364,7 +366,6 @@ final class AppServiceProvider extends ServiceProvider
             'update' => 'Update existing CRM records',
             'delete' => 'Delete CRM records',
             ...EmailGrant::passportScopes(),
-            User::ENRICHMENT_PERMISSION => __('access-tokens.permissions.enrichment_description'),
         ]);
     }
 
@@ -692,6 +693,7 @@ final class AppServiceProvider extends ServiceProvider
             'blog_category' => Category::class,
             'workspace_invitation' => WorkspaceInvitation::class,
             'import' => Import::class,
+            'saved_view' => SavedView::class,
         ]);
 
         // Use custom models for custom-attributes package
@@ -703,6 +705,17 @@ final class AppServiceProvider extends ServiceProvider
         CustomAttributes::resolveTenantUsing(fn (): ?string => resolve(CurrentWorkspace::class)->get()?->getKey());
         CustomAttributes::readAcrossTenantsWhen(fn (): bool => resolve(CurrentWorkspace::class)->readsAcrossWorkspaces());
         CustomAttributes::resolveEntityTenantUsing(fn (Model $entity): mixed => $entity->getAttribute('workspace_id'));
+        CustomAttributes::resolveHistoryUsing(function (Model $record, CustomAttribute $attribute): array {
+            $user = auth()->user();
+
+            return $user instanceof User ? resolve(ValueHistoryQuery::class)->changes($user, $record, $attribute) : [];
+        });
+        CustomAttributes::writeValuesUsing(function (Model $record, CustomAttribute $attribute, mixed $value): void {
+            $user = auth()->user();
+            abort_unless($user instanceof User, 403);
+
+            resolve(SetCustomAttributeValue::class)->execute($user, $record, $attribute, $value);
+        });
 
         // Replaces the package's definitions so custom-attribute dates read the same as the
         // native columns beside them: `date-time` swaps the table column, which otherwise
@@ -853,6 +866,7 @@ final class AppServiceProvider extends ServiceProvider
             Js::make('board-confetti', resource_path('js/filament/board-confetti.js')),
             Js::make('filter-bar', resource_path('js/filament/filter-bar.js')),
             Js::make('sheet-backdrop', resource_path('js/filament/sheet-backdrop.js')),
+            Js::make('table-load-guard', resource_path('js/filament/table-load-guard.js')),
         ]);
 
         View::composer(

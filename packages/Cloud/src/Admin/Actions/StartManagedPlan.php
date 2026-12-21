@@ -64,7 +64,7 @@ final readonly class StartManagedPlan
         }
 
         if (! $plan->isManaged()) {
-            $this->refuse("{$plan->marketingLabel()} is not a managed plan.");
+            $this->refuse($plan === Plan::Baseline ? 'Choose a managed plan.' : "{$plan->marketingLabel()} is not a managed plan.");
         }
 
         if ($plan->stripeProduct() === null) {

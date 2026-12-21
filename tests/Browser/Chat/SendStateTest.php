@@ -41,11 +41,9 @@ mutates(ChatInterface::class);
  * Ends" guard (`chat-conversation.blade.php`), which client-side redirects
  * straight back to the dashboard. That redirect is deliberate product
  * behavior, not a bug: chats are meant to start from the dashboard composer.
- * So every test below drives the dashboard's own `chatInterface` Alpine
- * component directly (the same one that backs the side panel drawer) rather
- * than fighting that redirect. It starts visually collapsed, but its Alpine
- * state and DOM are fully live, so script-driven reads and writes work
- * exactly as they would on an expanded page.
+ * So every test below drives the side panel drawer's `chatInterface` Alpine
+ * component, which `ChatBrowser::logIn()` opens on the dashboard, rather than
+ * fighting that redirect.
  */
 function chatWarmUpRateLimiter(AwaitableWebpage $page): void
 {
@@ -244,20 +242,6 @@ it('marks an optimistic bubble failed on rate limit, and a real click resend doe
     expect($throttleBanner)->toContain('Sending too fast. Sending again in')
         ->not->toContain(' plan')
         ->not->toContain('null');
-
-    // The failed bubble above lives in the dashboard's side-panel chatInterface
-    // (see file docblock), which renders collapsed (x-show="open", open=false)
-    // until the drawer is opened. A real Playwright click() requires the
-    // target to be visible, so open the drawer directly through its own
-    // Alpine state before clicking: this is a state change on the panel
-    // wrapper, not on the chat message data under test.
-    $page->script(<<<'JS'
-        (() => {
-            const panel = document.querySelector('[data-chat-side-panel]');
-            Alpine.$data(panel).open = true;
-            return true;
-        })();
-    JS);
 
     // A real click on the template's own <button x-on:click="resendMessage(msg)">
     // (via data-resend-button), not a script-invoked data.resendMessage() call:

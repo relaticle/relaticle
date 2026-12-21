@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\SelfHostedEntitlements;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
 use Laravel\Pennant\Feature;
 use Relaticle\Chat\Commands\ResetCreditsCommand;
 use Relaticle\Chat\Models\AiCreditBalance;
@@ -39,7 +40,7 @@ it('resets credits for workspaces whose billing period has ended', function (): 
     $this->artisan('chat:reset-credits')->assertSuccessful();
 
     $balance = AiCreditBalance::query()->where('workspace_id', $workspace->getKey())->first();
-    expect($balance->credits_remaining)->toBe(Plan::Free->credits());
+    expect($balance->credits_remaining)->toBe(Plan::Baseline->credits());
     expect($balance->credits_used)->toBe(0);
     expect($balance->period_ends_at->greaterThan(now()))->toBeTrue();
 });
@@ -107,6 +108,7 @@ it('anchors the reset period to the subscription anniversary, not the calendar m
         'quantity' => 1,
         'created_at' => now()->subMonths(2)->subDays(5), // anchor: 2026-04-20 12:00
     ]);
+    DB::table('paid_subscriptions')->insert(['stripe_id' => 'sub_anchor_test', 'invoice_id' => 'in_anchor', 'paid_at' => now()->subMonth()]);
 
     AiCreditBalance::query()->updateOrCreate(['workspace_id' => $workspace->getKey()], [
         'credits_remaining' => 0,
@@ -275,6 +277,6 @@ it('resets credits for two or more expired workspaces processed in the same run'
 
     $this->artisan('chat:reset-credits')->assertSuccessful();
 
-    expect(AiCreditBalance::query()->where('workspace_id', $workspaceA->getKey())->value('credits_remaining'))->toBe(Plan::Free->credits())
-        ->and(AiCreditBalance::query()->where('workspace_id', $workspaceB->getKey())->value('credits_remaining'))->toBe(Plan::Free->credits());
+    expect(AiCreditBalance::query()->where('workspace_id', $workspaceA->getKey())->value('credits_remaining'))->toBe(Plan::Baseline->credits())
+        ->and(AiCreditBalance::query()->where('workspace_id', $workspaceB->getKey())->value('credits_remaining'))->toBe(Plan::Baseline->credits());
 });

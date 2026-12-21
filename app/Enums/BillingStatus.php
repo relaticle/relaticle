@@ -45,7 +45,7 @@ enum BillingStatus: string implements HasColor, HasDescription, HasLabel
 
     case Granted = 'granted';
 
-    case Free = 'free';
+    case NoSubscription = 'no_subscription';
 
     public static function billingEnabled(): bool
     {
@@ -85,7 +85,7 @@ enum BillingStatus: string implements HasColor, HasDescription, HasLabel
             return self::Grandfathered;
         }
 
-        if ($workspace->plan === Plan::Free && self::hasChargedSubscription($workspace)) {
+        if ($workspace->plan === Plan::Baseline && self::hasPriorSubscription($workspace)) {
             return self::SubscriptionEnded;
         }
 
@@ -94,15 +94,15 @@ enum BillingStatus: string implements HasColor, HasDescription, HasLabel
         }
 
         // The trial downgrade clears trial_ends_at, so only the trial marker is left.
-        if ($workspace->plan === Plan::Free && $workspace->pro_trial_used_at !== null) {
+        if ($workspace->plan === Plan::Baseline && $workspace->pro_trial_used_at !== null) {
             return self::TrialEnded;
         }
 
-        if ($workspace->plan !== Plan::Free) {
+        if ($workspace->plan !== Plan::Baseline) {
             return self::Granted;
         }
 
-        return self::Free;
+        return self::NoSubscription;
     }
 
     /**
@@ -162,7 +162,7 @@ enum BillingStatus: string implements HasColor, HasDescription, HasLabel
     {
         return match ($this) {
             self::PastDue, self::Subscribed, self::Enterprise, self::Trialing, self::Grandfathered, self::Granted => true,
-            self::SubscriptionEnded, self::TrialEnded, self::Free => false,
+            self::SubscriptionEnded, self::TrialEnded, self::NoSubscription => false,
         };
     }
 
@@ -177,7 +177,7 @@ enum BillingStatus: string implements HasColor, HasDescription, HasLabel
             self::SubscriptionEnded => __('enums/billing-status.subscription_ended'),
             self::TrialEnded => __('enums/billing-status.trial_ended'),
             self::Granted => __('enums/billing-status.granted'),
-            self::Free => __('enums/billing-status.free'),
+            self::NoSubscription => __('enums/billing-status.no_subscription'),
         };
     }
 
@@ -197,7 +197,7 @@ enum BillingStatus: string implements HasColor, HasDescription, HasLabel
             self::SubscriptionEnded => __('enums/billing-status.descriptions.subscription_ended'),
             self::TrialEnded => __('enums/billing-status.descriptions.trial_ended'),
             self::Granted => __('enums/billing-status.descriptions.granted'),
-            self::Free => __('enums/billing-status.descriptions.free'),
+            self::NoSubscription => __('enums/billing-status.descriptions.no_subscription'),
         };
     }
 
@@ -208,7 +208,7 @@ enum BillingStatus: string implements HasColor, HasDescription, HasLabel
             self::Subscribed => 'success',
             self::Enterprise => 'primary',
             self::Trialing => 'info',
-            self::Grandfathered, self::Free => 'gray',
+            self::Grandfathered, self::NoSubscription => 'gray',
             self::Granted => 'warning',
         };
     }
@@ -231,16 +231,16 @@ enum BillingStatus: string implements HasColor, HasDescription, HasLabel
             self::Trialing => $query->onGenericTrial(),
             self::Grandfathered => $query->whereNotNull('hosted_free_grandfathered_at'),
             // Any row, not the latest: a later abandoned checkout must not hide one that ended.
-            self::SubscriptionEnded => $query->where('plan', Plan::Free)->whereHas('subscriptions', self::charged(...)),
+            self::SubscriptionEnded => $query->where('plan', Plan::Baseline)->whereHas('subscriptions', self::priorSubscription(...)),
             self::TrialEnded => $query->where(fn (Builder $ended): Builder => $ended
                 ->whereNotNull('trial_ends_at')
-                ->orWhere(fn (Builder $downgraded): Builder => $downgraded->where('plan', Plan::Free)->whereNotNull('pro_trial_used_at'))),
-            self::Granted => $query->whereNot('plan', Plan::Free),
-            self::Free => $query->where('plan', Plan::Free),
+                ->orWhere(fn (Builder $downgraded): Builder => $downgraded->where('plan', Plan::Baseline)->whereNotNull('pro_trial_used_at'))),
+            self::Granted => $query->whereNot('plan', Plan::Baseline),
+            self::NoSubscription => $query->where('plan', Plan::Baseline),
         };
     }
 
-    private static function hasChargedSubscription(Workspace $workspace): bool
+    private static function hasPriorSubscription(Workspace $workspace): bool
     {
         return $workspace->subscriptions->contains(
             fn (Model $subscription): bool => $subscription instanceof Subscription
@@ -253,7 +253,7 @@ enum BillingStatus: string implements HasColor, HasDescription, HasLabel
      * @param  Builder<Model>  $query
      * @return Builder<Model>
      */
-    private static function charged(Builder $query): Builder
+    private static function priorSubscription(Builder $query): Builder
     {
         return $query
             ->where('type', '!=', SubscriptionType::ManagedPending->value)

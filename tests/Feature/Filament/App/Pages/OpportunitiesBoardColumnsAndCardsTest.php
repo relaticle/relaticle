@@ -38,9 +38,12 @@ use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
+use Relaticle\CustomAttributes\CustomAttributes;
 use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
+use Relaticle\CustomAttributes\Enums\WriteSource;
 use Relaticle\Flowforge\Services\DecimalPosition;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\Helpers\WorkspaceCustomAttribute;
@@ -619,6 +622,17 @@ it('keeps closed dates visible and warns only on open opportunities', function (
         ->assertDontSee(['Overdue Dec 11', 'Overdue Dec 10']);
 });
 
+it('draws no source mark on a card for a value Rela wrote', function (): void {
+    $opportunity = opportunityInStage($this, 'Rela deal', 'Prospecting');
+    $amount = WorkspaceCustomAttribute::byCode($this->workspace->getKey(), 'opportunity', 'amount');
+    CustomAttributes::writing(WriteSource::Ai, fn () => $opportunity->saveCustomAttributeValue($amount, 5000));
+
+    expect($opportunity->customAttributeValues()->where('custom_attribute_id', $amount->getKey())->sole()->source)->toBe(WriteSource::Ai);
+    livewire(OpportunitiesBoard::class)
+        ->assertSee('5,000')
+        ->assertDontSeeHtml('data-enriched');
+});
+
 it('draws the chosen attributes in their order', function (): void {
     $opportunity = opportunityWithCardValues($this, 'Order deal');
     $opportunity->update(['contact_id' => People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Priya Contact'])->getKey()]);
@@ -861,7 +875,8 @@ it('keeps card settings inside a board view and leaves the plain board alone', f
 function opportunityWithEveryRelation(object $test): Opportunity
 {
     $opportunity = opportunityInStage($test, 'Related deal', 'Prospecting', Company::factory()->recycle([$test->user, $test->workspace])->create());
-    $opportunity->update(['contact_id' => People::factory()->recycle([$test->user, $test->workspace])->create()->getKey(), 'creator_id' => $test->user->getKey()]);
+    Storage::fake('local');
+    $opportunity->update(['contact_id' => People::factory()->recycle([$test->user, $test->workspace])->withAvatar()->create()->getKey(), 'creator_id' => $test->user->getKey()]);
 
     return $opportunity;
 }

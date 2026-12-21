@@ -282,7 +282,7 @@ final class TaskResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
-            ->with(['assignees', 'companies.media', 'companies.domainValue', 'people', 'opportunities', 'customAttributeValues.customAttribute.options'])
+            ->with(['assignees', 'companies.media', 'companies.domainValue', 'people.media', 'opportunities', 'customAttributeValues.customAttribute.options'])
             ->withoutGlobalScopes([
                 SoftDeletingScope::class,
             ]);

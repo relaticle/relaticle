@@ -10,6 +10,7 @@ use App\Mcp\Tools\BaseUpdateTool;
 use App\Mcp\Tools\Company\UpdateCompanyTool;
 use App\Mcp\Tools\Note\CreateNoteTool;
 use App\Mcp\Tools\Note\GetNoteTool;
+use App\Mcp\Tools\Note\UpdateNoteTool;
 use App\Mcp\Tools\Task\CreateTaskTool;
 use App\Mcp\Tools\Task\GetTaskTool;
 use App\Mcp\Tools\Task\ListTasksTool;
@@ -106,15 +107,32 @@ it('refuses the retired custom_fields key on create and update', function (): vo
 
     RelaticleServer::actingAs($this->user)
         ->tool(CreateTaskTool::class, ['title' => 'Old key', 'custom_fields' => ['status' => 'done']])
-        ->assertHasErrors()
+        ->assertHasErrors(['custom_fields was renamed'])
         ->assertSee('custom_attributes');
 
     RelaticleServer::actingAs($this->user)
         ->tool(UpdateTaskTool::class, ['id' => $task->getKey(), 'custom_fields' => ['status' => 'done']])
-        ->assertHasErrors()
+        ->assertHasErrors(['custom_fields was renamed'])
         ->assertSee('custom_attributes');
 
     expect(Task::query()->where('title', 'Old key')->exists())->toBeFalse();
+});
+
+it('refuses an argument the tool does not declare instead of dropping it', function (): void {
+    RelaticleServer::actingAs($this->user)
+        ->tool(CreateNoteTool::class, ['title' => 'Call with Ana', 'body' => '<p>Discussed pricing</p>'])
+        ->assertHasErrors(['body is not an argument of this tool'])
+        ->assertSee('custom_attributes');
+
+    expect(Note::query()->where('title', 'Call with Ana')->exists())->toBeFalse();
+
+    $note = Note::factory()->create(['workspace_id' => $this->workspace->getKey(), 'title' => 'Kept title']);
+
+    RelaticleServer::actingAs($this->user)
+        ->tool(UpdateNoteTool::class, ['id' => $note->getKey(), 'title' => 'Changed title', 'body' => '<p>Discussed pricing</p>'])
+        ->assertHasErrors(['body is not an argument of this tool']);
+
+    expect($note->refresh()->title)->toBe('Kept title');
 });
 
 it('rejects a label shared by two options and asks for the id', function (): void {

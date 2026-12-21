@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Relaticle\Chat\Enums;
 
 use App\Enums\CrmEntity;
+use App\Filament\Pages\Workspace\CustomAttributes;
+use App\Support\IconPath;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Str;
 
@@ -24,12 +26,45 @@ enum ProposalEntity: string
     case EmailRetry = 'email_retries';
     case WorkspaceInvitation = 'workspace_invitations';
     case CustomAttribute = 'custom_attribute';
+    case SavedView = 'saved_view';
     case SampleData = 'sample_data';
     case WebAccess = 'web_access';
 
     public function inlineName(): string
     {
         return __("enums/proposal-entity.noun.{$this->value}");
+    }
+
+    public function icon(): string
+    {
+        return match ($this) {
+            self::Company => CrmEntity::Company->icon(),
+            self::People => CrmEntity::People->icon(),
+            self::Opportunity => CrmEntity::Opportunity->icon(),
+            self::Task => CrmEntity::Task->icon(),
+            self::Note => CrmEntity::Note->icon(),
+            self::Email, self::EmailDraft, self::EmailDraftSend, self::EmailDraftDelete, self::EmailCancel, self::EmailReschedule, self::EmailRetry => 'lucide-mail',
+            self::WorkspaceInvitation => 'lucide-user-plus',
+            self::CustomAttribute => CustomAttributes::NAVIGATION_ICON,
+            // A batch that mixes table and board views has no one layout to show.
+            self::SavedView => 'lucide-layout-grid',
+            self::SampleData => 'lucide-database',
+            self::WebAccess => 'lucide-globe',
+        };
+    }
+
+    public function iconPath(): string
+    {
+        return IconPath::for($this->icon());
+    }
+
+    public function isRecord(): bool
+    {
+        // The transcript draws what these write as a named record chip.
+        return match ($this) {
+            self::Company, self::People, self::Opportunity, self::Task, self::Note, self::CustomAttribute, self::SavedView => true,
+            self::Email, self::EmailDraft, self::EmailDraftSend, self::EmailDraftDelete, self::EmailCancel, self::EmailReschedule, self::EmailRetry, self::WorkspaceInvitation, self::SampleData, self::WebAccess => false,
+        };
     }
 
     public function createLabel(): string
@@ -70,7 +105,7 @@ enum ProposalEntity: string
             self::Note => CrmEntity::Note->titleColumn(),
             self::Email, self::EmailDraft, self::EmailDraftSend, self::EmailDraftDelete, self::EmailCancel, self::EmailReschedule, self::EmailRetry => 'subject',
             self::WorkspaceInvitation => 'email',
-            self::CustomAttribute, self::SampleData => 'name',
+            self::CustomAttribute, self::SavedView, self::SampleData => 'name',
             self::WebAccess => 'query',
         };
     }
@@ -92,7 +127,7 @@ enum ProposalEntity: string
     private function titleLabelKey(): string
     {
         return match ($this) {
-            self::Company, self::People, self::Opportunity, self::CustomAttribute, self::SampleData => 'name',
+            self::Company, self::People, self::Opportunity, self::CustomAttribute, self::SavedView, self::SampleData => 'name',
             self::Task, self::Note => 'title',
             self::Email, self::EmailDraft, self::EmailDraftSend, self::EmailDraftDelete, self::EmailCancel, self::EmailReschedule, self::EmailRetry => 'subject',
             self::WorkspaceInvitation => 'email',
@@ -106,7 +141,7 @@ enum ProposalEntity: string
         return match ($this) {
             self::Company => [$this->titleKey(), 'account_owner_id'],
             self::WorkspaceInvitation => [$this->titleKey(), 'role'],
-            self::People, self::Opportunity, self::Task, self::Note, self::Email, self::EmailDraft, self::EmailDraftSend, self::EmailDraftDelete, self::EmailCancel, self::EmailReschedule, self::EmailRetry, self::CustomAttribute, self::SampleData, self::WebAccess => [$this->titleKey()],
+            self::People, self::Opportunity, self::Task, self::Note, self::Email, self::EmailDraft, self::EmailDraftSend, self::EmailDraftDelete, self::EmailCancel, self::EmailReschedule, self::EmailRetry, self::CustomAttribute, self::SavedView, self::SampleData, self::WebAccess => [$this->titleKey()],
         };
     }
 
@@ -119,7 +154,7 @@ enum ProposalEntity: string
     {
         return match ($this) {
             self::Email, self::EmailDraft, self::EmailDraftSend, self::EmailDraftDelete, self::EmailCancel, self::EmailReschedule, self::EmailRetry, self::WebAccess => true,
-            self::Company, self::People, self::Opportunity, self::Task, self::Note, self::WorkspaceInvitation, self::CustomAttribute, self::SampleData => false,
+            self::Company, self::People, self::Opportunity, self::Task, self::Note, self::WorkspaceInvitation, self::CustomAttribute, self::SavedView, self::SampleData => false,
         };
     }
 
@@ -127,7 +162,7 @@ enum ProposalEntity: string
     {
         return match ($this) {
             self::Email, self::EmailDraftSend, self::EmailCancel, self::EmailReschedule, self::EmailRetry, self::WorkspaceInvitation, self::WebAccess => true,
-            self::Company, self::People, self::Opportunity, self::Task, self::Note, self::EmailDraft, self::EmailDraftDelete, self::CustomAttribute, self::SampleData => false,
+            self::Company, self::People, self::Opportunity, self::Task, self::Note, self::EmailDraft, self::EmailDraftDelete, self::CustomAttribute, self::SavedView, self::SampleData => false,
         };
     }
 
@@ -135,7 +170,7 @@ enum ProposalEntity: string
     {
         return match ($this) {
             self::Email, self::EmailDraftSend, self::EmailCancel, self::EmailReschedule, self::EmailRetry, self::WorkspaceInvitation => false,
-            self::Company, self::People, self::Opportunity, self::Task, self::Note, self::EmailDraft, self::EmailDraftDelete, self::CustomAttribute, self::SampleData, self::WebAccess => true,
+            self::Company, self::People, self::Opportunity, self::Task, self::Note, self::EmailDraft, self::EmailDraftDelete, self::CustomAttribute, self::SavedView, self::SampleData, self::WebAccess => true,
         };
     }
 
@@ -171,7 +206,7 @@ enum ProposalEntity: string
             self::EmailRetry => __('Send again'),
             self::WorkspaceInvitation => trans_choice('Send invitation|Send :count invitations', $count, ['count' => $count]),
             self::WebAccess => __('Allow'),
-            self::Company, self::People, self::Opportunity, self::Task, self::Note, self::CustomAttribute, self::SampleData => $operation->action(),
+            self::Company, self::People, self::Opportunity, self::Task, self::Note, self::CustomAttribute, self::SavedView, self::SampleData => $operation->action(),
         };
     }
 
@@ -179,7 +214,7 @@ enum ProposalEntity: string
     {
         return match ($this) {
             self::EmailDraftDelete => true,
-            self::Company, self::People, self::Opportunity, self::Task, self::Note, self::Email, self::EmailDraft, self::EmailDraftSend, self::EmailCancel, self::EmailReschedule, self::EmailRetry, self::WorkspaceInvitation, self::CustomAttribute, self::SampleData, self::WebAccess => $operation === PendingActionOperation::Delete,
+            self::Company, self::People, self::Opportunity, self::Task, self::Note, self::Email, self::EmailDraft, self::EmailDraftSend, self::EmailCancel, self::EmailReschedule, self::EmailRetry, self::WorkspaceInvitation, self::CustomAttribute, self::SavedView, self::SampleData, self::WebAccess => $operation === PendingActionOperation::Delete,
         };
     }
 
@@ -189,7 +224,7 @@ enum ProposalEntity: string
             self::Email => __('Send email'),
             self::EmailDraftDelete => trans_choice('Delete draft|Delete :count drafts', $count, ['count' => $count]),
             self::SampleData => __('Remove sample data'),
-            self::Company, self::People, self::Opportunity, self::Task, self::Note, self::CustomAttribute => match (true) {
+            self::Company, self::People, self::Opportunity, self::Task, self::Note, self::CustomAttribute, self::SavedView => match (true) {
                 $operation === PendingActionOperation::Delete && $count > 1 => __('Delete :count :entities', ['count' => $count, 'entities' => $this->plural($count)]),
                 $operation === PendingActionOperation::Delete => __('Delete :entity', ['entity' => $this->inlineName()]),
                 $operation === PendingActionOperation::Update => __('Update :entity', ['entity' => $this->inlineName()]),
@@ -204,7 +239,7 @@ enum ProposalEntity: string
     {
         return match ($this) {
             self::Email, self::EmailDraftSend, self::WorkspaceInvitation => __("Don't send"),
-            self::Company, self::People, self::Opportunity, self::Task, self::Note, self::EmailDraft, self::EmailDraftDelete, self::EmailCancel, self::EmailReschedule, self::EmailRetry, self::CustomAttribute, self::SampleData, self::WebAccess => __('Discard'),
+            self::Company, self::People, self::Opportunity, self::Task, self::Note, self::EmailDraft, self::EmailDraftDelete, self::EmailCancel, self::EmailReschedule, self::EmailRetry, self::CustomAttribute, self::SavedView, self::SampleData, self::WebAccess => __('Discard'),
         };
     }
 
@@ -218,7 +253,7 @@ enum ProposalEntity: string
             self::EmailRetry => __('Then send again'),
             self::WorkspaceInvitation => __('Then invite'),
             self::WebAccess => __('Then search the web'),
-            self::Company, self::People, self::Opportunity, self::Task, self::Note, self::EmailDraft, self::EmailDraftDelete, self::CustomAttribute, self::SampleData => __('Then'),
+            self::Company, self::People, self::Opportunity, self::Task, self::Note, self::EmailDraft, self::EmailDraftDelete, self::CustomAttribute, self::SavedView, self::SampleData => __('Then'),
         };
     }
 
@@ -234,7 +269,7 @@ enum ProposalEntity: string
             self::EmailRetry => __('Queued again'),
             self::WorkspaceInvitation => __('Invited'),
             self::WebAccess => __('Web search allowed'),
-            self::Company, self::People, self::Opportunity, self::Task, self::Note, self::CustomAttribute, self::SampleData => $operation->done(),
+            self::Company, self::People, self::Opportunity, self::Task, self::Note, self::CustomAttribute, self::SavedView, self::SampleData => $operation->done(),
         };
     }
 
@@ -250,7 +285,7 @@ enum ProposalEntity: string
             self::EmailRetry => 'retry',
             self::WorkspaceInvitation => 'invite',
             self::WebAccess => 'search',
-            self::Company, self::People, self::Opportunity, self::Task, self::Note, self::CustomAttribute, self::SampleData => $operation->verb(),
+            self::Company, self::People, self::Opportunity, self::Task, self::Note, self::CustomAttribute, self::SavedView, self::SampleData => $operation->verb(),
         };
     }
 
@@ -266,7 +301,7 @@ enum ProposalEntity: string
             self::EmailRetry => 'NOT queued again',
             self::WorkspaceInvitation => 'NOT invited',
             self::WebAccess => 'NOT allowed, so answer without the web',
-            self::Company, self::People, self::Opportunity, self::Task, self::Note, self::CustomAttribute, self::SampleData => $operation->notDone(),
+            self::Company, self::People, self::Opportunity, self::Task, self::Note, self::CustomAttribute, self::SavedView, self::SampleData => $operation->notDone(),
         };
     }
 
@@ -279,6 +314,7 @@ enum ProposalEntity: string
             self::EmailRetry => 'failed email',
             self::WorkspaceInvitation => 'teammate',
             self::WebAccess => 'the web for',
+            self::SavedView => 'saved view',
             self::Company, self::People, self::Opportunity, self::Task, self::Note, self::CustomAttribute, self::SampleData => $this->value,
         };
     }
@@ -292,17 +328,23 @@ enum ProposalEntity: string
                 PendingActionStatus::Rejected => 'DENIED (no web for that request, not a write)',
                 PendingActionStatus::Expired, PendingActionStatus::Superseded => 'EXPIRED (no answer, no web for that request, not a write)',
             },
-            self::Company, self::People, self::Opportunity, self::Task, self::Note, self::Email, self::EmailDraft, self::EmailDraftSend, self::EmailDraftDelete, self::EmailCancel, self::EmailReschedule, self::EmailRetry, self::WorkspaceInvitation, self::CustomAttribute, self::SampleData => $status->promptWord(),
+            self::Company, self::People, self::Opportunity, self::Task, self::Note, self::Email, self::EmailDraft, self::EmailDraftSend, self::EmailDraftDelete, self::EmailCancel, self::EmailReschedule, self::EmailRetry, self::WorkspaceInvitation, self::CustomAttribute, self::SavedView, self::SampleData => $status->promptWord(),
         };
     }
 
     public function receiptVerb(PendingActionOperation $operation): string
     {
         return match ($this) {
-            self::Task => $operation === PendingActionOperation::Create ? __('Created task') : $operation->done(),
-            self::Note => $operation === PendingActionOperation::Create ? __('Added note') : $operation->done(),
             self::Email => __('Queued email to'),
-            self::Company, self::People, self::Opportunity, self::EmailDraft, self::EmailDraftSend, self::EmailDraftDelete, self::EmailCancel, self::EmailReschedule, self::EmailRetry, self::WorkspaceInvitation, self::CustomAttribute, self::SampleData, self::WebAccess => $this->done($operation),
+            self::Company, self::People, self::Opportunity, self::Task, self::Note, self::EmailDraft, self::EmailDraftSend, self::EmailDraftDelete, self::EmailCancel, self::EmailReschedule, self::EmailRetry, self::WorkspaceInvitation, self::CustomAttribute, self::SavedView, self::SampleData, self::WebAccess => $this->done($operation),
+        };
+    }
+
+    public function receiptNoun(): string
+    {
+        return match ($this) {
+            self::Email => __('email to'),
+            self::Company, self::People, self::Opportunity, self::Task, self::Note, self::EmailDraft, self::EmailDraftSend, self::EmailDraftDelete, self::EmailCancel, self::EmailReschedule, self::EmailRetry, self::WorkspaceInvitation, self::CustomAttribute, self::SavedView, self::SampleData, self::WebAccess => $this->inlineName(),
         };
     }
 
@@ -311,7 +353,7 @@ enum ProposalEntity: string
     {
         return match ($this) {
             self::Email => array_values(array_unique([__('To'), 'To'])),
-            self::Company, self::People, self::Opportunity, self::Task, self::Note, self::EmailDraft, self::EmailDraftSend, self::EmailDraftDelete, self::EmailCancel, self::EmailReschedule, self::EmailRetry, self::WorkspaceInvitation, self::CustomAttribute, self::SampleData, self::WebAccess => null,
+            self::Company, self::People, self::Opportunity, self::Task, self::Note, self::EmailDraft, self::EmailDraftSend, self::EmailDraftDelete, self::EmailCancel, self::EmailReschedule, self::EmailRetry, self::WorkspaceInvitation, self::CustomAttribute, self::SavedView, self::SampleData, self::WebAccess => null,
         };
     }
 
@@ -319,7 +361,7 @@ enum ProposalEntity: string
     {
         return match ($this) {
             self::Email, self::EmailDraftSend, self::WorkspaceInvitation => ProposalOutcome::NotSent,
-            self::Company, self::People, self::Opportunity, self::Task, self::Note, self::EmailDraft, self::EmailDraftDelete, self::EmailCancel, self::EmailReschedule, self::EmailRetry, self::CustomAttribute, self::SampleData, self::WebAccess => ProposalOutcome::LeftOut,
+            self::Company, self::People, self::Opportunity, self::Task, self::Note, self::EmailDraft, self::EmailDraftDelete, self::EmailCancel, self::EmailReschedule, self::EmailRetry, self::CustomAttribute, self::SavedView, self::SampleData, self::WebAccess => ProposalOutcome::LeftOut,
         };
     }
 
@@ -351,6 +393,8 @@ enum ProposalEntity: string
      *     batch: array<string, array{one: string, other: string}>,
      *     moved: array{one: string, other: string},
      *     target: ?list<string>,
+     *     noun: string,
+     *     plural: array{one: string, other: string},
      *     title: string,
      *     titleKey: string,
      *     titleLabels: list<string>,
@@ -378,6 +422,8 @@ enum ProposalEntity: string
                     'other' => $entity->receiptMoved(2),
                 ],
                 'target' => $entity->receiptTarget(),
+                'noun' => $entity->receiptNoun(),
+                'plural' => ['one' => $entity->plural(1), 'other' => $entity->plural(2)],
                 'title' => $entity->titleLabel(),
                 'titleKey' => $entity->titleKey(),
                 'titleLabels' => $entity->titleLabels(),

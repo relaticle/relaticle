@@ -332,7 +332,7 @@ it('publishes exactly the filter names the list query accepts for each entity', 
         ->push('custom_attributes')
         ->unique()
         ->values();
-    $publishedText = preg_replace('/\([^)]*\)|\{[^}]*\}/', '', EntityFilters::grammar($entity));
+    $publishedText = preg_replace('/\{[^}]*\}/', '', EntityFilters::grammar($entity));
 
     expect($universe->count())->toBeGreaterThan(count(EntityFilters::definitions($entity)));
 
@@ -369,6 +369,7 @@ it('states the matching, emptiness and operand rules on every surface', function
         CustomAttributeFilterSchema::EMPTY_MATCH_RULE,
         CustomAttributeFilterSchema::RECORD_LINK_RULE,
         CustomAttributeFilterSchema::PARTIAL_MATCH_RULE,
+        CustomAttributeFilterSchema::EXACT_TEXT_RULE,
         CustomAttributeType::TAGS_INPUT->filterMatching(),
         CustomAttributeType::PHONE->filterMatching(),
         CustomAttributeType::PHONE->partialMatching(),
@@ -379,7 +380,7 @@ it('states the matching, emptiness and operand rules on every surface', function
 
     expect(FilterDescription::of($mcpTool))->toContain(...$rules)
         ->and((new CrmAssistant)->staticInstructions())->toContain(...$rules)
-        ->and($usage)->toContain(CustomAttributeFilterSchema::EMPTINESS_RULE, CustomAttributeFilterSchema::EMPTY_MATCH_RULE, CustomAttributeFilterSchema::PARTIAL_MATCH_RULE, EntityFilters::limits())
+        ->and($usage)->toContain(CustomAttributeFilterSchema::EMPTINESS_RULE, CustomAttributeFilterSchema::EMPTY_MATCH_RULE, CustomAttributeFilterSchema::PARTIAL_MATCH_RULE, CustomAttributeFilterSchema::EXACT_TEXT_RULE, EntityFilters::limits())
         ->and($usage)->not->toContain(CustomAttributeType::PHONE->filterMatching(), CustomAttributeType::TAGS_INPUT->filterMatching(), CustomAttributeType::PHONE->partialMatching(), CustomAttributeType::LINK->partialMatching());
 })->with(array_map(fn (array $row): array => [$row[7], $row[8]], crmSurfaces()));
 

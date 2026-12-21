@@ -15,6 +15,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Number;
 use Illuminate\View\View;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
@@ -79,6 +80,17 @@ final class PreviewStep extends Component implements HasActions, HasForms
         return $this->store()->query()
             ->whereNotNull('validation')
             ->where('validation', '!=', '{}')
+            ->whereRaw(
+                "EXISTS (
+                    SELECT 1
+                    FROM json_each(import_rows.validation) AS je
+                    WHERE NOT EXISTS (
+                        SELECT 1
+                        FROM json_each(COALESCE(import_rows.skipped, '{}')) AS se
+                        WHERE se.key = je.key
+                    )
+                )"
+            )
             ->count();
     }
 
@@ -310,6 +322,11 @@ final class PreviewStep extends Component implements HasActions, HasForms
             default => 'lucide-play',
         };
 
+        $errorCount = $this->errorCount();
+        $modalDescription = $errorCount > 0
+            ? trans_choice('import-wizard-new::preview.start_import_warning_description', $errorCount, ['count' => Number::format($errorCount)])
+            : __('import-wizard-new::actions.start_import.description');
+
         return Action::make('startImport')
             ->label($label)
             ->color('primary')
@@ -317,7 +334,7 @@ final class PreviewStep extends Component implements HasActions, HasForms
             ->disabled(fn (): bool => $resolvingMatches || $matchesIncomplete)
             ->requiresConfirmation()
             ->modalHeading(__('import-wizard-new::actions.start_import.heading'))
-            ->modalDescription(__('import-wizard-new::actions.start_import.description'))
+            ->modalDescription($modalDescription)
             ->modalSubmitActionLabel(__('import-wizard-new::actions.start_import.submit'))
             ->action(fn () => $this->startImport());
     }

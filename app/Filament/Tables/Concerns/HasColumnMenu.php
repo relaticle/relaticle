@@ -37,6 +37,9 @@ trait HasColumnMenu
     /** @var array<string, Htmlable> */
     private array $columnHeaderLabels = [];
 
+    /** @var array<string, array{?Htmlable, ?Htmlable}> */
+    private array $columnHeaderMarks = [];
+
     /** @var list<string>|null */
     private ?array $declaredTableColumnNames = null;
 
@@ -86,11 +89,12 @@ trait HasColumnMenu
 
     // Filament hands the label closure a record only inside a cell. Stacked rows print the
     // label in every cell, so a cell references the icon sprite and only the header inlines it.
-    protected function labelTableColumnWithIcon(Column $column, string $original, string|BackedEnum|null $icon): Column
+    protected function labelTableColumnWithIcon(Column $column, string $original, string|BackedEnum|null $icon, ?Htmlable $after = null, ?Htmlable $before = null): Column
     {
         $name = $column->getName();
         $this->originalTableColumnLabels[$name] = $original;
         $this->columnHeaderIcons[$name] = $icon;
+        $this->columnHeaderMarks[$name] = [$after, $before];
 
         return $column->label(fn (?Model $record): Htmlable => $record instanceof Model
             ? ColumnHeaderLabel::cell($this->tableColumnLabel($name, $original), $icon === null ? null : $this->tableColumnIconId($name))
@@ -124,7 +128,9 @@ trait HasColumnMenu
         $name = $column->getName();
         $label = $this->tableColumnLabel($name, $this->originalTableColumnLabels[$name] ?? ColumnHeaderLabel::text($column->getLabel()));
 
-        return $this->columnHeaderLabels["{$name}\0{$label}"] ??= ColumnHeaderLabel::make($label, $this->columnHeaderIcons[$name] ?? null);
+        [$after, $before] = $this->columnHeaderMarks[$name] ?? [null, null];
+
+        return $this->columnHeaderLabels["{$name}\0{$label}"] ??= ColumnHeaderLabel::make($label, $this->columnHeaderIcons[$name] ?? null, $after, $before);
     }
 
     public function moveTableColumn(string $columnName, ?string $beforeColumnName): void

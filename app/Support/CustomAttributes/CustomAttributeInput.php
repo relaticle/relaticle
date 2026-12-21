@@ -25,7 +25,7 @@ final readonly class CustomAttributeInput
      * @param  Collection<string, CustomAttribute>|null  $definitions
      * @return array<array-key, mixed>
      */
-    public function normalize(string $workspaceId, string $entityType, array $customAttributes, ?ViewerZone $viewerZone = null, ?Collection $definitions = null): array
+    public function normalize(string $workspaceId, string $entityType, array $customAttributes, ?ViewerZone $viewerZone = null, ?Collection $definitions = null, bool $writeReadOnly = false): array
     {
         if ($customAttributes === []) {
             return [];
@@ -46,6 +46,10 @@ final readonly class CustomAttributeInput
 
         foreach ($customAttributes as $code => $value) {
             $field = $fields->get($code);
+
+            if ($field instanceof CustomAttribute && $field->settings->read_only && ! $writeReadOnly) {
+                $this->fail($field, __('validation.custom_attribute.read_only', ['field' => $field->name]));
+            }
 
             if (! $field instanceof CustomAttribute || $value === null) {
                 $normalized[$code] = $value;

@@ -135,10 +135,12 @@ final class AiCreditBalanceResource extends Resource
                 EditAction::make(),
                 self::adjustAction(),
                 self::resetPeriodAction(),
+                self::resetPeriodAction(changePlan: true),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
                     self::resetPeriodBulkAction(),
+                    self::resetPeriodBulkAction(changePlan: true),
                 ]),
             ]);
     }
@@ -157,7 +159,7 @@ final class AiCreditBalanceResource extends Resource
                 ->url(RecordLink::to(WorkspaceResource::class, 'workspace')),
             TextColumn::make('billing_status')
                 ->label(__('cloud::admin.credit_balances.billing'))
-                ->state(fn (AiCreditBalance $record): BillingStatus => $record->workspace->billingStatus())
+                ->state(fn (AiCreditBalance $record): BillingStatus => $record->workspace->displayBillingStatus())
                 ->tooltip(fn (BillingStatus $state): string => $state->getDescription())
                 ->badge(),
             TextColumn::make('credits_remaining')
@@ -217,7 +219,7 @@ final class AiCreditBalanceResource extends Resource
                 ->toggle()
                 ->query(fn (Builder $query): Builder => $query->whereIn(
                     'workspace_id',
-                    BillingStatus::Trialing->applyToQuery(Workspace::query())->select('id'),
+                    Workspace::query()->withDisplayedBillingStatus(BillingStatus::Trialing)->select('id'),
                 )),
             SelectFilter::make('workspace')
                 ->relationship('workspace', 'name')
@@ -278,60 +280,54 @@ final class AiCreditBalanceResource extends Resource
             });
     }
 
-    private static function resetPeriodAction(): Action
+    private static function resetPeriodAction(bool $changePlan = false): Action
     {
-        return Action::make('resetPeriod')
-            ->label(__('cloud::admin.credit_balances.reset_period'))
-            ->icon('lucide-refresh-cw')
+        return Action::make($changePlan ? 'changePlan' : 'resetPeriod')
+            ->label($changePlan ? __('cloud::admin.credit_balances.change_plan') : __('cloud::admin.credit_balances.reset_credits'))
+            ->icon($changePlan ? 'lucide-layers' : 'lucide-refresh-cw')
             ->color('danger')
             ->authorize('update')
+            ->visible(fn (): bool => ! $changePlan || self::canChangePlan())
             ->requiresConfirmation()
-            ->modalHeading(__('cloud::admin.credit_balances.reset_heading'))
-            ->modalDescription(fn (AiCreditBalance $record): string => "Wipes credits_used and grants the plan's full allowance. Starts a fresh monthly period."
+            ->modalDescription(fn (AiCreditBalance $record): string => ! $changePlan
+                ? __('cloud::admin.credit_balances.reset_description')
+                : __('cloud::admin.credit_balances.change_plan_description')
                 .(($record->workspace->subscription()?->valid() ?? false)
-                    ? ' WARNING: this workspace has an active Stripe subscription. Webhook sync re-asserts the subscribed plan over a Free, Pro or Scale grant. To bill Enterprise, use Start managed plan on the workspace page instead.'
+                    ? ' '.__('cloud::admin.credit_balances.stripe_subscription_warning')
                     : '')
                 .(($record->workspace->subscription(SubscriptionType::Managed->value)?->valid() ?? false)
-                    ? ' WARNING: this workspace has a paid Enterprise subscription. Webhook sync restores that plan over a Free grant. Cancel the subscription in Stripe first.'
+                    ? ' '.__('cloud::admin.credit_balances.managed_subscription_warning')
                     : ''))
-            ->schema([
-                self::planSelect()
-                    ->default(fn (AiCreditBalance $record): string => $record->workspace->plan->value),
-            ])
-            ->action(function (array $data, AiCreditBalance $record, ResetCreditPeriod $reset, CreditService $credits): void {
-                $reset->execute(self::administrator(), self::chosenPlan($data), [$record->workspace]);
+            ->schema($changePlan ? [self::planSelect()] : [])
+            ->action(function (array $data, AiCreditBalance $record, ResetCreditPeriod $reset) use ($changePlan): void {
+                $reset->execute(self::administrator(), $changePlan ? Plan::from($data['plan']) : null, [$record->workspace]);
 
                 Notification::make()
-                    ->title(__('cloud::admin.credit_balances.period_reset'))
-                    ->body("Granted {$credits->allowanceFor($record->workspace->refresh())} credits.")
+                    ->title(__('cloud::admin.credit_balances.credits_reset'))
                     ->success()
                     ->send();
             });
     }
 
-    private static function resetPeriodBulkAction(): BulkAction
+    private static function resetPeriodBulkAction(bool $changePlan = false): BulkAction
     {
-        return BulkAction::make('resetPeriod')
-            ->label(__('cloud::admin.credit_balances.reset_period'))
-            ->icon('lucide-refresh-cw')
+        return BulkAction::make($changePlan ? 'changePlan' : 'resetPeriod')
+            ->label($changePlan ? __('cloud::admin.credit_balances.change_plan') : __('cloud::admin.credit_balances.reset_credits'))
+            ->icon($changePlan ? 'lucide-layers' : 'lucide-refresh-cw')
             ->color('danger')
             ->authorize('update')
+            ->visible(fn (): bool => ! $changePlan || self::canChangePlan())
             ->requiresConfirmation()
-            ->modalHeading(__('cloud::admin.credit_balances.reset_selected_heading'))
-            ->schema([
-                self::planSelect(),
-            ])
-            ->action(function (array $data, EloquentCollection $records, ResetCreditPeriod $reset): void {
-                $plan = self::chosenPlan($data);
-                $count = $records->count();
-
-                $reset->execute(self::administrator(), $plan, $records->pluck('workspace'));
+            ->modalDescription($changePlan
+                ? __('cloud::admin.credit_balances.change_plan_selected_description')
+                : __('cloud::admin.credit_balances.reset_selected_description'))
+            ->schema($changePlan ? [self::planSelect()] : [])
+            ->action(function (array $data, EloquentCollection $records, ResetCreditPeriod $reset) use ($changePlan): void {
+                $reset->execute(self::administrator(), $changePlan ? Plan::from($data['plan']) : null, $records->pluck('workspace'));
 
                 Notification::make()
-                    ->title(__('cloud::admin.credit_balances.periods_reset'))
-                    ->body($plan instanceof Plan
-                        ? "Granted {$plan->credits()} credits to {$count} workspaces."
-                        : "Granted each of {$count} workspaces its current plan's credits.")
+                    ->title(__('cloud::admin.credit_balances.credits_reset'))
+                    ->body(__('cloud::admin.credit_balances.workspaces_updated', ['count' => $records->count()]))
                     ->success()
                     ->send();
             })
@@ -341,17 +337,14 @@ final class AiCreditBalanceResource extends Resource
     private static function planSelect(): Select
     {
         return Select::make('plan')
+            ->label(__('cloud::admin.credit_balances.new_plan'))
             ->options(self::planOptions())
-            ->visible(fn (): bool => Gate::forUser(self::administrator())->allows('manageManagedPlan', Workspace::class))
             ->required();
     }
 
-    /**
-     * @param  array<string, mixed>  $data
-     */
-    private static function chosenPlan(array $data): ?Plan
+    private static function canChangePlan(): bool
     {
-        return filled($data['plan'] ?? null) ? Plan::from((string) $data['plan']) : null;
+        return Gate::forUser(self::administrator())->allows('manageManagedPlan', Workspace::class);
     }
 
     private static function administrator(): SystemAdministrator
@@ -369,7 +362,7 @@ final class AiCreditBalanceResource extends Resource
     private static function planOptions(): array
     {
         return collect(Plan::cases())
-            ->mapWithKeys(fn (Plan $plan): array => [$plan->value => $plan->getLabel()])
+            ->mapWithKeys(fn (Plan $plan): array => [$plan->value => $plan === Plan::Baseline ? __('cloud::admin.credit_balances.no_paid_plan') : $plan->getLabel()])
             ->all();
     }
 }

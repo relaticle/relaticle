@@ -98,7 +98,7 @@ final readonly class SendEmailAction
         $hasDownloadableAttachments = collect($attachmentPaths)
             ->contains(fn (string $path): bool => ($attachmentAttributes[$path]['is_inline'] ?? false) !== true);
 
-        $disk = Storage::disk(EmailAttachment::DISK);
+        $disk = Storage::disk(EmailAttachment::disk());
         $this->attachments->assertFitsProvider(
             $account->provider,
             array_values(array_filter(
@@ -201,7 +201,7 @@ final readonly class SendEmailAction
      */
     private function storeAttachments(Email $email, array $paths, array $originalNames, array $attributes): void
     {
-        $disk = Storage::disk(EmailAttachment::DISK);
+        $disk = Storage::disk(EmailAttachment::disk());
 
         foreach ($paths as $path) {
             if (! $disk->exists($path)) {

@@ -27,6 +27,7 @@ final readonly class FilterDefinition
      * @param  class-string<BackedEnum>|null  $enumClass
      * @param  class-string<Filter<*>>|null  $filterClass
      * @param  array<string, mixed>  $computedExample
+     * @param  list<BackedEnum>|null  $enumCases
      */
     private function __construct(
         public FilterKind $kind,
@@ -35,6 +36,7 @@ final readonly class FilterDefinition
         public ?string $filterClass = null,
         private array $computedExample = [],
         private ?string $computedOperand = null,
+        private ?array $enumCases = null,
     ) {}
 
     public static function text(): self
@@ -47,10 +49,13 @@ final readonly class FilterDefinition
         return new self(FilterKind::DateTime);
     }
 
-    /** @param class-string<BackedEnum> $enumClass */
-    public static function enum(string $enumClass): self
+    /**
+     * @param  class-string<BackedEnum>  $enumClass
+     * @param  list<BackedEnum>|null  $cases
+     */
+    public static function enum(string $enumClass, ?array $cases = null): self
     {
-        return new self(FilterKind::Enum, enumClass: $enumClass);
+        return new self(FilterKind::Enum, enumClass: $enumClass, enumCases: $cases);
     }
 
     public static function members(): self
@@ -126,6 +131,12 @@ final readonly class FilterDefinition
             return [];
         }
 
-        return array_map(static fn (BackedEnum $case): string => (string) $case->value, $this->enumClass::cases());
+        return array_map(static fn (BackedEnum $case): string => (string) $case->value, $this->enumCases());
+    }
+
+    /** @return list<BackedEnum> */
+    public function enumCases(): array
+    {
+        return $this->enumCases ?? ($this->enumClass === null ? [] : $this->enumClass::cases());
     }
 }

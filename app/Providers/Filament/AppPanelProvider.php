@@ -114,6 +114,8 @@ final class AppPanelProvider extends PanelProvider
 
     private const int DEFAULT_PAGINATION_PAGE_OPTION = 25;
 
+    private const int SKELETON_ROWS = 12;
+
     private const array LIST_PAGES = [ListCompanies::class, ListPeople::class, ListOpportunities::class, ManageTasks::class, ManageNotes::class];
 
     /**
@@ -205,7 +207,19 @@ final class AppPanelProvider extends PanelProvider
                     ? view('filament.app.tables.pagination-footer', ['table' => $table])
                     : null)
                 ->persistColumnsInSession(false)
+                ->lazyLoaded()
+                ->loadingPlaceholder(fn (Table $table): View => $this->loadingPlaceholder($table))
             : $table);
+    }
+
+    private function loadingPlaceholder(Table $table): View
+    {
+        return view('filament.app.tables.loading-placeholder', [
+            'columns' => $table->getVisibleColumns(),
+            'rows' => self::SKELETON_ROWS,
+            'selectable' => $table->isSelectionEnabled(),
+            'stackedOnMobile' => $table->isStackedOnMobile(),
+        ]);
     }
 
     private function useCustomAttributeDateFormats(string $locale): void
@@ -358,6 +372,13 @@ final class AppPanelProvider extends PanelProvider
         $user = Auth::user();
 
         return $user instanceof User ? $user : null;
+    }
+
+    private function discoverPackagePages(Panel $panel): void
+    {
+        foreach (['ImportWizard', 'Chat'] as $package) {
+            $panel->discoverPages(in: base_path("packages/{$package}/src/Filament/Pages"), for: "Relaticle\\{$package}\\Filament\\Pages");
+        }
     }
 
     private function registerHeadHooks(Panel $panel): void
@@ -553,8 +574,6 @@ final class AppPanelProvider extends PanelProvider
             ->viteTheme('resources/css/filament/app/theme.css')
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')
-            ->discoverPages(in: base_path('packages/ImportWizard/src/Filament/Pages'), for: 'Relaticle\\ImportWizard\\Filament\\Pages')
-            ->discoverPages(in: base_path('packages/Chat/src/Filament/Pages'), for: 'Relaticle\\Chat\\Filament\\Pages')
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\\Filament\\Widgets')
             ->discoverClusters(in: app_path('Filament/Clusters'), for: 'App\\Filament\\Clusters')
             ->readOnlyRelationManagersOnResourceViewPagesByDefault(false)
@@ -659,6 +678,7 @@ final class AppPanelProvider extends PanelProvider
                 ->discoverPages(in: base_path('packages/EmailIntegration/src/Filament/Pages'), for: 'Relaticle\\EmailIntegration\\Filament\\Pages');
         }
 
+        $this->discoverPackagePages($panel);
         $this->registerHeadHooks($panel);
         $this->registerSidebarToggles($panel);
 

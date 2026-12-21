@@ -182,11 +182,24 @@ final class ValidateColumnJob implements ShouldQueue
             ? array_fill_keys($lookups, null)
             : $validator->getResolver()->batchResolve($link, $matcher, $lookups);
 
+        $resolvedIds = array_values(array_filter(
+            $resolvedMap,
+            fn (int|string|null $id): bool => $id !== null,
+        ));
+        $displayNames = $validator->getResolver()->resolveDisplayNames($link, $resolvedIds);
+
         $inserts = [];
 
         foreach ($lookupsByValue as $value => $valueLookups) {
             $matches = array_values(array_filter(array_map(
-                fn (string $lookup): ?array => $this->relationshipMatch($link, $matcher, $lookup, $resolvedMap[$lookup] ?? null)?->toArray(),
+                function (string $lookup) use ($link, $matcher, $resolvedMap, $displayNames): ?array {
+                    $resolvedId = $resolvedMap[$lookup] ?? null;
+                    $displayName = $resolvedId !== null
+                        ? ($displayNames[(string) $resolvedId] ?? ($matcher->field !== 'id' ? $lookup : null))
+                        : null;
+
+                    return $this->relationshipMatch($link, $matcher, $lookup, $resolvedId, $displayName)?->toArray();
+                },
                 $valueLookups,
             )));
 
@@ -198,14 +211,19 @@ final class ValidateColumnJob implements ShouldQueue
         return $inserts;
     }
 
-    private function relationshipMatch(EntityLink $link, MatchableField $matcher, string $lookup, int|string|null $resolvedId): ?RelationshipMatch
-    {
+    private function relationshipMatch(
+        EntityLink $link,
+        MatchableField $matcher,
+        string $lookup,
+        int|string|null $resolvedId,
+        ?string $displayName = null,
+    ): ?RelationshipMatch {
         if (blank($lookup) || ($resolvedId === null && $matcher->behavior === MatchBehavior::MatchOnly)) {
             return null;
         }
 
         return $resolvedId !== null
-            ? RelationshipMatch::existing($link->key, (string) $resolvedId, $matcher->behavior, $matcher->field)
+            ? RelationshipMatch::existing($link->key, (string) $resolvedId, $matcher->behavior, $matcher->field, $displayName)
             : RelationshipMatch::create($link->key, $lookup, $matcher->behavior, $matcher->field);
     }
 

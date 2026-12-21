@@ -11,6 +11,7 @@ use Carbon\CarbonInterface;
 use Database\Factories\ConnectedAccountFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
@@ -94,6 +95,7 @@ use Relaticle\EmailIntegration\Services\MailboxSyncTracker;
     'daily_send_limit',
     'hourly_send_limit',
 ])]
+#[UseFactory(ConnectedAccountFactory::class)]
 final class ConnectedAccount extends Model
 {
     /**
@@ -103,11 +105,6 @@ final class ConnectedAccount extends Model
 
     // The scheduler dispatches an incremental sync every 5 minutes.
     private const int STALE_AFTER_MINUTES = 60;
-
-    protected static function newFactory(): ConnectedAccountFactory
-    {
-        return ConnectedAccountFactory::new();
-    }
 
     // Scopes
 
@@ -314,6 +311,15 @@ final class ConnectedAccount extends Model
         }
 
         return self::query()->ownedBy($user, $workspace)->connected()->exists();
+    }
+
+    /**
+     * Whether a mailbox the user added here is still on its first import: the completion
+     * notice, which opens the data arrived turn, has not gone out yet.
+     */
+    public static function isFirstImportRunningFor(User $user, Workspace $workspace): bool
+    {
+        return self::query()->ownedBy($user, $workspace)->active()->whereNull('history_import_notified_batch_id')->exists();
     }
 
     /**

@@ -832,7 +832,7 @@ describe('connect email', function (): void {
 
         livewire(SetupWorkspace::class)
             ->assertSee(__('filament/pages/workspaces.create_workspace.headings.use_case'))
-            ->assertDontSee(__('filament/pages/workspaces.create_workspace.actions.back'));
+            ->assertDontSeeText(__('filament/pages/workspaces.create_workspace.actions.back'));
 
         expect($workspace->fresh()->onboarding_step)->toBe(WorkspaceSetupStep::UseCase);
     });
@@ -989,7 +989,7 @@ describe('connect email', function (): void {
         ]));
 
         livewire(SetupWorkspace::class)
-            ->assertDontSee(__('filament/pages/workspaces.create_workspace.actions.back'))
+            ->assertDontSeeText(__('filament/pages/workspaces.create_workspace.actions.back'))
             ->call('backToMailbox')
             ->assertSuccessful();
 
@@ -1005,7 +1005,7 @@ describe('connect email', function (): void {
         Feature::flushCache();
 
         livewire(SetupWorkspace::class)
-            ->assertDontSee(__('filament/pages/workspaces.create_workspace.actions.back'))
+            ->assertDontSeeText(__('filament/pages/workspaces.create_workspace.actions.back'))
             ->call('backToMailbox')
             ->assertSuccessful();
 
@@ -1132,7 +1132,7 @@ describe('connect email', function (): void {
             ->assertSee(__('filament/pages/workspaces.setup_workspace.sharing.connected'))
             ->assertSee(__('filament/pages/workspaces.setup_workspace.sharing.syncing'))
             ->assertSee(__('filament/pages/workspaces.setup_workspace.sharing.description'))
-            ->assertDontSee(__('filament/pages/workspaces.create_workspace.actions.back'))
+            ->assertDontSeeText(__('filament/pages/workspaces.create_workspace.actions.back'))
             ->assertDontSee(__('filament/pages/workspaces.setup_workspace.preview.from_mailbox'))
             ->assertSeeHtml('wire:poll.5s')
             ->assertSet('sharingTier', EmailPrivacyTier::METADATA_ONLY->value);
@@ -1296,7 +1296,7 @@ describe('connect email', function (): void {
         livewire(SetupWorkspace::class)
             ->call('saveSharing')
             ->assertSee(__('filament/pages/workspaces.create_workspace.headings.use_case'))
-            ->assertDontSee(__('filament/pages/workspaces.create_workspace.actions.back'));
+            ->assertDontSeeText(__('filament/pages/workspaces.create_workspace.actions.back'));
     });
 
     it('shows how many people the mailbox has created so far', function (int $mailboxPeople, string $chip): void {
@@ -1505,7 +1505,7 @@ describe('invite team', function (): void {
             ->assertSee(__('filament/pages/workspaces.setup_workspace.invite.description'))
             ->assertSee(__('filament/pages/workspaces.create_workspace.actions.get_started'))
             ->assertDontSee(__('filament/pages/workspaces.create_workspace.headings.use_case'))
-            ->assertDontSee(__('filament/pages/workspaces.create_workspace.actions.back'))
+            ->assertDontSeeText(__('filament/pages/workspaces.create_workspace.actions.back'))
             ->assertDontSee('filament/pages/workspaces.setup_workspace')
             ->assertFormFieldExists('emails')
             ->assertFormFieldExists('role')

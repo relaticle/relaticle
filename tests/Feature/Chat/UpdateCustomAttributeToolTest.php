@@ -313,7 +313,7 @@ it('batches several field definitions into one per-item proposal', function (): 
         ->and($pending->action_data['records'][1]['_model_class'])->toBe(CustomAttribute::class)
         ->and($pending->display_data['summary'])->toBe('Update 2 custom attributes')
         ->and(array_column($result['summary']['records'], 'label'))->toBe(['Sector', 'Region'])
-        ->and($pending->display_data['items'][1]['fields'][0])->toEqual(['label' => 'Record type', 'value' => 'Company', 'group' => 'Companies']);
+        ->and($pending->display_data['items'][1]['fields'][0])->toEqual(['label' => 'Record type', 'value' => 'Company', 'group' => 'Companies', 'attribute_icon' => 'lucide-shapes', 'keeps_label' => false]);
 
     $service = resolve(PendingActionService::class);
     $service->approveItem($pending, $this->owner, 0);
@@ -416,7 +416,7 @@ it('refuses a setting that does not apply to the field type and names the ones t
         ->and(PendingAction::query()->where('conversation_id', $this->convId)->count())->toBe(0);
 });
 
-it('says a field takes no settings when a retired one is asked of a field type with none left', function (): void {
+it('names only the description when a retired setting is asked of a field type with no other settings', function (): void {
     $this->field->update(['type' => 'date']);
 
     $result = makeUpdateFieldTool($this->convId)->handle(new Request(['records' => [[
@@ -426,8 +426,7 @@ it('says a field takes no settings when a retired one is asked of a field type w
     ]]]));
 
     expect($result)->toContain('does not accept: visible_in_list')
-        ->toContain('It takes no settings.')
-        ->not->toContain('It accepts: .')
+        ->toContain('It accepts: description.')
         ->not->toContain('max_values');
 });
 
@@ -506,8 +505,22 @@ it('refuses a setting value the panel does not offer', function (string $type, a
     'a lowercase currency code' => ['currency', ['currency_code' => 'usd'], 'currency_code'],
     'more than twenty values' => ['email', ['allow_multiple' => true, 'max_values' => 21], 'max_values'],
     'option colours on a text field' => ['text', ['enable_option_colors' => true], 'enable_option_colors'],
-    'a description, which no attribute shows' => ['text', ['description' => 'Shown to the team'], 'description'],
+    'a description past 500 characters' => ['text', ['description' => str_repeat('a', 501)], 'description'],
 ]);
+
+it('sets the description the attribute dialog shows', function (): void {
+    $result = makeUpdateFieldTool($this->convId)->handle(new Request(['records' => [[
+        'entity_type' => 'company',
+        'code' => $this->field->code,
+        'settings' => ['description' => 'The industry the company sells into'],
+    ]]]));
+
+    $pending = PendingAction::query()->where('conversation_id', $this->convId)->firstOrFail();
+    resolve(PendingActionService::class)->approve($pending, $this->owner);
+
+    expect($result)->toContain('pending_action')
+        ->and($this->field->fresh()->settings->description)->toBe('The industry the company sells into');
+});
 
 it('refuses a uniqueness change on a system field', function (): void {
     $systemText = CustomAttribute::factory()->create([

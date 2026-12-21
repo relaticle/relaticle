@@ -17,9 +17,11 @@ use Filament\Resources\Pages\ListRecords;
 use Filament\Support\Enums\Size;
 use Livewire\Attributes\On;
 use Override;
+use Relaticle\CustomAttributes\Contracts\TracksPendingValues;
+use Relaticle\Enrichment\Filament\AutofillActions;
 use Relaticle\ImportWizard\Filament\Pages\ImportCompanies;
 
-final class ListCompanies extends ListRecords
+final class ListCompanies extends ListRecords implements TracksPendingValues
 {
     use HasCustomAttributeColumns;
     use HasViewSwitcher;
@@ -30,6 +32,16 @@ final class ListCompanies extends ListRecords
     /**
      * Get the actions available on the resource index header.
      */
+    public function autofillColumnAction(): Action
+    {
+        return AutofillActions::column(Company::class);
+    }
+
+    public function autofillSettingsAction(): Action
+    {
+        return AutofillActions::settings(Company::class);
+    }
+
     #[Override]
     protected function getHeaderActions(): array
     {

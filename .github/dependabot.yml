@@ -43,6 +43,11 @@ updates:
       interval: "weekly"
     cooldown:
       default-days: 7
+    # Since 1.66, `playwright run-server` exits when its stdin closes, and pest-plugin-browser 5.3.0
+    # starts it with stdin closed. Lift this once a plugin release keeps it open (pest-plugin-browser#350).
+    ignore:
+      - dependency-name: "playwright"
+        versions: [">=1.66.0"]
     groups:
       npm:
         applies-to: version-updates

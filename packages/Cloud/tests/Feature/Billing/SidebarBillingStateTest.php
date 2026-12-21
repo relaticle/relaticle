@@ -126,7 +126,7 @@ it('asks nothing of a grandfathered free workspace', function (): void {
 
     $this->workspace->forceFill([
         'trial_ends_at' => null,
-        'plan' => Plan::Free,
+        'plan' => Plan::Baseline,
         'hosted_free_grandfathered_at' => now()->subMonth(),
     ])->save();
 

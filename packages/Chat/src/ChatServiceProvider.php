@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\Chat;
 
-use App\Enums\CrmEntity;
+use App\Contracts\AiCredits;
 use App\Models\Company;
 use App\Models\Note;
 use App\Models\Opportunity;
@@ -19,7 +19,6 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Cookie;
@@ -46,10 +45,12 @@ use Relaticle\Chat\Livewire\App\Chat\ChatSidePanel;
 use Relaticle\Chat\Livewire\Chat\ChatInterface;
 use Relaticle\Chat\Livewire\Chat\ProposalCard;
 use Relaticle\Chat\Models\AgentConversation;
+use Relaticle\Chat\Services\MeteredAiCredits;
 use Relaticle\Chat\Services\ModelRegistry;
 use Relaticle\Chat\Settings\ChatSettings;
 use Relaticle\Chat\Storage\SupersededAwareConversationStore;
 use Relaticle\Chat\Support\AgentRunTelemetry;
+use Relaticle\Chat\Support\AttributeIcon;
 use Relaticle\Chat\Support\RecordChipRenderer;
 
 final class ChatServiceProvider extends ServiceProvider
@@ -63,6 +64,7 @@ final class ChatServiceProvider extends ServiceProvider
         $this->mergeConfigFrom(__DIR__.'/../config/chat.php', 'chat');
 
         $this->app->singleton(ModelRegistry::class);
+        $this->app->bind(AiCredits::class, MeteredAiCredits::class);
 
         $this->registerRoutes();
 
@@ -207,12 +209,11 @@ final class ChatServiceProvider extends ServiceProvider
      */
     private function recordChipIconScript(): string
     {
-        $icons = RecordChipRenderer::icons();
-
         return sprintf(
-            '<script>window.RECORD_CHIP_ICONS = %s; window.PROPOSAL_ICONS = %s;</script>',
-            Js::from(Arr::only($icons, array_column(CrmEntity::cases(), 'value')))->toHtml(),
-            Js::from($icons)->toHtml(),
+            '<script>window.RECORD_CHIP_ICONS = %s; window.PROPOSAL_ICONS = %s; window.ATTRIBUTE_ICONS = %s;</script>',
+            Js::from(RecordChipRenderer::chipIcons())->toHtml(),
+            Js::from(RecordChipRenderer::icons())->toHtml(),
+            Js::from(AttributeIcon::paths())->toHtml(),
         );
     }
 

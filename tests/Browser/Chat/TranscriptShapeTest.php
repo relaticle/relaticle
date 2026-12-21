@@ -369,7 +369,6 @@ it('paints a cited record as the same chip on the streamed and the reloaded pipe
     $serverHtmlJson = json_encode($serverHtml, JSON_THROW_ON_ERROR);
 
     $page = ChatBrowser::logIn($user, $workspace->slug)
-        ->navigate("/app/{$workspace->slug}/chats")
         ->assertSourceHas('placeholder="Ask anything..."');
 
     $resolveInterface = ChatBrowser::resolveInterface();
@@ -420,7 +419,6 @@ it('renders line breaks, strikethrough, bare links and checklists the same on th
     $serverHtmlJson = json_encode((new MarkdownRenderer)->render($markdown), JSON_THROW_ON_ERROR);
 
     $page = ChatBrowser::logIn($user, $workspace->slug)
-        ->navigate("/app/{$workspace->slug}/chats")
         ->assertSourceHas('placeholder="Ask anything..."');
 
     $resolveInterface = ChatBrowser::resolveInterface();
@@ -479,7 +477,6 @@ it('styles inline code and tables in a reply with the chat prose classes', funct
     $markdownJson = json_encode("Run `php artisan migrate` first.\n\n| Stage | Count |\n| - | - |\n| Lead | 4 |\n\n```\nphp artisan migrate --force\n```", JSON_THROW_ON_ERROR);
 
     $page = ChatBrowser::logIn($user, $workspace->slug)
-        ->navigate("/app/{$workspace->slug}/chats")
         ->assertSourceHas('placeholder="Ask anything..."');
 
     $resolveInterface = ChatBrowser::resolveInterface();
@@ -502,11 +499,20 @@ it('styles inline code and tables in a reply with the chat prose classes', funct
             const code = bubble.querySelector('p code');
             const blockCode = bubble.querySelector('pre code');
             const prose = code.closest('.prose');
+            const textBox = (element) => {
+                const range = document.createRange();
+                range.selectNodeContents(element);
+
+                return range.getBoundingClientRect();
+            };
+            const firstCell = bubble.querySelector('td');
+            const secondCell = bubble.querySelector('td:nth-child(2)');
             const styles = {
                 codeBefore: getComputedStyle(code, '::before').content,
                 codeBackground: getComputedStyle(code).backgroundColor,
                 firstChildMarginTop: getComputedStyle(prose.firstElementChild).marginTop,
-                cellPaddingLeft: getComputedStyle(bubble.querySelector('td')).paddingLeft,
+                firstCellOnTextEdge: Math.round(textBox(firstCell).left) === Math.round(code.closest('p').getBoundingClientRect().left),
+                secondCellClearsFirst: textBox(secondCell).left > firstCell.getBoundingClientRect().right,
                 blockCodeBackground: getComputedStyle(blockCode).backgroundColor,
             };
 
@@ -521,7 +527,8 @@ it('styles inline code and tables in a reply with the chat prose classes', funct
     expect($styles['codeBefore'])->toBe('none')
         ->and($styles['codeBackground'])->not->toBe('rgba(0, 0, 0, 0)')
         ->and($styles['firstChildMarginTop'])->toBe('0px')
-        ->and($styles['cellPaddingLeft'])->toBe('8px')
+        ->and($styles['firstCellOnTextEdge'])->toBeTrue()
+        ->and($styles['secondCellClearsFirst'])->toBeTrue()
         ->and($styles['blockCodeBackground'])->toBe('rgba(0, 0, 0, 0)')
         ->and($styles['darkBlockBackground'])->not->toBe($styles['darkPageBackground']);
 });
@@ -542,7 +549,6 @@ it('copies both message shapes as the same plain text with absolute record urls'
     $serverHtmlJson = json_encode((new MarkdownRenderer)->render($markdown), JSON_THROW_ON_ERROR);
 
     $page = ChatBrowser::logIn($user, $workspace->slug)
-        ->navigate("/app/{$workspace->slug}/chats")
         ->assertSourceHas('placeholder="Ask anything..."');
 
     $resolveInterface = ChatBrowser::resolveInterface();
@@ -679,7 +685,6 @@ it('copies every markdown structure back as text, identically from both pipeline
     $serverHtmlJson = json_encode((new MarkdownRenderer)->render($markdown), JSON_THROW_ON_ERROR);
 
     $page = ChatBrowser::logIn($user, $workspace->slug)
-        ->navigate("/app/{$workspace->slug}/chats")
         ->assertSourceHas('placeholder="Ask anything..."');
 
     $resolveInterface = ChatBrowser::resolveInterface();
@@ -771,7 +776,6 @@ it('emits chip markup identical to the server for every citable type, and chips 
     $casesJson = json_encode($cases, JSON_THROW_ON_ERROR);
 
     $page = ChatBrowser::logIn($user, $workspace->slug)
-        ->navigate("/app/{$workspace->slug}/chats")
         ->assertSourceHas('placeholder="Ask anything..."');
 
     $actual = json_decode((string) $page->script(<<<JS

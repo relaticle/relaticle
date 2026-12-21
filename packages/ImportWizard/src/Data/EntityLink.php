@@ -145,7 +145,7 @@ final class EntityLink extends Data
             ])
             ->foreignKey('company_id')
             ->guess([
-                'company', 'company_name', 'organization', 'account',
+                'company', 'company_name', 'company_domain', 'organization', 'account',
                 'employer', 'company id', 'company_id',
             ]);
     }
@@ -162,8 +162,8 @@ final class EntityLink extends Data
             ->foreignKey('contact_id')
             ->label(__('import-wizard-new::fields.point_of_contact'))
             ->guess([
-                'contact', 'contact_name', 'person', 'contact_id',
-                'person_id', 'people_id', 'point of contact', 'contact person',
+                'contact', 'contact_name', 'contact_email', 'person', 'person_email',
+                'contact_id', 'person_id', 'people_id', 'point of contact', 'contact person',
             ]);
     }
 
@@ -176,7 +176,7 @@ final class EntityLink extends Data
                 MatchableField::name(),
             ])
             ->guess([
-                'company', 'companies', 'company_name', 'company_id',
+                'company', 'companies', 'company_name', 'company_domain', 'company_id',
             ]);
     }
 
@@ -190,7 +190,8 @@ final class EntityLink extends Data
                 MatchableField::name(),
             ])
             ->guess([
-                'person', 'people', 'contact', 'contact_name', 'person_id',
+                'person', 'people', 'contact', 'contact_name', 'contact_email',
+                'person_email', 'people_email', 'person_id',
             ]);
     }
 
@@ -241,6 +242,103 @@ final class EntityLink extends Data
         return collect($this->matchableFields)
             ->sortByDesc(fn (MatchableField $field): int => $field->priority)
             ->first();
+    }
+
+    /**
+     * @param  array<string>  $sampleValues
+     */
+    public function preferredMatcherFor(string $header, array $sampleValues = []): ?MatchableField
+    {
+        $headerMatcher = $this->matcherHintedByHeader($header);
+
+        if ($headerMatcher instanceof MatchableField) {
+            return $headerMatcher;
+        }
+
+        $valueMatcher = $this->matcherHintedByValues($sampleValues);
+
+        if ($valueMatcher instanceof MatchableField) {
+            return $valueMatcher;
+        }
+
+        return $this->getHighestPriorityMatcher();
+    }
+
+    private function matcherHintedByHeader(string $header): ?MatchableField
+    {
+        $words = explode(' ', $this->normalizeHeader($header));
+        $lastWord = end($words);
+
+        return match ($lastWord) {
+            'email', 'emails' => $this->findMatcherContaining('email'),
+            'domain', 'domains' => $this->findMatcherContaining('domain'),
+            'phone', 'phones' => $this->findMatcherContaining('phone'),
+            'id' => $this->getMatcher('id'),
+            default => null,
+        };
+    }
+
+    /**
+     * @param  array<string>  $sampleValues
+     */
+    private function matcherHintedByValues(array $sampleValues): ?MatchableField
+    {
+        $items = [];
+
+        foreach ($sampleValues as $value) {
+            $parts = $this->allowMultiple ? explode(',', $value) : [$value];
+
+            foreach ($parts as $part) {
+                $trimmed = trim($part);
+
+                if ($trimmed !== '') {
+                    $items[] = $trimmed;
+                }
+            }
+        }
+
+        if ($items === []) {
+            return null;
+        }
+
+        $total = count($items);
+        $emailMatcher = $this->findMatcherContaining('email');
+
+        if ($emailMatcher instanceof MatchableField) {
+            $emailMatches = count(array_filter($items, fn (string $v): bool => filter_var($v, FILTER_VALIDATE_EMAIL) !== false));
+
+            if ($emailMatches / $total >= 0.8) {
+                return $emailMatcher;
+            }
+        }
+
+        $domainMatcher = $this->findMatcherContaining('domain');
+
+        if ($domainMatcher instanceof MatchableField) {
+            $domainMatches = count(array_filter($items, $this->looksLikeDomain(...)));
+
+            if ($domainMatches / $total >= 0.8) {
+                return $domainMatcher;
+            }
+        }
+
+        return null;
+    }
+
+    private function findMatcherContaining(string $needle): ?MatchableField
+    {
+        return array_find(
+            $this->matchableFields,
+            fn (MatchableField $matcher): bool => str_contains($matcher->field, $needle),
+        );
+    }
+
+    private function looksLikeDomain(string $value): bool
+    {
+        return (bool) preg_match(
+            '/^(?:https?:\/\/)?(?:www\.)?[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*\.[a-z]{2,}(?:\/.*)?$/i',
+            $value,
+        );
     }
 
     public function getMatcher(string $field): ?MatchableField

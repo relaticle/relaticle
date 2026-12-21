@@ -60,13 +60,15 @@ Billing page (/app/{team}/billing, flag-gated)
   └─ Manage subscription ──► Stripe Billing Portal (redirectToBillingPortal)
 
 Stripe webhooks ─► Cashier POST /stripe/webhook (stock controller, maintains subscriptions tables)
+                     ├ invoice.paid → ConfirmSubscriptionPayment
+                     │   └ first verified payment → paid_subscriptions row, CreditService::resetPeriod()
                      └ WebhookHandled listener (SyncPlanOnStripeSubscriptionChange)
                          └ SyncTeamPlanFromSubscription
                              ├ price id → Plan   (config services.stripe.prices)
                              ├ subscription valid → team.plan = mapped plan
                              ├ subscription ended → team.plan = free (internal fallback bundle)
                              │                         └ hosted access pauses unless grandfathered
-                             └ on any plan change → CreditService::resetPeriod() grants the new allowance
+                             └ on any plan change → CreditService::resetPeriod() grants creditAllowance()
 ```
 
 Plan changes are idempotent: a replayed webhook that produces no plan transition does not touch
@@ -82,10 +84,12 @@ deletion remain reachable.
 
 ## Trials
 
-14-day Pro trial, no card, one per workspace (`workspaces.pro_trial_used_at`, never cleared). It starts automatically when
-a hosted workspace is created. `StartProTrial` uses row locks so concurrent workspace creation
+14-day Pro trial with no card. It starts automatically when a hosted workspace is created and stamps
+`workspaces.pro_trial_used_at`, which is never cleared. `PlanEntitlements::canStartTrial()` allows one
+trial per owner. A later workspace gets a trial only while the owner pays for another workspace
+or holds Enterprise. `StartProTrial` uses row locks so concurrent workspace creation
 cannot grant multiple trials, then sets
-`team.plan = pro` and `teams.trial_ends_at` (Cashier generic trial, so no Stripe objects until
+`workspaces.plan = pro` and `workspaces.trial_ends_at` (Cashier generic trial, so no Stripe objects until
 conversion). `billing:process-trials` runs every five minutes. It emails the owner once per trial end date
 when the trial ends within 72 hours (`workspaces.trial_reminded_for` holds the end date a reminder covered).
 It also sets expired, unconverted teams back to the internal Free bundle, then emails the owner. Neither
@@ -95,6 +99,31 @@ a normal checkout; the `customer.subscription.*` webhook takes over and clears t
 
 The grandfathering migration stamps every workspace that exists when this change deploys. Those
 workspaces retain the previously promised Cloud Free access; new rows default to no exemption.
+
+## Paid AI
+
+Premium models, the plan's full monthly allowance and credit packs need a subscription payment that
+Stripe actually charged. `PlanEntitlements::hasPremiumAi()` owns the rule. `creditAllowance()`,
+`modelPlan()` and `StripeBilling::sellsCredits()` read it.
+
+- A subscription counts as paid once `paid_subscriptions` holds its Stripe id (`SubscriptionPayment::isPaid()`). `ConfirmSubscriptionPayment`
+  writes that row from `invoice.paid`, then calls `CreditService::resetPeriod()` to grant the plan allowance.
+- It accepts only a paid subscription invoice with a positive `amount_paid`. An invoice marked paid
+  outside Stripe (`paid_out_of_band`, or a non-zero `amount_paid_off_stripe`) unlocks nothing.
+- Managed plans (Enterprise), administrator-granted plans and grandfathered workspaces on a paid plan
+  are exempt. So is a live administrator trial on Pro (`workspaces.admin_trial_ends_at`).
+- Every other unpaid workspace draws on one 300-credit budget per owner (`Plan::trialCredits()`).
+  This covers the automatic trial, a Stripe trial and a subscription Stripe has not charged yet.
+- `trial_credit_grants` holds one row per owner, written by `ClaimTrialCredits`, naming the workspace
+  that claimed the budget. Every other unpaid workspace of that owner gets an allowance of 0.
+- Trial credits never refill. `CreditService::resetPeriod()` carries unpaid usage into the next period.
+- A past-due subscription that was paid before keeps premium models. Its monthly refill drops to
+  300 credits until the payment goes through.
+- `billing:reconcile-subscription-payments --force` runs hourly. It checks every valid subscription
+  missing from `paid_subscriptions` against its Stripe invoice history.
+- A verified payment found there goes through `ConfirmSubscriptionPayment`. Without one, the command
+  claims the owner's budget and caps the balance with `AiCreditBalance::cappedTrialBalance()`.
+  It caps live generic trials the same way. Without `--force` it only reports.
 
 ## Configuration
 
@@ -127,14 +156,16 @@ Engineering never blocks on paperwork. Stripe **test mode works before activatio
 
 ### Staging E2E checklist (test-mode keys)
 
-- [ ] Upgrade → Checkout (monthly) → webhook flips plan to Pro, allowance granted
+- [ ] Upgrade → Checkout (monthly) → webhook flips plan to Pro → `invoice.paid` unlocks premium models and grants the plan allowance
 - [ ] Upgrade → Checkout (yearly) → same, yearly price recorded
-- [ ] Complete hosted onboarding → Pro starts automatically for 14 days with no card
+- [ ] Complete hosted onboarding → Pro starts automatically for 14 days with no card, 300 credits and premium models locked
 - [ ] Let a non-grandfathered trial expire → app redirects to Billing; API/MCP/chat return 402
 - [ ] Verify an existing grandfathered Free workspace remains usable
-- [ ] Convert mid-trial → subscription takes over
+- [ ] Convert mid-trial → subscription takes over, but models stay locked and credits stay capped until Stripe charges the first invoice
+- [ ] Mark a subscription invoice paid outside Stripe → nothing unlocks
+- [ ] Run `billing:reconcile-subscription-payments` without `--force` → it reports changes and writes nothing
 - [ ] Billing Portal → cancel at period end → page shows "Pro until {date}" → resume
-- [ ] Past-due simulation → page shows payment-issue state
+- [ ] Past-due simulation after a paid invoice → page shows payment-issue state, premium models stay, refill drops to 300
 - [ ] Schedule team deletion → subscription set to cancel at period end
 - [ ] Replay a `customer.subscription.updated` webhook → no usage reset
 
@@ -148,7 +179,8 @@ Engineering never blocks on paperwork. Stripe **test mode works before activatio
 
 Sentry (prod) and Horizon catch webhook-job and plan-sync failures; the Stripe dashboard
 monitors webhook delivery. Each plan transition emits one structured log line (team, from→to,
-subscription id). No bespoke alerting. Future hardening (not built): a nightly Stripe↔`team.plan`
+subscription id). No bespoke alerting. Payments already reconcile hourly through
+`billing:reconcile-subscription-payments`. Future hardening (not built): a nightly Stripe↔`team.plan`
 reconciliation command.
 
 ## Roadmap

@@ -14,6 +14,7 @@ use App\Models\Workspace;
 use App\Queries\Favorites\FavoritesQuery;
 use App\Support\CanonicalRecordUrl;
 use Filament\Facades\Filament;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
 mutates(FavoritesSidebarNav::class, FavoritesQuery::class);
@@ -54,6 +55,25 @@ it('marks a company favorite with its logo and names the type for screen readers
         ->assertSeeHtml('src="'.e($branded->fresh()->logo).'"')
         ->assertSeeHtml('aria-label="Acme Corp, '.e(CrmEntity::Company->label()).'"')
         ->assertSeeHtml('aria-label="Globex Inc, '.e(CrmEntity::Company->label()).'"');
+});
+
+it('draws a person photo round and a company logo square', function (): void {
+    Storage::fake('local');
+    $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
+    $company->addMediaFromString(onePixelPng())->usingFileName('logo.png')->toMediaCollection(Company::LOGO_MEDIA_COLLECTION);
+    $person = People::factory()->recycle([$this->user, $this->workspace])->withAvatar()->create();
+    favoriteFor($this->user, $this->workspace, $company, 1);
+    favoriteFor($this->user, $this->workspace, $person, 2);
+
+    $html = Livewire::test(FavoritesSidebarNav::class)->html();
+    $classOf = function (string $src) use ($html): string {
+        preg_match('/<img[^>]*src="'.preg_quote(e($src), '/').'"[^>]*class="([^"]*)"/s', $html, $match);
+
+        return $match[1] ?? '';
+    };
+
+    expect($classOf($person->getFilamentAvatarUrl()))->toContain('rounded-full')->not->toContain('rounded-[3px]')
+        ->and($classOf($company->fresh()->logo))->toContain('rounded-[3px]')->not->toContain('rounded-full');
 });
 
 it('hides the group while there is no favorite and no folder', function (): void {
@@ -144,29 +164,23 @@ it('removes a favorite from the sidebar', function (): void {
     $favorite = favoriteFor($this->user, $this->workspace, $company, 1);
 
     Livewire::test(FavoritesSidebarNav::class)
-        ->assertSeeHtml("removeFavorite('{$favorite->getKey()}')")
         ->call('removeFavorite', $favorite->getKey())
         ->assertDispatched('favorites-updated');
 
     expect(Favorite::query()->whereKey($favorite->getKey())->exists())->toBeFalse();
 });
 
-it('moves a favorite past its visible neighbours or into a folder from its menu', function (): void {
-    $folder = favoriteFolderFor($this->user, $this->workspace, 'Q4 renewals', 1);
+it('moves a favorite past a neighbour and offers one menu for every row', function (): void {
+    favoriteFolderFor($this->user, $this->workspace, 'Q4 renewals', 1);
     $first = favoriteFor($this->user, $this->workspace, Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Acme Corp']), 2);
-    $trashed = Company::factory()->recycle([$this->user, $this->workspace])->create();
-    favoriteFor($this->user, $this->workspace, $trashed, 3);
-    $trashed->delete();
-    $last = favoriteFor($this->user, $this->workspace, Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Globex Inc']), 4);
+    $last = favoriteFor($this->user, $this->workspace, Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Globex Inc']), 3);
 
     $sidebar = Livewire::test(FavoritesSidebarNav::class);
 
-    expect(substr_count($sidebar->html(), 'aria-disabled="true"'))->toBe(1);
+    expect(substr_count($sidebar->html(), 'aria-haspopup="menu"'))->toBe(3)
+        ->and(substr_count($sidebar->html(), 'fi-sidebar-favorite-menu'))->toBe(1);
 
     $sidebar
-        ->assertSeeHtml("move('{$last->getKey()}', null, null, '{$first->getKey()}')")
-        ->assertSeeHtml("move('{$first->getKey()}', null, '{$last->getKey()}', null)")
-        ->assertSeeHtml("move('{$first->getKey()}', '{$folder->getKey()}', null, null)")
         ->call('move', $last->getKey(), null, null, $first->getKey())
         ->assertSeeInOrder(['Q4 renewals', 'Globex Inc', 'Acme Corp']);
 });

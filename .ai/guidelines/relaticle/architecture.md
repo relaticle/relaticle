@@ -15,7 +15,7 @@ no composer.json of their own. Service providers are registered in
 | `packages/Documentation` | Docs and help content, `DocsRepository`, the search index the assistant reads, `DocUrl`, the OpenAPI spec routes |
 | `packages/OnboardSeed` | Demo/onboarding data seeding |
 | `packages/EmailIntegration` | Email + calendar sync (Gmail/Microsoft Graph), sharing, privacy |
-| `packages/Enrichment` | Paid lookups that fill a record from outside providers: the LinkedIn profile lookup, its REST endpoints, the person action, usage limits and opt-outs. `Entitlements::enrichmentAllowance()` gates it, and it never uses Chat or Cloud |
+| `packages/Enrichment` | Automatic lookups that fill people and companies from outside providers, the fixed set of enriched attributes, AI autofill, usage limits and opt-outs. `Entitlements::enrichmentAllowance()` gates it, and it never uses Chat or Cloud |
 | `packages/CustomAttributes` | The custom attribute engine: field types, stored values, the attributes settings page, and the Filament form, table and infolist integration. Moved in from `relaticle/custom-fields`, it never uses `App` |
 | `packages/Cloud` | The hosted business behind relaticle.com: billing, the business half of the sysadmin panel, the marketing site, the docs and help website, the blog. Proprietary, absent from self-hosted builds |
 
@@ -102,6 +102,34 @@ repository without it.
   no IP address. Usage counts were rejected because they describe the operator's business.
   `UpdateCheckEndpointTest` fails when a reply key changes. No test pins the path, so a reviewer
   reads for it
+
+## Enrichment
+
+A member meets enrichment only in the values it writes. It has no page, no record action, no
+REST endpoint, no MCP tool and no Rela tool. `LinkedInEnrichmentTest` ("offers no enrichment
+page, action, route or tool") fails when one comes back.
+
+- Lookups run on their own. `EnrichmentServiceProvider` queues every created person and company,
+  mailbox-synced ones included, and `EnrichImportedRecords` queues an import's records once their
+  values are saved. Sample records are skipped. `AutomaticEnrichmentTest` pins each source
+- `enrichment:refresh` looks a matched record up again after `Enrichment::REFRESH_MONTHS` (6). It
+  overwrites only a value that still holds what enrichment wrote, and never creates a company.
+  `AutomaticEnrichmentTest` fails a refresh that touches an edited or cleared value
+- The enriched attributes are the fixed set in the `EnrichedAttribute` enum.
+  `CreateEnrichedAttributes` creates them `system_defined`, so they cannot be deleted, renamed or
+  switched off, and only in a workspace whose allowance is above 0. `EnrichedAttributesTest` fails
+  either. A new enriched attribute is a new case, never a setting
+- AI autofill has the four `AutofillType` cases. A run reserves its credits through
+  `App\Contracts\AiCredits` before it queues. Chat binds that contract, and core's default charges
+  nothing. `AttributeAutofillTest` fails a price, a hold or a refund that changes.
+  `ReleaseOrphanedReservationsCommand` refunds `reserve-autofill-*` holds older than 24 hours that
+  have no queued or running attempt in `enrichments` (`CreditReservationLedgerTest`). Multi-attribute
+  autofill runs continue past unaffordable attributes so cheaper attributes still run when the
+  remaining balance fits them (`AttributeAutofillTest`)
+- A write stamps its value `WriteSource::Enrichment` or `WriteSource::Ai`, and the edit history
+  names the actor from it. A member's clear sets `custom_attribute_values.cleared_at`, and neither
+  writer fills a cleared value. `EditHistoryTest` and `EnrichedAttributesTest` fail when a clear
+  loses its stamp or a cleared value comes back
 
 ## Workspace scope (fails closed)
 

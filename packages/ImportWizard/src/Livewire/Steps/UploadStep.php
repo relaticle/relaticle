@@ -8,6 +8,7 @@ use App\Support\Media\LocalCopy;
 use Exception;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
+use finfo;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\View\View;
 use Livewire\Attributes\Locked;
@@ -32,7 +33,7 @@ final class UploadStep extends Component implements HasForms
     #[Locked]
     public ?string $storeId = null;
 
-    #[Validate('required|file|max:10240|mimes:csv,txt')]
+    #[Validate('required|file|max:10240', onUpdate: false)]
     public ?TemporaryUploadedFile $uploadedFile = null;
 
     /** @var list<string> */
@@ -93,6 +94,14 @@ final class UploadStep extends Component implements HasForms
         $this->cleanupExisting();
         $this->reset(['headers', 'rowCount', 'isParsed']);
 
+        if (! $this->isSupportedCsvFile($this->uploadedFile)) {
+            $this->addError('uploadedFile', __('import-wizard-new::validation.csv_only'));
+
+            return;
+        }
+
+        $this->validateOnly('uploadedFile');
+
         try {
             ['headers' => $this->headers, 'row_count' => $this->rowCount] = LocalCopy::of(
                 $this->uploadedFile->readStream(),
@@ -150,6 +159,37 @@ final class UploadStep extends Component implements HasForms
     {
         $this->cleanupExisting();
         $this->reset(['storeId', 'uploadedFile', 'headers', 'rowCount', 'isParsed']);
+    }
+
+    private function isSupportedCsvFile(TemporaryUploadedFile $file): bool
+    {
+        $extension = strtolower($file->getClientOriginalExtension());
+
+        if (! in_array($extension, ['csv', 'txt'], true)) {
+            return false;
+        }
+
+        $stream = $file->readStream();
+
+        if (! is_resource($stream)) {
+            return true;
+        }
+
+        try {
+            $sample = fread($stream, 4096);
+        } finally {
+            fclose($stream);
+        }
+
+        if ($sample === false || $sample === '') {
+            return true;
+        }
+
+        $mimeType = new finfo(FILEINFO_MIME_TYPE)->buffer($sample);
+
+        return ! is_string($mimeType)
+            || str_starts_with($mimeType, 'text/')
+            || in_array($mimeType, ['application/csv', 'application/x-csv'], true);
     }
 
     private function cleanupExisting(): void

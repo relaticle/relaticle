@@ -26,6 +26,7 @@
      @hero-chat-animate.window="play()"
      data-hero-demo
      data-demo-state="idle"
+     data-surface-scope
      class="hero-agent-preview relative bg-white dark:bg-zinc-900 flex h-[520px] sm:h-[580px] md:h-[640px]">
 
     <div aria-hidden="true"

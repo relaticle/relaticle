@@ -12,7 +12,7 @@
     x-trap.noscroll.noreturn.noautofocus="switcherOpen"
     x-cloak
     x-on:click.self="closeSwitcher()"
-    class="fixed inset-0 z-[60] flex items-start justify-center bg-gray-500/40 px-4 pt-[15vh] backdrop-blur-sm dark:bg-gray-950/60"
+    class="chat-dialog-backdrop"
     role="dialog"
     aria-modal="true"
     aria-label="{{ __('Switch conversation') }}"
@@ -23,9 +23,9 @@
     x-transition:leave-start="motion-safe:opacity-100"
     x-transition:leave-end="motion-safe:opacity-0"
 >
-    <div class="w-full max-w-lg overflow-hidden rounded-xl border border-gray-200 bg-white shadow-2xl dark:border-gray-700 dark:bg-gray-900">
-        <div class="flex items-center gap-2 border-b border-gray-200 px-3 py-2.5 dark:border-gray-700">
-            <x-lucide-search class="h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
+    <div class="chat-dialog">
+        <div class="flex items-center gap-2 border-b border-[var(--border-subtle)] px-3 py-2.5">
+            <x-lucide-search class="size-4 shrink-0 text-gray-400" aria-hidden="true" />
             <input
                 x-ref="switcherSearch"
                 x-model="switcherQuery"
@@ -39,7 +39,7 @@
                 aria-label="{{ __('Search conversations') }}"
                 class="w-full border-0 bg-transparent p-0 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-0 dark:text-white"
             />
-            <kbd class="hidden shrink-0 rounded border border-gray-200 px-1.5 py-0.5 font-sans text-[length:var(--text-pico)] font-medium text-gray-400 sm:inline dark:border-gray-600">Esc</kbd>
+            <kbd class="chat-kbd">Esc</kbd>
         </div>
 
         <div class="max-h-80 overflow-y-auto py-1">
@@ -74,7 +74,7 @@
                         class="chat-menu-row"
                         :class="idx === switcherActiveIndex ? 'bg-[var(--surface-row-hover-bg)]' : ''"
                     >
-                        <x-lucide-message-square class="h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
+                        <x-lucide-message-square class="size-4 shrink-0 text-gray-400" aria-hidden="true" />
                         <span class="truncate" :title="item.title || @js(__('Untitled chat'))" x-text="item.title || @js(__('Untitled chat'))"></span>
                     </button>
                 </template>

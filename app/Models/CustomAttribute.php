@@ -10,8 +10,8 @@ use App\Enums\CustomAttributes\TaskField;
 use App\Enums\CustomAttributeType;
 use Database\Factories\CustomAttributeFactory;
 use Illuminate\Database\Eloquent\Attributes\ScopedBy;
+use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
-use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Log;
@@ -26,6 +26,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property string $tenant_id
  */
 #[ScopedBy([TenantScope::class, SortOrderScope::class])]
+#[UseFactory(CustomAttributeFactory::class)]
 final class CustomAttribute extends BaseCustomAttribute
 {
     /** @use HasFactory<CustomAttributeFactory> */
@@ -108,12 +109,6 @@ final class CustomAttribute extends BaseCustomAttribute
     {
         return $this->entity_type === CrmEntity::Task->value
             && $this->code === TaskField::DESCRIPTION->value;
-    }
-
-    /** @return CustomAttributeFactory */
-    protected static function newFactory(): Factory
-    {
-        return CustomAttributeFactory::new();
     }
 
     public function getActivitylogOptions(): LogOptions

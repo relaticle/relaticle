@@ -20,9 +20,9 @@ final readonly class ColumnHeaderLabel
         return trim((string) preg_replace('/\s+/', ' ', $text));
     }
 
-    public static function make(string $label, string|BackedEnum|null $icon): HtmlString
+    public static function make(string $label, string|BackedEnum|null $icon, ?Htmlable $after = null, ?Htmlable $before = null): HtmlString
     {
-        return self::wrap($label, generate_icon_html($icon, size: IconSize::Small)?->toHtml());
+        return self::wrap($label, generate_icon_html($icon, size: IconSize::Small)?->toHtml(), $after, $before);
     }
 
     // A cell draws its column's icon from the sprite, so a page carries each icon once instead of once per row.
@@ -46,12 +46,12 @@ final readonly class ColumnHeaderLabel
         return new HtmlString('<symbol id="'.e($spriteId).'"'.str_replace('</svg>', '</symbol>', (string) $symbol));
     }
 
-    private static function wrap(string $label, ?string $icon): HtmlString
+    private static function wrap(string $label, ?string $icon, ?Htmlable $after = null, ?Htmlable $before = null): HtmlString
     {
         $label = e($label);
 
         return new HtmlString(
-            "<span class=\"fi-ta-header-cell-field inline-flex min-w-0 max-w-full items-center gap-1.5 align-middle\">{$icon}<span class=\"truncate\">{$label}</span></span>"
+            "<span class=\"fi-ta-header-cell-field inline-flex min-w-0 max-w-full items-center gap-1.5 align-middle\">{$icon}{$before?->toHtml()}<span class=\"truncate\">{$label}</span>{$after?->toHtml()}</span>"
         );
     }
 }

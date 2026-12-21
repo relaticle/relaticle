@@ -43,7 +43,7 @@ RUN --mount=type=bind,from=composer,source=/app/vendor,target=/app/vendor \
 ###########################################
 # Stage 3: Production image
 ###########################################
-FROM serversideup/php:8.5.13-fpm-nginx@sha256:c07fb980fe4177706d980bed58d58f673384e9d29cc1b02b560d1b3c927cd109 AS production
+FROM serversideup/php:8.5.14-fpm-nginx@sha256:af86b2abe249e58f203436b2cc165f803734c5cdfd085d46788bc2485f33a181 AS production
 
 LABEL org.opencontainers.image.title="Relaticle CRM"
 LABEL org.opencontainers.image.description="Modern, open-source CRM platform"
@@ -106,6 +106,57 @@ RUN mkdir -p \
     storage/framework/views \
     storage/logs \
     bootstrap/cache
+
+# When a PaaS mounts a root-owned volume and boots with UID 0 (such as Railway
+# with RAILWAY_RUN_UID=0), fix storage ownership before Laravel automations run;
+# serversideup/php still drops nginx and php-fpm workers to www-data.
+COPY --chmod=755 <<'SH' /etc/entrypoint.d/05-relaticle-storage-permissions.sh
+#!/bin/sh
+set -e
+
+if [ "$(id -u)" -ne 0 ]; then
+    exit 0
+fi
+
+APP_DIR="${APP_BASE_DIR:-/var/www/html}"
+
+mkdir -p \
+    "$APP_DIR/storage/app/public" \
+    "$APP_DIR/storage/framework/cache/data" \
+    "$APP_DIR/storage/framework/sessions" \
+    "$APP_DIR/storage/framework/views" \
+    "$APP_DIR/storage/logs" \
+    "$APP_DIR/bootstrap/cache"
+
+chown -R www-data:www-data "$APP_DIR/storage" "$APP_DIR/bootstrap/cache"
+SH
+
+# Bootstrap Passport RSA keys on first boot when env keys and key files are absent,
+# so REST API and MCP OAuth work on Docker and PaaS without a manual artisan step.
+COPY --chmod=755 <<'SH' /etc/entrypoint.d/55-relaticle-passport.sh
+#!/bin/sh
+set -e
+
+if [ "${DISABLE_DEFAULT_CONFIG:-false}" = "true" ] || [ "${AUTORUN_ENABLED:-false}" = "false" ]; then
+    exit 0
+fi
+
+APP_DIR="${APP_BASE_DIR:-/var/www/html}"
+PRIVATE_KEY="$APP_DIR/storage/oauth-private.key"
+PUBLIC_KEY="$APP_DIR/storage/oauth-public.key"
+
+if [ -z "${PASSPORT_PRIVATE_KEY:-}" ] || [ -z "${PASSPORT_PUBLIC_KEY:-}" ]; then
+    if [ ! -f "$PRIVATE_KEY" ] || [ ! -f "$PUBLIC_KEY" ]; then
+        php "$APP_DIR/artisan" passport:keys --no-interaction
+        chmod 600 "$PRIVATE_KEY" "$PUBLIC_KEY"
+    fi
+fi
+
+# 50-laravel-automations.sh may have written caches or logs as root under UID 0.
+if [ "$(id -u)" -eq 0 ]; then
+    chown -R www-data:www-data "$APP_DIR/storage" "$APP_DIR/bootstrap/cache"
+fi
+SH
 
 # Default environment for serversideup/php Laravel automations
 ENV AUTORUN_ENABLED=true

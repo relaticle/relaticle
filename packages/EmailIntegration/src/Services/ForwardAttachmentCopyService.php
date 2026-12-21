@@ -144,7 +144,7 @@ final readonly class ForwardAttachmentCopyService
             ->with('email.connectedAccount')
             ->where('email_id', $source->getKey())
             ->where('is_inline', false)
-            ->whereIn('id', $attachmentIds)
+            ->whereKey($attachmentIds)
             ->get();
 
         return $this->copyRecords($user, $attachments);
@@ -203,7 +203,7 @@ final readonly class ForwardAttachmentCopyService
      */
     public function deleteCopiedFiles(array $paths): void
     {
-        $disk = Storage::disk(EmailAttachment::DISK);
+        $disk = Storage::disk(EmailAttachment::disk());
 
         foreach ($paths as $path) {
             $disk->delete($path);
@@ -212,7 +212,7 @@ final readonly class ForwardAttachmentCopyService
 
     private function copyAttachmentFile(User $user, EmailAttachment $attachment): ?string
     {
-        $disk = Storage::disk(EmailAttachment::DISK);
+        $disk = Storage::disk(EmailAttachment::disk());
         $extension = pathinfo((string) $attachment->filename, PATHINFO_EXTENSION);
 
         if ($extension === '' && is_string($attachment->storage_path)) {

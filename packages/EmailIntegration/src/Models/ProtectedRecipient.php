@@ -7,6 +7,7 @@ namespace Relaticle\EmailIntegration\Models;
 use App\Models\User;
 use Database\Factories\ProtectedRecipientFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -22,17 +23,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'value',
     'created_by',
 ])]
+#[UseFactory(ProtectedRecipientFactory::class)]
 final class ProtectedRecipient extends Model
 {
     /**
      * @use HasFactory<ProtectedRecipientFactory>
      */
     use HasFactory, HasUlids;
-
-    protected static function newFactory(): ProtectedRecipientFactory
-    {
-        return ProtectedRecipientFactory::new();
-    }
 
     /**
      * @return BelongsTo<User, $this>

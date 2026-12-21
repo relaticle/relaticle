@@ -186,7 +186,7 @@ abstract class BaseImporter implements ImporterContract
     protected function customAttributes(): ImportFieldCollection
     {
         $customAttributes = $this->entityCustomAttributes()
-            ->reject(fn (CustomAttribute $field): bool => $field->relationshipDefinition() instanceof CustomAttributeRelationship);
+            ->reject(fn (CustomAttribute $field): bool => $field->relationshipDefinition() instanceof CustomAttributeRelationship || $field->settings->read_only);
 
         $validationService = resolve(ValidationService::class);
 

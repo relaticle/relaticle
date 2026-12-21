@@ -9,6 +9,7 @@ use App\Actions\Onboarding\StartSetupGreeting;
 use App\Contracts\Entitlements;
 use App\Enums\CreationSource;
 use App\Enums\OnboardingUseCase;
+use App\Enums\Plan;
 use App\Enums\WorkspaceRole;
 use App\Features\Billing;
 use App\Features\SetupConversation;
@@ -38,7 +39,6 @@ use Relaticle\Chat\Models\AiCreditBalance;
 use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Services\CreditService;
 use Relaticle\Chat\Support\ConversationTitleGate;
-use Relaticle\Chat\Support\ModelDescriptor;
 use Relaticle\Chat\Support\TurnPresence;
 use Relaticle\Cloud\Entitlements\PlanEntitlements;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
@@ -298,7 +298,7 @@ it('greets an owner who connected a mailbox with what it brought in', function (
 
     $user = User::factory()->create();
     $workspace = personalWorkspaceFor($user, ['onboarding_use_case' => OnboardingUseCase::Sales]);
-    ConnectedAccount::factory()->create(['workspace_id' => $workspace->getKey(), 'user_id' => $user->getKey()]);
+    ConnectedAccount::factory()->create(['workspace_id' => $workspace->getKey(), 'user_id' => $user->getKey(), 'history_import_notified_batch_id' => (string) Str::uuid()]);
 
     People::factory()->count(30)->create(['workspace_id' => $workspace->getKey(), 'creator_id' => null, 'creation_source' => CreationSource::MAILBOX]);
     Company::factory()->count(12)->create(['workspace_id' => $workspace->getKey(), 'creator_id' => null, 'creation_source' => CreationSource::MAILBOX]);
@@ -501,6 +501,7 @@ it('opens a data arrived turn when the mailbox history import completes', functi
     $user = User::factory()->create();
     $workspace = setupWorkspaceWithGreeting($user);
     $account = ConnectedAccount::factory()->create(['workspace_id' => $workspace->getKey(), 'user_id' => $user->getKey()]);
+    People::factory()->for($workspace)->create(['creation_source' => CreationSource::MAILBOX]);
 
     $notification = new MailboxHistoryImportCompletedNotification($account, 'batch-1', importedEmailCount: 40, importedCalendarCount: 0, includesCalendar: false);
     $user->notifyNow($notification, ['database']);
@@ -508,6 +509,17 @@ it('opens a data arrived turn when the mailbox history import completes', functi
     $user->notifyNow(new MailboxHistoryImportCompletedNotification($account, 'batch-1', afterFailedImportRetry: true, importedEmailCount: 40, importedCalendarCount: 0, includesCalendar: false), ['database']);
 
     assertDataArrivedPushed(1);
+});
+
+it('opens no data arrived turn when the mailbox history import created no records', function (): void {
+    Queue::fake([ProcessChatMessage::class]);
+    $user = User::factory()->create();
+    $workspace = setupWorkspaceWithGreeting($user);
+    $account = ConnectedAccount::factory()->create(['workspace_id' => $workspace->getKey(), 'user_id' => $user->getKey()]);
+
+    $user->notifyNow(new MailboxHistoryImportCompletedNotification($account, 'batch-1', importedEmailCount: 157, importedCalendarCount: 0, includesCalendar: false), ['database']);
+
+    assertDataArrivedPushed(0);
 });
 
 it('schedules one data arrived turn ten minutes after an assistant creates its first record', function (): void {
@@ -857,11 +869,16 @@ it('picks the model for the setup workspace, not the owner\'s current workspace'
             return $this->inner->creditAllowance($workspace);
         }
 
-        public function allowsModel(?Workspace $workspace, ModelDescriptor $model): bool
+        public function hasPremiumAi(Workspace $workspace): bool
+        {
+            return $this->inner->hasPremiumAi($workspace);
+        }
+
+        public function modelPlan(?Workspace $workspace): ?Plan
         {
             $this->seen->append($workspace?->getKey());
 
-            return $this->inner->allowsModel($workspace, $model);
+            return $this->inner->modelPlan($workspace);
         }
 
         public function chatRateLimit(Workspace $workspace): int
@@ -882,6 +899,11 @@ it('picks the model for the setup workspace, not the owner\'s current workspace'
         public function enrichmentAllowance(Workspace $workspace): int
         {
             return $this->inner->enrichmentAllowance($workspace);
+        }
+
+        public function allowsAutofill(Workspace $workspace): bool
+        {
+            return $this->inner->allowsAutofill($workspace);
         }
     });
     $user = User::factory()->create();

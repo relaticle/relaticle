@@ -12,7 +12,7 @@
     :data-block="block.block"
     class="chat-block"
 >
-    <div class="chat-block-header">
+    <div class="chat-block-header group/header">
         <template x-if="window.ChatModules.recordChipIcon(block.type)">
             <span class="chat-block-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
@@ -22,7 +22,10 @@
         </template>
 
         <template x-if="block.url">
-            <a class="chat-block-title" data-record-title :data-record-type="block.type" :href="block.url" x-text="block.title"></a>
+            <a class="chat-block-title flex flex-1 items-center justify-between gap-2" data-record-title :data-record-type="block.type" :href="block.url">
+                <span class="truncate" x-text="block.title"></span>
+                <x-lucide-arrow-up-right class="size-3.5 shrink-0 text-gray-400 transition-colors group-hover/header:text-gray-700 dark:text-gray-500 dark:group-hover/header:text-gray-200" aria-hidden="true" />
+            </a>
         </template>
 
         <template x-if="!block.url">
@@ -31,9 +34,9 @@
     </div>
 
     <template x-if="Array.isArray(block.fields) && block.fields.length > 0">
-        <div class="divide-y divide-gray-100 dark:divide-white/5">
+        <div class="divide-y divide-[var(--border-subtle)]">
             <template x-for="(field, fieldIdx) in block.fields" :key="fieldIdx">
-                <div class="px-4 py-0.5" data-record-field-row>
+                <div class="px-4 py-0" data-record-field-row>
                     @include('chat::livewire.chat.partials._proposal-field')
                 </div>
             </template>

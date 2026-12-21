@@ -295,7 +295,6 @@ it('shows the first reply of a new chat', function (): void {
     $workspace = $user->ownedWorkspaces()->first();
 
     $page = ChatBrowser::logIn($user, $workspace->slug)
-        ->navigate("/app/{$workspace->slug}/chats")
         ->assertSourceHas('placeholder="Ask anything..."');
 
     sendWithoutWebsocket($page, 'the first message of a new chat');

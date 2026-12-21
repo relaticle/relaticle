@@ -157,7 +157,7 @@
             role="listbox"
             :aria-multiselectable="allowMultiple ? 'true' : 'false'"
             aria-label="{{ __('custom-attributes::custom-attributes.record.select_label') }}"
-            class="absolute z-50 w-full overflow-hidden rounded-lg bg-white shadow-lg ring-1 ring-gray-950/5 transition dark:bg-gray-900 dark:ring-white/10"
+            class="absolute z-50 w-full overflow-hidden rounded-menu popover-surface transition"
         >
             {{-- Search Input --}}
             <div class="flex items-center gap-2 px-3 py-2 border-b border-gray-100 dark:border-gray-800">

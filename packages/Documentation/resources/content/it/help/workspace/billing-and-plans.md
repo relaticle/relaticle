@@ -5,7 +5,7 @@ order: 3
 updated: "2026-12-05"
 feature: Billing
 related: [help/ai-assistant/ai-credits-and-limits, help/workspace/rename-or-delete-your-workspace]
-source: 76e1be81625a
+source: 1ae71198a727
 ---
 
 Relaticle Cloud addebita a ogni spazio di lavoro un solo prezzo del piano, qualunque sia il numero di membri. Il tuo primo spazio di lavoro parte con una prova di Cloud Pro di {{ fact:trial.days }} giorni che non richiede la carta.
@@ -30,9 +30,9 @@ Ogni piano ha membri e record illimitati. Enterprise si concorda con noi: fai cl
 
 ## La prova
 
-La prova usa Cloud Pro con {{ fact:trial.credits }} crediti IA e fino a {{ fact:trial.mailboxes }} casella di posta collegata. I modelli IA premium si sbloccano quando lo spazio di lavoro contiene un record suo. Se ti abboni durante la prova, la carta viene addebitata solo quando la prova finisce.
+La prova usa Cloud Pro con {{ fact:trial.credits }} crediti IA e fino a {{ fact:trial.mailboxes }} casella di posta collegata. I crediti della prova non si ricaricano. I modelli IA premium, i crediti mensili del piano e i pacchetti di crediti si sbloccano con il primo pagamento dell'abbonamento. Se ti abboni durante la prova, la carta viene addebitata solo quando la prova finisce. Fino ad allora valgono i limiti della prova.
 
-Ogni proprietario ha una sola prova. Uno spazio di lavoro che crei dopo averla usata avvia una prova propria solo mentre paghi per un altro spazio di lavoro. Altrimenti si apre sulla scelta del piano, perché Relaticle Cloud non ha un piano gratuito.
+Ogni proprietario ha una sola prova e un budget di {{ fact:trial.credits }} crediti IA, condiviso da tutti i suoi spazi di lavoro. Il budget copre una prova e qualsiasi abbonamento non ancora addebitato. Uno spazio di lavoro che crei dopo averla usata avvia una prova propria solo mentre paghi per un altro spazio di lavoro. Altrimenti si apre sulla scelta del piano, perché Relaticle Cloud non ha un piano gratuito.
 
 Quando una prova finisce senza abbonamento, lo spazio di lavoro viene sospeso. Il proprietario può fare clic una volta su **Richiedi un'estensione della prova**, nella pagina dello spazio sospeso, per avere altri {{ fact:trial.extension_days }} giorni. I crediti IA non si ricaricano durante l'estensione.
 

@@ -4,7 +4,7 @@ description: Las herramientas del MCP server de Relaticle, el lenguaje de filtro
 order: 7
 updated: "2026-12-10"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
-source: 50fece3ceb04
+source: 925439bc94fa
 ---
 
 El MCP server de Relaticle ofrece {{ fact:mcp.tool_count }} herramientas para los registros, el correo y los archivos de un espacio de trabajo. Las herramientas de lista de empresas, personas, oportunidades, tareas y notas devuelven hasta 25 registros por página y aceptan un `filter` JSON de hasta 20 condiciones.
@@ -32,8 +32,6 @@ El servidor ofrece {{ fact:mcp.tool_count }} herramientas. Cubren el contexto de
 ### Personas
 
 {{ fact:mcp.tools.people }}
-
-{{ fact:mcp.extra_tools }}
 
 ### Oportunidades
 
@@ -65,7 +63,7 @@ Las subidas quedan pendientes durante 24 horas. Guardar un registro cuyo cuerpo 
 
 ## Listar y escribir registros
 
-Las herramientas de lista de entidades aceptan `filter`, `sort`, `include`, `per_page` (15 por defecto, máximo 25) y `page`. `sort` es un objeto con `field` y `direction` (`asc` o `desc`). `include` es una lista de relaciones en singular o de conteos de relaciones. Una herramienta de lista rechaza cualquier otro argumento. Para encontrar registros por palabras en todas las entidades, use la herramienta `search`.
+Las herramientas de lista de entidades aceptan `filter`, `sort`, `include`, `per_page` (15 por defecto, máximo 25) y `page`. `sort` es un objeto con `field` y `direction` (`asc` o `desc`). `include` indica registros relacionados o conteos de relaciones. Una relación a muchos devuelve como máximo 10 registros por elemento, los más recientes primero, y `relationship_meta` da su total. Una herramienta de lista rechaza cualquier otro argumento. Para encontrar registros por palabras en todas las entidades, use la herramienta `search`.
 
 `sort` acepta un campo nativo o un atributo personalizado que guarde un solo valor. Un campo que guarda una lista, como correo, teléfono, enlace o etiquetas, no se puede ordenar.
 
@@ -131,7 +129,7 @@ Los campos nativos aceptan los operadores del tipo de campo con el que coinciden
 | Selección múltiple (selección múltiple, lista de casillas), etiquetas | `$has_any`, `$has_none`, `$is_empty` |
 | Registro, relación | `$has_any`, `$has_none`, `$contains`, `$is_empty` |
 | Correo electrónico, teléfono, enlace, dominio | `$has_any`, `$has_none`, `$contains`, `$starts_with`, `$ends_with`, `$is_empty` |
-| Texto | `$eq`, `$contains`, `$starts_with`, `$ends_with`, `$is_empty` |
+| Texto | `$eq`, `$in`, `$contains`, `$starts_with`, `$ends_with`, `$is_empty` |
 | Número, moneda, fecha, fecha y hora | `$eq`, `$gt`, `$gte`, `$lt`, `$lte`, `$is_empty` |
 | Casilla, interruptor | `$eq`, `$is_empty` |
 
@@ -148,6 +146,7 @@ Los campos de texto largo, texto enriquecido y color no aceptan filtro. Tampoco 
 - Las etiquetas coinciden con el valor almacenado exacto.
 - Un campo de registro o de relación acepta los IDs de los registros a los que se vincula. `$contains` sobre él coincide con parte del nombre de un registro vinculado.
 - `$contains`, `$starts_with` y `$ends_with` ignoran las mayúsculas y minúsculas. En un campo con varios valores, coinciden cuando cualquier valor coincide. Comparan el operando tal como se escribió con el valor tal como está almacenado. Un teléfono se almacena como `+14155550100`, con una extensión como `;ext=12` y sin espacios, así que `+1415` coincide y `+1 415` no. Un enlace conserva un esquema solo cuando se escribió uno, así que `https://acme` coincide con `https://acme.com/team` y `acme` no. Un dominio se almacena como host simple, sin esquema ni `www.`.
+- En un campo de texto, `$eq` y `$in` comparan el valor completo, distinguiendo mayúsculas y minúsculas.
 - `$not_in` y `$has_none` también coinciden con los registros donde el campo está vacío.
 - El vínculo de un campo de registro con un registro eliminado equivale a no tener vínculo.
 

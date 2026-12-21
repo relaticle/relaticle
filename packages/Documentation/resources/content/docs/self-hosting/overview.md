@@ -2,7 +2,7 @@
 title: Self-host Relaticle with Docker Compose
 description: Run Relaticle on your own server with Docker Compose and one .env file. The guide also covers upgrades, backups, proxies and hosting platforms.
 order: 1
-updated: "2026-12-06"
+updated: "2026-12-21"
 related: [docs/self-hosting/run-local-ai-with-ollama, docs/rest-api/overview, docs/mcp/overview]
 ---
 
@@ -342,6 +342,18 @@ labels:
 5. In Coolify's **Terminal** for the `app` container, run `php artisan make:filament-user`.
 ::::
 
+### Simafri
+
+[Simafri](https://www.simafri.com/) runs Relaticle with this guide's Docker Compose setup on a managed VPS, where Simafri keeps the server updated and backed up. Its [step-by-step guide](https://www.simafri.com/en/guides/self-host-relaticle/) pins the image to a release and covers backups and restores.
+
+::::steps
+1. Order a VPS with at least 6 GB of memory and point your domain to it.
+2. Download `compose.yml` and create `.env` with `APP_KEY`, `DB_PASSWORD`, `APP_URL` and `APP_PORT=127.0.0.1:8081`, so that only Caddy reaches the app.
+3. Pin `ghcr.io/relaticle/relaticle` to a release in `compose.override.yml`, then run `docker compose up -d`.
+4. Create your user with `docker compose exec app php artisan make:filament-user --panel=app` and the system administrator with `docker compose exec app php artisan sysadmin:create`.
+5. Add your domain to Caddy with `reverse_proxy 127.0.0.1:8081`, reload it, and sign in at `{APP_URL}/app`.
+::::
+
 ### Laravel Cloud
 
 Laravel Cloud runs Relaticle without Docker. Each web and worker replica has its own short-lived disk, so every file Relaticle keeps goes to object storage.
@@ -370,9 +382,12 @@ Laravel Cloud runs Relaticle without Docker. Each web and worker replica has its
    FILAMENT_FILESYSTEM_DISK=s3
    LIVEWIRE_TEMPORARY_FILE_UPLOAD_DISK=s3
    IMPORT_STORE_DISK=s3
+   EMAIL_ATTACHMENTS_DISK=s3
    PASSPORT_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----..."
    PASSPORT_PUBLIC_KEY="-----BEGIN PUBLIC KEY-----..."
    ```
+
+   Email attachments store paths only. Docker keeps them on `local` by default. Before changing `EMAIL_ATTACHMENTS_DISK`, pause writes and workers. Copy `email-attachments/` and `email-inline-attachments/` to the new private disk and verify the files at the same paths. Restart the app and workers with the same setting. Otherwise, downloads can fail and queued emails can go out without attachments.
 
 4. Set the build command. Cloud does not install pnpm, so it installs the version `package.json` pins:
 
@@ -430,14 +445,20 @@ Only images built from a release send the check. A manual install has no version
 Back up the database:
 
 ```bash
-docker compose exec postgres pg_dump -U relaticle relaticle > backup-$(date +%Y%m%d).sql
+docker compose exec -T postgres pg_dump -U relaticle relaticle > backup-$(date +%Y%m%d).sql
 ```
 
-Restore it:
+To restore into an existing install, stop the application services, recreate the database, import the dump with `ON_ERROR_STOP=1`, and start the services again:
 
 ```bash
-docker compose exec -T postgres psql -U relaticle relaticle < backup-20260320.sql
+docker compose stop app horizon scheduler reverb
+docker compose exec -T postgres psql -U relaticle -d postgres -c "DROP DATABASE IF EXISTS relaticle WITH (FORCE);"
+docker compose exec -T postgres psql -U relaticle -d postgres -c "CREATE DATABASE relaticle OWNER relaticle;"
+docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U relaticle -d relaticle < backup-20260320.sql
+docker compose start app horizon scheduler reverb
 ```
+
+Piping a dump straight into a migrated database fails on existing tables and keys while `psql` still exits `0`. Recreating the database first gives you a clean restore, and `ON_ERROR_STOP=1` stops on the first SQL error.
 
 Back up uploaded files from the storage volume:
 

@@ -8,6 +8,7 @@ use App\Models\User;
 use Carbon\CarbonInterface;
 use Database\Factories\EmailReadFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -24,17 +25,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'user_id',
     'read_at',
 ])]
+#[UseFactory(EmailReadFactory::class)]
 final class EmailRead extends Model
 {
     /**
      * @use HasFactory<EmailReadFactory>
      */
     use HasFactory, HasUlids;
-
-    protected static function newFactory(): EmailReadFactory
-    {
-        return EmailReadFactory::new();
-    }
 
     /**
      * @return BelongsTo<Email, $this>

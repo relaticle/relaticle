@@ -509,3 +509,24 @@ it('still persists the suggestions when the ledger write fails', function (): vo
         promptStep('Add a note', 'Add a note to Acme Corp'),
     ]);
 });
+
+it('uses the configured self-hosted model instead of a hardcoded cheapest tag on Ollama', function (): void {
+    NextStepSuggester::fake([['suggestions' => [['label' => 'List deals', 'prompt' => 'List open opportunities']]]]);
+
+    $messageId = seedSuggestibleMessage('assistant', 'Your workspace is empty.');
+
+    (new SuggestNextSteps(
+        conversationId: $this->conversationId,
+        messageId: $messageId,
+        message: 'Check my pipeline',
+        reply: 'Your workspace is empty.',
+        provider: 'ollama',
+        model: 'qwen2.5:7b',
+    ))->handle();
+
+    NextStepSuggester::assertPrompted(fn (AgentPrompt $prompt): bool => $prompt->model === 'qwen2.5:7b');
+
+    expect(persistedNextSteps($messageId))->toBe([
+        promptStep('List deals', 'List open opportunities'),
+    ]);
+});

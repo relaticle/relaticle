@@ -5,12 +5,18 @@ declare(strict_types=1);
 use App\Features\OnboardSeed;
 use App\Models\CustomAttribute;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Lang;
+use Illuminate\Support\Str;
+use Laravel\Ai\Tools\Request;
 use Laravel\Pennant\Feature;
 use Relaticle\Chat\Enums\ProposalEntity;
+use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Services\Tools\ProposalDisplayBuilder;
+use Relaticle\Chat\Support\AttributeIcon;
+use Relaticle\Chat\Tools\CustomAttribute\CreateCustomAttributeTool;
 
-mutates(ProposalDisplayBuilder::class);
+mutates(ProposalDisplayBuilder::class, AttributeIcon::class);
 
 beforeEach(function (): void {
     Feature::define(OnboardSeed::class, false);
@@ -52,6 +58,45 @@ it('builds company display with title, name row, and custom link rows', function
     }
 });
 
+it('gives each row the icon of its field, as the record page does', function (): void {
+    $display = resolve(ProposalDisplayBuilder::class)->build($this->user, ProposalEntity::Company, [
+        'name' => 'Acme Corp',
+        'account_owner_id' => (string) $this->user->getKey(),
+        'custom_attributes' => ['domains' => ['acme.com']],
+    ], [['label' => 'Linked people', 'value' => 'Jane Doe']]);
+
+    expect(collect($display['fields'])->mapWithKeys(fn (array $row): array => [$row['label'] => $row['attribute_icon'] ?? null])->all())->toBe([
+        'Name' => 'lucide-type',
+        'Account Owner' => 'lucide-user',
+        'Linked people' => 'lucide-user',
+        'Domains' => 'lucide-globe',
+    ]);
+
+    $invite = resolve(ProposalDisplayBuilder::class)->build($this->user, ProposalEntity::WorkspaceInvitation, [
+        'email' => 'dana@example.com',
+    ], [['label' => 'Role', 'value' => 'Member']]);
+
+    expect(collect($invite['fields'])->mapWithKeys(fn (array $row): array => [$row['label'] => $row['attribute_icon'] ?? null])->all())->toBe([
+        'Email' => 'lucide-mail',
+        'Role' => 'lucide-shield',
+    ]);
+});
+
+it('leaves a row that draws its own icon to that icon', function (): void {
+    $conversationId = (string) Str::uuid7();
+    DB::table('agent_conversations')->insert(['id' => $conversationId, 'participant_type' => 'user', 'participant_id' => (string) $this->user->getKey(), 'workspace_id' => $this->user->currentWorkspace->getKey(), 'title' => '', 'created_at' => now(), 'updated_at' => now()]);
+    $this->actingAs($this->user);
+
+    resolve(CreateCustomAttributeTool::class)
+        ->setConversationId($conversationId)
+        ->handle(new Request(['records' => [['entity_type' => 'company', 'name' => 'Tier', 'type' => 'select', 'options' => ['Gold', 'Silver']]]]));
+
+    $rows = collect(PendingAction::query()->where('conversation_id', $conversationId)->sole()->display_data['fields'])->keyBy('label');
+
+    expect($rows['Type'])->toHaveKey('icon')->not->toHaveKey('attribute_icon')
+        ->and($rows['Options'])->toMatchArray(['attribute_icon' => 'lucide-list', 'keeps_label' => true]);
+});
+
 it('carries forward read-only core rows not owned by the builder', function (): void {
     $record = [
         'name' => 'Jane Doe',
@@ -90,6 +135,17 @@ it('does not duplicate custom rows when existingFields already has a type-bearin
 
     expect($linkedinRows)->toBeEmpty();
 });
+
+it('keeps a badge row on a card that carries no custom attributes', function (ProposalEntity $entity, string $label, string $icon): void {
+    $row = ['label' => $label, 'value' => 'Hot, Cold', 'type' => 'badges', 'values' => ['Hot', 'Cold']];
+
+    $display = resolve(ProposalDisplayBuilder::class)->build($this->user, $entity, ['name' => 'Pipeline'], [$row]);
+
+    expect($display['fields'])->toContain([...$row, 'attribute_icon' => $icon, 'keeps_label' => true]);
+})->with([
+    'saved view filters' => [ProposalEntity::SavedView, 'Filters', 'lucide-funnel'],
+    'custom attribute options' => [ProposalEntity::CustomAttribute, 'Options', 'lucide-list'],
+]);
 
 it('does not duplicate a custom row when the stored display row carries no type key', function (): void {
     $linkedinField = CustomAttribute::query()

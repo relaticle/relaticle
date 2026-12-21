@@ -7,6 +7,7 @@ namespace App\Mcp\Tools;
 use App\Mcp\Tools\Concerns\ChecksTokenAbility;
 use App\Mcp\Tools\Concerns\HasExplicitToolAnnotations;
 use App\Mcp\Tools\Concerns\LinksRecords;
+use App\Mcp\Tools\Concerns\RejectsUndeclaredArguments;
 use App\Models\User;
 use App\Queries\ViewerZone;
 use App\Rules\ValidCustomAttributes;
@@ -23,6 +24,7 @@ abstract class BaseCreateTool extends Tool
     use ChecksTokenAbility;
     use HasExplicitToolAnnotations;
     use LinksRecords;
+    use RejectsUndeclaredArguments;
 
     protected function destructiveHint(): bool
     {
@@ -67,6 +69,8 @@ abstract class BaseCreateTool extends Tool
         if (($denied = $this->denyIfTokenCannot('create')) instanceof Response) {
             return $denied;
         }
+
+        $this->rejectUndeclaredArguments($request);
 
         /** @var User $user */
         $user = auth()->user();

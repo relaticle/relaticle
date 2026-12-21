@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Relaticle\Chat\Services\Tools;
 
+use App\Enums\CrmEntity;
 use App\Models\User;
 use Relaticle\Chat\Enums\ProposalEntity;
+use Relaticle\Chat\Support\AttributeIcon;
 use Relaticle\Chat\Support\WorkspaceMembersContext;
 
 /**
@@ -19,6 +21,7 @@ final readonly class ProposalDisplayBuilder
 {
     public function __construct(
         private CustomAttributesDisplayFormatter $formatter,
+        private AttributeIcon $icons,
     ) {}
 
     /**
@@ -43,12 +46,12 @@ final readonly class ProposalDisplayBuilder
         // carried row whose label matches either would duplicate it. Stored display rows
         // built by Create*Tool::buildRecordDisplay carry no `type` key, so label matching
         // (not the `type` heuristic) is what prevents the double-render.
-        $carried = $this->carryForwardRows($existingFields, array_merge($ownedLabels, $customLabels), $ownedCodes);
+        $carried = $this->carryForwardRows($existingFields, array_merge($ownedLabels, $customLabels), $ownedCodes, CrmEntity::tryFrom($entity->value) instanceof CrmEntity);
 
         return [
             'title' => $entity->createTitle(),
             'summary' => $entity->createSummary($nameValue),
-            'fields' => array_merge($coreRows, $carried, $customRows),
+            'fields' => array_values($this->icons->rows($entity, $user->currentWorkspace, array_merge($coreRows, $carried, $customRows))),
         ];
     }
 
@@ -82,14 +85,15 @@ final readonly class ProposalDisplayBuilder
      * - have a 'label' key
      * - whose label is not already produced by the builder, i.e. not a core row and not
      *   a re-derived custom-attribute row (not in $reservedLabels)
-     * - do NOT have a 'type' key (defensive: a custom-attribute row always carries type)
+     * - do NOT have a 'type' key when the entity carries custom attributes (defensive: a custom-attribute
+     *   row always carries type; a saved view or custom attribute card keeps its typed rows)
      *
      * @param  list<array<string, mixed>>  $existingFields
      * @param  list<string>  $reservedLabels
      * @param  list<string>  $reservedCodes
      * @return list<array<string, mixed>>
      */
-    private function carryForwardRows(array $existingFields, array $reservedLabels, array $reservedCodes): array
+    private function carryForwardRows(array $existingFields, array $reservedLabels, array $reservedCodes, bool $derivesTypedRows): array
     {
         $carried = [];
 
@@ -102,7 +106,7 @@ final readonly class ProposalDisplayBuilder
                 continue;
             }
 
-            if (array_key_exists('type', $row)) {
+            if ($derivesTypedRows && array_key_exists('type', $row)) {
                 continue;
             }
 

@@ -9,8 +9,8 @@
     data-web-access-dock
 >
     <div class="flex items-start gap-2.5">
-        <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-gray-100 text-gray-500 dark:bg-white/10 dark:text-gray-400" aria-hidden="true">
-            {{ svg('lucide-globe', 'h-3.5 w-3.5') }}
+        <span class="chat-block-icon mt-px" aria-hidden="true">
+            <x-lucide-globe />
         </span>
 
         <div class="min-w-0 flex-1">
@@ -34,12 +34,12 @@
     </x-chat::notice>
 @enderror
 
-<div class="flex shrink-0 items-center justify-end gap-2 border-t border-gray-100 px-4 py-2 dark:border-white/5">
+<div class="chat-block-footer justify-end">
     <button
         type="button"
         wire:click="rejectStep(@js($step['id']))"
         wire:loading.attr="disabled"
-        class="chat-button max-sm:h-chat-touch"
+        class="chat-button"
     >
         {{ __('Deny') }}
     </button>
@@ -48,7 +48,7 @@
         type="button"
         wire:click="approveAlways(@js($step['id']))"
         wire:loading.attr="disabled"
-        class="chat-button ring-1 ring-inset ring-gray-200 max-sm:h-chat-touch dark:ring-white/10"
+        class="chat-button chat-button-secondary"
     >
         {{ __('Always allow') }}
     </button>
@@ -58,14 +58,14 @@
         wire:click="approveStep(@js($step['id']))"
         wire:loading.attr="disabled"
         data-proposal-shortcut
-        class="chat-button chat-button-primary max-sm:h-chat-touch"
+        class="chat-button chat-button-primary shadow-xs"
     >
         <x-lucide-refresh-cw class="h-3 w-3 motion-safe:animate-spin" wire:loading wire:target="approveStep" aria-hidden="true" />
         <span>{{ __('Allow') }}</span>
         <kbd
             x-data
             x-text="/Mac|iP/.test(navigator.platform) ? '⌘⏎' : 'Ctrl+⏎'"
-            class="hidden rounded bg-white/20 px-1 py-0.5 font-sans text-[length:var(--text-pico)] font-medium sm:inline"
+            class="chat-kbd-on-primary"
         ></kbd>
     </button>
 </div>

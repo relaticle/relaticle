@@ -12,11 +12,13 @@ use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Schema;
+use Filament\Support\Components\Attributes\Unexposed;
 use Filament\Support\Enums\Width;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Js;
 use Illuminate\Support\Number;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
@@ -27,15 +29,15 @@ use Relaticle\CustomAttributes\Contracts\FieldWriter;
 use Relaticle\CustomAttributes\CustomAttributes;
 use Relaticle\CustomAttributes\Data\EntityConfigurationData;
 use Relaticle\CustomAttributes\Facades\Entities;
+use Relaticle\CustomAttributes\Filament\Integration\Support\ShortcutFooter;
 use Relaticle\CustomAttributes\Filament\Management\Schemas\FieldForm;
 use Relaticle\CustomAttributes\Livewire\Concerns\AuthorizesFieldManagement;
 use Relaticle\CustomAttributes\Models\CustomAttribute;
 use Relaticle\CustomAttributes\Models\CustomAttributeOption;
 
 /**
- * Livewire component for managing custom attributes in a flat table layout.
- *
- * Shows ALL fields for the entity type with search, reordering, and inline editing.
+ * @property-read Collection<int, CustomAttribute> $activeFields
+ * @property-read Collection<int, CustomAttribute> $inactiveFields
  */
 final class ManageFieldsTable extends Component implements HasActions, HasForms
 {
@@ -47,6 +49,13 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
     public string $entityType;
 
     public string $search = '';
+
+    // A URL with ?action=editField&actionComponent=fields opens a field's edit form, as the column menu's settings item does.
+    #[Unexposed]
+    public function getDefaultActionUrlIdentifier(): string
+    {
+        return 'fields';
+    }
 
     public function mount(): void
     {
@@ -168,12 +177,19 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
 
     public function editFieldAction(): Action
     {
-        return Action::make('editField')
+        return $this->dialog(Action::make('editField')
             ->label(__('filament-actions::edit.single.label'))
             ->modalHeading(__('custom-attributes::custom-attributes.field.actions.edit_modal_heading'))
             ->icon('lucide-square-pen')
             ->model(CustomAttributes::customAttributeModel())
-            ->record(fn (array $arguments): ?CustomAttribute => $this->findField($arguments['fieldId']))
+            ->record(function (array $arguments): CustomAttribute {
+                $fieldId = $arguments['fieldId'] ?? null;
+                $field = is_string($fieldId) || is_int($fieldId) ? $this->findField($fieldId) : null;
+
+                abort_if(! $field instanceof CustomAttribute || CustomAttributes::locked($field), 403);
+
+                return $field;
+            })
             ->schema(FieldForm::schema())
             ->fillForm(function (CustomAttribute $record): array {
                 $options = $record->options->map(fn (CustomAttributeOption $option): array => [
@@ -196,8 +212,43 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
                 $this->resetFieldsCache();
             })
             ->modalSubmitActionLabel(__('filament-actions::edit.single.modal.actions.save.label'))
-            ->databaseTransaction()
-            ->modalWidth(Width::ThreeExtraLarge);
+            ->databaseTransaction());
+    }
+
+    private function dialog(Action $action): Action
+    {
+        return ShortcutFooter::apply($action->modalWidth(Width::ThreeExtraLarge)
+            ->stickyModalHeader()
+            ->stickyModalFooter());
+    }
+
+    public function copyFieldIdAction(): Action
+    {
+        return $this->copyAction('copyFieldId', 'copy_id', fn (CustomAttribute $field): string => (string) $field->getKey());
+    }
+
+    public function copyFieldCodeAction(): Action
+    {
+        return $this->copyAction('copyFieldCode', 'copy_code', fn (CustomAttribute $field): string => (string) $field->code);
+    }
+
+    /** @param  Closure(CustomAttribute): string  $value */
+    private function copyAction(string $name, string $label, Closure $value): Action
+    {
+        return Action::make($name)
+            ->label(__("custom-attributes::custom-attributes.field.actions.{$label}"))
+            ->icon('lucide-copy')
+            ->actionJs(function (array $arguments) use ($value): string {
+                $field = $this->activeFields->firstWhere('id', $arguments['fieldId'])
+                    ?? $this->inactiveFields->firstWhere('id', $arguments['fieldId'])
+                    ?? $this->findField($arguments['fieldId']);
+
+                return sprintf(
+                    'navigator.clipboard.writeText(%s).then(() => new FilamentNotification().title(%s).success().send()); close()',
+                    Js::from($field instanceof CustomAttribute ? $value($field) : ''),
+                    Js::from(__('custom-attributes::custom-attributes.value_menu.copied')),
+                );
+            });
     }
 
     public function activateFieldAction(): Action
@@ -253,7 +304,7 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
 
     public function createFieldAction(): Action
     {
-        return Action::make('createField')
+        return $this->dialog(Action::make('createField')
             ->label(__('custom-attributes::custom-attributes.field.form.add_field'))
             ->icon('lucide-plus')
             ->model(CustomAttributes::customAttributeModel())
@@ -264,8 +315,7 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
                 $this->resetFieldsCache();
                 $this->dispatch('fields-changed');
             })
-            ->modalSubmitActionLabel(__('filament-actions::create.single.modal.actions.create.label'))
-            ->modalWidth(Width::ThreeExtraLarge);
+            ->modalSubmitActionLabel(__('filament-actions::create.single.modal.actions.create.label')));
     }
 
     public function render(): View

@@ -7,6 +7,7 @@ namespace Relaticle\EmailIntegration\Models;
 use App\Models\Concerns\HasWorkspace;
 use Database\Factories\PublicEmailDomainFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -15,15 +16,11 @@ use Illuminate\Database\Eloquent\Model;
     'workspace_id',
     'domain',
 ])]
+#[UseFactory(PublicEmailDomainFactory::class)]
 final class PublicEmailDomain extends Model
 {
     /**
      * @use HasFactory<PublicEmailDomainFactory>
      */
     use HasFactory, HasUlids, HasWorkspace;
-
-    protected static function newFactory(): PublicEmailDomainFactory
-    {
-        return PublicEmailDomainFactory::new();
-    }
 }

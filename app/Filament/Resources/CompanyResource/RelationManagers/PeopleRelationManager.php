@@ -21,6 +21,7 @@ use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\Size;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Relaticle\CustomAttributes\Facades\CustomAttributes;
 
 final class PeopleRelationManager extends RelationManager
@@ -55,6 +56,7 @@ final class PeopleRelationManager extends RelationManager
     {
         return $table
             ->recordTitleAttribute('name')
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with('media'))
             ->columns(RelatedRecordColumns::people())
             ->headerActions([
                 CreateAction::make()->icon('lucide-plus')->size(Size::Small),

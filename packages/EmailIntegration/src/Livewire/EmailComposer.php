@@ -1078,7 +1078,7 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
                 ->label(__('filament/emails/composer.fields.message'))
                 ->hiddenLabel()
                 ->resizableImages()
-                ->fileAttachmentsDisk(EmailAttachment::DISK)
+                ->fileAttachmentsDisk(EmailAttachment::disk())
                 ->fileAttachmentsDirectory(fn (): string => EmailAttachment::composeImagesDirectory((string) $this->authUser()->current_workspace_id))
                 ->fileAttachmentsVisibility('private')
                 // The local disk cannot sign a URL, and Storage::url() points at the public disk.
@@ -1135,6 +1135,7 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
             ->where('workspace_id', $workspaceId)
             ->orderBy('name')
             ->limit(300)
+            ->with('media')
             ->get(['id', 'name', 'company_id']);
 
         $peopleIds = [];
@@ -1687,7 +1688,7 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
         $names = [];
 
         foreach ($files as $file) {
-            $path = (string) $file->store('email-attachments', EmailAttachment::DISK);
+            $path = (string) $file->store('email-attachments', EmailAttachment::disk());
             $paths[] = $path;
             $names[$path] = $file->getClientOriginalName();
         }
@@ -1717,7 +1718,7 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
             ->with('email.connectedAccount')
             ->where('email_id', $this->draftId)
             ->where('is_inline', false)
-            ->whereIn('id', array_column($this->savedAttachments, 'id'))
+            ->whereKey(array_column($this->savedAttachments, 'id'))
             ->whereHas('email', fn (Builder $query): Builder => $query
                 ->where('user_id', $this->authUser()->getKey())
                 ->where('workspace_id', $this->authUser()->current_workspace_id)

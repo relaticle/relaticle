@@ -56,6 +56,7 @@ use Relaticle\Cloud\Analytics\Http\Middleware\CaptureAcquisition;
 use Relaticle\Cloud\Analytics\Listeners\CaptureSubscriptionOutcome;
 use Relaticle\Cloud\Billing\Commands\AnnounceInactivityRuleCommand;
 use Relaticle\Cloud\Billing\Commands\ProcessTrialsCommand;
+use Relaticle\Cloud\Billing\Commands\ReconcileSubscriptionPaymentsCommand;
 use Relaticle\Cloud\Billing\Commands\ScheduleInactiveTrialDeletionsCommand;
 use Relaticle\Cloud\Billing\Filament\Billing as BillingPage;
 use Relaticle\Cloud\Billing\Filament\BillingPanelHooks;
@@ -99,8 +100,6 @@ use Relaticle\Cloud\Marketing\Services\GitHubService;
 use Relaticle\Cloud\Marketing\Support\LocalizedUrl;
 use Relaticle\Documentation\Events\DocsSearchMissed;
 use Relaticle\Documentation\Facts\DocFacts;
-use Relaticle\Enrichment\Data\LinkedInSuggestion;
-use Relaticle\Enrichment\LinkedInReview;
 use Relaticle\Ink\Models\Post;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -162,7 +161,7 @@ final class CloudServiceProvider extends ServiceProvider
         Event::listen(WorkspaceDeleted::class, [SendInactiveWorkspaceDeletedMail::class, 'handle']);
         Event::listen(DocsSearchMissed::class, [RecordDocsSearchMiss::class, 'handle']);
 
-        $this->commands([ProcessTrialsCommand::class, ScheduleInactiveTrialDeletionsCommand::class, AnnounceInactivityRuleCommand::class, GenerateSitemapCommand::class, ReportStaleCompetitorFactsCommand::class, BlogMcpCommand::class, BackfillBlogCoversCommand::class, ClearRenderedBlogCacheCommand::class, ExportSearchRecordsCommand::class, DocsReportCommand::class, SyncGoodUsersCommand::class]);
+        $this->commands([ProcessTrialsCommand::class, ReconcileSubscriptionPaymentsCommand::class, ScheduleInactiveTrialDeletionsCommand::class, AnnounceInactivityRuleCommand::class, GenerateSitemapCommand::class, ReportStaleCompetitorFactsCommand::class, BlogMcpCommand::class, BackfillBlogCoversCommand::class, ClearRenderedBlogCacheCommand::class, ExportSearchRecordsCommand::class, DocsReportCommand::class, SyncGoodUsersCommand::class]);
         $this->registerBlogPreviewRoute();
         Post::saved(static function (Post $post): void {
             $source = $post->getAttribute('featured_image');
@@ -173,6 +172,7 @@ final class CloudServiceProvider extends ServiceProvider
 
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
             $schedule->command('billing:process-trials')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
+            $schedule->command('billing:reconcile-subscription-payments --force')->hourly()->withoutOverlapping()->onOneServer();
             $schedule->command('billing:schedule-inactive-deletions')->dailyAt('02:00')->withoutOverlapping()->onOneServer();
             $schedule->command('app:generate-sitemap')->daily()->onOneServer();
             $schedule->command('model:prune', ['--model' => [DocFeedback::class, DocSearchGap::class]])->daily()->onOneServer();
@@ -328,7 +328,7 @@ final class CloudServiceProvider extends ServiceProvider
             'relaticle.legal.terms_url' => config('relaticle.legal.terms_url') ?: url()->getPublicUrl('terms-of-service'),
             'relaticle.legal.contact_url' => config('relaticle.legal.contact_url') ?: url()->getPublicUrl('contact'),
             'documentation.public_url' => url()->getPublicUrl(),
-            'chat.chatgpt_plugin_url' => config('chat.chatgpt_plugin_url') ?: AssistantPagesController::CHATGPT_PLUGIN_URL,
+            'chat.chatgpt_plugin_url' => AssistantPagesController::CHATGPT_PLUGIN_URL,
         ]);
     }
 
@@ -371,9 +371,6 @@ final class CloudServiceProvider extends ServiceProvider
             'Relaticle\Cloud\Billing\Jobs\RefreshManagedRenewal' => RefreshRenewal::class,
             'Relaticle\SystemAdmin\Mail\ManagedPlanInvoiceMail' => ManagedPlanInvoiceMail::class,
             'App\Mail\NewContactSubmissionMail' => NewContactSubmissionMail::class,
-            // A review lives ten minutes in Redis, so these two matter only across the deploy that moved them.
-            'Relaticle\Cloud\Enrichment\LinkedInReview' => LinkedInReview::class,
-            'Relaticle\Cloud\Enrichment\Data\LinkedInSuggestion' => LinkedInSuggestion::class,
         ];
 
         spl_autoload_register(static function (string $class) use ($aliases): void {
@@ -428,7 +425,7 @@ final class CloudServiceProvider extends ServiceProvider
     private static function pausedTrial(Workspace $workspace, ?CarbonImmutable $extendedAt = null): Workspace
     {
         return $workspace->forceFill([
-            'plan' => Plan::Free,
+            'plan' => Plan::Baseline,
             'trial_ends_at' => null,
             'pro_trial_used_at' => now()->subDay(),
             'trial_extended_at' => $extendedAt,

@@ -2,9 +2,9 @@
 title: Self-hosting di Relaticle con Docker Compose
 description: Esegui Relaticle sul tuo server con Docker Compose e un solo file .env. La guida copre anche aggiornamenti, backup, proxy e piattaforme di hosting.
 order: 1
-updated: "2026-12-06"
+updated: "2026-12-20"
 related: [docs/self-hosting/run-local-ai-with-ollama, docs/rest-api/overview, docs/mcp/overview]
-source: 65d59d21ccbc
+source: adee17f8a736
 ---
 
 Inserisci `APP_KEY`, `DB_PASSWORD` e `APP_URL` in un file `.env` accanto al `compose.yml` di Relaticle, poi esegui `docker compose up -d` per avviare i suoi sei container. Crea il tuo primo utente con `make:filament-user` nel container `app` e accedi su `{APP_URL}/app`.
@@ -371,9 +371,12 @@ Laravel Cloud esegue Relaticle senza Docker. Ogni replica web e worker ha un pro
    FILAMENT_FILESYSTEM_DISK=s3
    LIVEWIRE_TEMPORARY_FILE_UPLOAD_DISK=s3
    IMPORT_STORE_DISK=s3
+   EMAIL_ATTACHMENTS_DISK=s3
    PASSPORT_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----..."
    PASSPORT_PUBLIC_KEY="-----BEGIN PUBLIC KEY-----..."
    ```
+
+   Relaticle salva solo il percorso degli allegati. Docker usa `local` per impostazione predefinita. Prima di modificare `EMAIL_ATTACHMENTS_DISK`, sospendi le scritture e i worker. Copia `email-attachments/` e `email-inline-attachments/` sul nuovo disco privato e verifica i file negli stessi percorsi. Riavvia l'applicazione e i worker con la stessa impostazione. Altrimenti i download potrebbero fallire e le email in coda potrebbero partire senza allegati.
 
 4. Imposta il comando di build. Cloud non installa pnpm, quindi il comando installa la versione fissata in `package.json`:
 
@@ -431,14 +434,20 @@ Solo le immagini costruite da un rilascio inviano il controllo. Un'installazione
 Fai il backup del database:
 
 ```bash
-docker compose exec postgres pg_dump -U relaticle relaticle > backup-$(date +%Y%m%d).sql
+docker compose exec -T postgres pg_dump -U relaticle relaticle > backup-$(date +%Y%m%d).sql
 ```
 
-Ripristinalo:
+Per ripristinare su un'installazione esistente, ferma i servizi applicativi, ricrea il database, importa il dump con `ON_ERROR_STOP=1` e riavvia i servizi:
 
 ```bash
-docker compose exec -T postgres psql -U relaticle relaticle < backup-20260320.sql
+docker compose stop app horizon scheduler reverb
+docker compose exec -T postgres psql -U relaticle -d postgres -c "DROP DATABASE IF EXISTS relaticle WITH (FORCE);"
+docker compose exec -T postgres psql -U relaticle -d postgres -c "CREATE DATABASE relaticle OWNER relaticle;"
+docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U relaticle -d relaticle < backup-20260320.sql
+docker compose start app horizon scheduler reverb
 ```
+
+Importare un dump direttamente in un database già migrato genera errori sulle tabelle e chiavi esistenti, ma `psql` termina comunque con `0`. Ricreare prima il database garantisce un ripristino pulito, e `ON_ERROR_STOP=1` si ferma al primo errore SQL.
 
 Fai il backup dei file caricati dal volume di storage:
 

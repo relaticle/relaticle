@@ -71,7 +71,7 @@ it('leaves a paused workspace in setup to billing instead of looping', function 
     withHostedBilling();
 
     $this->workspace->forceFill([
-        'plan' => Plan::Free,
+        'plan' => Plan::Baseline,
         'trial_ends_at' => null,
         'pro_trial_used_at' => now()->subDays(20),
     ])->save();

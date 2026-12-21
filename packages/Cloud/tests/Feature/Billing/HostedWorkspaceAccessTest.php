@@ -149,7 +149,7 @@ it('pauses a workspace whose subscription ended', function (): void {
 it('keeps a trial paused after the downgrade', function (): void {
     withHostedBilling();
 
-    $this->workspace->forceFill(['plan' => Plan::Free, 'pro_trial_used_at' => now()->subDays(15)])->save();
+    $this->workspace->forceFill(['plan' => Plan::Baseline, 'pro_trial_used_at' => now()->subDays(15)])->save();
 
     $this->get(route('filament.app.pages.dashboard', ['tenant' => $this->workspace->slug]))
         ->assertRedirect(route('filament.app.pages.billing', ['tenant' => $this->workspace->slug]));

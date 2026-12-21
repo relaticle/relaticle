@@ -312,7 +312,7 @@
 
 /* iOS clips a sheet to the touch-scrolling box it opens from, so on a phone the email stops scrolling while a
    menu from the reply composer is open. Hidden keeps the scroll offset. */
-[data-email-scroll-region]:has(.fi-dropdown-panel[x-ref='panel'][style*='display: block']) {
+[data-email-scroll-region]:has(.fi-dropdown-trigger [aria-expanded='true']) {
     @apply max-sm:overflow-hidden!;
 }
 
