@@ -1,11 +1,12 @@
 @php
+    use App\Filament\Components\Infolists\EditableField;
     use Illuminate\Support\Js;
 
     $livewire = $entry->getLivewire();
     $field = $entry->getName();
     $row = $entry->getKey();
     $isEditing = $livewire->editingField === $field && $livewire->editingRow === $row;
-    $surface = $isEditing ? \App\Filament\Components\Infolists\EditableField::surface(collect($livewire->inlineEditForm->getFlatFields(withHidden: true))->first()) : null;
+    $surface = $isEditing ? EditableField::surface(collect($livewire->inlineEditForm->getFlatFields(withHidden: true))->first()) : null;
     $focusRow = 'document.querySelector(`[data-inline-row=\'${CSS.escape('.Js::from($row).')}\']`)?.focus()';
 @endphp
 
