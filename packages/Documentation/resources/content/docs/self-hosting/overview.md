@@ -2,7 +2,7 @@
 title: Self-host Relaticle with Docker Compose
 description: Run Relaticle on your own server with Docker Compose and one .env file. The guide also covers upgrades, backups, proxies and hosting platforms.
 order: 1
-updated: "2026-12-20"
+updated: "2026-12-21"
 related: [docs/self-hosting/run-local-ai-with-ollama, docs/rest-api/overview, docs/mcp/overview]
 ---
 
@@ -340,6 +340,18 @@ labels:
 3. In the app service's **Settings**, set your domain. Coolify provisions the certificate.
 4. Click **Deploy**.
 5. In Coolify's **Terminal** for the `app` container, run `php artisan make:filament-user`.
+::::
+
+### Simafri
+
+[Simafri](https://www.simafri.com/) runs Relaticle with this guide's Docker Compose setup on a managed VPS, where Simafri keeps the server updated and backed up. Its [step-by-step guide](https://www.simafri.com/en/guides/self-host-relaticle/) pins the image to a release and covers backups and restores.
+
+::::steps
+1. Order a VPS with at least 6 GB of memory and point your domain to it.
+2. Download `compose.yml` and create `.env` with `APP_KEY`, `DB_PASSWORD`, `APP_URL` and `APP_PORT=127.0.0.1:8081`, so that only Caddy reaches the app.
+3. Pin `ghcr.io/relaticle/relaticle` to a release in `compose.override.yml`, then run `docker compose up -d`.
+4. Create your user with `docker compose exec app php artisan make:filament-user --panel=app` and the system administrator with `docker compose exec app php artisan sysadmin:create`.
+5. Add your domain to Caddy with `reverse_proxy 127.0.0.1:8081`, reload it, and sign in at `{APP_URL}/app`.
 ::::
 
 ### Laravel Cloud
