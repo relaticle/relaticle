@@ -51,7 +51,7 @@
         "relaticle/flowforge": "^4.4.0",
         "relaticle/ink": "^2.7.3",
         "sentry/sentry-laravel": "^4.13",
-        "socialiteproviders/microsoft": "^4.10",
+        "socialiteproviders/microsoft": "^5.0",
         "socialiteproviders/microsoft-azure": "^5.2",
         "spatie/cpu-load-health-check": "^1.0",
         "spatie/eloquent-sortable": "^5.0",
@@ -79,7 +79,6 @@
         "symfony/yaml": "^8.1"
     },
     "require-dev": {
-        "driftingly/rector-laravel": "^2.0",
         "fakerphp/faker": "^1.23",
         "larastan/larastan": "^3.0",
         "laravel/boost": "^2.0",

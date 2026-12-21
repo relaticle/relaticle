@@ -144,7 +144,7 @@ final readonly class ForwardAttachmentCopyService
             ->with('email.connectedAccount')
             ->where('email_id', $source->getKey())
             ->where('is_inline', false)
-            ->whereIn('id', $attachmentIds)
+            ->whereKey($attachmentIds)
             ->get();
 
         return $this->copyRecords($user, $attachments);

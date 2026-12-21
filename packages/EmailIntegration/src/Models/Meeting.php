@@ -12,6 +12,7 @@ use Carbon\CarbonInterface;
 use Database\Factories\MeetingFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
+use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Attributes\UsePolicy;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
@@ -70,15 +71,11 @@ use Relaticle\EmailIntegration\Policies\MeetingPolicy;
     'html_link',
     'join_url',
 ])]
+#[UseFactory(MeetingFactory::class)]
 final class Meeting extends Model
 {
     /** @use HasFactory<MeetingFactory> */
     use HasFactory, HasUlids, HasWorkspace, SoftDeletes;
-
-    protected static function newFactory(): MeetingFactory
-    {
-        return MeetingFactory::new();
-    }
 
     protected function casts(): array
     {

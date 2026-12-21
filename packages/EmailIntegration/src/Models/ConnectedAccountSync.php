@@ -6,6 +6,7 @@ namespace Relaticle\EmailIntegration\Models;
 
 use Database\Factories\ConnectedAccountSyncFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Attributes\WithoutTimestamps;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -24,17 +25,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'status',
     'error_details',
 ])]
+#[UseFactory(ConnectedAccountSyncFactory::class)]
 final class ConnectedAccountSync extends Model
 {
     /**
      * @use HasFactory<ConnectedAccountSyncFactory>
      */
     use HasFactory, HasUlids;
-
-    protected static function newFactory(): ConnectedAccountSyncFactory
-    {
-        return ConnectedAccountSyncFactory::new();
-    }
 
     /**
      * @return BelongsTo<ConnectedAccount, $this>
