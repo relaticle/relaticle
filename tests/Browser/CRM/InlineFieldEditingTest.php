@@ -257,7 +257,7 @@ it('puts the cursor in a tags field as soon as its popover opens', function (): 
     waitUntil($page, 'document.activeElement?.matches(".fi-inline-popover input") === true');
 });
 
-it('shows a cut-off email in full on hover inside its list panel', function (): void {
+it('truncates a long email in its list panel, keeps delete in reach and shows the address on hover', function (): void {
     $long = 'bartholomew.maximilian.worthington-smythe@enterprise-holdings-international.example.com';
     inlineAttribute($this, 'contact_emails', 'email', ['allow_multiple' => true, 'max_values' => 5]);
     $opportunity = inlineOpportunity($this, ['contact_emails' => ['first@example.com', $long]]);
@@ -267,6 +267,10 @@ it('shows a cut-off email in full on hover inside its list panel', function (): 
     waitUntil($page, sprintf('document.querySelector(`%s`)?.checkVisibility() === true', $link));
 
     $page->hover($link)->assertScript(sprintf('document.querySelector(`%s`).title', $link), $long);
+
+    $list = sprintf('%s [x-ref=panel] [x-sortable]', inlineRow('contact_emails'));
+    $page->assertScript(sprintf('(({ scrollWidth, clientWidth }) => scrollWidth <= clientWidth)(document.querySelector(`%s`))', $list), true)
+        ->assertScript(sprintf('document.querySelector(`%s [aria-label^="Delete"]`).getBoundingClientRect().right <= document.querySelector(`%s`).getBoundingClientRect().right', $list, $list), true);
 });
 
 it('rejects an invalid email inside its list panel before it is added', function (): void {

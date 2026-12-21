@@ -303,7 +303,7 @@
                                 <div
                                     x-sortable
                                     x-on:end.stop="reorderValues($event)"
-                                    class="max-h-menu-max overflow-y-auto overflow-x-auto rounded-t-menu"
+                                    class="max-h-menu-max overflow-y-auto overflow-x-hidden rounded-t-menu"
                                 >
                                     <template x-for="(value, index) in state" :key="`${value}-${index}`">
                                         <div
