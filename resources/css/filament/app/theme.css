@@ -3552,7 +3552,7 @@ html.fi-record-stacked .fi-record-layout {
 }
 
 .fi-inline-popover {
-    @apply z-50 -ms-2 -mt-1.5 min-w-48 max-w-[calc(100vw-2rem)] rounded-menu bg-white p-2 shadow-lg ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10;
+    @apply z-50 -ms-2 -mt-1.5 min-w-48 max-w-[calc(100vw-2rem)] rounded-menu popover-surface p-2;
 
     & .fi-inline-edit-control {
         @apply my-0;
