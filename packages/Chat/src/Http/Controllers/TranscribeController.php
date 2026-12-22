@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\Chat\Http\Controllers;
 
+use App\Models\User;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\JsonResponse;
@@ -25,6 +26,11 @@ final class TranscribeController
     public function __invoke(Request $request, ModelRegistry $models): JsonResponse
     {
         abort_unless($models->voiceInputAvailable(), 404);
+
+        /** @var User $user */
+        $user = $request->user();
+
+        abort_if($user->currentWorkspace === null, 403);
 
         // `mimetypes:` compares the sniffed type, not the browser-declared one,
         // and libmagic reads an audio-only WebM/MP4 container as video/*. Both
