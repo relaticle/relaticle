@@ -355,7 +355,7 @@ final readonly class CustomAttributeFilter implements Filter
         }
 
         match ($operator) {
-            '$contains' => $links->whereLinkedMatching($query, $field, [$target->titleColumn()], (string) $operand),
+            '$contains' => $links->whereLinkedMatching($query, $field, [$target->titleColumn()], (string) $operand, $this->liveRecords($target, $field)),
             '$has_any' => $links->whereLinkedTo($query, $field, $this->liveRecordIds($target, $field, $operand)),
             '$has_none' => $query->whereNot(fn (Builder $linked): Builder => $links->whereLinkedTo($linked, $field, $this->liveRecordIds($target, $field, $operand))),
             '$is_empty' => $operand === true
