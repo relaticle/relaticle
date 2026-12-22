@@ -2,9 +2,9 @@
 title: Ihr Google-Postfach verbinden
 description: Klicken Sie in den Einstellungen des Arbeitsbereichs unter E-Mail und Kalender auf Mit Google verbinden, und Gmail und Kalender erscheinen an Ihren Einträgen.
 order: 1
-updated: "2026-12-05"
+updated: "2026-12-22"
 related: [help/email-and-calendar/connect-your-microsoft-account, help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/see-meetings-and-link-them-to-records]
-source: e522f6b2c32f
+source: ce44f0f31e9a
 ---
 
 Öffnen Sie **Einstellungen des Arbeitsbereichs**, dann **E-Mail und Kalender**, und klicken Sie auf **Mit Google verbinden**. Erlauben Sie den Zugriff, den Google auflistet, und Relaticle importiert das Postfach und seinen Kalender im Hintergrund, während Sie weiterarbeiten.
@@ -25,7 +25,7 @@ source: e522f6b2c32f
 - **Send email**, damit E-Mails, die Sie in Relaticle schreiben, von Ihrer Adresse gesendet werden.
 - **See and change your calendar events**, damit Meetings erscheinen und Ihre Antwort auf eine Einladung Ihren Kalender erreicht.
 
-Der erste Import umfasst das ganze Postfach. Er überspringt Ihre Entwürfe und die Gmail-Kategorien Promotions, Social, Forums und Updates. Danach kommen neue E-Mails und Meetings laufend hinzu.
+Der erste Import umfasst das ganze Postfach. Er überspringt Ihre Entwürfe und die Gmail-Kategorien Promotions, Social, Forums und Updates. Nachrichten aus Kontaktformularen, die in den letzten 90 Tagen unter Updates eingegangen sind, werden trotzdem importiert. Danach kommen neue E-Mails und Meetings laufend hinzu.
 
 Was Ihr Arbeitsbereich von jeder E-Mail sieht, folgt der Freigabestufe des Postfachs. Ein neuer Arbeitsbereich beginnt mit **Nur Teilnehmer**. Um weniger zu teilen, ändern Sie die Stufe, sobald das Postfach verbunden ist, wie [Festlegen, wer Ihre E-Mails sieht](/de/help/email-and-calendar/choose-who-sees-your-email) beschreibt. Die Änderung gilt auch für bereits synchronisierte E-Mails.
 

@@ -20,6 +20,7 @@ use Relaticle\EmailIntegration\Enums\EmailCategory;
 use Relaticle\EmailIntegration\Enums\EmailDirection;
 use Relaticle\EmailIntegration\Enums\EmailFolder;
 use Relaticle\EmailIntegration\Enums\EmailParticipantRole;
+use Relaticle\EmailIntegration\Enums\MailboxImportPass;
 use Relaticle\EmailIntegration\Exceptions\MailHistoryExpired;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Services\Contracts\MailServiceInterface;
@@ -190,9 +191,12 @@ final readonly class GmailService implements MailServiceInterface
             // Gmail's messages.list includes drafts unless we exclude them.
             // Drafts have no SENT label, so the store job would treat them as
             // inbound and share unsent mail with the workspace.
+            // Contact forms land in Updates and Gmail cannot search Reply-To, so recent
+            // Updates mail is listed too and StoreEmailJob drops what is not a form.
             'q' => implode(' ', [
                 '-in:drafts',
-                ...array_map(fn (string $category): string => "-category:{$category}", self::BULK_CATEGORIES),
+                ...array_map(fn (string $category): string => "-category:{$category}", array_diff(self::BULK_CATEGORIES, ['updates'])),
+                '{-category:updates after:'.now()->subDays(MailboxImportPass::RECENT_DAYS)->timestamp.'}',
             ]),
         ];
 

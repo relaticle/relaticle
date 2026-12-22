@@ -2,9 +2,9 @@
 title: Collega il tuo account Google
 description: In Impostazioni dello spazio di lavoro, Email e calendario, clicca Collega account Google e Gmail e Google Calendar si sincronizzano sui tuoi record.
 order: 1
-updated: "2026-12-05"
+updated: "2026-12-22"
 related: [help/email-and-calendar/connect-your-microsoft-account, help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/see-meetings-and-link-them-to-records]
-source: e522f6b2c32f
+source: ce44f0f31e9a
 ---
 
 Apri **Impostazioni dello spazio di lavoro**, poi **Email e calendario**, e clicca **Collega account Google**. Concedi l'accesso che Google elenca, e Relaticle importa quella casella di posta e il suo calendario in background mentre continui a lavorare.
@@ -25,7 +25,7 @@ Apri **Impostazioni dello spazio di lavoro**, poi **Email e calendario**, e clic
 - **Send email**, così quello che scrivi in Relaticle parte dal tuo indirizzo.
 - **See and change your calendar events**, così le riunioni compaiono e la tua risposta a un invito arriva al tuo calendario.
 
-La prima importazione copre l'intera casella di posta. Salta le bozze e le categorie **Promotions**, **Social**, **Forums** e **Updates**. Dopo, le nuove email e i nuovi eventi continuano ad arrivare.
+La prima importazione copre l'intera casella di posta. Salta le bozze e le categorie **Promotions**, **Social**, **Forums** e **Updates**. I messaggi dei moduli di contatto arrivati in **Updates** negli ultimi 90 giorni vengono comunque importati. Dopo, le nuove email e i nuovi eventi continuano ad arrivare.
 
 Quello che il tuo spazio di lavoro vede di ogni email segue il livello di condivisione della casella. Un nuovo spazio di lavoro parte da **Solo partecipanti**. Per condividere meno, [cambia il livello](/it/help/email-and-calendar/choose-who-sees-your-email) dopo aver collegato la casella. La modifica vale anche per le email già sincronizzate.
 

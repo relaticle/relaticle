@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Models\Company;
 use App\Models\Favorite;
 use App\Models\User;
+use Illuminate\Support\Facades\Storage;
 
 pest()->group('webkit');
 
@@ -144,21 +145,23 @@ it('keeps the favorites list mounted while folders are created back to back', fu
 
 it('keeps a favorite logo at icon size when the sidebar collapses', function (): void {
     $this->withVite();
-    config(['services.brandfetch.client_id' => 'test-client']);
+    Storage::fake('local');
 
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->ownedWorkspaces()->first();
     $company = Company::factory()->recycle([$user, $workspace])->create();
-    $company->addMediaFromString(onePixelPng())->usingFileName('logo.png')->toMediaCollection(Company::LOGO_MEDIA_COLLECTION);
+    $company->addMediaFromString(onePixelPng())->usingFileName('logo.png')->toMediaCollection(Company::LOGO_MEDIA_COLLECTION, 'local');
     favoriteFor($user, $workspace, $company, 1);
 
     $logoSize = "(() => { const box = document.querySelector('.fi-sidebar-favorites img').getBoundingClientRect(); return [Math.round(box.width), Math.round(box.height)]; })()";
 
     $page = visitAs($user, "/app/{$workspace->slug}", 1440, 900);
+    $page->assertScript("document.querySelector('.fi-sidebar-favorites img').naturalWidth", 1);
     $page->script("Alpine.store('sidebar').close()");
 
-    expect($page->wait(0.8)->script($logoSize))->toBe([16, 16]);
-    $page->assertNoJavaScriptErrors();
+    $page->assertMissing('.fi-sidebar.fi-sidebar-open')
+        ->assertScript($logoSize, [16, 16])
+        ->assertNoJavaScriptErrors();
 });
 
 it('fills only the open record inside a folder, across the full row', function (): void {

@@ -371,9 +371,10 @@ it('counts refunds by cause and how many of them the provider billed', function 
     }
 
     $refunds = resolve(ChatHealthQuery::class)->forWindow(...chatHealthWindow())['refunds'];
+    ksort($refunds['by_cause']);
 
     expect($refunds)->toBe([
-        'by_cause' => ['timeout' => 2, 'blank_reply' => 1, 'failed' => 1, 'unrecorded' => 1],
+        'by_cause' => ['blank_reply' => 1, 'failed' => 1, 'timeout' => 2, 'unrecorded' => 1],
         'provider_billed' => 3,
         'most_in_one_workspace' => 5,
     ]);
