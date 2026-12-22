@@ -216,7 +216,7 @@ it('bulk deletes the live tasks of a selection that also holds a deleted one', f
         ->filterTable('trashed', true)
         ->selectTableRecords([$deleted, $live])
         ->callAction([['name' => 'delete', 'context' => ['table' => true, 'bulk' => true]]])
-        ->assertNotified();
+        ->assertNotified(__('filament-actions::delete.multiple.notifications.deleted.title'));
 
     $this->assertSoftDeleted($live);
 });
