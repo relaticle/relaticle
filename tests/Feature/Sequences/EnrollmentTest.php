@@ -186,6 +186,14 @@ it('distinguishes same-name opportunities in progress without recipients', funct
         ->assertSee('Renewal · Northwind · #'.substr($second->id, -6));
 });
 
+it('lists a run the assistant started without a reload', function (): void {
+    $person = People::factory()->for($this->workspace)->create();
+    $progress = livewire(Recipients::class, ['sequenceId' => $this->sequence->id])->assertDontSee($person->name);
+    livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: [$person->id => 'people'])->call('start');
+
+    $progress->dispatch('ai-write-completed', entityType: 'sequence_enrollment', operation: 'create')->assertSee($person->name);
+});
+
 it('rejects a changed publication, protected name, unpreviewed schedule and removed address', function (): void {
     $person = People::factory()->for($this->workspace)->create(['custom_attributes' => ['emails' => ['pat@example.test']]]);
     $dialog = livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: [$person->id => 'people'])

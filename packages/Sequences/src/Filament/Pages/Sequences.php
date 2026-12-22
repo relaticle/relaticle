@@ -17,6 +17,7 @@ use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\HtmlString;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
 use Livewire\WithPagination;
 use Relaticle\Sequences\Actions\RevokeApproval;
@@ -26,6 +27,7 @@ use Relaticle\Sequences\Models\MailboxConsent;
 use Relaticle\Sequences\Models\Proposal;
 use Relaticle\Sequences\Models\Sequence;
 
+#[On('ai-write-completed')]
 final class Sequences extends Page
 {
     use WithPagination;

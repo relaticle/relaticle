@@ -52,6 +52,15 @@ it('distinguishes an empty workspace from no matching drafts', function (): void
         ->assertSee('Renewal follow-up');
 });
 
+it('shows what the assistant saved without a reload', function (): void {
+    $page = livewire(Sequences::class)->assertSee('No sequences yet');
+
+    resolve(SaveSequence::class)->execute($this->user, null, ['name' => 'Renewal follow-up'], 0);
+
+    $page->dispatch('ai-write-completed', entityType: 'sequence', operation: 'create')
+        ->assertSee('Renewal follow-up');
+});
+
 it('returns to the last matching page when a rename removes its only result', function (): void {
     $save = resolve(SaveSequence::class);
     foreach (range(1, 24) as $number) {
