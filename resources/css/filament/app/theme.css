@@ -3656,6 +3656,22 @@ html.fi-record-stacked .fi-record-layout {
     }
 }
 
+.fi-inline-editing .fi-inline-popover .fi-input-wrp:has(textarea) {
+    @apply sm:bg-transparent sm:shadow-none sm:ring-0! sm:focus-within:ring-0!;
+}
+
+.fi-inline-popover:has(textarea) {
+    @apply sm:ms-0 sm:-mt-1 sm:rounded-lg sm:p-0;
+
+    &:focus-within {
+        @apply sm:ring-1 sm:ring-primary-600 sm:dark:ring-primary-500;
+    }
+
+    & .fi-inline-edit-failed {
+        @apply sm:mt-0 sm:px-3 sm:pb-2;
+    }
+}
+
 .fi-editable-saved {
     @apply ms-auto hidden shrink-0 text-success-600 dark:text-success-400;
 }
@@ -3702,6 +3718,10 @@ html.fi-record-stacked .fi-record-layout {
 
     & .fi-inline-edit-saving {
         @apply absolute end-3 top-3;
+    }
+
+    & textarea {
+        @apply resize-none leading-5 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-gray-300 dark:[&::-webkit-scrollbar-thumb]:bg-gray-600;
     }
 
     @apply max-sm:inset-x-0! max-sm:top-auto! max-sm:bottom-0! max-sm:m-0 max-sm:w-full! max-sm:max-w-none max-sm:rounded-b-none max-sm:p-4;
