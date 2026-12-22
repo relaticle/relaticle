@@ -317,6 +317,17 @@ it('names every picker option in full on hover', function (): void {
     $page->assertScript(sprintf('document.querySelector(`%s [role=option] span[title]`).title', inlineRow('stakeholders')), $long->name);
 });
 
+it('names every point of contact option in full on hover', function (): void {
+    $long = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Bartholomew Maximilian Worthington-Smythe of Enterprise Holdings International']);
+    $opportunity = inlineOpportunity($this);
+    $row = '[data-editable-field="contact.name"]';
+
+    $page = opportunityPage($this, $opportunity)->click($row.' .fi-in-entry-label-col');
+    waitUntil($page, sprintf('document.querySelector(`%s [role=option]`) !== null', $row));
+
+    $page->assertScript(sprintf('[...document.querySelectorAll(`%s [role=option] span[title]`)].map((span) => span.title).includes(%s)', $row, json_encode($long->name)), true);
+});
+
 it('edits a text area in a popover and saves it on an outside click', function (): void {
     $notes = inlineAttribute($this, 'notes', 'textarea');
     $opportunity = inlineOpportunity($this);
