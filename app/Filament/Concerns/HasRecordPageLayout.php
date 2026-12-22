@@ -109,6 +109,8 @@ trait HasRecordPageLayout
             return $schema->components([$this->quickActions()]);
         }
 
+        $editable = $this->canEditFields();
+
         return $schema->columns(1)->components([
             Flex::make([
                 RecordChipEntry::make('name')
@@ -122,7 +124,7 @@ trait HasRecordPageLayout
                 ->verticallyAlignCenter()
                 ->extraAttributes(['class' => 'fi-record-header']),
             $this->quickActions(),
-            RecordDetails::section($this->crmRecord(), static::nativeDetailEntries(), $this->canEditFields(), EditableField::lockedReason($this->crmRecord())),
+            RecordDetails::section($this->crmRecord(), static::nativeDetailEntries(), $editable, $editable ? null : EditableField::lockedReason($this->crmRecord())),
             CommunicationIntelligenceInfolist::section()
                 ->contained(false)
                 ->extraAttributes(['class' => 'fi-record-rail-section']),
