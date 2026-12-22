@@ -506,6 +506,15 @@ it('holds a record step once the approval of its version is revoked', function (
         ->and(Note::query()->count())->toBe(0);
 });
 
+it('asks for a new approval when a reply no longer ends the run as the approved plan said', function (): void {
+    $row = ($this->ready)([($this->log)(), $this->check]);
+    Feature::for(null)->deactivate(EmailIntegration::class);
+    ($this->due)();
+
+    expect($row->refresh()->automationHold())->toBe('plan_changed')
+        ->and(Note::query()->count())->toBe(0);
+});
+
 it('runs reminders, notes and changes with the email integration off', function (): void {
     $off = fn () => Feature::for(null)->deactivate(EmailIntegration::class);
     $off();

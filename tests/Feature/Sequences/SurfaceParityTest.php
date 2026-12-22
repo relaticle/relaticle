@@ -752,6 +752,36 @@ it('refuses each write to a token without its ability', function (string $surfac
         ->and(Enrollment::sole()->ended_at)->toBeNull();
 })->with(['rest', 'mcp']);
 
+it('lists only the runs of its own workspace', function (string $surface): void {
+    $stranger = User::factory()->withWorkspace()->create(['timezone' => 'UTC']);
+    $this->actingAs($stranger);
+    $foreign = ($this->publish)($stranger, $this->draft);
+    $foreignRun = ($this->enroll)($stranger, $foreign['id'], Opportunity::factory()->for($stranger->currentWorkspace)->create());
+    auth()->forgetGuards();
+    $this->actingAs($this->user);
+    Filament::setTenant($this->workspace);
+    $own = ($this->publish)($this->user, $this->draft);
+    $ownRun = ($this->enroll)($this->user, $own['id'], Opportunity::factory()->for($this->workspace)->create());
+    $token = $this->user->createToken('Sequences', ['read'])->plainTextToken;
+    $list = function (array $filters) use ($surface, $token): array {
+        if ($surface === 'chat') {
+            return ($this->read)('ListSequenceRuns', $filters)['data'] ?? [];
+        }
+        auth()->forgetGuards();
+        $this->withToken($token);
+
+        return ($surface === 'rest'
+            ? $this->getJson('/api/v1/sequences/runs?'.http_build_query($filters))->json('data')
+            : $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call',
+                'params' => ['name' => 'list-sequence-runs-tool', 'arguments' => (object) $filters],
+            ])->json('result.structuredContent.data')) ?? [];
+    };
+
+    expect(array_column($list([]), 'id'))->toBe([$ownRun['id']])
+        ->and($list(['enrollment_id' => $foreignRun['id']]))->toBe([])
+        ->and($list(['sequence_id' => $foreign['id']]))->toBe([]);
+})->with(['rest', 'mcp', 'chat']);
+
 it('proposes nothing for a run, a version and a record of another workspace', function (): void {
     $stranger = User::factory()->withWorkspace()->create(['timezone' => 'UTC']);
     $this->actingAs($stranger);

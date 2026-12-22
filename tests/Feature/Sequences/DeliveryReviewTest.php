@@ -24,6 +24,7 @@ use Relaticle\EmailIntegration\Livewire\DraftsTable;
 use Relaticle\EmailIntegration\Livewire\EmailComposer;
 use Relaticle\EmailIntegration\Livewire\OutboxTable;
 use Relaticle\EmailIntegration\Models\Email;
+use Relaticle\EmailIntegration\Services\InboundCoverage;
 use Relaticle\Sequences\Actions\ApproveMessage;
 use Relaticle\Sequences\Actions\CancelRunMail;
 use Relaticle\Sequences\Actions\DeliverStep;
@@ -120,6 +121,23 @@ it('approves only for the sender and only the revision that was shown', function
         ->and(($this->state)($enrollment))->toBe(['approval_needed', null, 'review'])
         ->and(DB::table('sequence_messages')->sole()->approved_at)->toBeNull();
 });
+
+it('takes back an approved message that may no longer be sent when the worker hands it over', function (string $change): void {
+    Bus::fake([SendEmailJob::class]);
+    $enrollment = ($this->ready)('draft');
+    ($this->due)();
+    ($this->approve)($enrollment)->assertHasNoErrors();
+    $mail = ($this->claim)();
+
+    match ($change) {
+        'plan revoked' => ($this->editor)()->call('revokePlan', DB::table('sequence_plan_approvals')->value('id'))->assertHasNoErrors(),
+        'consent revoked' => ($this->editor)()->call('revokeConsent', DB::table('sequence_mailbox_consents')->value('id'))->assertHasNoErrors(),
+        'reply detection lost' => $this->account->update(['inbound_gap_reason' => InboundCoverage::HISTORY_EXPIRED, 'inbound_gap_at' => now()]),
+    };
+    ($this->work)($mail);
+
+    expect($this->requests)->toBe([])->and($mail->refresh()->status)->toBe(EmailStatus::CANCELLED);
+})->with(['plan revoked', 'consent revoked', 'reply detection lost']);
 
 it('forgets a refused approval, so the same text needs a fresh approval after a value changed and changed back', function (): void {
     $enrollment = ($this->ready)('draft', ['body' => '<p>Your quote is {{opportunity.amount}}.</p>'], ['amount' => 100]);
