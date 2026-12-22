@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 return [
     'title' => 'Gesperrte Adressen',
-    'hint' => 'Keine Sequenz in diesem Arbeitsbereich sendet von sich aus E-Mails an diese Adressen. Eine Erinnerung wird weiterhin zur Aufgabe, mit einem Hinweis.',
+    'hint' => 'Keine Sequenz in diesem Workspace sendet von sich aus E-Mails an diese Adressen. Eine Erinnerung wird weiterhin zur Aufgabe, mit einem Hinweis.',
     'address' => 'E-Mail-Adresse',
     'add' => 'Adresse sperren',
     'search' => 'Adressen suchen',
@@ -17,5 +17,5 @@ return [
     'lift_confirm' => 'Sperre aufheben',
     'lift_hint' => 'Sequenzen können wieder an diese Adresse senden. Nichts startet von selbst neu.',
     'lift_admin' => 'Inhaber oder Admins können eine Sperre aufheben.',
-    'limited' => 'Die neuesten :count werden angezeigt. Suche, um eine frühere Adresse zu finden.',
+    'limited' => 'Die neuesten :count werden angezeigt. Suchen Sie, um eine frühere Adresse zu finden.',
 ];

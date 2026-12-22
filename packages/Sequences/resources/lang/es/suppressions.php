@@ -17,5 +17,5 @@ return [
     'lift_confirm' => 'Levantar la supresión',
     'lift_hint' => 'Las secuencias pueden volver a enviar a esta dirección. Nada se reinicia por sí solo.',
     'lift_admin' => 'Un propietario o administrador puede levantar una supresión.',
-    'limited' => 'Se muestran las :count más recientes. Busca para encontrar una dirección anterior.',
+    'limited' => 'Se muestran las :count más recientes. Busque para encontrar una dirección anterior.',
 ];

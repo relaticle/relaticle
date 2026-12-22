@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 return [
-    'invalid' => 'Wählen Sie ein Unternehmen, eine Person oder eine Opportunity und entweder „wird erstellt“ oder ein Feld mit einem seiner Werte.',
+    'invalid' => 'Wählen Sie ein Unternehmen, eine Person oder eine Verkaufschance und entweder „wird erstellt“ oder ein Feld mit einem seiner Werte.',
     'invalid_value' => 'Wählen Sie ein Einfachauswahlfeld dieses Datensatztyps und eine seiner aktuellen Optionen.',
     'invalid_filter' => 'Der Eintrittsfilter ist ungültig: :reason',
     'filter_denied' => 'Sie können diese Datensätze nicht filtern. Bitten Sie einen Admin, den Eintrittsfilter festzulegen.',

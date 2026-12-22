@@ -12,7 +12,7 @@ return [
     'save' => 'Guardar borrador',
     'cancel' => 'Cancelar',
     'saved' => 'Borrador guardado',
-    'conflict' => 'Otra persona ha guardado este borrador. Revisa el nombre actual antes de reemplazarlo.',
+    'conflict' => 'Otra persona ha guardado este borrador. Revise el nombre actual antes de reemplazarlo.',
     'current_name' => 'Nombre actual: :name',
     'retry' => 'Guardar mi nombre',
     'empty' => 'Aún no hay secuencias',
