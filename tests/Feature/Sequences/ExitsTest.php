@@ -644,6 +644,7 @@ it('lets only a reply that arrived after enrollment end or pause a run', functio
     ($this->reply)('thread-imported', ['sent_at' => now()->subDays(2)]);
     ($this->reply)('thread-imported', ['sent_at' => now()->subDay(), 'automatic' => FetchedEmailData::AUTOMATIC_REPLY]);
     ($this->link)($expansion, $imported)->assertHasNoErrors();
+    ($this->reply)('thread-imported', ['sent_at' => now()->subHours(3)]);
 
     expect(($this->states)())->toBe(['replied', 'waiting'])->and(($this->events)('replied'))->toBe(1)->and(($this->events)('match'))->toBe(0)
         ->and(DB::table('sequence_signals')->whereNull('processed_at')->count())->toBe(0);
