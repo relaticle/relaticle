@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace Relaticle\EmailIntegration\Actions;
 
+use App\Enums\CreationSource;
 use App\Models\Company;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Workspace;
+use App\Support\CurrentSource;
 use App\Support\CurrentWorkspace;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
@@ -32,9 +35,15 @@ final readonly class LinkMeetingAction
         private RecordCommunicationMetrics $metrics,
     ) {}
 
-    public function execute(Meeting $meeting): void
+    // Without a date the meeting counts as history: linking stored meetings again is no new event.
+    public function execute(Meeting $meeting, ?CarbonInterface $happenedAt = null): void
     {
-        resolve(CurrentWorkspace::class)->within($meeting->workspace_id, fn () => $this->link($meeting));
+        resolve(CurrentWorkspace::class)->within($meeting->workspace_id, fn () => CurrentSource::during(
+            CreationSource::MAILBOX,
+            fn () => $this->link($meeting),
+            happenedAt: $happenedAt,
+            history: ! $happenedAt instanceof CarbonInterface,
+        ));
     }
 
     private function link(Meeting $meeting): void

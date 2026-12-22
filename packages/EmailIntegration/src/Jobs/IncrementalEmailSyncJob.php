@@ -75,11 +75,10 @@ final class IncrementalEmailSyncJob implements ShouldBeUnique, ShouldQueue
 
         MailboxSyncTracker::markEmailStarted($account);
 
-        $service = $mailFactory->make($account);
         $fetchedAt = now();
 
         try {
-            $delta = $service->fetchDelta($account->sync_cursor);
+            $delta = $mailFactory->make($account)->fetchDelta($account->sync_cursor);
         } catch (MailHistoryExpired) {
             MailboxSyncTracker::markEmailFinished($account);
             resolve(StartMailboxHistoryImportAction::class)->execute($account);

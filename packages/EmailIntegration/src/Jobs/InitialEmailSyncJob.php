@@ -92,10 +92,9 @@ final class InitialEmailSyncJob implements ShouldBeUnique, ShouldQueue
         }
 
         $mailboxHistoryImport->markEmailListingStarted($account);
-        $service = $mailFactory->make($account);
 
         try {
-            $page = $service->initialBackfill($this->pass->daysBack(), $this->pageToken);
+            $page = $mailFactory->make($account)->initialBackfill($this->pass->daysBack(), $this->pageToken);
         } catch (Throwable $exception) {
             $mailboxHistoryImport->markEmailListingFinished($account);
 

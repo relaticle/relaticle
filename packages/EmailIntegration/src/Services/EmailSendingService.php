@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Storage;
 use Relaticle\EmailIntegration\Actions\SyncEmailThreadAction;
 use Relaticle\EmailIntegration\Contracts\LinkedMail;
 use Relaticle\EmailIntegration\Enums\EmailStatus;
+use Relaticle\EmailIntegration\Exceptions\SendNotStarted;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailAttachment;
@@ -29,7 +30,13 @@ final readonly class EmailSendingService
      */
     public function send(Email $email): Email
     {
-        $service = $this->mailFactory->make($email->connectedAccount);
+        try {
+            $service = $this->mailFactory->make($email->connectedAccount);
+        } catch (Throwable $exception) {
+            $this->linked->threw($email, SendNotStarted::because($exception));
+
+            throw $exception;
+        }
 
         // Retry reconciliation: a prior attempt may have delivered to the provider
         // before its result was persisted (process killed between the network call

@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Bus;
 use Relaticle\EmailIntegration\Data\MailboxHistoryImportSummary;
 use Relaticle\EmailIntegration\Enums\EmailAccountStatus;
 use Relaticle\EmailIntegration\Enums\EmailDirection;
@@ -483,6 +484,14 @@ final class ConnectedAccount extends Model
         return $summary instanceof MailboxHistoryImportSummary
             && $summary->finished
             && $summary->failedJobs > 0;
+    }
+
+    public function connectedAfter(CarbonInterface $moment): bool
+    {
+        // A mailbox that is connected again keeps its row, and only its new history import tells when.
+        $importedAt = Bus::findBatch((string) $this->history_import_batch_id)?->createdAt;
+
+        return $moment->lessThan($this->created_at) || ($importedAt !== null && $moment->lessThan($importedAt));
     }
 
     public function isImportingCalendarHistory(): bool
