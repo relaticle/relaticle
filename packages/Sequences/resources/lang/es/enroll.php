@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 return [
-    'action' => 'Vista previa de la secuencia',
     'heading' => 'Inscribir en una secuencia',
     'sequence' => 'Secuencia',
     'none' => 'Publica una secuencia para previsualizarla con registros.',
@@ -21,6 +20,13 @@ return [
     'search_owner' => 'Buscar miembros',
     'no_members' => 'Ningún miembro coincide',
     'address' => 'Sin dirección',
+    'choose_address' => 'Elige una dirección',
+    'missing_recipient' => 'No hay destinatario elegido.',
+    'missing_address' => 'No hay dirección de correo elegida.',
+    'no_email' => 'Esta persona no tiene dirección de correo.',
+    'held_without_address' => 'Sin dirección, los pasos de correo quedan retenidos.',
+    'use' => 'Usar :name',
+    'discard' => '¿Cerrar y descartar tus cambios en esta vista previa?',
     'address_changed' => 'Vuelve a elegir una dirección.',
     'invalid' => 'Revisa el título, las instrucciones y la espera. Solo puedes cambiar el texto y los plazos.',
     'records' => 'Registros',

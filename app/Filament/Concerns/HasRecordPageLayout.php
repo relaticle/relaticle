@@ -243,7 +243,7 @@ trait HasRecordPageLayout
     {
         return Actions::make([
             ComposeEmailAction::make()->size(Size::Small),
-            EnrollRecordsAction::make()->button()->hiddenLabel()->tooltip(__('sequences::enroll.action'))->size(Size::Small),
+            EnrollRecordsAction::make()->button()->hiddenLabel()->tooltip(__('sequences::enroll.heading'))->size(Size::Small),
             $this->quickCreateAction(CreateAction::make('createNote'), __('filament/record-page.actions.new_note'))
                 ->model(Note::class)
                 ->icon(CrmEntity::Note->icon())

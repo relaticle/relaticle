@@ -659,7 +659,7 @@ final readonly class SequenceDisplay
     /** @param  array<array-key, mixed>  $step */
     private function wait(array $step): string
     {
-        return __('sequences::editor.wait').' '.$this->text($step['gap'] ?? 0).' '.__('sequences::editor.'.$this->text($step['unit'] ?? 'calendar'));
+        return Step::describeWait((int) $this->text($step['gap'] ?? 0), $this->text($step['unit'] ?? 'calendar'));
     }
 
     /** @param  array<array-key, mixed>  $draft */

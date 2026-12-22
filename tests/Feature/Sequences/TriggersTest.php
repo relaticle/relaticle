@@ -63,6 +63,7 @@ use Relaticle\Sequences\Actions\StopRun;
 use Relaticle\Sequences\Actions\SuppressAddress;
 use Relaticle\Sequences\Actions\SwitchTrigger;
 use Relaticle\Sequences\Data\EnrollmentInput;
+use Relaticle\Sequences\Filament\Pages\Sequences;
 use Relaticle\Sequences\Jobs\ProcessSignalJob;
 use Relaticle\Sequences\Listeners\CaptureEntryListener;
 use Relaticle\Sequences\Livewire\EnrollRecords;
@@ -450,6 +451,7 @@ it('opens the enroll dialog for a recipient with two addresses and refuses the o
     ($this->move)($this->deal, 'Proposal/Price Quote');
 
     livewire(Recipients::class, ['sequenceId' => $sequence->id])->assertSeeHtml(['data-proposal-unclear="recipient"', 'data-enroll-proposal'])->assertDontSee('Accept and start');
+    livewire(Sequences::class)->assertSee('1 needs a decision');
     livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: [$this->deal->id => 'opportunity'], versionId: $sequence->published_version_id)
         ->call('recipient', $this->deal->id, $this->person->id)->assertSee(['lee@northwind.test', 'lee@home.test'])->set("rows.{$this->deal->id}.address", 'lee@home.test')->call('start')->assertHasNoErrors();
 
@@ -804,7 +806,7 @@ it('lets a person who can enroll accept or dismiss, and answers the proposal whe
 
     $panel = livewire(Recipients::class, ['sequenceId' => $sequence->id])
         ->assertSee(['Northwind renewal', 'Contoso pilot', 'Fabrikam trial', 'Stage changed to Proposal/Price Quote', 'From Web Interface, by Olivia Owner'])
-        ->assertSeeHtml('data-total="proposals"')->assertViewHas('report', fn (array $report): bool => $report['proposals'] === 3 && $report['runs'] === 0)
+        ->assertSeeHtml('data-total="decision"')->assertSee('3 need a decision')->assertViewHas('report', fn (array $report): bool => $report['proposals'] === 3 && $report['runs'] === 0)
         ->call('selectProposal', $middle)->assertSet('proposal', $middle)
         ->call('dismiss', $middle)->assertHasNoErrors()->assertSet('proposal', $first)
         ->call('accept', $first)->assertHasNoErrors()->assertSet('proposal', null);

@@ -16,10 +16,12 @@
             <p role="alert" class="basis-full text-danger-600 dark:text-danger-400">{{ $message }}</p>
         @enderror
     </form>
+    @if ($rows->isNotEmpty() || filled($search))
     <x-filament::input.wrapper prefix-icon="lucide-search">
         <x-filament::input type="search" data-suppression-search wire:model.live.debounce.250ms="search"
             :placeholder="__('sequences::suppressions.search')" :aria-label="__('sequences::suppressions.search')" />
     </x-filament::input.wrapper>
+    @endif
     <ul data-suppression-list class="divide-y divide-gray-100 rounded-xl border border-gray-200 dark:divide-white/10 dark:border-white/10">
         @forelse ($rows as $row)
             <li data-suppression="{{ $row->id }}" wire:key="suppression-{{ $row->id }}" class="px-3 py-2">

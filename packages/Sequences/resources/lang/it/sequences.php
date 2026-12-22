@@ -32,4 +32,7 @@ return [
     'former_member' => 'Ex membro',
     'clear_author' => 'Rimuovi filtro autore',
     'status' => 'Stato',
+    'runs' => 'In corso',
+    'open_runs' => '{0} Nessuna in corso|[1,*] :count in corso',
+    'undecided' => '{1} :count richiede una decisione|[2,*] :count richiedono una decisione',
 ];

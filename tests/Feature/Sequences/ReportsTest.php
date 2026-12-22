@@ -6,6 +6,7 @@ use App\Enums\WorkspaceRole;
 use App\Models\Opportunity;
 use App\Models\User;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -31,6 +32,7 @@ use Relaticle\Sequences\Actions\ProcessSignal;
 use Relaticle\Sequences\Actions\SuppressAddress;
 use Relaticle\Sequences\Data\AutomationHold;
 use Relaticle\Sequences\Data\SequenceOperation;
+use Relaticle\Sequences\Filament\Pages\Sequences;
 use Relaticle\Sequences\Http\UnsubscribeLink;
 use Relaticle\Sequences\Jobs\ProcessSignalJob;
 use Relaticle\Sequences\Livewire\EnrollRecords;
@@ -106,6 +108,19 @@ it('counts every run a viewer may see once, in exactly one of seven statuses', f
             ->and($report['runs'])->toBe(8)->toBe(array_sum($statuses))->toBe(($this->list)([], $viewer)->viewData('rows')->count())
             ->and(array_sum(($this->runs)($report, 'exits')))->toBe($statuses['finished']);
     }
+    $names = array_flip(array_map(static fn (Enrollment $row): string => $row->id, $rows));
+    $order = ($this->list)([], $member)->viewData('rows')->map(static fn (Enrollment $row): string => $names[$row->id])->values();
+    expect($order->take(3)->all())->toEqualCanonicalizing(['Review', 'Held', 'Failed'])
+        ->and($order[3])->toBe('Active')
+        ->and($order->last())->toBe('Stopped');
+    livewire(Sequences::class)->assertViewHas('runs', fn (Collection $runs): bool => $runs->all() === [$this->sequence->id => 7])
+        ->assertViewHas('undecided', fn (Collection $runs): bool => $runs->all() === [$this->sequence->id => 3])->assertSee('3 need a decision')->assertSeeHtml('tab=recipients&amp;status=decision');
+    $undecided = ($this->list)(['status' => 'decision'], $member)->assertSee(['3 need a decision', '3 of 8 enrollments']);
+    expect($undecided->viewData('rows')->map(static fn (Enrollment $row): string => $names[$row->id])->all())->toEqualCanonicalizing(['Review', 'Held', 'Failed'])
+        ->and($undecided->set('owner', $member->id)->viewData('rows'))->toBeEmpty()
+        ->and($undecided->call('clearFilters')->viewData('rows'))->toHaveCount(8);
+    $this->actingAs(($this->member)('Vic Viewer', WorkspaceRole::Viewer));
+    livewire(Sequences::class)->assertSee('3 need a decision')->assertDontSeeHtml('tab=recipients');
     $stranger = User::factory()->withWorkspace()->create();
 
     expect(fn () => ($this->report)([], $stranger))->toThrow(NotFoundHttpException::class)
@@ -586,7 +601,7 @@ it('states why a run ended and what happens next on its detail', function (): vo
     $ended->assertSeeHtml('data-run-exit="stopped"')->assertSee(__('sequences::report.exit.stopped'))->assertDontSeeHtml('data-run-next');
     $next->assertSeeHtml('data-run-next')->assertDontSeeHtml('data-run-exit')
         ->assertSee(__('sequences::report.next.waiting', ['step' => 'Call about the offer', 'time' => 'Wed 6 Jan 2027, 09:00']))
-        ->assertSeeHtml('data-step-actor')->assertSee('Olivia Owner');
+        ->assertSeeHtml('data-step-actor')->assertSee('Olivia Owner')->assertSee('Planned · 4 Jan 2027, 09:00');
     expect($ended->viewData('progress')['exit'])->toBe('stopped')
         ->and($next->viewData('progress')['exit'])->toBeNull();
 });

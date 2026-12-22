@@ -1,12 +1,13 @@
 <div data-sequence-editor="{{ $sequenceId }}"
     x-data="{
-        tab: @js($tab), count: 0, preview: false, selected: null, detail: false, caret: null, edits: 0, failed: false,
+        tab: @js($tab), count: null, preview: false, selected: null, detail: false, caret: null, edits: 0, failed: false,
         entry: window.navigation?.currentEntry?.key, returning: false,
         variables: @js(array_map(static fn ($variable) => $variable->toArray(), $variables)),
         scopes: @js(__('sequences::variables.scopes')),
         fieldTexts: @js(['unknown' => __('sequences::variables.unknown_chip'), 'protected' => __('sequences::variables.protected'), 'fallback' => __('sequences::variables.fallback')]),
         stepTexts: @js(__('sequences::variables.step')),
         get dirty() { return this.edits > 0 || this.$wire.changed },
+        get publishing() { return this.$wire.order.length > 0 && (this.dirty || this.$wire.unpublished) },
         variablesFor(id) {
             const earlier = {};
             this.$wire.order.slice(0, this.$wire.order.indexOf(id)).forEach((step, index) => {
@@ -18,6 +19,8 @@
             return { ...this.variables, ...earlier };
         },
         init() {
+            this.$watch('dirty', dirty => dirty || this.settle('data-save-draft', 'data-publish'));
+            this.$watch('publishing', publishing => publishing || this.settle('data-publish', 'data-enroll-version'));
             this.$watch('selected', id => id && this.writing.key && id !== this.writing.step && ['pending', 'ready'].includes(this.writing.state) && this.dropWording());
             this.$wire.$interceptMessage(({ message, onSuccess, onFailure, onError }) => {
                 const edits = this.edits;
@@ -47,6 +50,9 @@
                     });
                 });
             });
+        },
+        settle(leaving, next) {
+            if (document.activeElement?.hasAttribute(leaving)) this.$nextTick(() => this.$refs.header.querySelector(`[${next}]`)?.focus());
         },
         restoreOrder() {
             const canvas = this.$refs.canvas;
@@ -213,10 +219,10 @@
     <div x-show="tab === 'steps'" class="min-h-[calc(100dvh-2*var(--topbar-height))] bg-gray-50/70 px-3 pt-4 pb-24 sm:px-6 dark:bg-black/10">
         <div class="mx-auto max-w-3xl">
             @if ($order === [])
-                <div class="flex flex-col items-center gap-2 pt-20 text-center">
+                <div class="flex flex-col items-center gap-1 pt-20 text-center">
                     <x-filament::icon icon="lucide-list-ordered" class="mb-1 size-6 text-gray-500" />
                     <h2 class="font-semibold">{{ __('sequences::editor.empty') }}</h2>
-                    <p class="text-gray-500 dark:text-gray-400">{{ __('sequences::editor.manual') }}</p>
+                    <p class="max-w-md text-gray-600 dark:text-gray-300">{{ __('sequences::editor.empty_hint') }}</p>
                 </div>
             @endif
             <button type="button" class="fi-filter-ghost fi-set sm:hidden!" x-cloak x-show="detail && !preview"

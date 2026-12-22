@@ -1,15 +1,15 @@
 @php($list = 'variables-'.$field.'-'.$id)
 
 @if ($rich)
-    <div class="flex min-h-10 flex-wrap items-center gap-1 border-t border-gray-100 py-1 dark:border-white/10" x-show="!preview" data-field-toolbar>
+    <div class="-ms-1.5 flex min-h-9 flex-wrap items-center gap-0.5 pb-1.5" x-show="!preview" x-bind:class="selected !== '{{ $id }}' && 'invisible group-hover/step:visible'" data-field-toolbar>
         @foreach (['bold' => 'lucide-bold', 'italic' => 'lucide-italic'] as $mark => $icon)
-            <button type="button" class="fi-filter-ghost fi-set px-1.5!" x-on:mousedown.prevent x-on:click="toggle('{{ $mark }}')"
-                x-bind:aria-pressed="marks.{{ $mark }} ? 'true' : 'false'" x-bind:class="marks.{{ $mark }} && 'bg-gray-100 dark:bg-white/10'"
+            <button type="button" class="sequence-tool" x-on:mousedown.prevent x-on:click="toggle('{{ $mark }}')"
+                x-bind:aria-pressed="marks.{{ $mark }} ? 'true' : 'false'"
                 aria-label="{{ __('sequences::variables.'.$mark) }}" title="{{ __('sequences::variables.'.$mark) }}">
                 <x-filament::icon :icon="$icon" />
             </button>
         @endforeach
-        <button type="button" class="fi-filter-ghost fi-set" data-insert-variable x-on:mousedown.prevent x-on:click="picking ? closePicker() : openPicker()"
+        <button type="button" class="sequence-tool" data-insert-variable x-on:mousedown.prevent x-on:click="picking ? closePicker() : openPicker()"
             aria-haspopup="listbox" x-bind:aria-expanded="picking ? 'true' : 'false'" aria-controls="{{ $list }}">
             <x-filament::icon icon="lucide-braces" /> {{ __('sequences::variables.insert') }}
         </button>
@@ -19,7 +19,7 @@
         @if ($templates->isNotEmpty())
             <x-filament::dropdown placement="bottom-start" width="w-64" shift size>
                 <x-slot name="trigger">
-                    <button type="button" class="fi-filter-ghost fi-set" data-insert-template title="{{ __('sequences::variables.template_copy') }}">
+                    <button type="button" class="sequence-tool" data-insert-template title="{{ __('sequences::variables.template_copy') }}">
                         <x-filament::icon icon="lucide-file-text" /> {{ __('sequences::variables.template') }}
                     </button>
                 </x-slot>
@@ -35,7 +35,8 @@
         @endif
     </div>
 @else
-    <button type="button" class="fi-filter-ghost fi-set shrink-0 px-1.5!" data-insert-variable x-show="!preview" x-on:mousedown.prevent
+    <div class="flex shrink-0 items-center" x-show="!preview" x-bind:class="selected !== '{{ $id }}' && 'invisible group-hover/step:visible'">
+    <button type="button" class="sequence-tool" data-insert-variable x-on:mousedown.prevent
         x-on:click="picking ? closePicker() : openPicker()" aria-haspopup="listbox" x-bind:aria-expanded="picking ? 'true' : 'false'" aria-controls="{{ $list }}"
         aria-label="{{ __('sequences::variables.insert') }}" title="{{ __('sequences::variables.insert') }}">
         <x-filament::icon icon="lucide-braces" />
@@ -43,6 +44,7 @@
     @if ($writing !== 'unavailable')
         @include('sequences::components.writing-popover', ['part' => 'trigger', 'labelled' => false])
     @endif
+    </div>
 @endif
 @if ($writing !== 'unavailable')
     @include('sequences::components.writing-popover', ['part' => 'popover'])

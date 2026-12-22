@@ -51,6 +51,8 @@ final class Enrollment extends Model
     /** @var list<string> */
     public const array HOLDS = ['review', 'values'];
 
+    public const string DECISION = 'decision';
+
     /** @var array<string, string> */
     public const array EXITS = [SequenceSignal::REPLY => 'replied', SequenceSignal::MEETING => 'meeting_booked', SequenceSignal::STAGE => 'stage_reached'];
 
@@ -65,6 +67,34 @@ final class Enrollment extends Model
         ." where sequence_run_events.run_id = sequence_runs.id and sequence_run_events.reason = 'blocked'"
         ." and sequence_runs.expected_event = 'retry:' || sequence_run_events.id"
         ." and split_part(sequence_run_events.event_key, ':', 2) = '".AutomationHold::PREFIX."') then 'automation_held' else sequence_runs.state end";
+
+    private const string DECISION_SQL = '('.self::PROGRESS_SQL.") in ('pending', 'approval_needed', 'review_needed', 'match_needed', 'automation_held', 'failed')";
+
+    // Runs that wait for a decision, then open tasks, then paused runs and runs that move on their own, then ended ones.
+    private const string URGENCY_SQL = 'case when sequence_enrollments.ended_at is not null then 3 when '.self::DECISION_SQL.' then 0'
+        ." when sequence_runs.state = 'open' then 1 else 2 end";
+
+    /** @var array<string, array{string, string}> the icon and the color of each progress state */
+    private const array LOOKS = [
+        'pending' => ['lucide-circle-alert', 'warning'],
+        'approval_needed' => ['lucide-eye', 'warning'],
+        'review_needed' => ['lucide-circle-alert', 'warning'],
+        'match_needed' => ['lucide-circle-question-mark', 'warning'],
+        'automation_held' => ['lucide-shield-alert', 'warning'],
+        'outcome_needed' => ['lucide-square-check', 'warning'],
+        'failed' => ['lucide-circle-x', 'danger'],
+        'open' => ['lucide-square-check', 'primary'],
+        'waiting' => ['lucide-clock-3', 'gray'],
+        'queued' => ['lucide-send', 'gray'],
+        'paused' => ['lucide-circle-pause', 'gray'],
+        'stopped' => ['lucide-circle-stop', 'gray'],
+        'dismissed' => ['lucide-circle-minus', 'gray'],
+        'finished' => ['lucide-circle-check', 'success'],
+        'reached' => ['lucide-phone', 'success'],
+        'replied' => ['lucide-reply', 'success'],
+        'meeting_booked' => ['lucide-calendar-check', 'success'],
+        'stage_reached' => ['lucide-flag', 'success'],
+    ];
 
     /** @return array<string, string> */
     protected function casts(): array
@@ -92,6 +122,14 @@ final class Enrollment extends Model
         return (string) __($state === 'reached' ? 'sequences::report.exit.reached' : "sequences::progress.$state");
     }
 
+    /** @return array{icon: string, color: string} */
+    public static function stateLook(string $state): array
+    {
+        [$icon, $color] = self::LOOKS[$state];
+
+        return ['icon' => $icon, 'color' => $color];
+    }
+
     public function progressState(): string
     {
         if ($this->pendingSignal() !== null) {
@@ -109,6 +147,12 @@ final class Enrollment extends Model
         }
 
         return $this->run->expected_event === "outcome:{$this->run->step_id}" ? 'outcome_needed' : $this->run->state;
+    }
+
+    public function isOverdue(string $timezone): bool
+    {
+        return $this->ended_at === null && $this->progressState() === 'open'
+            && $this->run->steps->firstWhere('step_id', $this->run->step_id)?->planned_at->lessThan(today($timezone)) === true;
     }
 
     public function pendingSignal(): ?string
@@ -285,6 +329,21 @@ final class Enrollment extends Model
     protected function inProgressState(Builder $query, string $state): void
     {
         $query->whereHas('run', static fn (Builder $run): Builder => $run->whereRaw(self::PROGRESS_SQL.' = ?', [$state]));
+    }
+
+    /** @param Builder<self> $query */
+    #[Scope]
+    protected function needingDecision(Builder $query): void
+    {
+        $query->whereNull('ended_at')->whereHas('run', static fn (Builder $run): Builder => $run->whereRaw(self::DECISION_SQL));
+    }
+
+    /** @param Builder<self> $query */
+    #[Scope]
+    protected function urgentFirst(Builder $query): void
+    {
+        $query->orderBy(Run::query()->withoutGlobalScope(WorkspaceScope::class)
+            ->whereColumn('sequence_runs.id', 'sequence_enrollments.run_id')->selectRaw(self::URGENCY_SQL))->orderByDesc('sequence_enrollments.id');
     }
 
     /** @param Builder<self> $query */

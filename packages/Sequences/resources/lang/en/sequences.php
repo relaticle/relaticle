@@ -32,4 +32,7 @@ return [
     'former_member' => 'Former member',
     'clear_author' => 'Remove author filter',
     'status' => 'Status',
+    'runs' => 'In progress',
+    'open_runs' => '{0} None in progress|[1,*] :count in progress',
+    'undecided' => '{1} :count needs a decision|[2,*] :count need a decision',
 ];

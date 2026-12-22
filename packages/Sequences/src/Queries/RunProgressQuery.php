@@ -97,6 +97,7 @@ final readonly class RunProgressQuery
             'automation' => $row->automationHold(),
             'automationText' => $row->automationHoldText(),
             'recovery' => $row->automationHold() === null ? null : AutomationHold::recovery($row->automationHold()),
+            'overlaps' => $row->run->state === 'pending' ? $this->overlaps($user, $row) : [],
             'wait' => $row->waitReason(),
             'suppressed' => $this->delivery->suppressed($workspaceId, [$row->address]) !== [],
             'state' => $row->run->state,
@@ -113,6 +114,23 @@ final readonly class RunProgressQuery
             'exit' => SequenceReportQuery::exit($row),
             'next' => $this->next($row, $steps, $members, $version->definition->timezone),
         ];
+    }
+
+    /** @return list<array{id: string, sequence_id: string, name: string}> the earlier open runs that hold this person or address, one per sequence */
+    private function overlaps(User $user, Enrollment $row): array
+    {
+        if ($row->recipient_id === null && $row->address === null) {
+            return [];
+        }
+        $runs = Enrollment::query()->visibleTo($user)->whereNull('ended_at')->where('sequence_enrollments.id', '<', $row->id)
+            ->where(static fn (Builder $query): Builder => $query
+                ->when($row->recipient_id, static fn (Builder $query, string $id): Builder => $query->orWhere('recipient_id', $id))
+                ->when($row->address, static fn (Builder $query, string $address): Builder => $query->orWhere('address', $address)))
+            ->orderBy('id')->pluck('id', 'sequence_id');
+        $names = Sequence::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $row->workspace_id)
+            ->whereKey($runs->keys()->all())->orderBy('name')->pluck('name', 'id');
+
+        return array_values($names->map(static fn (string $name, string $id): array => ['id' => (string) $runs[$id], 'sequence_id' => $id, 'name' => $name])->all());
     }
 
     /**
@@ -214,7 +232,7 @@ final readonly class RunProgressQuery
 
         return [
             'id' => $message->id, 'revision' => $message->revision, 'step' => $message->step_id, ...Arr::only($delivery, ['state', 'sender', 'recipient', 'error']),
-            'subject' => $text->subject, 'body' => $text->body,
+            'subject' => $text->subject, 'body' => $text->bodyForMember(),
             'sendsAt' => $email?->scheduled_for?->greaterThan($window) ? $email->scheduled_for : $window,
             'canApprove' => $live && $message->state === SequenceMessage::REVIEW && $row->awaits($message->step_id, SequenceMessage::APPROVAL),
             'canSettle' => $live && $delivery['state'] === SequenceMessage::UNCERTAIN && $row->automationHold() === AutomationHold::UNCERTAIN,

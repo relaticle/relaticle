@@ -492,10 +492,15 @@ final readonly class EnrollmentPreviewQuery
             $steps = $definition->steps;
             $issues[] = $error->errors()['unattended'][0] ?? __('sequences::enroll.invalid');
         }
-        [$rendered, $baselines, $missing] = $target && $owner instanceof User
+        [$rendered, $baselines] = $target && $owner instanceof User
             ? $this->personalized($user, new VariableContext($target, $recipient, $address, $owner, $definition->timezone, $dates), $steps)
-            : [[], [], []];
-        $issues = [...$issues, ...$missing];
+            : [[], []];
+        $choice = match (true) {
+            $people && ! $recipient => ['recipient.', __('sequences::enroll.person')],
+            $options && blank($input->address) => ['recipient.email', __('sequences::enroll.choose_address')],
+            default => null,
+        };
+        $issues = array_values(array_unique([...$issues, ...$this->missing($steps, $rendered, $choice)]));
 
         return new EnrollmentPreview(
             $source instanceof Model ? $labels[$source->getKey()] : __('sequences::enroll.unavailable'),
@@ -508,23 +513,41 @@ final readonly class EnrollmentPreviewQuery
 
     /**
      * @param  list<Step>  $steps
-     * @return array{array<string, PreparedStep>, array<string, array{value: mixed, text: ?string}>, list<string>}
+     * @return array{array<string, PreparedStep>, array<string, array{value: mixed, text: ?string}>}
      */
     public function personalized(User $user, VariableContext $context, array $steps): array
     {
-        $rendered = $baselines = $missing = [];
+        $rendered = $baselines = [];
         $values = $this->values->values($user, $context, $steps);
-        foreach ($steps as $index => $step) {
+        foreach ($steps as $step) {
             if ($step->subject === '' && $step->body === '') {
                 continue;
             }
             $rendered[$step->id] = PreparedStep::render($step, $values[$step->id] ?? []);
             $baselines += $rendered[$step->id]->values;
-            foreach ($rendered[$step->id]->reasonTexts() as $reason) {
-                $missing[] = __('sequences::variables.step_reason', ['position' => $index + 1, 'reason' => $reason]);
+        }
+
+        return [$rendered, $baselines];
+    }
+
+    /**
+     * @param  list<Step>  $steps
+     * @param  array<string, PreparedStep>  $rendered
+     * @param  array{string, string}|null  $choice  the variables an open choice leaves empty, and the text that asks for it
+     * @return list<string>
+     */
+    private function missing(array $steps, array $rendered, ?array $choice): array
+    {
+        $missing = [];
+        foreach ($steps as $index => $step) {
+            $texts = isset($rendered[$step->id]) ? $rendered[$step->id]->reasonTexts() : [];
+            foreach ($texts as $key => $reason) {
+                $missing[] = $choice && str_starts_with($rendered[$step->id]->reasons[$key]['path'], $choice[0])
+                    ? $choice[1]
+                    : __('sequences::variables.step_reason', ['position' => $index + 1, 'reason' => $reason]);
             }
         }
 
-        return [$rendered, $baselines, array_values(array_unique($missing))];
+        return $missing;
     }
 }

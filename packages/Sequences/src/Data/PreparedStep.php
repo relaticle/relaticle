@@ -87,6 +87,12 @@ final readonly class PreparedStep
             reviewedBy: $stored['reviewed_by'] ?? null, reviewedAt: $stored['reviewed_at'] ?? null, hasFooter: ($stored['footer'] ?? false) === true);
     }
 
+    // The unsubscribe link acts for the recipient, so a member who reads the message gets its text without the address.
+    public function bodyForMember(): string
+    {
+        return (string) preg_replace('/(<p data-sequence-unsubscribe><a) href="[^"]*"/', '$1', $this->body);
+    }
+
     public function held(): bool
     {
         return $this->changes !== [] || $this->reasons !== [];

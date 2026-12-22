@@ -18,7 +18,9 @@ use Livewire\Attributes\Url;
 use Livewire\WithPagination;
 use Relaticle\Sequences\Actions\RevokeApproval;
 use Relaticle\Sequences\Actions\SaveSequence;
+use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\MailboxConsent;
+use Relaticle\Sequences\Models\Proposal;
 use Relaticle\Sequences\Models\Sequence;
 
 final class Sequences extends Page
@@ -146,10 +148,12 @@ final class Sequences extends Page
         $revoke->execute($this->user(), MailboxConsent::query()->findOrFail($consentId));
     }
 
-    private function editorUrl(Sequence $sequence): string
+    private function editorUrl(Sequence $sequence, ?string $tab = null, ?string $status = null): string
     {
         return EditSequence::getUrl(array_filter([
             'sequenceId' => $sequence->getKey(),
+            'tab' => $tab,
+            'status' => $status,
             'search' => $this->search,
             'author' => $this->author,
             'sort' => $this->sort === 'name' ? 'name' : null,
@@ -185,8 +189,15 @@ final class Sequences extends Page
             $sequences = $query->paginate($sequences->perPage(), total: $sequences->total());
         }
 
+        $listed = array_column($sequences->items(), 'id');
+        $open = Enrollment::query()->visibleTo($this->user())->whereNull('ended_at')->whereIn('sequence_id', $listed)->groupBy('sequence_id');
+
         return [
             'sequences' => $sequences,
+            'runs' => (clone $open)->selectRaw('sequence_id, count(*) as runs')->pluck('runs', 'sequence_id'),
+            'undecided' => (clone $open)->needingDecision()->selectRaw('sequence_id, count(*) as runs')->pluck('runs', 'sequence_id'),
+            'proposals' => Proposal::query()->visibleTo($this->user())->where('state', Proposal::OPEN)->whereIn('sequence_id', $listed)
+                ->groupBy('sequence_id')->selectRaw('sequence_id, count(*) as proposals')->pluck('proposals', 'sequence_id'),
             'editorUrl' => $this->editorUrl(...),
             'authors' => User::query()->memberOf($this->user()->currentWorkspace)
                 ->orderBy('name')->get(['id', 'name', 'profile_photo_path'])->keyBy('id'),

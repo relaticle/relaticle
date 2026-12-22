@@ -388,7 +388,7 @@ it('shows on the card the wording, wait and recipient an assistant enrollment wr
     expect($proposal)->toHaveKey('pending_action_id');
     livewire(ProposalCard::class)->call('setActive', $proposal['pending_action_id'])
         ->assertSee('Call about the quote')
-        ->assertSee(__('sequences::editor.wait').' 5 '.__('sequences::editor.calendar'))
+        ->assertSee(Step::describeWait(5, 'calendar'))
         ->assertSee('Dana Whitfield');
 
     $save = ($this->propose)('SaveSequence', ['name' => 'Expansion follow-up', 'revision' => 0, 'steps' => [

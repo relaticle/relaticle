@@ -191,8 +191,8 @@
         <table data-sequences-table class="w-full table-fixed divide-y divide-gray-200 text-start text-sm dark:divide-white/10">
             <thead class="bg-gray-50 text-xs text-gray-500 dark:bg-white/5 dark:text-gray-400">
                 <tr>
-                    @foreach (['name', 'created_by', 'created_at', 'status'] as $field)
-                        <th @class(['px-4 py-2 text-start font-medium lg:px-6', 'hidden sm:table-cell' => $field === 'created_at', 'w-24' => $field === 'status'])>
+                    @foreach (['name', 'runs', 'created_by', 'created_at', 'status'] as $field)
+                        <th @class(['px-4 py-2 text-start font-medium lg:px-6', 'hidden lg:table-cell' => in_array($field, ['created_by', 'created_at'], true), 'w-28 lg:w-32' => $field === 'status', 'w-24 sm:w-auto' => $field === 'runs', 'sm:w-1/3' => $field === 'name'])>
                             {{ __('sequences::sequences.'.$field) }}
                         </th>
                     @endforeach
@@ -201,13 +201,14 @@
             <tbody class="divide-y divide-gray-100 dark:divide-white/5">
                 @foreach ($sequences as $sequence)
                     @php($creator = $authors->get($sequence->author_id))
-                    <tr wire:key="row-{{ $sequence->id }}" class="hover:bg-gray-50 dark:hover:bg-white/5">
+                    <tr wire:key="row-{{ $sequence->id }}" class="group hover:bg-gray-50 dark:hover:bg-white/5">
                         <td class="px-4 lg:px-6">
                             <div class="flex items-center gap-1 py-2">
                                 @include('sequences::components.library-link')
                             </div>
                         </td>
-                        <td class="px-4 lg:px-6">
+                        <td class="px-4 lg:px-6">@include('sequences::components.library-runs')</td>
+                        <td class="hidden px-4 lg:table-cell lg:px-6">
                             <span class="flex items-center gap-2">
                                 @if ($creator)
                                     <img class="size-5 rounded-full" src="{{ $creator->profile_photo_url }}" alt="" />
@@ -215,19 +216,19 @@
                                 <span class="truncate">{{ $creator?->name ?? __('sequences::sequences.former_member') }}</span>
                             </span>
                         </td>
-                        <td class="hidden px-4 sm:table-cell lg:px-6">{{ $sequence->created_at->timezone(auth()->user()->effectiveTimezone())->isoFormat('ll') }}</td>
-                        <td class="px-2">@include('sequences::components.status')</td>
+                        <td class="hidden px-4 lg:table-cell lg:px-6">{{ $sequence->created_at->timezone(auth()->user()->effectiveTimezone())->isoFormat('ll') }}</td>
+                        <td class="px-4 lg:px-6">@include('sequences::components.status')</td>
                     </tr>
                 @endforeach
             </tbody>
         </table>
     @else
-        <div class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,var(--container-3xs)),1fr))] gap-3 bg-gray-50/60 p-4 lg:px-6 dark:bg-transparent">
+        <div class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,var(--container-3xs)),1fr))] gap-3 p-4 lg:px-6">
             @foreach ($sequences as $sequence)
                 <div data-sequence-card wire:key="card-{{ $sequence->id }}"
                     class="group relative flex min-w-0 flex-col gap-2.5 rounded-xl border border-gray-200 bg-white p-2.5 text-sm font-medium hover:border-gray-300 hover:shadow-sm dark:border-white/10 dark:bg-gray-900 dark:hover:border-white/25">
                     @php($steps = $sequence->draft->steps)
-                    <div class="flex h-24.5 w-full items-center justify-center rounded-lg border border-gray-200/70 bg-gray-50 dark:border-white/10 dark:bg-white/5">
+                    <div class="flex h-16 w-full items-center justify-center rounded-lg border border-gray-200/70 bg-gray-50 dark:border-white/10 dark:bg-white/5">
                         @foreach (array_slice($steps, 0, 5) ?: [null] as $step)
                             @unless ($loop->first)<span class="h-px w-3 bg-gray-300 dark:bg-white/20"></span>@endunless
                             <span class="grid size-7 place-items-center rounded-lg bg-primary-50 text-primary-700 ring-1 ring-primary-200 ring-inset dark:bg-primary-500/15 dark:text-primary-300 dark:ring-primary-400/20"
@@ -241,6 +242,7 @@
                         @include('sequences::components.library-link')
                         @include('sequences::components.status')
                     </div>
+                    @include('sequences::components.library-runs')
                 </div>
             @endforeach
         </div>

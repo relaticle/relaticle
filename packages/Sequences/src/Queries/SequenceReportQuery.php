@@ -109,7 +109,7 @@ final readonly class SequenceReportQuery
             'opened' => isset($filters['status']) ? $statuses[$filters['status']] : array_sum($statuses),
             'proposals' => Proposal::query()->visibleTo($user)->where('sequence_id', $sequence->id)->where('state', Proposal::OPEN)->count(),
             'statuses' => array_map(static fn (string $key): array => [
-                'key' => $key, 'label' => __("sequences::report.status.$key"), 'runs' => $statuses[$key], 'criteria' => $criteria('status', $key),
+                'key' => $key, 'label' => Enrollment::stateLabel(self::STATUSES[$key][0]), 'runs' => $statuses[$key], 'criteria' => $criteria('status', $key),
             ], array_keys(self::STATUSES)),
             'events' => array_map(static fn (string $key): array => [
                 'key' => $key, 'label' => __("sequences::report.event.$key"),

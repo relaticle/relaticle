@@ -155,7 +155,7 @@ it('refreshes a name but protects a quote', function (): void {
     $page = visitAs($this->user, "$this->url?enrollment=$enrollment->id", 1440, 900)
         ->assertSeeIn('[data-held-step]', 'Held for review')
         ->assertSeeIn('[data-row-state]', 'Held for review')->assertSeeIn('[data-run-state]', 'Held for review')
-        ->assertSeeIn('[data-total=review]', '1')->assertSeeIn('[data-total=review]', __('sequences::report.status.review'))
+        ->assertSeeIn('[data-total=review]', '1')->assertSeeIn('[data-total=review]', __('sequences::progress.pending'))
         ->assertSeeIn('[data-total=failed]', '0')->assertSeeIn('[data-timeline] ol', 'Held for review: an approved value changed')
         ->click('[data-status-filter]')->click('[data-status-panel] [data-status=failed]')->assertMissing('[data-row-state]')
         ->click('[data-status-filter]')->click('[data-status-panel] [data-status=review]')->assertSeeIn('[data-row-state]', 'Held for review')

@@ -93,6 +93,15 @@ it('keeps the draft of a waiting message in its review, whoever tries to send, c
         ->and(DB::table('sequence_messages')->sole()->draft_id)->toBeNull();
 });
 
+it('shows a member the message without the unsubscribe address of its recipient', function (): void {
+    $enrollment = ($this->ready)('draft');
+    ($this->due)();
+    $body = Enrollment::query()->findOrFail($enrollment->id)->prepared[$this->email]['body'];
+
+    expect(preg_match('/unsubscribe><a href="([^"]+)"/', $body, $link))->toBe(1);
+    ($this->recipients)($enrollment)->assertSeeHtml('data-approve-message')->assertSee('Unsubscribe from these emails')->assertDontSeeHtml($link[1]);
+});
+
 it('approves only for the sender and only the revision that was shown', function (): void {
     $enrollment = ($this->ready)('draft');
     ($this->due)();
@@ -210,8 +219,8 @@ it('names the state of the message on the record panel, with a link to the run',
     ($this->due)();
 
     livewire(StepControls::class, ['enrollmentId' => $enrollment->id])
-        ->assertSee('Send the offer · '.__("sequences::progress.$state"))
-        ->assertDontSee('Send the offer · '.__('sequences::progress.waiting'))
+        ->assertSeeInOrder([__("sequences::progress.$state"), 'Send the offer'])
+        ->assertDontSee(__('sequences::progress.waiting'))
         ->assertSeeHtml(EditSequence::getUrl(['sequenceId' => $this->sequence->id, 'enrollment' => $enrollment->id]));
 })->with([['draft', 'approval_needed'], ['automatic', 'queued']]);
 
@@ -245,7 +254,7 @@ it('sends the text that is current after a refusal and a changed value', functio
     ($this->due)();
     $current = Enrollment::query()->findOrFail($enrollment->id)->prepared[$this->email]['body'];
     if ($mode === 'draft') {
-        expect(($this->message)($enrollment)['body'])->toBe($current);
+        expect(($this->message)($enrollment)['body'])->toContain('Your quote is $120.00.')->toBe(preg_replace('/ href="[^"]*unsubscribe[^"]*"/', '', $current));
         ($this->approve)($enrollment)->assertHasNoErrors();
     }
     ($this->work)(($this->claim)());

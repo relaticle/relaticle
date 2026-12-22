@@ -75,7 +75,7 @@ it('opens a total as the runs behind it and restores the filter and the run afte
         ->click('[data-total=paused]')->assertQueryStringHas('status', 'paused')
         ->assertSeeIn('[data-insights-runs]', trans_choice('sequences::report.opened', 3, ['opened' => 1, 'count' => 3]))
         ->assertVisible("[data-target='{$this->away->id}']")->assertMissing("[data-target='{$this->done->id}']")
-        ->assertSeeIn('[data-active-filter=paused]', __('sequences::report.status.paused'))->assertSeeIn('[data-timeline]', 'Ava Away')
+        ->assertSeeIn('[data-active-filter=paused]', __('sequences::progress.paused'))->assertSeeIn('[data-timeline]', 'Ava Away')
         ->click('[data-clear-filter]')->assertQueryStringMissing('status')->assertVisible("[data-target='{$this->done->id}']")
         ->click('[data-insights-toggle]')->assertSeeIn('[data-total=calls_not_reached]', $both)->assertSeeIn('[data-total=calls_reached]', '0')
         ->click('[data-total=calls_not_reached]')->assertQueryStringHas('outcome', 'calls_not_reached')

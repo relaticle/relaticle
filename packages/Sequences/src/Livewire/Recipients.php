@@ -244,24 +244,28 @@ final class Recipients extends Component
         $user = $this->user();
         $report = $this->report($reports, $user);
         $filters = array_filter($report['filters']);
-        $query = $reports->runs($user, $filters, $this->sequenceId);
+        $query = $reports->runs($user, $filters, $this->sequenceId)
+            ->when($this->status === Enrollment::DECISION, static fn (Builder $query): Builder => $query->needingDecision());
         if (filled($this->search)) {
             $pattern = '%'.LikePattern::escape(trim($this->search)).'%';
             $query->where(static fn (Builder $query): Builder => $query->where('protected_values->target', 'ilike', $pattern)
                 ->orWhere('protected_values->recipient', 'ilike', $pattern)->orWhere('address', 'ilike', $pattern));
         }
-        $rows = (clone $query)->with('run', 'recipient.media')->orderByDesc('id')->limit($this->limit + 1)->get();
+        $rows = (clone $query)->with('run.steps', 'recipient.media')->urgentFirst()->limit($this->limit + 1)->get();
         $more = $rows->count() > $this->limit;
         $rows = $rows->take($this->limit);
         $preferred = $this->preferred ?? $this->selected;
         if ($more && $preferred && $rows->doesntContain($preferred)) {
-            $selected = $query->with('run', 'recipient.media')->find($preferred);
+            $selected = $query->with('run.steps', 'recipient.media')->find($preferred);
             if ($selected) {
                 $rows->prepend($selected);
             }
         }
         $rows->filter(static fn (Enrollment $row): bool => $row->run->state === 'failed')->loadMissing('run.events');
         $proposals = $filters === [] ? $this->proposed() : new Collection;
+        $more = $more || $proposals->count() > $this->limit;
+        $proposals = $proposals->take($this->limit);
+        $undecided = $reports->runs($user, Arr::except($filters, 'status'), $this->sequenceId)->needingDecision()->count();
         $this->proposal = ($proposals->find($this->proposal) ?? ($rows->isEmpty() ? $proposals->first() : null))?->id;
         $active = $this->proposal ? null : ($rows->find($preferred) ?? $rows->first());
         $this->selected = $active?->id;
@@ -269,6 +273,8 @@ final class Recipients extends Component
 
         return view('sequences::livewire.recipients', [
             'rows' => $rows, 'more' => $more, 'active' => $active, 'report' => $report,
+            'opened' => $this->status === Enrollment::DECISION ? $undecided : $report['opened'],
+            'undecided' => $undecided + ($this->outcome === '' && $this->owner === '' ? $report['proposals'] : 0),
             'count' => $filters === [] ? $report['runs'] : $reports->runs($user, [], $this->sequenceId)->count(),
             'proposals' => $proposals, 'entry' => resolve(EntryQuery::class),
             'canEnroll' => $user->can('create', Task::class),
@@ -287,12 +293,13 @@ final class Recipients extends Component
     private function report(SequenceReportQuery $reports, User $user): array
     {
         $sequence = Sequence::query()->findOrFail($this->sequenceId);
+        $filters = fn (): array => [...$this->only('outcome', 'owner'), 'status' => $this->status === Enrollment::DECISION ? '' : $this->status];
         try {
-            return $reports->forUser($user, $sequence, $this->only('status', 'outcome', 'owner'));
+            return $reports->forUser($user, $sequence, $filters());
         } catch (ValidationException $e) {
             $this->reset(...array_keys($e->errors()));
 
-            return $reports->forUser($user, $sequence, $this->only('status', 'outcome', 'owner'));
+            return $reports->forUser($user, $sequence, $filters());
         }
     }
 
@@ -325,7 +332,7 @@ final class Recipients extends Component
                     ->where(CrmEntity::from((string) array_search($model, CrmEntity::morphMap(), true))->titleColumn(), 'ilike', $pattern));
         }
 
-        return $query->with('target', 'recipient.media')->orderByDesc('id')->limit(50)->get();
+        return $query->with('target', 'recipient.media')->orderByDesc('id')->limit($this->limit + 1)->get();
     }
 
     /** @return Builder<Proposal> */

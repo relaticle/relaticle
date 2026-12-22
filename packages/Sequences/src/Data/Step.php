@@ -88,6 +88,11 @@ final class Step extends Data
         };
     }
 
+    public static function describeWait(int $gap, string $unit): string
+    {
+        return __('sequences::editor.wait').' '.$gap.' '.trans_choice("sequences::editor.$unit", $gap);
+    }
+
     public function canExpire(): bool
     {
         return $this->mode === 'reminder' && $this->policy === 'expire';

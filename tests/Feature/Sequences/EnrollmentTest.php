@@ -222,6 +222,28 @@ it('holds separate opportunities sharing an address until their owner decides on
         ->and($pending->run->events()->count())->toBe(2)->and(Task::count())->toBe(0);
 });
 
+it('names and links each sequence that held the person before an overlap run, and none that came later', function (): void {
+    [$alex, $kim] = People::factory()->count(2)->for($this->workspace)->create();
+    $versions = array_map(function (string $name): string {
+        $sequence = resolve(SaveSequence::class)->execute($this->user, null, ['name' => $name, 'steps' => [['id' => (string) Str::ulid(), 'kind' => 'call', 'title' => 'Call']]], 0);
+        $version = resolve(PublishSequence::class)->execute($this->user, $sequence, 1);
+        resolve(SetSequenceEnabled::class)->execute($this->user, $sequence, 2, true);
+
+        return $version->id;
+    }, ['Renewal calls', 'Later calls']);
+    foreach ([[$kim, $this->version->id], [$alex, $this->version->id], [$alex, $versions[0]], [$alex, $versions[1]]] as [$person, $versionId]) {
+        livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: [$person->id => 'people'], versionId: $versionId)->call('start')->assertHasNoErrors();
+        $this->travel(1)->minutes();
+    }
+    $held = Enrollment::where('sequence_id', $this->sequence->id)->where('target_id', $alex->id)->sole();
+    $unrelated = Enrollment::where('target_id', $kim->id)->sole();
+
+    $overlap = Enrollment::whereRelation('run', 'version_id', $versions[0])->sole();
+
+    livewire(Recipients::class, ['sequenceId' => $overlap->sequence_id])->assertSee('Start anyway')
+        ->assertSee('Trial follow-up')->assertSeeHtml($held->id)->assertDontSee('Later calls')->assertDontSeeHtml($unrelated->id);
+});
+
 it('plans the steps of an overlap run from the day its owner approves it', function (): void {
     [$alex, $lee] = People::factory()->count(2)->for($this->workspace)->create(['custom_attributes' => ['emails' => ['pilot@example.test']]]);
     livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: [$alex->id => 'people'])

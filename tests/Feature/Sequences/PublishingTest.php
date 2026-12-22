@@ -83,6 +83,16 @@ it('publishes email, call, email without sending', function (): void {
     Queue::assertNothingPushed();
 });
 
+it('keeps the instructions, assignee and overdue policy of an automatic email within reach', function (): void {
+    $step = (string) Str::ulid();
+    $sequence = resolve(SaveSequence::class)->execute($this->user, null, ['name' => 'Offers', 'steps' => [
+        ['id' => $step, 'kind' => 'email', 'title' => 'Send the offer', 'mode' => 'automatic', 'subject' => 'Your offer', 'body' => '<p>Hello</p>'],
+    ]], 0);
+
+    livewire(SequenceEditor::class, ['sequenceId' => $sequence->id])
+        ->assertSeeHtml(["steps.$step.notes", "steps.$step.assignee_id", "steps.$step.policy"]);
+});
+
 it('retains text through a stale publish, a second conflict and an explicit retry', function (): void {
     $first = livewire(SequenceEditor::class, $this->params)->call('addStep', 'task', 0)->call('saveDraft');
     $id = $first->get('order')[0];

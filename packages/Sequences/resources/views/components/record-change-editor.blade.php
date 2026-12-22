@@ -11,13 +11,14 @@
     $zone = $this->settings->timezone;
     $local = static fn (mixed $value): string => is_string($value) ? (string) rescue(static fn (): string => Date::parse($value)->setTimezone($zone)->format('Y-m-d\TH:i'), '', false) : '';
     $control = 'h-8 min-w-0 flex-1 basis-40 rounded-md border border-gray-200 bg-white px-2 text-sm dark:border-white/10 dark:bg-gray-900';
+    $select = 'sequence-select h-8 border border-gray-200 text-sm font-normal dark:border-white/10';
 @endphp
 
-<div data-record-changes="{{ $id }}" class="border-b border-gray-100 py-3 text-sm dark:border-white/10">
+<div data-record-changes="{{ $id }}" class="py-3 text-sm">
     <label class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500 dark:text-gray-400">
         {{ __('sequences::record.entity') }}
         <select data-change-entity aria-label="{{ __('sequences::record.entity') }}" x-bind:disabled="preview" wire:change="setEntity('{{ $id }}', $event.target.value)"
-            class="h-8 rounded-md border border-gray-200 bg-white py-0 ps-2 pe-7 text-sm text-gray-950 dark:border-white/10 dark:bg-gray-900 dark:text-white">
+            class="{{ $select }}">
             @foreach (Step::ENTITIES as $entity)
                 <option value="{{ $entity }}" @selected(($step['entity'] ?? null) === $entity)>{{ __('sequences::record.entity_'.$entity) }}</option>
             @endforeach
@@ -31,7 +32,7 @@
                 @switch($input['input'])
                     @case('select')
                     @case('boolean')
-                        <select data-change-value aria-label="{{ $input['label'] }}" x-bind:disabled="preview" class="{{ $control }} py-0"
+                        <select data-change-value aria-label="{{ $input['label'] }}" x-bind:disabled="preview" class="{{ $select }} min-w-0 flex-1 basis-40"
                             wire:change="setChange('{{ $id }}', '{{ $key }}', $event.target.value)">
                             <option value="">{{ __('sequences::record.clear_value') }}</option>
                             @foreach ($input['options'] as $optionId => $name)
@@ -67,7 +68,7 @@
                 @if ($key !== 'name' && in_array($value, [null, '', []], true) && $input['input'] !== 'gone')
                     <x-filament::badge size="sm" color="warning" data-change-clears>{{ __('sequences::record.clears') }}</x-filament::badge>
                 @endif
-                <button type="button" data-remove-change class="fi-filter-ghost fi-set px-1!" x-show="!preview" aria-label="{{ __('sequences::record.remove_field', ['field' => $input['label']]) }}"
+                <button type="button" data-remove-change class="sequence-tool" x-show="!preview" aria-label="{{ __('sequences::record.remove_field', ['field' => $input['label']]) }}"
                     wire:click="removeChange('{{ $id }}', '{{ $key }}')">
                     <x-filament::icon icon="lucide-x" />
                 </button>
@@ -75,7 +76,7 @@
         @endforeach
     </ul>
     @if ($remaining = array_diff_key($inputs, $chosen))
-        <select data-add-change aria-label="{{ __('sequences::record.add_field') }}" x-show="!preview" class="mt-2 h-8 rounded-md border border-dashed border-gray-300 bg-transparent py-0 ps-2 pe-7 text-sm dark:border-white/20"
+        <select data-add-change aria-label="{{ __('sequences::record.add_field') }}" x-show="!preview" class="{{ $select }} mt-2 border-dashed"
             wire:change="setChange('{{ $id }}', $event.target.value, null); $event.target.value = ''">
             <option value="">{{ __('sequences::record.add_field') }}</option>
             @foreach ($remaining as $key => $input)

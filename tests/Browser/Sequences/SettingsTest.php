@@ -90,10 +90,11 @@ it('says a sequence of reminders only creates tasks', function (): void {
 
 it('lets an owner review the terms, activate, allow their mailbox and revoke by keyboard', function (): void {
     $account = ($this->mailbox)($this->owner);
+    $this->unattended[0]['body'] = 'Hello, the offer is attached. Thanks, {{sender.first_name}}';
     $sequence = ($this->publish)($this->unattended);
 
     $page = visitAs($this->owner, ($this->url)($sequence), 1440, 900)
-        ->assertVisible('[data-authority=inactive]')
+        ->assertVisible('[data-authority=inactive]')->assertVisible('[data-terms] .sequence-variable')->assertDontSeeIn('[data-terms]', '{{')
         ->assertSeeIn('[data-terms]', 'Your renewal offer')->assertSeeIn('[data-terms]', 'Hello, the offer is attached.')
         ->assertSeeIn('[data-terms]', 'Sends without a person')->assertSeeIn('[data-terms]', 'olivia-owner@acme.test')
         ->assertSeeIn('[data-authority]', 'Not activated')
@@ -154,6 +155,8 @@ it('keeps every control in reach of the keyboard and clear of the header on a ph
 
     visitAs($this->owner, ($this->url)($sequence), 390, 844)
         ->assertVisible('[data-activate]')->assertVisible("[data-consent='$account->id']")
+        ->assertSeeIn('[data-settings-nav]', 'Needs attention')->click('[data-settings-nav] button:last-child')->assertFocused('#authority-heading')
+        ->assertScript('document.activeElement.getBoundingClientRect().top >= document.querySelector("[x-ref=header]").getBoundingClientRect().bottom')
         ->assertScript($covered, 0)->assertScript('document.documentElement.scrollWidth', 390)
         ->keys('[data-activate]', 'Enter')->assertVisible('[data-revoke-plan]')
         ->keys("[data-consent='$account->id']", 'Enter')->assertVisible('[data-revoke-consent]')

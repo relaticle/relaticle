@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 return [
-    'action' => 'Anteprima sequenza',
     'heading' => 'Iscrivi alla sequenza',
     'sequence' => 'Sequenza',
     'none' => 'Pubblica una sequenza per visualizzare l’anteprima con i record.',
@@ -21,6 +20,13 @@ return [
     'search_owner' => 'Cerca membri',
     'no_members' => 'Nessun membro corrispondente',
     'address' => 'Nessun indirizzo',
+    'choose_address' => 'Scegli un indirizzo',
+    'missing_recipient' => 'Nessun destinatario scelto.',
+    'missing_address' => 'Nessun indirizzo email scelto.',
+    'no_email' => 'Questa persona non ha un indirizzo email.',
+    'held_without_address' => 'Senza indirizzo, i passaggi email vengono trattenuti.',
+    'use' => 'Usa :name',
+    'discard' => 'Chiudere e scartare le modifiche a questa anteprima?',
     'address_changed' => 'Scegli di nuovo un indirizzo.',
     'invalid' => 'Controlla titolo, istruzioni e attesa. Puoi modificare solo il testo e le tempistiche.',
     'records' => 'Record',

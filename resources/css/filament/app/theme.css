@@ -1799,7 +1799,7 @@ html.fi-record-stacked .fi-record-layout {
     }
 
     .fi-tabs-item {
-        @apply relative my-1.5 gap-x-1.5 rounded-md border-0 bg-transparent px-2.5 py-1 text-gray-950 hover:bg-gray-100/80 dark:bg-transparent dark:text-white dark:hover:bg-white/5;
+        @apply relative my-1.5 gap-x-1.5 rounded-md border-0 bg-transparent px-2.5 py-1 text-gray-950 hover:bg-gray-100/80 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-primary-600 dark:bg-transparent dark:text-white dark:hover:bg-white/5 dark:focus-visible:outline-primary-400;
 
         & .fi-tabs-item-label {
             @apply text-sm font-medium text-gray-600 dark:text-gray-400;

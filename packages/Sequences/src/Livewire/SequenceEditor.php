@@ -65,6 +65,9 @@ final class SequenceEditor extends Component
     #[Locked]
     public bool $changed = false;
 
+    #[Locked]
+    public bool $unpublished = false;
+
     /** @var list<string> */
     #[Locked]
     public array $order = [];
@@ -351,6 +354,7 @@ final class SequenceEditor extends Component
     {
         $user = $this->user();
         $sequence = $this->sequence();
+        $this->unpublished = $sequence->hasUnpublishedChanges();
 
         return view('sequences::livewire.sequence-editor', [
             'sequence' => $sequence,

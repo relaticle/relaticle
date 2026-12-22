@@ -65,22 +65,24 @@ it('restores confirmed choices after a failed recipient, target or sequence chan
         ->select('[data-recipient]', $alice->id)->assertSee('Start 1')->assertSeeIn('dialog[open] aside', 'Alice')
         ->type('[data-plan] textarea', 'Keep this note');
     $page->script('window.confirm = () => true');
+    $offline = <<<'JS'
+        window.fetch = ((original) => (input, init) => {
+            if (!init?.body?.includes('"calls"')) return original(input, init);
+            window.fetch = original;
+            return Promise.reject(new TypeError('Offline'));
+        })(window.fetch);
+        JS;
     $restored = [];
     foreach (['recipient' => $bob->id, 'follow' => 'company:'.$companies[1]->id, 'choose-version' => $other->id] as $field => $value) {
-        $page->script(<<<'JS'
-            window.fetch = ((original) => (input, init) => {
-                if (!init?.body?.includes('"calls"')) return original(input, init);
-                window.fetch = original;
-                return Promise.reject(new TypeError('Offline'));
-            })(window.fetch);
-            JS);
+        $page->script($offline);
         $page->select("[data-$field]", $value)->assertSeeIn('dialog[open]', 'Check your connection and try again.')
             ->click('dialog[open] [role="alert"] button')->assertMissing('dialog[open] [role="alert"]')
             ->assertSeeIn('dialog[open] aside', 'Alice')->assertValue('[data-plan] textarea', 'Keep this note');
         $restored[$field] = $page->script("document.querySelector('[data-$field]').selectedOptions[0].textContent.trim()");
     }
     expect($restored)->toBe(['recipient' => 'Alice', 'follow' => 'Company · Northwind', 'choose-version' => 'Trial follow-up · v1']);
-    $page->assertNoJavaScriptErrors();
+    $page->script($offline);
+    $page->click("[data-row='$note->id']")->assertSeeIn('dialog[open]', 'Check your connection and try again.')->assertNoJavaScriptErrors();
 });
 
 it('hides invalid forecasts on blur and restores the edited wait when corrected', function (): void {
@@ -97,7 +99,7 @@ it('hides invalid forecasts on blur and restores the edited wait when corrected'
         ->click('[data-enroll-record]')->assertVisible('[data-plan] time >> nth=0');
     $time = 'document.querySelector("[data-plan] time").dateTime';
     $original = $page->script($time);
-    $page->type('#wait-'.$this->step, '4')->click('[data-words] >> nth=1')->assertScript("$time !== '$original'");
+    $page->click('[data-start-timing]')->type('#wait-'.$this->step, '4')->click('[data-words] >> nth=1')->assertScript("$time !== '$original'");
     $edited = $page->script($time);
     $page->clear('[data-words] >> nth=1')->click('[data-plan] h3')->assertSee('Review 1')->assertValue('#wait-'.$this->step, '4');
     expect($page->script('document.querySelectorAll("[data-plan] time").length'))->toBe(0);
@@ -135,16 +137,18 @@ it('keeps unsaved wording, date and address per person on keyboard and pointer s
     $lee = People::factory()->for($this->workspace)->create(['name' => 'Lee Park']);
     visitAs($this->user, "$this->path/people", 1440, 900)
         ->click('thead th.fi-ta-selection-cell .fi-ta-page-checkbox')->click('[data-enroll-bulk]')->assertSee('Start 2')
+        ->assertScript('(window.confirm = () => window.leaves ?? false)()', false)
         ->click("[data-row='$alex->id']")->assertSeeIn('[data-plan]', 'Alex Kim')
         ->click('[data-owner]')->keys('dialog input[x-ref="ownerSearch"]', 'Escape')
         ->assertScript('document.activeElement.hasAttribute("data-owner") && !!document.querySelector("dialog[open]")')
         ->click("[data-address='$alex->id']")->assertVisible('[data-option="kim@northwind.test"]')->keys("[data-address='$alex->id']", 'Escape')
         ->assertScript('document.activeElement.hasAttribute("data-address") && !!document.querySelector("dialog[open]")')
         ->click("[data-address='$alex->id']")->click('[data-option="kim@northwind.test"]')
-        ->type('[data-words]', 'Alex only')->type('[data-wait]', '3')->type('[data-plan] textarea', 'Ask about timing')
+        ->type('[data-words]', 'Alex only')->click('[data-start-timing]')->type('[data-wait]', '3')->type('[data-plan] textarea', 'Ask about timing')
         ->keys("[data-row='$lee->id']", 'Enter')->assertSeeIn('[data-plan]', 'Lee Park')
         ->assertValue('[data-words]', 'Check in')->assertValue('[data-wait]', '0')->type('[data-words]', 'Lee only')
         ->click("[data-row='$alex->id']")->assertSeeIn('[data-plan]', 'Alex Kim')
+        ->type('[data-wait]', '')->assertVisible('[data-wait]')->type('[data-wait]', '3')
         ->assertValue('[data-words]', 'Alex only')->assertValue('[data-wait]', '3')->assertValue('[data-plan] textarea', 'Ask about timing')
         ->assertSeeIn("[data-address='$alex->id']", 'kim@northwind.test')
         ->click("[data-address='$alex->id']")->assertVisible('[data-option="kim@northwind.test"]')->keys("[data-address='$alex->id']", 'Escape')
@@ -152,6 +156,7 @@ it('keeps unsaved wording, date and address per person on keyboard and pointer s
         ->click("[data-remove='$alex->id']")
         ->assertSee('Start 1')->assertValue('[data-words]', 'Lee only')
         ->assertScript('document.activeElement.dataset.row', $lee->id)->keys("[data-row='$lee->id']", 'Escape')
+        ->assertVisible('dialog[open]')->assertScript('window.leaves = true')->keys("[data-row='$lee->id']", 'Escape')
         ->assertMissing('dialog[open]')->assertScript('document.activeElement.hasAttribute("data-enroll-bulk")')->assertNoJavaScriptErrors();
     expect($this->sequence->refresh()->draft->steps[0]->title)->toBe('Check in');
 });
@@ -160,11 +165,11 @@ it('previews the publication on a phone without touching the editor draft', func
     $company = Company::factory()->for($this->workspace)->create(['name' => str_repeat('Northwind ', 20)]);
     $person = People::factory()->for($this->workspace)->for($company)->create();
     visitAs($this->user, "$this->path/sequences/{$this->sequence->id}", 390, 844)
-        ->click('[data-enroll-version]')->type('[data-add-record]', 'Northwind')->click("[data-result='$company->id']")
+        ->click('[data-enroll-version]')->assertVisible('[data-choose-version]')->type('[data-add-record]', 'Northwind')->click("[data-result='$company->id']")
         ->click("[data-row='$company->id']")->assertVisible('[data-plan]')->assertValue('[data-words]', 'Check in')
         ->select('[data-recipient]', $person->id)->assertSee('Start 1')->type('[data-words]', 'Changed')
         ->click('[data-back-records]')->click("[data-row='$company->id']")->assertValue('[data-words]', 'Changed')
-        ->assertScript('document.documentElement.scrollWidth', 390)->assertScript('document.querySelector("dialog[open]").scrollWidth <= 390')
+        ->assertScript('(window.confirm = () => true)()')->assertScript('document.documentElement.scrollWidth', 390)->assertScript('document.querySelector("dialog[open]").scrollWidth <= 390')
         ->click('[data-close-enrollment]')->assertScript('document.activeElement.hasAttribute("data-enroll-version")')
         ->assertNoJavaScriptErrors();
 });

@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 return [
-    'action' => 'Preview sequence',
     'heading' => 'Enroll in sequence',
     'sequence' => 'Sequence',
     'none' => 'Publish a sequence to preview it with records.',
@@ -21,6 +20,13 @@ return [
     'search_owner' => 'Search members',
     'no_members' => 'No matching members',
     'address' => 'No address',
+    'choose_address' => 'Choose an address',
+    'missing_recipient' => 'No recipient chosen.',
+    'missing_address' => 'No email address chosen.',
+    'no_email' => 'This person has no email address.',
+    'held_without_address' => 'Without an address, email steps are held.',
+    'use' => 'Use :name',
+    'discard' => 'Close and discard your changes to this preview?',
     'address_changed' => 'Choose an address again.',
     'invalid' => 'Check the title, instructions and wait. You can only change wording and timing.',
     'records' => 'Records',

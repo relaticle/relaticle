@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 return [
-    'action' => 'Aperçu de la séquence',
     'heading' => 'Inscrire à une séquence',
     'sequence' => 'Séquence',
     'none' => 'Publiez une séquence pour la prévisualiser avec des fiches.',
@@ -21,6 +20,13 @@ return [
     'search_owner' => 'Rechercher un membre',
     'no_members' => 'Aucun membre correspondant',
     'address' => 'Aucune adresse',
+    'choose_address' => 'Choisir une adresse',
+    'missing_recipient' => 'Aucun destinataire choisi.',
+    'missing_address' => 'Aucune adresse e-mail choisie.',
+    'no_email' => 'Cette personne n’a pas d’adresse e-mail.',
+    'held_without_address' => 'Sans adresse, les étapes d’e-mail sont retenues.',
+    'use' => 'Utiliser :name',
+    'discard' => 'Fermer et abandonner vos modifications de cet aperçu ?',
     'address_changed' => 'Choisissez à nouveau une adresse.',
     'invalid' => 'Vérifiez le titre, les consignes et le délai. Vous pouvez seulement modifier le texte et le calendrier.',
     'records' => 'Fiches',

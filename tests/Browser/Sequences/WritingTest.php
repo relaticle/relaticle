@@ -53,9 +53,9 @@ it('shows the wording and inserts it only on the click, in every text field of a
     $subject = "#subject-$this->email";
 
     $page = visitAs($this->user, $this->url, 1440, 900)->assertVisible("$body .sequence-field")
-        ->assertVisible(($this->open)($this->email, 'subject'))->assertVisible(($this->open)($this->email, 'notes'))
-        ->assertVisible(($this->open)($this->note, 'body'))->assertMissing($popover)
-        ->click("$body .sequence-field")->keys("$body .sequence-field", 'Control+End')
+        ->assertMissing(($this->open)($this->email, 'subject'))->hover("$noteBody .sequence-field")->assertVisible(($this->open)($this->note, 'body'))
+        ->click("$body .sequence-field")->assertVisible(($this->open)($this->email, 'subject'))->assertVisible(($this->open)($this->email, 'notes'))
+        ->assertMissing($popover)->keys("$body .sequence-field", 'Control+End')
         ->click(($this->open)($this->email, 'body'))
         ->assertVisible($popover)->assertFocused("$popover [data-wording-instruction]")->assertVisible("$popover [data-writing-bar] [data-cancel-wording]")
         ->assertMissing("$popover [data-insert-wording]")
@@ -150,7 +150,7 @@ it('forgets a request that is still being written when the popover closes or ano
     $waiting = fn (): array => Queue::pushed(GenerateSequenceWording::class)->map(static fn (GenerateSequenceWording $job): bool => $job->request->awaited())->all();
 
     $page = visitAs($this->user, $this->url, 1440, 900)->assertVisible("#notes-$this->task")
-        ->click(($this->open)($this->task, 'notes'))->assertFocused("$notes [data-wording-instruction]")
+        ->click("#notes-$this->task")->click(($this->open)($this->task, 'notes'))->assertFocused("$notes [data-wording-instruction]")
         ->typeSlowly("$notes [data-wording-instruction]", 'Softer', 5)->keys("$notes [data-wording-instruction]", 'Enter')
         ->assertVisible("$notes [data-wording-pending]");
     $settle = function (array $expected) use ($page, $waiting): array {
@@ -177,7 +177,7 @@ it('forgets a request when checking on it fails', function (): void {
     $notes = ($this->popover)($this->task, 'notes');
 
     visitAs($this->user, $this->url, 1440, 900)->assertVisible("#notes-$this->task")
-        ->click(($this->open)($this->task, 'notes'))->assertFocused("$notes [data-wording-instruction]")
+        ->click("#notes-$this->task")->click(($this->open)($this->task, 'notes'))->assertFocused("$notes [data-wording-instruction]")
         ->typeSlowly("$notes [data-wording-instruction]", 'Softer', 5)->keys("$notes [data-wording-instruction]", 'Enter')
         ->assertVisible("$notes [data-wording-failed]")->wait(0.5);
 
@@ -190,7 +190,7 @@ it('says to try again shortly when a member asks too often, and calls nothing', 
     $popover = ($this->popover)($this->task, 'notes');
 
     visitAs($this->user, $this->url, 1440, 900)->assertVisible("#notes-$this->task")
-        ->click(($this->open)($this->task, 'notes'))->assertFocused("$popover [data-wording-instruction]")
+        ->click("#notes-$this->task")->click(($this->open)($this->task, 'notes'))->assertFocused("$popover [data-wording-instruction]")
         ->typeSlowly("$popover [data-wording-instruction]", 'Softer', 5)->keys("$popover [data-wording-instruction]", 'Enter')
         ->assertVisible("$popover [data-wording-pending]")
         ->click("$popover [data-cancel-wording]")->assertMissing($popover)
@@ -210,7 +210,7 @@ it('explains that no credits are left and calls nothing', function (): void {
     $popover = ($this->popover)($this->email, 'body');
 
     visitAs($this->user, $this->url, 1440, 900)->assertVisible("#body-$this->email .sequence-field")
-        ->click(($this->open)($this->email, 'body'))
+        ->click("#body-$this->email .sequence-field")->click(($this->open)($this->email, 'body'))
         ->assertVisible("$popover [data-wording-no-credits]")->assertFocused("$popover [data-cancel-wording]")
         ->assertMissing("$popover [data-wording-instruction]")->assertMissing("$popover [data-ask-wording]")
         ->keys("$popover [data-cancel-wording]", 'Escape')->assertMissing($popover);

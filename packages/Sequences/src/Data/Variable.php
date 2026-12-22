@@ -56,6 +56,16 @@ final readonly class Variable
         return array_map(static fn (array $match): array => ['path' => $match[1], 'fallback' => trim($match[2] ?? '')], $matches);
     }
 
+    /** @param  callable(string): string  $name */
+    public static function chips(string $html, callable $name): string
+    {
+        return (string) preg_replace_callback('/<[^>]*>(*SKIP)(*FAIL)|'.substr(self::TOKEN, 1), static function (array $match) use ($name): string {
+            $fallback = trim($match[2] ?? '');
+
+            return '<span class="chat-chip sequence-variable">'.e($name($match[1])).($fallback === '' ? '' : ' | '.$fallback).'</span>';
+        }, $html);
+    }
+
     /** @return list<string> */
     public static function paths(Step $step): array
     {

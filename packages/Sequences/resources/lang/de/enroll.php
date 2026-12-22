@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 return [
-    'action' => 'Sequenzvorschau',
     'heading' => 'In Sequenz aufnehmen',
     'sequence' => 'Sequenz',
     'none' => 'Veröffentliche eine Sequenz, um sie mit Datensätzen anzusehen.',
@@ -21,6 +20,13 @@ return [
     'search_owner' => 'Mitglieder suchen',
     'no_members' => 'Keine passenden Mitglieder',
     'address' => 'Keine Adresse',
+    'choose_address' => 'Adresse auswählen',
+    'missing_recipient' => 'Kein Empfänger ausgewählt.',
+    'missing_address' => 'Keine E-Mail-Adresse ausgewählt.',
+    'no_email' => 'Diese Person hat keine E-Mail-Adresse.',
+    'held_without_address' => 'Ohne Adresse werden E-Mail-Schritte angehalten.',
+    'use' => ':name verwenden',
+    'discard' => 'Schließen und deine Änderungen an dieser Vorschau verwerfen?',
     'address_changed' => 'Wähle erneut eine Adresse.',
     'invalid' => 'Prüfe Titel, Anweisungen und Wartezeit. Du kannst nur Text und Zeitplan ändern.',
     'records' => 'Datensätze',

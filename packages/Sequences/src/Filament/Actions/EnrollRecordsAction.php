@@ -24,7 +24,7 @@ final class EnrollRecordsAction extends Action
     {
         parent::setUp();
 
-        $this->label(__('sequences::enroll.action'))
+        $this->label(__('sequences::enroll.heading'))
             ->icon('lucide-send-horizontal')->color('gray')
             ->authorize('create', Task::class)
             ->extraAttributes(['data-enroll-record' => true])
@@ -34,7 +34,7 @@ final class EnrollRecordsAction extends Action
     public static function forSelection(): BulkAction
     {
         return BulkAction::make('previewSequence')
-            ->label(__('sequences::enroll.action'))->icon('lucide-send-horizontal')
+            ->label(__('sequences::enroll.heading'))->icon('lucide-send-horizontal')
             ->authorize('create', Task::class)
             ->extraAttributes(['data-enroll-bulk' => true])
             ->action(function (Collection $records, Component $livewire): void {

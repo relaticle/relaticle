@@ -22,6 +22,7 @@ use Relaticle\Sequences\Data\SequenceOperation;
 use Relaticle\Sequences\Filament\Pages\EditSequence;
 use Relaticle\Sequences\Models\Sequence;
 use Relaticle\Sequences\Models\SequenceVersion;
+use Relaticle\Sequences\Queries\AuthorityQuery;
 use Relaticle\Sequences\Queries\EnrollmentPreviewQuery;
 use Relaticle\Sequences\Queries\RecordChangesQuery;
 
@@ -241,6 +242,7 @@ final class EnrollRecords extends Component
         $included = count(array_unique(array_filter(array_column($this->results, 'enrollmentId'))));
         $finished = $remaining->isEmpty() && $included > 0;
         [$members, $owners] = resolve(EnrollmentPreviewQuery::class)->members($user);
+        $ready = $remaining->reject(static fn (EnrollmentPreview $row): bool => $row->reasons || $row->duplicate)->count();
 
         return view('sequences::livewire.enroll-records', [
             'version' => $version,
@@ -250,11 +252,13 @@ final class EnrollRecords extends Component
             'matches' => resolve(EnrollmentPreviewQuery::class)->search($user, $this->search, array_keys($this->sources)),
             'previews' => $previews,
             'writes' => $version ? $this->writes($version) : [],
+            'sendsMail' => $version && AuthorityQuery::sendsMail($version->definition),
             'completed' => $completed,
             'included' => $included,
             'finished' => $finished,
             'active' => $remaining->get($this->selected),
-            'canStart' => $finished || $remaining->contains(static fn (EnrollmentPreview $row): bool => ! $row->reasons && ! $row->duplicate),
+            'ready' => $ready,
+            'waiting' => $remaining->count() - $ready,
             'counts' => $remaining->countBy(static fn (EnrollmentPreview $preview): string => $preview->disposition()),
         ]);
     }

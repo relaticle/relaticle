@@ -1,8 +1,13 @@
 @use('App\Enums\CrmEntity')
 @use('Relaticle\Sequences\Filament\Pages\Sequences')
 
+@php($verdicts = [
+    'start' => ['lucide-circle-check', 'text-success-700 dark:text-success-400'],
+    'review' => ['lucide-circle-alert', 'text-warning-700 dark:text-warning-400'],
+    'skip' => ['lucide-skip-forward', 'text-gray-600 dark:text-gray-300'],
+])
 <div x-data="{
-    detail: false, changed: false, trigger: null, failed: false, edits: 0, retryStart: false,
+    detail: false, changed: false, edited: false, trigger: null, failed: false, edits: 0, retryStart: false,
     init() {
         this.$wire.$interceptMessage(({ message, onSuccess, onFailure, onError }) => {
             const id = this.$wire.selected;
@@ -20,7 +25,7 @@
                 this.retryStart = false;
                 if (actions.includes('remove')) onMorphed(() => this.back());
                 if (actions.includes('chooseVersion')) {
-                    this.changed = false;
+                    this.changed = this.edited = false;
                     return;
                 }
                 if (!sent || edits === this.edits) return;
@@ -54,9 +59,12 @@
         });
     },
     async show(id) {
-        await this.$wire.select(id);
+        if (! await this.$wire.select(id).then(() => true, () => false)) return;
         this.detail = true;
         this.$nextTick(() => this.$refs.back?.focus());
+    },
+    close() {
+        if (!this.edited || confirm(@js(__('sequences::enroll.discard')))) this.$refs.dialog.close();
     },
     switchVersion(select) {
         if (this.changed && !confirm(@js(__('sequences::enroll.change')))) {
@@ -66,7 +74,7 @@
         this.$wire.chooseVersion(select.value);
     },
 }" x-on:click.window.capture="trigger = $event.target.closest('[data-enroll-record], [data-enroll-bulk], [data-enroll-version]') ?? trigger"
-    x-on:show-enrollment.window="detail = false; changed = false; $nextTick(() => $refs.dialog.showModal())"
+    x-on:show-enrollment.window="detail = changed = edited = false; $nextTick(() => $refs.dialog.showModal())"
     x-on:sequence-enrolled.window="
         const { sequenceId, enrollment, url, partial } = $event.detail;
         if (!partial) $refs.dialog.close();
@@ -74,14 +82,14 @@
         else if (!partial) Livewire.navigate(url);
     ">
     <dialog x-ref="dialog" wire:ignore.self aria-labelledby="enrollment-heading" x-on:close="trigger?.focus()"
-        closedby="none" x-on:cancel.prevent x-on:keydown.escape.stop.prevent="$el.close()"
+        closedby="none" x-on:cancel.prevent x-on:keydown.escape.stop.prevent="close()"
         class="m-auto h-dvh max-h-dvh w-full max-w-5xl overflow-hidden bg-(--surface-elevated-bg) p-0 text-sm text-gray-950 shadow-(--shadow-dialog) ring-1 ring-(--border-default) backdrop:bg-gray-950/35 open:flex open:flex-col md:h-[85dvh] md:rounded-xl md:has-[.empty-library]:h-auto md:has-[.empty-library]:max-w-md dark:text-white dark:backdrop:bg-gray-950/60">
         @if ($opened)
             <header class="flex h-12 shrink-0 items-center gap-2 border-b border-gray-200 px-4 dark:border-white/10">
                 <x-filament::icon icon="lucide-send-horizontal" class="size-4 text-gray-500 dark:text-gray-400" />
                 <h2 id="enrollment-heading" class="me-auto font-medium">{{ __('sequences::enroll.heading') }}</h2>
                 <x-filament::loading-indicator wire:loading class="size-4" />
-                <button type="button" class="fi-filter-ghost fi-set px-1!" data-close-enrollment x-on:click="$refs.dialog.close()" aria-label="{{ __('sequences::enroll.close') }}">
+                <button type="button" class="sequence-tool -me-1.5" data-close-enrollment x-on:click="close()" aria-label="{{ __('sequences::enroll.close') }}" title="{{ __('sequences::enroll.close') }}">
                     <x-filament::icon icon="lucide-x" />
                 </button>
             </header>
@@ -92,7 +100,7 @@
                     <span x-text="retryStart ? @js(__('sequences::progress.retry')) : @js(__('sequences::editor.preview'))"></span>
                 </x-filament::button>
             </div>
-            @error('request')<p role="alert" class="px-4 py-2 text-warning-600 dark:text-warning-400">{{ $message }}</p>@enderror
+            @error('request')<p role="alert" class="px-4 py-2 text-warning-700 dark:text-warning-400">{{ $message }}</p>@enderror
 
             @if ($sequences->isEmpty())
                 <div class="empty-library grid flex-1 place-content-center justify-items-center gap-3 p-6 text-center">
@@ -100,9 +108,9 @@
                     <x-filament::button tag="a" color="gray" :href="Sequences::getUrl()">{{ __('sequences::sequences.title') }}</x-filament::button>
                 </div>
             @else
-                <div class="flex min-h-0 flex-1" x-bind:inert="retryStart" wire:loading.attr="inert" wire:target="start">
-                    <div class="flex min-w-0 flex-1 flex-col" x-bind:class="!detail && 'max-md:hidden'">
-                        <button type="button" data-back-records x-ref="back" x-on:click="back()" class="fi-filter-ghost fi-set mx-2 mt-2 self-start md:hidden!">
+                <div class="flex min-h-0 flex-1 max-md:flex-col" x-bind:inert="retryStart" wire:loading.attr="inert" wire:target="start">
+                    <div class="flex min-h-0 min-w-0 flex-1 flex-col" x-bind:class="!detail && 'max-md:flex-none'">
+                        <button type="button" data-back-records x-ref="back" x-on:click="back()" x-bind:class="!detail && 'max-md:hidden!'" class="fi-filter-ghost fi-set mx-2 mt-2 self-start md:hidden!">
                             <x-filament::icon icon="lucide-arrow-left" /> {{ __('sequences::enroll.records') }}
                         </button>
                         <div class="grid gap-3 border-b border-gray-200 px-4 py-3 sm:grid-cols-2 dark:border-white/10">
@@ -127,7 +135,7 @@
                                 </x-filament::input.wrapper>
                             </label>
                             @if ($active)
-                                <div class="min-w-0" wire:key="owner-{{ $selected }}">
+                                <div class="min-w-0" wire:key="owner-{{ $selected }}" x-bind:class="!detail && 'max-md:hidden'">
                                     <div id="enrollment-owner" class="mb-1 text-xs text-gray-500 dark:text-gray-400">{{ __('sequences::editor.owner') }}</div>
                                     <x-filament::dropdown placement="bottom-start" width="xs" shift size :offset="6">
                                         <x-slot name="trigger">
@@ -170,6 +178,7 @@
                             @endif
                         </div>
 
+                        <div class="contents" x-bind:class="!detail && 'max-md:hidden'">
                         @if ($active)
                             @include('sequences::components.enrollment-plan')
                         @elseif ($finished)
@@ -185,12 +194,13 @@
                                 <p class="max-w-xs">{{ __($previews === [] ? 'sequences::enroll.preview' : 'sequences::enroll.empty') }}</p>
                             </div>
                         @endif
+                        </div>
                     </div>
-                    <aside x-ref="records" x-bind:class="detail && 'max-md:hidden'" class="flex w-full flex-col gap-1 overflow-y-auto border-s border-gray-200 bg-gray-50/60 p-2 md:w-80 dark:border-white/10 dark:bg-white/3">
+                    <aside x-ref="records" x-bind:class="detail && 'max-md:hidden'" class="flex w-full flex-col gap-1 overflow-y-auto border-gray-200 max-md:min-h-0 max-md:flex-1 md:border-s bg-gray-50/60 p-2 md:w-80 dark:border-white/10 dark:bg-white/3">
                         <x-filament::input.wrapper prefix-icon="lucide-plus" class="mb-1 shrink-0">
                             <x-filament::input type="search" data-add-record wire:model.live.debounce.250ms="search" autofocus maxlength="255"
                                 :placeholder="__('sequences::enroll.add')" :aria-label="__('sequences::enroll.add')"
-                                class="[&::-webkit-search-cancel-button]:appearance-none" />
+                                class="placeholder:text-gray-500! dark:placeholder:text-gray-400! [&::-webkit-search-cancel-button]:appearance-none" />
                         </x-filament::input.wrapper>
                         @foreach ($matches as $type => $records)
                             @foreach ($records as $id => $name)
@@ -212,7 +222,7 @@
                                 </div>
                                 @continue
                             @endif
-                            <div wire:key="record-{{ $id }}" @class(['relative flex shrink-0 items-center gap-1 rounded-lg px-2 py-1.5 hover:bg-gray-100 dark:hover:bg-white/5', 'bg-white shadow-xs ring-1 ring-gray-200 dark:bg-gray-800 dark:ring-white/10' => $selected === $id])>
+                            <div wire:key="record-{{ $id }}" @class(['relative flex shrink-0 flex-wrap items-center gap-x-1 rounded-lg px-2 py-1.5 hover:bg-gray-100 dark:hover:bg-white/5', 'bg-white shadow-xs ring-1 ring-gray-200 dark:bg-gray-800 dark:ring-white/10' => $selected === $id])>
                                 @if ($row->recipient?->getFilamentAvatarUrl())
                                     <x-filament::avatar :src="$row->recipient->getFilamentAvatarUrl()" alt="" size="sm" />
                                 @else
@@ -227,7 +237,7 @@
                                         <x-filament::dropdown wire:key="addresses-{{ $id }}" placement="bottom-start" width="3xs" shift size :offset="4">
                                             <x-slot name="trigger">
                                                 <button type="button" data-address="{{ $id }}" class="relative flex max-w-full items-center gap-1 rounded text-xs text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/10">
-                                                    <span class="truncate">{{ $row->address ?? __('sequences::enroll.address') }}</span>
+                                                    <span class="truncate">{{ $row->address ?? __('sequences::enroll.choose_address') }}</span>
                                                     <x-filament::icon icon="lucide-chevron-down" class="size-3 shrink-0" />
                                                 </button>
                                             </x-slot>
@@ -243,13 +253,28 @@
                                             </div>
                                         </x-filament::dropdown>
                                     @else
-                                        <span class="block truncate text-xs text-gray-500 dark:text-gray-400">{{ $row->recipient && $row->recipient->id !== $id ? $row->people[$row->recipient->id] : CrmEntity::from($sources[$id])->label() }}</span>
+                                        <span class="block truncate text-xs text-gray-500 dark:text-gray-400">{{ match (true) {
+                                            $row->recipient && $row->recipient->id !== $id => $row->people[$row->recipient->id],
+                                            $row->people && ! $row->recipient && ! $row->reasons => __('sequences::enroll.optional'),
+                                            default => CrmEntity::from($sources[$id])->label(),
+                                        } }}</span>
                                     @endif
                                 </div>
-                                <span class="text-xs text-gray-600 dark:text-gray-300" title="{{ implode(' ', [...$row->reasons, ...$row->notices]) }}">{{ __('sequences::enroll.'.$row->disposition()) }}</span>
-                                <button type="button" class="fi-filter-ghost fi-set relative shrink-0 px-1!" data-remove="{{ $id }}" wire:click="remove('{{ $id }}')" aria-label="{{ __('sequences::enroll.remove', ['name' => $row->name]) }}">
+                                @php($verdict = $row->disposition())
+                                <span @class(['flex shrink-0 items-center gap-1 self-start pt-0.5 text-xs font-medium', $verdicts[$verdict][1]])>
+                                    <x-filament::icon :icon="$verdicts[$verdict][0]" class="size-3.5" />{{ __('sequences::enroll.'.$verdict) }}
+                                </span>
+                                <button type="button" class="sequence-tool relative self-start -mt-0.5" data-remove="{{ $id }}" wire:click="remove('{{ $id }}')" aria-label="{{ __('sequences::enroll.remove', ['name' => $row->name]) }}">
                                     <x-filament::icon icon="lucide-x" />
                                 </button>
+                                @if ($note = $row->reasons[0] ?? $row->notices[0] ?? match (true) {
+                                    $row->duplicate => __('sequences::progress.existing'),
+                                    $row->overlap => __('sequences::progress.overlap'),
+                                    $sendsMail && $row->address === null => __('sequences::enroll.held_without_address'),
+                                    default => null,
+                                })
+                                    <p data-row-note class="line-clamp-2 w-full ps-8 text-xs text-warning-700 dark:text-warning-400" title="{{ implode(' ', [...$row->reasons, ...$row->notices]) ?: $note }}">{{ $note }}</p>
+                                @endif
                             </div>
                         @endforeach
                         <p class="hidden p-3 text-center text-xs text-gray-500 nth-2:block dark:text-gray-400">{{ filled($search) ? __('sequences::enroll.no_results') : __('sequences::enroll.empty') }}</p>
@@ -261,13 +286,17 @@
                             <span>{{ __('sequences::progress.recipients') }} {{ $included }}</span>
                         @endif
                         @unless ($finished)
-                            @foreach (['start' => 'lucide-circle-check', 'review' => 'lucide-circle-alert', 'skip' => 'lucide-skip-forward'] as $key => $icon)
-                                <span class="flex items-center gap-1" wire:key="total-{{ $key }}"><x-filament::icon :icon="$icon" class="size-4" />{{ __('sequences::enroll.'.$key) }} {{ $counts[$key] ?? 0 }}</span>
+                            @foreach ($verdicts as $key => [$icon, $tone])
+                                <span @class(['flex items-center gap-1', ($counts[$key] ?? 0) ? $tone : 'text-gray-500 dark:text-gray-400']) wire:key="total-{{ $key }}"><x-filament::icon :icon="$icon" class="size-3.5" />{{ __('sequences::enroll.'.$key) }} {{ $counts[$key] ?? 0 }}</span>
                             @endforeach
                         @endunless
                     </div>
-                    <x-filament::button data-start size="sm" wire:click="start" wire:loading.attr="disabled" x-show="!failed" :disabled="! $canStart">
-                        {{ __('sequences::progress.'.($finished ? 'recipients' : 'submit')) }}
+                    <x-filament::button data-start size="sm" wire:click="start" wire:loading.attr="disabled" x-show="!failed" :disabled="! $finished && ! $ready">
+                        {{ match (true) {
+                            $finished => __('sequences::progress.recipients'),
+                            $ready && $waiting => __('sequences::progress.submit_some', ['count' => $ready, 'total' => $ready + $waiting]),
+                            default => __('sequences::progress.submit'),
+                        } }}
                     </x-filament::button>
                 </footer>
             @endif

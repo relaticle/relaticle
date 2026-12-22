@@ -74,6 +74,16 @@ describe('saved draft', function (): void {
             ->assertNoJavaScriptErrors();
     });
 
+    it('keeps the first wait in place while it is emptied and after its step moves', function (): void {
+        $gap = '#gap-'.$this->first;
+        visitAs($this->user, $this->url, 1440, 900)
+            ->click('[data-start-timing]')->type($gap, '3')->click('[data-save-draft]')->assertSee('Draft saved')
+            ->refresh()->assertValue($gap, '3')->assertMissing('[data-start-timing]')
+            ->type($gap, '')->assertVisible($gap)->assertMissing('[data-start-timing]')->type($gap, '5')->assertValue($gap, '5')
+            ->keys('#title-'.$this->first, 'Alt+ArrowDown')->assertVisible('[data-undo]')
+            ->type($gap, '0')->click('#title-'.$this->second)->assertVisible($gap)->assertNoJavaScriptErrors();
+    });
+
     it('keeps the newly selected step and its caret while moving another', function (): void {
         $notes = '#notes-'.$this->second;
         $page = visitAs($this->user, $this->url, 1440, 900)

@@ -180,7 +180,7 @@ it('holds a missing value with a reason and never substitutes an address or a se
         ->call('recipient', $this->opportunity->id, $this->person->id);
     $preview = $dialog->viewData('previews')[$this->opportunity->id];
     expect($preview->disposition())->toBe('review')
-        ->and(implode(' ', $preview->reasons))->toContain('Close Date', 'Email address');
+        ->and(implode(' ', $preview->reasons))->toContain('Close Date', 'Choose an address');
     $dialog->assertSee('Review 1')->set("rows.{$this->opportunity->id}.address", 'lee@northwind.test');
     $this->opportunity->update(['custom_attributes' => ['close_date' => '2027-02-01']]);
     $dialog->call('select', $this->opportunity->id)->assertSee('Start 1')->call('start')->assertHasNoErrors();
@@ -190,6 +190,20 @@ it('holds a missing value with a reason and never substitutes an address or a se
     $prepared = Enrollment::sole()->prepared[$this->first];
     expect($prepared['subject'])->toBe('For lee@northwind.test')
         ->and($prepared['body'])->toBe('<p>Olivia Owner will send Feb 1, 2027 to lee@northwind.test.</p>');
+});
+
+it('asks for the open choice instead of blaming the record for an empty recipient', function (): void {
+    ($this->publish)([['id' => $this->first, 'kind' => 'email', 'title' => 'Say hello', 'subject' => 'Hi', 'body' => '<p>Hi {{recipient.name}}</p>']]);
+    $alone = Opportunity::factory()->for($this->workspace)->create(['name' => 'Contoso expansion', 'contact_id' => null]);
+    $dialog = livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: [
+        $this->opportunity->id => 'opportunity', $alone->id => 'opportunity', $this->person->id => 'people',
+    ])->assertSee('Enroll 1 of 3');
+    $previews = $dialog->viewData('previews');
+    expect($previews[$this->opportunity->id]->reasons)->toBe(['Choose a person'])
+        ->and($previews[$alone->id]->reasons)->toHaveCount(1)->each->toContain('Full name', 'is empty');
+
+    $dialog->call('recipient', $this->opportunity->id, $this->person->id)->assertSee('Enroll 2 of 3')
+        ->call('remove', $alone->id)->assertDontSee('Enroll 2 of');
 });
 
 it('previews a mixed selection with each record’s own values', function (): void {

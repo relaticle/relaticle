@@ -11,8 +11,8 @@
     $published = $sequence->publishedVersion?->definition->trigger?->toArray();
 @endphp
 
-<h2 id="entry-heading" class="mt-6 mb-1 text-base font-semibold">{{ __('sequences::trigger.heading') }}</h2>
-<p class="mb-4 text-xs text-gray-500 dark:text-gray-400">{{ __('sequences::trigger.hint') }}</p>
+<h2 id="entry-heading" class="text-base font-semibold outline-none" tabindex="-1">{{ __('sequences::trigger.heading') }}</h2>
+<p class="mt-1 mb-3 text-xs text-gray-500 dark:text-gray-400">{{ __('sequences::trigger.hint') }}</p>
 <section data-entry="{{ $state }}" aria-labelledby="entry-heading" x-data="{ confirming: false }"
     class="divide-y divide-gray-100 rounded-xl border border-gray-200 text-gray-600 dark:divide-white/10 dark:border-white/10 dark:text-gray-300">
     <x-sequences::settings-row wire:key="entry-state-{{ $state }}-{{ $entry['version_id'] }}-{{ $entry['at'] }}">
@@ -30,16 +30,18 @@
                 default => __('sequences::trigger.state_'.$state.'_by', ['name' => $entry['by'], 'time' => $when]),
             } }}</p>
             @if ($on && ! $entry['accepting'])
-                <p data-entry-waiting class="mt-1 flex items-start gap-1 text-xs font-medium text-warning-600 dark:text-warning-400">
+                <p data-entry-waiting class="mt-1 flex items-start gap-1 text-xs font-medium text-warning-700 dark:text-warning-400">
                     <x-filament::icon icon="lucide-triangle-alert" class="mt-0.5 size-3.5 shrink-0" />{{ __('sequences::trigger.waiting') }}
                 </p>
             @endif
             @error('trigger')<p role="alert" data-entry-error class="mt-1 text-xs font-medium text-danger-600 dark:text-danger-400">{{ $message }}</p>@enderror
         </div>
-        @if ($state !== 'none' && $entry['canSwitch'])
+        @if ($state === 'none' && $rule === null)
+            <x-filament::button size="sm" color="gray" icon="lucide-plus" data-entry-add wire:click="addTrigger" wire:loading.attr="disabled">{{ __('sequences::trigger.add') }}</x-filament::button>
+        @elseif ($state !== 'none' && $entry['canSwitch'])
             <div class="flex flex-wrap items-center gap-2">
                 @if (! $on || $state === 'blocked')
-                    <x-filament::button size="sm" icon="lucide-eye" data-entry-on wire:click="switchTrigger('{{ $entry['version_id'] }}', '{{ Trigger::REVIEW }}')" wire:loading.attr="disabled">
+                    <x-filament::button size="sm" color="gray" icon="lucide-eye" data-entry-on wire:click="switchTrigger('{{ $entry['version_id'] }}', '{{ Trigger::REVIEW }}')" wire:loading.attr="disabled">
                         {{ __('sequences::trigger.turn_on') }}
                     </x-filament::button>
                 @endif
@@ -74,12 +76,12 @@
             </div>
         @endif
     </x-sequences::settings-row>
-    @if ($rule === null)
+    @if ($rule === null && $state !== 'none')
         <x-sequences::settings-row>
-            <span class="text-xs">{{ $published ? __('sequences::trigger.unpublished') : '' }}</span>
+            <span class="min-w-0 flex-1 basis-56 text-xs">{{ $published ? __('sequences::trigger.unpublished') : '' }}</span>
             <x-filament::button size="sm" color="gray" icon="lucide-plus" data-entry-add wire:click="addTrigger" wire:loading.attr="disabled">{{ __('sequences::trigger.add') }}</x-filament::button>
         </x-sequences::settings-row>
-    @else
+    @elseif ($rule !== null)
         <x-sequences::settings-row data-entry-rule role="group" aria-label="{{ __('sequences::trigger.rule') }}" wire:key="entry-rule-{{ md5(json_encode($rule)) }}">
             <span class="flex items-center gap-2 text-gray-950 dark:text-white"><x-filament::icon icon="lucide-log-in" class="size-4 shrink-0 text-gray-500 dark:text-gray-400" />{{ __('sequences::trigger.when') }}</span>
             <div class="flex max-w-full flex-1 flex-wrap items-center justify-end gap-2">
@@ -115,7 +117,7 @@
                         </x-filament::input.select>
                     </x-filament::input.wrapper>
                 @elseif ($rule['event'] === Trigger::CHANGED)
-                    <span data-entry-no-fields class="text-xs font-medium text-warning-600 dark:text-warning-400">{{ __('sequences::trigger.no_fields') }}</span>
+                    <span data-entry-no-fields class="text-xs font-medium text-warning-700 dark:text-warning-400">{{ __('sequences::trigger.no_fields') }}</span>
                 @endif
             </div>
         </x-sequences::settings-row>

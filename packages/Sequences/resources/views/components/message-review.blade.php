@@ -1,6 +1,6 @@
 @php
     $state = $mail['state'];
-    $time = $mail['sendsAt']->setTimezone($zone)->translatedFormat('D j M Y, H:i').' · '.$zone;
+    $time = $mail['sendsAt']->setTimezone($zone)->translatedFormat('D j M Y, H:i').' · '.str_replace('_', ' ', $zone);
     $alert = in_array($state, ['failed', 'uncertain'], true);
 @endphp
 
@@ -10,10 +10,12 @@
         <h3 id="message-{{ $mail['id'] }}" class="me-auto flex items-center gap-2 font-medium">
             <x-filament::icon icon="lucide-mail" class="size-4 shrink-0 text-gray-500 dark:text-gray-400" />{{ __('sequences::delivery.heading') }}
         </h3>
+        @if ($state !== 'review')
         <span data-message-state class="flex items-center gap-1 rounded-md bg-gray-100 px-2 py-0.5 text-xs font-medium dark:bg-white/10">
-            <x-filament::icon :icon="match ($state) { 'review' => 'lucide-eye', 'queued' => 'lucide-clock-3', 'sending' => 'lucide-send', 'cancelled' => 'lucide-circle-x', default => 'lucide-circle-alert' }" class="size-3.5 shrink-0" />
+            <x-filament::icon :icon="match ($state) { 'queued' => 'lucide-clock-3', 'sending' => 'lucide-send', 'cancelled' => 'lucide-circle-x', default => 'lucide-circle-alert' }" class="size-3.5 shrink-0" />
             {{ __('sequences::delivery.state_'.$state) }}
         </span>
+        @endif
     </div>
     <dl class="mt-2 divide-y divide-gray-100 dark:divide-white/10">
         <div class="chat-field">
@@ -37,7 +39,7 @@
     </dl>
     <div data-message-body class="sequence-text mt-2 rounded-lg border border-gray-200 p-3 wrap-anywhere dark:border-white/10">{!! $mail['body'] !!}</div>
     @if ($mail['error'])
-        <p data-message-error class="mt-2 flex items-start gap-2 text-warning-600 wrap-anywhere dark:text-warning-400">
+        <p data-message-error class="mt-2 flex items-start gap-2 text-warning-700 wrap-anywhere dark:text-warning-400">
             <x-filament::icon icon="lucide-circle-alert" class="mt-0.5 size-4 shrink-0" />
             <span><span class="font-medium">{{ __('sequences::delivery.error') }}:</span> {{ $mail['error'] }}</span>
         </p>
@@ -72,7 +74,7 @@
                 <form hidden x-bind:hidden="!marking" class="flex flex-wrap items-end gap-2"
                     wire:submit="settle('{{ $enrollment->id }}', '{{ $mail['id'] }}', 'sent', $refs.sentAt.value)">
                     <label class="text-xs">
-                        <span class="mb-1 block font-medium">{{ __('sequences::delivery.sent_at') }} · {{ $zone }}</span>
+                        <span class="mb-1 block font-medium">{{ __('sequences::delivery.sent_at') }} · {{ str_replace('_', ' ', $zone) }}</span>
                         <input type="datetime-local" x-ref="sentAt" data-sent-at required max="{{ now()->setTimezone($zone)->format('Y-m-d\TH:i') }}"
                             value="{{ now()->setTimezone($zone)->format('Y-m-d\TH:i') }}" class="h-8 rounded-lg border border-gray-300 bg-transparent px-2 text-sm dark:border-white/20" />
                     </label>

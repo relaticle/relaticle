@@ -54,7 +54,7 @@ it('asks for the missing outcome on a completed reminder and its progress row', 
     $task = Task::sole();
     resolve(CompleteTask::class)->execute($this->user, $task);
     visitAs($this->user, "$this->path/tasks?task=$task->id", 390, 844)
-        ->assertSeeIn('[data-step-controls]', 'Task complete')->assertSeeIn('[data-step-controls]', 'Record the outcome')
+        ->assertSeeIn('[data-step-controls]', 'Task complete')->assertMissing('[data-overdue]')->assertSeeIn('[data-step-controls]', 'Record the outcome')
         ->click('[data-run-link]')->assertSeeIn('[data-timeline]', 'Outcome needed')
         ->assertScript('document.documentElement.scrollWidth', 390)
         ->keys('[data-outcome=sent]', 'Enter')->assertFocused('[data-attempt-date]')
@@ -64,7 +64,7 @@ it('asks for the missing outcome on a completed reminder and its progress row', 
 
 it('resolves Monday on Wednesday', function (): void {
     $page = visitAs($this->user, "$this->path/tasks", 1440, 900)->click('Send pricing')
-        ->assertVisible('[data-step-controls]')->assertScript('document.querySelector("[data-confirm-step]").getClientRects().length', 0)->click('[data-outcome=sent]')
+        ->assertSeeIn('[data-step-controls]', 'Overdue')->assertScript('document.querySelector("[data-confirm-step]").getClientRects().length', 0)->click('[data-outcome=sent]')
         ->type('[data-attempt-date]', '2027-01-04T09:00')->click('[data-confirm-step]')->assertSee('Email logged')->assertNoJavaScriptErrors();
     $this->artisan('sequences:run-due')->assertSuccessful();
     $page->navigate("$this->path/people/{$this->person->id}")->assertVisible('[data-outcome=reached]')->assertNoJavaScriptErrors()
@@ -79,7 +79,7 @@ it('resolves Monday on Wednesday', function (): void {
 });
 
 it('pauses from a phone, returns to the same row and rejects stale work', function (): void {
-    $page = visitAs($this->user, $this->progress, 390, 844)->assertVisible('[data-pause-run]')
+    $page = visitAs($this->user, $this->progress, 390, 844)->assertVisible('[data-pause-run]')->assertSeeIn('[data-timeline]', 'Overdue')
         ->keys('[data-pause-run]', 'Enter')->assertFocused('[data-run-reason]')
         ->keys('[data-run-reason]', 'Escape')->assertFocused('[data-pause-run]')
         ->click('[data-pause-run]')->type('[data-run-reason]', 'Awaiting review')->keys('[data-confirm-step]', 'Enter')
@@ -87,7 +87,7 @@ it('pauses from a phone, returns to the same row and rejects stale work', functi
         ->assertScript('document.documentElement.scrollWidth', 390)->keys('[data-resume-run]', 'Escape')
         ->assertFocused("[data-target='{$this->person->id}']")->keys(':focus', 'Enter')
         ->click('[data-resume-run]')->type('[data-attempt-date]', '2027-01-07T10:00')->click('[data-confirm-step]')
-        ->assertSeeIn('[data-timeline]', 'Resumed')->assertSeeIn('[data-timeline]', 'Original')
+        ->assertSeeIn('[data-timeline]', 'Resumed')->assertSeeIn('[data-timeline]', 'Original')->assertDontSeeIn('[data-timeline]', 'Overdue')
         ->click('[data-outcome=sent]');
     livewire(StepControls::class, ['enrollmentId' => $this->row->id])->set('reason', 'Trial ended')->call('apply', 'stopped')->assertHasNoErrors();
     $page->click('[data-confirm-step]')->assertSee('This step changed')->assertSeeIn('[data-timeline]', 'Trial ended')
@@ -103,7 +103,7 @@ it('saves unrelated task edits without undoing reassignment, resume or completio
     $status = CustomAttribute::forEntity(Task::class)->where('code', TaskField::STATUS)->sole();
     $page = visitAs($this->user, "$this->path/tasks?task=$task->id", 1440, 900)
         ->type('[id="mountedActionSchema0.title"]', 'Send updated pricing')
-        ->click('[data-reassign-step]')->select('[data-assignee]', $member->id)->click('[data-confirm-step]')->assertSee('Reassigned')
+        ->click('[data-run-menu]')->click('[data-reassign-step]')->select('[data-assignee]', $member->id)->click('[data-confirm-step]')->assertSee('Reassigned')
         ->assertVisible('.fi-linked-records-chip[title="Dana Gray"]')
         ->click('[data-pause-run]')->type('[data-run-reason]', 'Awaiting legal')->click('[data-confirm-step]')->assertVisible('[data-resume-run]')
         ->click('[data-resume-run]')->type('[data-attempt-date]', '2027-01-07T11:00')->click('[data-confirm-step]')->assertSee('Resumed')
@@ -145,17 +145,17 @@ it('distinguishes namesakes without email before stopping a company follow-up', 
     }
     $this->artisan('sequences:run-due')->assertSuccessful();
 
-    $page = visitAs($this->user, "$this->path/companies/$company->id", 390, 844)->assertCount('[data-stop-run]', 2);
+    $page = visitAs($this->user, "$this->path/companies/$company->id", 390, 844)->assertCount('[data-run-menu]', 2);
     $cards = [];
     foreach ($people as $index => $person) {
         $enrollment = Enrollment::where('recipient_id', $person->id)->sole();
         if ($surface === 'task') {
             $task = $enrollment->reminders()->sole()->task_id;
             $page->navigate("$this->path/tasks?task=$task")->assertVisible("[data-run-link][href*='$enrollment->id']")
-                ->assertQueryStringHas('task', $task)->assertVisible('[data-stop-run]');
+                ->assertQueryStringHas('task', $task)->assertVisible('[data-run-menu]');
         }
         $card = "[data-step-controls]:has([data-run-link][href*='$enrollment->id'])";
-        $page->assertVisible("$card [data-stop-run]")->assertScript('document.documentElement.scrollWidth', 390);
+        $page->assertVisible("$card [data-run-menu]")->assertScript('document.documentElement.scrollWidth', 390);
         $cards[$index] = $page->script("document.querySelector(\"$card\").innerText");
         expect($cards[$index])->toContain('Lee Park · #'.substr($person->id, -6));
         expect($enrollment->protected_values['recipient'])->toBe('Lee Park');
@@ -168,7 +168,7 @@ it('distinguishes namesakes without email before stopping a company follow-up', 
 
 it('links the unresolved skipped task without asking anyone to close the new task', function (): void {
     $first = Task::sole();
-    $page = visitAs($this->user, "$this->path/tasks?task=$first->id", 1440, 900)->click('[data-outcome=skipped]')
+    $page = visitAs($this->user, "$this->path/tasks?task=$first->id", 1440, 900)->click('[data-run-menu]')->click('[data-outcome=skipped]')
         ->click('[data-confirm-step]')->assertSee('Skipped');
     $this->artisan('sequences:run-due')->assertSuccessful();
     $call = Task::where('title', 'Discuss pricing')->sole();
