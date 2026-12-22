@@ -25,6 +25,7 @@
             expanded: false,
             clamped: false,
             closing: false,
+            pressedRow: null,
             snapshot: JSON.stringify($wire.inlineEditData),
             focusControl(tries = 20) {
                 const trigger = {{ Js::from($surface === 'panel') }} && this.$el.querySelector('.fi-inline-edit-control [x-ref=trigger]')
@@ -89,7 +90,7 @@
             unchanged() {
                 return JSON.stringify($wire.inlineEditData) === this.snapshot
             },
-            async closeOutside() {
+            async closeOutside(event) {
                 for (const element of this.$root.querySelectorAll('.fi-inline-edit-control [x-data]')) {
                     const list = Alpine.$data(element)
 
@@ -99,15 +100,34 @@
                 }
 
                 this.unchanged() ? this.dismiss() : this.save()
+
+                if (! this.failed) {
+                    document.elementsFromPoint(event.clientX, event.clientY)
+                        .map((element) => element.closest('.fi-editable-entry, .fi-editable-linked'))
+                        .find((row) => row && ! this.$root.contains(row))
+                        ?.click()
+                }
             },
             saveOnBlur(input) {
-                if (this.saving || this.failed || ! $wire.editingField) {
+                if (this.saving || this.failed || ! $wire.editingField || this.leavesForRow()) {
                     return
                 }
 
                 this.unchanged() ? this.dismiss() : input.checkValidity() && this.save()
             },
+            leavesForRow() {
+                return this.pressedRow !== null && ! this.$root.contains(this.pressedRow)
+            },
+            leave() {
+                if (this.saving || this.failed || this.closing || this.unchanged()) {
+                    return
+                }
+
+                this.save()
+            },
         }"
+        x-on:pointerdown.window="pressedRow = $event.target.closest('.fi-editable-entry, .fi-editable-linked')"
+        x-bind:style="$store.inlineRow?.row === {{ Js::from($row) }} ? { '--inline-row-height': `${$store.inlineRow.height}px` } : {}"
         x-init="$nextTick(() => focusControl())"
         x-on:keydown.escape.window="$wire.cancelInlineEdit().then(() => {{ $focusRow }}).catch(() => {})"
         x-on:inline-edit-failed.window="if ($event.detail.row === {{ Js::from($row) }}) { failed = true; saving = false }"
@@ -117,7 +137,7 @@
 
             {{ $slot }}
 
-            <div class="fi-inline-popover-backdrop" x-show="! saving && ! closing" x-on:click.stop="closeOutside()"></div>
+            <div class="fi-inline-popover-backdrop" x-show="! saving && ! closing" x-on:click.stop="closeOutside($event)"></div>
 
             <div
                 class="fi-inline-popover"
@@ -134,13 +154,13 @@
             </div>
         @else
             @if ($surface === 'panel')
-                <div class="fi-inline-popover-backdrop" x-show="! saving && ! closing" x-on:click.stop="closeOutside()"></div>
+                <div class="fi-inline-popover-backdrop" x-show="! saving && ! closing" x-on:click.stop="closeOutside($event)"></div>
             @endif
 
             <div
                 class="fi-inline-edit-control fi-fixed-positioning-context"
                 @if ($surface === 'row')
-                    x-on:click.outside="dismiss()"
+                    x-on:click.outside="$event.target.closest('.fi-editable-entry, .fi-editable-linked') || dismiss()"
                 @endif
                 @if ($surface === 'panel')
                     x-on:keydown.enter="$event.target.matches('input') && ! $event.defaultPrevented && save()"
@@ -155,7 +175,8 @@
 @else
     @php
         $start = '$wire.startInlineEdit('.Js::from($field).', '.Js::from($row).')';
-        $guarded = "if (! \$event.target.closest('a, button')) { \$event.preventDefault(); expanded = false; \$el.classList.remove('fi-editable-expanded'); document.documentElement.style.setProperty('--inline-row-height', \$el.querySelector('.fi-in-entry-content').offsetHeight + 'px'); \$el.classList.add('fi-inline-opening'); {$start}.finally(() => \$el.classList.remove('fi-inline-opening')) }";
+        $leave = "const open = document.querySelector('.fi-inline-editing'); open && ! open.contains(\$el) && Alpine.\$data(open).leave();";
+        $guarded = "if (! \$event.target.closest('a, button')) { \$event.preventDefault(); {$leave} expanded = false; \$el.classList.remove('fi-editable-expanded'); Alpine.store('inlineRow', { row: ".Js::from($row).", height: \$el.querySelector('.fi-in-entry-content').offsetHeight }); \$el.classList.add('fi-inline-opening'); {$start}.finally(() => \$el.classList.remove('fi-inline-opening')) }";
     @endphp
 
     <x-filament-infolists::entry-wrapper

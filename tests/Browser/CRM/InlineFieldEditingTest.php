@@ -234,6 +234,36 @@ it('closes an unchanged list panel on an outside click without saving', function
     $page->wait(0.5)->assertScript(sprintf('window.announced.includes(%s)', json_encode(__('filament/record-page.inline_edit.saving'))), false);
 });
 
+it('opens another field with one click while a list panel is open', function (): void {
+    inlineAttribute($this, 'contact_emails', 'email', ['allow_multiple' => true, 'max_values' => 5]);
+    inlineAttribute($this, 'seat_count', 'number');
+    $opportunity = inlineOpportunity($this, ['contact_emails' => ['first@example.com'], 'seat_count' => 42]);
+
+    $page = opportunityPage($this, $opportunity)->click(inlineRow('contact_emails').' .fi-in-entry-label-col');
+    waitUntil($page, sprintf('document.activeElement?.matches(`%s [x-ref=panel] input`) === true', inlineRow('contact_emails')));
+
+    $page->click(inlineRow('seat_count').' .fi-in-entry-label-col', ['force' => true]);
+    waitUntil($page, sprintf('document.activeElement?.matches(`%s input`) === true', inlineRow('seat_count')));
+
+    $page->assertScript(sprintf('document.querySelector(`%s [x-ref=panel]`)', inlineRow('contact_emails')), null);
+});
+
+it('moves from a row editor to a list panel in one step on a held click', function (): void {
+    inlineAttribute($this, 'contact_emails', 'email', ['allow_multiple' => true, 'max_values' => 5]);
+    inlineAttribute($this, 'seat_count', 'number');
+    $opportunity = inlineOpportunity($this, ['contact_emails' => ['first@example.com'], 'seat_count' => 42]);
+
+    $page = opportunityPage($this, $opportunity)->click(inlineRow('seat_count'));
+    waitUntil($page, sprintf('document.activeElement?.matches(`%s input`) === true', inlineRow('seat_count')));
+
+    $page->script(sprintf('window.settled = false; new MutationObserver(() => { if (! document.querySelector(`%s input`) && ! document.querySelector(`%s.fi-inline-editing`)) { window.settled = true } }).observe(document.body, { subtree: true, childList: true })', inlineRow('seat_count'), inlineRow('contact_emails')));
+    $page->click(inlineRow('contact_emails').' .fi-in-entry-label-col', ['delay' => 150]);
+    waitUntil($page, sprintf('document.activeElement?.matches(`%s [x-ref=panel] input`) === true', inlineRow('contact_emails')));
+
+    $page->assertScript('window.settled', false)
+        ->assertScript(sprintf('document.querySelector(`%s input`)', inlineRow('seat_count')), null);
+});
+
 it('closes an unchanged number on an outside click without saving', function (): void {
     inlineAttribute($this, 'seat_count', 'number');
     $opportunity = inlineOpportunity($this, ['seat_count' => 42]);

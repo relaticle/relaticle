@@ -300,6 +300,7 @@ trait HasRecordPageLayout
             return;
         }
 
+        $previousRow = $this->editingRow;
         $this->editingField = $field;
         $this->editingRow = $row;
         $this->editLoadedAt = $this->crmRecord()->updated_at?->toIso8601String();
@@ -312,7 +313,12 @@ trait HasRecordPageLayout
         if (! $leaf instanceof Component || EditableField::surface($leaf) === 'modal') {
             $this->cancelInlineEdit();
             $this->mountAction(EditableField::ACTION, ['field' => $field]);
+            $this->renderInlineRows($previousRow);
+
+            return;
         }
+
+        $this->renderInlineRows($previousRow, $row);
     }
 
     public function saveInlineEdit(): void
@@ -350,9 +356,24 @@ trait HasRecordPageLayout
 
     public function cancelInlineEdit(): void
     {
+        $row = $this->editingRow;
+
         $this->editingField = null;
         $this->editingRow = null;
         $this->inlineEditData = [];
+
+        $this->renderInlineRows($row);
+    }
+
+    private function renderInlineRows(?string ...$rows): void
+    {
+        foreach (array_unique(array_filter($rows)) as $row) {
+            $component = $this->getSchemaComponent($row);
+
+            if ($component instanceof Component) {
+                $component->partiallyRender();
+            }
+        }
     }
 
     public function saveFieldValue(string $field, mixed $value, string $loadedAt): void

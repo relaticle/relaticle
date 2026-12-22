@@ -20,6 +20,7 @@ use Carbon\CarbonInterface;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Filament\Support\Enums\Width;
+use Livewire\Features\SupportTesting\Testable;
 use Relaticle\CustomAttributes\Filament\Integration\Builders\FormContainer;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 
@@ -51,6 +52,19 @@ it('saves an edit all change through the update action when nothing changed mean
 function editField(string $field): TestAction
 {
     return TestAction::make('editField')->arguments(['field' => $field]);
+}
+
+/**
+ * @return array<string, string>
+ */
+function inlinePartials(Testable $page, string ...$rows): array
+{
+    $partials = $page->effects['partials'] ?? [];
+
+    expect($page->effects)->not->toHaveKey('html')
+        ->and(array_keys($partials))->toBe(array_map(fn (string $row): string => "schema-component::{$row}", $rows));
+
+    return array_combine($rows, array_values($partials));
 }
 
 function dealCode(object $test, string $code = 'deal_code', string $type = 'text', array $settings = []): CustomAttribute
@@ -363,13 +377,34 @@ it('saves a text custom attribute in place', function (): void {
 it('draws the editor only in the row that opened it', function (): void {
     $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
 
-    $html = livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+    $page = livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
         ->call('startInlineEdit', 'custom_attributes.amount', 'content.relationManagerTabs.custom_attributes.amount')
-        ->assertSet('editingRow', 'content.relationManagerTabs.custom_attributes.amount')
-        ->html();
+        ->assertSet('editingRow', 'content.relationManagerTabs.custom_attributes.amount');
+
+    $html = inlinePartials($page, 'content.relationManagerTabs.custom_attributes.amount')['content.relationManagerTabs.custom_attributes.amount'];
 
     expect(substr_count($html, 'id="inlineEditForm.custom_attributes.amount"'))->toBe(1)
         ->and(substr_count($html, 'fi-inline-editing'))->toBe(1);
+});
+
+it('re-renders only the row that closes and the row that opens when the editor moves', function (): void {
+    dealCode($this, 'deal_code');
+    dealCode($this, 'notes', 'textarea');
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
+
+    $page = livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->call('startInlineEdit', 'custom_attributes.deal_code', 'infolist.custom_attributes.deal_code')
+        ->call('startInlineEdit', 'custom_attributes.notes', 'infolist.custom_attributes.notes')
+        ->assertSet('editingRow', 'infolist.custom_attributes.notes');
+
+    $partials = inlinePartials($page, 'infolist.custom_attributes.deal_code', 'infolist.custom_attributes.notes');
+
+    expect($partials['infolist.custom_attributes.deal_code'])->not->toContain('fi-inline-editing')
+        ->and($partials['infolist.custom_attributes.notes'])->toContain('fi-inline-editing');
+
+    $page->call('cancelInlineEdit')->assertSet('editingRow', null);
+
+    expect(inlinePartials($page, 'infolist.custom_attributes.notes')['infolist.custom_attributes.notes'])->not->toContain('fi-inline-editing');
 });
 
 dataset('in-place field types', [
@@ -483,12 +518,14 @@ it('edits a field that does not fit the row in a popover', function (): void {
     $notes = dealCode($this, 'notes', 'textarea');
     $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
 
-    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+    $page = livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
         ->call('startInlineEdit', 'custom_attributes.notes', 'infolist.custom_attributes.notes')
         ->assertSet('editingField', 'custom_attributes.notes')
-        ->assertActionNotMounted(editField('custom_attributes.notes'))
-        ->assertSeeHtml('fi-inline-popover')
-        ->set('inlineEditData.custom_attributes.notes', "First line\nSecond line")
+        ->assertActionNotMounted(editField('custom_attributes.notes'));
+
+    expect(inlinePartials($page, 'infolist.custom_attributes.notes')['infolist.custom_attributes.notes'])->toContain('fi-inline-popover');
+
+    $page->set('inlineEditData.custom_attributes.notes', "First line\nSecond line")
         ->call('saveInlineEdit')
         ->assertSet('editingField', null)
         ->assertDispatched('inline-edit-saved');
@@ -500,11 +537,13 @@ it('shows a yes or no attribute as its value and edits it with a toggle', functi
     $hot = dealCode($this, 'is_hot', 'toggle');
     $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['custom_attributes' => ['is_hot' => true]]);
 
-    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+    $page = livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
         ->assertDontSeeHtml('role="switch"')
-        ->call('startInlineEdit', 'custom_attributes.is_hot', 'infolist.custom_attributes.is_hot')
-        ->assertSeeHtml('fi-toggle')
-        ->set('inlineEditData.custom_attributes.is_hot', false)
+        ->call('startInlineEdit', 'custom_attributes.is_hot', 'infolist.custom_attributes.is_hot');
+
+    expect(inlinePartials($page, 'infolist.custom_attributes.is_hot')['infolist.custom_attributes.is_hot'])->toContain('fi-toggle');
+
+    $page->set('inlineEditData.custom_attributes.is_hot', false)
         ->assertSet('editingField', null);
 
     expect(customValue($opportunity, $hot))->toBeFalse();
@@ -745,13 +784,16 @@ it('edits a date-time in a popover and a date in place', function (): void {
     dealCode($this, 'closes_on', 'date');
     $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
 
-    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+    $page = livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
         ->call('startInlineEdit', 'custom_attributes.meets_at', 'infolist.custom_attributes.meets_at')
-        ->assertSet('editingField', 'custom_attributes.meets_at')
-        ->assertSeeHtml('fi-inline-popover')
-        ->call('startInlineEdit', 'custom_attributes.closes_on', 'infolist.custom_attributes.closes_on')
-        ->assertSet('editingField', 'custom_attributes.closes_on')
-        ->assertDontSeeHtml('fi-inline-popover"');
+        ->assertSet('editingField', 'custom_attributes.meets_at');
+
+    expect(inlinePartials($page, 'infolist.custom_attributes.meets_at')['infolist.custom_attributes.meets_at'])->toContain('fi-inline-popover');
+
+    $page->call('startInlineEdit', 'custom_attributes.closes_on', 'infolist.custom_attributes.closes_on')
+        ->assertSet('editingField', 'custom_attributes.closes_on');
+
+    expect(inlinePartials($page, 'infolist.custom_attributes.meets_at', 'infolist.custom_attributes.closes_on')['infolist.custom_attributes.closes_on'])->not->toContain('fi-inline-popover"');
 });
 
 it('opens the rich editor modal wide', function (): void {
