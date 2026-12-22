@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Scribe\OpenApi;
 
-use App\Http\Middleware\EnsureTokenHasAbility;
 use App\Support\Http\RequestAbility;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route as RouteDefinition;
@@ -114,7 +113,7 @@ final class ErrorResponsesGenerator extends OpenApiGenerator
         $route = collect(Route::getRoutes()->get($method))
             ->first(static fn (RouteDefinition $route): bool => $shape($route->uri()) === $shape($uri));
         $named = collect($route?->gatherMiddleware())
-            ->first(static fn (mixed $middleware): bool => is_string($middleware) && str_starts_with($middleware, EnsureTokenHasAbility::class.':'));
+            ->first(static fn (mixed $middleware): bool => is_string($middleware) && str_contains($middleware, '\EnsureTokenHasAbility:'));
         $abilities = $named === null
             ? [RequestAbility::for(Request::create($uri, $method)->setRouteResolver(static fn (): ?RouteDefinition => $route))]
             : explode(',', Str::after($named, ':'));
