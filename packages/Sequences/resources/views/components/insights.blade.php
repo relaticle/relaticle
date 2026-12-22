@@ -19,9 +19,9 @@
                 @php($ownerChoice = collect($owners)->firstWhere('id', $chosen['owner']))
                 <x-filament::dropdown placement="bottom-start" width="w-56" shift size class="min-w-0" wire:key="owner-filter">
                     <x-slot name="trigger" class="min-w-0">
-                        <button type="button" data-owner-filter class="fi-filter-ghost fi-set max-w-44" aria-label="{{ __('sequences::report.owner') }}: {{ $ownerChoice ? $ownerName($ownerChoice) : __('sequences::report.all_owners') }}">
-                            <x-filament::icon icon="lucide-user-round" />
-                            <span class="truncate">{{ $ownerChoice ? $ownerName($ownerChoice) : __('sequences::report.all_owners') }}</span>
+                        <button type="button" data-owner-filter @class(['fi-filter-ghost max-w-44', 'fi-set' => $ownerChoice]) aria-label="{{ __('sequences::report.owner') }}: {{ $ownerChoice ? $ownerName($ownerChoice) : __('sequences::report.all_owners') }}">
+                            <x-filament::icon :icon="$ownerChoice ? 'lucide-user-round' : 'lucide-plus'" />
+                            <span class="truncate">{{ $ownerChoice ? $ownerName($ownerChoice) : __('sequences::report.owner') }}</span>
                         </button>
                     </x-slot>
                     <div class="fi-dropdown-list" data-owner-panel>
@@ -42,13 +42,13 @@
                 </x-filament::dropdown>
             @endif
             @foreach ($chips as $total)
-                <span data-active-filter="{{ $total['key'] }}" class="inline-flex min-h-7 max-w-full items-center gap-1 rounded-lg bg-primary-50 px-2 font-medium text-primary-700 dark:bg-primary-500/10 dark:text-primary-300">
-                    <span class="truncate">{{ $total['label'] }}</span>
-                    <span class="shrink-0 tabular-nums">· {{ isset($total['events']) ? $both($total) : $total['runs'] }}</span>
+                <span data-active-filter="{{ $total['key'] }}" class="fi-filter-chip max-w-full">
+                    <span class="fi-filter-seg fi-filter-field min-w-0"><span>{{ $total['label'] }}</span></span>
+                    <span class="fi-filter-seg fi-filter-cond shrink-0 border-e-0! tabular-nums">{{ isset($total['events']) ? $both($total) : $total['runs'] }}</span>
                 </span>
             @endforeach
             @if (array_filter($chosen))
-                <button type="button" data-clear-filter wire:click="clearFilters" class="fi-filter-ghost fi-set ms-auto">{{ __('sequences::report.clear') }}</button>
+                <button type="button" data-clear-filter wire:click="clearFilters" class="sequence-tool ms-auto">{{ __('sequences::report.clear') }}</button>
             @endif
         </div>
     @endif

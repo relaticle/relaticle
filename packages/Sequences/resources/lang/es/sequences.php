@@ -24,7 +24,6 @@ return [
     'created_at' => 'Fecha de creación',
     'asc' => 'Ascendente',
     'desc' => 'Descendente',
-    'filter' => 'Filtrar',
     'created_by' => 'Creado por',
     'is' => 'es',
     'search_authors' => 'Buscar autores',

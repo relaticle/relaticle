@@ -8,10 +8,12 @@ use App\Enums\WorkspaceCapability;
 use App\Models\User;
 use App\Support\LikePattern;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Support\HtmlString;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
@@ -80,6 +82,32 @@ final class Sequences extends Page
     public function getHeadingIcon(): string|BackedEnum|Htmlable|null
     {
         return self::getNavigationIcon();
+    }
+
+    public function getViewSwitcher(): Htmlable
+    {
+        return new HtmlString(view('sequences::components.view-switcher', ['display' => $this->display])->render());
+    }
+
+    /** @return list<Action> */
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('suppressions')
+                ->label(__('sequences::suppressions.title'))
+                ->icon('lucide-mail-x')
+                ->color('gray')
+                ->labeledFrom('sm')
+                ->extraAttributes(['data-open-suppressions' => true])
+                ->alpineClickHandler("\$dispatch('open-modal', { id: 'sequence-suppressions' })"),
+            Action::make('new')
+                ->label(__('sequences::sequences.new'))
+                ->icon('lucide-plus')
+                ->visible($this->user()->can('create', Sequence::class))
+                // Safari leaves a clicked button unfocused, so the closing modal could not return focus to it.
+                ->extraAttributes(['data-new-sequence' => true, 'x-on:click' => '$el.focus()'])
+                ->action('openDraft'),
+        ];
     }
 
     public function mount(): void
@@ -203,6 +231,7 @@ final class Sequences extends Page
                 ->orderBy('name')->get(['id', 'name', 'profile_photo_path'])->keyBy('id'),
             'column' => $column,
             'order' => $order,
+            'isSorted' => [$column, $order] !== ['created_at', 'desc'],
             'ownConsents' => $this->ownConsents(),
         ];
     }

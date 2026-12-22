@@ -58,7 +58,7 @@ it('adds, finds and lifts a suppressed address from the library by keyboard', fu
     ($this->suppress)('kim@harborline.test');
 
     visitAs($this->owner, "/app/{$this->workspace->slug}/sequences", 1440, 900)
-        ->click('[data-open-suppressions]')
+        ->click('[data-open-suppressions]:visible')
         ->assertSeeIn('[data-suppression-list]', 'kim@harborline.test')->assertSeeIn('[data-suppression-list]', 'Unsubscribed with the link')
         ->type('[data-suppress-address]', 'Lee@Northwind.test')->keys('[data-suppress-address]', 'Enter')
         ->assertSeeIn('[data-suppression-list]', 'lee@northwind.test')->assertSeeIn('[data-suppression-list]', 'Opt-out recorded · Olivia Owner')
@@ -83,7 +83,7 @@ it('shows a member the list without the lift control on a phone', function (): v
     $this->workspace->users()->attach($member, ['role' => WorkspaceRole::Member->value]);
 
     visitAs($member, "/app/{$this->workspace->slug}/sequences", 390, 844)
-        ->click('[data-open-suppressions]')
+        ->click('[data-open-suppressions]:visible')
         ->assertSeeIn('[data-suppression-list]', 'kim@harborline.test')
         ->assertMissing('[data-lift]')->assertSee('An owner or admin can lift a suppression.')
         ->assertScript('document.documentElement.scrollWidth', 390)->assertNoJavaScriptErrors();

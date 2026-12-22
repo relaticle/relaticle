@@ -24,7 +24,6 @@ return [
     'created_at' => 'Creation date',
     'asc' => 'Ascending',
     'desc' => 'Descending',
-    'filter' => 'Filter',
     'created_by' => 'Created by',
     'is' => 'is',
     'search_authors' => 'Search authors',

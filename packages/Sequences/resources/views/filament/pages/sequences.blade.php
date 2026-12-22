@@ -7,7 +7,7 @@
         $directions = ['asc' => 'lucide-arrow-up-narrow-wide', 'desc' => 'lucide-arrow-down-wide-narrow'];
     @endphp
 
-    <div class="fi-filter-bar flex-wrap" x-data="{ key: 'sequence:' + location.pathname }"
+    <div class="fi-filter-bar flex-wrap gap-y-2" x-data="{ key: 'sequence:' + location.pathname }"
         x-on:livewire:navigate.document="
             const link = [...document.querySelectorAll('[data-open-sequence]')].find(link => link.href === $event.detail.url.href);
             if (link) sessionStorage.setItem(key, JSON.stringify([link.id, $el.closest('.fi-layout').scrollTop]));
@@ -21,13 +21,20 @@
                 link.focus({ preventScroll: true });
             }
         })">
-        <div class="flex min-w-0 flex-wrap items-center gap-2 max-sm:order-last">
+        <div class="flex min-w-0 flex-wrap items-center gap-1.5" role="group" aria-label="{{ __('filament/panel.tables.filters.bar') }}">
             <x-filament::dropdown placement="bottom-start" width="w-56" shift size>
                 <x-slot name="trigger">
-                    <button type="button" class="fi-filter-ghost fi-set" data-sequence-sort>
+                    <button type="button" data-sequence-sort @class(['fi-filter-ghost', 'fi-set' => $isSorted])
+                        aria-label="{{ $isSorted ? __('filament/panel.tables.filters.sort_set', ['column' => __('sequences::sequences.'.$column), 'direction' => __($order === 'asc' ? 'filament/panel.tables.filters.sort_ascending' : 'filament/panel.tables.filters.sort_descending')]) : __('filament/panel.tables.filters.sort') }}">
                         <x-filament::icon :icon="$directions[$order]" />
-                        <span class="fi-filter-muted">{{ __('filament/panel.tables.filters.sorted_by') }}</span>
-                        {{ __('sequences::sequences.'.$column) }}
+                        @if ($isSorted)
+                            <span class="inline-flex gap-1 max-sm:hidden">
+                                <span class="fi-filter-muted">{{ __('filament/panel.tables.filters.sorted_by') }}</span>
+                                <span class="fi-filter-sorted-column">{{ __('sequences::sequences.'.$column) }}</span>
+                            </span>
+                        @else
+                            <span class="max-sm:hidden">{{ __('filament/panel.tables.filters.sort') }}</span>
+                        @endif
                     </button>
                 </x-slot>
 
@@ -51,7 +58,7 @@
                 </div>
             </x-filament::dropdown>
 
-            <span class="fi-filter-sep max-sm:hidden"></span>
+            <span class="fi-filter-sep"></span>
             <div @class(['min-w-0', 'fi-filter-chip' => filled($author)])>
                 @if (filled($author))
                     <span class="fi-filter-seg fi-filter-field">
@@ -69,8 +76,8 @@
                                 @endif
                                 <span>{{ $currentAuthor?->name ?? __('sequences::sequences.former_member') }}</span>
                             @else
-                                <x-filament::icon icon="lucide-sliders-horizontal" />
-                                {{ __('sequences::sequences.filter') }}
+                                <x-filament::icon icon="lucide-plus" />
+                                {{ __('filament/panel.tables.filters.add') }}
                             @endif
                         </button>
                     </x-slot>
@@ -116,48 +123,18 @@
             </div>
         </div>
 
-        <div class="fi-view-controls ms-auto max-sm:w-full">
-            <div class="fi-ta-search-field min-w-0 max-sm:me-auto" x-data="{ expanded: @js(filled($search)) }">
-                <x-filament::button color="gray" size="sm" class="size-8" x-bind:hidden="expanded" data-sequence-search x-ref="openSearch"
-                    x-on:click="expanded = true; $nextTick(() => $refs.search.focus())" :aria-label="__('sequences::sequences.search')">
-                    <x-filament::icon icon="lucide-search" class="size-4" />
-                </x-filament::button>
-                <div x-cloak x-bind:hidden="!expanded" class="sm:w-48">
-                    <x-filament::input.wrapper prefix-icon="lucide-search">
-                        <x-filament::input type="search" id="sequence-search" x-ref="search" wire:model.live.debounce.250ms="search"
-                            x-on:blur="expanded = !!$el.value" x-on:keydown.escape.prevent.stop="$wire.$set('search', ''); expanded = false; $nextTick(() => $refs.openSearch.focus())"
-                            :placeholder="__('sequences::sequences.search')" :aria-label="__('sequences::sequences.search')" />
-                    </x-filament::input.wrapper>
-                </div>
+        <div class="fi-ta-search-field ms-auto min-w-0" x-data="{ expanded: @js(filled($search)) }">
+            <button type="button" class="fi-filter-ghost fi-set" x-bind:hidden="expanded" data-sequence-search x-ref="openSearch"
+                x-on:click="expanded = true; $nextTick(() => $refs.search.focus())" aria-label="{{ __('sequences::sequences.search') }}">
+                <x-filament::icon icon="lucide-search" />
+            </button>
+            <div x-cloak x-bind:hidden="!expanded" class="w-48 max-w-full">
+                <x-filament::input.wrapper inline-prefix prefix-icon="lucide-search" class="h-7!">
+                    <x-filament::input type="search" id="sequence-search" x-ref="search" wire:model.live.debounce.250ms="search"
+                        x-on:blur="expanded = !!$el.value" x-on:keydown.escape.prevent.stop="$wire.$set('search', ''); expanded = false; $nextTick(() => $refs.openSearch.focus())"
+                        :placeholder="__('sequences::sequences.search')" :aria-label="__('sequences::sequences.search')" />
+                </x-filament::input.wrapper>
             </div>
-            <x-filament::dropdown placement="bottom-end" width="w-56" shift size>
-                <x-slot name="trigger">
-                    <x-filament::button color="gray" size="sm" class="fi-view-settings-trigger" data-sequence-settings>
-                        <x-filament::icon icon="lucide-layout-grid" class="fi-view-settings-icon" />
-                        <span class="fi-view-settings-text">{{ __('filament/panel.tables.views.settings') }}</span>
-                    </x-filament::button>
-                </x-slot>
-                <div class="fi-dropdown-list" data-sequence-settings-panel>
-                    @foreach (['cards' => 'lucide-layout-grid', 'table' => 'lucide-table-2'] as $mode => $icon)
-                        <x-filament::dropdown.list.item :icon="$icon" data-display="{{ $mode }}" wire:click="$set('display', '{{ $mode }}')" :aria-current="$display === $mode ? 'true' : null">
-                            {{ __('sequences::sequences.'.$mode) }}
-                            @if ($display === $mode)
-                                <x-slot name="badge"><x-filament::icon icon="lucide-check" class="fi-menu-check" /></x-slot>
-                            @endif
-                        </x-filament::dropdown.list.item>
-                    @endforeach
-                </div>
-            </x-filament::dropdown>
-            <x-filament::button color="gray" size="sm" class="fi-view-settings-trigger" data-open-suppressions
-                x-on:click="$dispatch('open-modal', { id: 'sequence-suppressions' })">
-                <x-filament::icon icon="lucide-mail-x" class="fi-view-settings-icon" />
-                <span class="fi-view-settings-text">{{ __('sequences::suppressions.title') }}</span>
-            </x-filament::button>
-            @can('create', Sequence::class)
-                <x-filament::button icon="lucide-plus" size="sm" class="shrink-0" data-new-sequence wire:click="openDraft" x-on:click="$el.focus()">
-                    {{ __('sequences::sequences.new') }}
-                </x-filament::button>
-            @endcan
         </div>
     </div>
 

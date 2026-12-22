@@ -59,9 +59,9 @@
                 @php($statusLabel = collect($statusChoices)->firstWhere('key', $status)['label'] ?? __('sequences::progress.all'))
                 <x-filament::dropdown placement="bottom-end" width="w-56" shift size class="min-w-0" wire:key="status-filter">
                     <x-slot name="trigger" class="min-w-0">
-                        <button type="button" data-status-filter class="fi-filter-ghost fi-set max-w-40" aria-label="{{ __('sequences::sequences.status') }}: {{ $statusLabel }}">
-                            <x-filament::icon icon="lucide-list-filter" />
-                            <span class="truncate">{{ $statusLabel }}</span>
+                        <button type="button" data-status-filter class="fi-filter-ghost" aria-label="{{ __('sequences::sequences.status') }}: {{ $statusLabel }}">
+                            <x-filament::icon icon="lucide-plus" />
+                            {{ __('sequences::sequences.status') }}
                         </button>
                     </x-slot>
                     <div class="fi-dropdown-list" data-status-panel>

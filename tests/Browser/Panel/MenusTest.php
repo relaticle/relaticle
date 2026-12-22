@@ -112,7 +112,7 @@ it('draws every menu with the shared row, icon and corner spec', function (mixed
     'filter field picker' => ['[data-filter-add]', '.fi-filter-pop-picker', '.fi-filter-item', '.fi-filter-item > svg'],
     'sequence sort' => ['[data-sequence-sort]', '[data-sequence-sort-panel]', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg', 'sequences'],
     'sequence author' => ['[data-sequence-filter]', '[data-sequence-author-panel]', '.fi-dropdown-list-item', '.fi-dropdown-list-item img', 'sequences', [], ['pitch' => []]],
-    'sequence view settings' => ['[data-sequence-settings]', '[data-sequence-settings-panel]', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg', 'sequences'],
+    'sequence views' => ['[data-sequence-views]', '[data-sequence-views-panel]', '.fi-dropdown-list-item', '.fi-menu-check', 'sequences'],
     'sequence add step' => ['[data-add-step]', '[data-step-picker]', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg', 'sequences/editor'],
     'sequence step actions' => ['[data-step-actions]', '[data-step-menu]', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg', 'sequences/editor'],
     'sequence owner' => ['[data-owner]', 'dialog .fi-ta-views-panel', '[data-owner-id]', '[data-owner-id] img', 'sequences/enrollment', ['[data-enroll-record]'], ['pitch' => []]],
