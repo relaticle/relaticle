@@ -187,7 +187,7 @@
             expanded: false,
             clamped: false,
             init() {
-                this.observer = new ResizeObserver(() => this.measure())
+                this.observer = new ResizeObserver(this.measure.bind(this))
                 this.observer.observe(this.$el)
             },
             destroy() {
