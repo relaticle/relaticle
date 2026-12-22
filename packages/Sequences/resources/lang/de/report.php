@@ -13,7 +13,6 @@ return [
     'recorded' => 'Erfasst',
     'ended' => 'Beendet, weil',
     'in_runs' => ':events in 1 Teilnahme|:events in :count Teilnahmen',
-    'empty' => 'Die Summen erscheinen hier, sobald ein Datensatz aufgenommen wurde.',
     'all_owners' => 'Alle Verantwortlichen',
     'no_owner' => 'Ohne verantwortliche Person',
     'owner' => 'Verantwortlich',

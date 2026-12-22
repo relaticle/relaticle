@@ -276,6 +276,7 @@ final class SequenceEditor extends Component
         }
 
         $this->resetValidation();
+        $this->dispatch('sequence-published');
     }
 
     public function toggleEnabled(SetSequenceEnabled $toggle): void

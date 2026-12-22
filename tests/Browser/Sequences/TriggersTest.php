@@ -104,3 +104,15 @@ it('reviews proposals from the keyboard on a phone and keeps focus on what is sh
         ->and(DB::table('sequence_enrollments')->where('target_id', $pilot->id)->value('owner_id'))->toBe($this->owner->id);
     $page->click('[data-back-recipients]')->assertMissing('[data-proposal]')->assertMissing('[data-total=decision]')->assertSeeIn('[data-insights-runs]', trans_choice('sequences::report.total', 1, ['count' => 1]));
 });
+
+it('moves focus to the empty list after dismissing the last proposal on a phone', function (): void {
+    $sequence = ($this->publish)(['entity' => 'opportunity', 'event' => 'changed', 'field' => 'stage', 'value' => $this->stage]);
+    resolve(SwitchTrigger::class)->execute($this->owner, $sequence->publishedVersion, 'review');
+    $opportunity = Opportunity::factory()->for($this->workspace)->create();
+    $opportunity->update(['custom_attributes' => ['stage' => $this->stage]]);
+
+    visitAs($this->owner, ($this->url)($sequence, 'recipients'), 390, 844)
+        ->keys('[data-proposal]', 'Enter')->assertFocused('[data-proposal-detail] h2')
+        ->keys('[data-dismiss-proposal]', 'Enter')->assertVisible('[data-no-enrollments]')
+        ->assertFocused('[data-no-enrollments]')->assertNoJavaScriptErrors();
+});

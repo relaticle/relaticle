@@ -69,7 +69,7 @@
         @endif
         @php($outcomes = $state === 'open' ? $step->outcomes() : [])
         @php($alone = ! $canSkip && ! in_array($state, ['waiting', 'open', 'paused']))
-        <div class="flex flex-wrap items-center gap-2" x-bind:class="choice && 'hidden!'">
+        <div class="flex flex-wrap items-center gap-2 not-first:mt-1" x-bind:class="choice && 'hidden!'">
             @foreach (array_diff($outcomes, ['skipped']) as $result)
                 <x-filament::button type="button" size="sm" :color="$loop->first ? 'primary' : 'gray'" data-outcome="{{ $result }}"
                     x-on:click="choose($event, '{{ $result }}')">{{ __('sequences::work.'.$result) }}</x-filament::button>

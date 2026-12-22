@@ -14,9 +14,9 @@
 @endphp
 
 {{-- A morph keeps what was typed into an unbound input, so a reloaded draft gets new ones. --}}
-<div data-record-changes="{{ $id }}" wire:key="changes-{{ $id }}-{{ $loads }}" class="py-3 text-sm">
-    <label class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500 dark:text-gray-400">
-        {{ __('sequences::record.entity') }}
+<div data-record-changes="{{ $id }}" wire:key="changes-{{ $id }}-{{ $loads }}" class="py-4 text-sm">
+    <label class="flex flex-wrap items-center gap-2">
+        <span class="sequence-hint w-36 shrink-0 max-sm:w-full">{{ __('sequences::record.entity') }}</span>
         <x-filament::input.wrapper class="max-w-full">
             <x-filament::input.select data-change-entity aria-label="{{ __('sequences::record.entity') }}" x-bind:disabled="preview" wire:change="setEntity('{{ $id }}', $event.target.value)">
                 @foreach (Step::ENTITIES as $entity)
@@ -25,7 +25,7 @@
             </x-filament::input.select>
         </x-filament::input.wrapper>
     </label>
-    <ul class="mt-2 space-y-2">
+    <ul class="mt-3 space-y-3">
         @foreach ($chosen as $key => $value)
             @php($input = $inputs[$key] ?? ['label' => Str::after($key, '.'), 'input' => 'gone', 'options' => []])
             <li data-change="{{ $key }}" wire:key="change-{{ $id }}-{{ $key }}" class="flex flex-wrap items-center gap-2">
@@ -82,7 +82,7 @@
         @endforeach
     </ul>
     @if ($remaining = array_diff_key($inputs, $chosen))
-        <x-filament::input.wrapper class="mt-2 w-fit max-w-full" x-show="!preview">
+        <x-filament::input.wrapper class="mt-3 w-fit max-w-full sm:ms-38" x-show="!preview">
             <x-filament::input.select data-add-change aria-label="{{ __('sequences::record.add_field') }}" wire:change="setChange('{{ $id }}', $event.target.value, null); $event.target.value = ''">
                 <option value="">{{ __('sequences::record.add_field') }}</option>
                 @foreach ($remaining as $key => $input)
@@ -91,6 +91,6 @@
             </x-filament::input.select>
         </x-filament::input.wrapper>
     @endif
-    <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">{{ __('sequences::record.changes_hint') }}</p>
+    <p class="sequence-hint mt-3 sm:ps-38">{{ __('sequences::record.changes_hint') }}</p>
     @error("steps.$index.changes")<p role="alert" class="mt-1 text-danger-600 dark:text-danger-400">{{ $message }}</p>@enderror
 </div>

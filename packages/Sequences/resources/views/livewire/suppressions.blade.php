@@ -1,6 +1,6 @@
 @php($zone = auth()->user()->effectiveTimezone())
 
-<div data-suppressions class="grid gap-3 text-sm" x-data="{ confirming: null }">
+<div data-suppressions class="grid gap-6 text-sm" x-data="{ confirming: null }">
     <p class="text-gray-600 dark:text-gray-300">{{ __('sequences::suppressions.hint') }}</p>
     <form x-on:submit.prevent="$wire.add().finally(() => $refs.address.focus()).catch(() => {})" class="flex flex-wrap items-end gap-2">
         <label class="min-w-0 flex-1 basis-56 font-medium" for="suppress-address">
@@ -25,9 +25,9 @@
             :placeholder="__('sequences::suppressions.search')" :aria-label="__('sequences::suppressions.search')" />
     </x-filament::input.wrapper>
     @endif
-    <ul data-suppression-list class="divide-y divide-gray-100 rounded-xl border border-gray-200 dark:divide-white/10 dark:border-white/10">
+    <ul data-suppression-list class="sequence-card divide-y divide-gray-100 dark:divide-white/10">
         @forelse ($rows as $row)
-            <li data-suppression="{{ $row->id }}" wire:key="suppression-{{ $row->id }}" class="px-3 py-2">
+            <li data-suppression="{{ $row->id }}" wire:key="suppression-{{ $row->id }}" class="px-4 py-3">
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <span class="min-w-0 flex-1 basis-56">
                         <span class="block font-medium wrap-anywhere text-gray-950 dark:text-white">{{ $row->address }}</span>

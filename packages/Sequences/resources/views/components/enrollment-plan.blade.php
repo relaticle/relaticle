@@ -5,9 +5,9 @@
 
 @php($zone = $version->definition->timezone)
 <div data-plan wire:key="plan-{{ $versionId }}-{{ $selected }}" x-on:input="changed = true; edits++; edited ||= !$event.target.matches('[data-follow], [data-recipient]')"
-    class="min-h-0 flex-1 overflow-y-auto bg-gray-50/40 px-4 py-3 md:px-7 dark:bg-black/10">
+    class="min-h-0 flex-1 sequence-gutter overflow-y-auto py-6">
     <div class="flex flex-wrap items-center gap-2">
-        <h3 class="me-auto truncate font-medium" title="{{ $active->name }}">{{ $active->name }}</h3>
+        <h3 class="me-auto truncate text-base font-semibold" title="{{ $active->name }}">{{ $active->name }}</h3>
         @if (! in_array(CrmEntity::from($sources[$selected]), CrmEntity::linkable(), true) && $active->targets)
             <x-filament::input.wrapper class="max-w-full">
             <x-filament::input.select data-follow :aria-label="__('sequences::enroll.follow')" wire:change="follow('{{ $selected }}', $event.target.value)">
@@ -36,14 +36,14 @@
         @endif
     </div>
     @if ($active->people && ! $active->recipient)
-        <div data-missing="recipient" class="mt-2 flex flex-wrap items-center gap-2 text-gray-600 dark:text-gray-300">
+        <div data-missing="recipient" class="mt-3 flex flex-wrap items-center gap-2 text-gray-600 dark:text-gray-300">
             {{ __('sequences::enroll.missing_recipient') }}
             @foreach (array_slice($active->people, 0, 3) as $key => $name)
                 <x-filament::button size="xs" color="gray" data-use-recipient="{{ $key }}" x-on:click="changed = true; $wire.recipient('{{ $selected }}', '{{ $key }}')">{{ __('sequences::enroll.use', ['name' => $name]) }}</x-filament::button>
             @endforeach
         </div>
     @elseif ($active->recipient && $active->address === null)
-        <div data-missing="address" class="mt-2 flex flex-wrap items-center gap-2 text-gray-600 dark:text-gray-300">
+        <div data-missing="address" class="mt-3 flex flex-wrap items-center gap-2 text-gray-600 dark:text-gray-300">
             {{ __('sequences::enroll.'.($active->addresses ? 'missing_address' : 'no_email')) }}
             @foreach (array_slice($active->addresses, 0, 3) as $address)
                 <x-filament::button size="xs" color="gray" data-use-address="{{ $address }}" x-on:click="changed = true; $wire.$set('rows.{{ $selected }}.address', $el.dataset.useAddress)">{{ __('sequences::enroll.use', ['name' => $address]) }}</x-filament::button>
@@ -68,7 +68,7 @@
         </p>
     @endif
     @if ($active->targets)
-        <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
+        <p class="sequence-hint mt-3">
             @if (! array_any($active->steps, static fn (Step $step): bool => $step->isUnattended()))
                 {{ __('sequences::editor.manual') }}
             @endif
@@ -77,7 +77,7 @@
         @foreach ($active->steps as $step)
             @php($binding = 'rows.'.$selected.'.overrides.'.$step->id)
             <div wire:key="preview-{{ $selected }}-{{ $step->id }}">
-                <div class="relative flex flex-col items-center gap-1 py-2.5" x-data="{ timing: false }">
+                <div class="relative flex flex-col items-center gap-1 py-4" x-data="{ timing: false }">
                     <div @class(['absolute bottom-0 w-px bg-gray-300 dark:bg-white/20', 'top-0' => ! $loop->first, 'top-1/2' => $loop->first])></div>
                     <div class="relative flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-1.5 text-xs text-gray-600 dark:border-white/10 dark:bg-gray-900 dark:text-gray-300">
                         @if ($loop->first)
@@ -100,8 +100,8 @@
                     </div>
                 </div>
                 <article class="rounded-xl bg-white shadow-xs ring-1 ring-gray-200 focus-within:ring-primary-500 dark:bg-gray-900 dark:ring-white/10 dark:focus-within:ring-primary-400">
-                    <div class="flex min-h-10 flex-wrap items-center gap-x-2 gap-y-1 border-b border-gray-100 px-3 py-2 dark:border-white/10">
-                        <span class="grid size-5 place-items-center rounded-md bg-primary-50 text-primary-700 ring-1 ring-primary-200 ring-inset dark:bg-primary-500/15 dark:text-primary-300 dark:ring-primary-400/20">
+                    <div class="flex min-h-12 flex-wrap items-center gap-x-2 gap-y-1 border-b border-gray-100 px-4 py-2 dark:border-white/10">
+                        <span class="sequence-marker">
                             <x-filament::icon :icon="Step::ICONS[$step->kind]" class="size-3.5" />
                         </span>
                         <h4 class="font-medium">{{ __('sequences::editor.step', ['number' => $loop->iteration]) }}</h4>
@@ -115,7 +115,7 @@
                     </div>
                     <div class="px-4">
                         <label class="flex items-center gap-3 border-b border-gray-100 text-xs text-gray-500 dark:border-white/10 dark:text-gray-400">
-                            {{ __('sequences::editor.title') }}
+                            <span class="w-14 shrink-0">{{ __('sequences::editor.title') }}</span>
                             <input data-words wire:model.live.blur="{{ $binding }}.title" maxlength="255" @disabled($step->isUnattended())
                                 class="h-11 min-w-0 grow border-0 bg-transparent p-0 text-sm font-medium text-gray-950 focus:ring-0 focus:outline-none dark:text-white" />
                         </label>
@@ -139,7 +139,7 @@
                         @endif
                         @isset($active->rendered[$step->id])
                             @php($shown = $active->rendered[$step->id])
-                            <div data-personalized="{{ $step->id }}" class="border-t border-dashed border-gray-200 py-3 dark:border-white/10">
+                            <div data-personalized="{{ $step->id }}" class="border-t border-dashed border-gray-200 py-4 dark:border-white/10">
                                 <p class="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400"><x-filament::icon icon="lucide-eye" class="size-3.5 shrink-0" />{{ __('sequences::variables.preview') }}</p>
                                 @if ($step->subject !== '')
                                     <p class="sequence-text mt-1 font-medium"><span class="sr-only">{{ __('sequences::variables.subject') }}:</span> {!! $shown->subjectPreview !!}</p>
@@ -151,8 +151,8 @@
                             </div>
                         @endisset
                     </div>
-                    <div class="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-b-xl border-t border-gray-100 bg-gray-50/80 px-3 py-2 text-xs text-gray-600 dark:border-white/10 dark:bg-white/5 dark:text-gray-300">
-                        <span class="flex min-w-0 items-center gap-1"><x-filament::icon icon="lucide-user-round" class="size-4 shrink-0" /><span class="truncate">{{ $members[$step->assigneeId ?? $active->owner?->id]->name ?? __('sequences::sequences.former_member') }}</span></span>
+                    <div class="flex flex-wrap items-center gap-x-6 gap-y-1 rounded-b-xl border-t border-gray-100 bg-gray-50/80 px-4 py-3 text-xs text-gray-600 dark:border-white/10 dark:bg-white/5 dark:text-gray-300">
+                        <span class="flex min-w-0 items-center gap-1"><x-filament::icon icon="lucide-user-round" class="size-3.5 shrink-0" /><span class="truncate">{{ $members[$step->assigneeId ?? $active->owner?->id]->name ?? __('sequences::sequences.former_member') }}</span></span>
                         <span class="flex items-center gap-1"><x-filament::icon icon="lucide-alarm-clock" class="size-3.5 shrink-0" />{{ __('sequences::editor.policy') }} · {{ __('sequences::editor.'.$step->policy) }}</span>
                     </div>
                 </article>

@@ -30,7 +30,7 @@ return [
     'sent_at' => 'Inviata il',
     'resend' => 'Non è stata inviata. Invia di nuovo',
     'resend_hint' => 'Non l’hai trovata nella cartella della posta inviata. Il provider viene interrogato ancora una volta, e l’email viene inviata solo se continua a non averne una copia.',
-    'stop_hint' => 'Oppure interrompi l’esecuzione qui sotto.',
+    'stop_hint' => 'Oppure apri «:menu» e scegli «:stop».',
     'settle_owner' => 'Solo il responsabile dell’iscrizione può deciderlo.',
     'sent_invalid' => 'Indica il momento in cui è partita, non uno futuro.',
     'sent_gone' => 'L’email non è più nella posta in uscita e non può essere contrassegnata come inviata. Inviala di nuovo o ferma l’esecuzione.',

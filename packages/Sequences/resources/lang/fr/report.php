@@ -13,7 +13,6 @@ return [
     'recorded' => 'Enregistré',
     'ended' => 'Terminé parce que',
     'in_runs' => ':events dans 1 inscription|:events dans :count inscriptions',
-    'empty' => 'Les totaux apparaissent ici dès qu’un enregistrement est inscrit.',
     'all_owners' => 'Tous les responsables',
     'no_owner' => 'Sans responsable',
     'owner' => 'Responsable',

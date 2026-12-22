@@ -5,8 +5,8 @@
 @php($version = $sequence->publishedVersion)
 
 <div x-ref="header" class="sticky top-0 z-20 shrink-0 max-sm:top-(--topbar-height) border-b border-gray-200/60 bg-white dark:border-white/10 dark:bg-gray-900">
-    <div class="flex min-h-(--topbar-height) flex-wrap items-center gap-x-3 px-3 lg:px-6">
-        <div class="fi-record-pane min-w-0 max-w-full">
+    <div class="sequence-gutter @container flex min-h-(--topbar-height) flex-wrap items-center gap-x-3">
+        <div class="fi-record-pane min-w-0 max-w-full @max-xs:[&_.fi-icon]:hidden!">
             <x-filament::tabs class="border-none! px-0!" :label="__('sequences::sequences.title')">
                 @foreach (['steps' => 'lucide-list-ordered', 'recipients' => 'lucide-users', 'settings' => 'lucide-settings'] as $key => $icon)
                     <x-filament::tabs.item :icon="$icon" data-tab="{{ $key }}" alpine-active="tab === '{{ $key }}'"
@@ -69,17 +69,17 @@
                 <x-filament::button size="sm" color="gray" icon="lucide-user-plus" data-enroll-version="{{ $version->id }}" :title="__('sequences::enroll.heading')"
                     x-bind:class="{ '{{ implode(' ', FilamentColor::getComponentClasses(ButtonComponent::class, 'primary')) }}': (tab === 'recipients' && count === 0) || (tab === 'steps' && !publishing) }"
                     x-on:click="$dispatch('preview-sequence', { versionId: $el.dataset.enrollVersion })">
-                    <span x-bind:class="tab !== 'recipients' && publishing && 'max-sm:sr-only'">{{ __('sequences::progress.submit') }}</span>
+                    <span x-bind:class="tab !== 'recipients' && (publishing ? 'max-sm:sr-only' : '@max-xs:sr-only')">{{ __('sequences::progress.submit') }}</span>
                 </x-filament::button>
             @endif
         </div>
     </div>
 
-    <div role="alert" x-show="failed" x-cloak class="px-3 pb-3 lg:px-6">
+    <div role="alert" x-show="failed" x-cloak class="sequence-gutter pt-1 pb-4">
         <x-filament::callout color="danger" icon="lucide-circle-alert" :description="__('sequences::editor.failed')" />
     </div>
     @if ($conflictRevision)
-        <div class="max-h-72 overflow-y-auto px-3 pt-1 pb-3 lg:px-6" role="alert">
+        <div class="sequence-gutter max-h-72 overflow-y-auto pt-1 pb-4" role="alert">
             <x-filament::callout color="warning" icon="lucide-triangle-alert" :heading="__('sequences::editor.conflict')">
                 <x-slot name="footer">
                     <details class="w-full text-gray-600 dark:text-gray-300">
@@ -102,6 +102,6 @@
         </div>
     @endif
     @foreach (collect($errors->messages())->reject(fn (array $messages, string $key): bool => in_array($key, ['revision', 'authority'], true) || str_starts_with($key, 'mailbox.'))->flatten() as $message)
-        <p role="alert" class="px-4 py-1 text-danger-600 dark:text-danger-400">{{ $message }}</p>
+        <p role="alert" class="sequence-gutter pb-2 text-danger-600 dark:text-danger-400">{{ $message }}</p>
     @endforeach
 </div>

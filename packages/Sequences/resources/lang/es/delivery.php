@@ -30,7 +30,7 @@ return [
     'sent_at' => 'Enviado el',
     'resend' => 'No se envió. Enviar de nuevo',
     'resend_hint' => 'Usted no lo encontró en la carpeta de enviados. Se pregunta al proveedor una vez más, y el correo se envía solo si sigue sin tener una copia.',
-    'stop_hint' => 'O detenga la ejecución más abajo.',
+    'stop_hint' => 'O abra «:menu» y elija «:stop».',
     'settle_owner' => 'Solo el responsable de la inscripción puede decidirlo.',
     'sent_invalid' => 'Indique el momento en que salió, no uno futuro.',
     'sent_gone' => 'El correo ya no está en la bandeja de salida, así que no se puede marcar como enviado. Envíelo de nuevo o detenga la ejecución.',

@@ -12,9 +12,9 @@
 @endphp
 
 <h2 id="entry-heading" class="scroll-mt-40 text-base font-semibold outline-none" tabindex="-1">{{ __('sequences::trigger.heading') }}</h2>
-<p class="mt-1 mb-3 text-xs text-gray-500 dark:text-gray-400">{{ __('sequences::trigger.hint') }}</p>
+<p class="mt-1 mb-4 text-gray-500 dark:text-gray-400">{{ __('sequences::trigger.hint') }}</p>
 <section data-entry="{{ $state }}" aria-labelledby="entry-heading" x-data="{ confirming: null }"
-    class="divide-y divide-gray-100 rounded-xl border border-gray-200 text-gray-600 dark:divide-white/10 dark:border-white/10 dark:text-gray-300">
+    class="sequence-card divide-y divide-gray-100 text-gray-600 dark:divide-white/10 dark:text-gray-300">
     <x-sequences::settings-row wire:key="entry-state-{{ $state }}-{{ $entry['version_id'] }}-{{ $entry['at'] }}">
         <div class="min-w-0 flex-1 basis-56">
             <p role="status" data-entry-state class="flex items-center gap-2 font-medium text-gray-950 dark:text-white">
@@ -22,7 +22,7 @@
                     @class(['size-4 shrink-0', 'text-success-600 dark:text-success-400' => $on && ! $held, 'text-warning-600 dark:text-warning-400' => $held, 'text-gray-500 dark:text-gray-400' => ! $on]) />
                 {{ __('sequences::trigger.state_'.$state) }}
             </p>
-            <p class="text-xs text-gray-500 dark:text-gray-400">{{ match (true) {
+            <p class="sequence-hint mt-0.5 ps-6">{{ match (true) {
                 $state === 'none' => __('sequences::trigger.state_none_hint'),
                 $state === 'fallback' => __('sequences::trigger.state_fallback_hint', ['name' => $entry['by']]),
                 $state === 'blocked' => __('sequences::trigger.state_blocked_hint'),
@@ -30,11 +30,11 @@
                 default => __('sequences::trigger.state_'.$state.'_by', ['name' => $entry['by'], 'time' => $when]),
             } }}</p>
             @if ($on && ! $entry['accepting'])
-                <p data-entry-waiting class="mt-1 flex items-start gap-1 text-xs font-medium text-warning-700 dark:text-warning-400">
+                <p data-entry-waiting class="mt-1 ms-6 flex items-start gap-1 text-xs font-medium text-warning-700 dark:text-warning-400">
                     <x-filament::icon icon="lucide-triangle-alert" class="mt-0.5 size-3.5 shrink-0" />{{ __('sequences::trigger.waiting') }}
                 </p>
             @endif
-            @error('trigger')<p role="alert" data-entry-error class="mt-1 text-xs font-medium text-danger-600 dark:text-danger-400">{{ $message }}</p>@enderror
+            @error('trigger')<p role="alert" data-entry-error class="mt-1 ps-6 text-xs font-medium text-danger-600 dark:text-danger-400">{{ $message }}</p>@enderror
         </div>
         @if ($state === 'none' && $rule === null)
             <x-filament::button size="sm" color="gray" icon="lucide-plus" data-entry-add x-on:click="land($wire.addTrigger(), '[data-entry-entity]')" wire:target="addTrigger" wire:loading.attr="disabled">{{ __('sequences::trigger.add') }}</x-filament::button>
@@ -65,7 +65,7 @@
         @endif
         @if (in_array($state, [Trigger::REVIEW, 'fallback'], true) && $entry['canSwitch'])
             <x-sequences::confirm-row id="automatic" action="switchTrigger('{{ $entry['version_id'] }}', '{{ Trigger::AUTOMATIC }}')" focus="#entry-heading" color="primary" data-entry-confirm
-                class="w-full border-t border-gray-100 pt-2 dark:border-white/10" :hint="__('sequences::trigger.automatic_hint')" :label="__('sequences::trigger.automatic_confirm')" />
+                class="w-full border-t border-gray-100 pt-3 dark:border-white/10" :hint="__('sequences::trigger.automatic_hint')" :label="__('sequences::trigger.automatic_confirm')" />
         @endif
     </x-sequences::settings-row>
     @if ($rule === null && $state !== 'none')
@@ -117,7 +117,7 @@
             <x-sequences::settings-row data-entry-filter>
                 <div class="min-w-0 flex-1 basis-56">
                     <p class="flex items-center gap-2 text-gray-950 dark:text-white"><x-filament::icon icon="lucide-list-filter" class="size-4 shrink-0 text-gray-500 dark:text-gray-400" />{{ __('sequences::trigger.filter') }}</p>
-                    <code class="mt-1 block max-h-24 overflow-auto rounded-md bg-gray-100 px-2 py-1 text-xs wrap-anywhere dark:bg-white/10">{{ json_encode($rule['filter'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}</code>
+                    <code class="mt-1 ms-6 block max-h-24 overflow-auto rounded-md bg-gray-100 px-2 py-1 text-xs wrap-anywhere dark:bg-white/10">{{ json_encode($rule['filter'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}</code>
                 </div>
                 <x-filament::button size="sm" color="gray" data-entry-filter-remove x-on:click="land($wire.setTrigger('filter', null), '[data-entry-remove]')" wire:target="setTrigger" wire:loading.attr="disabled">{{ __('sequences::trigger.filter_remove') }}</x-filament::button>
             </x-sequences::settings-row>
@@ -125,7 +125,7 @@
         <x-sequences::settings-row role="group" aria-labelledby="entry-sources-label">
             <div class="min-w-0 flex-1 basis-56">
                 <p id="entry-sources-label" class="flex items-center gap-2 text-gray-950 dark:text-white"><x-filament::icon icon="lucide-waypoints" class="size-4 shrink-0 text-gray-500 dark:text-gray-400" />{{ __('sequences::trigger.sources') }}</p>
-                <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('sequences::trigger.sources_hint') }}</p>
+                <p class="sequence-hint mt-0.5 ps-6">{{ __('sequences::trigger.sources_hint') }}</p>
             </div>
             <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
                 @foreach (['imports', 'mailbox'] as $source)

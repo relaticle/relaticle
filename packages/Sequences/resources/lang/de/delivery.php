@@ -30,7 +30,7 @@ return [
     'sent_at' => 'Gesendet am',
     'resend' => 'Sie wurde nicht gesendet. Erneut senden',
     'resend_hint' => 'Sie haben sie nicht im Ordner „Gesendet“ gefunden. Der Anbieter wird noch einmal gefragt, und die E-Mail wird nur gesendet, wenn er weiterhin keine Kopie hat.',
-    'stop_hint' => 'Oder stoppen Sie den Lauf unten.',
+    'stop_hint' => 'Oder öffnen Sie „:menu“ und wählen Sie „:stop“.',
     'settle_owner' => 'Nur die für die Aufnahme zuständige Person kann das entscheiden.',
     'sent_invalid' => 'Geben Sie den Zeitpunkt an, zu dem sie hinausging, keinen in der Zukunft.',
     'sent_gone' => 'Die E-Mail ist nicht mehr im Postausgang und kann nicht als gesendet markiert werden. Senden Sie sie erneut oder stoppen Sie den Lauf.',

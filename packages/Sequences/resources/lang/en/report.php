@@ -13,7 +13,6 @@ return [
     'recorded' => 'Recorded',
     'ended' => 'Finished because',
     'in_runs' => ':events in 1 enrollment|:events in :count enrollments',
-    'empty' => 'Totals appear here once a record is enrolled.',
     'all_owners' => 'All owners',
     'no_owner' => 'No owner',
     'owner' => 'Owner',

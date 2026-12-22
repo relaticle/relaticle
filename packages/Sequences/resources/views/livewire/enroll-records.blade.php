@@ -85,13 +85,13 @@
         closedby="none" x-on:cancel.prevent x-on:keydown.escape.stop.prevent="close()"
         class="m-auto h-dvh max-h-dvh w-full max-w-5xl overflow-hidden bg-(--surface-elevated-bg) p-0 text-sm text-gray-950 shadow-(--shadow-dialog) ring-1 ring-(--border-default) backdrop:bg-gray-950/35 open:flex open:flex-col md:h-[85dvh] md:rounded-xl md:has-[.empty-library]:h-auto md:has-[.empty-library]:max-w-md dark:text-white dark:backdrop:bg-gray-950/60">
         @if ($opened)
-            <header class="flex h-12 shrink-0 items-center gap-2 border-b border-gray-200 px-4 dark:border-white/10">
+            <header class="sequence-gutter flex h-14 shrink-0 items-center gap-2 border-b border-gray-200 dark:border-white/10">
                 <x-filament::icon icon="lucide-send-horizontal" class="size-4 text-gray-500 dark:text-gray-400" />
                 <h2 id="enrollment-heading" class="me-auto text-base leading-6 font-semibold">{{ __('sequences::enroll.heading') }}</h2>
                 <x-filament::loading-indicator wire:loading class="size-4" />
                 <x-filament::icon-button color="gray" size="sm" icon-size="sm" icon="lucide-x" class="m-0 -me-1.5" data-close-enrollment x-on:click="close()" :label="__('sequences::enroll.close')" />
             </header>
-            <div x-cloak x-show="failed" role="alert" class="p-3">
+            <div x-cloak x-show="failed" role="alert" class="sequence-gutter py-4">
                 <x-filament::callout color="danger" icon="lucide-circle-alert" :description="__('sequences::editor.failed')">
                     <x-slot name="footer">
                         <x-filament::button size="sm" color="gray" x-bind:data-retry-start="retryStart || null" wire:loading.attr="disabled"
@@ -101,7 +101,7 @@
                     </x-slot>
                 </x-filament::callout>
             </div>
-            @error('request')<p role="alert" class="px-4 py-2 text-warning-700 dark:text-warning-400">{{ $message }}</p>@enderror
+            @error('request')<p role="alert" class="sequence-gutter pt-4 text-warning-700 dark:text-warning-400">{{ $message }}</p>@enderror
 
             @if ($sequences->isEmpty())
                 <x-filament::empty-state :contained="false" icon-color="gray" icon="lucide-list-ordered" heading-tag="p" :heading="__('sequences::enroll.none')" class="empty-library grid flex-1 place-content-center">
@@ -112,15 +112,15 @@
             @else
                 <div class="flex min-h-0 flex-1 max-md:flex-col" x-bind:inert="retryStart" wire:loading.attr="inert" wire:target="start">
                     <div class="flex min-h-0 min-w-0 flex-1 flex-col" x-bind:class="!detail && 'max-md:flex-none'">
-                        <button type="button" data-back-records x-ref="back" x-on:click="back()" x-bind:class="!detail && 'max-md:hidden!'" class="fi-filter-ghost fi-set mx-2 mt-2 self-start md:hidden!">
+                        <button type="button" data-back-records x-ref="back" x-on:click="back()" x-bind:class="!detail && 'max-md:hidden!'" class="fi-filter-ghost fi-set mx-4 mt-4 self-start md:hidden!">
                             <x-filament::icon icon="lucide-arrow-left" /> {{ __('sequences::enroll.records') }}
                         </button>
-                        <div class="grid gap-3 border-b border-gray-200 px-4 py-3 sm:grid-cols-2 dark:border-white/10">
+                        <div class="sequence-gutter grid gap-4 border-b border-gray-200 py-4 sm:grid-cols-2 dark:border-white/10">
                             <label class="min-w-0 text-xs text-gray-500 dark:text-gray-400">
                                 {{ __('sequences::enroll.sequence') }}
                                 <x-filament::input.wrapper inline-prefix class="mt-1">
                                     <x-slot name="prefix">
-                                        <span class="grid size-5 shrink-0 place-items-center rounded-md bg-primary-50 text-primary-700 ring-1 ring-primary-200 ring-inset dark:bg-primary-500/15 dark:text-primary-300 dark:ring-primary-400/20">
+                                        <span class="sequence-marker size-5!">
                                             <x-filament::icon icon="lucide-send-horizontal" class="size-3.5" />
                                         </span>
                                     </x-slot>
@@ -196,7 +196,7 @@
                         @endif
                         </div>
                     </div>
-                    <aside x-ref="records" x-bind:class="detail && 'max-md:hidden'" class="flex w-full flex-col gap-1 overflow-y-auto border-gray-200 max-md:min-h-0 max-md:flex-1 md:border-s bg-gray-50/60 p-2 md:w-80 dark:border-white/10 dark:bg-white/3">
+                    <aside x-ref="records" x-bind:class="detail && 'max-md:hidden'" class="flex w-full flex-col gap-2 overflow-y-auto border-gray-200 max-md:min-h-0 max-md:flex-1 md:border-s bg-gray-50/60 p-4 md:w-80 dark:border-white/10 dark:bg-white/3">
                         <x-filament::input.wrapper prefix-icon="lucide-plus" class="mb-1 shrink-0">
                             <x-filament::input type="search" data-add-record wire:model.live.debounce.250ms="search" autofocus maxlength="255"
                                 :placeholder="__('sequences::enroll.add')" :aria-label="__('sequences::enroll.add')"
@@ -215,14 +215,14 @@
                         @foreach ($previews as $id => $row)
                             @continue(filled($search) && ! Str::contains($row->name.' '.implode(' ', $row->addresses), trim($search), ignoreCase: true))
                             @if (isset($completed[$id]))
-                                <div wire:key="result-row-{{ $id }}" role="status" class="flex items-center gap-2 rounded-lg px-2 py-2">
+                                <div wire:key="result-row-{{ $id }}" role="status" class="flex items-center gap-2 rounded-lg p-3">
                                     <x-filament::icon :icon="match ($completed[$id]) { 'started' => 'lucide-circle-check', 'pending' => 'lucide-circle-alert', default => 'lucide-skip-forward' }" class="size-4 shrink-0" />
                                     <span class="me-auto truncate font-medium" title="{{ $row->name }}">{{ $row->name }}</span>
                                     <span class="text-xs text-gray-600 dark:text-gray-300">{{ $completed[$id] === 'skip' ? __('sequences::enroll.skip') : __('sequences::progress.'.$completed[$id]) }}</span>
                                 </div>
                                 @continue
                             @endif
-                            <div wire:key="record-{{ $id }}" @class(['relative flex shrink-0 flex-wrap items-center gap-x-1 rounded-lg px-2 py-1.5 hover:bg-gray-100 dark:hover:bg-white/5', 'bg-white shadow-xs ring-1 ring-gray-200 dark:bg-gray-800 dark:ring-white/10' => $selected === $id])>
+                            <div wire:key="record-{{ $id }}" @class(['relative flex shrink-0 flex-wrap items-center gap-x-1 rounded-lg p-3 hover:bg-gray-100 dark:hover:bg-white/5', 'bg-white shadow-xs ring-1 ring-gray-200 dark:bg-gray-800 dark:ring-white/10' => $selected === $id])>
                                 @if ($row->recipient?->getFilamentAvatarUrl())
                                     <x-filament::avatar :src="$row->recipient->getFilamentAvatarUrl()" alt="" size="sm" />
                                 @else
@@ -271,15 +271,15 @@
                                     $sendsMail && $row->address === null => __('sequences::enroll.held_without_address'),
                                     default => null,
                                 })
-                                    <p data-row-note class="line-clamp-2 w-full ps-8 text-xs text-warning-700 dark:text-warning-400" title="{{ implode(' ', [...$row->reasons, ...$row->notices]) ?: $note }}">{{ $note }}</p>
+                                    <p data-row-note class="mt-1 line-clamp-2 w-full ps-8 text-xs text-warning-700 dark:text-warning-400" title="{{ implode(' ', [...$row->reasons, ...$row->notices]) ?: $note }}">{{ $note }}</p>
                                 @endif
                             </div>
                         @endforeach
                         <p class="hidden p-3 text-center text-xs text-gray-500 nth-2:block dark:text-gray-400">{{ filled($search) ? __('sequences::enroll.no_results') : __('sequences::enroll.empty') }}</p>
                     </aside>
                 </div>
-                <footer class="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-t border-gray-200 px-4 py-3 text-xs dark:border-white/10">
-                    <div class="me-auto flex flex-wrap items-center gap-3 font-medium" role="status">
+                <footer class="flex shrink-0 flex-wrap items-center sequence-gutter gap-x-3 gap-y-2 border-t border-gray-200 py-4 text-xs dark:border-white/10">
+                    <div class="me-auto flex flex-wrap items-center gap-4 font-medium" role="status">
                         @if ($included && ! $finished)
                             <span>{{ __('sequences::progress.recipients') }} {{ $included }}</span>
                         @endif

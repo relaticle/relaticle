@@ -10,7 +10,7 @@
     $approval = $authority['approval'];
     $zone = auth()->user()->effectiveTimezone();
     $when = static fn ($time): string => $time->setTimezone($zone)->translatedFormat(__('formats.php.date_time'));
-    $box = 'divide-y divide-gray-100 rounded-xl border border-gray-200 text-gray-600 dark:divide-white/10 dark:border-white/10 dark:text-gray-300';
+    $box = 'sequence-card divide-y divide-gray-100 text-gray-600 dark:divide-white/10 dark:text-gray-300';
     $positions = $terms ? array_column($terms->steps, 'position', 'id') : [];
     $revocable = $approval && ! $approval['revoked_at'] && $authority['canActivate'];
     $activatable = $authority['canActivate'] && $authority['unavailable'] !== 'integration' && ($state !== 'active' || $authority['unreviewed']);
@@ -22,10 +22,10 @@
     x-data="{ confirming: null }"
     x-on:focusin="if ($event.target.matches(':is(button, a, summary):focus-visible')) { $event.target.style.scrollMarginTop = $refs.header.getBoundingClientRect().bottom + 8 + 'px'; $event.target.style.scrollMarginBottom = '6rem'; $event.target.scrollIntoView({ block: 'nearest' }) }">
     @if ($terms === null)
-        <x-filament::callout class="mt-3" :icon="$state === 'tasks' && ! $authority['earlier'] ? 'lucide-square-check' : 'lucide-shield-alert'"
+        <x-filament::callout class="mt-4" :icon="$state === 'tasks' && ! $authority['earlier'] ? 'lucide-square-check' : 'lucide-shield-alert'"
             :description="__('sequences::authority.'.match (true) { $state !== 'tasks' => 'publish_first', (bool) $authority['earlier'] => 'tasks_now', default => 'tasks_only' })" />
     @else
-        <p class="mt-1 mb-3 text-xs text-gray-500 dark:text-gray-400">{{ __('sequences::authority.difference') }}</p>
+        <p class="mt-1 mb-4 text-gray-500 dark:text-gray-400">{{ __('sequences::authority.difference') }}</p>
         <x-filament::callout :icon="$state === 'active' ? 'lucide-shield-check' : 'lucide-shield-alert'" :icon-color="$state === 'active' ? 'success' : 'warning'">
             <x-slot name="heading">
                 <span role="status">{{ match ($state) {
@@ -75,9 +75,9 @@
                 </x-slot>
             </x-filament::callout>
         @endif
-        <h3 class="mt-4 font-medium">{{ __('sequences::authority.terms', ['number' => $terms->version['number']]) }}</h3>
-        <p class="mb-2 text-xs text-gray-500 dark:text-gray-400">{{ __('sequences::authority.terms_hint') }}</p>
-        <div data-terms class="space-y-4">
+        <h3 class="sequence-heading mt-8">{{ __('sequences::authority.terms', ['number' => $terms->version['number']]) }}</h3>
+        <p class="sequence-hint mt-1 mb-3">{{ __('sequences::authority.terms_hint') }}</p>
+        <div data-terms class="space-y-8">
         <div class="{{ $box }}">
             @foreach ($terms->steps as $step)
                 @php($shown = isset($step['subject']) || in_array($step['kind'], ['note', 'update'], true))
@@ -92,7 +92,7 @@
                         @endif
                     </{{ $shown ? 'summary' : 'div' }}>
                     @isset($step['subject'])
-                        <dl class="mt-2 space-y-2 rounded-lg border border-gray-200 p-3 text-gray-950 dark:border-white/10 dark:text-white">
+                        <dl class="mt-3 space-y-3 ps-6 text-gray-950 dark:text-white">
                             <div>
                                 <dt class="text-xs text-gray-500 dark:text-gray-400">{{ __('sequences::authority.subject') }}</dt>
                                 <dd class="font-medium wrap-anywhere">{!! Variable::chips(e($step['subject']), $named) !!}</dd>
@@ -110,7 +110,7 @@
                         </dl>
                     @endisset
                     @if ($step['kind'] === 'note')
-                        <dl data-term-note class="mt-2 space-y-2 rounded-lg border border-gray-200 p-3 text-gray-950 dark:border-white/10 dark:text-white">
+                        <dl data-term-note class="mt-3 space-y-3 ps-6 text-gray-950 dark:text-white">
                             <div>
                                 <dt class="text-xs text-gray-500 dark:text-gray-400">{{ __('sequences::record.terms_note') }}</dt>
                                 <dd class="font-medium wrap-anywhere">{{ $step['title'] }}</dd>
@@ -127,7 +127,7 @@
                             @endif
                         </dl>
                     @elseif ($step['kind'] === 'update')
-                        <dl data-term-changes class="mt-2 rounded-lg border border-gray-200 p-3 text-gray-950 dark:border-white/10 dark:text-white">
+                        <dl data-term-changes class="mt-3 ps-6 text-gray-950 dark:text-white">
                             <dt class="text-xs text-gray-500 dark:text-gray-400">{{ __('sequences::record.terms_change_'.$step['entity']) }}</dt>
                             @foreach ($authority['writes'][$step['id']] ?? [] as $write)
                                 <dd data-term-change="{{ $write['key'] }}" class="mt-1 flex flex-wrap items-baseline gap-x-2 wrap-anywhere">
@@ -158,8 +158,8 @@
             </x-sequences::settings-row>
         </div>
             <div data-senders @if (! $authority['sendsMail']) hidden @endif>
-                <h3 class="font-medium">{{ __('sequences::authority.senders') }}</h3>
-                <p class="mb-2 text-xs text-gray-500 dark:text-gray-400">{{ __('sequences::authority.senders_hint') }}</p>
+                <h3 class="sequence-heading">{{ __('sequences::authority.senders') }}</h3>
+                <p class="sequence-hint mt-1 mb-3">{{ __('sequences::authority.senders_hint') }}</p>
                 <ul @class([$box, 'hidden' => $authority['senders'] === []])>
                     @foreach ($authority['senders'] as $sender)
                         <li data-sender="{{ $sender['mailbox_id'] }}" wire:key="sender-{{ $sender['mailbox_id'] }}-{{ $sender['user_id'] }}-{{ $sender['consent'] }}" class="px-4 py-3 outline-none" tabindex="-1">
@@ -192,7 +192,7 @@
                                 @endif
                             </div>
                             @php($detection = $sender['detection'])
-                            <div data-detection="{{ $detection['state'] }}" class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                            <div data-detection="{{ $detection['state'] }}" class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
                                 <p @class(['flex min-w-0 flex-1 basis-56 items-start gap-1', 'text-warning-600 dark:text-warning-400' => $detection['state'] === 'gap'])>
                                     <x-filament::icon :icon="match ($detection['state']) { 'working' => 'lucide-check', 'waiting' => 'lucide-refresh-cw', default => 'lucide-circle-alert' }" class="mt-0.5 size-3 shrink-0" />
                                     <span>
@@ -240,11 +240,11 @@
         </div>
     @endif
     @if ($authority['earlier'])
-        <h3 class="mt-4 font-medium">{{ __('sequences::authority.earlier') }}</h3>
-        <p class="mb-2 text-xs text-gray-500 dark:text-gray-400">{{ __('sequences::authority.earlier_hint') }}</p>
+        <h3 class="sequence-heading mt-8">{{ __('sequences::authority.earlier') }}</h3>
+        <p class="sequence-hint mt-1 mb-3">{{ __('sequences::authority.earlier_hint') }}</p>
         <ul data-earlier class="{{ $box }}">
             @foreach ($authority['earlier'] as $earlier)
-                <li data-earlier-version="{{ $earlier['version'] }}" wire:key="earlier-{{ $earlier['approval_id'] }}" class="px-4 py-2">
+                <li data-earlier-version="{{ $earlier['version'] }}" wire:key="earlier-{{ $earlier['approval_id'] }}" class="px-4 py-3">
                     <div class="flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1">
                         <span class="min-w-0 flex-1 basis-56">
                             <span class="block font-medium text-gray-950 dark:text-white">{{ __('sequences::authority.earlier_version', ['number' => $earlier['version']]) }} · {{ trans_choice('sequences::authority.earlier_runs', $earlier['runs']) }}</span>

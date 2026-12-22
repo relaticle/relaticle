@@ -140,8 +140,25 @@ it('restores a shared link on a phone as the run first, with a way back to the f
         ->assertNoJavaScriptErrors();
 });
 
-it('shows a new sequence an empty report and no totals to open', function (): void {
+it('keeps recipients reachable with outcomes open on a short phone', function (): void {
+    ($this->work)();
+
+    visitAs($this->user, "$this->progress?tab=recipients&status=active", 320, 568)
+        ->click('[data-insights-toggle]')->assertVisible('[data-insights-outcomes]')
+        ->assertScript(<<<'JS'
+            ['button[data-target]', '[data-insights-outcomes] button'].every(selector => {
+                const row = document.querySelector(selector);
+                const box = row.getBoundingClientRect();
+                return row.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2));
+            })
+            JS)
+        ->click('[data-total=calls_not_reached]')->assertVisible('[data-active-filter=calls_not_reached]')
+        ->click("[data-target='{$this->open->id}']")->assertSeeIn('[data-timeline]', 'Omar Open')
+        ->assertNoJavaScriptErrors();
+});
+
+it('shows a new sequence one empty state and no totals to open', function (): void {
     visitAs($this->user, "$this->progress?tab=recipients&status=successful", 1440, 900)
-        ->assertSeeIn('[data-insights-empty]', __('sequences::report.empty'))->assertMissing('[data-total]')
+        ->assertSeeIn('[data-no-enrollments]', __('sequences::progress.empty_heading'))->assertMissing('[data-search-recipients]')->assertMissing('[data-total]')
         ->assertQueryStringMissing('status')->assertNoJavaScriptErrors();
 });

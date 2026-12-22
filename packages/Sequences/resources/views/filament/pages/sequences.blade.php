@@ -145,7 +145,7 @@
     </div>
 
     @if ($ownConsents)
-        <ul data-own-consents class="divide-y divide-gray-100 border-b border-gray-200 px-4 text-sm lg:px-6 dark:divide-white/10 dark:border-white/10">
+        <ul data-own-consents class="divide-y divide-gray-100 sequence-gutter border-b border-gray-200 text-sm dark:divide-white/10 dark:border-white/10">
             @foreach ($ownConsents as $consent)
                 <li wire:key="own-consent-{{ $consent['id'] }}" class="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
                     <span class="min-w-0 flex-1 basis-56 wrap-anywhere">{{ __('sequences::authority.own_consent', ['name' => $consent['name']]) }}</span>
@@ -209,24 +209,24 @@
             </tbody>
         </table>
     @else
-        <div class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,var(--container-3xs)),1fr))] gap-3 p-4 lg:px-6">
+        <div class="sequence-gutter grid grid-cols-[repeat(auto-fill,minmax(min(100%,var(--container-3xs)),1fr))] gap-4 py-6">
             @foreach ($sequences as $sequence)
                 <div data-sequence-card wire:key="card-{{ $sequence->id }}"
-                    class="group relative flex min-w-0 flex-col gap-2.5 rounded-xl border border-gray-200 bg-white p-2.5 text-sm font-medium hover:border-gray-300 hover:shadow-sm dark:border-white/10 dark:bg-gray-900 dark:hover:border-white/25">
+                    class="sequence-card group relative flex min-w-0 flex-col p-4 text-sm font-medium hover:shadow-sm hover:ring-gray-300 dark:hover:ring-white/25">
                     @php($steps = $sequence->draft->steps)
-                    <div class="flex h-16 w-full items-center justify-center rounded-lg border border-gray-200/70 bg-gray-50 dark:border-white/10 dark:bg-white/5">
-                        @foreach (array_slice($steps, 0, 5) ?: [null] as $step)
+                    <div class="mb-6 flex h-6 items-center">
+                        @foreach (array_slice($steps, 0, 4) ?: [null] as $step)
                             @unless ($loop->first)<span class="h-px w-3 bg-gray-300 dark:bg-white/20"></span>@endunless
-                            <span class="grid size-7 place-items-center rounded-lg bg-primary-50 text-primary-700 ring-1 ring-primary-200 ring-inset dark:bg-primary-500/15 dark:text-primary-300 dark:ring-primary-400/20"
+                            <span class="sequence-marker"
                                 @if ($step) data-preview-kind="{{ $step->kind }}" aria-label="{{ $step->label() }}" role="img" @endif>
                                 <x-filament::icon :icon="$step ? Step::ICONS[$step->kind] : 'lucide-send-horizontal'" class="size-3.5" />
                             </span>
                         @endforeach
-                        @if (count($steps) > 5)<span class="ms-2 text-xs text-gray-500 dark:text-gray-400">+{{ count($steps) - 5 }}</span>@endif
+                        @if (count($steps) > 4)<span class="sequence-hint ms-2 font-normal">+{{ count($steps) - 4 }}</span>@endif
+                        <span class="ms-auto flex ps-2">@include('sequences::components.status')</span>
                     </div>
-                    <div class="flex w-full items-center justify-between gap-2">
+                    <div class="mb-1 flex w-full items-center justify-between gap-2">
                         @include('sequences::components.library-link')
-                        @include('sequences::components.status')
                     </div>
                     @include('sequences::components.library-runs')
                 </div>
@@ -235,7 +235,7 @@
     @endif
 
     @if ($sequences->hasPages())
-        <x-filament::pagination :paginator="$sequences" class="p-4 lg:px-6" />
+        <x-filament::pagination :paginator="$sequences" class="sequence-gutter pb-6" />
     @endif
 
     @if ($sequenceId || auth()->user()->can('create', Sequence::class))

@@ -66,7 +66,7 @@ it('draws every menu with the shared row, icon and corner spec', function (mixed
             $person = People::factory()->for($this->workspace)->create(['custom_attributes' => ['emails' => ['alex@northwind.test']]]);
             $path = 'people/'.$person->id;
         } else {
-            $path = 'sequences/'.$sequence->id.($path === 'sequences/recipients' ? '?tab=recipients' : '');
+            $path = 'sequences/'.$sequence->id.($path === 'sequences/recipients' ? '?tab=recipients&status=paused' : '');
         }
     }
 

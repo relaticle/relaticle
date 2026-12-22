@@ -1,7 +1,7 @@
-<x-filament::callout color="warning" icon="lucide-shield-alert" role="alert" data-record-change="{{ $change['stepId'] }}" class="mb-3"
+<x-filament::callout color="warning" icon="lucide-shield-alert" role="alert" data-record-change="{{ $change['stepId'] }}"
     :heading="__('sequences::record.held')" :description="__('sequences::record.held_hint')">
     <x-slot name="footer">
-        <div class="grid w-full gap-2 text-gray-700 dark:text-gray-300">
+        <div class="grid w-full gap-3 text-gray-700 dark:text-gray-300">
             <dl class="divide-y divide-warning-600/20 dark:divide-warning-400/30">
                 @foreach ($change['fields'] as $field)
                     <div data-change-field="{{ $field['key'] }}" data-change-state="{{ $field['state'] }}" class="py-2">

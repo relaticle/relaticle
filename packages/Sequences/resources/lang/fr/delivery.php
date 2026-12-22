@@ -30,7 +30,7 @@ return [
     'sent_at' => 'Envoyé le',
     'resend' => 'Il n’a pas été envoyé. Envoyer de nouveau',
     'resend_hint' => 'Vous ne l’avez pas trouvé dans le dossier des messages envoyés. Le fournisseur est interrogé une fois de plus, et l’e-mail n’est envoyé que s’il n’en a toujours aucune copie.',
-    'stop_hint' => 'Ou arrêtez l’exécution ci-dessous.',
+    'stop_hint' => 'Ou ouvrez « :menu » et choisissez « :stop ».',
     'settle_owner' => 'Seul le responsable de l’inscription peut en décider.',
     'sent_invalid' => 'Indiquez le moment où il est parti, pas un moment futur.',
     'sent_gone' => 'L’e-mail n’est plus dans la boîte d’envoi et ne peut pas être marqué comme envoyé. Renvoyez-le ou arrêtez l’exécution.',

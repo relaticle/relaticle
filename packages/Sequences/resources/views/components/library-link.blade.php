@@ -5,7 +5,7 @@
     </a>
     <button type="button" data-rename-sequence aria-label="{{ __('sequences::sequences.rename') }}" title="{{ __('sequences::sequences.rename') }}"
         wire:click="openDraft('{{ $sequence->id }}')" x-on:click="$el.focus()"
-        @class(['sequence-tool sm:pointer-fine:opacity-0 sm:pointer-fine:group-hover:opacity-100 sm:pointer-fine:focus-visible:opacity-100', 'absolute end-4 top-4 bg-white! ring-1 ring-gray-200 dark:bg-gray-900! dark:ring-white/10' => $display !== 'table'])>
+        @class(['sequence-tool sm:pointer-fine:opacity-0 sm:pointer-fine:group-hover:opacity-100 sm:pointer-fine:focus-visible:opacity-100', 'relative -my-1 -me-1.5' => $display !== 'table'])>
         <x-filament::icon icon="lucide-pencil" />
     </button>
 @else

@@ -222,8 +222,8 @@
 >
     @include('sequences::components.sequence-header')
 
-    <div x-show="tab === 'steps'" x-bind:class="writing.key && 'max-sm:pb-96'" class="min-h-[calc(100dvh-2*var(--topbar-height))] bg-gray-50/70 px-3 pt-4 pb-24 sm:px-6 dark:bg-black/10">
-        <div class="mx-auto max-w-3xl">
+    <div x-show="tab === 'steps'" x-bind:class="writing.key && 'max-sm:pb-96'" class="min-h-[calc(100dvh-2*var(--topbar-height))] sequence-gutter bg-gray-50/70 pt-6 pb-24 dark:bg-black/10">
+        <div class="mx-auto max-w-2xl">
             @if ($order === [])
                 <x-filament::empty-state :contained="false" icon-color="gray" icon="lucide-list-ordered" wire:key="no-steps"
                     :heading="__('sequences::editor.empty')" :description="__('sequences::editor.empty_hint')">
@@ -243,7 +243,7 @@
             </div>
             @if ($order)
                 <div x-show="!preview" x-bind:class="detail && 'max-sm:hidden'" class="flex flex-col items-center" wire:key="append-step">
-                    <span class="h-6 w-px bg-gray-300 dark:bg-white/20"></span>
+                    <span class="h-8 w-px bg-gray-300 dark:bg-white/20"></span>
                     @include('sequences::components.add-step', ['position' => count($order), 'append' => true])
                 </div>
             @endif

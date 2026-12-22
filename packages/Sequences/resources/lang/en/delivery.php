@@ -30,7 +30,7 @@ return [
     'sent_at' => 'Sent at',
     'resend' => 'It was not sent. Send again',
     'resend_hint' => 'You did not find it in the Sent folder. The provider is asked once more, and the email is sent only if it still has no copy.',
-    'stop_hint' => 'Or stop the run below.',
+    'stop_hint' => 'Or open :menu and choose :stop.',
     'settle_owner' => 'Only the enrollment owner can decide this.',
     'sent_invalid' => 'Enter the time it left, not a future time.',
     'sent_gone' => 'The email is no longer in the outbox, so it cannot be marked as sent. Send it again, or stop the run.',

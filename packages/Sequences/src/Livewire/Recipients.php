@@ -42,6 +42,7 @@ use Relaticle\Sequences\Queries\RunProgressQuery;
 use Relaticle\Sequences\Queries\SequenceReportQuery;
 
 #[On('ai-write-completed')]
+#[On('sequence-published')]
 final class Recipients extends Component
 {
     #[Locked]

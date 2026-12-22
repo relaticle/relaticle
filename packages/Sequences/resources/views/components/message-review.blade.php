@@ -5,7 +5,7 @@
 @endphp
 
 <section data-message-review="{{ $state }}" aria-labelledby="message-{{ $mail['id'] }}"
-    class="mb-3 rounded-xl border bg-white p-3 dark:bg-gray-900 {{ $alert ? 'border-warning-300 dark:border-warning-400/40' : 'border-gray-200 dark:border-white/10' }}">
+    class="sequence-card p-4 {{ $alert ? 'ring-warning-300! dark:ring-warning-400/40!' : '' }}">
     <div class="flex flex-wrap items-center gap-2">
         <h3 id="message-{{ $mail['id'] }}" class="me-auto flex items-center gap-2 font-medium">
             <x-filament::icon icon="lucide-mail" class="size-4 shrink-0 text-gray-500 dark:text-gray-400" />{{ __('sequences::delivery.heading') }}
@@ -17,7 +17,7 @@
             </x-filament::badge>
         @endif
     </div>
-    <dl class="mt-2 divide-y divide-gray-100 dark:divide-white/10">
+    <dl class="mt-3">
         <div class="chat-field">
             <dt class="chat-field-label">{{ __('sequences::delivery.from') }}</dt>
             <dd class="chat-field-value wrap-anywhere" data-message-sender>{{ $mail['sender'] }}</dd>
@@ -37,17 +37,17 @@
             <dd class="chat-field-value wrap-anywhere font-medium" data-message-subject>{{ $mail['subject'] }}</dd>
         </div>
     </dl>
-    <div data-message-body class="sequence-text mt-2 rounded-lg border border-gray-200 p-3 wrap-anywhere dark:border-white/10">{!! $mail['body'] !!}</div>
+    <div data-message-body class="sequence-text mt-3 border-y border-gray-100 py-4 wrap-anywhere dark:border-white/10">{!! $mail['body'] !!}</div>
     @if ($mail['error'])
-        <p data-message-error class="mt-2 flex items-start gap-2 text-warning-700 wrap-anywhere dark:text-warning-400">
+        <p data-message-error class="mt-3 flex items-start gap-2 text-warning-700 wrap-anywhere dark:text-warning-400">
             <x-filament::icon icon="lucide-circle-alert" class="mt-0.5 size-4 shrink-0" />
             <span><span class="font-medium">{{ __('sequences::delivery.error') }}:</span> {{ $mail['error'] }}</span>
         </p>
     @endif
-    @error('message')<p role="alert" data-message-refused class="mt-2 font-medium text-danger-600 dark:text-danger-400">{{ $message }}</p>@enderror
+    @error('message')<p role="alert" data-message-refused class="mt-3 font-medium text-danger-600 dark:text-danger-400">{{ $message }}</p>@enderror
     @if ($state === 'review')
-        <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">{{ __('sequences::delivery.review_hint') }}</p>
-        <div class="mt-2 flex flex-wrap items-center gap-2">
+        <p class="sequence-hint mt-3">{{ __('sequences::delivery.review_hint') }}</p>
+        <div class="mt-3 flex flex-wrap items-center gap-2">
             @if ($mail['canApprove'])
                 <x-filament::button size="sm" icon="lucide-send" data-approve-message wire:loading.attr="disabled"
                     wire:click="approve('{{ $enrollment->id }}', '{{ $mail['id'] }}', '{{ $mail['revision'] }}')">
@@ -59,7 +59,7 @@
         </div>
     @elseif ($state === 'uncertain')
         @if ($mail['canSettle'])
-            <div data-settle-message x-data="{ marking: false }" class="mt-2 space-y-2"
+            <div data-settle-message x-data="{ marking: false }" class="mt-3 space-y-3"
                 x-on:keydown.escape="if (marking) { $event.stopPropagation(); $event.preventDefault(); marking = false; $refs.mark.querySelector('button').focus() }">
                 <div class="flex flex-wrap items-center gap-2">
                     <span x-ref="mark">
@@ -69,7 +69,7 @@
                     <x-filament::button type="button" size="sm" color="gray" data-resend-message wire:loading.attr="disabled"
                         wire:click="settle('{{ $enrollment->id }}', '{{ $mail['id'] }}', 'resend')"
                         wire:confirm="{{ __('sequences::delivery.resend_hint') }}">{{ __('sequences::delivery.resend') }}</x-filament::button>
-                    <span class="text-xs text-gray-500 dark:text-gray-400">{{ __('sequences::delivery.stop_hint') }}</span>
+                    <span class="sequence-hint">{{ __('sequences::delivery.stop_hint', ['menu' => __('sequences::work.menu'), 'stop' => __('sequences::work.stopped')]) }}</span>
                 </div>
                 <form hidden x-bind:hidden="!marking" class="flex flex-wrap items-end gap-2"
                     wire:submit="settle('{{ $enrollment->id }}', '{{ $mail['id'] }}', 'sent', $refs.sentAt.value)">
@@ -87,6 +87,6 @@
             <p class="mt-2">{{ __('sequences::delivery.settle_owner') }}</p>
         @endif
     @else
-        <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">{{ __('sequences::delivery.'.$state.'_hint') }}</p>
+        <p class="sequence-hint mt-3">{{ __('sequences::delivery.'.$state.'_hint') }}</p>
     @endif
 </section>
