@@ -104,7 +104,7 @@ final readonly class EditableField
             return self::isReadOnly($record, $key) ? $entry->afterContent(new HtmlString(self::lock())) : $entry;
         }
 
-        $pencil = svg('lucide-pencil', 'fi-editable-pencil size-menu-icon')->toHtml();
+        $pencil = svg('lucide-pencil', 'fi-editable-pencil size-menu-icon')->toHtml().svg('lucide-check', 'fi-editable-saved size-menu-icon')->toHtml();
 
         if ($entry instanceof TextEntry && $field->clampsInReadState()) {
             $entry->lineClamp(1);

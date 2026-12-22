@@ -3640,25 +3640,39 @@ html.fi-record-stacked .fi-record-layout {
     }
 }
 
-.fi-inline-saved .fi-in-entry-content-ctn {
-    animation: inline-saved 1.5s ease-out;
+.fi-editable-saved {
+    @apply ms-auto hidden shrink-0 text-success-600 dark:text-success-400;
+}
+
+.fi-inline-saved {
+    & .fi-editable-pencil {
+        @apply hidden;
+    }
+
+    & .fi-editable-saved {
+        @apply block;
+        animation: inline-saved 1.5s ease-out forwards;
+    }
 }
 
 @keyframes inline-saved {
-    0%,
-    40% {
-        background-color: color-mix(in oklab, var(--color-success-500) 18%, transparent);
+    0% {
+        opacity: 0;
+    }
+
+    15%,
+    70% {
+        opacity: 1;
     }
 
     100% {
-        background-color: transparent;
+        opacity: 0;
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .fi-inline-saved .fi-in-entry-content-ctn {
+    .fi-inline-saved .fi-editable-saved {
         animation: none;
-        background-color: color-mix(in oklab, var(--color-success-500) 18%, transparent);
     }
 }
 

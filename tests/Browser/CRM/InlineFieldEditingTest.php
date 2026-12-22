@@ -177,7 +177,7 @@ it('saves the stage from the stage bar', function (): void {
     expect(inlineValue($this, $opportunity, $stage))->toBe($second->getKey());
 });
 
-it('flashes the row after a popover saves on an outside click', function (): void {
+it('shows a check in place of the pencil after a popover saves on an outside click', function (): void {
     $notes = inlineAttribute($this, 'notes', 'textarea');
     $opportunity = inlineOpportunity($this, ['notes' => 'Old']);
 
@@ -186,8 +186,8 @@ it('flashes the row after a popover saves on an outside click', function (): voi
 
     $page->type(inlineRow('notes').' textarea', 'From the popover');
     $page->script('document.querySelector(".fi-inline-popover-backdrop").click()');
-    waitUntil($page, sprintf('document.querySelector(`%1$s.fi-inline-saved`) !== null', inlineRow('notes')));
-    waitUntil($page, sprintf('document.querySelector(`%1$s.fi-inline-saved`) === null', inlineRow('notes')));
+    waitUntil($page, sprintf('document.querySelector(`%1$s .fi-editable-saved`)?.checkVisibility() === true && document.querySelector(`%1$s .fi-editable-pencil`).checkVisibility() === false', inlineRow('notes')));
+    waitUntil($page, sprintf('document.querySelector(`%1$s .fi-editable-saved`).checkVisibility() === false', inlineRow('notes')));
 
     expect(inlineValue($this, $opportunity, $notes))->toBe('From the popover');
 });
