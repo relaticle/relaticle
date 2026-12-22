@@ -870,12 +870,11 @@ finished in 150s.
 
 ## Verifying visual work
 
-- Verify every visual change with an agent-browser screenshot (light + dark, and
-  mobile viewport where relevant) before reporting it done. Never make the user
-  act as the renderer.
-- Any change to a Blade view, Livewire component, or Filament page must be
-  clicked through with agent-browser (including empty-state data) before being
-  reported done. Tests passing is not sufficient for UI work.
+- For every new or changed UI, open the closest matching Relaticle screen first. Reuse its components and design tokens. Compare rendered margins, padding, gaps, alignment, type sizes and control heights. Keep related controls closer together than separate groups. Check that the current location and next action are clear.
+- Click through every affected Blade view, Livewire component and Filament page with `agent-browser`. Check populated and empty states, long labels, and any loading, error, disabled, filtered and expanded states the change affects.
+- Inspect screenshots in light and dark on desktop and phone, including 320 × 568. Check readability, contrast, wrapping, overlap and unintended sideways scrolling. Open menus and panels, then tap the actions they might cover. `tests/Browser/Sequences/InsightsTest.php` checks that a recipient stays reachable with Outcomes open.
+- Repeat the flow by keyboard. Check accessible names, visible focus, tab order and where focus lands after closing a dialog or removing the last item.
+- Fix every in-scope issue you reproduce. Repeat the same steps with the same data, viewport and theme. Inspect fresh screenshots and recheck other affected uses of shared components. Show the final result and flag any check you could not run. Passing tests alone do not verify the design.
 - agent-browser and the Browser suite both drive Chromium. CI runs WebKit only
   for test files tagged `pest()->group('webkit')`, in the `Browser Tests (WebKit)`
   job of `.github/workflows/ci.yml`. That job runs on pushes to main and before a
