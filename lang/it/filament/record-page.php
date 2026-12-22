@@ -56,6 +56,8 @@ return [
         'failed' => 'Questa modifica non è stata salvata.',
         'invalid' => 'Non salvato: :error',
         'retry' => 'Riprova',
+        'add' => 'Aggiungi :field',
+        'done' => 'Fatto',
         'stale' => 'Qualcun altro ha modificato questo record. Controlla i valori attuali e riprova.',
     ],
     'empty' => '—',

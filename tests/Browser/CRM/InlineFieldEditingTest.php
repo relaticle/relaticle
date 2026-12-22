@@ -154,6 +154,34 @@ it('saves the stage from the stage bar', function (): void {
     expect(inlineValue($this, $opportunity, $stage))->toBe($second->getKey());
 });
 
+it('saves a text area from its Done button and flashes the row', function (): void {
+    $notes = inlineAttribute($this, 'notes', 'textarea');
+    $opportunity = inlineOpportunity($this, ['notes' => 'Old']);
+
+    $page = opportunityPage($this, $opportunity)->click(inlineRow('notes'));
+    waitUntil($page, sprintf('document.activeElement?.matches(`%s textarea`) === true', inlineRow('notes')));
+
+    $page->type(inlineRow('notes').' textarea', 'From the button')->click(inlineRow('notes').' .fi-inline-popover-footer .fi-btn');
+    waitUntil($page, sprintf('document.querySelector(`%1$s.fi-inline-saved`) !== null', inlineRow('notes')));
+    waitUntil($page, sprintf('document.querySelector(`%1$s.fi-inline-saved`) === null', inlineRow('notes')));
+
+    expect(inlineValue($this, $opportunity, $notes))->toBe('From the button');
+});
+
+it('closes an unchanged text area from its Done button without saving', function (): void {
+    inlineAttribute($this, 'notes', 'textarea');
+    $opportunity = inlineOpportunity($this, ['notes' => 'Old']);
+
+    $page = opportunityPage($this, $opportunity)->click(inlineRow('notes'));
+    waitUntil($page, sprintf('document.activeElement?.matches(`%s textarea`) === true', inlineRow('notes')));
+
+    $page->script('window.announced = []; new MutationObserver(() => window.announced.push(document.querySelector(".fi-inline-edit-status").textContent)).observe(document.querySelector(".fi-inline-edit-status"), { childList: true, characterData: true, subtree: true })');
+    $page->click(inlineRow('notes').' .fi-inline-popover-footer .fi-btn');
+    waitUntil($page, sprintf('document.querySelector(`%s textarea`) === null', inlineRow('notes')));
+
+    $page->assertScript(sprintf('window.announced.includes(%s)', json_encode(__('filament/record-page.inline_edit.saving'))), false);
+});
+
 it('edits a text area in a popover and saves it on an outside click', function (): void {
     $notes = inlineAttribute($this, 'notes', 'textarea');
     $opportunity = inlineOpportunity($this);

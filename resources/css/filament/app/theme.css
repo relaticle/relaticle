@@ -3590,6 +3590,36 @@ html.fi-record-stacked .fi-record-layout {
     @apply fixed inset-0 z-40;
 }
 
+.fi-inline-popover-footer {
+    @apply mt-2 flex items-center justify-end gap-3;
+
+    & .fi-inline-edit-failed {
+        @apply mt-0 basis-auto me-auto;
+    }
+}
+
+.fi-inline-saved .fi-in-entry-content-ctn {
+    animation: inline-saved 1.5s ease-out;
+}
+
+@keyframes inline-saved {
+    0%,
+    40% {
+        background-color: color-mix(in oklab, var(--color-success-500) 18%, transparent);
+    }
+
+    100% {
+        background-color: transparent;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fi-inline-saved .fi-in-entry-content-ctn {
+        animation: none;
+        background-color: color-mix(in oklab, var(--color-success-500) 18%, transparent);
+    }
+}
+
 .fi-inline-popover {
     @apply z-50 -ms-2 -mt-1.5 min-w-48 max-w-[calc(100vw-2rem)] rounded-menu popover-surface p-2;
 
@@ -3597,9 +3627,6 @@ html.fi-record-stacked .fi-record-layout {
         @apply my-0;
     }
 
-    & .fi-inline-edit-saving {
-        @apply absolute end-3 top-3;
-    }
 
     @apply max-sm:inset-x-0! max-sm:top-auto! max-sm:bottom-0! max-sm:m-0 max-sm:w-full! max-sm:max-w-none max-sm:rounded-b-none max-sm:p-4;
 }

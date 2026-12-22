@@ -107,9 +107,15 @@ final readonly class EditableField
         }
 
         return $entry
+            ->placeholder(fn (Entry $component): string => __('filament/record-page.inline_edit.add', ['field' => self::plainLabel($component->getLabel())]))
             ->afterContent(new HtmlString($pencil))
             ->entryWrapperView('filament.app.inline-edit-entry')
             ->extraEntryWrapperAttributes($attributes, merge: true);
+    }
+
+    private static function plainLabel(Htmlable|string|null $label): string
+    {
+        return $label instanceof Htmlable ? strip_tags($label->toHtml()) : (string) $label;
     }
 
     private static function expandButton(): string

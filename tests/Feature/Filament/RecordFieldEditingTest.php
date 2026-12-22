@@ -689,6 +689,23 @@ function stageOptions(object $test): array
     return [$stage, $options, $opportunity];
 }
 
+it('prompts to add an empty editable value and shows a dash to a viewer', function (): void {
+    $company = Company::factory()->recycle([$this->user, $this->workspace])->create(['account_owner_id' => null]);
+    $prompt = __('filament/record-page.inline_edit.add', ['field' => __('filament/resources/company.pages.view.infolist.fields.account_owner.label')]);
+
+    livewire(ViewCompany::class, ['record' => $company->getKey()])
+        ->assertSee($prompt);
+
+    $viewer = User::factory()->create();
+    $this->workspace->users()->attach($viewer, ['role' => WorkspaceRole::Viewer->value]);
+    $viewer->switchWorkspace($this->workspace);
+    $this->actingAs($viewer);
+
+    livewire(ViewCompany::class, ['record' => $company->getKey()])
+        ->assertDontSee($prompt)
+        ->assertSee(__('filament/record-page.empty'));
+});
+
 it('refuses every in-place entry point for a viewer', function (): void {
     dealCode($this);
     [$stage, $options, $opportunity] = stageOptions($this);
