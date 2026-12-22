@@ -17,7 +17,7 @@ use Spatie\QueryBuilder\Filters\Filter;
 /** @implements Filter<Model> */
 final readonly class IsOpenFilter implements Filter
 {
-    public const string OPERAND = '$eq with true for open records or false for completed or cancelled records. Missing values count as open';
+    public const string OPERAND = '$eq with true for open records or false for completed or cancelled records. Missing values count as open. Opportunities need a stage marked won';
 
     public const array EXAMPLE = ['$eq' => true];
 

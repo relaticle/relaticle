@@ -35,9 +35,9 @@ final class AggregateOpportunitiesTool extends Tool
     {
         return [
             'group_by' => $schema->string()->description('Group opportunities by stage or company.')->required(),
-            'filter' => $schema->object()->description('Use the same filter as list-opportunities-tool to get totals for those records. Creation dates narrow the results further.'),
-            'date_from' => $schema->string()->description('Include opportunities created on or after this date (YYYY-MM-DD).'),
-            'date_to' => $schema->string()->description('Include opportunities created on or before this date (YYYY-MM-DD).'),
+            'filter' => $schema->object()->description('Use the same filter as list-opportunities-tool. For local calendar days, use filter.created_at alone. The UTC date bounds narrow the results further.'),
+            'date_from' => $schema->string()->description('Include opportunities created on or after this UTC date (YYYY-MM-DD).'),
+            'date_to' => $schema->string()->description('Include opportunities created on or before this UTC date (YYYY-MM-DD).'),
         ];
     }
 
