@@ -37,6 +37,7 @@
                 isOpen: false,
                 newEntryError: null,
                 isCheckingNewEntry: false,
+                pendingAdd: null,
                 componentKey: @js($key),
                 allowMultiple: @js($allowMultiple),
                 maxValues: @js($maxValues),
@@ -348,9 +349,13 @@
                     return true;
                 },
 
-                async addEntry() {
+                addEntry() {
+                    return this.pendingAdd ??= this.runAddEntry().finally(() => this.pendingAdd = null);
+                },
+
+                async runAddEntry() {
                     const number = this.newEntry.number.trim();
-                    if (!number || !this.canAddMore || this.isCheckingNewEntry) return;
+                    if (!number || !this.canAddMore) return;
 
                     const isDuplicate = this.state.some(entry =>
                         entry.country === this.newEntry.country && entry.number === number

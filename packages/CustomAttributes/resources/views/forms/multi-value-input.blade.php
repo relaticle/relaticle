@@ -35,6 +35,7 @@
                 newValue: '',
                 newValueError: null,
                 isCheckingNewValue: false,
+                pendingAdd: null,
                 componentKey: @js($key),
                 allowMultiple: @js($allowMultiple),
                 maxValues: @js($maxValues),
@@ -124,9 +125,13 @@
                     return true;
                 },
 
-                async addValue() {
+                addValue() {
+                    return this.pendingAdd ??= this.runAddValue().finally(() => this.pendingAdd = null);
+                },
+
+                async runAddValue() {
                     const value = this.newValue.trim();
-                    if (!value || !this.canAddMore || this.isCheckingNewValue) return;
+                    if (!value || !this.canAddMore) return;
 
                     if (this.state.includes(value)) {
                         new FilamentNotification()
