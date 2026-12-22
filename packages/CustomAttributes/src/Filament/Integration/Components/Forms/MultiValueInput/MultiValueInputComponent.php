@@ -29,6 +29,20 @@ final class MultiValueInputComponent extends Field implements HasNestedRecursive
 
     protected string $view = 'custom-attributes::forms.multi-value-input';
 
+    protected bool|Closure $isInline = false;
+
+    public function inline(bool|Closure $condition = true): static
+    {
+        $this->isInline = $condition;
+
+        return $this;
+    }
+
+    public function isInline(): bool
+    {
+        return (bool) $this->evaluate($this->isInline);
+    }
+
     private string|Closure $inputType = 'text';
 
     private bool|Closure $allowMultiple = false;

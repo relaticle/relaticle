@@ -29,6 +29,20 @@ final class PhoneInputComponent extends Field implements HasNestedRecursiveValid
 
     protected string $view = 'custom-attributes::forms.phone-input';
 
+    protected bool|Closure $isInline = false;
+
+    public function inline(bool|Closure $condition = true): static
+    {
+        $this->isInline = $condition;
+
+        return $this;
+    }
+
+    public function isInline(): bool
+    {
+        return (bool) $this->evaluate($this->isInline);
+    }
+
     private bool|Closure $allowMultiple = false;
 
     private int|Closure $maxValues = 1;

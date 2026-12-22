@@ -10,6 +10,7 @@
     $placeholder = $getPlaceholder();
     $inputmode = match($inputType) { 'email' => 'email', 'url' => 'url', default => 'text' };
     $key = $getKey();
+    $isInline = $isInline();
 @endphp
 
 <x-dynamic-component
@@ -40,6 +41,7 @@
                 allowMultiple: @js($allowMultiple),
                 maxValues: @js($maxValues),
                 isDisabled: @js($isDisabled),
+                isInline: @js($isInline),
                 maxVisibleValues: 3,
                 copiedIndex: null,
                 documentClickListener: null,
@@ -88,7 +90,7 @@
                 },
 
                 isOpen() {
-                    return this.$refs.panel?._x_isShown === true;
+                    return this.isInline || this.$refs.panel?._x_isShown === true;
                 },
 
                 togglePanel() {
@@ -108,7 +110,10 @@
                 },
 
                 closePanel() {
-                    this.$refs.panel?.close();
+                    if (! this.isInline) {
+                        this.$refs.panel?.close();
+                    }
+
                     this.newValue = '';
                     this.newValueError = null;
                 },
@@ -211,7 +216,7 @@
                 }
             }"
             x-on:click.outside="closePanel()"
-            x-on:keydown.esc="isOpen() && (closePanel(), $event.stopPropagation())"
+            x-on:keydown.esc="isOpen() && ! isInline && (closePanel(), $event.stopPropagation())"
             class="relative w-full"
         >
             {{-- Screen reader live region --}}
@@ -233,6 +238,7 @@
             {{-- Multiple Values Mode OR Single mode with legacy data: Values with popover --}}
             <template x-if="allowMultiple || state.length > 1">
                 <div>
+                    @unless ($isInline)
                     {{-- Trigger Area --}}
                     <button
                         type="button"
@@ -302,17 +308,21 @@
                         />
                     </button>
 
+                    @endunless
+
                     {{-- Popover Panel --}}
                     <div
-                        x-cloak
-                        x-float.placement.bottom-start.flip.offset="{ offset: 4 }"
-                        x-transition:enter-start="opacity-0"
-                        x-transition:leave-end="opacity-0"
+                        @unless ($isInline)
+                            x-cloak
+                            x-float.placement.bottom-start.flip.offset="{ offset: 4 }"
+                            x-transition:enter-start="opacity-0"
+                            x-transition:leave-end="opacity-0"
+                        @endunless
                         x-ref="panel"
                         :id="$id('panel')"
                         role="dialog"
                         aria-label="{{ __('custom-attributes::custom-attributes.values.manage') }}"
-                        class="absolute z-50 w-full rounded-menu popover-surface transition"
+                        @class(['absolute z-50 w-full rounded-menu popover-surface transition' => ! $isInline, 'flex w-full flex-col' => $isInline])
                     >
                         {{-- Existing Values List --}}
                         <div wire:ignore>
@@ -386,7 +396,7 @@
 
                         {{-- Add New Value --}}
                         <template x-if="canAddMore">
-                            <div class="flex items-center gap-2 px-3 py-2 border-t border-gray-100 dark:border-gray-800">
+                            <div @class(['flex items-center gap-2 px-3 py-2', 'border-t border-gray-100 dark:border-gray-800' => ! $isInline, 'order-first border-b border-gray-100 dark:border-gray-800' => $isInline])>
                                 {{-- Plus Icon (Left) --}}
                                 <x-filament::icon icon="lucide-plus" class="size-4 text-gray-400 shrink-0" aria-hidden="true" />
 
@@ -421,7 +431,7 @@
                             x-bind:id="$id('new-value-error')"
                             x-cloak
                             role="alert"
-                            class="px-3 pb-2 text-xs text-danger-600 dark:text-danger-400"
+                            @class(['px-3 pb-2 text-xs text-danger-600 dark:text-danger-400', 'order-first pt-2' => $isInline])
                         ></p>
                     </div>
                 </div>

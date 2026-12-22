@@ -12,6 +12,7 @@
     $countryOptionsWithNames = $getCountryOptionsWithNames();
     $componentId = 'phone-input-' . str_replace('.', '-', $statePath);
     $key = $getKey();
+    $isInline = $isInline();
 @endphp
 
 <x-dynamic-component
@@ -34,7 +35,8 @@
             x-id="['new-phone-error']"
             x-data="{
                 state: $wire.{{ $applyStateBindingModifiers("\$entangle('{$statePath}')") }},
-                isOpen: false,
+                isOpen: @js($isInline),
+                isInline: @js($isInline),
                 newEntryError: null,
                 isCheckingNewEntry: false,
                 pendingAdd: null,
@@ -184,8 +186,10 @@
                         const panelRef = this.activeCountryDropdown === 'new' ? 'countryPanelNew' : 'countryPanelSingle';
                         this.$refs[panelRef]?.close();
                     }
-                    this.$refs.panel?.close();
-                    this.isOpen = false;
+                    if (!this.isInline) {
+                        this.$refs.panel?.close();
+                        this.isOpen = false;
+                    }
                     this.activeCountryDropdown = null;
                     this.countrySearch = '';
                     this.highlightedIndex = -1;
@@ -439,7 +443,7 @@
                 }
             }"
             x-on:click.outside="close()"
-            x-on:keydown.esc="isOpen && (close(), $event.stopPropagation())"
+            x-on:keydown.esc="isOpen && !isInline && (close(), $event.stopPropagation())"
             x-effect="if (countrySearch !== '') { highlightedIndex = 0; announceResults(); }"
             class="relative w-full"
         >
@@ -561,6 +565,7 @@
             {{-- Multiple Values Mode --}}
             <template x-if="allowMultiple">
                 <div>
+                    @unless ($isInline)
                     <button
                         type="button"
                         x-ref="trigger"
@@ -612,17 +617,21 @@
                         <x-filament::icon icon="lucide-chevron-down" class="size-4 text-gray-400 dark:text-gray-500 shrink-0 transition-transform duration-200" x-bind:class="{ 'rotate-180': isOpen }" aria-hidden="true" />
                     </button>
 
+                    @endunless
+
                     {{-- Popover Panel --}}
                     <div
-                        x-cloak
-                        x-float.placement.bottom-start.flip.offset="{ offset: 4 }"
-                        x-transition:enter-start="opacity-0"
-                        x-transition:leave-end="opacity-0"
+                        @unless ($isInline)
+                            x-cloak
+                            x-float.placement.bottom-start.flip.offset="{ offset: 4 }"
+                            x-transition:enter-start="opacity-0"
+                            x-transition:leave-end="opacity-0"
+                        @endunless
                         x-ref="panel"
                         :id="$id('panel')"
                         role="dialog"
                         aria-label="{{ __('custom-attributes::custom-attributes.phone.edit_phone_numbers') }}"
-                        class="absolute z-50 w-full rounded-menu popover-surface transition"
+                        @class(['absolute z-50 w-full rounded-menu popover-surface transition' => ! $isInline, 'flex w-full flex-col' => $isInline])
                     >
                         <div wire:ignore>
                             <div
@@ -695,7 +704,7 @@
 
                         {{-- Add New Phone Row --}}
                         <template x-if="canAddMore">
-                            <div class="flex items-center gap-2 py-2 px-3 border-t border-gray-100 dark:border-gray-800">
+                            <div @class(['flex items-center gap-2 py-2 px-3', 'border-t border-gray-100 dark:border-gray-800' => ! $isInline, 'order-first border-b border-gray-100 dark:border-gray-800' => $isInline])>
                                 {{-- Country Selector --}}
                                 <div class="relative shrink-0">
                                     <button
@@ -817,7 +826,7 @@
                             x-bind:id="$id('new-phone-error')"
                             x-cloak
                             role="alert"
-                            class="px-3 pb-2 text-xs text-danger-600 dark:text-danger-400"
+                            @class(['px-3 pb-2 text-xs text-danger-600 dark:text-danger-400', 'order-first pt-2' => $isInline])
                         ></p>
                     </div>
                 </div>

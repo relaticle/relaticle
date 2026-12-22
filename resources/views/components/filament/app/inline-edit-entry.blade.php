@@ -59,7 +59,7 @@
                 }
 
                 const visible = (selector) => [...this.$el.querySelectorAll(`.fi-inline-edit-control :is(${selector})`)].find((element) => element.checkVisibility())
-                const control = visible('input:not([type=hidden]), select, textarea') ?? visible('button, [tabindex]')
+                const control = visible('input:not([type=hidden]), textarea') ?? visible('select, button, [tabindex]')
 
                 control?.focus()
 
@@ -145,7 +145,7 @@
             <div
                 class="fi-inline-popover"
                 x-anchor.bottom-start.fixed="$refs.anchor"
-                x-bind:style="{ width: `${$refs.anchor.offsetWidth + 16}px` }"
+                x-bind:style="{ width: `${Math.max($refs.anchor.offsetWidth + 16, 288)}px` }"
                 x-on:keydown.meta.enter.prevent="save()"
                 x-on:keydown.ctrl.enter.prevent="save()"
             >

@@ -155,6 +155,10 @@ final readonly class EditableField
             $field->searchable();
         }
 
+        if ($field instanceof MultiValueInputComponent || $field instanceof PhoneInputComponent) {
+            $field->inline();
+        }
+
         if (! self::editsInPlace($field)) {
             return $field;
         }
@@ -202,7 +206,7 @@ final readonly class EditableField
             $component instanceof RichEditor => 'modal',
             self::editsInPlace($component) => 'row',
             $component instanceof MultiValueInputComponent,
-            $component instanceof PhoneInputComponent,
+            $component instanceof PhoneInputComponent => $component->getAllowMultiple() ? 'popover' : 'panel',
             $component instanceof RecordSelectInputComponent,
             $component instanceof RelationshipPickerComponent => 'panel',
             default => 'popover',

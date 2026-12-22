@@ -3599,6 +3599,10 @@ html.fi-record-stacked .fi-record-layout {
     @apply fixed inset-0 z-40;
 }
 
+.fi-inline-editing .fi-inline-popover .fi-input-wrp:has([x-ref='panel']) {
+    @apply bg-transparent shadow-none ring-0! focus-within:ring-0!;
+}
+
 .fi-inline-popover-footer {
     @apply mt-2 flex items-center justify-end gap-3;
 
