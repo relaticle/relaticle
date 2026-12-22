@@ -219,8 +219,6 @@ final readonly class EditableField
             self::editsInPlace($component) => 'row',
             $component instanceof MultiValueInputComponent,
             $component instanceof PhoneInputComponent => $component->getAllowMultiple() ? 'popover' : 'panel',
-            $component instanceof RecordSelectInputComponent,
-            $component instanceof RelationshipPickerComponent => 'popover',
             default => 'popover',
         };
     }

@@ -826,7 +826,7 @@
                             x-bind:id="$id('new-phone-error')"
                             x-cloak
                             role="alert"
-                            @class(['px-3 pb-2 text-xs text-danger-600 dark:text-danger-400'])
+                            class="px-3 pb-2 text-xs text-danger-600 dark:text-danger-400"
                         ></p>
                     </div>
                 </div>

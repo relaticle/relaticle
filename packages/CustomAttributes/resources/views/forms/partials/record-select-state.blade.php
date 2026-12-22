@@ -2,8 +2,8 @@
      relationship picker. --}}
 {
     state: $wire.{!! $applyStateBindingModifiers("\$entangle('{$statePath}')") !!},
-    open: @js($isInline ?? false),
-    isInline: @js($isInline ?? false),
+    open: @js($isInline),
+    isInline: @js($isInline),
     search: '',
     isSearching: false,
     searchResults: [],

@@ -3653,7 +3653,6 @@ html.fi-record-stacked .fi-record-layout {
         @apply absolute end-3 top-3;
     }
 
-
     @apply max-sm:inset-x-0! max-sm:top-auto! max-sm:bottom-0! max-sm:m-0 max-sm:w-full! max-sm:max-w-none max-sm:rounded-b-none max-sm:p-4;
 }
 
