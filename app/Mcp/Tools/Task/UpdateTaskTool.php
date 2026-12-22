@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Mcp\Tools\Task;
 
-use App\Actions\Task\UpdateTask;
 use App\Concerns\OperatesOnCrmEntity;
 use App\Enums\CrmEntity;
 use App\Http\Resources\V1\TaskResource;
@@ -31,11 +30,6 @@ final class UpdateTaskTool extends BaseUpdateTool
     protected function entity(): CrmEntity
     {
         return CrmEntity::Task;
-    }
-
-    protected function actionClass(): string
-    {
-        return UpdateTask::class;
     }
 
     protected function resourceClass(): string

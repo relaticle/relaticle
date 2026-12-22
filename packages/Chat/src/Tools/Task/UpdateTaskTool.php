@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Relaticle\Chat\Tools\Task;
 
-use App\Actions\Task\UpdateTask;
 use App\Concerns\OperatesOnCrmEntity;
 use App\Enums\CrmEntity;
 use App\Models\Company;
@@ -32,11 +31,6 @@ final class UpdateTaskTool extends BaseWriteUpdateTool
     protected function entity(): CrmEntity
     {
         return CrmEntity::Task;
-    }
-
-    protected function actionClass(): string
-    {
-        return UpdateTask::class;
     }
 
     protected function ownedForeignKeyLists(): array

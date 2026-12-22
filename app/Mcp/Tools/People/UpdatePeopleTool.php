@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Mcp\Tools\People;
 
-use App\Actions\People\UpdatePeople;
 use App\Concerns\OperatesOnCrmEntity;
 use App\Enums\CrmEntity;
 use App\Http\Resources\V1\PeopleResource;
@@ -24,11 +23,6 @@ final class UpdatePeopleTool extends BaseUpdateTool
     protected function entity(): CrmEntity
     {
         return CrmEntity::People;
-    }
-
-    protected function actionClass(): string
-    {
-        return UpdatePeople::class;
     }
 
     protected function resourceClass(): string

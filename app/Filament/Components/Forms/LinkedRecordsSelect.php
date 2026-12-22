@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Filament\Components\Forms;
 
-use App\Actions\Note\UpdateNote;
-use App\Actions\Task\UpdateTask;
 use App\Enums\CrmEntity;
 use App\Filament\Concerns\HasRecordChips;
 use App\Filament\Concerns\RendersRecordPicker;
@@ -128,11 +126,8 @@ final class LinkedRecordsSelect extends Select
             ->saveRelationshipsUsing(static function (self $component, Note|Task $record, ?array $state): void {
                 /** @var User $user */
                 $user = auth()->user();
-                $ids = $component->idsByEntity($state ?? []);
 
-                $record instanceof Note
-                    ? resolve(UpdateNote::class)->execute($user, $record, $ids)
-                    : resolve(UpdateTask::class)->execute($user, $record, $ids);
+                resolve(CrmEntity::from($record->getMorphClass())->updateAction())->execute($user, $record, $component->idsByEntity($state ?? []));
             });
     }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\Chat\Tools;
 
+use App\Enums\CrmEntity;
 use App\Enums\WorkspaceCapability;
 use App\Models\User;
 use App\Queries\ViewerZone;
@@ -40,8 +41,7 @@ abstract class BaseWriteUpdateTool implements Tool
     /** @return class-string<Model> */
     abstract protected function modelClass(): string;
 
-    /** @return class-string */
-    abstract protected function actionClass(): string;
+    abstract protected function entity(): CrmEntity;
 
     abstract protected function entityType(): string;
 
@@ -241,7 +241,7 @@ abstract class BaseWriteUpdateTool implements Tool
         $pending = resolve(PendingActionService::class)->createProposal(
             user: $user,
             conversationId: $this->resolveConversationId(),
-            actionClass: $this->actionClass(),
+            actionClass: $this->entity()->updateAction(),
             operation: PendingActionOperation::Update,
             entityType: $this->proposalEntity(),
             actionData: $isBatch ? ['_batch' => true, 'records' => $actionRecords] : $actionRecords[0],
@@ -259,7 +259,7 @@ abstract class BaseWriteUpdateTool implements Tool
 
         return (string) json_encode(PendingActionEnvelope::for(
             $pending,
-            class_basename($this->actionClass()),
+            class_basename($this->entity()->updateAction()),
             $isBatch ? ['_batch' => true, 'records' => $publicRecords] : $publicRecords[0],
             afterMeta: $skipped === [] ? [] : ['skipped' => $skipped],
         ), JSON_UNESCAPED_SLASHES);

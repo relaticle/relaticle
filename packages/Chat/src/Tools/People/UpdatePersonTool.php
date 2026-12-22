@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Relaticle\Chat\Tools\People;
 
-use App\Actions\People\UpdatePeople;
 use App\Concerns\OperatesOnCrmEntity;
 use App\Enums\CrmEntity;
 use App\Models\Company;
@@ -26,11 +25,6 @@ final class UpdatePersonTool extends BaseWriteUpdateTool
     protected function entity(): CrmEntity
     {
         return CrmEntity::People;
-    }
-
-    protected function actionClass(): string
-    {
-        return UpdatePeople::class;
     }
 
     protected function ownedForeignKeys(): array

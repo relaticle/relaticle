@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Components\Infolists;
 
-use App\Actions\Company\UpdateCompany;
-use App\Actions\Opportunity\UpdateOpportunity;
-use App\Actions\People\UpdatePeople;
+use App\Enums\CrmEntity;
 use App\Enums\CustomAttributeType;
 use App\Filament\Components\Tables\ColumnHeaderLabel;
 use App\Models\Company;
@@ -310,12 +308,6 @@ final readonly class EditableField
      */
     public static function update(User $user, Company|People|Opportunity $record, array $data, ?CarbonImmutable $expectedUpdatedAt = null): Company|People|Opportunity
     {
-        $action = match ($record::class) {
-            Company::class => UpdateCompany::class,
-            People::class => UpdatePeople::class,
-            Opportunity::class => UpdateOpportunity::class,
-        };
-
-        return resolve($action)->execute($user, $record, $data, $expectedUpdatedAt);
+        return resolve(CrmEntity::from($record->getMorphClass())->updateAction())->execute($user, $record, $data, $expectedUpdatedAt);
     }
 }

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Mcp\Tools\Note;
 
-use App\Actions\Note\UpdateNote;
 use App\Concerns\OperatesOnCrmEntity;
 use App\Enums\CrmEntity;
 use App\Http\Resources\V1\NoteResource;
@@ -25,11 +24,6 @@ final class UpdateNoteTool extends BaseUpdateTool
     protected function entity(): CrmEntity
     {
         return CrmEntity::Note;
-    }
-
-    protected function actionClass(): string
-    {
-        return UpdateNote::class;
     }
 
     protected function resourceClass(): string

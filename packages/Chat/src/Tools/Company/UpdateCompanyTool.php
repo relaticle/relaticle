@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Relaticle\Chat\Tools\Company;
 
-use App\Actions\Company\UpdateCompany;
 use App\Concerns\OperatesOnCrmEntity;
 use App\Enums\CrmEntity;
 use App\Models\Company;
@@ -27,11 +26,6 @@ final class UpdateCompanyTool extends BaseWriteUpdateTool
     protected function entity(): CrmEntity
     {
         return CrmEntity::Company;
-    }
-
-    protected function actionClass(): string
-    {
-        return UpdateCompany::class;
     }
 
     protected function entitySchema(JsonSchema $schema): array

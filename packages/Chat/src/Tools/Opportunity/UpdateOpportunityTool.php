@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Relaticle\Chat\Tools\Opportunity;
 
-use App\Actions\Opportunity\UpdateOpportunity;
 use App\Concerns\OperatesOnCrmEntity;
 use App\Enums\CrmEntity;
 use App\Models\Company;
@@ -27,11 +26,6 @@ final class UpdateOpportunityTool extends BaseWriteUpdateTool
     protected function entity(): CrmEntity
     {
         return CrmEntity::Opportunity;
-    }
-
-    protected function actionClass(): string
-    {
-        return UpdateOpportunity::class;
     }
 
     protected function ownedForeignKeys(): array

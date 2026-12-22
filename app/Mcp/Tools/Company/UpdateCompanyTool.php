@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Mcp\Tools\Company;
 
-use App\Actions\Company\UpdateCompany;
 use App\Concerns\OperatesOnCrmEntity;
 use App\Enums\CrmEntity;
 use App\Http\Resources\V1\CompanyResource;
@@ -24,11 +23,6 @@ final class UpdateCompanyTool extends BaseUpdateTool
     protected function entity(): CrmEntity
     {
         return CrmEntity::Company;
-    }
-
-    protected function actionClass(): string
-    {
-        return UpdateCompany::class;
     }
 
     protected function resourceClass(): string

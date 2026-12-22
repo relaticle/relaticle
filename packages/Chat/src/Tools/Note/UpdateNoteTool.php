@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Relaticle\Chat\Tools\Note;
 
-use App\Actions\Note\UpdateNote;
 use App\Concerns\OperatesOnCrmEntity;
 use App\Enums\CrmEntity;
 use App\Models\Company;
@@ -31,11 +30,6 @@ final class UpdateNoteTool extends BaseWriteUpdateTool
     protected function entity(): CrmEntity
     {
         return CrmEntity::Note;
-    }
-
-    protected function actionClass(): string
-    {
-        return UpdateNote::class;
     }
 
     protected function ownedForeignKeyLists(): array

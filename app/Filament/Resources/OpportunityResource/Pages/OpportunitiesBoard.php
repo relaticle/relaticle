@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\OpportunityResource\Pages;
 
-use App\Actions\Opportunity\UpdateOpportunity;
 use App\Contracts\OrdersBoardStages;
 use App\Enums\CrmEntity;
 use App\Enums\CustomAttributes\OpportunityField as OpportunityCustomAttribute;
@@ -227,7 +226,7 @@ final class OpportunitiesBoard extends BoardResourcePage implements OrdersBoardS
                 __('filament/pages/boards.opportunities.groupings.no_company'),
                 fn (Builder $query): Builder => $query->whereNull('opportunities.company_id'),
             )
-            ->moveUsing(fn (Opportunity $record, Lane $to): Opportunity => resolve(UpdateOpportunity::class)->execute(
+            ->moveUsing(fn (Opportunity $record, Lane $to): Opportunity => resolve(CrmEntity::Opportunity->updateAction())->execute(
                 $this->viewSwitcherUser(),
                 $record,
                 ['company_id' => $to->getName() === Grouping::EMPTY_LANE ? null : $to->getName()],

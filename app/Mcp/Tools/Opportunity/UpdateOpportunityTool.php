@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Mcp\Tools\Opportunity;
 
-use App\Actions\Opportunity\UpdateOpportunity;
 use App\Concerns\OperatesOnCrmEntity;
 use App\Enums\CrmEntity;
 use App\Http\Resources\V1\OpportunityResource;
@@ -24,11 +23,6 @@ final class UpdateOpportunityTool extends BaseUpdateTool
     protected function entity(): CrmEntity
     {
         return CrmEntity::Opportunity;
-    }
-
-    protected function actionClass(): string
-    {
-        return UpdateOpportunity::class;
     }
 
     protected function resourceClass(): string

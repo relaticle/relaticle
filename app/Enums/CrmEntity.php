@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 namespace App\Enums;
 
+use App\Actions\Company\UpdateCompany;
+use App\Actions\Note\UpdateNote;
+use App\Actions\Opportunity\UpdateOpportunity;
+use App\Actions\People\UpdatePeople;
+use App\Actions\Task\UpdateTask;
 use App\Enums\CustomAttributes\OpportunityField;
 use App\Enums\CustomAttributes\TaskField;
 use App\Models\Company;
@@ -60,6 +65,18 @@ enum CrmEntity: string
             self::Opportunity => OpportunitiesQuery::class,
             self::Task => TasksQuery::class,
             self::Note => NotesQuery::class,
+        };
+    }
+
+    /** @return class-string */
+    public function updateAction(): string
+    {
+        return match ($this) {
+            self::Company => UpdateCompany::class,
+            self::People => UpdatePeople::class,
+            self::Opportunity => UpdateOpportunity::class,
+            self::Task => UpdateTask::class,
+            self::Note => UpdateNote::class,
         };
     }
 

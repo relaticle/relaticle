@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Mcp\Tools;
 
+use App\Enums\CrmEntity;
 use App\Mcp\Tools\Concerns\ChecksTokenAbility;
 use App\Mcp\Tools\Concerns\HasExplicitToolAnnotations;
 use App\Mcp\Tools\Concerns\LinksRecords;
@@ -35,8 +36,7 @@ abstract class BaseUpdateTool extends Tool
     /** @return class-string<Model> */
     abstract protected function modelClass(): string;
 
-    /** @return class-string */
-    abstract protected function actionClass(): string;
+    abstract protected function entity(): CrmEntity;
 
     /** @return class-string<JsonResource> */
     abstract protected function resourceClass(): string;
@@ -120,7 +120,7 @@ abstract class BaseUpdateTool extends Tool
 
         unset($validated['id']);
 
-        $action = app()->make($this->actionClass());
+        $action = app()->make($this->entity()->updateAction());
         $model = $action->execute($user, $model, $validated);
 
         /** @var class-string<JsonResource> $resourceClass */
