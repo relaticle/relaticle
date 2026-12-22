@@ -64,7 +64,7 @@ final class AggregateOpportunitiesTool extends Tool
 
         $validated = $request->validate([
             'group_by' => ['required', 'string', Rule::in(['stage', 'company'])],
-            'filter' => ['sometimes', 'array'],
+            'filter' => ['sometimes', Rule::requiredIf(is_string($request->get('filter'))), 'array'],
             'date_from' => ['sometimes', 'date_format:Y-m-d'],
             'date_to' => ['sometimes', 'date_format:Y-m-d', 'after_or_equal:date_from'],
         ]);

@@ -96,7 +96,7 @@ abstract class BaseListTool extends Tool
         $user = auth()->user();
 
         $validated = $request->validate([
-            'filter' => ['sometimes', $this->objectRule()],
+            'filter' => ['sometimes', Rule::requiredIf(is_string($request->get('filter'))), $this->objectRule()],
             'sort' => ['sometimes', 'array:field,direction', 'required_array_keys:field'],
             'sort.field' => ['string'],
             'sort.direction' => ['sometimes', 'string', Rule::in(['asc', 'desc'])],
@@ -104,9 +104,9 @@ abstract class BaseListTool extends Tool
             'page' => ['sometimes', 'integer', 'min:1', 'max:'.ListQuery::MAX_PAGE],
             'include' => ['sometimes', 'array', 'list', 'max:20'],
             'include.*' => ['string', 'distinct'],
-            'fields' => ['sometimes', 'array', 'list', 'min:1'],
-            'fields.*' => ['string', 'distinct', Rule::in($this->selectableFields($user))],
-            'compact_links' => ['sometimes', 'boolean:strict'],
+            'fields' => ['filled', 'array', 'list'],
+            'fields.*' => ['required', 'string', 'distinct', Rule::in($this->selectableFields($user))],
+            'compact_links' => ['filled', 'boolean:strict'],
         ]);
 
         FilterTree::rejectUnknownArguments($request->all(), self::ARGUMENTS);

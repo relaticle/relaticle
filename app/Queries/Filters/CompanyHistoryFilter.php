@@ -30,6 +30,8 @@ final readonly class CompanyHistoryFilter implements Filter
             throw FilterErrors::at('', __('validation.filter.operator_object', ['name' => $property, 'operator' => '$in']));
         }
 
+        RelationFilter::ids($property, '$in', $value['$in']);
+
         $entity = $query->getModel() instanceof Task ? CrmEntity::Task : CrmEntity::Note;
         $logic = new LogicFilter($entity, new EntityFilters($this->user), $this->user);
         $logic($query, [
