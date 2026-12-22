@@ -259,6 +259,7 @@ return [
     'values' => [
         'copy' => 'Copy :value to clipboard',
         'copied' => 'Copied :value to clipboard',
+        'more' => '+:count more',
         'more_hidden' => 'and :count more. Press Enter to view all.',
         'all_emails' => 'All email addresses',
         'all_phones' => 'All phone numbers',

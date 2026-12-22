@@ -81,8 +81,8 @@ it('shows an empty relationship on the record page with the placeholder every ot
 
     visitAs($this->user, "/app/{$this->workspace->slug}/companies/{$this->acme->getKey()}", 1440, 900)
         ->waitForText('Acme Logistics')
-        ->assertScript($entry('Contacts'), __('filament/record-page.empty'))
-        ->assertScript($entry('Contacts').' === '.$entry('LinkedIn'), true)
+        ->assertScript($entry('Contacts'), __('filament/record-page.inline_edit.add', ['field' => 'Contacts']))
+        ->assertScript($entry('LinkedIn'), __('filament/record-page.empty'))
         ->assertNoJavaScriptErrors();
 });
 

@@ -6,6 +6,7 @@ namespace Relaticle\CustomAttributes;
 
 use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
 use Relaticle\CustomAttributes\Console\Commands\CleanupOrphanedValuesCommand;
@@ -43,6 +44,7 @@ final class CustomAttributesServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'custom-attributes');
+        Blade::anonymousComponentPath(__DIR__.'/../resources/views/components', 'custom-attributes');
         $this->loadTranslationsFrom(__DIR__.'/../resources/lang', 'custom-attributes');
 
         if ($this->app->runningInConsole()) {

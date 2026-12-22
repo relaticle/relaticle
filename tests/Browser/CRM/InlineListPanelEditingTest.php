@@ -14,6 +14,25 @@ beforeEach(function (): void {
     $this->workspace = $this->user->ownedWorkspaces()->first();
 });
 
+it('shows the list values that fit on one line and folds the rest into a more count that follows the rail width', function (): void {
+    inlineAttribute($this, 'contact_emails', 'email', ['allow_multiple' => true, 'max_values' => 5]);
+    $opportunity = inlineOpportunity($this, ['contact_emails' => ['ann@x.io', 'bob@x.io', 'cid@x.io']]);
+
+    $page = opportunityPage($this, $opportunity);
+    $visible = sprintf('[...document.querySelectorAll(`%s a[href^=mailto]`)].filter((a) => a.checkVisibility()).length', inlineRow('contact_emails'));
+    $more = sprintf('document.querySelector(`%s [x-ref=more]`)', inlineRow('contact_emails'));
+
+    waitUntil($page, $more.'.checkVisibility({ visibilityProperty: true }) === true');
+    $page->assertScript($visible.' < 3', true)
+        ->assertScript($visible.' + parseInt('.$more.'.textContent)', 3);
+
+    $page->script('document.documentElement.style.setProperty("--record-rail-width", "900px")');
+    waitUntil($page, $visible.' === 3');
+
+    $page->assertScript($more.'.checkVisibility({ visibilityProperty: true })', false)
+        ->assertScript(sprintf('document.querySelector(`%s.fi-inline-editing`)', inlineRow('contact_emails')), null);
+});
+
 it('adds an email from its own list panel and saves it on an outside click', function (): void {
     $emails = inlineAttribute($this, 'contact_emails', 'email', ['allow_multiple' => true, 'max_values' => 5]);
     $opportunity = inlineOpportunity($this, ['contact_emails' => ['first@example.com']]);
