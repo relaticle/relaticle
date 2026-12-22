@@ -119,39 +119,23 @@ final class StoreEmailJob implements ShouldBeUnique, ShouldQueue
             return;
         }
 
-        /**
-         * Provider drafts are unsent. Gmail drafts carry DRAFT and not SENT, so
-         * fetchMessage() classifies them as inbound. Skip them here rather than
-         * in a provider service so it covers Gmail and Microsoft, and both the
-         * initial backfill and incremental syncs. Otherwise they store as SYNCED
-         * with the account's sharing default, and teammates can read them
-         * through linked CRM records.
-         **/
-        if ($fetched->folder === EmailFolder::Drafts) {
-            InboundCoverage::stored($this->connectedAccount, $this->messageId);
+        if ($this->leavesOut($fetched)) {
+            InboundCoverage::leftOut($this->connectedAccount, $this->messageId);
 
-            return;
-        }
-
-        // Newsletters, notifications and social mail stay out of the CRM. The Gmail
-        // listing query filters them on the first import, incremental history does not.
-        if ($fetched->isBulkMail) {
-            InboundCoverage::stored($this->connectedAccount, $this->messageId);
-
-            return;
-        }
-
-        // Honour the account's inbox/sent toggles. Gated here rather than in a
-        // provider service so it covers Gmail and Microsoft, and both the initial
-        // backfill and incremental syncs, in one place. Re-read from the DB on
-        // unserialize (SerializesModels), so a toggle change before this job runs
-        // takes effect.
-        if (! $this->connectedAccount->syncsDirection($fetched->direction)) {
             return;
         }
 
         $action->execute($this->connectedAccount, $fetched);
         InboundCoverage::stored($this->connectedAccount, $this->messageId);
+    }
+
+    // Checked here and not in a provider service, so it covers Gmail and Microsoft, first import and later syncs.
+    // Gmail drafts arrive as inbound: storing one would show teammates unsent mail.
+    private function leavesOut(FetchedEmailData $fetched): bool
+    {
+        return $fetched->folder === EmailFolder::Drafts
+            || $fetched->isBulkMail
+            || ! $this->connectedAccount->syncsDirection($fetched->direction);
     }
 
     /**
@@ -177,7 +161,7 @@ final class StoreEmailJob implements ShouldBeUnique, ShouldQueue
             if ($this->isMissingProviderMessage($exception)) {
                 $exception instanceof MailMessageUnresolved
                     ? InboundCoverage::gap($this->connectedAccount, InboundCoverage::UNRESOLVED_ITEMS, [$this->messageId])
-                    : InboundCoverage::stored($this->connectedAccount, $this->messageId);
+                    : InboundCoverage::leftOut($this->connectedAccount, $this->messageId);
 
                 return null;
             }

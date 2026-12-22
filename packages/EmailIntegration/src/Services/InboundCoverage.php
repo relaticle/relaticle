@@ -6,6 +6,7 @@ namespace Relaticle\EmailIntegration\Services;
 
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Relaticle\EmailIntegration\Data\InboundState;
 use Relaticle\EmailIntegration\Exceptions\InboundGapChanged;
@@ -30,6 +31,9 @@ final readonly class InboundCoverage
     public const string INBOUND_WAS_OFF = 'inbound_was_off';
 
     private const int MAX_ITEMS = 200;
+
+    // Longer than the day a store job keeps retrying, so a batch still finds what it left out when it settles.
+    private const int LEFT_OUT_DAYS = 2;
 
     public static function state(ConnectedAccount $account): InboundState
     {
@@ -92,6 +96,12 @@ final readonly class InboundCoverage
         });
     }
 
+    public static function leftOut(ConnectedAccount $account, string $itemId): void
+    {
+        Cache::put(self::leftOutKey($account, $itemId), true, now()->addDays(self::LEFT_OUT_DAYS));
+        self::stored($account, $itemId);
+    }
+
     // The mailbox had been syncing and its import starts over: mail from the abandoned period needs the owner's check.
     public static function restarted(ConnectedAccount $account): void
     {
@@ -101,7 +111,9 @@ final readonly class InboundCoverage
     /** @param  list<string>  $itemIds */
     public static function acknowledged(ConnectedAccount $account, array $itemIds): bool
     {
-        return array_diff($itemIds, $account->inbound_checked_items ?? []) === [];
+        $open = array_values(array_diff($itemIds, $account->inbound_checked_items ?? []));
+
+        return ! in_array(null, Cache::many(array_map(static fn (string $itemId): string => self::leftOutKey($account, $itemId), $open)), true);
     }
 
     /** @throws InboundGapChanged when the stored gap is not the one the owner was shown */
@@ -122,6 +134,11 @@ final readonly class InboundCoverage
     private static function importing(ConnectedAccount $account): bool
     {
         return $account->sync_cursor === null || $account->isEmailHistoryImportRunning();
+    }
+
+    private static function leftOutKey(ConnectedAccount $account, string $itemId): string
+    {
+        return "inbound-left-out:{$account->getKey()}:".hash('xxh3', $itemId);
     }
 
     private static function seen(ConnectedAccount $account): string

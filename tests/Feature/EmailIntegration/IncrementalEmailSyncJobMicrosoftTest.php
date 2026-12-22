@@ -12,8 +12,12 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Testing\Fakes\BatchFake;
 use Laravel\SerializableClosure\SerializableClosure;
 use Relaticle\EmailIntegration\Actions\ConfirmInboundCheck;
+use Relaticle\EmailIntegration\Actions\StoreEmailAction;
+use Relaticle\EmailIntegration\Data\FetchedEmailData;
 use Relaticle\EmailIntegration\Data\MailDeltaResult;
 use Relaticle\EmailIntegration\Enums\EmailAccountStatus;
+use Relaticle\EmailIntegration\Enums\EmailDirection;
+use Relaticle\EmailIntegration\Enums\EmailFolder;
 use Relaticle\EmailIntegration\Exceptions\InboundGapChanged;
 use Relaticle\EmailIntegration\Exceptions\MailHistoryExpired;
 use Relaticle\EmailIntegration\Jobs\IncrementalEmailSyncJob;
@@ -472,6 +476,36 @@ it('keeps a confirmed failing item from holding coverage back or opening the gap
         ->and($account->inbound_covered_at->toDateTimeString())->toBe('2027-01-04 09:05:00')
         ->and($account->sync_cursor)->toBe('old-cursor');
 });
+
+it('moves coverage past a confirmed failing item when the rest of the batch is mail it leaves out', function (array $message): void {
+    Bus::fake();
+    $this->travelTo('2027-01-04 09:00:00');
+    $account = syncableAccount();
+    $account->update(['sync_sent' => false]);
+    failStoringMessage($account, 'FLAKY', syncs: 1);
+    resolve(ConfirmInboundCheck::class)->execute($account->user->forceFill(['current_workspace_id' => $account->workspace_id]), (string) $account->getKey(), InboundCoverage::state($account)->seen);
+
+    $this->travel(5)->minutes();
+    syncDeltaOf($account, ['FLAKY', 'M2']);
+    $service = Mockery::mock(MailServiceInterface::class);
+    $service->shouldReceive('fetchMessage')->with('M2')->andReturn(new FetchedEmailData(...[
+        'providerMessageId' => 'M2', 'rfcMessageId' => '<m2@example.com>', 'threadId' => 'thread-m2', 'inReplyTo' => null, 'subject' => 'Weekly news',
+        'snippet' => null, 'sentAt' => now(), 'direction' => EmailDirection::INBOUND, 'folder' => EmailFolder::Inbox, 'hasAttachments' => false, 'isRead' => false,
+        'bodyText' => 'News', 'bodyHtml' => null, 'participants' => [], 'attachments' => [], ...$message,
+    ]));
+    $factory = Mockery::mock(MailServiceFactoryInterface::class);
+    $factory->shouldReceive('make')->andReturn($service);
+    (new StoreEmailJob($account, 'M2'))->handle($factory, resolve(StoreEmailAction::class));
+    failStoringMessage($account, 'FLAKY', syncs: 1);
+    completeIncrementalEmailBatch(failedJobs: 1);
+
+    expect($account->refresh()->inbound_covered_at?->toDateTimeString())->toBe('2027-01-04 09:05:00')
+        ->and(Email::query()->where('connected_account_id', $account->getKey())->exists())->toBeFalse();
+})->with([
+    'a newsletter' => [['isBulkMail' => true]],
+    'a draft' => [['folder' => EmailFolder::Drafts]],
+    'a sent email while sent mail is off' => [['direction' => EmailDirection::OUTBOUND, 'folder' => EmailFolder::Sent]],
+]);
 
 it('holds coverage back when a confirmed item stores and a different item of the batch fails', function (): void {
     Bus::fake();
