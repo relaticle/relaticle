@@ -35,9 +35,11 @@ use Filament\Schemas\Schema;
 use Filament\Support\Enums\Size;
 use Filament\Support\Enums\Width;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Js;
+use Illuminate\Support\Str;
 use Relaticle\CustomAttributes\Facades\CustomAttributes;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Forms\MultiValueInput\MultiValueInputComponent;
 use Relaticle\CustomAttributes\Filament\Integration\Components\Forms\PhoneInput\PhoneInputComponent;
@@ -50,24 +52,21 @@ final readonly class EditableField
 
     private const string CUSTOM_PREFIX = 'custom_attributes.';
 
-    private const array NATIVE = [
-        Company::class => ['accountOwner.name' => 'account_owner_id'],
-        People::class => ['company.name' => 'company_id'],
-        Opportunity::class => ['company.name' => 'company_id', 'contact.name' => 'contact_id'],
-    ];
-
     public function __construct(
         public string $key,
         public ?string $column,
         public ?CustomAttribute $customAttribute,
     ) {}
 
-    public static function resolve(Company|People|Opportunity $record, string $key): ?self
+    /**
+     * @param  array<int, string>  $nativeKeys
+     */
+    public static function resolve(Company|People|Opportunity $record, string $key, array $nativeKeys): ?self
     {
-        $column = self::NATIVE[$record::class][$key] ?? null;
+        if (in_array($key, $nativeKeys, true)) {
+            $relation = $record->{Str::before($key, '.')}();
 
-        if ($column !== null) {
-            return new self($key, $column, null);
+            return $relation instanceof BelongsTo ? new self($key, $relation->getForeignKeyName(), null) : null;
         }
 
         $customAttribute = self::customAttribute($record, $key);
@@ -100,10 +99,13 @@ final readonly class EditableField
         return $response->allowed() ? null : $response->message();
     }
 
-    public static function decorate(Entry $entry, Company|People|Opportunity $record): Entry
+    /**
+     * @param  array<int, string>  $nativeKeys
+     */
+    public static function decorate(Entry $entry, Company|People|Opportunity $record, array $nativeKeys): Entry
     {
         $key = $entry->getName();
-        $field = self::resolve($record, $key);
+        $field = self::resolve($record, $key, $nativeKeys);
 
         if (! $field instanceof self) {
             return self::customAttribute($record, $key)?->settings->read_only === true ? $entry->afterContent(new HtmlString(self::lock())) : $entry;

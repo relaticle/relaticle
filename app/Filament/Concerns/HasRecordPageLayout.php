@@ -286,7 +286,7 @@ trait HasRecordPageLayout
 
     public function inlineEditForm(Schema $schema): Schema
     {
-        $field = $this->editingField === null ? null : EditableField::resolve($this->crmRecord(), $this->editingField);
+        $field = $this->editingField === null ? null : EditableField::resolve($this->crmRecord(), $this->editingField, self::nativeKeys());
 
         return $schema
             ->model($this->crmRecord())
@@ -415,7 +415,7 @@ trait HasRecordPageLayout
             return null;
         }
 
-        return EditableField::resolve($this->crmRecord(), $key);
+        return EditableField::resolve($this->crmRecord(), $key, self::nativeKeys());
     }
 
     private function saveEditableField(EditableField $field, mixed $value): bool
@@ -444,7 +444,7 @@ trait HasRecordPageLayout
     {
         $key = $arguments['field'] ?? null;
 
-        return is_string($key) ? EditableField::resolve($this->crmRecord(), $key) : null;
+        return is_string($key) ? EditableField::resolve($this->crmRecord(), $key, self::nativeKeys()) : null;
     }
 
     private function refreshRecordPage(): void
@@ -550,6 +550,14 @@ trait HasRecordPageLayout
         abort_unless($user instanceof User, 403);
 
         return $user;
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private static function nativeKeys(): array
+    {
+        return array_map(fn (Entry $entry): string => $entry->getName(), static::nativeDetailEntries());
     }
 
     private function crmRecord(): Company|People|Opportunity

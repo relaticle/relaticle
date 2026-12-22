@@ -145,14 +145,14 @@ it('keeps the input when the value fails validation', function (): void {
         ->assertActionMounted('editField');
 });
 
-it('refuses a field key outside the allowlist', function (): void {
+it('refuses a field key outside the allowlist', function (string $key): void {
     $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
 
     livewire(ViewCompany::class, ['record' => $company->getKey()])
-        ->mountAction(editField('workspace_id'))
+        ->mountAction(editField($key))
         ->assertActionNotMounted('editField')
         ->assertOk();
-});
+})->with(['workspace_id', 'workspace.name']);
 
 it('refuses a read-only custom attribute', function (): void {
     dealCode($this, 'synced_code', 'text', ['read_only' => true]);
@@ -714,15 +714,15 @@ it('saves a stage picked on the stage bar', function (): void {
     expect(customValue($opportunity, $stage))->toBe($second->getKey());
 });
 
-it('refuses an unknown key in place', function (): void {
+it('refuses an unknown key in place', function (string $key): void {
     $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
 
     livewire(ViewCompany::class, ['record' => $company->getKey()])
-        ->call('startInlineEdit', 'workspace_id', 'infolist.workspace_id')
+        ->call('startInlineEdit', $key, 'infolist.'.$key)
         ->assertSet('editingField', null)
         ->assertSet('inlineEditData', [])
         ->assertActionNotMounted('editField');
-});
+})->with(['workspace_id', 'workspace.name']);
 
 function stageOptions(object $test): array
 {

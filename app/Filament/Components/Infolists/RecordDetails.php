@@ -117,11 +117,13 @@ final readonly class RecordDetails
             ->forEntity((string) $record->getAttribute('workspace_id'), $record->getMorphClass())
             ->mapWithKeys(fn (CustomAttribute $field): array => [$field->getFieldName() => CustomAttributeType::tryFrom($field->type)?->icon()]);
 
+        $nativeKeys = array_map(fn (Entry $entry): string => $entry->getName(), $nativeEntries);
+
         return collect($nativeEntries)
             ->concat($customAttributes->values()->map(fn (Entry $entry): Entry => $entry
                 ->beforeLabel(Icon::make($customAttributeIcons->get($entry->getName()) ?? 'lucide-layout-grid'))))
             ->map(fn (Entry $entry): Entry => $entry->placeholder(__('filament/record-page.empty')))
-            ->map(fn (Entry $entry): Entry => $editable && ($record instanceof Company || $record instanceof People || $record instanceof Opportunity) ? EditableField::decorate($entry, $record) : $entry)
+            ->map(fn (Entry $entry): Entry => $editable && ($record instanceof Company || $record instanceof People || $record instanceof Opportunity) ? EditableField::decorate($entry, $record, $nativeKeys) : $entry)
             ->keyBy(fn (Entry $entry): string => $entry->getName());
     }
 

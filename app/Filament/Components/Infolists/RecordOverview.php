@@ -203,7 +203,7 @@ final readonly class RecordOverview
         $current = (string) $record->getCustomAttributeValue($field);
         $colorsEnabled = $field->settings->enable_option_colors ?? false;
         $key = 'custom_attributes.'.OpportunityField::STAGE->value;
-        $canSave = $editable && EditableField::resolve($record, $key) instanceof EditableField;
+        $canSave = $editable && EditableField::resolve($record, $key, []) instanceof EditableField;
 
         return ViewEntry::make(self::STAGE_PROGRESS)
             ->label($field->name)
