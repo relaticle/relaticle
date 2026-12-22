@@ -220,8 +220,24 @@ it('adds an email from its own list panel and saves it on an outside click', fun
     expect(inlineValue($this, $opportunity, $emails))->toBe(['first@example.com', 'second@example.com']);
 });
 
+it('adds a value whose check is still running when the panel closes', function (): void {
+    $emails = inlineAttribute($this, 'contact_emails', 'email', ['allow_multiple' => true, 'max_values' => 5]);
+    $opportunity = inlineOpportunity($this, ['contact_emails' => ['first@example.com']]);
+
+    $page = opportunityPage($this, $opportunity)->click(inlineRow('contact_emails').' .fi-in-entry-label-col');
+    $input = sprintf('%s [x-ref=panel] input', inlineRow('contact_emails'));
+    waitUntil($page, sprintf('document.activeElement?.matches(`%s`) === true', $input));
+
+    $page->script('(window.fireAction ??= Livewire.fireAction.bind(Livewire), Livewire.fireAction = (...args) => new Promise((resolve) => setTimeout(() => resolve(window.fireAction(...args)), 700)), true)');
+    $page->type($input, 'second@example.com')->keys($input, 'Enter');
+    $page->script('document.querySelector(".fi-inline-popover-backdrop").click()');
+    waitUntil($page, sprintf('document.querySelector(`%s.fi-inline-editing`) === null', inlineRow('contact_emails')));
+
+    expect(inlineValue($this, $opportunity, $emails))->toBe(['first@example.com', 'second@example.com']);
+});
+
 it('closes an unchanged list panel on an outside click without saving', function (): void {
-    inlineAttribute($this, 'contact_emails', 'email', ['allow_multiple' => true, 'max_values' => 5]);
+    $emails = inlineAttribute($this, 'contact_emails', 'email', ['allow_multiple' => true, 'max_values' => 5]);
     $opportunity = inlineOpportunity($this, ['contact_emails' => ['first@example.com']]);
 
     $page = opportunityPage($this, $opportunity)->click(inlineRow('contact_emails').' .fi-in-entry-label-col');
@@ -232,6 +248,7 @@ it('closes an unchanged list panel on an outside click without saving', function
     waitUntil($page, sprintf('document.querySelector(`%s [x-ref=panel]`) === null', inlineRow('contact_emails')));
 
     $page->wait(0.5)->assertScript(sprintf('window.announced.includes(%s)', json_encode(__('filament/record-page.inline_edit.saving'))), false);
+    expect(inlineValue($this, $opportunity, $emails))->toBe(['first@example.com']);
 });
 
 it('opens another field with one click while a list panel is open', function (): void {
@@ -265,7 +282,7 @@ it('moves from a row editor to a list panel in one step on a held click', functi
 });
 
 it('closes an unchanged number on an outside click without saving', function (): void {
-    inlineAttribute($this, 'seat_count', 'number');
+    $seats = inlineAttribute($this, 'seat_count', 'number');
     $opportunity = inlineOpportunity($this, ['seat_count' => 42]);
 
     $page = opportunityPage($this, $opportunity)->click(inlineRow('seat_count'));
@@ -276,6 +293,7 @@ it('closes an unchanged number on an outside click without saving', function ():
     waitUntil($page, sprintf('document.querySelector(`%s input`) === null', inlineRow('seat_count')));
 
     $page->wait(0.5)->assertScript(sprintf('window.announced.includes(%s)', json_encode(__('filament/record-page.inline_edit.saving'))), false);
+    expect(inlineValue($this, $opportunity, $seats))->toBe(42);
 });
 
 it('puts the cursor in a tags field as soon as its popover opens', function (): void {

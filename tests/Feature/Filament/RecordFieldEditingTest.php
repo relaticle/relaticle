@@ -689,6 +689,64 @@ function stageOptions(object $test): array
     return [$stage, $options, $opportunity];
 }
 
+it('refuses every in-place entry point for a viewer', function (): void {
+    dealCode($this);
+    [$stage, $options, $opportunity] = stageOptions($this);
+    $viewer = User::factory()->create();
+    $this->workspace->users()->attach($viewer, ['role' => WorkspaceRole::Viewer->value]);
+    $viewer->switchWorkspace($this->workspace);
+    $this->actingAs($viewer);
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->call('startInlineEdit', 'custom_attributes.deal_code', 'infolist.custom_attributes.deal_code')
+        ->assertSet('editingField', null)
+        ->call('saveFieldValue', 'custom_attributes.stage', $options[1]->getKey(), $opportunity->updated_at->toIso8601String())
+        ->assertForbidden();
+
+    expect(customValue($opportunity, $stage))->toBe($options[0]->getKey());
+});
+
+it('refuses a save when no field is open', function (): void {
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->call('saveInlineEdit')
+        ->assertForbidden();
+});
+
+it('never opens a read-only or inactive custom attribute in place', function (): void {
+    dealCode($this, 'synced_code', 'text', ['read_only' => true]);
+    dealCode($this, 'old_code')->update(['active' => false]);
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->call('startInlineEdit', 'custom_attributes.synced_code', 'infolist.custom_attributes.synced_code')
+        ->assertSet('editingField', null)
+        ->call('startInlineEdit', 'custom_attributes.old_code', 'infolist.custom_attributes.old_code')
+        ->assertSet('editingField', null)
+        ->call('saveFieldValue', 'custom_attributes.synced_code', 'x', $opportunity->updated_at->toIso8601String())
+        ->assertForbidden();
+});
+
+it('refuses a company from another workspace saved in place or from the stage bar path', function (): void {
+    $person = People::factory()->recycle([$this->user, $this->workspace])->create();
+    $original = $person->company_id;
+    $foreign = Company::factory()->create();
+
+    $page = livewire(ViewPeople::class, ['record' => $person->getKey()])
+        ->call('startInlineEdit', 'company.name', 'infolist.company.name')
+        ->set('inlineEditData.company_id', $foreign->getKey())
+        ->assertSet('editingField', 'company.name')
+        ->assertHasErrors(['inlineEditData.company_id']);
+
+    expect($person->fresh()->company_id)->toBe($original);
+
+    $page->call('saveFieldValue', 'company.name', $foreign->getKey(), $person->updated_at->toIso8601String())
+        ->assertNotified();
+
+    expect($person->fresh()->company_id)->toBe($original);
+});
+
 it('writes nothing when the stage bar names an unknown key', function (): void {
     [$stage, $options, $opportunity] = stageOptions($this);
 
@@ -738,6 +796,7 @@ it('rejects a stage that is not one of the options', function (): void {
     livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
         ->call('saveFieldValue', 'custom_attributes.stage', 'not-an-option', $opportunity->updated_at->toIso8601String())
         ->assertOk()
+        ->assertNotified()
         ->assertSet('editingField', null);
 
     expect(customValue($opportunity, $stage))->toBe($options[0]->getKey());
