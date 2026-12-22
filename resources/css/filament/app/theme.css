@@ -3633,7 +3633,7 @@ html.fi-record-stacked .fi-record-layout {
 }
 
 .fi-inline-popover:has([x-ref='panel']) {
-    @apply p-0 sm:ms-0 sm:-mt-1 sm:w-(--inline-anchor-width)! sm:rounded-lg;
+    @apply p-0 sm:ms-0 sm:-mt-1 sm:w-(--inline-anchor-width) sm:rounded-lg;
 
     &:focus-within {
         @apply ring-1 ring-primary-600 dark:ring-primary-500;
@@ -3694,6 +3694,7 @@ html.fi-record-stacked .fi-record-layout {
 
 .fi-inline-popover {
     @apply z-50 -ms-2 -mt-1.5 min-w-48 max-w-[calc(100vw-2rem)] rounded-menu popover-surface p-2;
+    width: max(calc(var(--inline-anchor-width) + 1rem), 18rem);
 
     & .fi-inline-edit-control {
         @apply my-0;
