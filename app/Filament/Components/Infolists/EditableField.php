@@ -72,7 +72,7 @@ final readonly class EditableField
 
         $customAttribute = self::customAttribute($record, $key);
 
-        return $customAttribute === null || $customAttribute->settings->read_only ? null : new self($key, null, $customAttribute);
+        return ! $customAttribute instanceof CustomAttribute || $customAttribute->settings->read_only ? null : new self($key, null, $customAttribute);
     }
 
     private static function customAttribute(Company|People|Opportunity $record, string $key): ?CustomAttribute
