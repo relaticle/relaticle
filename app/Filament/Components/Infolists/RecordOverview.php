@@ -140,7 +140,7 @@ final readonly class RecordOverview
      */
     private static function highlightEntries(Company|People|Opportunity $record, array $nativeEntries, array $names, Collection $openTasks, bool $editable): array
     {
-        $entries = RecordDetails::entries($record, $nativeEntries, $editable);
+        $entries = RecordDetails::entries($record, $nativeEntries);
 
         return collect($names)
             ->map(fn (string $name): ?Entry => match ($name) {

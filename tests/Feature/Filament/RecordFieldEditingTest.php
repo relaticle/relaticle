@@ -272,7 +272,7 @@ it('fills and saves a date custom attribute', function (): void {
     expect(customValue($opportunity, $closes)->toDateString())->toBe('2026-05-06');
 });
 
-it('marks every editable detail and highlight for a member who can update', function (): void {
+it('marks every editable detail for a member who can update', function (): void {
     $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
 
     livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
@@ -354,12 +354,15 @@ it('decorates a custom attribute in the details rail with the record timestamp',
         ->assertSeeHtml('data-loaded-at="'.$opportunity->updated_at->toIso8601String().'"');
 });
 
-it('decorates a custom attribute highlight', function (): void {
+it('keeps the highlight cards read-only and edits their value in the details rail', function (): void {
     $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
 
-    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+    $html = livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
         ->assertSeeHtml('fi-record-highlight')
-        ->assertSeeHtml('data-editable-field="custom_attributes.amount"');
+        ->assertSeeHtml('fi-record-stage-button')
+        ->html();
+
+    expect(substr_count($html, 'data-editable-field="custom_attributes.amount"'))->toBe(1);
 });
 
 it('does not decorate a read-only custom attribute', function (): void {
@@ -407,10 +410,10 @@ it('draws the editor only in the row that opened it', function (): void {
     $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
 
     $page = livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
-        ->call('startInlineEdit', 'custom_attributes.amount', 'content.relationManagerTabs.custom_attributes.amount')
-        ->assertSet('editingRow', 'content.relationManagerTabs.custom_attributes.amount');
+        ->call('startInlineEdit', 'custom_attributes.amount', 'infolist.custom_attributes.amount')
+        ->assertSet('editingRow', 'infolist.custom_attributes.amount');
 
-    $html = inlinePartials($page, 'content.relationManagerTabs.custom_attributes.amount')['content.relationManagerTabs.custom_attributes.amount'];
+    $html = inlinePartials($page, 'infolist.custom_attributes.amount')['infolist.custom_attributes.amount'];
 
     expect(substr_count($html, 'id="inlineEditForm.custom_attributes.amount"'))->toBe(1)
         ->and(substr_count($html, 'fi-inline-editing'))->toBe(1);
