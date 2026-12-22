@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Relaticle\ImportWizard\Data\ColumnData;
@@ -96,6 +97,19 @@ afterEach(function (): void {
 function mountReviewStep(object $context): Testable
 {
     Bus::fake();
+
+    return Livewire::test(ReviewStep::class, [
+        'storeId' => $context->store->id(),
+        'entityType' => ImportEntityType::People,
+    ]);
+}
+
+function mountValidatedReviewStep(object $context, array $runningBatchIds = []): Testable
+{
+    Cache::put("import-{$context->import->id}-validation", [
+        'hash' => hash('xxh128', (string) json_encode($context->import->refresh()->column_mappings)),
+        'batch_ids' => $runningBatchIds,
+    ], now()->addHour());
 
     return Livewire::test(ReviewStep::class, [
         'storeId' => $context->store->id(),
@@ -431,8 +445,7 @@ it('columnErrorStatuses reflects validation state', function (): void {
 });
 
 it('dispatches completed event when continueToPreview is called', function (): void {
-    $component = mountReviewStep($this);
-    $component->set('batchIds', []);
+    $component = mountValidatedReviewStep($this);
 
     $component->call('continueToPreview')
         ->assertDispatched('completed');
@@ -440,7 +453,6 @@ it('dispatches completed event when continueToPreview is called', function (): v
 
 it('does not dispatch completed while validation batches are still running', function (): void {
     $component = mountReviewStep($this);
-    $component->set('batchIds', ['Name' => 'fake-batch-id']);
 
     $component->call('continueToPreview')
         ->assertNotDispatched('completed');
@@ -454,8 +466,7 @@ it('dispatches completed even when unresolved validation errors exist', function
         WHERE json_extract(raw_data, ?) = ?
     ", [$jsonPath, 'Required field', $jsonPath, 'John']);
 
-    $component = mountReviewStep($this);
-    $component->set('batchIds', []);
+    $component = mountValidatedReviewStep($this);
 
     $component->call('continueToPreview')
         ->assertDispatched('completed');
@@ -474,6 +485,14 @@ it('sends validation and match resolution batches to the imports queue', functio
     Bus::assertBatched(fn (PendingBatch $batch): bool => $batch->jobs->contains(fn (object $job): bool => $job instanceof ValidateColumnJob) && $batch->queue() === 'imports');
 });
 
+it('refuses batch state sent by the browser', function (string $property, array $value): void {
+    expect(fn (): Testable => mountReviewStep($this)->set($property, $value))
+        ->toThrow(CannotUpdateLockedPropertyException::class);
+})->with([
+    'batch ids' => ['batchIds', ['Name' => 'foreign-batch-id']],
+    'failed columns' => ['failedColumns', ['Name' => true]],
+]);
+
 it('includes __match_resolution key in batchIds', function (): void {
     $component = mountReviewStep($this);
 
@@ -481,15 +500,16 @@ it('includes __match_resolution key in batchIds', function (): void {
 });
 
 it('allows continueToPreview while only match resolution is running', function (): void {
-    $component = mountReviewStep($this);
-    $component->set('batchIds', ['__match_resolution' => 'fake-batch-id']);
+    Bus::fake();
+    $matchBatchId = Bus::batch([new ResolveMatchesJob($this->import->id)])->dispatch()->id;
+    $component = mountValidatedReviewStep($this, ['__match_resolution' => $matchBatchId]);
 
     $component->call('continueToPreview')
         ->assertDispatched('completed');
 
     $cachedBatchId = Cache::get("import-{$this->store->id()}-match-resolution-batch");
 
-    expect($cachedBatchId)->toBe('fake-batch-id');
+    expect($cachedBatchId)->toBe($matchBatchId);
 });
 
 it('clears relationships column on mount', function (): void {
@@ -552,7 +572,7 @@ describe('on a remote store disk', function (): void {
     });
 
     it('saves a correction to the remote store and renders it in the same request', function (): void {
-        $component = mountReviewStep($this)->set('batchIds', []);
+        $component = mountValidatedReviewStep($this);
 
         $component->call('updateMappedValue', 'John', 'Johnny')
             ->assertSee('Johnny');
@@ -594,7 +614,7 @@ describe('on a remote store disk', function (): void {
     });
 
     it('returns null and re-renders the rows when the store stays locked', function (): void {
-        $component = mountReviewStep($this)->set('batchIds', []);
+        $component = mountValidatedReviewStep($this);
         $held = Cache::lock(importStoreLockName($this->import->id), 150);
         $held->get();
         config()->set('import-wizard.store.lock.wait.web', 0);
@@ -609,7 +629,7 @@ describe('on a remote store disk', function (): void {
     });
 
     it('returns null and re-renders the rows when a blank correction finds the store locked', function (): void {
-        $component = mountReviewStep($this)->set('batchIds', []);
+        $component = mountValidatedReviewStep($this);
         $held = Cache::lock(importStoreLockName($this->import->id), 150);
         $held->get();
         config()->set('import-wizard.store.lock.wait.web', 0);
@@ -681,7 +701,7 @@ it('counts the unique values of a column with the right plural in each language'
     $this->store->query()->where('row_number', '>', $rows + 1)->delete();
     Locales::apply($locale);
 
-    mountReviewStep($this)->set('batchIds', [])->assertSee($expected);
+    mountValidatedReviewStep($this)->assertSee($expected);
 })->with([
     'de one' => ['de', 1, '1 eindeutiger Wert'],
     'de many' => ['de', 2, '2 eindeutige Werte'],

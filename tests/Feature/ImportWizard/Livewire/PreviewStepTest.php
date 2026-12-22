@@ -20,6 +20,7 @@ use Illuminate\Foundation\Events\LocaleUpdated;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Event;
 use Laravel\Pennant\Feature;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Relaticle\ImportWizard\Data\ColumnData;
@@ -686,7 +687,7 @@ it('checkImportProgress detects completion', function (): void {
         ColumnData::toField(source: 'Name', target: 'name'),
     ]);
 
-    $component = mountPreviewStep($this);
+    $component = mountPreviewStep($this)->call('startImport');
 
     $this->import->update([
         'status' => ImportStatus::Completed,
@@ -696,7 +697,6 @@ it('checkImportProgress detects completion', function (): void {
         'failed_rows' => 0,
     ]);
 
-    $component->set('batchId', 'fake-batch-id');
     $component->call('checkImportProgress');
 
     expect($component->get('isCompleted'))->toBeTrue();
@@ -712,11 +712,21 @@ it('startImport is a no-op when batchId is already set', function (): void {
     ]);
 
     $component = mountPreviewStep($this);
-    $component->set('batchId', 'existing-batch-id');
-    $component->call('startImport');
+    $component->call('startImport')->call('startImport');
 
-    Bus::assertNothingBatched();
+    Bus::assertBatchCount(1);
 });
+
+it('refuses batch ids sent by the browser', function (string $property): void {
+    createPreviewReadyStore($this, ['Name'], [
+        makePreviewRow(2, ['Name' => 'John']),
+    ], [
+        ColumnData::toField(source: 'Name', target: 'name'),
+    ]);
+
+    expect(fn (): Testable => mountPreviewStep($this)->set($property, 'foreign-batch-id'))
+        ->toThrow(CannotUpdateLockedPropertyException::class);
+})->with(['batchId', 'matchResolutionBatchId']);
 
 it('startImport is a no-op when already completed', function (): void {
     Bus::fake();

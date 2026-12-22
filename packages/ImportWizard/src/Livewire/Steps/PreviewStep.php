@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Number;
 use Illuminate\View\View;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Relaticle\ImportWizard\Data\ColumnData;
@@ -35,8 +36,10 @@ final class PreviewStep extends Component implements HasActions, HasForms
     use WithImportStore;
     use WithPagination;
 
+    #[Locked]
     public ?string $batchId = null;
 
+    #[Locked]
     public ?string $matchResolutionBatchId = null;
 
     public bool $isCompleted = false;
