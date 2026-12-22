@@ -704,7 +704,7 @@
 
                         {{-- Add New Phone Row --}}
                         <template x-if="canAddMore">
-                            <div @class(['flex items-center gap-2 py-2 px-3', 'border-t border-gray-100 dark:border-gray-800' => ! $isInline, 'order-first border-b border-gray-100 dark:border-gray-800' => $isInline])>
+                            <div @class(['flex items-center gap-2 py-2 px-3', 'border-t border-gray-100 dark:border-gray-800'])>
                                 {{-- Country Selector --}}
                                 <div class="relative shrink-0">
                                     <button
@@ -826,7 +826,7 @@
                             x-bind:id="$id('new-phone-error')"
                             x-cloak
                             role="alert"
-                            @class(['px-3 pb-2 text-xs text-danger-600 dark:text-danger-400', 'order-first pt-2' => $isInline])
+                            @class(['px-3 pb-2 text-xs text-danger-600 dark:text-danger-400'])
                         ></p>
                     </div>
                 </div>

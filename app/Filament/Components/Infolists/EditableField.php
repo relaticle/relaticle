@@ -155,7 +155,7 @@ final readonly class EditableField
             $field->searchable();
         }
 
-        if ($field instanceof MultiValueInputComponent || $field instanceof PhoneInputComponent) {
+        if ($field instanceof MultiValueInputComponent || $field instanceof PhoneInputComponent || $field instanceof RecordSelectInputComponent || $field instanceof RelationshipPickerComponent) {
             $field->inline();
         }
 
@@ -208,7 +208,7 @@ final readonly class EditableField
             $component instanceof MultiValueInputComponent,
             $component instanceof PhoneInputComponent => $component->getAllowMultiple() ? 'popover' : 'panel',
             $component instanceof RecordSelectInputComponent,
-            $component instanceof RelationshipPickerComponent => 'panel',
+            $component instanceof RelationshipPickerComponent => 'popover',
             default => 'popover',
         };
     }

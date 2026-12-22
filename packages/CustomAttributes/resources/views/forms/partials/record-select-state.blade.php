@@ -2,7 +2,8 @@
      relationship picker. --}}
 {
     state: $wire.{!! $applyStateBindingModifiers("\$entangle('{$statePath}')") !!},
-    open: false,
+    open: @js($isInline ?? false),
+    isInline: @js($isInline ?? false),
     search: '',
     isSearching: false,
     searchResults: [],
@@ -25,6 +26,10 @@
 
     init() {
         this.commit(this.ids.filter(v => v || v === 0));
+
+        if (this.isInline) {
+            this.selectedSnapshot = [...this.ids];
+        }
 
         this.$watch('search', (value) => {
             if (value.trim().length >= this.minSearchLength) {
@@ -270,7 +275,7 @@
     },
 
     close(refocus = true) {
-        if (!this.open) return;
+        if (!this.open || this.isInline) return;
         this.$refs.panel?.close();
         this.open = false;
         if (refocus) {
@@ -380,6 +385,7 @@
                 }
                 break;
             case 'Escape':
+                if (this.isInline) break;
                 event.preventDefault();
                 event.stopPropagation();
                 this.closePanel();

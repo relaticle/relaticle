@@ -33,7 +33,7 @@ it('shows the list values that fit on one line and folds the rest into a more co
         ->assertScript(sprintf('document.querySelector(`%s.fi-inline-editing`)', inlineRow('contact_emails')), null);
 });
 
-it('opens a list in place as one panel with the add box above the values', function (): void {
+it('opens a list in place as one panel with the values above the add box', function (): void {
     inlineAttribute($this, 'contact_emails', 'email', ['allow_multiple' => true, 'max_values' => 5]);
     $opportunity = inlineOpportunity($this, ['contact_emails' => ['first@example.com', 'second@example.com']]);
 
@@ -41,7 +41,7 @@ it('opens a list in place as one panel with the add box above the values', funct
     waitUntil($page, sprintf('document.activeElement?.matches(`%s [x-ref=panel] input`) === true', inlineRow('contact_emails')));
 
     $page->assertScript(sprintf('document.querySelector(`%s [x-ref=trigger]`)', inlineRow('contact_emails')), null)
-        ->assertScript(sprintf('document.activeElement.getBoundingClientRect().bottom <= document.querySelector(`%s [x-ref=panel] a[href^=mailto]`).getBoundingClientRect().top', inlineRow('contact_emails')), true);
+        ->assertScript(sprintf('document.activeElement.getBoundingClientRect().top >= [...document.querySelectorAll(`%s [x-ref=panel] a[href^=mailto]`)].pop().getBoundingClientRect().bottom', inlineRow('contact_emails')), true);
 
     $page->keys(inlineRow('contact_emails').' [x-ref=panel] input', 'Escape');
     waitUntil($page, sprintf('document.querySelector(`%s.fi-inline-editing`) === null', inlineRow('contact_emails')));

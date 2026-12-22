@@ -25,7 +25,9 @@
     ];
     $initialRecords = $getRecordsByIds($selectedIds);
     $initialOptions = $getInitialOptions();
+    $isInline = $isInline();
     $pickerState = view('custom-attributes::forms.partials.record-select-state', [
+        'isInline' => $isInline,
         'applyStateBindingModifiers' => $applyStateBindingModifiers,
         'statePath' => $statePath,
         'key' => $key,
@@ -57,7 +59,7 @@
         x-data="{!! $pickerState !!}"
         x-id="['panel', 'option']"
         x-on:click.outside="close()"
-        x-on:keydown.esc="open && (close(), $event.stopPropagation())"
+        x-on:keydown.esc="open && !isInline && (close(), $event.stopPropagation())"
         x-on:keydown="onKeydown($event)"
         x-on:focusout="onFocusout($event)"
         class="relative w-full"
@@ -65,6 +67,7 @@
         {{-- Hidden live region for screen reader announcements --}}
         <div x-ref="announcer" aria-live="polite" aria-atomic="true" class="sr-only"></div>
 
+        @unless ($isInline)
         <x-filament::input.wrapper
             :disabled="$isDisabled"
             :valid="! $errors->has($statePath)"
@@ -145,19 +148,22 @@
                 </button>
             </div>
         </x-filament::input.wrapper>
+        @endunless
 
         {{-- Dropdown Panel --}}
         <div
-            x-cloak
-            x-float.placement.bottom-start.flip.offset="{ offset: 4 }"
-            x-transition:enter-start="opacity-0"
-            x-transition:leave-end="opacity-0"
+            @unless ($isInline)
+                x-cloak
+                x-float.placement.bottom-start.flip.offset="{ offset: 4 }"
+                x-transition:enter-start="opacity-0"
+                x-transition:leave-end="opacity-0"
+            @endunless
             x-ref="panel"
             :id="$id('panel')"
             role="listbox"
             :aria-multiselectable="allowMultiple ? 'true' : 'false'"
             aria-label="{{ __('custom-attributes::custom-attributes.record.select_label') }}"
-            class="absolute z-50 w-full overflow-hidden rounded-menu popover-surface transition"
+            @class(['absolute z-50 w-full overflow-hidden rounded-menu popover-surface transition' => ! $isInline, 'w-full' => $isInline])
         >
             {{-- Search Input --}}
             <div class="flex items-center gap-2 px-3 py-2 border-b border-gray-100 dark:border-gray-800">

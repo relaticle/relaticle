@@ -34,7 +34,9 @@
     ];
     $initialRecords = $getRecordsByIds($selectedIds);
     $initialOptions = $getInitialOptions();
+    $isInline = $isInline();
     $pickerState = view('custom-attributes::forms.partials.record-select-state', [
+        'isInline' => $isInline,
         'applyStateBindingModifiers' => $applyStateBindingModifiers,
         'statePath' => $statePath,
         'key' => $key,
@@ -66,13 +68,14 @@
         x-data="{!! $pickerState !!}"
         x-id="['panel', 'option']"
         x-on:click.outside="close()"
-        x-on:keydown.esc="open && (close(), $event.stopPropagation())"
+        x-on:keydown.esc="open && !isInline && (close(), $event.stopPropagation())"
         x-on:keydown="onKeydown($event)"
         x-on:focusout="onFocusout($event)"
         class="relative w-full"
     >
         <div x-ref="announcer" aria-live="polite" aria-atomic="true" class="sr-only"></div>
 
+        @unless ($isInline)
         <x-filament::input.wrapper
             :disabled="$isDisabled"
             :valid="! $errors->has($statePath)"
@@ -117,18 +120,21 @@
                 </button>
             </div>
         </x-filament::input.wrapper>
+        @endunless
 
         <div
-            x-cloak
-            x-float.placement.bottom-start.flip.offset="{ offset: 4 }"
-            x-transition:enter-start="opacity-0"
-            x-transition:leave-end="opacity-0"
+            @unless ($isInline)
+                x-cloak
+                x-float.placement.bottom-start.flip.offset="{ offset: 4 }"
+                x-transition:enter-start="opacity-0"
+                x-transition:leave-end="opacity-0"
+            @endunless
             x-ref="panel"
             :id="$id('panel')"
             role="listbox"
             :aria-multiselectable="allowMultiple ? 'true' : 'false'"
             aria-label="{{ __('custom-attributes::custom-attributes.record.select_label') }}"
-            class="absolute z-50 w-full overflow-hidden rounded-menu popover-surface transition"
+            @class(['absolute z-50 w-full overflow-hidden rounded-menu popover-surface transition' => ! $isInline, 'w-full' => $isInline])
         >
             <div class="flex items-center gap-2 border-b border-gray-100 px-3 py-2 dark:border-gray-800">
                 <template x-if="!isSearching">
@@ -205,6 +211,11 @@
                         <template x-if="isSelected(record.id)">
                             <x-filament::icon icon="lucide-check" class="size-4 shrink-0 text-primary-600 dark:text-primary-400" aria-hidden="true" />
                         </template>
+                        @if ($isInline && $allowMultiple)
+                            <template x-if="!isSelected(record.id)">
+                                <span class="size-4 shrink-0 rounded border border-gray-300 dark:border-gray-600" aria-hidden="true"></span>
+                            </template>
+                        @endif
                     </button>
                 </template>
             </div>

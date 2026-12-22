@@ -8,6 +8,8 @@ use App\Models\CustomAttribute;
 use App\Models\People;
 use App\Models\User;
 use App\Support\CurrentWorkspace;
+use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
+use Tests\Helpers\RecordFieldFixture;
 
 mutates(EditableField::class);
 
@@ -220,6 +222,18 @@ it('opens a multi-select and a checkbox list in place with the search box focuse
     $page->click(inlineRow('channels').' .fi-in-entry-label-col');
     waitUntil($page, sprintf('document.activeElement?.matches(`%s .fi-fo-checkbox-list-search-input-wrp input`) === true', inlineRow('channels')));
     $page->assertScript(sprintf('document.querySelectorAll(`%s input[type=checkbox]`).length', inlineRow('channels')), 3);
+});
+
+it('opens a relationship picker in place as its search panel with the chosen records first', function (): void {
+    RecordFieldFixture::record($this->workspace, 'opportunity', 'people', 'stakeholders', RelationshipCardinality::ManyToMany);
+    $people = People::factory()->count(3)->recycle([$this->user, $this->workspace])->create();
+    $opportunity = inlineOpportunity($this, ['stakeholders' => [$people[1]->getKey()]]);
+
+    $page = opportunityPage($this, $opportunity)->click(inlineRow('stakeholders').' .fi-in-entry-label-col');
+    waitUntil($page, sprintf('document.activeElement?.matches(`%s [x-ref=searchInput]`) === true', inlineRow('stakeholders')));
+
+    $page->assertScript(sprintf('document.querySelector(`%s .fi-linked-records-field`)', inlineRow('stakeholders')), null)
+        ->assertScript(sprintf('document.querySelector(`%s [role=option]`)?.getAttribute("aria-selected")', inlineRow('stakeholders')), 'true');
 });
 
 it('edits a text area in a popover and saves it on an outside click', function (): void {

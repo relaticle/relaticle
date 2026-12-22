@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\CustomAttributes\Filament\Integration\Components\Forms\RecordSelectInput;
 
+use Closure;
 use Filament\Forms\Components\Contracts\HasNestedRecursiveValidationRules as HasNestedRecursiveValidationRulesContract;
 use Filament\Forms\Components\Field;
 use Relaticle\CustomAttributes\Filament\Integration\Concerns\Forms\SelectsRecords;
@@ -20,6 +21,20 @@ final class RecordSelectInputComponent extends Field implements HasNestedRecursi
     use SelectsRecords;
 
     protected string $view = 'custom-attributes::forms.record-select-input';
+
+    protected bool|Closure $isInline = false;
+
+    public function inline(bool|Closure $condition = true): static
+    {
+        $this->isInline = $condition;
+
+        return $this;
+    }
+
+    public function isInline(): bool
+    {
+        return (bool) $this->evaluate($this->isInline);
+    }
 
     protected function setUp(): void
     {
