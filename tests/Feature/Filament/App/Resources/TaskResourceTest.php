@@ -207,6 +207,34 @@ it('can bulk delete records', function (): void {
     $this->assertSoftDeleted($records);
 });
 
+it('bulk deletes the live tasks of a selection that also holds a deleted one', function (): void {
+    [$live, $deleted] = Task::factory(2)->recycle([$this->user, $this->workspace])->create()->all();
+    $deleted->delete();
+
+    livewire(ManageTasks::class)
+        ->loadTable()
+        ->filterTable('trashed', true)
+        ->selectTableRecords([$deleted, $live])
+        ->callAction([['name' => 'delete', 'context' => ['table' => true, 'bulk' => true]]])
+        ->assertNotified();
+
+    $this->assertSoftDeleted($live);
+});
+
+it('bulk deletes the other tasks when one refuses', function (): void {
+    [$refused, $live] = Task::factory(2)->recycle([$this->user, $this->workspace])->create()->all();
+    Task::deleting(static fn (Task $task): ?bool => $task->is($refused) ? throw new RuntimeException('Refused') : null);
+
+    livewire(ManageTasks::class)
+        ->loadTable()
+        ->selectTableRecords([$refused, $live])
+        ->callAction([['name' => 'delete', 'context' => ['table' => true, 'bulk' => true]]])
+        ->assertNotified();
+
+    $this->assertSoftDeleted($live);
+    $this->assertNotSoftDeleted($refused);
+});
+
 it('can create a task', function (): void {
     livewire(ManageTasks::class)
         ->loadTable()
@@ -448,6 +476,28 @@ it('removes one assignee, then clears every assignee, through the edit action', 
         ->assertHasNoActionErrors();
 
     expect($record->refresh()->assignees)->toBeEmpty();
+});
+
+it('keeps a former member on a task through the edit action, whichever members change', function (): void {
+    [$former, $removed, $added] = User::factory()->count(3)->create()->all();
+    $this->workspace->users()->attach([$removed->id, $added->id], ['role' => 'member']);
+    $record = Task::factory()->recycle([$this->user, $this->workspace])->create();
+    $record->assignees()->attach([$former->id, $removed->id]);
+
+    livewire(ManageTasks::class)
+        ->loadTable()
+        ->callAction(TestAction::make('edit')->table($record), data: ['title' => 'New title'])
+        ->assertHasNoActionErrors();
+
+    expect($record->refresh()->title)->toBe('New title')
+        ->and($record->assignees->modelKeys())->toEqualCanonicalizing([$former->id, $removed->id]);
+
+    livewire(ManageTasks::class)
+        ->loadTable()
+        ->callAction(TestAction::make('edit')->table($record), data: ['assignees' => [$added->id]])
+        ->assertHasNoActionErrors();
+
+    expect($record->refresh()->assignees->modelKeys())->toEqualCanonicalizing([$former->id, $added->id]);
 });
 
 it('rejects an edit payload naming an assignee outside the workspace', function (): void {

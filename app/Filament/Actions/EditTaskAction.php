@@ -31,10 +31,12 @@ final class EditTaskAction extends EditAction
         $this->using(function (Task $record, array $data): Task {
             /** @var User $user */
             $user = Filament::auth()->user();
+            // The picker lists members only, so a former member never comes back in its state.
+            $former = $record->assignees()->whereNotIn('users.id', User::query()->memberOf($record->workspace)->select('users.id'))->pluck('users.id')->all();
 
             try {
                 return resolve(UpdateTask::class)->execute($user, $record, [
-                    ...$data, ...$data['relations'], 'assignee_ids' => $data['assignees'] ?? [],
+                    ...$data, ...$data['relations'], 'assignee_ids' => [...$data['assignees'] ?? [], ...$former],
                 ]);
             } catch (ValidationException $exception) {
                 $messages = [];

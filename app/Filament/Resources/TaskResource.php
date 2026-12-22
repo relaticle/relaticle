@@ -175,11 +175,13 @@ final class TaskResource extends Resource
 
     public static function deleteBulkAction(): DeleteBulkAction
     {
-        return DeleteBulkAction::make()->using(static function (iterable $records, DeleteTask $delete): void {
+        return DeleteBulkAction::make()->using(static function (DeleteBulkAction $action, iterable $records, DeleteTask $delete): void {
             $user = Filament::auth()->user();
             abort_unless($user instanceof User, 403);
             foreach ($records as $record) {
-                $delete->execute($user, $record);
+                if (! $record->trashed()) {
+                    rescue(static fn () => $delete->execute($user, $record), static fn () => $action->reportBulkProcessingFailure());
+                }
             }
         });
     }

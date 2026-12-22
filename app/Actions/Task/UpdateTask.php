@@ -35,7 +35,10 @@ final readonly class UpdateTask
             'opportunity_ids' => Opportunity::class,
         ]);
 
-        TenantFkValidator::assertUsersInWorkspace($user, $data, ['assignee_ids']);
+        if (array_key_exists('assignee_ids', $data)) {
+            $added = array_diff($data['assignee_ids'], $task->assignees()->pluck('users.id')->all());
+            TenantFkValidator::assertUsersInWorkspace($user, ['assignee_ids' => $added], ['assignee_ids']);
+        }
 
         $attributeData = Arr::only($data, ['title', 'custom_attributes']);
         /** @var array<int, string> $newAssigneeIds */
