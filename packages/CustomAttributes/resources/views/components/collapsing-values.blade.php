@@ -1,5 +1,7 @@
+@props(['gap' => 'gap-x-3'])
+
 <div
-    {{ $attributes->class(['flex min-w-0 items-center gap-x-3 overflow-hidden']) }}
+    {{ $attributes->class(['flex min-w-0 items-center overflow-hidden', $gap]) }}
     x-data="{
         hidden: [],
         observer: null,
@@ -8,7 +10,7 @@
                 return
             }
 
-            const gap = 12
+            const gap = parseFloat(getComputedStyle(this.$el).columnGap) || 0
             const items = [...this.$el.querySelectorAll('[data-value]')]
             const room = this.$el.clientWidth
 

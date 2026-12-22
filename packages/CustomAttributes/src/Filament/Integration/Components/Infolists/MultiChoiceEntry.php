@@ -26,6 +26,7 @@ final class MultiChoiceEntry extends AbstractInfolistEntry
             ->label($customAttribute->name)
             ->badge()
             ->color('gray')
+            ->view('custom-attributes::infolists.multi-choice-entry')
             ->state(fn (HasCustomAttributes $record): array => $this->valueResolver->resolve($record, $customAttribute));
 
         return $this->applyBadgeColorsIfEnabled($entry, $customAttribute);

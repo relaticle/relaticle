@@ -17,6 +17,7 @@ use App\Support\CustomAttributes\WorkspaceCustomAttributes;
 use Carbon\CarbonImmutable;
 use Closure;
 use Filament\Forms\Components\Checkbox;
+use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Field;
 use Filament\Forms\Components\Radio;
@@ -148,6 +149,10 @@ final readonly class EditableField
 
         if ($field instanceof Textarea) {
             $field->rows(6);
+        }
+
+        if (($field instanceof Select && $field->isMultiple()) || $field instanceof CheckboxList) {
+            $field->searchable();
         }
 
         if (! self::editsInPlace($field)) {

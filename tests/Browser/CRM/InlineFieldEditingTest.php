@@ -182,6 +182,46 @@ it('closes an unchanged text area from its Done button without saving', function
     $page->assertScript(sprintf('window.announced.includes(%s)', json_encode(__('filament/record-page.inline_edit.saving'))), false);
 });
 
+it('shows the tags that fit on one line and folds the rest into a more count', function (): void {
+    inlineAttribute($this, 'themes', 'tags-input');
+    $opportunity = inlineOpportunity($this, ['themes' => ['renewal', 'partner', 'inbound', 'network']]);
+
+    $page = opportunityPage($this, $opportunity);
+    $visible = sprintf('[...document.querySelectorAll(`%s .fi-badge`)].filter((badge) => badge.checkVisibility()).length', inlineRow('themes'));
+    $more = sprintf('document.querySelector(`%s [x-ref=more]`)', inlineRow('themes'));
+
+    waitUntil($page, $more.'.checkVisibility({ visibilityProperty: true }) === true');
+    $page->assertScript($visible.' < 4', true)
+        ->assertScript($visible.' + parseInt('.$more.'.textContent)', 4);
+
+    $page->script('document.documentElement.style.setProperty("--record-rail-width", "900px")');
+    waitUntil($page, $visible.' === 4');
+
+    $page->assertScript($more.'.checkVisibility({ visibilityProperty: true })', false);
+});
+
+it('opens a multi-select and a checkbox list in place with the search box focused', function (): void {
+    $sectors = inlineAttribute($this, 'sectors', 'multi-select');
+    $channels = inlineAttribute($this, 'channels', 'checkbox-list');
+    foreach ([$sectors, $channels] as $attribute) {
+        foreach (['Alpha', 'Beta', 'Gamma'] as $index => $name) {
+            $attribute->options()->create(['tenant_id' => $this->workspace->getKey(), 'name' => $name, 'sort_order' => $index]);
+        }
+    }
+    $opportunity = inlineOpportunity($this);
+
+    $page = opportunityPage($this, $opportunity)->click(inlineRow('sectors').' .fi-in-entry-label-col');
+    waitUntil($page, sprintf('document.activeElement?.placeholder === %s', json_encode(__('custom-attributes::custom-attributes.option.search_placeholder'))));
+    $page->assertScript(sprintf('document.querySelector(`%s .fi-dropdown-panel`)?.checkVisibility()', inlineRow('sectors')), true);
+
+    $page->keys(inlineRow('sectors').' input', 'Escape')->keys(inlineRow('sectors').' input', 'Escape');
+    waitUntil($page, sprintf('document.querySelector(`%s.fi-inline-editing`) === null', inlineRow('sectors')));
+
+    $page->click(inlineRow('channels').' .fi-in-entry-label-col');
+    waitUntil($page, sprintf('document.activeElement?.matches(`%s .fi-fo-checkbox-list-search-input-wrp input`) === true', inlineRow('channels')));
+    $page->assertScript(sprintf('document.querySelectorAll(`%s input[type=checkbox]`).length', inlineRow('channels')), 3);
+});
+
 it('edits a text area in a popover and saves it on an outside click', function (): void {
     $notes = inlineAttribute($this, 'notes', 'textarea');
     $opportunity = inlineOpportunity($this);
