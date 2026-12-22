@@ -6,6 +6,7 @@ use App\Enums\WorkspaceRole;
 use App\Models\User;
 use App\Queries\Tokens\LiveAgentCredentialsQuery;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Laravel\Mcp\Server\Registrar;
 use Relaticle\EmailIntegration\Enums\EmailAccountStatus;
 use Relaticle\EmailIntegration\Enums\EmailStatus;
@@ -16,6 +17,7 @@ use Relaticle\Sequences\Actions\DeliverStep;
 use Relaticle\Sequences\Actions\RevokeApproval;
 use Relaticle\Sequences\Actions\SetSequenceEnabled;
 use Relaticle\Sequences\Data\PlanTerms;
+use Relaticle\Sequences\Livewire\EnrollRecords;
 use Relaticle\Sequences\Livewire\Recipients;
 use Relaticle\Sequences\Livewire\StepControls;
 use Relaticle\Sequences\Models\Enrollment;
@@ -127,6 +129,7 @@ it('holds the step with its own reason when one condition stops holding', functi
         'mailbox needs reconnecting' => $mailbox->update(['status' => EmailAccountStatus::REAUTH_REQUIRED]),
         'mailbox moved to another user' => $mailbox->update(['user_id' => $admin->id]),
         'mailbox replaced' => $mailbox->update(['is_default' => false]) && ($this->mailbox)($sender, ['email_address' => 'tom.private@acme.test', 'is_default' => true]),
+        'mailbox replaced and the plan activated again' => $mailbox->update(['is_default' => false]) && ($this->mailbox)($sender, ['email_address' => 'tom.private@acme.test', 'is_default' => true]) && ($this->activate)(),
         'owner demoted' => $this->workspace->users()->updateExistingPivot($sender, ['role' => WorkspaceRole::Viewer->value]),
         'owner removed' => $this->workspace->users()->detach($sender),
     };
@@ -146,9 +149,28 @@ it('holds the step with its own reason when one condition stops holding', functi
     ['mailbox needs reconnecting', 'mailbox'],
     ['mailbox moved to another user', 'mailbox'],
     ['mailbox replaced', 'sender'],
+    ['mailbox replaced and the plan activated again', 'consent'],
     ['owner demoted', 'owner'],
     ['owner removed', 'owner'],
 ]);
+
+it('asks for consent again on every sequence', function (): void {
+    ($this->publish)();
+    ($this->activate)();
+    ($this->consent)($this->account);
+    [$this->auto, $this->manual] = [(string) Str::ulid(), (string) Str::ulid()];
+    ($this->publish)();
+    ($this->activate)();
+    $version = DB::table('sequence_versions')->where('sequence_id', $this->sequence->id)->value('id');
+
+    $dialog = livewire(EnrollRecords::class)
+        ->dispatch('preview-sequence', sources: [$this->renewal->id => 'opportunity'])
+        ->call('chooseVersion', $version)
+        ->call('recipient', $this->renewal->id, $this->person->id)
+        ->set("rows.{$this->renewal->id}.address", 'lee@northwind.test');
+
+    expect($dialog->viewData('previews')[$this->renewal->id]->reasons)->toBe([__('sequences::authority.consent')]);
+});
 
 it('ties a run started through a connection to that credential', function (string $surface, string $failure, string $reason): void {
     ($this->publish)();

@@ -507,6 +507,22 @@ it('moves coverage past a confirmed failing item when the rest of the batch is m
     'a sent email while sent mail is off' => [['direction' => EmailDirection::OUTBOUND, 'folder' => EmailFolder::Sent]],
 ]);
 
+it('closes the gap of a failed item once the provider has deleted the message', function (): void {
+    Bus::fake();
+    $this->travelTo('2027-01-04 09:00:00');
+    $account = syncableAccount();
+    failStoringMessage($account, 'LOST', syncs: 1);
+    expect($account->refresh()->inbound_gap_reason)->toBe('failed_items');
+
+    $service = Mockery::mock(MailServiceInterface::class);
+    $service->shouldReceive('fetchMessage')->with('LOST')->andThrow(new GoogleServiceException('Requested entity was not found.', 404));
+    $factory = Mockery::mock(MailServiceFactoryInterface::class);
+    $factory->shouldReceive('make')->andReturn($service);
+    (new StoreEmailJob($account, 'LOST'))->handle($factory, resolve(StoreEmailAction::class));
+
+    expect([$account->refresh()->inbound_gap_reason, $account->inbound_gap_items])->toBe([null, null]);
+});
+
 it('holds coverage back when a confirmed item stores and a different item of the batch fails', function (): void {
     Bus::fake();
     $this->travelTo('2027-01-04 09:00:00');
