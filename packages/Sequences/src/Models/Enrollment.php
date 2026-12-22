@@ -76,6 +76,7 @@ final class Enrollment extends Model
 
     /** @var array<string, array{string, string}> the icon and the color of each progress state */
     private const array LOOKS = [
+        'proposed' => ['lucide-log-in', 'warning'],
         'pending' => ['lucide-circle-alert', 'warning'],
         'approval_needed' => ['lucide-eye', 'warning'],
         'review_needed' => ['lucide-circle-alert', 'warning'],

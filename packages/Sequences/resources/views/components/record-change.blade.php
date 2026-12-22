@@ -26,10 +26,10 @@
                         wire:click="confirmChange('{{ $enrollment->id }}', '{{ $change['stepId'] }}', '{{ $change['seen'] }}')">
                         {{ __('sequences::record.confirm') }}
                     </x-filament::button>
-                    <p class="text-xs">{{ __('sequences::record.skip_hint') }}</p>
                 @else
                     <p>{{ __('sequences::record.confirm_owner') }}</p>
                 @endif
+                <p class="text-xs">{{ __('sequences::record.skip_hint') }}</p>
             </div>
         </div>
     </x-slot>

@@ -51,7 +51,7 @@ return [
         'match_needed' => ':owner comprueba la posible respuesta, reunión o rebote.',
         'paused' => 'Reanude la inscripción para continuar con «:step».',
         'automation_held' => 'El paso queda retenido hasta resolver su causa.',
-        'failed' => 'Reintente la tarea para continuar.',
+        'failed' => ':owner debe reintentar la tarea.',
         'open' => ':assignee registra el resultado de «:step».',
         'outcome_needed' => ':assignee registra el resultado de «:step».',
     ],

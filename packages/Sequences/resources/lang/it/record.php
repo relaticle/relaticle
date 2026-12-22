@@ -42,6 +42,6 @@ return [
     'proposed' => 'Questo passaggio imposta',
     'confirm' => 'Applica la modifica',
     'skip_hint' => 'Per mantenere il valore attuale, salta il passaggio qui sotto.',
-    'confirm_owner' => 'Solo il responsabile dell’iscrizione può confermare o saltare questa modifica.',
+    'confirm_owner' => 'Solo il responsabile dell’iscrizione può confermare questa modifica.',
     'confirm_stale' => 'Un valore è cambiato di nuovo dopo l’apertura di questa verifica. Controlla i valori mostrati ora, poi conferma o salta.',
 ];

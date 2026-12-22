@@ -51,7 +51,7 @@ return [
         'match_needed' => ':owner prüft die mögliche Antwort, den Termin oder die Unzustellbarkeit.',
         'paused' => 'Setzen Sie die Teilnahme fort, um mit „:step“ weiterzumachen.',
         'automation_held' => 'Der Schritt bleibt angehalten, bis die Ursache geklärt ist.',
-        'failed' => 'Wiederholen Sie die Aufgabe, um fortzufahren.',
+        'failed' => ':owner muss die Aufgabe wiederholen.',
         'open' => ':assignee erfasst das Ergebnis von „:step“.',
         'outcome_needed' => ':assignee erfasst das Ergebnis von „:step“.',
     ],

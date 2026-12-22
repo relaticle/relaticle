@@ -42,6 +42,6 @@ return [
     'proposed' => 'Cette étape définit',
     'confirm' => 'Appliquer la modification',
     'skip_hint' => 'Pour conserver la valeur actuelle, passez l’étape ci-dessous.',
-    'confirm_owner' => 'Seul le responsable de l’inscription peut confirmer ou passer cette modification.',
+    'confirm_owner' => 'Seul le responsable de l’inscription peut confirmer cette modification.',
     'confirm_stale' => 'Une valeur a encore changé après l’ouverture de cette vérification. Vérifiez les valeurs affichées maintenant, puis confirmez ou passez l’étape.',
 ];

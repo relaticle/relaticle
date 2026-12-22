@@ -42,6 +42,6 @@ return [
     'proposed' => 'Este paso establece',
     'confirm' => 'Aplicar el cambio',
     'skip_hint' => 'Para conservar el valor actual, omita el paso más abajo.',
-    'confirm_owner' => 'Solo el responsable de la inscripción puede confirmar u omitir este cambio.',
+    'confirm_owner' => 'Solo el responsable de la inscripción puede confirmar este cambio.',
     'confirm_stale' => 'Un valor cambió de nuevo después de abrir esta revisión. Compruebe los valores que se muestran ahora y luego confirme u omita.',
 ];

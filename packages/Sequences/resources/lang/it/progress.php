@@ -37,6 +37,7 @@ return [
     'exhausted' => 'Non siamo riusciti a creare l’attività dopo tre tentativi. Il prossimo passaggio resta in attesa.',
     'current' => 'Passaggio attuale',
     'pending' => 'Da verificare',
+    'proposed' => 'Proposto',
     'dismissed' => 'Scartato',
     'started' => 'Iscrizione',
     'restarted' => 'Riavvio',

@@ -92,6 +92,7 @@ it('reviews proposals from the keyboard on a phone and keeps focus on what is sh
         ->assertSeeIn('[data-total=decision]', '2')->assertSeeIn("[data-proposal='{$proposal($renewal)}']", 'Stage changed to Proposal/Price Quote')
         ->click('[data-total=decision]')->assertQueryStringHas('status', 'decision')->assertSeeIn('[data-active-filter=decision] [data-status-filter]', __('sequences::progress.decision'))->assertSeeIn('[data-total=decision]', '2')
         ->keys("[data-proposal='{$proposal($renewal)}']", 'Enter')
+        ->assertSeeIn('[data-proposal-detail] [data-run-state]', 'Proposed')
         ->assertSeeIn('[data-proposal-detail]', 'Northwind renewal')->assertFocused('[data-proposal-detail] h2')
         ->keys('[data-dismiss-proposal]', 'Enter')
         ->assertSeeIn("[data-proposal-detail='{$proposal($pilot)}']", 'Contoso pilot')->assertFocused('[data-proposal-detail] h2')

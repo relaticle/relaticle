@@ -37,6 +37,7 @@ return [
     'exhausted' => 'Nous n’avons pas pu créer la tâche après trois tentatives. La prochaine étape reste en attente.',
     'current' => 'Étape en cours',
     'pending' => 'À vérifier',
+    'proposed' => 'Proposé',
     'dismissed' => 'Écarté',
     'started' => 'Inscription',
     'restarted' => 'Redémarrage',

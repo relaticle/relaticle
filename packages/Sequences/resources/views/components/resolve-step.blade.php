@@ -40,6 +40,8 @@
             </p>
             @if ($hold)
                 <p class="text-warning-700 dark:text-warning-400">{{ __('sequences::progress.blocked_'.$hold) }}</p>
+            @elseif ($automationText)
+                <p data-hold-reason class="text-warning-700 dark:text-warning-400">{{ $automationText }}</p>
             @endif
         @endif
         @if ($recipient || $address)

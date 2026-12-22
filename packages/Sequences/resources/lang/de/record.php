@@ -42,6 +42,6 @@ return [
     'proposed' => 'Dieser Schritt setzt',
     'confirm' => 'Änderung anwenden',
     'skip_hint' => 'Um den jetzigen Wert zu behalten, überspringen Sie den Schritt unten.',
-    'confirm_owner' => 'Nur die für die Aufnahme zuständige Person kann diese Änderung bestätigen oder überspringen.',
+    'confirm_owner' => 'Nur die für die Aufnahme zuständige Person kann diese Änderung bestätigen.',
     'confirm_stale' => 'Ein Wert hat sich erneut geändert, nachdem Sie diese Prüfung geöffnet haben. Prüfen Sie die jetzt angezeigten Werte, dann bestätigen oder überspringen Sie.',
 ];

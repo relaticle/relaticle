@@ -51,7 +51,7 @@ return [
         'match_needed' => ':owner controlla la possibile risposta, riunione o mancato recapito.',
         'paused' => 'Riprendi l’iscrizione per continuare con «:step».',
         'automation_held' => 'Il passaggio resta trattenuto finché la causa non è risolta.',
-        'failed' => 'Riprova l’attività per continuare.',
+        'failed' => ':owner deve riprovare l’attività.',
         'open' => ':assignee registra l’esito di «:step».',
         'outcome_needed' => ':assignee registra l’esito di «:step».',
     ],

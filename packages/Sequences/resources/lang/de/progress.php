@@ -37,6 +37,7 @@ return [
     'exhausted' => 'Wir konnten die Aufgabe nach drei Versuchen nicht erstellen. Der nächste Schritt wartet.',
     'current' => 'Aktueller Schritt',
     'pending' => 'Zu prüfen',
+    'proposed' => 'Vorgeschlagen',
     'dismissed' => 'Verworfen',
     'started' => 'Aufgenommen',
     'restarted' => 'Neu gestartet',

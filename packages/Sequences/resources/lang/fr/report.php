@@ -51,7 +51,7 @@ return [
         'match_needed' => ':owner vérifie la réponse, la réunion ou le rejet possible.',
         'paused' => 'Reprenez l’inscription pour continuer avec « :step ».',
         'automation_held' => 'L’étape reste retenue tant que sa cause n’est pas réglée.',
-        'failed' => 'Relancez la tâche pour continuer.',
+        'failed' => ':owner doit relancer la tâche.',
         'open' => ':assignee enregistre le résultat de « :step ».',
         'outcome_needed' => ':assignee enregistre le résultat de « :step ».',
     ],

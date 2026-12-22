@@ -116,7 +116,7 @@ final class StepControls extends Component
 
         return view('sequences::components.resolve-step', [
             'sequence' => $sequence, 'step' => $step, 'state' => $row->run->state, 'zone' => $definition->timezone,
-            'status' => $status, 'matchNeeded' => $row->pendingSignal() !== null, 'hold' => in_array($hold, Enrollment::HOLDS, true) ? $hold : null, 'automation' => $row->automationHold(),
+            'status' => $status, 'matchNeeded' => $row->pendingSignal() !== null, 'hold' => in_array($hold, Enrollment::HOLDS, true) ? $hold : null, 'automation' => $row->automationHold(), 'automationText' => $this->progress ? null : $row->automationHoldText(),
             'recipient' => $this->progress ? null : $previews->recipientLabel($actor, $row), 'address' => $row->address,
             'suppressed' => $row->address !== null && resolve(DeliveryQuery::class)->suppressed($row->workspace_id, [$row->address]) !== [],
             'canSkip' => $row->canSkipHeld($step), 'overdue' => $row->isOverdue($actor->effectiveTimezone()),
@@ -166,7 +166,9 @@ final class StepControls extends Component
     private function date(Enrollment $row): CarbonImmutable
     {
         $format = 'Y-m-d\TH:i';
-        $this->validate(['date' => ['required', 'date_format:'.$format]]);
+        $this->validate(['date' => ['required', 'date_format:'.$format]], attributes: [
+            'date' => __('sequences::work.'.($row->run->state === 'paused' ? 'new_date' : 'attempt')),
+        ]);
         $date = Date::createFromFormat('!'.$format, $this->date, $row->definition()->timezone);
         if ($date->format($format) !== $this->date) {
             throw ValidationException::withMessages(['date' => __('sequences::work.invalid')]);

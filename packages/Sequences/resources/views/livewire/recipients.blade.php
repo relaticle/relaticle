@@ -83,7 +83,7 @@
                                 <time class="shrink-0 text-xs text-gray-500 dark:text-gray-400" datetime="{{ $row->matched_at->toIso8601String() }}">{{ $row->matched_at->diffForHumans(short: true) }}</time>
                             </span>
                             <span class="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
-                                @include('sequences::components.row-state', ['state' => 'pending'])
+                                @include('sequences::components.row-state', ['state' => 'proposed'])
                                 <span class="truncate">{{ $entry->reason($row) }}</span>
                             </span>
                         </span>
@@ -146,7 +146,8 @@
                                 <p class="truncate text-xs text-gray-500 dark:text-gray-400">{{ $row->recipient->name }}</p>
                             @endif
                         </div>
-                        <x-filament::badge color="warning" icon="lucide-circle-alert" class="shrink-0"><span data-run-state>{{ __('sequences::progress.pending') }}</span></x-filament::badge>
+                        @php($look = Enrollment::stateLook('proposed'))
+                        <x-filament::badge :color="$look['color']" :icon="$look['icon']" class="shrink-0"><span data-run-state>{{ Enrollment::stateLabel('proposed') }}</span></x-filament::badge>
                     </header>
                     <div class="min-h-0 flex-1 overflow-y-auto px-4 py-4 md:px-6">
                         <x-filament::callout color="warning" icon="lucide-log-in" class="mx-auto max-w-3xl">

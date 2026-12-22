@@ -37,6 +37,7 @@ return [
     'exhausted' => 'No pudimos crear la tarea tras tres intentos. El próximo paso queda en espera.',
     'current' => 'Paso actual',
     'pending' => 'Por revisar',
+    'proposed' => 'Propuesto',
     'dismissed' => 'Descartado',
     'started' => 'Inscripción',
     'restarted' => 'Reinicio',

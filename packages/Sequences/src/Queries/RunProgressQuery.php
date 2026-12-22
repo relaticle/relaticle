@@ -107,7 +107,7 @@ final readonly class RunProgressQuery
             'version' => $version->ordinal,
             'zone' => $version->definition->timezone,
             'members' => $members,
-            'events' => $row->run->events->sortBy([['occurred_at', 'asc'], ['id', 'asc']]),
+            'events' => $row->run->events->sortBy(static fn (RunEvent $event): array => [$event->occurred_at->format('YmdHi'), $event->id]),
             'steps' => $steps,
             'dates' => $row->run->steps->keyBy('step_id'),
             'canResolve' => $row->owner_id === $user->id && $user->can('create', Task::class),

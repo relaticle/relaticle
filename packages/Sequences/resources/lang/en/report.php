@@ -51,7 +51,7 @@ return [
         'match_needed' => ':owner checks the possible reply, meeting or bounce.',
         'paused' => 'Resume the enrollment to continue with “:step”.',
         'automation_held' => 'The step is held until its cause is settled.',
-        'failed' => 'Retry the task to continue.',
+        'failed' => ':owner needs to retry the task.',
         'open' => ':assignee logs the outcome of “:step”.',
         'outcome_needed' => ':assignee logs the outcome of “:step”.',
     ],

@@ -42,6 +42,6 @@ return [
     'proposed' => 'This step sets',
     'confirm' => 'Apply the change',
     'skip_hint' => 'To keep the value as it is now, skip the step below.',
-    'confirm_owner' => 'Only the enrollment owner can confirm or skip this change.',
+    'confirm_owner' => 'Only the enrollment owner can confirm this change.',
     'confirm_stale' => 'A value changed again after you opened this review. Check the values shown now, then confirm or skip.',
 ];

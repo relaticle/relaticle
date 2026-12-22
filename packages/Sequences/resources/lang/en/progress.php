@@ -37,6 +37,7 @@ return [
     'exhausted' => 'We couldn’t create the task after three attempts. The next step will wait.',
     'current' => 'Current step',
     'pending' => 'Needs review',
+    'proposed' => 'Proposed',
     'dismissed' => 'Dismissed',
     'started' => 'Enrolled',
     'restarted' => 'Restarted',

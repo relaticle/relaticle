@@ -45,6 +45,7 @@ use Relaticle\Sequences\Actions\SaveSequence;
 use Relaticle\Sequences\Actions\SetSequenceEnabled;
 use Relaticle\Sequences\Jobs\RunDueStepJob;
 use Relaticle\Sequences\Livewire\EnrollRecords;
+use Relaticle\Sequences\Livewire\Recipients;
 use Relaticle\Sequences\Livewire\StepControls;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\SequenceTask;
@@ -198,6 +199,17 @@ it('pauses a broken reminder and requires repair before resuming', function (str
         ->call('apply', 'resumed')->assertHasErrors('hold');
     expect(Task::actionable()->count())->toBe(0);
 })->with(['delete', 'detach', 'cancel']);
+
+it('lists an outcome after the task it answers when both fall in one minute', function (): void {
+    $this->travelTo('2027-01-04 14:00:40');
+    ($this->start)();
+    livewire(StepControls::class, ['enrollmentId' => $this->row->id])->set('date', '2027-01-04T09:00')->call('apply', 'no_answer')->assertHasNoErrors();
+
+    $html = livewire(Recipients::class, ['sequenceId' => $this->row->sequence_id, 'enrollment' => $this->row->id])->html();
+
+    expect(Str::matchAll('/wire:key="event-.*?<span>(.*?)<\/span>/s', $html)->take(3)->all())
+        ->toBe([__('sequences::progress.started'), __('sequences::progress.opened'), __('sequences::progress.no_answer')]);
+});
 
 it('opens one new task when a run resumes after its task was permanently deleted', function (bool $departed): void {
     $member = User::factory()->create();
