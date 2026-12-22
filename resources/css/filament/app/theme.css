@@ -1777,7 +1777,7 @@ html.fi-record-stacked .fi-record-layout {
         @apply text-sm font-medium text-gray-500 dark:text-gray-400;
     }
 
-    .fi-section-header:has(.fi-record-locked) {
+    .fi-section-header {
         @apply min-w-0;
 
         & :is(.fi-section-header-content, .fi-section-header-text-ctn) {
