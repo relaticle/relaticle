@@ -11,6 +11,9 @@ final readonly class WordingRequest
 {
     public const int TTL_MINUTES = 15;
 
+    // About 3,000 tokens to rewrite, which SequenceWriter's token cap and timeout have room for.
+    public const int TEXT_MAX_LENGTH = 8000;
+
     /** @var array<string, list<string>> */
     public const array FIELDS = ['email' => ['subject', 'body', 'notes'], 'note' => ['body'], 'call' => ['notes'], 'task' => ['notes'], 'update' => []];
 

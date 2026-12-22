@@ -31,6 +31,7 @@
             </div>
             <p x-show="writing.state === 'failed'" role="alert" data-wording-failed class="text-danger-600 dark:text-danger-400">{{ __('sequences::writing.failed') }}</p>
             <p x-show="writing.state === 'rate_limited'" role="alert" data-wording-rate-limited class="text-warning-700 dark:text-warning-400">{{ __('sequences::writing.rate_limited') }}</p>
+            <p x-show="writing.state === 'too_long'" role="alert" data-wording-too-long class="text-warning-700 dark:text-warning-400">{{ __('sequences::writing.too_long', ['max' => Illuminate\Support\Number::format(Relaticle\Sequences\Data\WordingRequest::TEXT_MAX_LENGTH, locale: app()->getLocale())]) }}</p>
             <p x-show="writing.state === 'stale'" role="alert" data-wording-stale class="text-warning-700 dark:text-warning-400">{{ __('sequences::writing.stale') }}</p>
         </div>
         <div data-writing-bar class="flex flex-wrap items-center justify-end gap-2 border-t border-gray-100 bg-gray-50/80 px-3 py-2 dark:border-white/10 dark:bg-white/5">
@@ -38,7 +39,7 @@
             <button type="button" data-cancel-wording class="fi-filter-ghost fi-set" x-on:click="closeWriting()">{{ __('sequences::writing.cancel') }}</button>
             <button type="button" data-ask-wording class="fi-filter-ghost fi-set" x-show="writing.state !== 'no_credits'"
                 x-bind:disabled="writing.state === 'pending' || !writing.instruction.trim()" x-on:click="askWording()"
-                x-text="['ready', 'failed', 'stale', 'rate_limited'].includes(writing.state) ? @js(__('sequences::writing.again')) : @js(__('sequences::writing.ask'))"></button>
+                x-text="['ready', 'failed', 'stale', 'rate_limited', 'too_long'].includes(writing.state) ? @js(__('sequences::writing.again')) : @js(__('sequences::writing.ask'))"></button>
             <x-filament::button type="button" size="sm" data-insert-wording x-show="writing.state === 'ready'" x-on:click="insertWording()">{{ __('sequences::writing.insert') }}</x-filament::button>
         </div>
     </div>

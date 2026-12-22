@@ -19,6 +19,8 @@ interface WordingAssistant
 
     public const string RATE_LIMITED = 'rate_limited';
 
+    public const string TOO_LONG = 'too_long';
+
     /** @return self::READY|self::NO_CREDITS|self::UNAVAILABLE */
     public function availability(User $user): string;
 

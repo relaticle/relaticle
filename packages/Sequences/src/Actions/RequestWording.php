@@ -43,12 +43,16 @@ final readonly class RequestWording
             return ['state' => $availability, 'id' => null];
         }
         $text = (string) $data['text'];
+        $passage = filled($data['selection'] ?? null) ? $data['selection'] : $text;
+        if (mb_strlen($passage) > WordingRequest::TEXT_MAX_LENGTH) {
+            return ['state' => WordingAssistant::TOO_LONG, 'id' => null];
+        }
         $names = $data['field'] === 'notes' ? [] : [
             ...array_keys($this->variables->catalog($workspace)),
             ...array_merge(...array_map(static fn (string $id): array => ["step.$id.result", "step.$id.date"], $data['earlier'] ?? []), ...[[]]),
         ];
         $request = new WordingRequest((string) Str::ulid(), $workspace->id, $user->id, $sequence->id, $data['step_id'], $data['kind'], $data['field'],
-            WordingRequest::revisionOf($sequence->revision, $text), $data['instruction'], filled($data['selection'] ?? null) ? $data['selection'] : $text, $names);
+            WordingRequest::revisionOf($sequence->revision, $text), $data['instruction'], $passage, $names);
         Cache::put($request->cacheKey(), [...$request->names(), 'state' => WordingAssistant::PENDING, 'text' => null], now()->addMinutes(WordingRequest::TTL_MINUTES));
 
         $state = $this->assistant->request($request);

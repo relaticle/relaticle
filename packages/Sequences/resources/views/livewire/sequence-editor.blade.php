@@ -150,7 +150,7 @@
                 const result = await this.$wire.requestWording(this.writing.step, this.writing.field, this.writing.instruction, asked, selection);
                 if (this.writing.key !== key || this.writing.state !== 'pending') return this.forgetWording(result.id);
                 if (result.state !== 'pending') {
-                    this.writing.state = ['no_credits', 'rate_limited'].includes(result.state) ? result.state : 'failed';
+                    this.writing.state = ['no_credits', 'rate_limited', 'too_long'].includes(result.state) ? result.state : 'failed';
                     return;
                 }
                 this.writing.id = result.id;
@@ -222,7 +222,7 @@
 >
     @include('sequences::components.sequence-header')
 
-    <div x-show="tab === 'steps'" class="min-h-[calc(100dvh-2*var(--topbar-height))] bg-gray-50/70 px-3 pt-4 pb-24 sm:px-6 dark:bg-black/10">
+    <div x-show="tab === 'steps'" x-bind:class="writing.key && 'max-sm:pb-96'" class="min-h-[calc(100dvh-2*var(--topbar-height))] bg-gray-50/70 px-3 pt-4 pb-24 sm:px-6 dark:bg-black/10">
         <div class="mx-auto max-w-3xl">
             @if ($order === [])
                 <x-filament::empty-state :contained="false" icon-color="gray" icon="lucide-list-ordered" wire:key="no-steps"

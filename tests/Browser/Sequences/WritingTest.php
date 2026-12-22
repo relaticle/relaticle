@@ -201,6 +201,21 @@ it('says to try again shortly when a member asks too often, and calls nothing', 
     Queue::assertPushed(GenerateSequenceWording::class, 1);
 });
 
+it('says to select a shorter part when the text is too long to rewrite', function (): void {
+    $draft = $this->sequence->refresh();
+    $steps = array_map(fn ($step): array => $step->id === $this->task ? [...$step->toArray(), 'notes' => str_repeat('Ring them. ', 800)] : $step->toArray(), $draft->draft->steps);
+    resolve(SaveSequence::class)->execute($this->user, $draft, ['name' => 'Quote follow-up', 'steps' => $steps], $draft->revision);
+    Queue::fake([GenerateSequenceWording::class]);
+    $popover = ($this->popover)($this->task, 'notes');
+
+    visitAs($this->user, $this->url, 1440, 900)->assertVisible("#notes-$this->task")
+        ->click("#notes-$this->task")->click(($this->open)($this->task, 'notes'))->assertFocused("$popover [data-wording-instruction]")
+        ->typeSlowly("$popover [data-wording-instruction]", 'Softer', 5)->keys("$popover [data-wording-instruction]", 'Enter')
+        ->assertVisible("$popover [data-wording-too-long]")->assertMissing("$popover [data-wording-failed]")
+        ->assertSeeIn($popover, 'Select a part of up to 8,000 characters');
+    Queue::assertNothingPushed();
+});
+
 it('explains that no credits are left and calls nothing', function (): void {
     withHostedBilling();
     $this->workspace->forceFill(['plan' => Plan::Pro, 'trial_ends_at' => now()->addDays(14)])->save();

@@ -19,5 +19,6 @@ return [
     'failed' => 'Le texte n’a pas pu être rédigé, et rien n’a été facturé. Réessayez.',
     'stale' => 'Le brouillon a changé après votre demande. Le résultat a donc été écarté. Demandez de nouveau.',
     'rate_limited' => 'Vous avez demandé plusieurs fois en une minute. Patientez un instant, puis demandez de nouveau. Rien n’a été facturé.',
+    'too_long' => 'Ce texte est trop long pour être réécrit en une fois. Sélectionnez une partie de :max caractères au maximum, puis demandez de nouveau. Rien n’a été facturé.',
     'no_credits' => 'Cet espace de travail n’a plus de crédits IA. Aucun texte ne peut donc être rédigé pour le moment. Un propriétaire peut ajouter des crédits.',
 ];

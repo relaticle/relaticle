@@ -18,7 +18,7 @@ use Laravel\Ai\Promptable;
  * No tools and no conversation memory: it sees the instruction, the text of that one field, the step kind
  * and the names of the variables the step may use. It never sees a record, a recipient or a workspace.
  */
-#[MaxTokens(1200)]
+#[MaxTokens(4000)]
 #[Timeout(45)]
 final class SequenceWriter implements Agent, HasStructuredOutput
 {

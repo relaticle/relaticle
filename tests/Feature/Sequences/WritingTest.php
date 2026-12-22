@@ -265,6 +265,20 @@ it('refunds the credit when the job cannot be queued', function (): void {
     SequenceWriter::assertNeverPrompted();
 });
 
+it('asks for a shorter part of a long text, charges nothing, and rewrites the part', function (): void {
+    ($this->metered)(10);
+    SequenceWriter::fake([['text' => 'Warmer part']]);
+    $long = str_repeat('ü', WordingRequest::TEXT_MAX_LENGTH + 1);
+
+    expect(($this->ask)($long))->toBe(['state' => 'too_long', 'id' => null])
+        ->and(($this->ledger)())->toBe([])
+        ->and(($this->balance)())->toBe(10);
+    SequenceWriter::assertNeverPrompted();
+
+    $asked = ($this->ask)($long, selection: str_repeat('ü', WordingRequest::TEXT_MAX_LENGTH));
+    expect(($this->collect)($asked['id'], $long))->toBe(['state' => 'ready', 'text' => 'Warmer part']);
+});
+
 it('limits how often one member asks in a minute', function (): void {
     config(['chat.rate_limit_per_minute' => 2]);
     $limit = resolve(Entitlements::class)->chatRateLimit($this->workspace);
