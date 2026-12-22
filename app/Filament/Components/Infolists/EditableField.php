@@ -30,6 +30,7 @@ use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\ToggleButtons;
 use Filament\Infolists\Components\Entry;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Resources\Resource as FilamentResource;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\Size;
@@ -208,7 +209,7 @@ final readonly class EditableField
     }
 
     /**
-     * @param  class-string<\Filament\Resources\Resource>  $resource
+     * @param  class-string<FilamentResource>  $resource
      */
     public function component(Schema $schema, string $resource, ?Closure $configureField = null): Component
     {
@@ -251,7 +252,7 @@ final readonly class EditableField
     }
 
     /**
-     * @param  class-string<\Filament\Resources\Resource>  $resource
+     * @param  class-string<FilamentResource>  $resource
      */
     private function nativeField(Schema $schema, string $resource): Field
     {
@@ -259,7 +260,7 @@ final readonly class EditableField
     }
 
     /**
-     * @param  class-string<\Filament\Resources\Resource>  $resource
+     * @param  class-string<FilamentResource>  $resource
      */
     public function label(Schema $schema, string $resource): Htmlable|string
     {
