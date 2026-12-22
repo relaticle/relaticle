@@ -31,6 +31,7 @@ use Filament\Infolists\Components\Entry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Schema;
+use Filament\Support\Enums\Size;
 use Filament\Support\Enums\Width;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Gate;
@@ -145,6 +146,10 @@ final readonly class EditableField
 
         if ($field instanceof Radio || $field instanceof ToggleButtons) {
             $field->inline();
+        }
+
+        if ($field instanceof ToggleButtons) {
+            $field->size(Size::Small);
         }
 
         if ($field instanceof Textarea) {
