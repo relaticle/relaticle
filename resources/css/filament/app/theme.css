@@ -758,6 +758,11 @@ body:has([data-sidebar-workspace-toggle]) .fi-topbar-collapse-sidebar-btn-ctn {
     }
 }
 
+/* Filament grows the label to its content, so a long record name ran under the clear button. */
+.fi-select-input-value-label {
+    @apply min-w-0;
+}
+
 /* A record picked in a Filament select is a flat pill, the same one the relations picker draws. */
 .fi-select-input-value-badges-ctn .fi-badge:has(.fi-record-chip) {
     @apply h-6 gap-x-0.5 rounded-md bg-gray-950/5 py-0 ps-1 pe-2 text-gray-800 ring-0 dark:bg-white/10 dark:text-gray-100;
