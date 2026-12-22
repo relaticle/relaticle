@@ -67,6 +67,37 @@ it('rejects a client-supplied conversation_id that already belongs to another us
     $response->assertStatus(403);
 });
 
+it('sends an account scheduled for deletion to the deletion page instead of starting a turn', function (): void {
+    Queue::fake();
+    $this->user->forceFill(['scheduled_deletion_at' => now()->addDays(30)])->save();
+
+    $this->postJson(route('chat.conversations.create'), ['document' => ChatDocument::fromText('hi')])
+        ->assertRedirect(route('filament.app.scheduled-deletion'));
+
+    expect(DB::table('agent_conversations')->where('participant_id', $this->user->getKey())->exists())->toBeFalse();
+});
+
+it('refuses a turn in a current workspace the user is not a member of', function (): void {
+    Queue::fake();
+    $foreignWorkspace = User::factory()->withWorkspace()->create()->currentWorkspace;
+    AiCreditBalance::query()->updateOrCreate(['workspace_id' => $foreignWorkspace->getKey()], [
+        'credits_remaining' => 100,
+        'credits_used' => 0,
+        'period_starts_at' => now()->startOfMonth(),
+        'period_ends_at' => now()->endOfMonth(),
+    ]);
+    $this->user->forceFill(['current_workspace_id' => $foreignWorkspace->getKey()])->save();
+    $this->actingAs($this->user->fresh());
+
+    $conversationId = $this->postJson(route('chat.conversations.create'), ['document' => ChatDocument::fromText('hi')])
+        ->json('conversation_id') ?? (string) Str::uuid();
+    $this->postJson(route('chat.send', ['conversation' => $conversationId]), ['document' => ChatDocument::fromText('hi')])
+        ->assertForbidden();
+
+    Queue::assertNotPushed(ProcessChatMessage::class);
+    expect(AiCreditBalance::query()->where('workspace_id', $foreignWorkspace->getKey())->value('credits_remaining'))->toBe(100);
+});
+
 it('rejects a client-supplied conversation_id pinned to a different workspace', function (): void {
     $otherWorkspace = Workspace::factory()->create();
     $crossWorkspaceId = '019dded5-cccc-7bbb-8ccc-666600000000';

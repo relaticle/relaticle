@@ -94,7 +94,7 @@ final readonly class StartChatTurn
 
     private function authorizeTurn(User $user, Workspace $workspace, string $conversationId): void
     {
-        abort_unless($workspace->is($user->currentWorkspace), 403);
+        abort_unless($workspace->is($user->currentWorkspace) && $user->belongsToWorkspace($workspace), 403);
 
         $row = DB::table('agent_conversations')->where('id', $conversationId)->first();
 
