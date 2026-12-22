@@ -27,6 +27,7 @@ return [
     'outcome_needed' => 'Tarea completada. Registra el resultado para continuar la secuencia.',
     'repair' => 'Restaura y vuelve a abrir la tarea. Comprueba el registro vinculado antes de reanudar la secuencia.',
     'denied' => 'Tu rol en este espacio de trabajo no lo permite.',
+    'unknown_key' => ':name no se acepta aquí. Se aceptan: :accepted.',
     'suppressed_notice' => 'Esta dirección se dio de baja de los correos de secuencias o rebotó de forma permanente. Las secuencias no le envían nada por sí solas. Tú decides si haces seguimiento.',
     'no_address' => 'Esta ejecución no tiene dirección de correo, así que no hay dirección que dar de baja.',
     'menu' => 'Más acciones',

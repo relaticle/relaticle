@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Relaticle\Sequences\Actions;
 
 use App\Models\User;
-use Illuminate\Support\Str;
 use Relaticle\EmailIntegration\Enums\EmailStatus;
 use Relaticle\EmailIntegration\Exceptions\OutboxFull;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
@@ -54,7 +53,7 @@ final readonly class DeliverStep
         }
         $prepared = $this->prepare->execute($owner, $enrollment, $step->id);
         if ($prepared->held()) {
-            $this->advance->execute($run, $step->id, 'blocked:'.($prepared->changes === [] ? 'values' : 'review').':'.Str::ulid(), 'blocked', now(), null);
+            $this->advance->execute($run, $step->id, $prepared->blockKey(), 'blocked', now(), null);
 
             return;
         }

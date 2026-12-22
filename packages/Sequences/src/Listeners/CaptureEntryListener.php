@@ -114,7 +114,7 @@ final class CaptureEntryListener
     private function switches(string $workspaceId): array
     {
         $source = CurrentSource::get();
-        if (! in_array($source, [...Trigger::ALWAYS, CreationSource::IMPORT, CreationSource::MAILBOX], true)) {
+        if (CurrentSource::isHistory() || ! in_array($source, [...Trigger::ALWAYS, CreationSource::IMPORT, CreationSource::MAILBOX], true)) {
             return [];
         }
         $this->live[$workspaceId] ??= array_values(TriggerSwitch::query()->withoutGlobalScope(WorkspaceScope::class)
@@ -131,7 +131,7 @@ final class CaptureEntryListener
     private function signal(string $workspaceId, string $eventId, array $data, bool $hold = false): void
     {
         $actor = Auth::id();
-        $id = $this->capture->execute($workspaceId, SequenceSignal::ENTRY, $eventId, CurrentSource::get()->value, now(), $data, is_string($actor) ? $actor : null, ! $hold);
+        $id = $this->capture->execute($workspaceId, SequenceSignal::ENTRY, $eventId, CurrentSource::get()->value, now()->min(CurrentSource::happenedAt()), $data, is_string($actor) ? $actor : null, ! $hold);
         if ($hold && $id !== null) {
             $this->held[$workspaceId][] = $id;
         }

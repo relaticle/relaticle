@@ -15,7 +15,6 @@ use Illuminate\Support\Collection as BaseCollection;
 use Relaticle\EmailIntegration\Data\AgentConnection;
 use Relaticle\EmailIntegration\EmailIntegrationServiceProvider;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
-use Relaticle\Sequences\Data\Definition;
 use Relaticle\Sequences\Data\PlanTerms;
 use Relaticle\Sequences\Data\ReplyDetection;
 use Relaticle\Sequences\Data\Step;
@@ -51,7 +50,7 @@ final readonly class AuthorityQuery
         $version = $this->published($sequence);
         $approvals = $this->approvals([$sequence]);
         $earlier = $this->earlier($approvals, [$sequence])[$sequence->id] ?? [];
-        $resting = [...self::NOTHING, 'state' => self::isUnattended($sequence->draft) ? 'draft' : 'tasks', 'version' => $version?->ordinal];
+        $resting = [...self::NOTHING, 'state' => $sequence->draft->isUnattended() ? 'draft' : 'tasks', 'version' => $version?->ordinal];
         if (! $this->publishesUnattended($sequence) && $earlier === []) {
             return $resting;
         }
@@ -74,7 +73,7 @@ final readonly class AuthorityQuery
         $senders = $this->senders($user, $sequence, $terms, $live, $context['members'], $shared['canActivate']);
 
         return [...$shared,
-            'state' => $this->derive($terms, $shown, $context['managers'], self::sendsMail($version->definition)),
+            'state' => $this->derive($terms, $shown, $context['managers'], $version->definition->sendsMail()),
             'terms' => $terms,
             'digest' => $shared['canActivate'] ? $terms->digest() : null,
             'approval' => $shown instanceof PlanApproval ? [
@@ -82,11 +81,11 @@ final readonly class AuthorityQuery
                 'revoked_by' => $name($shown->revoked_by), 'revoked_at' => $shown->revoked_at,
             ] : null,
             'senders' => $senders,
-            'sendsMail' => self::sendsMail($version->definition),
+            'sendsMail' => $version->definition->sendsMail(),
             'writes' => $this->writes($version),
             'unreviewed' => array_any($senders, static fn (array $sender): bool => ! $sender['reviewed']),
             'unavailable' => match (true) {
-                ! self::sendsMail($version->definition) => null,
+                ! $version->definition->sendsMail() => null,
                 ! EmailIntegrationServiceProvider::enabled() => 'integration',
                 $terms->senders === [] => 'mailbox',
                 default => null,
@@ -107,11 +106,11 @@ final readonly class AuthorityQuery
         $states = [];
         foreach ($sequences as $sequence) {
             $version = $this->published($sequence);
-            $state = self::isUnattended($sequence->draft) ? 'draft' : 'tasks';
+            $state = $sequence->draft->isUnattended() ? 'draft' : 'tasks';
             if ($context !== null && $version instanceof SequenceVersion && $this->publishesUnattended($sequence)) {
                 $own = $approvals->where('version_id', $version->id);
                 $state = $this->derive($this->terms->compose($version, $sequence->enabled, $context['senders']),
-                    $own->firstWhere('revoked_at', null) ?? $own->last(), $context['managers'], self::sendsMail($version->definition));
+                    $own->firstWhere('revoked_at', null) ?? $own->last(), $context['managers'], $version->definition->sendsMail());
             }
             $count = count($earlier[$sequence->id] ?? []);
             $states[$sequence->id] = ['state' => $state === 'tasks' && $count > 0 ? 'earlier' : $state, 'earlier' => $count];
@@ -126,12 +125,12 @@ final readonly class AuthorityQuery
      */
     public function startRefusals(User $actor, SequenceVersion $version, array $ownerIds, ?AgentConnection $connection): array
     {
-        if (! self::isUnattended($version->definition)) {
+        if (! $version->definition->isUnattended()) {
             return [];
         }
         $standing = $this->standing($version);
         $plan = $this->planRefusal($standing, starting: true);
-        if (! self::sendsMail($version->definition)) {
+        if (! $version->definition->sendsMail()) {
             return array_fill_keys(['', ...$ownerIds], $plan === null ? [] : [$plan]);
         }
         if (! EmailIntegrationServiceProvider::enabled()) {
@@ -175,16 +174,6 @@ final readonly class AuthorityQuery
         return $connection->holdsSendGrant
             ? $this->connectionRefusal($workspaceId, $actor->id, $connection->oauthClientId, $connection->personalAccessTokenId)
             : 'grant';
-    }
-
-    public static function isUnattended(Definition $definition): bool
-    {
-        return array_any($definition->steps, static fn (Step $step): bool => $step->isUnattended());
-    }
-
-    public static function sendsMail(Definition $definition): bool
-    {
-        return array_any($definition->steps, static fn (Step $step): bool => $step->isUnattended() && ! $step->isRecordStep());
     }
 
     private function connectionRefusal(string $workspaceId, ?string $userId, ?string $oauthClientId, ?int $personalAccessTokenId): ?string
@@ -360,7 +349,7 @@ final readonly class AuthorityQuery
     {
         $version = $sequence->relationLoaded('publishedVersion') ? $sequence->publishedVersion : null;
 
-        return $version instanceof SequenceVersion && self::isUnattended($version->definition);
+        return $version instanceof SequenceVersion && $version->definition->isUnattended();
     }
 
     private function published(Sequence $sequence): ?SequenceVersion
@@ -383,7 +372,7 @@ final readonly class AuthorityQuery
         $holding = array_filter($sequences, function (Sequence $sequence): bool {
             $version = $this->published($sequence);
 
-            return $version instanceof SequenceVersion && ($version->ordinal > 1 || self::isUnattended($version->definition));
+            return $version instanceof SequenceVersion && ($version->ordinal > 1 || $version->definition->isUnattended());
         });
         if ($holding === []) {
             return new Collection;

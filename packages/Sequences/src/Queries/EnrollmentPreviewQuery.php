@@ -99,12 +99,12 @@ final readonly class EnrollmentPreviewQuery
         }
 
         $sources = $this->sources($user, $inputs);
-        $outreach = array_diff(array_column($definition->steps, 'kind'), ['task', ...Step::RECORD_KINDS]) !== [];
+        $outreach = $definition->isOutreach();
         $targets = $choices = [];
         foreach ($inputs as $key => $input) {
             $choices[$key] = $this->choices($user, $sources[$key] ?? null);
             $target = $input->target ?? (count($choices[$key]) === 1 ? array_key_first($choices[$key]) : null);
-            $targets[$key] = $choices[$key][$target] ?? null;
+            $targets[$key] = $target === null ? null : $choices[$key][$target] ?? null;
         }
 
         $options = $outreach ? $this->recipients($user, $targets) : [];
@@ -115,7 +115,7 @@ final readonly class EnrollmentPreviewQuery
         $previews = [];
         foreach ($inputs as $key => $input) {
             $target = $targets[$key];
-            $people = $options[$target?->getKey()] ?? [];
+            $people = $target === null ? [] : $options[$target->getKey()] ?? [];
             $owner = $owners->get($input->ownerId ?? $user->id);
             $refused = array_map(static fn (string $reason): string => __("sequences::authority.$reason"), $refusals[$owner->id ?? ''] ?? []);
             $previews[$key] = $this->row($user, $input, $sources[$key] ?? null, $choices[$key], $target, $people, $labels, $addresses,
@@ -133,7 +133,7 @@ final readonly class EnrollmentPreviewQuery
     {
         $addresses = array_filter(array_column($previews, 'address'));
         $suppressed = $this->delivery->suppressed($version->workspace_id, $addresses);
-        $unattended = AuthorityQuery::sendsMail($version->definition);
+        $unattended = $version->definition->sendsMail();
         $checks = $unattended ? $this->delivery->awaitingCheck($version->workspace_id, $addresses) : [];
         foreach ($previews as $key => $preview) {
             $isSuppressed = $preview->address !== null && isset($suppressed[$preview->address]);
@@ -469,11 +469,11 @@ final readonly class EnrollmentPreviewQuery
             $issues[] = __('sequences::enroll.owner');
         }
         $recipientId = $input->recipientId ?? ($outreach && $target instanceof People ? $target->id : null);
-        $recipient = $people[$recipientId] ?? null;
+        $recipient = $recipientId === null ? null : $people[$recipientId] ?? null;
         if (! $recipient && (filled($recipientId) || ($outreach && ($target instanceof Company || $target instanceof People)))) {
             $issues[] = __('sequences::enroll.'.($target instanceof Company && ! $people ? 'no_person' : 'person'));
         }
-        $options = $addresses[$recipient?->id] ?? [];
+        $options = $recipient === null ? [] : $addresses[$recipient->id] ?? [];
         $address = filled($input->address) ? EmailAddress::canonicalize($input->address) : null;
         if ($address && ! in_array($address, $options, true)) {
             $issues[] = __('sequences::enroll.address_changed');

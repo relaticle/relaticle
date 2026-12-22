@@ -14,7 +14,6 @@ use Illuminate\Validation\ValidationException;
 use Laravel\Ai\Tools\Request;
 use Relaticle\Chat\Services\Tools\SequenceDisplay;
 use Relaticle\Chat\Tools\Concerns\LocalisesDatetimes;
-use Relaticle\Chat\Tools\Concerns\ReportsValidationFailures;
 use Relaticle\Sequences\Data\SequenceOperation;
 use Relaticle\Sequences\Filament\SequenceLinks;
 use Relaticle\Sequences\Queries\SequencesQuery;
@@ -23,7 +22,6 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 trait ReadsSequences
 {
     use LocalisesDatetimes;
-    use ReportsValidationFailures;
 
     abstract protected function operation(): string;
 
@@ -52,14 +50,8 @@ trait ReadsSequences
 
         try {
             $result = resolve(SequenceLinks::class)->attach($user, $operation, resolve(SequencesQuery::class)->read($user, $operation, $input));
-        } catch (ValidationException $exception) {
-            return $this->validationError($exception);
-        } catch (ModelNotFoundException) {
-            return (string) json_encode(['error' => __('sequences::enroll.unavailable')], JSON_UNESCAPED_SLASHES);
-        } catch (HttpException $exception) {
-            return (string) json_encode([
-                'error' => $exception->getStatusCode() === 403 ? __('sequences::work.denied') : __('sequences::enroll.unavailable'),
-            ], JSON_UNESCAPED_SLASHES);
+        } catch (ValidationException|ModelNotFoundException|HttpException $exception) {
+            return (string) json_encode(['error' => SequenceOperation::errorText($exception)], JSON_UNESCAPED_SLASHES);
         }
 
         if ($operation === SequenceOperation::PREVIEW) {

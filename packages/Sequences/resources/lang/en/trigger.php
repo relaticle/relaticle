@@ -34,7 +34,6 @@ return [
     'automatic_hint' => 'Each clear match will start as you, with no review, and you own the run. Plan activation and mailbox consent still apply.',
     'automatic_confirm' => 'Start as me',
     'review_again' => 'Back to review',
-    'cancel' => 'Cancel',
     'rule' => 'Rule',
     'when' => 'When',
     'entity' => 'Record type',

@@ -68,8 +68,8 @@ trait HandlesSequence
             $result = $operation->isWrite()
                 ? $handler->execute($user, $operation->operation, $request->all(), $connection)
                 : $query->read($user, $operation->operation, $request->all(), $connection);
-        } catch (ModelNotFoundException|HttpException) {
-            return Response::error(__('sequences::enroll.unavailable'));
+        } catch (ModelNotFoundException|HttpException $exception) {
+            return Response::error(SequenceOperation::errorText($exception));
         }
 
         return Response::structured($links->attach($user, $operation->operation, $result));

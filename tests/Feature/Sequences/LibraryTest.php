@@ -46,7 +46,7 @@ it('distinguishes an empty workspace from no matching drafts', function (): void
 
     livewire(Sequences::class)
         ->set('search', '%')
-        ->assertSee('No matching sequences')
+        ->assertSee('No sequences match this view')
         ->assertDontSee('No sequences yet')
         ->call('clearFilters')
         ->assertSee('Renewal follow-up');
@@ -76,7 +76,7 @@ it('returns to the last matching page when a rename removes its only result', fu
         ->assertSet('author', $this->user->getKey())
         ->assertSee('Annual renewal 24')
         ->assertDontSee('Winter event')
-        ->assertDontSee('No matching sequences');
+        ->assertDontSee('No sequences match this view');
 });
 
 it('lets a member create a named draft without email and keeps its original author after a rename', function (): void {

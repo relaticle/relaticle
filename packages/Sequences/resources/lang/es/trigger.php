@@ -34,7 +34,6 @@ return [
     'automatic_hint' => 'Cada coincidencia clara iniciará en tu nombre, sin revisión, y la ejecución será tuya. La activación del plan y el consentimiento del buzón siguen aplicando.',
     'automatic_confirm' => 'Iniciar en mi nombre',
     'review_again' => 'Volver a revisión',
-    'cancel' => 'Cancelar',
     'rule' => 'Regla',
     'when' => 'Cuando',
     'entity' => 'Tipo de registro',

@@ -43,6 +43,7 @@ return [
     'approved' => 'Sovrapposizione approvata',
     'approve' => 'Avvia comunque',
     'dismiss' => 'Scarta',
+    'empty_heading' => 'Ancora nessuna iscrizione',
     'empty' => 'Iscrivi un record per vedere qui il suo calendario.',
     'history' => 'Cronologia dell’iscrizione',
     'planned' => 'Previsto',

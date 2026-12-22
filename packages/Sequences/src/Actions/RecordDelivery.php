@@ -48,7 +48,13 @@ final readonly class RecordDelivery
             ]);
         }
         // A result that arrives after a stop, an exit or a pause completes the history and opens nothing.
-        if ($enrollment->ended_at !== null || $run->step_id !== $message->step_id || ! in_array($run->state, ['waiting', 'failed'], true)) {
+        if ($enrollment->ended_at !== null || $run->step_id !== $message->step_id) {
+            return;
+        }
+        if ($run->suspended !== null) {
+            $run->update(['suspended' => ['state' => 'waiting', 'wake_at' => null, 'expected_event' => Run::WAIT.SequenceMessage::OUTBOX, 'attempts' => 0]]);
+        }
+        if (! in_array($run->state, ['waiting', 'failed'], true)) {
             return;
         }
         $this->next->execute($enrollment, Workspace::query()->findOrFail($enrollment->workspace_id), $email->sent_at?->toImmutable());

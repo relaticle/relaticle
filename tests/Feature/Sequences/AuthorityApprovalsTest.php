@@ -57,9 +57,9 @@ it('stops unattended steps after a revoke while a reminder step of another run s
     livewire(StepControls::class, ['enrollmentId' => $later->id])->set('reason', 'Wait for the board')->call('apply', 'paused')->assertHasNoErrors();
     $approval = DB::table('sequence_plan_approvals')->sole();
 
-    ($this->editor)()->call('revokePlan', $approval->id)->assertHasNoErrors()->assertSee(__('sequences::authority.state_revoked', ['name' => 'Olivia Owner', 'time' => '4 Jan 2027, 09:00']));
+    ($this->editor)()->call('revokePlan', $approval->id)->assertHasNoErrors()->assertSee(__('sequences::authority.state_revoked', ['name' => 'Olivia Owner', 'time' => 'Jan 4, 2027 09:00']));
     DB::table('sequence_plan_approvals')->where('id', $approval->id)->update(['revoked_by' => null]);
-    ($this->editor)()->assertSee(__('sequences::authority.state_revoked_unnamed', ['time' => '4 Jan 2027, 09:00']))->assertDontSee('Revoked by');
+    ($this->editor)()->assertSee(__('sequences::authority.state_revoked_unnamed', ['time' => 'Jan 4, 2027 09:00']))->assertDontSee('Revoked by');
     DB::table('sequence_plan_approvals')->where('id', $approval->id)->update(['revoked_by' => $this->owner->id]);
     $this->travelTo('2027-01-06 09:00:00');
     livewire(StepControls::class, ['enrollmentId' => $later->id])->set('date', '2027-01-06T10:00')->call('apply', 'resumed')->assertHasNoErrors();
@@ -226,7 +226,7 @@ it('shows each state of unattended work in Settings', function (): void {
         ->and($terms->senders)->toBe([['user_id' => $this->owner->id, 'mailbox_id' => $this->account->id, 'address' => $this->account->email_address]]);
     ($this->editor)()->assertSeeHtml('data-activate')->assertSee(__('sequences::authority.difference'))->assertSeeHtml('data-consent');
 
-    ($this->activate)()->assertSee(__('sequences::authority.state_active', ['name' => 'Olivia Owner', 'time' => '4 Jan 2027, 09:00']))->assertSeeHtml('data-revoke-plan');
+    ($this->activate)()->assertSee(__('sequences::authority.state_active', ['name' => 'Olivia Owner', 'time' => 'Jan 4, 2027 09:00']))->assertSeeHtml('data-revoke-plan');
     ($this->consent)($this->account)->assertSeeHtml('data-revoke-consent')->assertDontSeeHtml('data-consent=');
     expect($view())->state->toBe('active')
         ->and($view()['senders'][0])->toMatchArray(['name' => 'Olivia Owner', 'consent' => 'given', 'own' => true]);
@@ -388,8 +388,8 @@ it('lets a member who can only view sequences take back their own consent and no
     ($this->as)($sender->refresh());
 
     livewire(SequenceEditor::class, ['sequenceId' => $this->sequence->id])->assertForbidden();
-    livewire(SequencesPage::class)->assertSeeHtml('data-revoke-own-consent')->call('revokeConsent', $other)->assertForbidden();
-    livewire(SequencesPage::class)->call('revokeConsent', $own)->assertHasNoErrors()->assertDontSeeHtml('data-revoke-own-consent');
+    livewire(SequencesPage::class)->assertSeeHtml('data-revoke-own-consent')->callAction('revokeConsent', arguments: ['consent' => $other])->assertForbidden();
+    livewire(SequencesPage::class)->callAction('revokeConsent', arguments: ['consent' => $own])->assertHasNoErrors()->assertDontSeeHtml('data-revoke-own-consent');
 
     expect(DB::table('sequence_mailbox_consents')->whereNull('revoked_at')->pluck('id')->all())->toBe([$other])
         ->and(DB::table('sequence_mailbox_consents')->where('id', $own)->value('revoked_by'))->toBe($sender->id);

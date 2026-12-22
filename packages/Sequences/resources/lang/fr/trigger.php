@@ -34,7 +34,6 @@ return [
     'automatic_hint' => 'Chaque correspondance claire démarrera en votre nom, sans vérification, et l’exécution vous appartiendra. L’activation du plan et le consentement de la boîte mail s’appliquent toujours.',
     'automatic_confirm' => 'Démarrer en mon nom',
     'review_again' => 'Revenir à la vérification',
-    'cancel' => 'Annuler',
     'rule' => 'Règle',
     'when' => 'Quand',
     'entity' => 'Type d’enregistrement',

@@ -6,6 +6,7 @@ namespace Relaticle\Sequences\Actions;
 
 use App\Models\Workspace;
 use App\Support\CurrentWorkspace;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Relaticle\Sequences\Models\Enrollment;
 
@@ -17,6 +18,10 @@ final readonly class PauseDepartedRuns
     {
         $this->current->within($workspace, function () use ($memberId): void {
             Enrollment::query()->whereNull('ended_at')->whereRelation('run', 'state', '!=', 'pending')
+                // Every run that can name the member, on any step. The locked row below decides.
+                ->where(static fn (Builder $query): Builder => $query->where('owner_id', $memberId)
+                    ->orWhereRaw('assignments::text like ?', ["%$memberId%"])
+                    ->orWhereHas('run.version', static fn (Builder $version): Builder => $version->whereRaw('definition::text like ?', ["%$memberId%"])))
                 ->eachById(function (Enrollment $enrollment) use ($memberId): void {
                     DB::transaction(function () use ($enrollment, $memberId): void {
                         $row = Enrollment::query()->whereNull('ended_at')->lockForUpdate()->find($enrollment->id);

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Relaticle\Chat\Services\Tools;
 
-use App\Models\Task;
 use App\Models\User;
 use App\Support\CustomAttributeOptionPlan;
 use App\Support\PlainText;
@@ -19,12 +18,14 @@ use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Support\PlanReference;
 use Relaticle\Chat\Support\ProposalPayload;
 use Relaticle\Chat\Support\RecordNameResolver;
+use Relaticle\Sequences\Data\Definition;
 use Relaticle\Sequences\Data\SequenceOperation;
 use Relaticle\Sequences\Data\Step;
 use Relaticle\Sequences\Data\Trigger;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\Sequence;
 use Relaticle\Sequences\Queries\RecordChangesQuery;
+use Relaticle\Sequences\Queries\RunRefusalQuery;
 use Relaticle\Sequences\Queries\SequencesQuery;
 use Relaticle\Sequences\Queries\StageOptionsQuery;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -38,6 +39,7 @@ final readonly class SequenceDisplay
         private RecordNameResolver $names,
         private StageOptionsQuery $stages,
         private RecordChangesQuery $changes,
+        private RunRefusalQuery $refusals,
     ) {}
 
     /**
@@ -53,12 +55,8 @@ final readonly class SequenceDisplay
                 SequenceOperation::ENROLL => $this->enroll($user, $row),
                 default => $this->update($user, $row),
             };
-        } catch (ValidationException $exception) {
-            return implode(' ', Arr::flatten($exception->errors()));
-        } catch (ModelNotFoundException) {
-            return __('sequences::enroll.unavailable');
-        } catch (HttpException $exception) {
-            return $exception->getStatusCode() === 403 ? __('sequences::work.denied') : __('sequences::enroll.unavailable');
+        } catch (ValidationException|ModelNotFoundException|HttpException $exception) {
+            return SequenceOperation::errorText($exception);
         }
     }
 
@@ -227,7 +225,8 @@ final readonly class SequenceDisplay
             return $this->staleSequence($sequence);
         }
 
-        $draft = SequenceOperation::draft($user, $sequence, $row)->toArray();
+        $definition = SequenceOperation::draft($user, $sequence, $row);
+        $draft = $definition->toArray();
         $name = trim($this->text($row['name']));
 
         return $this->card(ProposalEntity::Sequence, $name, [
@@ -237,7 +236,7 @@ final readonly class SequenceDisplay
             ['label' => __('sequences::editor.schedule'), 'value' => $this->schedule($draft)],
             ['label' => __('sequences::trigger.heading'), 'value' => $this->entry($user, $draft)],
             ['label' => __('sequences::editor.exits'), 'value' => $this->exits($user, $draft)],
-            ...$this->authorityRows($draft),
+            ...$this->authorityRows($definition),
         ], $row);
     }
 
@@ -280,7 +279,7 @@ final readonly class SequenceDisplay
                 ...$this->noteRows($user, $sequence->draft->toArray()),
                 ['label' => __('sequences::trigger.heading'), 'value' => $this->entry($user, $sequence->draft->toArray())],
                 ['label' => __('sequences::editor.exits'), 'value' => $this->exits($user, $sequence->draft->toArray())],
-                ...$this->authorityRows($sequence->draft->toArray()),
+                ...$this->authorityRows($sequence->draft),
                 ...$enrollment,
             ], $row);
     }
@@ -345,13 +344,16 @@ final readonly class SequenceDisplay
         }
 
         $name = $this->text($preview['name']);
+        $steps = array_map(Step::from(...), array_filter(Arr::wrap($preview['steps']), is_array(...)));
+        $alone = array_filter($steps, static fn (Step $step): bool => $step->isUnattended());
 
         return $this->card(ProposalEntity::SequenceEnrollment, $name, [
             ['label' => __('Record'), 'value' => $name],
             ['label' => __('sequences::enroll.sequence'), 'value' => $this->text($preview['sequence'])],
             ...$this->audienceRows($preview, $record),
             ...array_map(static fn (string $notice): array => ['label' => __('sequences::enroll.notice'), 'value' => $notice], $notices),
-            ['label' => __('sequences::enroll.first'), 'value' => $this->date($user, Arr::first(Arr::wrap($preview['dates'])))],
+            ...($alone === [] ? [] : [CustomAttributeOptionPlan::listRow(__('sequences::authority.card_enroll'), array_map(static fn (Step $step): string => $step->label().': '.$step->title, $alone))]),
+            ['label' => $steps[0]->label(), 'value' => $this->date($user, Arr::first(Arr::wrap($preview['dates'])))],
             ...$this->overrideRows($user, $preview),
             ...$this->messageRows($preview),
         ], $record);
@@ -425,20 +427,16 @@ final readonly class SequenceDisplay
             return __('sequences::enroll.unavailable');
         }
 
-        if ($run['step_id'] !== $row['step_id'] || $run['revision'] !== $this->revision($row)) {
-            return __('sequences::work.stale').' Call ListSequenceRunsTool with this enrollment_id and copy step_id and revision from it.';
+        $refusal = $this->refusals->find($user, $run, $row);
+
+        if ($refusal !== null) {
+            return $refusal;
         }
 
         $command = $this->text($row['command']);
         $assignee = is_string($row['assignee_id'] ?? null)
             ? User::query()->memberOf($user->currentWorkspace)->whereKey($row['assignee_id'])->value('name')
             : null;
-        $refusal = $this->refusal($user, $run, $command, $command !== 'reassigned' || is_string($assignee));
-
-        if ($refusal !== null) {
-            return $refusal;
-        }
-
         $name = $this->text($run['target'] ?? null);
         $check = $command === 'resumed' && is_array($run['match'] ?? null) ? $this->text($run['match']['kind'] ?? null) : null;
 
@@ -453,72 +451,6 @@ final readonly class SequenceDisplay
             is_string($row['reason'] ?? null) ? ['label' => __('sequences::work.reason'), 'value' => $row['reason']] : null,
             is_string($assignee) ? ['label' => __('sequences::editor.assignee'), 'value' => $assignee] : null,
         ])), $row);
-    }
-
-    /** @param  array<string, mixed>  $run */
-    private function refusal(User $user, array $run, string $command, bool $hasAssignee): ?string
-    {
-        $state = match ($run['state']) {
-            'outcome_needed' => 'open',
-            'match_needed' => 'paused',
-            'approval_needed', 'queued' => 'waiting',
-            default => $this->text($run['state']),
-        };
-        $outcomes = array_filter(is_array($run['outcomes']) ? $run['outcomes'] : [], is_string(...));
-        $allowed = match ($command) {
-            'paused' => ['waiting', 'open'],
-            'resumed' => ['paused'],
-            'reassigned' => ['waiting', 'open', 'paused'],
-            default => null,
-        };
-
-        return match (true) {
-            $user->cannot('create', Task::class), $user->cannot('update', $this->query->find($user, $this->text($run['sequence_id']))) => (string) __('sequences::work.denied'),
-            $run['ended'] === true => 'This enrollment has ended, so it takes no update.',
-            $command === 'opted_out' => blank($run['address'] ?? null) ? (string) __('sequences::work.no_address') : null,
-            $run['state'] === 'match_needed' && ! in_array($command, ['resumed', 'stopped', 'reassigned'], true) => $this->checkNeeded($run),
-            $command === 'reassigned' && is_array($run['step']) && ($run['step']['mode'] ?? 'reminder') !== 'reminder' => (string) __('sequences::authority.reassign'),
-            $run['state'] === 'automation_held' && $command !== 'stopped' && ! in_array($command, $outcomes, true) => 'The current step runs without a person and is held: '.$this->text($run['automation_hold']['detail'] ?? null).' '.$this->wayOut($run, in_array('skipped', $outcomes, true)),
-            $run['state'] === 'review_needed' && $command !== 'stopped' => 'The current step is held for review, because a value approved at enrollment changed or is missing. The enrollment owner reviews it in the app, on the Recipients tab of the sequence. Until then the run can only be stopped.',
-            $allowed === null && $command !== 'stopped' && in_array($run['state'], ['approval_needed', 'queued'], true) => $this->messagePending($run['state'] === 'queued'),
-            $allowed !== null && ! in_array($state, $allowed, true) => "A run can be {$command} only while it is ".implode(' or ', $allowed).". This run is {$state}.",
-            ! $hasAssignee => __('sequences::work.member').' Call ListWorkspaceMembersTool for the member ids.',
-            $allowed !== null || $command === 'stopped' || in_array($command, $outcomes, true) => null,
-            $outcomes === [] => 'The current step is not open for an outcome yet. It opens when its task is created at the planned time.',
-            default => 'The current step accepts: '.implode(', ', $outcomes).'.',
-        };
-    }
-
-    private function messagePending(bool $queued): string
-    {
-        return $queued
-            ? 'The email of the current step is queued and leaves at its sending time. The run moves on once the email is recorded as sent, so no outcome is logged for it. Its owner sees it in the app, on the Recipients tab of the sequence. Pausing or stopping the run cancels the email while it has not been handed to the mail provider.'
-            : 'The current step is an email that waits for its sender to approve it. The enrollment owner reads the exact message and approves it in the app, on the Recipients tab of the sequence. No tool can approve it. Until then the run can be paused or stopped.';
-    }
-
-    /** @param  array<string, mixed>  $run */
-    private function wayOut(array $run, bool $skippable): string
-    {
-        return match ($run['automation_hold']['recovery'] ?? null) {
-            'skip_or_stop' => $skippable
-                ? 'Nothing in the app settings changes that. Send the outcome skipped to skip this step, or stop the run.'
-                : 'Nothing in the app settings changes that, and this step is required, so the run can only be stopped.',
-            'retry_send' => 'The reason is under `delivery.error` of the run. Once it is fixed, the enrollment owner checks again in the app, on the Recipients tab of the sequence. Until then the run can only be stopped.',
-            'confirm_change' => 'The values at enrollment, now and proposed are under `change` of the run. In the app, on the Recipients tab of the sequence, the enrollment owner confirms the change. No tool can confirm it. '
-                .($skippable ? 'Send the outcome skipped to keep the value as it is now, or stop the run.' : 'Until then the run can only be stopped.'),
-            'confirm_sent' => 'In the app, on the Recipients tab of the sequence, the enrollment owner marks it as sent or sends it again on purpose. No tool can do either. Until then the run can only be stopped.',
-            default => 'That is settled in the app, on the Settings tab of the sequence. Until then the run can only be stopped.',
-        };
-    }
-
-    /** @param  array<string, mixed>  $run */
-    private function checkNeeded(array $run): string
-    {
-        if (is_array($run['match'] ?? null) && ($run['match']['reason'] ?? null) === 'report') {
-            return 'This run needs a check: a delivery report arrived for an email of this run, and it does not clearly say that the address failed for good. The enrollment owner reads the report in the app, on the Recipients tab of the sequence. Confirming it as a bounce suppresses the address and leaves the run where it was. If it was not a bounce, resume the run and it continues where it was. Until then it takes no outcome and no pause.';
-        }
-
-        return 'This run needs a check: a possible reply or meeting arrived and nobody has confirmed it. The enrollment owner confirms it in the app, on the Recipients tab of the sequence, which ends the run. If it was not one, resume the run and it continues where it was. Until then it takes no outcome and no pause.';
     }
 
     /**
@@ -584,16 +516,10 @@ final readonly class SequenceDisplay
             : CustomAttributeOptionPlan::listRow(__('sequences::editor.all_steps'), $lines);
     }
 
-    /**
-     * @param  array<array-key, mixed>  $draft
-     * @return list<array{label: string, value: string}>
-     */
-    private function authorityRows(array $draft): array
+    /** @return list<array{label: string, value: string}> */
+    private function authorityRows(Definition $draft): array
     {
-        $unattended = array_any(Arr::wrap($draft['steps'] ?? []), static fn (mixed $step): bool => is_array($step)
-            && (($step['mode'] ?? 'reminder') !== 'reminder' || in_array($step['kind'] ?? null, Step::RECORD_KINDS, true)));
-
-        return $unattended ? [['label' => __('sequences::authority.heading'), 'value' => __('sequences::authority.card')]] : [];
+        return $draft->isUnattended() ? [['label' => __('sequences::authority.heading'), 'value' => __('sequences::authority.card')]] : [];
     }
 
     /**

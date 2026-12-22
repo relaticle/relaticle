@@ -69,7 +69,7 @@ final readonly class ResumeRun
 
             return;
         }
-        if (! AuthorityQuery::sendsMail($definition)) {
+        if (! $definition->sendsMail()) {
             return;
         }
         if ($row->owner_id !== $actor->id) {
@@ -109,7 +109,8 @@ final readonly class ResumeRun
         $steps = $row->remaining($definition);
         $row->run->reschedule($this->schedule->rescheduled($date, $steps, $definition));
         $link = $row->reminders()->whereNull('closed_at')->where('step_id', $stepId)->lockForUpdate()->first();
-        if (! $link) {
+        if (! $link || $link->task_id === null) {
+            $link?->delete();
             $row->run->transition('waiting', $date);
 
             return;

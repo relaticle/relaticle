@@ -43,6 +43,7 @@ return [
     'approved' => 'Überschneidung genehmigt',
     'approve' => 'Trotzdem starten',
     'dismiss' => 'Verwerfen',
+    'empty_heading' => 'Noch keine Teilnahmen',
     'empty' => 'Nimm einen Datensatz auf, um hier seinen Zeitplan zu sehen.',
     'history' => 'Teilnahmeverlauf',
     'planned' => 'Geplant',

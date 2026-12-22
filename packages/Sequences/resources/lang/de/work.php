@@ -27,6 +27,7 @@ return [
     'outcome_needed' => 'Aufgabe abgeschlossen. Erfasse das Ergebnis, um die Sequenz fortzusetzen.',
     'repair' => 'Stelle die Aufgabe wieder her, öffne sie erneut und prüfe vor dem Fortsetzen den verknüpften Datensatz.',
     'denied' => 'Deine Rolle in diesem Arbeitsbereich erlaubt das nicht.',
+    'unknown_key' => ':name wird hier nicht akzeptiert. Akzeptiert: :accepted.',
     'suppressed_notice' => 'Diese Adresse hat Sequenz-E-Mails abbestellt oder ist dauerhaft unzustellbar. Sequenzen senden ihr von sich aus nichts. Du entscheidest, ob du nachfasst.',
     'no_address' => 'Dieser Lauf hat keine E-Mail-Adresse, es gibt also keine Adresse zum Abmelden.',
     'menu' => 'Weitere Aktionen',

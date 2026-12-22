@@ -21,7 +21,6 @@ use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\Proposal;
 use Relaticle\Sequences\Models\Sequence;
 use Relaticle\Sequences\Models\SequenceVersion;
-use Relaticle\Sequences\Queries\AuthorityQuery;
 use Relaticle\Sequences\Queries\EnrollmentPreviewQuery;
 use Relaticle\Sequences\Queries\RecordChangesQuery;
 
@@ -111,7 +110,7 @@ final readonly class EnrollRecord
             'protected_values' => $preview->protectedValues(),
             'baselines' => $preview->baselines ?: null,
             'field_values' => $this->changes->snapshot($preview->target, $preview->steps, $version->definition->timezone) ?: null,
-            ...($connection?->isCredential() === true && AuthorityQuery::sendsMail($version->definition)
+            ...($connection?->isCredential() === true && $version->definition->sendsMail()
                 ? ['credential_user_id' => $user->id, ...$connection->credential()] : []),
         ]);
 

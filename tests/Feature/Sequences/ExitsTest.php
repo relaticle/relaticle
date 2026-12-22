@@ -470,6 +470,7 @@ it('picks up a signal no worker finished, reports one that keeps failing once an
     Queue::fake();
     ($this->reply)('thread-renewal');
     $pass = function (int $pushed): void {
+        Queue::releaseUniqueJobLocks();
         $this->artisan('sequences:run-due')->assertSuccessful();
         Queue::assertPushed(ProcessSignalJob::class, $pushed);
     };

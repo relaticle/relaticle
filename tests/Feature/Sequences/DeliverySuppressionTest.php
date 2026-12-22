@@ -2,7 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Actions\Task\CompleteTask;
+use App\Enums\CustomAttributes\TaskField;
 use App\Enums\WorkspaceRole;
+use App\Models\CustomAttribute;
 use App\Models\Task;
 use App\Models\User;
 use Illuminate\Database\Events\QueryExecuted;
@@ -11,7 +14,9 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Laravel\Ai\Tools\Request;
+use Livewire\Features\SupportTesting\Testable;
 use Relaticle\Chat\Tools\Sequences\ListSequenceRunsTool;
+use Relaticle\CustomAttributes\Enums\OptionCategory;
 use Relaticle\EmailIntegration\Actions\ConfirmInboundCheck;
 use Relaticle\EmailIntegration\Actions\SendEmailAction;
 use Relaticle\EmailIntegration\Actions\StoreEmailAction;
@@ -75,6 +80,44 @@ it('takes the address key before it locks a run wherever a suppression can meet 
     }
 })->with(['the due step', 'an opt-out command', 'a confirmed bounce', 'a delivery report']);
 
+it('never takes the address key after it has locked a run', function (string $path): void {
+    ($this->publish)([
+        ['id' => $this->manual, 'kind' => 'call', 'title' => 'Call about the offer', 'gap' => 0],
+        ['id' => $this->auto, 'kind' => 'task', 'title' => 'Prepare the renewal', 'gap' => 2],
+    ]);
+    $enrollment = ($this->enroll)($this->renewal);
+    ($this->due)();
+    $status = CustomAttribute::query()->forEntity(Task::class)->where('code', TaskField::STATUS)->sole();
+    $status->options()->create(['tenant_id' => $this->workspace->id, 'name' => 'Withdrawn', 'sort_order' => 4, 'settings' => ['category' => OptionCategory::Cancelled->value]]);
+    $member = ($this->member)(WorkspaceRole::Member, 'Max Member');
+    $controls = fn (): Testable => livewire(StepControls::class, ['enrollmentId' => $enrollment->id]);
+    if ($path === 'a reply') {
+        ($this->linked)($enrollment, 'thread-renewal', ['sent_at' => now()->subMinute()]);
+    }
+    if ($path === 'a resume') {
+        $controls()->set('reason', 'On holiday')->call('apply', 'paused')->assertHasNoErrors();
+    }
+
+    $locks = ($this->locks)(fn () => match ($path) {
+        'a resolved step' => $controls()->call('apply', 'no_answer')->assertHasNoErrors(),
+        'a pause' => $controls()->set('reason', 'On holiday')->call('apply', 'paused')->assertHasNoErrors(),
+        'a resume' => $controls()->set('date', '2027-01-05T10:00')->call('apply', 'resumed')->assertHasNoErrors(),
+        'a stop' => $controls()->set('reason', 'Changed plans')->call('apply', 'stopped')->assertHasNoErrors(),
+        'a reassignment' => $controls()->set('assignee', $member->id)->call('apply', 'reassigned')->assertHasNoErrors(),
+        'a task closed in the task panel' => resolve(CompleteTask::class)->execute($this->owner, Task::query()->sole()),
+        'a reply' => ($this->store)(($this->mail)('thread-renewal', EmailDirection::INBOUND)),
+    });
+
+    expect($locks['rows'])->not->toBeNull()
+        ->and($locks['key'] ?? -1)->toBeLessThan($locks['rows']);
+    if ($path === 'a reply') {
+        expect(($this->run)($enrollment)['row']->state)->toBe('replied')
+            ->and(DB::table('sequence_tasks')->whereNull('closed_at')->orWhere('cancellation_pending', true)->count())->toBe(0);
+    } else {
+        expect($locks['key'])->not->toBeNull();
+    }
+})->with(['a resolved step', 'a pause', 'a resume', 'a stop', 'a reassignment', 'a task closed in the task panel', 'a reply']);
+
 it('takes the key of every linked address in sorted order, and starts over when a run is linked while it takes them', function (): void {
     Queue::fake([ProcessSignalJob::class]);
     $this->person->update(['custom_attributes' => ['emails' => ['lee@northwind.test', 'lee.park@northwind.test']]]);
@@ -109,6 +152,7 @@ it('takes the key of every linked address in sorted order, and starts over when 
         ->and(DB::table('sequence_signals')->whereNull('processed_at')->count())->toBe(1)
         ->and(DB::table('sequence_run_messages')->count())->toBe(1);
 
+    Queue::releaseUniqueJobLocks();
     $pushed = Queue::pushed(ProcessSignalJob::class)->count();
     $between = true;
     (new ProcessSignalJob($this->workspace->id, $signal->id))->handle(resolve(ProcessSignal::class));

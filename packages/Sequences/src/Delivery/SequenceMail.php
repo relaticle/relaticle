@@ -14,6 +14,7 @@ use Relaticle\EmailIntegration\Contracts\LinkedMail;
 use Relaticle\EmailIntegration\Enums\EmailCreationSource;
 use Relaticle\EmailIntegration\Enums\EmailStatus;
 use Relaticle\EmailIntegration\Exceptions\LinkedMailRefused;
+use Relaticle\EmailIntegration\Exceptions\SendNotStarted;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\Scopes\ActiveAccountScope;
 use Relaticle\EmailIntegration\Services\ProviderRateLimit;
@@ -94,7 +95,7 @@ final readonly class SequenceMail implements LinkedMail
     {
         return $this->locked($email->id, static fn (): bool => true, static function (Enrollment $row, SequenceMessage $message) use ($email): bool {
             if ($message->resend) {
-                $message->update(['resend' => false]);
+                $message->update(['resend' => false, 'handed_at' => now()]);
 
                 return true;
             }
@@ -104,10 +105,12 @@ final readonly class SequenceMail implements LinkedMail
         });
     }
 
+    // A message that is known not to have left has no handover, so it stays known through a pause or an exit.
+    // An attempt that never started says nothing about the attempts before it.
     public function threw(Email $email, Throwable $error): void
     {
-        if (ProviderRateLimit::refused($error)) {
-            SequenceMessage::query()->withoutGlobalScope(WorkspaceScope::class)->where('email_id', $email->id)->update(['resend' => true]);
+        if (ProviderRateLimit::refused($error) || ($error instanceof SendNotStarted && $email->attempts === 1)) {
+            SequenceMessage::query()->withoutGlobalScope(WorkspaceScope::class)->where('email_id', $email->id)->update(['resend' => true, 'handed_at' => null]);
         }
     }
 

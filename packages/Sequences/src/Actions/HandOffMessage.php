@@ -85,7 +85,8 @@ final readonly class HandOffMessage
 
         $claimed = $claim();
         if ($claimed?->status === EmailStatus::SENDING) {
-            $message->update(['state' => SequenceMessage::SENDING, 'handed_at' => $now]);
+            // A refused message is looked up first, and is handed over only when that lookup lets it be sent again.
+            $message->update(['state' => SequenceMessage::SENDING, 'handed_at' => $message->resend ? $message->handed_at : $now]);
         }
 
         return $claimed;
@@ -115,7 +116,7 @@ final readonly class HandOffMessage
             return 'blocked:access:'.Str::ulid();
         }
         if ($prepared->held()) {
-            return 'blocked:'.($prepared->changes === [] ? 'values' : 'review').':'.Str::ulid();
+            return $prepared->blockKey();
         }
         $step = collect($enrollment->definition()->steps)->firstWhere('id', $message->step_id);
         $sender = $this->terms->mailbox($workspace->id, $owner->id)?->id;
@@ -136,7 +137,7 @@ final readonly class HandOffMessage
 
     private function cancel(SequenceMessage $message, Email $email): null
     {
-        $message->update(['state' => SequenceMessage::CANCELLED, 'approved_by' => null, 'approved_at' => null, 'resend' => false]);
+        $message->update(['state' => SequenceMessage::CANCELLED, 'approved_by' => null, 'approved_at' => null, 'resend' => $message->resend && $message->handed_at === null]);
         $email->update(['status' => EmailStatus::CANCELLED]);
 
         return null;

@@ -27,6 +27,9 @@ final class Definition extends Data
 {
     public const int MAX_STEPS = 50;
 
+    /** @var list<string> */
+    private const array STEP_KEYS = ['id', 'kind', 'title', 'gap', 'unit', 'mode', 'policy', 'assignee_id', 'notes', 'subject', 'body', 'variables', 'entity', 'changes'];
+
     // Text a recipient would see: something left after tags, spaces and non-breaking spaces.
     private const string SHOWS_TEXT = '/^(?:\s|&nbsp;|&#160;|\x{00A0}|<[^>]*>)*+(?!$)/u';
 
@@ -47,10 +50,28 @@ final class Definition extends Data
         public readonly ?Trigger $trigger = null,
     ) {}
 
+    public function isUnattended(): bool
+    {
+        return array_any($this->steps, static fn (Step $step): bool => $step->isUnattended());
+    }
+
+    public function sendsMail(): bool
+    {
+        return array_any($this->steps, static fn (Step $step): bool => $step->isUnattended() && ! $step->isRecordStep());
+    }
+
+    public function isOutreach(): bool
+    {
+        return array_any($this->steps, static fn (Step $step): bool => $step->kind !== 'task' && ! $step->isRecordStep());
+    }
+
     /** @param array<string, mixed> $input */
     public static function checked(array $input, Workspace $workspace, bool $publishing = false, ?User $author = null): self
     {
         $steps = is_array($input['steps'] ?? null) ? $input['steps'] : [];
+        foreach ($steps as $index => $step) {
+            SequenceOperation::refuseUnknown(is_array($step) ? $step : [], self::STEP_KEYS, "steps.$index.");
+        }
         $assigned = array_filter(array_column($steps, 'assignee_id'), is_string(...));
         $members = $assigned === [] ? [] : User::query()->memberOf($workspace)->whereKey($assigned)->modelKeys();
         $last = count($steps) - 1;
@@ -58,7 +79,7 @@ final class Definition extends Data
 
         $validator = Validator::make($input, [
             'steps' => [$publishing ? 'required' : 'present', 'array', 'list', 'max:'.self::MAX_STEPS],
-            'steps.*' => ['array:id,kind,title,gap,unit,mode,policy,assignee_id,notes,subject,body,variables,entity,changes'],
+            'steps.*' => ['array:'.implode(',', self::STEP_KEYS)],
             'steps.*.id' => ['required', 'ulid', 'distinct:ignore_case'],
             'steps.*.kind' => ['required', Rule::in(array_keys(Step::ICONS))],
             'steps.*.title' => ['required', 'string', 'max:255'],

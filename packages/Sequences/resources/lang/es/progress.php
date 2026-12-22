@@ -43,6 +43,7 @@ return [
     'approved' => 'Coincidencia aprobada',
     'approve' => 'Iniciar de todos modos',
     'dismiss' => 'Descartar',
+    'empty_heading' => 'Aún no hay inscripciones',
     'empty' => 'Inscribe un registro para ver su calendario aquí.',
     'history' => 'Historial de inscripción',
     'planned' => 'Previsto',

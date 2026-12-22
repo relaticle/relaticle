@@ -25,7 +25,6 @@ use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Relaticle\Sequences\Data\AutomationHold;
 use Relaticle\Sequences\Data\Step;
@@ -100,7 +99,7 @@ final readonly class ApplyRecordStep
         $run = $enrollment->run;
         $prepared = $this->prepare->execute($actor, $enrollment, $step->id);
         if ($prepared->held()) {
-            $this->advance->execute($run, $step->id, 'blocked:'.($prepared->changes === [] ? 'values' : 'review').':'.Str::ulid(), 'blocked', now(), null);
+            $this->advance->execute($run, $step->id, $prepared->blockKey(), 'blocked', now(), null);
 
             return null;
         }

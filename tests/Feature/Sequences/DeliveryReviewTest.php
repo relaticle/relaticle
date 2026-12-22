@@ -35,6 +35,7 @@ use Relaticle\Sequences\Delivery\SequenceMail;
 use Relaticle\Sequences\Filament\Pages\EditSequence;
 use Relaticle\Sequences\Livewire\StepControls;
 use Relaticle\Sequences\Models\Enrollment;
+use Relaticle\Sequences\Models\SequenceMessage;
 
 mutates(DeliverStep::class, QueueMessage::class, ApproveMessage::class, RecordDelivery::class, HandOffMessage::class, CancelRunMail::class, SettleMessage::class, SequenceMail::class);
 
@@ -462,6 +463,47 @@ it('writes nothing when it looks again at a queued message that is in order', fu
     expect($rows())->toBe($before)
         ->and(($this->run)($enrollment)['row']->wake_at)->toBe('2027-01-04 09:30:00')
         ->and(($this->state)($enrollment))->toBe(['queued', null, 'queued']);
+});
+
+it('refuses the approval of an outdated revision while the mailbox is behind', function (): void {
+    $enrollment = ($this->ready)('draft');
+    ($this->due)();
+    $this->travel(30)->minutes();
+
+    ($this->approve)($enrollment, str_repeat('0', 64))->assertHasErrors(['message' => __('sequences::work.approval_changed')]);
+
+    expect(($this->stored)($enrollment)->approved_at)->toBeNull()
+        ->and(($this->events)($enrollment, 'message_approved'))->toBe(0);
+});
+
+it('sends an approved message once after a look at its run failed for a moment', function (): void {
+    Bus::fake([SendEmailJob::class]);
+    $enrollment = ($this->ready)('draft');
+    ($this->due)();
+    ($this->approve)($enrollment)->assertHasNoErrors();
+    $fails = true;
+    SequenceMessage::retrieved(function () use (&$fails): void {
+        if ($fails) {
+            $fails = false;
+            throw new RuntimeException('The database connection was lost.');
+        }
+    });
+
+    $this->travel(15)->minutes();
+    ($this->covered)();
+    ($this->due)();
+
+    expect($fails)->toBeFalse()
+        ->and(($this->events)($enrollment, 'retrying'))->toBe(1)
+        ->and(($this->state)($enrollment))->toBe(['queued', null, 'queued']);
+    ($this->work)(($this->claim)());
+    $this->travel(1)->minutes();
+    ($this->due)();
+
+    expect($this->requests)->toHaveCount(1)
+        ->and(($this->stored)($enrollment)->state)->toBe('sent')
+        ->and(($this->run)($enrollment)['row']->step_id)->toBe($this->call)
+        ->and(($this->events)($enrollment, 'message_approved'))->toBe(1);
 });
 
 it('keeps an approved message queued when a look finds the mailbox behind', function (): void {

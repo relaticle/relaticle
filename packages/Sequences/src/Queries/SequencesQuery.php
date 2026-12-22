@@ -70,7 +70,11 @@ final readonly class SequencesQuery
             SequenceOperation::REPORT => ['data' => [$this->report->forUser($user, $this->find($user, (string) $input['sequence_id']), $input)]],
             SequenceOperation::PREVIEW => ['data' => $request->each(
                 is_array($input['records']) ? $input['records'] : [],
-                fn (array $row): array => $this->preview($user, $row, $connection),
+                function (array $row) use ($user, $connection): array {
+                    $preview = $this->preview($user, $row, $connection);
+
+                    return [...$preview, 'steps' => array_map(static fn (array $step): array => Arr::only($step, ['id', 'kind', 'title', 'mode']), $preview['steps'])];
+                },
             )],
             default => throw new InvalidArgumentException("[{$operation}] is not a read."),
         };

@@ -43,6 +43,7 @@ use Relaticle\Sequences\Actions\PublishSequence;
 use Relaticle\Sequences\Actions\ReconcileTask;
 use Relaticle\Sequences\Actions\SaveSequence;
 use Relaticle\Sequences\Actions\SetSequenceEnabled;
+use Relaticle\Sequences\Jobs\RunDueStepJob;
 use Relaticle\Sequences\Livewire\EnrollRecords;
 use Relaticle\Sequences\Livewire\StepControls;
 use Relaticle\Sequences\Models\Enrollment;
@@ -197,6 +198,31 @@ it('pauses a broken reminder and requires repair before resuming', function (str
         ->call('apply', 'resumed')->assertHasErrors('hold');
     expect(Task::actionable()->count())->toBe(0);
 })->with(['delete', 'detach', 'cancel']);
+
+it('opens one new task when a run resumes after its task was permanently deleted', function (bool $departed): void {
+    $member = User::factory()->create();
+    $this->workspace->users()->attach($member, ['role' => 'member']);
+    ($this->start)('call', ['assignee_id' => $member->id]);
+    resolve(DeleteTask::class)->execute($this->owner, $this->task);
+    $this->task->forceDelete();
+    $controls = livewire(StepControls::class, ['enrollmentId' => $this->row->id]);
+    if ($departed) {
+        $this->workspace->users()->detach($member);
+        $controls->set('assignee', $this->owner->id)->call('apply', 'reassigned')->assertHasNoErrors();
+    }
+
+    $controls->set('date', '2027-01-05T14:00')->call('apply', 'resumed')->assertHasNoErrors();
+    expect([$this->row->run->state, Task::count()])->toBe(['waiting', 0]);
+    $this->travelTo('2027-01-05 19:00:00');
+    RunDueStepJob::dispatchSync($this->workspace->id, $this->row->run_id, $this->first);
+    RunDueStepJob::dispatchSync($this->workspace->id, $this->row->run_id, $this->first);
+
+    expect(Task::sole()->assignees->modelKeys())->toBe([$departed ? $this->owner->id : $member->id])
+        ->and(SequenceTask::sole()->task_id)->toBe(Task::sole()->id)
+        ->and($this->row->run->refresh()->state)->toBe('open')
+        ->and($this->row->run->expected_event)->toBe("resolve:$this->first")
+        ->and($this->row->run->events()->where('reason', 'opened')->count())->toBe(2);
+})->with(['the assignee is still a member' => false, 'the assignee left' => true]);
 
 it('restores a deleted reminder from Deleted only before a dated resume', function (): void {
     ($this->start)();

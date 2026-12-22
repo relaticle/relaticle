@@ -43,6 +43,7 @@ return [
     'approved' => 'Chevauchement approuvé',
     'approve' => 'Démarrer quand même',
     'dismiss' => 'Écarter',
+    'empty_heading' => 'Aucune inscription pour le moment',
     'empty' => 'Inscrivez une fiche pour voir son calendrier ici.',
     'history' => 'Historique de l’inscription',
     'planned' => 'Prévu',

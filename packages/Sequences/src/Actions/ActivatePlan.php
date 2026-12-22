@@ -14,7 +14,6 @@ use Relaticle\EmailIntegration\EmailIntegrationServiceProvider;
 use Relaticle\Sequences\Models\PlanApproval;
 use Relaticle\Sequences\Models\Sequence;
 use Relaticle\Sequences\Models\SequenceVersion;
-use Relaticle\Sequences\Queries\AuthorityQuery;
 use Relaticle\Sequences\Queries\PlanTermsQuery;
 
 final readonly class ActivatePlan
@@ -33,10 +32,10 @@ final readonly class ActivatePlan
                 ->lockForUpdate()->findOrFail($version->sequence_id);
             abort_unless($actor->can('activate', $sequence), 403);
 
-            throw_if(AuthorityQuery::sendsMail($version->definition) && ! EmailIntegrationServiceProvider::enabled(),
+            throw_if($version->definition->sendsMail() && ! EmailIntegrationServiceProvider::enabled(),
                 ValidationException::withMessages(['authority' => __('sequences::authority.no_integration')]));
             $stale = ValidationException::withMessages(['authority' => __('sequences::authority.stale')]);
-            throw_unless($sequence->published_version_id === $version->id && AuthorityQuery::isUnattended($version->definition), $stale);
+            throw_unless($sequence->published_version_id === $version->id && $version->definition->isUnattended(), $stale);
             $terms = $this->terms->forVersion($version);
             throw_unless(hash_equals($terms->digest(), $reviewedDigest), $stale);
 

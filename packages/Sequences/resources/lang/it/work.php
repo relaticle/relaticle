@@ -27,6 +27,7 @@ return [
     'outcome_needed' => 'Attività completata. Registra l’esito per continuare la sequenza.',
     'repair' => 'Ripristina e riapri l’attività. Controlla il record collegato prima di riprendere la sequenza.',
     'denied' => 'Il tuo ruolo in questo spazio di lavoro non lo consente.',
+    'unknown_key' => ':name non è accettato qui. Accettati: :accepted.',
     'suppressed_notice' => 'Questo indirizzo ha rinunciato alle email di sequenza o è rimbalzato in modo permanente. Le sequenze non gli inviano nulla da sole. Decidi tu se ricontattarlo.',
     'no_address' => 'Questa esecuzione non ha un indirizzo email, quindi non c’è alcun indirizzo da escludere.',
     'menu' => 'Altre azioni',

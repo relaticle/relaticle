@@ -43,6 +43,7 @@ return [
     'approved' => 'Overlap approved',
     'approve' => 'Start anyway',
     'dismiss' => 'Dismiss',
+    'empty_heading' => 'No enrollments yet',
     'empty' => 'Enroll a record to see its schedule here.',
     'history' => 'Enrollment history',
     'planned' => 'Planned',

@@ -34,7 +34,6 @@ return [
     'automatic_hint' => 'Ogni corrispondenza chiara si avvierà a tuo nome, senza revisione, e l’esecuzione sarà tua. L’attivazione del piano e il consenso della casella restano validi.',
     'automatic_confirm' => 'Avvia a mio nome',
     'review_again' => 'Torna alla revisione',
-    'cancel' => 'Annulla',
     'rule' => 'Regola',
     'when' => 'Quando',
     'entity' => 'Tipo di record',

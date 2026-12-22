@@ -27,7 +27,7 @@ final readonly class ReassignStep
             }
 
             $link = $row->reminders()->whereNull('closed_at')->where('step_id', $stepId)->lockForUpdate()->first();
-            if ($link) {
+            if ($link?->task_id !== null) {
                 $task = $link->task()->lockForUpdate()->first();
                 if (! $task) {
                     throw ValidationException::withMessages(['hold' => __('sequences::work.repair')]);

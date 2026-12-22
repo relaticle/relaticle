@@ -12,14 +12,12 @@ use App\Support\Database\AdvisoryLock;
 use Illuminate\Validation\ValidationException;
 use Relaticle\Sequences\Data\EnrollmentInput;
 use Relaticle\Sequences\Data\EnrollmentPreview;
-use Relaticle\Sequences\Data\Step;
 use Relaticle\Sequences\Data\Trigger;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\Proposal;
 use Relaticle\Sequences\Models\SequenceSignal;
 use Relaticle\Sequences\Models\SequenceVersion;
 use Relaticle\Sequences\Models\TriggerSwitch;
-use Relaticle\Sequences\Queries\AuthorityQuery;
 use Relaticle\Sequences\Queries\EnrollmentPreviewQuery;
 use Relaticle\Sequences\Queries\EntryQuery;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -104,12 +102,10 @@ final readonly class EvaluateTrigger
 
     private function unclear(SequenceVersion $version, EnrollmentPreview $preview): ?string
     {
-        $outreach = array_diff(array_column($version->definition->steps, 'kind'), ['task', ...Step::RECORD_KINDS]) !== [];
-
         return match (true) {
-            $preview->lacksAddress(AuthorityQuery::sendsMail($version->definition)) => 'recipient',
+            $preview->lacksAddress($version->definition->sendsMail()) => 'recipient',
             $preview->restartId !== null => 'restart',
-            $outreach && ! $preview->recipient => 'recipient',
+            $version->definition->isOutreach() && ! $preview->recipient => 'recipient',
             $preview->reasons !== [], ! $preview->target, ! $preview->owner, $preview->dates === [] => 'preview',
             $preview->overlap => 'overlap',
             default => null,

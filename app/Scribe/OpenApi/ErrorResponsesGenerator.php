@@ -4,6 +4,12 @@ declare(strict_types=1);
 
 namespace App\Scribe\OpenApi;
 
+use App\Http\Middleware\EnsureTokenHasAbility;
+use App\Support\Http\RequestAbility;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Route as RouteDefinition;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 use Knuckles\Camel\Output\OutputEndpointData;
 use Knuckles\Scribe\Writing\OpenApiSpecGenerators\OpenApiGenerator;
 
@@ -60,12 +66,12 @@ final class ErrorResponsesGenerator extends OpenApiGenerator
     public function pathItem(array $pathItem, array $groupedEndpoints, OutputEndpointData $endpoint): array
     {
         $method = strtoupper($endpoint->httpMethods[0]);
-        $ability = $this->abilityFor($method);
+        $abilities = $this->abilitiesFor($method, $endpoint->uri);
 
         $errors = [
             '401' => $this->errorResponse('Missing or invalid access token.'),
             '402' => $this->errorResponse('Relaticle Cloud only: the workspace is paused until it has an active subscription. The body carries an `upgrade_url`.'),
-            '403' => $this->errorResponse("The token lacks the `{$ability}` ability, or its user no longer belongs to the token's workspace."),
+            '403' => $this->errorResponse("The token lacks {$abilities}, or its user no longer belongs to the token's workspace."),
             '429' => [
                 ...$this->errorResponse('Rate limit exceeded. Back off for the number of seconds in `Retry-After`.'),
                 'headers' => [
@@ -101,13 +107,18 @@ final class ErrorResponsesGenerator extends OpenApiGenerator
         ];
     }
 
-    private function abilityFor(string $method): string
+    private function abilitiesFor(string $method, string $uri): string
     {
-        return match ($method) {
-            'POST' => 'create',
-            'PUT', 'PATCH' => 'update',
-            'DELETE' => 'delete',
-            default => 'read',
-        };
+        // Scribe renames `{company}` to `{id}`, so only the shape of the path is compared.
+        $shape = static fn (string $uri): string => (string) preg_replace('/\{[^}]+\}/', '{}', $uri);
+        $route = collect(Route::getRoutes()->get($method))
+            ->first(static fn (RouteDefinition $route): bool => $shape($route->uri()) === $shape($uri));
+        $named = collect($route?->gatherMiddleware())
+            ->first(static fn (mixed $middleware): bool => is_string($middleware) && str_starts_with($middleware, EnsureTokenHasAbility::class.':'));
+        $abilities = $named === null
+            ? [RequestAbility::for(Request::create($uri, $method)->setRouteResolver(static fn (): ?RouteDefinition => $route))]
+            : explode(',', Str::after($named, ':'));
+
+        return count($abilities) === 1 ? "the `{$abilities[0]}` ability" : 'one of the abilities `'.implode('`, `', $abilities).'`';
     }
 }

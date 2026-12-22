@@ -25,12 +25,15 @@ use App\Models\User;
 use App\Support\ActivityLog\CurrentImport;
 use App\Support\CurrentSource;
 use App\Support\CurrentWorkspace;
+use Carbon\CarbonImmutable;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Contracts\Bus\Dispatcher;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Laravel\Ai\Tools\Request;
@@ -40,11 +43,16 @@ use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Tools\Company\CreateCompanyTool;
 use Relaticle\Chat\Tools\Opportunity\UpdateOpportunityTool;
 use Relaticle\Chat\Tools\Sequences\GetSequenceTool;
+use Relaticle\EmailIntegration\Actions\ConnectAccountAction;
 use Relaticle\EmailIntegration\Actions\StoreEmailAction;
+use Relaticle\EmailIntegration\Data\CalendarEventData;
+use Relaticle\EmailIntegration\Data\ConnectAccountData;
 use Relaticle\EmailIntegration\Data\FetchedEmailData;
 use Relaticle\EmailIntegration\Enums\ContactCreationMode;
 use Relaticle\EmailIntegration\Enums\EmailDirection;
 use Relaticle\EmailIntegration\Enums\EmailFolder;
+use Relaticle\EmailIntegration\Jobs\RelinkMailboxHistoryJob;
+use Relaticle\EmailIntegration\Jobs\StoreMeetingJob;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\ImportWizard\Data\ColumnData;
@@ -70,6 +78,7 @@ use Relaticle\Sequences\Livewire\EnrollRecords;
 use Relaticle\Sequences\Livewire\Recipients;
 use Relaticle\Sequences\Livewire\SequenceEditor;
 use Relaticle\Sequences\Models\Enrollment;
+use Relaticle\Sequences\Models\Proposal;
 use Relaticle\Sequences\Models\Sequence;
 use Relaticle\Sequences\Models\SequenceSuppression;
 use Relaticle\Sequences\Queries\EnrollmentPreviewQuery;
@@ -138,20 +147,40 @@ beforeEach(function (): void {
         return DB::table('sequence_signals')->whereNull('processed_at')->orderBy('id')->pluck('id')->all();
     };
     $this->process = fn (array $signals) => array_map(fn (string $id) => resolve(ProcessSignal::class)->execute($this->workspace->id, $id), $signals);
-    $this->mail = function (string $from, string $to = 'olivia@acme.test'): Email {
+    $this->mailbox = fn (User $user, string $address, array $state = []): ConnectedAccount => ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
+        'workspace_id' => $this->workspace->id, 'user_id' => $user->id, 'email_address' => $address, ...$state,
+    ]));
+    $this->mail = function (string $from, string $to = 'olivia@acme.test', ?CarbonImmutable $sentAt = null, ?ConnectedAccount $mailbox = null): Email {
         $this->workspace->update(['contact_creation_mode' => ContactCreationMode::All, 'auto_create_companies' => true]);
-        $account = ConnectedAccount::query()->firstWhere('email_address', 'olivia@acme.test') ?? ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
-            'workspace_id' => $this->workspace->id, 'user_id' => $this->owner->id, 'email_address' => 'olivia@acme.test',
-        ]));
+        $account = $mailbox ?? ConnectedAccount::query()->firstWhere('email_address', 'olivia@acme.test') ?? ($this->mailbox)($this->owner, 'olivia@acme.test');
         $outbound = $from === 'olivia@acme.test';
 
         return resolve(StoreEmailAction::class)->execute($account, new FetchedEmailData(
             providerMessageId: (string) Str::ulid(), rfcMessageId: '<'.Str::ulid().'@mail.test>', threadId: 'thread-1', inReplyTo: null, subject: 'Hello',
-            snippet: 'Hello', sentAt: now(), direction: $outbound ? EmailDirection::OUTBOUND : EmailDirection::INBOUND,
+            snippet: 'Hello', sentAt: $sentAt ?? now(), direction: $outbound ? EmailDirection::OUTBOUND : EmailDirection::INBOUND,
             folder: $outbound ? EmailFolder::Sent : EmailFolder::Inbox, hasAttachments: false, isRead: false, bodyText: 'Hello', bodyHtml: null,
             participants: [['email_address' => $from, 'name' => $outbound ? null : 'Ada Wong', 'role' => 'from'], ['email_address' => $to, 'name' => null, 'role' => 'to']],
             attachments: [],
         ));
+    };
+    $this->newPeople = function (string $mode): Sequence {
+        $account = ($this->mailbox)($this->owner, 'olivia@acme.test', ['sync_cursor' => 'cursor', 'last_synced_at' => now(), 'inbound_covered_at' => now()]);
+        $sequence = ($this->publish)(['entity' => 'people', 'event' => 'created', 'mailbox' => true],
+            [['kind' => 'email', 'title' => 'Say hello', 'mode' => 'automatic', 'subject' => 'Hello', 'body' => '<p>Hello</p>']], 'New people');
+        $editor = ($this->editor)($sequence);
+        $editor->call('activate', $editor->viewData('authority')['digest'])->assertHasNoErrors();
+        ($this->editor)($sequence)->call('consent', $account->id)->assertHasNoErrors();
+
+        return ($this->turnOn)(($this->turnOn)($sequence), $mode);
+    };
+    $this->entries = fn (): array => [Enrollment::query()->count(), DB::table('sequence_proposals')->where('state', 'open')->count()];
+    $this->meet = function (ConnectedAccount $account, string $attendee, CarbonImmutable $startsAt): void {
+        $this->workspace->update(['contact_creation_mode' => ContactCreationMode::All]);
+        dispatch_sync(new StoreMeetingJob($account, new CalendarEventData(
+            providerEventId: (string) Str::ulid(), providerRecurringEventId: null, iCalUid: null, title: 'Kickoff', description: null, startsAt: $startsAt, endsAt: $startsAt->addHour(),
+            isAllDay: false, location: null, htmlLink: null, status: 'confirmed', visibility: 'default', organizerEmail: null, organizerName: null,
+            attendees: [['email' => $attendee, 'name' => 'Ada Wong', 'response_status' => 'accepted', 'is_organizer' => false]],
+        )));
     };
     $this->member = function (string $role, string $name): User {
         $member = User::factory()->create(['name' => $name, 'current_workspace_id' => $this->workspace->id, 'timezone' => 'UTC']);
@@ -277,6 +306,118 @@ it('counts a change from :dataset', function (CreationSource $source, array $swi
     'a sequence never' => [CreationSource::SEQUENCE, ['imports' => true, 'mailbox' => true], 0],
 ]);
 
+it('counts nobody from the history of a mailbox a teammate connects, only from mail that arrives after: :dataset', function (string $mode, array $counted): void {
+    ($this->newPeople)($mode);
+    $this->travelTo('2027-06-01 09:00:00');
+    $mailbox = ($this->mailbox)(($this->member)('member', 'Tom Teammate'), 'tom@acme.test');
+
+    ($this->mail)('older@contoso.test', 'tom@acme.test', now()->subYears(2), $mailbox);
+    ($this->mail)('between@fabrikam.test', 'tom@acme.test', now()->subMonths(3), $mailbox);
+
+    expect(People::query()->where('creation_source', CreationSource::MAILBOX)->count())->toBe(2)
+        ->and(($this->entries)())->toBe([0, 0])
+        ->and(DB::table('sequence_signals')->count())->toBe(0);
+
+    $this->travel(1)->hours();
+    ($this->mail)('fresh@tailspin.test', 'tom@acme.test', now()->subMinutes(5), $mailbox);
+
+    expect(($this->entries)())->toBe($counted)
+        ->and(($this->proposal)()->target_id)->toBe(People::query()->latest('id')->value('id'))
+        ->and(DB::table('sequence_signals')->value('occurred_at'))->toBe('2027-06-01 09:55:00');
+})->with(['starts by itself' => ['automatic', [1, 0]], 'proposes' => ['review', [0, 1]]]);
+
+it('does not count a person found in mail sent before the trigger went live', function (): void {
+    $mailbox = ($this->mailbox)(($this->member)('member', 'Tom Teammate'), 'tom@acme.test');
+    $this->travel(2)->hours();
+    ($this->newPeople)('automatic');
+
+    ($this->mail)('late@contoso.test', 'tom@acme.test', now()->subHour(), $mailbox);
+
+    expect(($this->entries)())->toBe([0, 0])->and(($this->outcomes)())->toBe(['dropped:early']);
+});
+
+it('treats mail and meetings from the time a mailbox was disconnected as history once it is connected again', function (): void {
+    ($this->newPeople)('automatic');
+    $member = ($this->member)('member', 'Tom Teammate');
+    $mailbox = ($this->mailbox)($member, 'tom@acme.test', ['sync_cursor' => 'cursor', 'calendar_sync_cursor' => 'cursor', 'last_calendar_synced_at' => now()]);
+    $mailbox->delete();
+    $this->travelTo('2027-06-01 09:00:00');
+    $queue = Queue::getFacadeRoot();
+    Queue::fake();
+    $mailbox = resolve(ConnectAccountAction::class)->execute(new ConnectAccountData(
+        userId: $member->id, workspaceId: $this->workspace->id, provider: $mailbox->provider->value, providerAccountId: $mailbox->provider_account_id, emailAddress: 'tom@acme.test',
+        displayName: null, accessToken: 'access', refreshToken: 'refresh', tokenExpiresAt: null, hasSend: true, hasCalendar: false,
+    ))->refresh();
+    DB::table('job_batches')->where('id', $mailbox->history_import_batch_id)->update(['created_at' => now()->getTimestamp()]);
+    Queue::swap($queue);
+
+    ($this->mail)('gap@contoso.test', 'tom@acme.test', now()->subMonth(), $mailbox);
+    ($this->meet)($mailbox, 'meeting@fabrikam.test', now()->addWeek());
+    expect(People::query()->where('creation_source', CreationSource::MAILBOX)->count())->toBe(2)
+        ->and(DB::table('sequence_signals')->count())->toBe(0);
+
+    $this->travel(1)->hours();
+    ($this->mail)('fresh@tailspin.test', 'tom@acme.test', now(), $mailbox);
+    expect(($this->entries)())->toBe([1, 0])->and(($this->outcomes)())->toBe(['started']);
+});
+
+it('counts nobody when stored mail is linked again', function (): void {
+    ($this->newPeople)('review');
+    $mailbox = ($this->mailbox)(($this->member)('member', 'Tom Teammate'), 'tom@acme.test');
+    ($this->mail)('ada@contoso.test', 'tom@acme.test', now(), $mailbox);
+    People::query()->where('creation_source', CreationSource::MAILBOX)->sole()->forceDelete();
+    DB::table('sequence_proposals')->delete();
+    DB::table('sequence_signals')->delete();
+
+    dispatch_sync(new RelinkMailboxHistoryJob($mailbox));
+
+    expect(People::query()->where('creation_source', CreationSource::MAILBOX)->count())->toBe(1)
+        ->and(DB::table('sequence_signals')->count())->toBe(0)
+        ->and(($this->entries)())->toBe([0, 0]);
+});
+
+it('counts nobody from a calendar event when :dataset', function (array $calendar, string $startsAt): void {
+    ($this->newPeople)('automatic');
+    $this->travelTo('2027-06-01 09:00:00');
+    $mailbox = ($this->mailbox)(($this->member)('member', 'Tom Teammate'), 'tom@acme.test', $calendar);
+    $this->travel(1)->hours();
+
+    ($this->meet)($mailbox, 'ada@contoso.test', now()->modify($startsAt));
+
+    expect(People::query()->where('creation_source', CreationSource::MAILBOX)->count())->toBe(1)
+        ->and(($this->entries)())->toBe([0, 0]);
+})->with([
+    'the calendar is still importing' => [['calendar_sync_cursor' => null], '+1 day'],
+    'the meeting took place before the mailbox was connected' => [['calendar_sync_cursor' => 'cursor', 'last_calendar_synced_at' => '2027-06-01 09:55:00'], '-1 month'],
+    'no calendar sync has finished since the mailbox was connected' => [['calendar_sync_cursor' => 'cursor', 'last_calendar_synced_at' => '2027-02-01 09:00:00'], '+1 day'],
+]);
+
+it('counts a person from a meeting added after the last calendar sync, dated no later than now', function (): void {
+    ($this->newPeople)('automatic');
+    $mailbox = ($this->mailbox)(($this->member)('member', 'Tom Teammate'), 'tom@acme.test', ['calendar_sync_cursor' => 'cursor']);
+    $this->travel(1)->hours();
+    $mailbox->update(['last_calendar_synced_at' => now()->subMinutes(5)]);
+
+    ($this->meet)($mailbox, 'ada@contoso.test', now()->addWeek());
+
+    expect(($this->entries)())->toBe([1, 0])
+        ->and(DB::table('sequence_signals')->value('occurred_at'))->toBe('2027-01-04 14:55:00');
+});
+
+it('dates a write by its own source and not by the mail it happens inside of', function (): void {
+    ($this->turnOn)(($this->publish)(($this->intoProposal)(['mailbox' => true])));
+    $enter = fn (string $stage) => $this->deal->refresh()->update(['custom_attributes' => ['stage' => ($this->stage)($stage)]]);
+
+    CurrentSource::during(CreationSource::MAILBOX, function () use ($enter): void {
+        $enter('Proposal/Price Quote');
+        $enter('Negotiation/Review');
+        CurrentSource::during(CreationSource::WEB, fn () => $enter('Proposal/Price Quote'));
+    }, happenedAt: now()->subYear(), history: true);
+
+    expect(DB::table('sequence_signals')->pluck('occurred_at', 'source')->all())->toBe(['web' => '2027-01-04 14:00:00'])
+        ->and(($this->counts)())->toBe([1, 0, 0]);
+});
+
 it('leaves no signal when the change rolls back', function (): void {
     ($this->turnOn)(($this->publish)(($this->intoProposal)()));
     ($this->turnOn)(($this->publish)(['entity' => 'opportunity', 'event' => 'created'], name: 'New opportunity'));
@@ -390,12 +531,12 @@ it('leaves a held import signal to its import until the import job has run out o
     $this->travel(2)->minutes();
     $this->artisan('sequences:run-due')->assertSuccessful();
 
-    expect($pushes())->toBe([$typed, $typed])->and(DB::table('sequence_signals')->where('id', $imported)->value('processed_at'))->toBeNull();
+    expect($pushes())->toBe([$typed])->and(DB::table('sequence_signals')->where('id', $imported)->value('processed_at'))->toBeNull();
 
     $this->travel(ExecuteImportJob::TIMEOUT_SECONDS)->seconds();
     $this->artisan('sequences:run-due')->assertSuccessful();
 
-    expect($pushes())->toBe([$typed, $typed, $typed, $imported]);
+    expect($pushes())->toBe([$typed, $imported]);
 });
 
 it('turns each unclear match into a proposal that says why and starts nothing', function (): void {
@@ -633,7 +774,7 @@ it('searches proposals by the record name', function (): void {
 
     livewire(Recipients::class, ['sequenceId' => $sequence->id])
         ->set('search', 'northwind')->assertOk()->assertSee('Northwind renewal')->assertSet('proposal', ($this->proposal)()->id)
-        ->set('search', 'Unknown')->assertOk()->assertDontSee('Northwind renewal')->assertSee('No matching records')->assertSet('proposal', null);
+        ->set('search', 'Unknown')->assertOk()->assertDontSee('Northwind renewal')->assertSee('No enrollments match this view')->assertSet('proposal', null);
 });
 
 it('keeps who turned it on and when after start by itself is taken back', function (): void {
@@ -823,6 +964,77 @@ it('lets a person who can enroll accept or dismiss, and answers the proposal whe
         ->and(Enrollment::query()->count())->toBe(2);
 });
 
+it('locks no proposal row while it accepts, and enrolls once when the accept runs twice', function (): void {
+    ($this->turnOn)(($this->publish)(($this->intoProposal)(), [['kind' => 'task', 'title' => 'Send the proposal']]));
+    ($this->move)($this->deal, 'Proposal/Price Quote');
+    $proposal = Proposal::query()->sole();
+    $accept = fn (): ?string => resolve(ResolveProposal::class)->execute($this->owner, $proposal, true);
+
+    DB::enableQueryLog();
+    $first = $accept();
+    DB::disableQueryLog();
+    $rowLocks = array_filter(array_column(DB::getQueryLog(), 'query'), static fn (string $sql): bool => str_contains($sql, '"sequence_proposals"') && str_contains($sql, 'for update'));
+
+    expect($rowLocks)->toBe([])
+        ->and($first)->not->toBeNull()
+        ->and($accept())->toBe($first)
+        ->and(Enrollment::query()->sole()->id)->toBe($first)
+        ->and($proposal->refresh()->only(['state', 'enrollment_id', 'resolved_by']))->toBe(['state' => 'accepted', 'enrollment_id' => $first, 'resolved_by' => $this->owner->id]);
+});
+
+it('answers a second click with the run the first one started while the second was still checking', function (): void {
+    ($this->turnOn)(($this->publish)(($this->intoProposal)(), [['kind' => 'task', 'title' => 'Send the proposal']]));
+    ($this->move)($this->deal, 'Proposal/Price Quote');
+    $proposal = Proposal::query()->sole();
+    $first = null;
+    DB::listen(function (QueryExecuted $query) use (&$first, $proposal): void {
+        if ($first === null && str_starts_with($query->sql, 'select * from "sequence_versions"')) {
+            $first = '';
+            $first = resolve(ResolveProposal::class)->execute($this->owner, $proposal, true);
+            $this->travel(1)->seconds();
+        }
+    });
+
+    $second = resolve(ResolveProposal::class)->execute($this->owner, $proposal, true);
+
+    expect($second)->toBe($first)->not->toBeEmpty()->and(Enrollment::query()->sole()->id)->toBe($first);
+});
+
+it('refuses to accept a proposal that :dataset and enrolls nobody', function (bool $during): void {
+    ($this->turnOn)(($this->publish)(($this->intoProposal)(), [['kind' => 'task', 'title' => 'Send the proposal']]));
+    ($this->move)($this->deal, 'Proposal/Price Quote');
+    $proposal = Proposal::query()->sole();
+    $dismiss = fn () => resolve(ResolveProposal::class)->execute($this->owner, $proposal, false);
+    if ($during) {
+        DB::listen(function (QueryExecuted $query) use (&$during, $dismiss): void {
+            if ($during && str_contains($query->sql, 'pg_advisory_xact_lock')) {
+                $during = false;
+                $dismiss();
+            }
+        });
+    } else {
+        $dismiss();
+    }
+
+    expect(fn () => resolve(ResolveProposal::class)->execute($this->owner, $proposal, true))->toThrow(ValidationException::class, __('sequences::progress.changed'))
+        ->and(Enrollment::query()->count())->toBe(0);
+})->with(['was dismissed' => false, 'is dismissed while it is being accepted' => true]);
+
+it('queues a waiting signal once however often the due command runs, and again ten minutes later when no worker took it', function (): void {
+    ($this->turnOn)(($this->publish)(($this->intoProposal)()));
+    Queue::fake();
+    ($this->move)($this->deal, 'Proposal/Price Quote');
+    Queue::assertPushed(ProcessSignalJob::class, 1);
+
+    foreach ([1, 1, 9] as $minutes) {
+        Queue::assertPushed(ProcessSignalJob::class, 1);
+        $this->travel($minutes)->minutes();
+        $this->artisan('sequences:run-due')->assertSuccessful();
+    }
+
+    Queue::assertPushed(ProcessSignalJob::class, 2);
+});
+
 it('answers the proposal of its own workspace whatever workspace happens to be bound', function (): void {
     $version = ($this->turnOn)(($this->publish)(($this->intoProposal)(), [['kind' => 'task', 'title' => 'Send the proposal']]))->publishedVersion;
     ($this->move)($this->deal, 'Proposal/Price Quote');
@@ -929,9 +1141,9 @@ it('edits the rule in settings and tells the four states apart in words', functi
     $version = $sequence->refresh()->published_version_id;
 
     expect($sequence->publishedVersion->definition->trigger->toArray())->toMatchArray(['entity' => 'opportunity', 'event' => 'changed', 'field' => 'stage', 'imports' => true, 'mailbox' => false]);
-    $editor->call('switchTrigger', $version, 'review')->assertSee(['On, proposes for review', 'Turned on by Olivia Owner on 4 Jan 2027, 14:00'])->assertSeeHtml('data-entry="review"')
-        ->call('switchTrigger', $version, 'automatic')->assertSee(['On, starts by itself', 'Set by Olivia Owner on 4 Jan 2027, 14:00'])->assertSeeHtml('data-entry="automatic"')
-        ->call('switchTrigger', $version, 'off')->assertSee(['Set up, off', 'Turned off by Olivia Owner on 4 Jan 2027, 14:00'])
+    $editor->call('switchTrigger', $version, 'review')->assertSee(['On, proposes for review', 'Turned on by Olivia Owner on Jan 4, 2027 14:00'])->assertSeeHtml('data-entry="review"')
+        ->call('switchTrigger', $version, 'automatic')->assertSee(['On, starts by itself', 'Set by Olivia Owner on Jan 4, 2027 14:00'])->assertSeeHtml('data-entry="automatic"')
+        ->call('switchTrigger', $version, 'off')->assertSee(['Set up, off', 'Turned off by Olivia Owner on Jan 4, 2027 14:00'])
         ->call('switchTrigger', $version, 'review')->assertSeeHtml('data-entry="review"')
         ->call('removeTrigger')->assertSet('settings.trigger', null)->assertSee('differs from the published one');
 });

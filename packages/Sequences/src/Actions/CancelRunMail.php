@@ -28,7 +28,7 @@ final readonly class CancelRunMail
             if ($email instanceof Email && $email->status !== EmailStatus::QUEUED) {
                 return false;
             }
-            $message->update(['state' => SequenceMessage::CANCELLED, 'approved_by' => null, 'approved_at' => null, 'resend' => false]);
+            $message->update(['state' => SequenceMessage::CANCELLED, 'approved_by' => null, 'approved_at' => null, 'resend' => $message->resend && $message->handed_at === null]);
             $email?->update(['status' => EmailStatus::CANCELLED]);
             $this->undraft->execute($message);
         }

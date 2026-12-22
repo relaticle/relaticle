@@ -25,11 +25,11 @@ final readonly class AdvanceRun
             return;
         }
 
-        if ($run->state === 'open') {
-            $outcome = 'held';
-        } elseif ($outcome === 'failed' && $run->attempts < 2) {
+        if ($outcome === 'failed' && $run->attempts < 2) {
             $outcome = 'retrying';
             $wakeAt = $occurredAt->addMinutes($run->attempts === 0 ? 1 : 5);
+        } elseif ($run->state === 'open') {
+            $outcome = 'held';
         }
 
         $event = $run->events()->create([
@@ -40,11 +40,12 @@ final readonly class AdvanceRun
             'opened' => ['open', "resolve:$stepId"],
             'held' => ['paused', null],
             'failed', 'blocked' => ['failed', "retry:$event->id"],
-            'retrying', 'retried' => ['waiting', null],
+            'retrying' => [$run->state, $run->expected_event],
+            'retried' => ['waiting', null],
         };
         $run->update([
             'state' => $state, 'expected_event' => $expected, 'wake_at' => $wakeAt,
-            'attempts' => $outcome === 'retried' ? 0 : $run->attempts + 1,
+            'attempts' => in_array($outcome, ['retried', 'opened'], true) ? 0 : $run->attempts + 1,
         ]);
     }
 }

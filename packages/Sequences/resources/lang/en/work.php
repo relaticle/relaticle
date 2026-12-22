@@ -27,6 +27,7 @@ return [
     'outcome_needed' => 'Task complete. Record the outcome to continue the sequence.',
     'repair' => 'Restore the task, reopen it and check the linked record before resuming.',
     'denied' => 'Your role in this workspace does not allow this.',
+    'unknown_key' => ':name is not accepted here. Accepted: :accepted.',
     'suppressed_notice' => 'This address opted out of sequence email or hard-bounced. Sequences send it nothing on their own. You decide whether to follow up.',
     'no_address' => 'This run has no email address, so there is no address to opt out.',
     'menu' => 'More actions',

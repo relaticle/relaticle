@@ -4,10 +4,15 @@ declare(strict_types=1);
 
 namespace Relaticle\Sequences\Data;
 
+use App\Data\ListQuery;
 use App\Enums\CrmEntity;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Closure;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -43,6 +48,9 @@ final readonly class SequenceOperation
     /** @var list<string> */
     public const array COMMANDS = ['sent', 'no_answer', 'reached', 'completed', 'skipped', 'paused', 'resumed', 'stopped', 'reassigned', 'opted_out'];
 
+    /** @var list<string> */
+    private const array ENROLL_ONLY = ['version_id', 'preview_at', 'approval'];
+
     public const int MAX_RECORDS = 25;
 
     public const int PREVIEW_LEAD_SECONDS = 60;
@@ -73,7 +81,7 @@ final readonly class SequenceOperation
     /** @return array<string, mixed> */
     public function input(mixed $data): array
     {
-        $page = ['page' => 'integer|between:1,1000000', 'per_page' => 'integer|between:1,'.self::MAX_RECORDS];
+        $page = ['page' => 'integer|between:1,'.ListQuery::MAX_PAGE, 'per_page' => 'integer|between:1,'.self::MAX_RECORDS];
         // The report query checks its own filters, so each fails under its own name.
         $filters = array_fill_keys(SequenceReportQuery::FILTERS, 'sometimes');
         $rules = match ($this->operation) {
@@ -92,12 +100,15 @@ final readonly class SequenceOperation
     {
         $revision = ['revision' => 'required|integer|min:0'];
         $request = $proposal ? [] : ['request_id' => 'required|string|max:255'];
+        $dated = implode(',', [...array_filter(self::COMMANDS, static fn (string $command): bool => new StepOutcome($command)->attempted()), 'resumed']);
+        // A preview returns these for the enroll call, and the same record may come back to be previewed again.
+        $row = $this->operation === self::PREVIEW && is_array($row) ? Arr::except($row, self::ENROLL_ONLY) : $row;
         $rules = match ($this->operation) {
             self::SAVE => [...$revision, 'name' => 'required|string|max:'.Sequence::NAME_MAX_LENGTH, 'sequence_id' => 'ulid',
                 'steps' => 'array|list', 'days' => 'array|list', 'starts_at' => 'string', 'ends_at' => 'string', 'timezone' => 'string',
                 'exit_on_meeting' => 'boolean:strict', 'exit_stages' => 'array|list', 'trigger' => 'nullable|array'],
             self::PUBLISH => [...$revision, 'sequence_id' => $proposal ? 'required|string' : 'required|ulid',
-                'publish' => 'boolean:strict', 'accept_starts' => 'required_if:row.publish,false|boolean:strict'],
+                'publish' => 'boolean:strict', 'accept_starts' => 'required_if:publish,false|boolean:strict'],
             self::PREVIEW, self::ENROLL => ['sequence_id' => 'required|ulid',
                 'source_type' => ['required', Rule::enum(CrmEntity::class)],
                 'source_id' => 'required|ulid', 'target' => 'string', 'recipient_id' => 'ulid', 'address' => 'string|max:255',
@@ -106,9 +117,9 @@ final readonly class SequenceOperation
                     'preview_at' => 'required|integer|between:1,'.(now()->getTimestamp() + self::PREVIEW_LEAD_SECONDS),
                     ...($proposal ? [] : ['approval' => 'required|string|size:64'])] : [])],
             self::COMMAND => [...$revision, ...$request, 'enrollment_id' => 'required|ulid', 'step_id' => 'required|ulid',
-                'command' => ['required', 'string', Rule::in(self::COMMANDS)], 'assignee_id' => 'required_if:row.command,reassigned|ulid',
-                'reason' => 'required_if:row.command,paused,stopped|string|max:255',
-                'at' => ['required_if:row.command,sent,reached,no_answer,completed,resumed', 'date', 'regex:/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(Z|[+-]\d\d:\d\d)$/D']],
+                'command' => ['required', 'string', Rule::in(self::COMMANDS)], 'assignee_id' => 'required_if:command,reassigned|ulid',
+                'reason' => 'required_if:command,paused,stopped|string|max:255',
+                'at' => ['required_if:command,'.$dated, 'date', 'regex:/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(Z|[+-]\d\d:\d\d)$/D']],
             default => throw new InvalidArgumentException("[{$this->operation}] takes no records."),
         };
 
@@ -127,21 +138,27 @@ final readonly class SequenceOperation
         foreach ($records as $record) {
             try {
                 $results[] = $apply($this->record($record));
-            } catch (ValidationException $exception) {
-                $results[] = ['error' => implode(' ', $exception->validator->errors()->all()), 'errors' => $exception->errors()];
-            } catch (ModelNotFoundException) {
-                $results[] = ['error' => __('sequences::enroll.unavailable')];
-            } catch (HttpException $exception) {
-                $results[] = ['error' => match ($exception->getStatusCode()) {
-                    403 => __('sequences::work.denied'),
-                    404 => __('sequences::enroll.unavailable'),
-                    409 => __('sequences::work.stale'),
-                    default => throw $exception,
-                }];
+            } catch (ValidationException|ModelNotFoundException|HttpException $exception) {
+                $results[] = ['error' => self::errorText($exception), ...($exception instanceof ValidationException ? ['errors' => $exception->errors()] : [])];
             }
         }
 
         return $results;
+    }
+
+    /** @param  ValidationException|ModelNotFoundException<Model>|HttpException  $exception */
+    public static function errorText(ValidationException|ModelNotFoundException|HttpException $exception): string
+    {
+        if ($exception instanceof ValidationException) {
+            return implode(' ', Arr::flatten($exception->errors()));
+        }
+
+        return match ($exception instanceof HttpException ? $exception->getStatusCode() : 404) {
+            403 => (string) __('sequences::work.denied'),
+            404 => (string) __('sequences::enroll.unavailable'),
+            409 => (string) __('sequences::work.stale'),
+            default => throw $exception,
+        };
     }
 
     /**
@@ -150,17 +167,31 @@ final readonly class SequenceOperation
      */
     private function checked(mixed $row, array $rules): array
     {
-        $checks = ['row' => ['present', 'array:'.implode(',', array_keys($rules))]];
-        $names = ['row' => 'record'];
-        foreach ($rules as $field => $rule) {
-            $checks['row.'.$field] = $rule;
-            $names['row.'.$field] = $field;
+        if (! is_array($row)) {
+            throw ValidationException::withMessages(['record' => __('validation.array', ['attribute' => 'record'])]);
         }
+        $fields = array_keys($rules);
+        self::refuseUnknown($row, $fields);
 
-        /** @var array{row: array<string, mixed>} $validated */
-        $validated = Validator::make(['row' => $row], $checks, attributes: $names)->validate();
+        return Validator::make($row, $rules, attributes: array_combine($fields, $fields))->validate();
+    }
 
-        return $validated['row'];
+    /**
+     * @param  array<array-key, mixed>  $row
+     * @param  list<string>  $accepted
+     */
+    public static function refuseUnknown(array $row, array $accepted, string $path = ''): void
+    {
+        $unknown = array_diff(array_map(strval(...), array_keys($row)), $accepted);
+        throw_if($unknown !== [], ValidationException::withMessages(Arr::mapWithKeys($unknown, static fn (string $key): array => [
+            $path.mb_scrub($key) => __('sequences::work.unknown_key', ['name' => $path.mb_scrub($key), 'accepted' => implode(', ', $accepted)]),
+        ])));
+    }
+
+    /** @param  array<string, mixed>  $row */
+    public static function at(array $row): ?CarbonImmutable
+    {
+        return is_string($row['at'] ?? null) ? CarbonImmutable::instance(Date::parse($row['at']))->utc() : null;
     }
 
     /** @param  array<string, mixed>  $row */

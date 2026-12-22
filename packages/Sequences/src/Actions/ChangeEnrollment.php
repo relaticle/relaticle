@@ -20,13 +20,13 @@ use Relaticle\Sequences\Queries\EnrollmentPreviewQuery;
 
 final readonly class ChangeEnrollment
 {
-    public function __construct(private EnrollmentPreviewQuery $previews, private Entitlements $entitlements) {}
+    public function __construct(private EnrollmentPreviewQuery $previews, private Entitlements $entitlements, private LockAddress $address) {}
 
     /** @param Closure(Enrollment, User): void $change */
     public function execute(User $user, Enrollment $enrollment, ?string $stepId, string $requestId, string $event, Closure $change,
         ?int $revision = null, ?string $detail = null, ?CarbonImmutable $attemptedAt = null): void
     {
-        DB::transaction(function () use ($user, $enrollment, $stepId, $requestId, $event, $change, $revision, $detail, $attemptedAt): void {
+        $this->address->execute($enrollment->workspace_id, $enrollment->address, fn () => DB::transaction(function () use ($user, $enrollment, $stepId, $requestId, $event, $change, $revision, $detail, $attemptedAt): void {
             $workspace = $user->currentWorkspace;
             $actor = User::query()->memberOf($workspace)->find($user->id);
             $actor?->setRelation('currentWorkspace', $workspace);
@@ -63,7 +63,7 @@ final readonly class ChangeEnrollment
                 'actor_id' => $actor->id, 'source' => CurrentSource::get()->value, 'reason' => $event,
                 'detail' => $detail, 'occurred_at' => $attemptedAt?->utc() ?? now(),
             ]);
-        });
+        }));
     }
 
     private function checkAccess(User $actor, Enrollment $row, string $event): void

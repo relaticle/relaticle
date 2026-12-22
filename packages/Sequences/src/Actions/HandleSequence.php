@@ -6,9 +6,8 @@ namespace Relaticle\Sequences\Actions;
 
 use App\Models\Scopes\WorkspaceScope;
 use App\Models\User;
-use Carbon\CarbonImmutable;
-use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use Relaticle\EmailIntegration\Data\AgentConnection;
 use Relaticle\Sequences\Data\SequenceOperation;
@@ -16,12 +15,14 @@ use Relaticle\Sequences\Data\StepOutcome;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\Sequence;
 use Relaticle\Sequences\Models\SequenceVersion;
+use Relaticle\Sequences\Queries\RunRefusalQuery;
 use Relaticle\Sequences\Queries\SequencesQuery;
 
 final readonly class HandleSequence
 {
     public function __construct(
         private SequencesQuery $query,
+        private RunRefusalQuery $refusals,
         private SaveSequence $save,
         private PublishSequence $publish,
         private SetSequenceEnabled $enable,
@@ -123,19 +124,36 @@ final readonly class HandleSequence
         $step = (string) $row['step_id'];
         $id = (string) $row['request_id'];
         $revision = $this->revision($row);
-        $at = is_string($row['at'] ?? null) ? CarbonImmutable::instance(Date::parse($row['at']))->utc() : null;
+        $at = SequenceOperation::at($row);
         $command = (string) $row['command'];
 
-        match ($command) {
-            'stopped' => $this->stop->execute($user, $run, (string) $row['reason'], $id),
-            'paused' => $this->pause->execute($user, $run, $step, (string) $row['reason'], $id, $revision),
-            'resumed' => $this->resume->execute($user, $run, $step, $at ?? now(), $id, $revision, $connection),
-            'reassigned' => $this->reassign->execute($user, $run, $step, (string) $row['assignee_id'], $id, $revision),
-            'opted_out' => $this->optOut->execute($user, $run, $step, $id, $revision),
-            default => $this->resolve->execute($user, $run, $step, new StepOutcome($command, $at, $revision), $id),
-        };
+        try {
+            match ($command) {
+                'stopped' => $this->stop->execute($user, $run, (string) $row['reason'], $id),
+                'paused' => $this->pause->execute($user, $run, $step, (string) $row['reason'], $id, $revision),
+                'resumed' => $this->resume->execute($user, $run, $step, $at ?? now(), $id, $revision, $connection),
+                'reassigned' => $this->reassign->execute($user, $run, $step, (string) $row['assignee_id'], $id, $revision),
+                'opted_out' => $this->optOut->execute($user, $run, $step, $id, $revision),
+                default => $this->resolve->execute($user, $run, $step, new StepOutcome($command, $at, $revision), $id),
+            };
+        } catch (ValidationException $exception) {
+            throw $this->explained($user, $row, $exception);
+        }
 
         return $this->query->run($user, Enrollment::query()->visibleTo($user)->findOrFail($run->id));
+    }
+
+    /** @param  array<string, mixed>  $row */
+    private function explained(User $user, array $row, ValidationException $exception): ValidationException
+    {
+        $key = (string) array_key_first($exception->errors());
+        $reason = match ($key) {
+            'request' => 'This request_id was already used for a different update of this run. Send a new one.',
+            'stale', 'outcome', 'date' => $this->refusals->find($user, $this->query->run($user, Enrollment::query()->visibleTo($user)->findOrFail((string) $row['enrollment_id'])), $row),
+            default => null,
+        };
+
+        return $reason === null ? $exception : ValidationException::withMessages([$key => $reason]);
     }
 
     /** @param  array<string, mixed>  $row */

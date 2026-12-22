@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\CreationSource;
 use App\Enums\WorkspaceRole;
+use App\Mcp\Schema\SequenceSchema;
 use App\Models\Company;
 use App\Models\Opportunity;
 use App\Models\People;
@@ -13,12 +14,16 @@ use App\Support\CurrentSource;
 use App\Support\CurrentWorkspace;
 use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\JsonSchema\JsonSchemaTypeFactory;
 use Illuminate\Routing\Route as RegisteredRoute;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Route;
+use Knuckles\Scribe\Attributes\BodyParam;
+use Knuckles\Scribe\Attributes\Endpoint;
+use Knuckles\Scribe\Attributes\Response;
 use Laravel\Ai\Tools\Request;
 use Livewire\Features\SupportTesting\Testable;
 use Relaticle\Chat\Actions\ApplySequenceChange;
@@ -58,12 +63,13 @@ use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\Sequence;
 use Relaticle\Sequences\Models\SequenceMessage;
 use Relaticle\Sequences\Models\SequenceVersion;
+use Relaticle\Sequences\Queries\RunRefusalQuery;
 use Relaticle\Sequences\Queries\SequenceReportQuery;
 use Relaticle\Sequences\Queries\SequencesQuery;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\Helpers\ProposalCardFixture;
 
-mutates(SequenceOperation::class, SequenceController::class, EnrollmentController::class, HandleSequence::class, SequencesQuery::class, SequenceLinks::class, ApplySequenceChange::class, SequenceDisplay::class);
+mutates(SequenceOperation::class, SequenceController::class, EnrollmentController::class, HandleSequence::class, SequencesQuery::class, SequenceLinks::class, ApplySequenceChange::class, SequenceDisplay::class, RunRefusalQuery::class);
 
 beforeEach(function (): void {
     Bus::fake([ProcessChatMessage::class]);
@@ -457,6 +463,26 @@ it('proposes no run update the assistant can tell will fail', function (): void 
     expect($update(['command' => 'reassigned', 'assignee_id' => User::factory()->create()->id]))->toHaveKey('error')
         ->and($update(['command' => 'resumed', 'at' => '2027-01-05T10:00:00Z']))->toHaveKey('error');
 
+    $this->artisan('sequences:run-due')->assertSuccessful();
+    $run = ($this->read)('ListSequenceRuns', ['lookup' => true, 'enrollment_id' => $run['id']])['data'][0];
+    $update = fn (array $change): array => ($this->propose)('UpdateSequenceRun', [
+        'enrollment_id' => $run['id'], 'step_id' => $run['step_id'], 'revision' => $run['revision'], ...$change,
+    ]);
+    expect($run['state'])->toBe('open')
+        ->and($update(['command' => 'sent', 'at' => '2027-01-05T10:00:00Z']))->toHaveKey('error')
+        ->and($update(['command' => 'skipped', 'at' => '2027-01-04T09:00:00Z']))->toHaveKey('error');
+
+    resolve(HandleSequence::class)->execute($this->user, SequenceOperation::COMMAND, ['records' => [[
+        'enrollment_id' => $run['id'], 'step_id' => $run['step_id'], 'revision' => $run['revision'], 'command' => 'paused', 'reason' => 'Customer is away', 'request_id' => 'pause-1',
+    ]]]);
+    $run = ($this->read)('ListSequenceRuns', ['lookup' => true, 'enrollment_id' => $run['id']])['data'][0];
+    $update = fn (array $change): array => ($this->propose)('UpdateSequenceRun', [
+        'enrollment_id' => $run['id'], 'step_id' => $run['step_id'], 'revision' => $run['revision'], ...$change,
+    ]);
+    expect($run['state'])->toBe('paused')
+        ->and($update(['command' => 'resumed', 'at' => '2027-01-01T10:00:00Z']))->toHaveKey('error')
+        ->and($update(['command' => 'resumed', 'at' => '2027-01-10T10:00:00Z']))->toHaveKey('error');
+
     $viewer = User::factory()->create(['current_workspace_id' => $this->workspace->getKey(), 'timezone' => 'UTC']);
     $this->workspace->users()->attach($viewer, ['role' => WorkspaceRole::Viewer->value]);
     $this->actingAs($viewer);
@@ -465,6 +491,190 @@ it('proposes no run update the assistant can tell will fail', function (): void 
     expect($update(['command' => 'paused', 'reason' => 'Customer is away']))->toHaveKey('error')
         ->and(($this->propose)('EnrollRecords', $record))->toHaveKey('error')
         ->and(PendingAction::count())->toBe(0);
+});
+
+it('says in the same words on every surface why a run update is refused', function (string $surface): void {
+    $this->actingAs($this->user);
+    Filament::setTenant($this->workspace);
+    $sequence = ($this->publish)($this->user, $this->draft);
+    $run = ($this->enroll)($this->user, $sequence['id'], Opportunity::factory()->for($this->workspace)->create());
+    $call = sequenceSurface($this, $this->user, $surface);
+    $error = function (array $change) use ($call): string {
+        $run = $call('ListSequenceRuns', []);
+
+        return $call('UpdateSequenceRun', ['records' => [[
+            'enrollment_id' => $run['id'], 'step_id' => $run['step_id'], 'revision' => $run['revision'], 'request_id' => (string) Str::ulid(), ...$change,
+        ]]], refused: true)['error'];
+    };
+
+    expect($error(['command' => 'sent', 'at' => '2027-01-04T09:00:00Z']))->toContain('The current step is not open for an outcome yet.')
+        ->and($error(['command' => 'resumed', 'at' => '2027-01-05T10:00:00Z']))->toContain('A run can be resumed only while it is paused. This run is waiting.')
+        ->and($error(['command' => 'paused', 'reason' => 'Away', 'revision' => 99]))->toContain('Read the run again and copy step_id and revision from it.');
+
+    $this->artisan('sequences:run-due')->assertSuccessful();
+    expect($error(['command' => 'reached', 'at' => '2027-01-04T09:00:00Z']))->toContain('The current step accepts: sent, skipped.')
+        ->and($error(['command' => 'sent', 'at' => '2027-01-05T10:00:00Z']))->toContain(__('sequences::work.actual'))
+        ->and($error(['command' => 'skipped', 'at' => '2027-01-04T09:00:00Z']))->toContain('skipped takes no `at`');
+
+    $current = $call('ListSequenceRuns', []);
+    $call('UpdateSequenceRun', ['records' => [[
+        'enrollment_id' => $current['id'], 'step_id' => $current['step_id'], 'revision' => $current['revision'], 'command' => 'paused', 'reason' => 'Away', 'request_id' => 'pause-1',
+    ]]]);
+    expect($error(['command' => 'resumed', 'at' => '2027-01-01T10:00:00Z']))->toContain(__('sequences::work.future'))
+        ->and($error(['command' => 'resumed', 'at' => '2027-01-10T10:00:00Z']))->toContain(__('sequences::work.future'))
+        ->and($error(['command' => 'sent', 'at' => '2027-01-04T09:00:00Z']))->toContain('The current step is not open for an outcome yet.');
+})->with(['rest', 'mcp', 'chat']);
+
+it('answers a repeated run update with the run and a reused request id with its own reason', function (string $surface): void {
+    $this->actingAs($this->user);
+    $sequence = ($this->publish)($this->user, $this->draft);
+    $run = ($this->enroll)($this->user, $sequence['id'], Opportunity::factory()->for($this->workspace)->create());
+    $call = sequenceSurface($this, $this->user, $surface);
+    $pause = ['enrollment_id' => $run['id'], 'step_id' => $run['step_id'], 'revision' => $run['revision'], 'command' => 'paused', 'reason' => 'Away', 'request_id' => 'pause-1'];
+
+    expect($call('UpdateSequenceRun', ['records' => [$pause]])['state'])->toBe('paused')
+        ->and($call('UpdateSequenceRun', ['records' => [$pause]]))->toMatchArray(['state' => 'paused', 'id' => $run['id']])->not->toHaveKey('error')
+        ->and($call('UpdateSequenceRun', ['records' => [[...$pause, 'reason' => 'Changed plans']]])['error'])->toContain('request_id', 'new one');
+})->with(['rest', 'mcp']);
+
+it('names an unknown key and the accepted ones on every surface', function (string $surface): void {
+    $this->actingAs($this->user);
+    Filament::setTenant($this->workspace);
+    $call = sequenceSurface($this, $this->user, $surface);
+    $save = fn (array $change): array => $call('SaveSequence', ['records' => [[...$this->draft, ...$change]]], refused: true);
+
+    $record = $save(['timezne' => 'UTC']);
+    $step = $save(['steps' => [['kind' => 'task', 'titel' => 'Call back', 'title' => 'Call back']]]);
+    $missing = $save(['name' => null]);
+
+    expect($record['error'])->toContain('timezne is not accepted here. Accepted: ', 'timezone', 'exit_stages')->not->toContain('must be an array')
+        ->and($step['error'])->toContain('steps.0.titel is not accepted here. Accepted: ', 'title', 'assignee_id')->not->toContain('must be an array');
+    if ($surface !== 'chat') {
+        expect(array_keys($record['errors']))->toBe(['timezne'])
+            ->and(array_keys($step['errors']))->toBe(['steps.0.titel'])
+            ->and(array_keys($missing['errors']))->toBe(['name']);
+    }
+    expect(Sequence::withoutGlobalScopes()->count())->toBe(0);
+})->with(['rest', 'mcp', 'chat']);
+
+it('names an unknown parameter of a read without the wrapper it was checked in', function (): void {
+    $this->withToken($this->user->createToken('Sequences', ['read', 'create', 'update'])->plainTextToken);
+
+    $this->getJson('/api/v1/sequences?sort=name')->assertUnprocessable()->assertJsonValidationErrors(['sort' => 'sort is not accepted here. Accepted: page, per_page, search.']);
+    $this->getJson('/api/v1/sequences?%ff=1')->assertUnprocessable();
+    $this->postJson('/api/v1/sequences', [])->assertUnprocessable()->assertJsonValidationErrors(['records'])->assertJsonMissingValidationErrors('row.records');
+});
+
+it('previews a returned record again on every surface', function (string $surface): void {
+    $this->actingAs($this->user);
+    Filament::setTenant($this->workspace);
+    $sequence = ($this->publish)($this->user, $this->draft);
+    $call = sequenceSurface($this, $this->user, $surface);
+    $record = $call('PreviewEnrollment', ['records' => [[
+        'sequence_id' => $sequence['id'], 'source_type' => 'opportunity', 'source_id' => Opportunity::factory()->for($this->workspace)->create()->id,
+    ]]])['record'];
+    $this->travel(5)->minutes();
+
+    $again = $call('PreviewEnrollment', ['records' => [$record]]);
+
+    expect($record)->toHaveKeys(['version_id', 'preview_at'])
+        ->and($again['disposition'])->toBe('start')
+        ->and($again['record']['preview_at'])->toBe(now()->getTimestamp());
+})->with(['rest', 'mcp', 'chat']);
+
+it('previews the steps without repeating the published wording', function (): void {
+    $this->actingAs($this->user);
+    $sequence = ($this->publish)($this->user, [...$this->draft, 'steps' => [
+        ['kind' => 'email', 'title' => 'Send the offer', 'subject' => 'Your offer', 'body' => 'Hello, the offer is attached.'],
+        ['kind' => 'call', 'title' => 'Discuss the offer', 'gap' => 2],
+    ]]);
+    $preview = sequenceSurface($this, $this->user, 'rest')('PreviewEnrollment', ['records' => [[
+        'sequence_id' => $sequence['id'], 'source_type' => 'opportunity', 'source_id' => Opportunity::factory()->for($this->workspace)->create()->id,
+    ]]]);
+
+    expect(array_map(array_keys(...), $preview['steps']))->toBe([['id', 'kind', 'title', 'mode'], ['id', 'kind', 'title', 'mode']])
+        ->and($preview['messages'][$preview['steps'][0]['id']]['body'])->toContain('Hello, the offer is attached.');
+});
+
+it('replays a repeated save under one idempotency key, and only to a token that may save', function (): void {
+    $this->withToken($this->user->createToken('Sequences', ['read', 'create', 'update'])->plainTextToken);
+    $first = $this->postJson('/api/v1/sequences', ['records' => [$this->draft]], ['Idempotency-Key' => 'save-0001'])->assertOk()->assertHeaderMissing('Idempotency-Replayed');
+    $second = $this->postJson('/api/v1/sequences', ['records' => [$this->draft]], ['Idempotency-Key' => 'save-0001'])->assertOk()->assertHeader('Idempotency-Replayed', 'true');
+
+    expect($second->json('data.0.id'))->toBe($first->json('data.0.id'))
+        ->and(Sequence::withoutGlobalScopes()->count())->toBe(1);
+
+    auth()->forgetGuards();
+    $this->withToken($this->user->createToken('Read only', ['read'])->plainTextToken);
+    $this->postJson('/api/v1/sequences', ['records' => [$this->draft]], ['Idempotency-Key' => 'save-0001'])->assertForbidden();
+});
+
+it('answers a path id that names no sequence of the workspace with not found', function (string $path): void {
+    $stranger = User::factory()->withWorkspace()->create();
+    $this->actingAs($stranger);
+    $foreign = resolve(SaveSequence::class)->execute($stranger, null, ['name' => 'Private plan'], 0);
+    auth()->forgetGuards();
+    $this->withToken($this->user->createToken('Sequences', ['read', 'create', 'update'])->plainTextToken);
+    $missing = (string) Str::ulid();
+    $message = fn (string $id): string => str_replace($id, 'id', (string) $this->getJson("/api/v1/sequences/{$id}{$path}")->assertNotFound()->json('message'));
+
+    $this->getJson("/api/v1/sequences/nope{$path}")->assertNotFound();
+    expect($message($foreign->id))->toBe($message($missing));
+})->with(['', '/report']);
+
+it('says on mcp that a member without access is not allowed, not that the record is gone', function (string $tool, array $input): void {
+    $this->user->forceFill(['email_verified_at' => null])->save();
+    $this->withToken($this->user->createToken('Sequences', ['read', 'create', 'update'])->plainTextToken);
+
+    $result = $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => $tool, 'arguments' => $input]])->assertOk()->json('result');
+
+    expect($result)->toMatchArray(['isError' => true])
+        ->and($result['content'][0]['text'])->toBe(__('sequences::work.denied'));
+})->with([['list-sequences-tool', []], ['save-sequence-tool', ['records' => [['name' => 'Renewal follow-up', 'revision' => 0]]]]]);
+
+it('documents every record key, the abilities and the result keys of each endpoint', function (): void {
+    $attributes = static fn (string $controller, string $method, string $attribute): array => array_map(
+        static fn (ReflectionAttribute $found): object => $found->newInstance(), new ReflectionMethod($controller, $method)->getAttributes($attribute),
+    );
+    $endpoints = [
+        SequenceOperation::LIST => [SequenceController::class, 'index'], SequenceOperation::GET => [SequenceController::class, 'show'],
+        SequenceOperation::REPORT => [SequenceController::class, 'report'], SequenceOperation::SAVE => [SequenceController::class, 'store'],
+        SequenceOperation::PUBLISH => [SequenceController::class, 'publish'], SequenceOperation::PREVIEW => [EnrollmentController::class, 'preview'],
+        SequenceOperation::ENROLL => [EnrollmentController::class, 'store'], SequenceOperation::RUNS => [EnrollmentController::class, 'index'],
+        SequenceOperation::COMMAND => [EnrollmentController::class, 'update'],
+    ];
+    $this->actingAs($this->user);
+    $call = sequenceSurface($this, $this->user, 'rest');
+    $saved = $call('SaveSequence', ['records' => [$this->draft]]);
+    $published = $call('PublishSequence', ['records' => [['sequence_id' => $saved['id'], 'revision' => 1, 'accept_starts' => true]]]);
+    $preview = $call('PreviewEnrollment', ['records' => [[
+        'sequence_id' => $saved['id'], 'source_type' => 'opportunity', 'source_id' => Opportunity::factory()->for($this->workspace)->create()->id,
+    ]]]);
+    $enrolled = $call('EnrollRecords', ['records' => [[...$preview['record'], 'request_id' => 'enroll-1']]]);
+    $run = $call('ListSequenceRuns', []);
+    $results = [
+        SequenceOperation::LIST => $this->getJson('/api/v1/sequences')->assertOk()->json('data.0'),
+        SequenceOperation::GET => $call('GetSequence', ['sequence_id' => $saved['id']]),
+        SequenceOperation::REPORT => $call('SequenceReport', ['sequence_id' => $saved['id']]),
+        SequenceOperation::SAVE => $saved, SequenceOperation::PUBLISH => $published, SequenceOperation::PREVIEW => $preview,
+        SequenceOperation::ENROLL => $enrolled, SequenceOperation::RUNS => $run,
+        SequenceOperation::COMMAND => $call('UpdateSequenceRun', ['records' => [[
+            'enrollment_id' => $run['id'], 'step_id' => $run['step_id'], 'revision' => $run['revision'], 'command' => 'paused', 'reason' => 'Away', 'request_id' => 'pause-1',
+        ]]]),
+    ];
+
+    foreach ($endpoints as $operation => [$controller, $method]) {
+        $abilities = array_map(static fn (string $ability): string => "`{$ability}`", new SequenceOperation($operation)->abilities());
+        $example = $attributes($controller, $method, Response::class)[0]->content['data'];
+        expect($attributes($controller, $method, Endpoint::class)[0]->description)->toContain('Needs '.Arr::join($abilities, ', ', ' and ').'.')
+            ->and(array_keys($example[0] ?? $example))->toEqualCanonicalizing(array_keys($results[$operation]), $operation);
+
+        if (in_array($operation, [...SequenceOperation::WRITES, SequenceOperation::PREVIEW], true)) {
+            $documented = array_map(static fn (BodyParam $param): string => $param->name, $attributes($controller, $method, BodyParam::class));
+            $accepted = array_keys(SequenceSchema::schema($operation, new JsonSchemaTypeFactory)['records']->toArray()['items']['properties']);
+            expect($documented)->toEqualCanonicalizing(['records', ...array_map(static fn (string $key): string => "records[].{$key}", $accepted)], $operation);
+        }
+    }
 });
 
 it('refuses a run, a version and a record of another workspace', function (string $surface): void {
@@ -701,8 +911,8 @@ it('offers no tool and no route that activates, consents, approves a message, co
     $routes = collect(Route::getRoutes()->getRoutes())->filter(static fn (RegisteredRoute $route): bool => str_contains($route->uri(), 'v1/sequences'))
         ->map(static fn (RegisteredRoute $route): string => $route->methods()[0].' '.Str::after($route->uri(), 'v1/sequences'))->sort()->values()->all();
     $assistant = array_map(class_basename(...), array_filter(glob(base_path('packages/Chat/src/Tools/Sequences/*.php')) ?: []));
-    $display = new ReflectionClass(SequenceDisplay::class);
-    $message = fn (string $method, mixed ...$arguments): string => $display->getMethod($method)->invoke(resolve(SequenceDisplay::class), ...$arguments);
+    $refusals = new ReflectionClass(RunRefusalQuery::class);
+    $message = fn (string $method, mixed ...$arguments): string => $refusals->getMethod($method)->invoke(resolve(RunRefusalQuery::class), ...$arguments);
 
     expect(array_values(preg_grep('/sequence|enroll/', $tools)))->toEqualCanonicalizing([
         'list-sequences-tool', 'get-sequence-tool', 'save-sequence-tool', 'publish-sequence-tool', 'preview-enrollment-tool',
@@ -849,6 +1059,23 @@ describe('approve all', function (): void {
             ->and([$again['disposition'], $again['reasons']])->toBe(['review', [__("sequences::authority.$reason")]]);
         Bus::assertNotDispatched(SendEmailJob::class);
     })->with([['the activation is revoked', 'plan_revoked'], ['a new version is published', 'plan']]);
+
+    it('names on the enrollment card the steps that run without a person once it is approved', function (): void {
+        $fields = static fn (): array => array_column(PendingAction::query()->latest('id')->firstOrFail()->display_data['fields'], 'value', 'label');
+        $sequence = ($this->plan)(['name' => 'Automatic offer', 'steps' => [
+            ($this->email)('automatic'), ['kind' => 'task', 'title' => 'Check the answer', 'gap' => 2], ['title' => 'Prepare a reminder', 'gap' => 2] + ($this->email)('draft'),
+        ]]);
+        ($this->activate)($sequence);
+        ($this->start)($sequence, ($this->deal)('Northwind renewal'))->assertSee('Automatic email: Send the offer')->assertSee('4 Jan 2027 09:00');
+        $row = $fields();
+
+        expect($row[__('sequences::authority.card_enroll')])->toBe('Automatic email: Send the offer, Email draft: Prepare a reminder')
+            ->and($row)->toHaveKey('Automatic email')->not->toHaveKey(__('sequences::enroll.first'));
+
+        $manual = ($this->plan)(['name' => 'Manual offer', 'steps' => [['kind' => 'call', 'title' => 'Discuss the offer']]]);
+        ($this->start)($manual, ($this->deal)('Contoso pilot', 'Kim Roe'));
+        expect($fields())->toHaveKey('Call reminder')->not->toHaveKey(__('sequences::authority.card_enroll'));
+    });
 
     it('approves a prepared draft one message at a time, in the app only, never with the enrollment', function (): void {
         $sequence = ($this->plan)(['name' => 'Prepared offer', 'steps' => [($this->email)('draft')]]);

@@ -57,7 +57,7 @@ final readonly class ApproveMessage
             } catch (DeliveryWaiting $wait) {
                 $run->defer($wait->reason, $now->addMinutes(DeliveryWaiting::RECHECK_MINUTES));
 
-                return $approved ? $this->approved($row, $locked, $actor) : null;
+                return $approved ? $this->approved($row, $locked, $actor) : 'changed';
             } catch (ExecutionRefused $error) {
                 $locked->update(['approved_by' => null, 'approved_at' => null]);
                 $this->advance->execute($run, $locked->step_id, AutomationHold::eventKey($error->reason), 'blocked', $now, null);

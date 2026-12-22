@@ -79,8 +79,8 @@ final class SequencesServiceProvider extends ServiceProvider
         $departed = static function (Workspace $workspace, string $memberId): void {
             $remover = auth()->user();
             resolve(RevokeMemberApprovals::class)->execute($workspace, $memberId, $remover instanceof User ? $remover->id : null);
-            resolve(PauseDepartedRuns::class)->execute($workspace, $memberId);
             resolve(WithdrawAutomaticStart::class)->execute($workspace->id, $memberId);
+            resolve(PauseDepartedRuns::class)->execute($workspace, $memberId);
         };
         Event::listen(TeamMemberRemoved::class, static fn (TeamMemberRemoved $event) => $departed($event->team, $event->user->id));
         Membership::deleted(static function (Membership $membership) use ($departed): void {

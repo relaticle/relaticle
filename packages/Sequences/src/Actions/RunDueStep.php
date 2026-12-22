@@ -20,6 +20,7 @@ use Relaticle\Sequences\Exceptions\ReminderBlocked;
 use Relaticle\Sequences\Execution\Actions\AdvanceRun;
 use Relaticle\Sequences\Execution\Models\Run;
 use Relaticle\Sequences\Models\Enrollment;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
 
 final readonly class RunDueStep
@@ -86,20 +87,19 @@ final readonly class RunDueStep
 
                 $prepared = $this->prepare->execute($owner, $row, $steps[0]->id);
                 if ($prepared->held()) {
-                    $reason = $prepared->changes === [] ? 'values' : 'review';
-                    $this->advance->execute($run, $run->step_id, "blocked:$reason:".Str::ulid(), 'blocked', now(), null);
+                    $this->advance->execute($run, $run->step_id, $prepared->blockKey(), 'blocked', now(), null);
 
                     return;
                 }
 
                 $this->open->execute($owner, $row, $steps[0], $prepared);
-                $this->advance->execute($run, $run->step_id, "open:$run->step_id", 'opened', now(), $expiry);
+                $this->advance->execute($run, $run->step_id, "open:$run->step_id:".Str::ulid(), 'opened', now(), $expiry);
             });
         } catch (DeliveryWaiting $wait) {
             $run->defer($wait->reason, now()->addMinutes(DeliveryWaiting::RECHECK_MINUTES));
         } catch (ExecutionRefused $error) {
             $this->advance->execute($run, $run->step_id, AutomationHold::eventKey($error->reason), 'blocked', now(), null);
-        } catch (AuthorizationException|ValidationException|ReminderBlocked $error) {
+        } catch (AuthorizationException|ValidationException|HttpExceptionInterface|ReminderBlocked $error) {
             $reason = $error instanceof ReminderBlocked ? $error->reason : 'access';
             $this->advance->execute($run, $run->step_id, "blocked:$reason:".Str::ulid(), 'blocked', now(), null);
         } catch (Throwable $error) {

@@ -10,7 +10,9 @@ use App\Models\Task;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Context;
 use Relaticle\CustomAttributes\Enums\OptionCategory;
+use Relaticle\Sequences\Actions\ChangeEnrollment;
 use Relaticle\Sequences\Actions\LockAddress;
 use Relaticle\Sequences\Models\Concerns\ScopedToWorkspace;
 
@@ -23,16 +25,20 @@ final class SequenceTask extends Model
     {
         $links = self::query()->where('workspace_id', $task->workspace_id)->where('task_id', $task->getKey());
         $enrollment = Enrollment::query()->whereIn('run_id', (clone $links)->select('run_id'));
-        $found = (clone $enrollment)->first(['address']);
+        $found = (clone $enrollment)->first(['address', 'run_id']);
         if (! $found) {
             return null;
         }
-
-        return resolve(LockAddress::class)->execute($task->workspace_id, $found->address, static function () use ($enrollment, $links): self {
+        $lock = static function () use ($enrollment, $links): self {
             $enrollment->lockForUpdate()->firstOrFail()->run()->lockForUpdate()->firstOrFail();
 
             return $links->lockForUpdate()->firstOrFail();
-        });
+        };
+
+        // A change to this run already holds its rows, and the address key is never taken after them.
+        return Context::getHidden(ChangeEnrollment::class) === $found->run_id
+            ? $lock()
+            : resolve(LockAddress::class)->execute($task->workspace_id, $found->address, $lock);
     }
 
     public static function status(Task $task): ?OptionCategory

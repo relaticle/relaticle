@@ -98,6 +98,11 @@ final readonly class PreparedStep
         return $this->changes !== [] || $this->reasons !== [];
     }
 
+    public function blockKey(): string
+    {
+        return 'blocked:'.($this->changes === [] ? 'values' : 'review').':'.Str::ulid();
+    }
+
     /** @return list<string> */
     public function changedPaths(): array
     {

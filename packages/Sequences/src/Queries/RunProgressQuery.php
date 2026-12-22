@@ -147,7 +147,7 @@ final readonly class RunProgressQuery
 
         return __('sequences::report.next.'.$row->progressState(), [
             'step' => $step->title,
-            'time' => $row->run->steps->firstWhere('step_id', $step->id)?->planned_at->setTimezone($zone)->translatedFormat('D j M Y, H:i') ?? '',
+            'time' => $row->run->steps->firstWhere('step_id', $step->id)?->planned_at->setTimezone($zone)->translatedFormat('D '.__('formats.php.date_time')) ?? '',
             'owner' => $members[$row->owner_id] ?? $former,
             'assignee' => $members[$row->assignee($step)] ?? $former,
         ]);

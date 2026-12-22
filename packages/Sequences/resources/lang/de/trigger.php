@@ -34,7 +34,6 @@ return [
     'automatic_hint' => 'Jeder eindeutige Treffer startet ohne Prüfung in Ihrem Namen, und der Lauf gehört Ihnen. Planaktivierung und Postfachzustimmung gelten weiterhin.',
     'automatic_confirm' => 'In meinem Namen starten',
     'review_again' => 'Zurück zur Prüfung',
-    'cancel' => 'Abbrechen',
     'rule' => 'Regel',
     'when' => 'Wenn',
     'entity' => 'Datensatztyp',

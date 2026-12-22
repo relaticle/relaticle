@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Enums\WorkspaceRole;
 use App\Models\Opportunity;
 use App\Models\User;
+use App\Support\Locales;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Bus;
@@ -600,8 +601,20 @@ it('states why a run ended and what happens next on its detail', function (): vo
 
     $ended->assertSeeHtml('data-run-exit="stopped"')->assertSee(__('sequences::report.exit.stopped'))->assertDontSeeHtml('data-run-next');
     $next->assertSeeHtml('data-run-next')->assertDontSeeHtml('data-run-exit')
-        ->assertSee(__('sequences::report.next.waiting', ['step' => 'Call about the offer', 'time' => 'Wed 6 Jan 2027, 09:00']))
-        ->assertSeeHtml('data-step-actor')->assertSee('Olivia Owner')->assertSee('Planned · 4 Jan 2027, 09:00');
+        ->assertSee(__('sequences::report.next.waiting', ['step' => 'Call about the offer', 'time' => 'Wed Jan 6, 2027 09:00']))
+        ->assertSeeHtml('data-step-actor')->assertSee('Olivia Owner')->assertSee('Planned · Jan 4, 2027 09:00');
     expect($ended->viewData('progress')['exit'])->toBe('stopped')
         ->and($next->viewData('progress')['exit'])->toBeNull();
+});
+
+it('writes every date of a run in the format of the language it is read in', function (): void {
+    $this->travelTo('2026-12-13 09:00:00');
+    ($this->publish)();
+    [$run] = ($this->enroll)(($this->record)('Northwind renewal'));
+
+    $german = Locales::within('de', fn (): string => ($this->list)()->call('select', $run->id)->html());
+
+    preg_match_all('/<time[^>]*>([^<]*20\d\d[^<]*)<\/time>/', $german, $times);
+    expect($times[1])->not->toBeEmpty()->each->toMatch('/\d\d\.\d\d\.20\d\d \d\d:\d\d/')
+        ->and($german)->toContain('13.12.2026 09:00');
 });

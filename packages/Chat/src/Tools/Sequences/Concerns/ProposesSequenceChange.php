@@ -130,7 +130,7 @@ trait ProposesSequenceChange
             try {
                 $row = $operation->record(is_array($record) ? Arr::except($record, ['request_id', 'approval']) : $record, proposal: true);
             } catch (ValidationException $exception) {
-                $skipped[] = $this->skippedRecord($label, $index, implode(' ', $exception->validator->errors()->all()));
+                $skipped[] = $this->skippedRecord($label, $index, SequenceOperation::errorText($exception));
 
                 continue;
             }

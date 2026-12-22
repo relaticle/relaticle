@@ -27,6 +27,7 @@ return [
     'outcome_needed' => 'Tâche terminée. Enregistrez le résultat pour continuer la séquence.',
     'repair' => 'Restaurez et rouvrez la tâche. Vérifiez la fiche liée avant de reprendre la séquence.',
     'denied' => 'Votre rôle dans cet espace de travail ne le permet pas.',
+    'unknown_key' => ':name n’est pas accepté ici. Acceptés : :accepted.',
     'suppressed_notice' => 'Cette adresse s’est désabonnée des e-mails de séquence ou a rebondi définitivement. Les séquences ne lui envoient rien d’elles-mêmes. Vous décidez de relancer ou non.',
     'no_address' => 'Cette exécution n’a pas d’adresse e-mail. Il n’y a donc aucune adresse à désabonner.',
     'menu' => 'Plus d’actions',

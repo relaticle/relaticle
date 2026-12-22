@@ -10,6 +10,8 @@ use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
 use Filament\Facades\Filament;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 use Laravel\Jetstream\Contracts\DeletesUsers;
@@ -22,6 +24,7 @@ use Relaticle\Sequences\Actions\ResumeRun;
 use Relaticle\Sequences\Actions\SaveSequence;
 use Relaticle\Sequences\Actions\SetSequenceEnabled;
 use Relaticle\Sequences\Actions\StopRun;
+use Relaticle\Sequences\Execution\Models\RunEvent;
 use Relaticle\Sequences\Livewire\EnrollRecords;
 use Relaticle\Sequences\Livewire\Recipients;
 use Relaticle\Sequences\Livewire\StepControls;
@@ -64,7 +67,7 @@ it('resolves Monday on Wednesday', function (): void {
     $this->artisan('sequences:run-due')->assertSuccessful();
     [$logged, $sent, $skip, $waiting] = Enrollment::orderBy('id')->get();
     livewire(Recipients::class, ['sequenceId' => $this->sequence->id, 'enrollment' => $waiting->id])
-        ->assertSee('Forecast')->assertSee('Discuss pricing')->assertSee('6 Jan 2027');
+        ->assertSee('Forecast')->assertSee('Discuss pricing')->assertSee('Jan 6, 2027');
     expect($waiting->load('run')->run->state)->toBe('open')->and($waiting->run->wake_at)->toBeNull()
         ->and(Task::where('title', 'Discuss pricing')->count())->toBe(0);
 
@@ -140,6 +143,31 @@ it('expires the optional reminder only at its next plan and never repeats the de
     $this->assertDatabaseCount('emails', 0);
 });
 
+it('tries to expire an open reminder three times before it pauses the run', function (int $failures, array $expected): void {
+    ($this->start)(['policy' => 'expire']);
+    $row = Enrollment::sole();
+    RunEvent::creating(function (RunEvent $event) use (&$failures): void {
+        throw_if($event->reason === 'expired' && $failures-- > 0, RuntimeException::class, 'The database connection was lost.');
+    });
+    $this->travelTo('2027-01-06 14:00:00');
+    $this->artisan('sequences:run-due')->assertSuccessful();
+    expect([$row->run->state, $row->run->step_id, $row->run->expected_event])->toBe(['open', $this->first, "resolve:$this->first"])
+        ->and($row->run->wake_at->toDateTimeString())->toBe('2027-01-06 14:01:00');
+
+    $this->travel(1)->minute();
+    $this->artisan('sequences:run-due')->assertSuccessful();
+    $this->travel(5)->minutes();
+    $this->artisan('sequences:run-due')->assertSuccessful();
+
+    $run = $row->run->refresh();
+    $step = $run->step_id === $this->first ? 'first' : 'second';
+    expect([$run->state, $step, $run->events()->where('reason', 'retrying')->count(), $run->events()->where('reason', 'expired')->count()])->toBe($expected);
+})->with([
+    'one failure' => [1, ['open', 'second', 1, 1]],
+    'two failures' => [2, ['waiting', 'second', 2, 1]],
+    'three failures' => [3, ['paused', 'first', 2, 0]],
+]);
+
 it('expires a missed call before creating a task or notifying its assignee', function (): void {
     $member = User::factory()->create();
     $this->workspace->users()->attach($member, ['role' => 'member']);
@@ -193,6 +221,56 @@ it('pauses an open ask me reminder when the assignee purges their account', func
     livewire(StepControls::class, ['enrollmentId' => $row->id])->set('assignee', $this->owner->id)->call('apply', 'reassigned')
         ->set('date', '2027-01-05T10:00')->call('apply', 'resumed')->assertHasNoErrors();
     expect(Task::sole()->assignees->modelKeys())->toBe([$this->owner->id]);
+});
+
+it('reads the runs of a departing member only, and takes back their automatic start first', function (): void {
+    ($this->start)(count: 2);
+    $removal = function (): Collection {
+        $member = User::factory()->create();
+        $this->workspace->users()->attach($member, ['role' => 'member']);
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        resolve(RemoveWorkspaceMember::class)->remove($this->owner, $this->workspace, $member);
+        DB::disableQueryLog();
+
+        return collect(DB::getQueryLog())->pluck('query');
+    };
+    $removal();
+    $few = $removal();
+    $people = People::factory()->for($this->workspace)->count(10)->create();
+    livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: array_fill_keys($people->modelKeys(), 'people'))
+        ->call('start')->assertHasNoErrors();
+    $this->artisan('sequences:run-due')->assertSuccessful();
+    $many = $removal();
+
+    expect(Enrollment::query()->whereNull('ended_at')->count())->toBe(12)
+        ->and($many->count())->toBe($few->count())
+        ->and($many->filter(static fn (string $sql): bool => str_contains($sql, 'for update') && Str::contains($sql, ['"sequence_enrollments"', '"sequence_runs"']))->all())->toBe([])
+        ->and($many->search(static fn (string $sql): bool => str_starts_with($sql, 'update "sequence_trigger_switches"')))
+        ->toBeLessThan($many->search(static fn (string $sql): bool => str_starts_with($sql, 'select * from "sequence_enrollments"')));
+});
+
+it('pauses every run a departing member owns, is assigned by the plan or was handed, and no other', function (): void {
+    $member = User::factory()->create();
+    $this->workspace->users()->attach($member, ['role' => 'member']);
+    ($this->start)(count: 3);
+    [$owned, $handed, $other] = Enrollment::orderBy('id')->get();
+    $owned->update(['owner_id' => $member->id]);
+    livewire(StepControls::class, ['enrollmentId' => $handed->id])->set('assignee', $member->id)->call('apply', 'reassigned')->assertHasNoErrors();
+    $planned = resolve(SaveSequence::class)->execute($this->owner, null, ['name' => 'Handover', 'steps' => [
+        ['id' => (string) Str::ulid(), 'kind' => 'task', 'title' => 'Say hello', 'assignee_id' => $member->id],
+    ]], 0);
+    resolve(PublishSequence::class)->execute($this->owner, $planned, 1);
+    resolve(SetSequenceEnabled::class)->execute($this->owner, $planned, 2, true);
+    $person = People::factory()->for($this->workspace)->create();
+    livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: [$person->id => 'people'], versionId: $planned->refresh()->published_version_id)
+        ->call('start')->assertHasNoErrors();
+    $this->artisan('sequences:run-due')->assertSuccessful();
+    $assigned = Enrollment::query()->where('sequence_id', $planned->id)->sole();
+
+    resolve(RemoveWorkspaceMember::class)->remove($this->owner, $this->workspace, $member);
+
+    expect(array_map(static fn (Enrollment $row): string => $row->run()->sole()->state, [$owned, $handed, $assigned, $other]))->toBe(['paused', 'paused', 'paused', 'open']);
 });
 
 it('rejects new commands from the closed task without blocking an in-flight stop', function (): void {

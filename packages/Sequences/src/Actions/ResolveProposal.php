@@ -14,7 +14,6 @@ use Relaticle\Sequences\Data\EnrollmentInput;
 use Relaticle\Sequences\Models\Proposal;
 use Relaticle\Sequences\Models\Sequence;
 use Relaticle\Sequences\Models\SequenceVersion;
-use Relaticle\Sequences\Queries\AuthorityQuery;
 use Relaticle\Sequences\Queries\EnrollmentPreviewQuery;
 
 final readonly class ResolveProposal
@@ -27,39 +26,66 @@ final readonly class ResolveProposal
             $workspace = $user->currentWorkspace;
             $actor = User::query()->memberOf($workspace)->find($user->id)?->setRelation('currentWorkspace', $workspace);
             abort_unless($actor && $actor->can('viewAny', Sequence::class) && $actor->can('create', Task::class), 403);
-            $row = Proposal::query()->visibleTo($actor)->lockForUpdate()->findOrFail($proposal->id);
-            if ($row->state !== Proposal::OPEN) {
-                return $row->enrollment_id;
-            }
-            if (! $accept) {
-                $row->update(['state' => Proposal::DISMISSED, 'resolved_by' => $actor->id, 'resolved_at' => now()]);
 
-                return null;
-            }
-
-            $sequence = Sequence::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspace->id)->findOrFail($row->sequence_id);
-            $version = SequenceVersion::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspace->id)->find($sequence->published_version_id);
-            $refuse = static fn (string $reason): ValidationException => ValidationException::withMessages(['proposal' => $reason]);
-            throw_unless($version, $refuse(__('sequences::editor.publish_first')));
-            $input = fn (?string $address = null, ?string $approval = null, ?string $restart = null): EnrollmentInput => new EnrollmentInput(
-                CrmEntity::from($row->target_type), $row->target_id, "$row->target_type:$row->target_id", $row->recipient_id, $address, $actor->id,
-                previewAt: now()->getTimestamp(), approval: $approval, restartAfter: $restart);
-            $preview = $this->previews->preview($actor, $version, $input());
-            throw_if($preview->lacksAddress(AuthorityQuery::sendsMail($version->definition)), $refuse(__('sequences::trigger.unclear_recipient')));
-            $address = $preview->onlyAddress();
-            $restart = $preview->restartId;
-            if ($address !== null || $restart !== null) {
-                $preview = $this->previews->preview($actor, $version, $input($address, restart: $restart));
-            }
-            throw_if($preview->reasons !== [], $refuse($preview->reasons[0] ?? ''));
-
-            $result = $this->enroll->execute($actor, $version, $input($address, $preview->approval($version->id), $restart), "proposal:$row->id");
-            throw_if($result->enrollmentId === null, $refuse(__('sequences::progress.changed')));
-            if ($row->refresh()->state === Proposal::OPEN) {
-                $row->update(['state' => Proposal::ACCEPTED, 'enrollment_id' => $result->enrollmentId, 'resolved_by' => $actor->id, 'resolved_at' => now()]);
-            }
-
-            return $result->enrollmentId;
+            return $accept ? $this->accept($actor, $proposal->id) : $this->dismiss($actor, $proposal->id);
         });
+    }
+
+    private function dismiss(User $actor, string $id): ?string
+    {
+        $row = Proposal::query()->visibleTo($actor)->lockForUpdate()->findOrFail($id);
+        if ($row->state === Proposal::OPEN) {
+            $row->update(['state' => Proposal::DISMISSED, 'resolved_by' => $actor->id, 'resolved_at' => now()]);
+        }
+
+        return $row->enrollment_id;
+    }
+
+    // Takes no proposal lock: enrolling settles the open proposals of its record under its own locks, in the order every other start takes them.
+    private function accept(User $actor, string $id): ?string
+    {
+        $row = Proposal::query()->visibleTo($actor)->findOrFail($id);
+        if ($row->state === Proposal::OPEN) {
+            try {
+                $enrollmentId = $this->enrolled($actor, $row);
+            } catch (ValidationException $refusal) {
+                // A second click carries a newer preview, so its request is refused although the first one started the run.
+                return $row->refresh()->enrollment_id ?? throw $refusal;
+            }
+            Proposal::query()->withoutGlobalScope(WorkspaceScope::class)->whereKey($row->id)->where('state', Proposal::OPEN)
+                ->update(['state' => Proposal::ACCEPTED, 'enrollment_id' => $enrollmentId, 'resolved_by' => $actor->id, 'resolved_at' => now()]);
+            $row->refresh();
+        }
+        throw_if($row->state === Proposal::DISMISSED, $this->refusal(__('sequences::progress.changed')));
+
+        return $row->enrollment_id;
+    }
+
+    private function enrolled(User $actor, Proposal $row): string
+    {
+        $workspaceId = $actor->currentWorkspace->id;
+        $sequence = Sequence::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspaceId)->findOrFail($row->sequence_id);
+        $version = SequenceVersion::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspaceId)->find($sequence->published_version_id);
+        throw_unless($version, $this->refusal(__('sequences::editor.publish_first')));
+        $input = fn (?string $address = null, ?string $approval = null, ?string $restart = null): EnrollmentInput => new EnrollmentInput(
+            CrmEntity::from($row->target_type), $row->target_id, "$row->target_type:$row->target_id", $row->recipient_id, $address, $actor->id,
+            previewAt: now()->getTimestamp(), approval: $approval, restartAfter: $restart);
+        $preview = $this->previews->preview($actor, $version, $input());
+        throw_if($preview->lacksAddress($version->definition->sendsMail()), $this->refusal(__('sequences::trigger.unclear_recipient')));
+        $address = $preview->onlyAddress();
+        $restart = $preview->restartId;
+        if ($address !== null || $restart !== null) {
+            $preview = $this->previews->preview($actor, $version, $input($address, restart: $restart));
+        }
+        throw_if($preview->reasons !== [], $this->refusal($preview->reasons[0] ?? ''));
+
+        $result = $this->enroll->execute($actor, $version, $input($address, $preview->approval($version->id), $restart), "proposal:$row->id");
+
+        return $result->enrollmentId ?? throw $this->refusal(__('sequences::progress.changed'));
+    }
+
+    private function refusal(string $reason): ValidationException
+    {
+        return ValidationException::withMessages(['proposal' => $reason]);
     }
 }
