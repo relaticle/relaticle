@@ -44,7 +44,8 @@ final class TaskDigestMail extends Mailable implements ShouldQueue
 
     private const int RECORD_NAME_LIMIT = 24;
 
-    private readonly string $localDate;
+    // A digest queued before this property existed restores without it.
+    private ?string $localDate = null;
 
     public function __construct(
         public User $user,
@@ -56,7 +57,7 @@ final class TaskDigestMail extends Mailable implements ShouldQueue
 
     public function send(mixed $mailer): ?SentMessage
     {
-        if ($this->localDate !== now($this->user->effectiveTimezone())->toDateString()
+        if (($this->localDate !== null && $this->localDate !== now($this->user->effectiveTimezone())->toDateString())
             || ! $this->user->belongsToWorkspaceId($this->workspace->id)
             || ! $this->user->wantsNotification(NotificationType::TaskDigest, NotificationChannel::Email)) {
             return null;
