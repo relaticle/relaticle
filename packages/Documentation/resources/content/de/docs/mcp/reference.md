@@ -4,7 +4,7 @@ description: Alle Tools des MCP-Servers von Relaticle, die Filtersprache seiner 
 order: 7
 updated: "2026-12-10"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
-source: 925439bc94fa
+source: 7669a22e1753
 ---
 
 Der MCP-Server von Relaticle bietet {{ fact:mcp.tool_count }} Tools für die Einträge, E-Mails und Dateien eines Arbeitsbereichs. Die Listen-Tools für Unternehmen, Personen, Verkaufschancen, Aufgaben und Notizen liefern bis zu 25 Einträge pro Seite und nehmen einen JSON-`filter` mit bis zu 20 Bedingungen an.
@@ -63,7 +63,9 @@ Uploads bleiben 24 Stunden ausstehend. Speichern Sie einen Eintrag, dessen Rich-
 
 ## Einträge auflisten und schreiben
 
-Die Listen-Tools der Entitäten nehmen `filter`, `sort`, `include`, `per_page` (Standard 15, Maximum 25) und `page` entgegen. `sort` ist ein Objekt mit `field` und `direction` (`asc` oder `desc`). `include` nennt verknüpfte Einträge oder Beziehungszähler. Eine To-many-Beziehung liefert höchstens 10 Einträge pro Element, die neuesten zuerst, und `relationship_meta` nennt die Gesamtzahl. Ein Listen-Tool lehnt jedes andere Argument ab. Um Einträge über alle Entitäten hinweg nach Wörtern zu finden, nutzen Sie das Tool `search`.
+Die Listen-Tools der Entitäten nehmen `filter`, `sort`, `include`, `fields`, `compact_links`, `per_page` (Standard 15, Maximum 25) und `page` entgegen. `sort` ist ein Objekt mit `field` und `direction` (`asc` oder `desc`). `include` nennt verknüpfte Einträge oder Beziehungszähler. Eine To-many-Beziehung liefert höchstens 10 Einträge pro Element, die neuesten zuerst, und `relationship_meta` nennt die Gesamtzahl. Ein Listen-Tool lehnt jedes andere Argument ab. Um Einträge über alle Entitäten hinweg nach Wörtern zu finden, nutzen Sie das Tool `search`.
+
+Für eine kürzere Liste verwenden Sie `"fields": ["name", "custom_attributes.amount"]`. IDs, URLs und angeforderte Zähler bleiben erhalten. Fehlt der Betrag, erhalten Sie `null`. Mit `compact_links` auf `true` sehen Sie bei verknüpften Einträgen nur ID und Namen, bei Verkaufschancen auch die Phase. Ohne beide Optionen erhalten Sie alle Details.
 
 `sort` nimmt ein natives Feld oder ein benutzerdefiniertes Attribut, das einen Wert hält. Ein Feld, das eine Liste hält, etwa E-Mail, Telefon, Link oder Tags, lässt sich nicht sortieren.
 
@@ -96,9 +98,15 @@ Native Felder und Beziehungen stehen auf der obersten Ebene. Benutzerdefinierte 
 |---|---|
 | Unternehmen | Native Felder `name`, `created_at`, `updated_at`, `creation_source`. Eintragsbeziehungen `people`, `opportunities`. Mitgliedsbeziehungen `creator`, `accountOwner`. |
 | Personen | Native Felder `name`, `created_at`, `updated_at`, `creation_source`. Eintragsbeziehung `company`. Mitgliedsbeziehung `creator`. |
-| Verkaufschancen | Native Felder `name`, `created_at`, `updated_at`, `creation_source`, `stale_days`. Eintragsbeziehungen `company`, `contact`. Mitgliedsbeziehung `creator`. |
-| Aufgaben | Native Felder `title`, `created_at`, `updated_at`, `creation_source`, `assigned_to_me`. Eintragsbeziehungen `companies`, `people`, `opportunities`. Mitgliedsbeziehungen `creator`, `assignees`. |
-| Notizen | Native Felder `title`, `created_at`, `updated_at`, `creation_source`. Eintragsbeziehungen `companies`, `people`, `opportunities`. Mitgliedsbeziehung `creator`. |
+| Verkaufschancen | Native Felder `name`, `created_at`, `updated_at`, `creation_source`, `stale_days`, `is_open`. Eintragsbeziehungen `company`, `contact`, `tasks`, `notes`. Mitgliedsbeziehung `creator`. |
+| Aufgaben | Native Felder `title`, `created_at`, `updated_at`, `creation_source`, `assigned_to_me`, `is_open`, `company_history`. Eintragsbeziehungen `companies`, `people`, `opportunities`. Mitgliedsbeziehungen `creator`, `assignees`. |
+| Notizen | Native Felder `title`, `created_at`, `updated_at`, `creation_source`, `company_history`. Eintragsbeziehungen `companies`, `people`, `opportunities`. Mitgliedsbeziehung `creator`. |
+
+`is_open` akzeptiert `{"$eq": true}` oder `{"$eq": false}`. Einträge ohne Phase oder Status gelten als offen. Für Verkaufschancen muss eine Phase als gewonnen markiert sein.
+
+Offene Verkaufschancen ohne offene Aufgabe finden Sie mit `{"is_open":{"$eq":true},"$not":{"tasks":{"is_open":{"$eq":true}}}}`. Derselbe `filter` liefert mit `aggregate-opportunities-tool` Anzahl und Beträge über alle Seiten. Die Übersicht zählt offene Verkaufschancen ohne offene Aufgabe und solche ganz ohne Aufgaben oder Notizen. Nur direkte Verknüpfungen zählen.
+
+Bei Aufgaben und Notizen findet `companies` direkte Verknüpfungen. Mit `{"company_history":{"$in":["01J8Z4Y6T5Q2M9N3B7K1W0X8VD"]}}` und einer Unternehmens-ID beziehen Sie auch Personen und Verkaufschancen des Unternehmens ein. Jeder Treffer erscheint einmal mit seinen direkten Verknüpfungen.
 
 `name` und `title` nehmen die Textoperatoren. `created_at` und `updated_at` nehmen die Operatoren für Datum und Uhrzeit. Ein Datumsoperand ist `YYYY-MM-DD` oder ein ISO-8601-Zeitpunkt wie `2026-10-01T09:30:00Z`, jedes andere Format ist ein Fehler. Ein Zeitpunkt mit Offset, etwa `2026-10-01T13:00:00+05:00`, wird als derselbe Zeitpunkt in UTC gelesen. Ein Datum ohne Uhrzeit deckt bei diesen Feldern und bei einem benutzerdefinierten Feld vom Typ Datum und Uhrzeit den ganzen Tag in der Zeitzone des Token-Benutzers ab, die das Identitäts-Tool zurückgibt. `creation_source` ist eine Einzelauswahl mit den Werten `web`, `sample`, `import`, `api`, `mcp`, `chat`, `mailbox` und `system`. `stale_days` findet Verkaufschancen nach ganzen Tagen ohne Aktivität, wie in `{"$gte": 30}`. `assigned_to_me` nimmt `{"$eq": true}`.
 
@@ -186,7 +194,7 @@ Phasenlabels und Attributcodes gehören zu Ihrem Arbeitsbereich. Rufen Sie `get-
 
 `get-crm-schema-tool` liefert `filterable_fields` für einen Entitätstyp. Es hat drei Teile:
 
-- Jedes native Feld und jede Beziehung mit Namen, mit `type`, `operators` und einem `example`. Beziehungen ergänzen die verknüpfte `entity`. `creation_source` ergänzt seine `values`. Beziehungen, Mitgliedsbeziehungen, `stale_days` und `assigned_to_me` ergänzen einen `operand`, der angibt, was sie akzeptieren.
+- Jedes native Feld und jede Beziehung mit Namen, mit `type`, `operators` und einem `example`. Beziehungen ergänzen die verknüpfte `entity`. `creation_source` ergänzt seine `values`. Beziehungen und berechnete Filter ergänzen einen `operand`, der angibt, was sie akzeptieren.
 - `types` ordnet jedem in Ihrem Arbeitsbereich vorhandenen Typ benutzerdefinierter Attribute seine `operators`, seine Regel `matching`, seine Regel `partial_matching`, falls er eine hat, und seine `sub_fields` zu. Ein Typ, dessen Werte Sie frei tippen, trägt außerdem ein `example`, und ein Auswahltyp trägt es am Feld.
 - `custom_attributes` listet jedes filterbare benutzerdefinierte Attribut mit Code, `name` und `type` auf. Ein Auswahlfeld trägt außerdem seine `options` und ein daraus gebautes `example`.
 

@@ -22,7 +22,7 @@ return [
         'who-ami-tool' => 'Obtient l\'utilisateur authentifié avec son fuseau horaire, son espace de travail actuel, les membres de l\'espace de travail et les capacités du jeton',
         'get-crm-schema-tool' => 'Obtient le schéma actif, les attributs personnalisés, les filtres et les relations pour un type d\'entité',
         'get-crm-summary-tool' => 'Obtient le nombre d\'enregistrements, le pipeline par étape avec ses montants ouverts, gagnés et perdus, et l\'état des échéances des tâches dans votre fuseau horaire',
-        'aggregate-opportunities-tool' => 'Regroupe les nombres et les montants d\'opportunités par étape ou par entreprise, avec des bornes de date facultatives',
+        'aggregate-opportunities-tool' => 'Regroupe le nombre et le montant des opportunités par étape ou par entreprise. Accepte les mêmes filtres que la liste et des dates de création facultatives',
         'list-activity-tool' => 'Liste les changements récents du CRM avec leurs auteurs, les liens vers les enregistrements et les différences au niveau des champs. Un compte supprimé s\'affiche comme `Former member`',
         'list-custom-attributes-tool' => 'Liste les définitions d\'attributs personnalisés actifs et inactifs, y compris les options de choix',
         'list-companies-tool' => 'Liste les entreprises avec filtre, tri et pagination facultatifs',

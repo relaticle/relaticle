@@ -22,7 +22,7 @@ return [
         'who-ami-tool' => 'Get the authenticated user with their timezone, current workspace, workspace members, and token abilities',
         'get-crm-schema-tool' => 'Get the active schema, custom attributes, filters, and relationships for one entity type',
         'get-crm-summary-tool' => 'Get record counts, the pipeline by stage with its open, won and lost value, and task due status in your timezone',
-        'aggregate-opportunities-tool' => 'Group opportunity counts and amounts by stage or company, with optional date bounds',
+        'aggregate-opportunities-tool' => 'Group opportunity counts and amounts by stage or company. Use the same filters as the list and optional creation dates',
         'list-activity-tool' => 'List recent CRM changes with actors, record links, and field-level differences. A deleted account shows as `Former member`',
         'list-custom-attributes-tool' => 'List active and inactive custom attribute definitions, including choice options',
         'list-companies-tool' => 'List companies with an optional filter, sort and pagination',

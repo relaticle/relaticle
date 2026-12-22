@@ -62,7 +62,9 @@ Uploads stay pending for 24 hours. Saving a record whose rich-editor body embeds
 
 ## List and write records
 
-Entity list tools take `filter`, `sort`, `include`, `per_page` (default 15, maximum 25) and `page`. `sort` is an object with `field` and `direction` (`asc` or `desc`). `include` names related records or relationship counts. A to-many relationship returns at most 10 records per item, newest first, and `relationship_meta` gives its total. A list tool refuses any other argument. To find records by words across every entity, use the `search` tool.
+Entity list tools take `filter`, `sort`, `include`, `fields`, `compact_links`, `per_page` (default 15, maximum 25) and `page`. `sort` is an object with `field` and `direction` (`asc` or `desc`). `include` names related records or relationship counts. A to-many relationship returns at most 10 records per item, newest first, and `relationship_meta` gives its total. A list tool refuses any other argument. To find records by words across every entity, use the `search` tool.
+
+For a shorter list, pass `"fields": ["name", "custom_attributes.amount"]`. You still get record IDs, URLs and requested counts. A missing amount returns `null`. Set `compact_links` to `true` for linked IDs and names, plus the stage for opportunities. Omit both options for full details.
 
 `sort` takes a native field or a custom attribute that holds one value. A field that holds a list, such as email, phone, link or tags, cannot be sorted.
 
@@ -95,9 +97,15 @@ Native fields and relations sit at the top level. Custom attributes sit under `c
 |---|---|
 | Companies | Native fields `name`, `created_at`, `updated_at`, `creation_source`. Record relations `people`, `opportunities`. Member relations `creator`, `accountOwner`. |
 | People | Native fields `name`, `created_at`, `updated_at`, `creation_source`. Record relation `company`. Member relation `creator`. |
-| Opportunities | Native fields `name`, `created_at`, `updated_at`, `creation_source`, `stale_days`. Record relations `company`, `contact`. Member relation `creator`. |
-| Tasks | Native fields `title`, `created_at`, `updated_at`, `creation_source`, `assigned_to_me`. Record relations `companies`, `people`, `opportunities`. Member relations `creator`, `assignees`. |
-| Notes | Native fields `title`, `created_at`, `updated_at`, `creation_source`. Record relations `companies`, `people`, `opportunities`. Member relation `creator`. |
+| Opportunities | Native fields `name`, `created_at`, `updated_at`, `creation_source`, `stale_days`, `is_open`. Record relations `company`, `contact`, `tasks`, `notes`. Member relation `creator`. |
+| Tasks | Native fields `title`, `created_at`, `updated_at`, `creation_source`, `assigned_to_me`, `is_open`, `company_history`. Record relations `companies`, `people`, `opportunities`. Member relations `creator`, `assignees`. |
+| Notes | Native fields `title`, `created_at`, `updated_at`, `creation_source`, `company_history`. Record relations `companies`, `people`, `opportunities`. Member relation `creator`. |
+
+`is_open` takes `{"$eq": true}` or `{"$eq": false}`. Missing stages and statuses count as open. Opportunity filters need a stage marked won to use `is_open`.
+
+For open opportunities with no open task, use `{"is_open":{"$eq":true},"$not":{"tasks":{"is_open":{"$eq":true}}}}`. Pass the same `filter` to `aggregate-opportunities-tool` for counts and amounts across all pages. The summary counts open opportunities without an open task and those without any task or note. Only direct links count.
+
+On tasks and notes, `companies` matches direct links. Use `{"company_history":{"$in":["01J8Z4Y6T5Q2M9N3B7K1W0X8VD"]}}` with a company ID to include its people and opportunities. Each result appears once and shows its direct links.
 
 `name` and `title` take the text operators. `created_at` and `updated_at` take the date and time operators. A date operand is `YYYY-MM-DD` or an ISO 8601 date-time such as `2026-10-01T09:30:00Z`, and any other format is an error. A date-time with an offset, such as `2026-10-01T13:00:00+05:00`, is read as the same instant in UTC. A date without a time covers that whole day in the timezone of the token user, which the identity tool returns, on these fields and on a custom date and time field. `creation_source` is a single choice with the values `web`, `sample`, `import`, `api`, `mcp`, `chat`, `mailbox` and `system`. `stale_days` matches opportunities by whole days without activity, as in `{"$gte": 30}`. `assigned_to_me` takes `{"$eq": true}`.
 
@@ -185,7 +193,7 @@ Stage labels and field codes belong to your workspace. Call `get-crm-schema-tool
 
 `get-crm-schema-tool` returns `filterable_fields` for one entity type. It holds three parts:
 
-- Each native field and relation by name, with its `type`, `operators` and an `example`. Relations add the related `entity`. `creation_source` adds its `values`. Relations, member relations, `stale_days` and `assigned_to_me` add an `operand` that states what they accept.
+- Each native field and relation by name, with its `type`, `operators` and an `example`. Relations add the related `entity`. `creation_source` adds its `values`. Relations and computed filters add an `operand` that states what they accept.
 - `types` maps each custom attribute type present in your workspace to its `operators`, its `matching` rule, its `partial_matching` rule where it has one, and any `sub_fields`. A type whose values you type freely also carries an `example`, and a choice type carries it on the field instead.
 - `custom_attributes` lists each filterable custom attribute by code, with its `name` and `type`. A choice field also carries its `options` and an `example` built from them.
 

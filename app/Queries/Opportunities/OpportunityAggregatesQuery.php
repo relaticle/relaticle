@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace App\Queries\Opportunities;
 
+use App\Data\ListQuery;
 use App\Enums\CrmEntity;
 use App\Enums\CustomAttributes\OpportunityField;
 use App\Models\CustomAttribute;
-use App\Models\Opportunity;
 use App\Models\User;
+use App\Queries\ViewerZone;
 use App\Support\CustomAttributes\WorkspaceCustomAttributes;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use Relaticle\CustomAttributes\Enums\OptionCategory;
 use stdClass;
 
@@ -26,14 +26,19 @@ final readonly class OpportunityAggregatesQuery
 {
     private const int MAX_GROUPS = 100;
 
-    /** @return OpportunityAggregates */
+    /**
+     * @param  array<string, mixed>  $filter
+     * @return OpportunityAggregates
+     */
     public function get(
         User $user,
         string $groupBy,
         ?string $dateFrom = null,
         ?string $dateTo = null,
+        array $filter = [],
     ): array {
-        abort_unless($user->can('viewAny', Opportunity::class), 403);
+        $list = new ListQuery(filter: $filter, viewerZone: ViewerZone::lenient($user->effectiveTimezone()));
+        $matching = resolve(OpportunitiesQuery::class)->for($user, $list)->getEloquentBuilder()->reorder()->toBase();
 
         $workspaceId = (string) $user->currentWorkspace->getKey();
         $attributes = resolve(WorkspaceCustomAttributes::class)
@@ -43,7 +48,7 @@ final readonly class OpportunityAggregatesQuery
         $stage = $attributes->get(OpportunityField::STAGE->value);
         $amount = $attributes->get(OpportunityField::AMOUNT->value);
 
-        $opportunities = $this->opportunities($workspaceId, $amount, $dateFrom, $dateTo);
+        $opportunities = $this->opportunities($matching, $amount, $dateFrom, $dateTo);
         $stages = $this->byStage($opportunities->clone(), $stage);
 
         $rows = match ($groupBy) {
@@ -60,16 +65,14 @@ final readonly class OpportunityAggregatesQuery
         ];
     }
 
-    private function opportunities(string $workspaceId, ?CustomAttribute $amount, ?string $dateFrom, ?string $dateTo): Builder
+    private function opportunities(Builder $matching, ?CustomAttribute $amount, ?string $dateFrom, ?string $dateTo): Builder
     {
-        return DB::table('opportunities')
+        return $matching
             ->leftJoin('custom_attribute_values as amount', function (JoinClause $join) use ($amount): void {
                 $join->on('amount.entity_id', '=', 'opportunities.id')
                     ->where('amount.entity_type', CrmEntity::Opportunity->value)
                     ->where('amount.custom_attribute_id', $amount?->getKey());
             })
-            ->where('opportunities.workspace_id', $workspaceId)
-            ->whereNull('opportunities.deleted_at')
             ->when($dateFrom !== null, fn (Builder $query): Builder => $query->where('opportunities.created_at', '>=', $dateFrom))
             ->when($dateTo !== null, fn (Builder $query): Builder => $query->where('opportunities.created_at', '<=', "{$dateTo} 23:59:59"))
             ->selectRaw('COUNT(*) as count, COALESCE(SUM(amount.float_value), 0) as total_amount')

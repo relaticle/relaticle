@@ -22,7 +22,7 @@ return [
         'who-ami-tool' => 'Obtiene al usuario autenticado con su zona horaria, su espacio de trabajo actual, los miembros del espacio de trabajo y los permisos del token',
         'get-crm-schema-tool' => 'Obtiene el esquema activo, los atributos personalizados, los filtros y las relaciones de un tipo de entidad',
         'get-crm-summary-tool' => 'Obtiene los conteos de registros, el pipeline por etapa con su valor abierto, ganado y perdido, y el estado de vencimiento de las tareas en su zona horaria',
-        'aggregate-opportunities-tool' => 'Agrupa los conteos y montos de las oportunidades por etapa o empresa, con límites de fecha opcionales',
+        'aggregate-opportunities-tool' => 'Agrupa la cantidad y los montos de las oportunidades por etapa o empresa. Admite los mismos filtros que la lista y fechas de creación opcionales',
         'list-activity-tool' => 'Lista los cambios recientes del CRM con sus autores, enlaces a los registros y diferencias por campo. Una cuenta eliminada aparece como `Former member`',
         'list-custom-attributes-tool' => 'Lista las definiciones de atributos personalizados activas e inactivas, incluidas las opciones de selección',
         'list-companies-tool' => 'Lista empresas con filtro, orden y paginación opcionales',

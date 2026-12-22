@@ -31,21 +31,28 @@ use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
 use App\Queries\Crm\CrmSummaryQuery;
+use App\Queries\Filters\CompanyHistoryFilter;
+use App\Queries\Filters\IsOpenFilter;
 use App\Queries\Opportunities\OpportunityAggregatesQuery;
 use App\Support\CanonicalRecordUrl;
 use App\Support\CurrentSource;
+use App\Support\CurrentWorkspace;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Testing\Fluent\AssertableJson;
+use Laravel\Sanctum\Sanctum;
 use Relaticle\CustomAttributes\Enums\OptionCategory;
+use Tests\Helpers\WorkspaceCustomAttribute;
 
 mutates(
     OpportunityAggregatesQuery::class,
     AggregateOpportunitiesTool::class,
     BaseListTool::class,
     BaseShowTool::class,
+    CompanyHistoryFilter::class,
     CrmSummaryQuery::class,
     GetCrmSchemaTool::class,
     GetCrmSummaryTool::class,
+    IsOpenFilter::class,
     ListActivityTool::class,
     ListCompaniesTool::class,
     ListCustomAttributesTool::class,
@@ -102,6 +109,64 @@ it('lists inactive custom attributes and their option labels', function (): void
             ->where('has_more', false)
             ->where('next_page', null)
             ->etc());
+});
+
+it('counts only direct activity on open opportunities and totals all matching pages', function (): void {
+    $company = unlinkedRecord($this->user, 'companies', 'Delta');
+    $person = unlinkedRecord($this->user, 'people', 'Mira', ['company_id' => $company->id]);
+    $deals = Opportunity::factory()->count(6)->recycle([$this->workspace, $this->user])->create([
+        'company_id' => $company->id, 'contact_id' => $person->id,
+    ]);
+    $amount = WorkspaceCustomAttribute::byCode($this->workspace->id, 'opportunity', 'amount');
+    $stage = WorkspaceCustomAttribute::byCode($this->workspace->id, 'opportunity', 'stage');
+    $status = WorkspaceCustomAttribute::byCode($this->workspace->id, 'task', 'status');
+    foreach ([100, 250, 400, 800, 1600] as $index => $value) {
+        $deals[$index]->saveCustomAttributeValue($amount, $value);
+    }
+    $stages = $stage->options()->withoutGlobalScopes()->pluck('id', 'name');
+    $deals[3]->saveCustomAttributeValue($stage, $stages['Closed Won']);
+    $deals[4]->saveCustomAttributeValue($stage, $stages['Closed Lost']);
+    $done = Task::factory()->recycle([$this->workspace, $this->user])->create();
+    $done->saveCustomAttributeValue($status, $status->options()->withoutGlobalScopes()->where('name', 'Done')->firstOrFail()->id);
+    $done->opportunities()->attach([$deals[0]->id, $deals[1]->id]);
+    $deals[0]->tasks()->attach(Task::factory()->count(2)->recycle([$this->workspace, $this->user])->create());
+    $deals[1]->notes()->attach(Note::factory()->count(2)->recycle([$this->workspace, $this->user])->create());
+    linkOnRelation(unlinkedRecord($this->user, 'tasks', 'Follow up'), 'people', $person);
+    $other = User::factory()->withPersonalWorkspace()->create();
+    linkOnRelation(unlinkedRecord($other, 'tasks', 'Private'), 'opportunities', $deals[2]);
+    unlinkedRecord($other, 'opportunities', 'Private');
+
+    $missing = ['is_open' => ['$eq' => true], '$not' => ['tasks' => ['is_open' => ['$eq' => true]]]];
+    $empty = ['is_open' => ['$eq' => true], 'tasks' => ['$is_empty' => true], 'notes' => ['$is_empty' => true]];
+    foreach ([[$missing, 3, 650], [$empty, 2, 400], [['notes' => ['$is_empty' => false]], 1, 250]] as [$filter, $count, $sum]) {
+        RelaticleServer::actingAs($this->user)->tool(ListOpportunitiesTool::class, ['filter' => $filter, 'per_page' => 1])
+            ->assertOk()->assertStructuredContent(fn (AssertableJson $json): AssertableJson => $json
+            ->has('items', 1)->where('total', $count)->where('has_more', $count > 1)->etc());
+        RelaticleServer::actingAs($this->user)->tool(AggregateOpportunitiesTool::class, ['group_by' => 'company', 'filter' => $filter])
+            ->assertOk()->assertStructuredContent(fn (AssertableJson $json): AssertableJson => $json
+            ->where('total_count', $count)->where('rows.0.count', $count)->where('total_amount', $sum)->where('open_amount', $sum)->etc());
+    }
+
+    RelaticleServer::actingAs($this->user)->tool(GetCrmSummaryTool::class)
+        ->assertOk()->assertStructuredContent(fn (AssertableJson $json): AssertableJson => $json
+        ->where('opportunities.open_count', 4)->where('opportunities.open_without_open_task', 3)
+        ->where('opportunities.open_without_tasks_or_notes', 2)->etc());
+});
+
+it('combines nested task status and creation dates in the stage totals', function (): void {
+    $status = WorkspaceCustomAttribute::byCode($this->workspace->id, 'task', 'status');
+    $task = Task::factory()->recycle([$this->workspace, $this->user])->create();
+    $task->saveCustomAttributeValue($status, $status->options()->withoutGlobalScopes()->where('name', 'Done')->firstOrFail()->id);
+    $current = unlinkedRecord($this->user, 'opportunities', 'Current', ['created_at' => '2026-11-04']);
+    $past = unlinkedRecord($this->user, 'opportunities', 'Past', ['created_at' => '2026-11-03']);
+    unlinkedRecord($this->user, 'opportunities', 'Other', ['created_at' => '2026-11-04']);
+    $task->opportunities()->attach([$current->id, $past->id]);
+
+    RelaticleServer::actingAs($this->user)->tool(AggregateOpportunitiesTool::class, [
+        'group_by' => 'stage', 'date_from' => '2026-11-04',
+        'filter' => ['tasks' => ['custom_attributes' => ['status' => ['$in' => ['Done']]]]],
+    ])->assertOk()->assertStructuredContent(fn (AssertableJson $json): AssertableJson => $json
+        ->where('total_count', 1)->where('rows.0.count', 1)->etc());
 });
 
 it('aggregates opportunity counts and amount by company', function (): void {
@@ -296,10 +361,93 @@ it('links every listed record to its page in the app', function (string $toolCla
     'note' => [ListNotesTool::class, Note::class, CrmEntity::Note],
 ]);
 
+it('returns only selected attributes while keeping URLs, requested counts and missing amounts', function (): void {
+    $record = unlinkedRecord($this->user, 'opportunities', 'Full rollout');
+    $stage = WorkspaceCustomAttribute::byCode($this->workspace->id, 'opportunity', 'stage');
+    $record->saveCustomAttributeValue($stage, $stage->options()->withoutGlobalScopes()->where('name', 'Closed Lost')->firstOrFail()->id);
+
+    RelaticleServer::actingAs($this->user)->tool(ListOpportunitiesTool::class, [
+        'fields' => ['name', 'custom_attributes.stage', 'custom_attributes.amount'], 'include' => ['tasksCount'],
+    ])->assertOk()->assertStructuredContent(fn (AssertableJson $json): AssertableJson => $json
+        ->where('items.0.id', $record->id)->has('items.0.url')
+        ->where('items.0.attributes.name', 'Full rollout')->where('items.0.attributes.tasks_count', 0)
+        ->where('items.0.attributes.custom_attributes.stage.label', 'Closed Lost')
+        ->where('items.0.attributes.custom_attributes.amount', null)
+        ->missing('items.0.attributes.created_at')->missing('items.0.attributes.company_id')
+        ->missing('items.0.attributes.custom_attributes.close_date')->etc());
+});
+
+it('keeps the complete note body and only its own direct targets in compact company history', function (): void {
+    $company = unlinkedRecord($this->user, 'companies', 'Delta');
+    $person = unlinkedRecord($this->user, 'people', 'Mira', ['company_id' => $company->id]);
+    $note = unlinkedRecord($this->user, 'notes', 'Call');
+    $body = WorkspaceCustomAttribute::byCode($this->workspace->id, 'note', 'body');
+    $text = str_repeat('The buyer needs a security review. ', 20).'Send the report on Friday.';
+    $note->saveCustomAttributeValue($body, '<p>'.$text.'</p>');
+    linkOnRelation($note, 'people', $person);
+    $other = User::factory()->withPersonalWorkspace()->create();
+    $foreign = unlinkedRecord($other, 'companies', 'Private');
+    linkOnRelation($note, 'companies', $foreign);
+    linkOnRelation(unlinkedRecord($other, 'notes', 'Private'), 'companies', $company);
+
+    RelaticleServer::actingAs($this->user)->tool(ListNotesTool::class, [
+        'filter' => ['$and' => [['company_history' => ['$in' => [$company->id]]]]],
+        'fields' => ['custom_attributes.body'], 'compact_links' => true,
+    ])->assertOk()->assertStructuredContent(fn (AssertableJson $json): AssertableJson => $json
+        ->where('total', 1)->where('items.0.id', $note->id)->missing('items.0.attributes.title')
+        ->where('items.0.attributes.custom_attributes.body', fn (string $body): bool => str_contains($body, $text))
+        ->where('items.0.companies', [])->where('items.0.people.0.id', $person->id)->etc());
+
+    RelaticleServer::actingAs($this->user)->tool(ListNotesTool::class, [
+        'filter' => ['company_history' => ['$in' => [$foreign->id]]],
+    ])->assertOk()->assertStructuredContent(fn (AssertableJson $json): AssertableJson => $json->where('total', 0)->etc());
+});
+
+it('keeps the cap and warning when shortening many linked records', function (): void {
+    $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
+    People::factory()->count(11)->recycle([$this->user, $this->workspace])->create(['company_id' => $company->id]);
+
+    RelaticleServer::actingAs($this->user)->tool(ListCompaniesTool::class, [
+        'fields' => ['name'], 'include' => ['people'], 'compact_links' => true,
+    ])->assertOk()->assertStructuredContent(fn (AssertableJson $json): AssertableJson => $json
+        ->has('items.0.people', 10)->has('items.0.people.0.id')->has('items.0.people.0.name')
+        ->missing('items.0.people.0.created_at')->missing('items.0.people.0.custom_attributes')
+        ->where('items.0.relationship_meta.people', ['returned' => 10, 'total' => 11, 'truncated' => true])->etc());
+});
+
+it('separates company history from direct links and shows the real targets once', function (string $route, string $tool): void {
+    Sanctum::actingAs($this->user);
+    resolve(CurrentWorkspace::class)->set($this->workspace);
+    $company = unlinkedRecord($this->user, 'companies', 'Delta');
+    $person = unlinkedRecord($this->user, 'people', 'Mira', ['company_id' => $company->id]);
+    $deal = unlinkedRecord($this->user, 'opportunities', 'Expansion', ['company_id' => $company->id]);
+    $stage = WorkspaceCustomAttribute::byCode($this->workspace->id, 'opportunity', 'stage');
+    $deal->saveCustomAttributeValue($stage, $stage->options()->where('name', 'Closed Lost')->firstOrFail()->id);
+    $direct = unlinkedRecord($this->user, $route, 'A');
+    linkOnRelation($direct, 'companies', $company);
+    linkOnRelation($direct, 'people', $person);
+    linkOnRelation(unlinkedRecord($this->user, $route, 'B'), 'people', $person);
+    linkOnRelation(unlinkedRecord($this->user, $route, 'C'), 'opportunities', $deal);
+    linkOnRelation(unlinkedRecord($this->user, $route, 'D'), 'companies', unlinkedRecord($this->user, 'companies', 'Other'));
+    $ids = ['$in' => [$company->id]];
+    expectTitlesOnEverySurface($this, $this->user, $route, [
+        [['companies' => $ids], ['A']], [['company_history' => $ids], ['A', 'B', 'C']],
+        [['opportunities' => ['$in' => [$deal->id]]], ['C']],
+    ]);
+
+    RelaticleServer::actingAs($this->user)->tool($tool, [
+        'filter' => ['company_history' => $ids], 'sort' => ['field' => 'title'], 'fields' => ['title'], 'compact_links' => true,
+    ])->assertOk()->assertStructuredContent(fn (AssertableJson $json): AssertableJson => $json
+        ->where('total', 3)->where('items.0.companies.0.name', 'Delta')->where('items.0.people.0.name', 'Mira')
+        ->where('items.1.companies', [])->where('items.1.opportunities', [])->where('items.1.people.0.id', $person->id)
+        ->where('items.2.opportunities.0.name', 'Expansion')->where('items.2.opportunities.0.stage', 'Closed Lost')
+        ->missing('items.2.opportunities.0.created_at')->etc());
+})->with([['tasks', ListTasksTool::class], ['notes', ListNotesTool::class]]);
+
 it('publishes one filter object and no flat filter params on every list tool', function (string $toolClass): void {
     $properties = resolve($toolClass)->toArray()['inputSchema']['properties'];
 
-    expect(array_keys($properties))->toBe(['filter', 'sort', 'include', 'per_page', 'page']);
+    expect(array_keys($properties))->toBe(['filter', 'sort', 'include', 'fields', 'compact_links', 'per_page', 'page']);
 })->with([
     'companies' => ListCompaniesTool::class,
     'people' => ListPeopleTool::class,
@@ -403,6 +551,12 @@ it('rejects malformed list tool inputs before building the database query', func
     'sort field' => [ListCompaniesTool::class, ['sort' => ['direction' => 'asc']], 'field'],
     'sort direction' => [ListCompaniesTool::class, ['sort' => ['field' => 'name', 'direction' => 'sideways']], 'sort.direction'],
     'include list' => [ListCompaniesTool::class, ['include' => ['primary' => 'creator']], 'include'],
+    'unknown field' => [ListPeopleTool::class, ['fields' => ['password']], 'fields.0'],
+    'unknown custom attribute' => [ListPeopleTool::class, ['fields' => ['custom_attributes.amount']], 'fields.0'],
+    'company history operator' => [ListNotesTool::class, ['filter' => ['company_history' => ['$is_empty' => true]]], 'company_history'],
+    'aggregate filter' => [AggregateOpportunitiesTool::class, ['group_by' => 'stage', 'filter' => ['tasks' => ['status' => ['$eq' => 'Done']]]], 'filter.tasks.status'],
+    'aggregate typo' => [AggregateOpportunitiesTool::class, ['group_by' => 'stage', 'filters' => []], 'filters is not accepted'],
+    'invalid open flag' => [ListOpportunitiesTool::class, ['filter' => ['is_open' => ['$eq' => 'maybe']]], 'is_open'],
     'people relation ids' => [ListPeopleTool::class, ['filter' => ['company' => ['$in' => []]]], 'company $in must be a list of record IDs'],
     'people relation id' => [ListPeopleTool::class, ['filter' => ['company' => ['$in' => ['abc']]]], 'company $in: abc is not a record ID'],
     'opportunity stale days minimum' => [ListOpportunitiesTool::class, ['filter' => ['stale_days' => ['$gte' => 0]]], 'stale_days takes'],
@@ -509,6 +663,11 @@ it('reports open, won and lost value on the stage category, not the stage name',
         $opportunity->saveCustomAttributeValue($amount, $value);
     }
 
+    RelaticleServer::actingAs($this->user)->tool(AggregateOpportunitiesTool::class, [
+        'group_by' => 'stage', 'filter' => ['is_open' => ['$eq' => false]],
+    ])->assertOk()->assertStructuredContent(fn (AssertableJson $json): AssertableJson => $json
+        ->where('total_count', 2)->where('total_amount', 130)->where('open_count', 0)->etc());
+
     RelaticleServer::actingAs($this->user)
         ->tool(GetCrmSummaryTool::class)
         ->assertOk()
@@ -546,11 +705,18 @@ it('reports null for a value no stage option is categorised for', function (Opti
         $opportunity->saveCustomAttributeValue($amount, $value);
     }
 
+    if ($unmarked === OptionCategory::Completed) {
+        RelaticleServer::actingAs($this->user)->tool(ListOpportunitiesTool::class, ['filter' => ['is_open' => ['$eq' => true]]])
+            ->assertHasErrors(['filter.is_open', __('validation.filter.no_won_stage')]);
+    }
+
     RelaticleServer::actingAs($this->user)
         ->tool(GetCrmSummaryTool::class)
         ->assertOk()
         ->assertStructuredContent(fn (AssertableJson $json): AssertableJson => $json
             ->where('opportunities.open_count', $expected['open_count'])
+            ->where('opportunities.open_without_open_task', $expected['open_count'])
+            ->where('opportunities.open_without_tasks_or_notes', $expected['open_count'])
             ->where('opportunities.total_open_value', $expected['open'])
             ->where('opportunities.total_won_value', $expected['won'])
             ->where('opportunities.total_lost_value', $expected['lost'])

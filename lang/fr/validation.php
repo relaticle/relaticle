@@ -62,6 +62,7 @@ return [
         'members_ids_only' => ':name accepte $in, $not_in ou $is_empty.',
         'stale_days' => 'stale_days attend {"$gte": <nombre de jours entiers de 1 à :max>}.',
         'assigned_to_me' => 'assigned_to_me attend {"$eq": true}.',
+        'no_won_stage' => 'Marquez une étape comme gagnée avant de filtrer les opportunités ouvertes.',
         'relation_operator' => ':name ne prend pas en charge :operator. Utilisez $in, $not_in, $is_empty ou des conditions sur l\'enregistrement lié.',
         'node_object' => 'Chaque condition doit être un objet de conditions de champs.',
         'logic_list' => ':keyword attend une liste non vide d\'objets de condition.',

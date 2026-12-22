@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Queries\Crm;
 
+use App\Data\ListQuery;
 use App\Enums\CrmEntity;
 use App\Enums\CustomAttributes\TaskField;
 use App\Models\Company;
@@ -13,6 +14,7 @@ use App\Models\People;
 use App\Models\Scopes\WorkspaceScope;
 use App\Models\Task;
 use App\Models\User;
+use App\Queries\Opportunities\OpportunitiesQuery;
 use App\Queries\Opportunities\OpportunityAggregatesQuery;
 use App\Support\CustomAttributes\WorkspaceCustomAttributes;
 use DateTimeInterface;
@@ -66,6 +68,7 @@ final readonly class CrmSummaryQuery
                     'total' => $opportunities['total_count'],
                     'by_stage' => $byStage,
                     'open_count' => $opportunities['open_count'],
+                    ...$this->activityGaps($user, $opportunities['open_count']),
                     'total_open_value' => $opportunities['open_amount'],
                     'total_won_value' => $opportunities['won_amount'],
                     'total_lost_value' => $opportunities['lost_amount'],
@@ -75,6 +78,18 @@ final readonly class CrmSummaryQuery
                 'notes' => ['total' => Note::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspaceId)->count()],
             ];
         });
+    }
+
+    /** @return array{open_without_open_task: ?int, open_without_tasks_or_notes: ?int} */
+    private function activityGaps(User $user, ?int $openCount): array
+    {
+        $count = static fn (array $filter): ?int => $openCount === null ? null : resolve(OpportunitiesQuery::class)
+            ->for($user, new ListQuery(filter: ['is_open' => ['$eq' => true], ...$filter]))->count();
+
+        return [
+            'open_without_open_task' => $count(['$not' => ['tasks' => ['is_open' => ['$eq' => true]]]]),
+            'open_without_tasks_or_notes' => $count(['tasks' => ['$is_empty' => true], 'notes' => ['$is_empty' => true]]),
+        ];
     }
 
     /** @return array{total: int, overdue: int, due_this_week: int} */
