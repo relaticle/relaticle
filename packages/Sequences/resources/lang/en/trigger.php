@@ -66,7 +66,7 @@ return [
     'dismiss' => 'Dismiss',
     'refused' => 'This record cannot start yet: :reason',
     'unclear' => 'Needs a decision',
-    'unclear_recipient' => 'No single recipient or address could be chosen. Choose them to enroll this record.',
+    'unclear_recipient' => 'No single recipient or address was found. Check the record before you enroll it.',
     'unclear_preview' => 'The preview reported a problem. Review it to enroll this record.',
     'unclear_overlap' => 'Another sequence is already running for this recipient. Accepting leaves the new run waiting for its owner.',
     'unclear_restart' => 'This record already finished this sequence. Accepting starts it again.',

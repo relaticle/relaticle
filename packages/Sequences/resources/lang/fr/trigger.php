@@ -66,7 +66,7 @@ return [
     'dismiss' => 'Écarter',
     'refused' => 'Cet enregistrement ne peut pas encore démarrer : :reason',
     'unclear' => 'Décision requise',
-    'unclear_recipient' => 'Aucun destinataire unique ou aucune adresse unique n’a pu être choisi. Choisissez-les pour inscrire cet enregistrement.',
+    'unclear_recipient' => 'Aucun destinataire unique ou aucune adresse unique n’a été trouvé. Vérifiez l’enregistrement avant de l’inscrire.',
     'unclear_preview' => 'L’aperçu a signalé un problème. Vérifiez-le pour inscrire cet enregistrement.',
     'unclear_overlap' => 'Une autre séquence est déjà en cours pour ce destinataire. Après acceptation, la nouvelle exécution attend son propriétaire.',
     'unclear_restart' => 'Cet enregistrement a déjà terminé cette séquence. L’accepter la redémarre.',

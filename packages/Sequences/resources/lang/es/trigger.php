@@ -66,7 +66,7 @@ return [
     'dismiss' => 'Descartar',
     'refused' => 'Este registro aún no puede iniciar: :reason',
     'unclear' => 'Requiere una decisión',
-    'unclear_recipient' => 'No se pudo elegir un único destinatario o una única dirección. Elígelos para inscribir este registro.',
+    'unclear_recipient' => 'No se encontró un único destinatario o una única dirección. Revisa el registro antes de inscribirlo.',
     'unclear_preview' => 'La vista previa informó de un problema. Revísalo para inscribir este registro.',
     'unclear_overlap' => 'Ya hay otra secuencia en curso para este destinatario. Al aceptar, la nueva ejecución espera a su propietario.',
     'unclear_restart' => 'Este registro ya terminó esta secuencia. Al aceptar, empieza de nuevo.',

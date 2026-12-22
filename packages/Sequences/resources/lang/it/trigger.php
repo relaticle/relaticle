@@ -66,7 +66,7 @@ return [
     'dismiss' => 'Scarta',
     'refused' => 'Questo record non può ancora partire: :reason',
     'unclear' => 'Serve una decisione',
-    'unclear_recipient' => 'Non è stato possibile scegliere un solo destinatario o un solo indirizzo. Sceglili per iscrivere questo record.',
+    'unclear_recipient' => 'Non è stato trovato un solo destinatario o un solo indirizzo. Controlla il record prima di iscriverlo.',
     'unclear_preview' => 'L’anteprima ha segnalato un problema. Controllalo per iscrivere questo record.',
     'unclear_overlap' => 'Un’altra sequenza è già in corso per questo destinatario. Accettando, la nuova esecuzione attende il suo proprietario.',
     'unclear_restart' => 'Questo record ha già concluso questa sequenza. Accettando, riparte.',

@@ -66,7 +66,7 @@ return [
     'dismiss' => 'Verwerfen',
     'refused' => 'Dieser Datensatz kann noch nicht starten: :reason',
     'unclear' => 'Entscheidung nötig',
-    'unclear_recipient' => 'Es konnte kein eindeutiger Empfänger oder keine eindeutige Adresse gewählt werden. Wählen Sie beides, um diesen Datensatz aufzunehmen.',
+    'unclear_recipient' => 'Es wurde kein eindeutiger Empfänger oder keine eindeutige Adresse gefunden. Prüfen Sie den Datensatz, bevor Sie ihn aufnehmen.',
     'unclear_preview' => 'Die Vorschau hat ein Problem gemeldet. Prüfen Sie es, um diesen Datensatz aufzunehmen.',
     'unclear_overlap' => 'Für diesen Empfänger läuft bereits eine andere Sequenz. Nach der Annahme wartet der neue Lauf auf seinen Inhaber.',
     'unclear_restart' => 'Dieser Datensatz hat diese Sequenz bereits beendet. Die Annahme startet sie erneut.',
