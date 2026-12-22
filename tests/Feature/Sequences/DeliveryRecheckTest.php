@@ -233,6 +233,35 @@ it('asks the owner again after a message sent again on their word was taken back
         ->and(($this->run)($enrollment)['row']->step_id)->toBe($this->call);
 });
 
+it('keeps the text that left in the CRM when a value changes before a lookup finds the message', function (): void {
+    Bus::fake([SendEmailJob::class]);
+    ($this->provider)(fn () => throw new RuntimeException('Connection reset by peer'));
+    $enrollment = ($this->ready)('automatic', ['body' => '<p>Your quote is {{opportunity.amount}}.</p>'], ['amount' => 100]);
+    ($this->due)();
+    $mail = ($this->claim)();
+    ($this->work)($mail);
+    ($this->work)($mail);
+    ($this->settle)($enrollment, 'resend')->assertHasNoErrors();
+    ($this->controls)($enrollment)->set('reason', 'On holiday')->call('apply', 'paused')->assertHasNoErrors();
+    $this->renewal->update(['custom_attributes' => ['amount' => 120]]);
+    ($this->controls)($enrollment)->set('date', '2027-01-04T10:00')->call('apply', 'resumed')->assertHasNoErrors();
+    $this->travelTo('2027-01-04 10:00:00');
+    ($this->covered)();
+    ($this->due)();
+    $hold = Enrollment::query()->with('run')->findOrFail($enrollment->id)->heldStep();
+    ($this->recipients)($enrollment)->call('review', $enrollment->id, $this->email, $hold->hold())->assertHasNoErrors();
+    ($this->due)();
+    ($this->provider)(find: fn (): array => ['provider_message_id' => 'found-1', 'thread_id' => 'thread-offer', 'rfc_message_id' => $mail->rfc_message_id]);
+
+    ($this->work)(($this->claim)());
+
+    expect($this->requests)->toHaveCount(1)
+        ->and($this->requests[0]['body_html'])->toContain('Your quote is $100.00.')
+        ->and($mail->refresh()->status)->toBe(EmailStatus::SENT)
+        ->and($mail->body()->value('body_html'))->toBe($this->requests[0]['body_html'])
+        ->and(($this->events)($enrollment, 'message_sent'))->toBe(1);
+});
+
 it('looks again at a run that waits on the outbox, and settles a message whose email disagrees with it', function (string $case, array $expected): void {
     if (str_starts_with($case, 'handed over')) {
         [$enrollment, $mail] = ($this->handedOver)();
