@@ -34,6 +34,27 @@ it('edits a text attribute in place with Enter', function (): void {
     expect(inlineValue($this, $opportunity, $code))->toBe('NEW-002');
 });
 
+it('keeps the typed value when a save fails and saves it on Retry', function (): void {
+    $code = inlineAttribute($this, 'deal_code', 'text');
+    $opportunity = inlineOpportunity($this, ['deal_code' => 'OLD-001']);
+
+    $page = opportunityPage($this, $opportunity)->click(inlineRow('deal_code'));
+    waitUntil($page, sprintf('document.activeElement?.matches(`%s input`) === true', inlineRow('deal_code')));
+
+    $page->script('window.__fetch = window.fetch; window.fetch = (...args) => String(args[0]).includes("/update") ? Promise.reject(new TypeError("offline")) : window.__fetch(...args)');
+    $page->type(inlineRow('deal_code').' input', 'NEW-002')->keys(inlineRow('deal_code').' input', 'Enter');
+    waitUntil($page, sprintf('document.querySelector(`%s .fi-inline-edit-failed`)?.checkVisibility() === true', inlineRow('deal_code')));
+
+    $page->assertScript(sprintf('document.querySelector(`%s input`).value', inlineRow('deal_code')), 'NEW-002');
+    expect(inlineValue($this, $opportunity, $code))->toBe('OLD-001');
+
+    $page->script('window.fetch = window.__fetch');
+    $page->click(inlineRow('deal_code').' .fi-inline-edit-failed button');
+    waitUntil($page, sprintf('document.querySelector(`%1$s input`) === null && document.querySelector(`%1$s`).textContent.includes("NEW-002")', inlineRow('deal_code')));
+
+    expect(inlineValue($this, $opportunity, $code))->toBe('NEW-002');
+});
+
 it('opens the editor from the keyboard with focus on the control', function (): void {
     $pick = inlineAttribute($this, 'stage_pick', 'select');
     $first = $pick->options()->create(['tenant_id' => $this->workspace->getKey(), 'name' => 'Alpha', 'sort_order' => 1]);
