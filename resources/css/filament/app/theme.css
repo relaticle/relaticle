@@ -3479,7 +3479,7 @@ html.fi-record-stacked .fi-record-layout {
 }
 
 .fi-record-locked {
-    @apply flex items-start gap-1.5 text-xs text-gray-500 dark:text-gray-400;
+    @apply flex items-start gap-1 text-xs text-gray-500 dark:text-gray-400;
 
     & svg {
         @apply mt-px;
