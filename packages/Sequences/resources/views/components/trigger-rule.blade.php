@@ -37,11 +37,11 @@
             @error('trigger')<p role="alert" data-entry-error class="mt-1 text-xs font-medium text-danger-600 dark:text-danger-400">{{ $message }}</p>@enderror
         </div>
         @if ($state === 'none' && $rule === null)
-            <x-filament::button size="sm" color="gray" icon="lucide-plus" data-entry-add wire:click="addTrigger" wire:loading.attr="disabled">{{ __('sequences::trigger.add') }}</x-filament::button>
+            <x-filament::button size="sm" color="gray" icon="lucide-plus" data-entry-add x-on:click="land($wire.addTrigger(), '[data-entry-entity]')" wire:target="addTrigger" wire:loading.attr="disabled">{{ __('sequences::trigger.add') }}</x-filament::button>
         @elseif ($state !== 'none' && $entry['canSwitch'])
             <div class="flex flex-wrap items-center gap-2">
                 @if (! $on || $state === 'blocked')
-                    <x-filament::button size="sm" color="gray" icon="lucide-eye" data-entry-on wire:click="switchTrigger('{{ $entry['version_id'] }}', '{{ Trigger::REVIEW }}')" wire:loading.attr="disabled">
+                    <x-filament::button size="sm" color="gray" icon="lucide-eye" data-entry-on x-on:click="land($wire.switchTrigger('{{ $entry['version_id'] }}', '{{ Trigger::REVIEW }}'), '#entry-heading')" wire:target="switchTrigger" wire:loading.attr="disabled">
                         {{ __('sequences::trigger.turn_on') }}
                     </x-filament::button>
                 @endif
@@ -52,12 +52,12 @@
                     </x-filament::button>
                 @endif
                 @if (in_array($state, [Trigger::AUTOMATIC, 'fallback'], true))
-                    <x-filament::button size="sm" color="gray" data-entry-review wire:click="switchTrigger('{{ $entry['version_id'] }}', '{{ Trigger::REVIEW }}')" wire:loading.attr="disabled">
+                    <x-filament::button size="sm" color="gray" data-entry-review x-on:click="land($wire.switchTrigger('{{ $entry['version_id'] }}', '{{ Trigger::REVIEW }}'), '#entry-heading')" wire:target="switchTrigger" wire:loading.attr="disabled">
                         {{ __('sequences::trigger.review_again') }}
                     </x-filament::button>
                 @endif
                 @if ($on)
-                    <x-filament::button size="sm" color="gray" data-entry-off wire:click="switchTrigger('{{ $entry['version_id'] }}', '{{ Trigger::OFF }}')" wire:loading.attr="disabled">
+                    <x-filament::button size="sm" color="gray" data-entry-off x-on:click="land($wire.switchTrigger('{{ $entry['version_id'] }}', '{{ Trigger::OFF }}'), '#entry-heading')" wire:target="switchTrigger" wire:loading.attr="disabled">
                         {{ __('sequences::trigger.turn_off') }}
                     </x-filament::button>
                 @endif
@@ -71,7 +71,7 @@
     @if ($rule === null && $state !== 'none')
         <x-sequences::settings-row>
             <span class="min-w-0 flex-1 basis-56 text-xs">{{ $published ? __('sequences::trigger.unpublished') : '' }}</span>
-            <x-filament::button size="sm" color="gray" icon="lucide-plus" data-entry-add wire:click="addTrigger" wire:loading.attr="disabled">{{ __('sequences::trigger.add') }}</x-filament::button>
+            <x-filament::button size="sm" color="gray" icon="lucide-plus" data-entry-add x-on:click="land($wire.addTrigger(), '[data-entry-entity]')" wire:target="addTrigger" wire:loading.attr="disabled">{{ __('sequences::trigger.add') }}</x-filament::button>
         </x-sequences::settings-row>
     @elseif ($rule !== null)
         <x-sequences::settings-row data-entry-rule role="group" aria-label="{{ __('sequences::trigger.rule') }}" wire:key="entry-rule">
@@ -119,7 +119,7 @@
                     <p class="flex items-center gap-2 text-gray-950 dark:text-white"><x-filament::icon icon="lucide-list-filter" class="size-4 shrink-0 text-gray-500 dark:text-gray-400" />{{ __('sequences::trigger.filter') }}</p>
                     <code class="mt-1 block max-h-24 overflow-auto rounded-md bg-gray-100 px-2 py-1 text-xs wrap-anywhere dark:bg-white/10">{{ json_encode($rule['filter'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}</code>
                 </div>
-                <x-filament::button size="sm" color="gray" data-entry-filter-remove wire:click="setTrigger('filter', null)" wire:loading.attr="disabled">{{ __('sequences::trigger.filter_remove') }}</x-filament::button>
+                <x-filament::button size="sm" color="gray" data-entry-filter-remove x-on:click="land($wire.setTrigger('filter', null), '[data-entry-remove]')" wire:target="setTrigger" wire:loading.attr="disabled">{{ __('sequences::trigger.filter_remove') }}</x-filament::button>
             </x-sequences::settings-row>
         @endif
         <x-sequences::settings-row role="group" aria-labelledby="entry-sources-label">
@@ -141,7 +141,7 @@
         </x-sequences::settings-row>
         <x-sequences::settings-row>
             <span data-entry-unpublished class="min-w-0 flex-1 basis-56 text-xs">{{ $rule != $published ? __('sequences::trigger.unpublished') : '' }}</span>
-            <x-filament::button size="sm" color="gray" data-entry-remove wire:click="removeTrigger" wire:loading.attr="disabled">{{ __('sequences::trigger.remove') }}</x-filament::button>
+            <x-filament::button size="sm" color="gray" data-entry-remove x-on:click="land($wire.removeTrigger(), '[data-entry-add]')" wire:target="removeTrigger" wire:loading.attr="disabled">{{ __('sequences::trigger.remove') }}</x-filament::button>
         </x-sequences::settings-row>
     @endif
 </section>

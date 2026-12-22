@@ -258,6 +258,21 @@ it('creates and renames a draft on a phone without spilling past the viewport', 
     $this->assertDatabaseHas(Sequence::class, ['name' => 'Annual renewal', 'revision' => 2]);
 });
 
+it('returns to the same card and scroll position on a phone, where the page scrolls and not the panel', function (): void {
+    foreach (range(1, 20) as $number) {
+        resolve(SaveSequence::class)->execute($this->user, null, ['name' => "Renewal {$number}"], 0);
+    }
+
+    $page = visitAs($this->user, $this->path, 390, 844)->assertSee('Renewal 1');
+    $page->script('document.querySelector("[data-sequence-card]:last-child").scrollIntoView({ block: "center" })');
+    $position = $page->script('window.scrollY');
+    expect($position)->toBeGreaterThan(0);
+
+    $page->click('[data-sequence-card]:last-child [data-open-sequence]')->assertVisible('[data-add-step]')
+        ->click('.fi-record-breadcrumb-link')->assertFocused('[data-sequence-card]:last-child [data-open-sequence]')
+        ->assertScript('window.scrollY', $position)->assertNoJavaScriptErrors();
+});
+
 it('returns to the same card and scroll position on cancel and after visiting People', function (): void {
     $save = resolve(SaveSequence::class);
     foreach (range(1, 20) as $number) {

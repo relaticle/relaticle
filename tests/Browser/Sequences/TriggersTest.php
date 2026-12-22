@@ -43,10 +43,10 @@ it('sets up a trigger in settings, turns it on and starts by itself only after a
 
     $page = visitAs($this->owner, ($this->url)($sequence, 'settings'), 1440, 900)
         ->assertSeeIn('[data-entry=none]', 'No trigger')
-        ->click('[data-entry-add]')->assertVisible('[data-entry-rule]')
+        ->click('[data-entry-add]')->assertVisible('[data-entry-rule]')->assertFocused('[data-entry-entity]')
         ->select('[data-entry-value]', $this->stage)->assertSeeIn('[data-entry-unpublished]', 'Publish to use it')
         ->click('[data-publish]')->assertSeeIn('[data-entry=off]', 'Set up, off')
-        ->keys('[data-entry-on]', 'Enter')->assertSeeIn('[data-entry=review]', 'On, proposes for review')
+        ->keys('[data-entry-on]', 'Enter')->assertSeeIn('[data-entry=review]', 'On, proposes for review')->assertFocused('#entry-heading')
         ->keys('[data-entry-automatic]', 'Enter')->assertFocused('[data-entry-confirm]')
         ->keys('[data-entry-confirm]', 'Escape')->assertFocused('[data-entry-automatic]');
 
@@ -54,7 +54,7 @@ it('sets up a trigger in settings, turns it on and starts by itself only after a
 
     $page->keys('[data-entry-automatic]', 'Enter')->keys('[data-entry-confirm]', 'Enter')
         ->assertSeeIn('[data-entry=automatic]', 'On, starts by itself')->assertFocused('#entry-heading')->assertSeeIn('[data-entry=automatic]', 'Set by Olivia Owner')
-        ->click('[data-entry-off]')->assertSeeIn('[data-entry=off]', 'Turned off by Olivia Owner')
+        ->click('[data-entry-off]')->assertSeeIn('[data-entry=off]', 'Turned off by Olivia Owner')->assertFocused('#entry-heading')
         ->assertScript('document.documentElement.scrollWidth', 1440)->assertNoJavaScriptErrors();
 
     expect(DB::table('sequence_trigger_switches')->sole())->toMatchObject(['entity' => 'opportunity', 'event' => 'changed', 'field' => 'stage', 'value' => $this->stage, 'off_by' => $this->owner->id]);

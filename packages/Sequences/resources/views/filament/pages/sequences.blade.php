@@ -7,17 +7,23 @@
         $directions = ['asc' => 'lucide-arrow-up-narrow-wide', 'desc' => 'lucide-arrow-down-wide-narrow'];
     @endphp
 
-    <div class="fi-filter-bar flex-wrap gap-y-2" x-data="{ key: 'sequence:' + location.pathname }"
+    <div class="fi-filter-bar flex-wrap gap-y-2" x-data="{
+            key: 'sequence:' + location.pathname,
+            get scroller() {
+                const layout = document.querySelector('.fi-layout');
+                return getComputedStyle(layout).overflowY === 'visible' ? document.scrollingElement : layout;
+            },
+        }"
         x-on:livewire:navigate.document="
             const link = [...document.querySelectorAll('[data-open-sequence]')].find(link => link.href === $event.detail.url.href);
-            if (link) sessionStorage.setItem(key, JSON.stringify([link.id, $el.closest('.fi-layout').scrollTop]));
+            if (link) sessionStorage.setItem(key, JSON.stringify([link.id, scroller.scrollTop]));
         "
         x-init="$nextTick(() => {
             const [id, top] = JSON.parse(sessionStorage.getItem(key) || '[]');
             sessionStorage.removeItem(key);
             const link = document.getElementById(id);
             if (link) {
-                $el.closest('.fi-layout').scrollTop = top;
+                scroller.scrollTop = top;
                 link.focus({ preventScroll: true });
             }
         })">

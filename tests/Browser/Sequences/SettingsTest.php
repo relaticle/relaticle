@@ -70,7 +70,7 @@ beforeEach(function (): void {
         (() => {
             const bar = document.querySelector('[x-ref=header]').getBoundingClientRect().bottom;
             return [...document.querySelectorAll('[data-authority] button, [data-authority] a')].filter((control) => control.offsetParent).filter((control) => {
-                control.focus();
+                control.focus({ focusVisible: true });
                 const box = control.getBoundingClientRect();
                 const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
                 return document.activeElement !== control || box.top < bar || !(control === hit || control.contains(hit));
@@ -101,9 +101,9 @@ it('lets an owner review the terms, activate, allow their mailbox and revoke by 
         ->assertVisible("[data-consent='$account->id']")
         ->keys('[data-activate]', 'Enter')
         ->assertVisible('[data-authority=active]')->assertSeeIn('[data-authority]', 'Activated by Olivia Owner on Jan 4, 2027 09:00')
-        ->assertMissing('[data-activate]')
+        ->assertMissing('[data-activate]')->assertFocused('#authority-heading')
         ->keys("[data-consent='$account->id']", 'Enter')
-        ->assertMissing("[data-consent='$account->id']")->assertSeeIn('[data-senders]', 'Allowed')
+        ->assertMissing("[data-consent='$account->id']")->assertSeeIn('[data-senders]', 'Allowed')->assertFocused("[data-sender='$account->id']")
         ->assertScript('document.documentElement.scrollWidth', 1440);
     expect(DB::table('sequence_plan_approvals')->whereNull('revoked_at')->count())->toBe(1)
         ->and(DB::table('sequence_mailbox_consents')->whereNull('revoked_at')->count())->toBe(1);
@@ -118,6 +118,34 @@ it('lets an owner review the terms, activate, allow their mailbox and revoke by 
         ->assertNoJavaScriptErrors();
     expect(DB::table('sequence_plan_approvals')->whereNull('revoked_at')->count())->toBe(0)
         ->and(DB::table('sequence_mailbox_consents')->whereNull('revoked_at')->count())->toBe(0);
+});
+
+it('takes a click on a control at the bottom edge of the window', function (): void {
+    $account = ($this->mailbox)($this->owner);
+    $sequence = ($this->publish)($this->unattended);
+
+    $page = visitAs($this->owner, ($this->url)($sequence), 1440, 600)->assertVisible("[data-consent='$account->id']");
+    $page->script("document.querySelector('[data-consent]').scrollIntoView({ block: 'end' })");
+    $page->click("[data-consent='$account->id']")
+        ->assertMissing('[data-consent]')->assertSeeIn('[data-senders]', 'Allowed')
+        ->assertNoJavaScriptErrors();
+});
+
+it('marks the section on screen while the reader scrolls and keeps the one they chose', function (): void {
+    ($this->mailbox)($this->owner);
+    $sequence = ($this->publish)($this->unattended);
+    $current = "document.querySelector('[data-settings-nav] [aria-current]').innerText.trim().split('\\n')[0]";
+    $scroll = "[document.querySelector('.fi-layout'), document.scrollingElement].forEach((element) => element.scrollTo(0, %s))";
+
+    foreach ([1440, 390] as $width) {
+        $page = visitAs($this->owner, ($this->url)($sequence), $width, 844)->assertVisible('[data-authority=inactive]')->assertScript($current, 'Entry');
+        $page->script(sprintf($scroll, 99999));
+        $page->assertScript($current, 'Work without a person');
+        $page->script(sprintf($scroll, 0));
+        $page->assertScript($current, 'Entry')
+            ->click('[data-settings-nav] button:nth-child(3)')->assertFocused('#exits-heading')->wait(0.3)->assertScript($current, 'Exits')
+            ->assertNoJavaScriptErrors();
+    }
 });
 
 it('shows a member who can activate and offers consent only for their own mailbox', function (): void {
@@ -236,7 +264,7 @@ it('shows on a mailbox row whether reply detection works and lets its owner conf
         ->assertVisible('[data-detection=gap]')->assertSeeIn('[data-detection]', 'Reply detection is not working')
         ->assertSeeIn('[data-detection]', 'Since Jan 4, 2027 08:30')->assertSeeIn('[data-detection]', 'could not be stored')
         ->keys("[data-confirm-mailbox='$account->id']", 'Enter')
-        ->assertVisible('[data-detection=working]')->assertMissing('[data-confirm-mailbox]')
+        ->assertVisible('[data-detection=working]')->assertMissing('[data-confirm-mailbox]')->assertFocused("[data-sender='$account->id']")
         ->assertScript('document.documentElement.scrollWidth', 1440)->assertNoJavaScriptErrors();
     expect([$account->refresh()->inbound_gap_reason, $account->inbound_checked_by, $account->inbound_checked_items])->toBe([null, $this->owner->id, ['M1']]);
 });

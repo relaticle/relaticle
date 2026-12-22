@@ -20,7 +20,7 @@
 <h2 id="authority-heading" class="scroll-mt-40 text-base font-semibold outline-none" tabindex="-1">{{ __('sequences::authority.heading') }}</h2>
 <section data-authority="{{ $state }}" aria-labelledby="authority-heading" wire:key="authority-{{ $state }}-{{ $approval['id'] ?? 'none' }}-{{ count($authority['earlier']) }}-{{ $authority['unreviewed'] ? 'unreviewed' : 'reviewed' }}"
     x-data="{ confirming: null }"
-    x-on:focusin="if ($event.target.matches('button, a, summary')) { $event.target.style.scrollMarginTop = $refs.header.getBoundingClientRect().bottom + 8 + 'px'; $event.target.style.scrollMarginBottom = '6rem'; $event.target.scrollIntoView({ block: 'nearest' }) }">
+    x-on:focusin="if ($event.target.matches(':is(button, a, summary):focus-visible')) { $event.target.style.scrollMarginTop = $refs.header.getBoundingClientRect().bottom + 8 + 'px'; $event.target.style.scrollMarginBottom = '6rem'; $event.target.scrollIntoView({ block: 'nearest' }) }">
     @if ($terms === null)
         <x-filament::callout class="mt-3" :icon="$state === 'tasks' && ! $authority['earlier'] ? 'lucide-square-check' : 'lucide-shield-alert'"
             :description="__('sequences::authority.'.match (true) { $state !== 'tasks' => 'publish_first', (bool) $authority['earlier'] => 'tasks_now', default => 'tasks_only' })" />
@@ -51,7 +51,7 @@
                 @endif
                 @if ($activatable)
                     <x-filament::button size="sm" color="gray" icon="lucide-shield-check" data-activate
-                        x-bind:class="{ '{{ implode(' ', FilamentColor::getComponentClasses(ButtonComponent::class, 'primary')) }}': !publishing }" wire:click="activate('{{ $authority['digest'] }}')" wire:loading.attr="disabled">
+                        x-bind:class="{ '{{ implode(' ', FilamentColor::getComponentClasses(ButtonComponent::class, 'primary')) }}': !publishing }" x-on:click="land($wire.activate('{{ $authority['digest'] }}'), '#authority-heading')" wire:target="activate" wire:loading.attr="disabled">
                         {{ __('sequences::authority.activate', ['number' => $terms->version['number']]) }}
                     </x-filament::button>
                 @endif
@@ -162,7 +162,7 @@
                 <p class="mb-2 text-xs text-gray-500 dark:text-gray-400">{{ __('sequences::authority.senders_hint') }}</p>
                 <ul @class([$box, 'hidden' => $authority['senders'] === []])>
                     @foreach ($authority['senders'] as $sender)
-                        <li data-sender="{{ $sender['mailbox_id'] }}" wire:key="sender-{{ $sender['mailbox_id'] }}-{{ $sender['user_id'] }}-{{ $sender['consent'] }}" class="px-4 py-3">
+                        <li data-sender="{{ $sender['mailbox_id'] }}" wire:key="sender-{{ $sender['mailbox_id'] }}-{{ $sender['user_id'] }}-{{ $sender['consent'] }}" class="px-4 py-3 outline-none" tabindex="-1">
                             <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
                                 <span class="min-w-0 flex-1 basis-56">
                                     <span class="block truncate font-medium text-gray-950 dark:text-white">{{ $sender['name'] }}</span>
@@ -179,7 +179,7 @@
                                     {{ __('sequences::authority.'.($sender['consent'] === 'given' ? 'allowed' : 'not_allowed')) }}
                                 </x-filament::badge>
                                 @if ($sender['consent'] !== 'given' && $sender['own'])
-                                    <x-filament::button size="sm" color="gray" data-consent="{{ $sender['mailbox_id'] }}" wire:click="consent('{{ $sender['mailbox_id'] }}')" wire:loading.attr="disabled">
+                                    <x-filament::button size="sm" color="gray" data-consent="{{ $sender['mailbox_id'] }}" x-on:click="land($wire.consent('{{ $sender['mailbox_id'] }}'), `[data-sender='{{ $sender['mailbox_id'] }}']`)" wire:target="consent('{{ $sender['mailbox_id'] }}')" wire:loading.attr="disabled">
                                         {{ __('sequences::authority.allow') }}
                                     </x-filament::button>
                                 @elseif ($sender['consent'] !== 'given')
@@ -215,7 +215,7 @@
                                     <span data-recover-mailbox="wait">{{ __('sequences::authority.recover_wait') }}</span>
                                 @elseif ($detection['canConfirm'])
                                     <x-filament::button size="sm" color="gray" data-confirm-mailbox="{{ $sender['mailbox_id'] }}"
-                                        wire:click="confirmMailbox('{{ $sender['mailbox_id'] }}', '{{ $detection['seen'] }}')" wire:loading.attr="disabled">
+                                        x-on:click="land($wire.confirmMailbox('{{ $sender['mailbox_id'] }}', '{{ $detection['seen'] }}'), `[data-sender='{{ $sender['mailbox_id'] }}']`)" wire:target="confirmMailbox" wire:loading.attr="disabled">
                                         {{ __('sequences::authority.recover_confirm') }}
                                     </x-filament::button>
                                 @elseif ($detection['action'] === 'confirm')

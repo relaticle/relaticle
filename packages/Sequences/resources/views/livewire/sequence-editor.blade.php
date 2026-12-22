@@ -8,6 +8,10 @@
         stepTexts: @js(__('sequences::variables.step')),
         get dirty() { return this.edits > 0 || this.$wire.changed },
         get publishing() { return this.$wire.order.length > 0 && (this.dirty || this.$wire.unpublished) },
+        get scroller() {
+            const layout = document.querySelector('.fi-layout');
+            return getComputedStyle(layout).overflowY === 'visible' ? document.scrollingElement : layout;
+        },
         variablesFor(id) {
             const earlier = {};
             this.$wire.order.slice(0, this.$wire.order.indexOf(id)).forEach((step, index) => {
@@ -43,10 +47,10 @@
                             }
                         });
                     }
-                    const layout = moving ? this.$root.closest('.fi-layout') : null;
-                    const scrollTop = layout?.scrollTop;
+                    const { scroller } = this;
+                    const scrollTop = scroller.scrollTop;
                     onMorphed(() => {
-                        if (layout) layout.scrollTop = scrollTop;
+                        if (moving) scroller.scrollTop = scrollTop;
                         this.failed = false;
                         if (this.edits === edits) this.edits = 0;
                     });

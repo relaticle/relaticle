@@ -4,11 +4,34 @@
     ['exits-heading', 'lucide-log-out', __('sequences::editor.exits'), array_diff($sequence->draft->exitStages, array_keys($stages)) !== []],
     ['authority-heading', 'lucide-shield-check', __('sequences::authority.heading'), ! in_array($authority['state'], ['tasks', 'active'], true) || $authority['unreviewed'] || $authority['unavailable']],
 ])
-<div x-cloak x-show="tab === 'settings'" x-data="{ section: 'entry-heading' }" class="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-6 sm:px-6 lg:flex-row lg:gap-10 lg:py-10">
+<div x-cloak x-show="tab === 'settings'"
+    x-data="{
+        section: 'entry-heading', sections: @js(array_column($sections, 0)), landed: null,
+        open(id) {
+            const heading = document.getElementById(id);
+            this.section = id;
+            heading.focus({ preventScroll: true });
+            heading.style.scrollMarginTop = this.$refs.header.getBoundingClientRect().bottom + 12 + 'px';
+            heading.scrollIntoView({ block: 'start' });
+            this.landed = this.scroller.scrollTop;
+        },
+        land(done, place) {
+            done.then(() => document.querySelector(place)?.focus(), () => {});
+        },
+        follow() {
+            const { scrollTop, clientHeight, scrollHeight } = this.scroller;
+            if (this.tab !== 'settings' || scrollTop === this.landed) return;
+            const top = this.$refs.header.getBoundingClientRect().bottom;
+            const line = top + (innerHeight - top) * scrollTop / (scrollHeight - clientHeight);
+            this.section = this.sections.findLast(id => document.getElementById(id).getBoundingClientRect().top <= line) ?? this.sections[0];
+        },
+    }"
+    x-on:scroll.window.capture="follow()"
+    class="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-6 sm:px-6 lg:flex-row lg:gap-10 lg:py-10">
     <x-filament::tabs vertical data-settings-nav :label="__('sequences::editor.settings')" class="self-start max-lg:flex-row max-lg:flex-wrap max-lg:gap-x-1 lg:sticky lg:top-24 lg:w-60 lg:shrink-0">
         @foreach ($sections as [$id, $icon, $label, $attention])
             <x-filament::tabs.item :icon="$icon" class="text-start whitespace-normal" alpine-active="section === '{{ $id }}'" x-bind:aria-current="section === '{{ $id }}'"
-                x-on:click="section = '{{ $id }}'; const heading = document.getElementById(section); heading.focus({ preventScroll: true }); heading.style.scrollMarginTop = $refs.header.getBoundingClientRect().bottom + 12 + 'px'; heading.scrollIntoView({ block: 'start' })">
+                x-on:click="open('{{ $id }}')">
                 {{ $label }}
                 @if ($attention)
                     <x-slot name="badge">
