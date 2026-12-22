@@ -3467,7 +3467,7 @@ html.fi-record-stacked .fi-record-layout {
 
 .fi-editable-entry .fi-in-placeholder,
 .fi-editable-linked .fi-in-placeholder {
-    @apply inline-flex items-center gap-1;
+    @apply inline-flex max-w-full items-center gap-1;
 }
 
 .fi-editable-add-icon {

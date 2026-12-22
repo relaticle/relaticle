@@ -5,7 +5,7 @@
 
 <x-dynamic-component :component="$getEntryWrapperView()" :entry="$entry">
     @if ($records === [])
-        <span class="text-gray-400 dark:text-gray-500">{{ $getPlaceholder() }}</span>
+        <p class="fi-in-placeholder">{{ $getPlaceholder() }}</p>
     @else
     <x-custom-attributes::collapsing-values gap="gap-1.5">
         @foreach ($records as $record)

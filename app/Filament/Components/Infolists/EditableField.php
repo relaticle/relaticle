@@ -110,7 +110,7 @@ final readonly class EditableField
 
         return $entry
             ->placeholder(fn (Entry $component): Htmlable => new HtmlString(
-                svg('lucide-plus', 'fi-editable-add-icon')->toHtml().e(__('filament/record-page.inline_edit.add', ['field' => self::plainLabel($component->getLabel())])),
+                svg('lucide-plus', 'fi-editable-add-icon')->toHtml().'<span class="truncate">'.e(__('filament/record-page.inline_edit.add', ['field' => self::plainLabel($component->getLabel())])).'</span>',
             ))
             ->afterContent(new HtmlString($pencil))
             ->entryWrapperView('filament.app.inline-edit-entry')

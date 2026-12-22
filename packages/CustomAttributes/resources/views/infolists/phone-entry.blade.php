@@ -52,7 +52,7 @@
         <div x-ref="announcer" aria-live="polite" aria-atomic="true" class="sr-only"></div>
 
         @if ($entries === [])
-            <span class="text-gray-400 dark:text-gray-500">{{ '—' }}</span>
+            <p class="fi-in-placeholder">{{ $getPlaceholder() ?? '—' }}</p>
         @else
         <x-custom-attributes::collapsing-values>
         @foreach ($entries as $index => $entry)
