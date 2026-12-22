@@ -34,6 +34,7 @@ use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Flex;
 use Filament\Schemas\Components\Group;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
@@ -41,6 +42,7 @@ use Filament\Support\Enums\FontWeight;
 use Filament\Support\Enums\Size;
 use Filament\Support\Enums\TextSize;
 use Filament\Support\Enums\Width;
+use Filament\Support\Livewire\Partials\PartialsComponentHook;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Support\Facades\Gate;
@@ -230,6 +232,22 @@ trait HasRecordPageLayout
     public function refreshRelatedRecordCounts(): void
     {
         $this->forceRender();
+        $this->dispatch(RecordOverview::REFRESH_EVENT);
+    }
+
+    // A full render would drop the run panel, with its message and focus, as soon as its run or reminder ends.
+    #[On('step-updated')]
+    public function refreshOverviewAfterStep(): void
+    {
+        $highlights = $this->getSchema('content')?->getComponent(static fn (mixed $component): bool => $component instanceof Section
+            && str_ends_with((string) $component->getKey(), RecordOverview::HIGHLIGHTS_KEY));
+
+        if ($highlights instanceof Section) {
+            $highlights->partiallyRender();
+        } else {
+            resolve(PartialsComponentHook::class)->skipPartialRender($this);
+        }
+
         $this->dispatch(RecordOverview::REFRESH_EVENT);
     }
 

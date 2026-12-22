@@ -183,6 +183,21 @@ it('links the unresolved skipped task without asking anyone to close the new tas
         ->assertVisible('[data-outcome=reached]')->assertNoJavaScriptErrors();
 });
 
+it('updates the record overview after a run action and keeps the panel, its message and focus', function (string $choice, string $message): void {
+    $page = visitAs($this->user, "$this->path/people/{$this->person->id}", 1440, 900)
+        ->assertSeeIn('.fi-record-highlights', 'Send pricing')->assertSeeIn('.fi-record-overview-related', 'Send pricing');
+    if ($choice === '[data-stop-run]') {
+        $page->click('[data-run-menu]');
+    }
+    $page->click($choice)->type('[data-run-reason]', 'Customer is away')->click('[data-confirm-step]')
+        ->assertSeeIn('[data-step-controls] [role=status]', $message)
+        ->assertDontSeeIn('.fi-record-highlights', 'Send pricing')->assertDontSeeIn('.fi-record-overview-related', 'Send pricing')
+        ->assertSeeIn('[data-step-controls] [role=status]', $message)->assertFocused('[data-step-controls]')->assertNoJavaScriptErrors();
+})->with([
+    'pause' => ['[data-pause-run]', 'Paused'],
+    'stop' => ['[data-stop-run]', 'Stopped'],
+]);
+
 it('keeps viewers off editor links they cannot open', function (): void {
     $viewer = User::factory()->create();
     $workspace = $this->user->currentWorkspace;
