@@ -93,6 +93,7 @@ use Relaticle\Cloud\Marketing\Console\Commands\GenerateSitemapCommand;
 use Relaticle\Cloud\Marketing\Console\Commands\ReportStaleCompetitorFactsCommand;
 use Relaticle\Cloud\Marketing\Http\Controllers\AssistantPagesController;
 use Relaticle\Cloud\Marketing\Http\Middleware\AddVaryAcceptHeader;
+use Relaticle\Cloud\Marketing\Http\Middleware\CanonicalizeMarkdownResponse;
 use Relaticle\Cloud\Marketing\Http\Middleware\SetPublicLocale;
 use Relaticle\Cloud\Marketing\Mail\NewContactSubmissionMail;
 use Relaticle\Cloud\Marketing\Services\DockerHubService;
@@ -228,7 +229,7 @@ final class CloudServiceProvider extends ServiceProvider
             'ink.features.mcp' => false,
             'ink.locales' => LocalizedUrl::locales(),
             'ink.default_locale' => LocalizedUrl::DEFAULT_LOCALE,
-            'ink.middleware' => array_values(array_unique([...config('ink.middleware', ['web']), AddVaryAcceptHeader::class, SetPublicLocale::class])),
+            'ink.middleware' => array_values(array_unique([CanonicalizeMarkdownResponse::class, ...config('ink.middleware', ['web']), AddVaryAcceptHeader::class, SetPublicLocale::class])),
             'ink.views' => [
                 'index' => 'cloud::blog.index',
                 'show' => 'cloud::blog.show',
