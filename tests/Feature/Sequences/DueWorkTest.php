@@ -92,6 +92,19 @@ it('recovers a missed wake without a second task', function (): void {
     $this->assertDatabaseCount('emails', 0);
 });
 
+it('locks the enrollment and the run before it opens the task of a step', function (): void {
+    livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: [$this->person->id => 'people'])->call('start')->assertHasNoErrors();
+    Notification::fake();
+    DB::enableQueryLog();
+    resolve(RunDueStep::class)->execute($this->workspace->id, Run::sole()->id, $this->first);
+    $queries = collect(DB::getQueryLog())->pluck('query');
+    $first = static fn (string ...$parts): int|false => $queries->search(static fn (string $sql): bool => Str::containsAll($sql, $parts));
+
+    expect(Task::query()->count())->toBe(1)
+        ->and($first('from "sequence_enrollments"', 'for update'))->toBeInt()->toBeLessThan($first('insert into "tasks"'))
+        ->and($first('from "sequence_runs"', 'for update'))->toBeInt()->toBeLessThan($first('insert into "tasks"'));
+});
+
 it('leaves the original wake and no assignment notice when the outer transaction rolls back', function (): void {
     livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: [$this->person->id => 'people'])->call('start');
     $run = Run::sole();
