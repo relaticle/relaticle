@@ -3460,6 +3460,15 @@ html.fi-record-stacked .fi-record-layout {
     @apply bg-(--surface-row-hover-bg) ring-2 ring-primary-500;
 }
 
+.fi-editable-entry .fi-in-placeholder,
+.fi-editable-linked .fi-in-placeholder {
+    @apply inline-flex items-center gap-1;
+}
+
+.fi-editable-add-icon {
+    @apply size-3.5 shrink-0;
+}
+
 .fi-editable-pencil {
     @apply ms-auto shrink-0 text-gray-500 opacity-0 transition-opacity dark:text-gray-400;
 }
