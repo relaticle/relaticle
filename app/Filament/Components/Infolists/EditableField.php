@@ -157,7 +157,7 @@ final readonly class EditableField
 
     public function clampsInReadState(): bool
     {
-        return in_array($this->customAttribute?->type, [CustomAttributeType::TEXT->value, CustomAttributeType::TEXTAREA->value], true);
+        return in_array($this->customAttribute?->type, [CustomAttributeType::TEXT->value, CustomAttributeType::TEXTAREA->value, CustomAttributeType::RICH_EDITOR->value], true);
     }
 
     public static function inPlace(Field $field, Closure $save): Field

@@ -354,6 +354,25 @@ it('shows long text on one line and expands it in place without opening the edit
         ->assertScript(sprintf('document.querySelector(`%s`).classList.contains("fi-inline-editing")', inlineRow('summary')), false);
 });
 
+it('shows rich text on one line and expands it in place without opening its editor', function (): void {
+    inlineAttribute($this, 'brief', 'rich-editor');
+    $opportunity = inlineOpportunity($this, ['brief' => '<p>First paragraph of the brief with <strong>bold</strong> text.</p><ul><li>One point</li><li>Another point</li></ul><p>Closing paragraph.</p>']);
+    $expand = inlineRow('brief').' .fi-editable-expand';
+    $height = sprintf('document.querySelector(`%s`).getBoundingClientRect().height', inlineRow('brief'));
+
+    $page = opportunityPage($this, $opportunity);
+    waitUntil($page, sprintf('document.querySelector(`%s`)?.style.display !== "none"', $expand));
+
+    $page->assertScript("{$height} <= 24", true);
+
+    $page->click($expand);
+    waitUntil($page, "{$height} > 60");
+
+    $page->assertScript(sprintf('document.querySelector(`%s`).getAttribute("aria-expanded")', $expand), 'true')
+        ->assertScript('document.querySelector(".fi-modal.fi-modal-open") === null', true)
+        ->assertNoJavaScriptErrors();
+});
+
 it('opens a text area editor on its row after the text was expanded', function (): void {
     inlineAttribute($this, 'summary', 'textarea');
     $opportunity = inlineOpportunity($this, ['summary' => str_repeat('A long summary that wraps across the narrow details rail. ', 6)]);
