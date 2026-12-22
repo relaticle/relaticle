@@ -7,6 +7,7 @@ return [
     'hint' => 'Keine Sequenz in diesem Workspace sendet von sich aus E-Mails an diese Adressen. Eine Erinnerung wird weiterhin zur Aufgabe, mit einem Hinweis.',
     'address' => 'E-Mail-Adresse',
     'add' => 'Adresse sperren',
+    'added' => ':address ist gesperrt.',
     'search' => 'Adressen suchen',
     'empty' => 'Keine gesperrten Adressen',
     'no_results' => 'Keine passenden Adressen',

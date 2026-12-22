@@ -466,7 +466,8 @@ it('keeps one suppression for one address in any letter case and from any source
     resolve(SuppressAddress::class)->execute($this->workspace, 'Lee@northwind.test', SequenceSuppression::BOUNCED, 'signal:1');
 
     expect(($this->suppressions)()->pluck('address')->all())->toBe(['lee@northwind.test']);
-    livewire(Suppressions::class)->set('address', 'not an address')->call('add')->assertHasErrors('address');
+    livewire(Suppressions::class)->set('address', 'not an address')->call('add')->assertHasErrors('address')
+        ->set('address', 'kim@harborline.test')->call('add')->assertHasNoErrors()->assertSee('kim@harborline.test is suppressed.');
 });
 
 it('blocks every sender in the workspace and leaves another workspace alone', function (): void {

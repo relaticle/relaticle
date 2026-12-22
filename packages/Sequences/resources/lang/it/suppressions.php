@@ -7,6 +7,7 @@ return [
     'hint' => 'Nessuna sequenza di questo spazio di lavoro invia da sola email a questi indirizzi. Un promemoria diventa comunque un’attività, con un avviso.',
     'address' => 'Indirizzo email',
     'add' => 'Sopprimi indirizzo',
+    'added' => ':address è soppresso.',
     'search' => 'Cerca indirizzi',
     'empty' => 'Nessun indirizzo soppresso',
     'no_results' => 'Nessun indirizzo corrispondente',

@@ -7,6 +7,7 @@ return [
     'hint' => 'Aucune séquence de cet espace de travail n’envoie d’elle-même d’e-mail à ces adresses. Un rappel devient toujours une tâche, avec un avis.',
     'address' => 'Adresse e-mail',
     'add' => 'Supprimer des envois',
+    'added' => ':address est supprimée des envois.',
     'search' => 'Rechercher des adresses',
     'empty' => 'Aucune adresse supprimée des envois',
     'no_results' => 'Aucune adresse correspondante',

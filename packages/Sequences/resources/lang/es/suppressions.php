@@ -7,6 +7,7 @@ return [
     'hint' => 'Ninguna secuencia de este espacio de trabajo envía correos por sí sola a estas direcciones. Un recordatorio sigue convirtiéndose en tarea, con un aviso.',
     'address' => 'Dirección de correo',
     'add' => 'Suprimir dirección',
+    'added' => ':address está suprimida.',
     'search' => 'Buscar direcciones',
     'empty' => 'No hay direcciones suprimidas',
     'no_results' => 'No hay direcciones que coincidan',

@@ -2,11 +2,11 @@
 
 <div data-suppressions class="grid gap-3 text-sm" x-data="{ confirming: null }">
     <p class="text-gray-600 dark:text-gray-300">{{ __('sequences::suppressions.hint') }}</p>
-    <form wire:submit.prevent="add" class="flex flex-wrap items-end gap-2">
+    <form x-on:submit.prevent="$wire.add().finally(() => $refs.address.focus()).catch(() => {})" class="flex flex-wrap items-end gap-2">
         <label class="min-w-0 flex-1 basis-56 font-medium" for="suppress-address">
             {{ __('sequences::suppressions.address') }}
             <x-filament::input.wrapper :valid="! $errors->has('address')" class="mt-1">
-                <x-filament::input type="email" id="suppress-address" data-suppress-address wire:model="address" maxlength="255" autocomplete="off" />
+                <x-filament::input type="email" id="suppress-address" x-ref="address" data-suppress-address wire:model="address" maxlength="255" autocomplete="off" />
             </x-filament::input.wrapper>
         </label>
         <x-filament::button type="submit" size="sm" color="gray" icon="lucide-mail-x" data-add-suppression wire:target="add" class="h-9">
@@ -15,6 +15,9 @@
         @error('address')
             <p role="alert" class="basis-full text-danger-600 dark:text-danger-400">{{ $message }}</p>
         @enderror
+        @if ($added)
+            <p role="status" class="basis-full wrap-anywhere text-gray-600 dark:text-gray-300">{{ __('sequences::suppressions.added', ['address' => $added]) }}</p>
+        @endif
     </form>
     @if ($rows->isNotEmpty() || filled($search))
     <x-filament::input.wrapper prefix-icon="lucide-search">

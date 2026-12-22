@@ -7,6 +7,7 @@ return [
     'hint' => 'No sequence in this workspace sends email to these addresses on its own. A reminder still becomes a task, with a notice.',
     'address' => 'Email address',
     'add' => 'Suppress address',
+    'added' => ':address is suppressed.',
     'search' => 'Search addresses',
     'empty' => 'No suppressed addresses',
     'no_results' => 'No matching addresses',
