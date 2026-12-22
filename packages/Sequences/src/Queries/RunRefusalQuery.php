@@ -53,6 +53,7 @@ final readonly class RunRefusalQuery
             $command === 'reassigned' => User::query()->memberOf($user->currentWorkspace)->whereKey($update['assignee_id'])->exists() ? null : __('sequences::work.member').' Pass the id of a current member as assignee_id.',
             $command === 'resumed' && $run['state'] !== 'match_needed' => $this->resumeDate($user, (string) $run['id'], $update),
             $allowed !== null || $command === 'stopped' => null,
+            $run['state'] === 'paused' => 'This run is paused, so its step takes no outcome. Send the command resumed first.',
             $outcomes === [] => 'The current step is not open for an outcome yet. It opens when its task is created at the planned time.',
             ! in_array($command, $outcomes, true) => 'The current step accepts: '.implode(', ', $outcomes).'.',
             default => $this->attemptDate(new StepOutcome($command, SequenceOperation::at($update))),

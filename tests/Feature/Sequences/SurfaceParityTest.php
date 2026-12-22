@@ -539,7 +539,7 @@ it('says in the same words on every surface why a run update is refused', functi
     ]]]);
     expect($error(['command' => 'resumed', 'at' => '2027-01-01T10:00:00Z']))->toContain(__('sequences::work.future'))
         ->and($error(['command' => 'resumed', 'at' => '2027-01-10T10:00:00Z']))->toContain(__('sequences::work.future'))
-        ->and($error(['command' => 'sent', 'at' => '2027-01-04T09:00:00Z']))->toContain('The current step is not open for an outcome yet.');
+        ->and($error(['command' => 'sent', 'at' => '2027-01-04T09:00:00Z']))->toContain('This run is paused, so its step takes no outcome. Send the command resumed first.');
 })->with(['rest', 'mcp', 'chat']);
 
 it('answers a repeated run update with the run and a reused request id with its own reason', function (string $surface): void {
