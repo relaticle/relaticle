@@ -176,8 +176,8 @@ it('links the unresolved skipped task without asking anyone to close the new tas
     $call = Task::where('title', 'Discuss pricing')->sole();
     $page->navigate("$this->path/tasks?task=$call->id")->assertVisible('[data-outcome=reached]');
     $current = $page->script("document.querySelector('[data-step-controls]').innerText");
-    $page->click('[data-run-link]')->assertSeeIn('[data-timeline]', 'could not cancel');
-    expect($current)->not->toContain('could not cancel');
+    $page->click('[data-run-link]')->assertSeeIn('[data-timeline]', 'task is still open');
+    expect($current)->not->toContain('task is still open');
     $page->assertSeeIn('[data-step-controls] [role=alert] a', $first->title)->click('[data-step-controls] [role=alert] a')
         ->assertQueryStringHas('task', $first->id)->assertValue('[id="mountedActionSchema0.title"]', $first->title)
         ->assertSeeIn('[data-step-controls] [role=alert] a', $first->title)->assertMissing('[data-outcome=reached]')

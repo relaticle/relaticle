@@ -23,7 +23,7 @@ return [
     'future' => 'Elija una fecha futura dentro del horario y los días de la secuencia.',
     'stale' => 'Este paso ha cambiado. Revise el progreso actualizado.',
     'hold' => 'Compruebe el acceso al espacio de trabajo, el responsable, la persona asignada, el destinatario y los ajustes de la tarea.',
-    'pending' => 'No pudimos cancelar esta tarea. Ciérrela manualmente:',
+    'pending' => 'Esta tarea sigue abierta. Complétela o elimínela:',
     'outcome_needed' => 'Tarea completada. Registre el resultado para continuar la secuencia.',
     'repair' => 'Restaure y vuelva a abrir la tarea. Compruebe el registro vinculado antes de reanudar la secuencia.',
     'denied' => 'Su rol en este espacio de trabajo no lo permite.',

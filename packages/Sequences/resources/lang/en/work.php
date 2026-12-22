@@ -23,7 +23,7 @@ return [
     'future' => 'Pick a future date within the sequence hours and days.',
     'stale' => 'This step changed. Review the latest progress.',
     'hold' => 'Check workspace access, the owner, assignee, recipient and task settings before continuing.',
-    'pending' => 'We could not cancel this task. Close it manually:',
+    'pending' => 'This task is still open. Complete or delete it:',
     'outcome_needed' => 'Task complete. Record the outcome to continue the sequence.',
     'repair' => 'Restore the task, reopen it and check the linked record before resuming.',
     'denied' => 'Your role in this workspace does not allow this.',

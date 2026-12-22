@@ -23,7 +23,7 @@ return [
     'future' => 'Choisissez une date à venir qui respecte les jours et les horaires de la séquence.',
     'stale' => 'Cette étape a changé. Vérifiez la progression actuelle.',
     'hold' => 'Vérifiez l’accès à l’espace de travail, le responsable, la personne assignée, le destinataire et les paramètres de la tâche.',
-    'pending' => 'Nous n’avons pas pu annuler cette tâche. Fermez-la manuellement :',
+    'pending' => 'Cette tâche est encore ouverte. Terminez-la ou supprimez-la :',
     'outcome_needed' => 'Tâche terminée. Enregistrez le résultat pour continuer la séquence.',
     'repair' => 'Restaurez et rouvrez la tâche. Vérifiez la fiche liée avant de reprendre la séquence.',
     'denied' => 'Votre rôle dans cet espace de travail ne le permet pas.',

@@ -139,7 +139,7 @@ it('expires the optional reminder only at its next plan and never repeats the de
         ->and($row->run->wake_at->equalTo(now()))->toBeTrue()->and($row->run->events()->where('reason', 'expired')->count())->toBe(1);
     $this->artisan('sequences:run-due')->assertSuccessful();
     expect(Task::count())->toBe(2)->and(SequenceTask::whereNull('closed_at')->sole()->step_id)->toBe($this->second);
-    livewire(Recipients::class, ['sequenceId' => $this->sequence->id, 'enrollment' => $row->id])->assertSee('could not cancel');
+    livewire(Recipients::class, ['sequenceId' => $this->sequence->id, 'enrollment' => $row->id])->assertSee('task is still open');
     $this->assertDatabaseCount('emails', 0);
 });
 

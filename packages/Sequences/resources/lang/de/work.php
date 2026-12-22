@@ -23,7 +23,7 @@ return [
     'future' => 'Wählen Sie einen zukünftigen Termin innerhalb der Tage und Zeiten der Sequenz.',
     'stale' => 'Dieser Schritt hat sich geändert. Prüfen Sie den aktuellen Verlauf.',
     'hold' => 'Prüfen Sie den Zugriff auf den Workspace, die verantwortliche und die zugewiesene Person, den Empfänger und die Aufgabeneinstellungen.',
-    'pending' => 'Wir konnten diese Aufgabe nicht stornieren. Schließen Sie sie manuell:',
+    'pending' => 'Diese Aufgabe ist noch offen. Schließen Sie sie ab oder löschen Sie sie:',
     'outcome_needed' => 'Aufgabe abgeschlossen. Erfassen Sie das Ergebnis, um die Sequenz fortzusetzen.',
     'repair' => 'Stellen Sie die Aufgabe wieder her, öffnen Sie sie erneut und prüfen Sie vor dem Fortsetzen den verknüpften Datensatz.',
     'denied' => 'Ihre Rolle in diesem Workspace erlaubt das nicht.',
