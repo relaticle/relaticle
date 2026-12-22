@@ -22,7 +22,6 @@ use Relaticle\Sequences\Data\SequenceOperation;
 use Relaticle\Sequences\Filament\Pages\EditSequence;
 use Relaticle\Sequences\Models\Sequence;
 use Relaticle\Sequences\Models\SequenceVersion;
-use Relaticle\Sequences\Queries\AuthorityQuery;
 use Relaticle\Sequences\Queries\EnrollmentPreviewQuery;
 use Relaticle\Sequences\Queries\RecordChangesQuery;
 
@@ -252,7 +251,7 @@ final class EnrollRecords extends Component
             'matches' => resolve(EnrollmentPreviewQuery::class)->search($user, $this->search, array_keys($this->sources)),
             'previews' => $previews,
             'writes' => $version ? $this->writes($version) : [],
-            'sendsMail' => $version && AuthorityQuery::sendsMail($version->definition),
+            'sendsMail' => $version && $version->definition->sendsMail(),
             'completed' => $completed,
             'included' => $included,
             'finished' => $finished,

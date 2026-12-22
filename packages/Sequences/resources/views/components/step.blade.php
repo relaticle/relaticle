@@ -29,7 +29,7 @@
                 <x-filament::icon icon="lucide-clock-3" class="size-3.5 text-gray-500 dark:text-gray-400" />
                 <label for="gap-{{ $id }}">{{ $index ? __('sequences::editor.wait') : __('sequences::editor.start_after') }}</label>
                 <input type="number" id="gap-{{ $id }}" wire:model="steps.{{ $id }}.gap" min="0" max="365" x-bind:disabled="preview"
-                    class="h-7 w-10 [appearance:textfield] rounded-md border-0 bg-transparent px-1 text-center text-xs font-medium text-gray-950 tabular-nums hover:bg-gray-950/5 focus:ring-2 focus:ring-primary-600 dark:text-white dark:hover:bg-white/10 dark:focus:ring-primary-500 pointer-coarse:h-9 [&::-webkit-inner-spin-button]:appearance-none" />
+                    class="h-7 w-10 [appearance:textfield] rounded-md border-0 bg-transparent px-1 text-center text-xs font-medium text-gray-950 tabular-nums hover:bg-gray-950/5 focus:ring-0 focus:outline-2 focus:outline-offset-0 focus:outline-primary-500 dark:text-white dark:hover:bg-white/10 pointer-coarse:h-9 [&::-webkit-inner-spin-button]:appearance-none" />
                 <select wire:model="steps.{{ $id }}.unit" aria-label="{{ __('sequences::editor.unit') }}" x-bind:disabled="preview" class="sequence-select">
                     @foreach (Step::UNITS as $unit)
                         <option value="{{ $unit }}" x-text="Number($wire.steps['{{ $id }}'].gap) === 1 ? @js(trans_choice('sequences::editor.'.$unit, 1)) : @js(trans_choice('sequences::editor.'.$unit, 2))">{{ trans_choice('sequences::editor.'.$unit, (int) $step['gap']) }}</option>
@@ -48,16 +48,11 @@
             <h2 class="shrink-0 font-medium">{{ $label }}</h2>
             <span class="me-auto truncate text-gray-500 dark:text-gray-400">{{ $mode }}</span>
             <div class="flex shrink-0 items-center" x-show="!preview">
-                <button type="button" data-handle wire:sort:handle id="handle-{{ $id }}" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
-                    x-bind:class="detail && 'max-sm:hidden!'" aria-label="{{ __('sequences::editor.move') }}" title="{{ __('sequences::editor.move') }}"
-                    class="sequence-tool cursor-grab! touch-none active:cursor-grabbing!">
-                    <x-filament::icon icon="lucide-grip-vertical" />
-                </button>
+                <x-filament::icon-button color="gray" size="sm" icon-size="sm" icon="lucide-grip-vertical" :label="__('sequences::editor.move')" data-handle wire:sort:handle id="handle-{{ $id }}"
+                    aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown" x-bind:class="detail && 'max-sm:hidden!'" class="m-0 cursor-grab touch-none active:cursor-grabbing" />
                 <x-filament::dropdown placement="bottom-end" width="w-48" shift size>
                     <x-slot name="trigger">
-                        <button type="button" data-step-actions class="sequence-tool" aria-label="{{ __('sequences::editor.actions') }}">
-                            <x-filament::icon icon="lucide-ellipsis-vertical" />
-                        </button>
+                        <x-filament::icon-button color="gray" size="sm" icon-size="sm" icon="lucide-ellipsis-vertical" class="m-0" data-step-actions :label="__('sequences::editor.actions')" />
                     </x-slot>
                     <div class="fi-dropdown-list" data-step-menu>
                         @if ($index > 0)

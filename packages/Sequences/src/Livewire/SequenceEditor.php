@@ -63,6 +63,9 @@ final class SequenceEditor extends Component
     public ?int $conflictRevision = null;
 
     #[Locked]
+    public int $loads = 0;
+
+    #[Locked]
     public bool $changed = false;
 
     #[Locked]
@@ -100,6 +103,7 @@ final class SequenceEditor extends Component
         $this->order = array_keys($this->steps);
         $this->undo = null;
         $this->conflictRevision = null;
+        $this->loads++;
         $this->changed = $this->settings->exit_stages !== $sequence->draft->exitStages;
     }
 
@@ -194,7 +198,7 @@ final class SequenceEditor extends Component
         $step = $this->steps[$id] ?? null;
         $entity = $step['entity'] ?? null;
         $inputs = ($step['kind'] ?? null) === 'update' && is_string($entity) ? resolve(RecordChangesQuery::class)->inputs($this->user()->currentWorkspace->id, $entity) : [];
-        $isList = is_array($value) && array_is_list($value) && array_all($value, is_scalar(...));
+        $isList = is_array($value) && array_is_list($value) && array_all($value, static fn (mixed $part): bool => is_scalar($part));
         abort_unless(isset($inputs[$key]) && ($value === null || is_scalar($value) || $isList), 422);
         $value = match (true) {
             $key === 'name' => is_scalar($value) ? (string) $value : '',

@@ -90,7 +90,7 @@
                         <x-filament::icon icon="lucide-clock-3" class="size-3.5" />
                         <label for="wait-{{ $step->id }}">{{ $loop->first ? __('sequences::editor.start_after') : __('sequences::editor.wait') }}</label>
                         <input data-wait id="wait-{{ $step->id }}" type="number" min="0" max="365" wire:model.live.change="{{ $binding }}.gap" @disabled($step->isUnattended())
-                            class="h-7 w-10 [appearance:textfield] rounded-md border-0 bg-transparent px-1 text-center text-xs font-medium text-gray-950 tabular-nums hover:bg-gray-950/5 focus:ring-2 focus:ring-primary-600 dark:text-white dark:hover:bg-white/10 dark:focus:ring-primary-500 pointer-coarse:h-9 [&::-webkit-inner-spin-button]:appearance-none" />
+                            class="h-7 w-10 [appearance:textfield] rounded-md border-0 bg-transparent px-1 text-center text-xs font-medium text-gray-950 tabular-nums hover:bg-gray-950/5 focus:ring-0 focus:outline-2 focus:outline-offset-0 focus:outline-primary-500 dark:text-white dark:hover:bg-white/10 pointer-coarse:h-9 [&::-webkit-inner-spin-button]:appearance-none" />
                         <select wire:model.live="{{ $binding }}.unit" @disabled($step->isUnattended()) aria-label="{{ __('sequences::editor.unit') }}" class="sequence-select">
                             @foreach (Step::UNITS as $unit)
                                 <option value="{{ $unit }}">{{ trans_choice('sequences::editor.'.$unit, $step->gap) }}</option>
@@ -109,7 +109,7 @@
                         @isset($active->dates[$step->id])
                             <time class="text-xs text-gray-600 dark:text-gray-300" datetime="{{ $active->dates[$step->id]->toIso8601String() }}">
                                 @if ($loop->first)<span class="sr-only">{{ __('sequences::enroll.first') }}</span>@endif
-                                {{ $active->dates[$step->id]->setTimezone($zone)->translatedFormat('D j M Y, H:i') }}
+                                {{ $active->dates[$step->id]->setTimezone($zone)->translatedFormat('D '.__('formats.php.date_time')) }}
                             </time>
                         @endisset
                     </div>

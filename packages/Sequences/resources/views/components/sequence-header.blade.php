@@ -45,7 +45,7 @@
                     </x-filament::button>
                 @endif
                 @if ($order)
-                    <x-filament::button size="sm" color="gray" icon="lucide-eye" data-preview x-bind:aria-pressed="preview"
+                    <x-filament::button size="sm" color="gray" icon="lucide-eye" data-preview
                         x-on:click="tab = 'steps'; preview = !preview; if (!preview) resume()">
                         <span class="max-sm:sr-only" x-text="preview ? @js(__('sequences::editor.steps')) : @js(__('sequences::editor.preview'))"></span>
                     </x-filament::button>
@@ -75,27 +75,30 @@
         </div>
     </div>
 
-    <p role="alert" x-show="failed" x-cloak class="px-4 py-2 text-danger-600 dark:text-danger-400">{{ __('sequences::editor.failed') }}</p>
+    <div role="alert" x-show="failed" x-cloak class="px-3 pb-3 lg:px-6">
+        <x-filament::callout color="danger" icon="lucide-circle-alert" :description="__('sequences::editor.failed')" />
+    </div>
     @if ($conflictRevision)
-        <div class="max-h-56 space-y-2 overflow-y-auto border-t border-gray-200 px-4 py-3 dark:border-white/10" role="alert">
-            <p>{{ __('sequences::editor.conflict') }}</p>
-            <details class="text-gray-600 dark:text-gray-300">
-                <summary class="cursor-pointer font-medium wrap-anywhere">{{ $sequence->name }}</summary>
-                <p>{{ collect($sequence->draft->days)->map(fn (int $day): string => today()->isoWeekday($day)->isoFormat('ddd'))->join(', ') }} · {{ $sequence->draft->startsAt }} – {{ $sequence->draft->endsAt }} · {{ $sequence->draft->timezone }}</p>
-                @foreach ($sequence->draft->steps as $saved)
-                    <p class="mt-1 font-medium wrap-anywhere">{{ $loop->iteration }}. {{ $saved->label() }} · {{ $saved->title }}</p>
-                    <p class="wrap-anywhere">{{ Step::describeWait($saved->gap, $saved->unit) }} · {{ $saved->assigneeId ? $members->get($saved->assigneeId, __('sequences::sequences.former_member')) : __('sequences::editor.owner') }} · {{ __('sequences::editor.'.$saved->policy) }}</p>
-                    <p class="whitespace-pre-wrap wrap-anywhere">{{ $saved->notes }}</p>
-                @endforeach
-            </details>
-            <div class="flex flex-wrap gap-2">
-                <x-filament::button size="sm" color="gray" wire:click="reloadDraft" x-on:click="preview = false; selected = null; detail = false; caret = null">
-                    {{ __('sequences::editor.reload') }}
-                </x-filament::button>
-                <x-filament::button size="sm" data-replace wire:click="replaceDraft" x-on:mousedown.prevent>
-                    {{ __('sequences::editor.replace') }}
-                </x-filament::button>
-            </div>
+        <div class="max-h-72 overflow-y-auto px-3 pt-1 pb-3 lg:px-6" role="alert">
+            <x-filament::callout color="warning" icon="lucide-triangle-alert" :heading="__('sequences::editor.conflict')">
+                <x-slot name="footer">
+                    <details class="w-full text-gray-600 dark:text-gray-300">
+                        <summary class="cursor-pointer font-medium wrap-anywhere">{{ $sequence->name }}</summary>
+                        <p>{{ collect($sequence->draft->days)->map(fn (int $day): string => today()->isoWeekday($day)->isoFormat('ddd'))->join(', ') }} · {{ $sequence->draft->startsAt }} – {{ $sequence->draft->endsAt }} · {{ $sequence->draft->timezone }}</p>
+                        @foreach ($sequence->draft->steps as $saved)
+                            <p class="mt-1 font-medium wrap-anywhere">{{ $loop->iteration }}. {{ $saved->label() }} · {{ $saved->title }}</p>
+                            <p class="wrap-anywhere">{{ Step::describeWait($saved->gap, $saved->unit) }} · {{ $saved->assigneeId ? $members->get($saved->assigneeId, __('sequences::sequences.former_member')) : __('sequences::editor.owner') }} · {{ __('sequences::editor.'.$saved->policy) }}</p>
+                            <p class="whitespace-pre-wrap wrap-anywhere">{{ $saved->notes }}</p>
+                        @endforeach
+                    </details>
+                    <x-filament::button size="sm" color="gray" wire:click="reloadDraft" x-on:click="preview = false; selected = null; detail = false; caret = null">
+                        {{ __('sequences::editor.reload') }}
+                    </x-filament::button>
+                    <x-filament::button size="sm" data-replace wire:click="replaceDraft" x-on:mousedown.prevent>
+                        {{ __('sequences::editor.replace') }}
+                    </x-filament::button>
+                </x-slot>
+            </x-filament::callout>
         </div>
     @endif
     @foreach (collect($errors->messages())->reject(fn (array $messages, string $key): bool => in_array($key, ['revision', 'authority'], true) || str_starts_with($key, 'mailbox.'))->flatten() as $message)

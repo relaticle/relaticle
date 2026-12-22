@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\WorkspaceRole;
 use App\Models\People;
 use App\Models\User;
 use App\Support\CurrentWorkspace;
@@ -79,11 +80,11 @@ it('opens a total as the runs behind it and restores the filter and the run afte
         ->click('[data-clear-filter]')->assertQueryStringMissing('status')->assertVisible("[data-target='{$this->done->id}']")
         ->click('[data-insights-toggle]')->assertSeeIn('[data-total=calls_not_reached]', $both)->assertSeeIn('[data-total=calls_reached]', '0')
         ->click('[data-total=calls_not_reached]')->assertQueryStringHas('outcome', 'calls_not_reached')
-        ->assertSeeIn('[data-active-filter=calls_not_reached]', $both)
+        ->assertVisible('[data-active-filter=calls_not_reached]')->assertSeeIn('[data-total=calls_not_reached]', $both)
         ->assertVisible("[data-target='{$this->done->id}']")->assertVisible("[data-target='{$this->open->id}']")->assertMissing("[data-target='{$this->away->id}']")
         ->click("[data-target='{$this->open->id}']")->assertSeeIn('[data-timeline]', 'Omar Open')->assertQueryStringHas('enrollment', $this->ids[$this->open->id])
         ->refresh()->assertSeeIn('[data-timeline]', 'Omar Open')->assertQueryStringHas('outcome', 'calls_not_reached')
-        ->assertSeeIn('[data-active-filter=calls_not_reached]', $both)->assertMissing("[data-target='{$this->away->id}']")
+        ->assertVisible('[data-active-filter=calls_not_reached]')->assertSeeIn('[data-total=calls_not_reached]', $both)->assertMissing("[data-target='{$this->away->id}']")
         ->click("[data-target='{$this->done->id}']")->assertSeeIn('[data-run-exit]', __('sequences::report.exit.completed'))
         ->assertNoJavaScriptErrors();
 
@@ -92,6 +93,33 @@ it('opens a total as the runs behind it and restores the filter and the run afte
         ->assertFocused('[data-total=finished]')->assertAttribute('[data-total=finished]', 'aria-pressed', 'true')
         ->keys("[data-target='{$this->done->id}']", 'Enter')->assertSeeIn('[data-timeline]', 'Dana Done')
         ->keys('[data-total=finished]', 'Enter')->assertQueryStringMissing('status')->assertVisible("[data-target='{$this->away->id}']")
+        ->assertNoJavaScriptErrors();
+});
+
+it('names each set filter in a chip that changes or removes it and keeps focus on that filter', function (): void {
+    ($this->work)();
+    $member = User::factory()->create(['name' => 'Mia Member', 'current_workspace_id' => $this->user->currentWorkspace->id]);
+    $this->user->currentWorkspace->users()->attach($member, ['role' => WorkspaceRole::Member->value]);
+    Enrollment::query()->where('target_id', $this->away->id)->update(['owner_id' => $member->id]);
+    $parts = fn (string $label, string $value): array => [$label, __('sequences::sequences.is'), $value];
+    $read = fn (string $property): string => "[...document.querySelector('[data-$property-filter]').closest('.fi-filter-chip').querySelectorAll('.fi-filter-field, .fi-filter-cond, .fi-filter-val')].map((part) => part.textContent.trim())";
+
+    visitAs($this->user, "$this->progress?tab=recipients", 1440, 900)
+        ->assertPresent('[data-status-filter].fi-filter-ghost')->assertPresent('[data-owner-filter].fi-filter-ghost')->assertMissing('[data-clear-status]')
+        ->keys('[data-status-filter]', 'Enter')->keys('[data-status-panel] [data-status=paused]', 'Enter')->assertQueryStringHas('status', 'paused')
+        ->assertScript($read('status'), $parts(__('sequences::sequences.status'), __('sequences::progress.paused')))
+        ->assertCount('[data-status-filter]', 1)->assertFocused('[data-status-filter]')->assertSeeIn('[data-total=paused]', '1')
+        ->click('[data-status-filter]')->click('[data-status-panel] [data-status=finished]')->assertQueryStringHas('status', 'finished')
+        ->assertScript($read('status'), $parts(__('sequences::sequences.status'), __('sequences::progress.finished')))
+        ->keys('[data-clear-status]', 'Enter')->assertQueryStringMissing('status')->assertMissing('[data-active-filter]')
+        ->assertFocused('[data-status-filter]')->assertPresent('[data-status-filter].fi-filter-ghost')
+        ->click('[data-owner-filter]')->click("[data-owner-choice='$member->id']")->assertQueryStringHas('owner', $member->id)
+        ->assertScript($read('owner'), $parts(__('sequences::report.owner'), 'Mia Member'))->assertMissing("[data-target='{$this->done->id}']")
+        ->keys('[data-clear-owner]', 'Enter')->assertQueryStringMissing('owner')->assertFocused('[data-owner-filter]')
+        ->click('[data-insights-toggle]')->click('[data-total=calls_not_reached]')->assertQueryStringHas('outcome', 'calls_not_reached')
+        ->assertScript($read('outcome'), $parts(__('sequences::report.outcome'), __('sequences::report.event.calls_not_reached')))
+        ->keys('[data-clear-outcome]', 'Enter')->assertQueryStringMissing('outcome')->assertMissing('[data-active-filter]')
+        ->assertScript('document.querySelector("[x-ref=list]").contains(document.activeElement)')
         ->assertNoJavaScriptErrors();
 });
 

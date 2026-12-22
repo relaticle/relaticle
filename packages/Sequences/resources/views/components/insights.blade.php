@@ -11,50 +11,32 @@
 
 @if (($part ?? 'totals') === 'filters')
     @php($owners = $report['owners'])
-    @php($chips = array_filter([['key' => Enrollment::DECISION, 'label' => __('sequences::progress.decision'), 'runs' => $undecided], ...$report['statuses'], ...$report['events'], ...$report['exits']], static fn (array $total): bool => in_array($total['key'], [$chosen['status'], $chosen['outcome']], true)))
     @if (array_filter($chosen) || count($owners) > 1)
         <div data-insights-filters class="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-gray-200 px-3 py-1.5 text-xs dark:border-white/10">
-            @if (count($owners) > 1 || $chosen['owner'])
-                @php($ownerName = static fn (array $choice): string => $choice['name'] ?? __($choice['id'] === SequenceReportQuery::NO_OWNER ? 'sequences::report.no_owner' : 'sequences::sequences.former_member'))
-                @php($ownerChoice = collect($owners)->firstWhere('id', $chosen['owner']))
-                <x-filament::dropdown placement="bottom-start" width="w-56" shift size class="min-w-0" wire:key="owner-filter">
-                    <x-slot name="trigger" class="min-w-0">
-                        <button type="button" data-owner-filter @class(['fi-filter-ghost max-w-44', 'fi-set' => $ownerChoice]) aria-label="{{ __('sequences::report.owner') }}: {{ $ownerChoice ? $ownerName($ownerChoice) : __('sequences::report.all_owners') }}">
-                            <x-filament::icon :icon="$ownerChoice ? 'lucide-user-round' : 'lucide-plus'" />
-                            <span class="truncate">{{ $ownerChoice ? $ownerName($ownerChoice) : __('sequences::report.owner') }}</span>
-                        </button>
-                    </x-slot>
-                    <div class="fi-dropdown-list" data-owner-panel>
-                        @foreach ([['id' => '', 'name' => __('sequences::report.all_owners'), 'runs' => null], ...$owners] as $choice)
-                            <x-filament::dropdown.list.item data-owner-choice="{{ $choice['id'] }}" wire:click="$set('owner', '{{ $choice['id'] }}')" :aria-current="(string) $chosen['owner'] === (string) $choice['id'] ? 'true' : null">
-                                <span class="flex items-center gap-2">
-                                    <span class="min-w-0 truncate">{{ $ownerName($choice) }}</span>
-                                    @if ($choice['runs'] !== null)
-                                        <span class="shrink-0 text-gray-500 tabular-nums dark:text-gray-400">{{ $choice['runs'] }}</span>
-                                    @endif
-                                </span>
-                                @if ((string) $chosen['owner'] === (string) $choice['id'])
-                                    <x-slot name="badge"><x-filament::icon icon="lucide-check" class="fi-menu-check" /></x-slot>
-                                @endif
-                            </x-filament::dropdown.list.item>
-                        @endforeach
-                    </div>
-                </x-filament::dropdown>
+            @if ($chosen['status'])
+                <x-sequences::filter-chip property="status" icon="lucide-circle-check-big" :label="__('sequences::sequences.status')" :chosen="$chosen['status']" :choices="$statusChoices" />
             @endif
-            @foreach ($chips as $total)
-                <span data-active-filter="{{ $total['key'] }}" class="fi-filter-chip max-w-full">
-                    <span class="fi-filter-seg fi-filter-field min-w-0"><span>{{ $total['label'] }}</span></span>
-                    <span class="fi-filter-seg fi-filter-cond shrink-0 border-e-0! tabular-nums">{{ isset($total['events']) ? $both($total) : $total['runs'] }}</span>
-                </span>
-            @endforeach
+            @if (count($owners) > 1 || $chosen['owner'])
+                <x-sequences::filter-chip property="owner" icon="lucide-user-round" :label="__('sequences::report.owner')" :chosen="$chosen['owner']" :choices="[
+                    ['key' => '', 'label' => __('sequences::report.all_owners')],
+                    ...array_map(static fn (array $owner): array => [
+                        'key' => (string) $owner['id'], 'count' => $owner['runs'],
+                        'label' => $owner['name'] ?? __($owner['id'] === SequenceReportQuery::NO_OWNER ? 'sequences::report.no_owner' : 'sequences::sequences.former_member'),
+                    ], $owners),
+                ]" />
+            @endif
+            @if ($chosen['outcome'])
+                <x-sequences::filter-chip property="outcome" icon="lucide-flag" :label="__('sequences::report.outcome')" :chosen="$chosen['outcome']" :choices="[...$report['events'], ...$report['exits']]" />
+            @endif
             @if (array_filter($chosen))
                 <button type="button" data-clear-filter wire:click="clearFilters" class="sequence-tool ms-auto">{{ __('sequences::report.clear') }}</button>
             @endif
         </div>
     @endif
 @elseif ($report['runs'] === 0 && $report['proposals'] === 0 && ! array_filter($chosen))
-    <footer data-insights class="shrink-0 border-t border-gray-200 p-3 dark:border-white/10">
-        <p data-insights-empty class="text-center text-xs text-gray-500 dark:text-gray-400">{{ __('sequences::report.empty') }}</p>
+    <footer data-insights class="shrink-0 border-t border-gray-200 dark:border-white/10">
+        <x-filament::empty-state compact :contained="false" icon="lucide-chart-no-axes-column" icon-color="gray" data-insights-empty
+            :heading="__('sequences::report.heading')" :description="__('sequences::report.empty')" />
     </footer>
 @else
     <footer data-insights x-data="{ open: $persist(false).as('sequence-insights') }" @if ($chosen['outcome']) x-init="open = true" @endif class="shrink-0 border-t border-gray-200 p-3 dark:border-white/10">
@@ -64,8 +46,8 @@
             @if ($undecided)
                 @php($deciding = $chosen['status'] === Enrollment::DECISION)
                 <button type="button" data-total="{{ Enrollment::DECISION }}" wire:click="$set('status', '{{ $deciding ? '' : Enrollment::DECISION }}')" aria-pressed="{{ $deciding ? 'true' : 'false' }}"
-                    class="rounded-md bg-warning-50 px-1.5 py-0.5 text-warning-700 tabular-nums hover:bg-warning-100 focus-visible:ring-2 focus-visible:ring-primary-500 aria-pressed:ring-1 aria-pressed:ring-warning-600 dark:bg-warning-400/10 dark:text-warning-400 dark:hover:bg-warning-400/20">
-                    {{ trans_choice('sequences::sequences.undecided', $undecided) }}
+                    class="rounded-lg ring-warning-600 focus-visible:ring-2 focus-visible:ring-primary-500 aria-pressed:ring-1 dark:ring-warning-400">
+                    <x-filament::badge size="sm" color="warning" icon="lucide-circle-alert" class="tabular-nums hover:bg-warning-100 dark:hover:bg-warning-400/20">{{ trans_choice('sequences::sequences.undecided', $undecided) }}</x-filament::badge>
                 </button>
             @endif
             <button type="button" data-insights-toggle x-on:click="open = !open" x-bind:aria-expanded="open" aria-controls="insights-outcomes-{{ $report['sequence_id'] }}" class="sequence-tool ms-auto">

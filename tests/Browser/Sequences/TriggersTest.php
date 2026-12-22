@@ -53,11 +53,29 @@ it('sets up a trigger in settings, turns it on and starts by itself only after a
     expect(DB::table('sequence_trigger_switches')->whereNotNull('automatic_by')->count())->toBe(0);
 
     $page->keys('[data-entry-automatic]', 'Enter')->keys('[data-entry-confirm]', 'Enter')
-        ->assertSeeIn('[data-entry=automatic]', 'On, starts by itself')->assertSeeIn('[data-entry=automatic]', 'Set by Olivia Owner')
+        ->assertSeeIn('[data-entry=automatic]', 'On, starts by itself')->assertFocused('#entry-heading')->assertSeeIn('[data-entry=automatic]', 'Set by Olivia Owner')
         ->click('[data-entry-off]')->assertSeeIn('[data-entry=off]', 'Turned off by Olivia Owner')
         ->assertScript('document.documentElement.scrollWidth', 1440)->assertNoJavaScriptErrors();
 
     expect(DB::table('sequence_trigger_switches')->sole())->toMatchObject(['entity' => 'opportunity', 'event' => 'changed', 'field' => 'stage', 'value' => $this->stage, 'off_by' => $this->owner->id]);
+});
+
+it('keeps focus on the changed part of a rule and never leaves a stale choice selected', function (): void {
+    addCompanyRegionField($this->owner);
+    $sequence = ($this->publish)(['entity' => 'opportunity', 'event' => 'changed', 'field' => 'stage', 'value' => $this->stage]);
+
+    $page = visitAs($this->owner, ($this->url)($sequence, 'settings'), 1440, 900)->assertValue('[data-entry-value]', $this->stage);
+    $page->script('document.querySelector("[data-entry-event]").focus()');
+    $page->select('[data-entry-event]', 'created')->assertMissing('[data-entry-field]')->assertFocused('[data-entry-event]')
+        ->select('[data-entry-event]', 'changed')->assertVisible('[data-entry-field]')->assertFocused('[data-entry-event]');
+    $page->script('document.querySelector("[data-entry-entity]").focus()');
+    $page->select('[data-entry-entity]', 'company')->assertValue('[data-entry-field]', 'region')->assertValue('[data-entry-value]', '')
+        ->assertFocused('[data-entry-entity]')->select('[data-entry-event]', 'created')->assertMissing('[data-entry-field]');
+
+    resolve(SaveSequence::class)->execute($this->owner, $sequence, ['name' => 'Renamed elsewhere'], $sequence->refresh()->revision);
+    $page->click('[data-save-draft]')->click('Discard my changes')->assertVisible('[data-entry-field]')
+        ->assertValue('[data-entry-entity]', 'opportunity')->assertValue('[data-entry-event]', 'changed')
+        ->assertValue('[data-entry-field]', 'stage')->assertValue('[data-entry-value]', $this->stage)->assertNoJavaScriptErrors();
 });
 
 it('reviews proposals from the keyboard on a phone and keeps focus on what is shown', function (): void {
@@ -72,7 +90,7 @@ it('reviews proposals from the keyboard on a phone and keeps focus on what is sh
 
     $page = visitAs($this->owner, ($this->url)($sequence, 'recipients'), 390, 844)
         ->assertSeeIn('[data-total=decision]', '2')->assertSeeIn("[data-proposal='{$proposal($renewal)}']", 'Stage changed to Proposal/Price Quote')
-        ->click('[data-total=decision]')->assertQueryStringHas('status', 'decision')->assertSeeIn('[data-active-filter=decision]', '2')
+        ->click('[data-total=decision]')->assertQueryStringHas('status', 'decision')->assertSeeIn('[data-active-filter=decision] [data-status-filter]', __('sequences::progress.decision'))->assertSeeIn('[data-total=decision]', '2')
         ->keys("[data-proposal='{$proposal($renewal)}']", 'Enter')
         ->assertSeeIn('[data-proposal-detail]', 'Northwind renewal')->assertFocused('[data-proposal-detail] h2')
         ->keys('[data-dismiss-proposal]', 'Enter')

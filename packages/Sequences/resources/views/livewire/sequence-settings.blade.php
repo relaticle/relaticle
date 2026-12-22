@@ -4,20 +4,23 @@
     ['exits-heading', 'lucide-log-out', __('sequences::editor.exits'), array_diff($sequence->draft->exitStages, array_keys($stages)) !== []],
     ['authority-heading', 'lucide-shield-check', __('sequences::authority.heading'), ! in_array($authority['state'], ['tasks', 'active'], true) || $authority['unreviewed'] || $authority['unavailable']],
 ])
-<div x-cloak x-show="tab === 'settings'" class="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-6 sm:px-6 lg:flex-row lg:gap-10 lg:py-10">
-    <nav data-settings-nav aria-label="{{ __('sequences::editor.settings') }}" class="flex flex-wrap gap-1 self-start lg:sticky lg:top-24 lg:-mt-1.5 lg:w-56 lg:shrink-0 lg:flex-col">
+<div x-cloak x-show="tab === 'settings'" x-data="{ section: 'entry-heading' }" class="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-6 sm:px-6 lg:flex-row lg:gap-10 lg:py-10">
+    <x-filament::tabs vertical data-settings-nav :label="__('sequences::editor.settings')" class="self-start max-lg:flex-row max-lg:flex-wrap max-lg:gap-x-1 lg:sticky lg:top-24 lg:w-60 lg:shrink-0">
         @foreach ($sections as [$id, $icon, $label, $attention])
-            <button type="button" class="sequence-tool h-auto! min-h-8 justify-start px-2! py-1 text-start text-sm!" x-on:click="const heading = document.getElementById('{{ $id }}'); heading.focus({ preventScroll: true }); heading.style.scrollMarginTop = $refs.header.getBoundingClientRect().bottom + 12 + 'px'; heading.scrollIntoView({ block: 'start' })">
-                <x-filament::icon :icon="$icon" /> <span>{{ $label }}</span>
+            <x-filament::tabs.item :icon="$icon" class="text-start whitespace-normal" alpine-active="section === '{{ $id }}'" x-bind:aria-current="section === '{{ $id }}'"
+                x-on:click="section = '{{ $id }}'; const heading = document.getElementById(section); heading.focus({ preventScroll: true }); heading.style.scrollMarginTop = $refs.header.getBoundingClientRect().bottom + 12 + 'px'; heading.scrollIntoView({ block: 'start' })">
+                {{ $label }}
                 @if ($attention)
-                    <span class="lg:ms-auto" title="{{ __('sequences::editor.attention') }}">
-                        <x-filament::icon icon="lucide-circle-alert" class="text-warning-600 dark:text-warning-400" />
-                        <span class="sr-only">{{ __('sequences::editor.attention') }}</span>
-                    </span>
+                    <x-slot name="badge">
+                        <span class="lg:ms-auto" title="{{ __('sequences::editor.attention') }}">
+                            <x-filament::icon icon="lucide-circle-alert" class="size-4 text-warning-600 dark:text-warning-400" />
+                            <span class="sr-only">{{ __('sequences::editor.attention') }}</span>
+                        </span>
+                    </x-slot>
                 @endif
-            </button>
+            </x-filament::tabs.item>
         @endforeach
-    </nav>
+    </x-filament::tabs>
     <div class="min-w-0 flex-1 space-y-10">
         <div>
             @include('sequences::components.trigger-rule')
@@ -98,13 +101,7 @@
                     </div>
                     <div class="flex max-w-full flex-wrap gap-1">
                         @foreach ($stages as $id => $name)
-                            <label class="relative max-w-full cursor-pointer" wire:key="exit-stage-{{ $id }}">
-                                <input type="checkbox" value="{{ $id }}" data-exit-stage wire:model="settings.exit_stages" class="peer sr-only" />
-                                <span class="flex h-8 max-w-full items-center gap-1 rounded-md border border-gray-200 px-2 text-xs font-medium peer-checked:border-primary-300 peer-checked:bg-primary-50 peer-checked:text-primary-700 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary-500 peer-checked:[&>svg]:block dark:border-white/10 dark:peer-checked:border-primary-400 dark:peer-checked:bg-primary-500/10 dark:peer-checked:text-primary-300">
-                                    <x-filament::icon icon="lucide-check" class="hidden size-3 shrink-0" />
-                                    <span class="truncate">{{ $name }}</span>
-                                </span>
-                            </label>
+                            <x-sequences::choice-pill value="{{ $id }}" data-exit-stage wire:key="exit-stage-{{ $id }}" wire:model="settings.exit_stages">{{ $name }}</x-sequences::choice-pill>
                         @endforeach
                     </div>
                 </x-sequences::settings-row>

@@ -12,6 +12,7 @@ use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Support\Enums\Size;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\HtmlString;
 use Illuminate\Validation\ValidationException;
@@ -105,7 +106,7 @@ final class Sequences extends Page
                 ->icon('lucide-plus')
                 ->visible($this->user()->can('create', Sequence::class))
                 // Safari leaves a clicked button unfocused, so the closing modal could not return focus to it.
-                ->extraAttributes(['data-new-sequence' => true, 'x-on:click' => '$el.focus()'])
+                ->extraAttributes(['data-new-sequence' => true, 'x-on:click.capture' => '$el.focus()'])
                 ->action('openDraft'),
         ];
     }
@@ -171,9 +172,23 @@ final class Sequences extends Page
         Notification::make()->success()->title(__('sequences::sequences.saved'))->send();
     }
 
-    public function revokeConsent(string $consentId, RevokeApproval $revoke): void
+    public function revokeConsentAction(): Action
     {
-        $revoke->execute($this->user(), MailboxConsent::query()->findOrFail($consentId));
+        return Action::make('revokeConsent')
+            ->label(__('sequences::authority.revoke_consent'))
+            ->color('gray')
+            ->size(Size::Small)
+            // Confirming removes this button, so the closing modal needs another place to return focus to.
+            ->extraAttributes(['data-revoke-own-consent' => true, 'x-on:click.capture' => <<<'JS'
+                $dispatch('action-modal-focus-target', { id: $wire.$id, createFocusTarget: () => () =>
+                    ($el.isConnected ? $el : document.querySelector('[data-revoke-own-consent]') ?? document.querySelector('[data-sequence-sort]')).focus() })
+                JS])
+            ->requiresConfirmation()
+            ->modalDescription(__('sequences::authority.revoke_consent_hint').' '.__('sequences::authority.revoke_own_consent_hint'))
+            ->modalSubmitAction(fn (Action $action): Action => $action->color('danger'))
+            ->action(function (array $arguments, RevokeApproval $revoke): void {
+                $revoke->execute($this->user(), MailboxConsent::query()->whereKey($arguments['consent'])->firstOrFail());
+            });
     }
 
     private function editorUrl(Sequence $sequence, ?string $tab = null, ?string $status = null): string

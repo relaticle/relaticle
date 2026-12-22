@@ -54,9 +54,10 @@
     class="flex w-full flex-wrap items-center gap-x-2 gap-y-1 border-t border-gray-100 py-2 text-xs text-gray-600 dark:border-white/10 dark:text-gray-300">
     <label class="flex min-w-0 grow items-center gap-2">
         <span class="shrink-0">{{ __('sequences::variables.fallback') }}</span>
-        <input type="text" maxlength="100" x-bind:value="chip?.fallback" x-on:input.stop="setFallback($event.target.value)"
-            x-on:keydown.enter.prevent="focusEditor()" x-on:keydown.escape.stop.prevent="focusEditor()"
-            class="h-8 min-w-0 grow rounded-md border-0 bg-white px-2 text-xs text-gray-950 ring-1 ring-gray-300 focus:ring-2 focus:ring-primary-500 dark:bg-white/5 dark:text-white dark:ring-white/20" />
+        <x-filament::input.wrapper class="min-w-0 grow">
+            <x-filament::input type="text" maxlength="100" x-bind:value="chip?.fallback" x-on:input.stop="setFallback($event.target.value)"
+                x-on:keydown.enter.prevent="focusEditor()" x-on:keydown.escape.stop.prevent="focusEditor()" />
+        </x-filament::input.wrapper>
     </label>
     <p class="w-full text-gray-500 dark:text-gray-400">
         {{ __('sequences::variables.fallback_hint') }}
@@ -69,15 +70,16 @@
 <div hidden x-bind:hidden="!picking" x-on:keydown.escape.stop.prevent="closePicker()" data-variable-picker data-menu-panel
     x-on:focusout="if ($event.relatedTarget && !$el.contains($event.relatedTarget)) picking = false"
     class="chat-menu-panel absolute start-0 top-full z-20 mt-1 flex max-h-[min(var(--spacing-menu-max),var(--menu-room,100dvh))] w-80 max-w-full flex-col overflow-hidden">
-    <x-filament::input.wrapper prefix-icon="lucide-search" class="shrink-0">
-        <x-filament::input type="text" x-ref="search" x-model="query" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="{{ $list }}"
+    <label class="fi-filter-find">
+        <x-filament::icon icon="lucide-search" />
+        <input type="text" x-ref="search" x-model="query" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="{{ $list }}"
             x-bind:aria-activedescendant="active ? '{{ $list }}-' + active : null"
             x-on:input.stop="active = options()[0]?.path ?? null"
             x-on:keydown.arrow-down.prevent="move(1)" x-on:keydown.arrow-up.prevent="move(-1)" x-on:keydown.enter.prevent="insert()"
-            :aria-label="__('sequences::variables.search')" :placeholder="__('sequences::variables.search')" />
-    </x-filament::input.wrapper>
+            aria-label="{{ __('sequences::variables.search') }}" placeholder="{{ __('sequences::variables.search') }}" />
+    </label>
     <div x-ref="list" id="{{ $list }}" role="listbox" aria-label="{{ __('sequences::variables.insert') }}"
-        class="mt-1 min-h-0 overflow-y-auto overscroll-contain">
+        class="min-h-0 overflow-y-auto overscroll-contain">
         <template x-for="group in picking ? groups() : []" x-bind:key="group.scope">
             <div role="group" x-bind:aria-label="group.label">
                 <p class="px-2 pt-1 pb-0.5 text-xs font-medium text-gray-500 dark:text-gray-400" x-text="group.label"></p>
@@ -97,6 +99,6 @@
                 </template>
             </div>
         </template>
-        <p x-show="picking && !options().length" class="px-2 py-3 text-gray-500 dark:text-gray-400">{{ __('sequences::variables.none') }}</p>
+        <p x-show="picking && !options().length" class="fi-menu-empty">{{ __('sequences::variables.none') }}</p>
     </div>
 </div>

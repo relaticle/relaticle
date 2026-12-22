@@ -3,9 +3,12 @@
 declare(strict_types=1);
 
 use App\Enums\WorkspaceRole;
+use App\Models\People;
 use App\Models\User;
+use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\Sequences\Actions\SaveSequence;
 use Relaticle\Sequences\Filament\Pages\Sequences;
+use Relaticle\Sequences\Models\MailboxConsent;
 use Relaticle\Sequences\Models\Sequence;
 
 pest()->group('webkit');
@@ -84,6 +87,75 @@ it("finds only this workspace's sequences", function (): void {
         ->assertDontSee('Event invitation')
         ->assertNoJavaScriptErrors();
 });
+
+it('offers to create the first sequence from the empty library', function (): void {
+    visitAs($this->user, $this->path, 1440, 900)
+        ->assertSee('No sequences yet')
+        ->keys('[data-create-first-sequence]', 'Enter')
+        ->assertFocused('#sequence-name')
+        ->keys('#sequence-name', 'Escape')
+        ->assertFocused('[data-create-first-sequence]')
+        ->assertNoJavaScriptErrors();
+});
+
+it('draws the table view like the table of people', function (): void {
+    resolve(SaveSequence::class)->execute($this->user, null, ['name' => 'Renewal follow-up'], 0);
+    People::factory()->for($this->workspace)->create(['name' => 'Lee Park']);
+    $look = fn (string $table): string => <<<JS
+        (() => {
+            const cell = document.querySelector('$table thead th:not(.fi-ta-selection-cell)');
+            const text = getComputedStyle(cell.querySelector('.fi-ta-header-cell-sort-btn') ?? cell);
+            return [Math.round(cell.getBoundingClientRect().height), text.fontSize, text.fontWeight, text.color];
+        })()
+        JS;
+
+    $people = visitAs($this->user, "/app/{$this->workspace->slug}/people", 1440, 900)
+        ->assertSee('Lee Park')->script($look('.fi-ta-table'));
+
+    visitAs($this->user, "$this->path?display=table", 1440, 900)
+        ->assertVisible('[data-sequences-table]')
+        ->assertScript($look('[data-sequences-table]'), $people)
+        ->assertCount('[data-sequences-table] th[scope=col]', 5)
+        ->assertNoJavaScriptErrors();
+});
+
+it('asks before a member withdraws a mailbox consent they cannot give back', function (int $width, int $height): void {
+    $member = User::factory()->create(['name' => 'Tom Teammate', 'current_workspace_id' => $this->workspace->getKey()]);
+    $this->workspace->users()->attach($member, ['role' => WorkspaceRole::Viewer->value]);
+    $mailbox = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create(['workspace_id' => $this->workspace->getKey(), 'user_id' => $member->getKey()]));
+    foreach (['Renewal follow-up', 'Event invitation'] as $name) {
+        $sequence = resolve(SaveSequence::class)->execute($this->user, null, ['name' => $name], 0);
+        MailboxConsent::query()->create([
+            'workspace_id' => $this->workspace->getKey(), 'sequence_id' => $sequence->getKey(), 'connected_account_id' => $mailbox->getKey(), 'user_id' => $member->getKey(),
+        ]);
+    }
+    $given = fn (): int => MailboxConsent::query()->withoutGlobalScopes()->whereNull('revoked_at')->count();
+
+    $page = visitAs($member, $this->path, $width, $height)
+        ->assertCount('[data-revoke-own-consent]', 2)
+        ->click('[data-revoke-own-consent] >> nth=0')
+        ->assertSeeIn('.fi-modal-window:visible', __('sequences::authority.revoke_own_consent_hint'))
+        ->assertScript('document.activeElement.closest(".fi-modal-window") !== null');
+    expect($given())->toBe(2);
+
+    $page->keys('.fi-modal-window:visible', 'Escape')
+        ->assertScript('document.activeElement === document.querySelector("[data-revoke-own-consent]")');
+    expect($given())->toBe(2);
+
+    $page->keys('[data-revoke-own-consent] >> nth=0', 'Enter')
+        ->click('.fi-modal-window:visible button[type=submit]')
+        ->assertCount('[data-revoke-own-consent]', 1)
+        ->assertFocused('[data-revoke-own-consent]');
+    expect($given())->toBe(1);
+
+    $page->keys('[data-revoke-own-consent]', 'Enter')
+        ->click('.fi-modal-window:visible button[type=submit]')
+        ->assertMissing('[data-own-consents]')
+        ->assertFocused('[data-sequence-sort]')
+        ->assertScript('document.documentElement.scrollWidth', $width)
+        ->assertNoJavaScriptErrors();
+    expect($given())->toBe(0);
+})->with(['desktop' => [1440, 900], 'phone' => [390, 844]]);
 
 it('restores all cards and focus when Escape clears a completed search', function (): void {
     $save = resolve(SaveSequence::class);

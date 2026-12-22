@@ -100,7 +100,7 @@ it('lets an owner review the terms, activate, allow their mailbox and revoke by 
         ->assertSeeIn('[data-authority]', 'Not activated')
         ->assertVisible("[data-consent='$account->id']")
         ->keys('[data-activate]', 'Enter')
-        ->assertVisible('[data-authority=active]')->assertSeeIn('[data-authority]', 'Activated by Olivia Owner on 4 Jan 2027, 09:00')
+        ->assertVisible('[data-authority=active]')->assertSeeIn('[data-authority]', 'Activated by Olivia Owner on Jan 4, 2027 09:00')
         ->assertMissing('[data-activate]')
         ->keys("[data-consent='$account->id']", 'Enter')
         ->assertMissing("[data-consent='$account->id']")->assertSeeIn('[data-senders]', 'Allowed')
@@ -111,10 +111,10 @@ it('lets an owner review the terms, activate, allow their mailbox and revoke by 
     $page->keys('[data-revoke-plan]', 'Enter')->assertFocused('[data-confirm-revoke-plan]')
         ->keys('[data-confirm-revoke-plan]', 'Escape')->assertFocused('[data-revoke-plan]')->assertVisible('[data-authority=active]')
         ->keys('[data-revoke-plan]', 'Enter')->keys('[data-confirm-revoke-plan]', 'Enter')
-        ->assertVisible('[data-authority=revoked]')->assertSeeIn('[data-authority]', 'Revoked by Olivia Owner on 4 Jan 2027, 09:00')
-        ->assertVisible('[data-activate]')
-        ->keys('[data-revoke-consent]', 'Enter')->keys('[data-confirm-revoke-consent]', 'Enter')
-        ->assertVisible("[data-consent='$account->id']")->assertSeeIn('[data-senders]', 'Not allowed')
+        ->assertVisible('[data-authority=revoked]')->assertSeeIn('[data-authority]', 'Revoked by Olivia Owner on Jan 4, 2027 09:00')
+        ->assertVisible('[data-activate]')->assertFocused('#authority-heading')
+        ->keys('[data-revoke-consent]', 'Enter')->assertFocused('[data-confirm-revoke-consent]')->keys('[data-confirm-revoke-consent]', 'Enter')
+        ->assertVisible("[data-consent='$account->id']")->assertSeeIn('[data-senders]', 'Not allowed')->assertFocused('#authority-heading')
         ->assertNoJavaScriptErrors();
     expect(DB::table('sequence_plan_approvals')->whereNull('revoked_at')->count())->toBe(0)
         ->and(DB::table('sequence_mailbox_consents')->whereNull('revoked_at')->count())->toBe(0);
@@ -155,7 +155,9 @@ it('keeps every control in reach of the keyboard and clear of the header on a ph
 
     visitAs($this->owner, ($this->url)($sequence), 390, 844)
         ->assertVisible('[data-activate]')->assertVisible("[data-consent='$account->id']")
-        ->assertSeeIn('[data-settings-nav]', 'Needs attention')->click('[data-settings-nav] button:last-child')->assertFocused('#authority-heading')
+        ->assertSeeIn('[data-settings-nav]', 'Needs attention')->assertAttribute('[data-settings-nav] button:first-child', 'aria-current', 'true')
+        ->click('[data-settings-nav] button:last-child')->assertFocused('#authority-heading')
+        ->assertCount('[data-settings-nav] [aria-current]', 1)->assertAttribute('[data-settings-nav] button:last-child', 'aria-current', 'true')
         ->assertScript('document.activeElement.getBoundingClientRect().top >= document.querySelector("[x-ref=header]").getBoundingClientRect().bottom')
         ->assertScript($covered, 0)->assertScript('document.documentElement.scrollWidth', 390)
         ->keys('[data-activate]', 'Enter')->assertVisible('[data-revoke-plan]')
@@ -175,12 +177,12 @@ it('lists an earlier version that is still activated and revokes it by keyboard 
     visitAs($this->owner, ($this->url)($sequence), 390, 844)
         ->assertVisible('[data-authority=tasks]')->assertMissing('[data-terms]')->assertMissing('[data-activate]')
         ->assertSeeIn('[data-earlier-version="1"]', 'Version 1')->assertSeeIn('[data-earlier-version="1"]', '1 record in progress')
-        ->assertSeeIn('[data-earlier-version="1"]', 'Activated by Olivia Owner on 4 Jan 2027, 09:00')
+        ->assertSeeIn('[data-earlier-version="1"]', 'Activated by Olivia Owner on Jan 4, 2027 09:00')
         ->assertScript($this->covered, 0)->assertScript('document.documentElement.scrollWidth', 390)
         ->keys('[data-revoke-earlier]', 'Enter')->assertFocused('[data-confirm-revoke-earlier]')
         ->keys('[data-confirm-revoke-earlier]', 'Escape')->assertFocused('[data-revoke-earlier]')
         ->keys('[data-revoke-earlier]', 'Enter')->assertScript($this->covered, 0)->keys('[data-confirm-revoke-earlier]', 'Enter')
-        ->assertMissing('[data-earlier]')->assertSeeIn('[data-authority=tasks]', 'This sequence only creates tasks. Nothing runs without a person.')
+        ->assertMissing('[data-earlier]')->assertFocused('#authority-heading')->assertScript($this->covered, 0)->assertSeeIn('[data-authority=tasks]', 'This sequence only creates tasks. Nothing runs without a person.')
         ->assertNoJavaScriptErrors();
     expect(DB::table('sequence_plan_approvals')->whereNull('revoked_at')->count())->toBe(0)
         ->and(DB::table('sequence_plan_approvals')->value('revoked_by'))->toBe($this->owner->id);
@@ -212,7 +214,7 @@ it('lets a member who can only view sequences stop allowing their own mailbox fr
 
     visitAs($member, "/app/{$this->workspace->slug}/sequences", 390, 844)
         ->assertSeeIn('[data-own-consents]', 'Renewal follow-up')
-        ->keys('[data-revoke-own-consent]', 'Enter')
+        ->keys('[data-revoke-own-consent]', 'Enter')->click('.fi-modal-window:visible button[type=submit]')
         ->assertMissing('[data-own-consents]')
         ->assertScript('document.documentElement.scrollWidth', 390)->assertNoJavaScriptErrors();
     expect(DB::table('sequence_mailbox_consents')->value('revoked_by'))->toBe($member->id);
@@ -225,14 +227,14 @@ it('shows on a mailbox row whether reply detection works and lets its owner conf
 
     visitAs($this->owner, ($this->url)($sequence), 1440, 900)
         ->assertVisible('[data-detection=working]')->assertSeeIn('[data-detection]', 'Reply detection is working')
-        ->assertSeeIn('[data-detection]', 'Incoming mail is stored up to 4 Jan 2027, 08:58')
+        ->assertSeeIn('[data-detection]', 'Incoming mail is stored up to Jan 4, 2027 08:58')
         ->assertMissing('[data-confirm-mailbox]')->assertNoJavaScriptErrors();
 
     $account->update(['inbound_gap_reason' => 'failed_items', 'inbound_gap_at' => now()->subMinutes(30), 'inbound_gap_items' => ['M1']]);
 
     visitAs($this->owner, ($this->url)($sequence), 1440, 900)
         ->assertVisible('[data-detection=gap]')->assertSeeIn('[data-detection]', 'Reply detection is not working')
-        ->assertSeeIn('[data-detection]', 'Since 4 Jan 2027, 08:30')->assertSeeIn('[data-detection]', 'could not be stored')
+        ->assertSeeIn('[data-detection]', 'Since Jan 4, 2027 08:30')->assertSeeIn('[data-detection]', 'could not be stored')
         ->keys("[data-confirm-mailbox='$account->id']", 'Enter')
         ->assertVisible('[data-detection=working]')->assertMissing('[data-confirm-mailbox]')
         ->assertScript('document.documentElement.scrollWidth', 1440)->assertNoJavaScriptErrors();

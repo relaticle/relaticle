@@ -96,7 +96,7 @@ it('hides invalid forecasts on blur and restores the edited wait when corrected'
     ], 3);
     resolve(PublishSequence::class)->execute($this->user, $draft, 4);
     $page = visitAs($this->user, "$this->path/people/$person->id", 1440, 900)
-        ->click('[data-enroll-record]')->assertVisible('[data-plan] time >> nth=0');
+        ->click('[data-enroll-record]')->assertSeeIn('[data-plan] time >> nth=0', 'Fri Mar 12, 2027');
     $time = 'document.querySelector("[data-plan] time").dateTime';
     $original = $page->script($time);
     $page->click('[data-start-timing]')->type('#wait-'.$this->step, '4')->click('[data-words] >> nth=1')->assertScript("$time !== '$original'");
@@ -169,8 +169,10 @@ it('previews the publication on a phone without touching the editor draft', func
         ->click("[data-row='$company->id']")->assertVisible('[data-plan]')->assertValue('[data-words]', 'Check in')
         ->select('[data-recipient]', $person->id)->assertSee('Start 1')->type('[data-words]', 'Changed')
         ->click('[data-back-records]')->click("[data-row='$company->id']")->assertValue('[data-words]', 'Changed')
-        ->assertScript('(window.confirm = () => true)()')->assertScript('document.documentElement.scrollWidth', 390)->assertScript('document.querySelector("dialog[open]").scrollWidth <= 390')
-        ->click('[data-close-enrollment]')->assertScript('document.activeElement.hasAttribute("data-enroll-version")')
+        ->assertAttribute("[data-row='$company->id']", 'aria-current', 'true')->assertAttributeMissing("[data-row='$company->id']", 'aria-pressed')
+        ->assertScript('(window.confirm = () => window.leaves ?? false)()', false)->click('[data-cancel-enrollment]')->assertVisible('dialog[open]')
+        ->assertScript('window.leaves = true')->assertScript('document.documentElement.scrollWidth', 390)->assertScript('document.querySelector("dialog[open]").scrollWidth <= 390')
+        ->click('[data-cancel-enrollment]')->assertMissing('dialog[open]')->assertScript('document.activeElement.hasAttribute("data-enroll-version")')
         ->assertNoJavaScriptErrors();
 });
 

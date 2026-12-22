@@ -68,7 +68,7 @@ it('shows the exact message to its sender and queues it by keyboard with focus k
         ->assertSeeIn('[data-message-review]', 'olivia@acme.test')->assertSeeIn('[data-message-review]', 'lee@northwind.test')
         ->assertSeeIn('[data-message-review]', 'Your renewal offer')->assertSeeIn('[data-message-review]', 'Hello, the offer is attached.')
         ->assertSeeIn('[data-message-review]', 'Unsubscribe')
-        ->assertSeeIn('[data-message-review]', 'Mon 4 Jan 2027');
+        ->assertSeeIn('[data-message-review]', 'Mon Jan 4, 2027');
     expect(Email::query()->where('status', EmailStatus::QUEUED)->count())->toBe(0);
 
     $page->keys('[data-approve-message]', 'Enter')

@@ -7,13 +7,13 @@
     $state = $entry['state'];
     $on = in_array($state, [Trigger::REVIEW, Trigger::AUTOMATIC, 'fallback', 'blocked'], true);
     $held = in_array($state, ['fallback', 'blocked'], true);
-    $when = $entry['at'] ? Date::parse($entry['at'])->setTimezone(auth()->user()->effectiveTimezone())->translatedFormat('j M Y, H:i') : null;
+    $when = $entry['at'] ? Date::parse($entry['at'])->setTimezone(auth()->user()->effectiveTimezone())->translatedFormat(__('formats.php.date_time')) : null;
     $published = $sequence->publishedVersion?->definition->trigger?->toArray();
 @endphp
 
-<h2 id="entry-heading" class="text-base font-semibold outline-none" tabindex="-1">{{ __('sequences::trigger.heading') }}</h2>
+<h2 id="entry-heading" class="scroll-mt-40 text-base font-semibold outline-none" tabindex="-1">{{ __('sequences::trigger.heading') }}</h2>
 <p class="mt-1 mb-3 text-xs text-gray-500 dark:text-gray-400">{{ __('sequences::trigger.hint') }}</p>
-<section data-entry="{{ $state }}" aria-labelledby="entry-heading" x-data="{ confirming: false }"
+<section data-entry="{{ $state }}" aria-labelledby="entry-heading" x-data="{ confirming: null }"
     class="divide-y divide-gray-100 rounded-xl border border-gray-200 text-gray-600 dark:divide-white/10 dark:border-white/10 dark:text-gray-300">
     <x-sequences::settings-row wire:key="entry-state-{{ $state }}-{{ $entry['version_id'] }}-{{ $entry['at'] }}">
         <div class="min-w-0 flex-1 basis-56">
@@ -46,8 +46,8 @@
                     </x-filament::button>
                 @endif
                 @if (in_array($state, [Trigger::REVIEW, 'fallback'], true))
-                    <x-filament::button size="sm" color="gray" icon="lucide-zap" data-entry-automatic x-bind:aria-expanded="confirming"
-                        x-on:click="confirming = true; $nextTick(() => $refs.confirmEntry.querySelector('button').focus())">
+                    <x-filament::button size="sm" color="gray" icon="lucide-zap" data-entry-automatic aria-controls="confirm-automatic"
+                        x-bind:aria-expanded="confirming === 'automatic'" x-on:click="confirming = 'automatic'">
                         {{ __('sequences::trigger.automatic') }}
                     </x-filament::button>
                 @endif
@@ -64,16 +64,8 @@
             </div>
         @endif
         @if (in_array($state, [Trigger::REVIEW, 'fallback'], true) && $entry['canSwitch'])
-            <div hidden x-bind:hidden="!confirming" x-ref="confirmEntry" class="flex w-full flex-wrap items-center gap-2 border-t border-gray-100 pt-2 dark:border-white/10"
-                x-on:keydown.escape.stop.prevent="confirming = false; $nextTick(() => $root.querySelector('[data-entry-automatic]').focus())">
-                <p class="min-w-0 flex-1 basis-56 text-xs">{{ __('sequences::trigger.automatic_hint') }}</p>
-                <x-filament::button size="sm" data-entry-confirm wire:click="switchTrigger('{{ $entry['version_id'] }}', '{{ Trigger::AUTOMATIC }}')" wire:loading.attr="disabled">
-                    {{ __('sequences::trigger.automatic_confirm') }}
-                </x-filament::button>
-                <x-filament::button size="sm" color="gray" x-on:click="confirming = false; $nextTick(() => $root.querySelector('[data-entry-automatic]').focus())">
-                    {{ __('sequences::trigger.cancel') }}
-                </x-filament::button>
-            </div>
+            <x-sequences::confirm-row id="automatic" action="switchTrigger('{{ $entry['version_id'] }}', '{{ Trigger::AUTOMATIC }}')" focus="#entry-heading" color="primary" data-entry-confirm
+                class="w-full border-t border-gray-100 pt-2 dark:border-white/10" :hint="__('sequences::trigger.automatic_hint')" :label="__('sequences::trigger.automatic_confirm')" />
         @endif
     </x-sequences::settings-row>
     @if ($rule === null && $state !== 'none')
@@ -82,34 +74,34 @@
             <x-filament::button size="sm" color="gray" icon="lucide-plus" data-entry-add wire:click="addTrigger" wire:loading.attr="disabled">{{ __('sequences::trigger.add') }}</x-filament::button>
         </x-sequences::settings-row>
     @elseif ($rule !== null)
-        <x-sequences::settings-row data-entry-rule role="group" aria-label="{{ __('sequences::trigger.rule') }}" wire:key="entry-rule-{{ md5(json_encode($rule)) }}">
+        <x-sequences::settings-row data-entry-rule role="group" aria-label="{{ __('sequences::trigger.rule') }}" wire:key="entry-rule">
             <span class="flex items-center gap-2 text-gray-950 dark:text-white"><x-filament::icon icon="lucide-log-in" class="size-4 shrink-0 text-gray-500 dark:text-gray-400" />{{ __('sequences::trigger.when') }}</span>
             <div class="flex max-w-full flex-1 flex-wrap items-center justify-end gap-2">
                 <x-filament::input.wrapper class="max-w-full">
-                    <x-filament::input.select data-entry-entity aria-label="{{ __('sequences::trigger.entity') }}" wire:change="setTrigger('entity', $event.target.value)">
+                    <x-filament::input.select data-entry-entity aria-label="{{ __('sequences::trigger.entity') }}" x-effect="$el.value = $wire.settings.trigger?.entity" wire:change="setTrigger('entity', $event.target.value)">
                         @foreach (Step::ENTITIES as $entity)
                             <option value="{{ $entity }}" @selected($rule['entity'] === $entity)>{{ __('sequences::record.entity_'.$entity) }}</option>
                         @endforeach
                     </x-filament::input.select>
                 </x-filament::input.wrapper>
                 <x-filament::input.wrapper class="max-w-full">
-                    <x-filament::input.select data-entry-event aria-label="{{ __('sequences::trigger.event') }}" wire:change="setTrigger('event', $event.target.value)">
+                    <x-filament::input.select data-entry-event aria-label="{{ __('sequences::trigger.event') }}" x-effect="$el.value = $wire.settings.trigger?.event" wire:change="setTrigger('event', $event.target.value)">
                         @foreach ([Trigger::CREATED, Trigger::CHANGED] as $event)
                             <option value="{{ $event }}" @selected($rule['event'] === $event)>{{ __('sequences::trigger.event_'.$event) }}</option>
                         @endforeach
                     </x-filament::input.select>
                 </x-filament::input.wrapper>
                 @if ($rule['event'] === Trigger::CHANGED && $triggerChoices)
-                    <x-filament::input.wrapper class="max-w-full">
-                        <x-filament::input.select data-entry-field aria-label="{{ __('sequences::trigger.field') }}" wire:change="setTrigger('field', $event.target.value)">
+                    <x-filament::input.wrapper class="max-w-full" wire:key="entry-field-{{ $rule['entity'] }}">
+                        <x-filament::input.select data-entry-field aria-label="{{ __('sequences::trigger.field') }}" x-effect="$el.value = $wire.settings.trigger?.field" wire:change="setTrigger('field', $event.target.value)">
                             @foreach ($triggerChoices as $code => $choice)
                                 <option value="{{ $code }}" @selected($rule['field'] === $code)>{{ $choice['label'] }}</option>
                             @endforeach
                         </x-filament::input.select>
                     </x-filament::input.wrapper>
                     <span>{{ __('sequences::trigger.into') }}</span>
-                    <x-filament::input.wrapper class="max-w-full">
-                        <x-filament::input.select data-entry-value aria-label="{{ __('sequences::trigger.value') }}" wire:change="setTrigger('value', $event.target.value)">
+                    <x-filament::input.wrapper class="max-w-full" wire:key="entry-value-{{ $rule['entity'] }}-{{ $rule['field'] }}">
+                        <x-filament::input.select data-entry-value aria-label="{{ __('sequences::trigger.value') }}" x-effect="$el.value = $wire.settings.trigger?.value ?? ''" wire:change="setTrigger('value', $event.target.value)">
                             <option value="" disabled @selected($rule['value'] === null)>{{ __('sequences::trigger.choose_value') }}</option>
                             @foreach ($triggerChoices[$rule['field']]['options'] ?? [] as $id => $name)
                                 <option value="{{ $id }}" @selected($rule['value'] === (string) $id)>{{ $name }}</option>

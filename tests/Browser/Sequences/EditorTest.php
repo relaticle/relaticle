@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Actions\CustomAttributes\CreateCustomAttribute;
 use App\Models\User;
 use Pest\Browser\Api\AwaitableWebpage;
 use Relaticle\Sequences\Actions\SaveSequence;
@@ -256,6 +257,32 @@ it('keeps an interrupted save editable and lets the author retry', function (): 
         ->refresh()->assertValue('[data-step-title]', 'Review the quote');
 });
 
+it('picks two values for a record change with plain clicks and saves them', function (): void {
+    $regions = resolve(CreateCustomAttribute::class)->execute($this->user, [
+        'name' => 'Regions', 'code' => 'regions', 'type' => 'multi-select', 'entity_type' => 'opportunity',
+        'options' => [['name' => 'North'], ['name' => 'South'], ['name' => 'West']],
+    ])->options->pluck('id', 'name')->map(strval(...));
+    resolve(SaveSequence::class)->execute($this->user, $this->sequence, ['name' => $this->sequence->name, 'steps' => [[
+        'id' => (string) Str::ulid(), 'kind' => 'update', 'title' => 'Set the regions', 'mode' => 'automatic',
+        'entity' => 'opportunity', 'changes' => ['name' => 'Annual renewal'],
+    ]]], $this->sequence->revision);
+    $field = '[data-change="custom_attributes.regions"]';
+
+    $page = visitAs($this->user, $this->path.'/'.$this->sequence->id, 1440, 900)
+        ->select('[data-add-change]', 'custom_attributes.regions')->assertVisible("$field [data-change-clears]");
+    holdSequenceRequest($page, 'setChange');
+    $page->click("$field label:has([value='{$regions['North']}'])")->click("$field label:has([value='{$regions['West']}'])");
+    $page->script('window.resumeRequest()');
+    $page->assertMissing("$field [data-change-clears]")->click('[data-save-draft]')->assertSee('Draft saved')
+        ->refresh()->assertCount("$field input:checked", 2);
+
+    resolve(SaveSequence::class)->execute($this->user, $this->sequence, ['name' => 'Autumn renewal'], $this->sequence->refresh()->revision);
+    $page->fill('[data-change="name"] [data-change-value]', 'Typed and dropped')->click('[data-save-draft]')
+        ->click('Discard my changes')->assertValue('[data-change="name"] [data-change-value]', 'Annual renewal')->assertNoJavaScriptErrors();
+
+    expect($this->sequence->refresh()->draft->steps[0]->changes['custom_attributes']['regions'])->toEqualCanonicalizing([$regions['North'], $regions['West']]);
+});
+
 it('returns to the selected reminder on a phone and previews unsaved text without editing the draft', function (): void {
     $fits = 'document.querySelector(".fi-layout").scrollWidth <= document.querySelector(".fi-layout").clientWidth';
     $page = visitAs($this->user, $this->path.'/'.$this->sequence->id, 390, 844)
@@ -263,7 +290,7 @@ it('returns to the selected reminder on a phone and previews unsaved text withou
         ->assertFocused('[data-step-title]')->type('[data-step-title]', str_repeat('Quarterly renewal ', 12))
         ->type('[data-sequence-step] textarea', 'Confirm dates with operations')->assertFocused('[data-sequence-step] textarea');
     $page->script('document.activeElement.setSelectionRange(7, 7)');
-    $page->click('[data-preview]')->assertSee('Confirm dates with operations')->assertScript($fits)
+    $page->click('[data-preview]')->assertSee('Confirm dates with operations')->assertAttributeMissing('[data-preview]', 'aria-pressed')->assertScript($fits)
         ->click('[data-preview]')->assertFocused('[data-sequence-step] textarea')->assertScript('document.activeElement.selectionStart', 7)
         ->click('All steps')->assertFocused('[id^="summary-"]')->assertScript($fits)
         ->click('[id^="summary-"]')->assertValue('[data-sequence-step] textarea', 'Confirm dates with operations')

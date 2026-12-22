@@ -10,79 +10,86 @@
     }
     $zone = $this->settings->timezone;
     $local = static fn (mixed $value): string => is_string($value) ? (string) rescue(static fn (): string => Date::parse($value)->setTimezone($zone)->format('Y-m-d\TH:i'), '', false) : '';
-    $control = 'h-8 min-w-0 flex-1 basis-40 rounded-md border border-gray-200 bg-white px-2 text-sm dark:border-white/10 dark:bg-gray-900';
-    $select = 'sequence-select h-8 border border-gray-200 text-sm font-normal dark:border-white/10';
+    $control = 'min-w-0 flex-1 basis-40';
 @endphp
 
-<div data-record-changes="{{ $id }}" class="py-3 text-sm">
+{{-- A morph keeps what was typed into an unbound input, so a reloaded draft gets new ones. --}}
+<div data-record-changes="{{ $id }}" wire:key="changes-{{ $id }}-{{ $loads }}" class="py-3 text-sm">
     <label class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500 dark:text-gray-400">
         {{ __('sequences::record.entity') }}
-        <select data-change-entity aria-label="{{ __('sequences::record.entity') }}" x-bind:disabled="preview" wire:change="setEntity('{{ $id }}', $event.target.value)"
-            class="{{ $select }}">
-            @foreach (Step::ENTITIES as $entity)
-                <option value="{{ $entity }}" @selected(($step['entity'] ?? null) === $entity)>{{ __('sequences::record.entity_'.$entity) }}</option>
-            @endforeach
-        </select>
+        <x-filament::input.wrapper class="max-w-full">
+            <x-filament::input.select data-change-entity aria-label="{{ __('sequences::record.entity') }}" x-bind:disabled="preview" wire:change="setEntity('{{ $id }}', $event.target.value)">
+                @foreach (Step::ENTITIES as $entity)
+                    <option value="{{ $entity }}" @selected(($step['entity'] ?? null) === $entity)>{{ __('sequences::record.entity_'.$entity) }}</option>
+                @endforeach
+            </x-filament::input.select>
+        </x-filament::input.wrapper>
     </label>
     <ul class="mt-2 space-y-2">
         @foreach ($chosen as $key => $value)
             @php($input = $inputs[$key] ?? ['label' => Str::after($key, '.'), 'input' => 'gone', 'options' => []])
             <li data-change="{{ $key }}" wire:key="change-{{ $id }}-{{ $key }}" class="flex flex-wrap items-center gap-2">
-                <span class="w-36 shrink-0 truncate font-medium" title="{{ $input['label'] }}">{{ $input['label'] }}</span>
+                <span class="w-36 shrink-0 truncate font-medium max-sm:w-full" title="{{ $input['label'] }}">{{ $input['label'] }}</span>
                 @switch($input['input'])
                     @case('select')
                     @case('boolean')
-                        <select data-change-value aria-label="{{ $input['label'] }}" x-bind:disabled="preview" class="{{ $select }} min-w-0 flex-1 basis-40"
-                            wire:change="setChange('{{ $id }}', '{{ $key }}', $event.target.value)">
-                            <option value="">{{ __('sequences::record.clear_value') }}</option>
-                            @foreach ($input['options'] as $optionId => $name)
-                                <option value="{{ $optionId }}" @selected($value !== null && (string) (is_bool($value) ? (int) $value : $value) === (string) $optionId)>{{ $name }}</option>
-                            @endforeach
-                        </select>
+                        <x-filament::input.wrapper class="{{ $control }}">
+                            <x-filament::input.select data-change-value aria-label="{{ $input['label'] }}" x-bind:disabled="preview" wire:change="setChange('{{ $id }}', '{{ $key }}', $event.target.value)">
+                                <option value="">{{ __('sequences::record.clear_value') }}</option>
+                                @foreach ($input['options'] as $optionId => $name)
+                                    <option value="{{ $optionId }}" @selected($value !== null && (string) (is_bool($value) ? (int) $value : $value) === (string) $optionId)>{{ $name }}</option>
+                                @endforeach
+                            </x-filament::input.select>
+                        </x-filament::input.wrapper>
                         @break
                     @case('multi')
-                        <select multiple data-change-value aria-label="{{ $input['label'] }}" x-bind:disabled="preview" class="{{ $control }} h-auto! py-1" size="{{ min(4, max(2, count($input['options']))) }}"
-                            wire:change="setChange('{{ $id }}', '{{ $key }}', Array.from($event.target.selectedOptions).map((option) => option.value))">
+                        <div role="group" data-change-value aria-label="{{ $input['label'] }}" class="{{ $control }} flex flex-wrap gap-1"
+                            x-on:change="$wire.setChange('{{ $id }}', '{{ $key }}', [...$el.querySelectorAll(':checked')].map(option => option.value))">
                             @foreach ($input['options'] as $optionId => $name)
-                                <option value="{{ $optionId }}" @selected(in_array((string) $optionId, array_map(strval(...), (array) $value), true))>{{ $name }}</option>
+                                <x-sequences::choice-pill value="{{ $optionId }}" x-bind:disabled="preview" :checked="in_array((string) $optionId, array_map(strval(...), (array) $value), true)">{{ $name }}</x-sequences::choice-pill>
                             @endforeach
-                        </select>
+                        </div>
                         @break
                     @case('list')
-                        <input type="text" data-change-value aria-label="{{ $input['label'] }}" x-bind:disabled="preview" class="{{ $control }}"
-                            value="{{ implode(', ', array_map(strval(...), array_filter((array) $value, is_scalar(...)))) }}" placeholder="{{ __('sequences::record.list_placeholder') }}"
-                            wire:change="setChange('{{ $id }}', '{{ $key }}', $event.target.value.split(',').map((part) => part.trim()).filter(Boolean))" />
+                        <x-filament::input.wrapper class="{{ $control }}">
+                            <x-filament::input type="text" data-change-value aria-label="{{ $input['label'] }}" x-bind:disabled="preview"
+                                value="{{ implode(', ', array_map(strval(...), array_filter((array) $value, is_scalar(...)))) }}" placeholder="{{ __('sequences::record.list_placeholder') }}"
+                                wire:change="setChange('{{ $id }}', '{{ $key }}', $event.target.value.split(',').map((part) => part.trim()).filter(Boolean))" />
+                        </x-filament::input.wrapper>
                         @break
                     @case('textarea')
-                        <textarea rows="2" data-change-value aria-label="{{ $input['label'] }}" x-bind:disabled="preview" class="{{ $control }} h-auto! py-1"
-                            wire:change="setChange('{{ $id }}', '{{ $key }}', $event.target.value)">{{ is_scalar($value) ? $value : '' }}</textarea>
+                        <x-filament::input.wrapper class="{{ $control }}">
+                            <textarea rows="2" data-change-value aria-label="{{ $input['label'] }}" x-bind:disabled="preview" class="block w-full border-0 bg-transparent px-3 py-1.5 text-sm leading-6 focus:ring-0 focus:outline-none"
+                                wire:change="setChange('{{ $id }}', '{{ $key }}', $event.target.value)">{{ is_scalar($value) ? $value : '' }}</textarea>
+                        </x-filament::input.wrapper>
                         @break
                     @case('gone')
                         <span class="flex-1 text-danger-600 dark:text-danger-400">{{ __('sequences::record.field_gone') }}</span>
                         @break
                     @default
-                        <input type="{{ ['number' => 'number', 'date' => 'date', 'datetime' => 'datetime-local', 'color' => 'color'][$input['input']] ?? 'text' }}" @if ($input['input'] === 'number') step="any" @endif
-                            data-change-value aria-label="{{ $input['label'] }}" x-bind:disabled="preview" class="{{ $control }}" value="{{ $input['input'] === 'datetime' ? $local($value) : (is_scalar($value) ? $value : '') }}"
-                            @if ($key === 'name') maxlength="255" @endif wire:change="setChange('{{ $id }}', '{{ $key }}', $event.target.value)" />
+                        <x-filament::input.wrapper class="{{ $control }}">
+                            <x-filament::input type="{{ ['number' => 'number', 'date' => 'date', 'datetime' => 'datetime-local', 'color' => 'color'][$input['input']] ?? 'text' }}" :step="$input['input'] === 'number' ? 'any' : null"
+                                :class="$input['input'] === 'color' ? 'h-9' : null" data-change-value aria-label="{{ $input['label'] }}" x-bind:disabled="preview" value="{{ $input['input'] === 'datetime' ? $local($value) : (is_scalar($value) ? $value : '') }}"
+                                :maxlength="$key === 'name' ? 255 : null" wire:change="setChange('{{ $id }}', '{{ $key }}', $event.target.value)" />
+                        </x-filament::input.wrapper>
                 @endswitch
                 @if ($key !== 'name' && in_array($value, [null, '', []], true) && $input['input'] !== 'gone')
                     <x-filament::badge size="sm" color="warning" data-change-clears>{{ __('sequences::record.clears') }}</x-filament::badge>
                 @endif
-                <button type="button" data-remove-change class="sequence-tool" x-show="!preview" aria-label="{{ __('sequences::record.remove_field', ['field' => $input['label']]) }}"
-                    wire:click="removeChange('{{ $id }}', '{{ $key }}')">
-                    <x-filament::icon icon="lucide-x" />
-                </button>
+                <x-filament::icon-button color="gray" size="sm" icon-size="sm" icon="lucide-x" class="m-0" data-remove-change x-show="!preview" :label="__('sequences::record.remove_field', ['field' => $input['label']])"
+                    wire:click="removeChange('{{ $id }}', '{{ $key }}')" />
             </li>
         @endforeach
     </ul>
     @if ($remaining = array_diff_key($inputs, $chosen))
-        <select data-add-change aria-label="{{ __('sequences::record.add_field') }}" x-show="!preview" class="{{ $select }} mt-2 border-dashed"
-            wire:change="setChange('{{ $id }}', $event.target.value, null); $event.target.value = ''">
-            <option value="">{{ __('sequences::record.add_field') }}</option>
-            @foreach ($remaining as $key => $input)
-                <option value="{{ $key }}">{{ $input['label'] }}</option>
-            @endforeach
-        </select>
+        <x-filament::input.wrapper class="mt-2 w-fit max-w-full" x-show="!preview">
+            <x-filament::input.select data-add-change aria-label="{{ __('sequences::record.add_field') }}" wire:change="setChange('{{ $id }}', $event.target.value, null); $event.target.value = ''">
+                <option value="">{{ __('sequences::record.add_field') }}</option>
+                @foreach ($remaining as $key => $input)
+                    <option value="{{ $key }}">{{ $input['label'] }}</option>
+                @endforeach
+            </x-filament::input.select>
+        </x-filament::input.wrapper>
     @endif
     <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">{{ __('sequences::record.changes_hint') }}</p>
     @error("steps.$index.changes")<p role="alert" class="mt-1 text-danger-600 dark:text-danger-400">{{ $message }}</p>@enderror

@@ -1,7 +1,7 @@
 @layer components {
     /* Every quiet control on a sequence screen: formatting, step menu, move, dismiss. Add a label and it grows. */
     .sequence-tool {
-        @apply inline-flex h-7 min-w-7 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-md px-1.5 text-xs font-medium text-gray-500 transition-colors hover:bg-gray-950/5 hover:text-gray-950 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-600 disabled:cursor-default disabled:opacity-50 pointer-coarse:h-9 pointer-coarse:min-w-9;
+        @apply inline-flex h-7 min-w-7 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-md px-1.5 text-xs font-medium text-gray-500 transition-colors hover:bg-gray-950/5 hover:text-gray-950 focus-visible:outline-2 focus-visible:outline-primary-500 disabled:cursor-default disabled:opacity-50 pointer-coarse:h-9 pointer-coarse:min-w-9;
     }
 
     .sequence-tool[aria-pressed='true'],
@@ -10,7 +10,7 @@
     }
 
     .dark .sequence-tool {
-        @apply text-gray-400 hover:bg-white/10 hover:text-white focus-visible:outline-primary-400;
+        @apply text-gray-400 hover:bg-white/10 hover:text-white;
     }
 
     .dark .sequence-tool[aria-pressed='true'],
@@ -24,7 +24,7 @@
 
     /* A native select that is as wide as its choice, inside a sentence or a footer. */
     .sequence-select {
-        @apply field-sizing-content h-7 max-w-full cursor-pointer appearance-none truncate rounded-md border-0 bg-transparent bg-no-repeat py-0 ps-1.5 pe-5.5 text-xs font-medium text-gray-950 hover:bg-gray-950/5 focus:ring-2 focus:ring-primary-600 disabled:cursor-default disabled:opacity-100 disabled:hover:bg-transparent pointer-coarse:h-9;
+        @apply field-sizing-content h-7 max-w-full cursor-pointer appearance-none truncate rounded-md border-0 bg-transparent bg-no-repeat py-0 ps-1.5 pe-5.5 text-xs font-medium text-gray-950 hover:bg-gray-950/5 focus:ring-0 focus:outline-2 focus:outline-offset-0 focus:outline-primary-500 disabled:cursor-default disabled:opacity-100 disabled:hover:bg-transparent pointer-coarse:h-9;
 
         background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
         background-position: right 0.25rem center;
@@ -32,7 +32,7 @@
     }
 
     .dark .sequence-select {
-        @apply text-white hover:bg-white/10 focus:ring-primary-500;
+        @apply text-white hover:bg-white/10;
     }
 
     .dark .sequence-select option {

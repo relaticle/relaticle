@@ -58,7 +58,7 @@
                 </div>
             </x-filament::dropdown>
 
-            <span class="fi-filter-sep"></span>
+            <span class="fi-filter-sep" aria-hidden="true"></span>
             <div @class(['min-w-0', 'fi-filter-chip' => filled($author)])>
                 @if (filled($author))
                     <span class="fi-filter-seg fi-filter-field">
@@ -109,7 +109,7 @@
                                     @endif
                                 </x-filament::dropdown.list.item>
                             @endforeach
-                            <p class="p-2 text-sm text-gray-500 dark:text-gray-400" x-show="! [...$refs.authors.querySelectorAll('[data-name]')].some(row => matches(row.dataset.name))">
+                            <p class="fi-menu-empty" x-show="! [...$refs.authors.querySelectorAll('[data-name]')].some(row => matches(row.dataset.name))">
                                 {{ __('sequences::sequences.no_authors') }}
                             </p>
                         </div>
@@ -143,58 +143,61 @@
             @foreach ($ownConsents as $consent)
                 <li wire:key="own-consent-{{ $consent['id'] }}" class="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
                     <span class="min-w-0 flex-1 basis-56 wrap-anywhere">{{ __('sequences::authority.own_consent', ['name' => $consent['name']]) }}</span>
-                    <x-filament::button size="sm" color="gray" data-revoke-own-consent wire:click="revokeConsent('{{ $consent['id'] }}')" wire:loading.attr="disabled">
-                        {{ __('sequences::authority.revoke_consent') }}
-                    </x-filament::button>
+                    {{ ($this->revokeConsentAction)(['consent' => $consent['id']]) }}
                 </li>
             @endforeach
         </ul>
     @endif
 
     @if ($sequences->isEmpty())
-        <div class="flex flex-col items-center gap-2 px-4 py-24 text-center text-sm text-gray-500 dark:text-gray-400" role="status">
-            <x-filament::icon icon="lucide-send-horizontal" class="mb-2 size-6" />
-            @if (filled($search) || filled($author) || ! $sequences->onFirstPage())
-                <p class="font-medium text-gray-950 dark:text-white">{{ __('sequences::sequences.no_results') }}</p>
-                <x-filament::link wire:click="clearFilters" tag="button">{{ __('filament/panel.tables.filters.clear') }}</x-filament::link>
-            @else
-                <p class="font-medium text-gray-950 dark:text-white">{{ __('sequences::sequences.empty') }}</p>
+        @if (filled($search) || filled($author) || ! $sequences->onFirstPage())
+            <x-filament::empty-state :contained="false" icon="lucide-funnel-x" icon-color="gray" role="status"
+                :heading="__('filament/panel.tables.filters.empty_heading', ['records' => __('sequences::sequences.plural_label')])"
+                :description="__('filament/panel.tables.filters.empty_description')">
+                <x-slot name="footer">
+                    <x-filament::button color="gray" icon="lucide-funnel-x" wire:click="clearFilters">{{ __('filament/panel.tables.filters.clear') }}</x-filament::button>
+                </x-slot>
+            </x-filament::empty-state>
+        @else
+            <x-filament::empty-state :contained="false" icon="lucide-send-horizontal" icon-color="gray" :heading="__('sequences::sequences.empty')">
                 @can('create', Sequence::class)
-                    <p>{{ __('sequences::sequences.empty_hint') }}</p>
+                    <x-slot name="footer">
+                        <x-filament::button icon="lucide-plus" data-create-first-sequence wire:click="openDraft" x-on:click="$el.focus()">{{ __('sequences::sequences.new') }}</x-filament::button>
+                    </x-slot>
                 @endcan
-            @endif
-        </div>
+            </x-filament::empty-state>
+        @endif
     @elseif ($display === 'table')
-        <table data-sequences-table class="w-full table-fixed divide-y divide-gray-200 text-start text-sm dark:divide-white/10">
-            <thead class="bg-gray-50 text-xs text-gray-500 dark:bg-white/5 dark:text-gray-400">
+        <table data-sequences-table class="fi-ta-table table-fixed border-separate border-spacing-0 border-b border-gray-200/60 text-sm dark:border-white/5">
+            <thead>
                 <tr>
                     @foreach (['name', 'runs', 'created_by', 'created_at', 'status'] as $field)
-                        <th @class(['px-4 py-2 text-start font-medium lg:px-6', 'hidden lg:table-cell' => in_array($field, ['created_by', 'created_at'], true), 'w-28 lg:w-32' => $field === 'status', 'w-24 sm:w-auto' => $field === 'runs', 'sm:w-1/3' => $field === 'name'])>
+                        <th scope="col" @class(['fi-ta-header-cell border-r-gray-200/60 bg-(--surface-table-head-bg) leading-6 not-last:border-r dark:border-r-gray-800', 'lg:fi-visible' => in_array($field, ['created_by', 'created_at'], true), 'w-28 lg:w-32' => $field === 'status', 'w-24 sm:w-auto' => $field === 'runs', 'max-sm:ps-4 sm:w-1/3' => $field === 'name'])>
                             {{ __('sequences::sequences.'.$field) }}
                         </th>
                     @endforeach
                 </tr>
             </thead>
-            <tbody class="divide-y divide-gray-100 dark:divide-white/5">
+            <tbody>
                 @foreach ($sequences as $sequence)
                     @php($creator = $authors->get($sequence->author_id))
-                    <tr wire:key="row-{{ $sequence->id }}" class="group hover:bg-gray-50 dark:hover:bg-white/5">
-                        <td class="px-4 lg:px-6">
-                            <div class="flex items-center gap-1 py-2">
+                    <tr wire:key="row-{{ $sequence->id }}" class="fi-ta-row fi-clickable group">
+                        <td class="fi-ta-cell">
+                            <div class="fi-ta-text flex items-center gap-1 whitespace-normal sm:h-10">
                                 @include('sequences::components.library-link')
                             </div>
                         </td>
-                        <td class="px-4 lg:px-6">@include('sequences::components.library-runs')</td>
-                        <td class="hidden px-4 lg:table-cell lg:px-6">
-                            <span class="flex items-center gap-2">
+                        <td class="fi-ta-cell"><div class="fi-ta-text">@include('sequences::components.library-runs')</div></td>
+                        <td class="fi-ta-cell lg:fi-visible">
+                            <div class="fi-ta-text flex items-center gap-2">
                                 @if ($creator)
                                     <img class="size-5 rounded-full" src="{{ $creator->profile_photo_url }}" alt="" />
                                 @endif
                                 <span class="truncate">{{ $creator?->name ?? __('sequences::sequences.former_member') }}</span>
-                            </span>
+                            </div>
                         </td>
-                        <td class="hidden px-4 lg:table-cell lg:px-6">{{ $sequence->created_at->timezone(auth()->user()->effectiveTimezone())->isoFormat('ll') }}</td>
-                        <td class="px-4 lg:px-6">@include('sequences::components.status')</td>
+                        <td class="fi-ta-cell lg:fi-visible"><div class="fi-ta-text">{{ $sequence->created_at->timezone(auth()->user()->effectiveTimezone())->translatedFormat(__('formats.php.date')) }}</div></td>
+                        <td class="fi-ta-cell"><div class="fi-ta-text">@include('sequences::components.status')</div></td>
                     </tr>
                 @endforeach
             </tbody>
@@ -250,7 +253,7 @@
             <x-slot name="footerActions">
                 <x-filament::button color="gray" x-on:click="close()">{{ __('sequences::sequences.cancel') }}</x-filament::button>
                 <x-filament::button data-save-sequence type="submit" wire:target="saveDraft">
-                    {{ $conflictingName !== null ? __('sequences::sequences.retry') : __('sequences::sequences.save') }}
+                    {{ $conflictingName !== null ? __('sequences::sequences.retry') : __('filament/panel.tables.views.save') }}
                 </x-filament::button>
             </x-slot>
         </x-filament::modal>

@@ -37,7 +37,9 @@
                         const rows = structuredClone(Alpine.raw(this.$wire.steps));
                         onSync(() => {
                             for (const id of this.$wire.order) {
-                                if (rows[id]) Object.assign(this.$wire.steps[id], rows[id]);
+                                if (!rows[id]) continue;
+                                const { entity, changes, ...typed } = rows[id];
+                                Object.assign(this.$wire.steps[id], typed);
                             }
                         });
                     }
@@ -219,11 +221,12 @@
     <div x-show="tab === 'steps'" class="min-h-[calc(100dvh-2*var(--topbar-height))] bg-gray-50/70 px-3 pt-4 pb-24 sm:px-6 dark:bg-black/10">
         <div class="mx-auto max-w-3xl">
             @if ($order === [])
-                <div class="flex flex-col items-center gap-1 pt-20 text-center">
-                    <x-filament::icon icon="lucide-list-ordered" class="mb-1 size-6 text-gray-500" />
-                    <h2 class="font-semibold">{{ __('sequences::editor.empty') }}</h2>
-                    <p class="max-w-md text-gray-600 dark:text-gray-300">{{ __('sequences::editor.empty_hint') }}</p>
-                </div>
+                <x-filament::empty-state :contained="false" icon-color="gray" icon="lucide-list-ordered" wire:key="no-steps"
+                    :heading="__('sequences::editor.empty')" :description="__('sequences::editor.empty_hint')">
+                    <x-slot name="footer">
+                        @include('sequences::components.add-step', ['position' => 0, 'append' => true])
+                    </x-slot>
+                </x-filament::empty-state>
             @endif
             <button type="button" class="fi-filter-ghost fi-set sm:hidden!" x-cloak x-show="detail && !preview"
                 x-on:click="detail = false; $nextTick(() => document.getElementById('summary-' + selected)?.focus())">
@@ -234,10 +237,12 @@
                     @include('sequences::components.step', ['step' => $steps[$id]])
                 @endforeach
             </div>
-            <div x-show="!preview" x-bind:class="detail && 'max-sm:hidden'" class="flex flex-col items-center" wire:key="append-step">
-                <span @class(['h-6 w-px', 'bg-gray-300 dark:bg-white/20' => $order])></span>
-                @include('sequences::components.add-step', ['position' => count($order), 'append' => true])
-            </div>
+            @if ($order)
+                <div x-show="!preview" x-bind:class="detail && 'max-sm:hidden'" class="flex flex-col items-center" wire:key="append-step">
+                    <span class="h-6 w-px bg-gray-300 dark:bg-white/20"></span>
+                    @include('sequences::components.add-step', ['position' => count($order), 'append' => true])
+                </div>
+            @endif
         </div>
     </div>
 

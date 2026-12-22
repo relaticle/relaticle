@@ -60,6 +60,7 @@ it('adds, finds and lifts a suppressed address from the library by keyboard', fu
     visitAs($this->owner, "/app/{$this->workspace->slug}/sequences", 1440, 900)
         ->click('[data-open-suppressions]:visible')
         ->assertSeeIn('[data-suppression-list]', 'kim@harborline.test')->assertSeeIn('[data-suppression-list]', 'Unsubscribed with the link')
+        ->assertSeeIn('[data-suppression-list]', 'Jan 4, 2027 09:00')
         ->type('[data-suppress-address]', 'Lee@Northwind.test')->keys('[data-suppress-address]', 'Enter')
         ->assertSeeIn('[data-suppression-list]', 'lee@northwind.test')->assertSeeIn('[data-suppression-list]', 'Opt-out recorded · Olivia Owner')
         ->assertValue('[data-suppress-address]', '')
@@ -68,7 +69,7 @@ it('adds, finds and lifts a suppressed address from the library by keyboard', fu
         ->keys('[data-lift]', 'Enter')->assertFocused('[data-confirm-lift]')
         ->keys('[data-confirm-lift]', 'Escape')->assertFocused('[data-lift]')
         ->keys('[data-lift]', 'Enter')->keys('[data-confirm-lift]', 'Enter')
-        ->assertSeeIn('[data-suppression-list]', 'No matching addresses')
+        ->assertSeeIn('[data-suppression-list]', 'No matching addresses')->assertFocused('[data-suppress-address]')
         ->assertScript('document.documentElement.scrollWidth', 1440)->assertNoJavaScriptErrors();
 
     expect(($this->rows)())->toBe([

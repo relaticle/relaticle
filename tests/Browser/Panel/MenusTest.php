@@ -56,10 +56,10 @@ it('draws every menu with the shared row, icon and corner spec', function (mixed
         addBoardChoiceField($this->user);
     }
 
-    if (in_array($path, ['sequences/editor', 'sequences/enrollment', 'sequences/recipients'], true)) {
+    if (in_array($path, ['sequences/editor', 'sequences/email', 'sequences/enrollment', 'sequences/recipients'], true)) {
         $sequence = resolve(SaveSequence::class)->execute($this->user, null, [
             'name' => 'Annual renewal',
-            'steps' => [['id' => (string) Str::ulid(), 'kind' => 'call', 'title' => 'Review terms']],
+            'steps' => [['id' => (string) Str::ulid(), 'kind' => $path === 'sequences/email' ? 'email' : 'call', 'title' => 'Review terms']],
         ], 0);
         if ($path === 'sequences/enrollment') {
             resolve(PublishSequence::class)->execute($this->user, $sequence, 1);
@@ -115,6 +115,7 @@ it('draws every menu with the shared row, icon and corner spec', function (mixed
     'sequence views' => ['[data-sequence-views]', '[data-sequence-views-panel]', '.fi-dropdown-list-item', '.fi-menu-check', 'sequences'],
     'sequence add step' => ['[data-add-step]', '[data-step-picker]', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg', 'sequences/editor'],
     'sequence step actions' => ['[data-step-actions]', '[data-step-menu]', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg', 'sequences/editor'],
+    'sequence variable picker' => ['[data-sequence-field=subject] [data-insert-variable]', '[data-sequence-field=subject] [data-variable-picker]', '[data-variable-option]', '[data-variable-option] svg, .fi-filter-find > svg', 'sequences/email', ['[data-sequence-field=subject] .sequence-field']],
     'sequence owner' => ['[data-owner]', 'dialog .fi-ta-views-panel', '[data-owner-id]', '[data-owner-id] img', 'sequences/enrollment', ['[data-enroll-record]'], ['pitch' => []]],
     'sequence recipients status' => ['[data-status-filter]', '[data-status-panel]', '.fi-dropdown-list-item', '.fi-menu-check', 'sequences/recipients'],
     'sequence address' => ['[data-address]', 'dialog aside .fi-dropdown-panel', '[data-option]', '.fi-menu-check', 'sequences/enrollment', ['[data-enroll-record]']],

@@ -33,31 +33,26 @@
                             @if ($row->recorded_by)
                                 · {{ $members[$row->recorded_by] ?? __('sequences::sequences.former_member') }}
                             @endif
-                            · <time datetime="{{ $row->created_at->toIso8601String() }}">{{ $row->created_at->setTimezone($zone)->translatedFormat('j M Y, H:i') }}</time>
+                            · <time datetime="{{ $row->created_at->toIso8601String() }}">{{ $row->created_at->setTimezone($zone)->translatedFormat(__('formats.php.date_time')) }}</time>
                         </span>
                     </span>
                     @if ($canLift)
-                        <x-filament::button size="sm" color="gray" data-lift="{{ $row->id }}" x-bind:aria-expanded="confirming === '{{ $row->id }}'"
-                            x-on:click="confirming = '{{ $row->id }}'; $nextTick(() => $el.closest('li').querySelector('[data-confirm-lift]').focus())">
+                        <x-filament::button size="sm" color="gray" data-lift="{{ $row->id }}" aria-controls="confirm-{{ $row->id }}"
+                            x-bind:aria-expanded="confirming === '{{ $row->id }}'" x-on:click="confirming = '{{ $row->id }}'">
                             {{ __('sequences::suppressions.lift') }}
                         </x-filament::button>
                     @endif
                 </div>
                 @if ($canLift)
-                    <div hidden x-bind:hidden="confirming !== '{{ $row->id }}'" class="mt-2 flex flex-wrap items-center gap-2"
-                        x-on:keydown.escape.stop.prevent="confirming = null; $nextTick(() => $el.closest('li').querySelector('[data-lift]').focus())">
-                        <p class="min-w-0 flex-1 basis-56 text-xs">{{ __('sequences::suppressions.lift_hint') }}</p>
-                        <x-filament::button size="sm" color="danger" data-confirm-lift wire:click="lift('{{ $row->id }}')" wire:loading.attr="disabled">
-                            {{ __('sequences::suppressions.lift_confirm') }}
-                        </x-filament::button>
-                        <x-filament::button size="sm" color="gray" x-on:click="confirming = null; $nextTick(() => $el.closest('li').querySelector('[data-lift]').focus())">
-                            {{ __('sequences::sequences.cancel') }}
-                        </x-filament::button>
-                    </div>
+                    <x-sequences::confirm-row :id="$row->id" action="lift('{{ $row->id }}')" focus="[data-suppress-address]" data-confirm-lift class="mt-2"
+                        :hint="__('sequences::suppressions.lift_hint')" :label="__('sequences::suppressions.lift_confirm')" />
                 @endif
             </li>
         @empty
-            <li class="p-4 text-center text-gray-500 dark:text-gray-400">{{ __('sequences::suppressions.'.(filled($search) ? 'no_results' : 'empty')) }}</li>
+            <li wire:key="suppressions-empty">
+                <x-filament::empty-state compact :contained="false" icon-color="gray" heading-tag="p" :icon="filled($search) ? 'lucide-search' : 'lucide-mail-x'"
+                    :heading="__('sequences::suppressions.'.(filled($search) ? 'no_results' : 'empty'))" />
+            </li>
         @endforelse
     </ul>
     @if ($more)

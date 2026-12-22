@@ -1,6 +1,6 @@
 @php
     $state = $mail['state'];
-    $time = $mail['sendsAt']->setTimezone($zone)->translatedFormat('D j M Y, H:i').' · '.str_replace('_', ' ', $zone);
+    $time = $mail['sendsAt']->setTimezone($zone)->translatedFormat('D '.__('formats.php.date_time')).' · '.str_replace('_', ' ', $zone);
     $alert = in_array($state, ['failed', 'uncertain'], true);
 @endphp
 
@@ -11,10 +11,10 @@
             <x-filament::icon icon="lucide-mail" class="size-4 shrink-0 text-gray-500 dark:text-gray-400" />{{ __('sequences::delivery.heading') }}
         </h3>
         @if ($state !== 'review')
-        <span data-message-state class="flex items-center gap-1 rounded-md bg-gray-100 px-2 py-0.5 text-xs font-medium dark:bg-white/10">
-            <x-filament::icon :icon="match ($state) { 'queued' => 'lucide-clock-3', 'sending' => 'lucide-send', 'cancelled' => 'lucide-circle-x', default => 'lucide-circle-alert' }" class="size-3.5 shrink-0" />
-            {{ __('sequences::delivery.state_'.$state) }}
-        </span>
+            <x-filament::badge data-message-state class="shrink-0" :color="$alert ? 'warning' : 'gray'"
+                :icon="match ($state) { 'queued' => 'lucide-clock-3', 'sending' => 'lucide-send', 'cancelled' => 'lucide-circle-x', default => 'lucide-circle-alert' }">
+                {{ __('sequences::delivery.state_'.$state) }}
+            </x-filament::badge>
         @endif
     </div>
     <dl class="mt-2 divide-y divide-gray-100 dark:divide-white/10">

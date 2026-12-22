@@ -9,7 +9,7 @@
     $terms = $authority['terms'];
     $approval = $authority['approval'];
     $zone = auth()->user()->effectiveTimezone();
-    $when = static fn ($time): string => $time->setTimezone($zone)->translatedFormat('j M Y, H:i');
+    $when = static fn ($time): string => $time->setTimezone($zone)->translatedFormat(__('formats.php.date_time'));
     $box = 'divide-y divide-gray-100 rounded-xl border border-gray-200 text-gray-600 dark:divide-white/10 dark:border-white/10 dark:text-gray-300';
     $positions = $terms ? array_column($terms->steps, 'position', 'id') : [];
     $revocable = $approval && ! $approval['revoked_at'] && $authority['canActivate'];
@@ -17,67 +17,50 @@
     $named = static fn (string $path): string => Variable::describe($path, ($variables[$path] ?? null)?->label, $positions[explode('.', $path)[1]] ?? null);
 @endphp
 
-<h2 id="authority-heading" class="text-base font-semibold outline-none" tabindex="-1">{{ __('sequences::authority.heading') }}</h2>
+<h2 id="authority-heading" class="scroll-mt-40 text-base font-semibold outline-none" tabindex="-1">{{ __('sequences::authority.heading') }}</h2>
 <section data-authority="{{ $state }}" aria-labelledby="authority-heading" wire:key="authority-{{ $state }}-{{ $approval['id'] ?? 'none' }}-{{ count($authority['earlier']) }}-{{ $authority['unreviewed'] ? 'unreviewed' : 'reviewed' }}"
     x-data="{ confirming: null }"
     x-on:focusin="if ($event.target.matches('button, a, summary')) { $event.target.style.scrollMarginTop = $refs.header.getBoundingClientRect().bottom + 8 + 'px'; $event.target.style.scrollMarginBottom = '6rem'; $event.target.scrollIntoView({ block: 'nearest' }) }">
     @if ($terms === null)
-        <p class="mt-3 flex items-start gap-2 rounded-xl border border-gray-200 bg-gray-50/80 p-4 dark:border-white/10 dark:bg-white/5">
-            <x-filament::icon :icon="$state === 'tasks' && ! $authority['earlier'] ? 'lucide-square-check' : 'lucide-shield-alert'" class="mt-0.5 size-4 shrink-0 text-gray-500 dark:text-gray-400" />
-            {{ __('sequences::authority.'.match (true) { $state !== 'tasks' => 'publish_first', (bool) $authority['earlier'] => 'tasks_now', default => 'tasks_only' }) }}
-        </p>
+        <x-filament::callout class="mt-3" :icon="$state === 'tasks' && ! $authority['earlier'] ? 'lucide-square-check' : 'lucide-shield-alert'"
+            :description="__('sequences::authority.'.match (true) { $state !== 'tasks' => 'publish_first', (bool) $authority['earlier'] => 'tasks_now', default => 'tasks_only' })" />
     @else
         <p class="mt-1 mb-3 text-xs text-gray-500 dark:text-gray-400">{{ __('sequences::authority.difference') }}</p>
-        <div class="rounded-xl border border-gray-200 bg-gray-50/80 p-4 dark:border-white/10 dark:bg-white/5">
-            <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-                <p role="status" class="flex min-w-0 flex-1 basis-56 items-start gap-2 font-medium text-gray-950 dark:text-white">
-                    <x-filament::icon :icon="$state === 'active' ? 'lucide-shield-check' : 'lucide-shield-alert'"
-                        @class(['mt-0.5 size-4 shrink-0', 'text-success-600 dark:text-success-400' => $state === 'active', 'text-warning-600 dark:text-warning-400' => $state !== 'active']) />
-                    <span>{{ match ($state) {
-                        'inactive' => __('sequences::authority.state_inactive'),
-                        'off' => __('sequences::authority.state_off'),
-                        'revoked' => __('sequences::authority.'.(filled($approval['revoked_by']) ? 'state_revoked' : 'state_revoked_unnamed'), ['name' => $approval['revoked_by'], 'time' => $when($approval['revoked_at'])]),
-                        'lapsed' => __('sequences::authority.state_lapsed', ['name' => $approval['by']]),
-                        default => __('sequences::authority.state_'.$state, ['name' => $approval['by'], 'time' => $when($approval['at'])]),
-                    } }}</span>
-                </p>
-                @if ($revocable || $activatable)
-                    <div class="flex flex-wrap items-center gap-2">
-                        @if ($revocable)
-                            <x-filament::button size="sm" color="gray" data-revoke-plan x-bind:aria-expanded="confirming === 'plan'"
-                                x-on:click="confirming = 'plan'; $nextTick(() => $refs.confirmPlan.querySelector('button').focus())">
-                                {{ __('sequences::authority.revoke') }}
-                            </x-filament::button>
-                        @endif
-                        @if ($activatable)
-                            <x-filament::button size="sm" color="gray" icon="lucide-shield-check" data-activate
-                                x-bind:class="{ '{{ implode(' ', FilamentColor::getComponentClasses(ButtonComponent::class, 'primary')) }}': !publishing }" wire:click="activate('{{ $authority['digest'] }}')" wire:loading.attr="disabled">
-                                {{ __('sequences::authority.activate', ['number' => $terms->version['number']]) }}
-                            </x-filament::button>
-                        @endif
-                    </div>
+        <x-filament::callout :icon="$state === 'active' ? 'lucide-shield-check' : 'lucide-shield-alert'" :icon-color="$state === 'active' ? 'success' : 'warning'">
+            <x-slot name="heading">
+                <span role="status">{{ match ($state) {
+                    'inactive' => __('sequences::authority.state_inactive'),
+                    'off' => __('sequences::authority.state_off'),
+                    'revoked' => __('sequences::authority.'.(filled($approval['revoked_by']) ? 'state_revoked' : 'state_revoked_unnamed'), ['name' => $approval['revoked_by'], 'time' => $when($approval['revoked_at'])]),
+                    'lapsed' => __('sequences::authority.state_lapsed', ['name' => $approval['by']]),
+                    default => __('sequences::authority.state_'.$state, ['name' => $approval['by'], 'time' => $when($approval['at'])]),
+                } }}</span>
+            </x-slot>
+            <x-slot name="footer">
+                @error('authority')<p role="alert" class="w-full font-medium text-danger-600 dark:text-danger-400">{{ $message }}</p>@enderror
+                @if ($state === 'active' && $authority['unreviewed'])
+                    <p data-unreviewed-note class="w-full text-xs text-warning-700 dark:text-warning-400">{{ __('sequences::authority.review_again') }}</p>
                 @endif
-            </div>
-            @error('authority')<p role="alert" class="mt-2 font-medium text-danger-600 dark:text-danger-400">{{ $message }}</p>@enderror
-            @if ($state === 'active' && $authority['unreviewed'])
-                <p data-unreviewed-note class="mt-1 text-xs text-warning-700 dark:text-warning-400">{{ __('sequences::authority.review_again') }}</p>
-            @endif
-            @if (! $authority['canActivate'] && $authority['unavailable'] !== 'integration' && ($state !== 'active' || $authority['unreviewed']))
-                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __('sequences::authority.who_activates', ['names' => implode(', ', $authority['activators'])]) }}</p>
-            @endif
-            @if ($revocable)
-                <div hidden x-bind:hidden="confirming !== 'plan'" x-ref="confirmPlan" class="mt-3 flex flex-wrap items-center gap-2 border-t border-gray-200 pt-3 dark:border-white/10"
-                    x-on:keydown.escape.stop.prevent="confirming = null; $nextTick(() => $root.querySelector('[data-revoke-plan]').focus())">
-                    <p class="min-w-0 flex-1 basis-56 text-xs">{{ __('sequences::authority.revoke_plan_hint') }}</p>
-                    <x-filament::button size="sm" color="danger" data-confirm-revoke-plan wire:click="revokePlan('{{ $approval['id'] }}')" wire:loading.attr="disabled">
-                        {{ __('sequences::authority.revoke_plan') }}
+                @if (! $authority['canActivate'] && $authority['unavailable'] !== 'integration' && ($state !== 'active' || $authority['unreviewed']))
+                    <p class="w-full text-xs text-gray-500 dark:text-gray-400">{{ __('sequences::authority.who_activates', ['names' => implode(', ', $authority['activators'])]) }}</p>
+                @endif
+                @if ($revocable)
+                    <x-filament::button size="sm" color="gray" data-revoke-plan aria-controls="confirm-plan" x-bind:aria-expanded="confirming === 'plan'" x-on:click="confirming = 'plan'">
+                        {{ __('sequences::authority.revoke') }}
                     </x-filament::button>
-                    <x-filament::button size="sm" color="gray" x-on:click="confirming = null; $nextTick(() => $root.querySelector('[data-revoke-plan]').focus())">
-                        {{ __('sequences::authority.cancel') }}
+                @endif
+                @if ($activatable)
+                    <x-filament::button size="sm" color="gray" icon="lucide-shield-check" data-activate
+                        x-bind:class="{ '{{ implode(' ', FilamentColor::getComponentClasses(ButtonComponent::class, 'primary')) }}': !publishing }" wire:click="activate('{{ $authority['digest'] }}')" wire:loading.attr="disabled">
+                        {{ __('sequences::authority.activate', ['number' => $terms->version['number']]) }}
                     </x-filament::button>
-                </div>
-            @endif
-        </div>
+                @endif
+                @if ($revocable)
+                    <x-sequences::confirm-row id="plan" action="revokePlan('{{ $approval['id'] }}')" focus="#authority-heading" data-confirm-revoke-plan class="w-full"
+                        :hint="__('sequences::authority.revoke_plan_hint')" :label="__('sequences::authority.revoke_plan')" />
+                @endif
+            </x-slot>
+        </x-filament::callout>
         @if ($authority['unavailable'])
             <x-filament::callout color="warning" icon="lucide-mail-x" role="status" class="mt-3"
                 :description="__('sequences::authority.'.($authority['unavailable'] === 'mailbox' ? 'no_mailbox' : 'no_integration'))">
@@ -202,8 +185,8 @@
                                 @elseif ($sender['consent'] !== 'given')
                                     <span class="text-xs">{{ __('sequences::authority.only_owner', ['name' => $sender['name']]) }}</span>
                                 @elseif ($sender['canRevoke'])
-                                    <x-filament::button size="sm" color="gray" data-revoke-consent x-bind:aria-expanded="confirming === '{{ $sender['consent_id'] }}'"
-                                        x-on:click="confirming = '{{ $sender['consent_id'] }}'; $nextTick(() => $el.closest('[data-sender]').querySelector('[data-confirm-revoke-consent]').focus())">
+                                    <x-filament::button size="sm" color="gray" data-revoke-consent aria-controls="confirm-{{ $sender['consent_id'] }}"
+                                        x-bind:aria-expanded="confirming === '{{ $sender['consent_id'] }}'" x-on:click="confirming = '{{ $sender['consent_id'] }}'">
                                         {{ __('sequences::authority.revoke_consent') }}
                                     </x-filament::button>
                                 @endif
@@ -244,16 +227,8 @@
                                 <p class="mt-1 text-xs">{{ __('sequences::authority.recover_confirm_hint') }}</p>
                             @endif
                             @if ($sender['canRevoke'])
-                                <div hidden x-bind:hidden="confirming !== '{{ $sender['consent_id'] }}'" class="mt-2 flex flex-wrap items-center gap-2"
-                                    x-on:keydown.escape.stop.prevent="confirming = null; $nextTick(() => $el.closest('[data-sender]').querySelector('[data-revoke-consent]').focus())">
-                                    <p class="min-w-0 flex-1 basis-56 text-xs">{{ __('sequences::authority.revoke_consent_hint') }}</p>
-                                    <x-filament::button size="sm" color="danger" data-confirm-revoke-consent wire:click="revokeConsent('{{ $sender['consent_id'] }}')" wire:loading.attr="disabled">
-                                        {{ __('sequences::authority.revoke_consent') }}
-                                    </x-filament::button>
-                                    <x-filament::button size="sm" color="gray" x-on:click="confirming = null; $nextTick(() => $el.closest('[data-sender]').querySelector('[data-revoke-consent]').focus())">
-                                        {{ __('sequences::authority.cancel') }}
-                                    </x-filament::button>
-                                </div>
+                                <x-sequences::confirm-row :id="$sender['consent_id']" action="revokeConsent('{{ $sender['consent_id'] }}')" focus="#authority-heading" data-confirm-revoke-consent class="mt-2"
+                                    :hint="__('sequences::authority.revoke_consent_hint')" :label="__('sequences::authority.revoke_consent')" />
                             @endif
                         </li>
                     @endforeach
@@ -276,23 +251,15 @@
                             <span class="block text-xs">{{ __('sequences::authority.state_active', ['name' => $earlier['by'], 'time' => $when($earlier['at'])]) }}</span>
                         </span>
                         @if ($authority['canActivate'])
-                            <x-filament::button size="sm" color="gray" data-revoke-earlier x-bind:aria-expanded="confirming === '{{ $earlier['approval_id'] }}'"
-                                x-on:click="confirming = '{{ $earlier['approval_id'] }}'; $nextTick(() => $el.closest('li').querySelector('[data-confirm-revoke-earlier]').focus())">
+                            <x-filament::button size="sm" color="gray" data-revoke-earlier aria-controls="confirm-{{ $earlier['approval_id'] }}"
+                                x-bind:aria-expanded="confirming === '{{ $earlier['approval_id'] }}'" x-on:click="confirming = '{{ $earlier['approval_id'] }}'">
                                 {{ __('sequences::authority.revoke') }}
                             </x-filament::button>
                         @endif
                     </div>
                     @if ($authority['canActivate'])
-                        <div hidden x-bind:hidden="confirming !== '{{ $earlier['approval_id'] }}'" class="mt-2 flex flex-wrap items-center gap-2"
-                            x-on:keydown.escape.stop.prevent="confirming = null; $nextTick(() => $el.closest('li').querySelector('[data-revoke-earlier]').focus())">
-                            <p class="min-w-0 flex-1 basis-56 text-xs">{{ __('sequences::authority.revoke_earlier_hint') }}</p>
-                            <x-filament::button size="sm" color="danger" data-confirm-revoke-earlier wire:click="revokePlan('{{ $earlier['approval_id'] }}')" wire:loading.attr="disabled">
-                                {{ __('sequences::authority.revoke_plan') }}
-                            </x-filament::button>
-                            <x-filament::button size="sm" color="gray" x-on:click="confirming = null; $nextTick(() => $el.closest('li').querySelector('[data-revoke-earlier]').focus())">
-                                {{ __('sequences::authority.cancel') }}
-                            </x-filament::button>
-                        </div>
+                        <x-sequences::confirm-row :id="$earlier['approval_id']" action="revokePlan('{{ $earlier['approval_id'] }}')" focus="#authority-heading" data-confirm-revoke-earlier class="mt-2"
+                            :hint="__('sequences::authority.revoke_earlier_hint')" :label="__('sequences::authority.revoke_plan')" />
                     @endif
                 </li>
             @endforeach
