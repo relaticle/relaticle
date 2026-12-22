@@ -207,10 +207,7 @@
                         @endif
 
                         <span
-                            x-data="{ tip: '', measure() { this.tip = this.$el.scrollWidth > this.$el.clientWidth ? record.label : '' } }"
-                            x-init="$nextTick(() => measure())"
-                            x-on:mouseenter="measure()"
-                            x-tooltip="{ content: tip, theme: $store.theme }"
+                            :title="record.label"
                             class="flex-1 truncate text-sm text-gray-700 dark:text-gray-200"
                             x-text="record.label"
                         ></span>

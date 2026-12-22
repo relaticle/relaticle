@@ -238,18 +238,15 @@ it('opens a relationship picker in place as its search panel with the chosen rec
         ->assertScript(sprintf('document.querySelector(`%s [role=option]`)?.getAttribute("aria-selected")', inlineRow('stakeholders')), 'true');
 });
 
-it('shows a cut-off record name in full on hover in the picker', function (): void {
+it('names every picker option in full on hover', function (): void {
     RecordFieldFixture::record($this->workspace, 'opportunity', 'people', 'stakeholders', RelationshipCardinality::ManyToMany);
     $long = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Bartholomew Maximilian Worthington-Smythe of Enterprise Holdings International']);
-    $short = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Ann Li']);
     $opportunity = inlineOpportunity($this, ['stakeholders' => [$long->getKey()]]);
 
     $page = opportunityPage($this, $opportunity)->click(inlineRow('stakeholders').' .fi-in-entry-label-col');
     waitUntil($page, sprintf('document.activeElement?.matches(`%s [x-ref=searchInput]`) === true', inlineRow('stakeholders')));
 
-    $label = fn (string $name): string => sprintf('[...document.querySelectorAll(`%s [role=option] span[x-tooltip]`)].find((span) => span.textContent.trim() === %s)', inlineRow('stakeholders'), json_encode($name));
-    waitUntil($page, 'Alpine.$data('.$label($long->name).').tip === '.json_encode($long->name));
-    $page->assertScript('Alpine.$data('.$label($short->name).').tip', '');
+    $page->assertScript(sprintf('document.querySelector(`%s [role=option] span[title]`).title', inlineRow('stakeholders')), $long->name);
 });
 
 it('edits a text area in a popover and saves it on an outside click', function (): void {
