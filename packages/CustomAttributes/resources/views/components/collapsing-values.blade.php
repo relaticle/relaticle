@@ -5,6 +5,7 @@
     x-data="{
         hidden: [],
         observer: null,
+        stopMorphed: null,
         measure() {
             if (! this.$el.isConnected) {
                 return
@@ -41,9 +42,11 @@
             this.$nextTick(() => this.measure())
             this.observer = new ResizeObserver(() => requestAnimationFrame(() => this.measure()))
             this.observer.observe(this.$el)
+            this.stopMorphed = Livewire.hook('morphed', ({ el }) => el.contains(this.$el) && this.measure())
         },
         destroy() {
             this.observer?.disconnect()
+            this.stopMorphed?.()
         },
     }"
 >

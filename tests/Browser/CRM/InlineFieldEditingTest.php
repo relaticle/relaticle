@@ -224,6 +224,26 @@ it('shows the tags that fit on one line and folds the rest into a more count', f
     $page->assertScript($more.'.checkVisibility({ visibilityProperty: true })', false);
 });
 
+it('keeps folding a long list into a more count after another field saves', function (): void {
+    inlineAttribute($this, 'themes', 'tags-input');
+    inlineAttribute($this, 'deal_code', 'text');
+    $opportunity = inlineOpportunity($this, ['themes' => ['renewal', 'partner', 'inbound', 'network'], 'deal_code' => 'OLD-001']);
+
+    $page = opportunityPage($this, $opportunity);
+    $visible = sprintf('[...document.querySelectorAll(`%s .fi-badge`)].filter((badge) => badge.checkVisibility()).length', inlineRow('themes'));
+    $more = sprintf('document.querySelector(`%s [x-ref=more]`)', inlineRow('themes'));
+    waitUntil($page, $more.'.checkVisibility({ visibilityProperty: true }) === true');
+
+    $page->click(inlineRow('deal_code'));
+    waitUntil($page, sprintf('document.activeElement?.matches(`%s input`) === true', inlineRow('deal_code')));
+    $page->type(inlineRow('deal_code').' input', 'NEW-002')->keys(inlineRow('deal_code').' input', 'Enter');
+    waitUntil($page, sprintf('document.querySelector(`%1$s input`) === null && document.querySelector(`%1$s`).textContent.includes("NEW-002")', inlineRow('deal_code')));
+
+    $page->wait(0.3)
+        ->assertScript($visible.' < 4', true)
+        ->assertScript($visible.' + parseInt('.$more.'.textContent)', 4);
+});
+
 it('opens a multi-select and a checkbox list in place as one searchable list of checks', function (): void {
     $sectors = inlineAttribute($this, 'sectors', 'multi-select');
     $channels = inlineAttribute($this, 'channels', 'checkbox-list');
