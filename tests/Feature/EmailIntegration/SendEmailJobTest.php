@@ -50,7 +50,7 @@ beforeEach(function (): void {
     ]));
 });
 
-it('records exception class and message on the email when the job fails', function (): void {
+it('records why the job failed, in plain words when the provider refused the mailbox', function (string $message, string $reason): void {
     $email = Email::create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -62,14 +62,15 @@ it('records exception class and message on the email when the job fails', functi
         'creation_source' => EmailCreationSource::COMPOSE,
     ]);
 
-    $exception = new RuntimeException('boom');
-
-    (new SendEmailJob($email->getKey()))->failed($exception);
+    (new SendEmailJob($email->getKey()))->failed(new RuntimeException($message));
 
     expect($email->fresh())
         ->status->toBe(EmailStatus::FAILED)
-        ->last_error->toBe('RuntimeException: boom');
-});
+        ->last_error->toBe($reason);
+})->with([
+    'another failure' => ['boom', 'RuntimeException: boom'],
+    'lost access' => ['invalid_grant: missing refresh token for account 01', 'The mailbox needs reconnecting before this email can be sent.'],
+]);
 
 it('tells the sender when a send fails', function (): void {
     Notification::fake();

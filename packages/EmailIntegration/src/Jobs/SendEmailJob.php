@@ -20,6 +20,7 @@ use Relaticle\EmailIntegration\Actions\MarkEmailsSendFailedAction;
 use Relaticle\EmailIntegration\Actions\SyncEmailBatchCountersAction;
 use Relaticle\EmailIntegration\Contracts\LinkedMail;
 use Relaticle\EmailIntegration\Enums\EmailStatus;
+use Relaticle\EmailIntegration\Jobs\Concerns\DetectsAuthErrors;
 use Relaticle\EmailIntegration\Jobs\Concerns\ReleasesOnProviderRateLimit;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\Scopes\ActiveAccountScope;
@@ -31,6 +32,7 @@ use Throwable;
 #[Tries(3)]
 final class SendEmailJob implements ShouldQueue
 {
+    use DetectsAuthErrors;
     use Queueable;
     use ReleasesOnProviderRateLimit;
 
@@ -192,7 +194,9 @@ final class SendEmailJob implements ShouldQueue
 
         resolve(MarkEmailsSendFailedAction::class)->execute(
             collect([$email]),
-            $exception::class.': '.$exception->getMessage(),
+            $this->isAuthError($exception)
+                ? __('filament/notifications/email-send-failed.reasons.mailbox_needs_reconnect')
+                : $exception::class.': '.$exception->getMessage(),
         );
     }
 
