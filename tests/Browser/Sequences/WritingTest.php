@@ -212,7 +212,7 @@ it('says to select a shorter part when the text is too long to rewrite', functio
         ->click("#notes-$this->task")->click(($this->open)($this->task, 'notes'))->assertFocused("$popover [data-wording-instruction]")
         ->typeSlowly("$popover [data-wording-instruction]", 'Softer', 5)->keys("$popover [data-wording-instruction]", 'Enter')
         ->assertVisible("$popover [data-wording-too-long]")->assertMissing("$popover [data-wording-failed]")
-        ->assertSeeIn($popover, 'Select a part of up to 8,000 characters');
+        ->assertSeeIn($popover, 'Select a part of up to 5,000 characters');
     Queue::assertNothingPushed();
 });
 
