@@ -383,9 +383,9 @@ it('discards a queued digest across local midnight and delivers the next morning
 it('clears a manual cancellation warning without advancing a stopped run', function (): void {
     ($this->start)('task');
     livewire(StepControls::class, ['enrollmentId' => $this->row->id])->set('reason', 'Not renewing')
-        ->call('apply', 'stopped')->assertHasNoErrors()->assertSee('Close it manually');
+        ->call('apply', 'stopped')->assertHasNoErrors()->assertSee('This task is still open');
     resolve(CompleteTask::class)->execute($this->owner, $this->task);
-    livewire(StepControls::class, ['enrollmentId' => $this->row->id])->assertDontSee('Close it manually');
+    livewire(StepControls::class, ['enrollmentId' => $this->row->id])->assertDontSee('This task is still open');
     expect($this->row->run->state)->toBe('stopped')->and($this->row->run->wake_at)->toBeNull()
         ->and($this->row->run->events()->where('reason', 'completed')->exists())->toBeFalse()
         ->and(Task::actionable()->exists())->toBeFalse();
