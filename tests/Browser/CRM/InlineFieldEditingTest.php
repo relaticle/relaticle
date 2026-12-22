@@ -203,7 +203,7 @@ it('shows the tags that fit on one line and folds the rest into a more count', f
     $page->assertScript($more.'.checkVisibility({ visibilityProperty: true })', false);
 });
 
-it('opens a multi-select and a checkbox list in place with the search box focused', function (): void {
+it('opens a multi-select and a checkbox list in place as one searchable list of checks', function (): void {
     $sectors = inlineAttribute($this, 'sectors', 'multi-select');
     $channels = inlineAttribute($this, 'channels', 'checkbox-list');
     foreach ([$sectors, $channels] as $attribute) {
@@ -214,10 +214,11 @@ it('opens a multi-select and a checkbox list in place with the search box focuse
     $opportunity = inlineOpportunity($this);
 
     $page = opportunityPage($this, $opportunity)->click(inlineRow('sectors').' .fi-in-entry-label-col');
-    waitUntil($page, sprintf('document.activeElement?.placeholder === %s', json_encode(__('custom-attributes::custom-attributes.option.search_placeholder'))));
-    $page->assertScript(sprintf('document.querySelector(`%s .fi-dropdown-panel`)?.checkVisibility()', inlineRow('sectors')), true);
+    waitUntil($page, sprintf('document.activeElement?.matches(`%s .fi-fo-checkbox-list-search-input-wrp input`) === true', inlineRow('sectors')));
+    $page->assertScript(sprintf('document.querySelectorAll(`%s input[type=checkbox]`).length', inlineRow('sectors')), 3)
+        ->assertScript(sprintf('document.querySelector(`%s .fi-select-input`)', inlineRow('sectors')), null);
 
-    $page->keys(inlineRow('sectors').' input', 'Escape')->keys(inlineRow('sectors').' input', 'Escape');
+    $page->keys(inlineRow('sectors').' .fi-fo-checkbox-list-search-input-wrp input', 'Escape');
     waitUntil($page, sprintf('document.querySelector(`%s.fi-inline-editing`) === null', inlineRow('sectors')));
 
     $page->click(inlineRow('channels').' .fi-in-entry-label-col');

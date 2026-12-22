@@ -151,7 +151,14 @@ final readonly class EditableField
             $field->rows(6);
         }
 
-        if (($field instanceof Select && $field->isMultiple()) || $field instanceof CheckboxList) {
+        if ($field instanceof Select && $field->isMultiple()) {
+            $field = CheckboxList::make($field->getName())
+                ->options($field->getOptions())
+                ->allowHtml($field->isHtmlAllowed())
+                ->hiddenLabel();
+        }
+
+        if ($field instanceof CheckboxList) {
             $field->searchable();
         }
 

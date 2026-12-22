@@ -1419,6 +1419,11 @@ html.fi-record-stacked .fi-record-layout {
     }
 }
 
+/* The rail rises to infinity while a row is edited, so a tooltip appended to body must rise with it. */
+[data-tippy-root] {
+    z-index: var(--z-index-infinity) !important;
+}
+
 .fi-record-skeleton {
     @apply py-1.5;
 

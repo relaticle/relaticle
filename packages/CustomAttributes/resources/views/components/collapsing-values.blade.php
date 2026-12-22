@@ -39,7 +39,7 @@
         },
         init() {
             this.$nextTick(() => this.measure())
-            this.observer = new ResizeObserver(() => this.measure())
+            this.observer = new ResizeObserver(() => requestAnimationFrame(() => this.measure()))
             this.observer.observe(this.$el)
         },
         destroy() {
