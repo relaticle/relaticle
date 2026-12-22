@@ -152,20 +152,26 @@ it('puts a claimed message back until the mailbox has synced, then sends it once
         ->and(($this->run)($enrollment)['row']->step_id)->toBe($this->call);
 });
 
-it('moves a send that became due outside the sequence hours to the next window', function (): void {
+it('moves a send that became due outside the sequence hours to the next window', function (string $timezone, string $queued, string $due, string $next): void {
     Bus::fake([SendEmailJob::class]);
+    $this->owner->update(['timezone' => $timezone]);
+    $this->travelTo($queued);
+    ($this->covered)();
     $enrollment = ($this->ready)();
     ($this->due)();
-    $this->travelTo('2027-01-08 18:30:00');
+    $this->travelTo($due);
     ($this->covered)();
     $claimed = ($this->claim)();
 
     expect(($this->work)($claimed))->toBeNull()
         ->and($this->requests)->toBe([])
         ->and($claimed->refresh()->status)->toBe(EmailStatus::QUEUED)
-        ->and($claimed->scheduled_for->toDateTimeString())->toBe('2027-01-11 09:00:00')
+        ->and($claimed->scheduled_for->toDateTimeString())->toBe($next)
         ->and(($this->state)($enrollment))->toBe(['queued', null, 'queued']);
-});
+})->with([
+    'after hours on a Friday' => ['UTC', '2027-01-04 09:00:00', '2027-01-08 18:30:00', '2027-01-11 09:00:00'],
+    'before hours in New York' => ['America/New_York', '2027-01-04 14:00:00', '2027-01-05 13:30:00', '2027-01-05 14:00:00'],
+]);
 
 it('sends once and holds the run when the provider may have accepted the message', function (): void {
     [$enrollment, $mail] = ($this->uncertain)();
