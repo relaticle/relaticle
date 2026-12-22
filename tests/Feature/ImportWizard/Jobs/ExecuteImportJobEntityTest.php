@@ -73,6 +73,34 @@ it('imports company with account_owner resolved by email via entity link', funct
         ->and((string) $company->account_owner_id)->toBe((string) $owner->id);
 });
 
+it('ignores a relationship key mapped as a plain field', function (ImportEntityType $entityType, string $foreignKey): void {
+    $outsider = User::factory()->withWorkspace()->create();
+    $foreignCompany = Company::factory()->create(['workspace_id' => $outsider->currentWorkspace->getKey()]);
+    $record = $entityType === ImportEntityType::People
+        ? People::factory()->create(['workspace_id' => $this->workspace->getKey(), 'company_id' => null])
+        : Company::factory()->create(['workspace_id' => $this->workspace->getKey(), 'account_owner_id' => null]);
+    $foreignId = $entityType === ImportEntityType::People ? $foreignCompany->getKey() : $outsider->getKey();
+
+    ImportExecutionFixture::readyStore($this, ['ID', 'Name', 'Link'], [
+        ImportExecutionFixture::row(2, ['ID' => $record->getKey(), 'Name' => 'Renamed', 'Link' => $foreignId], [
+            'match_action' => RowMatchAction::Update->value,
+            'matched_id' => $record->getKey(),
+        ]),
+    ], [
+        ColumnData::toField(source: 'ID', target: 'id'),
+        ColumnData::toField(source: 'Name', target: 'name'),
+        ColumnData::toField(source: 'Link', target: $foreignKey),
+    ], $entityType);
+
+    ImportExecutionFixture::run($this);
+
+    expect($record->refresh()->name)->toBe('Renamed')
+        ->and($record->getAttribute($foreignKey))->toBeNull();
+})->with([
+    'person company' => [ImportEntityType::People, 'company_id'],
+    'company account owner' => [ImportEntityType::Company, 'account_owner_id'],
+]);
+
 it('imports company with unmatched account_owner email skipping silently', function (): void {
     ImportExecutionFixture::readyStore($this, ['Name', 'Owner Email'], [
         ImportExecutionFixture::row(2, ['Name' => 'Test Corp', 'Owner Email' => 'nonexistent@example.com'], [
