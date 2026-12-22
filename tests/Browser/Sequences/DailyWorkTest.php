@@ -67,7 +67,9 @@ it('resolves Monday on Wednesday', function (): void {
         ->assertSeeIn('[data-step-controls]', 'Overdue')->assertScript('document.querySelector("[data-confirm-step]").getClientRects().length', 0)->click('[data-outcome=sent]')
         ->type('[data-attempt-date]', '2027-01-04T09:00')->click('[data-confirm-step]')->assertSee('Email logged')->assertNoJavaScriptErrors();
     $this->artisan('sequences:run-due')->assertSuccessful();
-    $page->navigate("$this->path/people/{$this->person->id}")->assertVisible('[data-outcome=reached]')->assertNoJavaScriptErrors()
+    $page->navigate("$this->path/people/{$this->person->id}")->assertVisible('[data-outcome=reached]')
+        ->assertScript('[...document.querySelectorAll("[x-init*=__lazyLoad], [x-intersect*=__lazyLoad]")].filter((el) => el.checkVisibility()).map((el) => el.getAttribute("wire:name")).join()', '')
+        ->assertScript('Alpine.$data(document.querySelector(".fi-tabs")).isLoadingBadges', false)->assertNoJavaScriptErrors()
         ->click('[data-run-link]')->assertQueryStringHas('enrollment', $this->row->id)
         ->assertSeeIn('[data-timeline]', 'Email logged')->keys('[data-outcome=reached]', 'Enter')
         ->assertVisible('[data-confirm-step]')->keys('[data-confirm-step]', 'Enter')->assertSeeIn('[data-timeline]', 'Conversation')
