@@ -153,7 +153,7 @@ it('keeps unsaved wording, date and address per person on keyboard and pointer s
         ->assertSeeIn("[data-address='$alex->id']", 'kim@northwind.test')
         ->click("[data-address='$alex->id']")->assertVisible('[data-option="kim@northwind.test"]')->keys("[data-address='$alex->id']", 'Escape')
         ->assertScript('document.activeElement.hasAttribute("data-address") && !!document.querySelector("dialog[open]")')
-        ->click("[data-remove='$alex->id']")
+        ->assertMissing('[data-option="kim@northwind.test"]')->click("[data-remove='$alex->id']")
         ->assertSee('Start 1')->assertValue('[data-words]', 'Lee only')
         ->assertScript('document.activeElement.dataset.row', $lee->id)->keys("[data-row='$lee->id']", 'Escape')
         ->assertVisible('dialog[open]')->assertScript('window.leaves = true')->keys("[data-row='$lee->id']", 'Escape')
