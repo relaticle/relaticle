@@ -8,6 +8,8 @@ use App\Models\CustomAttribute;
 use App\Models\People;
 use App\Models\User;
 use App\Support\CurrentWorkspace;
+use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
+use Tests\Helpers\RecordFieldFixture;
 
 mutates(EditableField::class);
 
@@ -181,6 +183,72 @@ it('closes an unchanged text area on an outside click without saving', function 
     waitUntil($page, sprintf('document.querySelector(`%s textarea`) === null', inlineRow('notes')));
 
     $page->assertScript(sprintf('window.announced.includes(%s)', json_encode(__('filament/record-page.inline_edit.saving'))), false);
+});
+
+it('shows the tags that fit on one line and folds the rest into a more count', function (): void {
+    inlineAttribute($this, 'themes', 'tags-input');
+    $opportunity = inlineOpportunity($this, ['themes' => ['renewal', 'partner', 'inbound', 'network']]);
+
+    $page = opportunityPage($this, $opportunity);
+    $visible = sprintf('[...document.querySelectorAll(`%s .fi-badge`)].filter((badge) => badge.checkVisibility()).length', inlineRow('themes'));
+    $more = sprintf('document.querySelector(`%s [x-ref=more]`)', inlineRow('themes'));
+
+    waitUntil($page, $more.'.checkVisibility({ visibilityProperty: true }) === true');
+    $page->assertScript($visible.' < 4', true)
+        ->assertScript($visible.' + parseInt('.$more.'.textContent)', 4);
+
+    $page->script('document.documentElement.style.setProperty("--record-rail-width", "900px")');
+    waitUntil($page, $visible.' === 4');
+
+    $page->assertScript($more.'.checkVisibility({ visibilityProperty: true })', false);
+});
+
+it('opens a multi-select and a checkbox list in place with the search box focused', function (): void {
+    $sectors = inlineAttribute($this, 'sectors', 'multi-select');
+    $channels = inlineAttribute($this, 'channels', 'checkbox-list');
+    foreach ([$sectors, $channels] as $attribute) {
+        foreach (['Alpha', 'Beta', 'Gamma'] as $index => $name) {
+            $attribute->options()->create(['tenant_id' => $this->workspace->getKey(), 'name' => $name, 'sort_order' => $index]);
+        }
+    }
+    $opportunity = inlineOpportunity($this);
+
+    $page = opportunityPage($this, $opportunity)->click(inlineRow('sectors').' .fi-in-entry-label-col');
+    waitUntil($page, sprintf('document.activeElement?.placeholder === %s', json_encode(__('custom-attributes::custom-attributes.option.search_placeholder'))));
+    $page->assertScript(sprintf('document.querySelector(`%s .fi-dropdown-panel`)?.checkVisibility()', inlineRow('sectors')), true);
+
+    $page->keys(inlineRow('sectors').' input', 'Escape')->keys(inlineRow('sectors').' input', 'Escape');
+    waitUntil($page, sprintf('document.querySelector(`%s.fi-inline-editing`) === null', inlineRow('sectors')));
+
+    $page->click(inlineRow('channels').' .fi-in-entry-label-col');
+    waitUntil($page, sprintf('document.activeElement?.matches(`%s .fi-fo-checkbox-list-search-input-wrp input`) === true', inlineRow('channels')));
+    $page->assertScript(sprintf('document.querySelectorAll(`%s input[type=checkbox]`).length', inlineRow('channels')), 3);
+});
+
+it('opens a relationship picker in place as its search panel with the chosen records first', function (): void {
+    RecordFieldFixture::record($this->workspace, 'opportunity', 'people', 'stakeholders', RelationshipCardinality::ManyToMany);
+    $people = People::factory()->count(3)->recycle([$this->user, $this->workspace])->create();
+    $opportunity = inlineOpportunity($this, ['stakeholders' => [$people[1]->getKey()]]);
+
+    $page = opportunityPage($this, $opportunity)->click(inlineRow('stakeholders').' .fi-in-entry-label-col');
+    waitUntil($page, sprintf('document.activeElement?.matches(`%s [x-ref=searchInput]`) === true', inlineRow('stakeholders')));
+
+    $page->assertScript(sprintf('document.querySelector(`%s .fi-linked-records-field`)', inlineRow('stakeholders')), null)
+        ->assertScript(sprintf('document.querySelector(`%s [role=option]`)?.getAttribute("aria-selected")', inlineRow('stakeholders')), 'true');
+});
+
+it('shows a cut-off record name in full on hover in the picker', function (): void {
+    RecordFieldFixture::record($this->workspace, 'opportunity', 'people', 'stakeholders', RelationshipCardinality::ManyToMany);
+    $long = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Bartholomew Maximilian Worthington-Smythe of Enterprise Holdings International']);
+    $short = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Ann Li']);
+    $opportunity = inlineOpportunity($this, ['stakeholders' => [$long->getKey()]]);
+
+    $page = opportunityPage($this, $opportunity)->click(inlineRow('stakeholders').' .fi-in-entry-label-col');
+    waitUntil($page, sprintf('document.activeElement?.matches(`%s [x-ref=searchInput]`) === true', inlineRow('stakeholders')));
+
+    $label = fn (string $name): string => sprintf('[...document.querySelectorAll(`%s [role=option] span[x-tooltip]`)].find((span) => span.textContent.trim() === %s)', inlineRow('stakeholders'), json_encode($name));
+    waitUntil($page, 'Alpine.$data('.$label($long->name).').tip === '.json_encode($long->name));
+    $page->assertScript('Alpine.$data('.$label($short->name).').tip', '');
 });
 
 it('edits a text area in a popover and saves it on an outside click', function (): void {

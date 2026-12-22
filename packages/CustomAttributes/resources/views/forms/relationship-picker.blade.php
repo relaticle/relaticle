@@ -206,7 +206,14 @@
                             </template>
                         @endif
 
-                        <span class="flex-1 truncate text-sm text-gray-700 dark:text-gray-200" x-text="record.label"></span>
+                        <span
+                            x-data="{ tip: '', measure() { this.tip = this.$el.scrollWidth > this.$el.clientWidth ? record.label : '' } }"
+                            x-init="$nextTick(() => measure())"
+                            x-on:mouseenter="measure()"
+                            x-tooltip="{ content: tip, theme: $store.theme }"
+                            class="flex-1 truncate text-sm text-gray-700 dark:text-gray-200"
+                            x-text="record.label"
+                        ></span>
 
                         <template x-if="isSelected(record.id)">
                             <x-filament::icon icon="lucide-check" class="size-4 shrink-0 text-primary-600 dark:text-primary-400" aria-hidden="true" />
