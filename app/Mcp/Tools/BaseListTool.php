@@ -163,7 +163,8 @@ abstract class BaseListTool extends Tool
         foreach ($fields as $field) {
             if (str_starts_with($field, 'custom_attributes.')) {
                 $code = substr($field, strlen('custom_attributes.'));
-                $selected['custom_attributes'][$code] = $attributes->custom_attributes->{$code} ?? null;
+                $selected['custom_attributes'] ??= new stdClass;
+                $selected['custom_attributes']->{$code} = $attributes->custom_attributes->{$code} ?? null;
             }
         }
 

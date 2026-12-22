@@ -377,6 +377,22 @@ it('returns only selected attributes while keeping URLs, requested counts and mi
         ->missing('items.0.attributes.custom_attributes.close_date')->etc());
 });
 
+it('keeps a numeric custom attribute code as an object key when selected alone', function (): void {
+    $field = CustomAttribute::factory()->create([
+        'tenant_id' => $this->workspace->id,
+        'entity_type' => 'opportunity',
+        'code' => '0',
+        'type' => 'text',
+        'active' => true,
+    ]);
+    $record = unlinkedRecord($this->user, 'opportunities', 'Renewal');
+    $record->saveCustomAttributeValue($field, 'West');
+
+    RelaticleServer::actingAs($this->user)->tool(ListOpportunitiesTool::class, [
+        'fields' => ['custom_attributes.0'],
+    ])->assertOk()->assertSee('"custom_attributes":{"0":"West"}');
+});
+
 it('keeps the complete note body and only its own direct targets in compact company history', function (): void {
     $company = unlinkedRecord($this->user, 'companies', 'Delta');
     $person = unlinkedRecord($this->user, 'people', 'Mira', ['company_id' => $company->id]);
