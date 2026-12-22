@@ -41,6 +41,7 @@ it('opens a list in place as one panel with the values above the add box', funct
     waitUntil($page, sprintf('document.activeElement?.matches(`%s [x-ref=panel] input`) === true', inlineRow('contact_emails')));
 
     $page->assertScript(sprintf('document.querySelector(`%s [x-ref=trigger]`)', inlineRow('contact_emails')), null)
+        ->assertScript(sprintf('document.querySelector(`%s .fi-inline-popover [x-ref=panel]`) !== null', inlineRow('contact_emails')), true)
         ->assertScript(sprintf('document.activeElement.getBoundingClientRect().top >= [...document.querySelectorAll(`%s [x-ref=panel] a[href^=mailto]`)].pop().getBoundingClientRect().bottom', inlineRow('contact_emails')), true);
 
     $page->keys(inlineRow('contact_emails').' [x-ref=panel] input', 'Escape');

@@ -455,6 +455,18 @@ it('sets and clears every custom attribute type in place', function (string $typ
     expect(customValue($opportunity, $attribute))->toBeIn([null, [], false]);
 })->with('in-place field types');
 
+it('draws toggle buttons at the small size in place', function (): void {
+    $attribute = dealCode($this, 'tier', 'toggle-buttons');
+    $attribute->options()->create(['tenant_id' => $this->workspace->getKey(), 'name' => 'Gold', 'sort_order' => 0]);
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
+
+    $page = livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->call('startInlineEdit', 'custom_attributes.tier', 'infolist.custom_attributes.tier');
+
+    expect(inlinePartials($page, 'infolist.custom_attributes.tier')['infolist.custom_attributes.tier'])
+        ->toMatch('/class="fi-btn fi-size-sm[^"]*"\s*>\s*Gold/');
+});
+
 it('saves nothing when a number closes with the value it already holds', function (): void {
     dealCode($this, 'seat_count', 'number');
     $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['custom_attributes' => ['seat_count' => 42]]);
