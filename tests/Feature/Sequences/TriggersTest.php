@@ -536,7 +536,8 @@ it('leaves a held import signal to its import until the import job has run out o
     $this->travel(ExecuteImportJob::TIMEOUT_SECONDS)->seconds();
     $this->artisan('sequences:run-due')->assertSuccessful();
 
-    expect($pushes())->toBe([$typed, $imported]);
+    expect($pushes())->toBe([$typed, $imported])
+        ->and(Bus::dispatched(ProcessSignalJob::class)->pluck('queue')->all())->toBe([null, 'imports']);
 });
 
 it('turns each unclear match into a proposal that says why and starts nothing', function (): void {

@@ -2,18 +2,25 @@
 
 declare(strict_types=1);
 
+use App\Enums\CrmEntity;
+use App\Models\Company;
 use App\Models\Opportunity;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Relaticle\EmailIntegration\Models\ConnectedAccount;
+use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\Sequences\Actions\SuppressAddress;
+use Relaticle\Sequences\Data\EnrollmentInput;
 use Relaticle\Sequences\Data\SequenceOperation;
 use Relaticle\Sequences\Livewire\Recipients;
 use Relaticle\Sequences\Models\Enrollment;
+use Relaticle\Sequences\Models\SequenceMessage;
+use Relaticle\Sequences\Queries\EnrollmentPreviewQuery;
 use Relaticle\Sequences\Queries\SequenceReportQuery;
 use Relaticle\Sequences\Queries\SequencesQuery;
 
-mutates(SequenceReportQuery::class, SequencesQuery::class, Recipients::class, SuppressAddress::class);
+mutates(SequenceReportQuery::class, EnrollmentPreviewQuery::class, SequencesQuery::class, Recipients::class, SuppressAddress::class);
 
 beforeEach(sequenceReportFixture());
 
@@ -57,4 +64,65 @@ it('takes the same number of queries for five runs as for two hundred', function
     expect(($this->report)()['runs'])->toBe(200)
         ->and($many)->toBe($few)
         ->and($few['report'])->toBeLessThanOrEqual(8);
+});
+
+it('previews twenty-five records and lists their queued emails in as many queries as two', function (): void {
+    ($this->publish)([
+        ['id' => $this->first, 'kind' => 'email', 'title' => 'Send the offer', 'subject' => 'About {{opportunity.name}}', 'body' => '<p>For {{company.name}}, {{recipient.first_name}} and {{opportunity.amount|our offer}}</p>'],
+    ]);
+    $account = ConnectedAccount::factory()->for($this->owner)->for($this->workspace)->create();
+    $records = array_map(function (int $index): Opportunity {
+        $record = ($this->record)("Renewal $index", "person$index@example.com");
+        $record->update(['company_id' => Company::factory()->for($this->workspace)->create()->id]);
+
+        return $record;
+    }, range(1, 27));
+    $count = function (Closure $work): int {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $work();
+        DB::disableQueryLog();
+
+        return count(DB::getQueryLog());
+    };
+    $preview = fn (array $records): array => resolve(EnrollmentPreviewQuery::class)->previewMany($this->owner, $this->sequence->publishedVersion, collect($records)->mapWithKeys(fn (Opportunity $record): array => [
+        $record->id => new EnrollmentInput(CrmEntity::Opportunity, $record->id, "opportunity:$record->id", $record->contact_id, $this->addresses[$record->id], $this->owner->id),
+    ])->all());
+    $rows = fn (array $records): array => array_map(fn (Opportunity $record): array => ['sequence_id' => $this->sequence->id, 'source_type' => 'opportunity', 'source_id' => $record->id,
+        'recipient_id' => $record->contact_id, 'address' => $this->addresses[$record->id], 'owner_id' => $this->owner->id], $records);
+    $read = fn (array $records): array => resolve(SequencesQuery::class)->read($this->owner, SequenceOperation::PREVIEW, ['records' => $rows($records)])['data'];
+    $list = fn (): array => resolve(SequencesQuery::class)->read($this->owner, SequenceOperation::RUNS, ['sequence_id' => $this->sequence->id, 'per_page' => 25])['data'];
+    $enroll = function (array $records) use ($account): void {
+        foreach (($this->enroll)(...$records) as $row) {
+            DB::table('sequence_runs')->where('id', $row->run_id)->update(['expected_event' => 'wait:outbox']);
+            SequenceMessage::query()->create(['workspace_id' => $this->workspace->id, 'run_id' => $row->run_id, 'step_id' => $this->first, 'revision' => 'seen', 'state' => SequenceMessage::QUEUED,
+                'email_id' => Email::factory()->for($this->workspace)->for($this->owner)->create(['connected_account_id' => $account->id])->id]);
+        }
+    };
+
+    $shown = $preview(array_slice($records, 2));
+    expect($shown)->toHaveCount(25)
+        ->and($shown[$records[2]->id]->rendered[$this->first]->subject)->toBe('About Renewal 3')
+        ->and($count(fn (): array => $preview(array_slice($records, 2))))->toBe($count(fn (): array => $preview(array_slice($records, 0, 2))))
+        ->and($read(array_slice($records, 2))[24]['messages'][$this->first]['subject'])->toBe('About Renewal 27')
+        ->and($count(fn (): array => $read(array_slice($records, 2))))->toBe($count(fn (): array => $read(array_slice($records, 0, 2))));
+
+    $enroll(array_slice($records, 0, 2));
+    $two = $count($list);
+    $enroll(array_slice($records, 2));
+
+    expect($list())->toHaveCount(25)->each(fn ($run) => $run->delivery->sender->toBe($account->email_address))
+        ->and($count($list))->toBe($two);
+});
+
+it('searches recipients without joining every run', function (): void {
+    ($this->publish)();
+    ($this->enroll)(($this->record)('Renewal 1'));
+    DB::enableQueryLog();
+
+    ($this->list)()->set('search', 'Renewal')->assertSee('Renewal 1');
+
+    $searches = collect(DB::getQueryLog())->pluck('query')->filter(static fn (string $sql): bool => str_contains($sql, 'ilike') && str_contains($sql, 'sequence_enrollments'));
+    expect($searches)->not->toBeEmpty()
+        ->and($searches->filter(static fn (string $sql): bool => (bool) preg_match('/exists \(select \* from "sequence_runs"/', $sql))->all())->toBe([]);
 });

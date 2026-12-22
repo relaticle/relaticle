@@ -16,7 +16,6 @@ use App\Models\User;
 use App\Support\ActivityLog\CustomAttributeChangeLog;
 use App\Support\CurrentWorkspace;
 use App\Support\CustomAttributeOptionPlan;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
@@ -103,18 +102,12 @@ final readonly class SetCustomAttributeOptions
         }
 
         // A reminder can enter a changed option until its enrollment is locked, so every open one is locked before reading who holds one.
-        $open = Task::query()
-            ->whereHas('sequenceTask', static fn (Builder $links): Builder => $links->whereNull('closed_at')->orWhere('cancellation_pending', true))
-            ->orderBy('id')
-            ->get();
-        foreach ($open as $task) {
-            SequenceTask::lockForEdit($task);
-        }
+        $open = SequenceTask::lockOpen((string) $field->tenant_id);
 
         $values = CustomAttributeValue::query()->where('custom_attribute_id', $field->getKey())
             ->where('entity_type', $field->entity_type)->whereIn($field->getValueColumn(), array_column($changed, 'id'));
 
-        return Task::query()->whereKey($open->modelKeys())->whereIn('id', $values->select('entity_id'))
+        return Task::query()->whereKey($open)->whereIn('id', $values->select('entity_id'))
             ->orderBy('id')->lockForUpdate()->get()->all();
     }
 

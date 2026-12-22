@@ -54,15 +54,16 @@ final readonly class VariableValuesQuery
 
     /**
      * @param  list<Step>  $steps
+     * @param  array<string, CustomAttribute>|null  $fields
      * @return array<string, Variable>
      */
-    public function catalog(Workspace $workspace, array $steps = []): array
+    public function catalog(Workspace $workspace, array $steps = [], ?array $fields = null): array
     {
         $variables = [];
         foreach (self::BUILT_IN as $path) {
             $variables[$path] = new Variable($path, __('sequences::variables.'.$path), fallback: ! str_starts_with($path, 'sender.') && $path !== 'recipient.email');
         }
-        foreach ($this->fields($workspace) as $path => $field) {
+        foreach ($fields ?? $this->fields($workspace) as $path => $field) {
             $type = CustomAttributesType::getFieldType($field->type);
             $protected = in_array($type?->dataType, self::PROTECTED_TYPES, true) && ! in_array($field->type, self::CONTACT_TYPES, true);
             $variables[$path] = new Variable($path, $field->name, $protected, (string) $field->id, $type?->label, $field->type !== CustomAttributeType::EMAIL->value);
@@ -79,9 +80,10 @@ final readonly class VariableValuesQuery
 
     /**
      * @param  list<Step>  $steps
+     * @param  array<string, CustomAttribute>|null  $fields  the fields of the workspace, read once for many records
      * @return array<string, array<string, array{value: mixed, text: ?string, state: string, field: ?string, number: ?int, protected: bool, fallback: bool}>>
      */
-    public function values(User $viewer, VariableContext $context, array $steps, ?string $only = null): array
+    public function values(User $viewer, VariableContext $context, array $steps, ?string $only = null, ?array $fields = null): array
     {
         $used = array_filter(array_map(Variable::paths(...), array_column($steps, null, 'id')));
         if ($only !== null ? ! isset($used[$only]) : $used === []) {
@@ -89,19 +91,19 @@ final readonly class VariableValuesQuery
         }
         $locale = $context->owner?->effectiveLocale() ?? (string) config('app.default_locale');
 
-        return Locales::within($locale, fn (): array => $this->resolved($viewer, $context, $steps, $used, $only));
+        return Locales::within($locale, fn (): array => $this->resolved($viewer, $context, $steps, $used, $only, $fields ?? $this->fields($viewer->currentWorkspace)));
     }
 
     /**
      * @param  list<Step>  $steps
      * @param  array<string, list<string>>  $used
+     * @param  array<string, CustomAttribute>  $fields
      * @return array<string, array<string, array{value: mixed, text: ?string, state: string, field: ?string, number: ?int, protected: bool, fallback: bool}>>
      */
-    private function resolved(User $viewer, VariableContext $context, array $steps, array $used, ?string $only): array
+    private function resolved(User $viewer, VariableContext $context, array $steps, array $used, ?string $only, array $fields): array
     {
         $workspace = $viewer->currentWorkspace;
-        $catalog = $this->catalog($workspace, $steps);
-        $fields = $this->fields($workspace);
+        $catalog = $this->catalog($workspace, $steps, $fields);
         $records = $this->records($viewer, $context);
         $ids = array_column($steps, 'id');
         $shared = $resolved = [];
@@ -146,7 +148,7 @@ final readonly class VariableValuesQuery
     }
 
     /** @return array<string, CustomAttribute> */
-    private function fields(Workspace $workspace): array
+    public function fields(Workspace $workspace): array
     {
         $fields = [];
         $rows = CustomAttribute::query()->withoutGlobalScope(TenantScope::class)->where('tenant_id', $workspace->id)

@@ -48,8 +48,11 @@ final readonly class DeliveryQuery
             return null;
         }
         // A disconnected mailbox keeps its name and the reason its email failed.
-        $email = $message->email_id === null ? null : Email::query()->withoutGlobalScope(ActiveAccountScope::class)->where('workspace_id', $row->workspace_id)
-            ->with(['connectedAccount' => static fn (BelongsTo $account): BelongsTo => $account->withTrashed()])->find($message->email_id);
+        $email = match (true) {
+            $message->email_id === null => null,
+            $message->relationLoaded('email') => $message->email,
+            default => $this->withSender(Email::query()->where('workspace_id', $row->workspace_id))->find($message->email_id),
+        };
 
         // A run held because nobody knows whether the mail left shows that on every surface, in whatever state the message was left.
         $unknown = $row->automationHold() === AutomationHold::UNCERTAIN && $message->canBeSettled();
@@ -60,6 +63,25 @@ final readonly class DeliveryQuery
             'recipient' => $row->address,
             'error' => $message->state === SequenceMessage::FAILED ? $email?->last_error : null,
         ];
+    }
+
+    /** @param  Collection<int, Enrollment>  $rows */
+    public function loadEmails(Collection $rows): void
+    {
+        if (! EmailIntegrationServiceProvider::enabled() || $rows->isEmpty()) {
+            return;
+        }
+        $rows->loadMissing(['run.sequenceMessages.email' => fn (BelongsTo $email): Builder => $this->withSender($email->getQuery())]);
+    }
+
+    /**
+     * @param  Builder<Email>  $emails
+     * @return Builder<Email>
+     */
+    private function withSender(Builder $emails): Builder
+    {
+        return $emails->withoutGlobalScope(ActiveAccountScope::class)
+            ->with(['connectedAccount' => static fn (BelongsTo $account): BelongsTo => $account->withTrashed()]);
     }
 
     /**

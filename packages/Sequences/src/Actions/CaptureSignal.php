@@ -25,7 +25,7 @@ final readonly class CaptureSignal
         ]);
 
         if ($inserted === 1 && $push) {
-            ProcessSignalJob::push($workspaceId, $id);
+            ProcessSignalJob::push($workspaceId, $id, $source);
         }
 
         return $inserted === 1 ? $id : null;

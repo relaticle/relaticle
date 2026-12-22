@@ -24,7 +24,7 @@ final class RunDueSequencesCommand extends Command
     public function handle(): int
     {
         $runs = Run::query()->withoutGlobalScope(WorkspaceScope::class)->due()
-            ->select(['workspace_id', 'id', 'step_id'])->lazyById(100);
+            ->select(['workspace_id', 'id', 'step_id'])->lazyById(1000);
 
         foreach ($runs as $run) {
             dispatch(new RunDueStepJob($run->workspace_id, $run->id, $run->step_id));
@@ -35,11 +35,11 @@ final class RunDueSequencesCommand extends Command
             ->whereNot(static fn (Builder $query): Builder => $query->where('kind', SequenceSignal::ENTRY)->where('source', CreationSource::IMPORT->value)
                 ->where('created_at', '>', now()->subSeconds(ExecuteImportJob::TIMEOUT_SECONDS)))
             ->where(static fn (Builder $query): Builder => $query->where('attempts', '<=', SequenceSignal::MAX_ATTEMPTS)->orWhere('attempted_at', '<=', now()->subHour()))
-            ->select(['workspace_id', 'id', 'kind', 'attempts'])->lazyById(100);
+            ->select(['workspace_id', 'id', 'kind', 'source', 'attempts'])->lazyById(100);
 
         foreach ($signals as $signal) {
             $this->reportStalled($signal);
-            ProcessSignalJob::push($signal->workspace_id, $signal->id);
+            ProcessSignalJob::push($signal->workspace_id, $signal->id, $signal->source);
         }
 
         return self::SUCCESS;

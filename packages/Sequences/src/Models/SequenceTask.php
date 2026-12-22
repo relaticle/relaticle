@@ -8,12 +8,14 @@ use App\Enums\CustomAttributes\TaskField;
 use App\Models\CustomAttribute;
 use App\Models\Task;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Context;
 use Relaticle\CustomAttributes\Enums\OptionCategory;
 use Relaticle\Sequences\Actions\ChangeEnrollment;
 use Relaticle\Sequences\Actions\LockAddress;
+use Relaticle\Sequences\Execution\Models\Run;
 use Relaticle\Sequences\Models\Concerns\ScopedToWorkspace;
 
 #[Fillable(['workspace_id', 'run_id', 'step_id', 'task_id', 'closed_at', 'cancellation_pending'])]
@@ -39,6 +41,22 @@ final class SequenceTask extends Model
         return Context::getHidden(ChangeEnrollment::class) === $found->run_id
             ? $lock()
             : resolve(LockAddress::class)->execute($task->workspace_id, $found->address, $lock);
+    }
+
+    // One order for every open reminder of a workspace: the addresses, then the enrollments, the runs and the links.
+    /** @return list<string> the tasks of the locked reminders */
+    public static function lockOpen(string $workspaceId): array
+    {
+        $links = self::query()->where('workspace_id', $workspaceId)
+            ->where(static fn (Builder $open): Builder => $open->whereNull('closed_at')->orWhere('cancellation_pending', true));
+        $enrollments = Enrollment::query()->where('workspace_id', $workspaceId)->whereIn('run_id', (clone $links)->select('run_id'));
+        foreach ((clone $enrollments)->whereNotNull('address')->distinct()->orderBy('address')->pluck('address') as $address) {
+            resolve(LockAddress::class)->execute($workspaceId, $address, static fn (): null => null);
+        }
+        $runs = $enrollments->orderBy('id')->lockForUpdate()->pluck('run_id');
+        Run::query()->where('workspace_id', $workspaceId)->whereKey($runs)->orderBy('id')->lockForUpdate()->pluck('id');
+
+        return array_values($links->whereIn('run_id', $runs)->orderBy('task_id')->lockForUpdate()->pluck('task_id')->all());
     }
 
     public static function status(Task $task): ?OptionCategory

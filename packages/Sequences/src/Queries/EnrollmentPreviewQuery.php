@@ -7,6 +7,7 @@ namespace Relaticle\Sequences\Queries;
 use App\Enums\CrmEntity;
 use App\Enums\CustomAttributes\PeopleField;
 use App\Models\Company;
+use App\Models\CustomAttribute;
 use App\Models\CustomAttributeValue;
 use App\Models\Note;
 use App\Models\Opportunity;
@@ -29,6 +30,7 @@ use Relaticle\Sequences\Data\EnrollmentInput;
 use Relaticle\Sequences\Data\EnrollmentPreview;
 use Relaticle\Sequences\Data\PreparedStep;
 use Relaticle\Sequences\Data\Step;
+use Relaticle\Sequences\Data\Variable;
 use Relaticle\Sequences\Data\VariableContext;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\Sequence;
@@ -108,6 +110,11 @@ final readonly class EnrollmentPreviewQuery
         }
 
         $options = $outreach ? $this->recipients($user, $targets) : [];
+        $fields = null;
+        if (array_any($definition->steps, static fn (Step $step): bool => Variable::paths($step) !== [])) {
+            $fields = $this->values->fields($workspace);
+            $this->loadValues($inputs, $targets, $options);
+        }
         $records = array_merge($sources, ...array_values($choices), ...array_values($options));
         [$labels, $addresses] = $this->recordDetails($user, $records);
         $anchor = now()->startOfSecond();
@@ -119,10 +126,30 @@ final readonly class EnrollmentPreviewQuery
             $owner = $owners->get($input->ownerId ?? $user->id);
             $refused = array_map(static fn (string $reason): string => __("sequences::authority.$reason"), $refusals[$owner->id ?? ''] ?? []);
             $previews[$key] = $this->row($user, $input, $sources[$key] ?? null, $choices[$key], $target, $people, $labels, $addresses,
-                $owner, $definition, $anchor->setTimestamp($input->previewAt ?? $anchor->timestamp), [...$issues, ...$refused], $outreach);
+                $owner, $definition, $anchor->setTimestamp($input->previewAt ?? $anchor->timestamp), [...$issues, ...$refused], $outreach, $fields);
         }
 
         return $this->withHistory($version, $inputs, $this->withDelivery($version, $previews));
+    }
+
+    /**
+     * @param  array<string, EnrollmentInput>  $inputs
+     * @param  array<string, Company|People|Opportunity|null>  $targets
+     * @param  array<string, array<string, People>>  $options
+     */
+    private function loadValues(array $inputs, array $targets, array $options): void
+    {
+        $records = [];
+        foreach (array_filter($targets) as $key => $target) {
+            $records[$target::class][] = $target;
+            $recipient = $options[$target->getKey()][$inputs[$key]->recipientId ?? ''] ?? null;
+            if ($recipient instanceof People) {
+                $records[People::class][] = $recipient;
+            }
+        }
+        foreach ($records as $model => $rows) {
+            new Collection($rows)->loadMissing(['customAttributeValues', ...($model === Company::class ? [] : ['company.customAttributeValues'])]);
+        }
     }
 
     /**
@@ -160,7 +187,9 @@ final readonly class EnrollmentPreviewQuery
     {
         $history = Enrollment::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $version->workspace_id)
             ->where(function (Builder $query) use ($previews, $version): void {
-                $query->where('sequence_id', $version->sequence_id)->whereIn('target_id', array_column(array_column($previews, 'target'), 'id'))
+                $targets = array_filter(array_column($previews, 'target'));
+                $query->where('sequence_id', $version->sequence_id)->whereIn('target_id', array_column($targets, 'id'))
+                    ->whereIn('target_type', array_unique(array_map(static fn (Model $target): string => $target->getMorphClass(), $targets)))
                     ->orWhere(static function (Builder $query) use ($previews): void {
                         $query->whereNull('ended_at')->where(static fn (Builder $query): Builder => $query
                             ->whereIn('recipient_id', array_column(array_column($previews, 'recipient'), 'id'))
@@ -454,9 +483,10 @@ final readonly class EnrollmentPreviewQuery
      * @param  array<string, string>  $labels
      * @param  array<string, list<string>>  $addresses
      * @param  list<string>  $issues
+     * @param  array<string, CustomAttribute>|null  $fields
      */
     private function row(User $user, EnrollmentInput $input, ?Model $source, array $choices, Company|People|Opportunity|null $target,
-        array $people, array $labels, array $addresses, ?User $owner, Definition $definition, CarbonImmutable $anchor, array $issues, bool $outreach): EnrollmentPreview
+        array $people, array $labels, array $addresses, ?User $owner, Definition $definition, CarbonImmutable $anchor, array $issues, bool $outreach, ?array $fields): EnrollmentPreview
     {
         if (! $source instanceof Model) {
             $issues[] = __('sequences::enroll.unavailable');
@@ -493,7 +523,7 @@ final readonly class EnrollmentPreviewQuery
             $issues[] = $error->errors()['unattended'][0] ?? __('sequences::enroll.invalid');
         }
         [$rendered, $baselines] = $target && $owner instanceof User
-            ? $this->personalized($user, new VariableContext($target, $recipient, $address, $owner, $definition->timezone, $dates), $steps)
+            ? $this->personalized($user, new VariableContext($target, $recipient, $address, $owner, $definition->timezone, $dates), $steps, $fields)
             : [[], []];
         $choice = match (true) {
             $people && ! $recipient => ['recipient.', __('sequences::enroll.person')],
@@ -513,12 +543,13 @@ final readonly class EnrollmentPreviewQuery
 
     /**
      * @param  list<Step>  $steps
+     * @param  array<string, CustomAttribute>|null  $fields
      * @return array{array<string, PreparedStep>, array<string, array{value: mixed, text: ?string}>}
      */
-    public function personalized(User $user, VariableContext $context, array $steps): array
+    public function personalized(User $user, VariableContext $context, array $steps, ?array $fields = null): array
     {
         $rendered = $baselines = [];
-        $values = $this->values->values($user, $context, $steps);
+        $values = $this->values->values($user, $context, $steps, fields: $fields);
         foreach ($steps as $step) {
             if ($step->subject === '' && $step->body === '') {
                 continue;

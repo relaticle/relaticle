@@ -76,12 +76,14 @@ final class CaptureEntryListener
     private function announced(RecordsCreated $event): void
     {
         foreach ($this->held[$event->workspaceId] ?? [] as $signalId) {
-            ProcessSignalJob::push($event->workspaceId, $signalId);
+            ProcessSignalJob::push($event->workspaceId, $signalId, CreationSource::IMPORT->value);
         }
         unset($this->held[$event->workspaceId]);
 
-        foreach ($this->switches($event->workspaceId) as $switch) {
-            $ids = $switch->event === Trigger::CHANGED ? $event->records[$switch->entity] ?? [] : [];
+        $watched = collect($this->switches($event->workspaceId))->where('event', Trigger::CHANGED)
+            ->unique(static fn (TriggerSwitch $switch): string => "$switch->entity:$switch->field:$switch->value");
+        foreach ($watched as $switch) {
+            $ids = $event->records[$switch->entity] ?? [];
             $field = $ids === [] ? null : CustomAttribute::query()->withoutGlobalScope(TenantScope::class)->where('tenant_id', $event->workspaceId)
                 ->where('entity_type', $switch->entity)->where('code', $switch->field)->first();
             if (! $field instanceof CustomAttribute) {

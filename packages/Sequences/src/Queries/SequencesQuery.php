@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Support\LikePattern;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Arr;
@@ -17,6 +18,8 @@ use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use Relaticle\EmailIntegration\Data\AgentConnection;
 use Relaticle\Sequences\Data\AutomationHold;
+use Relaticle\Sequences\Data\EnrollmentInput;
+use Relaticle\Sequences\Data\EnrollmentPreview;
 use Relaticle\Sequences\Data\PreparedStep;
 use Relaticle\Sequences\Data\SequenceOperation;
 use Relaticle\Sequences\Data\Step;
@@ -26,6 +29,7 @@ use Relaticle\Sequences\Models\Sequence;
 use Relaticle\Sequences\Models\SequenceSignal;
 use Relaticle\Sequences\Models\SequenceSuppression;
 use Relaticle\Sequences\Models\SequenceVersion;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 final readonly class SequencesQuery
 {
@@ -57,6 +61,7 @@ final readonly class SequencesQuery
             }),
             SequenceOperation::RUNS => $this->page($this->runs($user, $input), $input, function (array $rows) use ($user): array {
                 $suppressed = $rows === [] ? [] : $this->delivery->suppressed($rows[0]->workspace_id, array_map(static fn (Enrollment $row): ?string => $row->address, $rows));
+                $this->delivery->loadEmails(new Collection($rows));
 
                 return array_map(fn (Enrollment $row): array => $this->run($user, $row, $suppressed), $rows);
             }),
@@ -68,14 +73,7 @@ final readonly class SequencesQuery
                     ->map(static fn (string $name, string $id): array => ['id' => $id, 'name' => $name])->values()->all(),
             ]]],
             SequenceOperation::REPORT => ['data' => [$this->report->forUser($user, $this->find($user, (string) $input['sequence_id']), $input)]],
-            SequenceOperation::PREVIEW => ['data' => $request->each(
-                is_array($input['records']) ? $input['records'] : [],
-                function (array $row) use ($user, $connection): array {
-                    $preview = $this->preview($user, $row, $connection);
-
-                    return [...$preview, 'steps' => array_map(static fn (array $step): array => Arr::only($step, ['id', 'kind', 'title', 'mode']), $preview['steps'])];
-                },
-            )],
+            SequenceOperation::PREVIEW => ['data' => $this->previewRows($user, $request, is_array($input['records']) ? $input['records'] : [], $connection)],
             default => throw new InvalidArgumentException("[{$operation}] is not a read."),
         };
     }
@@ -209,14 +207,60 @@ final readonly class SequencesQuery
     public function preview(User $user, array $row, ?AgentConnection $connection = null): array
     {
         $sequence = $this->find($user, (string) $row['sequence_id']);
-        $version = $sequence->publishedVersion;
+        $version = $this->published($sequence);
+        $input = SequenceOperation::enrollment($row);
 
-        if (! $version instanceof SequenceVersion) {
-            throw ValidationException::withMessages(['sequence_id' => __('sequences::editor.publish_first')]);
+        return $this->previewed($sequence, $version, $row, $input, $this->previews->preview($user, $version, $input, $connection));
+    }
+
+    /**
+     * Rows of one sequence are read together, so a person two rows share is an overlap here as it is when they enroll in this order.
+     *
+     * @param  array<array-key, mixed>  $records
+     * @return list<array<string, mixed>>
+     */
+    private function previewRows(User $user, SequenceOperation $request, array $records, ?AgentConnection $connection): array
+    {
+        $results = $rows = $sequences = $inputs = [];
+        foreach ($records as $index => $record) {
+            $key = "row:$index";
+            [$results[$key]] = $request->each([$record], function (array $row) use ($user, $key, &$rows, &$sequences, &$inputs): array {
+                $sequence = $sequences[(string) $row['sequence_id']] ??= $this->find($user, (string) $row['sequence_id']);
+                $this->published($sequence);
+                $inputs[$sequence->id][$key] = SequenceOperation::enrollment($row);
+
+                return $rows[$key] = $row;
+            });
+        }
+        foreach ($inputs as $id => $group) {
+            $version = $this->published($sequences[$id]);
+            try {
+                $previews = $this->previews->previewMany($user, $version, $group, $connection);
+            } catch (HttpException $exception) {
+                $results = [...$results, ...array_fill_keys(array_keys($group), ['error' => SequenceOperation::errorText($exception)])];
+
+                continue;
+            }
+            foreach ($group as $key => $input) {
+                $preview = $this->previewed($sequences[$id], $version, $rows[$key], $input, $previews[$key]);
+                $results[$key] = [...$preview, 'steps' => array_map(static fn (array $step): array => Arr::only($step, ['id', 'kind', 'title', 'mode']), $preview['steps'])];
+            }
         }
 
-        $input = SequenceOperation::enrollment($row);
-        $preview = $this->previews->preview($user, $version, $input, $connection);
+        return array_values($results);
+    }
+
+    private function published(Sequence $sequence): SequenceVersion
+    {
+        return $sequence->publishedVersion ?? throw ValidationException::withMessages(['sequence_id' => __('sequences::editor.publish_first')]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     * @return array<string, mixed>
+     */
+    private function previewed(Sequence $sequence, SequenceVersion $version, array $row, EnrollmentInput $input, EnrollmentPreview $preview): array
+    {
         $target = $preview->target;
         $record = array_filter([
             ...$row,
@@ -278,7 +322,8 @@ final readonly class SequencesQuery
     {
         $query = $this->report->runs($user, $input)
             ->with(['run' => static fn (BelongsTo $run): BelongsTo => $run->withCount('events'), 'run.steps', 'run.version', 'run.sequenceMessages', 'run.retryEvent', 'target'])
-            ->addSelect(['sequence_name' => $this->sequences($user)->select('name')->whereColumn('sequences.id', 'sequence_enrollments.sequence_id')])
+            ->addSelect(array_map(fn (string $column): Builder => $this->sequences($user)->select($column)->whereColumn('sequences.id', 'sequence_enrollments.sequence_id'),
+                ['sequence_name' => 'name', 'published_version_id' => 'published_version_id']))
             ->where(Arr::only($input, ['sequence_id', 'target_id']));
 
         if (isset($input['enrollment_id'])) {

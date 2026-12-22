@@ -120,6 +120,23 @@ beforeEach(function (): void {
     };
 });
 
+it('previews a person two rows share the way the rows enroll', function (): void {
+    $this->actingAs($this->user);
+    $sequence = ($this->publish)($this->user, $this->draft);
+    $person = People::factory()->for($this->workspace)->create();
+    $rows = Opportunity::factory()->for($this->workspace)->count(2)->create(['contact_id' => $person->id])
+        ->map(static fn (Opportunity $deal): array => ['sequence_id' => $sequence['id'], 'source_type' => 'opportunity', 'source_id' => $deal->id, 'recipient_id' => $person->id]);
+
+    $previews = resolve(SequencesQuery::class)->read($this->user, SequenceOperation::PREVIEW, ['records' => [$rows[0], ['sequence_id' => $sequence['id']], $rows[1]]])['data'];
+    $started = resolve(HandleSequence::class)->execute($this->user, SequenceOperation::ENROLL, [
+        'records' => array_map(static fn (int $index): array => [...$previews[$index]['record'], 'request_id' => (string) Str::ulid()], [0, 2]),
+    ])['data'];
+
+    expect($previews[1])->toHaveKey('errors.source_id')
+        ->and([$previews[0]['disposition'], $previews[2]['disposition'], $previews[2]['overlap']])->toBe(['start', 'review', true])
+        ->and(array_column($started, 'disposition'))->toBe(['started', 'pending']);
+});
+
 it('runs the same three reminders through all four surfaces', function (string $surface): void {
     $opportunity = Opportunity::factory()->for($this->workspace)->create();
     $this->assertDatabaseCount('connected_accounts', 0);

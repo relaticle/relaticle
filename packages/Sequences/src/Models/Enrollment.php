@@ -209,7 +209,7 @@ final class Enrollment extends Model
         if ($reason === null) {
             return null;
         }
-        $published = Sequence::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $this->workspace_id)
+        $published = $this->getAttribute('published_version_id') ?? Sequence::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $this->workspace_id)
             ->whereKey($this->sequence_id)->value('published_version_id');
 
         return AutomationHold::text($reason, $published !== $this->run->version_id);
@@ -318,9 +318,7 @@ final class Enrollment extends Model
     protected function visibleTo(Builder $query, User $user): void
     {
         abort_unless($user->can('viewAny', Sequence::class), 403);
-        $workspaceId = $user->currentWorkspace->id;
-        $bound = static fn (Builder $query): Builder => $query->withoutGlobalScope(WorkspaceScope::class)->where($query->qualifyColumn('workspace_id'), $workspaceId);
-        $bound($query)->whereHas('run', $bound);
+        $query->withoutGlobalScope(WorkspaceScope::class)->where($query->qualifyColumn('workspace_id'), $user->currentWorkspace->id);
         $query->withLiveTarget();
     }
 
