@@ -13,7 +13,6 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 use Relaticle\Sequences\Execution\Models\RunEvent;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\Proposal;
@@ -174,13 +173,13 @@ final readonly class SequenceReportQuery
         $checked = Validator::make(array_filter(Arr::only($filters, self::FILTERS), filled(...)), [
             'status' => ['string', Rule::in(array_keys(self::STATUSES))],
             'outcome' => ['string', Rule::in([...array_keys(self::EVENTS), ...self::EXITS])],
-            'owner' => ['string', Rule::anyOf([['ulid'], [Rule::in([self::NO_OWNER])]])],
+            'owner' => ['bail', 'string', Rule::anyOf([['ulid'], [Rule::in([self::NO_OWNER])]]), static function (string $attribute, string $owner, Closure $fail) use ($user): void {
+                if ($owner !== self::NO_OWNER && ! User::query()->memberOf($user->currentWorkspace)->whereKey($owner)->exists()
+                    && ! Enrollment::query()->visibleTo($user)->where('owner_id', $owner)->exists()) {
+                    $fail(__('sequences::report.unknown_owner'));
+                }
+            }],
         ])->validate();
-        $owner = $checked['owner'] ?? null;
-        if ($owner !== null && $owner !== self::NO_OWNER && ! User::query()->memberOf($user->currentWorkspace)->whereKey($owner)->exists()
-            && ! Enrollment::query()->visibleTo($user)->where('owner_id', $owner)->exists()) {
-            throw ValidationException::withMessages(['owner' => __('sequences::report.unknown_owner')]);
-        }
 
         return $checked;
     }

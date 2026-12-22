@@ -589,6 +589,16 @@ it('rejects a filter value nobody defined on every surface and drops it from a l
         ->and($panel->viewData('rows')->count())->toBe(1);
 })->with([['status', 'successful'], ['outcome', 'conversations'], ['owner', '01jz8x0m6v1b4n7q2r5t8w9y3a']]);
 
+it('opens the list from a link whose filters and owner are all unknown', function (): void {
+    ($this->publish)();
+    ($this->enroll)(($this->record)('Northwind renewal'));
+
+    $panel = ($this->list)(['status' => 'successful', 'outcome' => 'conversations', 'owner' => '01jz8x0m6v1b4n7q2r5t8w9y3a'])->assertOk();
+
+    expect([$panel->get('status'), $panel->get('outcome'), $panel->get('owner')])->toBe(['', '', ''])
+        ->and($panel->viewData('rows'))->toHaveCount(1);
+});
+
 it('states why a run ended and what happens next on its detail', function (): void {
     ($this->publish)();
     [$waiting, $stopped] = ($this->enroll)(($this->record)('Northwind renewal'), ($this->record)('Globex renewal'));
