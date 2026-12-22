@@ -238,6 +238,19 @@ it('opens a relationship picker in place as its search panel with the chosen rec
         ->assertScript(sprintf('document.querySelector(`%s [role=option]`)?.getAttribute("aria-selected")', inlineRow('stakeholders')), 'true');
 });
 
+it('closes an in-place relationship picker with Escape from its search box', function (): void {
+    RecordFieldFixture::record($this->workspace, 'opportunity', 'people', 'stakeholders', RelationshipCardinality::ManyToMany);
+    People::factory()->count(3)->recycle([$this->user, $this->workspace])->create();
+    $opportunity = inlineOpportunity($this);
+    $search = inlineRow('stakeholders').' [x-ref=searchInput]';
+
+    $page = opportunityPage($this, $opportunity)->click(inlineRow('stakeholders').' .fi-in-entry-label-col');
+    waitUntil($page, sprintf('document.activeElement?.matches(`%s`) === true', $search));
+
+    $page->keys($search, 'Escape');
+    waitUntil($page, sprintf('document.querySelector(`%s.fi-inline-editing`) === null', inlineRow('stakeholders')));
+});
+
 it('names every picker option in full on hover', function (): void {
     RecordFieldFixture::record($this->workspace, 'opportunity', 'people', 'stakeholders', RelationshipCardinality::ManyToMany);
     $long = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Bartholomew Maximilian Worthington-Smythe of Enterprise Holdings International']);

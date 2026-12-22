@@ -385,6 +385,7 @@
                 }
                 break;
             case 'Escape':
+                if (this.isInline) break;
                 event.preventDefault();
                 event.stopPropagation();
                 this.closePanel();
