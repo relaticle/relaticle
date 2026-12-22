@@ -70,17 +70,22 @@ final readonly class EditableField
             return new self($key, $column, null);
         }
 
+        $customAttribute = self::customAttribute($record, $key);
+
+        return $customAttribute === null || $customAttribute->settings->read_only ? null : new self($key, null, $customAttribute);
+    }
+
+    private static function customAttribute(Company|People|Opportunity $record, string $key): ?CustomAttribute
+    {
         if (! str_starts_with($key, self::CUSTOM_PREFIX)) {
             return null;
         }
 
         $code = substr($key, strlen(self::CUSTOM_PREFIX));
 
-        $customAttribute = resolve(WorkspaceCustomAttributes::class)
+        return resolve(WorkspaceCustomAttributes::class)
             ->forEntity((string) $record->workspace_id, $record->getMorphClass())
-            ->first(fn (CustomAttribute $field): bool => $field->active && $field->code === $code && ! $field->settings->read_only);
-
-        return $customAttribute === null ? null : new self($key, null, $customAttribute);
+            ->first(fn (CustomAttribute $field): bool => $field->active && $field->code === $code);
     }
 
     public static function canEdit(Company|People|Opportunity $record): bool
@@ -101,7 +106,7 @@ final readonly class EditableField
         $field = self::resolve($record, $key);
 
         if (! $field instanceof self) {
-            return self::isReadOnly($record, $key) ? $entry->afterContent(new HtmlString(self::lock())) : $entry;
+            return self::customAttribute($record, $key)?->settings->read_only === true ? $entry->afterContent(new HtmlString(self::lock())) : $entry;
         }
 
         $pencil = svg('lucide-pencil', 'fi-editable-pencil size-menu-icon')->toHtml().svg('lucide-check', 'fi-editable-saved size-menu-icon')->toHtml();
@@ -123,13 +128,6 @@ final readonly class EditableField
             ->afterContent(new HtmlString($pencil))
             ->entryWrapperView('filament.app.inline-edit-entry')
             ->extraEntryWrapperAttributes($attributes, merge: true);
-    }
-
-    private static function isReadOnly(Company|People|Opportunity $record, string $key): bool
-    {
-        return str_starts_with($key, self::CUSTOM_PREFIX) && resolve(WorkspaceCustomAttributes::class)
-            ->forEntity((string) $record->workspace_id, $record->getMorphClass())
-            ->contains(fn (CustomAttribute $field): bool => $field->active && $field->code === substr($key, strlen(self::CUSTOM_PREFIX)) && $field->settings->read_only);
     }
 
     private static function lock(): string
