@@ -416,6 +416,16 @@ it('changes nothing on a HEAD request, which a scanner may send in place of GET'
     expect(($this->suppressions)())->toHaveCount(0);
 });
 
+it('answers a recipient in the language of their browser', function (?string $accepts, string $locale): void {
+    auth()->forgetGuards();
+    $url = UnsubscribeLink::for($this->workspace, 'lee@northwind.test');
+
+    foreach (['get' => 'unsubscribe_heading', 'post' => 'unsubscribe_done_heading'] as $method => $heading) {
+        $this->{$method}($url, headers: array_filter(['Accept-Language' => $accepts]))->assertOk()
+            ->assertSee(__("sequences::work.$heading", locale: $locale))->assertSee("lang=\"$locale\"", false);
+    }
+})->with(['German' => ['de-AT,de;q=0.9,en;q=0.5', 'de'], 'a language it lacks' => ['ja', 'en'], 'none stated' => [null, 'en']]);
+
 it('reveals nothing for the link of a workspace that was deleted', function (): void {
     $stranger = User::factory()->withWorkspace()->create(['timezone' => 'UTC']);
     $gone = $stranger->currentWorkspace;
