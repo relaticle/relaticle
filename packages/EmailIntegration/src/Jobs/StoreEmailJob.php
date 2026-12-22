@@ -142,8 +142,8 @@ final class StoreEmailJob implements ShouldBeUnique, ShouldQueue
             return;
         }
 
-        // Newsletters, notifications and social mail stay out of the CRM. The Gmail
-        // listing query filters them on the first import, incremental history does not.
+        // Newsletters, notifications and social mail stay out of the CRM. The Gmail listing
+        // query filters most of them on the first import, incremental history does not.
         if ($fetched->isBulkMail) {
             return;
         }

@@ -2,7 +2,7 @@
 title: Connect your Google account
 description: Click Connect Google account under Workspace Settings, then Email and Calendar, and your Gmail and Google Calendar sync onto your records.
 order: 1
-updated: "2026-12-05"
+updated: "2026-12-22"
 related: [help/email-and-calendar/connect-your-microsoft-account, help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/see-meetings-and-link-them-to-records]
 ---
 
@@ -24,7 +24,7 @@ Open **Workspace Settings**, then **Email and Calendar**, and click **Connect Go
 - **Send email**, so what you write in Relaticle goes out from your address.
 - **See and change your calendar events**, so meetings appear and your answer to an invitation reaches your calendar.
 
-The first import covers the whole mailbox. It skips your drafts and the **Promotions**, **Social**, **Forums** and **Updates** categories. New email and events keep arriving after that.
+The first import covers the whole mailbox. It skips your drafts and the **Promotions**, **Social**, **Forums** and **Updates** categories. Contact form messages from the last 90 days of **Updates** still come in. New email and events keep arriving after that.
 
 What your workspace sees of each email follows the mailbox's sharing level. A new workspace starts on **Participants only**. To share less, [change the level](/help/email-and-calendar/choose-who-sees-your-email) once the mailbox is connected. The change also applies to email it already synced.
 
