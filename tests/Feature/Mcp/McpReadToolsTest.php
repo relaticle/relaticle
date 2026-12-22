@@ -426,7 +426,8 @@ it('keeps the cap and warning when shortening many linked records', function ():
     RelaticleServer::actingAs($this->user)->tool(ListCompaniesTool::class, [
         'fields' => ['name'], 'include' => ['people'], 'compact_links' => true,
     ])->assertOk()->assertStructuredContent(fn (AssertableJson $json): AssertableJson => $json
-        ->has('items.0.people', 10)->has('items.0.people.0.id')->has('items.0.people.0.name')
+        ->has('items.0.people', 10)->has('items.0.people.0', 2)
+        ->has('items.0.people.0.id')->has('items.0.people.0.name')
         ->missing('items.0.people.0.created_at')->missing('items.0.people.0.custom_attributes')
         ->where('items.0.relationship_meta.people', ['returned' => 10, 'total' => 11, 'truncated' => true])->etc());
 });
