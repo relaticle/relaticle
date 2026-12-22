@@ -8,6 +8,7 @@ use App\Actions\Company\UpdateCompany;
 use App\Actions\Opportunity\UpdateOpportunity;
 use App\Actions\People\UpdatePeople;
 use App\Enums\CustomAttributeType;
+use App\Filament\Components\Tables\ColumnHeaderLabel;
 use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\Opportunity;
@@ -110,16 +111,11 @@ final readonly class EditableField
 
         return $entry
             ->placeholder(fn (Entry $component): Htmlable => new HtmlString(
-                svg('lucide-plus', 'fi-editable-add-icon')->toHtml().'<span class="truncate">'.e(__('filament/record-page.inline_edit.add', ['field' => self::plainLabel($component->getLabel())])).'</span>',
+                svg('lucide-plus', 'fi-editable-add-icon')->toHtml().'<span class="truncate">'.e(__('filament/record-page.inline_edit.add', ['field' => ColumnHeaderLabel::text($component->getLabel())])).'</span>',
             ))
             ->afterContent(new HtmlString($pencil))
             ->entryWrapperView('filament.app.inline-edit-entry')
             ->extraEntryWrapperAttributes($attributes, merge: true);
-    }
-
-    private static function plainLabel(Htmlable|string|null $label): string
-    {
-        return $label instanceof Htmlable ? strip_tags($label->toHtml()) : (string) $label;
     }
 
     private static function expandButton(): string

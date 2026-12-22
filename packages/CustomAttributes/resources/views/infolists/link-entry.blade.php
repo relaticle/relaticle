@@ -1,6 +1,6 @@
 @php
     $state = $getState();
-    $entries = array_values(array_filter(is_array($state) ? $state : ($state ? [$state] : [])));
+    $entries = array_values(array_filter(\Illuminate\Support\Arr::wrap($state)));
 
     /**
      * Get the full URL with protocol for href
