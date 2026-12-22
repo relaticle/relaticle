@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Rector\CodingStyle\Rector\ArrowFunction\ArrowFunctionDelegatingCallToFirstClassCallableRector;
 use Rector\Config\RectorConfig;
 use Rector\DeadCode\Rector\ClassMethod\RemoveUnusedPrivateMethodRector;
+use Rector\DeadCode\Rector\Property\RemoveDefaultValueFromAssignedPropertyRector;
 use Rector\Php55\Rector\String_\StringClassNameToClassConstantRector;
 use Rector\Php81\Rector\Array_\ArrayToFirstClassCallableRector;
 use Rector\Php85\Rector\Property\AddOverrideAttributeToOverriddenPropertiesRector;
@@ -45,6 +46,10 @@ return RectorConfig::configure()
         RemoveUnusedPrivateMethodRector::class => [
             // Skip Filament importer lifecycle hooks - they're called dynamically via callHook()
             __DIR__.'/app/Filament/Imports/*',
+        ],
+        // A digest queued by an older release restores without the property, so its default is read.
+        RemoveDefaultValueFromAssignedPropertyRector::class => [
+            __DIR__.'/app/Mail/TaskDigestMail.php',
         ],
         PrivatizeFinalClassMethodRector::class => [
             // Filament runs lifecycle hooks through callHook() in BasePage scope,
