@@ -399,12 +399,12 @@ it('re-renders only the row that closes and the row that opens when the editor m
 
     $partials = inlinePartials($page, 'infolist.custom_attributes.deal_code', 'infolist.custom_attributes.notes');
 
-    expect($partials['infolist.custom_attributes.deal_code'])->not->toContain('fi-inline-editing')
-        ->and($partials['infolist.custom_attributes.notes'])->toContain('fi-inline-editing');
+    expect($partials['infolist.custom_attributes.deal_code'])->not->toContain('id="inlineEditForm.custom_attributes.deal_code"')
+        ->and($partials['infolist.custom_attributes.notes'])->toContain('id="inlineEditForm.custom_attributes.notes"');
 
     $page->call('cancelInlineEdit')->assertSet('editingRow', null);
 
-    expect(inlinePartials($page, 'infolist.custom_attributes.notes')['infolist.custom_attributes.notes'])->not->toContain('fi-inline-editing');
+    expect(inlinePartials($page, 'infolist.custom_attributes.notes')['infolist.custom_attributes.notes'])->not->toContain('id="inlineEditForm.custom_attributes.notes"');
 });
 
 dataset('in-place field types', [
