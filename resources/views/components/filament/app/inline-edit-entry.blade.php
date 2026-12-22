@@ -187,7 +187,11 @@
             expanded: false,
             clamped: false,
             init() {
-                this.$nextTick(this.measure.bind(this))
+                this.observer = new ResizeObserver(() => this.measure())
+                this.observer.observe(this.$el)
+            },
+            destroy() {
+                this.observer?.disconnect()
             },
             measure() {
                 const text = this.$el.querySelector('.fi-in-text-item')

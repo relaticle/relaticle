@@ -354,6 +354,26 @@ it('shows long text on one line and expands it in place without opening the edit
         ->assertScript(sprintf('document.querySelector(`%s`).classList.contains("fi-inline-editing")', inlineRow('summary')), false);
 });
 
+it('offers to expand long text that sits behind View all once the rail shows it', function (): void {
+    foreach (range(1, 8) as $number) {
+        inlineAttribute($this, "filler_{$number}", 'text');
+    }
+
+    inlineAttribute($this, 'summary', 'textarea')->update(['sort_order' => 100]);
+    $opportunity = inlineOpportunity($this, ['summary' => str_repeat('A long summary that wraps across the narrow details rail. ', 4)]);
+    $expand = inlineRow('summary').' .fi-editable-expand';
+
+    $page = opportunityPage($this, $opportunity);
+    waitUntil($page, sprintf('document.querySelector(`%s`)?.closest("[x-show=showAllDetails]") !== null', inlineRow('summary')));
+
+    $page->click('.fi-record-details-toggle');
+    waitUntil($page, sprintf('document.querySelector(`%s`)?.style.display !== "none"', $expand));
+
+    $page->click($expand);
+    waitUntil($page, sprintf('document.querySelector(`%s`).getBoundingClientRect().height > 40', inlineRow('summary')));
+    $page->assertNoJavaScriptErrors();
+});
+
 it('shows rich text on one line and expands it in place without opening its editor', function (): void {
     inlineAttribute($this, 'brief', 'rich-editor');
     $opportunity = inlineOpportunity($this, ['brief' => '<p>First paragraph of the brief with <strong>bold</strong> text.</p><ul><li>One point</li><li>Another point</li></ul><p>Closing paragraph.</p>']);
