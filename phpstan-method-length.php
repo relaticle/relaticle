@@ -6,7 +6,6 @@ return [
     'parameters' => [
         'methodLength' => [
             'grandfathered' => [
-                'App\Queries\Opportunities\OpportunityAggregatesQuery::byStage' => 63,
                 'App\Console\Commands\BackfillCustomAttributeColorsCommand::handle' => 89,
                 'App\Console\Commands\BackfillRichEditorAttachmentsCommand::migrateValue' => 76,
                 'App\Console\Commands\CreateSystemAdminCommand::handle' => 135,

@@ -18,7 +18,7 @@ use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
 
 #[Title('Aggregate Opportunities')]
-#[Description('Aggregate opportunity counts and pipeline amount by stage or company, with optional creation-date bounds.')]
+#[Description('Aggregate opportunity counts and amounts by stage or company, with optional creation-date bounds. Each row and total_amount count every opportunity, won and lost included. open_count and open_amount are the open pipeline, next to won_amount and lost_amount. The open values and won_amount are null when no stage is marked won. lost_amount is null when no stage is marked lost, and lost deals then count as open.')]
 final class AggregateOpportunitiesTool extends Tool
 {
     use ChecksTokenAbility;
@@ -44,6 +44,10 @@ final class AggregateOpportunitiesTool extends Tool
             'rows' => $schema->array()->items($schema->object())->required(),
             'total_count' => $schema->integer()->required(),
             'total_amount' => $schema->number()->required(),
+            'open_count' => $schema->integer()->nullable()->required(),
+            'open_amount' => $schema->number()->nullable()->required(),
+            'won_amount' => $schema->number()->nullable()->required(),
+            'lost_amount' => $schema->number()->nullable()->required(),
             'truncated' => $schema->boolean()->required(),
         ];
     }

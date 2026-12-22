@@ -21,7 +21,7 @@ return [
         'fetch' => 'Recupera un singolo record dal suo URL canonico. Da usare con `search` per l\'integrazione con ChatGPT Company Knowledge.',
         'who-ami-tool' => 'Restituisce l\'utente autenticato con il suo fuso orario, lo spazio di lavoro corrente, i membri dello spazio di lavoro e i permessi del token',
         'get-crm-schema-tool' => 'Restituisce lo schema attivo, gli attributi personalizzati, i filtri e le relazioni di un tipo di entità',
-        'get-crm-summary-tool' => 'Restituisce il numero di record, i totali della pipeline per fase e lo stato delle scadenze delle attività nel tuo fuso orario',
+        'get-crm-summary-tool' => 'Restituisce il numero di record, la pipeline per fase con il valore aperto, vinto e perso e lo stato delle scadenze delle attività nel tuo fuso orario',
         'aggregate-opportunities-tool' => 'Raggruppa numero e importi delle opportunità per fase o per azienda, con limiti di data facoltativi',
         'list-activity-tool' => 'Elenca le modifiche recenti al CRM con autori, link ai record e differenze campo per campo. Un account eliminato compare come `Former member`',
         'list-custom-attributes-tool' => 'Elenca le definizioni degli attributi personalizzati attivi e inattivi, comprese le opzioni di scelta',

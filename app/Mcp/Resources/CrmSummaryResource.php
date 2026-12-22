@@ -17,7 +17,7 @@ use Laravel\Mcp\Server\Attributes\MimeType;
 use Laravel\Mcp\Server\Attributes\Uri;
 use Laravel\Mcp\Server\Resource;
 
-#[Description('CRM summary with record counts, pipeline breakdown by stage, and task status. Use for overview and analytics questions.')]
+#[Description('CRM summary with record counts, pipeline breakdown by stage, open, won and lost value, and task status. Use for overview and analytics questions. The open values and total_won_value are null when no stage is marked won. total_lost_value is null when no stage is marked lost, and lost deals then count as open.')]
 #[Uri('relaticle://summary/crm')]
 #[MimeType('application/json')]
 #[Audience([Role::User, Role::Assistant])]

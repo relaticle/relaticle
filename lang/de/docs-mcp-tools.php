@@ -22,7 +22,7 @@ return [
         'fetch' => 'Ruft einen einzelnen Eintrag über seine kanonische URL ab. Mit `search` kombinieren, für die ChatGPT-Integration Company Knowledge.',
         'who-ami-tool' => 'Liefert den authentifizierten Benutzer mit Zeitzone, aktuellem Arbeitsbereich, Mitgliedern des Arbeitsbereichs und Token-Berechtigungen',
         'get-crm-schema-tool' => 'Liefert das aktive Schema, die benutzerdefinierten Attribute, Filter und Beziehungen für einen Entitätstyp',
-        'get-crm-summary-tool' => 'Liefert Anzahl der Einträge, Pipeline-Summen nach Phase und den Fälligkeitsstatus von Aufgaben in Ihrer Zeitzone',
+        'get-crm-summary-tool' => 'Liefert Anzahl der Einträge, die Pipeline nach Phase mit offenem, gewonnenem und verlorenem Wert und den Fälligkeitsstatus von Aufgaben in Ihrer Zeitzone',
         'aggregate-opportunities-tool' => 'Gruppiert Anzahl und Beträge von Verkaufschancen nach Phase oder Unternehmen, optional mit Datumsgrenzen',
         'list-activity-tool' => 'Listet jüngste CRM-Änderungen mit Akteuren, Links zu Einträgen und Unterschieden auf Attributebene. Ein gelöschtes Konto erscheint als `Former member`',
         'list-custom-attributes-tool' => 'Listet aktive und inaktive Definitionen benutzerdefinierter Attribute auf, einschließlich der Auswahloptionen',
