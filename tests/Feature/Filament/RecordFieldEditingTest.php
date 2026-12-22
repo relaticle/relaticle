@@ -164,6 +164,18 @@ it('refuses a read-only custom attribute', function (): void {
         ->assertOk();
 });
 
+it('locks a read-only custom attribute and says why', function (): void {
+    dealCode($this, 'synced_code', 'text', ['read_only' => true]);
+    dealCode($this);
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
+
+    livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->assertDontSeeHtml('data-editable-field="custom_attributes.synced_code"')
+        ->assertSeeHtml('data-editable-field="custom_attributes.deal_code"')
+        ->assertSeeHtml('class="fi-editable-locked"')
+        ->assertSeeHtml('aria-label="'.e(__('filament/record-page.inline_edit.read_only')).'"');
+});
+
 it('does not let a viewer open the field modal', function (): void {
     dealCode($this);
     $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
@@ -278,22 +290,39 @@ it('marks the stage bar as editable', function (): void {
         ->assertSeeHtml('custom_attributes.stage');
 });
 
-it('marks nothing for a viewer', function (): void {
-    $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
+it('marks nothing for a viewer and tells them why with a lock', function (string $page, string $model): void {
+    $record = $model::factory()->recycle([$this->user, $this->workspace])->create();
     $viewer = User::factory()->create();
     $this->workspace->users()->attach($viewer, ['role' => WorkspaceRole::Viewer->value]);
     $viewer->switchWorkspace($this->workspace);
     $this->actingAs($viewer);
 
+    livewire($page, ['record' => $record->getKey()])
+        ->assertDontSeeHtml('data-editable-field')
+        ->assertDontSeeHtml('fi-editable-pencil')
+        ->assertSeeHtml('fi-record-locked')
+        ->assertSee(__('workspaces.capabilities.records.update.denied'));
+})->with([
+    'company' => [ViewCompany::class, Company::class],
+    'person' => [ViewPeople::class, People::class],
+    'opportunity' => [ViewOpportunity::class, Opportunity::class],
+]);
+
+it('shows no lock to a member who may edit', function (): void {
+    $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
+
     livewire(ViewCompany::class, ['record' => $company->getKey()])
-        ->assertDontSeeHtml('data-editable-field');
+        ->assertSeeHtml('data-editable-field')
+        ->assertDontSeeHtml('fi-record-locked')
+        ->assertDontSee(__('workspaces.capabilities.records.update.denied'));
 });
 
-it('marks nothing in the preview slide-over', function (): void {
+it('marks nothing in the preview slide-over and shows no lock there', function (): void {
     $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
 
     livewire(ViewCompany::class, ['record' => $company->getKey(), 'isEmbedded' => true])
-        ->assertDontSeeHtml('data-editable-field');
+        ->assertDontSeeHtml('data-editable-field')
+        ->assertDontSeeHtml('fi-record-locked');
 });
 
 it('keeps the linked chip navigating beside its pencil', function (): void {

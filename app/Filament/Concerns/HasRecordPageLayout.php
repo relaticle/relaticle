@@ -122,7 +122,7 @@ trait HasRecordPageLayout
                 ->verticallyAlignCenter()
                 ->extraAttributes(['class' => 'fi-record-header']),
             $this->quickActions(),
-            RecordDetails::section($this->crmRecord(), static::nativeDetailEntries(), $this->canEditFields()),
+            RecordDetails::section($this->crmRecord(), static::nativeDetailEntries(), $this->canEditFields(), EditableField::lockedReason($this->crmRecord())),
             CommunicationIntelligenceInfolist::section()
                 ->contained(false)
                 ->extraAttributes(['class' => 'fi-record-rail-section']),

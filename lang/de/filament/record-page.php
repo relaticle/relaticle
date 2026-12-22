@@ -58,6 +58,7 @@ return [
         'retry' => 'Erneut versuchen',
         'add' => ':field hinzufügen',
         'stale' => 'Jemand hat diesen Eintrag geändert. Prüfe die aktuellen Werte und versuche es erneut.',
+        'read_only' => 'Wird automatisch ausgefüllt und kann hier nicht bearbeitet werden.',
     ],
     'empty' => '—',
     'view_all' => 'Alle anzeigen',

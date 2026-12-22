@@ -20,6 +20,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\View;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
+use Illuminate\Support\HtmlString;
 use Relaticle\CustomAttributes\Facades\CustomAttributes;
 
 final readonly class RecordDetails
@@ -29,7 +30,7 @@ final readonly class RecordDetails
     /**
      * @param  array<int, Entry>  $nativeEntries
      */
-    public static function section(Model $record, array $nativeEntries, bool $editable = false): Section
+    public static function section(Model $record, array $nativeEntries, bool $editable = false, ?string $lockedReason = null): Section
     {
         $entries = self::entries($record, $nativeEntries, $editable)
             ->values()
@@ -41,6 +42,7 @@ final readonly class RecordDetails
         $overflow = $entries->skip(self::VISIBLE_DETAIL_COUNT)->all();
 
         return Section::make(__('filament/record-page.sections.details'))
+            ->description($lockedReason === null ? null : new HtmlString('<span class="fi-record-locked">'.svg('lucide-lock', 'size-menu-icon shrink-0')->toHtml().'<span>'.e($lockedReason).'</span></span>'))
             ->contained(false)
             ->collapsible()
             ->persistCollapsed()

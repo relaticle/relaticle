@@ -88,13 +88,20 @@ final readonly class EditableField
         return Gate::allows('update', $record);
     }
 
+    public static function lockedReason(Company|People|Opportunity $record): ?string
+    {
+        $response = Gate::inspect('update', $record);
+
+        return $response->allowed() ? null : $response->message();
+    }
+
     public static function decorate(Entry $entry, Company|People|Opportunity $record): Entry
     {
         $key = $entry->getName();
         $field = self::resolve($record, $key);
 
         if (! $field instanceof self) {
-            return $entry;
+            return self::isReadOnly($record, $key) ? $entry->afterContent(new HtmlString(self::lock())) : $entry;
         }
 
         $pencil = svg('lucide-pencil', 'fi-editable-pencil size-menu-icon')->toHtml();
@@ -116,6 +123,23 @@ final readonly class EditableField
             ->afterContent(new HtmlString($pencil))
             ->entryWrapperView('filament.app.inline-edit-entry')
             ->extraEntryWrapperAttributes($attributes, merge: true);
+    }
+
+    private static function isReadOnly(Company|People|Opportunity $record, string $key): bool
+    {
+        return str_starts_with($key, self::CUSTOM_PREFIX) && resolve(WorkspaceCustomAttributes::class)
+            ->forEntity((string) $record->workspace_id, $record->getMorphClass())
+            ->contains(fn (CustomAttribute $field): bool => $field->active && $field->code === substr($key, strlen(self::CUSTOM_PREFIX)) && $field->settings->read_only);
+    }
+
+    private static function lock(): string
+    {
+        $reason = __('filament/record-page.inline_edit.read_only');
+
+        return '<span class="fi-editable-locked" tabindex="0" role="img" aria-label="'.e($reason).'"'
+            .' x-tooltip="{ content: '.e(Js::from($reason)).', theme: $store.theme }">'
+            .svg('lucide-lock', 'size-menu-icon')->toHtml()
+            .'</span>';
     }
 
     private static function expandButton(): string

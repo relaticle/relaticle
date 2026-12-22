@@ -29,6 +29,8 @@ look. Controls appear only after the user clicks or presses a key.
 | 5 | The editing adapter | One class, `App\Filament\Components\Infolists\EditableField`. It resolves a field key to its form component, its write target and whether the member may edit it, and it decorates the existing entries. The page trait keeps only the Livewire entry points |
 | 6 | PR 2's in-place controls | The same Filament form component the modal and Edit all use, drawn in the entry's row. No browser controls of our own for any field type |
 | 7 | The preview slide-over (list page eye icon, `isEmbedded`) | Stays read-only, as today. Click-to-edit runs on the full record page only |
+| 8 | A member who may not edit (added 2026-12-22) | The Details rail shows a lock and the reason under its heading. The reason comes from the policy: `update()` returns a `Response`, and `EditableField::lockedReason()` reads it through `Gate::inspect()`. Today only the Viewer role is refused. The slide-over shows no lock |
+| 9 | A read-only custom attribute (added 2026-12-22) | Its row shows a lock instead of the pencil, with "Filled in automatically, so it can't be edited here." as its tooltip and accessible name. `settings->read_only` is the only per-field rule, set today by the integrations that write the value. A member who may not edit the record sees only the record-level lock |
 
 ## Approaches considered
 
@@ -64,10 +66,13 @@ MCP and chat would stay unprotected and a second rule would exist beside the act
 - A save against a record someone changed after the page loaded is refused, and the member sees the
   current value.
 - Clearing a value works for every type.
+- A member who may not edit the record sees why, once, under the Details heading, in the policy's words.
 
 ## Non-goals
 
-- Undo, the analytics events, a lock icon with a reason, and moving Edit all into the "..." menu.
+- Undo, the analytics events, and moving Edit all into the "..." menu.
+- Choosing per role who may edit a field. A field is either read-only for everyone or editable by
+  every member who may update the record.
 - Editing in tables or on boards.
 - The record title (`name` in the header). It keeps Edit all for now.
 - A version column. `updated_at` carries the check.

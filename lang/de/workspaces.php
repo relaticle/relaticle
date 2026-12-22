@@ -289,7 +289,7 @@ return [
         'records' => [
             'view' => ['label' => 'Einträge ansehen'],
             'create' => ['label' => 'Einträge erstellen'],
-            'update' => ['label' => 'Einträge aktualisieren'],
+            'update' => ['label' => 'Einträge aktualisieren', 'denied' => 'Deine Rolle kann Einträge ansehen, aber nicht bearbeiten. Ein Workspace-Admin kann sie ändern.'],
             'delete' => ['label' => 'Einträge löschen und wiederherstellen'],
             'force_delete' => ['label' => 'Einträge endgültig löschen'],
         ],

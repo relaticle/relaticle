@@ -58,6 +58,7 @@ return [
         'retry' => 'Reintentar',
         'add' => 'Añadir :field',
         'stale' => 'Alguien más modificó este registro. Revisa los valores actuales e inténtalo de nuevo.',
+        'read_only' => 'Se completa automáticamente, así que no se puede editar aquí.',
     ],
     'empty' => '—',
     'view_all' => 'Ver todo',

@@ -58,6 +58,7 @@ return [
         'retry' => 'Retry',
         'add' => 'Add :field',
         'stale' => 'Someone else changed this record. Review the current values and try again.',
+        'read_only' => "Filled in automatically, so it can't be edited here.",
     ],
     'empty' => '—',
     'view_all' => 'View all',

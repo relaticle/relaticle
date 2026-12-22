@@ -1777,6 +1777,14 @@ html.fi-record-stacked .fi-record-layout {
         @apply text-sm font-medium text-gray-500 dark:text-gray-400;
     }
 
+    .fi-section-header:has(.fi-record-locked) {
+        @apply min-w-0;
+
+        & :is(.fi-section-header-content, .fi-section-header-text-ctn) {
+            @apply w-auto min-w-0;
+        }
+    }
+
     .fi-in-entry.fi-in-entry-has-inline-label {
         @apply grid-cols-[var(--record-label-width)_minmax(0,1fr)] items-start gap-x-3;
 
@@ -3470,12 +3478,24 @@ html.fi-record-stacked .fi-record-layout {
     @apply inline-flex max-w-full items-center gap-1;
 }
 
+.fi-record-locked {
+    @apply flex items-start gap-1.5 text-xs text-gray-500 dark:text-gray-400;
+
+    & svg {
+        @apply mt-px;
+    }
+}
+
 .fi-editable-add-icon {
     @apply size-3.5 shrink-0;
 }
 
 .fi-editable-pencil {
     @apply ms-auto shrink-0 text-gray-500 opacity-0 transition-opacity dark:text-gray-400;
+}
+
+.fi-editable-locked {
+    @apply ms-auto inline-flex shrink-0 rounded-sm text-gray-400 outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:text-gray-500;
 }
 
 .fi-editable-actions {
