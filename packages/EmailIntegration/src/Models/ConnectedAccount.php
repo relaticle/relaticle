@@ -488,10 +488,14 @@ final class ConnectedAccount extends Model
 
     public function connectedAfter(CarbonInterface $moment): bool
     {
-        // A mailbox that is connected again keeps its row, and only its new history import tells when.
-        $importedAt = Bus::findBatch((string) $this->history_import_batch_id)?->createdAt;
+        if ($moment->lessThan($this->created_at)) {
+            return true;
+        }
 
-        return $moment->lessThan($this->created_at) || ($importedAt !== null && $moment->lessThan($importedAt));
+        // A mailbox that is connected again keeps its row, and only its new history import tells when.
+        $importedAt = filled($this->history_import_batch_id) ? Bus::findBatch($this->history_import_batch_id)?->createdAt : null;
+
+        return $importedAt !== null && $moment->lessThan($importedAt);
     }
 
     public function isImportingCalendarHistory(): bool
