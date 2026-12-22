@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Relaticle\CustomAttributes\Filament\Integration\Builders;
 
 use Closure;
+use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Grid;
 use Illuminate\Database\Eloquent\Model;
 
@@ -74,7 +75,7 @@ final class FormContainer extends Grid
             ->only($this->only)
             ->except($this->except)
             ->values()
-            ->map(fn (mixed $field): mixed => $this->configureFieldsUsing instanceof Closure ? ($this->configureFieldsUsing)($field) : $field)
+            ->map(fn (Component $field): Component => $this->configureFieldsUsing instanceof Closure ? ($this->configureFieldsUsing)($field) : $field)
             ->toArray();
     }
 }

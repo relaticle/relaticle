@@ -20,9 +20,7 @@
                     note: @js((string) $record['provenance']),
                     tip: @js((string) $record['provenance']),
                     measure() {
-                        const text = this.$root.querySelector('.truncate')
-
-                        this.tip = text.clientWidth < text.scrollWidth ? [this.name, this.note].filter(Boolean).join(' · ') : this.note
+                        this.tip = this.$refs.text.clientWidth < this.$refs.text.scrollWidth ? [this.name, this.note].filter(Boolean).join(' · ') : this.note
                     },
                 }"
                 x-intersect="measure()"
@@ -30,7 +28,7 @@
                 class="fi-record-pill"
             >
                 @include('custom-attributes::tables.columns.partials.record-avatar', ['record' => $record])
-                <span class="truncate">{{ $record['name'] }}</span>
+                <span x-ref="text" class="truncate">{{ $record['name'] }}</span>
             </{{ $tag }}>
         @empty
             <span class="text-gray-400 dark:text-gray-500">{{ $getPlaceholder() }}</span>
