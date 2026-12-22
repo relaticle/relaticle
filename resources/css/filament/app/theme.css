@@ -3445,6 +3445,10 @@ html.fi-record-stacked .fi-record-layout {
     }
 }
 
+/* ===================================
+   Start: inline field editing on record pages
+   =================================== */
+
 .fi-editable-entry,
 .fi-editable-linked {
     @apply rounded-menu-item transition-colors;
@@ -3739,3 +3743,7 @@ html.fi-record-stacked .fi-record-layout {
 .fi-inline-edit-failed {
     @apply mt-3 flex basis-full items-center gap-2 text-xs text-danger-600 dark:text-danger-400;
 }
+
+/* ===================================
+   End: inline field editing on record pages
+   =================================== */
