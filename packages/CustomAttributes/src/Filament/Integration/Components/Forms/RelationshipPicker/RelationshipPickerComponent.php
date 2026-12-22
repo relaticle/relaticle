@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Relaticle\CustomAttributes\Filament\Integration\Components\Forms\RelationshipPicker;
 
-use Closure;
 use Filament\Forms\Components\Contracts\HasNestedRecursiveValidationRules as HasNestedRecursiveValidationRulesContract;
 use Filament\Forms\Components\Field;
 use Filament\Support\Components\Attributes\ExposedLivewireMethod;
 use Illuminate\Database\Eloquent\Model;
 use Livewire\Attributes\Renderless;
 use Relaticle\CustomAttributes\Data\EntityConfigurationData;
+use Relaticle\CustomAttributes\Filament\Integration\Concerns\Forms\RendersInline;
 use Relaticle\CustomAttributes\Filament\Integration\Concerns\Forms\SelectsRecords;
 use Relaticle\CustomAttributes\Filament\Integration\Support\RecordChips;
 use Relaticle\CustomAttributes\Models\CustomAttribute;
@@ -24,23 +24,10 @@ use Relaticle\CustomAttributes\Services\Relationships\CardinalityGuard;
  */
 final class RelationshipPickerComponent extends Field implements HasNestedRecursiveValidationRulesContract
 {
+    use RendersInline;
     use SelectsRecords;
 
     protected string $view = 'custom-attributes::forms.relationship-picker';
-
-    protected bool|Closure $isInline = false;
-
-    public function inline(bool|Closure $condition = true): static
-    {
-        $this->isInline = $condition;
-
-        return $this;
-    }
-
-    public function isInline(): bool
-    {
-        return (bool) $this->evaluate($this->isInline);
-    }
 
     protected function setUp(): void
     {

@@ -13,6 +13,7 @@ use Filament\Support\Components\Attributes\ExposedLivewireMethod;
 use Filament\Support\Concerns\HasExtraAlpineAttributes;
 use Illuminate\Support\Facades\Validator;
 use Livewire\Attributes\Renderless;
+use Relaticle\CustomAttributes\Filament\Integration\Concerns\Forms\RendersInline;
 use Relaticle\CustomAttributes\Services\Phone\CountryPhoneService;
 
 /**
@@ -26,22 +27,9 @@ final class PhoneInputComponent extends Field implements HasNestedRecursiveValid
     use HasExtraAlpineAttributes;
     use HasNestedRecursiveValidationRules;
     use HasPlaceholder;
+    use RendersInline;
 
     protected string $view = 'custom-attributes::forms.phone-input';
-
-    protected bool|Closure $isInline = false;
-
-    public function inline(bool|Closure $condition = true): static
-    {
-        $this->isInline = $condition;
-
-        return $this;
-    }
-
-    public function isInline(): bool
-    {
-        return (bool) $this->evaluate($this->isInline);
-    }
 
     private bool|Closure $allowMultiple = false;
 
