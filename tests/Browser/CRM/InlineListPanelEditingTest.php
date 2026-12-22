@@ -46,6 +46,20 @@ it('adds a value whose check is still running when the panel closes', function (
     expect(inlineValue($this, $opportunity, $emails))->toBe(['first@example.com', 'second@example.com']);
 });
 
+it('saves a changed row value when another field is clicked', function (): void {
+    inlineAttribute($this, 'contact_emails', 'email', ['allow_multiple' => true, 'max_values' => 5]);
+    $seats = inlineAttribute($this, 'seat_count', 'number');
+    $opportunity = inlineOpportunity($this, ['contact_emails' => ['first@example.com'], 'seat_count' => 42]);
+
+    $page = opportunityPage($this, $opportunity)->click(inlineRow('seat_count'));
+    waitUntil($page, sprintf('document.activeElement?.matches(`%s input`) === true', inlineRow('seat_count')));
+
+    $page->type(inlineRow('seat_count').' input', '7')->click(inlineRow('contact_emails').' .fi-in-entry-label-col', ['delay' => 150]);
+    waitUntil($page, sprintf('document.activeElement?.matches(`%s [x-ref=panel] input`) === true', inlineRow('contact_emails')));
+
+    expect(inlineValue($this, $opportunity, $seats))->toBe(7);
+});
+
 it('closes an unchanged list panel on an outside click without saving', function (): void {
     $emails = inlineAttribute($this, 'contact_emails', 'email', ['allow_multiple' => true, 'max_values' => 5]);
     $opportunity = inlineOpportunity($this, ['contact_emails' => ['first@example.com']]);

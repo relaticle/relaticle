@@ -724,6 +724,7 @@ it('never opens a read-only or inactive custom attribute in place', function ():
         ->assertSet('editingField', null)
         ->call('startInlineEdit', 'custom_attributes.old_code', 'infolist.custom_attributes.old_code')
         ->assertSet('editingField', null)
+        ->assertActionNotMounted(editField('custom_attributes.old_code'))
         ->call('saveFieldValue', 'custom_attributes.synced_code', 'x', $opportunity->updated_at->toIso8601String())
         ->assertForbidden();
 });
