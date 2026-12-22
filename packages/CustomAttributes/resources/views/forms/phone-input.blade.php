@@ -645,7 +645,7 @@
                                 <template x-for="(entry, index) in filledEntries" :key="`${entry.number}-${index}`">
                                     <div
                                         :x-sortable-item="index"
-                                        class="group flex items-center gap-2 px-3 py-2 border-b border-gray-100 dark:border-gray-800 last:border-b-0 hover:bg-gray-50 dark:hover:bg-gray-800/50 first:rounded-t-menu last:rounded-b-menu transition-colors"
+                                        class="fi-values-item group flex items-center gap-2 px-3 py-2 border-b border-gray-100 dark:border-gray-800 last:border-b-0 hover:bg-gray-50 dark:hover:bg-gray-800/50 first:rounded-t-menu last:rounded-b-menu transition-colors"
                                         role="listitem"
                                     >
                                         {{-- Drag Handle --}}
@@ -704,7 +704,7 @@
 
                         {{-- Add New Phone Row --}}
                         <template x-if="canAddMore">
-                            <div @class(['flex items-center gap-2 py-2 px-3', 'border-t border-gray-100 dark:border-gray-800' => ! $isInline]) @if ($isInline) x-bind:class="{ 'border-t border-gray-100 dark:border-gray-800': hasValues }" @endif>
+                            <div @class(['fi-values-add flex items-center gap-2 py-2 px-3', 'border-t border-gray-100 dark:border-gray-800' => ! $isInline]) @if ($isInline) x-bind:class="{ 'border-t border-gray-100 dark:border-gray-800': hasValues }" @endif>
                                 {{-- Country Selector --}}
                                 <div class="relative shrink-0">
                                     <button

@@ -48,6 +48,24 @@ it('opens a list in place as one panel with the values above the add box', funct
     waitUntil($page, sprintf('document.querySelector(`%s.fi-inline-editing`) === null', inlineRow('contact_emails')));
 });
 
+it('draws an empty list add box at the text editor size, on the value edge', function (): void {
+    inlineAttribute($this, 'deal_code', 'text');
+    inlineAttribute($this, 'websites', 'link', ['allow_multiple' => true, 'max_values' => 5]);
+    $opportunity = inlineOpportunity($this);
+    $box = 'JSON.stringify((({ left, width, height }) => [Math.round(left), Math.round(width), Math.round(height)])(document.querySelector(`%s`).getBoundingClientRect()))';
+
+    $page = opportunityPage($this, $opportunity)->click(inlineRow('deal_code').' .fi-in-entry-label-col');
+    waitUntil($page, sprintf('document.activeElement?.matches(`%s input`) === true', inlineRow('deal_code')));
+    $text = $page->script(sprintf($box, inlineRow('deal_code').' .fi-input-wrp'));
+
+    $page->keys(inlineRow('deal_code').' input', 'Escape');
+    waitUntil($page, sprintf('document.querySelector(`%s.fi-inline-editing`) === null', inlineRow('deal_code')));
+    $page->click(inlineRow('websites').' .fi-in-entry-label-col');
+    waitUntil($page, sprintf('document.activeElement?.matches(`%s [x-ref=panel] input`) === true', inlineRow('websites')));
+
+    expect($page->script(sprintf($box, '.fi-inline-popover')))->toBe($text);
+});
+
 it('adds an email from its own list panel and saves it on an outside click', function (): void {
     $emails = inlineAttribute($this, 'contact_emails', 'email', ['allow_multiple' => true, 'max_values' => 5]);
     $opportunity = inlineOpportunity($this, ['contact_emails' => ['first@example.com']]);

@@ -335,7 +335,7 @@
                                     <template x-for="(value, index) in state" :key="`${value}-${index}`">
                                         <div
                                             :x-sortable-item="index"
-                                            class="group flex items-center gap-2 px-3 py-2 border-b border-gray-100 dark:border-gray-800 last:border-b-0 hover:bg-gray-50 dark:hover:bg-gray-800/50 first:rounded-t-menu last:rounded-b-menu transition-colors"
+                                            class="fi-values-item group flex items-center gap-2 px-3 py-2 border-b border-gray-100 dark:border-gray-800 last:border-b-0 hover:bg-gray-50 dark:hover:bg-gray-800/50 first:rounded-t-menu last:rounded-b-menu transition-colors"
                                         >
                                             {{-- Drag Handle --}}
                                             <div x-sortable-handle class="shrink-0 cursor-grab active:cursor-grabbing" x-show="state.length > 1">
@@ -396,7 +396,7 @@
 
                         {{-- Add New Value --}}
                         <template x-if="canAddMore">
-                            <div @class(['flex items-center gap-2 px-3 py-2', 'border-t border-gray-100 dark:border-gray-800' => ! $isInline]) @if ($isInline) x-bind:class="{ 'border-t border-gray-100 dark:border-gray-800': hasValues }" @endif>
+                            <div @class(['fi-values-add flex items-center gap-2 px-3 py-2', 'border-t border-gray-100 dark:border-gray-800' => ! $isInline]) @if ($isInline) x-bind:class="{ 'border-t border-gray-100 dark:border-gray-800': hasValues }" @endif>
                                 {{-- Plus Icon (Left) --}}
                                 <x-filament::icon icon="lucide-plus" class="size-4 text-gray-400 shrink-0" aria-hidden="true" />
 

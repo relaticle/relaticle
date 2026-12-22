@@ -142,7 +142,7 @@
             <div
                 class="fi-inline-popover"
                 x-anchor.bottom-start.fixed="$refs.anchor"
-                x-bind:style="{ width: `${Math.max($refs.anchor.offsetWidth + 16, 288)}px` }"
+                x-bind:style="{ width: `${Math.max($refs.anchor.offsetWidth + 16, 288)}px`, '--inline-anchor-width': `${$refs.anchor.offsetWidth}px` }"
                 x-on:keydown.meta.enter.prevent="save()"
                 x-on:keydown.ctrl.enter.prevent="save()"
             >

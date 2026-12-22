@@ -3604,6 +3604,10 @@ html.fi-record-stacked .fi-record-layout {
 
 .fi-inline-popover-anchor {
     @apply absolute inset-x-0 top-0;
+
+    &:has(~ .fi-inline-popover [x-ref='panel']) + * {
+        @apply sm:invisible;
+    }
 }
 
 .fi-inline-editing-panel .fi-inline-edit-control {
@@ -3629,7 +3633,19 @@ html.fi-record-stacked .fi-record-layout {
 }
 
 .fi-inline-popover:has([x-ref='panel']) {
-    @apply p-0;
+    @apply p-0 sm:ms-0 sm:-mt-1 sm:w-(--inline-anchor-width)! sm:rounded-lg;
+
+    &:focus-within {
+        @apply ring-1 ring-primary-600 dark:ring-primary-500;
+    }
+
+    & :is(.fi-values-item, .fi-values-add) {
+        @apply sm:px-2 sm:py-1;
+
+        & button {
+            @apply sm:p-0.5;
+        }
+    }
 
     & .fi-inline-edit-failed {
         @apply mt-0 px-3 pb-2;

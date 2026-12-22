@@ -31,6 +31,7 @@ look. Controls appear only after the user clicks or presses a key.
 | 7 | The preview slide-over (list page eye icon, `isEmbedded`) | Stays read-only, as today. Click-to-edit runs on the full record page only |
 | 8 | A member who may not edit (added 2026-12-22) | The Details rail shows a lock and the reason under its heading. The reason comes from the policy: `update()` returns a `Response`, and `EditableField::lockedReason()` reads it through `Gate::inspect()`. Today only the Viewer role is refused. The slide-over shows no lock |
 | 9 | A read-only custom attribute (added 2026-12-22) | Its row shows a lock instead of the pencil, with "Filled in automatically, so it can't be edited here." as its tooltip and accessible name. `settings->read_only` is the only per-field rule, set today by the integrations that write the value. A member who may not edit the record sees only the record-level lock |
+| 10 | The Highlights cards (added 2026-12-22) | Read-only. A card's value edits in the Details rail, so one field has one editor on the page. The opportunity stage bar keeps its buttons. A list editor (domains, links, emails, phones) opens at the text editor's size and edge: the value column's width, 28px rows and the same 1px focus ring |
 
 ## Approaches considered
 
@@ -60,8 +61,8 @@ MCP and chat would stay unprotected and a second rule would exist beside the act
 
 ## Goals
 
-- Every value in the Details rail, the Highlights and the stage bar opens an editor for that one field
-  when the member may update the record.
+- Every value in the Details rail and the stage bar opens an editor for that one field when the member
+  may update the record. The Highlights cards stay read-only (decision 10).
 - Every save goes through the entity's update action with only the changed key.
 - A save against a record someone changed after the page loaded is refused, and the member sees the
   current value.
@@ -187,8 +188,8 @@ how. Both PRs go through it.
     when it saves.
 - **Decorate.** Given an existing entry, it adds the click target, the field key, the record's
   `updated_at` and the hover state, through the entry's own wrapper attributes. Read-state formatting
-  stays with the entry. It is applied once in `RecordDetails::entries()` and once for the Highlights
-  and the stage bar in `RecordOverview`. On the embedded page (`isEmbedded`) and for a member without
+  stays with the entry. It is applied once in `RecordDetails::entries()` for the Details rail. The
+  stage bar in `RecordOverview` saves through its own buttons. On the embedded page (`isEmbedded`) and for a member without
   update permission it returns the entry unchanged.
 - **Save.** Given a resolved field, a value and the expected `updated_at`, it calls the entity's update
   action with `['custom_attributes' => [$code => $value]]` or `[$column => $value]`.
