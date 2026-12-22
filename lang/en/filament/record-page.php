@@ -57,7 +57,6 @@ return [
         'invalid' => "Couldn't save: :error",
         'retry' => 'Retry',
         'add' => 'Add :field',
-        'done' => 'Done',
         'stale' => 'Someone else changed this record. Review the current values and try again.',
     ],
     'empty' => '—',

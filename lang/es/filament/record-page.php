@@ -57,7 +57,6 @@ return [
         'invalid' => 'No se guardó: :error',
         'retry' => 'Reintentar',
         'add' => 'Añadir :field',
-        'done' => 'Listo',
         'stale' => 'Alguien más modificó este registro. Revisa los valores actuales e inténtalo de nuevo.',
     ],
     'empty' => '—',

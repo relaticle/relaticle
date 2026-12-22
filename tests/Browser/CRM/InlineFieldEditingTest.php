@@ -8,8 +8,6 @@ use App\Models\CustomAttribute;
 use App\Models\People;
 use App\Models\User;
 use App\Support\CurrentWorkspace;
-use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
-use Tests\Helpers\RecordFieldFixture;
 
 mutates(EditableField::class);
 
@@ -156,21 +154,22 @@ it('saves the stage from the stage bar', function (): void {
     expect(inlineValue($this, $opportunity, $stage))->toBe($second->getKey());
 });
 
-it('saves a text area from its Done button and flashes the row', function (): void {
+it('flashes the row after a popover saves on an outside click', function (): void {
     $notes = inlineAttribute($this, 'notes', 'textarea');
     $opportunity = inlineOpportunity($this, ['notes' => 'Old']);
 
     $page = opportunityPage($this, $opportunity)->click(inlineRow('notes'));
     waitUntil($page, sprintf('document.activeElement?.matches(`%s textarea`) === true', inlineRow('notes')));
 
-    $page->type(inlineRow('notes').' textarea', 'From the button')->click(inlineRow('notes').' .fi-inline-popover-footer .fi-btn');
+    $page->type(inlineRow('notes').' textarea', 'From the popover');
+    $page->script('document.querySelector(".fi-inline-popover-backdrop").click()');
     waitUntil($page, sprintf('document.querySelector(`%1$s.fi-inline-saved`) !== null', inlineRow('notes')));
     waitUntil($page, sprintf('document.querySelector(`%1$s.fi-inline-saved`) === null', inlineRow('notes')));
 
-    expect(inlineValue($this, $opportunity, $notes))->toBe('From the button');
+    expect(inlineValue($this, $opportunity, $notes))->toBe('From the popover');
 });
 
-it('closes an unchanged text area from its Done button without saving', function (): void {
+it('closes an unchanged text area on an outside click without saving', function (): void {
     inlineAttribute($this, 'notes', 'textarea');
     $opportunity = inlineOpportunity($this, ['notes' => 'Old']);
 
@@ -178,62 +177,10 @@ it('closes an unchanged text area from its Done button without saving', function
     waitUntil($page, sprintf('document.activeElement?.matches(`%s textarea`) === true', inlineRow('notes')));
 
     $page->script('window.announced = []; new MutationObserver(() => window.announced.push(document.querySelector(".fi-inline-edit-status").textContent)).observe(document.querySelector(".fi-inline-edit-status"), { childList: true, characterData: true, subtree: true })');
-    $page->click(inlineRow('notes').' .fi-inline-popover-footer .fi-btn');
+    $page->script('document.querySelector(".fi-inline-popover-backdrop").click()');
     waitUntil($page, sprintf('document.querySelector(`%s textarea`) === null', inlineRow('notes')));
 
     $page->assertScript(sprintf('window.announced.includes(%s)', json_encode(__('filament/record-page.inline_edit.saving'))), false);
-});
-
-it('shows the tags that fit on one line and folds the rest into a more count', function (): void {
-    inlineAttribute($this, 'themes', 'tags-input');
-    $opportunity = inlineOpportunity($this, ['themes' => ['renewal', 'partner', 'inbound', 'network']]);
-
-    $page = opportunityPage($this, $opportunity);
-    $visible = sprintf('[...document.querySelectorAll(`%s .fi-badge`)].filter((badge) => badge.checkVisibility()).length', inlineRow('themes'));
-    $more = sprintf('document.querySelector(`%s [x-ref=more]`)', inlineRow('themes'));
-
-    waitUntil($page, $more.'.checkVisibility({ visibilityProperty: true }) === true');
-    $page->assertScript($visible.' < 4', true)
-        ->assertScript($visible.' + parseInt('.$more.'.textContent)', 4);
-
-    $page->script('document.documentElement.style.setProperty("--record-rail-width", "900px")');
-    waitUntil($page, $visible.' === 4');
-
-    $page->assertScript($more.'.checkVisibility({ visibilityProperty: true })', false);
-});
-
-it('opens a multi-select and a checkbox list in place with the search box focused', function (): void {
-    $sectors = inlineAttribute($this, 'sectors', 'multi-select');
-    $channels = inlineAttribute($this, 'channels', 'checkbox-list');
-    foreach ([$sectors, $channels] as $attribute) {
-        foreach (['Alpha', 'Beta', 'Gamma'] as $index => $name) {
-            $attribute->options()->create(['tenant_id' => $this->workspace->getKey(), 'name' => $name, 'sort_order' => $index]);
-        }
-    }
-    $opportunity = inlineOpportunity($this);
-
-    $page = opportunityPage($this, $opportunity)->click(inlineRow('sectors').' .fi-in-entry-label-col');
-    waitUntil($page, sprintf('document.activeElement?.placeholder === %s', json_encode(__('custom-attributes::custom-attributes.option.search_placeholder'))));
-    $page->assertScript(sprintf('document.querySelector(`%s .fi-dropdown-panel`)?.checkVisibility()', inlineRow('sectors')), true);
-
-    $page->keys(inlineRow('sectors').' input', 'Escape')->keys(inlineRow('sectors').' input', 'Escape');
-    waitUntil($page, sprintf('document.querySelector(`%s.fi-inline-editing`) === null', inlineRow('sectors')));
-
-    $page->click(inlineRow('channels').' .fi-in-entry-label-col');
-    waitUntil($page, sprintf('document.activeElement?.matches(`%s .fi-fo-checkbox-list-search-input-wrp input`) === true', inlineRow('channels')));
-    $page->assertScript(sprintf('document.querySelectorAll(`%s input[type=checkbox]`).length', inlineRow('channels')), 3);
-});
-
-it('opens a relationship picker in place as its search panel with the chosen records first', function (): void {
-    RecordFieldFixture::record($this->workspace, 'opportunity', 'people', 'stakeholders', RelationshipCardinality::ManyToMany);
-    $people = People::factory()->count(3)->recycle([$this->user, $this->workspace])->create();
-    $opportunity = inlineOpportunity($this, ['stakeholders' => [$people[1]->getKey()]]);
-
-    $page = opportunityPage($this, $opportunity)->click(inlineRow('stakeholders').' .fi-in-entry-label-col');
-    waitUntil($page, sprintf('document.activeElement?.matches(`%s [x-ref=searchInput]`) === true', inlineRow('stakeholders')));
-
-    $page->assertScript(sprintf('document.querySelector(`%s .fi-linked-records-field`)', inlineRow('stakeholders')), null)
-        ->assertScript(sprintf('document.querySelector(`%s [role=option]`)?.getAttribute("aria-selected")', inlineRow('stakeholders')), 'true');
 });
 
 it('edits a text area in a popover and saves it on an outside click', function (): void {

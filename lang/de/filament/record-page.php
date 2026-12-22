@@ -57,7 +57,6 @@ return [
         'invalid' => 'Nicht gespeichert: :error',
         'retry' => 'Erneut versuchen',
         'add' => ':field hinzufügen',
-        'done' => 'Fertig',
         'stale' => 'Jemand hat diesen Eintrag geändert. Prüfe die aktuellen Werte und versuche es erneut.',
     ],
     'empty' => '—',

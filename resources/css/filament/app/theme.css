@@ -3603,14 +3603,6 @@ html.fi-record-stacked .fi-record-layout {
     @apply bg-transparent shadow-none ring-0! focus-within:ring-0!;
 }
 
-.fi-inline-popover-footer {
-    @apply mt-2 flex items-center justify-end gap-3;
-
-    & .fi-inline-edit-failed {
-        @apply mt-0 basis-auto me-auto;
-    }
-}
-
 .fi-inline-saved .fi-in-entry-content-ctn {
     animation: inline-saved 1.5s ease-out;
 }
@@ -3638,6 +3630,10 @@ html.fi-record-stacked .fi-record-layout {
 
     & .fi-inline-edit-control {
         @apply my-0;
+    }
+
+    & .fi-inline-edit-saving {
+        @apply absolute end-3 top-3;
     }
 
 

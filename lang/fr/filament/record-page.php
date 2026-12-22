@@ -57,7 +57,6 @@ return [
         'invalid' => 'Non enregistré : :error',
         'retry' => 'Réessayer',
         'add' => 'Ajouter :field',
-        'done' => 'Terminé',
         'stale' => "Quelqu'un d'autre a modifié cet enregistrement. Vérifiez les valeurs actuelles et réessayez.",
     ],
     'empty' => '—',

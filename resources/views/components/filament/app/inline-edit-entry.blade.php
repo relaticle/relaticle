@@ -125,9 +125,6 @@
 
                 this.save()
             },
-            done() {
-                this.unchanged() ? this.dismiss() : this.save()
-            },
         }"
         x-on:pointerdown.window="pressedRow = $event.target.closest('.fi-editable-entry, .fi-editable-linked')"
         x-bind:style="$store.inlineRow?.row === {{ Js::from($row) }} ? { '--inline-row-height': `${$store.inlineRow.height}px` } : {}"
@@ -153,13 +150,7 @@
                     {{ $livewire->inlineEditForm }}
                 </div>
 
-                <div class="fi-inline-popover-footer">
-                    @include('components.filament.app.inline-edit-feedback')
-
-                    <x-filament::button color="gray" size="xs" x-on:click="done()" x-bind:disabled="saving">
-                        {{ __('filament/record-page.inline_edit.done') }}
-                    </x-filament::button>
-                </div>
+                @include('components.filament.app.inline-edit-feedback')
             </div>
         @else
             @if ($surface === 'panel')
