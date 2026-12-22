@@ -3608,6 +3608,18 @@ html.fi-record-stacked .fi-record-layout {
     @apply bg-transparent shadow-none ring-0! focus-within:ring-0!;
 }
 
+.fi-inline-popover:has([x-ref='panel']) {
+    @apply p-0;
+
+    & .fi-inline-edit-failed {
+        @apply mt-0 px-3 pb-2;
+    }
+
+    & .fi-inline-edit-saving {
+        @apply end-2 top-2.5;
+    }
+}
+
 .fi-inline-saved .fi-in-entry-content-ctn {
     animation: inline-saved 1.5s ease-out;
 }

@@ -396,7 +396,7 @@
 
                         {{-- Add New Value --}}
                         <template x-if="canAddMore">
-                            <div @class(['flex items-center gap-2 px-3 py-2', 'border-t border-gray-100 dark:border-gray-800'])>
+                            <div @class(['flex items-center gap-2 px-3 py-2', 'border-t border-gray-100 dark:border-gray-800' => ! $isInline]) @if ($isInline) x-bind:class="{ 'border-t border-gray-100 dark:border-gray-800': hasValues }" @endif>
                                 {{-- Plus Icon (Left) --}}
                                 <x-filament::icon icon="lucide-plus" class="size-4 text-gray-400 shrink-0" aria-hidden="true" />
 

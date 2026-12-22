@@ -704,7 +704,7 @@
 
                         {{-- Add New Phone Row --}}
                         <template x-if="canAddMore">
-                            <div @class(['flex items-center gap-2 py-2 px-3', 'border-t border-gray-100 dark:border-gray-800'])>
+                            <div @class(['flex items-center gap-2 py-2 px-3', 'border-t border-gray-100 dark:border-gray-800' => ! $isInline]) @if ($isInline) x-bind:class="{ 'border-t border-gray-100 dark:border-gray-800': hasValues }" @endif>
                                 {{-- Country Selector --}}
                                 <div class="relative shrink-0">
                                     <button
