@@ -14,6 +14,7 @@ use Filament\Actions\Exports\Jobs\ExportCompletion;
 use Filament\Facades\Filament;
 use Illuminate\Pipeline\Pipeline;
 use Illuminate\Support\Facades\Storage;
+use Spatie\SimpleExcel\SimpleExcelReader;
 
 mutates(ExportPolicy::class, CompleteExport::class);
 
@@ -57,6 +58,18 @@ it('lets the owner of a workspace export download it', function (): void {
     expect($this->export->workspace_id)->toBe($this->workspace->getKey());
 
     $this->actingAs($this->user)->get($this->downloadUrl)->assertOk();
+});
+
+it('writes the exported records to the xlsx file', function (): void {
+    $path = $this->export->getFilePath().'.xlsx';
+    $disk = $this->export->getFileDisk();
+
+    $disk->assertExists($path);
+
+    $rows = SimpleExcelReader::create($disk->path($path), 'xlsx')->getRows()->all();
+
+    expect($rows)->toHaveCount(1)
+        ->and($rows[0])->toContain('Acme Corp');
 });
 
 it('stops the owner downloading an export once removed from its workspace', function (): void {
