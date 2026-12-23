@@ -4,16 +4,18 @@ declare(strict_types=1);
 
 namespace App\Queries\Opportunities;
 
+use App\Data\ListQuery;
 use App\Enums\CrmEntity;
 use App\Enums\CustomAttributes\OpportunityField;
 use App\Models\CustomAttribute;
 use App\Models\Opportunity;
+use App\Models\Scopes\WorkspaceScope;
 use App\Models\User;
+use App\Queries\ViewerZone;
 use App\Support\CustomAttributes\WorkspaceCustomAttributes;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use Relaticle\CustomAttributes\Enums\OptionCategory;
 use stdClass;
 
@@ -26,14 +28,21 @@ final readonly class OpportunityAggregatesQuery
 {
     private const int MAX_GROUPS = 100;
 
-    /** @return OpportunityAggregates */
+    public function __construct(private OpportunitiesQuery $opportunityList) {}
+
+    /**
+     * @param  array<string, mixed>  $filter
+     * @return OpportunityAggregates
+     */
     public function get(
         User $user,
         string $groupBy,
         ?string $dateFrom = null,
         ?string $dateTo = null,
+        array $filter = [],
     ): array {
-        abort_unless($user->can('viewAny', Opportunity::class), 403);
+        $list = new ListQuery(filter: $filter, viewerZone: ViewerZone::lenient($user->effectiveTimezone()));
+        $matching = $this->opportunityList->for($user, $list)->getEloquentBuilder()->reorder()->toBase();
 
         $workspaceId = (string) $user->currentWorkspace->getKey();
         $attributes = resolve(WorkspaceCustomAttributes::class)
@@ -43,8 +52,8 @@ final readonly class OpportunityAggregatesQuery
         $stage = $attributes->get(OpportunityField::STAGE->value);
         $amount = $attributes->get(OpportunityField::AMOUNT->value);
 
-        $opportunities = $this->opportunities($workspaceId, $amount, $dateFrom, $dateTo);
-        $stages = $this->byStage($opportunities->clone(), $stage);
+        $opportunities = $this->opportunities($matching, $amount, $dateFrom, $dateTo);
+        $stages = $this->byStage($opportunities->clone(), $stage)->get();
 
         $rows = match ($groupBy) {
             'stage' => $this->stageRows($stages, $stage),
@@ -55,29 +64,66 @@ final readonly class OpportunityAggregatesQuery
         return [
             'group_by' => $groupBy,
             'rows' => array_slice($rows, 0, self::MAX_GROUPS),
-            ...$this->totals($stages, $stage, $amount instanceof CustomAttribute),
+            ...$this->totals($stages, $this->openStages($stages, $stage), $stage, $amount instanceof CustomAttribute),
             'truncated' => count($rows) > self::MAX_GROUPS,
         ];
     }
 
-    private function opportunities(string $workspaceId, ?CustomAttribute $amount, ?string $dateFrom, ?string $dateTo): Builder
+    public function summaryStages(User $user, ?CustomAttribute $stage, ?CustomAttribute $amount): Builder
     {
-        return DB::table('opportunities')
+        abort_unless($user->can('viewAny', Opportunity::class), 403);
+
+        $matching = Opportunity::query()->withoutGlobalScope(WorkspaceScope::class)->whereBelongsTo($user->currentWorkspace)->toBase();
+
+        return $this->byStage($this->opportunities($matching, $amount, null, null), $stage);
+    }
+
+    /**
+     * @param  Collection<int, stdClass>  $stages
+     * @return array<string, mixed>
+     */
+    public function summary(Collection $stages, ?CustomAttribute $stage, bool $hasAmount): array
+    {
+        $rows = $this->stageRows($stages, $stage);
+        $open = $this->openStages($stages, $stage);
+        $totals = $this->totals($stages, $open, $stage, $hasAmount);
+
+        // Different stage options can have the same name.
+        $byStage = collect(array_slice($rows, 0, self::MAX_GROUPS))
+            ->groupBy('label')
+            ->map(fn (Collection $group): array => [
+                'count' => (int) $group->sum('count'),
+                'total_amount' => (float) $group->sum('total_amount'),
+            ]);
+
+        return [
+            'total' => $totals['total_count'],
+            'by_stage' => $byStage->all(),
+            'open_count' => $totals['open_count'],
+            'open_without_open_task' => $open?->sum('without_open_task'),
+            'open_without_tasks_or_notes' => $open?->sum('without_activity'),
+            'total_open_value' => $totals['open_amount'],
+            'total_won_value' => $totals['won_amount'],
+            'total_lost_value' => $totals['lost_amount'],
+            'truncated' => count($rows) > self::MAX_GROUPS,
+        ];
+    }
+
+    private function opportunities(Builder $matching, ?CustomAttribute $amount, ?string $dateFrom, ?string $dateTo): Builder
+    {
+        return $matching
             ->leftJoin('custom_attribute_values as amount', function (JoinClause $join) use ($amount): void {
                 $join->on('amount.entity_id', '=', 'opportunities.id')
                     ->where('amount.entity_type', CrmEntity::Opportunity->value)
                     ->where('amount.custom_attribute_id', $amount?->getKey());
             })
-            ->where('opportunities.workspace_id', $workspaceId)
-            ->whereNull('opportunities.deleted_at')
             ->when($dateFrom !== null, fn (Builder $query): Builder => $query->where('opportunities.created_at', '>=', $dateFrom))
             ->when($dateTo !== null, fn (Builder $query): Builder => $query->where('opportunities.created_at', '<=', "{$dateTo} 23:59:59"))
             ->selectRaw('COUNT(*) as count, COALESCE(SUM(amount.float_value), 0) as total_amount')
             ->orderByDesc('count');
     }
 
-    /** @return Collection<int, stdClass> */
-    private function byStage(Builder $opportunities, ?CustomAttribute $stage): Collection
+    private function byStage(Builder $opportunities, ?CustomAttribute $stage): Builder
     {
         return $opportunities
             ->leftJoin('custom_attribute_values as stage', function (JoinClause $join) use ($stage): void {
@@ -86,8 +132,7 @@ final readonly class OpportunityAggregatesQuery
                     ->where('stage.custom_attribute_id', $stage?->getKey());
             })
             ->addSelect('stage.string_value as stage_option_id')
-            ->groupBy('stage.string_value')
-            ->get();
+            ->groupBy('stage.string_value');
     }
 
     /**
@@ -137,14 +182,23 @@ final readonly class OpportunityAggregatesQuery
 
     /**
      * @param  Collection<int, stdClass>  $stages
-     * @return OpportunityTotals
+     * @return Collection<int, stdClass>|null
      */
-    private function totals(Collection $stages, ?CustomAttribute $stage, bool $hasAmount): array
+    private function openStages(Collection $stages, ?CustomAttribute $stage): ?Collection
     {
         // A deal with no stage, or one whose option was deleted, is not closed, so it counts as open.
         $closedIds = $stage?->terminalOptionIds() ?? [];
-        $open = $closedIds === [] ? null : $stages->whereNotInStrict('stage_option_id', $closedIds);
 
+        return $closedIds === [] ? null : $stages->whereNotInStrict('stage_option_id', $closedIds);
+    }
+
+    /**
+     * @param  Collection<int, stdClass>  $stages
+     * @param  Collection<int, stdClass>|null  $open
+     * @return OpportunityTotals
+     */
+    private function totals(Collection $stages, ?Collection $open, ?CustomAttribute $stage, bool $hasAmount): array
+    {
         return [
             'total_count' => (int) $stages->sum('count'),
             'total_amount' => (float) $stages->sum('total_amount'),

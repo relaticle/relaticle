@@ -50,7 +50,7 @@ trait ListsEntity
     }
 
     /** @return QueryBuilder<Model> */
-    private function for(User $user, ListQuery $list): QueryBuilder
+    public function for(User $user, ListQuery $list): QueryBuilder
     {
         $entity = static::entity();
         $model = $entity->model();

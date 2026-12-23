@@ -90,9 +90,23 @@ final readonly class FilterTree
      */
     public static function customAttributeCodes(array $filter): array
     {
-        // A relation key is not walked: its custom_attributes name another entity's codes.
-        $customAttributes = $filter['custom_attributes'] ?? null;
-        $codes = is_array($customAttributes) ? array_map(strval(...), array_keys($customAttributes)) : [];
+        $codes = [];
+
+        foreach (self::conditions($filter, 'custom_attributes') as $attributes) {
+            array_push($codes, ...array_map(strval(...), array_keys($attributes)));
+        }
+
+        return $codes;
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $filter
+     * @return list<array<array-key, mixed>>
+     */
+    public static function conditions(array $filter, string $name): array
+    {
+        // Only logic branches refer to this entity. Relation branches describe another record.
+        $conditions = is_array($filter[$name] ?? null) ? [$filter[$name]] : [];
 
         foreach (LogicFilter::KEYWORDS as $keyword) {
             $value = $filter[$keyword] ?? null;
@@ -103,12 +117,12 @@ final readonly class FilterTree
 
             foreach (array_is_list($value) ? $value : [$value] as $branch) {
                 if (is_array($branch)) {
-                    array_push($codes, ...self::customAttributeCodes($branch));
+                    array_push($conditions, ...self::conditions($branch, $name));
                 }
             }
         }
 
-        return $codes;
+        return $conditions;
     }
 
     /**

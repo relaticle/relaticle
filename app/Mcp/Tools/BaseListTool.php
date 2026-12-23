@@ -19,6 +19,7 @@ use App\Queries\FilterErrors;
 use App\Queries\FilterTree;
 use App\Queries\ViewerZone;
 use App\Support\CustomAttributes\IncludedCustomAttributes;
+use App\Support\CustomAttributes\WorkspaceCustomAttributes;
 use Closure;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Contracts\Pagination\CursorPaginator;
@@ -26,6 +27,8 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Laravel\Mcp\Request;
@@ -34,6 +37,7 @@ use Laravel\Mcp\ResponseFactory;
 use Laravel\Mcp\Server\Tool;
 use Spatie\QueryBuilder\Exceptions\InvalidIncludeQuery;
 use Spatie\QueryBuilder\Exceptions\InvalidQuery;
+use stdClass;
 
 abstract class BaseListTool extends Tool
 {
@@ -48,7 +52,7 @@ abstract class BaseListTool extends Tool
     private const int RELATED_RECORDS_PER_ITEM = 10;
 
     /** @var list<string> */
-    private const array ARGUMENTS = ['filter', 'sort', 'include', 'per_page', 'page'];
+    private const array ARGUMENTS = ['filter', 'sort', 'include', 'fields', 'compact_links', 'per_page', 'page'];
 
     /** @var list<string> */
     private const array CUSTOM_ATTRIBUTE_RELATIONS = ['customAttributeValues', 'outgoingLinks', 'incomingLinks'];
@@ -64,6 +68,8 @@ abstract class BaseListTool extends Tool
             'filter' => $schema->object()->description(EntityFilters::grammar($this->entity()).' '.CustomAttributeSchema::filterGuide(resolve(GetCrmSchemaTool::class)->name()).' Example: '.CustomAttributeFilterSchema::json(EntityFilters::example($this->entity())).'.'),
             'sort' => $schema->object()->description('Sort by field. Properties: field (string), direction (asc|desc).'),
             'include' => $schema->array()->items($schema->string())->description('Related records or relationship counts to expand, from: '.implode(', ', $this->includes()).'. A to-many relationship returns at most '.self::RELATED_RECORDS_PER_ITEM.' records per item, newest first, and relationship_meta gives its total.'),
+            'fields' => $schema->array()->items($schema->string())->description('Return only these attributes: '.implode(', ', $this->nativeFields()).' or custom_attributes.CODE for an active attribute. IDs, URLs and included counts stay. Omit for full detail.'),
+            'compact_links' => $schema->boolean()->description('Return linked records with just ID, name and opportunity stage when available.'),
             'per_page' => $schema->integer()->description('Results per page (default '.ListQuery::DEFAULT_PER_PAGE.', max '.self::MAX_PER_PAGE.').')->default(ListQuery::DEFAULT_PER_PAGE),
             'page' => $schema->integer()->description('Page number (max '.number_format(ListQuery::MAX_PAGE).').')->default(1),
         ];
@@ -90,8 +96,10 @@ abstract class BaseListTool extends Tool
         /** @var User $user */
         $user = auth()->user();
 
+        $selectableFields = $this->selectableFields($user);
+
         $validated = $request->validate([
-            'filter' => ['sometimes', $this->objectRule()],
+            'filter' => ['sometimes', Rule::requiredIf(is_string($request->get('filter'))), $this->objectRule()],
             'sort' => ['sometimes', 'array:field,direction', 'required_array_keys:field'],
             'sort.field' => ['string'],
             'sort.direction' => ['sometimes', 'string', Rule::in(['asc', 'desc'])],
@@ -99,6 +107,11 @@ abstract class BaseListTool extends Tool
             'page' => ['sometimes', 'integer', 'min:1', 'max:'.ListQuery::MAX_PAGE],
             'include' => ['sometimes', 'array', 'list', 'max:20'],
             'include.*' => ['string', 'distinct'],
+            'fields' => ['filled', 'array', 'list'],
+            'fields.*' => ['bail', 'required', 'string', 'distinct', Rule::in($selectableFields)],
+            'compact_links' => ['filled', 'boolean:strict'],
+        ], [
+            'fields.*.in' => 'Unknown field :input. Use one of: '.implode(', ', $selectableFields).'.',
         ]);
 
         FilterTree::rejectUnknownArguments($request->all(), self::ARGUMENTS);
@@ -120,17 +133,74 @@ abstract class BaseListTool extends Tool
             return Response::error($e->getMessage());
         }
 
-        $relationshipMeta = $this->loadBoundedIncludes(new EloquentCollection($results->items()), $boundedIncludes);
+        if (FilterTree::conditions($validated['filter'] ?? [], 'company_history') !== []) {
+            $targets = array_map(static fn (CrmEntity $entity): string => $entity->relationName(), CrmEntity::linkable());
+            $boundedIncludes = array_values(array_unique([...$boundedIncludes, ...$targets]));
+        }
 
-        return Response::structured(['items' => $this->items($results, $user, $relationshipMeta), ...$this->pageOf($results)]);
+        $relationshipMeta = $this->loadBoundedIncludes(new EloquentCollection($results->items()), $boundedIncludes);
+        $items = $this->items($results, $user, $relationshipMeta, $this->keptAttributes($validated, $requestedIncludes), $validated['compact_links'] ?? false);
+
+        return Response::structured(['items' => $items, ...$this->pageOf($results)]);
+    }
+
+    /** @return list<string> */
+    private function nativeFields(): array
+    {
+        return [...array_diff($this->entity()->query()::fields(), ['id', 'creator_id']), 'creation_source'];
+    }
+
+    /** @return list<string> */
+    private function selectableFields(User $user): array
+    {
+        $custom = resolve(WorkspaceCustomAttributes::class)->forEntity($user->currentWorkspace, $this->entity()->value)
+            ->where('active', true)->pluck('code')->map(static fn (string $code): string => 'custom_attributes.'.$code);
+
+        return [...$this->nativeFields(), ...$custom->values()->all()];
+    }
+
+    /**
+     * @param  array<string, mixed>  $validated
+     * @param  list<string>  $requestedIncludes
+     * @return list<string>
+     */
+    private function keptAttributes(array $validated, array $requestedIncludes): array
+    {
+        /** @var list<string> $fields */
+        $fields = $validated['fields'] ?? [];
+
+        if ($fields === []) {
+            return [];
+        }
+
+        $counts = array_filter($requestedIncludes, static fn (string $include): bool => str_ends_with($include, 'Count'));
+
+        return [...$fields, ...array_map(Str::snake(...), array_values($counts))];
+    }
+
+    /** @param list<string> $fields */
+    private function selectedAttributes(stdClass $attributes, array $fields): stdClass
+    {
+        $selected = Arr::only((array) $attributes, $fields);
+
+        foreach ($fields as $field) {
+            if (str_starts_with($field, 'custom_attributes.')) {
+                $code = substr($field, strlen('custom_attributes.'));
+                $selected['custom_attributes'] ??= new stdClass;
+                $selected['custom_attributes']->{$code} = $attributes->custom_attributes->{$code} ?? null;
+            }
+        }
+
+        return (object) $selected;
     }
 
     /**
      * @param  CursorPaginator<int, Model>|LengthAwarePaginator<int, Model>  $results
      * @param  array<array-key, array<string, array{returned: int, total: int, truncated: bool}>>  $relationshipMeta
+     * @param  list<string>  $fields
      * @return array<int, mixed>
      */
-    private function items(CursorPaginator|LengthAwarePaginator $results, User $user, array $relationshipMeta): array
+    private function items(CursorPaginator|LengthAwarePaginator $results, User $user, array $relationshipMeta, array $fields, bool $compactLinks): array
     {
         /** @var class-string<JsonResource> $resourceClass */
         $resourceClass = $this->resourceClass();
@@ -149,6 +219,10 @@ abstract class BaseListTool extends Tool
 
             $this->linkRecord($item, $model, $user);
 
+            if ($fields !== []) {
+                $item->attributes = $this->selectedAttributes($item->attributes, $fields);
+            }
+
             foreach ($model->getRelations() as $relation => $relatedData) {
                 if (in_array($relation, self::CUSTOM_ATTRIBUTE_RELATIONS, true)) {
                     continue;
@@ -156,7 +230,7 @@ abstract class BaseListTool extends Tool
 
                 $relationshipMap ??= $this->resolveRelationshipMap($resourceClass, $model);
 
-                $item->{$relation} = $this->serializeRelation($model, $relation, $relationshipMap);
+                $item->{$relation} = $this->serializeRelation($model, $relation, $relationshipMap, $compactLinks);
             }
 
             if (isset($relationshipMeta[$model->getKey()])) {

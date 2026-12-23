@@ -17,7 +17,7 @@ use Laravel\Mcp\Server\Attributes\Title;
 use Laravel\Mcp\Server\Tool;
 
 #[Title('Get CRM Summary')]
-#[Description('Get the workspace at a glance: record counts, opportunity count and value by stage, the open pipeline (open_count and total_open_value) next to total_won_value and total_lost_value, and how many tasks are overdue or due this week in the user\'s timezone. Use it for "how is my pipeline" or "what is overdue" before listing records. The open values and total_won_value are null when no stage is marked won. total_lost_value is null when no stage is marked lost, and lost deals then count as open.')]
+#[Description('Get workspace counts, pipeline count and value by stage, open_count, total_open_value, total_won_value and total_lost_value. For open opportunities, open_without_open_task and open_without_tasks_or_notes count gaps in direct links only. Task counts cover overdue and due this week in the user\'s timezone. The open values and total_won_value are null when no stage is marked won. total_lost_value is null when no stage is marked lost, and lost deals then count as open.')]
 final class GetCrmSummaryTool extends Tool
 {
     use ChecksTokenAbility;

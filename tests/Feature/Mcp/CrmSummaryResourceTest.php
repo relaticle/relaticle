@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Queries\Crm\CrmSummaryQuery;
 use App\Queries\Opportunities\OpportunityAggregatesQuery;
+use App\Support\CurrentWorkspace;
 use Laravel\Sanctum\Sanctum;
 
 mutates(
@@ -42,6 +43,16 @@ it('returns CRM summary with record counts', function (): void {
         ->assertSee('"opportunities"')
         ->assertSee('"tasks"')
         ->assertSee('"notes"');
+});
+
+it('counts missing tasks in the acting workspace without a bound workspace', function (): void {
+    $opportunity = unlinkedRecord($this->user, 'opportunities', 'Rollout');
+    linkOnRelation(unlinkedRecord($this->user, 'tasks', 'Call'), 'opportunities', $opportunity);
+    $server = RelaticleServer::actingAs($this->user);
+    resolve(CurrentWorkspace::class)->forget();
+
+    $server->resource(CrmSummaryResource::class)->assertOk()
+        ->assertSee('"open_count": 1')->assertSee('"open_without_open_task": 0');
 });
 
 it('includes opportunity pipeline breakdown', function (): void {

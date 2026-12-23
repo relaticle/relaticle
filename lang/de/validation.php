@@ -62,6 +62,7 @@ return [
         'members_ids_only' => ':name akzeptiert $in, $not_in oder $is_empty.',
         'stale_days' => 'stale_days erwartet {"$gte": <ganze Tage von 1 bis :max>}.',
         'assigned_to_me' => 'assigned_to_me erwartet {"$eq": true}.',
+        'no_won_stage' => 'Der Filter für offene Verkaufschancen braucht ein aktives Phasen-Attribut mit einer als gewonnen markierten Phase.',
         'relation_operator' => ':name unterstützt :operator nicht. Verwenden Sie $in, $not_in, $is_empty oder Bedingungen für den verknüpften Eintrag.',
         'node_object' => 'Jede Bedingung muss ein Objekt mit Feldbedingungen sein.',
         'logic_list' => ':keyword erwartet eine nicht leere Liste von Bedingungsobjekten.',

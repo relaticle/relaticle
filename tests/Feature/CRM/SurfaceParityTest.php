@@ -332,7 +332,8 @@ it('publishes exactly the filter names the list query accepts for each entity', 
         ->push('custom_attributes')
         ->unique()
         ->values();
-    $publishedText = preg_replace('/\{[^}]*\}/', '', EntityFilters::grammar($entity));
+    preg_match_all('/(?:Native fields|Relations|Member relations): ([^.]+)|\b(\w+) takes\b/', EntityFilters::grammar($entity), $declarations);
+    $publishedText = implode(' ', [...$declarations[1], ...$declarations[2]]);
 
     expect($universe->count())->toBeGreaterThan(count(EntityFilters::definitions($entity)));
 
@@ -418,6 +419,15 @@ it('publishes filter examples the list query accepts on every surface', function
         'code' => 'probe',
         'type' => 'text',
     ]);
+
+    if ($entity === CrmEntity::Opportunity) {
+        app(CreateCustomAttribute::class)->execute($user, [
+            'entity_type' => CrmEntity::Note->value,
+            'name' => 'Topic',
+            'code' => 'topic',
+            'type' => 'text',
+        ]);
+    }
 
     foreach ([['probe_a', ['Alpha', 'Beta']], ['probe_b', ['Gamma']]] as [$code, $options]) {
         app(CreateCustomAttribute::class)->execute($user, [

@@ -4,7 +4,7 @@ description: Tous les outils du MCP server de Relaticle, le langage de filtre de
 order: 7
 updated: "2026-12-10"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
-source: 925439bc94fa
+source: cf0d201378b3
 ---
 
 Le MCP server de Relaticle fournit {{ fact:mcp.tool_count }} outils pour les enregistrements, les e-mails et les fichiers d'un espace de travail. Les outils de liste des entreprises, personnes, opportunités, tâches et notes renvoient jusqu'à 25 enregistrements par page et acceptent un `filter` JSON de 20 conditions au plus.
@@ -63,7 +63,9 @@ Les téléversements restent en attente pendant 24 heures. Le fichier est récla
 
 ## Lister et écrire des enregistrements
 
-Les outils de liste des entités acceptent `filter`, `sort`, `include`, `per_page` (15 par défaut, 25 au maximum) et `page`. `sort` est un objet avec `field` et `direction` (`asc` ou `desc`). `include` désigne des enregistrements liés ou des décomptes de relations. Une relation multiple renvoie au plus 10 enregistrements par élément, les plus récents d'abord, et `relationship_meta` en donne le total. Un outil de liste refuse tout autre argument. Pour trouver des enregistrements par des mots dans toutes les entités, utilisez l'outil `search`.
+Les outils de liste des entités acceptent `filter`, `sort`, `include`, `fields`, `compact_links`, `per_page` (15 par défaut, 25 au maximum) et `page`. `sort` est un objet avec `field` et `direction` (`asc` ou `desc`). `include` désigne des enregistrements liés ou des décomptes de relations. Une relation multiple renvoie au plus 10 enregistrements par élément, les plus récents d'abord, et `relationship_meta` en donne le total. Un outil de liste refuse tout autre argument. Pour trouver des enregistrements par des mots dans toutes les entités, utilisez l'outil `search`.
+
+Pour raccourcir la liste, passez `"fields": ["name", "custom_attributes.amount"]`. Vous gardez les identifiants, les URL et les décomptes demandés. Un montant absent vaut `null`. Avec `compact_links` à `true`, les enregistrements liés affichent leur identifiant et leur nom, et les opportunités aussi leur étape. Omettez ces deux options pour obtenir tous les détails.
 
 `sort` accepte un champ natif ou un attribut personnalisé qui contient une seule valeur. Un champ qui contient une liste, comme l'e-mail, le téléphone, le lien ou les tags, ne peut pas être trié.
 
@@ -96,9 +98,15 @@ Les champs natifs et les relations se placent au niveau supérieur. Les attribut
 |---|---|
 | Entreprises | Champs natifs `name`, `created_at`, `updated_at`, `creation_source`. Relations d'enregistrements `people`, `opportunities`. Relations de membres `creator`, `accountOwner`. |
 | Personnes | Champs natifs `name`, `created_at`, `updated_at`, `creation_source`. Relation d'enregistrement `company`. Relation de membre `creator`. |
-| Opportunités | Champs natifs `name`, `created_at`, `updated_at`, `creation_source`, `stale_days`. Relations d'enregistrements `company`, `contact`. Relation de membre `creator`. |
-| Tâches | Champs natifs `title`, `created_at`, `updated_at`, `creation_source`, `assigned_to_me`. Relations d'enregistrements `companies`, `people`, `opportunities`. Relations de membres `creator`, `assignees`. |
-| Notes | Champs natifs `title`, `created_at`, `updated_at`, `creation_source`. Relations d'enregistrements `companies`, `people`, `opportunities`. Relation de membre `creator`. |
+| Opportunités | Champs natifs `name`, `created_at`, `updated_at`, `creation_source`, `stale_days`, `is_open`. Relations d'enregistrements `company`, `contact`, `tasks`, `notes`. Relation de membre `creator`. |
+| Tâches | Champs natifs `title`, `created_at`, `updated_at`, `creation_source`, `assigned_to_me`, `is_open`, `company_history`. Relations d'enregistrements `companies`, `people`, `opportunities`. Relations de membres `creator`, `assignees`. |
+| Notes | Champs natifs `title`, `created_at`, `updated_at`, `creation_source`, `company_history`. Relations d'enregistrements `companies`, `people`, `opportunities`. Relation de membre `creator`. |
+
+`is_open` accepte `{"$eq": true}` ou `{"$eq": false}`. Les enregistrements sans étape ou sans statut comptent comme ouverts. Pour filtrer les opportunités avec `is_open`, marquez une étape comme gagnée.
+
+Pour les opportunités ouvertes sans tâche ouverte, utilisez `{"is_open":{"$eq":true},"$not":{"tasks":{"is_open":{"$eq":true}}}}`. Passez le même `filter` à `aggregate-opportunities-tool` pour obtenir les décomptes et les montants sur toutes les pages. Le résumé compte les opportunités ouvertes sans tâche ouverte et celles sans tâche ni note. Seuls les liens directs comptent.
+
+Pour les tâches et les notes, `companies` cherche les liens directs. Utilisez `{"company_history":{"$in":["01J8Z4Y6T5Q2M9N3B7K1W0X8VD"]}}` avec un identifiant d'entreprise pour inclure ses personnes et ses opportunités. Chaque résultat apparaît une fois avec ses liens directs.
 
 `name` et `title` acceptent les opérateurs de texte. `created_at` et `updated_at` acceptent les opérateurs de date et d'heure. Un opérande de date est `YYYY-MM-DD` ou une date et heure ISO 8601 comme `2026-10-01T09:30:00Z`, et tout autre format est une erreur. Une date et heure avec décalage, comme `2026-10-01T13:00:00+05:00`, est lue comme le même instant en UTC. Une date sans heure couvre toute cette journée dans le fuseau horaire de l'utilisateur du jeton, que l'outil d'identité renvoie, sur ces champs et sur un attribut personnalisé de type date et heure. `creation_source` est un choix unique avec les valeurs `web`, `sample`, `import`, `api`, `mcp`, `chat`, `mailbox` et `system`. `stale_days` retient les opportunités par nombre de jours entiers sans activité, comme dans `{"$gte": 30}`. `assigned_to_me` accepte `{"$eq": true}`.
 
@@ -186,7 +194,7 @@ Les libellés d'étape et les codes de champ appartiennent à votre espace de tr
 
 `get-crm-schema-tool` renvoie `filterable_fields` pour un type d'entité. Il contient trois parties :
 
-- Chaque champ natif et chaque relation par son nom, avec son `type`, ses `operators` et un `example`. Les relations ajoutent l'`entity` liée. `creation_source` ajoute ses `values`. Les relations, les relations de membres, `stale_days` et `assigned_to_me` ajoutent un `operand` qui indique ce qu'ils acceptent.
+- Chaque champ natif et chaque relation par son nom, avec son `type`, ses `operators` et un `example`. Les relations ajoutent l'`entity` liée. `creation_source` ajoute ses `values`. Les relations et les filtres calculés ajoutent un `operand` qui indique ce qu'ils acceptent.
 - `types` associe chaque type d'attribut personnalisé présent dans votre espace de travail à ses `operators`, sa règle `matching`, sa règle `partial_matching` quand il en a une, et tout `sub_fields`. Un type dont vous saisissez librement les valeurs porte aussi un `example`, et un type de choix le porte sur le champ à la place.
 - `custom_attributes` liste chaque attribut personnalisé filtrable par code, avec son `name` et son `type`. Un champ de choix porte aussi ses `options` et un `example` construit à partir d'elles.
 
@@ -208,7 +216,7 @@ Le serveur expose cinq ressources de schéma qui décrivent les champs de chaque
 | `relaticle://schema/opportunity` | Champs et attributs personnalisés des opportunités |
 | `relaticle://schema/task` | Champs et attributs personnalisés des tâches |
 | `relaticle://schema/note` | Champs et attributs personnalisés des notes |
-| `relaticle://summary/crm` | Nombre d'enregistrements, pipeline par étape et statut des tâches |
+| `relaticle://summary/crm` | Nombre d'enregistrements, pipeline par étape, opportunités ouvertes sans tâche ouverte ou sans tâche ni note, et statut des tâches |
 
 La prise en charge des ressources varie selon le client MCP. Utilisez `get-crm-schema-tool` avant d'écrire un attribut personnalisé quand votre client n'expose pas les ressources automatiquement.
 

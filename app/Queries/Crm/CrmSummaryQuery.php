@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Queries\Crm;
 
 use App\Enums\CrmEntity;
+use App\Enums\CustomAttributes\OpportunityField;
 use App\Enums\CustomAttributes\TaskField;
 use App\Models\Company;
 use App\Models\CustomAttribute;
@@ -14,14 +15,16 @@ use App\Models\Scopes\WorkspaceScope;
 use App\Models\Task;
 use App\Models\User;
 use App\Queries\Opportunities\OpportunityAggregatesQuery;
-use App\Support\CustomAttributes\WorkspaceCustomAttributes;
-use DateTimeInterface;
-use Illuminate\Database\Query\Builder as QueryBuilder;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use stdClass;
 
 final readonly class CrmSummaryQuery
 {
@@ -42,113 +45,94 @@ final readonly class CrmSummaryQuery
         $cacheKey = "crm_summary_{$workspaceId}_{$timezone}_{$today->toDateString()}";
 
         return Cache::remember($cacheKey, 60, function () use ($user, $workspaceId, $timezone, $today): array {
-            $opportunities = $this->opportunityAggregates->get($user, 'stage');
-            $rows = collect($opportunities['rows']);
-
-            // Two stage options may share a name, so group rather than assign by label:
-            // assigning would drop every row but the last of each group.
-            $byStage = $rows
-                ->groupBy('label')
-                ->map(fn (Collection $group): array => [
-                    'count' => (int) $group->sum(fn (array $row): int => (int) $row['count']),
-                    'total_amount' => (float) $group->sum(fn (array $row): float => (float) $row['total_amount']),
-                ])
-                ->all();
+            $fields = $this->fields($workspaceId);
+            $stage = $fields->get(OpportunityField::STAGE->value);
+            $amount = $fields->get(OpportunityField::AMOUNT->value);
+            $tasks = $this->tasks($workspaceId, $fields->get(TaskField::STATUS->value));
+            $counts = $this->counts($workspaceId, $tasks->clone(), $fields->get(TaskField::DUE_DATE->value), $today);
+            $stages = $this->opportunityAggregates->summaryStages($user, $stage, $amount)
+                ->leftJoinSub($this->activity($workspaceId, $tasks), 'activity', 'activity.opportunity_id', '=', 'opportunities.id')
+                ->selectRaw('COUNT(*) FILTER (WHERE activity.has_open_task IS NOT TRUE) AS without_open_task')
+                ->selectRaw('COUNT(*) FILTER (WHERE activity.opportunity_id IS NULL) AS without_activity')
+                ->get();
 
             return [
-                'as_of' => [
-                    'date' => $today->toDateString(),
-                    'timezone' => $timezone,
+                'as_of' => ['date' => $today->toDateString(), 'timezone' => $timezone],
+                'companies' => ['total' => (int) $counts->companies],
+                'people' => ['total' => (int) $counts->people],
+                'opportunities' => $this->opportunityAggregates->summary($stages, $stage, $amount instanceof CustomAttribute),
+                'tasks' => [
+                    'total' => (int) $counts->tasks,
+                    'overdue' => (int) $counts->overdue,
+                    'due_this_week' => (int) $counts->due_this_week,
                 ],
-                'companies' => ['total' => Company::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspaceId)->count()],
-                'people' => ['total' => People::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspaceId)->count()],
-                'opportunities' => [
-                    'total' => $opportunities['total_count'],
-                    'by_stage' => $byStage,
-                    'open_count' => $opportunities['open_count'],
-                    'total_open_value' => $opportunities['open_amount'],
-                    'total_won_value' => $opportunities['won_amount'],
-                    'total_lost_value' => $opportunities['lost_amount'],
-                    'truncated' => $opportunities['truncated'],
-                ],
-                'tasks' => $this->taskSummary($workspaceId, $today->clone()->utc(), $today->clone()->addDays(7)->utc()),
-                'notes' => ['total' => Note::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspaceId)->count()],
+                'notes' => ['total' => (int) $counts->notes],
             ];
         });
     }
 
-    /** @return array{total: int, overdue: int, due_this_week: int} */
-    private function taskSummary(string $workspaceId, DateTimeInterface $todayUtc, DateTimeInterface $weekEndUtc): array
+    /** @return Collection<string, CustomAttribute> */
+    private function fields(string $workspaceId): Collection
     {
-        $total = Task::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspaceId)->count();
-        $fields = $this->taskFieldMetadata($workspaceId);
-        $dueDateFieldId = $fields['due_field_id'];
-
-        if ($dueDateFieldId === null) {
-            return ['total' => $total, 'overdue' => 0, 'due_this_week' => 0];
-        }
-
-        $row = DB::table('tasks as task')
-            ->leftJoin('custom_attribute_values as due_cfv', function (JoinClause $join) use ($dueDateFieldId): void {
-                $join->on('due_cfv.entity_id', '=', 'task.id')
-                    ->where('due_cfv.entity_type', 'task')
-                    ->where('due_cfv.custom_attribute_id', $dueDateFieldId);
-            })
-            ->where('task.workspace_id', $workspaceId)
-            ->whereNull('task.deleted_at')
-            ->when($fields['terminal_option_ids'] !== [], function (QueryBuilder $query) use ($fields): void {
-                $query->whereNotExists(function (QueryBuilder $status) use ($fields): void {
-                    $status->select(DB::raw(1))
-                        ->from('custom_attribute_values as status_cfv')
-                        ->whereColumn('status_cfv.entity_id', 'task.id')
-                        ->where('status_cfv.entity_type', 'task')
-                        ->where('status_cfv.custom_attribute_id', $fields['status_field_id'])
-                        ->whereIn('status_cfv.string_value', $fields['terminal_option_ids']);
-                });
-            })
-            ->selectRaw(
-                'COUNT(*) FILTER (WHERE due_cfv.datetime_value < ?) as overdue,
-                 COUNT(*) FILTER (WHERE due_cfv.datetime_value >= ? AND due_cfv.datetime_value < ?) as due_this_week',
-                [$todayUtc, $todayUtc, $weekEndUtc],
-            )
-            ->first();
-
-        return [
-            'total' => $total,
-            'overdue' => (int) ($row->overdue ?? 0),
-            'due_this_week' => (int) ($row->due_this_week ?? 0),
-        ];
+        return CustomAttribute::query()->withoutGlobalScopes()
+            ->where('tenant_id', $workspaceId)
+            ->where('active', true)
+            ->where(fn (EloquentBuilder $fields): EloquentBuilder => $fields
+                ->where(fn (EloquentBuilder $query): EloquentBuilder => $query->where('entity_type', CrmEntity::Opportunity->value)
+                    ->whereIn('code', [OpportunityField::STAGE->value, OpportunityField::AMOUNT->value]))
+                ->orWhere(fn (EloquentBuilder $query): EloquentBuilder => $query->where('entity_type', CrmEntity::Task->value)
+                    ->whereIn('code', [TaskField::STATUS->value, TaskField::DUE_DATE->value])))
+            ->with(['options' => static function (HasMany $options) use ($workspaceId): void {
+                $options->chaperone('customAttribute')->without('customAttribute')
+                    ->withoutGlobalScopes()->where('tenant_id', $workspaceId);
+            }])
+            ->get()
+            ->keyBy('code');
     }
 
-    /** @return array{due_field_id: ?string, status_field_id: ?string, terminal_option_ids: list<string>} */
-    private function taskFieldMetadata(string $workspaceId): array
+    private function tasks(string $workspaceId, ?CustomAttribute $status): Builder
     {
-        $row = DB::table('custom_attributes as field')
-            ->where('field.tenant_id', $workspaceId)
-            ->where('field.entity_type', 'task')
-            ->where('field.active', true)
-            ->whereIn('field.code', [TaskField::DUE_DATE->value, TaskField::STATUS->value])
-            ->selectRaw(implode(', ', [
-                'MAX(CASE WHEN field.code = ? THEN field.id END) AS due_field_id',
-                'MAX(CASE WHEN field.code = ? THEN field.id END) AS status_field_id',
-            ]), [TaskField::DUE_DATE->value, TaskField::STATUS->value])
-            ->first();
-
-        $statusFieldId = $row?->status_field_id !== null ? (string) $row->status_field_id : null;
-
-        return [
-            'due_field_id' => $row?->due_field_id !== null ? (string) $row->due_field_id : null,
-            'status_field_id' => $statusFieldId,
-            'terminal_option_ids' => $this->field($workspaceId, CrmEntity::Task->value, $statusFieldId)?->terminalOptionIds() ?? [],
-        ];
+        return Task::query()->withoutGlobalScope(WorkspaceScope::class)->where('tasks.workspace_id', $workspaceId)->toBase()
+            ->leftJoin('custom_attribute_values as closed', function (JoinClause $join) use ($status): void {
+                $join->on('closed.entity_id', '=', 'tasks.id')
+                    ->on('closed.tenant_id', '=', 'tasks.workspace_id')
+                    ->where('closed.entity_type', CrmEntity::Task->value)
+                    ->where('closed.custom_attribute_id', $status?->getKey())
+                    ->whereIn('closed.string_value', $status?->terminalOptionIds() ?? []);
+            });
     }
 
-    private function field(string $workspaceId, string $entityType, ?string $fieldId): ?CustomAttribute
+    private function activity(string $workspaceId, Builder $tasks): Builder
     {
-        if ($fieldId === null) {
-            return null;
-        }
+        $links = $tasks->join('taskables', 'taskables.task_id', '=', 'tasks.id')
+            ->where('taskables.taskable_type', CrmEntity::Opportunity->value)
+            ->selectRaw('taskables.taskable_id AS opportunity_id, closed.entity_id IS NULL AS is_open_task');
 
-        return resolve(WorkspaceCustomAttributes::class)->forEntity($workspaceId, $entityType)->firstWhere('id', $fieldId);
+        $notes = Note::query()->withoutGlobalScope(WorkspaceScope::class)->where('notes.workspace_id', $workspaceId)->toBase()
+            ->join('noteables', 'noteables.note_id', '=', 'notes.id')
+            ->where('noteables.noteable_type', CrmEntity::Opportunity->value)
+            ->selectRaw('noteables.noteable_id AS opportunity_id, FALSE AS is_open_task');
+
+        // Group IDs by byte, without language sorting. Each opportunity must contribute its amount once.
+        return DB::query()->fromSub($links->unionAll($notes), 'links')
+            ->selectRaw('opportunity_id COLLATE "C" AS opportunity_id, BOOL_OR(is_open_task) AS has_open_task')
+            ->groupByRaw('opportunity_id COLLATE "C"');
+    }
+
+    private function counts(string $workspaceId, Builder $tasks, ?CustomAttribute $dueDate, CarbonImmutable $today): stdClass
+    {
+        return $tasks->leftJoin('custom_attribute_values as due', function (JoinClause $join) use ($dueDate): void {
+            $join->on('due.entity_id', '=', 'tasks.id')
+                ->on('due.tenant_id', '=', 'tasks.workspace_id')
+                ->where('due.entity_type', CrmEntity::Task->value)
+                ->where('due.custom_attribute_id', $dueDate?->getKey());
+        })
+            ->selectRaw('COUNT(*) AS tasks')
+            ->selectRaw('COUNT(*) FILTER (WHERE closed.entity_id IS NULL AND due.datetime_value < ?) AS overdue', [$today->utc()])
+            ->selectRaw('COUNT(*) FILTER (WHERE closed.entity_id IS NULL AND due.datetime_value >= ? AND due.datetime_value < ?) AS due_this_week', [$today->utc(), $today->addDays(7)->utc()])
+            ->selectSub(Company::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspaceId)->selectRaw('COUNT(*)'), 'companies')
+            ->selectSub(People::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspaceId)->selectRaw('COUNT(*)'), 'people')
+            ->selectSub(Note::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspaceId)->selectRaw('COUNT(*)'), 'notes')
+            ->firstOrFail();
     }
 }
