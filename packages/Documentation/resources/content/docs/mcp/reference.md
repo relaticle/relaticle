@@ -215,7 +215,7 @@ The server exposes five schema resources that describe each entity's fields, inc
 | `relaticle://schema/opportunity` | Opportunity fields and custom attributes |
 | `relaticle://schema/task` | Task fields and custom attributes |
 | `relaticle://schema/note` | Note fields and custom attributes |
-| `relaticle://summary/crm` | Record counts, the pipeline by stage and task status |
+| `relaticle://summary/crm` | Record counts, the pipeline by stage, open opportunities without an open task or without any task or note, and task status |
 
 Resource support varies by MCP client. Use `get-crm-schema-tool` before a custom attribute write when your client does not expose resources automatically.
 

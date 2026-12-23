@@ -62,7 +62,7 @@ return [
         'members_ids_only' => ':name accetta $in, $not_in o $is_empty.',
         'stale_days' => 'stale_days accetta {"$gte": <giorni interi da 1 a :max>}.',
         'assigned_to_me' => 'assigned_to_me accetta {"$eq": true}.',
-        'no_won_stage' => 'Contrassegna una fase come vinta prima di filtrare le opportunità aperte.',
+        'no_won_stage' => 'Per filtrare le opportunità aperte serve un attributo fase attivo con una fase contrassegnata come vinta.',
         'relation_operator' => ':name non supporta :operator. Usa $in, $not_in, $is_empty o condizioni sul record collegato.',
         'node_object' => 'Ogni condizione deve essere un oggetto di condizioni sui campi.',
         'logic_list' => ':keyword richiede un elenco non vuoto di oggetti condizione.',

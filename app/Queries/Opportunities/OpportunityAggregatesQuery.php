@@ -27,6 +27,8 @@ final readonly class OpportunityAggregatesQuery
 {
     private const int MAX_GROUPS = 100;
 
+    public function __construct(private OpportunitiesQuery $opportunityList) {}
+
     /**
      * @param  array<string, mixed>  $filter
      * @return OpportunityAggregates
@@ -39,7 +41,7 @@ final readonly class OpportunityAggregatesQuery
         array $filter = [],
     ): array {
         $list = new ListQuery(filter: $filter, viewerZone: ViewerZone::lenient($user->effectiveTimezone()));
-        $matching = resolve(OpportunitiesQuery::class)->for($user, $list)->getEloquentBuilder()->reorder()->toBase();
+        $matching = $this->opportunityList->for($user, $list)->getEloquentBuilder()->reorder()->toBase();
 
         $workspaceId = (string) $user->currentWorkspace->getKey();
         $attributes = resolve(WorkspaceCustomAttributes::class)
@@ -52,7 +54,7 @@ final readonly class OpportunityAggregatesQuery
         $opportunities = $this->opportunities($matching, $amount, $dateFrom, $dateTo);
         $stages = $this->byStage($opportunities->clone(), $stage)->get();
         $options = new OpportunityStages(
-            $stage?->options->pluck('name', 'id')->all() ?? [],
+            array_map(strval(...), $stage?->options->pluck('name', 'id')->all() ?? []),
             $stage?->optionIdsIn(OptionCategory::Completed) ?? [],
             $stage?->optionIdsIn(OptionCategory::Cancelled) ?? [],
         );
@@ -107,7 +109,6 @@ final readonly class OpportunityAggregatesQuery
         return $matching
             ->leftJoin('custom_attribute_values as amount', function (JoinClause $join) use ($amount): void {
                 $join->on('amount.entity_id', '=', 'opportunities.id')
-                    ->on('amount.tenant_id', '=', 'opportunities.workspace_id')
                     ->where('amount.entity_type', CrmEntity::Opportunity->value)
                     ->where('amount.custom_attribute_id', $amount?->getKey());
             })
@@ -122,7 +123,6 @@ final readonly class OpportunityAggregatesQuery
         return $opportunities
             ->leftJoin('custom_attribute_values as stage', function (JoinClause $join) use ($stage): void {
                 $join->on('stage.entity_id', '=', 'opportunities.id')
-                    ->on('stage.tenant_id', '=', 'opportunities.workspace_id')
                     ->where('stage.entity_type', CrmEntity::Opportunity->value)
                     ->where('stage.custom_attribute_id', $stage?->getKey());
             })

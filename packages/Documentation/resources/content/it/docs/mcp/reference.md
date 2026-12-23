@@ -4,7 +4,7 @@ description: Ogni tool del server MCP di Relaticle, il linguaggio dei filtri dei
 order: 7
 updated: "2026-12-10"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
-source: 7669a22e1753
+source: cf0d201378b3
 ---
 
 Il server MCP di Relaticle offre {{ fact:mcp.tool_count }} tool per i record, le email e i file di uno spazio di lavoro. I tool di elenco per aziende, persone, opportunità, attività e note restituiscono fino a 25 record per pagina e accettano un `filter` JSON con un massimo di 20 condizioni.
@@ -216,7 +216,7 @@ Il server espone cinque risorse di schema che descrivono i campi di ogni entità
 | `relaticle://schema/opportunity` | Campi e attributi personalizzati delle opportunità |
 | `relaticle://schema/task` | Campi e attributi personalizzati delle attività |
 | `relaticle://schema/note` | Campi e attributi personalizzati delle note |
-| `relaticle://summary/crm` | Conteggi dei record, pipeline per fase e stato delle attività |
+| `relaticle://summary/crm` | Conteggi dei record, pipeline per fase, opportunità aperte senza attività aperte o senza attività né note e stato delle attività |
 
 Il supporto alle risorse varia da un client MCP all'altro. Usa `get-crm-schema-tool` prima di scrivere un attributo personalizzato quando il tuo client non espone le risorse in automatico.
 

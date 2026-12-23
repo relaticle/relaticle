@@ -26,10 +26,11 @@ final readonly class IsOpenFilter implements Filter
     /** @param Builder<Model> $query */
     public function __invoke(Builder $query, mixed $value, string $property): void
     {
-        $open = is_array($value) && array_keys($value) === ['$eq'] ? Operand::boolean($value['$eq']) : null;
-        if ($open === null) {
-            throw FilterErrors::operand($property, '$eq', __('validation.filter.expected.boolean'));
+        if (! is_array($value) || array_keys($value) !== ['$eq']) {
+            throw FilterErrors::at('', __('validation.filter.operator_object', ['name' => $property, 'operator' => '$eq']));
         }
+
+        $open = Operand::boolean($value['$eq']) ?? throw FilterErrors::operand($property, '$eq', __('validation.filter.expected.boolean'));
 
         $entity = $query->getModel() instanceof Opportunity ? CrmEntity::Opportunity : CrmEntity::Task;
         $field = resolve(WorkspaceCustomAttributes::class)->forEntity($this->user->currentWorkspace, $entity->value)

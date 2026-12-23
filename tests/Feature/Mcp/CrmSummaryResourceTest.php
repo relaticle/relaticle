@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Mcp\Resources\CrmSummaryResource;
 use App\Mcp\Servers\RelaticleServer;
+use App\Mcp\Tools\AggregateOpportunitiesTool;
 use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\CustomAttributeOption;
@@ -18,6 +19,7 @@ use App\Queries\Crm\CrmSummaryQuery;
 use App\Queries\Opportunities\OpportunityAggregatesQuery;
 use App\Support\CurrentWorkspace;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\Fluent\AssertableJson;
 use Laravel\Sanctum\Sanctum;
 use Tests\Helpers\WorkspaceCustomAttribute;
 
@@ -186,6 +188,19 @@ it('includes task overdue and due this week counts', function (): void {
     $response->assertOk()
         ->assertSee('"overdue"')
         ->assertSee('"due_this_week"');
+});
+
+it('keeps an unnamed stage distinct from a deleted stage in both reports', function (): void {
+    $stage = opportunityField($this->workspace, 'stage');
+    $option = $stage->options()->withoutGlobalScopes()->firstOrFail();
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
+    $opportunity->saveCustomAttributeValue($stage, $option->id);
+    $option->update(['name' => null]);
+
+    $server = RelaticleServer::actingAs($this->user);
+    $server->resource(CrmSummaryResource::class)->assertOk()->assertSee('"": {');
+    $server->tool(AggregateOpportunitiesTool::class, ['group_by' => 'stage'])->assertOk()
+        ->assertStructuredContent(fn (AssertableJson $json): AssertableJson => $json->where('rows.0.label', '')->etc());
 });
 
 it('keeps unstaged and orphaned-stage opportunities in separate pipeline buckets', function (): void {
