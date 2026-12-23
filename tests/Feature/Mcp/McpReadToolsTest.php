@@ -437,6 +437,7 @@ it('keeps the cap and warning when shortening many linked records', function ():
         ->has('items.0.people', 10)->has('items.0.people.0', 2)
         ->has('items.0.people.0.id')->has('items.0.people.0.name')
         ->missing('items.0.people.0.created_at')->missing('items.0.people.0.custom_attributes')
+        ->missing('items.0.attributes.people_count')
         ->where('items.0.relationship_meta.people', ['returned' => 10, 'total' => 11, 'truncated' => true])->etc());
 });
 
@@ -466,7 +467,7 @@ it('separates company history from direct links and shows the real targets once'
         ->where('total', 3)->where('items.0.companies.0.name', 'Delta')->where('items.0.people.0.name', 'Mira')
         ->where('items.1.companies', [])->where('items.1.opportunities', [])->where('items.1.people.0.id', $person->id)
         ->where('items.2.opportunities.0.name', 'Expansion')->where('items.2.opportunities.0.stage', 'Closed Lost')
-        ->missing('items.2.opportunities.0.created_at')->etc());
+        ->missing('items.2.opportunities.0.created_at')->missing('items.0.attributes.companies_count')->etc());
 })->with([['tasks', ListTasksTool::class], ['notes', ListNotesTool::class]]);
 
 it('publishes one filter object and no flat filter params on every list tool', function (string $toolClass): void {
@@ -581,13 +582,16 @@ it('rejects malformed list tool inputs before building the database query', func
     'blank fields' => [ListNotesTool::class, ['fields' => ''], 'fields field'],
     'blank field name' => [ListNotesTool::class, ['fields' => ['']], 'fields.0'],
     'blank compact flag' => [ListNotesTool::class, ['compact_links' => ' '], 'compact links field'],
-    'unknown field' => [ListPeopleTool::class, ['fields' => ['password']], 'fields.0'],
-    'unknown custom attribute' => [ListPeopleTool::class, ['fields' => ['custom_attributes.amount']], 'fields.0'],
+    'unknown field' => [ListPeopleTool::class, ['fields' => ['password']], 'Unknown field password. Use one of: name, company_id,'],
+    'unknown custom attribute' => [ListPeopleTool::class, ['fields' => ['custom_attributes.amount']], 'custom_attributes.job_title'],
+    'nested field name' => [ListPeopleTool::class, ['fields' => [['name']]], 'fields.0 field must be a string'],
     'company history operator' => [ListNotesTool::class, ['filter' => ['company_history' => ['$is_empty' => true]]], 'company_history'],
     'company history ID' => [ListNotesTool::class, ['filter' => ['company_history' => ['$in' => ['abc']]]], 'filter.company_history.$in: company_history $in: abc is not a record ID'],
     'aggregate filter' => [AggregateOpportunitiesTool::class, ['group_by' => 'stage', 'filter' => ['tasks' => ['status' => ['$eq' => 'Done']]]], 'filter.tasks.status'],
     'aggregate typo' => [AggregateOpportunitiesTool::class, ['group_by' => 'stage', 'filters' => []], 'filters is not accepted'],
-    'invalid open flag' => [ListOpportunitiesTool::class, ['filter' => ['is_open' => ['$eq' => 'maybe']]], 'is_open'],
+    'invalid open flag' => [ListOpportunitiesTool::class, ['filter' => ['is_open' => ['$eq' => 'maybe']]], 'is_open $eq must be true or false'],
+    'open flag operator' => [ListOpportunitiesTool::class, ['filter' => ['is_open' => ['$ne' => true]]], 'is_open takes an operator object, for example {"$eq"'],
+    'open flag extra operator' => [ListTasksTool::class, ['filter' => ['is_open' => ['$eq' => true, '$ne' => false]]], 'is_open takes an operator object, for example {"$eq"'],
     'people relation ids' => [ListPeopleTool::class, ['filter' => ['company' => ['$in' => []]]], 'company $in must be a list of record IDs'],
     'people relation id' => [ListPeopleTool::class, ['filter' => ['company' => ['$in' => ['abc']]]], 'company $in: abc is not a record ID'],
     'opportunity stale days minimum' => [ListOpportunitiesTool::class, ['filter' => ['stale_days' => ['$gte' => 0]]], 'stale_days takes'],

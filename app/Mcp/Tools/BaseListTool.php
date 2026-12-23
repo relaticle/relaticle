@@ -28,6 +28,7 @@ use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Laravel\Mcp\Request;
@@ -95,6 +96,8 @@ abstract class BaseListTool extends Tool
         /** @var User $user */
         $user = auth()->user();
 
+        $selectableFields = $this->selectableFields($user);
+
         $validated = $request->validate([
             'filter' => ['sometimes', Rule::requiredIf(is_string($request->get('filter'))), $this->objectRule()],
             'sort' => ['sometimes', 'array:field,direction', 'required_array_keys:field'],
@@ -105,8 +108,10 @@ abstract class BaseListTool extends Tool
             'include' => ['sometimes', 'array', 'list', 'max:20'],
             'include.*' => ['string', 'distinct'],
             'fields' => ['filled', 'array', 'list'],
-            'fields.*' => ['required', 'string', 'distinct', Rule::in($this->selectableFields($user))],
+            'fields.*' => ['bail', 'required', 'string', 'distinct', Rule::in($selectableFields)],
             'compact_links' => ['filled', 'boolean:strict'],
+        ], [
+            'fields.*.in' => 'Unknown field :input. Use one of: '.implode(', ', $selectableFields).'.',
         ]);
 
         FilterTree::rejectUnknownArguments($request->all(), self::ARGUMENTS);
@@ -134,7 +139,14 @@ abstract class BaseListTool extends Tool
         }
 
         $relationshipMeta = $this->loadBoundedIncludes(new EloquentCollection($results->items()), $boundedIncludes);
-        $items = $this->items($results, $user, $relationshipMeta, $validated['fields'] ?? [], $validated['compact_links'] ?? false);
+        $fields = $validated['fields'] ?? [];
+
+        if ($fields !== []) {
+            $requestedCounts = array_filter($requestedIncludes, static fn (string $include): bool => str_ends_with($include, 'Count'));
+            $fields = [...$fields, ...array_map(Str::snake(...), array_values($requestedCounts))];
+        }
+
+        $items = $this->items($results, $user, $relationshipMeta, $fields, $validated['compact_links'] ?? false);
 
         return Response::structured(['items' => $items, ...$this->pageOf($results)]);
     }
@@ -157,8 +169,7 @@ abstract class BaseListTool extends Tool
     /** @param list<string> $fields */
     private function selectedAttributes(stdClass $attributes, array $fields): stdClass
     {
-        $counts = array_filter(array_keys((array) $attributes), static fn (string $key): bool => str_ends_with($key, '_count'));
-        $selected = Arr::only((array) $attributes, [...$fields, ...$counts]);
+        $selected = Arr::only((array) $attributes, $fields);
 
         foreach ($fields as $field) {
             if (str_starts_with($field, 'custom_attributes.')) {
