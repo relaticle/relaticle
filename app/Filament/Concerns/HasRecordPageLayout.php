@@ -36,7 +36,7 @@ use Filament\Infolists\Components\Entry;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Resources\RelationManagers\RelationManager;
-use Filament\Resources\Resource;
+use Filament\Resources\Resource as FilamentResource;
 use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Flex;
@@ -535,11 +535,11 @@ trait HasRecordPageLayout
             ->send();
     }
 
-    /** @return class-string<resource> */
+    /** @return class-string<FilamentResource> */
     private function crmResource(): string
     {
         $resource = static::getResource();
-        abort_unless(is_subclass_of($resource, Resource::class), 404);
+        abort_unless(is_subclass_of($resource, FilamentResource::class), 404);
 
         return $resource;
     }
