@@ -58,6 +58,7 @@ use Laravel\Jetstream\Jetstream;
 use Laravel\Passport\Client;
 use Laravel\Passport\Passport;
 use Laravel\Sanctum\HasApiTokens;
+use Relaticle\EmailIntegration\Actions\DeleteStoredEmailBatch;
 
 /**
  * @property string $name
@@ -287,6 +288,19 @@ final class User extends Authenticatable implements FilamentUser, HasAvatar, Has
         $this->forceFill(['scheduled_deletion_at' => now()])->save();
 
         dispatch(new PurgeUser($this));
+    }
+
+    public function deleteStoredEmailBatch(): int
+    {
+        foreach ($this->ownedWorkspaces as $workspace) {
+            $deleted = $workspace->deleteStoredEmailBatch();
+
+            if ($deleted > 0) {
+                return $deleted;
+            }
+        }
+
+        return resolve(DeleteStoredEmailBatch::class)->execute($this);
     }
 
     /**

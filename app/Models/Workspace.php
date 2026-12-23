@@ -45,6 +45,7 @@ use Laravel\Cashier\Billable;
 use Laravel\Cashier\Subscription;
 use Relaticle\Chat\Models\AgentConversation;
 use Relaticle\Chat\Models\AiCreditBalance;
+use Relaticle\EmailIntegration\Actions\DeleteStoredEmailBatch;
 use Relaticle\EmailIntegration\Enums\ContactCreationMode;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
@@ -744,6 +745,11 @@ final class Workspace extends Model implements HasAvatar, HasMedia, Onboardable
         }
 
         $this->users()->detach($user);
+    }
+
+    public function deleteStoredEmailBatch(): int
+    {
+        return resolve(DeleteStoredEmailBatch::class)->execute($this);
     }
 
     public function purge(): void

@@ -2,10 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Jobs\PurgeUser;
+use App\Jobs\PurgeWorkspace;
 use App\Models\User;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Jetstream\Contracts\DeletesTeams;
 use Laravel\Jetstream\Contracts\DeletesUsers;
+use Relaticle\EmailIntegration\Actions\DeleteStoredEmailBatch;
 use Relaticle\EmailIntegration\Actions\PurgeStoredMailboxData;
 use Relaticle\EmailIntegration\Models\AiSummary;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
@@ -13,7 +16,7 @@ use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailAttachment;
 use Relaticle\EmailIntegration\Models\EmailThread;
 
-mutates(PurgeStoredMailboxData::class);
+mutates(DeleteStoredEmailBatch::class, PurgeStoredMailboxData::class);
 
 beforeEach(function (): void {
     Storage::fake(EmailAttachment::disk());
@@ -105,3 +108,14 @@ it('keeps a teammate\'s stored attachment files and thread summaries when anothe
         ->and(Storage::disk(EmailAttachment::disk())->exists($this->path))->toBeTrue()
         ->and(AiSummary::query()->where('summarizable_id', $this->thread->getKey())->count())->toBe(1);
 });
+
+it('removes stored attachment files with the email the purge jobs delete in batches', function (string $dueRecord): void {
+    $due = $dueRecord === 'workspace' ? $this->workspace : $this->member;
+    $due->update(['scheduled_deletion_at' => now()->subDay()]);
+
+    dispatch($dueRecord === 'workspace' ? new PurgeWorkspace($due) : new PurgeUser($due));
+
+    expect($due->fresh())->toBeNull()
+        ->and(Email::query()->withoutGlobalScopes()->where('user_id', $this->member->id)->count())->toBe(0)
+        ->and(Storage::disk(EmailAttachment::disk())->exists($this->path))->toBeFalse();
+})->with(['workspace', 'member']);
