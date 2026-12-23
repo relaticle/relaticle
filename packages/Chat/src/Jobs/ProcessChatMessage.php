@@ -1123,7 +1123,7 @@ final class ProcessChatMessage implements ShouldQueue
             return null;
         }
 
-        return $notes['noted'];
+        return $notes['empty'];
     }
 
     private function acknowledgeBlankTurn(?string $assistantMessageId, string $acknowledgement): void

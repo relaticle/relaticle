@@ -104,7 +104,7 @@ it('returns the acknowledgement that replaced a blank reply', function (): void 
     $result = Livewire::test(ChatInterface::class, ['conversationId' => $conversationId])
         ->instance()->latestAssistantMessage();
 
-    expect($result['content'])->toBe(__('Noted. Go on, or ask me a question.'));
+    expect($result['content'])->toBe(__('This reply came back empty, so nothing was changed. Ask again, or carry on.'));
 });
 
 it('returns still-pending proposal cards so a dropped tool_result can be reconciled (R7)', function (): void {

@@ -358,7 +358,6 @@
     "Not sent": "Nicht gesendet",
     "Not shown there": "Dort nicht angezeigt",
     "Note": "Notiz",
-    "Noted. Go on, or ask me a question.": "Notiert. Fahren Sie fort oder stellen Sie mir eine Frage.",
     "Notes": "Notizen",
     "Nothing to change. The field already has these options in this order.": "Nichts zu ändern. Das Attribut hat diese Optionen bereits in dieser Reihenfolge.",
     "Notification Preferences": "Benachrichtigungseinstellungen",
@@ -768,5 +767,6 @@
     "Preparing saved view changes…": "Änderungen an der gespeicherten Ansicht werden vorbereitet…",
     "Reading your saved views…": "Ihre gespeicherten Ansichten werden gelesen…",
     "Update Saved View": "Gespeicherte Ansicht aktualisieren",
-    "Update saved view \":name\"": "Gespeicherte Ansicht „:name“ aktualisieren"
+    "Update saved view \":name\"": "Gespeicherte Ansicht „:name“ aktualisieren",
+    "This reply came back empty, so nothing was changed. Ask again, or carry on.": "Diese Antwort kam leer zurück, daher wurde nichts geändert. Fragen Sie erneut oder machen Sie weiter."
 }
