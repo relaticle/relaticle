@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Relaticle\Cloud\Blog\Jobs\GenerateBlogCover;
@@ -49,6 +50,26 @@ describe('Blog pages', function () {
             ->assertStatus(200)
             ->assertSee('storage/ink/cover.png')
             ->assertSee('aspect-video');
+    });
+
+    it('sends an old local image address to the disk that holds the file now', function (): void {
+        config(['ink.uploads.disk' => 'bucket']);
+        Storage::fake('bucket', ['url' => 'https://bucket.example.test']);
+
+        $this->get('/storage/ink/01M7X1PM11NY3C5Y06ZB7VHS4W.png')
+            ->assertStatus(302)
+            ->assertRedirect('https://bucket.example.test/ink/01M7X1PM11NY3C5Y06ZB7VHS4W.png')
+            ->assertHeader('Cache-Control', 'max-age=3600, public')
+            ->assertHeaderMissing('Set-Cookie');
+
+        $this->get('/storage/ink/nested/image.png')->assertNotFound();
+        $this->get('/storage/ink/no-extension')->assertNotFound();
+    });
+
+    it('never redirects a missing image to its own address when images live on the site itself', function (): void {
+        config(['ink.uploads.disk' => 'public']);
+
+        $this->get('/storage/ink/missing.png')->assertNotFound();
     });
 
     it('renders related posts through the shared card on a post page', function () {
