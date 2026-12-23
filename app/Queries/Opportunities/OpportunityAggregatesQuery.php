@@ -28,6 +28,8 @@ final readonly class OpportunityAggregatesQuery
 {
     private const int MAX_GROUPS = 100;
 
+    public function __construct(private OpportunitiesQuery $opportunityList) {}
+
     /**
      * @param  array<string, mixed>  $filter
      * @return OpportunityAggregates
@@ -40,7 +42,7 @@ final readonly class OpportunityAggregatesQuery
         array $filter = [],
     ): array {
         $list = new ListQuery(filter: $filter, viewerZone: ViewerZone::lenient($user->effectiveTimezone()));
-        $matching = resolve(OpportunitiesQuery::class)->for($user, $list)->getEloquentBuilder()->reorder()->toBase();
+        $matching = $this->opportunityList->for($user, $list)->getEloquentBuilder()->reorder()->toBase();
 
         $workspaceId = (string) $user->currentWorkspace->getKey();
         $attributes = resolve(WorkspaceCustomAttributes::class)
@@ -141,17 +143,15 @@ final readonly class OpportunityAggregatesQuery
      */
     private function stageRows(Collection $stages, ?CustomAttribute $stage): array
     {
-        $options = $stage?->options->keyBy('id') ?? collect();
+        $names = $stage?->options->pluck('name', 'id') ?? collect();
 
         // An opportunity with no stage and one pointing at a deleted option are
         // different facts, so they must not share a label: callers key on it.
         return array_values($stages->map(fn (stdClass $row): array => $this->row(
             $row,
-            match (true) {
-                $row->stage_option_id === null => 'Unspecified',
-                $options->has($row->stage_option_id) => (string) $options[$row->stage_option_id]->name,
-                default => "Unknown stage ({$row->stage_option_id})",
-            },
+            $row->stage_option_id === null
+                ? 'Unspecified'
+                : (string) $names->get($row->stage_option_id, "Unknown stage ({$row->stage_option_id})"),
         ))->all());
     }
 
