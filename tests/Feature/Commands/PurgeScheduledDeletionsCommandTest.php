@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Notifications\UserDeletionReminderNotification;
 use App\Notifications\WorkspaceDeletionReminderNotification;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
@@ -402,4 +403,76 @@ it('keeps a workspace on an inactivity countdown when hosted billing is off', fu
 
     expect($workspace->scheduled_deletion_at)->toBeNull()
         ->and($workspace->deletion_reason)->toBeNull();
+});
+
+it('keeps the deleted email of a purge that fails later, so the next run has less left', function (string $dueRecord): void {
+    $owner = User::factory()->withWorkspace()->create();
+    $workspace = $owner->currentWorkspace;
+    $account = ConnectedAccount::factory()->for($workspace)->for($owner)->create();
+    Email::factory()->for($workspace)->for($owner)->for($account)->count(2)->create();
+    ($dueRecord === 'owner' ? $owner : $workspace)->update(['scheduled_deletion_at' => now()->subDay()]);
+    Workspace::deleting(function (Workspace $deleting) use ($workspace): void {
+        if ($deleting->is($workspace)) {
+            throw new RuntimeException('Workspace deletion failed');
+        }
+    });
+
+    expect(fn (): int => Artisan::call('app:purge-scheduled-deletions'))
+        ->toThrow(RuntimeException::class, 'Workspace deletion failed');
+
+    expect($workspace->fresh())->not->toBeNull()
+        ->and(DB::table('emails')->where('workspace_id', $workspace->getKey())->count())->toBe(0);
+})->with(['workspace', 'owner']);
+
+it('stops deleting email once the deletion is cancelled, and keeps the most recent mail', function (): void {
+    $owner = User::factory()->withWorkspace()->create();
+    $workspace = $owner->currentWorkspace;
+    $account = ConnectedAccount::factory()->for($workspace)->for($owner)->create();
+    $newest = Email::factory()->for($workspace)->for($owner)->for($account)->create(['sent_at' => now()->subDay()]);
+    $row = (array) DB::table('emails')->where('id', $newest->getKey())->first();
+
+    DB::table('emails')->insert(array_map(fn (int $hour): array => [
+        ...$row,
+        'id' => (string) Str::ulid(),
+        'rfc_message_id' => "older-{$hour}",
+        'provider_message_id' => "older-{$hour}",
+        'sent_at' => now()->subYear()->subHours($hour),
+    ], range(1, 1000)));
+
+    $workspace->update(['scheduled_deletion_at' => now()->subDay()]);
+    DB::listen(function (QueryExecuted $query) use ($workspace): void {
+        if (str_starts_with($query->sql, 'delete from "emails"')) {
+            Workspace::query()->whereKey($workspace->getKey())->update(['scheduled_deletion_at' => null]);
+        }
+    });
+
+    $this->artisan('app:purge-scheduled-deletions')->assertSuccessful();
+
+    expect($workspace->fresh())->not->toBeNull()
+        ->and(DB::table('emails')->where('workspace_id', $workspace->getKey())->pluck('id')->all())->toBe([$newest->getKey()]);
+});
+
+it('hands a mailbox too large for one run to the next run, which finishes the purge', function (): void {
+    $owner = User::factory()->withWorkspace()->create();
+    $workspace = $owner->currentWorkspace;
+    $account = ConnectedAccount::factory()->for($workspace)->for($owner)->create();
+    Email::factory()->for($workspace)->for($owner)->for($account)->create();
+    $workspace->update(['scheduled_deletion_at' => now()->subDay()]);
+    DB::listen(function (QueryExecuted $query): void {
+        if (str_starts_with($query->sql, 'delete from "emails"')) {
+            $this->travel(5)->minutes();
+        }
+    });
+
+    $job = (new PurgeWorkspace($workspace))->withFakeQueueInteractions();
+    app()->call($job->handle(...));
+
+    $job->assertReleased();
+    expect($workspace->fresh())->not->toBeNull();
+
+    $nextRun = (new PurgeWorkspace($workspace))->withFakeQueueInteractions();
+    app()->call($nextRun->handle(...));
+
+    $nextRun->assertNotReleased();
+    expect($workspace->fresh())->toBeNull();
 });
