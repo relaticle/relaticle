@@ -10,6 +10,7 @@ use App\Models\Concerns\HasWorkspace;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\User;
+use App\Models\Workspace;
 use Carbon\CarbonInterface;
 use Database\Factories\EmailFactory;
 use Filament\Support\Facades\FilamentTimezone;
@@ -129,6 +130,27 @@ final class Email extends Model
     protected function forWorkspace(Builder $query, string $workspaceId): Builder
     {
         return $query->where('workspace_id', $workspaceId);
+    }
+
+    /**
+     * A user's mail includes what teammates sent through the user's mailboxes, disconnected ones too.
+     *
+     * @param  Builder<Email>  $query
+     * @return Builder<Email>
+     */
+    #[Scope]
+    protected function ownedBy(Builder $query, User|Workspace $owner): Builder
+    {
+        if ($owner instanceof Workspace) {
+            return $query->where('workspace_id', $owner->getKey());
+        }
+
+        return $query->where(fn (Builder $emails): Builder => $emails
+            ->where('user_id', $owner->getKey())
+            ->orWhereIn('connected_account_id', ConnectedAccount::query()
+                ->withoutGlobalScopes()
+                ->where('user_id', $owner->getKey())
+                ->select('id')));
     }
 
     /**
