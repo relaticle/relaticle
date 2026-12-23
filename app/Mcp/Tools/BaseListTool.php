@@ -139,14 +139,7 @@ abstract class BaseListTool extends Tool
         }
 
         $relationshipMeta = $this->loadBoundedIncludes(new EloquentCollection($results->items()), $boundedIncludes);
-        $fields = $validated['fields'] ?? [];
-
-        if ($fields !== []) {
-            $requestedCounts = array_filter($requestedIncludes, static fn (string $include): bool => str_ends_with($include, 'Count'));
-            $fields = [...$fields, ...array_map(Str::snake(...), array_values($requestedCounts))];
-        }
-
-        $items = $this->items($results, $user, $relationshipMeta, $fields, $validated['compact_links'] ?? false);
+        $items = $this->items($results, $user, $relationshipMeta, $this->keptAttributes($validated, $requestedIncludes), $validated['compact_links'] ?? false);
 
         return Response::structured(['items' => $items, ...$this->pageOf($results)]);
     }
@@ -164,6 +157,25 @@ abstract class BaseListTool extends Tool
             ->where('active', true)->pluck('code')->map(static fn (string $code): string => 'custom_attributes.'.$code);
 
         return [...$this->nativeFields(), ...$custom->values()->all()];
+    }
+
+    /**
+     * @param  array<string, mixed>  $validated
+     * @param  list<string>  $requestedIncludes
+     * @return list<string>
+     */
+    private function keptAttributes(array $validated, array $requestedIncludes): array
+    {
+        /** @var list<string> $fields */
+        $fields = $validated['fields'] ?? [];
+
+        if ($fields === []) {
+            return [];
+        }
+
+        $counts = array_filter($requestedIncludes, static fn (string $include): bool => str_ends_with($include, 'Count'));
+
+        return [...$fields, ...array_map(Str::snake(...), array_values($counts))];
     }
 
     /** @param list<string> $fields */
