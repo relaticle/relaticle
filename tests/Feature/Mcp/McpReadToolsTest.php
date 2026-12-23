@@ -134,6 +134,12 @@ it('counts only direct activity on open opportunities and totals all matching pa
     linkOnRelation(unlinkedRecord($this->user, 'tasks', 'Follow up'), 'people', $person);
     $other = User::factory()->withPersonalWorkspace()->create();
     linkOnRelation(unlinkedRecord($other, 'tasks', 'Private'), 'opportunities', $deals[2]);
+    linkOnRelation(unlinkedRecord($other, 'notes', 'Private'), 'opportunities', $deals[2]);
+    foreach (['tasks', 'notes'] as $route) {
+        $deleted = unlinkedRecord($this->user, $route, 'Deleted');
+        linkOnRelation($deleted, 'opportunities', $deals[2]);
+        $deleted->delete();
+    }
     unlinkedRecord($other, 'opportunities', 'Private');
 
     $missing = ['is_open' => ['$eq' => true], '$not' => ['tasks' => ['is_open' => ['$eq' => true]]]];
@@ -149,6 +155,8 @@ it('counts only direct activity on open opportunities and totals all matching pa
 
     RelaticleServer::actingAs($this->user)->tool(GetCrmSummaryTool::class)
         ->assertOk()->assertStructuredContent(fn (AssertableJson $json): AssertableJson => $json
+        ->where('tasks.total', 4)->where('notes.total', 2)
+        ->where('opportunities.total', 6)->where('opportunities.total_open_value', 750)
         ->where('opportunities.open_count', 4)->where('opportunities.open_without_open_task', 3)
         ->where('opportunities.open_without_tasks_or_notes', 2)->etc());
 });
@@ -601,6 +609,15 @@ it('computes task due status in the caller timezone', function (): void {
         ->where('code', 'due_date')
         ->firstOrFail();
     $task->saveCustomAttributeValue($dueDate, '2026-08-25 20:00:00');
+    $status = WorkspaceCustomAttribute::byCode($this->workspace->id, 'task', 'status');
+    $done = $status->options()->withoutGlobalScopes()->where('name', 'Done')->firstOrFail();
+    foreach (['2026-08-25 06:59:59', '2026-08-25 07:00:00', '2026-09-01 07:00:00'] as $date) {
+        $open = Task::factory()->recycle([$this->user, $this->workspace])->create();
+        $open->saveCustomAttributeValue($dueDate, $date);
+        $closed = Task::factory()->recycle([$this->user, $this->workspace])->create();
+        $closed->saveCustomAttributeValue($dueDate, $date);
+        $closed->saveCustomAttributeValue($status, $done->id);
+    }
 
     RelaticleServer::actingAs($this->user)
         ->tool(GetCrmSummaryTool::class)
@@ -608,8 +625,9 @@ it('computes task due status in the caller timezone', function (): void {
         ->assertStructuredContent(fn (AssertableJson $json): AssertableJson => $json
             ->where('as_of.date', '2026-08-25')
             ->where('as_of.timezone', 'America/Los_Angeles')
-            ->where('tasks.overdue', 0)
-            ->where('tasks.due_this_week', 1)
+            ->where('tasks.total', 7)
+            ->where('tasks.overdue', 1)
+            ->where('tasks.due_this_week', 2)
             ->etc());
 });
 
