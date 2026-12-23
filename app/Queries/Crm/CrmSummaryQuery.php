@@ -4,26 +4,16 @@ declare(strict_types=1);
 
 namespace App\Queries\Crm;
 
+use App\Data\OpportunityStages;
 use App\Enums\CrmEntity;
-use App\Enums\CustomAttributes\OpportunityField;
-use App\Enums\CustomAttributes\TaskField;
-use App\Models\Company;
-use App\Models\CustomAttribute;
-use App\Models\Note;
-use App\Models\People;
-use App\Models\Scopes\WorkspaceScope;
-use App\Models\Task;
 use App\Models\User;
 use App\Queries\Opportunities\OpportunityAggregatesQuery;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
-use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Query\Builder;
-use Illuminate\Database\Query\JoinClause;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Relaticle\CustomAttributes\Enums\OptionCategory;
 use stdClass;
 
 final readonly class CrmSummaryQuery
@@ -44,23 +34,19 @@ final readonly class CrmSummaryQuery
         $today = Date::now($timezone)->startOfDay();
         $cacheKey = "crm_summary_{$workspaceId}_{$timezone}_{$today->toDateString()}";
 
-        return Cache::remember($cacheKey, 60, function () use ($user, $workspaceId, $timezone, $today): array {
-            $fields = $this->fields($workspaceId);
-            $stage = $fields->get(OpportunityField::STAGE->value);
-            $amount = $fields->get(OpportunityField::AMOUNT->value);
-            $tasks = $this->tasks($workspaceId, $fields->get(TaskField::STATUS->value));
-            $counts = $this->counts($workspaceId, $tasks->clone(), $fields->get(TaskField::DUE_DATE->value), $today);
-            $stages = $this->opportunityAggregates->summaryStages($user, $stage, $amount)
-                ->leftJoinSub($this->activity($workspaceId, $tasks), 'activity', 'activity.opportunity_id', '=', 'opportunities.id')
-                ->selectRaw('COUNT(*) FILTER (WHERE activity.has_open_task IS NOT TRUE) AS without_open_task')
-                ->selectRaw('COUNT(*) FILTER (WHERE activity.opportunity_id IS NULL) AS without_activity')
-                ->get();
+        $read = function () use ($workspaceId, $timezone, $today): array {
+            $counts = $this->snapshot($workspaceId, $today);
+            $stages = collect($this->stages($counts));
+            if ($counts->pending || $stages->sum('count') !== $counts->opportunities) {
+                $counts = $this->snapshot($workspaceId, $today, live: true);
+                $stages = collect($this->stages($counts));
+            }
 
             return [
                 'as_of' => ['date' => $today->toDateString(), 'timezone' => $timezone],
                 'companies' => ['total' => (int) $counts->companies],
                 'people' => ['total' => (int) $counts->people],
-                'opportunities' => $this->opportunityAggregates->summary($stages, $stage, $amount instanceof CustomAttribute),
+                'opportunities' => $this->opportunityAggregates->summary($stages, $this->options($counts), $counts->has_amount),
                 'tasks' => [
                     'total' => (int) $counts->tasks,
                     'overdue' => (int) $counts->overdue,
@@ -68,71 +54,79 @@ final readonly class CrmSummaryQuery
                 ],
                 'notes' => ['total' => (int) $counts->notes],
             ];
-        });
+        };
+
+        return DB::transactionLevel() > 0 ? $read() : Cache::remember($cacheKey, 60, $read);
     }
 
-    /** @return Collection<string, CustomAttribute> */
-    private function fields(string $workspaceId): Collection
+    /** @return list<stdClass> */
+    private function stages(stdClass $counts): array
     {
-        return CustomAttribute::query()->withoutGlobalScopes()
-            ->where('tenant_id', $workspaceId)
-            ->where('active', true)
-            ->where(fn (EloquentBuilder $fields): EloquentBuilder => $fields
-                ->where(fn (EloquentBuilder $query): EloquentBuilder => $query->where('entity_type', CrmEntity::Opportunity->value)
-                    ->whereIn('code', [OpportunityField::STAGE->value, OpportunityField::AMOUNT->value]))
-                ->orWhere(fn (EloquentBuilder $query): EloquentBuilder => $query->where('entity_type', CrmEntity::Task->value)
-                    ->whereIn('code', [TaskField::STATUS->value, TaskField::DUE_DATE->value])))
-            ->with(['options' => static function (HasMany $options) use ($workspaceId): void {
-                $options->chaperone('customAttribute')->without('customAttribute')
-                    ->withoutGlobalScopes()->where('tenant_id', $workspaceId);
-            }])
-            ->get()
-            ->keyBy('code');
+        return json_decode($counts->stages ?? '[]', flags: JSON_THROW_ON_ERROR);
     }
 
-    private function tasks(string $workspaceId, ?CustomAttribute $status): Builder
+    private function options(stdClass $counts): OpportunityStages
     {
-        return Task::query()->withoutGlobalScope(WorkspaceScope::class)->where('tasks.workspace_id', $workspaceId)->toBase()
-            ->leftJoin('custom_attribute_values as closed', function (JoinClause $join) use ($status): void {
-                $join->on('closed.entity_id', '=', 'tasks.id')
-                    ->on('closed.tenant_id', '=', 'tasks.workspace_id')
-                    ->where('closed.entity_type', CrmEntity::Task->value)
-                    ->where('closed.custom_attribute_id', $status?->getKey())
-                    ->whereIn('closed.string_value', $status?->terminalOptionIds() ?? []);
-            });
+        $names = $won = $lost = [];
+        foreach (json_decode($counts->options ?? '[]', flags: JSON_THROW_ON_ERROR) as $option) {
+            $names[$option->id] = $counts->encrypted && ! in_array($option->name, [null, '', '0'], true)
+                ? Crypt::decryptString($option->name)
+                : (string) $option->name;
+            if ($option->category === OptionCategory::Completed->value) {
+                $won[] = $option->id;
+            } elseif ($option->category === OptionCategory::Cancelled->value) {
+                $lost[] = $option->id;
+            }
+        }
+
+        return new OpportunityStages($names, $won, $lost);
     }
 
-    private function activity(string $workspaceId, Builder $tasks): Builder
+    private function snapshot(string $workspaceId, CarbonImmutable $today, bool $live = false): stdClass
     {
-        $links = $tasks->join('taskables', 'taskables.task_id', '=', 'tasks.id')
-            ->where('taskables.taskable_type', CrmEntity::Opportunity->value)
-            ->selectRaw('taskables.taskable_id AS opportunity_id, closed.entity_id IS NULL AS is_open_task');
+        $source = $live ? 'live_opportunity_summary_facts' : 'opportunity_summary_facts';
 
-        $notes = Note::query()->withoutGlobalScope(WorkspaceScope::class)->where('notes.workspace_id', $workspaceId)->toBase()
-            ->join('noteables', 'noteables.note_id', '=', 'notes.id')
-            ->where('noteables.noteable_type', CrmEntity::Opportunity->value)
-            ->selectRaw('noteables.noteable_id AS opportunity_id, FALSE AS is_open_task');
-
-        // Group IDs by byte, without language sorting. Each opportunity must contribute its amount once.
-        return DB::query()->fromSub($links->unionAll($notes), 'links')
-            ->selectRaw('opportunity_id COLLATE "C" AS opportunity_id, BOOL_OR(is_open_task) AS has_open_task')
-            ->groupByRaw('opportunity_id COLLATE "C"');
-    }
-
-    private function counts(string $workspaceId, Builder $tasks, ?CustomAttribute $dueDate, CarbonImmutable $today): stdClass
-    {
-        return $tasks->leftJoin('custom_attribute_values as due', function (JoinClause $join) use ($dueDate): void {
-            $join->on('due.entity_id', '=', 'tasks.id')
-                ->on('due.tenant_id', '=', 'tasks.workspace_id')
-                ->where('due.entity_type', CrmEntity::Task->value)
-                ->where('due.custom_attribute_id', $dueDate?->getKey());
-        })
-            ->selectRaw('COUNT(*) AS tasks')
-            ->selectRaw('COUNT(*) FILTER (WHERE closed.entity_id IS NULL AND due.datetime_value < ?) AS overdue', [$today->utc()])
-            ->selectRaw('COUNT(*) FILTER (WHERE closed.entity_id IS NULL AND due.datetime_value >= ? AND due.datetime_value < ?) AS due_this_week', [$today->utc(), $today->addDays(7)->utc()])
-            ->selectSub(Company::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspaceId)->selectRaw('COUNT(*)'), 'companies')
-            ->selectSub(People::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspaceId)->selectRaw('COUNT(*)'), 'people')
-            ->selectSub(Note::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspaceId)->selectRaw('COUNT(*)'), 'notes')
-            ->firstOrFail();
+        return DB::selectOne(<<<SQL
+            WITH fields AS (
+                SELECT id, code, settings->>'encrypted' = 'true' AS encrypted FROM custom_attributes
+                WHERE tenant_id = :workspace AND active AND (
+                    (entity_type = 'opportunity' AND code IN ('stage', 'amount')) OR
+                    (entity_type = 'task' AND code IN ('status', 'due_date'))
+                )
+            ), statuses AS (
+                SELECT id::text, settings->>'category' AS category FROM custom_attribute_options
+                WHERE tenant_id = :workspace AND custom_attribute_id = (SELECT id FROM fields WHERE code = 'status')
+            ), closed AS (
+                SELECT id FROM statuses WHERE category IN ('completed', 'cancelled')
+                    AND EXISTS (SELECT FROM statuses WHERE category = 'completed')
+            ), stages AS (
+                SELECT CASE WHEN EXISTS (SELECT FROM fields WHERE code = 'stage') THEN stage_id END AS stage_option_id,
+                    count(*) AS count, coalesce(sum(amount) FILTER (WHERE EXISTS (SELECT FROM fields WHERE code = 'amount')), 0) AS total_amount,
+                    count(*) FILTER (WHERE task_statuses <@ ARRAY(SELECT id FROM closed)) AS without_open_task,
+                    count(*) FILTER (WHERE NOT has_note AND cardinality(task_statuses) = 0) AS without_activity
+                FROM $source WHERE workspace_id = :workspace GROUP BY 1 ORDER BY count DESC
+            )
+            SELECT (SELECT encrypted FROM fields WHERE code = 'stage') AS encrypted,
+                (SELECT json_agg(opts) FROM (
+                    SELECT id, name, settings->>'category' AS category FROM custom_attribute_options
+                    WHERE tenant_id = :workspace AND custom_attribute_id = (SELECT id FROM fields WHERE code = 'stage')
+                ) opts) AS options,
+                EXISTS (SELECT FROM opportunity_summary_changes WHERE transaction_id = pg_current_xact_id_if_assigned()) AS pending,
+                EXISTS (SELECT FROM fields WHERE code = 'amount') AS has_amount,
+                (SELECT json_agg(stages) FROM stages) AS stages,
+                (SELECT count(*) FROM opportunities WHERE workspace_id = :workspace AND deleted_at IS NULL) AS opportunities,
+                (SELECT count(*) FROM companies WHERE workspace_id = :workspace AND deleted_at IS NULL) AS companies,
+                (SELECT count(*) FROM people WHERE workspace_id = :workspace AND deleted_at IS NULL) AS people,
+                (SELECT count(*) FROM notes WHERE workspace_id = :workspace AND deleted_at IS NULL) AS notes,
+                count(*) AS tasks,
+                count(*) FILTER (WHERE done.id IS NULL AND due.datetime_value < :today) AS overdue,
+                count(*) FILTER (WHERE done.id IS NULL AND due.datetime_value >= :today AND due.datetime_value < :next_week) AS due_this_week
+            FROM tasks t
+            LEFT JOIN custom_attribute_values done ON done.tenant_id = t.workspace_id AND done.entity_type = 'task' AND done.entity_id = t.id
+                AND done.custom_attribute_id = (SELECT id FROM fields WHERE code = 'status') AND done.string_value = ANY(ARRAY(SELECT id FROM closed))
+            LEFT JOIN custom_attribute_values due ON due.tenant_id = t.workspace_id AND due.entity_type = 'task' AND due.entity_id = t.id
+                AND due.custom_attribute_id = (SELECT id FROM fields WHERE code = 'due_date')
+            WHERE t.workspace_id = :workspace AND t.deleted_at IS NULL
+            SQL, ['workspace' => $workspaceId, 'today' => $today->utc(), 'next_week' => $today->addDays(7)->utc()]);
     }
 }
