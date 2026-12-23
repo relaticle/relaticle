@@ -6,7 +6,6 @@ namespace Relaticle\EmailIntegration\Actions;
 
 use App\Models\User;
 use App\Models\Workspace;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Relaticle\EmailIntegration\Models\AiSummary;
@@ -25,7 +24,7 @@ final readonly class PurgeStoredMailboxData
     {
         $paths = EmailAttachment::query()
             ->whereNotNull('storage_path')
-            ->whereIn('email_id', $this->emails($owner)->select('id'))
+            ->whereIn('email_id', Email::query()->withoutGlobalScopes()->ownedBy($owner)->select('id'))
             ->pluck('storage_path')
             ->all();
 
@@ -46,37 +45,18 @@ final readonly class PurgeStoredMailboxData
         });
     }
 
-    /** @return Builder<Email> */
-    private function emails(User|Workspace $owner): Builder
-    {
-        $emails = Email::query()->withoutGlobalScopes();
-
-        if ($owner instanceof Workspace) {
-            return $emails->where('workspace_id', $owner->getKey());
-        }
-
-        return $emails->where(fn (Builder $query) => $query
-            ->where('user_id', $owner->getKey())
-            ->orWhereIn('connected_account_id', $this->mailboxes($owner)->select('id')));
-    }
-
     private function deleteThreadSummaries(User $user): void
     {
         $threads = EmailThread::query()
             ->withoutGlobalScopes()
-            ->whereIn('connected_account_id', $this->mailboxes($user)->select('id'));
+            ->whereIn('connected_account_id', ConnectedAccount::query()
+                ->withoutGlobalScopes()
+                ->where('user_id', $user->getKey())
+                ->select('id'));
 
         AiSummary::query()
             ->where('summarizable_type', (new EmailThread)->getMorphClass())
             ->whereIn('summarizable_id', $threads->select('id'))
             ->delete();
-    }
-
-    /** @return Builder<ConnectedAccount> */
-    private function mailboxes(User $user): Builder
-    {
-        return ConnectedAccount::query()
-            ->withoutGlobalScopes()
-            ->where('user_id', $user->getKey());
     }
 }
