@@ -29,6 +29,7 @@ use Relaticle\Chat\Tools\Opportunity\ListOpportunitiesTool;
 use Relaticle\Chat\Tools\People\ListPeopleTool;
 use Relaticle\Chat\Tools\Task\ListTasksTool;
 use Relaticle\CustomAttributes\Services\TenantContextService;
+use Tests\Helpers\RecordFieldFixture;
 use Tests\Helpers\WorkspaceCustomAttribute;
 
 mutates(BaseReadListTool::class);
@@ -897,6 +898,26 @@ it('ignores a second-hop record from another workspace when no workspace is ambi
     expect(peopleIdsWithoutWorkspaceContext(['company' => ['opportunities' => ['name' => ['$eq' => 'Foreign Deal']]]]))->toBe([])
         ->and(peopleIdsWithoutWorkspaceContext(['company' => ['opportunities' => ['$in' => [$foreignDeal->id]]]]))->toBe([])
         ->and(peopleIdsWithoutWorkspaceContext(['company' => ['opportunities' => ['$is_empty' => true]]]))->toBe([$person->id]);
+});
+
+it('leaves out what a $not filter names when no workspace is ambient', function (): void {
+    $user = User::factory()->withPersonalWorkspace()->create();
+    $this->actingAs($user);
+    People::factory()->recycle([$user, $user->personalWorkspace()])->create(['name' => 'Ana Reyes']);
+    $other = People::factory()->recycle([$user, $user->personalWorkspace()])->create(['name' => 'Ben Ortiz']);
+
+    expect(peopleIdsWithoutWorkspaceContext(['$not' => ['name' => ['$contains' => 'ana']]]))->toBe([$other->id]);
+});
+
+it('matches a linked record by name when no workspace is ambient', function (): void {
+    $user = User::factory()->withPersonalWorkspace()->create();
+    $this->actingAs($user);
+    $field = RecordFieldFixture::record($user->personalWorkspace(), 'people', 'company', 'partner');
+    $company = Company::factory()->recycle([$user, $user->personalWorkspace()])->create(['name' => 'Orchard Labs']);
+    [$linked] = People::factory()->count(2)->recycle([$user, $user->personalWorkspace()])->create()->all();
+    resolve(CurrentWorkspace::class)->within($user->personalWorkspace(), fn () => $linked->saveCustomAttributeValue($field, [$company->id]));
+
+    expect(peopleIdsWithoutWorkspaceContext(['custom_attributes' => ['partner' => ['$contains' => 'orchard']]]))->toBe([$linked->id]);
 });
 
 it('bounds the $not complement to the acting workspace when no workspace is ambient', function (): void {

@@ -177,6 +177,26 @@ it('combines nested task status and creation dates in the stage totals', functio
         ->where('total_count', 1)->where('rows.0.count', 1)->etc());
 });
 
+it('totals the deals of a local day in the timezone of the caller', function (): void {
+    $this->user->update(['timezone' => 'America/Los_Angeles']);
+    $amount = WorkspaceCustomAttribute::byCode($this->workspace->id, 'opportunity', 'amount');
+    unlinkedRecord($this->user, 'opportunities', 'Evening before', ['created_at' => '2026-11-10 06:00:00'])->saveCustomAttributeValue($amount, 100);
+    unlinkedRecord($this->user, 'opportunities', 'That evening', ['created_at' => '2026-11-11 05:00:00'])->saveCustomAttributeValue($amount, 250);
+
+    RelaticleServer::actingAs($this->user)->tool(AggregateOpportunitiesTool::class, [
+        'group_by' => 'stage', 'filter' => ['created_at' => ['$gte' => '2026-11-10', '$lte' => '2026-11-10']],
+    ])->assertOk()->assertStructuredContent(fn (AssertableJson $json): AssertableJson => $json
+        ->where('total_count', 1)->where('total_amount', 250)->etc());
+});
+
+it('refuses the open filter on deals while the stage attribute is switched off', function (): void {
+    unlinkedRecord($this->user, 'opportunities', 'Rollout');
+    WorkspaceCustomAttribute::byCode($this->workspace->id, 'opportunity', 'stage')->update(['active' => false]);
+
+    RelaticleServer::actingAs($this->user)->tool(ListOpportunitiesTool::class, ['filter' => ['is_open' => ['$eq' => true]]])
+        ->assertHasErrors(['filter.is_open', __('validation.filter.no_won_stage')]);
+});
+
 it('aggregates opportunity counts and amount by company', function (): void {
     $company = Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Acme']);
     $opportunities = Opportunity::factory()->count(2)->recycle([$this->user, $this->workspace])->create([
