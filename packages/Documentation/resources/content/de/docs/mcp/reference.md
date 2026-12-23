@@ -4,7 +4,7 @@ description: Alle Tools des MCP-Servers von Relaticle, die Filtersprache seiner 
 order: 7
 updated: "2026-12-10"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
-source: 7669a22e1753
+source: cf0d201378b3
 ---
 
 Der MCP-Server von Relaticle bietet {{ fact:mcp.tool_count }} Tools für die Einträge, E-Mails und Dateien eines Arbeitsbereichs. Die Listen-Tools für Unternehmen, Personen, Verkaufschancen, Aufgaben und Notizen liefern bis zu 25 Einträge pro Seite und nehmen einen JSON-`filter` mit bis zu 20 Bedingungen an.
@@ -216,7 +216,7 @@ Der Server stellt fünf Schema-Ressourcen bereit, die die Felder jeder Entität 
 | `relaticle://schema/opportunity` | Felder und benutzerdefinierte Attribute von Verkaufschancen |
 | `relaticle://schema/task` | Felder und benutzerdefinierte Attribute von Aufgaben |
 | `relaticle://schema/note` | Felder und benutzerdefinierte Attribute von Notizen |
-| `relaticle://summary/crm` | Anzahl der Einträge, die Pipeline nach Phase und der Status der Aufgaben |
+| `relaticle://summary/crm` | Anzahl der Einträge, die Pipeline nach Phase, offene Verkaufschancen ohne offene Aufgabe oder ganz ohne Aufgaben und Notizen und der Status der Aufgaben |
 
 Die Unterstützung für Ressourcen unterscheidet sich je nach MCP-Client. Nutzen Sie `get-crm-schema-tool` vor dem Schreiben eines benutzerdefinierten Attributs (Custom Attribute), wenn Ihr Client Ressourcen nicht automatisch bereitstellt.
 

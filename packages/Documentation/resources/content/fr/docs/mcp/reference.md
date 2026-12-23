@@ -4,7 +4,7 @@ description: Tous les outils du MCP server de Relaticle, le langage de filtre de
 order: 7
 updated: "2026-12-10"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
-source: 7669a22e1753
+source: cf0d201378b3
 ---
 
 Le MCP server de Relaticle fournit {{ fact:mcp.tool_count }} outils pour les enregistrements, les e-mails et les fichiers d'un espace de travail. Les outils de liste des entreprises, personnes, opportunités, tâches et notes renvoient jusqu'à 25 enregistrements par page et acceptent un `filter` JSON de 20 conditions au plus.
@@ -65,7 +65,7 @@ Les téléversements restent en attente pendant 24 heures. Le fichier est récla
 
 Les outils de liste des entités acceptent `filter`, `sort`, `include`, `fields`, `compact_links`, `per_page` (15 par défaut, 25 au maximum) et `page`. `sort` est un objet avec `field` et `direction` (`asc` ou `desc`). `include` désigne des enregistrements liés ou des décomptes de relations. Une relation multiple renvoie au plus 10 enregistrements par élément, les plus récents d'abord, et `relationship_meta` en donne le total. Un outil de liste refuse tout autre argument. Pour trouver des enregistrements par des mots dans toutes les entités, utilisez l'outil `search`.
 
-Pour raccourcir la liste, passez `"fields": ["name", "custom_attributes.amount"]`. Vous gardez les identifiants, les URL et les décomptes demandés. Un montant absent vaut `null`. Avec `compact_links` à `true`, les fiches liées affichent leur identifiant et leur nom, et les opportunités aussi leur étape. Omettez ces deux options pour obtenir tous les détails.
+Pour raccourcir la liste, passez `"fields": ["name", "custom_attributes.amount"]`. Vous gardez les identifiants, les URL et les décomptes demandés. Un montant absent vaut `null`. Avec `compact_links` à `true`, les enregistrements liés affichent leur identifiant et leur nom, et les opportunités aussi leur étape. Omettez ces deux options pour obtenir tous les détails.
 
 `sort` accepte un champ natif ou un attribut personnalisé qui contient une seule valeur. Un champ qui contient une liste, comme l'e-mail, le téléphone, le lien ou les tags, ne peut pas être trié.
 
@@ -102,7 +102,7 @@ Les champs natifs et les relations se placent au niveau supérieur. Les attribut
 | Tâches | Champs natifs `title`, `created_at`, `updated_at`, `creation_source`, `assigned_to_me`, `is_open`, `company_history`. Relations d'enregistrements `companies`, `people`, `opportunities`. Relations de membres `creator`, `assignees`. |
 | Notes | Champs natifs `title`, `created_at`, `updated_at`, `creation_source`, `company_history`. Relations d'enregistrements `companies`, `people`, `opportunities`. Relation de membre `creator`. |
 
-`is_open` accepte `{"$eq": true}` ou `{"$eq": false}`. Les fiches sans étape ou sans statut comptent comme ouvertes. Pour filtrer les opportunités avec `is_open`, marquez une étape comme gagnée.
+`is_open` accepte `{"$eq": true}` ou `{"$eq": false}`. Les enregistrements sans étape ou sans statut comptent comme ouverts. Pour filtrer les opportunités avec `is_open`, marquez une étape comme gagnée.
 
 Pour les opportunités ouvertes sans tâche ouverte, utilisez `{"is_open":{"$eq":true},"$not":{"tasks":{"is_open":{"$eq":true}}}}`. Passez le même `filter` à `aggregate-opportunities-tool` pour obtenir les décomptes et les montants sur toutes les pages. Le résumé compte les opportunités ouvertes sans tâche ouverte et celles sans tâche ni note. Seuls les liens directs comptent.
 
@@ -216,7 +216,7 @@ Le serveur expose cinq ressources de schéma qui décrivent les champs de chaque
 | `relaticle://schema/opportunity` | Champs et attributs personnalisés des opportunités |
 | `relaticle://schema/task` | Champs et attributs personnalisés des tâches |
 | `relaticle://schema/note` | Champs et attributs personnalisés des notes |
-| `relaticle://summary/crm` | Nombre d'enregistrements, pipeline par étape et statut des tâches |
+| `relaticle://summary/crm` | Nombre d'enregistrements, pipeline par étape, opportunités ouvertes sans tâche ouverte ou sans tâche ni note, et statut des tâches |
 
 La prise en charge des ressources varie selon le client MCP. Utilisez `get-crm-schema-tool` avant d'écrire un attribut personnalisé quand votre client n'expose pas les ressources automatiquement.
 
