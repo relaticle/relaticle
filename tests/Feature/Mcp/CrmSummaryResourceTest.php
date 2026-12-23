@@ -58,6 +58,25 @@ it('counts missing tasks in the acting workspace without a bound workspace', fun
         ->assertSee('"open_count": 1')->assertSee('"open_without_open_task": 0');
 });
 
+it('reads pending edits without sharing a rolled back summary', function (): void {
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
+    $amount = opportunityField($this->workspace, 'amount');
+    $opportunity->saveCustomAttributeValue($amount, 12.75);
+    $server = RelaticleServer::actingAs($this->user);
+    DB::statement('SET CONSTRAINTS flush_opportunity_summary IMMEDIATE');
+    DB::statement('SET CONSTRAINTS flush_opportunity_summary DEFERRED');
+
+    DB::beginTransaction();
+    try {
+        $opportunity->saveCustomAttributeValue($amount, 23.25);
+        $server->resource(CrmSummaryResource::class)->assertOk()->assertSee('"total_open_value": 23.25');
+    } finally {
+        DB::rollBack();
+    }
+
+    $server->resource(CrmSummaryResource::class)->assertOk()->assertSee('"total_open_value": 12.75');
+});
+
 it('reads the uncached counts and pipeline in one database snapshot', function (): void {
     $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
     $opportunity->saveCustomAttributeValue(opportunityField($this->workspace, 'amount'), 12.75);
@@ -65,6 +84,7 @@ it('reads the uncached counts and pipeline in one database snapshot', function (
     $server->resource(CrmSummaryResource::class)->assertOk();
     $this->travel(61)->seconds();
     $opportunity->saveCustomAttributeValue(opportunityField($this->workspace, 'amount'), 23.25);
+    DB::statement('SET CONSTRAINTS flush_opportunity_summary IMMEDIATE');
 
     DB::enableQueryLog();
     $server->resource(CrmSummaryResource::class)->assertOk()->assertSee('"total_open_value": 23.25');
@@ -79,6 +99,7 @@ it('returns live totals if a stored opportunity is missing', function (): void {
     $amount = opportunityField($this->workspace, 'amount');
     $first->saveCustomAttributeValue($amount, 45.5);
     $second->saveCustomAttributeValue($amount, 120);
+    DB::statement('SET CONSTRAINTS flush_opportunity_summary IMMEDIATE');
     DB::table('opportunity_summary_facts')->where('opportunity_id', $first->id)->delete();
 
     RelaticleServer::actingAs($this->user)->resource(CrmSummaryResource::class)->assertOk()
@@ -95,6 +116,8 @@ it('follows both ends of moves, status changes, clears and restores after the su
     $status = WorkspaceCustomAttribute::byCode($this->workspace->id, 'task', 'status');
     $done = $status->options()->withoutGlobalScopes()->where('name', 'Done')->firstOrFail();
     $check = function (int $count, int $noTask, int $noActivity): void {
+        DB::statement('SET CONSTRAINTS flush_opportunity_summary IMMEDIATE');
+        DB::statement('SET CONSTRAINTS flush_opportunity_summary DEFERRED');
         $this->travel(61)->seconds();
         RelaticleServer::actingAs($this->user)->resource(CrmSummaryResource::class)->assertOk()
             ->assertSee('"open_count": '.$count)
@@ -105,6 +128,10 @@ it('follows both ends of moves, status changes, clears and restores after the su
     $task->opportunities()->attach($open);
     $check(1, 0, 0);
     $task->opportunities()->sync([$won->id]);
+    expect(DB::table('opportunity_summary_facts')->where('workspace_id', $this->workspace->id)
+        ->whereRaw('cardinality(task_statuses) = 1')->soleValue('opportunity_id'))->toBe($open->id);
+    RelaticleServer::actingAs($this->user)->resource(CrmSummaryResource::class)->assertOk()
+        ->assertSee('"open_without_open_task": 1');
     $check(1, 1, 1);
     $won->saveCustomAttributeValue($stage, null);
     $check(2, 1, 1);

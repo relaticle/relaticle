@@ -34,10 +34,10 @@ final readonly class CrmSummaryQuery
         $today = Date::now($timezone)->startOfDay();
         $cacheKey = "crm_summary_{$workspaceId}_{$timezone}_{$today->toDateString()}";
 
-        return Cache::remember($cacheKey, 60, function () use ($workspaceId, $timezone, $today): array {
+        $read = function () use ($workspaceId, $timezone, $today): array {
             $counts = $this->snapshot($workspaceId, $today);
             $stages = collect($this->stages($counts));
-            if ($stages->sum('count') !== $counts->opportunities) {
+            if ($counts->pending || $stages->sum('count') !== $counts->opportunities) {
                 $counts = $this->snapshot($workspaceId, $today, live: true);
                 $stages = collect($this->stages($counts));
             }
@@ -54,7 +54,9 @@ final readonly class CrmSummaryQuery
                 ],
                 'notes' => ['total' => (int) $counts->notes],
             ];
-        });
+        };
+
+        return DB::transactionLevel() > 0 ? $read() : Cache::remember($cacheKey, 60, $read);
     }
 
     /** @return list<stdClass> */
@@ -109,6 +111,7 @@ final readonly class CrmSummaryQuery
                     SELECT id, name, settings->>'category' AS category FROM custom_attribute_options
                     WHERE tenant_id = :workspace AND custom_attribute_id = (SELECT id FROM fields WHERE code = 'stage')
                 ) opts) AS options,
+                EXISTS (SELECT FROM opportunity_summary_changes WHERE transaction_id = pg_current_xact_id_if_assigned()) AS pending,
                 EXISTS (SELECT FROM fields WHERE code = 'amount') AS has_amount,
                 (SELECT json_agg(stages) FROM stages) AS stages,
                 (SELECT count(*) FROM opportunities WHERE workspace_id = :workspace AND deleted_at IS NULL) AS opportunities,

@@ -22,6 +22,7 @@ return new class extends Migration
         DB::statement('ALTER TABLE opportunity_summary_facts ADD COLUMN task_statuses text[] NOT NULL');
         $this->source();
         $this->refresh();
+        $this->pendingChanges();
         $this->attributeChanges();
         $this->triggers();
 
@@ -86,14 +87,46 @@ return new class extends Migration
             SQL);
     }
 
+    private function pendingChanges(): void
+    {
+        // A relation sync detaches before it attaches. Order locks across both statements, not within each one.
+        DB::unprepared(<<<'SQL'
+            CREATE TABLE opportunity_summary_changes (
+                transaction_id xid8 NOT NULL DEFAULT pg_current_xact_id(),
+                opportunity_ids bpchar[], task_ids bpchar[], note_ids bpchar[]
+            );
+            CREATE INDEX ON opportunity_summary_changes (transaction_id);
+
+            CREATE OR REPLACE FUNCTION flush_opportunity_summary() RETURNS trigger LANGUAGE plpgsql AS $$
+            DECLARE
+                batch record;
+            BEGIN
+                IF NOT EXISTS (SELECT FROM opportunity_summary_changes WHERE transaction_id = NEW.transaction_id) THEN
+                    RETURN NULL;
+                END IF;
+
+                WITH changes AS (
+                    DELETE FROM opportunity_summary_changes WHERE transaction_id = NEW.transaction_id RETURNING *
+                )
+                SELECT ARRAY(SELECT unnest(opportunity_ids) FROM changes) AS opportunities,
+                    ARRAY(SELECT unnest(task_ids) FROM changes) AS tasks,
+                    ARRAY(SELECT unnest(note_ids) FROM changes) AS notes INTO batch;
+
+                PERFORM refresh_opportunity_summary(batch.opportunities, batch.tasks, batch.notes);
+                RETURN NULL;
+            END $$;
+            CREATE CONSTRAINT TRIGGER flush_opportunity_summary AFTER INSERT ON opportunity_summary_changes
+            DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION flush_opportunity_summary();
+            SQL);
+    }
+
     private function attributeChanges(): void
     {
         DB::unprepared(<<<'SQL'
             CREATE OR REPLACE FUNCTION summary_attribute_change() RETURNS trigger LANGUAGE plpgsql AS $$
             BEGIN
-                PERFORM refresh_opportunity_summary(
-                    ARRAY(SELECT id FROM opportunities WHERE workspace_id IN (OLD.tenant_id, NEW.tenant_id)), '{}', '{}'
-                );
+                INSERT INTO opportunity_summary_changes (opportunity_ids)
+                SELECT array_agg(id) FROM opportunities WHERE workspace_id IN (OLD.tenant_id, NEW.tenant_id);
                 RETURN NULL;
             END $$;
             CREATE TRIGGER summary_attribute_change AFTER UPDATE OF code, entity_type, tenant_id ON custom_attributes
@@ -135,7 +168,8 @@ return new class extends Migration
                 DB::unprepared(<<<SQL
                     CREATE OR REPLACE FUNCTION summary_{$table}_{$event}() RETURNS trigger LANGUAGE plpgsql AS \$\$
                     BEGIN
-                        PERFORM refresh_opportunity_summary(array_agg(($targets)::bpchar), array_agg(($tasks)::bpchar), array_agg(($notes)::bpchar))
+                        INSERT INTO opportunity_summary_changes (opportunity_ids, task_ids, note_ids)
+                        SELECT array_agg(($targets)::bpchar), array_agg(($tasks)::bpchar), array_agg(($notes)::bpchar)
                         FROM ($rows) changes WHERE $where HAVING count(*) > 0;
                         RETURN NULL;
                     END \$\$;
