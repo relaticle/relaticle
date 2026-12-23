@@ -23,11 +23,11 @@
         "postcss": "^8.5.35",
         "postcss-nesting": "^14.0.3",
         "tailwindcss": "^4.3.5",
-        "vite": "^8.4.4"
+        "vite": "^8.4.5"
     },
     "dependencies": {
         "@alpinejs/collapse": "^3.17.6",
-        "@laravel/passkeys": "^0.4.1",
+        "@laravel/passkeys": "^0.4.2",
         "@scalar/api-reference": "1.89.0",
         "@tailwindcss/vite": "^4.3.5",
         "@tiptap/core": "^3.35.3",
@@ -43,7 +43,7 @@
         "alpinejs": "^3.17.6",
         "dompurify": "^3.5.2",
         "laravel-echo": "^2.6.3",
-        "marked": "^18.4.2",
+        "marked": "^18.4.4",
         "motion": "^15.0.3",
         "pusher-js": "^8.6.0"
     }
