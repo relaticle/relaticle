@@ -3375,7 +3375,8 @@ html[data-typing] .fi-body {
     }
 
     .fi-app-layout:not(.fi-phone-home) .fi-topbar-end,
-    .fi-topbar-end :has(> .fi-topbar-ask-btn) {
+    .fi-topbar-end :has(> .fi-topbar-ask-btn),
+    .fi-topbar-start > a:has(> .fi-logo) {
         @apply hidden;
     }
 
