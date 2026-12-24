@@ -2,9 +2,9 @@
 title: Llamar a herramientas MCP y filtrar registros
 description: Las herramientas del MCP server de Relaticle, el lenguaje de filtros de sus listas, sus recursos de esquema, su prompt CRM Overview y sus límites.
 order: 7
-updated: "2026-12-20"
+updated: "2026-12-24"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
-source: a9ae5056867b
+source: cadcdd9e899a
 ---
 
 El MCP server de Relaticle ofrece {{ fact:mcp.tool_count }} herramientas para los registros, las secuencias de seguimiento, el correo y los archivos de un espacio de trabajo. Las herramientas de lista de empresas, personas, oportunidades, tareas y notas devuelven hasta 25 registros por página y aceptan un `filter` JSON de hasta 20 condiciones.
@@ -50,6 +50,8 @@ El servidor ofrece {{ fact:mcp.tool_count }} herramientas. Cubren el contexto de
 Una secuencia es una lista ordenada de pasos, cada uno con una espera previa: un correo, una llamada, una tarea, una nota o un cambio en el registro. Un paso de correo, llamada o tarea se convierte en una tarea para un miembro del espacio de trabajo, salvo que un paso de correo esté configurado para ejecutarse sin una persona. Un paso de nota y un paso de cambio escriben en el registro de la ejecución sin una persona. Ninguna herramienta envía, aprueba ni reintenta un correo de una secuencia. Leer requiere acceso de lectura. Inscribir requiere además el permiso de creación, publicar o actualizar una inscripción requiere el de actualización, y guardar un borrador requiere los tres.
 
 {{ fact:mcp.tools.sequences }}
+
+En Relaticle Cloud, estas herramientas necesitan un plan de pago. Sin él, cada llamada devuelve un error que lo indica.
 
 Las herramientas de escritura aceptan hasta {{ fact:sequences.max_records }} registros en `records` y devuelven un resultado por registro, en el orden enviado. Un registro rechazado lleva `error`, así que lea cada resultado.
 

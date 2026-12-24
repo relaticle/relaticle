@@ -2,10 +2,12 @@
 title: Sequenzen
 description: Planen Sie Schritte mit Wartezeiten, nehmen Sie eine oder viele Personen auf und legen Sie fest, welche Schritte Relaticle für Sie erledigt.
 order: 8
-source: 0f0df19f6184
+source: f18e8e1145c7
 ---
 
 Eine Sequenz ist eine Liste von Schritten mit einer Wartezeit vor jedem. Sie nehmen einen Eintrag auf, und jeder Schritt wird an seinem Tag zur Aufgabe, oder Relaticle erledigt ihn, sobald ein Inhaber oder Administrator das erlaubt.
+
+In Relaticle Cloud sind Sequenzen in jedem bezahlten Tarif enthalten und ab Ihrer ersten Abozahlung verfügbar. Die Testphase enthält sie nicht.
 
 | Aufgabe | Artikel |
 |---|---|

@@ -6,6 +6,8 @@ order: 8
 
 A sequence is a list of follow-up steps with a wait before each one. You enroll a record, and each step becomes a task on its day, or Relaticle does it once an owner or admin allows that.
 
+On Relaticle Cloud, sequences come with every paid plan and open with your first subscription payment. The trial doesn't include them.
+
 | Task | Article |
 |---|---|
 | Write the steps, set the waits and publish | [Create a sequence](/help/sequences/create-a-sequence) |

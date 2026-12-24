@@ -2,9 +2,9 @@
 title: MCP-Tools aufrufen und Einträge filtern
 description: Alle Tools des MCP-Servers von Relaticle, die Filtersprache seiner Listen-Tools, seine Schema-Ressourcen, sein Prompt CRM Overview und seine Ratenlimits.
 order: 7
-updated: "2026-12-20"
+updated: "2026-12-24"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
-source: a9ae5056867b
+source: cadcdd9e899a
 ---
 
 Der MCP-Server von Relaticle bietet {{ fact:mcp.tool_count }} Tools für die Einträge, Follow-up-Sequenzen, E-Mails und Dateien eines Arbeitsbereichs. Die Listen-Tools für Unternehmen, Personen, Verkaufschancen, Aufgaben und Notizen liefern bis zu 25 Einträge pro Seite und nehmen einen JSON-`filter` mit bis zu 20 Bedingungen an.
@@ -50,6 +50,8 @@ Der Server stellt {{ fact:mcp.tool_count }} Tools bereit. Sie decken Kontokontex
 Eine Sequenz ist eine geordnete Liste von Schritten, jeweils mit einer Wartezeit davor: eine E-Mail, ein Anruf, eine Aufgabe, eine Notiz oder eine Änderung am Datensatz. Ein E-Mail-, Anruf- oder Aufgabenschritt wird zu einer Aufgabe für ein Mitglied des Arbeitsbereichs, es sei denn, ein E-Mail-Schritt soll ohne Person laufen. Ein Notizschritt und ein Änderungsschritt schreiben ohne Person in den Datensatz des Laufs. Kein Tool sendet, genehmigt oder wiederholt eine E-Mail einer Sequenz. Das Lesen erfordert Lesezugriff. Das Aufnehmen erfordert zusätzlich die Berechtigung zum Erstellen, das Veröffentlichen oder das Aktualisieren einer Aufnahme die Berechtigung zum Aktualisieren, und das Speichern eines Entwurfs alle drei.
 
 {{ fact:mcp.tools.sequences }}
+
+In Relaticle Cloud brauchen diese Tools einen bezahlten Tarif. Ohne ihn liefert jeder Aufruf einen Fehler, der das sagt.
 
 Die schreibenden Tools nehmen in `records` bis zu {{ fact:sequences.max_records }} Einträge an und liefern pro Eintrag ein Ergebnis, in der gesendeten Reihenfolge. Ein abgelehnter Eintrag enthält `error`. Lesen Sie daher jedes Ergebnis.
 

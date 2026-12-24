@@ -4,7 +4,7 @@ description: Ajoutez des étapes de relance, réglez l'attente avant chacune et 
 order: 1
 updated: "2026-12-24"
 related: [help/sequences/enroll-people-in-a-sequence, help/sequences/let-steps-run-without-a-person, help/ai-assistant/approve-what-the-assistant-changes]
-source: f842b86aa381
+source: ac9dd07cda07
 ---
 
 Cliquez sur **Séquences** dans la barre latérale, puis sur **Nouvelle séquence**, ajoutez vos étapes et publiez-les. Rien ne commence tant que vous n'avez pas [inscrit un enregistrement](/fr/help/sequences/enroll-people-in-a-sequence).
@@ -67,4 +67,5 @@ Le texte non enregistré passe dans le brouillon quand vous envoyez le message. 
 | Jours ouvrés | Excluent le samedi et le dimanche. Les jours fériés comptent comme des jours ouvrés |
 | Jours et horaires actifs | Au départ, du lundi au vendredi, de 09:00 à 17:00 dans votre fuseau horaire. Changez-les dans **Paramètres**, sous **Calendrier** |
 | Suppression | Une séquence peut être renommée, mais pas supprimée. Désactivez **Nouvelles inscriptions** pour la retirer |
+| Offre | Sur Relaticle Cloud, une offre payante. L'[essai](/fr/help/workspace/billing-and-plans) ne comprend pas les séquences |
 | Rôles | Les lecteurs peuvent lire une séquence, mais ne peuvent ni la modifier ni inscrire quelqu'un |

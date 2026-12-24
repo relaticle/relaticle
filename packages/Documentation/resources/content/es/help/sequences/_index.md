@@ -2,10 +2,12 @@
 title: Secuencias
 description: Planifique seguimientos con esperas entre ellos, inscriba a una o varias personas y elija qué pasos hace una persona y cuáles hace Relaticle.
 order: 8
-source: 0f0df19f6184
+source: f18e8e1145c7
 ---
 
 Una secuencia es una lista de pasos de seguimiento con una espera antes de cada uno. Usted inscribe un registro y cada paso se convierte en una tarea en su día, o Relaticle lo hace por usted cuando un propietario o administrador lo permite.
+
+En Relaticle Cloud, las secuencias están incluidas en todos los planes de pago y se activan con el primer pago de su suscripción. La prueba no las incluye.
 
 | Tarea | Artículo |
 |---|---|

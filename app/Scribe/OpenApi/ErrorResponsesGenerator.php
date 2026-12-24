@@ -69,7 +69,7 @@ final class ErrorResponsesGenerator extends OpenApiGenerator
 
         $errors = [
             '401' => $this->errorResponse('Missing or invalid access token.'),
-            '402' => $this->errorResponse('Relaticle Cloud only: the workspace is paused until it has an active subscription. The body carries an `upgrade_url`.'),
+            '402' => $this->errorResponse('Relaticle Cloud only: the workspace is paused until it has an active subscription, or the endpoint needs a paid plan, as the sequence endpoints do. The body carries an `upgrade_url`.'),
             '403' => $this->errorResponse("The token lacks {$abilities}, or its user no longer belongs to the token's workspace."),
             '429' => [
                 ...$this->errorResponse('Rate limit exceeded. Back off for the number of seconds in `Retry-After`.'),

@@ -66,4 +66,5 @@ Unsaved typing is saved to the draft when you send the message. If you type whil
 | Business days | Leave out Saturday and Sunday. Public holidays count as business days |
 | Active days and hours | Monday to Friday, 09:00 to 17:00 in your time zone to start with. Change them in **Settings**, under **Schedule** |
 | Deleting | A sequence can be renamed but not deleted. Switch off **New enrollments** to retire it |
+| Plan | On Relaticle Cloud, a paid plan. The [trial](/help/workspace/billing-and-plans) doesn't include sequences |
 | Roles | Viewers can read a sequence and can't change it or enroll anyone |

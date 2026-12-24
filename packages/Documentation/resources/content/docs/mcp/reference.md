@@ -2,7 +2,7 @@
 title: Call MCP tools and filter records
 description: Every tool of the Relaticle MCP server, the filter language its list tools read, its schema resources, its CRM Overview prompt and its rate limits.
 order: 7
-updated: "2026-12-20"
+updated: "2026-12-24"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
 ---
 
@@ -49,6 +49,8 @@ The server provides {{ fact:mcp.tool_count }} tools. They cover account context,
 A sequence is an ordered list of steps, each with a wait before it: an email, a call, a task, a note or a record update. An email, call or task step becomes a task for a workspace member, unless an email step is set to run without a person. A note step and an update step write to the record of the run without a person. No tool sends, approves or retries an email of a sequence. Reading needs read access. Enrolling also needs create, publishing or updating an enrollment needs update, and saving a draft needs all three.
 
 {{ fact:mcp.tools.sequences }}
+
+On Relaticle Cloud, these tools need a paid plan. Without one, each call returns an error that says so.
 
 The write tools take up to {{ fact:sequences.max_records }} records in `records` and return one result per record, in the order sent. A record that was refused carries `error`, so read every result.
 

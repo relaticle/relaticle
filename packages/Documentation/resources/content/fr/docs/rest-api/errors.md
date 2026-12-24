@@ -2,9 +2,9 @@
 title: Gérer les erreurs de l'API REST
 description: Chaque erreur de l'API REST renvoie du JSON avec un message, et un 422 ajoute un objet errors par champ. Ce que signifie chaque code et comment le corriger.
 order: 4
-updated: "2026-12-04"
+updated: "2026-12-24"
 related: [docs/rest-api/rate-limits, docs/rest-api/authentication, docs/rest-api/overview]
-source: c668bfe748f4
+source: 85f24c35e666
 ---
 
 Chaque erreur de l'API REST renvoie un corps JSON avec un `message` qui dit ce qui s'est mal passé. Un échec de validation renvoie `422` et ajoute un objet `errors` dont les clés nomment le champ ou le chemin du filtre à corriger.
@@ -44,7 +44,7 @@ Lisez `errors` pour corriger une requête, et montrez `message` à une personne.
 |---|---|---|
 | `400` | Un nom de `sort`, d'`include` ou de `fields` que l'endpoint n'accepte pas. Le message liste les noms autorisés | Utilisez un nom du message |
 | `401` | Aucun jeton, ou un jeton erroné, expiré ou supprimé : `Unauthenticated.` | Envoyez un jeton valide. Voir [Authentifier les requêtes à l'API REST](/fr/developers/rest-api/authentication) |
-| `402` | Relaticle Cloud uniquement : l'espace de travail est en pause. Le corps ajoute un code sous `error` et une `upgrade_url` | Abonnez l'espace de travail, puis réessayez |
+| `402` | Relaticle Cloud uniquement : l'espace de travail est en pause, ou un endpoint de séquences a été appelé sans offre payante. Le corps ajoute un code sous `error` et une `upgrade_url` | Abonnez l'espace de travail, puis réessayez |
 | `403` | Le jeton n'a pas l'autorisation de la méthode, son membre a quitté l'espace de travail, ou le rôle ne peut pas faire cette modification | Créez un jeton avec l'autorisation, ou interrogez un administrateur sur votre rôle |
 | `404` | Aucun enregistrement avec cet ID dans l'espace de travail du jeton, ou aucun endpoint de ce nom | Vérifiez l'ID et le chemin |
 | `409` | Un upsert a trouvé plus d'un enregistrement. Le corps liste jusqu'à {{ fact:api.upsert_match_limit }} ID sous `matches`, et rien n'a été écrit | Fusionnez les doublons, puis réessayez |

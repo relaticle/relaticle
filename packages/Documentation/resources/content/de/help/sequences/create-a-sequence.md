@@ -4,7 +4,7 @@ description: Fügen Sie Schritte hinzu, legen Sie die Wartezeit vor jedem fest u
 order: 1
 updated: "2026-12-24"
 related: [help/sequences/enroll-people-in-a-sequence, help/sequences/let-steps-run-without-a-person, help/ai-assistant/approve-what-the-assistant-changes]
-source: f842b86aa381
+source: ac9dd07cda07
 ---
 
 Klicken Sie in der Seitenleiste auf **Sequenzen**, dann auf **Neue Sequenz**, fügen Sie Ihre Schritte hinzu und veröffentlichen Sie sie. Nichts startet, bevor Sie [einen Eintrag aufnehmen](/de/help/sequences/enroll-people-in-a-sequence).
@@ -67,4 +67,5 @@ Noch nicht gespeicherter Text kommt in den Entwurf, sobald Sie die Nachricht sen
 | Arbeitstage | Lassen Samstag und Sonntag aus. Feiertage zählen als Arbeitstage |
 | Aktive Tage und Uhrzeiten | Anfangs Montag bis Freitag, 09:00 bis 17:00 Uhr in Ihrer Zeitzone. Ändern Sie sie in **Einstellungen** unter **Zeitplan** |
 | Löschen | Eine Sequenz lässt sich umbenennen, aber nicht löschen. Schalten Sie **Neue Aufnahmen** aus, um sie stillzulegen |
+| Tarif | In Relaticle Cloud ein bezahlter Tarif. Die [Testphase](/de/help/workspace/billing-and-plans) enthält keine Sequenzen |
 | Rollen | Betrachter können eine Sequenz lesen, aber weder ändern noch jemanden aufnehmen |

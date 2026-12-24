@@ -2,10 +2,10 @@
 title: Facturation et offres
 description: Relaticle Cloud facture l'offre de chaque espace de travail, pas le nombre de membres. Le propriétaire s'abonne dans Facturation, pendant ou après l'essai.
 order: 3
-updated: "2026-12-05"
+updated: "2026-12-24"
 feature: Billing
 related: [help/ai-assistant/ai-credits-and-limits, help/workspace/rename-or-delete-your-workspace]
-source: 1ae71198a727
+source: e98699c8882e
 ---
 
 Relaticle Cloud facture chaque espace de travail au prix de son offre, quel que soit le nombre de ses membres. Votre premier espace de travail commence par un essai de Cloud Pro de {{ fact:trial.days }} jours, sans carte bancaire.
@@ -30,7 +30,7 @@ Chaque offre inclut des membres et des enregistrements en nombre illimité. Pour
 
 ## L'essai
 
-L'essai fonctionne avec Cloud Pro, {{ fact:trial.credits }} crédits d'IA et jusqu'à {{ fact:trial.mailboxes }} boîte mail connectée. Les crédits de l'essai ne sont pas rechargés. Les modèles d'IA premium, les crédits mensuels de l'offre et les packs de crédits se débloquent avec votre premier paiement d'abonnement. Si vous vous abonnez pendant l'essai, votre carte n'est débitée qu'à la fin de l'essai. Les limites de l'essai s'appliquent jusque-là.
+L'essai fonctionne avec Cloud Pro, {{ fact:trial.credits }} crédits d'IA et jusqu'à {{ fact:trial.mailboxes }} boîte mail connectée. Les crédits de l'essai ne sont pas rechargés. Les [séquences](/fr/help/sequences), les modèles d'IA premium, les crédits mensuels de l'offre et les packs de crédits se débloquent avec votre premier paiement d'abonnement. Si vous vous abonnez pendant l'essai, votre carte n'est débitée qu'à la fin de l'essai. Les limites de l'essai s'appliquent jusque-là.
 
 Chaque propriétaire a droit à un essai et à un budget de {{ fact:trial.credits }} crédits d'IA, partagé par tous ses espaces de travail. Ce budget couvre un essai et tout abonnement pas encore débité. Un espace de travail que vous créez ensuite n'a son propre essai que si vous payez pour un autre espace de travail. Sinon, il affiche d'abord le choix de l'offre, car Relaticle Cloud n'a pas d'offre gratuite.
 

@@ -2,9 +2,9 @@
 title: Appeler les outils MCP et filtrer
 description: Tous les outils du MCP server de Relaticle, le langage de filtre de ses listes, ses ressources de schéma, son prompt CRM Overview et ses limites de débit.
 order: 7
-updated: "2026-12-20"
+updated: "2026-12-24"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
-source: a9ae5056867b
+source: cadcdd9e899a
 ---
 
 Le MCP server de Relaticle fournit {{ fact:mcp.tool_count }} outils pour les enregistrements, les séquences de suivi, les e-mails et les fichiers d'un espace de travail. Les outils de liste des entreprises, personnes, opportunités, tâches et notes renvoient jusqu'à 25 enregistrements par page et acceptent un `filter` JSON de 20 conditions au plus.
@@ -50,6 +50,8 @@ Le serveur fournit {{ fact:mcp.tool_count }} outils. Ils couvrent le contexte du
 Une séquence est une liste ordonnée d'étapes, chacune précédée d'une attente : un e-mail, un appel, une tâche, une note ou une modification de la fiche. Une étape d'e-mail, d'appel ou de tâche devient une tâche pour un membre de l'espace de travail, sauf si une étape d'e-mail est réglée pour s'exécuter sans personne. Une étape de note et une étape de modification écrivent dans la fiche de l'exécution sans personne. Aucun outil n'envoie, n'approuve ni ne relance un e-mail d'une séquence. La lecture exige l'accès en lecture. L'inscription exige en plus la création, la publication ou la mise à jour d'une inscription exige la mise à jour, et l'enregistrement d'un brouillon exige les trois.
 
 {{ fact:mcp.tools.sequences }}
+
+Sur Relaticle Cloud, ces outils demandent une offre payante. Sans elle, chaque appel renvoie une erreur qui l'indique.
 
 Les outils d'écriture acceptent jusqu'à {{ fact:sequences.max_records }} enregistrements dans `records` et renvoient un résultat par enregistrement, dans l'ordre d'envoi. Un enregistrement refusé porte `error`. Lisez donc chaque résultat.
 

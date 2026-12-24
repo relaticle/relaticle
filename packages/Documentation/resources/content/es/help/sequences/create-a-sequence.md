@@ -4,7 +4,7 @@ description: Agregue pasos de seguimiento, defina la espera antes de cada uno y 
 order: 1
 updated: "2026-12-24"
 related: [help/sequences/enroll-people-in-a-sequence, help/sequences/let-steps-run-without-a-person, help/ai-assistant/approve-what-the-assistant-changes]
-source: f842b86aa381
+source: ac9dd07cda07
 ---
 
 Haga clic en **Secuencias** en la barra lateral y luego en **Nueva secuencia**, agregue sus pasos y publíquelos. No empieza nada hasta que usted [inscriba un registro](/es/help/sequences/enroll-people-in-a-sequence).
@@ -67,4 +67,5 @@ Lo que haya escrito sin guardar pasa al borrador cuando envía el mensaje. Si es
 | Días laborables | Excluyen sábado y domingo. Los festivos cuentan como días laborables |
 | Días y horas activos | Al principio, de lunes a viernes, de 09:00 a 17:00 en su zona horaria. Cámbielos en **Ajustes**, en **Horario** |
 | Eliminar | Una secuencia se puede renombrar, pero no eliminar. Desactive **Nuevas inscripciones** para retirarla |
+| Plan | En Relaticle Cloud, un plan de pago. La [prueba](/es/help/workspace/billing-and-plans) no incluye secuencias |
 | Roles | Los lectores pueden ver una secuencia, pero no cambiarla ni inscribir a nadie |

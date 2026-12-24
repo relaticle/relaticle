@@ -2,10 +2,10 @@
 title: Facturación y planes
 description: Relaticle Cloud cobra un precio de plan por espacio de trabajo, sin importar sus miembros. El propietario se suscribe en Facturación, en la prueba o después.
 order: 3
-updated: "2026-12-05"
+updated: "2026-12-24"
 feature: Billing
 related: [help/ai-assistant/ai-credits-and-limits, help/workspace/rename-or-delete-your-workspace]
-source: 1ae71198a727
+source: e98699c8882e
 ---
 
 Relaticle Cloud cobra a cada espacio de trabajo un solo precio de plan, sin importar cuántos miembros tenga. Su primer espacio de trabajo empieza con una prueba de Cloud Pro de {{ fact:trial.days }} días que no requiere tarjeta.
@@ -30,7 +30,7 @@ Cada plan incluye miembros y registros ilimitados. Enterprise se acuerda con nos
 
 ## La prueba
 
-La prueba funciona con Cloud Pro, {{ fact:trial.credits }} créditos de IA y hasta {{ fact:trial.mailboxes }} buzón conectado. Los créditos de la prueba no se recargan. Los modelos de IA premium, los créditos mensuales del plan y los paquetes de créditos se desbloquean con el primer pago de su suscripción. Si se suscribe durante la prueba, no se cobra a su tarjeta hasta que la prueba termine. Hasta entonces se aplican los límites de la prueba.
+La prueba funciona con Cloud Pro, {{ fact:trial.credits }} créditos de IA y hasta {{ fact:trial.mailboxes }} buzón conectado. Los créditos de la prueba no se recargan. Las [secuencias](/es/help/sequences), los modelos de IA premium, los créditos mensuales del plan y los paquetes de créditos se desbloquean con el primer pago de su suscripción. Si se suscribe durante la prueba, no se cobra a su tarjeta hasta que la prueba termine. Hasta entonces se aplican los límites de la prueba.
 
 Cada propietario tiene una prueba y un presupuesto de {{ fact:trial.credits }} créditos de IA, compartido por todos sus espacios de trabajo. El presupuesto cubre una prueba y cualquier suscripción que aún no se haya cobrado. Un espacio de trabajo que usted crea después de usarla empieza su propia prueba solo mientras paga por otro espacio de trabajo. Si no, muestra primero la elección de plan, porque Relaticle Cloud no tiene un plan gratuito.
 

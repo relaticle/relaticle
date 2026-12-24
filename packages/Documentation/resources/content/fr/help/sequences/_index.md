@@ -2,10 +2,12 @@
 title: Séquences
 description: Planifiez des relances avec des attentes, inscrivez une ou plusieurs personnes, et choisissez les étapes faites par une personne ou par Relaticle.
 order: 8
-source: 0f0df19f6184
+source: f18e8e1145c7
 ---
 
 Une séquence est une liste d'étapes de relance avec une attente avant chacune. Vous inscrivez un enregistrement, et chaque étape devient une tâche le jour prévu, ou Relaticle la fait une fois qu'un propriétaire ou un administrateur l'autorise.
+
+Sur Relaticle Cloud, les séquences sont incluses dans toutes les offres payantes et disponibles dès votre premier paiement d'abonnement. L'essai ne les comprend pas.
 
 | Tâche | Article |
 |---|---|

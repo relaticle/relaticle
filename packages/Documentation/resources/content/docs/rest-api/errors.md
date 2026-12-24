@@ -2,7 +2,7 @@
 title: Handle REST API errors
 description: Every REST API error returns JSON with a message, and a 422 adds an errors object keyed by field. See what each status code means and how to fix it.
 order: 4
-updated: "2026-12-04"
+updated: "2026-12-24"
 related: [docs/rest-api/rate-limits, docs/rest-api/authentication, docs/rest-api/overview]
 ---
 
@@ -43,7 +43,7 @@ Read `errors` to fix a request, and show `message` to a person. The [API referen
 |---|---|---|
 | `400` | A `sort`, `include` or `fields` name the endpoint doesn't accept. The message lists the allowed names | Use a name from the message |
 | `401` | No token, or a wrong, expired or deleted one: `Unauthenticated.` | Send a valid token. See [Authenticate REST API requests](/developers/rest-api/authentication) |
-| `402` | Relaticle Cloud only: the workspace is paused. The body adds an `error` code and an `upgrade_url` | Subscribe the workspace, then retry |
+| `402` | Relaticle Cloud only: the workspace is paused, or a sequence endpoint was called without a paid plan. The body adds an `error` code and an `upgrade_url` | Subscribe the workspace, then retry |
 | `403` | The token lacks the permission for the method, its member has left the workspace, or the role may not make this change | Create a token with the permission, or ask an admin about your role |
 | `404` | No record with that ID in the token's workspace, or no such endpoint | Check the ID and the path |
 | `409` | An upsert matched more than one record. The body lists up to {{ fact:api.upsert_match_limit }} IDs under `matches`, and nothing was written | Merge the duplicates, then retry |

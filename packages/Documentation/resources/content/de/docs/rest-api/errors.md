@@ -2,9 +2,9 @@
 title: REST-API-Fehler behandeln
 description: Jeder Fehler der REST-API liefert JSON mit einer message, ein 422 zusätzlich ein errors-Objekt pro Feld. Was jeder Statuscode bedeutet und wie Sie ihn beheben.
 order: 4
-updated: "2026-12-04"
+updated: "2026-12-24"
 related: [docs/rest-api/rate-limits, docs/rest-api/authentication, docs/rest-api/overview]
-source: c668bfe748f4
+source: 85f24c35e666
 ---
 
 Jeder Fehler der REST-API liefert einen JSON-Body mit einer `message`, die sagt, was schiefging. Eine gescheiterte Validierung liefert `422` und fügt ein `errors`-Objekt hinzu, dessen Schlüssel das zu korrigierende Feld oder den Pfad im Filter nennen.
@@ -44,7 +44,7 @@ Lesen Sie `errors`, um eine Anfrage zu korrigieren, und zeigen Sie `message` ein
 |---|---|---|
 | `400` | Ein Name in `sort`, `include` oder `fields`, den der Endpunkt nicht annimmt. Die Meldung listet die erlaubten Namen | Nehmen Sie einen Namen aus der Meldung |
 | `401` | Kein Token, oder ein falsches, abgelaufenes oder gelöschtes: `Unauthenticated.` | Senden Sie ein gültiges Token. Siehe [REST-API-Anfragen authentifizieren](/de/developers/rest-api/authentication) |
-| `402` | Nur Relaticle Cloud: Der Arbeitsbereich ist pausiert. Der Body enthält zusätzlich einen Code unter `error` und eine `upgrade_url` | Abonnieren Sie den Arbeitsbereich und wiederholen Sie die Anfrage |
+| `402` | Nur Relaticle Cloud: Der Arbeitsbereich ist pausiert, oder ein Sequenz-Endpunkt wurde ohne bezahlten Tarif aufgerufen. Der Body enthält zusätzlich einen Code unter `error` und eine `upgrade_url` | Abonnieren Sie den Arbeitsbereich und wiederholen Sie die Anfrage |
 | `403` | Dem Token fehlt die Berechtigung für die Methode, sein Mitglied hat den Arbeitsbereich verlassen, oder die Rolle darf diese Änderung nicht vornehmen | Erstellen Sie ein Token mit der Berechtigung, oder fragen Sie einen Administrator nach Ihrer Rolle |
 | `404` | Kein Eintrag mit dieser ID im Arbeitsbereich des Tokens, oder kein solcher Endpunkt | Prüfen Sie die ID und den Pfad |
 | `409` | Ein Upsert hat mehr als einen Eintrag gefunden. Der Body listet bis zu {{ fact:api.upsert_match_limit }} IDs unter `matches`, und nichts wurde geschrieben | Führen Sie die Duplikate zusammen und wiederholen Sie die Anfrage |

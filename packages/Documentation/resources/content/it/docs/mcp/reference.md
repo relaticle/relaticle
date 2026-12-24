@@ -2,9 +2,9 @@
 title: Chiamare i tool MCP e filtrare i record
 description: Ogni tool del server MCP di Relaticle, il linguaggio dei filtri dei tool di elenco, le risorse di schema, il prompt CRM Overview e i limiti di frequenza.
 order: 7
-updated: "2026-12-20"
+updated: "2026-12-24"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
-source: a9ae5056867b
+source: cadcdd9e899a
 ---
 
 Il server MCP di Relaticle offre {{ fact:mcp.tool_count }} tool per i record, le sequenze di follow-up, le email e i file di uno spazio di lavoro. I tool di elenco per aziende, persone, opportunità, attività e note restituiscono fino a 25 record per pagina e accettano un `filter` JSON con un massimo di 20 condizioni.
@@ -50,6 +50,8 @@ Il server fornisce {{ fact:mcp.tool_count }} tool. Coprono il contesto dell'acco
 Una sequenza è un elenco ordinato di passaggi, ciascuno preceduto da un'attesa: un'email, una chiamata, un'attività, una nota o una modifica del record. Un passaggio di email, chiamata o attività diventa un'attività per un membro dello spazio di lavoro, a meno che un passaggio email sia impostato per essere eseguito senza una persona. Un passaggio di nota e un passaggio di modifica scrivono nel record dell'esecuzione senza una persona. Nessuno strumento invia, approva o ritenta un'email di una sequenza. La lettura richiede l'accesso in lettura. L'iscrizione richiede anche la creazione, la pubblicazione o l'aggiornamento di un'iscrizione richiede l'aggiornamento, e il salvataggio di una bozza richiede tutti e tre.
 
 {{ fact:mcp.tools.sequences }}
+
+Su Relaticle Cloud questi tool richiedono un piano a pagamento. Senza, ogni chiamata restituisce un errore che lo dice.
 
 I tool di scrittura accettano fino a {{ fact:sequences.max_records }} record in `records` e restituiscono un risultato per record, nell'ordine di invio. Un record rifiutato contiene `error`, quindi leggi ogni risultato.
 

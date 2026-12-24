@@ -2,10 +2,10 @@
 title: Fatturazione e piani
 description: Relaticle Cloud addebita un prezzo per spazio di lavoro, qualunque sia il numero di membri. Il proprietario si abbona da Fatturazione, durante o dopo la prova.
 order: 3
-updated: "2026-12-05"
+updated: "2026-12-24"
 feature: Billing
 related: [help/ai-assistant/ai-credits-and-limits, help/workspace/rename-or-delete-your-workspace]
-source: 1ae71198a727
+source: e98699c8882e
 ---
 
 Relaticle Cloud addebita a ogni spazio di lavoro un solo prezzo del piano, qualunque sia il numero di membri. Il tuo primo spazio di lavoro parte con una prova di Cloud Pro di {{ fact:trial.days }} giorni che non richiede la carta.
@@ -30,7 +30,7 @@ Ogni piano ha membri e record illimitati. Enterprise si concorda con noi: fai cl
 
 ## La prova
 
-La prova usa Cloud Pro con {{ fact:trial.credits }} crediti IA e fino a {{ fact:trial.mailboxes }} casella di posta collegata. I crediti della prova non si ricaricano. I modelli IA premium, i crediti mensili del piano e i pacchetti di crediti si sbloccano con il primo pagamento dell'abbonamento. Se ti abboni durante la prova, la carta viene addebitata solo quando la prova finisce. Fino ad allora valgono i limiti della prova.
+La prova usa Cloud Pro con {{ fact:trial.credits }} crediti IA e fino a {{ fact:trial.mailboxes }} casella di posta collegata. I crediti della prova non si ricaricano. Le [sequenze](/it/help/sequences), i modelli IA premium, i crediti mensili del piano e i pacchetti di crediti si sbloccano con il primo pagamento dell'abbonamento. Se ti abboni durante la prova, la carta viene addebitata solo quando la prova finisce. Fino ad allora valgono i limiti della prova.
 
 Ogni proprietario ha una sola prova e un budget di {{ fact:trial.credits }} crediti IA, condiviso da tutti i suoi spazi di lavoro. Il budget copre una prova e qualsiasi abbonamento non ancora addebitato. Uno spazio di lavoro che crei dopo averla usata avvia una prova propria solo mentre paghi per un altro spazio di lavoro. Altrimenti si apre sulla scelta del piano, perché Relaticle Cloud non ha un piano gratuito.
 

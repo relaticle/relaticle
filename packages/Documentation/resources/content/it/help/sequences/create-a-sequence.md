@@ -4,7 +4,7 @@ description: Aggiungi i passaggi, imposta l'attesa prima di ognuno e pubblica. P
 order: 1
 updated: "2026-12-24"
 related: [help/sequences/enroll-people-in-a-sequence, help/sequences/let-steps-run-without-a-person, help/ai-assistant/approve-what-the-assistant-changes]
-source: f842b86aa381
+source: ac9dd07cda07
 ---
 
 Fai clic su **Sequenze** nella barra laterale, poi su **Nuova sequenza**, aggiungi i passaggi e pubblicali. Non inizia nulla finché non [iscrivi un record](/it/help/sequences/enroll-people-in-a-sequence).
@@ -67,4 +67,5 @@ Il testo non salvato entra nella bozza quando invii il messaggio. Se scrivi ment
 | Giorni lavorativi | Escludono sabato e domenica. I giorni festivi contano come lavorativi |
 | Giorni e orari attivi | All'inizio, dal lunedì al venerdì, dalle 09:00 alle 17:00 nel tuo fuso orario. Cambiali in **Impostazioni**, in **Programma** |
 | Eliminazione | Una sequenza si può rinominare, ma non eliminare. Disattiva **Nuove iscrizioni** per ritirarla |
+| Piano | Su Relaticle Cloud, un piano a pagamento. La [prova](/it/help/workspace/billing-and-plans) non include le sequenze |
 | Ruoli | I visualizzatori possono leggere una sequenza, ma non modificarla né iscrivere qualcuno |
