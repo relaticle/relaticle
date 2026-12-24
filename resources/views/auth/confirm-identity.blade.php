@@ -10,9 +10,9 @@
             </a>
         </header>
 
-        <main class="flex flex-1 items-center justify-center p-4 sm:p-6">
+        <main class="flex flex-1 items-center justify-center p-4 max-sm:items-start sm:p-6">
             <div
-                class="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-8 shadow-sm dark:border-gray-800 dark:bg-gray-900"
+                class="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-8 dark:border-gray-800 dark:bg-gray-900"
                 x-data="{
                     submitting: false,
                     waiting: false,

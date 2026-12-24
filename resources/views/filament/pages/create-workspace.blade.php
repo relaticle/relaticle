@@ -23,7 +23,7 @@
         x-on:mouseleave="hovered = null"
     >
         {{-- Left: form, with a way back out for anyone who already has a workspace --}}
-        <div class="flex flex-1 flex-col px-10 py-10 sm:px-12 sm:py-12">
+        <div class="flex flex-1 flex-col px-10 py-10 max-sm:p-0 sm:px-12 sm:py-12">
             {{ $this->content }}
 
             @php($cancelUrl = $this->getCancelUrl())

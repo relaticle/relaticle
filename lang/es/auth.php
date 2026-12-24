@@ -28,6 +28,7 @@ return [
         'email_placeholder' => 'Ingrese su correo electrónico',
         'password_placeholder' => 'Contraseña',
     ],
+    'reset_sent' => 'Si :email tiene una cuenta, ya enviamos un enlace para crear una contraseña nueva.',
     'verify_email' => [
         'heading' => 'Revise su bandeja de entrada',
         'description' => 'Abra el enlace de verificación que acabamos de enviar a',

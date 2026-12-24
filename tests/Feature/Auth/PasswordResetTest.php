@@ -218,3 +218,17 @@ test('authenticated user is redirected from forgot password page', function () {
     livewire(RequestPasswordReset::class)
         ->assertRedirect();
 });
+
+test('the forgot password page says where the link went, in the same words for an address without an account', function (Closure $email) {
+    Notification::fake();
+    $address = $email();
+
+    livewire(RequestPasswordReset::class)
+        ->assertDontSeeHtml('role="status"')
+        ->fillForm(['email' => $address])
+        ->call('request')
+        ->assertSee(__('auth.reset_sent', ['email' => $address]));
+})->with([
+    'an account' => [fn (): string => User::factory()->withWorkspace()->create()->email],
+    'no account' => [fn (): string => 'nobody@example.com'],
+]);

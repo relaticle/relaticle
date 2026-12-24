@@ -28,6 +28,7 @@ return [
         'email_placeholder' => 'E-Mail-Adresse eingeben',
         'password_placeholder' => 'Passwort',
     ],
+    'reset_sent' => 'Wenn es ein Konto für :email gibt, ist ein Link zum Festlegen eines neuen Passworts unterwegs.',
     'verify_email' => [
         'heading' => 'Prüfen Sie Ihren Posteingang',
         'description' => 'Öffnen Sie den Bestätigungslink, den wir soeben gesendet haben an',

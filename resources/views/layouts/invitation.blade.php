@@ -9,7 +9,7 @@
             </a>
         </header>
 
-        <div class="flex flex-1 items-center justify-center p-4 sm:p-6">
+        <div class="flex flex-1 items-center justify-center p-4 max-sm:items-start max-sm:pt-8 sm:p-6">
             <div class="w-full max-w-md rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
                 <x-workspaces.invitation-panel>
                     <x-slot:icon>{{ $icon }}</x-slot:icon>

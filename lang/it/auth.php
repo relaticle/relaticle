@@ -28,6 +28,7 @@ return [
         'email_placeholder' => 'Inserisci il tuo indirizzo email',
         'password_placeholder' => 'Password',
     ],
+    'reset_sent' => 'Se :email ha un account, il link per impostare una nuova password è in arrivo.',
     'verify_email' => [
         'heading' => 'Controlla la tua posta in arrivo',
         'description' => 'Apri il link di verifica che abbiamo appena inviato a',
