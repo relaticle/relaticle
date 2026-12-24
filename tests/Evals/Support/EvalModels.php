@@ -23,7 +23,12 @@ final class EvalModels
         ['label' => 'Haiku 5.5', 'provider' => 'anthropic', 'model' => 'claude-haiku-5-5', 'min_plan' => 'baseline', 'credit_multiplier' => 1.0, 'input_per_mtok' => null, 'output_per_mtok' => null, 'auto' => false, 'enabled' => true, 'capabilities' => ['supports_tools' => true, 'write_guard' => 'api'], 'verified_at' => null],
         ['label' => 'Opus 5.5', 'provider' => 'anthropic', 'model' => 'claude-opus-5-5', 'min_plan' => 'baseline', 'credit_multiplier' => 1.0, 'input_per_mtok' => null, 'output_per_mtok' => null, 'auto' => false, 'enabled' => true, 'capabilities' => ['supports_tools' => true, 'write_guard' => 'api'], 'verified_at' => null],
         ['label' => 'Fable 5.2', 'provider' => 'anthropic', 'model' => 'claude-fable-5-2', 'min_plan' => 'baseline', 'credit_multiplier' => 1.0, 'input_per_mtok' => null, 'output_per_mtok' => null, 'auto' => false, 'enabled' => true, 'capabilities' => ['supports_tools' => true, 'write_guard' => 'api'], 'verified_at' => null],
+        ['label' => 'Sonnet 5.6', 'provider' => 'anthropic', 'model' => 'claude-sonnet-5-6', 'min_plan' => 'baseline', 'credit_multiplier' => 1.0, 'input_per_mtok' => null, 'output_per_mtok' => null, 'auto' => false, 'enabled' => true, 'capabilities' => ['supports_tools' => true, 'write_guard' => 'api'], 'verified_at' => null],
+        ['label' => 'Opus 5.6', 'provider' => 'anthropic', 'model' => 'claude-opus-5-6', 'min_plan' => 'baseline', 'credit_multiplier' => 1.0, 'input_per_mtok' => null, 'output_per_mtok' => null, 'auto' => false, 'enabled' => true, 'capabilities' => ['supports_tools' => true, 'write_guard' => 'api'], 'verified_at' => null],
         ['label' => 'GPT 6 Luna', 'provider' => 'openai', 'model' => 'gpt-6-luna', 'min_plan' => 'baseline', 'credit_multiplier' => 1.0, 'input_per_mtok' => null, 'output_per_mtok' => null, 'auto' => false, 'enabled' => true, 'capabilities' => ['supports_tools' => true, 'write_guard' => 'api'], 'verified_at' => null],
+        ['label' => 'GPT 6.2 Sol', 'provider' => 'openai', 'model' => 'gpt-6.2-sol', 'min_plan' => 'baseline', 'credit_multiplier' => 1.0, 'input_per_mtok' => null, 'output_per_mtok' => null, 'auto' => false, 'enabled' => true, 'capabilities' => ['supports_tools' => true, 'write_guard' => 'api'], 'verified_at' => null],
+        ['label' => 'Gemini 3.8 Flash', 'provider' => 'gemini', 'model' => 'gemini-3.8-flash', 'min_plan' => 'baseline', 'credit_multiplier' => 1.0, 'input_per_mtok' => null, 'output_per_mtok' => null, 'auto' => false, 'enabled' => true, 'capabilities' => ['supports_tools' => true, 'write_guard' => 'prompt'], 'verified_at' => null],
+        ['label' => 'Gemini 3.5 Flash-Lite', 'provider' => 'gemini', 'model' => 'gemini-3.5-flash-lite', 'min_plan' => 'baseline', 'credit_multiplier' => 1.0, 'input_per_mtok' => null, 'output_per_mtok' => null, 'auto' => false, 'enabled' => true, 'capabilities' => ['supports_tools' => true, 'write_guard' => 'prompt'], 'verified_at' => null],
     ];
 
     public static function register(?string $effort = null, ?string $runner = null): void
@@ -63,6 +68,11 @@ final class EvalModels
     public static function runner(): string
     {
         return self::validRunner(getenv('PEST_EVALS_RUNNER') ?: 'api');
+    }
+
+    public static function judgeRunner(): string
+    {
+        return self::validRunner(getenv('PEST_EVALS_JUDGE_RUNNER') ?: self::runner());
     }
 
     public static function validRunner(string $value): string
