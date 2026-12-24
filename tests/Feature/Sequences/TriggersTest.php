@@ -260,6 +260,17 @@ it('counts a person from a meeting added after the last calendar sync, dated no 
         ->and(DB::table('sequence_signals')->value('occurred_at'))->toBe('2027-01-04 14:55:00');
 });
 
+it('counts a person from a meeting found while an expired calendar cursor rebuilds', function (): void {
+    ($this->newPeople)('automatic');
+    $mailbox = ($this->mailbox)(($this->member)('member', 'Tom Teammate'), 'tom@acme.test', ['calendar_sync_cursor' => null]);
+    $this->travel(1)->hours();
+    $mailbox->update(['last_calendar_synced_at' => now()->subMinutes(5)]);
+
+    ($this->meet)($mailbox, 'ada@contoso.test', now()->addWeek());
+
+    expect(($this->entries)())->toBe([1, 0]);
+});
+
 it('dates a write by its own source and not by the mail it happens inside of', function (): void {
     ($this->turnOn)(($this->publish)(($this->intoProposal)(['mailbox' => true])));
     $enter = fn (string $stage) => $this->deal->refresh()->update(['custom_attributes' => ['stage' => ($this->stage)($stage)]]);

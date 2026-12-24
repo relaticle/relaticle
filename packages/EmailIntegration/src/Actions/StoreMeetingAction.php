@@ -101,7 +101,7 @@ final readonly class StoreMeetingAction
     {
         $syncedAt = $account->last_calendar_synced_at;
 
-        if ($account->calendar_sync_cursor === null || ! $syncedAt instanceof CarbonInterface) {
+        if (! $syncedAt instanceof CarbonInterface) {
             return null;
         }
 

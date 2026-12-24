@@ -23,7 +23,7 @@ final readonly class CaptureMeetingListener
     {
         $meeting = $event->meeting;
         $account = $event->account;
-        if (! $event->created || $meeting->status !== CalendarEventStatus::CONFIRMED || $account->calendar_sync_cursor === null
+        if (! $event->created || $meeting->status !== CalendarEventStatus::CONFIRMED || $account->last_calendar_synced_at === null
             || $meeting->response_status === AttendeeResponseStatus::DECLINED || ! $meeting->ends_at->isFuture()) {
             return;
         }

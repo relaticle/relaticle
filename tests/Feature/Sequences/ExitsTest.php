@@ -374,7 +374,7 @@ it('hides a private reply from a teammate and still shows why the run ended', fu
 
 it('ends a run for a newly confirmed meeting only when its sequence opted in', function (): void {
     ($this->publish)(['exit_on_meeting' => true]);
-    $this->account->updateQuietly(['calendar_sync_cursor' => 'cursor-1']);
+    $this->account->updateQuietly(['calendar_sync_cursor' => 'cursor-1', 'last_calendar_synced_at' => now()]);
     $enrollment = ($this->enroll)($this->renewal);
     $importing = ($this->mailbox)($this->owner, ['email_address' => 'importing@acme.test', 'calendar_sync_cursor' => null]);
 
@@ -382,7 +382,7 @@ it('ends a run for a newly confirmed meeting only when its sequence opted in', f
     ($this->meet)(['id' => 'tentative', 'status' => CalendarEventStatus::TENTATIVE]);
     ($this->meet)(['id' => 'past', 'starts_at' => now()->subDays(3)]);
     ($this->meet)(['id' => 'imported', 'account' => $importing]);
-    ($this->meet)(['id' => 'theirs', 'account' => ($this->mailbox)(($this->teammate)(), ['calendar_sync_cursor' => 'cursor-2'])]);
+    ($this->meet)(['id' => 'theirs', 'account' => ($this->mailbox)(($this->teammate)(), ['calendar_sync_cursor' => 'cursor-2', 'last_calendar_synced_at' => now()])]);
     ($this->meet)(['id' => 'tentative']);
     expect(($this->states)())->toBe(['waiting'])->and(DB::table('sequence_signals')->count())->toBe(0);
 
@@ -394,9 +394,19 @@ it('ends a run for a newly confirmed meeting only when its sequence opted in', f
     ($this->recipients)($enrollment)->assertSee('Meeting booked')->assertSee('Renewal call');
 });
 
+it('ends a run for a meeting found while an expired calendar cursor rebuilds', function (): void {
+    ($this->publish)(['exit_on_meeting' => true]);
+    $this->account->updateQuietly(['calendar_sync_cursor' => null, 'last_calendar_synced_at' => now()->subMinutes(5)]);
+    ($this->enroll)($this->renewal);
+
+    ($this->meet)(['id' => 'booked']);
+
+    expect(($this->states)())->toBe(['meeting_booked']);
+});
+
 it('keeps a run on a version that did not opt in and pauses two runs that could both own a meeting', function (): void {
     ($this->publish)();
-    $this->account->updateQuietly(['calendar_sync_cursor' => 'cursor-1']);
+    $this->account->updateQuietly(['calendar_sync_cursor' => 'cursor-1', 'last_calendar_synced_at' => now()]);
     ($this->enroll)($this->renewal);
     ($this->meet)(['id' => 'first']);
     expect(($this->states)())->toBe(['waiting']);
@@ -824,7 +834,7 @@ it('keeps a person\'s own pause a pause after the check', function (): void {
 
 it('asks on a run that still waits for approval and returns it to that approval', function (): void {
     ($this->publish)(['exit_on_meeting' => true]);
-    $this->account->updateQuietly(['calendar_sync_cursor' => 'cursor-1']);
+    $this->account->updateQuietly(['calendar_sync_cursor' => 'cursor-1', 'last_calendar_synced_at' => now()]);
     ($this->enroll)($this->renewal);
     livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: [$this->expansion->id => 'opportunity'])
         ->call('recipient', $this->expansion->id, $this->person->id)->set("rows.{$this->expansion->id}.address", 'lee@northwind.test')->call('start')->assertHasNoErrors();
