@@ -120,8 +120,16 @@
                 @endunless
             </div>
             <div class="flex min-h-10 flex-wrap items-center gap-x-6 gap-y-1 rounded-b-xl border-t border-gray-100 px-4 py-1.5 sm:ps-15 text-xs pointer-coarse:text-base text-gray-600 dark:border-white/10 dark:text-gray-300">
-                @if ($unattended)
-                    <p data-record-step-hint class="flex w-full items-center gap-1.5 py-1"><x-filament::icon icon="lucide-shield-check" class="size-4 shrink-0" />{{ __($step['mode'] === 'draft' ? 'sequences::authority.mode_draft' : 'sequences::record.editor_hint') }}</p>
+                @if ($step['kind'] === 'email' && ($synced || $unattended))
+                    <label class="flex min-w-0 items-center gap-1" wire:key="mode-{{ $id }}-{{ $loads }}">
+                        <x-filament::icon icon="lucide-send" class="size-3.5 shrink-0 text-gray-500 dark:text-gray-400" />
+                        <span class="shrink-0 text-gray-500 dark:text-gray-400">{{ __('sequences::editor.mode') }}</span>
+                        <select data-step-mode aria-label="{{ __('sequences::editor.mode') }}" x-bind:disabled="preview" wire:change="setMode('{{ $id }}', $event.target.value)" class="sequence-select">
+                            @foreach (Step::MODES as $choice)
+                                <option value="{{ $choice }}" @selected($step['mode'] === $choice) @disabled(! $synced && $choice !== 'reminder')>{{ __('sequences::editor.mode_'.$choice) }}</option>
+                            @endforeach
+                        </select>
+                    </label>
                 @endif
                 @if (! $record)
                 <label class="flex min-w-0 items-center gap-1" title="{{ __('sequences::editor.assignee') }}">
@@ -145,6 +153,9 @@
                         @endforeach
                     </select>
                 </label>
+                @endif
+                @if ($unattended)
+                    <p data-record-step-hint class="flex w-full items-center gap-1.5 py-1"><x-filament::icon icon="lucide-shield-check" class="size-4 shrink-0" />{{ __($record ? 'sequences::record.editor_hint' : 'sequences::editor.'.$step['mode'].'_hint') }}</p>
                 @endif
             </div>
         </div>

@@ -209,6 +209,15 @@ final class SequenceEditor extends Component
         }
     }
 
+    public function setMode(string $id, string $mode): void
+    {
+        abort_unless(($this->steps[$id]['kind'] ?? null) === 'email' && in_array($mode, Step::MODES, true), 422);
+        if ($this->steps[$id]['mode'] !== $mode) {
+            $this->steps[$id]['mode'] = $mode;
+            $this->touch();
+        }
+    }
+
     public function setEntity(string $id, string $entity): void
     {
         abort_unless(($this->steps[$id]['kind'] ?? null) === 'update' && in_array($entity, Step::ENTITIES, true), 422);

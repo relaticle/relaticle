@@ -221,6 +221,8 @@ it('stops offering to publish once an edit is put back by hand', function (): vo
         ->select('[data-first-wait] select', 'now')->assertMissing("#gap-$call")->assertMissing('[data-publish]')
         ->select('[data-first-wait] select', 'business')->type("#gap-$call", '0')->assertVisible('[data-publish]')
         ->click("#title-$call")->assertValue('[data-first-wait] select', 'now')->assertMissing('[data-publish]')
+        ->select('[data-step-mode]', 'automatic')->assertVisible('[data-publish]')->assertSee(__('sequences::editor.automatic_hint'))
+        ->select('[data-step-mode]', 'reminder')->assertDontSee(__('sequences::editor.automatic_hint'))->assertMissing('[data-publish]')
         ->keys("#title-$call", 'Alt+ArrowDown')->assertVisible('[data-publish]')
         ->keys("#title-$call", 'Alt+ArrowUp')->assertMissing('[data-publish]')
         ->keys($body, 'End')->keys($body, 'x')->assertVisible('[data-publish]')

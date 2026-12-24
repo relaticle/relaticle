@@ -3,12 +3,14 @@
 declare(strict_types=1);
 
 use App\Enums\WorkspaceRole;
+use App\Features\EmailIntegration;
 use App\Models\User;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Laravel\Pennant\Feature;
 use Relaticle\Sequences\Actions\PublishSequence;
 use Relaticle\Sequences\Actions\SaveSequence;
 use Relaticle\Sequences\Actions\SetSequenceEnabled;
@@ -103,6 +105,34 @@ it('keeps the instructions, assignee and overdue policy of an automatic email wi
 
     livewire(SequenceEditor::class, ['sequenceId' => $sequence->id])
         ->assertSeeHtml(["steps.$step.notes", "steps.$step.assignee_id", "steps.$step.policy"]);
+});
+
+it('sets an email step to remind, draft or send from the editor and publishes it', function (string $mode): void {
+    Feature::for(null)->activate(EmailIntegration::class);
+    $editor = livewire(SequenceEditor::class, $this->params)->call('addStep', 'email', 0)->call('addStep', 'call', 1);
+    [$email, $call] = $editor->get('order');
+    $editor->set("steps.$email.subject", 'Your offer')->set("steps.$email.body", '<p>Hello</p>')
+        ->call('setMode', $email, $mode)->call('publish')->assertHasNoErrors();
+
+    expect(array_column(SequenceVersion::query()->sole()->definition->steps, 'mode'))->toBe([$mode, 'reminder']);
+    livewire(SequenceEditor::class, $this->params)->call('setMode', $call, $mode)->assertStatus(422);
+    livewire(SequenceEditor::class, $this->params)->call('setMode', $email, 'send')->assertStatus(422);
+})->with(Step::MODES);
+
+it('asks for the wording of an email that runs without a person before it is published', function (): void {
+    $editor = livewire(SequenceEditor::class, $this->params)->call('addStep', 'email', 0);
+    $editor->call('setMode', $editor->get('order')[0], 'automatic')->call('publish')
+        ->assertNotified(__('sequences::authority.invalid_content'));
+
+    expect(SequenceVersion::query()->exists())->toBeFalse();
+});
+
+it('offers sending without a person only while email is on, and always the way back', function (): void {
+    Feature::for(null)->deactivate(EmailIntegration::class);
+    $editor = livewire(SequenceEditor::class, $this->params)->call('addStep', 'email', 0)->assertDontSeeHtml('data-step-mode');
+
+    $editor->call('setMode', $editor->get('order')[0], 'automatic')->assertSeeHtml('data-step-mode')
+        ->call('setMode', $editor->get('order')[0], 'reminder')->assertDontSeeHtml('data-step-mode');
 });
 
 it('retains text through a stale publish, a second conflict and an explicit retry', function (): void {
