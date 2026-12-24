@@ -73,7 +73,7 @@ it('keeps focus on the changed part of a rule and never leaves a stale choice se
         ->assertSeeIn('[data-entry-summary]', 'When an opportunity’s Stage changes to Proposal/Price Quote')->assertMissing('[data-entry-rule]')
         ->click('[data-entry-edit]')->assertValue('[data-entry-value]', $this->stage)
         ->assertSeeIn('[data-entry-filter]', 'contains')->assertSeeIn('[data-entry-filter]', 'Northwind')
-        ->click('[data-entry-filter-remove]')->assertMissing('[data-entry-filter]')->assertFocused('[data-entry-remove]');
+        ->click('[data-entry-filter] [data-filter-more]')->click('[data-filter-remove]')->assertMissing('[data-filter-chip]')->assertFocused('[data-entry-filter] [data-filter-add]');
     $page->script('document.querySelector("[data-entry-event]").focus()');
     $page->select('[data-entry-event]', 'created')->assertMissing('[data-entry-field]')->assertFocused('[data-entry-event]')
         ->select('[data-entry-event]', 'changed')->assertVisible('[data-entry-field]')->assertFocused('[data-entry-event]');
@@ -86,6 +86,19 @@ it('keeps focus on the changed part of a rule and never leaves a stale choice se
         ->assertValue('[data-entry-entity]', 'opportunity')->assertValue('[data-entry-event]', 'changed')
         ->assertValue('[data-entry-field]', 'stage')->assertValue('[data-entry-value]', $this->stage)->assertNoJavaScriptErrors();
 });
+
+it('builds an entry filter from chips on :dataset and publishes it', function (int $width, int $height): void {
+    $sequence = ($this->publish)(['entity' => 'opportunity', 'event' => 'changed', 'field' => 'stage', 'value' => $this->stage]);
+
+    visitAs($this->owner, ($this->url)($sequence, 'steps'), $width, $height)->click('[data-entry-edit]')
+        ->click('[data-entry-filter] [data-filter-add]')->fill('[data-filter-find]', 'name')->keys('[data-filter-find]', 'Enter')
+        ->click('[data-condition=contains]')->fill('[data-filter-value]', 'Northwind')->keys('[data-filter-value]', 'Enter')
+        ->assertSeeIn('[data-entry-filter]', 'Northwind')->assertFocused('[data-filter-segment=value]')
+        ->click('[data-publish]')->assertMissing('[data-publish]')->assertSeeIn('[data-entry-filter]', 'Northwind')
+        ->assertScript('document.documentElement.scrollWidth', $width)->assertNoJavaScriptErrors();
+
+    expect($sequence->refresh()->publishedVersion->definition->trigger->filter)->toBe(['$and' => [['name' => ['$contains' => 'Northwind']]]]);
+})->with(['a desktop' => [1440, 900], 'a phone' => [390, 844]]);
 
 it('reviews proposals from the keyboard on a phone and keeps focus on what is shown', function (): void {
     $sequence = ($this->publish)(['entity' => 'opportunity', 'event' => 'changed', 'field' => 'stage', 'value' => $this->stage]);

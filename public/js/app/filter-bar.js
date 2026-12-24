@@ -32,6 +32,7 @@
                 groups: [],
                 deleted: null,
                 deletable: false,
+                fixedDates: false,
                 view: null,
                 viewerId: null,
                 server: [],
@@ -92,6 +93,7 @@
                     this.groups = state.groups
                     this.deleted = state.deleted
                     this.deletable = state.deletable
+                    this.fixedDates = state.fixedDates ?? false
                     this.view = state.view
                     this.viewerId = state.viewerId
                     this.server = state.rules

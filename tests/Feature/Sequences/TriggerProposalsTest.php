@@ -7,6 +7,7 @@ use App\Actions\Jetstream\RemoveWorkspaceMember;
 use App\Actions\Jetstream\UpdateWorkspaceMemberRole;
 use App\Enums\CreationSource;
 use App\Enums\CrmEntity;
+use App\Livewire\App\AppDatabaseNotifications;
 use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\Opportunity;
@@ -662,4 +663,82 @@ it('states the real entry state on the card the assistant shows for a sequence',
     ($this->turnOn)($sequence, 'automatic');
 
     expect($card())->toContain('starts clear matches by itself as Olivia Owner')->not->toContain('It stays off');
+});
+
+it('alerts the member who turned the trigger on, once for every record that waits', function (): void {
+    $sequence = ($this->publish)(['entity' => 'company', 'event' => 'created']);
+    $admin = ($this->member)('admin', 'Ada Admin');
+    $this->actingAs($admin);
+    ($this->turnOn)($sequence);
+
+    $first = Company::factory()->for($this->workspace)->create(['name' => 'Nobody Ltd']);
+    Company::factory()->for($this->workspace)->create(['name' => 'Second Ltd']);
+
+    expect(DB::table('notifications')->pluck('notifiable_id')->all())->toBe([$admin->id]);
+    livewire(AppDatabaseNotifications::class)->assertSee('2 records are proposed for this sequence')->assertSee('Proposal follow-up');
+
+    $first->delete();
+    Company::factory()->for($this->workspace)->create(['name' => 'Third Ltd']);
+
+    livewire(AppDatabaseNotifications::class)->assertSee('2 records are proposed for this sequence');
+});
+
+it('builds the entry filter in the editor and proposes only the records that pass it', function (): void {
+    $sequence = ($this->publish)(($this->intoProposal)());
+    $me = $this->owner->id;
+    ($this->editor)($sequence)
+        ->call('setFilterRules', [
+            ['field' => 'name', 'condition' => 'contains', 'value' => 'Northwind'],
+            ['field' => 'creator', 'condition' => 'is_any_of', 'value' => ['@me']],
+            ['field' => 'nonsense', 'condition' => 'is', 'value' => 'x'],
+        ])->assertHasNoErrors()->call('publish')->assertHasNoErrors();
+
+    expect($sequence->refresh()->publishedVersion->definition->trigger->filter)
+        ->toBe(['$and' => [['name' => ['$contains' => 'Northwind']], ['creator' => ['$in' => [$me]]]]]);
+    $shown = ($this->editor)($sequence)->instance()->getFilterBarData();
+    expect(array_map(static fn (array $rule): array => [$rule['field'], $rule['condition'], $rule['value']], $shown['rules']))
+        ->toBe([['name', 'contains', 'Northwind'], ['creator', 'is_any_of', ['@me']]])
+        ->and(array_column(collect($shown['fields'])->firstWhere('key', 'created_at')['conditions'], 'value'))->toContain('after')->not->toContain('in_the_past');
+
+    ($this->turnOn)($sequence);
+    $this->deal->forceFill(['creator_id' => $me])->save();
+    $other = Opportunity::factory()->for($this->workspace)->create(['name' => 'Contoso pilot', 'contact_id' => $this->person->id, 'creator_id' => $me]);
+    ($this->move)($other, 'Proposal/Price Quote');
+    ($this->move)($this->deal->refresh(), 'Proposal/Price Quote');
+
+    expect(DB::table('sequence_proposals')->pluck('target_id')->all())->toBe([$this->deal->id]);
+});
+
+it('shows a filter written outside the editor as chips when :dataset', function (Closure $filter, array $rules): void {
+    $sequence = ($this->publish)(($this->intoProposal)(['filter' => $filter->call($this)]));
+    $shown = ($this->editor)($sequence)->assertDontSeeHtml('data-entry-filter-remove')->instance()->getFilterBarData()['rules'];
+
+    expect(array_map(static fn (array $rule): array => [$rule['field'], $rule['condition'], $rule['display']], $shown))->toBe($rules);
+})->with([
+    'an option is named by its label' => [fn (): array => ['custom_attributes' => ['stage' => ['$eq' => 'Prospecting']]], [['custom_attributes.stage', 'is_any_of', 'Prospecting']]],
+    'one object holds several conditions' => [fn (): array => ['name' => ['$contains' => 'renewal'], 'custom_attributes' => ['amount' => ['$gte' => 100, '$lt' => 5000]]],
+        [['name', 'contains', 'renewal'], ['custom_attributes.amount', 'less_than', '$5,000.00'], ['custom_attributes.amount', 'greater_or_equal', '$100.00']]],
+    'a condition is negated' => [fn (): array => ['$and' => [['$not' => ['name' => ['$contains' => 'test']]], ['contact' => ['$in' => [$this->person->id]]]]],
+        [['name', 'does_not_contain', 'test'], ['contact', 'is_any_of', 'Lee Park']]],
+]);
+
+it('keeps a filter that chips cannot show in full as a list that can only be removed', function (array $filter): void {
+    $sequence = ($this->publish)(($this->intoProposal)(['filter' => $filter]));
+
+    ($this->editor)($sequence)->assertDontSeeHtml('data-filter-add')->assertSeeHtml('data-entry-filter-remove')
+        ->call('setTrigger', 'imports', null)->assertStatus(422);
+    expect($sequence->refresh()->draft->trigger->filter)->toBe($filter);
+
+    ($this->editor)($sequence)->call('setTrigger', 'filter', null)->assertSet('settings.trigger.filter', null)->assertSeeHtml('data-filter-add');
+})->with([
+    'either of two conditions' => [['$or' => [['name' => ['$contains' => 'Northwind']], ['name' => ['$contains' => 'Contoso']]]]],
+    'a condition on a linked record' => [['company' => ['name' => ['$contains' => 'Northwind']]]],
+    'two conditions denied together' => [['$not' => ['name' => ['$contains' => 'a', '$ends_with' => 'b']]]],
+]);
+
+it('drops the filter with the record type it was written for', function (): void {
+    $sequence = ($this->publish)(($this->intoProposal)(['filter' => ['custom_attributes' => ['stage' => ['$is_empty' => false]]]]));
+
+    ($this->editor)($sequence)->call('setTrigger', 'entity', 'company')->call('setTrigger', 'event', 'created')
+        ->assertSet('settings.trigger.filter', null)->call('publish')->assertHasNoErrors();
 });

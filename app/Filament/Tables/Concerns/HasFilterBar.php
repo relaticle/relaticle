@@ -6,6 +6,7 @@ namespace App\Filament\Tables\Concerns;
 
 use App\Enums\CrmEntity;
 use App\Filament\Components\Tables\ColumnHeaderLabel;
+use App\Filament\Tables\FilterBar\FilterBarData;
 use App\Filament\Tables\FilterBar\FilterField;
 use App\Filament\Tables\FilterBar\FilterFieldCatalog;
 use App\Filament\Tables\FilterBar\SortList;
@@ -61,7 +62,7 @@ trait HasFilterBar
             'sortable' => array_map(fn (string $key, string $label): array => [
                 'key' => $key,
                 'label' => $label,
-                'icon' => $this->orderingIcon($catalog, [$key]) ?? $this->filterFieldIconPath(FilterFieldCatalog::columnIcon($key)),
+                'icon' => $this->orderingIcon($catalog, [$key]) ?? FilterBarData::iconPath(FilterFieldCatalog::columnIcon($key)),
             ], array_keys($sortable), $sortable),
             'groups' => array_map(fn (string $id, string $label): array => [
                 'id' => $id,

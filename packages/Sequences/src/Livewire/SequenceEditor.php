@@ -29,6 +29,7 @@ use Relaticle\Sequences\Actions\SetSequenceEnabled;
 use Relaticle\Sequences\Actions\SwitchTrigger;
 use Relaticle\Sequences\Data\Step;
 use Relaticle\Sequences\Data\Trigger;
+use Relaticle\Sequences\Livewire\Concerns\FiltersTrigger;
 use Relaticle\Sequences\Livewire\Concerns\NotifiesRefusals;
 use Relaticle\Sequences\Models\MailboxConsent;
 use Relaticle\Sequences\Models\PlanApproval;
@@ -43,6 +44,7 @@ use Throwable;
 
 final class SequenceEditor extends Component
 {
+    use FiltersTrigger;
     use NotifiesRefusals;
 
     #[Locked]
@@ -318,7 +320,11 @@ final class SequenceEditor extends Component
     public function setTrigger(string $key, ?string $value): void
     {
         abort_unless($this->settings->trigger !== null && in_array($key, ['entity', 'event', 'field', 'value', 'filter'], true), 422);
-        $this->settings->trigger = $this->rule([...$this->settings->trigger, $key => $value, ...($key === 'field' ? ['value' => null] : [])]);
+        $this->settings->trigger = $this->rule([...$this->settings->trigger, $key => $value, ...match ($key) {
+            'field' => ['value' => null],
+            'entity' => ['filter' => null],
+            default => [],
+        }]);
         $this->touch();
     }
 
@@ -379,6 +385,7 @@ final class SequenceEditor extends Component
             'authority' => resolve(AuthorityQuery::class)->forUser($user, $sequence),
             'entry' => resolve(EntryQuery::class)->state($user, $sequence),
             'triggerChoices' => $this->settings->trigger === null ? [] : Trigger::choices($user->currentWorkspace->id, (string) $this->settings->trigger['entity']),
+            'triggerRules' => $this->triggerRules(),
             'synced' => EmailIntegrationServiceProvider::enabled(),
             'templates' => EmailIntegrationServiceProvider::enabled()
                 ? EmailTemplate::query()->where('workspace_id', $user->currentWorkspace->id)

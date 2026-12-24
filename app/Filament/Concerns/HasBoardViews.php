@@ -12,6 +12,7 @@ use App\Enums\CrmEntity;
 use App\Enums\SavedViewType;
 use App\Filament\Components\Tables\ColumnHeaderLabel;
 use App\Filament\Tables\Concerns\FiltersWithRules;
+use App\Filament\Tables\FilterBar\FilterBarData;
 use App\Filament\Tables\FilterBar\FilterField;
 use App\Filament\Tables\FilterBar\FilterFieldCatalog;
 use App\Filament\Tables\FilterBar\SortList;
@@ -381,7 +382,7 @@ trait HasBoardViews
 
         foreach ([...$entity->query()::sorts(), ...array_map(fn (string $code): string => FilterFieldCatalog::CUSTOM_ATTRIBUTE_PREFIX.$code, $codes)] as $key) {
             if (isset($catalog[$key])) {
-                $fields[$key] = ['label' => $catalog[$key]->label, 'icon' => $this->filterFieldIconPath($catalog[$key]->icon)];
+                $fields[$key] = ['label' => $catalog[$key]->label, 'icon' => FilterBarData::iconPath($catalog[$key]->icon)];
             }
         }
 

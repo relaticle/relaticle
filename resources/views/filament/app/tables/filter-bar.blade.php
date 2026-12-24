@@ -233,7 +233,7 @@
                                         x-on:input="setDate(chip, $event.target.value)"
                                         x-on:keydown.enter.prevent="finish()"
                                     />
-                                    <button type="button" class="fi-filter-today" data-filter-today x-on:click="setToday(chip, @js(__('filament/panel.tables.filters.today')))">{{ __('filament/panel.tables.filters.today_shortcut') }}</button>
+                                    <button type="button" class="fi-filter-today" x-show="! fixedDates" data-filter-today x-on:click="setToday(chip, @js(__('filament/panel.tables.filters.today')))">{{ __('filament/panel.tables.filters.today_shortcut') }}</button>
                                 </div>
                             </template>
 

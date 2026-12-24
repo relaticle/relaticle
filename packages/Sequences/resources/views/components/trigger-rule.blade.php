@@ -111,7 +111,14 @@
                 @endif
             </div>
         </x-sequences::settings-row>
-        @if ($rule['filter'])
+        @if ($triggerRules !== null)
+            <x-sequences::settings-row data-entry-filter role="group" aria-labelledby="entry-filter-label" wire:key="entry-filter-{{ $rule['entity'] }}">
+                <div class="w-full min-w-0" x-on:input.stop>
+                    <p id="entry-filter-label" class="flex items-center gap-2 text-gray-950 dark:text-white"><x-filament::icon icon="lucide-list-filter" class="size-4 shrink-0 text-gray-500 dark:text-gray-400" />{{ __('sequences::trigger.filter') }}</p>
+                    @include('filament.app.tables.filter-bar')
+                </div>
+            </x-sequences::settings-row>
+        @elseif ($rule['filter'])
             <x-sequences::settings-row data-entry-filter>
                 <div class="min-w-0 flex-1 basis-56">
                     <p class="flex items-center gap-2 text-gray-950 dark:text-white"><x-filament::icon icon="lucide-list-filter" class="size-4 shrink-0 text-gray-500 dark:text-gray-400" />{{ __('sequences::trigger.filter') }}</p>
