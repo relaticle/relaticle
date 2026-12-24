@@ -441,7 +441,7 @@ final readonly class AuthenticationSession
     {
         $suggestion = self::linkSuggestion();
 
-        if ($suggestion === [] || ! $suggestion['authoritative'] || $suggestion['email'] !== $user->email) {
+        if ($suggestion === [] || ! $suggestion['authoritative'] || $suggestion['email'] !== $user->email || ! $user->hasVerifiedEmail()) {
             return null;
         }
 

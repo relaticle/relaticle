@@ -88,6 +88,7 @@ return [
         ],
         'unnamed_account' => 'le compte :provider ajouté le :date',
         'already_linked' => 'Ce compte :provider est déjà lié à un autre profil.',
+        'email_unverified' => 'Vérifiez votre adresse e-mail avant de connecter un compte.',
         'last_method' => 'Associez une autre méthode de connexion avant de retirer celle-ci.',
     ],
     'mfa' => [

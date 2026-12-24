@@ -127,3 +127,4 @@ already reaches such users and sets their first password.
 | Probe which addresses exist | Same exposure as today. The masked address needs an authoritative identity on that address |
 | Remove the owner's last sign-in method | Counted under a row lock |
 | Swap the grant during the provider round trip | Existing grant binding stays |
+| Connect an account to an address nobody proved they own | Connecting needs a verified email |

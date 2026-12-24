@@ -915,6 +915,27 @@ test('a link rejected by the unique index after its pre-check passes reports it 
     $this->assertDatabaseMissing('user_social_accounts', ['user_id' => $user->id]);
 });
 
+test('a user who has not verified the email cannot connect a provider account', function (): void {
+    $squatter = User::factory()->unverified()->create(['email' => 'maya@gmail.com']);
+    $this->actingAs($squatter);
+    IdentityConfirmation::markConfirmed();
+    $this->get(route('auth.socialite.link.redirect', ['provider' => 'google']));
+    Socialite::fake('google', makeSocialiteUser('squatter-google-id', 'Mallory', 'mallory@gmail.com'));
+
+    $this->get(route('auth.socialite.link.callback', ['provider' => 'google', 'code' => 'accepted']));
+
+    FilamentNotification::assertNotified(__('auth.link.failed_title'));
+    expect($squatter->socialAccounts()->count())->toBe(0);
+
+    auth('web')->logout();
+    session()->flush();
+    Socialite::fake('google', makeSocialiteUser('maya-google-id', 'Maya', 'maya@gmail.com'));
+    $this->get(route('auth.socialite.callback', ['provider' => 'google', 'code' => 'accepted']));
+
+    expect(auth('web')->user()?->email)->toBe('maya@gmail.com')
+        ->and($squatter->fresh())->toBeNull();
+});
+
 test('a user connects a second account of the same provider', function (): void {
     $user = User::factory()->withWorkspace()->create();
     UserSocialAccount::factory()->create([

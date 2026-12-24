@@ -78,6 +78,18 @@ it('offers the account only once two-factor authentication is done', function ()
         ->assertRedirect(route('auth.link-suggestion.show'));
 });
 
+it('offers nothing to a user who has not verified the email', function (): void {
+    $user = User::factory()->unverified()->withWorkspace()->create(['email' => 'new@agency.test']);
+    refuseGoogle('new@agency.test');
+
+    $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password']);
+    $this->assertAuthenticatedAs($user);
+    $this->get(route('auth.link-suggestion.show'))->assertRedirect();
+    $this->post(route('auth.link-suggestion.store'));
+
+    expect($user->socialAccounts()->count())->toBe(0);
+});
+
 it('forgets the account when the person says not now', function (): void {
     refuseGoogle();
     signInWithOldGoogle();

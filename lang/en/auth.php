@@ -88,6 +88,7 @@ return [
         ],
         'unnamed_account' => 'the :provider account added on :date',
         'already_linked' => 'That :provider account is already linked to a different profile.',
+        'email_unverified' => 'Verify your email address before you connect an account.',
         'last_method' => 'Link another way to sign in before removing this one.',
     ],
     'mfa' => [

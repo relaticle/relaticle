@@ -88,6 +88,7 @@ return [
         ],
         'unnamed_account' => 'dem am :date hinzugefügten :provider-Konto',
         'already_linked' => 'Dieses :provider-Konto ist bereits mit einem anderen Profil verknüpft.',
+        'email_unverified' => 'Bestätigen Sie Ihre E-Mail-Adresse, bevor Sie ein Konto verbinden.',
         'last_method' => 'Verknüpfen Sie eine andere Anmeldemethode, bevor Sie diese entfernen.',
     ],
     'mfa' => [

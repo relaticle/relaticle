@@ -33,6 +33,13 @@ final readonly class LinkSocialAccount
                 ]);
             }
 
+            // An unverified address may belong to someone else.
+            if (! $lockedUser->hasVerifiedEmail()) {
+                throw ValidationException::withMessages([
+                    'identity' => [__('auth.link.email_unverified')],
+                ]);
+            }
+
             $existing = UserSocialAccount::query()
                 ->where('provider_name', $provider->value)
                 ->where('provider_id', $providerId)
