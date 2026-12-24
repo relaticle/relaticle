@@ -75,12 +75,12 @@
 - [ ] Implement, run: PASS
 - [ ] Commit `feat(auth): offer to connect the account a sign-in was refused for`
 
-### Task 5: Connected accounts under Security
+### Task 5: Sign-in accounts under Security
 
 **Files:** create `app/Actions/Auth/UnlinkSocialAccount.php` (restore from `ed395c63a^`), `app/Livewire/App/Profile/ManageSocialAccounts.php` and its two views; modify `Security.php`, `AuthenticationSession.php` (`unlink_provider`), `lang/*/profile.php`; create `tests/Feature/Profile/ManageSocialAccountsTest.php`
 
 - [ ] Failing tests: lists only own accounts; connect confirms identity, then redirects to the link route; disconnect removes the row; the last method stays; a disconnected account no longer signs in; another user's account id gives 403; two concurrent removals leave one method
-- [ ] Implement, run: PASS. Screenshot light, dark and 390px
+- [ ] Implement, run: PASS. Race two real processes. Screenshot light, dark and 390px
 - [ ] Commit `feat(profile): manage connected Google and Microsoft accounts`
 
 ### Task 6: Tell the owner

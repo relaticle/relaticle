@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Auth\Concerns;
 
+use App\Filament\Pages\Security;
 use App\Models\User;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Laravel\Fortify\Fortify;
 use Symfony\Component\HttpFoundation\Response;
@@ -25,6 +27,13 @@ trait ResolvesConfirmingUser
         $value = $request->input($key);
 
         return is_string($value) && $value !== '' ? $value : null;
+    }
+
+    private function security(User $user): RedirectResponse
+    {
+        return $user->currentWorkspace === null
+            ? to_route('dashboard')
+            : redirect()->to(Security::getUrl(['tenant' => $user->currentWorkspace], panel: 'app'));
     }
 
     private function destination(): Response

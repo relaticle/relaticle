@@ -82,10 +82,12 @@ an address they no longer own, and a one-click offer would hand them the user.
 `/auth/redirect/{provider}` and `/auth/callback/{provider}` keep the current session. They return to the app with a
 notice: "You are signed in as x@example.com. Sign out first to use another Google account."
 
-### 4. Security: "Connected accounts"
+### 4. Security: "Sign-in accounts"
+
+The product already says "connected account" for a mailbox, so the section takes another name.
 
 - Lists each connected Google and Microsoft account with its email and the date it was added. A row with no stored
-  email says "Connected before we stored the address. It appears after your next sign-in with it."
+  email says that the address appears after the next sign-in with it.
 - Connect Google and Connect Microsoft ask for identity confirmation, then open the provider's account list.
 - A user may connect several accounts of one provider.
 - Disconnect asks for identity confirmation. The last way to sign in cannot be removed.

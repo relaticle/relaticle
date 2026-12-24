@@ -129,6 +129,20 @@ return [
             'remove_confirm_title' => 'Passkey entfernen',
             'remove_confirm' => 'Sie können ihn danach nicht mehr zur Anmeldung verwenden.',
         ],
+        'sign_in_accounts' => [
+            'title' => 'Anmeldekonten',
+            'description' => 'Google- und Microsoft-Konten, die Ihr Relaticle-Konto öffnen.',
+            'empty' => 'Noch keine Anmeldekonten. Verbinden Sie eines, um sich ohne Passwort anzumelden.',
+            'added' => 'Hinzugefügt :time',
+            'address_unknown' => 'Die Adresse erscheint nach der nächsten Anmeldung damit',
+            'connect' => ':provider verbinden',
+            'connect_description' => 'Bestätigen Sie zuerst Ihre Identität. Wählen Sie dann das :provider-Konto, mit dem Sie sich anmelden möchten.',
+            'continue' => 'Weiter',
+            'disconnect' => 'Trennen',
+            'disconnect_heading' => 'Dieses Konto trennen?',
+            'disconnect_description' => 'Sie können sich damit nicht mehr bei Relaticle anmelden.',
+            'only_method' => 'Ihre einzige Anmeldemethode',
+        ],
     ],
 
     'actions' => [
@@ -152,6 +166,7 @@ return [
         'delete_account_blocked' => [
             'title' => 'Kontolöschung blockiert',
         ],
+        'sign_in_account_disconnected' => 'Konto getrennt.',
         'passkey_removed' => [
             'success' => 'Passkey entfernt.',
         ],

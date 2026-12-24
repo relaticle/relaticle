@@ -129,6 +129,20 @@ return [
             'remove_confirm_title' => 'Supprimer la clé d\'accès',
             'remove_confirm' => 'Vous ne pourrez plus l\'utiliser pour vous connecter.',
         ],
+        'sign_in_accounts' => [
+            'title' => 'Comptes de connexion',
+            'description' => 'Comptes Google et Microsoft qui ouvrent votre compte Relaticle.',
+            'empty' => 'Aucun compte de connexion pour le moment. Associez-en un pour vous connecter sans mot de passe.',
+            'added' => 'Ajouté :time',
+            'address_unknown' => 'Son adresse apparaîtra à votre prochaine connexion avec ce compte',
+            'connect' => 'Associer :provider',
+            'connect_description' => 'Confirmez d\'abord votre identité. Choisissez ensuite le compte :provider avec lequel vous voulez vous connecter.',
+            'continue' => 'Continuer',
+            'disconnect' => 'Dissocier',
+            'disconnect_heading' => 'Dissocier ce compte ?',
+            'disconnect_description' => 'Vous ne pourrez plus vous connecter à Relaticle avec ce compte.',
+            'only_method' => 'Votre seule méthode de connexion',
+        ],
     ],
 
     'actions' => [
@@ -152,6 +166,7 @@ return [
         'delete_account_blocked' => [
             'title' => 'Suppression du compte bloquée',
         ],
+        'sign_in_account_disconnected' => 'Compte dissocié.',
         'passkey_removed' => [
             'success' => 'Clé d\'accès supprimée.',
         ],

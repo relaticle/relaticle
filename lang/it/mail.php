@@ -262,6 +262,24 @@ return [
         'block' => 'Se la richiesta non è partita da te, blocca subito la modifica, poi esci dalle altre sessioni e cambia la password.',
         'cta' => 'Blocca questa modifica',
     ],
+    'sign_in_account_connected' => [
+        'subject' => 'Un account :provider ora accede a Relaticle',
+        'preheader' => 'Hai fatto tu questa modifica?',
+        'heading' => 'È stato collegato un account :provider',
+        'body' => 'Ora puoi accedere a Relaticle con :account.',
+        'warning' => 'Se non hai fatto tu questa modifica, scollegalo nella sezione Sicurezza, esci dalle altre sessioni e cambia la password.',
+        'cta' => 'Apri Sicurezza',
+    ],
+
+    'sign_in_account_disconnected' => [
+        'subject' => 'Un account :provider non accede più a Relaticle',
+        'preheader' => 'Hai fatto tu questa modifica?',
+        'heading' => 'È stato scollegato un account :provider',
+        'body' => 'Non puoi più accedere a Relaticle con :account.',
+        'warning' => 'Se non hai fatto tu questa modifica, esci dalle altre sessioni nella sezione Sicurezza e cambia la password.',
+        'cta' => 'Apri Sicurezza',
+    ],
+
     'reset_password' => [
         'subject' => 'Reimposta la tua password',
         'preheader' => 'Questo link scade tra :count minuti',

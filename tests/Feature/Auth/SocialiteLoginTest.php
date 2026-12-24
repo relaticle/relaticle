@@ -757,7 +757,7 @@ test('hitting the link callback directly without first visiting the link redirec
     );
 
     $this->get(route('auth.socialite.link.callback', ['provider' => SocialiteProvider::GOOGLE->value, 'code' => 'accepted']))
-        ->assertRedirect(route('password.confirm'));
+        ->assertRedirect(Security::getUrl(['tenant' => $user->currentWorkspace], panel: 'app'));
 
     $this->assertDatabaseMissing('user_social_accounts', ['provider_id' => 'direct-hit-google-id']);
 });
@@ -770,7 +770,7 @@ test('link callback handles a cancelled authorization', function (): void {
     $this->get(route('auth.socialite.link.redirect', ['provider' => SocialiteProvider::GOOGLE->value]));
 
     $this->get(route('auth.socialite.link.callback', ['provider' => SocialiteProvider::GOOGLE->value]))
-        ->assertRedirect(route('password.confirm'));
+        ->assertRedirect(Security::getUrl(['tenant' => $user->currentWorkspace], panel: 'app'));
 
     $this->assertDatabaseMissing('user_social_accounts', ['user_id' => $user->id]);
 });
@@ -788,7 +788,7 @@ test('link callback treats an invalid oauth state as a failed link attempt', fun
     );
 
     $this->get(route('auth.socialite.link.callback', ['provider' => SocialiteProvider::GOOGLE->value, 'code' => 'accepted']))
-        ->assertRedirect(route('password.confirm'));
+        ->assertRedirect(Security::getUrl(['tenant' => $user->currentWorkspace], panel: 'app'));
 
     $this->assertDatabaseMissing('user_social_accounts', ['user_id' => $user->id]);
 });
@@ -808,7 +808,7 @@ test('link callback rejects an expired operation grant', function (): void {
     );
 
     $this->get(route('auth.socialite.link.callback', ['provider' => SocialiteProvider::GOOGLE->value, 'code' => 'accepted']))
-        ->assertRedirect(route('password.confirm'));
+        ->assertRedirect(Security::getUrl(['tenant' => $user->currentWorkspace], panel: 'app'));
 
     $this->assertDatabaseMissing('user_social_accounts', ['provider_id' => 'late-google-id']);
 });
@@ -849,7 +849,7 @@ test('link callback rejects a grant minted before the password was rotated', fun
     );
 
     $this->get(route('auth.socialite.link.callback', ['provider' => SocialiteProvider::GOOGLE->value, 'code' => 'accepted']))
-        ->assertRedirect(route('password.confirm'));
+        ->assertRedirect(Security::getUrl(['tenant' => $user->currentWorkspace], panel: 'app'));
 
     $this->assertDatabaseMissing('user_social_accounts', ['provider_id' => 'post-rotation-google-id']);
 });
@@ -909,7 +909,7 @@ test('a link rejected by the unique index after its pre-check passes reports it 
     );
 
     $this->get(route('auth.socialite.link.callback', ['provider' => SocialiteProvider::GOOGLE->value, 'code' => 'accepted']))
-        ->assertRedirect(route('password.confirm'));
+        ->assertRedirect(Security::getUrl(['tenant' => $user->currentWorkspace], panel: 'app'));
 
     expect(UserSocialAccount::where('provider_id', 'raced-google-id')->count())->toBe(0);
     $this->assertDatabaseMissing('user_social_accounts', ['user_id' => $user->id]);

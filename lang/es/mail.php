@@ -284,6 +284,24 @@ return [
         'cta' => 'Bloquear este cambio',
     ],
 
+    'sign_in_account_connected' => [
+        'subject' => 'Una cuenta de :provider ya inicia sesión en Relaticle',
+        'preheader' => '¿Fue usted?',
+        'heading' => 'Se conectó una cuenta de :provider',
+        'body' => 'Ya puede iniciar sesión en Relaticle con :account.',
+        'warning' => 'Si no fue usted, desconéctela en Seguridad, cierre las demás sesiones y cambie su contraseña.',
+        'cta' => 'Abrir Seguridad',
+    ],
+
+    'sign_in_account_disconnected' => [
+        'subject' => 'Una cuenta de :provider ya no inicia sesión en Relaticle',
+        'preheader' => '¿Fue usted?',
+        'heading' => 'Se desconectó una cuenta de :provider',
+        'body' => 'Ya no puede iniciar sesión en Relaticle con :account.',
+        'warning' => 'Si no fue usted, cierre las demás sesiones en Seguridad y cambie su contraseña.',
+        'cta' => 'Abrir Seguridad',
+    ],
+
     'reset_password' => [
         'subject' => 'Restablezca su contraseña',
         'preheader' => 'Este enlace vence en :count minutos',

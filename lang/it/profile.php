@@ -127,6 +127,20 @@ return [
             'remove_confirm_title' => 'Rimuovi passkey',
             'remove_confirm' => 'Non potrai più usarla per accedere.',
         ],
+        'sign_in_accounts' => [
+            'title' => 'Account di accesso',
+            'description' => 'Account Google e Microsoft che aprono il tuo account Relaticle.',
+            'empty' => 'Nessun account di accesso. Collegane uno per accedere senza password.',
+            'added' => 'Aggiunto :time',
+            'address_unknown' => 'L\'indirizzo comparirà al prossimo accesso con questo account',
+            'connect' => 'Collega :provider',
+            'connect_description' => 'Prima conferma la tua identità. Poi scegli l\'account :provider con cui vuoi accedere.',
+            'continue' => 'Continua',
+            'disconnect' => 'Scollega',
+            'disconnect_heading' => 'Scollegare questo account?',
+            'disconnect_description' => 'Non potrai più accedere a Relaticle con questo account.',
+            'only_method' => 'Il tuo unico metodo di accesso',
+        ],
     ],
     'actions' => [
         'save' => 'Salva',
@@ -148,6 +162,7 @@ return [
         'delete_account_blocked' => [
             'title' => 'Eliminazione dell\'account bloccata',
         ],
+        'sign_in_account_disconnected' => 'Account scollegato.',
         'passkey_removed' => [
             'success' => 'Passkey rimossa.',
         ],

@@ -284,6 +284,24 @@ return [
         'cta' => 'Block this change',
     ],
 
+    'sign_in_account_connected' => [
+        'subject' => 'A :provider account now signs in to Relaticle',
+        'preheader' => 'Was this you?',
+        'heading' => 'A :provider account was connected',
+        'body' => 'You can now sign in to Relaticle with :account.',
+        'warning' => 'If this was not you, disconnect it under Security, sign out of other sessions and change your password.',
+        'cta' => 'Open Security',
+    ],
+
+    'sign_in_account_disconnected' => [
+        'subject' => 'A :provider account no longer signs in to Relaticle',
+        'preheader' => 'Was this you?',
+        'heading' => 'A :provider account was disconnected',
+        'body' => 'You can no longer sign in to Relaticle with :account.',
+        'warning' => 'If this was not you, sign out of other sessions under Security and change your password.',
+        'cta' => 'Open Security',
+    ],
+
     'reset_password' => [
         'subject' => 'Reset your password',
         'preheader' => 'This link expires in :count minutes',

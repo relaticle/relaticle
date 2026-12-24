@@ -7,6 +7,7 @@ namespace App\Actions\Auth;
 use App\Enums\SocialiteProvider;
 use App\Models\User;
 use App\Models\UserSocialAccount;
+use App\Notifications\Auth\SignInAccountChanged;
 use App\Support\Auth\AuthenticationSession;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -50,7 +51,7 @@ final readonly class LinkSocialAccount
             }
 
             try {
-                return $lockedUser->socialAccounts()->create([
+                $account = $lockedUser->socialAccounts()->create([
                     'provider_name' => $provider->value,
                     'provider_id' => $providerId,
                     'email' => $email,
@@ -58,6 +59,10 @@ final readonly class LinkSocialAccount
             } catch (UniqueConstraintViolationException) {
                 throw $this->alreadyLinked($provider);
             }
+
+            $lockedUser->notify(new SignInAccountChanged($provider, $account->email, connected: true));
+
+            return $account;
         });
     }
 

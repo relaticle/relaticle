@@ -129,6 +129,20 @@ return [
             'remove_confirm_title' => 'Quitar llave de acceso',
             'remove_confirm' => 'Ya no podrá usarla para iniciar sesión.',
         ],
+        'sign_in_accounts' => [
+            'title' => 'Cuentas de inicio de sesión',
+            'description' => 'Cuentas de Google y Microsoft que abren su cuenta de Relaticle.',
+            'empty' => 'Aún no hay cuentas de inicio de sesión. Conecte una para iniciar sesión sin contraseña.',
+            'added' => 'Agregada :time',
+            'address_unknown' => 'Su dirección aparecerá la próxima vez que inicie sesión con ella',
+            'connect' => 'Conectar :provider',
+            'connect_description' => 'Primero confirme su identidad. Después elija la cuenta de :provider con la que quiere iniciar sesión.',
+            'continue' => 'Continuar',
+            'disconnect' => 'Desconectar',
+            'disconnect_heading' => '¿Desconectar esta cuenta?',
+            'disconnect_description' => 'Ya no podrá iniciar sesión en Relaticle con ella.',
+            'only_method' => 'Su única forma de iniciar sesión',
+        ],
     ],
 
     'actions' => [
@@ -152,6 +166,7 @@ return [
         'delete_account_blocked' => [
             'title' => 'Eliminación de la cuenta bloqueada',
         ],
+        'sign_in_account_disconnected' => 'Cuenta desconectada.',
         'passkey_removed' => [
             'success' => 'Llave de acceso quitada.',
         ],

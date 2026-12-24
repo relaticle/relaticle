@@ -284,6 +284,24 @@ return [
         'cta' => 'Diese Änderung blockieren',
     ],
 
+    'sign_in_account_connected' => [
+        'subject' => 'Ein :provider-Konto meldet sich jetzt bei Relaticle an',
+        'preheader' => 'Waren Sie das?',
+        'heading' => 'Ein :provider-Konto wurde verbunden',
+        'body' => 'Sie können sich jetzt mit :account bei Relaticle anmelden.',
+        'warning' => 'Wenn Sie das nicht waren, trennen Sie das Konto unter „Sicherheit“, melden Sie sich von anderen Sitzungen ab und ändern Sie Ihr Passwort.',
+        'cta' => 'Sicherheit öffnen',
+    ],
+
+    'sign_in_account_disconnected' => [
+        'subject' => 'Ein :provider-Konto meldet sich nicht mehr bei Relaticle an',
+        'preheader' => 'Waren Sie das?',
+        'heading' => 'Ein :provider-Konto wurde getrennt',
+        'body' => 'Sie können sich nicht mehr mit :account bei Relaticle anmelden.',
+        'warning' => 'Wenn Sie das nicht waren, melden Sie sich unter „Sicherheit“ von anderen Sitzungen ab und ändern Sie Ihr Passwort.',
+        'cta' => 'Sicherheit öffnen',
+    ],
+
     'reset_password' => [
         'subject' => 'Passwort zurücksetzen',
         'preheader' => 'Dieser Link läuft in :count Minuten ab',

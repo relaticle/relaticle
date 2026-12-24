@@ -66,6 +66,7 @@ return [
         'failed' => 'Failed to authenticate with :provider.',
     ],
     'link' => [
+        'failed_title' => 'Could not connect the account',
         'account_exists' => 'An account with this email already exists. Sign in with the method you already use to continue.',
         'account_exists_password' => 'You already have an account with this email. Sign in with your password. You can connect :provider afterwards under Security.',
         'account_exists_passkey' => 'You already have an account with this email. Sign in with your passkey. You can connect :provider afterwards under Security.',

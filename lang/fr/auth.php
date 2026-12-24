@@ -66,6 +66,7 @@ return [
         'failed' => 'Échec de l\'authentification avec :provider.',
     ],
     'link' => [
+        'failed_title' => 'Impossible d\'associer le compte',
         'account_exists' => 'Un compte existe déjà avec cette adresse e-mail. Connectez-vous avec la méthode que vous utilisez déjà pour continuer.',
         'account_exists_password' => 'Vous avez déjà un compte avec cette adresse e-mail. Connectez-vous avec votre mot de passe. Vous pourrez ensuite associer :provider dans Sécurité.',
         'account_exists_passkey' => 'Vous avez déjà un compte avec cette adresse e-mail. Connectez-vous avec votre clé d\'accès. Vous pourrez ensuite associer :provider dans Sécurité.',

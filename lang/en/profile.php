@@ -129,6 +129,20 @@ return [
             'remove_confirm_title' => 'Remove passkey',
             'remove_confirm' => 'You will no longer be able to use it to sign in.',
         ],
+        'sign_in_accounts' => [
+            'title' => 'Sign-in accounts',
+            'description' => 'Google and Microsoft accounts that open your Relaticle account.',
+            'empty' => 'No sign-in accounts yet. Connect one to sign in without a password.',
+            'added' => 'Added :time',
+            'address_unknown' => 'Its address appears after you next sign in with it',
+            'connect' => 'Connect :provider',
+            'connect_description' => 'First confirm it is you. Then choose the :provider account you want to sign in with.',
+            'continue' => 'Continue',
+            'disconnect' => 'Disconnect',
+            'disconnect_heading' => 'Disconnect this account?',
+            'disconnect_description' => 'You will no longer be able to sign in to Relaticle with it.',
+            'only_method' => 'Your only way to sign in',
+        ],
     ],
 
     'actions' => [
@@ -152,6 +166,7 @@ return [
         'delete_account_blocked' => [
             'title' => 'Account deletion blocked',
         ],
+        'sign_in_account_disconnected' => 'Account disconnected.',
         'passkey_removed' => [
             'success' => 'Passkey removed.',
         ],

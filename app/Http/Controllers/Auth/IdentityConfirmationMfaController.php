@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Auth;
 
 use App\Actions\Auth\CancelIdentityConfirmation;
 use App\Actions\Auth\CompleteIdentityMfa;
-use App\Filament\Pages\Security;
 use App\Http\Controllers\Auth\Concerns\ResolvesConfirmingUser;
 use App\Support\Auth\IdentityConfirmation;
 use Illuminate\Contracts\View\View;
@@ -35,9 +34,7 @@ final readonly class IdentityConfirmationMfaController
         $user = $this->user($request);
         $cancelIdentityConfirmation->execute($user);
 
-        return $user->currentWorkspace === null
-            ? to_route('dashboard')
-            : redirect()->to(Security::getUrl(['tenant' => $user->currentWorkspace], panel: 'app'));
+        return $this->security($user);
     }
 
     public function store(Request $request): Response

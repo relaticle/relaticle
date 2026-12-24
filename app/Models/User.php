@@ -228,6 +228,13 @@ final class User extends Authenticatable implements FilamentUser, HasAvatar, Has
         return $this->socialAccounts()->available()->first();
     }
 
+    public function canSignInWithout(UserSocialAccount $account): bool
+    {
+        return $this->hasPassword()
+            || $this->hasPasskey()
+            || $this->socialAccounts()->available()->whereKeyNot($account->getKey())->exists();
+    }
+
     public function hasPassword(): bool
     {
         return $this->password !== null;

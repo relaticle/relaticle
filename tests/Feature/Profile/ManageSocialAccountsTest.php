@@ -1,0 +1,155 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Actions\Auth\UnlinkSocialAccount;
+use App\Enums\SocialiteProvider;
+use App\Filament\Pages\Security;
+use App\Livewire\App\Profile\ManageSocialAccounts;
+use App\Models\User;
+use App\Models\UserSocialAccount;
+use App\Notifications\Auth\SignInAccountChanged;
+use App\Support\Auth\AuthenticationSession;
+use App\Support\Auth\IdentityConfirmation;
+use Filament\Facades\Filament;
+use Filament\Notifications\Notification as FilamentNotification;
+use Illuminate\Support\Facades\Notification;
+use Laravel\Socialite\Facades\Socialite;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+
+mutates(ManageSocialAccounts::class, UnlinkSocialAccount::class, SignInAccountChanged::class);
+
+beforeEach(function (): void {
+    Notification::fake();
+    $this->user = User::factory()->withWorkspace()->create(['email' => 'maya@agency.test']);
+    $this->actingAs($this->user);
+    Filament::setTenant($this->user->currentWorkspace);
+    session()->forget('auth.password_confirmed_at');
+});
+
+function signInAccount(User $user, string $id, ?string $email = null, SocialiteProvider $provider = SocialiteProvider::GOOGLE): UserSocialAccount
+{
+    return $user->socialAccounts()->create(['provider_name' => $provider->value, 'provider_id' => $id, 'email' => $email]);
+}
+
+it('lists only the accounts that open this user', function (): void {
+    signInAccount($this->user, 'mine', 'maya@gmail.com');
+    signInAccount($this->user, 'old', provider: SocialiteProvider::MICROSOFT);
+    signInAccount(User::factory()->create(), 'theirs', 'someone@gmail.com');
+
+    livewire(ManageSocialAccounts::class)
+        ->assertSee('maya@gmail.com')
+        ->assertSee(__('profile.sections.sign_in_accounts.address_unknown'))
+        ->assertDontSee('someone@gmail.com');
+});
+
+it('opens the provider only after the person confirms who they are', function (): void {
+    livewire(ManageSocialAccounts::class)
+        ->callAction('connectAccount', ['password' => 'wrong'], ['provider' => 'google'])
+        ->assertHasActionErrors(['password'])
+        ->assertNoRedirect()
+        ->unmountAction()
+        ->callAction('connectAccount', ['password' => 'password'], ['provider' => 'google'])
+        ->assertRedirect(route('auth.socialite.link.redirect', ['provider' => 'google']));
+});
+
+it('returns to security with the outcome after the provider', function (string $providerId, string $title, int $connected): void {
+    signInAccount(User::factory()->create(), 'taken', 'maya@gmail.com');
+    IdentityConfirmation::markConfirmed();
+    $this->get(route('auth.socialite.link.redirect', ['provider' => 'google']));
+    Socialite::fake('google', makeSocialiteUser($providerId, 'Maya', 'maya@gmail.com'));
+
+    $this->get(route('auth.socialite.link.callback', ['provider' => 'google', 'code' => 'accepted']))
+        ->assertRedirect(Security::getUrl(['tenant' => $this->user->currentWorkspace], panel: 'app'));
+
+    FilamentNotification::assertNotified($title);
+    expect($this->user->socialAccounts()->count())->toBe($connected);
+})->with([
+    'connected' => ['fresh', 'Connected maya@gmail.com', 1],
+    'belongs to someone else' => ['taken', 'Could not connect the account', 0],
+]);
+
+it('disconnects an account so it no longer signs in', function (): void {
+    $account = signInAccount($this->user, 'gone', 'maya@agency.test');
+
+    livewire(ManageSocialAccounts::class)
+        ->callAction('disconnectAccount', ['password' => 'password'], ['accountId' => $account->id])
+        ->assertHasNoActionErrors()
+        ->assertDontSee(__('profile.sections.sign_in_accounts.disconnect'));
+
+    expect($this->user->socialAccounts()->count())->toBe(0);
+
+    auth('web')->logout();
+    Socialite::fake('google', makeSocialiteUser('gone', 'Maya', 'maya@agency.test'));
+    $this->get(route('auth.socialite.callback', ['provider' => 'google', 'code' => 'accepted']));
+    $this->assertGuest('web');
+});
+
+it('keeps the account when the password is wrong', function (): void {
+    $account = signInAccount($this->user, 'kept');
+
+    livewire(ManageSocialAccounts::class)
+        ->callAction('disconnectAccount', ['password' => 'wrong'], ['accountId' => $account->id])
+        ->assertHasActionErrors(['password']);
+
+    expect($account->fresh())->not->toBeNull();
+});
+
+it('never removes the last way to sign in', function (): void {
+    $this->user->forceFill(['password' => null])->save();
+    $first = signInAccount($this->user, 'first');
+    $second = signInAccount($this->user, 'second');
+    $disconnect = function (UserSocialAccount $account): void {
+        AuthenticationSession::startOperation($this->user, 'unlink_provider', $account->id);
+        IdentityConfirmation::confirmOperation($this->user, ['operation' => 'unlink_provider', 'target_id' => $account->id]);
+        resolve(UnlinkSocialAccount::class)->execute($this->user, $account);
+    };
+
+    $disconnect($first);
+    livewire(ManageSocialAccounts::class)
+        ->assertSee(__('profile.sections.sign_in_accounts.only_method'))
+        ->assertDontSee(__('profile.sections.sign_in_accounts.disconnect'));
+
+    expect(fn () => $disconnect($second))->toThrow(__('auth.link.last_method'))
+        ->and($this->user->socialAccounts()->pluck('provider_id')->all())->toBe(['second']);
+});
+
+it('does not count an account of a provider that is switched off', function (): void {
+    $this->user->forceFill(['password' => null])->save();
+    signInAccount($this->user, 'google-id');
+    signInAccount($this->user, 'microsoft-id', provider: SocialiteProvider::MICROSOFT);
+    config(['services.microsoft.client_id' => null]);
+
+    livewire(ManageSocialAccounts::class)->assertSee(__('profile.sections.sign_in_accounts.only_method'));
+});
+
+it('refuses an account that belongs to someone else', function (): void {
+    $theirs = signInAccount(User::factory()->create(), 'theirs');
+
+    livewire(ManageSocialAccounts::class)
+        ->callAction('disconnectAccount', ['password' => 'password'], ['accountId' => $theirs->id]);
+
+    expect($theirs->fresh())->not->toBeNull();
+
+    AuthenticationSession::startOperation($this->user, 'unlink_provider', $theirs->id);
+    IdentityConfirmation::confirmOperation($this->user, ['operation' => 'unlink_provider', 'target_id' => $theirs->id]);
+    expect(fn () => resolve(UnlinkSocialAccount::class)->execute($this->user, $theirs))->toThrow(HttpException::class);
+});
+
+it('emails the owner when an account is connected or disconnected', function (): void {
+    $connect = function (): void {
+        IdentityConfirmation::markConfirmed();
+        $this->get(route('auth.socialite.link.redirect', ['provider' => 'google']));
+        Socialite::fake('google', makeSocialiteUser('new', 'Maya', 'maya@gmail.com'));
+        $this->get(route('auth.socialite.link.callback', ['provider' => 'google', 'code' => 'accepted']));
+    };
+
+    $connect();
+    $connect();
+    Notification::assertSentToTimes($this->user, SignInAccountChanged::class, 1);
+    Notification::assertSentTo($this->user, SignInAccountChanged::class, fn (SignInAccountChanged $mail): bool => str_contains((string) $mail->toMail($this->user)->render(), 'maya@gmail.com'));
+
+    livewire(ManageSocialAccounts::class)
+        ->callAction('disconnectAccount', ['password' => 'password'], ['accountId' => $this->user->socialAccounts()->sole()->id]);
+    Notification::assertSentToTimes($this->user, SignInAccountChanged::class, 2);
+});

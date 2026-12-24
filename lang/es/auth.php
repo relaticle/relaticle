@@ -66,6 +66,7 @@ return [
         'failed' => 'No se pudo autenticar con :provider.',
     ],
     'link' => [
+        'failed_title' => 'No se pudo conectar la cuenta',
         'account_exists' => 'Ya existe una cuenta con este correo electrónico. Inicie sesión con su método habitual para continuar.',
         'account_exists_password' => 'Ya tiene una cuenta con este correo electrónico. Inicie sesión con su contraseña. Puede conectar :provider después en Seguridad.',
         'account_exists_passkey' => 'Ya tiene una cuenta con este correo electrónico. Inicie sesión con su llave de acceso. Puede conectar :provider después en Seguridad.',

@@ -66,6 +66,7 @@ return [
         'failed' => 'Die Authentifizierung mit :provider ist fehlgeschlagen.',
     ],
     'link' => [
+        'failed_title' => 'Das Konto konnte nicht verbunden werden',
         'account_exists' => 'Ein Konto mit dieser E-Mail-Adresse existiert bereits. Melden Sie sich mit der Methode an, die Sie bereits verwenden, um fortzufahren.',
         'account_exists_password' => 'Sie haben bereits ein Konto mit dieser E-Mail-Adresse. Melden Sie sich mit Ihrem Passwort an. Unter „Sicherheit“ können Sie danach :provider verbinden.',
         'account_exists_passkey' => 'Sie haben bereits ein Konto mit dieser E-Mail-Adresse. Melden Sie sich mit Ihrem Passkey an. Unter „Sicherheit“ können Sie danach :provider verbinden.',
