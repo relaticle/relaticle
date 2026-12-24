@@ -787,3 +787,36 @@ it('opens a note linked to the company from its overview and refuses one from an
         ->mountAction('editNote', ['note' => $elsewhere->getKey()])
         ->assertActionNotMounted('editNote');
 });
+
+it('moves an opportunity to another stage from its page and back again on undo', function (): void {
+    $stageField = CustomAttribute::query()->forEntity(Opportunity::class)->where('code', 'stage')->sole();
+    [$from, $to] = stageIds($stageField);
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
+    $opportunity->saveCustomAttributeValue($stageField, $from);
+    $stage = fn (): string => (string) $opportunity->fresh(['customAttributeValues.customAttribute'])->getCustomAttributeValue($stageField);
+
+    $page = livewire(ViewOpportunity::class, ['record' => $opportunity->getKey()])
+        ->callAction(quickAction('move')->arguments(['to' => $to]));
+
+    expect($stage())->toBe($to);
+
+    $page->dispatch('undo-card-move', card: 'another-card', column: $from);
+    expect($stage())->toBe($to);
+
+    $page->dispatch('undo-card-move', card: (string) $opportunity->getKey(), column: $from);
+    expect($stage())->toBe($from);
+});
+
+it('completes only a task linked to the record on the page', function (): void {
+    $status = CustomAttribute::query()->forEntity(Task::class)->where('code', TaskField::STATUS)->sole();
+    $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
+    [$linked, $elsewhere] = Task::factory()->count(2)->recycle([$this->user, $this->workspace])->create();
+    $company->tasks()->attach($linked);
+
+    livewire(ViewCompany::class, ['record' => $company->getKey()])
+        ->call('completeTask', (string) $linked->getKey())
+        ->call('completeTask', (string) $elsewhere->getKey());
+
+    expect($status->terminalOptionIds())->toContain((string) $linked->fresh()->getCustomAttributeValue($status))
+        ->and($elsewhere->fresh()->getCustomAttributeValue($status))->toBeNull();
+});

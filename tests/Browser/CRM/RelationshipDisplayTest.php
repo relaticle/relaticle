@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\CrmEntity;
 use App\Models\Company;
 use App\Models\People;
 use App\Models\User;
@@ -34,6 +35,8 @@ beforeEach(function (): void {
 });
 
 it('draws a relationship cell like the other text cells, empty ones included, and hides the empty one on a phone', function (): void {
+    hideListColumns($this->user, $this->workspace, CrmEntity::Company, 'accountOwner.name', 'custom_attributes.icp', 'custom_attributes.domains', 'custom_attributes.linkedin');
+
     $cell = fn (string $company): string => "[...document.querySelectorAll('tr')].find((row) => row.innerText.includes('{$company}')).querySelector('".CONTACTS_CELL."')";
 
     $page = visitAs($this->user, "/app/{$this->workspace->slug}/companies", 1440, 900)

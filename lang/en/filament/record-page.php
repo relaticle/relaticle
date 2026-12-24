@@ -26,6 +26,7 @@ return [
         'position' => ':position of :total in :label',
     ],
     'overview' => [
+        'opportunities' => 'Opportunities',
         'label' => 'Overview',
         'highlights' => 'Highlights',
         'activity' => 'Activity',
@@ -52,4 +53,20 @@ return [
     'view_all' => 'View all',
     'show_less' => 'Show less',
     'resize_details' => 'Resize details panel',
+    'phone' => [
+        'email' => 'Email',
+        'note' => 'Note',
+        'task' => 'Task',
+        'call' => 'Call',
+        'autofill' => 'Autofill',
+        'move' => 'Move',
+        'edit' => 'Edit',
+        'all_details' => 'See and edit all details',
+        'read_details' => 'See all details',
+        'next_task' => 'Next task',
+        'more' => 'More actions',
+        'ask' => 'Ask :name about this',
+        'complete' => 'Mark ":name" as done',
+        'deleted' => 'This record is deleted.',
+    ],
 ];
