@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Actions\CustomAttributes\CreateCustomAttribute;
 use App\Models\User;
 use Pest\Browser\Api\AwaitableWebpage;
+use Relaticle\Sequences\Actions\PublishSequence;
 use Relaticle\Sequences\Actions\SaveSequence;
 use Relaticle\Sequences\Filament\Pages\EditSequence;
 use Relaticle\Sequences\Livewire\SequenceEditor;
@@ -184,6 +185,30 @@ it('publishes email, call, email without sending', function (): void {
         ->and($definition->timezone)->toBe('Europe/Berlin');
 });
 
+it('stops offering to publish once an edit is put back by hand', function (): void {
+    [$call, $mail] = [(string) Str::ulid(), (string) Str::ulid()];
+    $sequence = resolve(SaveSequence::class)->execute($this->user, $this->sequence, ['name' => $this->sequence->name, 'steps' => [
+        ['id' => $call, 'kind' => 'call', 'title' => 'Call'],
+        ['id' => $mail, 'kind' => 'email', 'title' => 'Mail', 'subject' => 'Offer', 'body' => '<p>See <a href="https://example.com">the offer</a> today</p>'],
+    ]], $this->sequence->revision);
+    resolve(PublishSequence::class)->execute($this->user, $sequence, $sequence->revision);
+    $body = "[data-body=\"$mail\"] .sequence-field";
+
+    visitAs($this->user, $this->path.'/'.$sequence->id, 1440, 900)->assertMissing('[data-publish]')
+        ->type("#title-$call", 'Call Alex')->assertVisible('[data-publish]')
+        ->type("#title-$call", 'Call')->assertMissing('[data-publish]')->assertMissing('[data-save-draft]')
+        ->keys("#title-$call", 'Alt+ArrowDown')->assertVisible('[data-publish]')
+        ->keys("#title-$call", 'Alt+ArrowUp')->assertMissing('[data-publish]')
+        ->keys($body, 'End')->keys($body, 'x')->assertVisible('[data-publish]')
+        ->click('[data-save-draft]')->assertSee('Unpublished changes')
+        ->refresh()->assertVisible('[data-publish]')->click($body)
+        ->keys($body, 'End')->keys($body, 'Backspace')->assertMissing('[data-publish]')->assertVisible('[data-save-draft]')
+        ->click('[data-save-draft]')->assertMissing('[data-save-draft]')->assertMissing('[data-publish]')
+        ->assertNoJavaScriptErrors();
+    expect($sequence->refresh()->hasUnpublishedChanges())->toBeFalse()
+        ->and(SequenceVersion::query()->count())->toBe(1);
+});
+
 it('keeps the caret on the edited step across keyboard and pointer moves, undo and stale recovery', function (): void {
     $page = visitAs($this->user, $this->path.'/'.$this->sequence->id, 1440, 900)
         ->click('[data-add-step]')->click('[data-kind="call"]:visible')
@@ -304,7 +329,9 @@ it('picks two values for a record change with plain clicks and saves them', func
         ->refresh()->assertCount("$field input:checked", 2);
 
     resolve(SaveSequence::class)->execute($this->user, $this->sequence, ['name' => 'Autumn renewal'], $this->sequence->refresh()->revision);
-    $page->fill('[data-change="name"] [data-change-value]', 'Typed and dropped')->click('[data-save-draft]')
+    $page->fill('[data-change="name"] [data-change-value]', 'Typed and dropped')->assertVisible('[data-save-draft]')
+        ->fill('[data-change="name"] [data-change-value]', 'Annual renewal')->assertMissing('[data-save-draft]')
+        ->fill('[data-change="name"] [data-change-value]', 'Typed and dropped')->click('[data-save-draft]')
         ->click('Discard my changes')->assertValue('[data-change="name"] [data-change-value]', 'Annual renewal')->assertNoJavaScriptErrors();
 
     expect($this->sequence->refresh()->draft->steps[0]->changes['custom_attributes']['regions'])->toEqualCanonicalizing([$regions['North'], $regions['West']]);
