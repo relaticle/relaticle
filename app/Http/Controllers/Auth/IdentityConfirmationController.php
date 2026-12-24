@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Auth;
 
 use App\Actions\Auth\ConfirmIdentity;
 use App\Enums\AuthMethod;
-use App\Enums\SocialiteProvider;
 use App\Http\Controllers\Auth\Concerns\ResolvesConfirmingUser;
 use App\Models\User;
 use App\Support\Auth\AuthenticationSession;
@@ -29,12 +28,11 @@ final readonly class IdentityConfirmationController
     public function show(Request $request): View
     {
         $user = $this->user($request);
-        $provider = SocialiteProvider::tryFrom((string) $user->availableSocialAccount()?->provider_name);
 
         return view('auth.confirm-identity', [
             'hasPassword' => $user->hasPassword(),
             'hasPasskey' => $user->hasPasskey(),
-            'provider' => $provider,
+            'providers' => $user->signInProviders(),
         ]);
     }
 

@@ -66,18 +66,20 @@ final class ManageSocialAccounts extends BaseLivewireComponent
         return ConfirmIdentityAction::make('disconnectAccount')
             ->label(__('profile.sections.sign_in_accounts.disconnect'))
             ->modalHeading(__('profile.sections.sign_in_accounts.disconnect_heading'))
-            ->modalDescription(fn (array $arguments): string => __('profile.sections.sign_in_accounts.disconnect_description', ['account' => $this->accounts()->find($arguments['accountId'] ?? null)?->label() ?? '']))
+            ->modalDescription(fn (array $arguments): string => __('profile.sections.sign_in_accounts.disconnect_description', ['account' => $this->accounts()->firstWhere('id', $arguments['accountId'] ?? null)?->label() ?? '']))
             ->modalSubmitActionLabel(__('profile.sections.sign_in_accounts.disconnect'))
             ->link()
             ->size(Size::Small)
             ->color('danger')
             ->alwaysConfirm()
             ->resumable()
-            ->operation('unlink_provider', fn (array $arguments): ?string => isset($arguments['accountId']) ? (string) $arguments['accountId'] : null)
+            ->operation('unlink_provider', fn (array $arguments): ?string => is_string($arguments['accountId'] ?? null) ? $arguments['accountId'] : null)
             ->confirmedUsing(function (?string $operationTarget, UnlinkSocialAccount $unlinkSocialAccount): void {
-                $account = $this->accounts()->find($operationTarget);
+                $account = $this->accounts()->firstWhere('id', $operationTarget);
 
                 if (! $account instanceof UserSocialAccount) {
+                    $this->sendNotification(__('auth.confirm.required'), type: 'danger');
+
                     return;
                 }
 
@@ -98,7 +100,7 @@ final class ManageSocialAccounts extends BaseLivewireComponent
     /** @param array<string, mixed> $arguments */
     private function provider(array $arguments): SocialiteProvider
     {
-        $provider = SocialiteProvider::tryFrom((string) ($arguments['provider'] ?? ''));
+        $provider = is_string($arguments['provider'] ?? null) ? SocialiteProvider::tryFrom($arguments['provider']) : null;
 
         abort_unless($provider?->isAvailable() ?? false, 404);
 

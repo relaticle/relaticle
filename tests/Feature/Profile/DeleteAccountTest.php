@@ -260,7 +260,7 @@ test('a provider-only user returns from confirmation with the delete-account mod
 
     Livewire::test(DeleteAccount::class)
         ->mountAction('deleteAccount')
-        ->mountAction('confirmWithProvider');
+        ->mountAction('confirmWithGoogle');
 
     $this->get(route('auth.socialite.confirm.redirect', ['provider' => SocialiteProvider::GOOGLE->value]))
         ->assertRedirect();

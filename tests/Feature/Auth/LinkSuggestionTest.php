@@ -113,6 +113,7 @@ it('returns to the page the person first asked for', function (): void {
     signInWithOldGoogle()->assertRedirect(route('auth.link-suggestion.show'));
 
     $this->post(route('auth.link-suggestion.store'))->assertRedirect($asked);
+    $this->post(route('auth.link-suggestion.store'))->assertRedirect($asked);
 });
 
 it('makes no offer', function (Closure $arrange): void {

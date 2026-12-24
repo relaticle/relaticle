@@ -9,6 +9,7 @@ use App\Actions\Auth\CompleteIdentityMfa;
 use App\Http\Controllers\Auth\Concerns\ResolvesConfirmingUser;
 use App\Support\Auth\IdentityConfirmation;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
@@ -29,7 +30,7 @@ final readonly class IdentityConfirmationMfaController
         ]);
     }
 
-    public function destroy(Request $request, CancelIdentityConfirmation $cancelIdentityConfirmation): Response
+    public function destroy(Request $request, CancelIdentityConfirmation $cancelIdentityConfirmation): RedirectResponse
     {
         $user = $this->user($request);
         $cancelIdentityConfirmation->execute($user);

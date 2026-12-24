@@ -123,15 +123,16 @@
                     </div>
                 @endif
 
-                @if (! $hasPassword && $provider)
-                    <a
-                        href="{{ route('auth.socialite.confirm.redirect', ['provider' => $provider->value]) }}"
-                        class="mt-5 block"
-                    >
-                        <x-filament::button color="gray" :icon="$provider->icon()" class="w-full justify-center" tag="span">
-                            {{ __('auth.confirm.continue_with_provider', ['provider' => $provider->label()]) }}
-                        </x-filament::button>
-                    </a>
+                @if (! $hasPassword && $providers !== [])
+                    <div class="mt-5 space-y-3">
+                        @foreach ($providers as $provider)
+                            <a href="{{ route('auth.socialite.confirm.redirect', ['provider' => $provider->value]) }}" class="block">
+                                <x-filament::button color="gray" :icon="$provider->icon()" class="w-full justify-center" tag="span">
+                                    {{ __('auth.confirm.continue_with_provider', ['provider' => $provider->label()]) }}
+                                </x-filament::button>
+                            </a>
+                        @endforeach
+                    </div>
                 @endif
             </div>
         </main>

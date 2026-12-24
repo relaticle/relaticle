@@ -19,7 +19,7 @@ final readonly class AcceptLinkSuggestion
         $suggestion = AuthenticationSession::linkSuggestionFor($user);
 
         if ($suggestion === null) {
-            throw ValidationException::withMessages(['identity' => [__('auth.confirm.required')]]);
+            throw ValidationException::withMessages(['identity' => [__('auth.confirm.state_mismatch')]]);
         }
 
         $provider = SocialiteProvider::from($suggestion['provider']);

@@ -336,7 +336,7 @@ test('a provider-only user returns from confirmation with the log-out modal alre
 
     Livewire::test(LogoutOtherBrowserSessions::class)
         ->mountAction('deleteBrowserSessions')
-        ->mountAction('confirmWithProvider');
+        ->mountAction('confirmWithGoogle');
 
     $this->from($settingsUrl)
         ->get(route('auth.socialite.confirm.redirect', ['provider' => 'google']))
@@ -382,7 +382,7 @@ test('a round trip that returns without the proof is not reopened by a later unr
 
     Livewire::test(LogoutOtherBrowserSessions::class)
         ->mountAction('deleteBrowserSessions')
-        ->mountAction('confirmWithProvider');
+        ->mountAction('confirmWithGoogle');
 
     Livewire::test(LogoutOtherBrowserSessions::class)->assertActionNotMounted();
 

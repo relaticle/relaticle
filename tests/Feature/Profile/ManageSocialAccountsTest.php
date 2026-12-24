@@ -148,6 +148,31 @@ it('refuses an account that belongs to someone else', function (): void {
     expect(fn () => resolve(UnlinkSocialAccount::class)->execute($this->user, $theirs))->toThrow(HttpException::class);
 });
 
+it('confirms with whichever provider the person still has', function (): void {
+    $this->user->forceFill(['password' => null])->save();
+    $lost = signInAccount($this->user, 'lost');
+    signInAccount($this->user, 'kept', provider: SocialiteProvider::MICROSOFT);
+    config(['services.microsoft.client_id' => 'x']);
+
+    $component = livewire(ManageSocialAccounts::class)->mountAction('disconnectAccount', ['accountId' => $lost->id]);
+    $component->assertMountedActionModalSee(['Continue with Google', 'Continue with Microsoft']);
+    $component->mountAction('confirmWithMicrosoft')
+        ->assertRedirect(route('auth.socialite.confirm.redirect', ['provider' => 'microsoft']));
+
+    $this->get(route('password.confirm'))->assertSee(['Continue with Google', 'Continue with Microsoft']);
+});
+
+it('says so when another tab took over the confirmation', function (): void {
+    $account = signInAccount($this->user, 'still-here');
+    $component = livewire(ManageSocialAccounts::class)->mountAction('disconnectAccount', ['accountId' => $account->id]);
+    AuthenticationSession::startOperation($this->user, 'add_passkey', null);
+
+    $component->setActionData(['password' => 'password'])->callMountedAction();
+
+    FilamentNotification::assertNotified(__('auth.confirm.required'));
+    expect($account->fresh())->not->toBeNull();
+});
+
 it('emails the owner when an account is connected or disconnected', function (): void {
     $connect = function (): void {
         IdentityConfirmation::markConfirmed();

@@ -19,7 +19,7 @@
                 {{ __('auth.link.suggestion.description', ['provider' => $provider->label()]) }}
             </p>
 
-            <div class="mt-8 space-y-3">
+            <div class="mt-8 space-y-3" x-data="{ submitting: false }" x-on:submit="if (submitting) { $event.preventDefault(); return } submitting = true">
                 <form method="POST" action="{{ route('auth.link-suggestion.store') }}">
                     @csrf
                     <x-filament::button type="submit" class="w-full justify-center">

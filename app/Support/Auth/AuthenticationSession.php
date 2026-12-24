@@ -391,10 +391,9 @@ final readonly class AuthenticationSession
     }
 
     /**
-     * Record a candidate provider identity for a later, explicit link. This is
-     * a UI hint only: a matching email during a guest OAuth callback is never
-     * proof of ownership, so it grants no capability by itself. Establishing
-     * the link still requires the full link_provider flow (both proofs).
+     * Keep a refused provider identity until the person signs in to the account
+     * holding its email. The email match alone never links: AcceptLinkSuggestion
+     * needs that completed sign-in, an authoritative provider and a click.
      */
     public static function suggestLink(string $providerName, string $providerId, string $email, bool $authoritative): void
     {
@@ -462,7 +461,7 @@ final readonly class AuthenticationSession
     public static function closeLinkSuggestion(): ?string
     {
         session()->forget(self::LINK_SUGGESTION_KEY);
-        $destination = session()->pull(self::LINK_DESTINATION_KEY);
+        $destination = session()->get(self::LINK_DESTINATION_KEY);
 
         return is_string($destination) ? $destination : null;
     }
