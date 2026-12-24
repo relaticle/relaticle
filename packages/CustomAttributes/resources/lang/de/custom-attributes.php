@@ -259,6 +259,7 @@ return [
     'values' => [
         'copy' => ':value in die Zwischenablage kopieren',
         'copied' => ':value in die Zwischenablage kopiert',
+        'more' => '+:count weitere',
         'more_hidden' => 'und :count weitere. Drücken Sie Enter, um alle anzuzeigen.',
         'all_emails' => 'Alle E-Mail-Adressen',
         'all_phones' => 'Alle Telefonnummern',

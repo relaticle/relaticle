@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Filament\Concerns;
 
 use App\Enums\CrmEntity;
+use App\Exceptions\StaleRecordException;
 use App\Filament\Actions\CopyToClipboardAction;
 use App\Filament\Actions\CreateTaskAction;
 use App\Filament\Actions\EditTaskAction;
 use App\Filament\Actions\FavoriteMenuActions;
 use App\Filament\Actions\ToggleFavoriteAction;
+use App\Filament\Components\Infolists\EditableField;
 use App\Filament\Components\Infolists\RecordChipEntry;
 use App\Filament\Components\Infolists\RecordDetails;
 use App\Filament\Components\Infolists\RecordOverview;
@@ -21,15 +23,22 @@ use App\Models\Note;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Task;
+use App\Models\User;
+use Carbon\CarbonImmutable;
+use Carbon\Exceptions\InvalidFormatException;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Field;
 use Filament\Infolists\Components\Entry;
+use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Resources\RelationManagers\RelationManager;
+use Filament\Resources\Resource as FilamentResource;
 use Filament\Schemas\Components\Actions;
+use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Flex;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Tabs\Tab;
@@ -40,9 +49,12 @@ use Filament\Support\Enums\Size;
 use Filament\Support\Enums\TextSize;
 use Filament\Support\Enums\Width;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\HtmlString;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Relaticle\EmailIntegration\Filament\Actions\ComposeEmailAction;
@@ -68,6 +80,18 @@ trait HasRecordPageLayout
     #[Locked]
     public bool $isEmbedded = false;
 
+    #[Locked]
+    public ?string $editLoadedAt = null;
+
+    #[Locked]
+    public ?string $editingField = null;
+
+    #[Locked]
+    public ?string $editingRow = null;
+
+    /** @var array<string, mixed>|null */
+    public ?array $inlineEditData = [];
+
     public function mount(int|string $record, bool $isEmbedded = false): void
     {
         $this->isEmbedded = $isEmbedded;
@@ -85,6 +109,8 @@ trait HasRecordPageLayout
             return $schema->components([$this->quickActions()]);
         }
 
+        $editable = $this->canEditFields();
+
         return $schema->columns(1)->components([
             Flex::make([
                 RecordChipEntry::make('name')
@@ -98,7 +124,7 @@ trait HasRecordPageLayout
                 ->verticallyAlignCenter()
                 ->extraAttributes(['class' => 'fi-record-header']),
             $this->quickActions(),
-            RecordDetails::section($this->crmRecord(), static::nativeDetailEntries()),
+            RecordDetails::section($this->crmRecord(), static::nativeDetailEntries(), $editable, $editable ? null : EditableField::lockedReason($this->crmRecord())),
             CommunicationIntelligenceInfolist::section()
                 ->contained(false)
                 ->extraAttributes(['class' => 'fi-record-rail-section']),
@@ -138,6 +164,7 @@ trait HasRecordPageLayout
                     'class' => 'fi-record-layout',
                     'x-data' => 'recordLayout',
                 ]),
+            View::make('filament.app.inline-edit-status'),
         ]);
     }
 
@@ -178,6 +205,11 @@ trait HasRecordPageLayout
         return true;
     }
 
+    private function canEditFields(): bool
+    {
+        return ! $this->isEmbedded && EditableField::canEdit($this->crmRecord());
+    }
+
     public function getContentTabComponent(): Tab
     {
         return Tab::make(__('filament/record-page.overview.label'))
@@ -189,6 +221,7 @@ trait HasRecordPageLayout
                 static::highlightNames(),
                 $this->overviewTabs(),
                 static::class,
+                $this->canEditFields(),
             ));
     }
 
@@ -215,6 +248,210 @@ trait HasRecordPageLayout
             ->after(function (): void {
                 $this->refreshRelatedRecordCounts();
             });
+    }
+
+    public function editFieldAction(): Action
+    {
+        return Action::make(EditableField::ACTION)
+            ->modalWidth(Width::Medium)
+            ->modalSubmitActionLabel(__('filament/record-page.inline_edit.save'))
+            ->extraModalWindowAttributes(['class' => 'fi-inline-edit-modal'])
+            ->visible(fn (): bool => ! $this->isEmbedded && EditableField::canEdit($this->crmRecord()))
+            ->modalHeading(fn (array $arguments): Htmlable|string => $this->editableField($arguments)?->label(Schema::make($this), $this->crmResource()) ?? '')
+            ->mountUsing(function (Action $action, ?Schema $schema, array $arguments): void {
+                $field = $this->editableField($arguments);
+
+                if (! $field instanceof EditableField) {
+                    $action->cancel();
+
+                    return;
+                }
+
+                $this->editLoadedAt = $this->crmRecord()->updated_at?->toIso8601String();
+                $schema?->fill(Arr::undot([$field->statePath() => $field->currentValue($this->crmRecord())]));
+                $action->modalWidth(EditableField::modalWidth(collect($schema?->getFlatFields(withHidden: true))->first()));
+            })
+            ->schema(fn (Schema $schema, array $arguments): array => ($field = $this->editableField($arguments)) instanceof EditableField
+                ? [$field->component($schema, $this->crmResource())]
+                : [])
+            ->action(function (array $data, array $arguments): void {
+                $field = $this->editableField($arguments);
+                abort_unless($field instanceof EditableField, 404);
+
+                if ($this->saveEditableField($field, Arr::get($data, $field->statePath()))) {
+                    Notification::make()->success()->title(__('filament/record-page.inline_edit.saved'))->send();
+                }
+            });
+    }
+
+    public function inlineEditForm(Schema $schema): Schema
+    {
+        $field = $this->editingField === null ? null : EditableField::resolve($this->crmRecord(), $this->editingField, self::nativeKeys());
+
+        return $schema
+            ->model($this->crmRecord())
+            ->statePath('inlineEditData')
+            ->components($field instanceof EditableField ? [$field->component($schema, $this->crmResource(), fn (Field $component): Field => EditableField::inPlace($component, $this->saveInlineEdit(...)))] : []);
+    }
+
+    public function startInlineEdit(string $field, string $row): void
+    {
+        $editable = $this->guardedField($field);
+
+        if (! $editable instanceof EditableField) {
+            return;
+        }
+
+        $previousRow = $this->editingRow;
+        $this->editingField = $field;
+        $this->editingRow = $row;
+        $this->editLoadedAt = $this->crmRecord()->updated_at?->toIso8601String();
+        unset($this->cachedSchemas['inlineEditForm']);
+
+        $schema = $this->getSchema('inlineEditForm');
+        $schema?->fill(Arr::undot([$editable->statePath() => $editable->currentValue($this->crmRecord())]));
+        $leaf = collect($schema?->getFlatFields(withHidden: true))->first();
+
+        if (! $leaf instanceof Component || EditableField::surface($leaf) === 'modal') {
+            $this->cancelInlineEdit();
+            $this->mountAction(EditableField::ACTION, ['field' => $field]);
+            $this->renderInlineRows($previousRow);
+
+            return;
+        }
+
+        $this->renderInlineRows($previousRow, $row);
+    }
+
+    public function saveInlineEdit(): void
+    {
+        $this->saveOpenEdit();
+    }
+
+    private function saveOpenEdit(): bool
+    {
+        $field = $this->guardedField($this->editingField);
+        abort_unless($field instanceof EditableField, 403);
+
+        try {
+            $data = $this->getSchema('inlineEditForm')?->getState() ?? [];
+        } catch (ValidationException $exception) {
+            $this->dispatch('inline-edit-invalid', message: __('filament/record-page.inline_edit.invalid', ['error' => (string) collect($exception->errors())->flatten()->first()]));
+
+            throw $exception;
+        }
+
+        $value = Arr::get($data, $field->statePath());
+
+        if ($this->editingRow !== null && $field->holds($this->crmRecord(), $value)) {
+            $this->dispatch('inline-edit-refused', row: $this->editingRow);
+            $this->cancelInlineEdit();
+
+            return true;
+        }
+
+        $saved = $this->saveEditableField($field, $value);
+        $this->cancelInlineEdit();
+
+        return $saved;
+    }
+
+    public function cancelInlineEdit(): void
+    {
+        $row = $this->editingRow;
+
+        $this->editingField = null;
+        $this->editingRow = null;
+        $this->inlineEditData = [];
+
+        $this->renderInlineRows($row);
+    }
+
+    private function renderInlineRows(?string ...$rows): void
+    {
+        foreach (array_unique(array_filter($rows)) as $row) {
+            $component = $this->getSchemaComponent($row);
+
+            if ($component instanceof Component) {
+                $component->partiallyRender();
+            }
+        }
+    }
+
+    public function saveFieldValue(string $field, mixed $value, string $loadedAt): void
+    {
+        $editable = $this->guardedField($field);
+        abort_unless($editable instanceof EditableField, 403);
+
+        if ($editable->holds($this->crmRecord(), $value)) {
+            return;
+        }
+
+        $previous = [$this->editingField, $this->editingRow, $this->editLoadedAt, $this->inlineEditData];
+
+        $this->editingField = $field;
+        $this->editingRow = null;
+        $this->editLoadedAt = $loadedAt;
+        $this->inlineEditData = Arr::undot([$editable->statePath() => $value]);
+        unset($this->cachedSchemas['inlineEditForm']);
+        $saved = false;
+
+        try {
+            $saved = $this->saveOpenEdit();
+        } catch (ValidationException $exception) {
+            Notification::make()->danger()->title((string) collect($exception->errors())->flatten()->first())->send();
+        } finally {
+            if (! $saved) {
+                [$this->editingField, $this->editingRow, $this->editLoadedAt, $this->inlineEditData] = $previous;
+            }
+
+            unset($this->cachedSchemas['inlineEditForm']);
+        }
+    }
+
+    private function guardedField(?string $key): ?EditableField
+    {
+        if ($key === null || $this->isEmbedded || ! EditableField::canEdit($this->crmRecord())) {
+            return null;
+        }
+
+        return EditableField::resolve($this->crmRecord(), $key, self::nativeKeys());
+    }
+
+    private function saveEditableField(EditableField $field, mixed $value): bool
+    {
+        try {
+            $expected = $this->editLoadedAt === null ? null : CarbonImmutable::parse($this->editLoadedAt);
+            $field->save($this->editingUser(), $this->crmRecord(), $value, $expected);
+        } catch (StaleRecordException|InvalidFormatException) {
+            $this->refreshRecordPage();
+            $this->notifyStale();
+            $this->dispatch('inline-edit-refused', row: $this->editingRow);
+
+            return false;
+        }
+
+        $this->refreshRelatedRecordCounts();
+        $this->dispatch('inline-edit-saved', row: $this->editingRow);
+
+        return true;
+    }
+
+    /**
+     * @param  array<string, mixed>  $arguments
+     */
+    private function editableField(array $arguments): ?EditableField
+    {
+        $key = $arguments['field'] ?? null;
+
+        return is_string($key) ? EditableField::resolve($this->crmRecord(), $key, self::nativeKeys()) : null;
+    }
+
+    private function refreshRecordPage(): void
+    {
+        $this->getRecord()->refresh()->load('customAttributeValues.customAttribute.options');
+
+        $this->refreshRelatedRecordCounts();
     }
 
     #[On('related-records-changed')]
@@ -290,6 +527,39 @@ trait HasRecordPageLayout
         }, $tabs);
     }
 
+    private function notifyStale(): void
+    {
+        Notification::make()
+            ->warning()
+            ->title(__('filament/record-page.inline_edit.stale'))
+            ->send();
+    }
+
+    /** @return class-string<FilamentResource> */
+    private function crmResource(): string
+    {
+        $resource = static::getResource();
+        abort_unless(is_subclass_of($resource, FilamentResource::class), 404);
+
+        return $resource;
+    }
+
+    private function editingUser(): User
+    {
+        $user = auth()->user();
+        abort_unless($user instanceof User, 403);
+
+        return $user;
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private static function nativeKeys(): array
+    {
+        return array_map(fn (Entry $entry): string => $entry->getName(), static::nativeDetailEntries());
+    }
+
     private function crmRecord(): Company|People|Opportunity
     {
         /** @var Company|People|Opportunity */
@@ -304,11 +574,8 @@ trait HasRecordPageLayout
                 ->icon('lucide-square-pen')
                 ->color('gray')
                 ->size(Size::Small)
-                ->after(function (): void {
-                    $this->getRecord()->refresh()->load('customAttributeValues.customAttribute.options');
-
-                    $this->refreshRelatedRecordCounts();
-                }),
+                ->using(fn (array $data): Model => EditableField::update($this->editingUser(), $this->crmRecord(), $data))
+                ->after(fn () => $this->refreshRelatedRecordCounts()),
             ActionGroup::make([
                 FavoriteMenuActions::group($this->crmRecord()),
                 ActionGroup::make([

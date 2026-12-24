@@ -6,6 +6,7 @@ namespace Relaticle\CustomAttributes\Filament\Integration\Components\Forms\Recor
 
 use Filament\Forms\Components\Contracts\HasNestedRecursiveValidationRules as HasNestedRecursiveValidationRulesContract;
 use Filament\Forms\Components\Field;
+use Relaticle\CustomAttributes\Filament\Integration\Concerns\Forms\RendersInline;
 use Relaticle\CustomAttributes\Filament\Integration\Concerns\Forms\SelectsRecords;
 
 /**
@@ -17,6 +18,7 @@ use Relaticle\CustomAttributes\Filament\Integration\Concerns\Forms\SelectsRecord
  */
 final class RecordSelectInputComponent extends Field implements HasNestedRecursiveValidationRulesContract
 {
+    use RendersInline;
     use SelectsRecords;
 
     protected string $view = 'custom-attributes::forms.record-select-input';

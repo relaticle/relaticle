@@ -289,7 +289,7 @@ return [
         'records' => [
             'view' => ['label' => 'Voir les enregistrements'],
             'create' => ['label' => 'Créer des enregistrements'],
-            'update' => ['label' => 'Modifier les enregistrements'],
+            'update' => ['label' => 'Modifier les enregistrements', 'denied' => 'Votre rôle permet de consulter les enregistrements, mais pas de les modifier. Un administrateur de l\'espace de travail peut le changer.'],
             'delete' => ['label' => 'Supprimer et restaurer des enregistrements'],
             'force_delete' => ['label' => 'Supprimer des enregistrements définitivement'],
         ],

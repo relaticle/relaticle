@@ -259,6 +259,7 @@ return [
     'values' => [
         'copy' => 'Copier :value dans le presse-papiers',
         'copied' => ':value copié dans le presse-papiers',
+        'more' => '+:count de plus',
         'more_hidden' => 'et :count de plus. Appuyez sur Entrée pour tout afficher.',
         'all_emails' => 'Toutes les adresses e-mail',
         'all_phones' => 'Tous les numéros de téléphone',

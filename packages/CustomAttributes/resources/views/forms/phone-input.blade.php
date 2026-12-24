@@ -12,6 +12,7 @@
     $countryOptionsWithNames = $getCountryOptionsWithNames();
     $componentId = 'phone-input-' . str_replace('.', '-', $statePath);
     $key = $getKey();
+    $isInline = $isInline();
 @endphp
 
 <x-dynamic-component
@@ -31,9 +32,14 @@
             wire:key="{{ $key }}-{{ $isDisabled ? 'disabled' : 'enabled' }}"
             wire:ignore.self
             x-cloak
+            x-id="['new-phone-error']"
             x-data="{
                 state: $wire.{{ $applyStateBindingModifiers("\$entangle('{$statePath}')") }},
-                isOpen: false,
+                isOpen: @js($isInline),
+                isInline: @js($isInline),
+                newEntryError: null,
+                isCheckingNewEntry: false,
+                pendingAdd: null,
                 componentKey: @js($key),
                 allowMultiple: @js($allowMultiple),
                 maxValues: @js($maxValues),
@@ -180,11 +186,14 @@
                         const panelRef = this.activeCountryDropdown === 'new' ? 'countryPanelNew' : 'countryPanelSingle';
                         this.$refs[panelRef]?.close();
                     }
-                    this.$refs.panel?.close();
-                    this.isOpen = false;
+                    if (!this.isInline) {
+                        this.$refs.panel?.close();
+                        this.isOpen = false;
+                    }
                     this.activeCountryDropdown = null;
                     this.countrySearch = '';
                     this.highlightedIndex = -1;
+                    this.newEntryError = null;
                     this.newEntry = { country: this.defaultCountry, number: '' };
                 },
 
@@ -332,7 +341,23 @@
                     }
                 },
 
+                async settle() {
+                    if (this.newEntry.number.trim()) {
+                        await this.addEntry();
+
+                        if (this.newEntryError) return false;
+                    }
+
+                    this.close();
+
+                    return true;
+                },
+
                 addEntry() {
+                    return this.pendingAdd ??= this.runAddEntry().finally(() => this.pendingAdd = null);
+                },
+
+                async runAddEntry() {
                     const number = this.newEntry.number.trim();
                     if (!number || !this.canAddMore) return;
 
@@ -349,12 +374,31 @@
                         return;
                     }
 
+                    this.isCheckingNewEntry = true;
+
+                    try {
+                        this.newEntryError = await Livewire.fireAction(
+                            $wire.__instance,
+                            'callSchemaComponentMethod',
+                            [this.componentKey, 'validateNewEntry', { country: this.newEntry.country, number }],
+                            { async: true },
+                        );
+                    } finally {
+                        this.isCheckingNewEntry = false;
+                    }
+
+                    if (this.newEntryError) {
+                        this.$nextTick(() => this.$refs.newPhoneInput?.focus());
+                        return;
+                    }
+
                     this.state.push({
                         country: this.newEntry.country,
                         number: number
                     });
 
                     this.newEntry = { country: this.defaultCountry, number: '' };
+                    this.newEntryError = null;
 
                     this.$nextTick(() => {
                         this.$refs.newPhoneInput?.focus();
@@ -399,7 +443,7 @@
                 }
             }"
             x-on:click.outside="close()"
-            x-on:keydown.esc="isOpen && (close(), $event.stopPropagation())"
+            x-on:keydown.esc="isOpen && !isInline && (close(), $event.stopPropagation())"
             x-effect="if (countrySearch !== '') { highlightedIndex = 0; announceResults(); }"
             class="relative w-full"
         >
@@ -521,6 +565,7 @@
             {{-- Multiple Values Mode --}}
             <template x-if="allowMultiple">
                 <div>
+                    @unless ($isInline)
                     <button
                         type="button"
                         x-ref="trigger"
@@ -572,17 +617,21 @@
                         <x-filament::icon icon="lucide-chevron-down" class="size-4 text-gray-400 dark:text-gray-500 shrink-0 transition-transform duration-200" x-bind:class="{ 'rotate-180': isOpen }" aria-hidden="true" />
                     </button>
 
+                    @endunless
+
                     {{-- Popover Panel --}}
                     <div
-                        x-cloak
-                        x-float.placement.bottom-start.flip.offset="{ offset: 4 }"
-                        x-transition:enter-start="opacity-0"
-                        x-transition:leave-end="opacity-0"
+                        @unless ($isInline)
+                            x-cloak
+                            x-float.placement.bottom-start.flip.offset="{ offset: 4 }"
+                            x-transition:enter-start="opacity-0"
+                            x-transition:leave-end="opacity-0"
+                        @endunless
                         x-ref="panel"
                         :id="$id('panel')"
                         role="dialog"
                         aria-label="{{ __('custom-attributes::custom-attributes.phone.edit_phone_numbers') }}"
-                        class="absolute z-50 w-full rounded-menu popover-surface transition"
+                        @class(['absolute z-50 w-full rounded-menu popover-surface transition' => ! $isInline, 'flex w-full flex-col' => $isInline])
                     >
                         <div wire:ignore>
                             <div
@@ -596,7 +645,7 @@
                                 <template x-for="(entry, index) in filledEntries" :key="`${entry.number}-${index}`">
                                     <div
                                         :x-sortable-item="index"
-                                        class="group flex items-center gap-2 px-3 py-2 border-b border-gray-100 dark:border-gray-800 last:border-b-0 hover:bg-gray-50 dark:hover:bg-gray-800/50 first:rounded-t-menu last:rounded-b-menu transition-colors"
+                                        class="fi-values-item group flex items-center gap-2 px-3 py-2 border-b border-gray-100 dark:border-gray-800 last:border-b-0 hover:bg-gray-50 dark:hover:bg-gray-800/50 first:rounded-t-menu last:rounded-b-menu transition-colors"
                                         role="listitem"
                                     >
                                         {{-- Drag Handle --}}
@@ -655,7 +704,7 @@
 
                         {{-- Add New Phone Row --}}
                         <template x-if="canAddMore">
-                            <div class="flex items-center gap-2 py-2 px-3 border-t border-gray-100 dark:border-gray-800">
+                            <div @class(['fi-values-add flex items-center gap-2 py-2 px-3', 'border-t border-gray-100 dark:border-gray-800' => ! $isInline]) @if ($isInline) x-bind:class="{ 'border-t border-gray-100 dark:border-gray-800': hasValues }" @endif>
                                 {{-- Country Selector --}}
                                 <div class="relative shrink-0">
                                     <button
@@ -748,10 +797,13 @@
                                     type="tel"
                                     inputmode="tel"
                                     x-model="newEntry.number"
+                                    x-on:input="newEntryError = null"
+                                    x-bind:aria-invalid="newEntryError ? 'true' : 'false'"
+                                    x-bind:aria-describedby="newEntryError ? $id('new-phone-error') : null"
                                     x-ref="newPhoneInput"
                                     x-on:keydown.enter.prevent="addEntry()"
                                     :disabled="isDisabled"
-                                    class="flex-1 bg-transparent border-0 p-0 text-sm text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:ring-0 focus:outline-none"
+                                    class="min-w-0 flex-1 bg-transparent border-0 p-0 text-sm text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:ring-0 focus:outline-none"
                                     placeholder="{{ $addLabel }}..."
                                 />
 
@@ -759,7 +811,7 @@
                                 <button
                                     type="button"
                                     x-on:click.stop="addEntry()"
-                                    :disabled="isDisabled || !newEntry.number.trim()"
+                                    :disabled="isDisabled || !newEntry.number.trim() || isCheckingNewEntry"
                                     class="shrink-0 rounded p-1 text-gray-400 hover:text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-500/10 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                                     aria-label="{{ $addLabel }}"
                                 >
@@ -767,6 +819,15 @@
                                 </button>
                             </div>
                         </template>
+
+                        <p
+                            x-show="newEntryError"
+                            x-text="newEntryError"
+                            x-bind:id="$id('new-phone-error')"
+                            x-cloak
+                            role="alert"
+                            class="px-3 pb-2 text-xs text-danger-600 dark:text-danger-400"
+                        ></p>
                     </div>
                 </div>
             </template>

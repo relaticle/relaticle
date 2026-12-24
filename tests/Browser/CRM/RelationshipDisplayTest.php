@@ -58,7 +58,21 @@ it('lists linked records on the record page like a one-way record attribute, wit
     visitAs($this->user, "/app/{$this->workspace->slug}/companies/{$this->globex->getKey()}", 1440, 900)
         ->waitForText('Nora Hale')
         ->assertScript("{$link('Contacts')}.className === {$link('Partners')}.className", true)
-        ->assertScript("{$link('Contacts')}.title.startsWith('Linked by')", true)
+        ->assertScript("Alpine.\$data({$link('Contacts')}).tip.includes('Linked by')", true)
+        ->assertNoJavaScriptErrors();
+});
+
+it('shows a long linked record on one line with its full name in the tooltip', function (): void {
+    $long = 'Bartholomew Maximilian Worthington-Smythe of Enterprise Holdings';
+    $this->people->first()->update(['name' => $long]);
+    $this->globex->update(['custom_attributes' => ['contacts' => [$this->people->first()->getKey()]]]);
+
+    $pill = "[...document.querySelectorAll('.fi-record-rail .fi-in-entry')].find((element) => element.innerText.startsWith('Contacts')).querySelector('.fi-record-pill')";
+
+    visitAs($this->user, "/app/{$this->workspace->slug}/companies/{$this->globex->getKey()}", 1440, 900)
+        ->waitForText('Bartholomew')
+        ->assertScript("{$pill}.getBoundingClientRect().height <= 24", true)
+        ->assertScript("Alpine.\$data({$pill}).tip.startsWith('{$long}')", true)
         ->assertNoJavaScriptErrors();
 });
 
@@ -67,8 +81,8 @@ it('shows an empty relationship on the record page with the placeholder every ot
 
     visitAs($this->user, "/app/{$this->workspace->slug}/companies/{$this->acme->getKey()}", 1440, 900)
         ->waitForText('Acme Logistics')
-        ->assertScript($entry('Contacts'), __('filament/record-page.empty'))
-        ->assertScript($entry('Contacts').' === '.$entry('LinkedIn'), true)
+        ->assertScript($entry('Contacts'), __('filament/record-page.inline_edit.add', ['field' => 'Contacts']))
+        ->assertScript($entry('LinkedIn'), __('filament/record-page.inline_edit.add', ['field' => 'LinkedIn']))
         ->assertNoJavaScriptErrors();
 });
 

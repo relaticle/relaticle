@@ -10,6 +10,7 @@
     $placeholder = $getPlaceholder();
     $inputmode = match($inputType) { 'email' => 'email', 'url' => 'url', default => 'text' };
     $key = $getKey();
+    $isInline = $isInline();
 @endphp
 
 <x-dynamic-component
@@ -29,13 +30,18 @@
             wire:key="{{ $key }}-{{ $isDisabled ? 'disabled' : 'enabled' }}"
             wire:ignore.self
             x-cloak
+            x-id="['panel', 'new-value-error']"
             x-data="{
                 state: $wire.{{ $applyStateBindingModifiers("\$entangle('{$statePath}')") }},
                 newValue: '',
+                newValueError: null,
+                isCheckingNewValue: false,
+                pendingAdd: null,
                 componentKey: @js($key),
                 allowMultiple: @js($allowMultiple),
                 maxValues: @js($maxValues),
                 isDisabled: @js($isDisabled),
+                isInline: @js($isInline),
                 maxVisibleValues: 3,
                 copiedIndex: null,
                 documentClickListener: null,
@@ -84,7 +90,7 @@
                 },
 
                 isOpen() {
-                    return this.$refs.panel?._x_isShown === true;
+                    return this.isInline || this.$refs.panel?._x_isShown === true;
                 },
 
                 togglePanel() {
@@ -104,11 +110,31 @@
                 },
 
                 closePanel() {
-                    this.$refs.panel?.close();
+                    if (! this.isInline) {
+                        this.$refs.panel?.close();
+                    }
+
                     this.newValue = '';
+                    this.newValueError = null;
+                },
+
+                async settle() {
+                    if (this.newValue.trim()) {
+                        await this.addValue();
+
+                        if (this.newValueError) return false;
+                    }
+
+                    this.closePanel();
+
+                    return true;
                 },
 
                 addValue() {
+                    return this.pendingAdd ??= this.runAddValue().finally(() => this.pendingAdd = null);
+                },
+
+                async runAddValue() {
                     const value = this.newValue.trim();
                     if (!value || !this.canAddMore) return;
 
@@ -118,6 +144,24 @@
                             .body('{{ __('custom-attributes::custom-attributes.validation.value_already_exists') }}')
                             .warning()
                             .send();
+                        return;
+                    }
+
+                    this.isCheckingNewValue = true;
+
+                    try {
+                        this.newValueError = await Livewire.fireAction(
+                            $wire.__instance,
+                            'callSchemaComponentMethod',
+                            [this.componentKey, 'validateNewValue', { value }],
+                            { async: true },
+                        );
+                    } finally {
+                        this.isCheckingNewValue = false;
+                    }
+
+                    if (this.newValueError) {
+                        this.$nextTick(() => this.$refs.newInput?.focus());
                         return;
                     }
 
@@ -172,7 +216,7 @@
                 }
             }"
             x-on:click.outside="closePanel()"
-            x-on:keydown.esc="isOpen() && (closePanel(), $event.stopPropagation())"
+            x-on:keydown.esc="isOpen() && ! isInline && (closePanel(), $event.stopPropagation())"
             class="relative w-full"
         >
             {{-- Screen reader live region --}}
@@ -194,6 +238,7 @@
             {{-- Multiple Values Mode OR Single mode with legacy data: Values with popover --}}
             <template x-if="allowMultiple || state.length > 1">
                 <div>
+                    @unless ($isInline)
                     {{-- Trigger Area --}}
                     <button
                         type="button"
@@ -223,6 +268,7 @@
                                         :href="'mailto:' + value"
                                         x-on:click.stop
                                         class="text-sm text-primary-600 dark:text-primary-400 underline decoration-gray-300 dark:decoration-gray-600 decoration-1 underline-offset-2 max-w-30 truncate"
+                                        x-on:mouseenter="$el.title = $el.scrollWidth > $el.clientWidth ? value : ''"
                                         x-text="value"
                                     ></a>
                                     <button
@@ -262,17 +308,21 @@
                         />
                     </button>
 
+                    @endunless
+
                     {{-- Popover Panel --}}
                     <div
-                        x-cloak
-                        x-float.placement.bottom-start.flip.offset="{ offset: 4 }"
-                        x-transition:enter-start="opacity-0"
-                        x-transition:leave-end="opacity-0"
+                        @unless ($isInline)
+                            x-cloak
+                            x-float.placement.bottom-start.flip.offset="{ offset: 4 }"
+                            x-transition:enter-start="opacity-0"
+                            x-transition:leave-end="opacity-0"
+                        @endunless
                         x-ref="panel"
                         :id="$id('panel')"
                         role="dialog"
                         aria-label="{{ __('custom-attributes::custom-attributes.values.manage') }}"
-                        class="absolute z-50 w-full rounded-menu popover-surface transition"
+                        @class(['absolute z-50 w-full rounded-menu popover-surface transition' => ! $isInline, 'flex w-full flex-col' => $isInline])
                     >
                         {{-- Existing Values List --}}
                         <div wire:ignore>
@@ -280,12 +330,12 @@
                                 <div
                                     x-sortable
                                     x-on:end.stop="reorderValues($event)"
-                                    class="max-h-menu-max overflow-y-auto overflow-x-auto rounded-t-menu"
+                                    class="max-h-menu-max overflow-y-auto overflow-x-hidden rounded-t-menu"
                                 >
                                     <template x-for="(value, index) in state" :key="`${value}-${index}`">
                                         <div
                                             :x-sortable-item="index"
-                                            class="group flex items-center gap-2 px-3 py-2 border-b border-gray-100 dark:border-gray-800 last:border-b-0 hover:bg-gray-50 dark:hover:bg-gray-800/50 first:rounded-t-menu last:rounded-b-menu transition-colors"
+                                            class="fi-values-item group flex items-center gap-2 px-3 py-2 border-b border-gray-100 dark:border-gray-800 last:border-b-0 hover:bg-gray-50 dark:hover:bg-gray-800/50 first:rounded-t-menu last:rounded-b-menu transition-colors"
                                         >
                                             {{-- Drag Handle --}}
                                             <div x-sortable-handle class="shrink-0 cursor-grab active:cursor-grabbing" x-show="state.length > 1">
@@ -300,10 +350,11 @@
                                             </div>
 
                                             {{-- Value with mailto link and copy button --}}
-                                            <div class="group/value relative inline-flex items-center py-0.5 rounded hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
+                                            <div class="group/value relative inline-flex min-w-0 items-center py-0.5 rounded hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
                                                 <a
                                                     :href="'mailto:' + value"
-                                                    class="text-sm text-primary-600 dark:text-primary-400 underline decoration-gray-300 dark:decoration-gray-600 decoration-1 underline-offset-2"
+                                                    class="truncate text-sm text-primary-600 dark:text-primary-400 underline decoration-gray-300 dark:decoration-gray-600 decoration-1 underline-offset-2"
+                                                    x-on:mouseenter="$el.title = $el.scrollWidth > $el.clientWidth ? value : ''"
                                                     x-text="value"
                                                 ></a>
                                                 <button
@@ -345,7 +396,7 @@
 
                         {{-- Add New Value --}}
                         <template x-if="canAddMore">
-                            <div class="flex items-center gap-2 px-3 py-2 border-t border-gray-100 dark:border-gray-800">
+                            <div @class(['fi-values-add flex items-center gap-2 px-3 py-2', 'border-t border-gray-100 dark:border-gray-800' => ! $isInline]) @if ($isInline) x-bind:class="{ 'border-t border-gray-100 dark:border-gray-800': hasValues }" @endif>
                                 {{-- Plus Icon (Left) --}}
                                 <x-filament::icon icon="lucide-plus" class="size-4 text-gray-400 shrink-0" aria-hidden="true" />
 
@@ -353,16 +404,19 @@
                                     type="text"
                                     inputmode="{{ $inputmode }}"
                                     x-model="newValue"
+                                    x-on:input="newValueError = null"
+                                    x-bind:aria-invalid="newValueError ? 'true' : 'false'"
+                                    x-bind:aria-describedby="newValueError ? $id('new-value-error') : null"
                                     x-ref="newInput"
                                     x-on:keydown.enter="handleEnter($event)"
                                     aria-label="{{ $addLabel }}"
-                                    class="flex-1 bg-transparent border-0 p-0 text-sm text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:ring-0 focus:outline-none"
-                                    placeholder="{{ $addLabel }}..."
+                                    class="min-w-0 flex-1 bg-transparent border-0 p-0 text-sm text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:ring-0 focus:outline-none"
+                                    placeholder="{{ $addLabel }}"
                                 />
                                 <button
                                     type="button"
                                     x-on:click.stop="addValue()"
-                                    :disabled="!newValue.trim()"
+                                    :disabled="!newValue.trim() || isCheckingNewValue"
                                     aria-label="{{ __('custom-attributes::custom-attributes.values.add') }}"
                                     class="shrink-0 rounded p-1 text-gray-400 hover:text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-500/10 transition-all disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-1"
                                 >
@@ -370,6 +424,15 @@
                                 </button>
                             </div>
                         </template>
+
+                        <p
+                            x-show="newValueError"
+                            x-text="newValueError"
+                            x-bind:id="$id('new-value-error')"
+                            x-cloak
+                            role="alert"
+                            class="px-3 pb-2 text-xs text-danger-600 dark:text-danger-400"
+                        ></p>
                     </div>
                 </div>
             </template>

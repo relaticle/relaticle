@@ -259,6 +259,7 @@ return [
     'values' => [
         'copy' => 'Copiar :value al portapapeles',
         'copied' => 'Se copió :value al portapapeles',
+        'more' => '+:count más',
         'more_hidden' => 'y :count más. Presione Intro para ver todos.',
         'all_emails' => 'Todas las direcciones de correo electrónico',
         'all_phones' => 'Todos los números de teléfono',

@@ -18,8 +18,8 @@ use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Icon;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\View;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
+use Illuminate\Support\HtmlString;
 use Relaticle\CustomAttributes\Facades\CustomAttributes;
 
 final readonly class RecordDetails
@@ -29,9 +29,9 @@ final readonly class RecordDetails
     /**
      * @param  array<int, Entry>  $nativeEntries
      */
-    public static function section(Model $record, array $nativeEntries): Section
+    public static function section(Company|People|Opportunity $record, array $nativeEntries, bool $editable = false, ?string $lockedReason = null): Section
     {
-        $entries = self::entries($record, $nativeEntries)
+        $entries = self::entries($record, $nativeEntries, $editable)
             ->values()
             ->map(fn (Entry $entry): Entry => $entry
                 ->inlineLabel()
@@ -41,6 +41,7 @@ final readonly class RecordDetails
         $overflow = $entries->skip(self::VISIBLE_DETAIL_COUNT)->all();
 
         return Section::make(__('filament/record-page.sections.details'))
+            ->description(self::lockedNotice($lockedReason))
             ->contained(false)
             ->collapsible()
             ->persistCollapsed()
@@ -107,7 +108,7 @@ final readonly class RecordDetails
      * @param  array<int, Entry>  $nativeEntries
      * @return Collection<string, Entry>
      */
-    public static function entries(Model $record, array $nativeEntries): Collection
+    public static function entries(Company|People|Opportunity $record, array $nativeEntries, bool $editable = false): Collection
     {
         $customAttributes = CustomAttributes::infolist()->forModel($record);
 
@@ -115,10 +116,13 @@ final readonly class RecordDetails
             ->forEntity((string) $record->getAttribute('workspace_id'), $record->getMorphClass())
             ->mapWithKeys(fn (CustomAttribute $field): array => [$field->getFieldName() => CustomAttributeType::tryFrom($field->type)?->icon()]);
 
+        $nativeKeys = array_map(fn (Entry $entry): string => $entry->getName(), $nativeEntries);
+
         return collect($nativeEntries)
             ->concat($customAttributes->values()->map(fn (Entry $entry): Entry => $entry
                 ->beforeLabel(Icon::make($customAttributeIcons->get($entry->getName()) ?? 'lucide-layout-grid'))))
             ->map(fn (Entry $entry): Entry => $entry->placeholder(__('filament/record-page.empty')))
+            ->map(fn (Entry $entry): Entry => $editable ? EditableField::decorate($entry, $record, $nativeKeys) : $entry)
             ->keyBy(fn (Entry $entry): string => $entry->getName());
     }
 
@@ -139,6 +143,15 @@ final readonly class RecordDetails
             ]),
             View::make('filament.app.record-details-toggle'),
         ];
+    }
+
+    private static function lockedNotice(?string $reason): ?HtmlString
+    {
+        if ($reason === null) {
+            return null;
+        }
+
+        return new HtmlString('<span class="fi-record-locked">'.svg('lucide-lock', 'size-3.5 shrink-0')->toHtml().'<span>'.e($reason).'</span></span>');
     }
 
     private static function hasMemberCreator(Company|People|Opportunity $record): bool

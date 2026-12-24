@@ -46,13 +46,20 @@
                 }
             }
         }"
-        {{ $getExtraAttributeBag()->class(['flex flex-wrap gap-x-3 gap-y-1']) }}
+        {{ $getExtraAttributeBag()->class(['min-w-0']) }}
     >
         {{-- Screen reader live region --}}
         <div x-ref="announcer" aria-live="polite" aria-atomic="true" class="sr-only"></div>
 
-        @forelse ($entries as $index => $entry)
-            <div class="group relative inline-flex items-center py-0.5 rounded hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors max-w-full">
+        @if ($entries === [])
+            <p class="fi-in-placeholder">{{ $getPlaceholder() ?? '—' }}</p>
+        @else
+        <x-custom-attributes::collapsing-values>
+        @foreach ($entries as $index => $entry)
+            <div
+                class="group relative inline-flex min-w-0 shrink-0 items-center py-0.5 rounded hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                data-value="{{ $entry['display'] }}"
+            >
                 <a
                     href="tel:{{ $entry['tel'] }}"
                     class="text-primary-600 dark:text-primary-400 underline decoration-gray-300 dark:decoration-gray-600 decoration-1 underline-offset-2 max-w-full truncate"
@@ -79,8 +86,8 @@
                     />
                 </button>
             </div>
-        @empty
-            <span class="text-gray-400 dark:text-gray-500">{{ '—' }}</span>
-        @endforelse
+        @endforeach
+        </x-custom-attributes::collapsing-values>
+        @endif
     </div>
 </x-dynamic-component>

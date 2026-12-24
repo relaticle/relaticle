@@ -259,6 +259,7 @@ return [
     'values' => [
         'copy' => 'Copia :value negli appunti',
         'copied' => ':value copiato negli appunti',
+        'more' => '+:count altri',
         'more_hidden' => 'e altri :count. Premi Invio per vederli tutti.',
         'all_emails' => 'Tutti gli indirizzi email',
         'all_phones' => 'Tutti i numeri di telefono',

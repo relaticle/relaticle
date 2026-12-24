@@ -10,6 +10,7 @@ use Filament\Support\Components\Attributes\ExposedLivewireMethod;
 use Illuminate\Database\Eloquent\Model;
 use Livewire\Attributes\Renderless;
 use Relaticle\CustomAttributes\Data\EntityConfigurationData;
+use Relaticle\CustomAttributes\Filament\Integration\Concerns\Forms\RendersInline;
 use Relaticle\CustomAttributes\Filament\Integration\Concerns\Forms\SelectsRecords;
 use Relaticle\CustomAttributes\Filament\Integration\Support\RecordChips;
 use Relaticle\CustomAttributes\Models\CustomAttribute;
@@ -23,6 +24,7 @@ use Relaticle\CustomAttributes\Services\Relationships\CardinalityGuard;
  */
 final class RelationshipPickerComponent extends Field implements HasNestedRecursiveValidationRulesContract
 {
+    use RendersInline;
     use SelectsRecords;
 
     protected string $view = 'custom-attributes::forms.relationship-picker';
