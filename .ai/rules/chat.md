@@ -380,8 +380,10 @@ timeout. `TurnPresence`'s TTL ends a turn whose worker died. Every way a turn st
 after the server confirmed it: the send response, a reload mid-turn, and `chat:resuming`. Asking
 earlier reads "not running" for a turn that has not begun.
 `applyPersisted()` adopts the latest assistant row only when no other bubble shows it. A turn that
-ends before the model answers (stopped, paused, could not start) persists nothing, so the latest row
-is then the previous turn's reply. A job that fails persists its own failure note
+ends before the model answers (paused, could not start) persists nothing, so the latest row
+is then the previous turn's reply. Stop ends the run before its next step, through the SDK's `Stop`
+middleware on `CrmAssistant`. The step in flight finishes and is saved, so a proposal it makes keeps
+its card. `ChatCancellationTest` fails when a stopped turn asks the model for another step. A job that fails persists its own failure note
 (`ProcessChatMessage::persistFailedTurn()`), and the poll shows that note as the reply, with no
 Retry button. Next steps arrive by broadcast only, so without a websocket they show after a reload.
 The marker lives in the cache, so web and workers must share one store. The Docker image defaults

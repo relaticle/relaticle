@@ -20,6 +20,11 @@ final readonly class TurnNotes
         ]);
     }
 
+    public static function stopped(): string
+    {
+        return __('Cancelled.');
+    }
+
     /** @return array{length: string, content_filter: string, empty: string} */
     public static function blankReply(): array
     {
