@@ -14,6 +14,7 @@
 @import './phone-record.css';
 @import './phone-forms.css';
 @import './phone-chat.css';
+@import './phone-settings.css';
 @import './tablet.css';
 @import '../../../../packages/EmailIntegration/resources/css/phone-email.css';
 

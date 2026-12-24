@@ -20,11 +20,11 @@
     </div>
 
     {{-- Fields Table --}}
-    <div class="fi-ta rounded-xl bg-white shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10 overflow-hidden">
+    <div class="fi-ta fi-attribute-list rounded-xl bg-white shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10 overflow-hidden">
         <div>
             <div>
                 {{-- Table Header --}}
-                <div class="grid {{ $columns }} border-b border-gray-200 dark:border-white/10">
+                <div class="fi-attribute-head grid {{ $columns }} border-b border-gray-200 dark:border-white/10">
                     <div></div>
                     <div class="flex items-center gap-2 px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-200">
                         <x-filament::icon icon="lucide-tag" class="h-4 w-4 text-gray-400 shrink-0"/>
@@ -125,12 +125,16 @@
                             {{-- Actions --}}
                             <div class="flex items-center justify-center py-3">
                                 <x-filament-actions::group
-                                        :actions="array_filter(\Relaticle\CustomAttributes\CustomAttributes::locked($field) ? [
-                                            ($this->copyFieldIdAction)(['fieldId' => $field->getKey()]),
-                                            ($this->copyFieldCodeAction)(['fieldId' => $field->getKey()]),
-                                        ] : [
-                                            ($this->editFieldAction)(['fieldId' => $field->getKey()]),
-                                            !$field->isSystemDefined() ? ($this->deactivateFieldAction)(['fieldId' => $field->getKey()]) : null,
+                                        :actions="array_filter([
+                                            ...\Relaticle\CustomAttributes\CustomAttributes::locked($field) ? [
+                                                ($this->copyFieldIdAction)(['fieldId' => $field->getKey()]),
+                                                ($this->copyFieldCodeAction)(['fieldId' => $field->getKey()]),
+                                            ] : [
+                                                ($this->editFieldAction)(['fieldId' => $field->getKey()]),
+                                                !$field->isSystemDefined() ? ($this->deactivateFieldAction)(['fieldId' => $field->getKey()]) : null,
+                                            ],
+                                            blank($search) && ! $loop->first ? ($this->moveFieldUpAction)(['fieldId' => $field->getKey()]) : null,
+                                            blank($search) && ! $loop->last ? ($this->moveFieldDownAction)(['fieldId' => $field->getKey()]) : null,
                                         ])"
                                         dropdown-placement="bottom-end"
                                 />

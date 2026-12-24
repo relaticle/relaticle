@@ -37,13 +37,13 @@
             :heading="__('appearance.theme.heading')"
             :description="__('appearance.theme.description')"
         >
-            <div class="grid gap-4 sm:grid-cols-3">
+            <div class="grid grid-cols-3 gap-2 sm:gap-4">
                 @foreach($themes as $themeOption)
                     <button
                         type="button"
                         @click="selectTheme(@js($themeOption->value))"
                         :aria-pressed="theme === @js($themeOption->value)"
-                        class="group flex flex-col gap-3 rounded-xl border p-3 text-left transition"
+                        class="group flex min-w-0 flex-col gap-3 rounded-xl border p-3 text-left transition max-sm:gap-2 max-sm:p-1.5"
                         :class="theme === @js($themeOption->value)
                             ? 'border-primary-600 ring-1 ring-primary-600'
                             : 'border-gray-200 hover:border-gray-300 dark:border-white/10 dark:hover:border-white/20'"
@@ -63,13 +63,13 @@
             :heading="__('appearance.accent.heading')"
             :description="__('appearance.accent.description')"
         >
-            <div class="flex flex-wrap items-center gap-3">
+            <div class="flex flex-wrap items-center gap-3 max-sm:grid max-sm:grid-cols-5 max-sm:justify-items-center max-sm:gap-y-4">
                 <button
                     type="button"
                     @click="selectAccent(null)"
                     :aria-pressed="accent === null"
                     title="{{ __('appearance.accent.brand_default') }}"
-                    class="size-7 rounded-full transition"
+                    class="size-7 rounded-full transition max-sm:size-11"
                     style="background-color: {{ $brandColor }}; --tw-ring-color: {{ $brandColor }};"
                     :class="accent === null
                         ? 'ring-2 ring-offset-2 ring-offset-white dark:ring-offset-gray-900'
@@ -84,7 +84,7 @@
                         @click="selectAccent(@js($accent->name))"
                         :aria-pressed="accent === @js($accent->name)"
                         title="{{ $accent->label() }}"
-                        class="size-7 rounded-full transition"
+                        class="size-7 rounded-full transition max-sm:size-11"
                         style="background-color: {{ $accent->value }}; --tw-ring-color: {{ $accent->value }};"
                         :class="accent === @js($accent->name)
                             ? 'ring-2 ring-offset-2 ring-offset-white dark:ring-offset-gray-900'

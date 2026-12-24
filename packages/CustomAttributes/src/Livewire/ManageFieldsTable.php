@@ -169,6 +169,36 @@ final class ManageFieldsTable extends Component implements HasActions, HasForms
         $this->resetFieldsCache();
     }
 
+    public function moveFieldUpAction(): Action
+    {
+        return $this->moveAction('moveFieldUp', 'move_up', 'lucide-arrow-up', -1);
+    }
+
+    public function moveFieldDownAction(): Action
+    {
+        return $this->moveAction('moveFieldDown', 'move_down', 'lucide-arrow-down', 1);
+    }
+
+    private function moveAction(string $name, string $label, string $icon, int $step): Action
+    {
+        return Action::make($name)
+            ->label(__("custom-attributes::custom-attributes.field.actions.{$label}"))
+            ->icon($icon)
+            ->extraAttributes(['class' => 'lg:hidden!'])
+            ->action(function (array $arguments) use ($step): void {
+                $order = $this->activeFields->modelKeys();
+                $from = array_search($arguments['fieldId'] ?? null, $order, false);
+
+                if (filled($this->search) || $from === false || ! isset($order[$from + $step])) {
+                    return;
+                }
+
+                [$order[$from], $order[$from + $step]] = [$order[$from + $step], $order[$from]];
+
+                $this->updateFieldsOrder($order);
+            });
+    }
+
     public function updatedSearch(): void
     {
         $this->resetFieldsCache();
