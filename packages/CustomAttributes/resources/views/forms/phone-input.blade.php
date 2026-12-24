@@ -677,9 +677,9 @@
                                         x-on:click.stop="activeCountryDropdown === 'new' ? closeCountryDropdown() : openCountryDropdown('new')"
                                         x-on:keydown="handleButtonKeydown($event, 'new')"
                                         :disabled="isDisabled"
-                                        class="flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed"
+                                        class="flex shrink-0 items-center gap-1 rounded px-2 py-1 text-xs font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed"
                                     >
-                                        <span x-text="getCountryLabel(newEntry.country)"></span>
+                                        <span x-text="getCountryLabel(newEntry.country)" class="whitespace-nowrap"></span>
                                         <x-filament::icon icon="lucide-chevron-down" class="size-3 text-gray-400" x-bind:class="{ 'rotate-180': activeCountryDropdown === 'new' }" aria-hidden="true" />
                                     </button>
 
@@ -760,7 +760,7 @@
                                     x-on:keydown.enter.prevent="addEntry()"
                                     :disabled="isDisabled"
                                     class="flex-1 bg-transparent border-0 p-0 text-sm text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:ring-0 focus:outline-none"
-                                    placeholder="{{ $addLabel }}..."
+                                    placeholder="{{ $addLabel }}"
                                 />
 
                                 {{-- Add Button --}}

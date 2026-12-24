@@ -93,6 +93,14 @@
             }
         }
 
+        & .fi-select-input-ctn-multiple {
+            @apply flex min-h-12 items-center text-base;
+
+            & .fi-badge {
+                @apply h-8 text-sm;
+            }
+        }
+
         & > .fi-input-wrp-suffix .fi-icon-btn {
             @apply size-11;
         }
@@ -140,8 +148,49 @@
         }
     }
 
+    /* A lone checkbox sits at the end of its row, and the whole row ticks it. */
+    .fi-fo-field:has(> .fi-fo-field-content-col > .fi-checkbox-input) {
+        @apply grid-cols-[minmax(0,1fr)_auto] items-center;
+
+        & .fi-fo-field-label {
+            @apply min-h-12 items-center;
+        }
+    }
+
+    .fi-fo-field :is(.fi-checkbox-input, .fi-radio-input) {
+        @apply size-5;
+    }
+
+    .fi-fo-field .fi-radio-input {
+        @apply rounded-full;
+    }
+
+    .fi-fo-field :is(.fi-fo-checkbox-list-options, .fi-fo-radio) {
+        @apply mt-0! gap-0;
+    }
+
+    .fi-fo-field .fi-fo-checkbox-list-option-ctn {
+        @apply pt-0!;
+    }
+
+    .fi-fo-field :is(.fi-fo-checkbox-list-option, .fi-fo-radio-label) {
+        @apply min-h-11 items-center pt-0!;
+
+        & > * {
+            @apply mt-0! text-base;
+        }
+    }
+
+    .fi-fo-toggle-buttons-btn-ctn > .fi-btn {
+        @apply min-h-11 text-base;
+    }
+
     .fi-fo-tags-input .fi-badge {
         @apply h-9 text-sm;
+
+        & .fi-badge-label-ctn {
+            @apply self-center;
+        }
 
         & .fi-badge-delete-btn {
             @apply -me-2 flex size-11 items-center justify-center;
