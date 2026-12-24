@@ -79,7 +79,7 @@ return [
         'account_exists_passkey' => 'Sie haben bereits ein Konto mit dieser E-Mail-Adresse. Melden Sie sich mit Ihrem Passkey an. Unter „Sicherheit“ können Sie danach die :provider-Anmeldung hinzufügen.',
         'account_exists_provider' => 'Sie haben bereits ein Konto mit dieser E-Mail-Adresse. Melden Sie sich mit :existing an. Unter „Sicherheit“ können Sie danach die :provider-Anmeldung hinzufügen.',
         'account_exists_reset' => 'Sie haben bereits ein Konto mit dieser E-Mail-Adresse. Setzen Sie Ihr Passwort zurück, um sich anzumelden.',
-        'account_exists_same_provider' => 'Diese E-Mail-Adresse gehört zu einem Konto, das sich mit einem anderen :provider-Konto anmeldet. Wählen Sie das :provider-Konto, mit dem Sie sich registriert haben, oder setzen Sie Ihr Passwort zurück.',
+        'account_exists_same_provider' => 'Das Konto mit dieser E-Mail-Adresse nutzt ein anderes :provider-Konto, vielleicht ein privates, mit dem Sie sich registriert haben. Wählen Sie dieses oder setzen Sie Ihr Passwort zurück.',
         'account_exists_same_provider_masked' => 'Diese E-Mail-Adresse gehört zu einem Konto, das sich mit einem anderen :provider-Konto anmeldet. Wählen Sie :account oder setzen Sie Ihr Passwort zurück.',
         'suggestion' => [
             'heading' => 'Dieses :provider-Konto verbinden?',

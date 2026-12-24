@@ -79,7 +79,7 @@ return [
         'account_exists_passkey' => 'You already have an account with this email. Sign in with your passkey. You can add :provider sign-in afterwards under Security.',
         'account_exists_provider' => 'You already have an account with this email. Sign in with :existing. You can add :provider sign-in afterwards under Security.',
         'account_exists_reset' => 'You already have an account with this email. Reset your password to sign in.',
-        'account_exists_same_provider' => 'This email belongs to an account that signs in with a different :provider account. Choose the :provider account you signed up with, or reset your password.',
+        'account_exists_same_provider' => 'The account with this email signs in with a different :provider account, maybe a personal one you signed up with. Choose that one, or reset your password.',
         'account_exists_same_provider_masked' => 'This email belongs to an account that signs in with a different :provider account. Choose :account, or reset your password.',
         'suggestion' => [
             'heading' => 'Connect this :provider account?',
