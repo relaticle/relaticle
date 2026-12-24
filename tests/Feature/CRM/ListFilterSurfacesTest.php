@@ -210,6 +210,7 @@ it('compares a partial operand as typed against the stored phone and link on the
     $first->saveCustomAttributeValue($line, '+14155550100');
     $first->saveCustomAttributeValue($site, 'https://acme.com/team');
     unlinkedRecord($this->user, 'opportunities', 'Second')->saveCustomAttributeValue($site, 'globex.com');
+    unlinkedRecord($this->user, 'opportunities', 'Third')->saveCustomAttributeValue($site, 'https://umlaut.de/a"b\\c/straße');
     $on = fn (string $code, array $condition): array => ['custom_attributes' => [$code => $condition]];
 
     expectTitlesOnEverySurface($this, $this->user, 'opportunities', [
@@ -220,6 +221,13 @@ it('compares a partial operand as typed against the stored phone and link on the
         [$on('site', ['$starts_with' => 'https://acme']), ['First']],
         [$on('site', ['$starts_with' => 'globex']), ['Second']],
         [$on('site', ['$contains' => '%']), []],
+        [$on('site', ['$contains' => 'ACME.com/TEAM']), ['First']],
+        [$on('site', ['$contains' => 'a"b']), ['Third']],
+        [$on('site', ['$contains' => 'b\\c']), ['Third']],
+        [$on('site', ['$contains' => 'b\\\\c']), []],
+        [$on('site', ['$ends_with' => 'STRASSE']), []],
+        [$on('site', ['$ends_with' => 'c/Straße']), ['Third']],
+        [$on('site', ['$contains' => 'de']), ['Third']],
     ]);
 });
 
