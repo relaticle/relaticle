@@ -6,6 +6,7 @@ use App\Actions\Auth\UnlinkSocialAccount;
 use App\Enums\SocialiteProvider;
 use App\Filament\Pages\Security;
 use App\Livewire\App\Profile\ManageSocialAccounts;
+use App\Livewire\App\Profile\UpdatePassword;
 use App\Models\User;
 use App\Models\UserSocialAccount;
 use App\Notifications\Auth\SignInAccountChanged;
@@ -133,6 +134,22 @@ it('never removes the last way to sign in', function (): void {
 
     expect(fn () => $disconnect($second))->toThrow(__('auth.link.last_method'))
         ->and($this->user->socialAccounts()->pluck('provider_id')->all())->toBe(['second']);
+});
+
+it('offers to disconnect as soon as another part of the page adds a way to sign in', function (): void {
+    $this->user->forceFill(['password' => null])->save();
+    signInAccount($this->user, 'only');
+    $accounts = livewire(ManageSocialAccounts::class)->assertSee(__('profile.sections.sign_in_accounts.only_method'));
+
+    $password = livewire(UpdatePassword::class)
+        ->fillForm(['password' => 'a-first-password-1', 'password_confirmation' => 'a-first-password-1'])
+        ->mountAction('save');
+    AuthenticationSession::proveOperation($this->user, 'set_password', null);
+    $password->callMountedAction()->assertDispatched('sign-in-methods:changed');
+
+    $accounts->dispatch('sign-in-methods:changed')
+        ->assertDontSee(__('profile.sections.sign_in_accounts.only_method'))
+        ->assertSee(__('profile.sections.sign_in_accounts.disconnect'));
 });
 
 it('does not count an account of a provider that is switched off', function (): void {

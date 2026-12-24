@@ -18,6 +18,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\On;
 
 /** @property-read Collection<int, UserSocialAccount> $accounts */
 final class ManageSocialAccounts extends BaseLivewireComponent
@@ -43,6 +44,10 @@ final class ManageSocialAccounts extends BaseLivewireComponent
     {
         return $this->authUser()->socialAccounts()->available()->oldest()->get();
     }
+
+    /** Re-render when a password or passkey changes, because the last way to sign in has no Disconnect button. */
+    #[On('sign-in-methods:changed')]
+    public function refresh(): void {}
 
     public function connectAccountAction(): ConfirmIdentityAction
     {

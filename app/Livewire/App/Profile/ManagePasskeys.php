@@ -183,6 +183,7 @@ final class ManagePasskeys extends BaseLivewireComponent
 
         $this->loadPasskeys();
 
+        $this->dispatch('sign-in-methods:changed');
         $this->sendNotification(__('profile.notifications.passkey_removed.success'));
     }
 
