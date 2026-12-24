@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Relaticle\EmailIntegration\Jobs;
 
+use App\Support\EmailAddress;
 use Carbon\CarbonImmutable;
 use Illuminate\Bus\Batchable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Queue\Attributes\DeleteWhenMissingModels;
@@ -20,12 +22,14 @@ use Illuminate\Support\Facades\Config;
 use Relaticle\EmailIntegration\Actions\StoreEmailAction;
 use Relaticle\EmailIntegration\Data\FetchedEmailData;
 use Relaticle\EmailIntegration\Enums\EmailFolder;
+use Relaticle\EmailIntegration\Enums\EmailParticipantRole;
 use Relaticle\EmailIntegration\Exceptions\MailMessageUnresolved;
 use Relaticle\EmailIntegration\Jobs\Concerns\ReleasesOnProviderRateLimit;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Services\Contracts\MailServiceFactoryInterface;
 use Relaticle\EmailIntegration\Services\InboundCoverage;
+use Relaticle\EmailIntegration\Services\MicrosoftGraphMailService;
 use Relaticle\EmailIntegration\Services\SyncItemFailures;
 use Throwable;
 
@@ -134,8 +138,27 @@ final class StoreEmailJob implements ShouldBeUnique, ShouldQueue
     private function leavesOut(FetchedEmailData $fetched): bool
     {
         return $fetched->folder === EmailFolder::Drafts
-            || $fetched->isBulkMail
+            || ($fetched->isBulkMail && ! $this->answersSentMail($fetched))
             || ! $this->connectedAccount->syncsDirection($fetched->direction);
+    }
+
+    // Providers file some personal replies as bulk. Graph gives a sent message its real conversation
+    // only on the next sync, so until then the person it was sent to decides.
+    private function answersSentMail(FetchedEmailData $fetched): bool
+    {
+        $sender = collect($fetched->participants)->firstWhere('role', EmailParticipantRole::FROM->value)['email_address'] ?? '';
+
+        return Email::query()->sent()
+            ->where('connected_account_id', $this->connectedAccount->getKey())
+            ->where('sent_at', '<', $fetched->sentAt)
+            ->where(static fn (Builder $mail): Builder => $mail
+                ->where('thread_id', $fetched->threadId)
+                ->orWhere(static fn (Builder $pending): Builder => $pending
+                    ->where('thread_id', 'like', MicrosoftGraphMailService::PENDING_THREAD_ID_PREFIX.'%')
+                    ->whereHas('participants', static fn (Builder $to): Builder => $to
+                        ->where('role', EmailParticipantRole::TO)
+                        ->whereRaw('lower(email_address) = ?', [EmailAddress::canonicalize($sender)]))))
+            ->exists();
     }
 
     /**

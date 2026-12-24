@@ -41,10 +41,12 @@ use Relaticle\EmailIntegration\Enums\CalendarVisibility;
 use Relaticle\EmailIntegration\Enums\EmailDirection;
 use Relaticle\EmailIntegration\Enums\EmailFolder;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
+use Relaticle\EmailIntegration\Jobs\StoreEmailJob;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailAttachment;
 use Relaticle\EmailIntegration\Models\Meeting;
+use Relaticle\EmailIntegration\Services\Contracts\MailServiceFactoryInterface;
 use Relaticle\EmailIntegration\Services\MicrosoftGraphMailService;
 use Relaticle\ImportWizard\Data\ColumnData;
 use Relaticle\ImportWizard\Enums\ImportEntityType;
@@ -134,6 +136,7 @@ beforeEach(function (): void {
         attachments: $state['attachments'] ?? [],
         automatic: $state['automatic'] ?? null,
         report: $state['report'] ?? null,
+        isBulkMail: $state['bulk'] ?? false,
     );
     $this->store = fn (FetchedEmailData $data, ?ConnectedAccount $account = null): Email => resolve(StoreEmailAction::class)->execute($account ?? $this->account, $data);
     $this->sent = fn (string $thread, array $state = []): Email => ($this->store)(($this->mail)($thread, EmailDirection::OUTBOUND, $state), $state['account'] ?? null);
@@ -271,6 +274,26 @@ it('pauses for an out-of-office note and keeps running through a delivery delay'
     ($this->reply)('thread-renewal', ['subject' => 'Re: Your renewal offer']);
     expect(($this->states)())->toBe(['replied'])->and(($this->events)('replied'))->toBe(1);
 });
+
+it('reads a reply the provider filed as bulk mail and still leaves a newsletter out', function (string $thread, string $state): void {
+    ($this->publish)();
+    ($this->linked)($this->renewal, $thread);
+    $this->travel(1)->hours();
+    $deliver = function (string $thread, string $from): void {
+        $mail = ($this->mail)($thread, EmailDirection::INBOUND, ['bulk' => true, 'from' => $from]);
+        $this->mock(MailServiceFactoryInterface::class)->shouldReceive('make->fetchMessage')->andReturn($mail);
+        dispatch_sync(new StoreEmailJob($this->account, $mail->providerMessageId));
+    };
+
+    $deliver('thread-newsletter', 'news@northwind.test');
+    expect(($this->states)())->toBe(['waiting'])->and(Email::query()->where('direction', EmailDirection::INBOUND)->exists())->toBeFalse();
+
+    $deliver('thread-renewal', 'Lee@Northwind.test');
+    expect(($this->states)())->toBe([$state])->and(Email::query()->where('direction', EmailDirection::INBOUND)->count())->toBe(1);
+})->with([
+    'a known conversation' => ['thread-renewal', 'replied'],
+    'a conversation Outlook has not named yet' => [MicrosoftGraphMailService::PENDING_THREAD_ID_PREFIX.'abc', 'match_needed'],
+]);
 
 it('reads automatic mail from its headers and sender', function (array $headers, string $sender, ?string $automatic): void {
     expect(FetchedEmailData::automaticFrom($headers, $sender))->toBe($automatic);
