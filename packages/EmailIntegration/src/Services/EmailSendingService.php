@@ -125,6 +125,12 @@ final readonly class EmailSendingService
             $payload['thread_id'] = (string) $email->thread_id;
         }
 
+        $unsubscribeUrl = $this->linked->unsubscribeUrl($email);
+
+        if ($unsubscribeUrl !== null) {
+            $payload['unsubscribe_url'] = $unsubscribeUrl;
+        }
+
         $attachments = $this->resolveAttachments($email);
 
         if ($attachments !== []) {

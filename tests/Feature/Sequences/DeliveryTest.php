@@ -26,6 +26,7 @@ use Relaticle\Sequences\Actions\RecordDelivery;
 use Relaticle\Sequences\Actions\SettleMessage;
 use Relaticle\Sequences\Actions\SuppressAddress;
 use Relaticle\Sequences\Delivery\SequenceMail;
+use Relaticle\Sequences\Http\UnsubscribeLink;
 use Relaticle\Sequences\Models\SequenceSuppression;
 
 mutates(DeliverStep::class, QueueMessage::class, ApproveMessage::class, RecordDelivery::class, HandOffMessage::class, CancelRunMail::class, SettleMessage::class, SequenceMail::class);
@@ -69,6 +70,7 @@ it('queues once and advances only on sent', function (): void {
     expect($callDate)->toBe('2027-01-08')
         ->and($this->requests)->toHaveCount(1)
         ->and($this->requests[0]['to'])->toBe([['email' => 'lee@northwind.test', 'name' => null]])
+        ->and(UnsubscribeLink::read(Str::afterLast($this->requests[0]['unsubscribe_url'], '/')))->toBe(['workspace_id' => $this->workspace->id, 'address' => 'lee@northwind.test'])
         ->and($queued->refresh()->status)->toBe(EmailStatus::SENT)
         ->and($queued->sent_at->toDateTimeString())->toBe('2027-01-06 10:00:00')
         ->and($run['row']->step_id)->toBe($this->call)

@@ -15,6 +15,7 @@ use Google\Service\Gmail\MessagePart;
 use Google\Service\Gmail\MessagePartBody;
 use Google\Service\Gmail\MessagePartHeader;
 use Google\Service\Gmail\Profile;
+use Illuminate\Support\Str;
 use Relaticle\EmailIntegration\Data\FetchedEmailData;
 use Relaticle\EmailIntegration\Enums\EmailDirection;
 use Relaticle\EmailIntegration\Enums\EmailFolder;
@@ -297,6 +298,14 @@ it('sends a plain multipart/alternative message when there are no attachments', 
 
     expect($raw)->toContain('Content-Type: multipart/alternative; boundary="boundary_relaticle"')
         ->and($raw)->not->toContain('multipart/mixed');
+});
+
+it('offers a one-click unsubscribe only on mail that carries a link for it', function (): void {
+    $data = ['subject' => 'Offer', 'body_html' => '<p>Hi</p>', 'to' => [['email' => 'kai@example.com', 'name' => null]]];
+    $headers = Str::before(sentRaw([...$data, 'unsubscribe_url' => 'https://relaticle.test/sequences/unsubscribe/token']), "\r\n\r\n");
+
+    expect(explode("\r\n", $headers))->toContain('List-Unsubscribe: <https://relaticle.test/sequences/unsubscribe/token>', 'List-Unsubscribe-Post: List-Unsubscribe=One-Click')
+        ->and(sentRaw($data))->not->toContain('List-Unsubscribe');
 });
 
 it('sends a plain-text part that keeps paragraphs, lists, links and quotes readable', function (): void {

@@ -17,6 +17,11 @@ final readonly class UnlinkedMail implements LinkedMail
         return null;
     }
 
+    public function unsubscribeUrl(Email $email): ?string
+    {
+        return null;
+    }
+
     public function handoff(string $emailId, Closure $claim): ?Email
     {
         return $claim();

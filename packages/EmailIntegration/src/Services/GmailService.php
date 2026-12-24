@@ -236,6 +236,7 @@ final readonly class GmailService implements MailServiceInterface
      *     in_reply_to?: string,
      *     thread_id?: string,
      *     rfc_message_id?: string,
+     *     unsubscribe_url?: string,
      *     attachments?: array<int, array{filename: string, mime_type: string, content: string, is_inline?: bool, content_id?: ?string}>,
      * } $data
      * @return array{provider_message_id: string, thread_id: string, rfc_message_id: string}
@@ -287,6 +288,33 @@ final readonly class GmailService implements MailServiceInterface
     }
 
     /**
+     * @param  array<string, mixed>  $data
+     * @return list<string>
+     */
+    private function conversationHeaders(array $data, ?string $inReplyTo): array
+    {
+        $headers = [];
+
+        // Stamp our own Message-ID so a retry can find an already-sent copy via
+        // Gmail's rfc822msgid search instead of re-delivering the message.
+        if (isset($data['rfc_message_id'])) {
+            $headers[] = 'Message-ID: '.$data['rfc_message_id'];
+        }
+
+        if ($inReplyTo !== null) {
+            $headers[] = 'In-Reply-To: '.$inReplyTo;
+            $headers[] = 'References: '.$inReplyTo;
+        }
+
+        if (isset($data['unsubscribe_url'])) {
+            $headers[] = "List-Unsubscribe: <{$data['unsubscribe_url']}>";
+            $headers[] = 'List-Unsubscribe-Post: List-Unsubscribe=One-Click';
+        }
+
+        return $headers;
+    }
+
+    /**
      * Build a raw RFC 2822 MIME message string.
      *
      * @param  array<string, mixed>  $data
@@ -334,16 +362,7 @@ final readonly class GmailService implements MailServiceInterface
         $headers[] = $this->rootContentTypeHeader($inlineAttachments !== [], $fileAttachments !== []);
         $headers[] = 'Date: '.now()->toRfc2822String();
 
-        // Stamp our own Message-ID so a retry can find an already-sent copy via
-        // Gmail's rfc822msgid search instead of re-delivering the message.
-        if (isset($data['rfc_message_id'])) {
-            $headers[] = 'Message-ID: '.$data['rfc_message_id'];
-        }
-
-        if ($inReplyTo !== null) {
-            $headers[] = 'In-Reply-To: '.$inReplyTo;
-            $headers[] = 'References: '.$inReplyTo;
-        }
+        $headers = [...$headers, ...$this->conversationHeaders($data, $inReplyTo)];
 
         $bodyHtml = $data['body_html'];
 

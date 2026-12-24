@@ -17,6 +17,9 @@ interface LinkedMail
     /** Where the email is reviewed when its link owns sending, editing and deleting it. */
     public function reviewUrl(Email $email): ?string;
 
+    /** The link that stops this kind of mail for its recipient, sent as a List-Unsubscribe header. */
+    public function unsubscribeUrl(Email $email): ?string;
+
     /**
      * Wraps the worker's claim, the last step before the provider call. Null means the provider is not called.
      *

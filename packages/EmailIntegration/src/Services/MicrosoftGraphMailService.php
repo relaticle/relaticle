@@ -30,6 +30,9 @@ final class MicrosoftGraphMailService implements MailServiceInterface
     /** Well-known folders whose mail never syncs. Their subfolders are skipped with them. */
     private const array EXCLUDED_FOLDERS = ['junkemail', 'deleteditems', 'outbox', 'conversationhistory', 'clutter', 'syncissues'];
 
+    // Graph refuses a standard header by name and has no property for List-Unsubscribe-Post.
+    private const string LIST_UNSUBSCRIBE_PROPERTY_ID = 'String 0x1045';
+
     private const array BULK_PRECEDENCE = ['bulk', 'junk'];
 
     private const int CURSOR_VERSION = 2;
@@ -397,6 +400,7 @@ final class MicrosoftGraphMailService implements MailServiceInterface
      *     in_reply_to?: string,
      *     thread_id?: string,
      *     rfc_message_id?: string,
+     *     unsubscribe_url?: string,
      *     attachments?: array<int, array{filename: string, mime_type: string, content: string, is_inline?: bool, content_id?: ?string}>,
      * } $data
      * @return array{provider_message_id: string, thread_id: string, rfc_message_id: string}
@@ -439,6 +443,7 @@ final class MicrosoftGraphMailService implements MailServiceInterface
      *     cc?: array<int, array{email: string, name: ?string}>,
      *     bcc?: array<int, array{email: string, name: ?string}>,
      *     rfc_message_id?: string,
+     *     unsubscribe_url?: string,
      *     attachments?: array<int, array{filename: string, mime_type: string, content: string, is_inline?: bool, content_id?: ?string}>,
      * } $data
      * @return array<string, mixed>
@@ -478,10 +483,17 @@ final class MicrosoftGraphMailService implements MailServiceInterface
         }
 
         if (isset($data['rfc_message_id'])) {
-            $message['singleValueExtendedProperties'] = [[
+            $message['singleValueExtendedProperties'][] = [
                 'id' => self::RECONCILIATION_PROPERTY_ID,
                 'value' => $data['rfc_message_id'],
-            ]];
+            ];
+        }
+
+        if (isset($data['unsubscribe_url'])) {
+            $message['singleValueExtendedProperties'][] = [
+                'id' => self::LIST_UNSUBSCRIBE_PROPERTY_ID,
+                'value' => "<{$data['unsubscribe_url']}>",
+            ];
         }
 
         return $message;

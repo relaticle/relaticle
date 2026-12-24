@@ -831,6 +831,20 @@ it('replies through Graph /reply when in_reply_to matches a mailbox message', fu
     Http::assertNotSent(fn (Request $r): bool => str_contains((string) $r->url(), '/me/sendMail'));
 });
 
+it('sends the unsubscribe link of a message as its List-Unsubscribe property', function (): void {
+    Http::fake(['https://graph.microsoft.com/v1.0/me/sendMail' => Http::response(null, 202)]);
+
+    resolve(MicrosoftGraphServiceFactory::class)->make(makeAzureAccount())->sendMessage([
+        'subject' => 'Offer', 'body_html' => '<p>Hi</p>', 'to' => [['email' => 'b@example.com', 'name' => 'B']],
+        'rfc_message_id' => '<local-id@example.com>', 'unsubscribe_url' => 'https://relaticle.test/sequences/unsubscribe/token',
+    ]);
+
+    Http::assertSent(fn (Request $r): bool => $r->data()['message']['singleValueExtendedProperties'] === [
+        ['id' => 'String {00020329-0000-0000-C000-000000000046} Name RelaticleMessageId', 'value' => '<local-id@example.com>'],
+        ['id' => 'String 0x1045', 'value' => '<https://relaticle.test/sequences/unsubscribe/token>'],
+    ]);
+});
+
 it('falls back to the conversation when the in-reply-to message is not in this mailbox', function (): void {
     Http::fake(function (Request $request) {
         if ($request->method() === 'GET') {

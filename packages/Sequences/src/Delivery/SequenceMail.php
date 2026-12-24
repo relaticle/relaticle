@@ -23,6 +23,7 @@ use Relaticle\Sequences\Actions\HandOffMessage;
 use Relaticle\Sequences\Actions\LockAddress;
 use Relaticle\Sequences\Actions\RecordDelivery;
 use Relaticle\Sequences\Filament\Pages\EditSequence;
+use Relaticle\Sequences\Http\UnsubscribeLink;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\SequenceMessage;
 use Throwable;
@@ -38,14 +39,21 @@ final readonly class SequenceMail implements LinkedMail
 
     public function reviewUrl(Email $email): ?string
     {
-        $message = $email->creation_source === EmailCreationSource::SEQUENCE ? $this->message($email->id) : null;
-        $row = $message instanceof SequenceMessage
-            ? Enrollment::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $message->workspace_id)->where('run_id', $message->run_id)->first()
-            : null;
+        $row = $this->enrollment($email);
 
         return $row instanceof Enrollment
             ? EditSequence::getUrl(['sequenceId' => $row->sequence_id, 'enrollment' => $row->id, 'tab' => 'recipients'], tenant: Workspace::query()->find($row->workspace_id))
             : null;
+    }
+
+    public function unsubscribeUrl(Email $email): ?string
+    {
+        $row = $this->enrollment($email);
+        if (! $row instanceof Enrollment || $row->address === null) {
+            return null;
+        }
+
+        return UnsubscribeLink::for(Workspace::query()->findOrFail($row->workspace_id), $row->address);
     }
 
     public function handoff(string $emailId, Closure $claim): ?Email
@@ -112,6 +120,15 @@ final readonly class SequenceMail implements LinkedMail
         if (ProviderRateLimit::refused($error) || ($error instanceof SendNotStarted && $email->attempts === 1)) {
             SequenceMessage::query()->withoutGlobalScope(WorkspaceScope::class)->where('email_id', $email->id)->update(['resend' => true, 'handed_at' => null]);
         }
+    }
+
+    private function enrollment(Email $email): ?Enrollment
+    {
+        $message = $email->creation_source === EmailCreationSource::SEQUENCE ? $this->message($email->id) : null;
+
+        return $message instanceof SequenceMessage
+            ? Enrollment::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $message->workspace_id)->where('run_id', $message->run_id)->first()
+            : null;
     }
 
     private function message(string $emailId): ?SequenceMessage
