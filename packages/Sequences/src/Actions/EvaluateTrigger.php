@@ -15,9 +15,11 @@ use Relaticle\Sequences\Data\EnrollmentPreview;
 use Relaticle\Sequences\Data\Trigger;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\Proposal;
+use Relaticle\Sequences\Models\Sequence;
 use Relaticle\Sequences\Models\SequenceSignal;
 use Relaticle\Sequences\Models\SequenceVersion;
 use Relaticle\Sequences\Models\TriggerSwitch;
+use Relaticle\Sequences\Notifications\DecisionNeededNotification;
 use Relaticle\Sequences\Queries\EnrollmentPreviewQuery;
 use Relaticle\Sequences\Queries\EntryQuery;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -69,7 +71,7 @@ final readonly class EvaluateTrigger
                 return 'dropped:filter';
             }
         } catch (ValidationException) {
-            return $this->propose($signal, $version, $entity, $record, 'filter');
+            return $this->propose($viewer, $signal, $version, $entity, $record, 'filter');
         }
 
         [$input, $preview] = $this->previewed($viewer, $version, $entity, $record);
@@ -80,7 +82,7 @@ final readonly class EvaluateTrigger
 
         return $preview->existingId || $preview->duplicate
             ? 'dropped:enrolled'
-            : $this->propose($signal, $version, $entity, $record, $unclear, $preview);
+            : $this->propose($viewer, $signal, $version, $entity, $record, $unclear, $preview);
     }
 
     /** @return array{EnrollmentInput, EnrollmentPreview} */
@@ -116,19 +118,20 @@ final readonly class EvaluateTrigger
         try {
             $result = $this->enroll->execute($starter, $version, $approved, "trigger:$signal->id:$version->id");
         } catch (HttpException|ValidationException) {
-            return $this->propose($signal, $version, $entity, $record, 'changed', $preview);
+            return $this->propose($starter, $signal, $version, $entity, $record, 'changed', $preview);
         }
         if ($result->enrollmentId === null || ! in_array($result->disposition, ['started', 'pending'], true)) {
-            return $this->propose($signal, $version, $entity, $record, 'changed', $preview);
+            return $this->propose($starter, $signal, $version, $entity, $record, 'changed', $preview);
         }
         $this->record($signal, $version, $entity, $record, Proposal::STARTED, null, $preview, ['enrollment_id' => $result->enrollmentId, 'resolved_by' => $starter->id, 'resolved_at' => now()]);
 
         return Proposal::STARTED;
     }
 
-    private function propose(SequenceSignal $signal, SequenceVersion $version, string $entity, string $record, ?string $unclear, ?EnrollmentPreview $preview = null): string
+    private function propose(User $viewer, SequenceSignal $signal, SequenceVersion $version, string $entity, string $record, ?string $unclear, ?EnrollmentPreview $preview = null): string
     {
         $this->record($signal, $version, $entity, $record, Proposal::OPEN, $unclear, $preview);
+        $viewer->notify(new DecisionNeededNotification(Sequence::query()->findOrFail($version->sequence_id), $viewer->id, DecisionNeededNotification::PROPOSALS));
 
         return $unclear === null ? 'proposed' : "proposed:$unclear";
     }

@@ -68,7 +68,7 @@ it('matches entry into Proposal once', function (): void {
     [$reviews, $tasks, $messages] = ($this->counts)();
     expect([$reviews, $tasks, $messages])->toBe([1, 0, 0])
         ->and(DB::table('sequence_enrollments')->count())->toBe(0)
-        ->and(DB::table('notifications')->count())->toBe(0)
+        ->and(DB::table('notifications')->count())->toBe(1)
         ->and(DB::table('sequence_proposals')->value('target_id'))->toBe($this->deal->id);
 });
 

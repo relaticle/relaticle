@@ -33,12 +33,14 @@ use Livewire\Livewire;
 use Relaticle\EmailIntegration\Contracts\LinkedMail;
 use Relaticle\EmailIntegration\Events\EmailStored;
 use Relaticle\EmailIntegration\Events\MeetingStored;
+use Relaticle\Sequences\Actions\NotifyRunOwner;
 use Relaticle\Sequences\Actions\PauseDepartedRuns;
 use Relaticle\Sequences\Actions\RevokeMemberApprovals;
 use Relaticle\Sequences\Actions\WithdrawAutomaticStart;
 use Relaticle\Sequences\Actions\WithdrawLostAutomaticStart;
 use Relaticle\Sequences\Console\Commands\RunDueSequencesCommand;
 use Relaticle\Sequences\Delivery\SequenceMail;
+use Relaticle\Sequences\Execution\Models\Run;
 use Relaticle\Sequences\Filament\Pages\EditSequence;
 use Relaticle\Sequences\Filament\Pages\Sequences;
 use Relaticle\Sequences\Listeners\CaptureEntryListener;
@@ -106,6 +108,7 @@ final class SequencesServiceProvider extends ServiceProvider
         foreach ([TriggerSwitch::class, Sequence::class] as $switching) {
             $switching::saved(static fn () => resolve(CaptureEntryListener::class)->forget());
         }
+        Run::updated(static fn (Run $run) => resolve(NotifyRunOwner::class)->execute($run));
         Livewire::component('sequences.step-controls', StepControls::class);
         Livewire::component('sequences.editor', SequenceEditor::class);
         Livewire::component('sequences.enroll-records', EnrollRecords::class);

@@ -301,7 +301,7 @@ it('holds a due reminder when hosted workspace access expires and retries after 
 
     $run = $row->run;
     expect([$run->state, $run->wake_at, Task::count(), SequenceTask::count()])->toBe(['failed', null, 0, 0]);
-    Notification::assertNothingSent();
+    Notification::assertNotSentTo($this->assignee, TaskAssignedNotification::class);
     $this->workspace->forceFill(['trial_ends_at' => now()->addDay()])->save();
     $this->artisan('sequences:run-due')->assertSuccessful();
     expect(Task::count())->toBe(0);
@@ -325,7 +325,7 @@ it('holds a reminder until its required task attribute is restored', function (T
 
     $run = $row->run;
     expect([$run->state, $run->wake_at, Task::count(), SequenceTask::count()])->toBe(['failed', null, 0, 0]);
-    Notification::assertNothingSent();
+    Notification::assertNotSentTo($this->assignee, TaskAssignedNotification::class);
     $panel = livewire(Recipients::class, ['sequenceId' => $row->sequence_id])->assertSee($field->getDisplayName())->assertSee('Retry task');
     $attribute->forceFill($original)->save();
     $panel->call('retry', $row->id, $this->first, $run->expected_event)->assertSee('Retry scheduled');

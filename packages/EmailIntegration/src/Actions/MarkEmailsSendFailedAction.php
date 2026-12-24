@@ -36,7 +36,7 @@ final readonly class MarkEmailsSendFailedAction
         $emails->pluck('batch_id')->filter()->unique()
             ->each(fn (string $batchId) => $this->syncBatchCounters->execute($batchId, reportFailures: in_array($batchId, $retriedBatchIds, true)));
 
-        $failed->filter(fn (Email $email): bool => $email->batch_id === null)
+        $failed->filter(fn (Email $email): bool => $email->batch_id === null && $this->linked->reviewUrl($email) === null)
             ->groupBy(fn (Email $email): string => "{$email->user_id}|{$email->workspace_id}|{$email->connected_account_id}")
             ->each(function (Collection $senderEmails): void {
                 /** @var Email $first */

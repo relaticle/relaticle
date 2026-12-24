@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Livewire\App\AppDatabaseNotifications;
+use App\Models\Opportunity;
+use App\Models\People;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
 use Filament\Notifications\Notification;
@@ -34,11 +37,13 @@ use Relaticle\Sequences\Actions\RecordDelivery;
 use Relaticle\Sequences\Actions\SettleMessage;
 use Relaticle\Sequences\Delivery\SequenceMail;
 use Relaticle\Sequences\Filament\Pages\EditSequence;
+use Relaticle\Sequences\Livewire\EnrollRecords;
 use Relaticle\Sequences\Livewire\StepControls;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\SequenceMessage;
+use Relaticle\Sequences\Notifications\DecisionNeededNotification;
 
-mutates(DeliverStep::class, QueueMessage::class, ApproveMessage::class, RecordDelivery::class, HandOffMessage::class, CancelRunMail::class, SettleMessage::class, SequenceMail::class);
+mutates(DeliverStep::class, QueueMessage::class, ApproveMessage::class, RecordDelivery::class, HandOffMessage::class, CancelRunMail::class, SettleMessage::class, SequenceMail::class, DecisionNeededNotification::class);
 
 beforeEach(sequenceDeliveryFixture());
 
@@ -540,4 +545,55 @@ it('keeps an approved message queued when a look finds the mailbox behind', func
     expect($this->requests)->toHaveCount(1)
         ->and(($this->stored)($enrollment)->state)->toBe('sent')
         ->and(($this->events)($enrollment, 'message_approved'))->toBe(1);
+});
+
+it('alerts only the owner of a run when :dataset', function (Closure $stuck, string $state): void {
+    $this->workspace->users()->attach(User::factory()->create(['current_workspace_id' => $this->workspace->id]), ['role' => 'admin']);
+    $enrollment = $stuck->call($this);
+
+    $row = DB::table('notifications')->sole();
+    expect([$row->notifiable_id, $row->workspace_id, $row->reason])->toBe([$this->owner->id, $this->workspace->id, 'requested']);
+    livewire(AppDatabaseNotifications::class)->assertSee('Northwind renewal: '.Enrollment::stateLabel($state))->assertSee('Renewal follow-up')
+        ->assertSeeHtml('enrollment='.$enrollment->id);
+})->with([
+    'an email waits for approval' => [function (): Enrollment {
+        $enrollment = ($this->ready)('draft');
+        ($this->due)();
+
+        return $enrollment;
+    }, 'approval_needed'],
+    'the provider refuses an email' => [fn (): Enrollment => ($this->refused)()[0], 'automation_held'],
+    'a reply may be automatic' => [function (): Enrollment {
+        $enrollment = ($this->ready)('draft');
+        $reply = ($this->earlier)($enrollment);
+        $this->travel(1)->hours();
+        $reply(FetchedEmailData::AUTOMATIC_REPLY);
+
+        return $enrollment;
+    }, 'match_needed'],
+]);
+
+it('keeps one alert for a sequence and counts the recipients that wait', function (): void {
+    ($this->ready)('draft');
+    $kim = People::factory()->for($this->workspace)->create(['name' => 'Kim Ito', 'custom_attributes' => ['emails' => ['kim@northwind.test']]]);
+    $second = Opportunity::factory()->for($this->workspace)->create(['name' => 'Northwind upsell', 'contact_id' => $kim->id]);
+    livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: [$second->id => 'opportunity'])
+        ->call('recipient', $second->id, $kim->id)->call('start')->assertHasNoErrors();
+    expect(Enrollment::query()->count())->toBe(2);
+
+    ($this->due)();
+
+    expect(DB::table('notifications')->count())->toBe(1);
+    livewire(AppDatabaseNotifications::class)->assertSee('2 recipients need a decision')->assertSeeHtml('status=decision');
+});
+
+it('sends no alert about a run that was decided before the queue reached it', function (): void {
+    $enrollment = ($this->ready)('draft');
+    ($this->due)();
+    DB::table('notifications')->delete();
+    ($this->stop)($enrollment);
+
+    $this->owner->notify(new DecisionNeededNotification($this->sequence, $this->owner->id, DecisionNeededNotification::RUNS));
+
+    expect(DB::table('notifications')->count())->toBe(0);
 });
