@@ -7,13 +7,20 @@
 <div
     x-data="{
         copiedIndex: null,
+        entries: @js($hiddenCount > 0 ? $entries : []),
+        opened: false,
 
         isOpen() {
             return this.$refs.panel?._x_isShown === true;
         },
 
         togglePanel() {
+            this.opened = true;
             this.$refs.panel?.toggle(this.$refs.trigger);
+        },
+
+        copyLabel(label) {
+            return @js(__('custom-attributes::custom-attributes.values.copy')).replace(':value', label);
         },
 
         closePanel() {
@@ -70,13 +77,35 @@
                 aria-label="{{ $menuLabel }}"
                 class="absolute z-50 w-64 rounded-menu popover-surface p-1 transition"
             >
-                <div class="max-h-menu-max overflow-y-auto">
-                    @foreach ($entries as $index => $entry)
-                        <div role="menuitem" class="flex min-h-menu-row items-center rounded-menu-item px-2 transition-colors hover:bg-gray-50 dark:hover:bg-gray-800">
-                            @include('custom-attributes::tables.columns.partials.linked-value', ['entry' => $entry, 'copyKey' => (string) $index, 'iconSize' => 'size-menu-icon'])
-                        </div>
-                    @endforeach
-                </div>
+                {{-- The items are built on first open, so a row never carries a link and two icons per hidden value. --}}
+                <template x-if="opened">
+                    <div class="max-h-menu-max overflow-y-auto">
+                        <template x-for="(entry, index) in entries" :key="index">
+                            <div role="menuitem" class="flex min-h-menu-row items-center rounded-menu-item px-2 transition-colors hover:bg-gray-50 dark:hover:bg-gray-800">
+                                <div class="group/value relative inline-flex min-w-0 items-center rounded py-0.5 transition-colors hover:bg-gray-100 dark:hover:bg-gray-700">
+                                    <a
+                                        :href="entry.href"
+                                        :target="entry.external ? '_blank' : null"
+                                        :rel="entry.external ? 'noopener noreferrer' : null"
+                                        :title="entry.label"
+                                        x-text="entry.label"
+                                        x-on:click.stop
+                                        class="block max-w-full truncate text-sm text-primary-600 underline decoration-gray-300 decoration-1 underline-offset-2 dark:text-primary-400 dark:decoration-gray-600"
+                                    ></a>
+                                    <button
+                                        type="button"
+                                        x-on:click.stop="copyToClipboard(entry.copy, index, $event)"
+                                        :aria-label="copyLabel(entry.label)"
+                                        class="absolute right-0 top-1/2 -translate-y-1/2 rounded-r bg-gradient-to-r from-gray-100/90 via-gray-100/100 to-gray-100 py-0.5 pl-2 pr-1 opacity-0 transition-opacity duration-300 focus:opacity-100 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-1 group-hover/value:opacity-100 dark:from-gray-700/0 dark:via-gray-700/70 dark:to-gray-700"
+                                    >
+                                        <x-filament::icon icon="lucide-copy" x-show="copiedIndex !== index" class="size-menu-icon text-primary-500" aria-hidden="true" />
+                                        <x-filament::icon icon="lucide-check" x-show="copiedIndex === index" x-cloak class="size-menu-icon text-green-500" aria-hidden="true" />
+                                    </button>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </template>
             </div>
         @endif
     @endif

@@ -6,10 +6,13 @@ namespace App\Filament\Tables\Concerns;
 
 use App\Filament\Components\Tables\ColumnHeaderLabel;
 use App\Filament\Tables\FilterBar\FilterFieldCatalog;
+use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
 use Filament\Support\Components\Attributes\Unexposed;
+use Filament\Tables\Columns\Column;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\HtmlString;
 use Livewire\Attributes\Locked;
 
@@ -27,6 +30,15 @@ trait HasColumnMenu
 
     /** @var array<string, string> */
     private array $originalTableColumnLabels = [];
+
+    /** @var array<string, string|BackedEnum|null> */
+    private array $columnHeaderIcons = [];
+
+    /** @var array<string, Htmlable> */
+    private array $columnHeaderLabels = [];
+
+    /** @var array<string, array{?Htmlable, ?Htmlable}> */
+    private array $columnHeaderMarks = [];
 
     /** @var list<string>|null */
     private ?array $declaredTableColumnNames = null;
@@ -73,6 +85,52 @@ trait HasColumnMenu
     protected function tableColumnLabel(string $columnName, string $original): string
     {
         return $this->tableColumnLabels[$columnName] ?? $original;
+    }
+
+    // Filament hands the label closure a record only inside a cell. Stacked rows print the
+    // label in every cell, so a cell references the icon sprite and only the header inlines it.
+    protected function labelTableColumnWithIcon(Column $column, string $original, string|BackedEnum|null $icon, ?Htmlable $after = null, ?Htmlable $before = null): Column
+    {
+        $name = $column->getName();
+        $this->originalTableColumnLabels[$name] = $original;
+        $this->columnHeaderIcons[$name] = $icon;
+        $this->columnHeaderMarks[$name] = [$after, $before];
+
+        return $column->label(fn (?Model $record): Htmlable => $record instanceof Model
+            ? ColumnHeaderLabel::cell($this->tableColumnLabel($name, $original), $icon === null ? null : $this->tableColumnIconId($name))
+            : $this->tableHeaderLabel($column));
+    }
+
+    // The sprite sits in the table header slot: every cell points at it, and on a phone the column
+    // header cells are hidden, which blanks a `<use>` into them.
+    protected function getTableIconSprite(): Htmlable
+    {
+        $symbols = '';
+
+        foreach ($this->getTable()->getVisibleColumns() as $column) {
+            $icon = $this->columnHeaderIcons[$column->getName()] ?? null;
+
+            if ($icon !== null) {
+                $symbols .= ColumnHeaderLabel::symbol($this->tableColumnIconId($column->getName()), $icon)?->toHtml();
+            }
+        }
+
+        return new HtmlString($symbols === '' ? '' : '<svg class="absolute size-0 overflow-hidden" aria-hidden="true">'.$symbols.'</svg>');
+    }
+
+    private function tableColumnIconId(string $columnName): string
+    {
+        return $this->getId().'-column-icon-'.str_replace('.', '-', $columnName);
+    }
+
+    protected function tableHeaderLabel(Column $column): Htmlable
+    {
+        $name = $column->getName();
+        $label = $this->tableColumnLabel($name, $this->originalTableColumnLabels[$name] ?? ColumnHeaderLabel::text($column->getLabel()));
+
+        [$after, $before] = $this->columnHeaderMarks[$name] ?? [null, null];
+
+        return $this->columnHeaderLabels["{$name}\0{$label}"] ??= ColumnHeaderLabel::make($label, $this->columnHeaderIcons[$name] ?? null, $after, $before);
     }
 
     public function moveTableColumn(string $columnName, ?string $beforeColumnName): void
@@ -135,9 +193,7 @@ trait HasColumnMenu
                 continue;
             }
 
-            $label = $column->getLabel();
-            $label = $label instanceof Htmlable ? $label : new HtmlString(e((string) $label));
-
+            $label = $this->tableHeaderLabel($column);
             $text = ColumnHeaderLabel::text($label);
 
             $columns[] = [

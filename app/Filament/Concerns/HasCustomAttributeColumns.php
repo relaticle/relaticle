@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Filament\Concerns;
 
 use App\Enums\CrmEntity;
-use App\Filament\Components\Tables\ColumnHeaderLabel;
 use App\Filament\Pages\Workspace\CustomAttributes as CustomAttributesPage;
 use App\Filament\Tables\Concerns\CreatesTableAttribute;
 use App\Filament\Tables\Concerns\HasColumnMenu;
@@ -18,7 +17,6 @@ use App\Filament\Tables\FilterBar\FilterFieldCatalog;
 use App\Models\CustomAttribute;
 use App\Models\Workspace;
 use App\Support\CustomAttributes\WorkspaceCustomAttributes;
-use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Tables\Columns\Column;
@@ -44,9 +42,6 @@ trait HasCustomAttributeColumns
     use HasResizableColumns;
     use HasSavedViews;
     use PersistsTableState;
-
-    /** @var array<string, Htmlable> */
-    private array $columnHeaderLabels = [];
 
     /** @var array<string, list<string>> */
     #[Locked]
@@ -113,13 +108,10 @@ trait HasCustomAttributeColumns
                     return $column;
                 }
 
-                $this->originalTableColumnLabels[$column->getName()] = $field->name;
-
                 // The column menu reads the attribute from the header to offer Edit attribute.
                 $before = new HtmlString('<span hidden data-column-attribute="'.e((string) $field->getKey()).'"></span>'.SourceMark::before($field)?->toHtml());
-                $after = SourceMark::after($field);
 
-                return $column->label(fn (): Htmlable => $this->columnHeaderLabel($column->getName(), $field->name, $field->typeIcon(), $after, $before));
+                return $this->labelTableColumnWithIcon($column, $field->name, $field->typeIcon(), SourceMark::after($field), $before);
             })
             ->all();
 
@@ -132,11 +124,7 @@ trait HasCustomAttributeColumns
                 continue;
             }
 
-            $this->originalTableColumnLabels[$column->getName()] = (string) $label;
-
-            $icon = $column->getName() === $titleColumn ? null : FilterFieldCatalog::columnIcon($column->getName());
-
-            $column->label(fn (): Htmlable => $this->columnHeaderLabel($column->getName(), $label, $icon));
+            $this->labelTableColumnWithIcon($column, (string) $label, $column->getName() === $titleColumn ? null : FilterFieldCatalog::columnIcon($column->getName()));
         }
 
         return $this->stampResizableColumns(
@@ -152,6 +140,7 @@ trait HasCustomAttributeColumns
                 ->columnManager(false)
                 ->groupingSettingsHidden()
                 ->recordActionsColumnLabel(fn (): ?Htmlable => $this->addColumnHeader())
+                ->header(fn (): Htmlable => $this->getTableIconSprite())
                 ->emptyStateIcon($this->tableEntity()->icon())
                 ->pushColumns($columns)
                 ->filters([ConditionsFilter::make($this->healedFilterRules(...)), TrashedFilter::make()->indicateUsing(fn (): array => [])]),
@@ -189,14 +178,6 @@ trait HasCustomAttributeColumns
             'types' => $canCreate ? $this->tableAttributeTypes() : [],
             'entityLabel' => static::getResource()::getModelLabel(),
         ];
-    }
-
-    private function columnHeaderLabel(string $columnName, string $original, string|BackedEnum|null $icon, ?Htmlable $after = null, ?Htmlable $before = null): Htmlable
-    {
-        $label = $this->tableColumnLabel($columnName, $original);
-
-        // Stacked rows print the label in every cell, so each label is built once per request.
-        return $this->columnHeaderLabels["{$columnName}\0{$label}"] ??= ColumnHeaderLabel::make($label, $icon, $after, $before);
     }
 
     public function editAttributeAction(): Action
