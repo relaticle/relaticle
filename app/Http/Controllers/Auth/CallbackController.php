@@ -107,7 +107,7 @@ final readonly class CallbackController
                 : null;
 
             if ($matchedUser instanceof User && ! $this->deleteUnclaimedAccount->execute($matchedUser, $provider, $socialUser)) {
-                AuthenticationSession::suggestLink($provider->value, (string) $socialUser->getId(), $canonicalEmail);
+                AuthenticationSession::suggestLink($provider->value, (string) $socialUser->getId(), $canonicalEmail, $provider->isAuthoritativeForEmailOf($socialUser));
 
                 return null;
             }
@@ -144,7 +144,8 @@ final readonly class CallbackController
 
     private function existingAccountMessage(SocialiteProvider $provider): string
     {
-        $email = AuthenticationSession::linkSuggestion()['email'] ?? null;
+        $suggestion = AuthenticationSession::linkSuggestion();
+        $email = $suggestion['email'] ?? null;
         $holder = $email === null ? null : User::query()->where('email', $email)->first();
 
         if (! $holder instanceof User) {
@@ -159,14 +160,22 @@ final readonly class CallbackController
             return __('auth.link.account_exists_password', ['provider' => $provider->label()]);
         }
 
-        $existingProvider = $holder->availableSocialAccount()?->provider_name;
+        $existing = $holder->availableSocialAccount();
 
-        if ($existingProvider === null) {
+        if (! $existing instanceof UserSocialAccount) {
             return __('auth.link.account_exists_reset');
         }
 
+        if ($existing->provider_name === $provider->value) {
+            $account = ($suggestion['authoritative'] ?? false) ? $existing->maskedEmail() : null;
+
+            return $account === null
+                ? __('auth.link.account_exists_same_provider', ['provider' => $provider->label()])
+                : __('auth.link.account_exists_same_provider_masked', ['provider' => $provider->label(), 'account' => $account]);
+        }
+
         return __('auth.link.account_exists_provider', [
-            'existing' => SocialiteProvider::from($existingProvider)->label(),
+            'existing' => SocialiteProvider::from($existing->provider_name)->label(),
             'provider' => $provider->label(),
         ]);
     }

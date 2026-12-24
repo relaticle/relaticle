@@ -12,6 +12,7 @@ use App\Http\Controllers\Auth\IdentityConfirmationMfaController;
 use App\Http\Controllers\Auth\IdentityConfirmationRedirectController;
 use App\Http\Controllers\Auth\LinkSocialAccountCallbackController;
 use App\Http\Controllers\Auth\LinkSocialAccountRedirectController;
+use App\Http\Controllers\Auth\LinkSuggestionController;
 use App\Http\Controllers\Auth\MfaChallengeController;
 use App\Http\Controllers\Auth\RedirectController;
 use App\Http\Controllers\Auth\ResendEmailChallengeController;
@@ -25,6 +26,7 @@ use App\Http\Controllers\Media\ShowPersonAvatarController;
 use App\Http\Controllers\SwitchInvitationAccountController;
 use App\Http\Middleware\CheckScheduledDeletion;
 use App\Http\Middleware\EnsureSocialiteProviderIsAvailable;
+use App\Http\Middleware\KeepCurrentSignIn;
 use App\Http\Middleware\ThrottleBeforeAuthentication;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
@@ -42,18 +44,18 @@ use Laravel\Pennant\Feature;
 |
 */
 
-Route::middleware('guest')->group(function () {
-    if (Feature::for(null)->active(SocialAuth::class)) {
-        Route::middleware(EnsureSocialiteProviderIsAvailable::class)->group(function (): void {
-            Route::get('/auth/redirect/{provider}', RedirectController::class)
-                ->name('auth.socialite.redirect')
-                ->middleware('throttle:10,1,socialite-redirect');
-            Route::get('/auth/callback/{provider}', CallbackController::class)
-                ->name('auth.socialite.callback')
-                ->middleware('throttle:10,1,socialite-callback');
-        });
-    }
+if (Feature::for(null)->active(SocialAuth::class)) {
+    Route::middleware([EnsureSocialiteProviderIsAvailable::class, KeepCurrentSignIn::class])->group(function (): void {
+        Route::get('/auth/redirect/{provider}', RedirectController::class)
+            ->name('auth.socialite.redirect')
+            ->middleware('throttle:10,1,socialite-redirect');
+        Route::get('/auth/callback/{provider}', CallbackController::class)
+            ->name('auth.socialite.callback')
+            ->middleware('throttle:10,1,socialite-callback');
+    });
+}
 
+Route::middleware('guest')->group(function () {
     Route::post('/two-factor-challenge/cancel', [MfaChallengeController::class, 'destroy'])
         ->name('two-factor.cancel');
 
@@ -67,6 +69,12 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::middleware('auth')->group(function (): void {
+    Route::controller(LinkSuggestionController::class)->middleware('throttle:10,1,link-suggestion')->group(function (): void {
+        Route::get('/auth/link-suggestion', 'show')->name('auth.link-suggestion.show');
+        Route::post('/auth/link-suggestion', 'store')->name('auth.link-suggestion.store');
+        Route::delete('/auth/link-suggestion', 'destroy')->name('auth.link-suggestion.destroy');
+    });
+
     if (Feature::for(null)->active(SocialAuth::class)) {
         Route::middleware(EnsureSocialiteProviderIsAvailable::class)->group(function (): void {
             // Confirmation intent, not login: a linked provider re-authenticated here

@@ -61,7 +61,15 @@ final readonly class CompleteAuthentication
             $session->put('fathom.track_login_completed', (string) Str::uuid());
         }
 
-        return $this->loginDestination->resolve($user, is_string($intended) ? $intended : null);
+        $destination = $this->loginDestination->resolve($user, is_string($intended) ? $intended : null);
+
+        if ($pending['method'] === AuthMethod::REMEMBERED->value || AuthenticationSession::linkSuggestionFor($user) === null) {
+            return $destination;
+        }
+
+        AuthenticationSession::holdLinkSuggestion($destination);
+
+        return route('auth.link-suggestion.show');
     }
 
     // These are dotted session paths (`fathom.track_signup` nests under `fathom`),

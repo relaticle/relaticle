@@ -31,6 +31,8 @@ final readonly class AuthenticationSession
 
     private const string LINK_SUGGESTION_KEY = 'auth.link_suggestion';
 
+    private const string LINK_DESTINATION_KEY = 'auth.link_destination';
+
     private const string RESUME_KEY = 'auth.confirm.resume';
 
     private const int LIFETIME_MINUTES = 10;
@@ -393,18 +395,19 @@ final readonly class AuthenticationSession
      * proof of ownership, so it grants no capability by itself. Establishing
      * the link still requires the full link_provider flow (both proofs).
      */
-    public static function suggestLink(string $providerName, string $providerId, string $email): void
+    public static function suggestLink(string $providerName, string $providerId, string $email, bool $authoritative): void
     {
         session()->put(self::LINK_SUGGESTION_KEY, [
             'provider' => $providerName,
             'provider_id' => $providerId,
             'email' => $email,
+            'authoritative' => $authoritative,
             'expires_at' => now()->addMinutes(self::LINK_SUGGESTION_LIFETIME_MINUTES)->getTimestamp(),
         ]);
     }
 
     /**
-     * @return array{}|array{provider: string, provider_id: string, email: string, expires_at: int}
+     * @return array{}|array{provider: string, provider_id: string, email: string, authoritative: bool, expires_at: int}
      */
     public static function linkSuggestion(): array
     {
@@ -426,8 +429,41 @@ final readonly class AuthenticationSession
             'provider' => $suggestion['provider'],
             'provider_id' => $suggestion['provider_id'],
             'email' => $suggestion['email'],
+            'authoritative' => ($suggestion['authoritative'] ?? false) === true,
             'expires_at' => $suggestion['expires_at'],
         ];
+    }
+
+    /**
+     * @return array{provider: string, provider_id: string, email: string, authoritative: bool, expires_at: int}|null
+     */
+    public static function linkSuggestionFor(User $user): ?array
+    {
+        $suggestion = self::linkSuggestion();
+
+        if ($suggestion === [] || ! $suggestion['authoritative'] || $suggestion['email'] !== $user->email) {
+            return null;
+        }
+
+        $taken = UserSocialAccount::query()
+            ->where('provider_name', $suggestion['provider'])
+            ->where('provider_id', $suggestion['provider_id'])
+            ->exists();
+
+        return $taken ? null : $suggestion;
+    }
+
+    public static function holdLinkSuggestion(string $destination): void
+    {
+        session()->put(self::LINK_DESTINATION_KEY, $destination);
+    }
+
+    public static function closeLinkSuggestion(): ?string
+    {
+        session()->forget(self::LINK_SUGGESTION_KEY);
+        $destination = session()->pull(self::LINK_DESTINATION_KEY);
+
+        return is_string($destination) ? $destination : null;
     }
 
     /**

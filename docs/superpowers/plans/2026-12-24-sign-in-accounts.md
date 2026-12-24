@@ -104,5 +104,7 @@
 - [ ] Update `manage-your-profile.md` in five languages, then `php artisan docs:stamp-translations`
 - [ ] Rerun the 34-case matrix and compare it with the baseline
 - [ ] Rehearse the migration as `core.md` describes
-- [ ] Real Google: refuse, retry with the account list, offer, connect, disconnect
+- [ ] Real Google: refuse, retry with the account list, offer, connect, disconnect. The development client accepts one
+  redirect URI, which lands on `https://app.relaticle.test`, so the branch must be served at that host on the Mac. Point
+  it at a scratch database, because the main checkout uses `relaticle_app`. The code passes through `fwd.host`
 - [ ] Pint, `composer test:affected`, Rector, PHPStan, `composer test:lint`, `composer test:arch`, WebKit for the browser tests touched

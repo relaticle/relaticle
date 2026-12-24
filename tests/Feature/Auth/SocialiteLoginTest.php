@@ -45,17 +45,6 @@ mutates(
     EnsureSocialiteProviderIsAvailable::class,
 );
 
-function makeSocialiteUser(string $id, string $name, ?string $email, bool $emailVerified = true, ?string $hostedDomain = null): SocialiteUser
-{
-    $user = new SocialiteUser;
-    $user->id = $id;
-    $user->name = $name;
-    $user->email = $email;
-    $user->setRaw(array_filter(['sub' => $id, 'email' => $email, 'email_verified' => $emailVerified, 'hd' => $hostedDomain], fn (mixed $value): bool => $value !== null));
-
-    return $user;
-}
-
 function makeMicrosoftUser(string $id, string $email, ?string $tenantId): SocialiteUser
 {
     $user = new SocialiteUser;
@@ -982,6 +971,47 @@ test('a provider sign-in stores the address the provider reports', function (?st
     'a changed address' => ['After@Example.com', 'after@example.com'],
     'no address' => [null, 'before@example.com'],
 ]);
+
+test('a refusal for another account of the same provider says which account to use', function (?string $stored, ?string $hostedDomain, string $key, array $extra): void {
+    $user = User::factory()->withWorkspace()->socialOnly()->create(['email' => 'ceo@agency.test']);
+    $user->socialAccounts()->create(['provider_name' => 'google', 'provider_id' => 'old-id', 'email' => $stored]);
+    Socialite::fake('google', makeSocialiteUser('new-id', 'Nora', 'ceo@agency.test', hostedDomain: $hostedDomain));
+
+    $this->get(route('auth.socialite.callback', ['provider' => 'google', 'code' => 'accepted']))
+        ->assertSessionHasErrors(['login' => __($key, ['provider' => 'Google', ...$extra])]);
+
+    $this->assertGuest('web');
+    expect($user->socialAccounts()->pluck('provider_id')->all())->toBe(['old-id']);
+})->with([
+    'stored address' => ['nora@gmail.com', 'agency.test', 'auth.link.account_exists_same_provider_masked', ['account' => 'no•••@gmail.com']],
+    'short stored address' => ['bob@gmail.com', 'agency.test', 'auth.link.account_exists_same_provider_masked', ['account' => '•••@gmail.com']],
+    'no stored address' => [null, 'agency.test', 'auth.link.account_exists_same_provider', []],
+    'google does not own the address' => ['nora@gmail.com', null, 'auth.link.account_exists_same_provider', []],
+]);
+
+test('google shows the account list only after a refusal', function (): void {
+    config(['services.google.client_id' => 'client', 'services.google.client_secret' => 'secret', 'services.google.redirect' => '/auth/callback/google']);
+
+    expect($this->get(route('auth.socialite.redirect', ['provider' => 'google']))->headers->get('Location'))->not->toContain('prompt=');
+
+    AuthenticationSession::suggestLink('google', 'new-id', 'ceo@agency.test', true);
+
+    $this->get(route('auth.socialite.redirect', ['provider' => 'google']))->assertRedirectContains('prompt=select_account');
+});
+
+test('a signed-in person who picks another provider account is told who is signed in', function (string $routeName): void {
+    $user = User::factory()->withWorkspace()->create(['email' => 'second@example.com']);
+    Socialite::fake('google', makeSocialiteUser('another-id', 'Maya', 'maya@example.com'));
+
+    $this->actingAs($user)
+        ->get(route($routeName, ['provider' => 'google', 'code' => 'accepted']))
+        ->assertRedirect(Dashboard::getUrl(['tenant' => $user->currentWorkspace]));
+
+    FilamentNotification::assertNotified(__('auth.provider.already_signed_in_title'));
+    $this->assertAuthenticatedAs($user);
+    expect(User::query()->count())->toBe(1)
+        ->and(UserSocialAccount::query()->count())->toBe(0);
+})->with(['auth.socialite.redirect', 'auth.socialite.callback']);
 
 describe('callback destinations - domain-routed panel', function (): void {
     beforeEach(function (): void {
