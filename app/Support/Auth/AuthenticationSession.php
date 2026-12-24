@@ -35,6 +35,8 @@ final readonly class AuthenticationSession
 
     private const string SIGN_IN_ERROR_KEY = 'auth.sign_in_error';
 
+    private const string SIGN_IN_EMAIL_KEY = 'auth.sign_in_email';
+
     private const string RESUME_KEY = 'auth.confirm.resume';
 
     private const int LIFETIME_MINUTES = 10;
@@ -403,6 +405,18 @@ final readonly class AuthenticationSession
         $message = session()->pull(self::SIGN_IN_ERROR_KEY);
 
         return is_string($message) ? $message : null;
+    }
+
+    public static function rememberSignInEmail(string $email): void
+    {
+        session()->put(self::SIGN_IN_EMAIL_KEY, $email);
+    }
+
+    public static function signInEmail(): ?string
+    {
+        $email = session()->get(self::SIGN_IN_EMAIL_KEY);
+
+        return is_string($email) ? $email : null;
     }
 
     // A hint, never proof: only AcceptLinkSuggestion turns it into a link.
