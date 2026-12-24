@@ -17,6 +17,7 @@
 @import './phone-settings.css';
 @import './tablet.css';
 @import '../../../../packages/EmailIntegration/resources/css/phone-email.css';
+@import '../../../../packages/ImportWizard/resources/css/phone-import.css';
 
 @plugin "@tailwindcss/typography";
 

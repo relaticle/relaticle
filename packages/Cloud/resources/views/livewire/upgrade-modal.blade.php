@@ -24,6 +24,7 @@
             icon="lucide-zap"
             :heading="__('cloud::billing.upgrade.heading')"
             :description="__('cloud::billing.per_workspace')"
+            :extra-modal-window-attribute-bag="new \Illuminate\View\ComponentAttributeBag(['class' => 'fi-modal-window-fills-phone'])"
         >
             <div
                 x-data="{
@@ -33,7 +34,7 @@
                     get current() { return this.plans[this.plan] },
                     get amount() { return this.yearly ? this.current.amountYearly : this.current.amountMonthly },
                 }"
-                class="grid gap-6 md:grid-cols-2"
+                class="flex flex-col gap-6 md:grid md:grid-cols-2"
             >
                 <div class="space-y-6">
                     <div>
@@ -91,7 +92,8 @@
                     </div>
                 </div>
 
-                <aside class="rounded-xl bg-gray-50 p-5 dark:bg-white/[0.03]">
+                <aside class="max-md:contents md:rounded-xl md:bg-gray-50 md:p-5 md:dark:bg-white/[0.03]">
+                    <div class="max-md:rounded-xl max-md:bg-gray-50 max-md:p-5 max-md:dark:bg-white/[0.03]">
                     <div class="flex items-center justify-between">
                         <h3 class="text-sm font-semibold text-gray-950 dark:text-white">{{ __('cloud::billing.upgrade.review.summary') }}</h3>
                         <span class="rounded-md border border-gray-200 bg-white px-2 py-0.5 text-xs text-gray-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-gray-300"
@@ -133,16 +135,21 @@
                         </p>
                     @endif
 
-                    <x-filament::button size="lg" class="mt-6 w-full justify-center"
-                        wire:loading.attr="disabled" wire:target="subscribe"
-                        x-on:click="$wire.subscribe(plan, yearly ? 'yearly' : 'monthly')">
-                        {{ __('cloud::billing.upgrade.review.proceed') }}
-                    </x-filament::button>
+                    </div>
 
-                    <p class="mt-3 flex items-center justify-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
-                        <x-lucide-lock class="h-3.5 w-3.5" />
-                        {{ __('cloud::billing.upgrade.review.secure') }}
-                    </p>
+                    <div class="max-md:sticky max-md:bottom-0 max-md:z-10 max-md:-mx-6 max-md:-mb-6 max-md:border-t max-md:border-gray-200 max-md:bg-white max-md:px-4 max-md:py-3 md:mt-6 max-md:dark:border-white/10 max-md:dark:bg-gray-900">
+                        <x-filament::button size="lg" class="w-full justify-center max-md:min-h-12 max-md:rounded-xl max-md:text-base"
+                            wire:loading.attr="disabled" wire:target="subscribe"
+                            x-on:click="$wire.subscribe(plan, yearly ? 'yearly' : 'monthly')">
+                            {{ __('cloud::billing.upgrade.review.proceed') }}
+                            <span class="md:hidden" x-text="`· ${amount}`">· {{ $default['amountYearly'] }}</span>
+                        </x-filament::button>
+
+                        <p class="mt-3 flex items-center justify-center gap-1.5 text-xs text-gray-500 max-md:mt-2 dark:text-gray-400">
+                            <x-lucide-lock class="h-3.5 w-3.5" />
+                            {{ __('cloud::billing.upgrade.review.secure') }}
+                        </p>
+                    </div>
                 </aside>
             </div>
         </x-filament::modal>
