@@ -292,7 +292,7 @@ final class EnrollRecords extends Component
             $target = $preview->target;
             $this->rows[$id]['target'] ??= $target ? $target->getMorphClass().':'.$target->getKey() : '';
             $this->rows[$id]['ownerId'] ??= $user->id;
-            $this->rows[$id]['address'] ??= '';
+            $this->rows[$id]['address'] ??= $preview->address ?? '';
             if ($id === $this->selected) {
                 $this->rows[$id]['overrides'] = array_replace_recursive($defaults, $inputs[$id]->overrides);
 

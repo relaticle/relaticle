@@ -67,19 +67,18 @@ final readonly class ResolveProposal
         $sequence = Sequence::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspaceId)->findOrFail($row->sequence_id);
         $version = SequenceVersion::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspaceId)->find($sequence->published_version_id);
         throw_unless($version, $this->refusal(__('sequences::editor.publish_first')));
-        $input = fn (?string $address = null, ?string $approval = null, ?string $restart = null): EnrollmentInput => new EnrollmentInput(
-            CrmEntity::from($row->target_type), $row->target_id, "$row->target_type:$row->target_id", $row->recipient_id, $address, $actor->id,
+        $input = fn (?string $approval = null, ?string $restart = null): EnrollmentInput => new EnrollmentInput(
+            CrmEntity::from($row->target_type), $row->target_id, "$row->target_type:$row->target_id", $row->recipient_id, ownerId: $actor->id,
             previewAt: now()->getTimestamp(), approval: $approval, restartAfter: $restart);
         $preview = $this->previews->preview($actor, $version, $input());
         throw_if($preview->lacksAddress($version->definition->sendsMail()), $this->refusal(__('sequences::trigger.unclear_recipient')));
-        $address = $preview->onlyAddress();
         $restart = $preview->restartId;
-        if ($address !== null || $restart !== null) {
-            $preview = $this->previews->preview($actor, $version, $input($address, restart: $restart));
+        if ($restart !== null) {
+            $preview = $this->previews->preview($actor, $version, $input(restart: $restart));
         }
         throw_if($preview->reasons !== [], $this->refusal($preview->reasons[0] ?? ''));
 
-        $result = $this->enroll->execute($actor, $version, $input($address, $preview->approval($version->id), $restart), "proposal:$row->id");
+        $result = $this->enroll->execute($actor, $version, $input($preview->approval($version->id), $restart), "proposal:$row->id");
 
         return $result->enrollmentId ?? throw $this->refusal(__('sequences::progress.changed'));
     }

@@ -177,7 +177,7 @@ it('holds a step that runs without a person on a run without an address, with sk
     ($this->activate)();
     ($this->consent)($this->account);
     livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: [$this->renewal->id => 'opportunity'])
-        ->call('recipient', $this->renewal->id, $this->person->id)->call('start')->assertHasNoErrors();
+        ->call('recipient', $this->renewal->id, $this->person->id)->set("rows.{$this->renewal->id}.address", '')->call('start')->assertHasNoErrors();
     $enrollment = Enrollment::query()->sole();
     expect($enrollment->address)->toBeNull();
     $before = ($this->effects)();
@@ -209,7 +209,7 @@ it('tells the assistant that a run held without an address is skipped or stopped
     ($this->activate)();
     ($this->consent)($this->account);
     livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: [$this->renewal->id => 'opportunity'])
-        ->call('recipient', $this->renewal->id, $this->person->id)->call('start')->assertHasNoErrors();
+        ->call('recipient', $this->renewal->id, $this->person->id)->set("rows.{$this->renewal->id}.address", '')->call('start')->assertHasNoErrors();
     $enrollment = Enrollment::query()->sole();
     ($this->due)();
     expect(($this->held)($enrollment))->toBe('address');
@@ -228,7 +228,7 @@ it('offers only stop on a required step whose run has no address', function (): 
     ($this->activate)();
     ($this->consent)($this->account);
     livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: [$this->renewal->id => 'opportunity'])
-        ->call('recipient', $this->renewal->id, $this->person->id)->call('start')->assertHasNoErrors();
+        ->call('recipient', $this->renewal->id, $this->person->id)->set("rows.{$this->renewal->id}.address", '')->call('start')->assertHasNoErrors();
     $enrollment = Enrollment::query()->sole();
     ($this->due)();
 
@@ -565,7 +565,7 @@ it('records an opt-out a member received elsewhere on every surface', function (
 it('refuses the opt-out command for a run without an address', function (string $surface): void {
     ($this->publish)(($this->steps)(['manual']));
     livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: [$this->renewal->id => 'opportunity'])
-        ->call('recipient', $this->renewal->id, $this->person->id)->call('start')->assertHasNoErrors();
+        ->call('recipient', $this->renewal->id, $this->person->id)->set("rows.{$this->renewal->id}.address", '')->call('start')->assertHasNoErrors();
     $enrollment = Enrollment::query()->sole();
     expect($enrollment->address)->toBeNull();
 

@@ -46,11 +46,6 @@ final readonly class EnrollmentPreview
         public array $notices = [],
     ) {}
 
-    public function onlyAddress(): ?string
-    {
-        return $this->address === null && count($this->addresses) === 1 ? $this->addresses[0] : null;
-    }
-
     // Nobody picked an address, and the recipient offers several or none to send to.
     public function lacksAddress(bool $sendsMail): bool
     {

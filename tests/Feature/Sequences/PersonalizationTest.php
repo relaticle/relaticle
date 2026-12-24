@@ -176,6 +176,7 @@ it('holds a missing value with a reason and never substitutes an address or a se
         'id' => $this->first, 'kind' => 'email', 'title' => 'Send the quote', 'subject' => 'For {{recipient.email}}',
         'body' => '<p>{{sender.name}} will send {{opportunity.close_date}} to {{recipient.email}}.</p>',
     ]]);
+    $this->person->update(['custom_attributes' => ['emails' => ['lee@northwind.test', 'lee.park@contoso.test']]]);
     $dialog = livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: [$this->opportunity->id => 'opportunity'])
         ->call('recipient', $this->opportunity->id, $this->person->id);
     $preview = $dialog->viewData('previews')[$this->opportunity->id];

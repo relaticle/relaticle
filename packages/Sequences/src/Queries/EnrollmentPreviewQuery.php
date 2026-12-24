@@ -504,7 +504,9 @@ final readonly class EnrollmentPreviewQuery
             $issues[] = __('sequences::enroll.'.($target instanceof Company && ! $people ? 'no_person' : 'person'));
         }
         $options = $recipient === null ? [] : $addresses[$recipient->id] ?? [];
-        $address = filled($input->address) ? EmailAddress::canonicalize($input->address) : null;
+        // Null is an address nobody chose, so the only one is taken. An empty string is the choice to have none.
+        $address = $input->address ?? (count($options) === 1 ? $options[0] : null);
+        $address = filled($address) ? EmailAddress::canonicalize($address) : null;
         if ($address && ! in_array($address, $options, true)) {
             $issues[] = __('sequences::enroll.address_changed');
             $address = null;
@@ -527,7 +529,7 @@ final readonly class EnrollmentPreviewQuery
             : [[], []];
         $choice = match (true) {
             $people && ! $recipient => ['recipient.', __('sequences::enroll.person')],
-            $options && blank($input->address) => ['recipient.email', __('sequences::enroll.choose_address')],
+            $options && $address === null && blank($input->address) => ['recipient.email', __('sequences::enroll.choose_address')],
             default => null,
         };
         $issues = array_values(array_unique([...$issues, ...$this->missing($steps, $rendered, $choice)]));

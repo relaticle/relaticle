@@ -87,14 +87,11 @@ final readonly class EvaluateTrigger
     private function previewed(User $viewer, SequenceVersion $version, string $entity, string $record): array
     {
         $at = now()->getTimestamp();
-        $input = static fn (?string $recipient = null, ?string $address = null): EnrollmentInput => new EnrollmentInput(
-            CrmEntity::from($entity), $record, "$entity:$record", $recipient, $address, $viewer->id, previewAt: $at);
+        $input = static fn (?string $recipient = null): EnrollmentInput => new EnrollmentInput(
+            CrmEntity::from($entity), $record, "$entity:$record", $recipient, ownerId: $viewer->id, previewAt: $at);
         $preview = $this->previews->preview($viewer, $version, $chosen = $input());
         if (! $preview->recipient && count($preview->people) === 1) {
             $preview = $this->previews->preview($viewer, $version, $chosen = $input(array_key_first($preview->people)));
-        }
-        if ($preview->onlyAddress() !== null) {
-            $preview = $this->previews->preview($viewer, $version, $chosen = $input($preview->recipient?->id, $preview->onlyAddress()));
         }
 
         return [$chosen, $preview];

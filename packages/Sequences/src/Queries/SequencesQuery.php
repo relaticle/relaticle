@@ -269,7 +269,7 @@ final readonly class SequencesQuery
             'target' => $target ? $target->getMorphClass().':'.$target->getKey() : null,
             'owner_id' => $preview->owner?->id,
             'recipient_id' => $preview->recipient?->id,
-            'address' => $preview->address,
+            'address' => $preview->address ?? ($input->address === '' ? '' : null),
             'approval' => $preview->approval($version->id),
         ], static fn (mixed $value): bool => $value !== null);
 
