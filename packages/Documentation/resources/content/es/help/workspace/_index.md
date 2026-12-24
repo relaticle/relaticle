@@ -1,7 +1,7 @@
 ---
 title: Espacio de trabajo y facturación
 description: Administre miembros, roles, nombre y plan en Configuración del espacio de trabajo, y su perfil, contraseña y notificaciones en Configuración.
-order: 8
+order: 9
 source: d75251af98d1
 ---
 

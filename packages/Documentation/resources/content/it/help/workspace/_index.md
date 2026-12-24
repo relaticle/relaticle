@@ -1,7 +1,7 @@
 ---
 title: Spazio di lavoro e fatturazione
 description: Gestisci membri, ruoli, nome e piano dello spazio di lavoro nelle sue impostazioni, e il tuo profilo, la password e le notifiche in Impostazioni.
-order: 8
+order: 9
 source: d75251af98d1
 ---
 

@@ -1,0 +1,70 @@
+---
+title: Crea una sequenza
+description: Aggiungi i passaggi, imposta l'attesa prima di ognuno e pubblica. Puoi anche chiedere a Rela di cambiare la sequenza aperta.
+order: 1
+updated: "2026-12-24"
+related: [help/sequences/enroll-people-in-a-sequence, help/sequences/let-steps-run-without-a-person, help/ai-assistant/approve-what-the-assistant-changes]
+source: f842b86aa381
+---
+
+Fai clic su **Sequenze** nella barra laterale, poi su **Nuova sequenza**, aggiungi i passaggi e pubblicali. Non inizia nulla finché non [iscrivi un record](/it/help/sequences/enroll-people-in-a-sequence).
+
+:::who
+{{ fact:roles.can.records.create }}
+:::
+
+Per esempio, una sequenza ti ricorda di inviare un riepilogo il giorno di una demo, di chiamare due giorni dopo e poi di chiudere il discorso. Se la persona risponde, si ferma lì.
+
+## Creala e pubblicala
+
+::::steps
+1. Fai clic su **Sequenze** nella barra laterale, poi su **Nuova sequenza**. Inserisci un **Nome**, per esempio "Seguito dopo una demo".
+2. Fai clic su **Aggiungi passaggio alla sequenza** e scegli un passaggio.
+3. Dai un titolo al passaggio. Un passaggio email ha anche **Oggetto** e **Messaggio**.
+4. Imposta l'attesa prima di ogni passaggio in giorni di calendario o giorni lavorativi. La riga sopra il passaggio 1 dice quando inizia, per esempio **subito**.
+5. Fai clic su **Pubblica versione 1**. Si apre il pannello di stato.
+6. Attiva **Nuove iscrizioni**.
+::::
+
+![Una sequenza nell'editor. Il passaggio 1 inizia subito ed è un promemoria email con oggetto e messaggio, seguito da un'attesa e da un promemoria chiamata](/help-assets/sequences/create-a-sequence-1.png)
+
+Digita due parentesi graffe aperte in un messaggio per inserire una variabile, come il nome della persona. Relaticle la compila per ogni record.
+
+**Anteprima** mostra i passaggi senza i controlli di modifica. Le modifiche successive restano nella bozza finché non pubblichi di nuovo.
+
+## I passaggi
+
+| Passaggio | Che cosa succede nel suo giorno |
+|---|---|
+| **Promemoria email** | Un'attività per inviare l'email che hai scritto. Relaticle non la invia |
+| **Promemoria chiamata** | Un'attività per fare una chiamata |
+| **Attività interna** | Un'attività per altro, come preparare un preventivo |
+| **Nota** | Relaticle aggiunge una nota al record |
+| **Modifica del record** | Relaticle imposta o svuota campi del record |
+
+Un passaggio email può fare più che ricordartelo. In **Alla scadenza**, scegli **Bozza da verificare** o **Invia automaticamente**. Entrambe le opzioni, insieme ai passaggi **Nota** e **Modifica del record**, aspettano che un proprietario o un amministratore li attivi. Vedi [Passaggi che vanno avanti senza una persona](/it/help/sequences/let-steps-run-without-a-person).
+
+Un'attività va al **Responsabile dell’iscrizione**, a meno che il passaggio non indichi un altro membro. **In caso di ritardo** decide che cosa succede quando nessuno risponde in tempo a un passaggio:
+
+- **Chiedimi** lo tiene aperto finché non rispondi o lo salti.
+- **Obbligatorio** lo tiene aperto e non si può saltare.
+- **Scade al passaggio successivo** lo chiude quando arriva il momento del passaggio successivo. L'ultimo passaggio non può usarlo.
+
+## Modifica una sequenza con Rela
+
+Apri una sequenza, fai clic su **Chiedi a Rela** e di' che cosa cambiare, per esempio "accorcia la prima email" o "aspetta tre giorni lavorativi prima della chiamata". Rela, l'assistente IA integrato, sa quale sequenza è aperta e mostra la modifica su una scheda, con il testo vecchio e quello nuovo.
+
+Fai clic su **Salva** nella scheda. La pagina aperta si aggiorna da sola e segna ogni passaggio cambiato con **Appena modificato**.
+
+Il testo non salvato entra nella bozza quando invii il messaggio. Se scrivi mentre la scheda aspetta, scegli tra **Annulla le mie modifiche** e **Salva la mia bozza al suo posto**.
+
+## Limiti e cosa non è possibile
+
+| Limite | Dettaglio |
+|---|---|
+| Passaggi | Fino a {{ fact:sequences.max_steps }} in una sequenza |
+| Attesa | Da 0 a {{ fact:sequences.max_wait_days }} giorni prima di un passaggio |
+| Giorni lavorativi | Escludono sabato e domenica. I giorni festivi contano come lavorativi |
+| Giorni e orari attivi | All'inizio, dal lunedì al venerdì, dalle 09:00 alle 17:00 nel tuo fuso orario. Cambiali in **Impostazioni**, in **Programma** |
+| Eliminazione | Una sequenza si può rinominare, ma non eliminare. Disattiva **Nuove iscrizioni** per ritirarla |
+| Ruoli | I visualizzatori possono leggere una sequenza, ma non modificarla né iscrivere qualcuno |

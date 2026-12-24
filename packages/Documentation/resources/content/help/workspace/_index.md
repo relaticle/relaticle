@@ -1,7 +1,7 @@
 ---
 title: Workspace & billing
 description: Manage a workspace's members, roles, name and plan under Workspace Settings, and your own profile, password and notifications under Settings.
-order: 8
+order: 9
 ---
 
 A workspace holds its own records, custom attributes, members and plan, and you manage it under **Workspace Settings**, in the menu under its name in the sidebar. Your profile, password and notifications sit under **Settings** in the menu behind your avatar, and they follow you into every workspace you join.

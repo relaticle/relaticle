@@ -1,7 +1,7 @@
 ---
 title: Arbeitsbereich & Abrechnung
 description: Unter Einstellungen des Arbeitsbereichs verwalten Sie Mitglieder, Rollen, Name und Tarif, unter Einstellungen Ihr Profil, Passwort und Benachrichtigungen.
-order: 8
+order: 9
 source: d75251af98d1
 ---
 
