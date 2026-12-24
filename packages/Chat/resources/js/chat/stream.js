@@ -566,7 +566,7 @@ export const streamModule = ({ texts = {}, toolLabels = {}, toolTraceLabels = {}
     },
 
     // Runs once the turn is over. The latest row is this bubble's own only when no
-    // other bubble shows it: a turn stopped before the model answered persists
+    // other bubble shows it: a turn that ended before the model answered persists
     // nothing, so the latest row is then the previous turn's.
     applyPersisted(assistantMsg, authoritative) {
         const ownsLatest = !this.isShownOutside(assistantMsg, authoritative);

@@ -28,10 +28,12 @@ use Laravel\Ai\Attributes\Timeout;
 use Laravel\Ai\Concerns\RemembersConversations;
 use Laravel\Ai\Contracts\Agent;
 use Laravel\Ai\Contracts\Conversational;
+use Laravel\Ai\Contracts\HasMiddleware;
 use Laravel\Ai\Contracts\HasProviderOptions;
 use Laravel\Ai\Contracts\HasTools;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Enums\Lab;
+use Laravel\Ai\Middleware\Stop;
 use Laravel\Ai\Promptable;
 use Laravel\Ai\Providers\Tools\ProviderTool;
 use Laravel\Ai\Providers\Tools\WebFetch;
@@ -108,7 +110,7 @@ use Relaticle\Chat\Tools\Workspace\RemoveSampleDataTool;
 #[MaxSteps(15)]
 #[RepairToolCalls]
 #[Timeout(120)]
-final class CrmAssistant implements Agent, Conversational, HasProviderOptions, HasTools
+final class CrmAssistant implements Agent, Conversational, HasMiddleware, HasProviderOptions, HasTools
 {
     use Promptable;
     use RemembersConversations;
@@ -229,6 +231,8 @@ final class CrmAssistant implements Agent, Conversational, HasProviderOptions, H
     public bool $modelChosenByAuto = false;
 
     public ?EmailReach $emailReach = null;
+
+    public bool $stopped = false;
 
     public ?WebAccess $webAccess = null;
 
@@ -958,6 +962,12 @@ PROMPT;
         $this->resolvedActions = $resolved;
 
         return $this;
+    }
+
+    /** @return list<Stop> */
+    public function middleware(): array
+    {
+        return [Stop::when(fn (): bool => $this->stopped)];
     }
 
     protected function maxConversationMessages(): int
