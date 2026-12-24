@@ -1,18 +1,3 @@
-/* Centred with auto margins, not a translate: a transformed box would anchor the More menu to itself.
-   The margins win over the toolbar slot rule in theme.css that spaces its children. */
-.fi-bulk-bar {
-    @apply fixed inset-x-4 bottom-6 z-30 mx-auto! flex w-fit max-w-[calc(100vw-2rem)] items-center gap-1.5 rounded-xl p-1.5 popover-surface;
-    @apply max-sm:bottom-[calc(var(--bottom-nav-height)+env(safe-area-inset-bottom)+0.75rem)] max-sm:flex-wrap max-sm:justify-center;
-
-    @media (width >= 64rem) {
-        left: calc(var(--sidebar-collapsed-width) + 1rem);
-
-        body:has(.fi-sidebar.fi-sidebar-open) & {
-            left: calc(var(--sidebar-width) + 1rem);
-        }
-    }
-}
-
 .fi-bulk-bar-selection {
     @apply flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-dashed border-gray-300 ps-1.5 pe-2 text-sm font-medium text-gray-600 hover:bg-gray-50 dark:border-white/20 dark:text-gray-300 dark:hover:bg-white/5;
 }
@@ -27,18 +12,6 @@
 
 .fi-bulk-bar-clear {
     @apply size-4 text-gray-400 dark:text-gray-500;
-}
-
-.fi-bulk-bar-actions {
-    @apply flex shrink-0 items-center gap-1.5 border-s border-gray-200 ps-1.5 max-sm:border-s-0 max-sm:ps-0 dark:border-white/10;
-
-    & .fi-btn {
-        @apply h-8 whitespace-nowrap;
-
-        & .fi-icon {
-            @apply size-4;
-        }
-    }
 }
 
 /* Filament shows its toolbar row on selection. When the bar is all it holds, the row gives up its box so the rows stay put. */
