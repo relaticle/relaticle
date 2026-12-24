@@ -26,6 +26,7 @@ use Relaticle\Chat\Actions\CreateConversation;
 use Relaticle\Chat\Models\AgentConversation;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
+use Relaticle\Sequences\Actions\SaveSequence;
 
 final readonly class EvalWorkspace
 {
@@ -135,6 +136,16 @@ final readonly class EvalWorkspace
             Task::factory()->for($this->workspace)->create(['title' => 'Send the renewal quote'])
                 ->assignees()->attach($assignee->getKey());
         });
+    }
+
+    /** @return array<string, mixed> */
+    public function withSequence(string $name): array
+    {
+        return resolve(CurrentWorkspace::class)->within($this->workspace, fn (): array => resolve(SaveSequence::class)->execute($this->owner, null, ['name' => $name, 'steps' => [
+            ['id' => (string) Str::ulid(), 'kind' => 'email', 'title' => 'Send the recap', 'subject' => 'Your demo', 'body' => '<p>Hi {{recipient.first_name}}, thank you for your time.</p>'],
+            ['id' => (string) Str::ulid(), 'kind' => 'call', 'title' => 'Ask about the budget', 'gap' => 2, 'unit' => 'business'],
+            ['id' => (string) Str::ulid(), 'kind' => 'task', 'title' => 'Close the loop', 'gap' => 3, 'unit' => 'business'],
+        ]], 0)->toArray());
     }
 
     /** @return list<string> */
