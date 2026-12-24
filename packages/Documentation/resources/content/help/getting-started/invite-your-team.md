@@ -2,7 +2,7 @@
 title: Invite your team
 description: Invite people to your workspace by email from Workspace Settings, Members. Each batch shares one role, and each person gets a link to join.
 order: 6
-updated: "2026-12-06"
+updated: "2026-12-24"
 related: [help/workspace/manage-members-and-roles, help/getting-started/create-your-first-company, help/getting-started/find-anything-with-search-and-filters]
 ---
 
@@ -36,5 +36,6 @@ Each invitation then appears in the **Members** list as **Invite pending**. [Inv
 | Expiry | {{ fact:members.invitation_expiry_days }} days. After that the link no longer works, and **Resend** sends a new one |
 | Repeat invitations | An address with an unexpired invitation, or already in the workspace, is refused |
 | Workspace scheduled for deletion | No invitations until the deletion is cancelled |
+| Web link in a name | No invitations while the workspace name or the inviter's name contains a web link. A plain domain such as `acme.com` is fine |
 | Wrong address | **Revoke** the invitation and send a new one. A revoked link can't be used to join |
 | Changing a role later | See [Manage members and roles](/help/workspace/manage-members-and-roles) |

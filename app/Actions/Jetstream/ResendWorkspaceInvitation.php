@@ -12,10 +12,14 @@ use Illuminate\Support\Facades\Mail;
 
 final readonly class ResendWorkspaceInvitation
 {
-    public function __construct(private InvitationCeiling $ceiling) {}
+    public function __construct(
+        private InvitationCeiling $ceiling,
+        private RefuseLinkInInvitationNames $refuseLinkInInvitationNames,
+    ) {}
 
     public function resend(User $user, WorkspaceInvitationModel $invitation): void
     {
+        $this->refuseLinkInInvitationNames->execute($invitation->workspace, $invitation->inviter);
         $this->ceiling->ensureAvailable($user, $invitation->workspace);
 
         $rawToken = $invitation->issueToken();

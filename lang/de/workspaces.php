@@ -139,6 +139,7 @@ return [
         'managed_plan_before_deleting_account' => 'Diese Arbeitsbereiche nutzen einen Tarif, den Relaticle abrechnet: :workspaces. Sprechen Sie uns an, um den Tarif zu beenden, bevor Sie Ihr Konto löschen.',
         'remove_members_before_deleting' => 'Entfernen Sie alle Mitglieder aus diesen Arbeitsbereichen oder löschen Sie die Arbeitsbereiche, bevor Sie Ihr Konto löschen: :workspaces',
         'workspace_scheduled_for_deletion' => 'Dieser Arbeitsbereich ist zur Löschung vorgemerkt. Brechen Sie die Löschung ab, um Mitglieder einzuladen.',
+        'link_in_name' => 'Diese Einladung kann nicht gesendet werden, weil der Name des Arbeitsbereichs oder der einladenden Person einen Weblink enthält. Entfernen Sie den Link und versuchen Sie es erneut.',
     ],
 
     'modals' => [

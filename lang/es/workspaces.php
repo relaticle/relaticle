@@ -139,6 +139,7 @@ return [
         'managed_plan_before_deleting_account' => 'Estos espacios de trabajo tienen un plan facturado por Relaticle: :workspaces. Comuníquese con nosotros para finalizar el plan antes de eliminar su cuenta.',
         'remove_members_before_deleting' => 'Quite a todos los miembros de estos espacios de trabajo, o elimine los espacios de trabajo, antes de eliminar su cuenta: :workspaces',
         'workspace_scheduled_for_deletion' => 'La eliminación de este espacio de trabajo está programada. Cancele la eliminación para invitar personas.',
+        'link_in_name' => 'Esta invitación no se puede enviar porque el nombre del espacio de trabajo o de quien invita contiene un enlace web. Quite el enlace e inténtelo de nuevo.',
     ],
 
     'modals' => [

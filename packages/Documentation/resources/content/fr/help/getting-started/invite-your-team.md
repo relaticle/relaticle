@@ -2,9 +2,9 @@
 title: Inviter votre équipe
 description: Invitez votre équipe depuis Paramètres de l'espace de travail, Membres. Chaque personne reçoit le même rôle et un lien d'invitation par e-mail.
 order: 6
-updated: "2026-12-06"
+updated: "2026-12-24"
 related: [help/workspace/manage-members-and-roles, help/getting-started/create-your-first-company, help/getting-started/find-anything-with-search-and-filters]
-source: 76246fe48888
+source: 9d36257fa00f
 ---
 
 Une invitation envoie par e-mail un lien, valable {{ fact:members.invitation_expiry_days }} jours, pour rejoindre votre espace de travail. Dans **Paramètres de l'espace de travail**, **Membres**, cliquez sur **Inviter des membres de l'espace de travail**, saisissez jusqu'à {{ fact:members.max_invites }} adresses e-mail, choisissez un rôle sous **Inviter en tant que** et cliquez sur **Envoyer les invitations**.
@@ -37,5 +37,6 @@ Chaque invitation apparaît ensuite dans la liste **Membres** comme **Invitation
 | Expiration | {{ fact:members.invitation_expiry_days }} jours. Ensuite le lien ne fonctionne plus, et **Renvoyer** en envoie un nouveau |
 | Invitations répétées | Une adresse qui a une invitation non expirée, ou qui est déjà dans l'espace de travail, est refusée |
 | Espace de travail dont la suppression est programmée | Aucune invitation tant que la suppression n'est pas annulée |
+| Lien web dans un nom | Aucune invitation tant que le nom de l'espace de travail ou de la personne qui invite contient un lien web. Un simple domaine comme `acme.com` est accepté |
 | Mauvaise adresse | Cliquez sur **Révoquer** et envoyez une nouvelle invitation. Un lien révoqué ne permet plus de rejoindre |
 | Changer un rôle plus tard | Voir [Gérer les membres et les rôles](/fr/help/workspace/manage-members-and-roles) |

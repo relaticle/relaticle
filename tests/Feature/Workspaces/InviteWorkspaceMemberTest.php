@@ -780,6 +780,63 @@ test('resending an invitation counts against the workspace ceiling', function ()
     Mail::assertQueuedCount(20);
 });
 
+test('a workspace name that carries a link sends no invitation', function (): void {
+    $names = [
+        'You won https://example.com/prize',
+        'Log in at WWW.example.com',
+        'Claim today: calendar.example.com/abc123',
+        'Вам одобрено. Войдите-HTTPS://example.com',
+    ];
+
+    foreach ($names as $name) {
+        $this->workspace->update(['name' => $name]);
+
+        inviteThroughForm($this->user, $this->workspace, ['target@example.com'])
+            ->assertNotified(
+                Notification::make()
+                    ->title(__('workspaces.notifications.some_invites_failed.title'))
+                    ->body('target@example.com: '.__('workspaces.validation.link_in_name'))
+                    ->warning(),
+            );
+    }
+
+    expect($this->workspace->workspaceInvitations()->exists())->toBeFalse();
+    Mail::assertNothingQueued();
+});
+
+test('an inviter whose own name carries a link sends no invitation', function (): void {
+    $this->user->update(['name' => 'Claim your bonus example.com/bonus']);
+
+    inviteThroughForm($this->user, $this->workspace, ['target@example.com']);
+
+    expect($this->workspace->workspaceInvitations()->exists())->toBeFalse();
+    Mail::assertNothingQueued();
+});
+
+test('a workspace named after a plain domain or with a slash still invites', function (): void {
+    foreach (['Acme.ai', 'Smith & Co. / Berlin', 'R&D/Ops', 'St. John/Mary'] as $index => $name) {
+        $this->workspace->update(['name' => $name]);
+
+        inviteThroughForm($this->user, $this->workspace, ["colleague{$index}@example.com"]);
+    }
+
+    expect($this->workspace->workspaceInvitations()->count())->toBe(4);
+    Mail::assertQueuedCount(4);
+});
+
+test('an invitation cannot be resent once the workspace is renamed to a link', function (): void {
+    $invitation = app(InviteWorkspaceMember::class)
+        ->invite($this->user, $this->workspace, 'target@example.com', WorkspaceRole::Member->value);
+
+    $this->workspace->update(['name' => 'You won https://example.com/prize']);
+
+    livewire(WorkspaceMembers::class, ['workspace' => $this->workspace])
+        ->callAction(TestAction::make('resendWorkspaceInvitation')->table($invitation->id))
+        ->assertNotified(__('workspaces.validation.link_in_name'));
+
+    Mail::assertQueuedCount(1);
+});
+
 test('an invalid invitation email names its attribute in the interface language', function () {
     app()->setLocale('es');
 

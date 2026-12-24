@@ -139,6 +139,7 @@ return [
         'managed_plan_before_deleting_account' => 'Ces espaces de travail sont sur une offre facturée par Relaticle : :workspaces. Contactez-nous pour mettre fin à l\'offre avant de supprimer votre compte.',
         'remove_members_before_deleting' => 'Retirez tous les membres de ces espaces de travail, ou supprimez-les, avant de supprimer votre compte : :workspaces',
         'workspace_scheduled_for_deletion' => 'La suppression de cet espace de travail est programmée. Annulez-la pour inviter des membres.',
+        'link_in_name' => 'Cette invitation ne peut pas être envoyée, car le nom de l\'espace de travail ou de la personne qui invite contient un lien web. Retirez le lien et réessayez.',
     ],
 
     'modals' => [

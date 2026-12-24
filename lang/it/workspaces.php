@@ -135,6 +135,7 @@ return [
         'managed_plan_before_deleting_account' => 'Questi spazi di lavoro hanno un piano fatturato da Relaticle: :workspaces. Contattaci per chiudere il piano prima di eliminare il tuo account.',
         'remove_members_before_deleting' => 'Rimuovi tutti i membri da questi spazi di lavoro, o elimina gli spazi di lavoro, prima di eliminare il tuo account: :workspaces',
         'workspace_scheduled_for_deletion' => 'L\'eliminazione di questo spazio di lavoro è programmata. Annulla l\'eliminazione per invitare persone.',
+        'link_in_name' => 'Questo invito non può essere inviato perché il nome dello spazio di lavoro o di chi invita contiene un link web. Rimuovi il link e riprova.',
     ],
     'modals' => [
         'update_workspace_role' => [

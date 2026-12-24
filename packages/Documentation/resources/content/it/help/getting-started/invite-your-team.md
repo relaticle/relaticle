@@ -2,9 +2,9 @@
 title: Invita il tuo team
 description: Invita il tuo team per email da Impostazioni dello spazio di lavoro, Membri. Ogni gruppo di inviti ha un solo ruolo e ognuno riceve un link per entrare.
 order: 6
-updated: "2026-12-06"
+updated: "2026-12-24"
 related: [help/workspace/manage-members-and-roles, help/getting-started/create-your-first-company, help/getting-started/find-anything-with-search-and-filters]
-source: 76246fe48888
+source: 9d36257fa00f
 ---
 
 Un invito manda a qualcuno per email un link, valido {{ fact:members.invitation_expiry_days }} giorni, per entrare nel tuo spazio di lavoro. In **Impostazioni dello spazio di lavoro**, **Membri**, fai clic su **Invita membri nello spazio di lavoro**, inserisci fino a {{ fact:members.max_invites }} indirizzi email, scegli un ruolo in **Invita come** e fai clic su **Invia inviti**.
@@ -37,5 +37,6 @@ Ogni invito compare poi nell'elenco **Membri** come **Invito in attesa**. [Invit
 | Scadenza | {{ fact:members.invitation_expiry_days }} giorni. Dopo il link non funziona più, e **Invia di nuovo** ne manda uno nuovo |
 | Inviti ripetuti | Un indirizzo con un invito non ancora scaduto, o già nello spazio di lavoro, viene rifiutato |
 | Spazio di lavoro in attesa di eliminazione | Nessun invito finché l'eliminazione non viene annullata |
+| Link web in un nome | Nessun invito finché il nome dello spazio di lavoro o di chi invita contiene un link web. Un semplice dominio come `acme.com` va bene |
 | Indirizzo sbagliato | Fai clic su **Revoca** e invia un nuovo invito. Con un link revocato non si può entrare |
 | Cambiare ruolo in seguito | Vedi [Gestisci membri e ruoli](/it/help/workspace/manage-members-and-roles) |

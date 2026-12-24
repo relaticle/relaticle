@@ -26,7 +26,10 @@ use Laravel\Jetstream\Rules\Role;
 
 final readonly class InviteWorkspaceMember implements InvitesTeamMembers
 {
-    public function __construct(private InvitationCeiling $ceiling) {}
+    public function __construct(
+        private InvitationCeiling $ceiling,
+        private RefuseLinkInInvitationNames $refuseLinkInInvitationNames,
+    ) {}
 
     /**
      * Invite a new workspace member to the given workspace.
@@ -44,6 +47,7 @@ final readonly class InviteWorkspaceMember implements InvitesTeamMembers
         }
 
         $this->ensureWorkspaceIsNotClosing($workspace);
+        $this->refuseLinkInInvitationNames->execute($workspace, $user);
 
         $email = EmailAddress::canonicalize($email);
 

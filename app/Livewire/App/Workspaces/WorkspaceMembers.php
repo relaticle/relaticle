@@ -505,6 +505,10 @@ final class WorkspaceMembers extends BaseLivewireComponent implements Tables\Con
                     );
 
                     return;
+                } catch (ValidationException $exception) {
+                    $this->sendNotification($exception->validator->errors()->first(), type: 'danger');
+
+                    return;
                 }
 
                 $this->sendNotification(__('workspaces.notifications.workspace_invitation_sent.success'));

@@ -2,9 +2,9 @@
 title: Ihr Team einladen
 description: Laden Sie Ihr Team unter Einstellungen des Arbeitsbereichs, Mitglieder per E-Mail ein. Alle erhalten dieselbe Rolle und einen eigenen Beitrittslink.
 order: 6
-updated: "2026-12-06"
+updated: "2026-12-24"
 related: [help/workspace/manage-members-and-roles, help/getting-started/create-your-first-company, help/getting-started/find-anything-with-search-and-filters]
-source: 76246fe48888
+source: 9d36257fa00f
 ---
 
 Eine Einladung schickt jemandem per E-Mail einen {{ fact:members.invitation_expiry_days }} Tage gültigen Link zum Beitritt zu Ihrem Arbeitsbereich. Klicken Sie in den **Einstellungen des Arbeitsbereichs** unter **Mitglieder** auf **Mitglieder einladen**, geben Sie bis zu {{ fact:members.max_invites }} E-Mail-Adressen ein, wählen Sie unter **Einladen als** eine Rolle und klicken Sie auf **Einladungen senden**.
@@ -37,5 +37,6 @@ Jede Einladung erscheint danach in der Liste **Mitglieder** als **Einladung auss
 | Ablauf | {{ fact:members.invitation_expiry_days }} Tage. Danach funktioniert der Link nicht mehr, und **Erneut senden** schickt einen neuen |
 | Wiederholte Einladungen | Eine Adresse mit einer nicht abgelaufenen Einladung oder schon im Arbeitsbereich wird abgelehnt |
 | Arbeitsbereich mit geplanter Löschung | Keine Einladungen, bis die Löschung abgebrochen ist |
+| Weblink in einem Namen | Keine Einladungen, solange der Name des Arbeitsbereichs oder der einladenden Person einen Weblink enthält. Eine einfache Domain wie `acme.com` ist erlaubt |
 | Falsche Adresse | Klicken Sie auf **Widerrufen** und senden Sie eine neue Einladung. Mit einem widerrufenen Link kann niemand beitreten |
 | Rolle später ändern | Siehe [Mitglieder und Rollen verwalten](/de/help/workspace/manage-members-and-roles) |
