@@ -2,7 +2,7 @@
 title: Self-host Relaticle with Docker Compose
 description: Run Relaticle on your own server with Docker Compose and one .env file. The guide also covers upgrades, backups, proxies and hosting platforms.
 order: 1
-updated: "2026-12-21"
+updated: "2026-12-24"
 related: [docs/self-hosting/run-local-ai-with-ollama, docs/rest-api/overview, docs/mcp/overview]
 ---
 
@@ -331,6 +331,21 @@ labels:
 5. Optional: to use your own domain, open the service and go to **Settings** → **Domain**. Enter it under **Your domain** and click **Add domain**. Add the A record shown to your DNS, then click **Check now**.
 6. Click **Open Relaticle** and sign in with the email and password in the service's **Credentials** section.
 ::::
+
+### Railway
+
+[Railway](https://railway.com/) runs Relaticle, PostgreSQL and Redis from the [template we maintain](https://railway.com/deploy/relaticle-2). It generates `APP_KEY` and the passwords, sets `APP_URL` and creates your first user, so you run no command. It needs the Hobby plan or higher.
+
+::::steps
+1. Open the [Relaticle template](https://railway.com/deploy/relaticle-2) and click **Deploy Now**.
+2. On the **Relaticle** service, enter your email address in `FIRST_USER_EMAIL` and click **Save Config**. Then click **Deploy**.
+3. When the service is running, copy `FIRST_USER_PASSWORD` from its **Variables** tab.
+4. Open the service's public address and sign in. Then change the password on the **Security** tab of your settings.
+5. Copy `APP_KEY` from the **Variables** tab and keep it outside Railway. Encrypted data in a backup cannot be read without it.
+6. In the **Backups** tab of the **Postgres** and **Relaticle** services, turn on a backup schedule.
+::::
+
+Railway blocks SMTP on the Hobby plan. To send email, set `MAIL_MAILER=postmark`, `POSTMARK_TOKEN` and `MAIL_FROM_ADDRESS` on the **Relaticle** service. The template page also covers custom domains and upgrades.
 
 ### Coolify
 
