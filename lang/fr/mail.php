@@ -310,4 +310,14 @@ return [
         'ignore' => 'Vous n\'avez pas demandé de réinitialisation ? Ignorez cet e-mail et votre mot de passe reste inchangé.',
         'cta' => 'Réinitialiser le mot de passe',
     ],
+
+    'password_changed' => [
+        'subject' => 'Votre mot de passe Relaticle a été modifié',
+        'preheader' => 'C\'était vous ?',
+        'heading' => 'Votre mot de passe a été modifié',
+        'body' => 'Un lien envoyé à :email a servi à définir un nouveau mot de passe. Vos autres appareils sont déconnectés.',
+        'ways_in' => 'Ces méthodes ouvrent aussi votre compte. Si vous n\'en reconnaissez pas une, retirez-la dans Sécurité.',
+        'warning' => 'Si ce n\'était pas vous, quelqu\'un peut peut-être lire vos e-mails. Sécurisez votre boîte mail, puis réinitialisez à nouveau votre mot de passe.',
+        'cta' => 'Ouvrir Sécurité',
+    ],
 ];

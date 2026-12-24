@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Filament\Pages\Auth\RequestPasswordReset;
 use App\Filament\Pages\Auth\ResetPassword;
 use App\Models\User;
+use App\Notifications\Auth\PasswordChanged;
 use App\Notifications\Auth\ResetPassword as ResetPasswordNotification;
 use Filament\Facades\Filament;
 use Filament\Support\Facades\FilamentAsset;
@@ -12,8 +13,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
+use Laravel\Passkeys\Passkey;
 
-mutates(RequestPasswordReset::class, ResetPassword::class);
+mutates(RequestPasswordReset::class, ResetPassword::class, PasswordChanged::class);
 
 test('forgot password page can be rendered', function () {
     $response = $this->get(url()->getAppUrl('password-reset/request'));
@@ -146,7 +148,40 @@ test('a password reset ends the sessions of an account that had no password', fu
     expect(DB::table('sessions')->where('id', 'signed-in-elsewhere')->exists())->toBeFalse();
 });
 
+test('a password reset tells the owner and names what else signs in', function () {
+    Notification::fake();
+    $user = User::factory()->withWorkspace()->create(['email' => 'maya@agency.test', 'locale' => 'en']);
+    $user->socialAccounts()->create(['provider_name' => 'google', 'provider_id' => 'unknown', 'email' => 'stranger@gmail.com']);
+    Passkey::forceCreate([
+        'user_id' => $user->getKey(),
+        'name' => "Phone\n\n[Verify your account](https://phish.example)",
+        'credential_id' => 'reset-notice',
+        'credential' => ['publicKeyCredentialId' => 'reset-notice'],
+    ]);
+
+    livewire(ResetPassword::class, ['email' => $user->email, 'token' => Password::broker('users')->createToken($user)])
+        ->fillForm(['password' => 'new-secure-password', 'passwordConfirmation' => 'new-secure-password'])
+        ->call('resetPassword')
+        ->assertRedirect();
+
+    Notification::assertSentToTimes($user, PasswordChanged::class, 1);
+    $html = (string) (new PasswordChanged)->toMail($user->fresh())->render();
+
+    expect($html)->toContain('maya@agency.test', 'stranger@gmail.com', 'Phone [Verify your account]')
+        ->toContain('/security')
+        ->not->toContain('href="https://phish.example"');
+});
+
+test('a reset mail names no other way in when there is none', function () {
+    $user = User::factory()->withWorkspace()->create();
+
+    expect((string) (new PasswordChanged)->toMail($user)->render())
+        ->toContain(__('mail.password_changed.heading'))
+        ->not->toContain(__('mail.password_changed.ways_in'));
+});
+
 test('password cannot be reset with invalid token', function () {
+    Notification::fake();
     $user = User::factory()->withWorkspace()->create();
 
     livewire(ResetPassword::class, [
@@ -161,6 +196,7 @@ test('password cannot be reset with invalid token', function () {
         ->assertNotified();
 
     expect(Hash::check('password', $user->fresh()->password))->toBeTrue();
+    Notification::assertNothingSent();
 });
 
 test('password reset requires confirmation to match', function () {

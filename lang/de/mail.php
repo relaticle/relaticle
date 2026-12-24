@@ -310,4 +310,14 @@ return [
         'ignore' => 'Kein Zurücksetzen angefordert? Ignorieren Sie diese E-Mail, und Ihr Passwort bleibt bestehen.',
         'cta' => 'Passwort zurücksetzen',
     ],
+
+    'password_changed' => [
+        'subject' => 'Ihr Relaticle-Passwort wurde geändert',
+        'preheader' => 'Waren Sie das?',
+        'heading' => 'Ihr Passwort wurde geändert',
+        'body' => 'Über einen an :email gesendeten Link wurde ein neues Passwort festgelegt. Ihre anderen Geräte sind abgemeldet.',
+        'ways_in' => 'Auch hiermit kann man sich bei Ihrem Konto anmelden. Wenn Sie etwas davon nicht kennen, entfernen Sie es unter „Sicherheit“.',
+        'warning' => 'Wenn Sie das nicht waren, kann vielleicht jemand Ihre E-Mails lesen. Sichern Sie Ihr Postfach und setzen Sie Ihr Passwort dann erneut zurück.',
+        'cta' => 'Sicherheit öffnen',
+    ],
 ];

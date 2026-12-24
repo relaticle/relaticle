@@ -6,9 +6,10 @@ namespace App\Listeners;
 
 use App\Actions\Profile\DestroyOtherBrowserSessions;
 use App\Models\User;
+use App\Notifications\Auth\PasswordChanged;
 use Illuminate\Auth\Events\PasswordReset;
 
-final readonly class EndSessionsOnPasswordResetListener
+final readonly class SecureAccountOnPasswordResetListener
 {
     public function __construct(private DestroyOtherBrowserSessions $destroyOtherBrowserSessions) {}
 
@@ -19,5 +20,6 @@ final readonly class EndSessionsOnPasswordResetListener
         }
 
         $this->destroyOtherBrowserSessions->execute($event->user, session()->getId());
+        $event->user->notify(new PasswordChanged);
     }
 }

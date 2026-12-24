@@ -310,4 +310,14 @@ return [
         'ignore' => 'Did not ask for a reset? Ignore this email and your password stays.',
         'cta' => 'Reset password',
     ],
+
+    'password_changed' => [
+        'subject' => 'Your Relaticle password was changed',
+        'preheader' => 'Was this you?',
+        'heading' => 'Your password was changed',
+        'body' => 'A reset link sent to :email was used to set a new password. Your other devices are signed out.',
+        'ways_in' => 'These also sign in to your account. If you do not recognize one, remove it under Security.',
+        'warning' => 'If this was not you, someone may be able to read your email. Secure your mailbox, then reset your password again.',
+        'cta' => 'Open Security',
+    ],
 ];

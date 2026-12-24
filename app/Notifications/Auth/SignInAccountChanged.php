@@ -35,7 +35,6 @@ final class SignInAccountChanged extends Notification implements ShouldQueueAfte
     public function toMail(User $notifiable): MailMessage
     {
         $copy = $this->connected ? 'mail.sign_in_account_connected' : 'mail.sign_in_account_disconnected';
-        $workspace = $notifiable->currentWorkspace;
 
         return (new MailMessage)
             ->subject(__("{$copy}.subject", ['provider' => $this->provider->label()]))
@@ -43,9 +42,7 @@ final class SignInAccountChanged extends Notification implements ShouldQueueAfte
                 'copy' => $copy,
                 'provider' => $this->provider->label(),
                 'account' => $this->account,
-                'securityUrl' => $workspace === null
-                    ? url()->getAppUrl()
-                    : Security::getUrl(['tenant' => $workspace], panel: 'app'),
+                'securityUrl' => Security::urlFor($notifiable),
             ]);
     }
 }

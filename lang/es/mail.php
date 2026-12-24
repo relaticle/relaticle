@@ -310,4 +310,14 @@ return [
         'ignore' => '¿No solicitó restablecerla? Ignore este correo electrónico y su contraseña se mantendrá.',
         'cta' => 'Restablecer contraseña',
     ],
+
+    'password_changed' => [
+        'subject' => 'Se cambió su contraseña de Relaticle',
+        'preheader' => '¿Fue usted?',
+        'heading' => 'Se cambió su contraseña',
+        'body' => 'Se usó un enlace enviado a :email para establecer una contraseña nueva. Se cerró la sesión en sus otros dispositivos.',
+        'ways_in' => 'Estos métodos también inician sesión en su cuenta. Si no reconoce alguno, quítelo en Seguridad.',
+        'warning' => 'Si no fue usted, es posible que alguien pueda leer su correo. Proteja su buzón y después restablezca la contraseña de nuevo.',
+        'cta' => 'Abrir Seguridad',
+    ],
 ];

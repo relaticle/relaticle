@@ -288,4 +288,14 @@ return [
         'ignore' => 'Non hai chiesto di reimpostarla? Ignora questa email e la tua password resterà invariata.',
         'cta' => 'Reimposta password',
     ],
+
+    'password_changed' => [
+        'subject' => 'La tua password di Relaticle è stata cambiata',
+        'preheader' => 'Hai fatto tu questa modifica?',
+        'heading' => 'La tua password è stata cambiata',
+        'body' => 'Un link inviato a :email è stato usato per impostare una nuova password. Gli altri dispositivi sono stati disconnessi.',
+        'ways_in' => 'Anche questi metodi aprono il tuo account. Se non ne riconosci uno, rimuovilo nella sezione Sicurezza.',
+        'warning' => 'Se non hai fatto tu questa modifica, qualcuno potrebbe leggere le tue email. Metti al sicuro la tua casella, poi reimposta di nuovo la password.',
+        'cta' => 'Apri Sicurezza',
+    ],
 ];

@@ -45,6 +45,7 @@ it('renders every registered preview to html with the layout language attribute'
         'sign-in-account-connected',
         'sign-in-account-disconnected',
         'reset-password',
+        'password-changed',
     );
 
     foreach ($preview->names() as $name) {
