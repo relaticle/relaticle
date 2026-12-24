@@ -49,6 +49,7 @@ it('goes from a list to its record and back to Records with the tab still marked
         ->click('.fi-ta-row:first-of-type')
         ->assertPathContains("/app/{$workspace->slug}/companies/")
         ->assertScript("document.querySelector('.fi-bottom-nav .fi-active').getAttribute('href').endsWith('/records')", true)
+        ->wait(1.5)
         ->navigate("/app/{$workspace->slug}/companies")
         ->click('.fi-phone-back')
         ->assertPathIs("/app/{$workspace->slug}/records")
