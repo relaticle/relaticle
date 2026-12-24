@@ -7,7 +7,6 @@ namespace App\Livewire\App\Profile;
 use App\Actions\Fortify\UpdateUserProfileInformation as UpdateUserProfileInformationAction;
 use App\Actions\Profile\RemoveUserProfilePhoto;
 use App\Actions\Profile\RequestEmailChange;
-use App\Enums\SocialiteProvider;
 use App\Filament\Actions\ConfirmIdentityAction;
 use App\Filament\Pages\EditProfile;
 use App\Livewire\BaseLivewireComponent;
@@ -241,7 +240,7 @@ final class UpdateProfileInformation extends BaseLivewireComponent
         ]);
 
         $accounts = $this->authUser()->socialAccounts()->available()->oldest()->get()
-            ->map(fn (UserSocialAccount $account): string => $account->email ?? SocialiteProvider::from($account->provider_name)->label())
+            ->map(fn (UserSocialAccount $account): string => $account->label())
             ->unique();
 
         return $accounts->isEmpty()

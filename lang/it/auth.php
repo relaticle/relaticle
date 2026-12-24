@@ -86,6 +86,7 @@ return [
             'skip' => 'Non ora',
             'connected' => 'Account :email collegato',
         ],
+        'unnamed_account' => 'l\'account :provider aggiunto il :date',
         'already_linked' => 'Questo account :provider è già collegato a un altro profilo.',
         'last_method' => 'Collega un altro metodo di accesso prima di rimuovere questo.',
     ],

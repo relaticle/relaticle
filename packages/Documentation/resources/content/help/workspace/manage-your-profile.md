@@ -2,7 +2,7 @@
 title: Manage your profile
 description: Open Settings in the menu behind your avatar to change your name, email, photo, language, password and sign-in methods, in every workspace.
 order: 4
-updated: "2026-12-05"
+updated: "2026-12-24"
 related: [help/workspace/manage-members-and-roles, help/tasks-and-notes/work-with-tasks]
 ---
 
@@ -33,6 +33,16 @@ A passkey signs you in with Face ID, Touch ID or your device's screen lock inste
 **Add passkey** confirms it's you, then hands over to your browser or password manager to create the key. Relaticle names it after the authenticator it recognises, and **Rename** labels it by device instead. **Remove** takes a passkey off your account, but not your last way to sign in. Add another passkey, set a password or link Google or Microsoft first.
 
 Next time you sign in, enter your email and continue, and the passkey prompt appears on its own.
+
+## Sign-in accounts
+
+**Sign-in accounts** lists the Google and Microsoft accounts that open your Relaticle account. **Connect Google** and **Connect Microsoft** confirm it's you, then let you choose an account. You can connect several, such as a personal and a work Google account.
+
+Changing your email doesn't change these accounts. If your new address has its own Google account, connect it here before you sign in with it. **Disconnect** stops an account from signing you in, but your last way to sign in stays. Relaticle emails you each time an account is connected or disconnected.
+
+These accounts only sign you in. To sync a mailbox, [connect your Google account](/help/email-and-calendar/connect-your-google-account) under **Workspace Settings**.
+
+If you can't use your Google or Microsoft account any more, enter your email on the sign-in page and choose **Reset your password**.
 
 ## Confirming it's you
 

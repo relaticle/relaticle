@@ -2,9 +2,9 @@
 title: Gestisci il tuo profilo
 description: Apri Impostazioni nel menu del tuo avatar per cambiare nome, email, foto, lingua, password e metodi di accesso, in ogni spazio di lavoro.
 order: 4
-updated: "2026-12-05"
+updated: "2026-12-24"
 related: [help/workspace/manage-members-and-roles, help/tasks-and-notes/work-with-tasks]
-source: 8ee92e845476
+source: b96b7738fead
 ---
 
 Apri **Impostazioni** nel menu dietro il tuo avatar per cambiare nome, email, foto, fuso orario, lingua, password e metodi di accesso. Queste impostazioni appartengono a te, non a uno spazio di lavoro, quindi ti seguono in ogni spazio di lavoro in cui entri.
@@ -34,6 +34,16 @@ Una passkey ti fa accedere con Face ID, Touch ID o il blocco schermo del disposi
 **Aggiungi passkey** conferma che sei tu, poi passa al browser o al gestore di password per creare la chiave. Relaticle le dà il nome dell'autenticatore che riconosce, e **Rinomina** ti permette di chiamarla come il dispositivo. **Rimuovi** toglie una passkey dal tuo account, ma non il tuo ultimo metodo di accesso. Prima aggiungi un'altra passkey, imposta una password o collega Google o Microsoft.
 
 Al prossimo accesso inserisci la tua email e continua: la richiesta della passkey compare da sola.
+
+## Account di accesso
+
+**Account di accesso** elenca gli account Google e Microsoft che aprono il tuo account Relaticle. **Collega Google** e **Collega Microsoft** confermano che sei tu, poi ti fanno scegliere un account. Puoi collegarne diversi, per esempio un account Google personale e uno di lavoro.
+
+Cambiare email non cambia questi account. Se il nuovo indirizzo ha un proprio account Google, collegalo qui prima di usarlo per accedere. Con **Scollega** un account non ti fa più accedere, ma il tuo ultimo metodo di accesso resta. Relaticle ti invia un'email ogni volta che un account viene collegato o scollegato.
+
+Questi account servono solo per accedere. Per sincronizzare una casella, [collega il tuo account Google](/help/email-and-calendar/connect-your-google-account) in **Impostazioni dello spazio di lavoro**.
+
+Se non puoi più usare il tuo account Google o Microsoft, inserisci la tua email nella pagina di accesso e scegli **Reimposta la password**.
 
 ## Conferma che sei tu
 

@@ -32,7 +32,7 @@ final readonly class UnlinkSocialAccount
 
             $account->delete();
 
-            $lockedUser->notify(new SignInAccountChanged(SocialiteProvider::from($account->provider_name), $account->email, connected: false));
+            $lockedUser->notify(new SignInAccountChanged(SocialiteProvider::from($account->provider_name), $account->label(), connected: false));
         });
     }
 }

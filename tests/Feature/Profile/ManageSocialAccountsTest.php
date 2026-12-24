@@ -85,6 +85,18 @@ it('disconnects an account so it no longer signs in', function (): void {
     $this->assertGuest('web');
 });
 
+it('names the account it is about to disconnect', function (?string $email, string $named): void {
+    $this->travelTo('2026-11-19 10:00:00');
+    $account = signInAccount($this->user, 'g-1', $email);
+
+    livewire(ManageSocialAccounts::class)
+        ->mountAction('disconnectAccount', ['accountId' => $account->id])
+        ->assertMountedActionModalSee($named);
+})->with([
+    'stored address' => ['maya@gmail.com', 'maya@gmail.com'],
+    'no stored address' => [null, 'November 19, 2026'],
+]);
+
 it('keeps the account when the password is wrong', function (): void {
     $account = signInAccount($this->user, 'kept');
 

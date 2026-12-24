@@ -104,7 +104,7 @@ final readonly class MailPreview
             },
             'email-change-notice' => fn (User $owner): MailMessage => new NoticeOfEmailChangeRequest('ada.new@example.com', url()->getAppUrl('email-change-verification/block/preview'))->toMail($owner),
             'sign-in-account-connected' => fn (User $owner): MailMessage => new SignInAccountChanged(SocialiteProvider::GOOGLE, 'ada@gmail.com', connected: true)->toMail($owner),
-            'sign-in-account-disconnected' => fn (User $owner): MailMessage => new SignInAccountChanged(SocialiteProvider::MICROSOFT, null, connected: false)->toMail($owner),
+            'sign-in-account-disconnected' => fn (User $owner): MailMessage => new SignInAccountChanged(SocialiteProvider::MICROSOFT, 'ada@example.com', connected: false)->toMail($owner),
             'reset-password' => function (User $owner): MailMessage {
                 $notification = new ResetPassword('preview-token');
                 $notification->url = url()->getAppUrl('password-reset/reset?token=preview');

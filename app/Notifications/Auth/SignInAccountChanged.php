@@ -22,7 +22,7 @@ final class SignInAccountChanged extends Notification implements ShouldQueueAfte
 
     public function __construct(
         private readonly SocialiteProvider $provider,
-        private readonly ?string $email,
+        private readonly string $account,
         private readonly bool $connected,
     ) {}
 
@@ -42,7 +42,7 @@ final class SignInAccountChanged extends Notification implements ShouldQueueAfte
             ->markdown('mail.notifications.sign-in-account-changed', [
                 'copy' => $copy,
                 'provider' => $this->provider->label(),
-                'account' => $this->email ?? $this->provider->label(),
+                'account' => $this->account,
                 'securityUrl' => $workspace === null
                     ? url()->getAppUrl()
                     : Security::getUrl(['tenant' => $workspace], panel: 'app'),

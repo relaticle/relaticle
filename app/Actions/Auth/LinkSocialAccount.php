@@ -60,7 +60,7 @@ final readonly class LinkSocialAccount
                 throw $this->alreadyLinked($provider);
             }
 
-            $lockedUser->notify(new SignInAccountChanged($provider, $account->email, connected: true));
+            $lockedUser->notify(new SignInAccountChanged($provider, $account->label(), connected: true));
 
             return $account;
         });

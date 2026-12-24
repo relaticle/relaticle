@@ -39,6 +39,14 @@ final class UserSocialAccount extends Model
         $this->fill(['email' => $email])->save();
     }
 
+    public function label(): string
+    {
+        return $this->email ?? __('auth.link.unnamed_account', [
+            'provider' => SocialiteProvider::from($this->provider_name)->label(),
+            'date' => $this->created_at?->isoFormat('LL'),
+        ]);
+    }
+
     public function maskedEmail(): ?string
     {
         if ($this->email === null) {

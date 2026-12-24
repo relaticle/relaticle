@@ -86,6 +86,7 @@ return [
             'skip' => 'Ahora no',
             'connected' => ':email conectada',
         ],
+        'unnamed_account' => 'la cuenta de :provider agregada el :date',
         'already_linked' => 'Esa cuenta de :provider ya está vinculada a otro perfil.',
         'last_method' => 'Vincule otra forma de iniciar sesión antes de quitar esta.',
     ],

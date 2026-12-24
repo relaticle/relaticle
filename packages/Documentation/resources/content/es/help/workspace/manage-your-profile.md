@@ -2,9 +2,9 @@
 title: Administre su perfil
 description: Abra Configuración en el menú de su avatar para cambiar nombre, correo, foto, idioma, contraseña e inicio de sesión, en todos sus espacios de trabajo.
 order: 4
-updated: "2026-12-05"
+updated: "2026-12-24"
 related: [help/workspace/manage-members-and-roles, help/tasks-and-notes/work-with-tasks]
-source: 8ee92e845476
+source: b96b7738fead
 ---
 
 Abra **Configuración** en el menú de su avatar para cambiar su nombre, correo electrónico, foto, zona horaria, idioma, contraseña y métodos de inicio de sesión. Esta configuración es suya y no de un espacio de trabajo, así que se aplica en cada espacio de trabajo al que usted se une.
@@ -34,6 +34,16 @@ Una llave de acceso le permite iniciar sesión con Face ID, Touch ID o el bloque
 **Agregar llave de acceso** confirma su identidad y luego pasa a su navegador o gestor de contraseñas, que crea la llave. Relaticle le pone el nombre del autenticador que reconoce, y **Renombrar** le permite ponerle en cambio el nombre del dispositivo. **Quitar** elimina una llave de acceso de su cuenta, pero no su último método de inicio de sesión. Antes agregue otra llave de acceso, establezca una contraseña o vincule Google o Microsoft.
 
 La próxima vez que inicie sesión, escriba su correo electrónico y continúe, y el aviso de la llave de acceso aparece automáticamente.
+
+## Cuentas de inicio de sesión
+
+**Cuentas de inicio de sesión** muestra las cuentas de Google y Microsoft que abren su cuenta de Relaticle. **Conectar Google** y **Conectar Microsoft** confirman su identidad y después le dejan elegir una cuenta. Puede conectar varias, por ejemplo una cuenta de Google personal y otra de trabajo.
+
+Cambiar su correo electrónico no cambia estas cuentas. Si su nueva dirección tiene su propia cuenta de Google, conéctela aquí antes de iniciar sesión con ella. **Desconectar** hace que una cuenta deje de iniciar su sesión, pero su última forma de iniciar sesión se mantiene. Relaticle le envía un correo cada vez que se conecta o se desconecta una cuenta.
+
+Estas cuentas solo sirven para iniciar sesión. Para sincronizar un buzón, [conecte su cuenta de Google](/help/email-and-calendar/connect-your-google-account) en **Configuración del espacio de trabajo**.
+
+Si ya no puede usar su cuenta de Google o Microsoft, escriba su correo electrónico en la página de inicio de sesión y elija **Restablecer la contraseña**.
 
 ## Confirme que es usted
 

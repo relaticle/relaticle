@@ -86,6 +86,7 @@ return [
             'skip' => 'Nicht jetzt',
             'connected' => ':email verbunden',
         ],
+        'unnamed_account' => 'dem am :date hinzugefügten :provider-Konto',
         'already_linked' => 'Dieses :provider-Konto ist bereits mit einem anderen Profil verknüpft.',
         'last_method' => 'Verknüpfen Sie eine andere Anmeldemethode, bevor Sie diese entfernen.',
     ],

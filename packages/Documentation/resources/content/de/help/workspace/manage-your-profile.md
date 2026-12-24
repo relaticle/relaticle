@@ -2,9 +2,9 @@
 title: Ihr Profil verwalten
 description: Unter Einstellungen hinter Ihrem Avatar ändern Sie Name, E-Mail, Foto, Sprache, Passwort und Anmeldemethoden, und das für jeden Arbeitsbereich.
 order: 4
-updated: "2026-12-05"
+updated: "2026-12-24"
 related: [help/workspace/manage-members-and-roles, help/tasks-and-notes/work-with-tasks]
-source: 8ee92e845476
+source: b96b7738fead
 ---
 
 Öffnen Sie **Einstellungen** im Menü hinter Ihrem Avatar, um Name, E-Mail-Adresse, Foto, Zeitzone, Sprache, Passwort und Anmeldemethoden zu ändern. Diese Einstellungen gehören Ihnen und nicht einem Arbeitsbereich, deshalb gelten sie in jedem Arbeitsbereich, dem Sie beitreten.
@@ -34,6 +34,16 @@ Mit einem Passkey melden Sie sich per Face ID, Touch ID oder Bildschirmsperre Ih
 **Passkey hinzufügen** bestätigt Ihre Identität und übergibt dann an Ihren Browser oder Passwort-Manager, der den Schlüssel erstellt. Relaticle benennt ihn nach dem erkannten Authenticator, und mit **Umbenennen** geben Sie ihm stattdessen den Namen des Geräts. **Entfernen** nimmt einen Passkey von Ihrem Konto, aber nicht Ihre letzte Anmeldemethode. Fügen Sie vorher einen weiteren Passkey hinzu, legen Sie ein Passwort fest oder verknüpfen Sie Google oder Microsoft.
 
 Bei der nächsten Anmeldung geben Sie Ihre E-Mail-Adresse ein und fahren fort, dann erscheint die Passkey-Abfrage von selbst.
+
+## Anmeldekonten
+
+**Anmeldekonten** zeigt die Google- und Microsoft-Konten, die Ihr Relaticle-Konto öffnen. **Google verbinden** und **Microsoft verbinden** bestätigen Ihre Identität und lassen Sie dann ein Konto auswählen. Sie können mehrere verbinden, etwa ein privates und ein berufliches Google-Konto.
+
+Eine neue E-Mail-Adresse ändert diese Konten nicht. Hat Ihre neue Adresse ein eigenes Google-Konto, verbinden Sie es hier, bevor Sie sich damit anmelden. Mit **Trennen** meldet Sie ein Konto nicht mehr an, aber Ihre letzte Anmeldemethode bleibt. Relaticle schickt Ihnen eine E-Mail, wenn ein Konto verbunden oder getrennt wird.
+
+Diese Konten dienen nur der Anmeldung. Um ein Postfach zu synchronisieren, [verbinden Sie Ihr Google-Konto](/help/email-and-calendar/connect-your-google-account) in den **Einstellungen des Arbeitsbereichs**.
+
+Wenn Sie Ihr Google- oder Microsoft-Konto nicht mehr verwenden können, geben Sie auf der Anmeldeseite Ihre E-Mail-Adresse ein und wählen Sie **Passwort zurücksetzen**.
 
 ## Ihre Identität bestätigen
 
