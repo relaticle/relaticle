@@ -112,6 +112,15 @@
         @apply size-4! shrink-0;
     }
 
+    /* A number of days inside a sentence. */
+    .sequence-number {
+        @apply h-7 w-10 [appearance:textfield] rounded-md border-0 bg-transparent px-1 text-center text-xs font-medium text-gray-950 tabular-nums hover:bg-gray-950/5 focus:ring-0 focus:outline-2 focus:outline-offset-0 focus:outline-primary-500 disabled:hover:bg-transparent pointer-coarse:h-9 [&::-webkit-inner-spin-button]:appearance-none;
+    }
+
+    .dark .sequence-number {
+        @apply text-white hover:bg-white/10 disabled:hover:bg-transparent;
+    }
+
     /* A native select that is as wide as its choice, inside a sentence or a footer. */
     .sequence-select {
         @apply field-sizing-content h-7 max-w-full cursor-pointer appearance-none truncate rounded-md border-0 bg-transparent bg-no-repeat py-0 ps-1.5 pe-5.5 text-xs font-medium text-gray-950 hover:bg-gray-950/5 focus:ring-0 focus:outline-2 focus:outline-offset-0 focus:outline-primary-500 disabled:cursor-default disabled:opacity-100 disabled:hover:bg-transparent pointer-coarse:h-9;

@@ -100,9 +100,7 @@
                         <x-sequences::setting id="exit-meeting" icon="lucide-calendar-check" :name="__('sequences::editor.exit_meeting')" :hint="__('sequences::editor.exit_meeting_hint')" />
                         <span class="flex items-center gap-2 text-xs font-medium">
                             <span x-text="$wire.settings.exit_on_meeting ? @js(__('sequences::editor.exit_on')) : @js(__('sequences::editor.exit_off'))"></span>
-                            <span class="flex" x-on:click="$dispatch('input')">
-                                <x-filament::toggle state="$wire.$entangle('settings.exit_on_meeting')" data-exit-meeting aria-labelledby="exit-meeting-label" aria-describedby="exit-meeting-hint" />
-                            </span>
+                            <x-filament::toggle state="$wire.$entangle('settings.exit_on_meeting')" data-exit-meeting aria-labelledby="exit-meeting-label" aria-describedby="exit-meeting-hint" />
                         </span>
                     </x-sequences::settings-row>
                 @endif

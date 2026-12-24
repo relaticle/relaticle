@@ -119,6 +119,7 @@ final class Definition extends Data
         sort($data['days']);
         $data['exit_on_meeting'] = (bool) ($data['exit_on_meeting'] ?? false);
         $data['exit_stages'] = array_values($data['exit_stages'] ?? []);
+        sort($data['exit_stages']);
         $data['steps'] = self::personalized(self::settled($data['steps'] ?? [], $workspace, $publishing), $workspace);
         $data['trigger'] = Trigger::checked($input['trigger'] ?? null, $workspace, $author);
 

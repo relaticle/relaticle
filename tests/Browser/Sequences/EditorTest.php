@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Actions\CustomAttributes\CreateCustomAttribute;
 use App\Models\User;
 use Pest\Browser\Api\AwaitableWebpage;
+use Relaticle\Sequences\Actions\PublishSequence;
 use Relaticle\Sequences\Actions\SaveSequence;
 use Relaticle\Sequences\Filament\Pages\EditSequence;
 use Relaticle\Sequences\Livewire\SequenceEditor;
@@ -102,10 +103,12 @@ describe('saved draft', function (): void {
 
     it('keeps the first wait in place while it is emptied and after its step moves', function (): void {
         $gap = '#gap-'.$this->first;
+        $start = '[data-first-wait] select';
         visitAs($this->user, $this->url, 1440, 900)
-            ->click('[data-start-timing]')->type($gap, '3')->click('[data-save-draft]')->assertSee('Draft saved')
-            ->refresh()->assertValue($gap, '3')->assertMissing('[data-start-timing]')
-            ->type($gap, '')->assertVisible($gap)->assertMissing('[data-start-timing]')->type($gap, '5')->assertValue($gap, '5')
+            ->assertValue($start, 'now')->assertMissing($gap)->select($start, 'business')->assertValue($gap, '2')
+            ->type($gap, '3')->click('[data-save-draft]')->assertSee('Draft saved')
+            ->refresh()->assertValue($gap, '3')->assertValue($start, 'business')
+            ->type($gap, '')->assertVisible($gap)->type($gap, '5')->assertValue($gap, '5')
             ->keys('#title-'.$this->first, 'Alt+ArrowDown')->assertVisible('[data-undo]')
             ->type($gap, '0')->click('#title-'.$this->second)->assertVisible($gap)->assertNoJavaScriptErrors();
     });
@@ -182,6 +185,34 @@ it('publishes email, call, email without sending', function (): void {
     expect(array_column($definition->steps, 'mode'))->toBe(['reminder', 'reminder', 'reminder'])
         ->and(array_column($definition->steps, 'gap'))->toBe([0, 2, 2])
         ->and($definition->timezone)->toBe('Europe/Berlin');
+});
+
+it('stops offering to publish once an edit is put back by hand', function (): void {
+    [$call, $mail] = [(string) Str::ulid(), (string) Str::ulid()];
+    $sequence = resolve(SaveSequence::class)->execute($this->user, $this->sequence, ['name' => $this->sequence->name, 'steps' => [
+        ['id' => $call, 'kind' => 'call', 'title' => 'Call'],
+        ['id' => $mail, 'kind' => 'email', 'title' => 'Mail', 'subject' => 'Offer', 'body' => '<p>See <a href="https://example.com">the offer</a> today</p>'],
+    ]], $this->sequence->revision);
+    resolve(PublishSequence::class)->execute($this->user, $sequence, $sequence->revision);
+    $body = "[data-body=\"$mail\"] .sequence-field";
+
+    visitAs($this->user, $this->path.'/'.$sequence->id, 1440, 900)->assertMissing('[data-publish]')
+        ->type("#title-$call", 'Call Alex')->assertVisible('[data-publish]')
+        ->type("#title-$call", 'Call')->assertMissing('[data-publish]')->assertMissing('[data-save-draft]')
+        ->select('[data-first-wait] select', 'business')->assertVisible('[data-publish]')
+        ->select('[data-first-wait] select', 'now')->assertMissing("#gap-$call")->assertMissing('[data-publish]')
+        ->select('[data-first-wait] select', 'business')->type("#gap-$call", '0')->assertVisible('[data-publish]')
+        ->click("#title-$call")->assertValue('[data-first-wait] select', 'now')->assertMissing('[data-publish]')
+        ->keys("#title-$call", 'Alt+ArrowDown')->assertVisible('[data-publish]')
+        ->keys("#title-$call", 'Alt+ArrowUp')->assertMissing('[data-publish]')
+        ->keys($body, 'End')->keys($body, 'x')->assertVisible('[data-publish]')
+        ->click('[data-save-draft]')->assertSee('Unpublished changes')
+        ->refresh()->assertVisible('[data-publish]')->click($body)
+        ->keys($body, 'End')->keys($body, 'Backspace')->assertMissing('[data-publish]')->assertVisible('[data-save-draft]')
+        ->click('[data-save-draft]')->assertMissing('[data-save-draft]')->assertMissing('[data-publish]')
+        ->assertNoJavaScriptErrors();
+    expect($sequence->refresh()->hasUnpublishedChanges())->toBeFalse()
+        ->and(SequenceVersion::query()->count())->toBe(1);
 });
 
 it('keeps the caret on the edited step across keyboard and pointer moves, undo and stale recovery', function (): void {
@@ -304,7 +335,9 @@ it('picks two values for a record change with plain clicks and saves them', func
         ->refresh()->assertCount("$field input:checked", 2);
 
     resolve(SaveSequence::class)->execute($this->user, $this->sequence, ['name' => 'Autumn renewal'], $this->sequence->refresh()->revision);
-    $page->fill('[data-change="name"] [data-change-value]', 'Typed and dropped')->click('[data-save-draft]')
+    $page->fill('[data-change="name"] [data-change-value]', 'Typed and dropped')->assertVisible('[data-save-draft]')
+        ->fill('[data-change="name"] [data-change-value]', 'Annual renewal')->assertMissing('[data-save-draft]')
+        ->fill('[data-change="name"] [data-change-value]', 'Typed and dropped')->click('[data-save-draft]')
         ->click('Discard my changes')->assertValue('[data-change="name"] [data-change-value]', 'Annual renewal')->assertNoJavaScriptErrors();
 
     expect($this->sequence->refresh()->draft->steps[0]->changes['custom_attributes']['regions'])->toEqualCanonicalizing([$regions['North'], $regions['West']]);

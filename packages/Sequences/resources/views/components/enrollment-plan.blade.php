@@ -127,26 +127,21 @@
         @foreach ($active->steps as $step)
             @php($binding = 'rows.'.$selected.'.overrides.'.$step->id)
             <div wire:key="preview-{{ $selected }}-{{ $step->id }}">
-                <div class="relative flex flex-col items-center py-3" x-data="{ timing: false }">
+                <div class="relative flex flex-col items-center py-3">
                     <div @class(['absolute bottom-0 w-px bg-gray-300 dark:bg-white/20', 'top-0' => ! $loop->first, 'top-1/2' => $loop->first])></div>
                     <div class="relative flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-1.5 text-xs text-gray-600 dark:border-white/10 dark:bg-gray-900 dark:text-gray-300">
                         @if ($loop->first)
-                            <button type="button" data-start-timing class="sequence-tool" x-show="!timing && !Number($wire.rows['{{ $selected }}']?.overrides?.['{{ $step->id }}']?.gap ?? 0)" @disabled($step->isUnattended())
-                                title="{{ __('sequences::editor.change_start') }}" x-on:click="timing = true; $nextTick(() => document.getElementById('wait-{{ $step->id }}').select())">
-                                <x-filament::icon icon="lucide-clock-3" /> {{ __('sequences::editor.starts_now') }}
-                            </button>
+                            <x-sequences::first-wait data-wait :path="$binding" :id="'wait-'.$step->id" :disabled="$step->isUnattended() ? 'true' : 'false'" live />
+                        @else
+                            <x-filament::icon icon="lucide-clock-3" class="size-3.5" />
+                            <label for="wait-{{ $step->id }}">{{ __('sequences::editor.wait') }}</label>
+                            <input data-wait id="wait-{{ $step->id }}" type="number" min="0" max="365" wire:model.live.change="{{ $binding }}.gap" @disabled($step->isUnattended()) class="sequence-number" />
+                            <select wire:model.live="{{ $binding }}.unit" @disabled($step->isUnattended()) aria-label="{{ __('sequences::editor.unit') }}" class="sequence-select">
+                                @foreach (Step::UNITS as $unit)
+                                    <option value="{{ $unit }}">{{ trans_choice('sequences::editor.'.$unit, $step->gap) }}</option>
+                                @endforeach
+                            </select>
                         @endif
-                        <div class="flex items-center gap-1" @if ($loop->first) x-cloak x-on:focusin="timing = true" x-show="timing || Number($wire.rows['{{ $selected }}']?.overrides?.['{{ $step->id }}']?.gap ?? 0)" @endif>
-                        <x-filament::icon icon="lucide-clock-3" class="size-3.5" />
-                        <label for="wait-{{ $step->id }}">{{ $loop->first ? __('sequences::editor.start_after') : __('sequences::editor.wait') }}</label>
-                        <input data-wait id="wait-{{ $step->id }}" type="number" min="0" max="365" wire:model.live.change="{{ $binding }}.gap" @disabled($step->isUnattended())
-                            class="h-7 w-10 [appearance:textfield] rounded-md border-0 bg-transparent px-1 text-center text-xs font-medium text-gray-950 tabular-nums hover:bg-gray-950/5 focus:ring-0 focus:outline-2 focus:outline-offset-0 focus:outline-primary-500 dark:text-white dark:hover:bg-white/10 pointer-coarse:h-9 [&::-webkit-inner-spin-button]:appearance-none" />
-                        <select wire:model.live="{{ $binding }}.unit" @disabled($step->isUnattended()) aria-label="{{ __('sequences::editor.unit') }}" class="sequence-select">
-                            @foreach (Step::UNITS as $unit)
-                                <option value="{{ $unit }}">{{ trans_choice('sequences::editor.'.$unit, $step->gap) }}</option>
-                            @endforeach
-                        </select>
-                        </div>
                     </div>
                 </div>
                 <article class="sequence-card focus-within:ring-primary-500 dark:focus-within:ring-primary-400">

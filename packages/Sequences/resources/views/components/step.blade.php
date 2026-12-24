@@ -12,7 +12,7 @@
     x-on:focusin="selected = '{{ $id }}'" x-on:click="selected = '{{ $id }}'"
     x-on:keydown.alt.arrow-up.prevent="remember($event.target); $wire.moveStep('{{ $id }}', {{ $index - 1 }})"
     x-on:keydown.alt.arrow-down.prevent="remember($event.target); $wire.moveStep('{{ $id }}', {{ $index + 1 }})">
-    <div wire:key="timing-{{ $id }}-{{ $index ? 'wait' : 'start' }}" class="relative flex justify-center py-3" x-data="{ timing: false }">
+    <div wire:key="timing-{{ $id }}-{{ $index ? 'wait' : 'start' }}" class="relative flex justify-center py-3">
         <div class="absolute inset-y-0 w-px bg-gray-300 dark:bg-white/20"></div>
         <div class="relative flex min-w-0 items-center gap-1.5">
             @if ($index)
@@ -21,23 +21,20 @@
                 </div>
             @endif
             <div class="flex min-h-8 min-w-0 items-center gap-0.5 rounded-lg border border-gray-200 bg-white px-1 text-xs text-gray-600 pointer-coarse:text-base dark:border-white/10 dark:bg-gray-900 dark:text-gray-300">
-                @unless ($index)
-                    <button type="button" data-start-timing class="sequence-tool" x-show="!timing && !Number($wire.steps['{{ $id }}'].gap)" x-bind:disabled="preview"
-                        title="{{ __('sequences::editor.change_start') }}" x-on:click="timing = true; $nextTick(() => document.getElementById('gap-{{ $id }}').select())">
-                        <x-filament::icon icon="lucide-clock-3" /> {{ __('sequences::editor.starts_now') }}
-                    </button>
-                @endunless
-                <div class="flex min-w-0 items-center gap-1 ps-1" @unless ($index) x-cloak x-on:focusin="timing = true" x-show="timing || Number($wire.steps['{{ $id }}'].gap)" @endunless>
-                    <x-filament::icon icon="lucide-clock-3" class="size-3.5 shrink-0 text-gray-500 max-[22rem]:hidden dark:text-gray-400" />
-                    <label for="gap-{{ $id }}">{{ $index ? __('sequences::editor.wait') : __('sequences::editor.start_after') }}</label>
-                    <input type="number" id="gap-{{ $id }}" wire:model="steps.{{ $id }}.gap" min="0" max="365" x-bind:disabled="preview"
-                        class="h-7 w-10 [appearance:textfield] rounded-md border-0 bg-transparent px-1 text-center text-xs font-medium text-gray-950 tabular-nums hover:bg-gray-950/5 focus:ring-0 focus:outline-2 focus:outline-offset-0 focus:outline-primary-500 dark:text-white dark:hover:bg-white/10 pointer-coarse:h-9 [&::-webkit-inner-spin-button]:appearance-none" />
-                    <select wire:model="steps.{{ $id }}.unit" aria-label="{{ __('sequences::editor.unit') }}" x-bind:disabled="preview" class="sequence-select min-w-0">
-                        @foreach (Step::UNITS as $unit)
-                            <option value="{{ $unit }}" x-text="Number($wire.steps['{{ $id }}'].gap) === 1 ? @js(trans_choice('sequences::editor.'.$unit, 1)) : @js(trans_choice('sequences::editor.'.$unit, 2))">{{ trans_choice('sequences::editor.'.$unit, (int) $step['gap']) }}</option>
-                        @endforeach
-                    </select>
-                </div>
+                @if ($index)
+                    <div class="flex min-w-0 items-center gap-1 ps-1">
+                        <x-filament::icon icon="lucide-clock-3" class="size-3.5 shrink-0 text-gray-500 max-[22rem]:hidden dark:text-gray-400" />
+                        <label for="gap-{{ $id }}">{{ __('sequences::editor.wait') }}</label>
+                        <input type="number" id="gap-{{ $id }}" wire:model="steps.{{ $id }}.gap" min="0" max="365" x-bind:disabled="preview" class="sequence-number" />
+                        <select wire:model="steps.{{ $id }}.unit" aria-label="{{ __('sequences::editor.unit') }}" x-bind:disabled="preview" class="sequence-select min-w-0">
+                            @foreach (Step::UNITS as $unit)
+                                <option value="{{ $unit }}" x-text="Number($wire.steps['{{ $id }}'].gap) === 1 ? @js(trans_choice('sequences::editor.'.$unit, 1)) : @js(trans_choice('sequences::editor.'.$unit, 2))">{{ trans_choice('sequences::editor.'.$unit, (int) $step['gap']) }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                @else
+                    <x-sequences::first-wait :path="'steps.'.$id" :id="'gap-'.$id" disabled="preview" />
+                @endif
             </div>
         </div>
     </div>

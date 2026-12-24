@@ -8,15 +8,43 @@
 @endphp
 
 <div data-sequence-editor="{{ $sequenceId }}"
+    data-stored="{{ $sequence->revision === $revision ? json_encode(['saved' => $sequence->draft, 'published' => $version?->definition]) : '' }}"
     x-data="{
         tab: @js($tab), count: null, preview: false, selected: null, detail: false, caret: null, edits: 0, failed: false,
+        current: null, saved: null, published: null, typing: false,
         entry: window.navigation?.currentEntry?.key, returning: false,
         variables: @js(array_map(static fn ($variable) => $variable->toArray(), $variables)),
         scopes: @js(__('sequences::variables.scopes')),
         fieldTexts: @js(['unknown' => __('sequences::variables.unknown_chip'), 'protected' => __('sequences::variables.protected'), 'fallback' => __('sequences::variables.fallback')]),
         stepTexts: @js(__('sequences::variables.step')),
-        get dirty() { return this.edits > 0 || this.$wire.changed },
-        get publishing() { return this.$wire.order.length > 0 && (this.dirty || this.$wire.unpublished) },
+        get dirty() { return this.typing || this.current !== this.saved },
+        get publishing() { return this.$wire.order.length > 0 && (this.typing || this.current !== this.published) },
+        outline({ steps, days, exit_stages, ...rest }) {
+            const tidy = value => Array.isArray(value) ? value.map(tidy)
+                : value && typeof value === 'object' ? tidy(Object.entries(value).sort(([a], [b]) => a < b ? -1 : 1))
+                : String(value ?? '');
+            const rows = steps.map(({ variables, body, ...step }) => [step, this.markup(body)]);
+            return JSON.stringify(tidy([rest, [...days].sort(), [...exit_stages].sort(), rows]));
+        },
+        markup(html) {
+            const { content } = Object.assign(document.createElement('template'), { innerHTML: html });
+            content.querySelectorAll('a').forEach(link => link.getAttributeNames().forEach(name => name === 'href' || link.removeAttribute(name)));
+            const holder = document.createElement('div');
+            holder.append(content);
+            return holder.textContent.trim() ? holder.innerHTML : '';
+        },
+        written() {
+            return this.outline({ ...this.$wire.settings, steps: this.$wire.order.map(id => this.$wire.steps[id]) });
+        },
+        compare() {
+            const stored = this.$root.dataset.stored;
+            if (stored) {
+                const { saved, published } = JSON.parse(stored);
+                this.saved = this.outline(saved);
+                this.published = published && this.outline(published);
+            }
+            this.current = this.written();
+        },
         get scroller() {
             const layout = document.querySelector('.fi-layout');
             return getComputedStyle(layout).overflowY === 'visible' ? document.scrollingElement : layout;
@@ -35,6 +63,8 @@
             return { ...this.variables, ...earlier };
         },
         init() {
+            this.compare();
+            this.$watch(() => this.written(), current => this.current = current);
             this.$watch('selected', id => id && this.writing.key && id !== this.writing.step && ['pending', 'ready'].includes(this.writing.state) && this.dropWording());
             this.$wire.$interceptMessage(({ message, onSuccess, onFailure, onError }) => {
                 const edits = this.edits;
@@ -63,7 +93,8 @@
                         if (moving) scroller.scrollTop = scrollTop;
                         this.failed = false;
                         if (actions.includes('toggleEnabled')) document.querySelector('[data-enable]')?.focus();
-                        if (this.edits === edits) this.edits = 0;
+                        if (this.edits === edits) this.typing = false;
+                        this.compare();
                         if (actions.includes('saveDraft') || actions.includes('publish')) this.$nextTick(() => this.settle(actions.includes('publish')));
                     });
                 });
@@ -234,7 +265,7 @@
             });
         },
     }"
-    x-on:input="edits++" x-on:focusout="remember($event.target)"
+    x-on:input="edits++; typing = $event.target.matches('[data-change-value]') && $event.target.value !== $event.target.defaultValue" x-on:focusout="remember($event.target)"
     x-on:show-recipients.window="tab = 'recipients'; preview = false"
     x-on:recipient-count="count = $event.detail"
     x-on:select-step="$event.detail.removed && selected && selected !== $event.detail.removed ? resume(selected) : select($event.detail.id)"

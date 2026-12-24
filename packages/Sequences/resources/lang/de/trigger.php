@@ -56,8 +56,16 @@ return [
     'counts' => 'Zählt',
     'ignored' => 'Ignoriert',
     'filter' => 'Nur Datensätze, die diesen Filter erfüllen',
-    'summary_created' => ':entity wird erstellt',
-    'summary_changed' => ':entity: :field wechselt zu :value',
+    'summary_created' => [
+        'company' => 'Wenn ein Unternehmen erstellt wird',
+        'people' => 'Wenn eine Person erstellt wird',
+        'opportunity' => 'Wenn eine Verkaufschance erstellt wird',
+    ],
+    'summary_changed' => [
+        'company' => 'Wenn :field bei einem Unternehmen zu :value wechselt',
+        'people' => 'Wenn :field bei einer Person zu :value wechselt',
+        'opportunity' => 'Wenn :field bei einer Verkaufschance zu :value wechselt',
+    ],
     'card_off' => 'Er bleibt aus, bis ein Inhaber oder Admin ihn in der App einschaltet.',
     'filter_remove' => 'Filter entfernen',
     'proposal_hint' => 'Für diesen Datensatz wurde nichts gestartet. Mit der Annahme nehmen Sie ihn in Ihrem Namen auf.',

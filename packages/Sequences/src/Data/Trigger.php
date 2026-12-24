@@ -118,10 +118,10 @@ final class Trigger extends Data
     public function summary(string $workspaceId): string
     {
         $choice = $this->field === null ? null : self::choices($workspaceId, $this->entity)[$this->field] ?? null;
-        $names = ['entity' => __('sequences::record.entity_'.$this->entity), 'field' => $choice['label'] ?? $this->field, 'value' => $choice['options'][$this->value] ?? $this->value];
+        $names = ['field' => $choice['label'] ?? $this->field, 'value' => $choice['options'][$this->value] ?? $this->value];
 
         return implode(' · ', array_filter([
-            __('sequences::trigger.summary_'.$this->event, $names),
+            __("sequences::trigger.summary_{$this->event}.{$this->entity}", $names),
             $this->filter === null ? null : __('sequences::trigger.filter'),
             $this->imports ? __('sequences::trigger.imports') : null,
             $this->mailbox ? __('sequences::trigger.mailbox') : null,

@@ -1,4 +1,4 @@
-import { Editor, Extension, Mark, Node } from '@tiptap/core'
+import { createDocument, Editor, Extension, Mark, Node } from '@tiptap/core'
 import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'
@@ -11,6 +11,7 @@ const TOKEN = /\{\{\s*([a-z]+(?:\.[\p{L}\p{M}\p{N}_-]+){1,2})\s*(?:\|([^{}|<>]*)
 
 // A TipTap editor wrapped in Alpine's reactive proxy fails ProseMirror's identity checks.
 const editors = new WeakMap()
+const received = new WeakMap()
 
 const token = ({ path, fallback }) => (fallback ? `{{${path}|${fallback}}}` : `{{${path}}}`)
 
@@ -146,11 +147,14 @@ export default ({ step, field, rich, placeholder, variables, scopes, texts }) =>
             onFocus: () => { this.picking = false },
         })
         editors.set(this.$refs.editor, editor)
-        this.sent = this.value()
+        this.receive(this.value())
         this.$watch(() => this.value(), (value) => {
             if (value !== this.sent) {
-                this.sent = value
+                const { from, to } = editor.state.selection
+                this.receive(value)
+                if (received.get(this.$refs.editor).document.eq(editor.state.doc)) return
                 editor.commands.setContent(this.content(value), { emitUpdate: false })
+                editor.commands.setTextSelection({ from, to })
             }
         })
     },
@@ -167,6 +171,11 @@ export default ({ step, field, rich, placeholder, variables, scopes, texts }) =>
         return this.$wire.steps[step]?.[field] ?? ''
     },
 
+    receive(value) {
+        this.sent = value
+        received.set(this.$refs.editor, { value, document: createDocument(this.content(value), this.editor().schema) })
+    },
+
     content(value) {
         if (rich) return tokensToSpans(value)
 
@@ -175,7 +184,9 @@ export default ({ step, field, rich, placeholder, variables, scopes, texts }) =>
 
     push() {
         const editor = this.editor()
-        const value = rich ? (editor.isEmpty ? '' : spansToTokens(editor.getHTML())) : editor.getText()
+        const original = received.get(this.$refs.editor)
+        const typed = () => (rich ? (editor.isEmpty ? '' : spansToTokens(editor.getHTML())) : editor.getText())
+        const value = original.document.eq(editor.state.doc) ? original.value : typed()
         if (!this.$wire.steps[step] || value === this.sent) return
         this.sent = value
         this.$wire.steps[step][field] = value

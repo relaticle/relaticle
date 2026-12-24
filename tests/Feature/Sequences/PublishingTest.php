@@ -17,6 +17,7 @@ use Relaticle\Sequences\Filament\Pages\EditSequence;
 use Relaticle\Sequences\Filament\Pages\Sequences;
 use Relaticle\Sequences\Livewire\SequenceEditor;
 use Relaticle\Sequences\Models\SequenceVersion;
+use Relaticle\Sequences\Queries\StageOptionsQuery;
 
 mutates(EditSequence::class, SequenceEditor::class, SaveSequence::class, PublishSequence::class, SetSequenceEnabled::class, SequenceVersion::class, Definition::class, Step::class);
 
@@ -81,6 +82,16 @@ it('publishes email, call, email without sending', function (): void {
     expect($this->sequence->refresh()->enabled)->toBeFalse();
     Mail::assertNothingOutgoing();
     Queue::assertNothingPushed();
+});
+
+it('publishes no new version when the same exit stages are picked in another order', function (): void {
+    $stages = array_slice(array_keys(resolve(StageOptionsQuery::class)->names($this->workspace)), 0, 2);
+    $editor = livewire(SequenceEditor::class, $this->params)->call('addStep', 'call', 0)
+        ->set('settings.exit_stages', $stages)->call('publish')->assertHasNoErrors();
+
+    $editor->set('settings.exit_stages', array_reverse($stages))->call('publish')->assertHasNoErrors()->assertSee('Published v1');
+
+    expect(SequenceVersion::query()->sole()->definition->exitStages)->toEqualCanonicalizing($stages);
 });
 
 it('keeps the instructions, assignee and overdue policy of an automatic email within reach', function (): void {

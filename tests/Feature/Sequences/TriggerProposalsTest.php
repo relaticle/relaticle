@@ -599,7 +599,7 @@ it('lets only an owner or admin switch a trigger, and only in the app', function
 
 it('edits the entry rule and tells the four states apart in words', function (): void {
     $sequence = resolve(SaveSequence::class)->execute($this->owner, null, ['name' => 'Proposal follow-up', 'steps' => [['id' => (string) Str::ulid(), 'kind' => 'task', 'title' => 'Send the proposal']]], 0);
-    $editor = ($this->editor)($sequence)->assertSee(['Manual enrollment', 'Records enter only when someone enrolls them.'])->assertSeeHtml('data-entry="none"');
+    $editor = ($this->editor)($sequence)->assertSee(['Enrolled by hand', 'Records enter only when someone enrolls them.'])->assertSeeHtml('data-entry="none"');
 
     resolve(CreateCustomAttribute::class)->execute($this->owner, ['name' => 'Status', 'type' => 'select', 'entity_type' => 'people', 'options' => [['name' => 'Lead'], ['name' => 'Customer']]]);
     $editor->call('addTrigger')->assertSet('settings.trigger.entity', 'opportunity')->assertSet('settings.trigger.field', 'stage')
@@ -623,7 +623,7 @@ it('edits the entry rule and tells the four states apart in words', function ():
 it('describes the trigger and lists its proposals the same way outside the app, where accepting is an enrollment', function (string $surface): void {
     $call = sequenceSurface($this, $this->owner, $surface);
     $saved = $call('SaveSequence', ['records' => [['revision' => 0, 'name' => 'Proposal follow-up', 'trigger' => ($this->intoProposal)(),
-        'steps' => [['kind' => 'task', 'title' => 'Send the proposal']]]]], ['Proposal follow-up', 'Stage changes into Proposal/Price Quote', 'It stays off until an owner or admin turns it on in the app.']);
+        'steps' => [['kind' => 'task', 'title' => 'Send the proposal']]]]], ['Proposal follow-up', 'Stage changes to Proposal/Price Quote', 'It stays off until an owner or admin turns it on in the app.']);
     $call('PublishSequence', ['records' => [['sequence_id' => $saved['id'], 'revision' => 1, 'accept_starts' => true]]], ['Proposal follow-up']);
     $sequence = Sequence::query()->withoutGlobalScopes()->findOrFail($saved['id']);
     $read = fn (): array => $call('GetSequence', ['sequence_id' => $sequence->id]);
@@ -653,11 +653,11 @@ it('states the real entry state on the card the assistant shows for a sequence',
     $card = fn (): string => collect(json_decode(resolve(GetSequenceTool::class)->handle(new Request(['sequence_id' => $sequence->id])), true, flags: JSON_THROW_ON_ERROR)['display_block']['fields'])
         ->firstWhere('label', 'Entry')['value'];
 
-    expect($card())->toContain('Stage changes into Proposal/Price Quote')->toContain('turns it on in the app');
+    expect($card())->toContain('Stage changes to Proposal/Price Quote')->toContain('turns it on in the app');
 
     ($this->turnOn)($sequence);
 
-    expect($card())->toContain('Stage changes into Proposal/Price Quote')->toContain('is on and proposes each match for review')->not->toContain('It stays off');
+    expect($card())->toContain('Stage changes to Proposal/Price Quote')->toContain('is on and proposes each match for review')->not->toContain('It stays off');
 
     ($this->turnOn)($sequence, 'automatic');
 

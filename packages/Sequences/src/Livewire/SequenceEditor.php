@@ -388,7 +388,9 @@ final class SequenceEditor extends Component
             ...$this->settings->all(),
             'steps' => array_map(fn (string $id): array => ['id' => $id] + $this->steps[$id], $this->order),
         ];
-        $this->revision = $save->execute($this->user(), $sequence, $draft, $expectedRevision)->revision;
+        $saved = $save->execute($this->user(), $sequence, $draft, $expectedRevision);
+        $this->revision = $saved->revision;
+        $this->steps = array_column($saved->draft->toArray()['steps'], null, 'id');
         $this->resetValidation();
         $this->changed = false;
         $this->conflictRevision = null;
