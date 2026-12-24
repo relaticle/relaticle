@@ -97,6 +97,10 @@
         & > * {
             @apply shrink-0;
         }
+
+        & .fi-fo-rich-editor-dropdown-tool-trigger {
+            @apply min-h-11;
+        }
     }
 
     [data-composer-window] {
@@ -283,6 +287,15 @@
     /* A draft, an email waiting to go and a template have no page of their own, so what can be done to one stays on its row. */
     .ei-mail-table .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row:has(> td[data-column-title]) {
         @apply grid-cols-[fit-content(60%)_minmax(0,1fr)_auto_auto];
+
+        /* A long list of recipients gives way to the status after it, never the other way round. */
+        &:has(> td.fi-ta-cell-status) {
+            @apply grid-cols-[fit-content(calc(100%-11rem))_minmax(0,1fr)_auto_auto];
+
+            & > td.fi-ta-cell-status .fi-badge {
+                @apply block truncate;
+            }
+        }
 
         & > td[data-column-title]:not(:has(~ td[class*='fi-ta-cell-']:not([data-column-trailing], [class*=':fi-visible']))) {
             @apply row-span-2;

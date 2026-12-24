@@ -122,6 +122,10 @@ final class OutboxTable extends Component implements HasActions, HasSchemas, Has
                 ->icon('lucide-x')
                 ->color('danger')
                 ->requiresConfirmation()
+                ->modalHeading(__('filament/pages/email-outbox.cancel_confirmation.heading'))
+                ->modalDescription(__('filament/pages/email-outbox.cancel_confirmation.description'))
+                ->modalSubmitActionLabel(__('filament/pages/email-outbox.cancel_confirmation.submit'))
+                ->modalCancelActionLabel(__('filament/pages/email-outbox.cancel_confirmation.keep'))
                 ->visible(fn (Email $record): bool => $record->status === EmailStatus::QUEUED)
                 ->action(function (Email $record): void {
                     resolve(CancelQueuedEmailAction::class)->execute($record);
@@ -141,6 +145,7 @@ final class OutboxTable extends Component implements HasActions, HasSchemas, Has
                         ->required(),
                 ])
                 ->fillForm(fn (Email $record): array => ['scheduled_for' => $record->scheduled_for])
+                ->modalSubmitActionLabel(__('filament/pages/email-outbox.actions.reschedule'))
                 ->action(function (Email $record, array $data): void {
                     resolve(RescheduleQueuedEmailAction::class)->execute($record, Date::parse((string) $data['scheduled_for']));
                     Notification::make()->title(__('filament/pages/email-outbox.notifications.rescheduled'))->success()->send();
