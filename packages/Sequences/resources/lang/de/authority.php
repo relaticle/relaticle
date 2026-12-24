@@ -48,7 +48,7 @@ return [
     'to_editor' => 'Editor öffnen',
     'stale' => 'Die Bedingungen haben sich geändert, nachdem Sie sie geöffnet haben. Prüfen Sie sie erneut, bevor Sie aktivieren.',
     'card' => 'Enthält Schritte, die ohne Person laufen. Sie bleiben angehalten, bis ein Inhaber oder Admin sie in der App aktiviert.',
-    'card_enroll' => 'Läuft ohne Person, sobald Sie zustimmen',
+    'card_enroll' => 'Nach Freigabe',
     'agent_draft' => 'Der Entwurf enthält Schritte, die ohne Person laufen. Nach der Veröffentlichung muss ein Inhaber oder Admin sie in der App unter review_url prüfen und aktivieren. Bis dahin bleiben diese Schritte angehalten.',
     'agent_inactive' => 'Diese Version enthält Schritte, die ohne Person laufen. Sie bleiben angehalten, bis ein Inhaber oder Admin sie in der App unter review_url prüft und aktiviert.',
     'agent_active' => 'Ein Inhaber oder Admin hat die Schritte ohne Person in der App aktiviert.',

@@ -48,7 +48,7 @@ return [
     'to_editor' => 'Apri l’Editor',
     'stale' => 'Le condizioni sono cambiate dopo che le hai aperte. Verificale di nuovo prima di attivare.',
     'card' => 'Contiene passaggi eseguiti senza una persona. Restano trattenuti finché un proprietario o un amministratore non li attiva nell’app.',
-    'card_enroll' => 'Eseguito senza una persona dopo la tua approvazione',
+    'card_enroll' => 'Se approvato',
     'agent_draft' => 'La bozza contiene passaggi eseguiti senza una persona. Dopo la pubblicazione, un proprietario o un amministratore deve verificarli e attivarli nell’app, a review_url. Fino ad allora questi passaggi restano trattenuti.',
     'agent_inactive' => 'Questa versione contiene passaggi eseguiti senza una persona. Restano trattenuti finché un proprietario o un amministratore non li verifica e li attiva nell’app, a review_url.',
     'agent_active' => 'Un proprietario o un amministratore ha attivato nell’app i passaggi eseguiti senza una persona.',

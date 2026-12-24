@@ -48,7 +48,7 @@ return [
     'to_editor' => 'Abrir el Editor',
     'stale' => 'Las condiciones cambiaron después de que usted las abrió. Revíselas de nuevo antes de activar.',
     'card' => 'Tiene pasos que se ejecutan sin una persona. Quedan retenidos hasta que un propietario o administrador los active en la aplicación.',
-    'card_enroll' => 'Se ejecuta sin una persona cuando usted lo apruebe',
+    'card_enroll' => 'Al aprobar',
     'agent_draft' => 'El borrador tiene pasos que se ejecutan sin una persona. Cuando se publique, un propietario o administrador debe revisarlos y activarlos en la aplicación, en review_url. Hasta entonces esos pasos quedan retenidos.',
     'agent_inactive' => 'Esta versión tiene pasos que se ejecutan sin una persona. Quedan retenidos hasta que un propietario o administrador los revise y active en la aplicación, en review_url.',
     'agent_active' => 'Un propietario o administrador activó en la aplicación los pasos que se ejecutan sin una persona.',

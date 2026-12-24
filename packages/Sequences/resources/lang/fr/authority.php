@@ -48,7 +48,7 @@ return [
     'to_editor' => 'Ouvrir l’Éditeur',
     'stale' => 'Les conditions ont changé après leur ouverture. Vérifiez-les de nouveau avant d’activer.',
     'card' => 'Contient des étapes qui s’exécutent sans personne. Elles restent retenues jusqu’à ce qu’un propriétaire ou un administrateur les active dans l’application.',
-    'card_enroll' => 'S’exécute sans personne dès votre approbation',
+    'card_enroll' => 'Si approuvé',
     'agent_draft' => 'Le brouillon contient des étapes qui s’exécutent sans personne. Une fois publié, un propriétaire ou un administrateur doit les vérifier et les activer dans l’application, à review_url. D’ici là, ces étapes restent retenues.',
     'agent_inactive' => 'Cette version contient des étapes qui s’exécutent sans personne. Elles restent retenues jusqu’à ce qu’un propriétaire ou un administrateur les vérifie et les active dans l’application, à review_url.',
     'agent_active' => 'Un propriétaire ou un administrateur a activé dans l’application les étapes qui s’exécutent sans personne.',

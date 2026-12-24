@@ -48,7 +48,7 @@ return [
     'to_editor' => 'Open the Editor',
     'stale' => 'The terms changed after you opened them. Review them again before you activate.',
     'card' => 'Has steps that run without a person. They stay held until an owner or admin activates them in the app.',
-    'card_enroll' => 'Runs without a person once you approve',
+    'card_enroll' => 'After approval',
     'agent_draft' => 'The draft has steps that run without a person. Once it is published, an owner or admin must review and activate them in the app, at review_url. Until then those steps are held.',
     'agent_inactive' => 'This version has steps that run without a person. They are held until an owner or admin reviews and activates them in the app, at review_url.',
     'agent_active' => 'An owner or admin activated the steps that run without a person in the app.',
