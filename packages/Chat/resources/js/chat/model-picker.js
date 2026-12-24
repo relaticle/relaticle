@@ -37,6 +37,7 @@ export function modelPickerModule({ providerIcons, persistSelection = false }) {
                 auto: 'text-primary-600 dark:text-primary-400',
                 anthropic: 'text-anthropic',
                 openai: 'text-gray-900 dark:text-gray-200',
+                gemini: 'text-blue-500',
                 ollama: 'text-gray-500 dark:text-gray-400',
                 selfhosted: 'text-gray-500 dark:text-gray-400',
             })[provider ?? 'auto'] || '';

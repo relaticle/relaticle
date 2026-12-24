@@ -31,6 +31,7 @@ use Laravel\Ai\Exceptions\RateLimitedException;
 use Laravel\Ai\Exceptions\StreamErrorException;
 use Laravel\Ai\Responses\Data\FinishReason;
 use Laravel\Ai\Responses\Data\ToolCall as ToolCallData;
+use Laravel\Ai\Responses\StreamableAgentResponse;
 use Laravel\Ai\Responses\StreamedAgentResponse;
 use Laravel\Ai\Streaming\Events\Error;
 use Laravel\Ai\Streaming\Events\StreamEnd;
@@ -297,12 +298,10 @@ final class ProcessChatMessage implements ShouldQueue
                 model: $this->resolved['model'],
             );
 
-            $cancelled = false;
-            $cacheKey = "chat:cancel:{$this->conversationId}";
             $this->textAfterLastToolCall = '';
             $this->sawToolCall = false;
 
-            $response->each(function (StreamEvent $event) use ($broadcaster, $cacheKey, &$cancelled): void {
+            $response->each(function (StreamEvent $event) use ($agent, $broadcaster): void {
                 if ($event instanceof Error) {
                     throw ProviderStreamError::toException($event);
                 }
@@ -314,13 +313,11 @@ final class ProcessChatMessage implements ShouldQueue
                     $this->textAfterLastToolCall .= $event->delta;
                 }
 
-                if (! $cancelled && Cache::pull($cacheKey) !== null) {
-                    $cancelled = true;
-
-                    return;
+                if (! $agent->stopped) {
+                    $agent->stopped = TurnPresence::pullStop($this->turnId);
                 }
 
-                if ($cancelled) {
+                if ($agent->stopped) {
                     return;
                 }
 
@@ -328,22 +325,8 @@ final class ProcessChatMessage implements ShouldQueue
                 $broadcaster->broadcast($event);
             });
 
-            if ($cancelled) {
-                $creditService->settleReservedMinimum(
-                    workspace: $this->workspace,
-                    user: $this->user,
-                    conversationId: $this->conversationId,
-                    resolutionKey: $this->resolutionKey(),
-                    reason: 'cancelled',
-                    model: $this->resolved['model'] ?? null,
-                    usage: $response->usage,
-                );
-                ChatTelemetry::breadcrumb('stream.cancelled', []);
-                $this->broadcastSafely(new ChatStreamFailed(
-                    conversationId: $this->conversationId,
-                    message: 'Generation stopped.',
-                ));
-                TurnPresence::clear($this->conversationId, $this->turnId);
+            if ($agent->stopped) {
+                $this->settleStoppedTurn($response, $creditService);
 
                 return;
             }
@@ -471,6 +454,42 @@ final class ProcessChatMessage implements ShouldQueue
         } finally {
             $this->releaseAuth();
         }
+    }
+
+    private function settleStoppedTurn(StreamableAgentResponse $response, CreditService $creditService): void
+    {
+        $creditService->settleReservedMinimum(
+            workspace: $this->workspace,
+            user: $this->user,
+            conversationId: $this->conversationId,
+            resolutionKey: $this->resolutionKey(),
+            reason: 'cancelled',
+            model: $this->resolved['model'] ?? null,
+            usage: $response->usage,
+        );
+        $this->noteStoppedReply($response);
+        ChatTelemetry::breadcrumb('stream.cancelled', []);
+        $this->broadcastSafely(new ChatStreamFailed(
+            conversationId: $this->conversationId,
+            message: 'Generation stopped.',
+        ));
+        TurnPresence::clear($this->conversationId, $this->turnId);
+    }
+
+    private function noteStoppedReply(StreamableAgentResponse $response): void
+    {
+        if ($response->assistantMessageId === null || trim((string) $response->text) !== '') {
+            return;
+        }
+
+        $note = TurnNotes::stopped();
+
+        DB::table('agent_conversation_messages')
+            ->where('id', $response->assistantMessageId)
+            ->update([
+                'content' => $note,
+                'document' => json_encode($this->getParser()->buildFromText($note, [], $this->workspace), JSON_THROW_ON_ERROR),
+            ]);
     }
 
     private function recordProviderFailure(Throwable $e): void

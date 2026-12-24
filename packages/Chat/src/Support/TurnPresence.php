@@ -30,6 +30,8 @@ final readonly class TurnPresence
 {
     private const int TTL_SECONDS = 360;
 
+    private const int STOP_TTL_SECONDS = 300;
+
     /**
      * @param  array<string, mixed>  $document
      * @param  list<array{type: string, id: string, label: string}>  $mentions
@@ -84,6 +86,18 @@ final readonly class TurnPresence
         Cache::forget(self::key($conversationId));
     }
 
+    public static function requestStop(string $conversationId): bool
+    {
+        $current = self::current($conversationId);
+
+        return $current !== null && Cache::put(self::stopKey($current['turn_id']), true, self::STOP_TTL_SECONDS);
+    }
+
+    public static function pullStop(string $turnId): bool
+    {
+        return Cache::pull(self::stopKey($turnId)) !== null;
+    }
+
     /**
      * @return array{turn_id: string, retried?: bool, origin: string, message: string, document: array<string, mixed>, mentions: list<array{type: string, id: string, label: string}>, page_context: array{type: string, id: string, label: string}|null, started_at: string}|null
      */
@@ -93,6 +107,11 @@ final readonly class TurnPresence
         $value = Cache::get(self::key($conversationId));
 
         return is_array($value) ? $value : null;
+    }
+
+    private static function stopKey(string $turnId): string
+    {
+        return "chat:turn-stop:{$turnId}";
     }
 
     // v2: the payload stores `origin` where v1 stored `kind`.

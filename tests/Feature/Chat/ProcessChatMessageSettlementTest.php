@@ -7,7 +7,6 @@ use App\Features\Billing;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\SelfHostedEntitlements;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -22,6 +21,7 @@ use Relaticle\Chat\Models\AiCreditTransaction;
 use Relaticle\Chat\Queries\ConversationMessagesQuery;
 use Relaticle\Chat\Services\CreditService;
 use Relaticle\Chat\Services\ModelRegistry;
+use Relaticle\Chat\Support\TurnPresence;
 use Relaticle\Chat\Support\WebSources;
 use Relaticle\Cloud\Entitlements\PlanEntitlements;
 use Tests\Helpers\AnthropicSse;
@@ -284,7 +284,8 @@ it('writes no ledger rows when a self-hosted turn is cancelled', function (): vo
 
     AnthropicSse::fake(AnthropicSse::reply('Three deals.', 'claude-opus-5-20260301'));
     Queue::fake();
-    Cache::put('chat:cancel:c-sh-cancel', true);
+    TurnPresence::begin('c-sh-cancel', turnId: $turnId, message: 'How is my pipeline?');
+    TurnPresence::requestStop('c-sh-cancel');
 
     (new ProcessChatMessage(
         user: $user, workspace: $workspace, message: 'How is my pipeline?', conversationId: 'c-sh-cancel',
@@ -345,7 +346,8 @@ it('records a cancelled turn on the model it streamed and still charges one cred
 
     AnthropicSse::fake(AnthropicSse::reply('Three deals.', 'claude-opus-5-20260301'));
     Queue::fake();
-    Cache::put('chat:cancel:c-6', true);
+    TurnPresence::begin('c-6', turnId: $turnId, message: 'How is my pipeline?');
+    TurnPresence::requestStop('c-6');
 
     (new ProcessChatMessage(
         user: $user, workspace: $workspace, message: 'How is my pipeline?', conversationId: 'c-6',

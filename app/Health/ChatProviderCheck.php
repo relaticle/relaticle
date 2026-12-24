@@ -101,6 +101,8 @@ final class ChatProviderCheck extends Check
             ])->baseUrl($this->baseUrl('https://api.anthropic.com/v1')),
             'openai' => Http::withToken($key)
                 ->baseUrl($this->baseUrl('https://api.openai.com/v1')),
+            'gemini' => Http::withHeaders(['x-goog-api-key' => $key])
+                ->baseUrl($this->baseUrl('https://generativelanguage.googleapis.com/v1beta')),
             default => null,
         };
 

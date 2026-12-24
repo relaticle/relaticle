@@ -2,6 +2,7 @@
     $providerIcons = [
         'anthropic' => ['ri-claude-fill', 'text-anthropic'],
         'openai' => ['ri-openai-fill', 'text-gray-900 dark:text-gray-200'],
+        'gemini' => ['ri-gemini-fill', 'text-blue-500'],
     ];
     $fallbackIcon = ['lucide-server', 'text-gray-500 dark:text-gray-400'];
 @endphp
