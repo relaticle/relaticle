@@ -10,6 +10,7 @@ if (!PROJECT_ID || !RELAY_SECRET) {
 }
 
 const GOOGLE = 'https://aiplatform.googleapis.com/v1';
+const GOOGLE_MODEL_LIST = 'https://aiplatform.googleapis.com/v1beta1/publishers/google/models?pageSize=300';
 const METADATA_TOKEN = 'http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token';
 
 const sha256 = (value) => createHash('sha256').update(value).digest();
@@ -39,9 +40,23 @@ function googleUrl(method, { pathname, search }) {
         return `${GOOGLE}/projects/${PROJECT_ID}/locations/global/interactions${search}`;
     }
 
+    if (method === 'GET' && pathname === '/v1/models') {
+        return GOOGLE_MODEL_LIST;
+    }
+
     const model = pathname.match(/^\/v1\/models\/(gemini-[a-z0-9.-]+)$/)?.[1];
 
     return method === 'GET' && model ? `${GOOGLE}/publishers/google/models/${model}` : null;
+}
+
+// Agent Platform does not say which models chat, and the app drops a model without `generateContent`.
+function publicModelList({ publisherModels = [] }) {
+    return {
+        models: publisherModels.map(({ name }) => ({
+            name: name.replace('publishers/google/', ''),
+            supportedGenerationMethods: ['generateContent'],
+        })),
+    };
 }
 
 function fail(response, code, message) {
@@ -74,6 +89,14 @@ async function relay(request, response) {
         duplex: 'half',
         signal: abort.signal,
     });
+
+    if (answer.ok && url === GOOGLE_MODEL_LIST) {
+        const list = JSON.stringify(publicModelList(await answer.json()));
+        response.writeHead(200, { 'content-type': 'application/json' });
+        response.end(list);
+
+        return;
+    }
 
     response.writeHead(answer.status, { 'content-type': answer.headers.get('content-type') ?? 'application/json' });
     await pipeline(Readable.fromWeb(answer.body), response);
