@@ -110,6 +110,7 @@ final readonly class CallbackController
 
             if ($matchedUser instanceof User && ! $this->deleteUnclaimedAccount->execute($matchedUser, $provider, $socialUser)) {
                 AuthenticationSession::suggestLink($provider->value, (string) $socialUser->getId(), $canonicalEmail, $provider->isAuthoritativeForEmailOf($socialUser));
+                AuthenticationSession::rememberSignInEmail($canonicalEmail);
 
                 return null;
             }

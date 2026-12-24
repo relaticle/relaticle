@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Filament\Pages\Auth\Login;
 use App\Filament\Pages\Auth\RequestPasswordReset;
 use App\Filament\Pages\Auth\ResetPassword;
 use App\Filament\Pages\Security;
@@ -102,6 +103,27 @@ test('a mixed-case typed email still reaches the account that owns the mailbox',
         ])
         ->call('request')
         ->assertNotified(__(Password::RESET_LINK_SENT));
+
+    Notification::assertSentTo($user, ResetPasswordNotification::class);
+});
+
+test('the forgot password page starts with the email last used to sign in', function (): void {
+    Notification::fake();
+    $user = User::factory()->withWorkspace()->socialOnly()->create(['email' => 'ceo@agency.test']);
+    $user->socialAccounts()->create(['provider_name' => 'google', 'provider_id' => 'old-id']);
+    Socialite::fake('google', makeSocialiteUser('new-id', 'Nora', 'CEO@agency.test'));
+
+    livewire(RequestPasswordReset::class)->assertSchemaStateSet(['email' => null]);
+
+    livewire(Login::class)->fillForm(['email' => 'Typed@Example.com'])->call('authenticate');
+    livewire(RequestPasswordReset::class)->assertSchemaStateSet(['email' => 'typed@example.com']);
+
+    $this->get(route('auth.socialite.callback', ['provider' => 'google', 'code' => 'accepted']));
+    livewire(RequestPasswordReset::class)
+        ->assertSchemaStateSet(['email' => 'ceo@agency.test'])
+        ->call('request')
+        ->assertNotified(__(Password::RESET_LINK_SENT))
+        ->assertSchemaStateSet(['email' => null]);
 
     Notification::assertSentTo($user, ResetPasswordNotification::class);
 });
