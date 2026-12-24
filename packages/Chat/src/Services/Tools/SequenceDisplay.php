@@ -22,12 +22,14 @@ use Relaticle\Sequences\Data\Definition;
 use Relaticle\Sequences\Data\SequenceOperation;
 use Relaticle\Sequences\Data\Step;
 use Relaticle\Sequences\Data\Trigger;
+use Relaticle\Sequences\Data\Variable;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\Sequence;
 use Relaticle\Sequences\Queries\RecordChangesQuery;
 use Relaticle\Sequences\Queries\RunRefusalQuery;
 use Relaticle\Sequences\Queries\SequencesQuery;
 use Relaticle\Sequences\Queries\StageOptionsQuery;
+use Relaticle\Sequences\Queries\VariableValuesQuery;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 final readonly class SequenceDisplay
@@ -42,6 +44,7 @@ final readonly class SequenceDisplay
         private StageOptionsQuery $stages,
         private RecordChangesQuery $changes,
         private RunRefusalQuery $refusals,
+        private VariableValuesQuery $variables,
     ) {}
 
     /**
@@ -236,13 +239,13 @@ final readonly class SequenceDisplay
 
             return $changes === []
                 ? 'The saved draft already says exactly this, so there is nothing to propose.'
-                : $this->card(ProposalEntity::Sequence, $name, [...$changes, ...$this->authorityRows($definition)], $row);
+                : $this->card(ProposalEntity::Sequence, $name, [...$this->named($user, $changes, $draft), ...$this->authorityRows($definition)], $row);
         }
 
         return $this->card(ProposalEntity::Sequence, $name, [
             ['label' => __('sequences::sequences.name'), 'value' => $name],
             $this->stepsRow($user, $draft),
-            ...$this->noteRows($user, $draft),
+            ...$this->named($user, $this->noteRows($user, $draft), $draft),
             ['label' => __('sequences::editor.schedule'), 'value' => $this->schedule($draft)],
             ['label' => __('sequences::trigger.heading'), 'value' => $this->entry($user, $draft)],
             ['label' => __('sequences::editor.exits'), 'value' => $this->exits($user, $draft)],
@@ -286,7 +289,7 @@ final readonly class SequenceDisplay
             ?? $this->card(ProposalEntity::SequencePublication, $sequence->name, [
                 ['label' => __('sequences::enroll.sequence'), 'value' => $sequence->name],
                 $this->stepsRow($user, $sequence->draft->toArray()),
-                ...$this->noteRows($user, $sequence->draft->toArray()),
+                ...$this->named($user, $this->noteRows($user, $sequence->draft->toArray()), $sequence->draft->toArray()),
                 ['label' => __('sequences::trigger.heading'), 'value' => $this->entry($user, $sequence->draft->toArray())],
                 ['label' => __('sequences::editor.exits'), 'value' => $this->exits($user, $sequence->draft->toArray())],
                 ...$this->authorityRows($sequence->draft),
@@ -554,6 +557,31 @@ final readonly class SequenceDisplay
         }
 
         return $rows;
+    }
+
+    /**
+     * Variables read as the editor names them. One the workspace no longer has keeps its code.
+     *
+     * @param  list<array<string, mixed>>  $rows
+     * @param  array<array-key, mixed>  $draft
+     * @return list<array<string, mixed>>
+     */
+    private function named(User $user, array $rows, array $draft): array
+    {
+        $positions = array_flip(array_column(Arr::wrap($draft['steps'] ?? []), 'id'));
+        $label = function (array $match) use ($user, $positions): string {
+            $path = $match[1];
+            $position = $positions[explode('.', $path)[1]] ?? null;
+            $name = Variable::describe($path, (once(fn (): array => $this->variables->catalog($user->currentWorkspace))[$path] ?? null)?->label, $position === null ? null : $position + 1);
+            $fallback = trim($match[2] ?? '');
+
+            return $name === '{{'.$path.'}}' ? $match[0] : '['.$name.($fallback === '' ? '' : ' | '.$fallback).']';
+        };
+
+        return array_map(static fn (array $row): array => array_map(
+            static fn (mixed $value): mixed => is_string($value) ? preg_replace_callback(Variable::TOKEN, $label, $value) : $value,
+            $row,
+        ), $rows);
     }
 
     /**

@@ -7,6 +7,7 @@ namespace Relaticle\Sequences\Filament\Pages;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\HtmlString;
+use Illuminate\Support\Js;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Relaticle\Sequences\Models\Sequence;
@@ -59,6 +60,7 @@ final class EditSequence extends Page
     public function refreshName(): void
     {
         $this->name = Sequence::query()->findOrFail($this->sequenceId)->name;
+        $this->js('document.title = '.Js::from($this->name.' - '.config()->string('app.name')));
     }
 
     public function getTitle(): string

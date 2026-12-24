@@ -469,7 +469,7 @@ it('shows only what an edit changes on its card, and proposes nothing when nothi
     Filament::setTenant($this->workspace);
     [$first, $second, $third] = [(string) Str::ulid(), (string) Str::ulid(), (string) Str::ulid()];
     $saved = resolve(SaveSequence::class)->execute($this->user, null, ['name' => 'Renewal follow-up', 'steps' => [
-        ['id' => $first, 'kind' => 'email', 'title' => 'Send pricing', 'body' => '<p>Hello there</p>'],
+        ['id' => $first, 'kind' => 'email', 'title' => 'Send pricing', 'body' => '<p>Hello {{recipient.first_name|there}}</p>'],
         ['id' => $second, 'kind' => 'call', 'title' => 'Discuss pricing', 'gap' => 2],
         ['id' => $third, 'kind' => 'task', 'title' => 'Close the file'],
     ]], 0);
@@ -480,7 +480,7 @@ it('shows only what an edit changes on its card, and proposes nothing when nothi
         ->and(PendingAction::count())->toBe(0);
 
     $proposal = ($this->propose)('SaveSequence', [...$edit, 'name' => 'Expansion follow-up', 'steps' => [
-        ['gap' => 5] + $kept[1], ['body' => '<p>Good morning</p>'] + $kept[0], ['kind' => 'note', 'title' => 'Log the result', 'body' => 'We finished'],
+        ['gap' => 5] + $kept[1], ['body' => '<p>Good morning, step one: {{step.'.$second.'.result}}</p>'] + $kept[0], ['kind' => 'note', 'title' => 'Log the result', 'body' => 'We finished'],
     ]]);
     $fields = array_map(
         static fn (array $row): array => [$row['label'], $row['old'] ?? null, $row['values'] ?? $row['new'] ?? $row['value'] ?? null],
@@ -490,7 +490,7 @@ it('shows only what an edit changes on its card, and proposes nothing when nothi
     expect($fields)->toBe([
         ['Name', 'Renewal follow-up', 'Expansion follow-up'],
         ['Step 1', 'Wait 2 calendar days', 'Wait 5 calendar days'],
-        ['Step 2 · Message', 'Hello there', 'Good morning'],
+        ['Step 2 · Message', 'Hello [Recipient › First name | there]', 'Good morning, step one: [Earlier steps › Step 1 result]'],
         ['Step 3, new', null, 'Note: Log the result'],
         ['Step 3 · Message', null, 'We finished'],
         ['Step 3', 'Internal task: Close the file', 'Removed'],
