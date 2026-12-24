@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Models\User;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -15,6 +14,7 @@ use Relaticle\Chat\Models\AiCreditBalance;
 use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Queries\ConversationMessagesQuery;
 use Relaticle\Chat\Services\CreditService;
+use Relaticle\Chat\Support\TurnPresence;
 use Tests\Helpers\AnthropicSse;
 use Tests\Helpers\ChatDocument;
 
@@ -39,16 +39,14 @@ it('marks a conversation as cancelled when cancel endpoint hit', function (): vo
         'updated_at' => now(),
     ]);
 
-    $cacheKey = "chat:cancel:{$conversationId}";
-
-    expect(Cache::has($cacheKey))->toBeFalse();
+    TurnPresence::begin($conversationId, turnId: 'turn-running', message: 'hi');
 
     actingAs($user);
     postJson(route('chat.cancel', ['conversationId' => $conversationId]))
         ->assertOk()
         ->assertJson(['cancelled' => true]);
 
-    expect(Cache::get($cacheKey))->toBe((string) $user->getKey());
+    expect(TurnPresence::pullStop('turn-running'))->toBeTrue();
 });
 
 it('returns 404 when another user tries to cancel a conversation', function (): void {
@@ -68,11 +66,13 @@ it('returns 404 when another user tries to cancel a conversation', function (): 
 
     $conversationId = $response->json('conversation_id');
 
+    TurnPresence::begin($conversationId, turnId: 'turn-running', message: 'hi');
+
     actingAs($userB);
     postJson(route('chat.cancel', ['conversationId' => $conversationId]))
         ->assertNotFound();
 
-    expect(Cache::has("chat:cancel:{$conversationId}"))->toBeFalse();
+    expect(TurnPresence::pullStop('turn-running'))->toBeFalse();
 });
 
 it('returns 404 when a teammate (same workspace, different user) tries to cancel another user\'s conversation', function (): void {
@@ -96,11 +96,13 @@ it('returns 404 when a teammate (same workspace, different user) tries to cancel
         'document' => ChatDocument::fromText('hi'),
     ])->assertOk()->json('conversation_id');
 
+    TurnPresence::begin($conversationId, turnId: 'turn-running', message: 'hi');
+
     actingAs($teammate);
     postJson(route('chat.cancel', ['conversationId' => $conversationId]))
         ->assertNotFound();
 
-    expect(Cache::has("chat:cancel:{$conversationId}"))->toBeFalse();
+    expect(TurnPresence::pullStop('turn-running'))->toBeFalse();
 });
 
 it('returns 401 for unauthenticated cancel', function (): void {
@@ -137,7 +139,8 @@ it('settles the reserved minimum (not refund) when a stream is cancelled mid-fli
 
     resolve(CreditService::class)->reserveCredit($workspace);
 
-    Cache::put("chat:cancel:{$conversationId}", (string) $user->getKey());
+    TurnPresence::begin($conversationId, turnId: '01TURNCANCELAAAAAAAAAAAAAA', message: 'Show me my deals');
+    TurnPresence::requestStop($conversationId);
 
     CrmAssistant::fake(['Some streamed answer.']);
 
@@ -158,13 +161,11 @@ it('settles the reserved minimum (not refund) when a stream is cancelled mid-fli
 });
 
 /**
- * @param  list<string>  $steps
- * @return array<string, mixed>
+ * @return array{User, string}
  */
-function replyAfterStopDuringFirstStep(array $steps): array
+function stoppableConversation(): array
 {
     $user = User::factory()->withPersonalWorkspace()->create();
-    $workspace = $user->currentWorkspace;
     actingAs($user);
 
     $conversationId = (string) Str::uuid7();
@@ -172,12 +173,21 @@ function replyAfterStopDuringFirstStep(array $steps): array
         'id' => $conversationId,
         'participant_type' => 'user',
         'participant_id' => $user->getKey(),
-        'workspace_id' => $workspace->getKey(),
+        'workspace_id' => $user->currentWorkspace->getKey(),
         'title' => 'Test conversation',
         'created_at' => now(),
         'updated_at' => now(),
     ]);
 
+    return [$user, $conversationId];
+}
+
+/**
+ * @param  list<string>  $steps
+ * @return array<string, mixed>
+ */
+function replyFromTurn(User $user, string $conversationId, string $turnId, array $steps): array
+{
     $responses = Http::sequence();
 
     foreach ($steps as $step) {
@@ -186,22 +196,25 @@ function replyAfterStopDuringFirstStep(array $steps): array
 
     Http::fake(['api.anthropic.com/*' => $responses]);
     Queue::fake();
-    Cache::put("chat:cancel:{$conversationId}", (string) $user->getKey());
 
     new ProcessChatMessage(
         user: $user,
-        workspace: $workspace,
+        workspace: $user->currentWorkspace,
         message: 'Check my pipeline, then add Acme',
         conversationId: $conversationId,
         resolved: ['provider' => 'anthropic', 'model' => 'claude-sonnet-5-5', 'id' => 'claude-sonnet-5-5', 'source' => 'explicit'],
-        turnId: (string) Str::ulid(),
+        turnId: $turnId,
     )->handle(resolve(CreditService::class));
 
     return collect(resolve(ConversationMessagesQuery::class)->get($user, $conversationId))->sole('role', 'assistant');
 }
 
 it('asks the model for no further step and proposes nothing more once the user stops the reply', function (): void {
-    $reply = replyAfterStopDuringFirstStep([
+    [$user, $conversationId] = stoppableConversation();
+    TurnPresence::begin($conversationId, turnId: 'turn-stopped', message: 'Check my pipeline, then add Acme');
+    postJson(route('chat.cancel', ['conversationId' => $conversationId]))->assertExactJson(['cancelled' => true]);
+
+    $reply = replyFromTurn($user, $conversationId, 'turn-stopped', [
         AnthropicSse::toolUseStep('GetCrmSummaryTool'),
         AnthropicSse::toolUseStepWithInput('CreateCompanyTool', ['records' => [['name' => 'Acme']]]),
         AnthropicSse::reply('Please review.', 'claude-sonnet-5-5'),
@@ -215,7 +228,11 @@ it('asks the model for no further step and proposes nothing more once the user s
 });
 
 it('keeps the proposal card when the user stops the reply during the step that made it', function (): void {
-    $reply = replyAfterStopDuringFirstStep([
+    [$user, $conversationId] = stoppableConversation();
+    TurnPresence::begin($conversationId, turnId: 'turn-stopped', message: 'Add Acme');
+    postJson(route('chat.cancel', ['conversationId' => $conversationId]));
+
+    $reply = replyFromTurn($user, $conversationId, 'turn-stopped', [
         AnthropicSse::toolUseStepWithInput('CreateCompanyTool', ['records' => [['name' => 'Acme']]]),
         AnthropicSse::reply('Please review.', 'claude-sonnet-5-5'),
     ]);
@@ -226,3 +243,25 @@ it('keeps the proposal card when the user stops the reply during the step that m
         ->and($reply['pending_actions'][0]['status'])->toBe('pending')
         ->and($reply['pending_actions'][0]['pending_action_id'])->toBe((string) PendingAction::query()->sole()->getKey());
 });
+
+it('leaves the next reply alone when Stop lands as the previous one ends', function (bool $afterItEnded): void {
+    [$user, $conversationId] = stoppableConversation();
+    TurnPresence::begin($conversationId, turnId: 'turn-ending', message: 'How is my pipeline?');
+
+    if ($afterItEnded) {
+        TurnPresence::clear($conversationId, 'turn-ending');
+    }
+
+    postJson(route('chat.cancel', ['conversationId' => $conversationId]))->assertExactJson(['cancelled' => ! $afterItEnded]);
+
+    TurnPresence::begin($conversationId, turnId: 'turn-next', message: 'Check my pipeline');
+
+    $reply = replyFromTurn($user, $conversationId, 'turn-next', [
+        AnthropicSse::toolUseStep('GetCrmSummaryTool'),
+        AnthropicSse::reply('Your pipeline is healthy.', 'claude-sonnet-5-5'),
+    ]);
+
+    Http::assertSentCount(2);
+
+    expect($reply['content'])->toContain('Your pipeline is healthy.');
+})->with(['just before it ends' => false, 'just after it ended' => true]);

@@ -13,7 +13,7 @@ const jsonHeaders = () => ({
 
 export const sendModule = ({ sendUrl, createConversationUrl, texts = {} }) => ({
     input: '',
-    streamAbortController: null,
+    delivery: null,
     pendingAttachment: null,
 
     sendTexts: texts,
@@ -313,7 +313,8 @@ export const sendModule = ({ sendUrl, createConversationUrl, texts = {} }) => ({
         // binding is never notified to re-render.
         const userMsg = this.messages[this.messages.length - 1];
 
-        await this.deliverMessage(userMsg, payload, contextForSend, draftConversationId, attachmentForSend, nextStepForSend);
+        this.delivery = this.deliverMessage(userMsg, payload, contextForSend, draftConversationId, attachmentForSend, nextStepForSend);
+        await this.delivery;
     },
 
     // Re-sends a FAILED optimistic bubble in place: same clientKey, same
@@ -341,7 +342,8 @@ export const sendModule = ({ sendUrl, createConversationUrl, texts = {} }) => ({
         this.markPendingActionsSuperseded();
 
         const payload = this.plainDocument(msg.document) ?? this.documentFromInput(msg.content);
-        await this.deliverMessage(msg, payload, msg.page_context ?? null, draftConversationId, msg.attachment ?? null, msg.nextStep ?? null);
+        this.delivery = this.deliverMessage(msg, payload, msg.page_context ?? null, draftConversationId, msg.attachment ?? null, msg.nextStep ?? null);
+        await this.delivery;
     },
 
     // Shared failure path for a non-OK create/send response. Paints the
@@ -465,8 +467,6 @@ export const sendModule = ({ sendUrl, createConversationUrl, texts = {} }) => ({
                 // job's broadcasts arrive on our already-subscribed channel.
                 this.startStreamTimeout();
 
-                this.streamAbortController = new AbortController();
-
                 const sendRes = await fetch(sendUrl.replace(/\/$/, '') + '/' + newId, {
                     method: 'POST',
                     headers: jsonHeaders(),
@@ -478,7 +478,6 @@ export const sendModule = ({ sendUrl, createConversationUrl, texts = {} }) => ({
                         attachment_id: attachment?.id ?? null,
                         next_step: nextStep,
                     }),
-                    signal: this.streamAbortController.signal,
                 });
 
                 if (!sendRes.ok) {
@@ -498,13 +497,6 @@ export const sendModule = ({ sendUrl, createConversationUrl, texts = {} }) => ({
                 this.clearDraft(draftConversationId);
                 this.watchTurn();
             } catch (error) {
-                if (error?.name === 'AbortError') {
-                    // A deliberate cancel, not a delivery failure: the request
-                    // may already have landed server-side.
-                    userMsg.sendState = 'sent';
-                    this.clearDraft(draftConversationId);
-                    return;
-                }
                 const assistantMsg = this.messages[this.messages.length - 1];
                 assistantMsg.content = this.sendTexts.networkError;
                 assistantMsg.rendered = true;
@@ -540,7 +532,6 @@ export const sendModule = ({ sendUrl, createConversationUrl, texts = {} }) => ({
 
             this.mintAssistantStub();
             this.startStreamTimeout();
-            this.streamAbortController = new AbortController();
 
             const response = await fetch(url, {
                 method: 'POST',
@@ -553,7 +544,6 @@ export const sendModule = ({ sendUrl, createConversationUrl, texts = {} }) => ({
                     attachment_id: attachment?.id ?? null,
                     next_step: nextStep,
                 }),
-                signal: this.streamAbortController.signal,
             });
 
             if (!response.ok) {
@@ -578,12 +568,6 @@ export const sendModule = ({ sendUrl, createConversationUrl, texts = {} }) => ({
             this.clearDraft(draftConversationId);
             this.watchTurn();
         } catch (error) {
-            if (error?.name === 'AbortError') {
-                userMsg.sendState = 'sent';
-                this.clearDraft(draftConversationId);
-                return;
-            }
-
             // No assistant stub exists yet when the throw comes from the
             // channel-subscribe step above (it runs before mintAssistantStub());
             // the last message in that case is userMsg itself. Only touch a
@@ -629,6 +613,10 @@ export const sendModule = ({ sendUrl, createConversationUrl, texts = {} }) => ({
     },
 
     async cancelStream() {
+        // The server only stops a turn it has registered, which the send does.
+        await this.delivery;
+        if (!this.isStreaming) return;
+
         if (this.conversationId) {
             try {
                 await fetch(this.conversationsUrl + '/' + this.conversationId + '/cancel', {
@@ -639,9 +627,6 @@ export const sendModule = ({ sendUrl, createConversationUrl, texts = {} }) => ({
                 });
             } catch (_) { /* best-effort */ }
         }
-
-        try { this.streamAbortController?.abort(); } catch (_) { /* ignore */ }
-        this.streamAbortController = null;
 
         this.unsubscribe();
         this.clearStreamTimeout();

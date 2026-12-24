@@ -298,11 +298,10 @@ final class ProcessChatMessage implements ShouldQueue
                 model: $this->resolved['model'],
             );
 
-            $cacheKey = "chat:cancel:{$this->conversationId}";
             $this->textAfterLastToolCall = '';
             $this->sawToolCall = false;
 
-            $response->each(function (StreamEvent $event) use ($agent, $broadcaster, $cacheKey): void {
+            $response->each(function (StreamEvent $event) use ($agent, $broadcaster): void {
                 if ($event instanceof Error) {
                     throw ProviderStreamError::toException($event);
                 }
@@ -315,7 +314,7 @@ final class ProcessChatMessage implements ShouldQueue
                 }
 
                 if (! $agent->stopped) {
-                    $agent->stopped = Cache::pull($cacheKey) !== null;
+                    $agent->stopped = TurnPresence::pullStop($this->turnId);
                 }
 
                 if ($agent->stopped) {

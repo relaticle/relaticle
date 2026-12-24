@@ -383,7 +383,10 @@ earlier reads "not running" for a turn that has not begun.
 ends before the model answers (paused, could not start) persists nothing, so the latest row
 is then the previous turn's reply. Stop ends the run before its next step, through the SDK's `Stop`
 middleware on `CrmAssistant`. The step in flight finishes and is saved, so a proposal it makes keeps
-its card. `ChatCancellationTest` fails when a stopped turn asks the model for another step. A job that fails persists its own failure note
+its card. `TurnPresence::requestStop()` marks the turn that is running, never the
+conversation, so a late Stop cannot cut the next reply. `cancelStream()` waits for its own send first,
+because the server knows no turn before that. `ChatCancellationTest` and `StopReplyTest` fail when
+either changes. A job that fails persists its own failure note
 (`ProcessChatMessage::persistFailedTurn()`), and the poll shows that note as the reply, with no
 Retry button. Next steps arrive by broadcast only, so without a websocket they show after a reload.
 The marker lives in the cache, so web and workers must share one store. The Docker image defaults
