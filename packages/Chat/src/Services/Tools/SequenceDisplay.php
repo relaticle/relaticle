@@ -390,7 +390,7 @@ final readonly class SequenceDisplay
                 : ['label' => __('sequences::enroll.followed'), 'value' => $this->text(Arr::get($preview, "targets.{$target}"))],
             in_array($recipient, ['', $source], true) ? null
                 : ['label' => __('sequences::enroll.recipient'), 'value' => $this->text(Arr::get($preview, "people.{$recipient}"))],
-            is_string($record['address'] ?? null) ? ['label' => __('sequences::enroll.to_address'), 'value' => $record['address']] : null,
+            is_string($record['address'] ?? null) ? ['label' => __('sequences::enroll.to_address'), 'value' => $record['address'] ?: __('sequences::enroll.address')] : null,
             ['label' => __('sequences::editor.owner'), 'value' => $this->text($preview['owner'])],
             is_string($record['restart_after'] ?? null) ? ['label' => __('sequences::progress.restart'), 'value' => __('sequences::enroll.restarts')] : null,
             $preview['overlap'] === true ? ['label' => __('sequences::progress.pending'), 'value' => __('sequences::progress.overlap')] : null,

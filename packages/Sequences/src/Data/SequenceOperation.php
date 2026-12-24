@@ -111,7 +111,7 @@ final readonly class SequenceOperation
                 'publish' => 'boolean:strict', 'accept_starts' => 'required_if:publish,false|boolean:strict'],
             self::PREVIEW, self::ENROLL => ['sequence_id' => 'required|ulid',
                 'source_type' => ['required', Rule::enum(CrmEntity::class)],
-                'source_id' => 'required|ulid', 'target' => 'string', 'recipient_id' => 'ulid', 'address' => 'string|max:255',
+                'source_id' => 'required|ulid', 'target' => 'string', 'recipient_id' => 'ulid', 'address' => 'nullable|string|max:255',
                 'owner_id' => 'ulid', 'restart_after' => 'ulid', 'overrides' => 'array',
                 ...($this->operation === self::ENROLL ? [...$request, 'version_id' => 'required|ulid',
                     'preview_at' => 'required|integer|between:1,'.(now()->getTimestamp() + self::PREVIEW_LEAD_SECONDS),
@@ -225,7 +225,8 @@ final readonly class SequenceOperation
 
         return EnrollmentInput::checked(CrmEntity::from((string) $row['source_type']), (string) $row['source_id'], [
             'target' => $row['target'] ?? null, 'ownerId' => $row['owner_id'] ?? null, 'recipientId' => $row['recipient_id'] ?? null,
-            'address' => $row['address'] ?? null, 'overrides' => $row['overrides'] ?? [],
+            // REST turns an empty string into null, so either one is the choice to have no address.
+            'address' => array_key_exists('address', $row) ? (string) $row['address'] : null, 'overrides' => $row['overrides'] ?? [],
         ], is_numeric($previewAt) ? (int) $previewAt : now()->getTimestamp(),
             is_string($row['approval'] ?? null) ? $row['approval'] : null,
             is_string($row['restart_after'] ?? null) ? $row['restart_after'] : null);

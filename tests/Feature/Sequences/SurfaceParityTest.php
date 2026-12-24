@@ -376,6 +376,23 @@ it('starts each record the assistant enrolls in its own turn', function (): void
     expect(Enrollment::count())->toBe(2);
 });
 
+it('enrolls a recipient with one address and none chosen', function (string $surface): void {
+    $this->actingAs($this->user);
+    Filament::setTenant($this->workspace);
+    $sequence = ($this->publish)($this->user, $this->draft);
+    $person = People::factory()->for($this->workspace)->create(['custom_attributes' => ['emails' => ['dana@northwind.test']]]);
+    $call = sequenceSurface($this, $this->user, $surface);
+    $source = ['sequence_id' => $sequence['id'], 'source_type' => 'people', 'source_id' => $person->id];
+
+    expect($call('PreviewEnrollment', ['records' => [$source]])['record']['address'])->toBe('dana@northwind.test');
+
+    $record = $call('PreviewEnrollment', ['records' => [[...$source, 'address' => '']]])['record'];
+    $call('EnrollRecords', ['records' => [[...Arr::except($record, $surface === 'chat' ? ['approval'] : []), 'request_id' => 'enroll-1']]], $surface === 'chat' ? [__('sequences::enroll.address')] : []);
+
+    resolve(CurrentWorkspace::class)->set($this->workspace);
+    expect(Enrollment::sole()->only(['recipient_id', 'address']))->toBe(['recipient_id' => $person->id, 'address' => null]);
+})->with(['rest', 'mcp', 'chat']);
+
 it('pauses a run again after the assistant paused and resumed it', function (): void {
     $this->actingAs($this->user);
     Filament::setTenant($this->workspace);

@@ -60,7 +60,7 @@ final readonly class EnrollmentController
     #[BodyParam('records[].source_id', 'string', required: true)]
     #[BodyParam('records[].target', 'string', 'The record to follow, as type:id from the preview choices.', required: false)]
     #[BodyParam('records[].recipient_id', 'string', required: false)]
-    #[BodyParam('records[].address', 'string', required: false)]
+    #[BodyParam('records[].address', 'string', 'Leave it out to use the only address of the recipient. Send an empty string for no address.', required: false)]
     #[BodyParam('records[].owner_id', 'string', 'A workspace member who can create tasks.', required: false)]
     #[BodyParam('records[].restart_after', 'string', 'The ended run a preview offered to restart, from its restart_after.', required: false)]
     #[BodyParam('records[].overrides', 'object', 'Per step id: title, notes, gap or unit for this record only. A step that runs without a person takes none.', required: false)]

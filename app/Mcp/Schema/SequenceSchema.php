@@ -108,7 +108,7 @@ final readonly class SequenceSchema
                 'owner_id' => $schema->string()->description('A workspace member who can create tasks.'),
                 'target' => $schema->string()->description('The record to follow, as type:id from the preview choices.'),
                 'recipient_id' => $schema->string(),
-                'address' => $schema->string(),
+                'address' => $schema->string()->description('Leave it out to use the only address of the recipient. Pass an empty string for no address.'),
                 'restart_after' => $schema->string()->description('The ended run a preview offered to restart.'),
                 'overrides' => $schema->object()->description('Per step id: title, notes, gap or unit for this record only. A step with mode draft or automatic takes none.'),
                 ...($operation === SequenceOperation::ENROLL ? [...$request,
