@@ -8,6 +8,7 @@ use App\Models\User;
 use BackedEnum;
 use Filament\Facades\Filament;
 use Filament\Pages\Page;
+use Illuminate\Contracts\View\View;
 use Relaticle\Chat\Queries\ConversationsQuery;
 
 final class ChatConversation extends Page
@@ -52,6 +53,11 @@ final class ChatConversation extends Page
     public function getHeading(): string
     {
         return $this->conversationTitle ?? __('New chat');
+    }
+
+    public function getHeadingEnd(): View
+    {
+        return view('chat::filament.app.chat-phone-actions');
     }
 
     public static function getNavigationLabel(): string

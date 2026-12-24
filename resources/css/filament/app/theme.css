@@ -13,6 +13,7 @@
 @import './phone-board.css';
 @import './phone-record.css';
 @import './phone-forms.css';
+@import './phone-chat.css';
 @import './tablet.css';
 
 @plugin "@tailwindcss/typography";

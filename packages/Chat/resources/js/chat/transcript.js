@@ -2250,13 +2250,25 @@ export const transcriptModule = ({ messagesUrl, messageSearchUrlTemplate, messag
         this.teardownAnchorObserver();
         if (typeof ResizeObserver === 'undefined') return;
 
-        this._anchorObserver = new ResizeObserver(() => {
+        this._anchorObserver = new ResizeObserver((entries) => {
+            const isKeyboardOpening = document.documentElement.hasAttribute('data-typing')
+                && entries.some(({ target }) => target === this.$refs.messages);
+            const wasAtEnd = this.pinnedToBottom && !this.isStreaming;
+
             if (this.anchorKey) this.syncAnchorReserve();
+            if (isKeyboardOpening && wasAtEnd) this.keepEndInView();
         });
 
         [this.$refs.messages, this.$refs.messageColumn]
             .filter(Boolean)
             .forEach((el) => this._anchorObserver.observe(el));
+    },
+
+    // The keyboard takes half the transcript, and the reply being answered sits at its end.
+    keepEndInView() {
+        if (this.anchorKey && this.$refs.anchorReserve?.offsetHeight === 0) this.clearAnchor();
+
+        this.scrollToBottom(true);
     },
 
     teardownAnchorObserver() {

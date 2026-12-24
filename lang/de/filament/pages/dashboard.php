@@ -90,6 +90,7 @@ return [
         'view_all' => 'Alle anzeigen',
         'create_action_label' => 'Neue Aufgabe',
         'complete' => 'Als erledigt markieren',
+        'completed' => 'Aufgabe erledigt',
         'empty' => [
             'title' => 'Behalten Sie den Überblick',
             'description' => 'Erstellen Sie Aufgaben für sich oder Ihr Team, um nächste Schritte zu verfolgen',

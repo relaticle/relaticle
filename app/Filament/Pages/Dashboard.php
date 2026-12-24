@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Filament\Pages;
 
-use App\Actions\Task\CompleteTask;
 use App\Enums\WorkspaceCapability;
 use App\Filament\Actions\CreateTaskAction;
 use App\Filament\Actions\EditTaskAction;
+use App\Filament\Concerns\CompletesTasks;
 use App\Filament\Concerns\KeepsOpenTaskInUrl;
 use App\Filament\Resources\TaskResource;
 use App\Filament\Resources\TaskResource\Forms\TaskForm;
@@ -28,6 +28,7 @@ use Relaticle\Chat\Services\MyTasksService;
 
 final class Dashboard extends Page
 {
+    use CompletesTasks;
     use KeepsOpenTaskInUrl;
 
     public const string AFTER_COMPOSER_RENDER_HOOK = 'dashboard.after-composer';
@@ -135,22 +136,14 @@ final class Dashboard extends Page
         return $user->hasWorkspaceCapability(Filament::getTenant()?->getKey(), WorkspaceCapability::RecordsUpdate);
     }
 
-    public function completeTask(string $taskId): void
+    // A row that no longer resolves was completed in another tab or deleted, so the list only refreshes.
+    protected function tickableTask(string $taskId): ?Task
     {
-        /** @var User $user */
-        $user = Filament::auth()->user();
+        return $this->tenantTask($taskId);
+    }
 
-        // Scoped to the current tenant: the status custom attribute resolves against
-        // it, so a task from another of the user's workspaces would get a foreign
-        // field id written onto it. A row that no longer resolves (completed in
-        // another tab, deleted meanwhile) is not an error: the desired end state
-        // is already true, so just refresh instead of throwing a 404 over Home.
-        $task = $this->tenantTask($taskId);
-
-        if ($task instanceof Task) {
-            resolve(CompleteTask::class)->execute($user, $task);
-        }
-
+    protected function tasksTicked(): void
+    {
         unset($this->myTasks);
     }
 

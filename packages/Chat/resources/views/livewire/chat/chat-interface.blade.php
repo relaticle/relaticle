@@ -612,7 +612,7 @@ Alpine.data('chatInterface', (initialConversationId, sendUrl, initialMessage, in
     restoreInputFocus() {
         this.$nextTick(() => {
             if (this.messages.some((m) => m.editing)) return;
-            this.localEditor()?.focus();
+            this.localEditor()?.refocus();
         });
     },
 }));

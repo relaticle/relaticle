@@ -112,7 +112,7 @@ it('places the conversation title in the topbar and the toggle beside the worksp
         ->resize(390, 844)
         ->assertVisible('[data-page-heading]')
         ->assertScript('(() => Array.from(document.querySelectorAll("nav[aria-label=Topbar] button[aria-label^=Expand]")).filter((button) => button.getClientRects().length > 0).length === 0)()')
-        ->assertVisible('.fi-bottom-nav button[aria-controls=fi-main-sidebar]')
+        ->assertVisible('.fi-bottom-nav [data-tab=rela][aria-current=page]')
         ->assertScript('(() => getComputedStyle(document.querySelector("[data-sidebar-workspace-toggle]")).display === "none")()');
 
     $page->script(<<<JS
