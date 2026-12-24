@@ -4,7 +4,7 @@ description: Exécutez Relaticle sur votre propre serveur avec Docker Compose et
 order: 1
 updated: "2026-12-24"
 related: [docs/self-hosting/run-local-ai-with-ollama, docs/rest-api/overview, docs/mcp/overview]
-source: 1fcbdcfb339b
+source: 3ad1554e055e
 ---
 
 Placez `APP_KEY`, `DB_PASSWORD` et `APP_URL` dans un fichier `.env` à côté du `compose.yml` de Relaticle, puis lancez `docker compose up -d` pour démarrer ses six conteneurs. Créez ensuite votre premier utilisateur avec `make:filament-user` dans le conteneur `app`, et connectez-vous sur `{APP_URL}/app`.
@@ -497,8 +497,21 @@ Pour revenir à une version antérieure, indiquez le tag de son image, puis suiv
 Sauvegardez les fichiers téléversés du volume de stockage :
 
 ```bash
-docker compose cp app:/var/www/html/storage/app ./storage-backup
+docker compose cp app:/var/www/html/storage/app/. ./storage-backup
 ```
+
+Pour les restaurer, démarrez les conteneurs, recopiez les fichiers et attribuez-les à `www-data`, l'utilisateur qui exécute l'application :
+
+```bash
+docker compose cp ./storage-backup/. app:/var/www/html/storage/app
+docker compose exec -u root app chown -R www-data:www-data /var/www/html/storage/app
+```
+
+Gardez le `/.` dans les deux commandes de copie. Sans lui, les fichiers peuvent se retrouver dans un dossier imbriqué que l'application ne lit pas. Sans le `chown`, des images peuvent renvoyer `404` et des téléversements échouer, même si la copie indique un succès.
+
+La restauration remplace les fichiers de même nom. Elle ne supprime pas les fichiers ajoutés après la sauvegarde.
+
+Gardez une copie de `.env` en lieu sûr, hors du serveur. Les sauvegardes de la base et des fichiers ne le contiennent pas. Lors du passage à un nouveau serveur, utilisez la même `APP_KEY`. Sans elle, les données chiffrées de la sauvegarde, comme les jetons d'accès des boîtes mail connectées, sont illisibles.
 
 Sauvegardez la base chaque nuit à 03:00 avec une entrée cron :
 

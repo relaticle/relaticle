@@ -4,7 +4,7 @@ description: Esegui Relaticle sul tuo server con Docker Compose e un solo file .
 order: 1
 updated: "2026-12-24"
 related: [docs/self-hosting/run-local-ai-with-ollama, docs/rest-api/overview, docs/mcp/overview]
-source: 1fcbdcfb339b
+source: 3ad1554e055e
 ---
 
 Inserisci `APP_KEY`, `DB_PASSWORD` e `APP_URL` in un file `.env` accanto al `compose.yml` di Relaticle, poi esegui `docker compose up -d` per avviare i suoi sei container. Crea il tuo primo utente con `make:filament-user` nel container `app` e accedi su `{APP_URL}/app`.
@@ -497,8 +497,21 @@ Per tornare a una versione precedente, imposta il tag della sua immagine, poi se
 Fai il backup dei file caricati dal volume di storage:
 
 ```bash
-docker compose cp app:/var/www/html/storage/app ./storage-backup
+docker compose cp app:/var/www/html/storage/app/. ./storage-backup
 ```
+
+Per ripristinarli, avvia i container, ricopia i file e assegnali a `www-data`, l'utente con cui gira l'app:
+
+```bash
+docker compose cp ./storage-backup/. app:/var/www/html/storage/app
+docker compose exec -u root app chown -R www-data:www-data /var/www/html/storage/app
+```
+
+Mantieni il `/.` in entrambi i comandi di copia. Senza, i file possono finire in una cartella annidata che l'app non legge. Senza il `chown`, le immagini possono restituire `404` e i caricamenti possono fallire, anche se la copia segnala che è riuscita.
+
+Il ripristino sostituisce i file con lo stesso nome. Non elimina i file aggiunti dopo il backup.
+
+Conserva una copia di `.env` in un luogo sicuro, fuori dal server. I backup del database e dei file non lo contengono. Quando passi a un nuovo server, usa la stessa `APP_KEY`. Senza, i dati cifrati nel backup, come i token di accesso delle caselle collegate, non si possono leggere.
 
 Fai il backup del database ogni notte alle 03:00 con una voce cron:
 
