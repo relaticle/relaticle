@@ -99,6 +99,8 @@ return [
             'activate' => 'Activer',
             'deactivate' => 'Désactiver',
             'reorder' => 'Déplacer :name',
+            'move_up' => 'Monter',
+            'move_down' => 'Descendre',
             'edit_modal_heading' => 'Modifier l\'attribut',
             'delete_modal_heading' => 'Supprimer « :name » ?',
             'delete_modal_description' => '{0} Aucun enregistrement n\'a de valeur pour cet attribut. Cette action est irréversible.|{1} 1 enregistrement a une valeur pour cet attribut. Cette valeur est supprimée avec lui, et cette action est irréversible.|[2,*] :count enregistrements ont une valeur pour cet attribut. Leurs valeurs sont supprimées avec lui, et cette action est irréversible.',

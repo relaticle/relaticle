@@ -99,6 +99,8 @@ return [
             'activate' => 'Activar',
             'deactivate' => 'Desactivar',
             'reorder' => 'Mover :name',
+            'move_up' => 'Subir',
+            'move_down' => 'Bajar',
             'edit_modal_heading' => 'Editar atributo',
             'delete_modal_heading' => '¿Eliminar ":name"?',
             'delete_modal_description' => '{0} Ningún registro tiene un valor para este atributo. Esta acción no se puede deshacer.|{1} 1 registro tiene un valor para este atributo. El valor se elimina con él y esta acción no se puede deshacer.|[2,*] :count registros tienen un valor para este atributo. Sus valores se eliminan con él y esta acción no se puede deshacer.',

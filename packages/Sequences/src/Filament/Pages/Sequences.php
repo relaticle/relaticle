@@ -18,6 +18,7 @@ use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Enums\Size;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\HtmlString;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
@@ -109,6 +110,20 @@ final class Sequences extends Page
         return self::needsSubscription() ? null : new HtmlString(view('sequences::components.view-switcher', ['display' => $this->display])->render());
     }
 
+    public function getActiveViewName(): ?string
+    {
+        if (self::needsSubscription()) {
+            return null;
+        }
+
+        return $this->display === 'table' ? __('sequences::sequences.table') : __('sequences::sequences.cards');
+    }
+
+    public function getHeadingEnd(): ?View
+    {
+        return self::needsSubscription() ? null : view('sequences::components.phone-actions', ['canCreate' => $this->user()->can('create', Sequence::class)]);
+    }
+
     /** @return list<Action> */
     protected function getHeaderActions(): array
     {
@@ -121,7 +136,6 @@ final class Sequences extends Page
                 ->label(__('sequences::suppressions.title'))
                 ->icon('lucide-mail-x')
                 ->color('gray')
-                ->labeledFrom('sm')
                 ->extraAttributes(['data-open-suppressions' => true])
                 ->alpineClickHandler("\$dispatch('open-modal', { id: 'sequence-suppressions' })"),
             Action::make('new')

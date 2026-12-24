@@ -7,6 +7,6 @@
             @endif
         </button>
     @else
-        <span class="fi-record-highlight-empty">{{ __('filament/record-page.overview.no_next_task') }}</span>
+        <span class="fi-record-highlight-empty" data-next-task>{{ __('filament/record-page.overview.no_next_task') }}</span>
     @endif
 </x-dynamic-component>

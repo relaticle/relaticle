@@ -410,8 +410,8 @@
                         </template>
 
                         <template x-if="msg.streamError">
-                            <x-chat::notice class="max-w-[85%] items-center" role="alert">
-                                <span class="flex-1 [overflow-wrap:anywhere]" x-text="msg.streamError"></span>
+                            <x-chat::notice class="items-center max-sm:w-full max-sm:flex-wrap sm:max-w-[85%]" role="alert">
+                                <span class="flex-1 [overflow-wrap:anywhere] max-sm:basis-[calc(100%-2rem)]" x-text="msg.streamError"></span>
                                 <button
                                     type="button"
                                     data-retry-button

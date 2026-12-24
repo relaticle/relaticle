@@ -837,3 +837,35 @@ it('labels the task title and date columns, filter fields and form in the user l
     'es' => ['es', ['title' => 'Título', 'created_at' => 'Creada el', 'updated_at' => 'Actualizada el', 'deleted_at' => 'Eliminada el']],
     'fr' => ['fr', ['title' => 'Titre', 'created_at' => 'Créé le', 'updated_at' => 'Mis à jour le', 'deleted_at' => 'Supprimé le']],
 ]);
+
+it('reopens a finished task into the first open status and refuses a status of another attribute', function (): void {
+    $task = Task::factory()->recycle([$this->user, $this->workspace])->create();
+    $status = CustomAttribute::query()->with('options')->forEntity(Task::class)->where('code', 'status')->sole();
+    $foreign = CustomAttribute::query()->with('options')->forEntity(Task::class)->where('code', 'priority')->sole()->options->first();
+    $current = fn (): string => (string) $task->fresh(['customAttributeValues.customAttribute'])->getCustomAttributeValue($status);
+
+    $page = livewire(ManageTasks::class)->loadTable()
+        ->call('completeTask', (string) $task->getKey())
+        ->call('reopenTask', (string) $task->getKey(), (string) $foreign->getKey());
+    expect($current())->toBe($status->terminalOptionIds()[0]);
+
+    $page->call('reopenTask', (string) $task->getKey());
+    expect($current())->toBe((string) $status->options->first()->getKey());
+});
+
+it('completes a task from its row only for a member who may edit it', function (WorkspaceRole $role, bool $completes): void {
+    $member = User::factory()->create();
+    $this->workspace->users()->attach($member, ['role' => $role->value]);
+    $member->switchWorkspace($this->workspace);
+    $task = Task::factory()->recycle([$this->user, $this->workspace])->create();
+    $status = CustomAttribute::query()->forEntity(Task::class)->where('code', 'status')->sole();
+
+    $this->actingAs($member->refresh());
+    $page = livewire(ManageTasks::class)->loadTable()->call('completeTask', (string) $task->getKey());
+
+    $completes ? $page->assertOk() : $page->assertForbidden();
+    expect(in_array((string) $task->fresh()->getCustomAttributeValue($status), $status->terminalOptionIds(), true))->toBe($completes);
+})->with([
+    'member' => [WorkspaceRole::Member, true],
+    'viewer' => [WorkspaceRole::Viewer, false],
+]);

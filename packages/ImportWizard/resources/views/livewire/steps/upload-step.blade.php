@@ -24,7 +24,8 @@
                     <button
                         type="button"
                         wire:click="removeFile"
-                        class="p-1.5 rounded-lg text-gray-400 hover:text-danger-500 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+                        aria-label="{{ __('import-wizard-new::actions.remove_file') }}"
+                        class="max-sm:-my-3 max-sm:-me-3 max-sm:flex max-sm:size-11 max-sm:shrink-0 max-sm:items-center max-sm:justify-center p-1.5 rounded-lg text-gray-400 hover:text-danger-500 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
                     >
                         <x-filament::icon icon="lucide-trash" class="h-4 w-4" />
                     </button>
@@ -105,20 +106,20 @@
                     icon="lucide-upload"
                     class="h-12 w-12 text-gray-400 dark:text-gray-600 mx-auto"
                 />
-                <p class="mt-6 text-sm text-gray-700 dark:text-gray-400">
+                <p class="mt-6 text-sm text-gray-700 max-sm:hidden dark:text-gray-400">
                     {{ __('Drop your .CSV file onto this area to upload') }}
                 </p>
                 <p class="mt-2 text-xs text-gray-400 dark:text-gray-500">
                     {{ __('Max :rows rows • Max 10MB', ['rows' => Number::format($maxRows)]) }}
                 </p>
-                <div class="flex items-center gap-4 mt-6 w-full max-w-xs">
+                <div class="flex items-center gap-4 mt-6 w-full max-w-xs max-sm:hidden">
                     <div class="flex-1 border-t border-dashed border-gray-300 dark:border-gray-600"></div>
                     <span class="text-sm text-gray-500 dark:text-gray-500">{{ __('or') }}</span>
                     <div class="flex-1 border-t border-dashed border-gray-300 dark:border-gray-600"></div>
                 </div>
                 <x-filament::button
                     color="gray"
-                    class="mt-6"
+                    class="mt-6 max-sm:min-h-12 max-sm:rounded-xl max-sm:px-6 max-sm:text-base"
                     x-on:click.prevent="$refs.fileInput.click()"
                 >
                     {{ __('Choose a .CSV file') }}
@@ -144,7 +145,7 @@
     </div>
 
     {{-- Navigation --}}
-    <div class="flex items-center justify-between pt-4 mt-6 border-t border-gray-200 dark:border-gray-700 pb-1">
+    <div class="fi-import-nav flex items-center justify-between pt-4 mt-6 border-t border-gray-200 dark:border-gray-700 pb-1">
         <a
             href="{{ \Relaticle\Documentation\Support\DocUrl::helpCategory('import') }}"
             target="_blank"

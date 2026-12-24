@@ -114,9 +114,10 @@ it('shows one record mailbox row when two teammates synced the same message', fu
         'pageClass' => ViewPeople::class,
     ]);
 
-    expect(substr_count($page->html(), 'Acme renewal thread'))->toBe(1);
+    expect(substr_count($page->html(), 'wire:key="email-list-row-'))->toBe(1);
 
     $page
+        ->assertSee('Acme renewal thread')
         ->assertDontSee(__('filament/pages/email-inbox.list_row.request_access', ['name' => $this->owner->name]))
         ->assertDontSee(__('filament/pages/email-inbox.list_row.request_access', ['name' => $this->workspacemate->name]))
         ->call('selectEmail', $this->ownerCopy->getKey())

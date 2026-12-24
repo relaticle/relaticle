@@ -24,11 +24,15 @@ use Filament\Forms\Components\TextInput;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Livewire;
 
 final class FavoritesSidebarNav extends BaseLivewireComponent
 {
+    #[Locked]
+    public bool $isInline = false;
+
     public function removeFavorite(string $favoriteId, RemoveFavoriteRecord $removeFavoriteRecord): void
     {
         $record = $this->ownedFavorites()->find($favoriteId)?->record()->withTrashed()->first();

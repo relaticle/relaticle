@@ -284,6 +284,24 @@ return [
         'cta' => 'Block this change',
     ],
 
+    'sign_in_account_connected' => [
+        'subject' => 'A :provider account now signs in to Relaticle',
+        'preheader' => 'Was this you?',
+        'heading' => 'A :provider account was connected',
+        'body' => 'You can now sign in to Relaticle with :account.',
+        'warning' => 'If this was not you, disconnect it under Security, sign out of other sessions and change your password.',
+        'cta' => 'Open Security',
+    ],
+
+    'sign_in_account_disconnected' => [
+        'subject' => 'A :provider account no longer signs in to Relaticle',
+        'preheader' => 'Was this you?',
+        'heading' => 'A :provider account was disconnected',
+        'body' => 'You can no longer sign in to Relaticle with :account.',
+        'warning' => 'If this was not you, sign out of other sessions under Security and change your password.',
+        'cta' => 'Open Security',
+    ],
+
     'reset_password' => [
         'subject' => 'Reset your password',
         'preheader' => 'This link expires in :count minutes',
@@ -291,5 +309,15 @@ return [
         'body' => 'Choose a new password for your Relaticle account. This link expires in :count minutes.',
         'ignore' => 'Did not ask for a reset? Ignore this email and your password stays.',
         'cta' => 'Reset password',
+    ],
+
+    'password_changed' => [
+        'subject' => 'Your Relaticle password was changed',
+        'preheader' => 'Was this you?',
+        'heading' => 'Your password was changed',
+        'body' => 'A reset link sent to :email was used to set a new password. Your other devices are signed out.',
+        'ways_in' => 'These also sign in to your account. If you do not recognize one, remove it under Security.',
+        'warning' => 'If this was not you, someone may be able to read your email. Secure your mailbox, then reset your password again.',
+        'cta' => 'Open Security',
     ],
 ];

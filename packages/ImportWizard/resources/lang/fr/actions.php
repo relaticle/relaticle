@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 return [
+    'remove_file' => 'Retirer le fichier',
+    'sort' => 'Trier par',
     'start_over' => [
         'label' => 'Recommencer',
         'heading' => 'Lancer un nouvel import ?',

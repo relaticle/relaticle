@@ -27,7 +27,7 @@ function templatesTabPath(Workspace $workspace): string
     return "/app/{$workspace->slug}/email?tab=templates";
 }
 
-it('wraps the template body toolbar onto a phone screen', function (): void {
+it('scrolls the template body toolbar inside a phone screen', function (): void {
     $this->withVite();
 
     $user = userWithMailbox();
@@ -36,7 +36,7 @@ it('wraps the template body toolbar onto a phone screen', function (): void {
     visitAs($user, templatesTabPath($workspace), 440, 956)
         ->click(__('filament/resources/email-template.actions.create.label'))
         ->assertVisible('.fi-modal-open .fi-fo-rich-editor-toolbar')
-        ->assertScript("(() => { const toolbar = document.querySelector('.fi-modal-open .fi-fo-rich-editor-toolbar'); return toolbar.scrollWidth <= toolbar.clientWidth; })()", true)
+        ->assertScript("(() => { const toolbar = document.querySelector('.fi-modal-open .fi-fo-rich-editor-toolbar'); toolbar.scrollLeft = toolbar.scrollWidth; const last = [...toolbar.querySelectorAll('.fi-fo-rich-editor-tool')].at(-1).getBoundingClientRect(); return last.left >= 0 && last.right <= innerWidth && document.documentElement.scrollWidth <= innerWidth; })()", true)
         ->assertNoJavaScriptErrors();
 });
 

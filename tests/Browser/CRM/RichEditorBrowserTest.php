@@ -520,7 +520,7 @@ it('lets a slash menu item be chosen inside a modal', function (int $width, int 
     $workspace = $user->ownedWorkspaces()->first();
 
     $page = visitAs($user, "/app/{$workspace->slug}/notes?view=cards", $width, $height)
-        ->press('New note')
+        ->click($width < 640 ? '.fi-phone-heading-end .fi-phone-bar-btn:last-child' : 'New note')
         ->assertVisible('.fi-modal-window .ProseMirror')
         ->click('.fi-modal-window .ProseMirror')
         ->keys('.fi-modal-window .ProseMirror', '/')

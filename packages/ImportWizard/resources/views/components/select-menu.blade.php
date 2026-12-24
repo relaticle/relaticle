@@ -343,6 +343,7 @@
         },
     }"
     x-on:click.outside="close()"
+    data-picker
     x-on:keydown.esc="open && (close(), $event.stopPropagation())"
     x-on:keydown="onKeydown($event)"
     {{ $attributes->whereDoesntStartWith(['wire:model', 'x-model'])->merge(['class' => 'relative']) }}
@@ -429,6 +430,9 @@
     <div
         x-cloak
         x-show="open"
+        data-sheet="close"
+        data-sheet-title="{{ rtrim((string) ($label ?? $inlineLabel ?? $placeholder), ':') }}"
+        :data-open="open"
         x-float.placement.bottom-start.flip.offset="{ offset: 4 }"
         x-transition:enter="transition ease-out duration-100"
         x-transition:enter-start="opacity-0 scale-95"
@@ -437,7 +441,7 @@
         class="absolute z-50 w-full min-w-[200px] rounded-menu popover-surface overflow-hidden"
     >
         @if ($searchable)
-            <div class="relative border-b border-gray-200 dark:border-gray-700">
+            <div data-sheet-search class="relative border-b border-gray-200 dark:border-gray-700">
                 <x-filament::icon icon="lucide-search" class="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400 pointer-events-none" aria-hidden="true" />
                 <input
                     type="text"
@@ -462,6 +466,7 @@
             :aria-multiselectable="multiple ? 'true' : 'false'"
             :aria-labelledby="$id('button')"
             tabindex="-1"
+            data-sheet-list
             class="max-h-56 overflow-y-auto p-1 focus:outline-none"
         >
             <template x-for="(option, index) in filteredOptions" :key="option.value">

@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Number;
 use Relaticle\CustomAttributes\Enums\OptionCategory;
 use Relaticle\CustomAttributes\Models\CustomAttribute as BaseCustomAttribute;
 use Relaticle\CustomAttributes\Models\Scopes\SortOrderScope;
@@ -53,6 +54,15 @@ final class CustomAttribute extends BaseCustomAttribute
     public function promotesValuesToOptions(): bool
     {
         return $this->typeData->acceptsArbitraryValues && ! $this->typeData->withoutUserOptions;
+    }
+
+    public function formatAmount(float $amount, bool $trimsWholeAmounts = false): string
+    {
+        $decimals = $trimsWholeAmounts && floor($amount) === $amount ? 0 : $this->getDecimalPlaces();
+
+        return $this->getCurrencyDisplayType() === 'code'
+            ? $this->getCurrencyCode().' '.Number::format($amount, $decimals)
+            : (string) Number::currency($amount, $this->getCurrencyCode(), precision: $decimals);
     }
 
     /** @return list<string> */

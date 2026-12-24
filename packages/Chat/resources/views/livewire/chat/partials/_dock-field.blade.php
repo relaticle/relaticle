@@ -23,7 +23,7 @@
         {{-- Filament loads field scripts lazily, so the editor grows after it mounts.
              Following its size keeps the editor and its Save button inside the scroller. --}}
         <div
-            class="w-full min-w-0"
+            class="chat-field-editor w-full min-w-0"
             x-data="{ observer: null, destroy() { this.observer?.disconnect() } }"
             x-init="observer = new ResizeObserver(() => $el.scrollIntoView({ block: 'nearest' })); observer.observe($el)"
         >
@@ -45,32 +45,32 @@
         </div>
     @else
         <span @class([
-            'flex min-w-0 flex-1 items-start gap-1.5',
+            'chat-field-main flex min-w-0 flex-1 items-start gap-1.5',
             'line-through opacity-60' => $isExcluded,
         ])>
             <span class="chat-field-value">
                 @include('chat::livewire.chat.partials._dock-value', ['row' => $row, 'clampable' => $clamp, 'refLinks' => $refLinks])
             </span>
-
-            @if ($isEditable)
-                <button
-                    type="button"
-                    wire:click="editField(@js($row['code'] ?? ''), @js($stepId))"
-                    class="chat-icon-button size-8 focus-visible:opacity-100 pointer-fine:sm:opacity-0 pointer-fine:sm:group-hover/field:opacity-100"
-                    aria-label="{{ __('Edit :field', ['field' => $row['label'] ?? '']) }}"
-                >
-                    <x-lucide-square-pen class="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-            @endif
         </span>
+
+        @if ($isEditable)
+            <button
+                type="button"
+                wire:click="editField(@js($row['code'] ?? ''), @js($stepId))"
+                class="chat-icon-button pointer-fine:-ms-1.5 pointer-fine:size-8 focus-visible:opacity-100 pointer-fine:sm:opacity-0 pointer-fine:sm:group-hover/field:opacity-100"
+                aria-label="{{ __('Edit :field', ['field' => $row['label'] ?? '']) }}"
+            >
+                <x-lucide-square-pen class="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+        @endif
 
         @if ($isExcludable)
             <button
                 type="button"
                 wire:click="toggleField(@js($row['code'] ?? ''))"
                 @class([
-                    'chat-icon-button size-8 focus-visible:opacity-100 pointer-fine:sm:opacity-0 pointer-fine:sm:group-hover/field:opacity-100 [&>svg]:size-4' => ! $isExcluded,
-                    'chat-link inline-flex min-h-8 shrink-0 items-center px-1.5 text-xs text-primary-600 dark:text-primary-400' => $isExcluded,
+                    'chat-icon-button pointer-fine:size-8 focus-visible:opacity-100 pointer-fine:sm:opacity-0 pointer-fine:sm:group-hover/field:opacity-100 [&>svg]:size-4' => ! $isExcluded,
+                    'chat-link inline-flex min-h-8 pointer-coarse:min-h-11 shrink-0 items-center px-1.5 text-xs text-primary-600 dark:text-primary-400' => $isExcluded,
                 ])
                 aria-label="{{ $isExcluded ? __('Keep :field', ['field' => $row['label'] ?? '']) : __('Leave out :field', ['field' => $row['label'] ?? '']) }}"
             >

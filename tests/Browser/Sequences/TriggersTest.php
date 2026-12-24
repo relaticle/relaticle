@@ -88,18 +88,21 @@ it('keeps focus on the changed part of a rule and never leaves a stale choice se
         ->assertValue('[data-entry-field]', 'stage')->assertValue('[data-entry-value]', $this->stage)->assertNoJavaScriptErrors();
 });
 
-it('builds an entry filter from chips on :dataset and publishes it', function (int $width, int $height): void {
+it('builds an entry filter from chips on :dataset and publishes it', function (int $width, int $height, string $returnsTo): void {
     $sequence = ($this->publish)(['entity' => 'opportunity', 'event' => 'changed', 'field' => 'stage', 'value' => $this->stage]);
 
-    visitAs($this->owner, ($this->url)($sequence, 'steps'), $width, $height)->click('[data-entry-edit]')
-        ->click('[data-entry-filter] [data-filter-add]')->fill('[data-filter-find]', 'name')->keys('[data-filter-find]', 'Enter')
-        ->click('[data-condition=contains]')->fill('[data-filter-value]', 'Northwind')->keys('[data-filter-value]', 'Enter')
-        ->assertSeeIn('[data-entry-filter]', 'Northwind')->assertFocused('[data-filter-segment=value]')
+    $page = visitAs($this->owner, ($this->url)($sequence, 'steps'), $width, $height)->click('[data-entry-edit]')
+        ->click('[data-entry-filter] [data-filter-add]')->fill('[data-filter-find]', 'name')->keys('[data-filter-find]', 'Enter');
+    if ($width > 640) {
+        $page->click('[data-condition=contains]');
+    }
+    $page->fill('[data-filter-value]', 'Northwind')->keys('[data-filter-value]', 'Enter')
+        ->assertSeeIn('[data-entry-filter]', 'Northwind')->assertFocused($returnsTo)
         ->click('[data-publish]')->assertMissing('[data-publish]')->assertSeeIn('[data-entry-filter]', 'Northwind')
         ->assertScript('document.documentElement.scrollWidth', $width)->assertNoJavaScriptErrors();
 
     expect($sequence->refresh()->publishedVersion->definition->trigger->filter)->toBe(['$and' => [['name' => ['$contains' => 'Northwind']]]]);
-})->with(['a desktop' => [1440, 900], 'a phone' => [390, 844]]);
+})->with(['a desktop' => [1440, 900, '[data-filter-segment=value]'], 'a phone' => [390, 844, '[data-filter-add]']]);
 
 it('reviews proposals from the keyboard on a phone and keeps focus on what is shown', function (): void {
     $sequence = ($this->publish)(['entity' => 'opportunity', 'event' => 'changed', 'field' => 'stage', 'value' => $this->stage]);

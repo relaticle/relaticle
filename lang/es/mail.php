@@ -284,6 +284,24 @@ return [
         'cta' => 'Bloquear este cambio',
     ],
 
+    'sign_in_account_connected' => [
+        'subject' => 'Una cuenta de :provider ya inicia sesión en Relaticle',
+        'preheader' => '¿Fue usted?',
+        'heading' => 'Se conectó una cuenta de :provider',
+        'body' => 'Ya puede iniciar sesión en Relaticle con :account.',
+        'warning' => 'Si no fue usted, desconéctela en Seguridad, cierre las demás sesiones y cambie su contraseña.',
+        'cta' => 'Abrir Seguridad',
+    ],
+
+    'sign_in_account_disconnected' => [
+        'subject' => 'Una cuenta de :provider ya no inicia sesión en Relaticle',
+        'preheader' => '¿Fue usted?',
+        'heading' => 'Se desconectó una cuenta de :provider',
+        'body' => 'Ya no puede iniciar sesión en Relaticle con :account.',
+        'warning' => 'Si no fue usted, cierre las demás sesiones en Seguridad y cambie su contraseña.',
+        'cta' => 'Abrir Seguridad',
+    ],
+
     'reset_password' => [
         'subject' => 'Restablezca su contraseña',
         'preheader' => 'Este enlace vence en :count minutos',
@@ -291,5 +309,15 @@ return [
         'body' => 'Elija una nueva contraseña para su cuenta de Relaticle. Este enlace vence en :count minutos.',
         'ignore' => '¿No solicitó restablecerla? Ignore este correo electrónico y su contraseña se mantendrá.',
         'cta' => 'Restablecer contraseña',
+    ],
+
+    'password_changed' => [
+        'subject' => 'Se cambió su contraseña de Relaticle',
+        'preheader' => '¿Fue usted?',
+        'heading' => 'Se cambió su contraseña',
+        'body' => 'Se usó un enlace enviado a :email para establecer una contraseña nueva. Se cerró la sesión en sus otros dispositivos.',
+        'ways_in' => 'Estos métodos también inician sesión en su cuenta. Si no reconoce alguno, quítelo en Seguridad.',
+        'warning' => 'Si no fue usted, es posible que alguien pueda leer su correo. Proteja su buzón y después restablezca la contraseña de nuevo.',
+        'cta' => 'Abrir Seguridad',
     ],
 ];

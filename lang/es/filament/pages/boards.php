@@ -92,6 +92,18 @@ return [
 
     'sorted_no_reorder' => 'Las tarjetas están ordenadas por :field. Quite el orden para organizarlas a mano.',
 
+    'phone' => [
+        'closes' => 'cierra el :date',
+        'row_actions' => 'Acciones para :name',
+        'show_all' => 'Mostrar las :count',
+        'more' => 'Mostrar más',
+        'fold' => 'Plegar todo',
+        'unfold' => 'Desplegar todo',
+        'layout' => 'Diseño',
+        'more_lanes' => 'Mostrar más grupos',
+        'add' => 'Añadir',
+    ],
+
     'move_to' => [
         'label' => 'Mover a',
         'moved' => 'Movida a :column',

@@ -128,6 +128,6 @@ it('keeps every header action clear of the top bar on a scrolled phone page', fu
 
     visitAs($this->user, "$this->path/sequences/{$this->sequence->id}", 390, 480)
         ->click("[data-tab=$tab]")->assertScript('(() => { window.scrollTo(0, 400); return true; })()')->assertScript('window.scrollY > 90')
-        ->assertScript('Math.round(document.querySelector("[x-ref=header]").getBoundingClientRect().top)', 48)
+        ->assertScript('Math.round(document.querySelector("[x-ref=header]").getBoundingClientRect().top)', 52)
         ->assertScript($covered, 0)->click('[data-live-status]')->assertVisible('[data-enable]')->assertNoJavaScriptErrors();
 })->with(['steps', 'settings']);

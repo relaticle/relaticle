@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Auth;
 
 use App\Actions\Auth\ConfirmIdentity;
+use App\Actions\Auth\RememberSocialAccountEmail;
 use App\Enums\AuthMethod;
 use App\Enums\SocialiteProvider;
 use App\Http\Controllers\Auth\Concerns\ResolvesSocialiteUsers;
@@ -29,7 +30,10 @@ final readonly class IdentityConfirmationCallbackController
 {
     use ResolvesSocialiteUsers;
 
-    public function __construct(private ConfirmIdentity $confirmIdentity) {}
+    public function __construct(
+        private ConfirmIdentity $confirmIdentity,
+        private RememberSocialAccountEmail $rememberSocialAccountEmail,
+    ) {}
 
     public function __invoke(Request $request, SocialiteProvider $provider): RedirectResponse
     {
@@ -57,11 +61,15 @@ final readonly class IdentityConfirmationCallbackController
             return $this->handleConfirmError($this->parseProviderError($e->getMessage(), $provider));
         }
 
-        $account = $user->socialAccounts()->where('provider_name', $provider->value)->first();
+        $account = $user->socialAccounts()
+            ->identifiedBy($provider->value, (string) $socialUser->getId())
+            ->first();
 
-        if (! $account instanceof UserSocialAccount || $account->provider_id !== (string) $socialUser->getId()) {
+        if (! $account instanceof UserSocialAccount) {
             return $this->handleConfirmError(__('auth.confirm.not_linked'));
         }
+
+        $this->rememberSocialAccountEmail->execute($account, $socialUser->getEmail());
 
         // Trust the current session slot only if it is still the exact grant
         // that was active when this redirect began. A second modal opened

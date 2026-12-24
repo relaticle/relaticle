@@ -43,7 +43,7 @@
     @vite(['resources/css/app.css'])
 </head>
 <body class="font-sans antialiased bg-gray-50 text-gray-900 dark:bg-gray-950 dark:text-gray-100">
-<div class="min-h-screen flex items-center justify-center p-4 sm:p-6">
+<div class="min-h-screen flex items-center justify-center p-4 max-sm:items-start sm:p-6">
     <div class="w-full max-w-md">
         <div class="rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
             @php
@@ -60,6 +60,12 @@
                         'asked' => $connectsOverMcp,
                     ]),
                 ])->where('asked', true);
+
+                $permissionGroups = $permissions->groupBy(
+                    fn (array $permission): string => \App\Enums\EmailGrant::fromValues($permission['abilities']) === []
+                        ? __('mcp.consent.permissions.records')
+                        : __('mcp.consent.permissions.email'),
+                );
 
                 $choosesWorkspace = $workspaces->count() > 1 || $pausedWorkspaceIds !== [];
 
@@ -101,7 +107,7 @@
                                 @foreach($workspaces as $workspace)
                                     @php($isPaused = in_array($workspace->getKey(), $pausedWorkspaceIds, true))
                                     <label @class([
-                                        'flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border px-3 py-2 transition-colors',
+                                        'flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border px-3 py-2 transition-colors max-sm:min-h-12',
                                         'cursor-pointer border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50 has-[:checked]:border-primary has-[:checked]:bg-primary-50 dark:border-gray-800 dark:bg-gray-900 dark:hover:border-gray-700 dark:hover:bg-gray-800/50 dark:has-[:checked]:border-primary-400 dark:has-[:checked]:bg-primary-950/50' => ! $isPaused,
                                         'cursor-not-allowed border-gray-200 bg-gray-50 opacity-60 dark:border-gray-800 dark:bg-gray-800/30' => $isPaused,
                                     ])>
@@ -158,7 +164,14 @@
                                 aria-labelledby="permissions-heading"
                                 aria-live="polite"
                             >
-                                @foreach($permissions as $permission)
+                                @foreach($permissionGroups as $group => $groupPermissions)
+                                    <li
+                                        data-group-abilities="{{ $groupPermissions->pluck('abilities')->flatten()->implode(' ') }}"
+                                        @if(array_intersect($groupPermissions->pluck('abilities')->flatten()->all(), $selectedAbilities) === []) hidden @endif
+                                        class="pt-2 text-sm font-medium text-gray-900 lg:hidden dark:text-white"
+                                    >{{ $group }}</li>
+
+                                    @foreach($groupPermissions as $permission)
                                     <li
                                         data-abilities-any="{{ implode(' ', $permission['abilities']) }}"
                                         @if(array_intersect($permission['abilities'], $selectedAbilities) === []) hidden @endif
@@ -169,6 +182,7 @@
                                         </svg>
                                         <span class="min-w-0">{{ $permission['label'] }}</span>
                                     </li>
+                                    @endforeach
                                 @endforeach
                             </ul>
 
@@ -188,7 +202,7 @@
             </div>
 
             <!-- Footer With Buttons -->
-            <div class="flex items-center gap-3 border-t border-gray-200 px-6 py-4 dark:border-gray-800">
+            <div class="flex items-center gap-3 border-t border-gray-200 px-6 py-4 max-sm:sticky max-sm:bottom-0 max-sm:rounded-b-2xl max-sm:bg-white max-sm:px-4 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))] dark:border-gray-800 max-sm:dark:bg-gray-900">
                 <!-- Deny Form -->
                 <form method="POST" action="{{ route('passport.authorizations.deny') }}" class="flex-1">
                     @csrf
@@ -196,7 +210,7 @@
                     <input type="hidden" name="state" value="{{ $request->state }}">
                     <input type="hidden" name="client_id" value="{{ $client->id }}">
                     <input type="hidden" name="auth_token" value="{{ $authToken }}">
-                    <button type="submit" class="inline-flex h-10 w-full items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-gray-300 bg-white px-4 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-400 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800">
+                    <button type="submit" class="inline-flex h-10 w-full max-sm:h-12 max-sm:rounded-xl max-sm:text-base items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-gray-300 bg-white px-4 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-400 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800">
                         <svg class="size-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
                         </svg>
@@ -210,7 +224,7 @@
                     <input type="hidden" name="state" value="{{ $request->state }}">
                     <input type="hidden" name="client_id" value="{{ $client->id }}">
                     <input type="hidden" name="auth_token" value="{{ $authToken }}">
-                    <button type="submit" @disabled($workspaces->count() === 0 || $workspaces->count() === count($pausedWorkspaceIds) || $grantsNothingAsked) class="inline-flex h-10 w-full items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-primary px-4 text-sm font-medium text-white transition-colors hover:bg-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:pointer-events-none disabled:opacity-50" id="authorizeButton">
+                    <button type="submit" @disabled($workspaces->count() === 0 || $workspaces->count() === count($pausedWorkspaceIds) || $grantsNothingAsked) class="inline-flex h-10 w-full max-sm:h-12 max-sm:rounded-xl max-sm:text-base items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-primary px-4 text-sm font-medium text-white transition-colors hover:bg-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:pointer-events-none disabled:opacity-50" id="authorizeButton">
                         <svg id="loadingSpinner" class="hidden size-4 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
@@ -268,7 +282,7 @@
             }, 200);
         });
 
-        const permissions = document.querySelectorAll('[data-abilities-any]');
+        const permissions = document.querySelectorAll('[data-abilities-any], [data-group-abilities]');
         const permissionList = document.getElementById('permissionList');
         const nothingAllowed = document.getElementById('consentNone');
 
@@ -287,7 +301,7 @@
             let listed = 0;
 
             permissions.forEach(function(permission) {
-                permission.hidden = ! permission.dataset.abilitiesAny.split(' ').some(function(ability) {
+                permission.hidden = ! (permission.dataset.abilitiesAny ?? permission.dataset.groupAbilities).split(' ').some(function(ability) {
                     return held.includes(ability);
                 });
 

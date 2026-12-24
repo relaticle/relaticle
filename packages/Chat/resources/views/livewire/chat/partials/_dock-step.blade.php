@@ -81,7 +81,7 @@
 
                 <span class="min-w-0 flex-1">
                     <span @class([
-                        'block truncate text-sm leading-6',
+                        'block break-words text-sm leading-6 sm:truncate',
                         'text-gray-400 line-through dark:text-gray-500' => $isOut,
                     ])>
                         @if ($showVerb)
@@ -124,8 +124,8 @@
                     wire:loading.attr="disabled"
                     @disabled($editingFieldCode !== null)
                     @class([
-                        'chat-icon-button -mt-1 size-8 [&>svg]:size-4' => ! $isLeftOut,
-                        'chat-link -mt-1 inline-flex min-h-8 shrink-0 items-center px-1.5 text-xs text-primary-600 dark:text-primary-400' => $isLeftOut,
+                        'chat-icon-button -mt-1 pointer-fine:size-8 pointer-coarse:-my-2.5 [&>svg]:size-4' => ! $isLeftOut,
+                        'chat-link -mt-1 inline-flex min-h-8 pointer-coarse:-my-2.5 pointer-coarse:min-h-11 shrink-0 items-center px-1.5 text-xs text-primary-600 dark:text-primary-400' => $isLeftOut,
                     ])
                     aria-label="{{ $isLeftOut ? __('Keep :name', ['name' => $lineName]) : __('Leave out :name', ['name' => $lineName]) }}"
                 >
@@ -196,7 +196,7 @@
                                             <span
                                                 data-proposal-batch-row
                                                 @class([
-                                                    'min-w-0 max-w-full truncate text-sm font-medium',
+                                                    'min-w-0 max-w-full break-words text-sm font-medium sm:truncate',
                                                     'text-gray-900 dark:text-white' => ! $rowOut,
                                                     'text-gray-400 line-through dark:text-gray-500' => $rowOut,
                                                 ])
@@ -230,8 +230,8 @@
                                                 wire:loading.attr="disabled"
                                                 @disabled($editingFieldCode !== null)
                                                 @class([
-                                                    'chat-icon-button size-8 [&>svg]:size-4' => ! $rowOut,
-                                                    'chat-link inline-flex min-h-8 shrink-0 items-center px-1.5 text-xs text-primary-600 dark:text-primary-400' => $rowOut,
+                                                    'chat-icon-button pointer-fine:size-8 [&>svg]:size-4' => ! $rowOut,
+                                                    'chat-link inline-flex min-h-8 pointer-coarse:min-h-11 shrink-0 items-center px-1.5 text-xs text-primary-600 dark:text-primary-400' => $rowOut,
                                                 ])
                                                 aria-label="{{ $rowOut ? __('Keep :name', ['name' => $item['label']]) : __('Leave out :name', ['name' => $item['label']]) }}"
                                             >

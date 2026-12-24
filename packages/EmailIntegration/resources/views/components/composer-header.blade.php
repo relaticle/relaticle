@@ -16,8 +16,8 @@
     $errorClass = 'pb-1 text-xs text-danger-600 dark:text-danger-400';
 @endphp
 
-<div {{ $attributes->class(['shrink-0 divide-y divide-gray-100 text-sm dark:divide-white/5']) }}>
-    <div @class([$rowClass])>
+<div {{ $attributes->class(['ei-composer-fields shrink-0 divide-y divide-gray-100 text-sm dark:divide-white/5']) }}>
+    <div class="{{ $rowClass }} ei-composer-from">
         <span class="{{ $labelClass }}">{{ __('filament/emails/composer.fields.from') }}</span>
         <span class="flex h-10 min-w-0 flex-1 items-center gap-2">
             <x-filament::avatar
@@ -44,8 +44,12 @@
     <div class="{{ $rowClass }}">
         <span class="{{ $labelClass }}">{{ __('filament/emails/composer.fields.to') }}</span>
         @if ($isMassSend)
-            <span class="flex h-10 min-w-0 flex-1 items-center">
-                <x-email-integration::composer-mass-send-to-summary :count="count($massRecipients)" />
+            <span class="flex h-10 min-w-0 flex-1 items-center max-sm:h-12">
+                <x-email-integration::composer-mass-send-to-summary :count="count($massRecipients)" class="max-sm:hidden" />
+                <button type="button" x-on:click="isPickingRecipients = true" class="flex min-h-12 min-w-0 flex-1 items-center justify-between gap-2 text-start text-base text-gray-900 sm:hidden dark:text-gray-100">
+                    <span class="truncate">{{ $massRecipients === [] ? __('filament/emails/composer.mass_send.add_recipients') : trans_choice('filament/emails/composer.mass_send.recipients', count($massRecipients)) }}</span>
+                    <x-lucide-chevron-right class="size-5 shrink-0 text-gray-400" />
+                </button>
             </span>
         @else
             <div class="min-w-0 flex-1" data-composer-to>
@@ -56,9 +60,9 @@
                     class="w-full"
                 />
             </div>
-            <span class="flex h-10 shrink-0 items-center space-x-2 text-xs font-medium text-gray-400">
-                <button type="button" wire:click="toggleCc" @class(['max-sm:min-h-11 transition hover:text-gray-700 dark:hover:text-gray-200', 'text-primary-600 dark:text-primary-400' => $showCc])>{{ __('filament/emails/composer.fields.cc') }}</button>
-                <button type="button" wire:click="toggleBcc" @class(['max-sm:min-h-11 transition hover:text-gray-700 dark:hover:text-gray-200', 'text-primary-600 dark:text-primary-400' => $showBcc])>{{ __('filament/emails/composer.fields.bcc') }}</button>
+            <span class="ei-composer-copies flex h-10 shrink-0 items-center space-x-2 text-xs font-medium text-gray-400">
+                <button type="button" wire:click="toggleCc" @class(['transition hover:text-gray-700 dark:hover:text-gray-200', 'text-primary-600 dark:text-primary-400' => $showCc])>{{ __('filament/emails/composer.fields.cc') }}</button>
+                <button type="button" wire:click="toggleBcc" @class(['transition hover:text-gray-700 dark:hover:text-gray-200', 'text-primary-600 dark:text-primary-400' => $showBcc])>{{ __('filament/emails/composer.fields.bcc') }}</button>
             </span>
         @endif
     </div>

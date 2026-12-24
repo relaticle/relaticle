@@ -41,14 +41,14 @@
             },
         }"
         :style="{ insetInlineStart: sidebarOffset }"
-        x-effect="if (open) $nextTick(() => $el.querySelector('input[type=search]')?.focus())"
+        x-effect="if (open && ! matchMedia('(pointer: coarse)').matches) $nextTick(() => $el.querySelector('input[type=search]')?.focus())"
         x-show="open"
         x-cloak
         role="dialog"
         aria-modal="false"
         aria-label="{{ __('All chats') }}"
         tabindex="-1"
-        class="fi-chat-all-chats-panel fixed inset-y-0 z-40 flex w-[360px] max-w-full"
+        class="fi-chat-all-chats-panel fixed inset-y-0 z-40 flex w-[360px] max-w-full max-sm:w-full"
         data-chat-all-chats-panel
     >
         {{-- Panel body --}}
@@ -187,7 +187,7 @@
                                     href="{{ $chatUrl }}"
                                     wire:navigate
                                     @click="$wire.close()"
-                                    class="chat-menu-row"
+                                    class="chat-menu-row max-sm:min-h-12 max-sm:text-base"
                                 >
                                     <x-lucide-message-square class="size-4 shrink-0 text-gray-400" />
                                     <span data-title title="{{ $rawTitle }}" class="truncate pe-20">{{ $displayTitle }}</span>
@@ -219,7 +219,7 @@
                                 x-show="!editing"
                                 aria-label="{{ __('Rename chat') }}"
                                 title="{{ __('Rename chat') }}"
-                                class="chat-icon-button absolute inset-y-0 end-12 my-auto size-8 text-gray-500 hover:text-primary-600 pointer-fine:opacity-0 pointer-fine:group-hover/chat-item:opacity-100 pointer-fine:focus:opacity-100 dark:hover:text-primary-400"
+                                class="chat-icon-button absolute inset-y-0 end-12 my-auto size-8 max-sm:end-11 max-sm:size-11 text-gray-500 hover:text-primary-600 pointer-fine:opacity-0 pointer-fine:group-hover/chat-item:opacity-100 pointer-fine:focus:opacity-100 dark:hover:text-primary-400"
                             >
                                 <x-lucide-square-pen class="size-4" />
                             </button>
@@ -231,7 +231,7 @@
                                 x-show="!editing"
                                 aria-label="{{ __('Delete chat') }}"
                                 title="{{ __('Delete chat') }}"
-                                class="chat-icon-button absolute inset-y-0 end-3 my-auto size-8 text-gray-500 hover:text-danger-600 pointer-fine:opacity-0 pointer-fine:group-hover/chat-item:opacity-100 pointer-fine:focus:opacity-100 dark:hover:text-danger-400"
+                                class="chat-icon-button absolute inset-y-0 end-3 my-auto size-8 max-sm:end-0 max-sm:size-11 text-gray-500 hover:text-danger-600 pointer-fine:opacity-0 pointer-fine:group-hover/chat-item:opacity-100 pointer-fine:focus:opacity-100 dark:hover:text-danger-400"
                             >
                                 <x-lucide-trash class="size-4" />
                             </button>

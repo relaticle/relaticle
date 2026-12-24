@@ -19,6 +19,7 @@ use App\Queries\Views\VisibleSavedViewsQuery;
 use Filament\Facades\Filament;
 use Filament\Pages\Page;
 use Filament\Resources\Pages\ListRecords;
+use Filament\Support\Components\Attributes\Unexposed;
 use Filament\Support\Facades\FilamentTimezone;
 use Filament\Support\Facades\FilamentView;
 use Illuminate\Contracts\Support\Htmlable;
@@ -44,6 +45,21 @@ trait HasViewSwitcher
     private ?TablePreference $storedTablePreference = null;
 
     private bool $hasLoadedTablePreference = false;
+
+    private ?string $activeViewName = null;
+
+    /** The view the page last rendered in its switcher, which the phone's top bar names under the title. */
+    #[Unexposed]
+    public function getActiveViewName(): ?string
+    {
+        return $this->activeViewName;
+    }
+
+    #[Unexposed]
+    public function getHeadingEnd(): View
+    {
+        return view('filament.app.tables.phone-actions');
+    }
 
     public function mountHasViewSwitcher(): void
     {
@@ -98,6 +114,7 @@ trait HasViewSwitcher
 
         $entries = $this->viewSwitcherEntries($pages);
         $current = collect($entries)->firstWhere('active', true) ?? $entries[0];
+        $this->activeViewName = $current['label'];
 
         return new HtmlString(view('filament.app.view-switcher', [
             'canApply' => in_array(ManagesSavedViews::class, class_uses_recursive($this), true),
@@ -299,6 +316,20 @@ trait HasViewSwitcher
         }
 
         return $pages;
+    }
+
+    /**
+     * @return list<array{url: string, label: string, active: bool}>
+     */
+    protected function viewSwitcherLayouts(): array
+    {
+        $pages = $this->viewSwitcherPages();
+
+        return array_map(
+            fn (string $kind, array $page): array => ['url' => $this->viewSwitcherEntryUrl($kind, $page), 'label' => $page['label'], 'active' => $page['active']],
+            array_keys($pages),
+            $pages,
+        );
     }
 
     /**

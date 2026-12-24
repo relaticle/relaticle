@@ -269,6 +269,7 @@
                         x-transition:enter-start="opacity-0"
                         x-transition:leave-end="opacity-0"
                         x-ref="panel"
+                        data-sheet="closePanel"
                         :id="$id('panel')"
                         role="dialog"
                         aria-label="{{ __('custom-attributes::custom-attributes.values.manage') }}"
@@ -280,11 +281,13 @@
                                 <div
                                     x-sortable
                                     x-on:end.stop="reorderValues($event)"
+                                    data-sheet-list
                                     class="max-h-menu-max overflow-y-auto overflow-x-auto rounded-t-menu"
                                 >
                                     <template x-for="(value, index) in state" :key="`${value}-${index}`">
                                         <div
                                             :x-sortable-item="index"
+                                            data-sheet-row
                                             class="group flex items-center gap-2 px-3 py-2 border-b border-gray-100 dark:border-gray-800 last:border-b-0 hover:bg-gray-50 dark:hover:bg-gray-800/50 first:rounded-t-menu last:rounded-b-menu transition-colors"
                                         >
                                             {{-- Drag Handle --}}
@@ -345,7 +348,7 @@
 
                         {{-- Add New Value --}}
                         <template x-if="canAddMore">
-                            <div class="flex items-center gap-2 px-3 py-2 border-t border-gray-100 dark:border-gray-800">
+                            <div data-sheet-row class="flex items-center gap-2 px-3 py-2 border-t border-gray-100 dark:border-gray-800">
                                 {{-- Plus Icon (Left) --}}
                                 <x-filament::icon icon="lucide-plus" class="size-4 text-gray-400 shrink-0" aria-hidden="true" />
 
@@ -357,7 +360,7 @@
                                     x-on:keydown.enter="handleEnter($event)"
                                     aria-label="{{ $addLabel }}"
                                     class="flex-1 bg-transparent border-0 p-0 text-sm text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:ring-0 focus:outline-none"
-                                    placeholder="{{ $addLabel }}..."
+                                    placeholder="{{ $addLabel }}"
                                 />
                                 <button
                                     type="button"

@@ -274,6 +274,32 @@ it('completes a task from the dashboard and drops it from the list', function ()
         ->toBe(trim((string) $doneId));
 });
 
+it('puts a ticked task back in the status it had when Undo is used', function (bool $hadStatus): void {
+    $user = User::factory()->withPersonalWorkspace()->create();
+    $workspace = $user->currentWorkspace;
+    $statusFieldId = taskStatusFieldId($workspace->id);
+    $startedId = taskStatusOptionId($statusFieldId, OptionCategory::Started);
+    $task = Task::factory()->for($workspace)->create(['title' => 'Ship the widget']);
+    $task->assignees()->attach($user);
+
+    if ($hadStatus) {
+        setTaskStatus($task, $statusFieldId, $startedId);
+    }
+
+    $this->actingAs($user);
+    Filament::setTenant($workspace);
+
+    livewire(Dashboard::class)
+        ->call('completeTask', $task->id)
+        ->assertNotified(__('filament/pages/dashboard.tasks.completed'))
+        ->assertDontSee('Ship the widget')
+        ->dispatch('reopen-task', taskId: $task->id, statusId: $hadStatus ? $startedId : '')
+        ->assertSee('Ship the widget');
+
+    expect(DB::table('custom_attribute_values')->where('entity_id', $task->id)->where('custom_attribute_id', $statusFieldId)->value('string_value'))
+        ->toBe($hadStatus ? $startedId : null);
+})->with(['a started task' => [true], 'a task without a status' => [false]]);
+
 it('leaves a task from another workspace untouched', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     $stranger = User::factory()->withPersonalWorkspace()->create();

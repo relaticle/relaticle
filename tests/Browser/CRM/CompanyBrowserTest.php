@@ -84,24 +84,21 @@ it('keeps app page headings in the topbar across navigation and viewport sizes',
         (() => {
             const topbar = document.querySelector('.fi-topbar').getBoundingClientRect();
             const title = document.querySelector('[data-page-heading]').getBoundingClientRect();
-            const actions = document.querySelector('main .fi-header-actions-ctn').getBoundingClientRect();
             const table = document.querySelector('.fi-ta-ctn').getBoundingClientRect();
 
             return {
                 topbarHeight: topbar.height,
-                titleCentered: Math.abs(topbar.top + topbar.height / 2 - title.top - title.height / 2) <= 0.5,
-                actionsTopGap: actions.top - topbar.bottom,
-                tableTopGap: table.top - actions.bottom,
+                titleInside: title.top >= topbar.top && title.bottom <= topbar.bottom,
+                listStartsUnderTopbar: Math.abs(table.top - topbar.bottom) <= 1,
                 hasHorizontalOverflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
             };
         })();
     JS);
 
     expect($spacing)->toMatchArray([
-        'topbarHeight' => 48,
-        'titleCentered' => true,
-        'actionsTopGap' => 12,
-        'tableTopGap' => 13,
+        'topbarHeight' => 52,
+        'titleInside' => true,
+        'listStartsUnderTopbar' => true,
         'hasHorizontalOverflow' => false,
     ]);
 
@@ -125,8 +122,7 @@ it('keeps app page headings in the topbar across navigation and viewport sizes',
         ->assertScript('(() => document.querySelectorAll("[data-page-heading]").length === 1)()');
 
     $page->resize(390, 844)
-        ->assertVisible('.fi-view-switcher .fi-dropdown-trigger button[aria-label]')
-        ->click('.fi-view-switcher .fi-dropdown-trigger button')
+        ->click('.fi-phone-views-btn')
         ->click(".fi-view-switcher a[href$='/app/{$workspace->slug}/tasks/board']")
         ->assertPathIs("/app/{$workspace->slug}/tasks/board")
         ->assertNoJavaScriptErrors();

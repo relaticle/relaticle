@@ -225,6 +225,7 @@ return [
     'uppercase' => ':Attribute muss in Großbuchstaben sein.',
     'url' => ':Attribute muss eine URL sein.',
     'uuid' => ':Attribute muss eine UUID sein.',
+    'without_web_link' => ':Attribute darf keinen Weblink enthalten.',
     'custom' => [
         'custom_fields' => [
             'prohibited' => 'custom_fields wurde umbenannt. Senden Sie Werte benutzerdefinierter Attribute als custom_attributes.',

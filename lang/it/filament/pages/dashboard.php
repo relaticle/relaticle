@@ -90,6 +90,7 @@ return [
         'view_all' => 'Vedi tutte',
         'create_action_label' => 'Nuova attività',
         'complete' => 'Segna come completata',
+        'completed' => 'Attività completata',
         'empty' => [
             'title' => 'Resta al passo con il lavoro',
             'description' => 'Crea attività per te o per il tuo team e tieni traccia dei prossimi passi',

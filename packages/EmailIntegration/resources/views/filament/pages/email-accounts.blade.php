@@ -115,6 +115,20 @@
                 @endif
             </div>
         </x-filament::section>
+
+        @if (\Relaticle\EmailIntegration\Filament\Pages\EmailPrivacySettingsPage::canAccess())
+            <ul class="fi-phone-list border-y border-(--border-subtle) sm:hidden">
+                @foreach (\Relaticle\EmailIntegration\Filament\Pages\EmailPrivacySettingsPage::TABS as $tab => $icon)
+                    <li>
+                        <a {{ \Filament\Support\generate_href_html(\Relaticle\EmailIntegration\Filament\Pages\EmailPrivacySettingsPage::getUrl(['tab' => $tab])) }} class="fi-phone-row">
+                            <x-filament::icon :icon="$icon" class="fi-phone-row-icon" />
+                            <span class="fi-phone-row-body">{{ __("filament/pages/email-privacy-settings.tabs.{$tab}") }}</span>
+                            <x-filament::icon icon="lucide-chevron-right" class="fi-phone-row-chevron" />
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
+        @endif
     </x-email-integration::settings-layout>
 
     <x-filament-actions::modals />

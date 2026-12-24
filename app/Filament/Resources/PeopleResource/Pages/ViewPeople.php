@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Resources\PeopleResource\Pages;
 
 use App\Enums\CrmEntity;
+use App\Enums\CustomAttributes\PeopleField;
 use App\Filament\Components\Infolists\RecordChipEntry;
 use App\Filament\Components\Infolists\RecordOverview;
 use App\Filament\Concerns\HasRecordPageLayout;
@@ -14,6 +15,8 @@ use App\Models\People;
 use Filament\Actions\Action;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Schemas\Components\Icon;
+use Illuminate\Support\Str;
+use Relaticle\CustomAttributes\Services\Phone\CountryPhoneService;
 use Relaticle\EmailIntegration\Filament\Concerns\ProvidesComposerToAddress;
 use Relaticle\Enrichment\Filament\AutofillActions;
 
@@ -44,6 +47,30 @@ final class ViewPeople extends ViewRecord
                 ->beforeLabel(Icon::make(CrmEntity::Company->icon()))
                 ->color('primary')
                 ->url(fn (People $record): ?string => $record->company ? CompanyResource::getUrl('view', [$record->company]) : null),
+        ];
+    }
+
+    /** @return list<?string> */
+    protected function phoneRecordLine(): array
+    {
+        /** @var People $person */
+        $person = $this->getRecord();
+
+        return [$this->phoneFact(PeopleField::JOB_TITLE->value), $person->company?->name];
+    }
+
+    /** @return list<Action> */
+    protected function phoneQuickActions(): array
+    {
+        $number = Str::before((string) $this->phoneFact(PeopleField::PHONE_NUMBER->value), ',');
+
+        return $number === '' ? [] : [
+            Action::make('call')
+                ->label(__('filament/record-page.phone.call'))
+                ->icon('lucide-phone')
+                ->color('gray')
+                ->url('tel:'.resolve(CountryPhoneService::class)->dialNumber($number))
+                ->extraAttributes(['class' => 'fi-phone-only', 'data-phone-label' => __('filament/record-page.phone.call')]),
         ];
     }
 

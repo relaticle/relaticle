@@ -175,7 +175,7 @@ function boardSize(string $column, string $card): string
     return "(async () => { await new Promise((resolve) => setTimeout(resolve, 300)); return { column: Math.round(document.querySelector('{$column}').getBoundingClientRect().width), card: Math.round(document.querySelector('{$card}').getBoundingClientRect().height) }; })()";
 }
 
-it('compacts cards flat and with lanes, every time it is pressed, and keeps phones at their own width', function (string $model, string $fieldCode, string $path, CrmEntity $entity, string $groupBy): void {
+it('compacts cards flat and with lanes, every time it is pressed', function (string $model, string $fieldCode, string $path, CrmEntity $entity, string $groupBy): void {
     $this->withVite();
 
     $user = User::factory()->withWorkspace()->create();
@@ -197,10 +197,7 @@ it('compacts cards flat and with lanes, every time it is pressed, and keeps phon
     $flat = boardSize('.ff-columns > .ff-column', '.ff-column .ff-card');
     $lanes = boardSize('.ff-lanes-heads > .ff-column', '.ff-cell .ff-card');
 
-    $page = openBoard($user, $path, 390);
-    $phone = $page->script($flat);
-
-    $page->resize(1440, 900)->assertVisible('.ff-card');
+    $page = openBoard($user, $path)->assertVisible('.ff-card');
     $full = $page->script($flat);
 
     pressLayout($page, 'card-size', 'compact', 'boardCardSize');
@@ -223,10 +220,6 @@ it('compacts cards flat and with lanes, every time it is pressed, and keeps phon
     pressLayout($page, 'card-size', 'full', 'boardCardSize');
     expect($page->script($lanes)['card'])->toBeGreaterThan($laneCompact['card']);
 
-    $page->resize(390, 844)->navigate("/app/{$workspace->slug}/{$path}")->assertVisible('.ff-column >> nth=0');
-    $page->assertScript(boardLayoutIs('boardCardSize', 'full'), true);
-    expect($page->script('Math.round(document.querySelector(".ff-lanes-heads > .ff-column, .ff-columns > .ff-column").getBoundingClientRect().width)'))->toBe($phone['column']);
-    expect($page->script('Math.round(document.querySelectorAll(".ff-lanes-heads > .ff-column, .ff-columns > .ff-column")[1].getBoundingClientRect().left)'))->toBeLessThan(390);
     $page->assertNoJavaScriptErrors();
 })->with([
     'tasks' => [Task::class, TaskField::STATUS->value, 'tasks/board', CrmEntity::Task, 'assignee'],

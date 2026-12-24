@@ -493,10 +493,10 @@ Alpine.data('chatInterface', (initialConversationId, sendUrl, initialMessage, in
             // Update document.title for the browser tab.
             document.title = `${detail.title || @js(__('Untitled chat'))} - ${@js(config('app.name'))}`;
 
-            const title = document.querySelector('[data-page-heading]');
-            if (title && detail.title) {
-                title.textContent = detail.title;
-                title.setAttribute('title', detail.title);
+            const heading = document.querySelector('[data-page-heading]');
+            if (heading && detail.title) {
+                heading.querySelector('.fi-topbar-page-title').textContent = detail.title;
+                heading.setAttribute('title', detail.title);
             }
         };
         window.addEventListener('chat:renamed', this.renamedHandler);
@@ -627,7 +627,7 @@ Alpine.data('chatInterface', (initialConversationId, sendUrl, initialMessage, in
     restoreInputFocus() {
         this.$nextTick(() => {
             if (this.messages.some((m) => m.editing)) return;
-            this.localEditor()?.focus();
+            this.localEditor()?.refocus();
         });
     },
 }));

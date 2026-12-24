@@ -11,9 +11,10 @@
         <div
             x-data="activationChecklist()"
             @if ($this->emailSyncProgress !== null) wire:poll.30s.visible="refreshEmailSyncProgress" @endif
-            class="mb-2 border-b border-gray-200/60 px-2 pb-2 max-sm:px-4 dark:border-white/10"
+            class="mb-2 border-b border-gray-200/60 px-2 pb-2 max-sm:mb-0 max-sm:flex max-sm:flex-col-reverse max-sm:border-0 max-sm:p-0 dark:border-white/10"
         >
-            {{-- Leave room for the sidebar header, search, a navigation row and the footer on short screens. --}}
+            {{-- Leave room for the sidebar header, search, a navigation row and the footer on short screens.
+                 On a phone the card opens in Home's flow, under its own row. --}}
             <div
                 x-show="open"
                 x-cloak
@@ -21,7 +22,7 @@
                 x-transition:enter-start="opacity-0 translate-y-1"
                 x-transition:enter-end="opacity-100 translate-y-0"
                 x-on:keydown.escape.window="close()"
-                class="mx-auto mb-2 max-h-[min(33dvh,100dvh-16rem)] max-w-80 overflow-y-auto rounded-xl popover-surface p-3 max-sm:max-h-[50dvh] max-sm:max-w-none max-sm:shadow-none"
+                class="mx-auto mb-2 max-h-[min(33dvh,100dvh-16rem)] max-w-80 overflow-y-auto rounded-xl popover-surface p-3 max-sm:mt-2 max-sm:mb-0 max-sm:max-h-none max-sm:w-full max-sm:max-w-none max-sm:shadow-none"
             >
                 <div class="flex items-start justify-between gap-2">
                     <div class="min-w-0 self-center">
@@ -61,7 +62,7 @@
                             <button
                                 type="button"
                                 wire:click="dismiss"
-                                class="flex w-full items-center gap-2 px-3 py-2 text-sm text-gray-700 transition hover:bg-gray-50 dark:text-gray-200 dark:hover:bg-white/5"
+                                class="flex w-full items-center gap-2 px-3 py-2 max-sm:min-h-11 max-sm:text-base text-sm text-gray-700 transition hover:bg-gray-50 dark:text-gray-200 dark:hover:bg-white/5"
                             >
                                 <x-lucide-circle-check class="h-4 w-4 flex-shrink-0 text-gray-400" />
                                 <span>{{ __('filament/pages/dashboard.activation.dismiss') }}</span>
@@ -72,7 +73,7 @@
                                     type="button"
                                     wire:click="removeSampleData"
                                     wire:confirm="{{ __('filament/pages/dashboard.activation.remove_sample_data_confirm') }}"
-                                    class="flex w-full items-center gap-2 px-3 py-2 text-sm text-gray-700 transition hover:bg-gray-50 dark:text-gray-200 dark:hover:bg-white/5"
+                                    class="flex w-full items-center gap-2 px-3 py-2 max-sm:min-h-11 max-sm:text-base text-sm text-gray-700 transition hover:bg-gray-50 dark:text-gray-200 dark:hover:bg-white/5"
                                 >
                                     <x-lucide-trash class="h-4 w-4 flex-shrink-0 text-gray-400" />
                                     <span>{{ __('filament/pages/dashboard.activation.remove_sample_data') }}</span>
@@ -109,7 +110,7 @@
                 <ul class="mt-1.5 -mx-1.5">
                     @foreach($steps as $step)
                         @php
-                            $rowClasses = 'group flex w-full items-center gap-2.5 rounded-lg px-1.5 py-1.5 text-left transition hover:bg-gray-50 dark:hover:bg-white/5';
+                            $rowClasses = 'group flex w-full items-center gap-2.5 rounded-lg px-1.5 py-1.5 max-sm:min-h-12 text-left transition hover:bg-gray-50 dark:hover:bg-white/5';
                             $emailSyncing = $step->key === \App\Enums\ActivationStep::SyncEmail->value
                                 && $this->emailSyncProgress !== null;
                             $syncPercent = $emailSyncing && $this->emailSyncProgress['showsPercent']
@@ -152,7 +153,7 @@
                 type="button"
                 x-on:click="toggle()"
                 :aria-expanded="open ? 'true' : 'false'"
-                class="mx-auto flex items-center gap-2 rounded-full border border-gray-200 bg-white px-4 py-1.5 text-sm text-gray-700 shadow-sm transition hover:bg-gray-50 dark:border-white/10 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-white/5"
+                class="mx-auto flex items-center gap-2 rounded-full border border-gray-200 bg-white px-4 py-1.5 text-sm max-sm:min-h-12 max-sm:w-full max-sm:justify-between max-sm:rounded-xl max-sm:text-base max-sm:shadow-none text-gray-700 shadow-sm transition hover:bg-gray-50 dark:border-white/10 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-white/5"
             >
                 <span class="font-medium">{{ __('filament/pages/dashboard.activation.heading') }}</span>
                 <span class="text-gray-500 dark:text-gray-400">{{ $completed }}/{{ $total }}</span>
@@ -174,9 +175,9 @@
             init() {
                 const stored = this.read();
 
-                // 40rem is the max-sm: breakpoint. Below it the card sits in the drawer's flow and takes room from
-                // the nav, so a phone starts with it closed.
-                this.open = stored ?? window.matchMedia('(min-width: 40rem)').matches;
+                // 40rem is the max-sm: breakpoint. Below it the card sits above the meetings and tasks on Home, so a
+                // phone starts with it closed.
+                this.open = stored ?? ! window.phoneScreen.matches;
             },
 
             read() {

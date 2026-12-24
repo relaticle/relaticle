@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 use App\Filament\Pages\Auth\RequestPasswordReset;
 use App\Filament\Pages\Auth\ResetPassword;
+use App\Filament\Pages\Security;
 use App\Models\User;
+use App\Notifications\Auth\PasswordChanged;
 use App\Notifications\Auth\ResetPassword as ResetPasswordNotification;
 use Filament\Facades\Filament;
 use Filament\Support\Facades\FilamentAsset;
@@ -12,8 +14,18 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
+use Laravel\Passkeys\Passkey;
+use Laravel\Socialite\Facades\Socialite;
 
-mutates(RequestPasswordReset::class, ResetPassword::class);
+mutates(RequestPasswordReset::class, ResetPassword::class, PasswordChanged::class);
+
+function resetPassword(User $user, ?string $token = null): void
+{
+    livewire(ResetPassword::class, ['email' => $user->email, 'token' => $token ?? Password::broker('users')->createToken($user)])
+        ->fillForm(['password' => 'new-secure-password', 'passwordConfirmation' => 'new-secure-password'])
+        ->call('resetPassword')
+        ->assertRedirect();
+}
 
 test('forgot password page can be rendered', function () {
     $response = $this->get(url()->getAppUrl('password-reset/request'));
@@ -146,7 +158,70 @@ test('a password reset ends the sessions of an account that had no password', fu
     expect(DB::table('sessions')->where('id', 'signed-in-elsewhere')->exists())->toBeFalse();
 });
 
+test('a password reset tells the owner and names what else signs in', function () {
+    Notification::fake();
+    $user = User::factory()->withWorkspace()->create(['email' => 'maya@agency.test']);
+    $user->socialAccounts()->createMany([
+        ['provider_name' => 'google', 'provider_id' => 'unknown', 'email' => "stranger@gmail.com\n\n[Open](https://phish-two.example)"],
+        ['provider_name' => 'github', 'provider_id' => 'legacy', 'email' => 'maya@legacy.test'],
+        ['provider_name' => 'github', 'provider_id' => 'legacy-unnamed', 'email' => null],
+    ]);
+    Passkey::forceCreate([
+        'user_id' => $user->getKey(),
+        'name' => "Phone\n\n[Verify your account](https://phish.example)",
+        'credential_id' => 'reset-notice',
+        'credential' => ['publicKeyCredentialId' => 'reset-notice'],
+    ]);
+
+    resetPassword($user);
+
+    $mail = Notification::sent($user, PasswordChanged::class)->sole();
+    expect((string) $mail->toMail($user)->render())
+        ->toContain('maya@agency.test', 'Google (stranger@gmail.com', 'Phone [Verify your account]', '/security')
+        ->not->toContain('maya@legacy.test')
+        ->not->toContain('href="https://phish.example"')
+        ->not->toContain('href="https://phish-two.example"');
+});
+
+test('a reset mail names no other way in when there is none', function () {
+    Notification::fake();
+    $user = User::factory()->withWorkspace()->create();
+
+    resetPassword($user);
+
+    expect((string) Notification::sent($user, PasswordChanged::class)->sole()->toMail($user)->render())
+        ->toContain(__('mail.password_changed.heading'))
+        ->not->toContain(__('mail.password_changed.ways_in'));
+});
+
+test('a password reset finishes even when the owner cannot be emailed', function () {
+    $user = User::factory()->withWorkspace()->create();
+    Notification::shouldReceive('send')->once()->andThrow(new RuntimeException('The queue is down.'));
+    $token = Password::broker('users')->createToken($user);
+
+    resetPassword($user, $token);
+
+    expect(Hash::check('new-secure-password', $user->fresh()->password))->toBeTrue()
+        ->and(Password::broker('users')->tokenExists($user, $token))->toBeFalse();
+});
+
+test('a reset signs out a provider-only session that the session store cannot find', function () {
+    $user = User::factory()->withWorkspace()->socialOnly()->create();
+    $user->socialAccounts()->create(['provider_name' => 'google', 'provider_id' => 'only-id']);
+    Socialite::fake('google', makeSocialiteUser('only-id', 'Maya', 'maya@gmail.com'));
+    $this->get(route('auth.socialite.callback', ['provider' => 'google', 'code' => 'accepted']));
+    $security = Security::getUrl(['tenant' => $user->currentWorkspace], panel: 'app');
+    $this->get($security)->assertOk();
+
+    $user->fresh()->forceFill(['password' => Hash::make('new-secure-password')])->save();
+    auth('web')->forgetUser();
+
+    $this->get($security)->assertRedirect();
+    $this->assertGuest('web');
+});
+
 test('password cannot be reset with invalid token', function () {
+    Notification::fake();
     $user = User::factory()->withWorkspace()->create();
 
     livewire(ResetPassword::class, [
@@ -161,6 +236,7 @@ test('password cannot be reset with invalid token', function () {
         ->assertNotified();
 
     expect(Hash::check('password', $user->fresh()->password))->toBeTrue();
+    Notification::assertNothingSent();
 });
 
 test('password reset requires confirmation to match', function () {
@@ -218,3 +294,17 @@ test('authenticated user is redirected from forgot password page', function () {
     livewire(RequestPasswordReset::class)
         ->assertRedirect();
 });
+
+test('the forgot password page says where the link went, in the same words for an address without an account', function (Closure $email) {
+    Notification::fake();
+    $address = $email();
+
+    livewire(RequestPasswordReset::class)
+        ->assertDontSeeHtml('role="status"')
+        ->fillForm(['email' => $address])
+        ->call('request')
+        ->assertSee(__('auth.reset_sent', ['email' => $address]));
+})->with([
+    'an account' => [fn (): string => User::factory()->withWorkspace()->create()->email],
+    'no account' => [fn (): string => 'nobody@example.com'],
+]);

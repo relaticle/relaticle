@@ -22,6 +22,7 @@ use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
+use App\Support\RecentRecords;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\CreateAction;
@@ -47,6 +48,7 @@ use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\HtmlString;
+use Illuminate\Support\Js;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Relaticle\EmailIntegration\Filament\Actions\ComposeEmailAction;
@@ -61,6 +63,8 @@ use Relaticle\Sequences\Queries\RunProgressQuery;
  */
 trait HasRecordPageLayout
 {
+    use HasPhoneRecord;
+
     /**
      * @return array<int, Entry>
      */
@@ -82,7 +86,13 @@ trait HasRecordPageLayout
 
         if ($isEmbedded) {
             $this->activeRelationManager = null;
+
+            return;
         }
+
+        $crmRecord = $this->crmRecord();
+
+        resolve(RecentRecords::class)->remember($crmRecord->workspace_id, $crmRecord->getMorphClass(), (string) $crmRecord->getKey());
     }
 
     public function infolist(Schema $schema): Schema
@@ -95,6 +105,9 @@ trait HasRecordPageLayout
         $ids = $user instanceof User ? resolve(RunProgressQuery::class)->forRecord($user, $this->crmRecord()) : [];
 
         return $schema->columns(1)->components([
+            View::make('filament.app.phone-record-header')
+                ->viewData(fn (): array => ['chip' => RecordChip::forRecord($this->crmRecord(), size: 'lg'), 'line' => array_filter($this->phoneRecordLine(), filled(...))]),
+            $this->phoneDeletedNotice(),
             Flex::make([
                 RecordChipEntry::make('name')
                     ->hiddenLabel()
@@ -108,11 +121,29 @@ trait HasRecordPageLayout
                 ->extraAttributes(['class' => 'fi-record-header']),
             $this->quickActions(),
             View::make('sequences::components.record-runs')->visible($ids !== [])->viewData(['ids' => $ids]),
-            RecordDetails::section($this->crmRecord(), static::nativeDetailEntries()),
-            CommunicationIntelligenceInfolist::section()
-                ->contained(false)
-                ->extraAttributes(['class' => 'fi-record-rail-section']),
-            RecordDetails::recordInfo(),
+            Group::make([
+                View::make('filament.app.phone-record-details-bar'),
+                RecordDetails::section($this->crmRecord(), static::nativeDetailEntries()),
+                CommunicationIntelligenceInfolist::section()
+                    ->contained(false)
+                    ->extraAttributes(['class' => 'fi-record-rail-section']),
+                RecordDetails::recordInfo(),
+                View::make('filament.app.phone-record-details-edit')
+                    ->visible(fn (): bool => ! $this->crmRecord()->trashed() && Gate::allows('update', $this->crmRecord())),
+            ])->extraAttributes([
+                'class' => 'fi-record-details-sheet',
+                'data-sheet' => 'details',
+                'x-data' => 'phoneDetails',
+                'x-bind:data-open' => 'isOpen',
+                'x-bind:role' => "isOpen && 'dialog'",
+                'x-bind:aria-modal' => "isOpen && 'true'",
+                'x-bind:aria-label' => 'isOpen && '.Js::from(__('filament/record-page.sections.details')),
+                'x-trap.noreturn' => 'isOpen && ! hasValueMenu',
+                'x-on:value-menu.window' => 'valueMenuToggled($event.detail)',
+                'x-on:phone-details.window' => 'open($event.detail)',
+                'x-on:phone-details-close.window' => 'isOpen && close()',
+                'x-on:keydown.escape.window' => 'isOpen && ! hasValueMenu && close()',
+            ]),
         ]);
     }
 
@@ -180,6 +211,7 @@ trait HasRecordPageLayout
             'url' => $resource::getUrl('index'),
             'icon' => $resource::getNavigationIcon(),
             'label' => $resource::getTitleCasePluralModelLabel(),
+            'kind' => $this->phoneRecordKind(),
         ])->render());
     }
 
@@ -199,6 +231,7 @@ trait HasRecordPageLayout
                 static::highlightNames(),
                 $this->overviewTabs(),
                 static::class,
+                Gate::allows('update', $this->crmRecord()),
             ));
     }
 
@@ -260,15 +293,19 @@ trait HasRecordPageLayout
     private function quickActions(): Actions
     {
         return Actions::make([
-            ComposeEmailAction::make()->size(Size::Small),
-            EnrollRecordsAction::make()->button()->hiddenLabel()->tooltip(__('sequences::enroll.heading'))->size(Size::Small),
+            ...($this->isEmbedded ? [] : $this->phoneQuickActions()),
+            ComposeEmailAction::make()->size(Size::Small)->extraAttributes(['data-phone-label' => __('filament/record-page.phone.email')]),
+            EnrollRecordsAction::make()->button()->hiddenLabel()->tooltip(__('sequences::enroll.heading'))->size(Size::Small)
+                ->extraAttributes(['data-phone-label' => __('sequences::progress.submit')], merge: true),
             $this->quickCreateAction(CreateAction::make('createNote'), __('filament/record-page.actions.new_note'))
+                ->extraAttributes(['data-phone-label' => __('filament/record-page.phone.note')])
                 ->model(Note::class)
                 ->icon(CrmEntity::Note->icon())
                 ->authorize(fn (): bool => Gate::allows('create', Note::class))
                 ->relationship(fn (): MorphToMany => $this->crmRecord()->notes())
                 ->schema(fn (Schema $schema): Schema => NoteForm::get($schema, [$this->crmRecord()->getTable()])),
             $this->quickCreateAction(CreateTaskAction::make('createTask'), __('filament/record-page.actions.new_task'))
+                ->extraAttributes(['data-phone-label' => __('filament/record-page.phone.task')])
                 ->model(Task::class)
                 ->icon(CrmEntity::Task->icon())
                 ->authorize(fn (): bool => Gate::allows('create', Task::class))
@@ -317,6 +354,13 @@ trait HasRecordPageLayout
         }, $tabs);
     }
 
+    protected function reloadRecord(): void
+    {
+        $this->getRecord()->refresh()->load('customAttributeValues.customAttribute.options');
+
+        $this->refreshRelatedRecordCounts();
+    }
+
     private function crmRecord(): Company|People|Opportunity
     {
         /** @var Company|People|Opportunity */
@@ -332,11 +376,22 @@ trait HasRecordPageLayout
                 ->color('gray')
                 ->size(Size::Small)
                 ->after(function (): void {
-                    $this->getRecord()->refresh()->load('customAttributeValues.customAttribute.options');
-
-                    $this->refreshRelatedRecordCounts();
+                    $this->reloadRecord();
                 }),
             ActionGroup::make([
+                ActionGroup::make([
+                    Action::make('editOnPhone')
+                        ->label(__('filament/record-page.phone.edit'))
+                        ->icon('lucide-square-pen')
+                        ->extraAttributes(['class' => 'fi-phone-only'])
+                        ->authorize('update')
+                        ->alpineClickHandler("close(); \$wire.mountAction('edit', {}, ".Js::from(['recordKey' => $this->crmRecord()->getKey(), 'schemaComponent' => 'infolist.recordActions']).')'),
+                    Action::make('askOnPhone')
+                        ->label(__('filament/record-page.phone.ask', ['name' => (string) config('chat.assistant_name')]))
+                        ->icon('lucide-messages-square')
+                        ->extraAttributes(['class' => 'fi-phone-only'])
+                        ->alpineClickHandler("close(); window.Livewire.dispatch('chat:open-panel')"),
+                ])->dropdown(false),
                 FavoriteMenuActions::group($this->crmRecord()),
                 ActionGroup::make([
                     CopyToClipboardAction::make('copyPageUrl')

@@ -7,10 +7,12 @@ namespace App\Filament\Resources\TaskResource\Pages;
 use App\Filament\Concerns\HasCustomAttributeColumns;
 use App\Filament\Concerns\HasViewSwitcher;
 use App\Filament\Concerns\KeepsOpenTaskInUrl;
+use App\Filament\Concerns\TicksTasks;
 use App\Filament\Resources\TaskResource;
 use App\Models\Task;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
+use Filament\Facades\Filament;
 use Filament\Resources\Pages\ManageRecords;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -24,6 +26,7 @@ final class ManageTasks extends ManageRecords implements TracksPendingValues
     use HasCustomAttributeColumns;
     use HasViewSwitcher;
     use KeepsOpenTaskInUrl;
+    use TicksTasks;
 
     protected static string $resource = TaskResource::class;
 

@@ -10,7 +10,10 @@ It runs as `gemini-relay` in the Google Cloud project `relaticle-ai-261224`, reg
 |---|---|
 | `POST /v1/interactions` | Agent Platform's Interactions API, streaming included |
 | `GET /v1/models/<gemini model>` | the model lookup `ChatProviderCheck` makes |
+| `GET /v1/models` | Agent Platform's model list, in the shape of the public Gemini API |
 | anything else | 404 |
+
+The model list fills the Gemini menu on the sysadmin AI models page. Agent Platform does not say what a model does, so the menu also shows image, speech and embedding models. "Verify and save" rejected the speech and embedding models we tried, but it accepted the image model `gemini-nano-banana-3`. Pick a text model.
 
 A request without the right `x-goog-api-key` header gets 401. The relay logs no request or reply text.
 
@@ -29,7 +32,7 @@ The service account `relaticle-ai` holds the custom role `geminiRelay`: `aiplatf
 A deploy of the app does not deploy the relay. Build and deploy it by hand, with a new tag each time:
 
 ```sh
-IMAGE=us-east4-docker.pkg.dev/relaticle-ai-261224/relay/gemini-relay:v2
+IMAGE=us-east4-docker.pkg.dev/relaticle-ai-261224/relay/gemini-relay:v3
 
 gcloud auth print-access-token | docker login -u oauth2accesstoken --password-stdin https://us-east4-docker.pkg.dev
 docker buildx build --platform linux/amd64 --provenance=false -t "$IMAGE" --push packages/Cloud/ops/gemini-relay

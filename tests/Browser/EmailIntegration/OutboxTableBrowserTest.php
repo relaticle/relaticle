@@ -39,7 +39,7 @@ it('keeps the row actions clear of the subject on a phone', function (): void {
         ->waitForText('Renewal terms for the coming year')
         ->assertScript(<<<'JS'
             (() => {
-                const row = document.querySelector('.ei-outbox .fi-ta-row');
+                const row = document.querySelector('.ei-mail-table .fi-ta-row');
                 const actions = row.querySelector('.fi-ta-actions');
                 const box = actions.getBoundingClientRect();
                 const texts = [...row.querySelectorAll('.fi-ta-text-item')].filter((item) => ! actions.contains(item));

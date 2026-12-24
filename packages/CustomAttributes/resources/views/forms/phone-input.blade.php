@@ -444,9 +444,11 @@
                             x-transition:enter-start="opacity-0"
                             x-transition:leave-end="opacity-0"
                             x-ref="countryPanelSingle"
+                            data-sheet="closeCountryDropdown"
+                            data-sheet-title="{{ __('custom-attributes::custom-attributes.phone.country_list') }}"
                             class="absolute z-50 w-64 rounded-menu popover-surface transition"
                         >
-                            <div class="border-b border-gray-100 dark:border-gray-800">
+                            <div data-sheet-search class="border-b border-gray-100 dark:border-gray-800">
                                 <div class="relative">
                                     <x-filament::icon icon="lucide-search" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-menu-icon text-gray-400" aria-hidden="true" />
                                     <input
@@ -471,6 +473,7 @@
                                 role="listbox"
                                 aria-label="{{ __('custom-attributes::custom-attributes.phone.country_list') }}"
                                 tabindex="-1"
+                                data-sheet-list
                                 class="max-h-60 overflow-y-auto p-1"
                             >
                                 <template x-for="([code, label], optIndex) in filteredCountries" :key="'single-' + code">
@@ -579,6 +582,7 @@
                         x-transition:enter-start="opacity-0"
                         x-transition:leave-end="opacity-0"
                         x-ref="panel"
+                        data-sheet="close"
                         :id="$id('panel')"
                         role="dialog"
                         aria-label="{{ __('custom-attributes::custom-attributes.phone.edit_phone_numbers') }}"
@@ -589,6 +593,7 @@
                                 x-show="filledEntries.length > 0"
                                 x-sortable
                                 x-on:end.stop="reorderEntries($event)"
+                                data-sheet-list
                                 class="max-h-menu-max overflow-y-auto rounded-t-menu [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:rounded-full dark:[&::-webkit-scrollbar-thumb]:bg-gray-600"
                                 role="list"
                                 aria-label="{{ __('custom-attributes::custom-attributes.phone.phone_numbers_list') }}"
@@ -596,6 +601,7 @@
                                 <template x-for="(entry, index) in filledEntries" :key="`${entry.number}-${index}`">
                                     <div
                                         :x-sortable-item="index"
+                                        data-sheet-row
                                         class="group flex items-center gap-2 px-3 py-2 border-b border-gray-100 dark:border-gray-800 last:border-b-0 hover:bg-gray-50 dark:hover:bg-gray-800/50 first:rounded-t-menu last:rounded-b-menu transition-colors"
                                         role="listitem"
                                     >
@@ -655,7 +661,7 @@
 
                         {{-- Add New Phone Row --}}
                         <template x-if="canAddMore">
-                            <div class="flex items-center gap-2 py-2 px-3 border-t border-gray-100 dark:border-gray-800">
+                            <div data-sheet-row class="flex items-center gap-2 py-2 px-3 border-t border-gray-100 dark:border-gray-800">
                                 {{-- Country Selector --}}
                                 <div class="relative shrink-0">
                                     <button
@@ -671,9 +677,9 @@
                                         x-on:click.stop="activeCountryDropdown === 'new' ? closeCountryDropdown() : openCountryDropdown('new')"
                                         x-on:keydown="handleButtonKeydown($event, 'new')"
                                         :disabled="isDisabled"
-                                        class="flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed"
+                                        class="flex shrink-0 items-center gap-1 rounded px-2 py-1 text-xs font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed"
                                     >
-                                        <span x-text="getCountryLabel(newEntry.country)"></span>
+                                        <span x-text="getCountryLabel(newEntry.country)" class="whitespace-nowrap"></span>
                                         <x-filament::icon icon="lucide-chevron-down" class="size-3 text-gray-400" x-bind:class="{ 'rotate-180': activeCountryDropdown === 'new' }" aria-hidden="true" />
                                     </button>
 
@@ -685,9 +691,11 @@
                                         x-transition:enter-start="opacity-0"
                                         x-transition:leave-end="opacity-0"
                                         x-ref="countryPanelNew"
+                                        data-sheet="closeCountryDropdown"
+                                        data-sheet-title="{{ __('custom-attributes::custom-attributes.phone.country_list') }}"
                                         class="absolute z-50 w-64 rounded-menu popover-surface transition"
                                     >
-                                        <div class="border-b border-gray-100 dark:border-gray-800">
+                                        <div data-sheet-search class="border-b border-gray-100 dark:border-gray-800">
                                             <div class="relative">
                                                 <x-filament::icon icon="lucide-search" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-menu-icon text-gray-400" aria-hidden="true" />
                                                 <input
@@ -752,7 +760,7 @@
                                     x-on:keydown.enter.prevent="addEntry()"
                                     :disabled="isDisabled"
                                     class="flex-1 bg-transparent border-0 p-0 text-sm text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:ring-0 focus:outline-none"
-                                    placeholder="{{ $addLabel }}..."
+                                    placeholder="{{ $addLabel }}"
                                 />
 
                                 {{-- Add Button --}}

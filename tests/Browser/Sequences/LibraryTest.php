@@ -231,10 +231,7 @@ it('creates and renames a draft on a phone without spilling past the viewport', 
     $fits = 'document.querySelector(".fi-layout").scrollWidth <= document.querySelector(".fi-layout").clientWidth';
 
     $page = visitAs($this->user, $this->path, 390, 844)->assertSee('No sequences yet');
-    $height = 'document.querySelector("[data-new-sequence]").offsetHeight';
-    $buttonHeight = $page->script($height);
-
-    $page->click('[data-new-sequence]')
+    $page->click('.fi-phone-bar-btn[data-new-sequence]')
         ->type('#sequence-name', $name)
         ->click('[data-save-sequence]')
         ->assertVisible('[data-add-step]')
@@ -251,7 +248,6 @@ it('creates and renames a draft on a phone without spilling past the viewport', 
         ->assertSee('Annual renewal')
         ->click('[data-sequence-search]')
         ->assertFocused('#sequence-search')
-        ->assertScript($height, $buttonHeight)
         ->assertScript($fits)
         ->assertNoJavaScriptErrors();
 

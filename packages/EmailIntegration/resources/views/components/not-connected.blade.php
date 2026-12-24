@@ -15,7 +15,7 @@
 
     <p class="max-w-sm text-sm text-gray-500 dark:text-gray-400">{{ $description }}</p>
 
-    <div class="mt-2 flex flex-wrap justify-center gap-3">
+    <div class="mt-2 flex flex-wrap justify-center gap-3 [&_.fi-btn]:max-sm:min-h-11">
         {{ $action }}
 
         @if ($secondaryAction?->isVisible())

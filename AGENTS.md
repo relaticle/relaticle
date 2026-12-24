@@ -885,7 +885,7 @@ finished in 150s.
 
 - For every new or changed UI, open the closest matching Relaticle screen first. Reuse its components and design tokens. Compare rendered margins, padding, gaps, alignment, type sizes and control heights. Keep related controls closer together than separate groups. Check that the current location and next action are clear.
 - Click through every affected Blade view, Livewire component and Filament page with `agent-browser`. Check populated and empty states, long labels, and any loading, error, disabled, filtered and expanded states the change affects.
-- Inspect screenshots in light and dark on desktop and phone, including 320 × 568. Check readability, contrast, wrapping, overlap and unintended sideways scrolling. Open menus and panels, then tap the actions they might cover. `tests/Browser/Sequences/InsightsTest.php` checks that a recipient stays reachable with Outcomes open.
+- Inspect screenshots in light and dark on desktop and phone, including 393 × 852 and 320 × 568. Check readability, contrast, wrapping, overlap and unintended sideways scrolling. Open menus and panels, then tap the actions they might cover. `tests/Browser/Sequences/InsightsTest.php` checks that a recipient stays reachable with Outcomes open.
 - Repeat the flow by keyboard. Check accessible names, visible focus, tab order and where focus lands after closing a dialog or removing the last item.
 - Fix every in-scope issue you reproduce. Repeat the same steps with the same data, viewport and theme. Inspect fresh screenshots and recheck other affected uses of shared components. Show the final result and flag any check you could not run. Passing tests alone do not verify the design.
 - agent-browser and the Browser suite both drive Chromium. CI runs WebKit only
@@ -937,6 +937,17 @@ finished in 150s.
 - With Cloud present, the app and sysadmin panels load `packages/Cloud/resources/css/filament/{app,admin}/theme.css` in place
   of the core themes. Each imports its core theme and adds Cloud's `@source` directories. A class added to a Cloud billing view
   or sysadmin page reaches CSS only through them, and `packages/Cloud/tests/Feature/AppPanelThemeTest.php` pins the swap.
+
+## Phones and tablets
+
+- The app panel has its own phone design: five tabs, two-line rows, bottom sheets and full-screen forms. A new or
+  changed panel screen ships with it in the same pull request, never as a follow-up.
+- Read `.ai/rules/phone.md` before you touch a panel screen. It names the owner of each part, the sizes, and how a
+  picker becomes a sheet.
+- `tests/Browser/Panel/PhoneScreensTest.php` opens the main screens at 320px and fails a page that scrolls sideways, a
+  bar button under 44px, or an input under 16px, which iOS zooms into.
+- A phone is one definition with three copies: `phoneOnItsSide()` in `vite.config.js`, `window.phoneScreen`, and the
+  inline script of the chat page. `tests/Arch/ConventionsTest.php` fails when they differ.
 
 ## Menus
 
@@ -1054,6 +1065,12 @@ finished in 150s.
 - A release that fixes a vulnerability also raises `RELATICLE_MINIMUM_SAFE_VERSION` on relaticle.com,
   so self-hosted installs below it show the red notice. Release notes cannot carry this, because
   they are generated and `fix(security)` also covers CSP tweaks. No test reads for it
+- A pull request that renames or removes Livewire state an open tab still sends, such as a form's
+  state path or a public property, also moves the default of `release_token` in `config/livewire.php`
+  to the next letter (`'a'` to `'b'`). relaticle.com and manual installs set no `APP_VERSION`, so that
+  default is their token. Without the change, a tab opened before the deploy can save empty values over
+  a record. Leave the letter alone otherwise, because each change makes every open tab ask for a
+  reload. Docker images use their version instead. No test reads for it
 - Procedure: merge → `git checkout main && git pull` → confirm local and remote
   parity (`git log origin/main..main` and the reverse are both empty) → tag
   `vX.Y.Z` (minor for features, patch for fixes) → `git push origin <tag>`.

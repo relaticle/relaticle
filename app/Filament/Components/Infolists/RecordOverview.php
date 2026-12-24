@@ -8,6 +8,8 @@ use App\Enums\CrmEntity;
 use App\Enums\CustomAttributes\NoteField;
 use App\Enums\CustomAttributes\OpportunityField;
 use App\Enums\CustomAttributes\TaskField;
+use App\Filament\Components\PhoneValue;
+use App\Filament\Resources\OpportunityResource;
 use App\Livewire\App\RecordOverview\ActivityPreview;
 use App\Livewire\App\RecordOverview\RelatedPreview;
 use App\Models\Company;
@@ -19,6 +21,7 @@ use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
+use App\Support\CustomAttributes\WorkspaceCustomAttributes;
 use App\Support\PlainText;
 use Carbon\CarbonInterface;
 use Filament\Actions\Action;
@@ -32,6 +35,7 @@ use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Icon;
 use Filament\Schemas\Components\Livewire;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\View;
 use Filament\Support\Facades\FilamentTimezone;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -39,8 +43,10 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Js;
 use Illuminate\Support\Str;
 use Livewire\Livewire as LivewireManager;
+use Relaticle\EmailIntegration\Filament\Infolists\CommunicationIntelligenceInfolist;
 
 /**
+ * @phpstan-type OpenTask array{id: string, title: string, due: ?CarbonInterface, assignee: ?User, canUpdate: bool}
  * @phpstan-type OverviewTabs array<'activity'|'notes'|'tasks'|'emails', array{key: string, manager: class-string<RelationManager>}|null>
  */
 final readonly class RecordOverview
@@ -61,6 +67,8 @@ final readonly class RecordOverview
 
     private const int LISTED_ITEMS = 3;
 
+    private const int LISTED_OPPORTUNITIES = 5;
+
     private const string FROM_CHILD = '$wire.$parent';
 
     /**
@@ -70,11 +78,14 @@ final readonly class RecordOverview
      * @param  class-string<Page>  $pageClass
      * @return array<int, Component>
      */
-    public static function components(Company|People|Opportunity $record, array $nativeEntries, array $highlights, array $tabs, string $pageClass): array
+    public static function components(Company|People|Opportunity $record, array $nativeEntries, array $highlights, array $tabs, string $pageClass, bool $canUpdate): array
     {
+        $openTasks = self::openTasks($record)['items'];
+
         return [
             Group::make([
-                RecordDetails::highlights(self::highlightEntries($record, $nativeEntries, $highlights, self::openTasks($record)['items']))->key(self::HIGHLIGHTS_KEY),
+                self::phoneNextTask($openTasks->first()),
+                RecordDetails::highlights(self::highlightEntries($record, $nativeEntries, $highlights, $openTasks), $canUpdate)->key(self::HIGHLIGHTS_KEY),
                 self::activity($tabs['activity']['key'] ?? null),
                 Livewire::make(RelatedPreview::class, [...self::deferOnPageLoad(), 'tabs' => $tabs, 'pageClass' => $pageClass])
                     ->key('relatedPreview'),
@@ -111,18 +122,26 @@ final readonly class RecordOverview
             $sections[] = self::section('emails', $count('emails'), $tabs['emails']['key']);
         }
 
-        return $sections;
+        // On a phone the tabs above already lead to notes, tasks and emails. Opportunities have no tab.
+        return [
+            ...array_map(static fn (array $section): array => [...$section, 'class' => 'max-sm:hidden'], $sections),
+            ...self::opportunitySections($record),
+        ];
     }
 
     /**
      * @param  OverviewTabs  $tabs
-     * @return array<int, array{label: string, loading: true}>
+     * @return array<int, array{label: string, loading: true, class: string}>
      */
-    public static function loadingSections(array $tabs): array
+    public static function loadingSections(array $tabs, bool $listsOpportunities): array
     {
         return array_map(
-            fn (string $section): array => ['label' => __("filament/record-page.overview.{$section}"), 'loading' => true],
-            isset($tabs['emails']) ? ['notes', 'tasks', 'emails'] : ['notes', 'tasks'],
+            fn (string $section): array => [
+                'label' => __("filament/record-page.overview.{$section}"),
+                'loading' => true,
+                'class' => $section === 'opportunities' ? 'sm:hidden' : 'max-sm:hidden',
+            ],
+            ['notes', 'tasks', ...(isset($tabs['emails']) ? ['emails'] : []), ...($listsOpportunities ? ['opportunities'] : [])],
         );
     }
 
@@ -137,7 +156,7 @@ final readonly class RecordOverview
     /**
      * @param  array<int, Entry>  $nativeEntries
      * @param  array<int, string>  $names
-     * @param  Collection<int, array{id: string, title: string, due: ?CarbonInterface, assignee: ?User}>  $openTasks
+     * @param  Collection<int, OpenTask>  $openTasks
      * @return array<int, Entry>
      */
     private static function highlightEntries(Company|People|Opportunity $record, array $nativeEntries, array $names, Collection $openTasks): array
@@ -147,7 +166,7 @@ final readonly class RecordOverview
         return collect($names)
             ->map(fn (string $name): ?Entry => match ($name) {
                 self::NEXT_TASK => self::nextTaskEntry($openTasks->first()),
-                self::LAST_INTERACTION => self::lastInteractionEntry()->state($record->getAttribute(self::LAST_INTERACTION)),
+                self::LAST_INTERACTION => self::lastInteractionEntry()->state(CommunicationIntelligenceInfolist::lastInteractionAt($record)),
                 self::STAGE_PROGRESS => $record instanceof Opportunity ? self::stageEntry($record) : null,
                 default => self::withRecordState($entries->get($name), $record),
             })
@@ -166,7 +185,7 @@ final readonly class RecordOverview
     }
 
     /**
-     * @param  array{id: string, title: string, due: ?CarbonInterface, assignee: ?User}|null  $task
+     * @param  OpenTask|null  $task
      */
     private static function nextTaskEntry(?array $task): ViewEntry
     {
@@ -177,6 +196,20 @@ final readonly class RecordOverview
                 'task' => $task,
                 'due' => $task === null || $task['due'] === null ? null : self::due($task['due']),
                 'open' => $task === null ? null : self::mountRecordAction(self::EDIT_TASK_ACTION, ['task' => $task['id']]),
+            ]);
+    }
+
+    /**
+     * @param  OpenTask|null  $task
+     */
+    private static function phoneNextTask(?array $task): View
+    {
+        return View::make('filament.app.phone-record-next-task')
+            ->visible($task !== null)
+            ->viewData($task === null ? [] : [
+                'task' => $task,
+                'due' => $task['due'] === null ? null : self::due($task['due']),
+                'open' => self::mountRecordAction(self::EDIT_TASK_ACTION, ['task' => $task['id']]),
             ]);
     }
 
@@ -259,6 +292,42 @@ final readonly class RecordOverview
     /**
      * @return array<int, array<string, mixed>>
      */
+    private static function opportunitySections(Company|People|Opportunity $record): array
+    {
+        if ($record instanceof Opportunity || Gate::denies('viewAny', Opportunity::class)) {
+            return [];
+        }
+
+        $related = Opportunity::query()->where($record instanceof Company ? 'company_id' : 'contact_id', $record->getKey());
+        $opportunities = (clone $related)->with('customAttributeValues.customAttribute.options')->latest()->limit(self::LISTED_OPPORTUNITIES)->get();
+
+        if ($opportunities->isEmpty()) {
+            return [];
+        }
+
+        $fields = resolve(WorkspaceCustomAttributes::class)->forEntity($record->workspace_id, CrmEntity::Opportunity->value)->where('active', true)->keyBy('code');
+        $value = static fn (Opportunity $opportunity, OpportunityField $field): ?string => $fields->has($field->value) ? PhoneValue::of($opportunity, $fields[$field->value]) : null;
+
+        return [[
+            'label' => __('filament/record-page.overview.opportunities'),
+            'count' => (string) $related->count(),
+            'class' => 'sm:hidden',
+            'items' => $opportunities->map(static fn (Opportunity $opportunity): array => [
+                'title' => $opportunity->name,
+                'snippet' => $value($opportunity, OpportunityField::STAGE),
+                'icon' => CrmEntity::Opportunity->icon(),
+                'author' => null,
+                'assignee' => null,
+                'due' => null,
+                'time' => $value($opportunity, OpportunityField::AMOUNT),
+                'url' => OpportunityResource::getUrl('view', [$opportunity]),
+            ])->all(),
+        ]];
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
     private static function noteItems(Company|People|Opportunity $record): array
     {
         $bodyField = CustomAttribute::query()->forEntity(Note::class)->where('code', NoteField::BODY->value)->first();
@@ -282,7 +351,7 @@ final readonly class RecordOverview
     }
 
     /**
-     * @param  Collection<int, array{id: string, title: string, due: ?CarbonInterface, assignee: ?User}>  $openTasks
+     * @param  Collection<int, OpenTask>  $openTasks
      * @return array<int, array<string, mixed>>
      */
     private static function taskItems(Collection $openTasks): array
@@ -337,7 +406,7 @@ final readonly class RecordOverview
     }
 
     /**
-     * @return array{count: int, items: Collection<int, array{id: string, title: string, due: ?CarbonInterface, assignee: ?User}>}
+     * @return array{count: int, items: Collection<int, OpenTask>}
      */
     private static function openTasks(Company|People|Opportunity $record): array
     {
@@ -376,6 +445,7 @@ final readonly class RecordOverview
                 'title' => (string) $task->title,
                 'due' => self::dueDate($task, $dueField),
                 'assignee' => $task->assignees->first(),
+                'canUpdate' => Gate::allows('update', $task),
             ]);
 
         return ['count' => $openTasks->count(), 'items' => $items];

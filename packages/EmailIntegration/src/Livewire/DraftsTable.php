@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\EmailIntegration\Livewire;
 
+use App\Filament\Components\Tables\RelatedRecordColumns;
 use App\Models\User;
 use App\Models\Workspace;
 use Filament\Actions\Action;
@@ -19,18 +20,22 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 use Livewire\Attributes\On;
 use Livewire\Component;
 use Relaticle\EmailIntegration\Actions\DeleteEmailDraftAction;
 use Relaticle\EmailIntegration\Contracts\LinkedMail;
+use Relaticle\EmailIntegration\Enums\EmailParticipantRole;
 use Relaticle\EmailIntegration\Enums\EmailStatus;
 use Relaticle\EmailIntegration\Filament\Actions\ConnectMailboxAction;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
+use Relaticle\EmailIntegration\Models\EmailParticipant;
 
 /**
  * Unsent drafts saved by the composer. Opening one dispatches `composer:open`
@@ -77,12 +82,12 @@ final class DraftsTable extends Component implements HasActions, HasSchemas, Has
                 ...$this->connectMailboxActions(),
             ])
             ->recordAction('openDraft')
-            ->columns([
+            ->columns(RelatedRecordColumns::forPhone([
                 TextColumn::make('subject')
                     ->label(__('filament/pages/email-inbox.drafts.columns.subject'))
-                    ->placeholder(__('filament/pages/email-inbox.subject.none'))
+                    ->placeholder(fn (Email $record): Htmlable => $this->draftWithoutSubject($record))
                     ->limit(60)
-                    ->description(fn (Email $record): ?string => $this->bodyPreview($record))
+                    ->description(fn (Email $record): Htmlable|string|null => $this->draftLine($record))
                     ->searchable(),
                 TextColumn::make('updated_at')
                     ->label(__('filament/pages/email-inbox.drafts.columns.last_edited'))
@@ -92,7 +97,7 @@ final class DraftsTable extends Component implements HasActions, HasSchemas, Has
                     ->alignEnd()
                     ->width('1%')
                     ->sortable(),
-            ])
+            ], ['updated_at' => null]))
             ->recordActions([
                 ActionGroup::make([
                     Action::make('openDraft')
@@ -203,7 +208,33 @@ final class DraftsTable extends Component implements HasActions, HasSchemas, Has
         return Email::query()
             ->where('workspace_id', $this->currentWorkspace()?->getKey())
             ->where('user_id', auth()->id())
-            ->where('status', EmailStatus::DRAFT);
+            ->where('status', EmailStatus::DRAFT)
+            ->with('participants');
+    }
+
+    /**
+     * A phone row also says who the draft is for, which is all that tells two drafts without a subject apart.
+     */
+    private function draftLine(Email $record): Htmlable|string|null
+    {
+        $preview = $this->bodyPreview($record);
+        $recipients = $record->participants->where('role', EmailParticipantRole::TO)
+            ->map(fn (EmailParticipant $participant): string => $participant->name ?: $participant->email_address)
+            ->implode(', ');
+
+        if ($recipients === '') {
+            return $preview;
+        }
+
+        $to = __('filament/emails/composer.fields.to').': '.$recipients.($preview === null ? '' : ' · ');
+
+        return new HtmlString('<span class="sm:hidden">'.e($to).'</span>'.e($preview));
+    }
+
+    // Filament leaves the description out of a cell that shows its placeholder.
+    private function draftWithoutSubject(Email $record): Htmlable
+    {
+        return new HtmlString(e(__('filament/pages/email-inbox.subject.none')).'<span class="block truncate sm:hidden">'.e($this->draftLine($record)).'</span>');
     }
 
     private function bodyPreview(Email $record): ?string

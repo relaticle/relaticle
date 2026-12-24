@@ -145,15 +145,12 @@ final class EmailIntegrationServiceProvider extends ServiceProvider
                     return '';
                 }
 
-                $pageTo = ComposerPageTo::email();
-                $pageRecordId = ComposerPageTo::recordId();
-
-                return Blade::render('@livewire(\'email-integration.composer\', [\'pageTo\' => $pageTo, \'pageRecordType\' => $pageRecordType, \'pageRecordId\' => $pageRecordId], key($composerKey))', [
-                    'pageTo' => $pageTo,
+                return view('email-integration::composer-dock', [
+                    'pageTo' => ComposerPageTo::email(),
                     'pageRecordType' => ComposerPageTo::recordType(),
-                    'pageRecordId' => $pageRecordId,
-                    'composerKey' => 'email-composer-'.($pageRecordId ?? '').'-'.($pageTo ?? ''),
-                ]).Blade::render('@livewire(\''.EmailAccessNotificationHandler::LIVEWIRE_ALIAS.'\')');
+                    'pageRecordId' => ComposerPageTo::recordId(),
+                    'workspaceId' => filament()->getTenant()->getKey(),
+                ])->render().Blade::render('@livewire(\''.EmailAccessNotificationHandler::LIVEWIRE_ALIAS.'\')');
             },
         );
 

@@ -52,7 +52,7 @@
 
         <section class="{{ $card }} overflow-hidden" aria-label="{{ __('billing.title') }}">
             <div class="grid gap-px bg-gray-200/60 sm:grid-cols-5 dark:bg-white/[0.06]">
-                <div class="flex flex-col bg-white p-6 sm:col-span-3 dark:bg-transparent">
+                <div class="flex flex-col bg-white p-5 sm:col-span-3 sm:p-6 dark:bg-transparent">
                     <div class="flex items-start gap-3">
                         <div class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/[0.08] dark:bg-primary/[0.15]">
                             <x-lucide-zap class="size-5 text-primary dark:text-primary-400" />
@@ -79,7 +79,7 @@
                     @endif
                 </div>
 
-                <div class="bg-white p-6 sm:col-span-2 dark:bg-transparent">
+                <div class="bg-white p-5 sm:col-span-2 sm:p-6 dark:bg-transparent">
                     <p class="text-sm font-medium text-gray-500 dark:text-gray-400">{{ __('cloud::billing.usage.title') }}</p>
 
                     @if($balance)
@@ -221,7 +221,7 @@
                         <h3 class="font-display text-lg font-semibold text-gray-900 dark:text-white">{{ __('cloud::billing.upgrade.heading') }}</h3>
                         <p class="mt-0.5 text-sm text-gray-500 dark:text-gray-400">{{ __('cloud::billing.per_workspace') }}</p>
                     </div>
-                    <x-cloud::billing.interval-toggle />
+                    <x-cloud::billing.interval-toggle class="max-sm:w-full max-sm:items-stretch max-sm:[&_label]:min-h-11 max-sm:[&_label]:flex-1 max-sm:[&_label]:justify-center" />
                 </div>
 
                 <div class="grid gap-4 sm:grid-cols-2">

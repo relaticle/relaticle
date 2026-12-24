@@ -1,4 +1,4 @@
-<div class="min-w-0 space-y-3"
+<div @class(['min-w-0 space-y-3', 'max-sm:pb-3' => ! isset($taskId)])
     @isset($taskId)
         x-on:step-updated="
             const changes = $event.detail.task;

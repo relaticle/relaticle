@@ -2,9 +2,9 @@
 title: Gérer votre profil
 description: Ouvrez Paramètres dans le menu de votre avatar pour changer nom, e-mail, photo, langue, mot de passe et méthodes de connexion, dans chaque espace.
 order: 4
-updated: "2026-12-05"
+updated: "2026-12-24"
 related: [help/workspace/manage-members-and-roles, help/tasks-and-notes/work-with-tasks]
-source: 8ee92e845476
+source: '927e40852378'
 ---
 
 Ouvrez **Paramètres** dans le menu de votre avatar pour changer votre nom, votre e-mail, votre photo, votre fuseau horaire, votre langue, votre mot de passe et vos méthodes de connexion. Ces paramètres vous appartiennent et non à un espace de travail, ils s'appliquent donc dans chaque espace de travail que vous rejoignez.
@@ -25,7 +25,7 @@ Dans l'onglet **Apparence**, à côté de **Profil**, vous choisissez un **Thèm
 
 ## Mot de passe
 
-Dans l'onglet **Sécurité**, saisissez un **Nouveau mot de passe**, confirmez-le, cliquez sur **Enregistrer** et confirmez votre identité. Un compte qui se connecte uniquement avec Google ou Microsoft affiche **Définir un mot de passe** au même endroit. Changer ou réinitialiser votre mot de passe déconnecte vos autres appareils.
+Dans l'onglet **Sécurité**, saisissez un **Nouveau mot de passe**, confirmez-le, cliquez sur **Enregistrer** et confirmez votre identité. Un compte qui se connecte uniquement avec Google ou Microsoft affiche **Définir un mot de passe** au même endroit. Changer ou réinitialiser votre mot de passe déconnecte vos autres appareils. Après une réinitialisation, Relaticle vous envoie par e-mail les autres méthodes de connexion de votre compte.
 
 ## Clés d'accès
 
@@ -34,6 +34,16 @@ Une clé d'accès vous connecte avec Face ID, Touch ID ou le verrouillage d'écr
 **Ajouter une clé d'accès** confirme votre identité, puis passe la main à votre navigateur ou gestionnaire de mots de passe, qui crée la clé. Relaticle la nomme d'après l'authentificateur qu'il reconnaît, et **Renommer** lui donne plutôt le nom de l'appareil. **Supprimer** retire une clé d'accès de votre compte, mais pas votre dernière méthode de connexion. Ajoutez d'abord une autre clé d'accès, définissez un mot de passe ou associez Google ou Microsoft.
 
 À votre prochaine connexion, saisissez votre e-mail et continuez, et la demande de clé d'accès apparaît d'elle-même.
+
+## Comptes de connexion
+
+**Comptes de connexion** affiche les comptes Google et Microsoft qui ouvrent votre compte Relaticle. **Ajouter la connexion avec Google** et **Ajouter la connexion avec Microsoft** confirment votre identité, puis vous laissent choisir un compte. Vous pouvez en associer plusieurs, par exemple un compte Google personnel et un compte professionnel.
+
+Changer votre e-mail ne change pas ces comptes. Si votre nouvelle adresse a son propre compte Google, associez-le ici avant de vous connecter avec. **Dissocier** empêche un compte de vous connecter, mais votre dernière méthode de connexion reste. Relaticle vous envoie un e-mail chaque fois qu'un compte est associé ou dissocié.
+
+Ces comptes servent uniquement à vous connecter. Pour synchroniser une boîte mail, [connectez votre compte Google](/fr/help/email-and-calendar/connect-your-google-account) dans **Paramètres de l'espace de travail**.
+
+Si vous ne pouvez plus utiliser votre compte Google ou Microsoft, saisissez votre e-mail sur la page de connexion et choisissez **Réinitialiser le mot de passe**.
 
 ## Confirmer que c'est vous
 
@@ -67,6 +77,7 @@ Après ce délai, votre compte est supprimé définitivement, avec chaque espace
 
 | Limite | Détail |
 |---|---|
+| Nom | Ne peut pas contenir de lien web. Un simple domaine comme `acme.com` est accepté |
 | Nouvel e-mail | Ne s'applique qu'une fois ouvert le lien de vérification envoyé à cette adresse |
 | Dernière méthode de connexion | Ne peut pas être supprimée. Ajoutez d'abord une clé d'accès, définissez un mot de passe ou associez Google ou Microsoft |
 | **Supprimer le compte** | N'apparaît que si l'installation a activé la fonction. Sinon, écrivez-nous ou contactez-nous |
