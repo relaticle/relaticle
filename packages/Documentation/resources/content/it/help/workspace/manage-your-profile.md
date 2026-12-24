@@ -4,7 +4,7 @@ description: Apri Impostazioni nel menu del tuo avatar per cambiare nome, email,
 order: 4
 updated: "2026-12-24"
 related: [help/workspace/manage-members-and-roles, help/tasks-and-notes/work-with-tasks]
-source: b96b7738fead
+source: 7f328c0e81ac
 ---
 
 Apri **Impostazioni** nel menu dietro il tuo avatar per cambiare nome, email, foto, fuso orario, lingua, password e metodi di accesso. Queste impostazioni appartengono a te, non a uno spazio di lavoro, quindi ti seguono in ogni spazio di lavoro in cui entri.
@@ -25,7 +25,7 @@ Ritaglia una nuova foto nell'editor, oppure fai clic su **Rimuovi foto** per tor
 
 ## Password
 
-Nella scheda **Sicurezza**, digita una **Nuova password**, confermala, poi fai clic su **Salva** e conferma la tua identità. Un account che accede solo con Google o Microsoft mostra **Imposta password** nello stesso punto. Cambiare o reimpostare la password ti disconnette dagli altri dispositivi.
+Nella scheda **Sicurezza**, digita una **Nuova password**, confermala, poi fai clic su **Salva** e conferma la tua identità. Un account che accede solo con Google o Microsoft mostra **Imposta password** nello stesso punto. Cambiare o reimpostare la password ti disconnette dagli altri dispositivi. Dopo una reimpostazione, Relaticle ti invia via email gli altri metodi di accesso del tuo account.
 
 ## Passkey
 
@@ -37,7 +37,7 @@ Al prossimo accesso inserisci la tua email e continua: la richiesta della passke
 
 ## Account di accesso
 
-**Account di accesso** elenca gli account Google e Microsoft che aprono il tuo account Relaticle. **Collega Google** e **Collega Microsoft** confermano che sei tu, poi ti fanno scegliere un account. Puoi collegarne diversi, per esempio un account Google personale e uno di lavoro.
+**Account di accesso** elenca gli account Google e Microsoft che aprono il tuo account Relaticle. **Aggiungi accesso con Google** e **Aggiungi accesso con Microsoft** confermano che sei tu, poi ti fanno scegliere un account. Puoi collegarne diversi, per esempio un account Google personale e uno di lavoro.
 
 Cambiare email non cambia questi account. Se il nuovo indirizzo ha un proprio account Google, collegalo qui prima di usarlo per accedere. Con **Scollega** un account non ti fa più accedere, ma il tuo ultimo metodo di accesso resta. Relaticle ti invia un'email ogni volta che un account viene collegato o scollegato.
 

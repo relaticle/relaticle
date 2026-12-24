@@ -132,10 +132,10 @@ return [
         'sign_in_accounts' => [
             'title' => 'Sign-in accounts',
             'description' => 'Google and Microsoft accounts that open your Relaticle account.',
-            'empty' => 'No sign-in accounts yet. Connect one to sign in without a password.',
+            'empty' => 'No sign-in accounts yet. Add one to sign in without a password.',
             'added' => 'Added :time',
             'address_unknown' => 'Its address appears after you next sign in with it',
-            'connect' => 'Connect :provider',
+            'connect' => 'Add :provider sign-in',
             'connect_description' => 'We confirm it is you, then open :provider so you can choose the account.',
             'continue' => 'Continue',
             'disconnect' => 'Disconnect',

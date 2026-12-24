@@ -4,7 +4,7 @@ description: Unter Einstellungen hinter Ihrem Avatar ändern Sie Name, E-Mail, F
 order: 4
 updated: "2026-12-24"
 related: [help/workspace/manage-members-and-roles, help/tasks-and-notes/work-with-tasks]
-source: b96b7738fead
+source: 7f328c0e81ac
 ---
 
 Öffnen Sie **Einstellungen** im Menü hinter Ihrem Avatar, um Name, E-Mail-Adresse, Foto, Zeitzone, Sprache, Passwort und Anmeldemethoden zu ändern. Diese Einstellungen gehören Ihnen und nicht einem Arbeitsbereich, deshalb gelten sie in jedem Arbeitsbereich, dem Sie beitreten.
@@ -25,7 +25,7 @@ Im Tab **Erscheinungsbild** neben **Profil** wählen Sie ein helles, dunkles ode
 
 ## Passwort
 
-Geben Sie im Tab **Sicherheit** ein **Neues Passwort** ein, bestätigen Sie es, klicken Sie auf **Speichern** und bestätigen Sie Ihre Identität. Ein Konto, das sich nur mit Google oder Microsoft anmeldet, zeigt an derselben Stelle **Passwort festlegen**. Wenn Sie Ihr Passwort ändern oder zurücksetzen, werden Ihre anderen Geräte abgemeldet.
+Geben Sie im Tab **Sicherheit** ein **Neues Passwort** ein, bestätigen Sie es, klicken Sie auf **Speichern** und bestätigen Sie Ihre Identität. Ein Konto, das sich nur mit Google oder Microsoft anmeldet, zeigt an derselben Stelle **Passwort festlegen**. Wenn Sie Ihr Passwort ändern oder zurücksetzen, werden Ihre anderen Geräte abgemeldet. Nach dem Zurücksetzen nennt Ihnen Relaticle per E-Mail die übrigen Anmeldemethoden Ihres Kontos.
 
 ## Passkeys
 
@@ -37,7 +37,7 @@ Bei der nächsten Anmeldung geben Sie Ihre E-Mail-Adresse ein und fahren fort, d
 
 ## Anmeldekonten
 
-**Anmeldekonten** zeigt die Google- und Microsoft-Konten, die Ihr Relaticle-Konto öffnen. **Google verbinden** und **Microsoft verbinden** bestätigen Ihre Identität und lassen Sie dann ein Konto auswählen. Sie können mehrere verbinden, etwa ein privates und ein berufliches Google-Konto.
+**Anmeldekonten** zeigt die Google- und Microsoft-Konten, die Ihr Relaticle-Konto öffnen. **Google-Anmeldung hinzufügen** und **Microsoft-Anmeldung hinzufügen** bestätigen Ihre Identität und lassen Sie dann ein Konto auswählen. Sie können mehrere verbinden, etwa ein privates und ein berufliches Google-Konto.
 
 Eine neue E-Mail-Adresse ändert diese Konten nicht. Hat Ihre neue Adresse ein eigenes Google-Konto, verbinden Sie es hier, bevor Sie sich damit anmelden. Mit **Trennen** meldet Sie ein Konto nicht mehr an, aber Ihre letzte Anmeldemethode bleibt. Relaticle schickt Ihnen eine E-Mail, wenn ein Konto verbunden oder getrennt wird.
 

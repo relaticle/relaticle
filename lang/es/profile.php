@@ -132,10 +132,10 @@ return [
         'sign_in_accounts' => [
             'title' => 'Cuentas de inicio de sesión',
             'description' => 'Cuentas de Google y Microsoft que abren su cuenta de Relaticle.',
-            'empty' => 'Aún no hay cuentas de inicio de sesión. Conecte una para iniciar sesión sin contraseña.',
+            'empty' => 'Aún no hay cuentas de inicio de sesión. Agregue una para iniciar sesión sin contraseña.',
             'added' => 'Agregada :time',
             'address_unknown' => 'Su dirección aparecerá la próxima vez que inicie sesión con ella',
-            'connect' => 'Conectar :provider',
+            'connect' => 'Agregar inicio de sesión con :provider',
             'connect_description' => 'Confirmamos su identidad y después abrimos :provider para que elija la cuenta.',
             'continue' => 'Continuar',
             'disconnect' => 'Desconectar',

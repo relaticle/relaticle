@@ -4,7 +4,7 @@ description: Abra Configuración en el menú de su avatar para cambiar nombre, c
 order: 4
 updated: "2026-12-24"
 related: [help/workspace/manage-members-and-roles, help/tasks-and-notes/work-with-tasks]
-source: b96b7738fead
+source: 7f328c0e81ac
 ---
 
 Abra **Configuración** en el menú de su avatar para cambiar su nombre, correo electrónico, foto, zona horaria, idioma, contraseña y métodos de inicio de sesión. Esta configuración es suya y no de un espacio de trabajo, así que se aplica en cada espacio de trabajo al que usted se une.
@@ -25,7 +25,7 @@ En la pestaña **Apariencia**, junto a **Perfil**, usted elige un **Tema** claro
 
 ## Contraseña
 
-En la pestaña **Seguridad**, escriba una **Contraseña nueva**, confírmela, haga clic en **Guardar** y confirme su identidad. Una cuenta que inicia sesión solo con Google o Microsoft muestra **Establecer contraseña** en el mismo lugar. Cambiar o restablecer la contraseña cierra la sesión en sus otros dispositivos.
+En la pestaña **Seguridad**, escriba una **Contraseña nueva**, confírmela, haga clic en **Guardar** y confirme su identidad. Una cuenta que inicia sesión solo con Google o Microsoft muestra **Establecer contraseña** en el mismo lugar. Cambiar o restablecer la contraseña cierra la sesión en sus otros dispositivos. Después de restablecerla, Relaticle le envía un correo con los demás métodos de inicio de sesión de su cuenta.
 
 ## Llaves de acceso
 
@@ -37,7 +37,7 @@ La próxima vez que inicie sesión, escriba su correo electrónico y continúe, 
 
 ## Cuentas de inicio de sesión
 
-**Cuentas de inicio de sesión** muestra las cuentas de Google y Microsoft que abren su cuenta de Relaticle. **Conectar Google** y **Conectar Microsoft** confirman su identidad y después le dejan elegir una cuenta. Puede conectar varias, por ejemplo una cuenta de Google personal y otra de trabajo.
+**Cuentas de inicio de sesión** muestra las cuentas de Google y Microsoft que abren su cuenta de Relaticle. **Agregar inicio de sesión con Google** y **Agregar inicio de sesión con Microsoft** confirman su identidad y después le dejan elegir una cuenta. Puede conectar varias, por ejemplo una cuenta de Google personal y otra de trabajo.
 
 Cambiar su correo electrónico no cambia estas cuentas. Si su nueva dirección tiene su propia cuenta de Google, conéctela aquí antes de iniciar sesión con ella. **Desconectar** hace que una cuenta deje de iniciar su sesión, pero su última forma de iniciar sesión se mantiene. Relaticle le envía un correo cada vez que se conecta o se desconecta una cuenta.
 

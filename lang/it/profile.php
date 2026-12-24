@@ -130,10 +130,10 @@ return [
         'sign_in_accounts' => [
             'title' => 'Account di accesso',
             'description' => 'Account Google e Microsoft che aprono il tuo account Relaticle.',
-            'empty' => 'Nessun account di accesso. Collegane uno per accedere senza password.',
+            'empty' => 'Nessun account di accesso. Aggiungine uno per accedere senza password.',
             'added' => 'Aggiunto :time',
             'address_unknown' => 'L\'indirizzo comparirà al prossimo accesso con questo account',
-            'connect' => 'Collega :provider',
+            'connect' => 'Aggiungi accesso con :provider',
             'connect_description' => 'Confermiamo la tua identità, poi apriamo :provider per farti scegliere l\'account.',
             'continue' => 'Continua',
             'disconnect' => 'Scollega',

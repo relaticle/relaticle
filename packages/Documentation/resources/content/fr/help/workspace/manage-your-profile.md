@@ -4,7 +4,7 @@ description: Ouvrez Paramètres dans le menu de votre avatar pour changer nom, e
 order: 4
 updated: "2026-12-24"
 related: [help/workspace/manage-members-and-roles, help/tasks-and-notes/work-with-tasks]
-source: b96b7738fead
+source: 7f328c0e81ac
 ---
 
 Ouvrez **Paramètres** dans le menu de votre avatar pour changer votre nom, votre e-mail, votre photo, votre fuseau horaire, votre langue, votre mot de passe et vos méthodes de connexion. Ces paramètres vous appartiennent et non à un espace de travail, ils s'appliquent donc dans chaque espace de travail que vous rejoignez.
@@ -25,7 +25,7 @@ Dans l'onglet **Apparence**, à côté de **Profil**, vous choisissez un **Thèm
 
 ## Mot de passe
 
-Dans l'onglet **Sécurité**, saisissez un **Nouveau mot de passe**, confirmez-le, cliquez sur **Enregistrer** et confirmez votre identité. Un compte qui se connecte uniquement avec Google ou Microsoft affiche **Définir un mot de passe** au même endroit. Changer ou réinitialiser votre mot de passe déconnecte vos autres appareils.
+Dans l'onglet **Sécurité**, saisissez un **Nouveau mot de passe**, confirmez-le, cliquez sur **Enregistrer** et confirmez votre identité. Un compte qui se connecte uniquement avec Google ou Microsoft affiche **Définir un mot de passe** au même endroit. Changer ou réinitialiser votre mot de passe déconnecte vos autres appareils. Après une réinitialisation, Relaticle vous envoie par e-mail les autres méthodes de connexion de votre compte.
 
 ## Clés d'accès
 
@@ -37,7 +37,7 @@ Une clé d'accès vous connecte avec Face ID, Touch ID ou le verrouillage d'écr
 
 ## Comptes de connexion
 
-**Comptes de connexion** affiche les comptes Google et Microsoft qui ouvrent votre compte Relaticle. **Associer Google** et **Associer Microsoft** confirment votre identité, puis vous laissent choisir un compte. Vous pouvez en associer plusieurs, par exemple un compte Google personnel et un compte professionnel.
+**Comptes de connexion** affiche les comptes Google et Microsoft qui ouvrent votre compte Relaticle. **Ajouter la connexion Google** et **Ajouter la connexion Microsoft** confirment votre identité, puis vous laissent choisir un compte. Vous pouvez en associer plusieurs, par exemple un compte Google personnel et un compte professionnel.
 
 Changer votre e-mail ne change pas ces comptes. Si votre nouvelle adresse a son propre compte Google, associez-le ici avant de vous connecter avec. **Dissocier** empêche un compte de vous connecter, mais votre dernière méthode de connexion reste. Relaticle vous envoie un e-mail chaque fois qu'un compte est associé ou dissocié.
 

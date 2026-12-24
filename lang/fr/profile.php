@@ -132,10 +132,10 @@ return [
         'sign_in_accounts' => [
             'title' => 'Comptes de connexion',
             'description' => 'Comptes Google et Microsoft qui ouvrent votre compte Relaticle.',
-            'empty' => 'Aucun compte de connexion pour le moment. Associez-en un pour vous connecter sans mot de passe.',
+            'empty' => 'Aucun compte de connexion pour le moment. Ajoutez-en un pour vous connecter sans mot de passe.',
             'added' => 'Ajouté :time',
             'address_unknown' => 'Son adresse apparaîtra à votre prochaine connexion avec ce compte',
-            'connect' => 'Associer :provider',
+            'connect' => 'Ajouter la connexion :provider',
             'connect_description' => 'Nous confirmons votre identité, puis ouvrons :provider pour que vous choisissiez le compte.',
             'continue' => 'Continuer',
             'disconnect' => 'Dissocier',

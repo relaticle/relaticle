@@ -24,7 +24,7 @@ Crop a new photo in the editor, or click **Remove photo** to go back to your ini
 
 ## Password
 
-On the **Security** tab, type a **New Password**, confirm it, then click **Save** and confirm your identity. An account that signs in only with Google or Microsoft shows **Set Password** in the same place. Changing or resetting your password signs out your other devices.
+On the **Security** tab, type a **New Password**, confirm it, then click **Save** and confirm your identity. An account that signs in only with Google or Microsoft shows **Set Password** in the same place. Changing or resetting your password signs out your other devices. After a reset, Relaticle emails you the other ways to sign in to your account.
 
 ## Passkeys
 
@@ -36,7 +36,7 @@ Next time you sign in, enter your email and continue, and the passkey prompt app
 
 ## Sign-in accounts
 
-**Sign-in accounts** lists the Google and Microsoft accounts that open your Relaticle account. **Connect Google** and **Connect Microsoft** confirm it's you, then let you choose an account. You can connect several, such as a personal and a work Google account.
+**Sign-in accounts** lists the Google and Microsoft accounts that open your Relaticle account. **Add Google sign-in** and **Add Microsoft sign-in** confirm it's you, then let you choose an account. You can connect several, such as a personal and a work Google account.
 
 Changing your email doesn't change these accounts. If your new address has its own Google account, connect it here before you sign in with it. **Disconnect** stops an account from signing you in, but your last way to sign in stays. Relaticle emails you each time an account is connected or disconnected.
 

@@ -132,10 +132,10 @@ return [
         'sign_in_accounts' => [
             'title' => 'Anmeldekonten',
             'description' => 'Google- und Microsoft-Konten, die Ihr Relaticle-Konto öffnen.',
-            'empty' => 'Noch keine Anmeldekonten. Verbinden Sie eines, um sich ohne Passwort anzumelden.',
+            'empty' => 'Noch keine Anmeldekonten. Fügen Sie eines hinzu, um sich ohne Passwort anzumelden.',
             'added' => 'Hinzugefügt :time',
             'address_unknown' => 'Die Adresse erscheint nach der nächsten Anmeldung damit',
-            'connect' => ':provider verbinden',
+            'connect' => ':provider-Anmeldung hinzufügen',
             'connect_description' => 'Wir bestätigen Ihre Identität und öffnen dann :provider, damit Sie das Konto auswählen können.',
             'continue' => 'Weiter',
             'disconnect' => 'Trennen',
