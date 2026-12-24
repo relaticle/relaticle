@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Relaticle\Sequences\Queries;
 
+use App\Contracts\Entitlements;
 use App\Enums\CrmEntity;
 use App\Models\Scopes\WorkspaceScope;
 use App\Models\User;
+use App\Models\Workspace;
 use App\Support\LikePattern;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -42,14 +44,22 @@ final readonly class SequencesQuery
         private RecordChangesQuery $changes,
         private EntryQuery $entry,
         private SequenceReportQuery $report,
+        private Entitlements $entitlements,
     ) {}
+
+    public function authorize(User $user): void
+    {
+        $workspace = $user->currentWorkspace;
+        abort_if($workspace instanceof Workspace && ! $this->entitlements->allowsSequences($workspace), 402, (string) __('sequences::subscribe.required'));
+        abort_unless($user->can('viewAny', Sequence::class), 403);
+    }
 
     /**
      * @return array{data: list<array<string, mixed>>, total?: int, from?: int, page?: int, has_more?: bool}
      */
     public function read(User $user, string $operation, mixed $data, ?AgentConnection $connection = null): array
     {
-        abort_unless($user->can('viewAny', Sequence::class), 403);
+        $this->authorize($user);
         $request = new SequenceOperation($operation);
         $input = $request->input($data);
 

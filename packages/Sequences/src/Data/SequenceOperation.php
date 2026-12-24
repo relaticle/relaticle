@@ -154,6 +154,7 @@ final readonly class SequenceOperation
         }
 
         return match ($exception instanceof HttpException ? $exception->getStatusCode() : 404) {
+            402 => (string) __('sequences::subscribe.required'),
             403 => (string) __('sequences::work.denied'),
             404 => (string) __('sequences::enroll.unavailable'),
             409 => (string) __('sequences::work.stale'),

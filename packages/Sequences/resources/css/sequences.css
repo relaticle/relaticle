@@ -116,6 +116,24 @@
         @apply size-4! shrink-0;
     }
 
+    /* The line between two parts of the example, with what happens on it. */
+    .sequence-scene-wait,
+    .sequence-scene-stop {
+        @apply relative ms-7 flex h-9 items-center ps-4 text-xs font-medium text-gray-500 before:absolute before:inset-y-1 before:start-0 before:w-px before:bg-primary-300;
+    }
+
+    .sequence-scene-stop {
+        @apply text-gray-950 before:w-0 before:border-s before:border-dashed before:border-gray-400 before:bg-transparent;
+    }
+
+    .dark .sequence-scene-wait {
+        @apply text-gray-400 before:bg-primary-400/50;
+    }
+
+    .dark .sequence-scene-stop {
+        @apply text-white before:border-gray-500;
+    }
+
     /* A number of days inside a sentence. */
     .sequence-number {
         @apply h-7 w-10 [appearance:textfield] rounded-md border-0 bg-transparent px-1 text-center text-xs font-medium text-gray-950 tabular-nums hover:bg-gray-950/5 focus:ring-0 focus:outline-2 focus:outline-offset-0 focus:outline-primary-500 disabled:hover:bg-transparent pointer-coarse:h-9 [&::-webkit-inner-spin-button]:appearance-none;
@@ -248,5 +266,19 @@
 
     & .fi-filter-field > svg {
         @apply max-sm:hidden;
+    }
+}
+
+/* The example plays once, part by part, and rests on its last frame. */
+@media (prefers-reduced-motion: no-preference) {
+    .sequence-scene [style*='--at'] {
+        animation: sequence-scene-in var(--duration-slow) var(--ease-out-expo) calc(var(--at) * 160ms) backwards;
+    }
+}
+
+@keyframes sequence-scene-in {
+    from {
+        opacity: 0;
+        translate: 0 0.5rem;
     }
 }

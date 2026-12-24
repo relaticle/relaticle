@@ -26,6 +26,8 @@ use Relaticle\Chat\Tools\Concerns\WithConversationContext;
 use Relaticle\Sequences\Data\SequenceOperation;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\Sequence;
+use Relaticle\Sequences\Queries\SequencesQuery;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 trait ProposesSequenceChange
 {
@@ -63,8 +65,10 @@ trait ProposesSequenceChange
         /** @var User $user */
         $user = auth()->user();
 
-        if ($user->cannot('viewAny', Sequence::class)) {
-            return (string) json_encode(['error' => __('sequences::work.denied')], JSON_UNESCAPED_SLASHES);
+        try {
+            resolve(SequencesQuery::class)->authorize($user);
+        } catch (HttpException $exception) {
+            return (string) json_encode(['error' => SequenceOperation::errorText($exception)], JSON_UNESCAPED_SLASHES);
         }
 
         $planLimitError = $this->planStepLimitError();

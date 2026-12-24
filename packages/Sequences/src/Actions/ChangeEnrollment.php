@@ -71,7 +71,7 @@ final readonly class ChangeEnrollment
         $workspace = $actor->currentWorkspace->fresh()->loadMissing('subscriptions');
         $owner = User::query()->memberOf($workspace)->find($row->owner_id);
         $owner?->setRelation('currentWorkspace', $workspace);
-        if (! $this->entitlements->allowsAccess($workspace) || ! $owner?->can('create', Task::class)
+        if (! $this->entitlements->allowsSequences($workspace) || ! $owner?->can('create', Task::class)
             || ! $this->previews->matchesAudience($actor, $row)
             || ($event !== 'reassigned' && ! User::query()->memberOf($workspace)->whereKey($row->assignee($row->remaining($row->definition())[0]))->exists())) {
             throw ValidationException::withMessages(['hold' => __('sequences::work.hold')]);

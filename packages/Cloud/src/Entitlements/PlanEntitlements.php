@@ -125,6 +125,11 @@ final readonly class PlanEntitlements implements Entitlements
         return $this->isHq($workspace);
     }
 
+    public function allowsSequences(Workspace $workspace): bool
+    {
+        return $this->hasPremiumAi($workspace) && $this->allowsAccess($workspace);
+    }
+
     private function isHq(Workspace $workspace): bool
     {
         $hq = config('hq.workspace_id');

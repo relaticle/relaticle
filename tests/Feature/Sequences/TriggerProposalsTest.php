@@ -7,6 +7,7 @@ use App\Actions\Jetstream\RemoveWorkspaceMember;
 use App\Actions\Jetstream\UpdateWorkspaceMemberRole;
 use App\Enums\CreationSource;
 use App\Enums\CrmEntity;
+use App\Enums\Plan;
 use App\Livewire\App\AppDatabaseNotifications;
 use App\Models\Company;
 use App\Models\CustomAttribute;
@@ -383,6 +384,23 @@ it('keeps start by itself through a role change that leaves the right to enroll'
 
     expect(Enrollment::query()->sole()->owner_id)->toBe($admin->id)
         ->and(($this->editor)($sequence)->viewData('entry'))->toMatchArray(['state' => 'automatic', 'starter' => 'Ada Admin']);
+});
+
+it('starts nothing while the hosted plan does not include sequences, and starts by itself again after it does', function (): void {
+    withHostedBilling();
+    $this->workspace->forceFill(['plan' => Plan::Pro])->save();
+    $sequence = ($this->publish)(($this->intoProposal)(), [['kind' => 'task', 'title' => 'Send the proposal']]);
+    ($this->turnOn)(($this->turnOn)($sequence), 'automatic');
+    $later = Opportunity::factory()->for($this->workspace)->create(['name' => 'Northwind expansion', 'contact_id' => $this->person->id]);
+
+    $this->workspace->forceFill(['trial_ends_at' => now()->addDay()])->save();
+    ($this->move)($this->deal, 'Proposal/Price Quote');
+    expect(Enrollment::query()->count())->toBe(0)->and(Proposal::query()->count())->toBe(0)
+        ->and(($this->outcomes)())->toBe(['dropped:subscription']);
+
+    $this->workspace->forceFill(['trial_ends_at' => null])->save();
+    ($this->move)($later, 'Proposal/Price Quote');
+    expect(Enrollment::query()->sole()->target_id)->toBe($later->id);
 });
 
 it('proposes nothing once nobody who turned the trigger on can enroll, and says so until someone turns it on again: :dataset', function (string $mode): void {

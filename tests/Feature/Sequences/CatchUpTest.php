@@ -392,18 +392,19 @@ it('applies an exact replay of a request once and refuses the same request id fo
         ->and($row->run->events()->where('reason', 'paused')->count())->toBe(1);
 });
 
-it('keeps a paused run paused while the workspace has no access and resumes it once access returns', function (): void {
+it('keeps a paused run paused while the hosted plan does not include sequences and resumes it once it does', function (): void {
     withHostedBilling();
-    $this->workspace->forceFill(['plan' => Plan::Pro, 'trial_ends_at' => now()->addDays(10)])->save();
+    $this->workspace->forceFill(['plan' => Plan::Pro])->save();
     ($this->start)();
     $row = Enrollment::sole();
     livewire(StepControls::class, ['enrollmentId' => $row->id])->set('reason', 'Away this week')->call('apply', 'paused')->assertHasNoErrors();
-    $this->workspace->forceFill(['trial_ends_at' => now()->subMinute()])->save();
+    $controls = livewire(StepControls::class, ['enrollmentId' => $row->id])->set('date', '2027-01-07T11:00');
+    $this->workspace->forceFill(['trial_ends_at' => now()->addDay()])->save();
 
-    livewire(StepControls::class, ['enrollmentId' => $row->id])->set('date', '2027-01-07T11:00')->call('apply', 'resumed')->assertHasErrors('hold');
+    $controls->call('apply', 'resumed')->assertForbidden();
     expect($row->run->refresh()->state)->toBe('paused');
 
-    $this->workspace->forceFill(['trial_ends_at' => now()->addDay()])->save();
+    $this->workspace->forceFill(['trial_ends_at' => null])->save();
     livewire(StepControls::class, ['enrollmentId' => $row->id])->set('date', '2027-01-07T11:00')->call('apply', 'resumed')->assertHasNoErrors();
     expect($row->run->refresh()->state)->not->toBe('paused');
 });

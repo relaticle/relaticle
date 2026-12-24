@@ -10,8 +10,10 @@ use Filament\Actions\BulkAction;
 use Filament\Notifications\Notification;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Component;
 use Relaticle\Sequences\Data\SequenceOperation;
+use Relaticle\Sequences\Models\Sequence;
 
 final class EnrollRecordsAction extends Action
 {
@@ -27,6 +29,7 @@ final class EnrollRecordsAction extends Action
         $this->label(__('sequences::enroll.heading'))
             ->icon('lucide-send-horizontal')->color('gray')
             ->authorize('create', Task::class)
+            ->visible(static fn (): bool => Gate::allows('viewAny', Sequence::class))
             ->extraAttributes(['data-enroll-record' => true])
             ->dispatch('preview-sequence', fn (Model $record): array => ['sources' => [$record->getKey() => $record->getMorphClass()]]);
     }
@@ -36,6 +39,7 @@ final class EnrollRecordsAction extends Action
         return BulkAction::make('previewSequence')
             ->label(__('sequences::enroll.heading'))->icon('lucide-send-horizontal')
             ->authorize('create', Task::class)
+            ->visible(static fn (): bool => Gate::allows('viewAny', Sequence::class))
             ->extraAttributes(['data-enroll-bulk' => true])
             ->action(function (Collection $records, Component $livewire): void {
                 if ($records->count() > SequenceOperation::MAX_RECORDS) {

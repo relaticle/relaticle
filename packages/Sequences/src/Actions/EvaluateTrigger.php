@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\Sequences\Actions;
 
+use App\Contracts\Entitlements;
 use App\Enums\CreationSource;
 use App\Enums\CrmEntity;
 use App\Models\User;
@@ -28,6 +29,7 @@ final readonly class EvaluateTrigger
 {
     public function __construct(
         private AdvisoryLock $lock, private EnrollmentPreviewQuery $previews, private EnrollRecord $enroll, private EntryQuery $entry, private WithdrawAutomaticStart $withdraw,
+        private Entitlements $entitlements,
     ) {}
 
     public function execute(SequenceSignal $signal, SequenceVersion $version): void
@@ -59,6 +61,9 @@ final readonly class EvaluateTrigger
         }
 
         $workspace = Workspace::query()->findOrFail($version->workspace_id);
+        if (! $this->entitlements->allowsSequences($workspace)) {
+            return 'dropped:subscription';
+        }
         [$starter, $viewer] = $this->entry->actors($workspace, $switch);
         if ($switch->mode() === Trigger::AUTOMATIC && ! $starter instanceof User) {
             $this->withdraw->execute($workspace->id, (string) $switch->automatic_by, $version->id);

@@ -53,7 +53,8 @@ final class PersonaCatalog
                 // Grandfathered rather than trialing: a trial lapses and then
                 // every local login lands on /billing until someone re-seeds.
                 expect: BillingStatus::Grandfathered,
-                workspaceAttributes: ['hosted_free_grandfathered_at' => '-1 year'],
+                // Pro opens Sequences, which a free or trialing workspace only sees as an offer.
+                workspaceAttributes: ['hosted_free_grandfathered_at' => '-1 year', 'plan' => Plan::Pro],
                 useCase: OnboardingUseCase::Sales,
                 members: [
                     ['email' => 'admin@'.self::DOMAIN, 'role' => WorkspaceRole::Admin->value],

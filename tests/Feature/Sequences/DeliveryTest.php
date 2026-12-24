@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\Plan;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
 use Google\Service\Exception as GoogleServiceException;
@@ -132,6 +133,21 @@ it('makes zero provider calls when something changed between the claim and the w
     'chosen address removed' => ['chosen address removed', ['failed', null]],
     'reply detection lost' => ['reply detection lost', ['automation_held', 'sync_history_expired']],
 ]);
+
+it('sends no queued email once the hosted plan no longer includes sequences', function (): void {
+    withHostedBilling();
+    $this->workspace->forceFill(['plan' => Plan::Pro])->save();
+    Bus::fake([SendEmailJob::class]);
+    $enrollment = ($this->ready)();
+    ($this->due)();
+    $claimed = ($this->claim)();
+    $this->workspace->forceFill(['trial_ends_at' => now()->addDay()])->save();
+
+    expect(($this->work)($claimed))->toBeNull()
+        ->and($this->requests)->toBe([])
+        ->and($claimed->refresh()->status)->toBe(EmailStatus::CANCELLED)
+        ->and($enrollment->run()->sole()->state)->toBe('failed');
+});
 
 it('puts a claimed message back until the mailbox has synced, then sends it once', function (): void {
     Bus::fake([SendEmailJob::class]);

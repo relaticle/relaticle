@@ -13,7 +13,6 @@ use Relaticle\EmailIntegration\Data\AgentConnection;
 use Relaticle\Sequences\Data\SequenceOperation;
 use Relaticle\Sequences\Data\StepOutcome;
 use Relaticle\Sequences\Models\Enrollment;
-use Relaticle\Sequences\Models\Sequence;
 use Relaticle\Sequences\Models\SequenceVersion;
 use Relaticle\Sequences\Queries\RunRefusalQuery;
 use Relaticle\Sequences\Queries\SequencesQuery;
@@ -41,7 +40,7 @@ final readonly class HandleSequence
      */
     public function execute(User $user, string $operation, mixed $data, ?AgentConnection $connection = null): array
     {
-        abort_unless($user->can('viewAny', Sequence::class), 403);
+        $this->query->authorize($user);
         $request = new SequenceOperation($operation);
         throw_unless($request->isWrite(), InvalidArgumentException::class, "[{$operation}] is not a write.");
         $records = $request->input($data)['records'];

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\Sequences\Actions;
 
+use App\Contracts\Entitlements;
 use App\Enums\CustomAttributes\TaskField;
 use App\Models\Task;
 use App\Models\User;
@@ -25,6 +26,7 @@ final readonly class ReconcileTask
         private ResolveStep $resolve,
         private ReassignStep $reassign,
         private StepSchedule $schedule,
+        private Entitlements $entitlements,
     ) {}
 
     public function execute(User $user, Task $task): void
@@ -47,6 +49,13 @@ final readonly class ReconcileTask
         $row = Enrollment::query()->with('run')->where('run_id', $link->run_id)->sole();
         $run = $row->run;
         if ($row->ended_at || $run->step_id !== $link->step_id || ! in_array($run->state, ['open', 'paused'], true)) {
+            return;
+        }
+        if (! $this->entitlements->allowsSequences($user->currentWorkspace)) {
+            if ($run->state === 'open') {
+                $row->pauseBySystem('held');
+            }
+
             return;
         }
         $live = Enrollment::query()->whereKey($row->id)->withLiveTarget()->exists();

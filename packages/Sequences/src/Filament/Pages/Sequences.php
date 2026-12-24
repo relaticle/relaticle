@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace Relaticle\Sequences\Filament\Pages;
 
+use App\Contracts\Billing;
+use App\Contracts\Entitlements;
+use App\Enums\BillingStatus;
 use App\Enums\WorkspaceCapability;
 use App\Models\User;
+use App\Models\Workspace;
 use App\Support\LikePattern;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -69,8 +73,20 @@ final class Sequences extends Page
     {
         $user = Filament::auth()->user();
 
-        return $user instanceof User && $user->isCurrentWorkspace(Filament::getTenant())
-            && $user->can('viewAny', Sequence::class);
+        return $user instanceof User && $user->isCurrentWorkspace(Filament::getTenant()) && $user->hasVerifiedEmail()
+            && $user->hasWorkspaceCapability($user->currentWorkspace?->getKey(), WorkspaceCapability::RecordsView);
+    }
+
+    public static function needsSubscription(): bool
+    {
+        $workspace = Filament::getTenant();
+
+        return $workspace instanceof Workspace && ! resolve(Entitlements::class)->allowsSequences($workspace);
+    }
+
+    public function getView(): string
+    {
+        return self::needsSubscription() ? 'sequences::filament.pages.subscribe' : parent::getView();
     }
 
     public static function getNavigationLabel(): string
@@ -88,14 +104,18 @@ final class Sequences extends Page
         return self::getNavigationIcon();
     }
 
-    public function getViewSwitcher(): Htmlable
+    public function getViewSwitcher(): ?Htmlable
     {
-        return new HtmlString(view('sequences::components.view-switcher', ['display' => $this->display])->render());
+        return self::needsSubscription() ? null : new HtmlString(view('sequences::components.view-switcher', ['display' => $this->display])->render());
     }
 
     /** @return list<Action> */
     protected function getHeaderActions(): array
     {
+        if (self::needsSubscription()) {
+            return [];
+        }
+
         return [
             Action::make('suppressions')
                 ->label(__('sequences::suppressions.title'))
@@ -215,6 +235,35 @@ final class Sequences extends Page
     }
 
     protected function getViewData(): array
+    {
+        return self::needsSubscription() ? $this->subscribeData() : $this->libraryData();
+    }
+
+    /** @return array{offer: string, awaitsPayment: bool, billingUrl: ?string} */
+    private function subscribeData(): array
+    {
+        $user = $this->user();
+        $workspace = $user->currentWorkspace->loadMissing('subscriptions', 'owner');
+        $status = $workspace->billingStatus();
+        $awaitsPayment = in_array($status, [BillingStatus::Subscribed, BillingStatus::PastDue], true);
+        $opensAt = $awaitsPayment && $workspace->subscription()?->onTrial() ? $workspace->subscription()->trial_ends_at : null;
+        $managesBilling = $user->hasWorkspaceCapability($workspace->getKey(), WorkspaceCapability::BillingManage);
+
+        return [
+            'offer' => match (true) {
+                $opensAt !== null => __('sequences::subscribe.offer_date', ['date' => $opensAt->timezone($user->effectiveTimezone())->translatedFormat(__('formats.php.date'))]),
+                $awaitsPayment => __('sequences::subscribe.offer_payment'),
+                ! $managesBilling => $workspace->owner === null ? __('sequences::subscribe.ask') : __('sequences::subscribe.ask_owner', ['owner' => $workspace->owner->name]),
+                $status === BillingStatus::Trialing => __('sequences::subscribe.offer_trial'),
+                default => __('sequences::subscribe.offer'),
+            },
+            'awaitsPayment' => $awaitsPayment,
+            'billingUrl' => $managesBilling ? resolve(Billing::class)->url($workspace) : null,
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function libraryData(): array
     {
         $column = $this->sort === 'name' ? 'name' : 'created_at';
         $order = $this->direction === 'asc' ? 'asc' : 'desc';

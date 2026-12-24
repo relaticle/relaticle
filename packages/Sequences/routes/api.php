@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Route;
 use Relaticle\Sequences\Data\SequenceOperation;
 use Relaticle\Sequences\Http\Controllers\EnrollmentController;
 use Relaticle\Sequences\Http\Controllers\SequenceController;
+use Relaticle\Sequences\Http\Middleware\EnsureSequencesAccess;
 
 $domain = config('app.api_domain');
 Route::group([
@@ -19,7 +20,7 @@ Route::group([
     'prefix' => $domain ? 'v1/sequences' : 'api/v1/sequences',
     'as' => 'sequences.',
     'middleware' => ['api', ForceJsonResponse::class, 'auth:sanctum,api', SetApiWorkspaceContext::class, 'throttle:api',
-        SetCurrentSource::class.':api', EnsureHostedWorkspaceAccess::class],
+        SetCurrentSource::class.':api', EnsureHostedWorkspaceAccess::class, EnsureSequencesAccess::class],
 ], static function (): void {
     // A replay answers before the controller runs, so the token is checked first.
     $ability = static function (string $name): array {

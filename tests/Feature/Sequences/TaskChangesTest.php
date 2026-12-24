@@ -9,6 +9,7 @@ use App\Actions\Task\DeleteTask;
 use App\Actions\Task\DetachTaskRelationships;
 use App\Actions\Task\UpdateTask;
 use App\Enums\CustomAttributes\TaskField;
+use App\Enums\Plan;
 use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
 use App\Filament\Resources\PeopleResource\RelationManagers\TasksRelationManager;
 use App\Filament\Resources\TaskResource\Pages\ManageTasks;
@@ -116,6 +117,19 @@ it('advances an internal task once when the board marks it Done', function (): v
     $this->artisan('sequences:run-due')->assertSuccessful();
     expect($this->row->run->events()->where('reason', 'completed')->count())->toBe(1)
         ->and(SequenceTask::whereNull('closed_at')->sole()->step_id)->toBe($this->second);
+});
+
+it('keeps a linked task editable after the hosted plan ends and pauses its run', function (): void {
+    withHostedBilling();
+    $this->workspace->forceFill(['plan' => Plan::Pro])->save();
+    ($this->start)('task');
+    $this->workspace->forceFill(['trial_ends_at' => now()->addDay()])->save();
+
+    livewire(TasksBoard::class)->call('moveCard', $this->task->id, $this->done)->assertDispatched('kanban-card-moved');
+
+    $run = $this->row->run()->sole();
+    expect($this->task->fresh('customAttributeValues.customAttribute')->getCustomAttributeValue($this->status))->toBe($this->done)
+        ->and([$run->state, $run->step_id])->toBe(['paused', $this->first]);
 });
 
 it('keeps reopened history on the person without changing the current step', function (): void {

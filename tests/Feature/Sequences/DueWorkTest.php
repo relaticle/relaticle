@@ -287,14 +287,13 @@ it('holds work when the owner, assignee or recipient loses access', function (st
     expect(Run::sole()->state)->toBe('failed')->and(Run::sole()->wake_at)->toBeNull()->and(Task::count())->toBe(0);
 })->with(['owner', 'assignee', 'person']);
 
-it('holds a due reminder when hosted workspace access expires and retries after restoration', function (): void {
+it('holds a due reminder when the hosted plan no longer includes sequences and retries after restoration', function (): void {
     withHostedBilling();
-    $this->workspace->forceFill(['plan' => Plan::Pro, 'trial_ends_at' => now()->addMinute()])->save();
-    expect(resolve(Entitlements::class)->allowsAccess($this->workspace))->toBeTrue();
+    $this->workspace->forceFill(['plan' => Plan::Pro])->save();
     livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: [$this->person->id => 'people'])->call('start')->assertHasNoErrors();
     $row = Enrollment::sole();
-    $this->travel(2)->minutes();
-    expect(resolve(Entitlements::class)->allowsAccess($this->workspace))->toBeFalse();
+    $this->workspace->forceFill(['trial_ends_at' => now()->addDay()])->save();
+    expect(resolve(Entitlements::class)->allowsAccess($this->workspace))->toBeTrue();
     Notification::fake();
 
     $this->artisan('sequences:run-due')->assertSuccessful();
@@ -302,7 +301,7 @@ it('holds a due reminder when hosted workspace access expires and retries after 
     $run = $row->run;
     expect([$run->state, $run->wake_at, Task::count(), SequenceTask::count()])->toBe(['failed', null, 0, 0]);
     Notification::assertNotSentTo($this->assignee, TaskAssignedNotification::class);
-    $this->workspace->forceFill(['trial_ends_at' => now()->addDay()])->save();
+    $this->workspace->forceFill(['trial_ends_at' => null])->save();
     $this->artisan('sequences:run-due')->assertSuccessful();
     expect(Task::count())->toBe(0);
     livewire(Recipients::class, ['sequenceId' => $row->sequence_id])->assertSee('workspace access')

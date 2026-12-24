@@ -63,7 +63,7 @@ final readonly class RunDueStep
         try {
             // Roll back the whole reminder without releasing the run lock needed to schedule its retry.
             DB::transaction(function () use ($workspace, $row, $run): void {
-                throw_unless($this->entitlements->allowsAccess($workspace->refresh()->loadMissing('subscriptions')), ReminderBlocked::class, 'workspace');
+                throw_unless($this->entitlements->allowsSequences($workspace->refresh()->loadMissing('subscriptions')), ReminderBlocked::class, 'workspace');
 
                 $steps = $row->remaining($row->definition());
                 $owner = User::query()->memberOf($workspace)->find($row->owner_id);

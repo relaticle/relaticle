@@ -6,6 +6,7 @@ namespace Relaticle\Sequences\Filament\Pages;
 
 use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Js;
 use Livewire\Attributes\Locked;
@@ -42,6 +43,7 @@ final class EditSequence extends Page
 
     public function mount(string $sequenceId): void
     {
+        abort_if(Sequences::needsSubscription(), new RedirectResponse(Sequences::getUrl()));
         $sequence = Sequence::query()->findOrFail($sequenceId);
         $this->authorize('update', $sequence);
         $this->sequenceId = $sequenceId;
