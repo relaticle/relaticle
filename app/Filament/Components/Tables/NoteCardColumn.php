@@ -61,6 +61,13 @@ final class NoteCardColumn extends Column
         };
     }
 
+    public function getShortCreatedLabel(): string
+    {
+        $createdAt = $this->note()->created_at?->setTimezone(FilamentTimezone::get());
+
+        return $createdAt?->isoFormat($createdAt->isCurrentYear() ? __('formats.iso.date_without_year') : 'll') ?? '';
+    }
+
     private function note(): Note
     {
         /** @var Note */

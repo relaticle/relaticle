@@ -4,11 +4,16 @@ declare(strict_types=1);
 
 namespace App\Filament\Tables;
 
+use App\Models\CustomAttribute;
+use Carbon\CarbonInterface;
+use Filament\Support\Facades\FilamentTimezone;
 use Filament\Tables\Columns\Column;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Js;
 use Illuminate\Support\Number;
 use Illuminate\Support\Str;
+use Relaticle\CustomAttributes\Models\Contracts\HasCustomAttributes;
 
 final class ResizableColumns
 {
@@ -23,13 +28,22 @@ final class ResizableColumns
     /**
      * @param  array<string, int>  $widths
      * @param  list<string>  $pinned
+     * @param  array<string, ?CustomAttribute>  $datesAndAmounts
      */
-    public static function apply(Table $table, array $widths, array $pinned, string $title): Table
+    public static function apply(Table $table, array $widths, array $pinned, string $title, array $datesAndAmounts): Table
     {
         foreach ($table->getColumns() as $name => $column) {
             $width = $widths[$name] ?? self::pixels($column->getWidth()) ?? self::DEFAULT_COLUMN_WIDTH;
 
-            self::stamp($column, $name, self::clamp($width), in_array($name, $pinned, true), $name === $title);
+            self::stamp($column, $name, self::clamp($width), in_array($name, $pinned, true), match (true) {
+                $name === $title => ['data-column-title' => '1'],
+                array_key_exists($name, $datesAndAmounts) => ['data-column-trailing' => '1'],
+                default => [],
+            });
+
+            if (array_key_exists($name, $datesAndAmounts)) {
+                $column->extraCellAttributes(fn (Model $record): array => ['data-phone-date' => self::phoneDate($record, $name, $datesAndAmounts[$name])], merge: true);
+            }
         }
 
         return $table;
@@ -40,12 +54,37 @@ final class ResizableColumns
         return (int) Number::clamp($width, self::MIN_WIDTH, self::MAX_WIDTH);
     }
 
+    // A phone row has room for "Dec 28" and "3d ago". The full date is on the record.
+    public static function phoneDate(Model $record, string $name, ?CustomAttribute $attribute): ?string
+    {
+        $date = $attribute instanceof CustomAttribute && $record instanceof HasCustomAttributes
+            ? $record->getCustomAttributeValue($attribute)
+            : $record->getAttribute($name);
+
+        if (! $date instanceof CarbonInterface) {
+            return null;
+        }
+
+        if ($name === Model::UPDATED_AT) {
+            return $date->diffForHumans(short: true);
+        }
+
+        if (! $attribute?->isDateField()) {
+            $date = $date->setTimezone(FilamentTimezone::get());
+        }
+
+        return $date->isoFormat($date->year === now(FilamentTimezone::get())->year ? __('formats.iso.date_without_year') : 'll');
+    }
+
     private static function pixels(string|int|null $width): ?int
     {
         return preg_match('/^(\d+)(px)?$/', (string) $width, $match) === 1 ? (int) $match[1] : null;
     }
 
-    private static function stamp(Column $column, string $name, int $width, bool $isPinned, bool $isTitle): void
+    /**
+     * @param  array<string, string>  $phoneRow
+     */
+    private static function stamp(Column $column, string $name, int $width, bool $isPinned, array $phoneRow): void
     {
         $min = self::MIN_WIDTH;
         $max = self::MAX_WIDTH;
@@ -55,8 +94,8 @@ final class ResizableColumns
             'data-resizable-width' => (string) $width,
             'data-resizable-column-id' => $columnId,
             'data-column-pinned' => $isPinned ? '1' : '0',
-            // A phone card is headed by the title column, wherever the member moved or pinned it.
-            ...($isTitle ? ['data-column-title' => '1'] : []),
+            // phone-lists.css lays a phone row out from these marks and the member's own column order.
+            ...$phoneRow,
         ];
 
         $column->extraHeaderAttributes([

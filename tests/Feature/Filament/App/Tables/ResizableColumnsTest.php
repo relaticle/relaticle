@@ -10,6 +10,7 @@ use App\Filament\Resources\PeopleResource\Pages\ListPeople;
 use App\Filament\Resources\TaskResource\Pages\ManageTasks;
 use App\Filament\Tables\Concerns\HasResizableColumns;
 use App\Filament\Tables\ResizableColumns;
+use App\Models\Company;
 use App\Models\User;
 use Filament\Facades\Filament;
 use Filament\Tables\Columns\Column;
@@ -140,7 +141,7 @@ it('uses the default width for a column whose own width is not in pixels', funct
     $table = $component->instance()->getTable();
     $table->getColumn('created_at')->width($width);
 
-    ResizableColumns::apply($table, [], [], 'name');
+    ResizableColumns::apply($table, [], [], 'name', []);
 
     expect(headerAttributes($component, 'created_at')['data-resizable-width'])->toBe('180');
 })->with(['10rem', '50%']);
@@ -150,7 +151,7 @@ it('keeps a pixel width the column sets itself', function (string $width): void 
     $table = $component->instance()->getTable();
     $table->getColumn('created_at')->width($width);
 
-    ResizableColumns::apply($table, [], [], 'name');
+    ResizableColumns::apply($table, [], [], 'name', []);
 
     expect(headerAttributes($component, 'created_at')['data-resizable-width'])->toBe('240');
 })->with(['240px', '240']);
@@ -177,7 +178,7 @@ it('stamps a new width on the same component right after it is resized', functio
 
     $component->call('updateResizableColumnWidth', 'created_at', '300');
 
-    $column = $component->instance()->getTable()->getColumn('created_at');
+    $column = $component->instance()->getTable()->getColumn('created_at')->record(new Company);
 
     expect($column->getExtraHeaderAttributes())->toMatchArray(['data-resizable-width' => '300'])
         ->and($column->getExtraHeaderAttributes()['style'])->toContain('width: 300px')

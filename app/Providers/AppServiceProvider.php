@@ -867,6 +867,7 @@ final class AppServiceProvider extends ServiceProvider
             Js::make('filter-bar', resource_path('js/filament/filter-bar.js')),
             Js::make('sheet-backdrop', resource_path('js/filament/sheet-backdrop.js')),
             Js::make('phone-typing', resource_path('js/filament/phone-typing.js')),
+            Js::make('phone-lists', resource_path('js/filament/phone-lists.js')),
             Js::make('table-load-guard', resource_path('js/filament/table-load-guard.js')),
         ]);
 

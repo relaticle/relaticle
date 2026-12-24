@@ -9,6 +9,7 @@
 @import './saved-views.css';
 @import './filter-bar.css';
 @import './bulk-bar.css';
+@import './phone-lists.css';
 @import './tablet.css';
 
 @plugin "@tailwindcss/typography";
