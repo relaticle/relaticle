@@ -20,6 +20,10 @@
             @apply space-y-0 gap-y-9 not-in-[.fi-sc]:grid;
         }
 
+        & .fi-ac-link-action {
+            @apply relative after:absolute after:-inset-x-2 after:-inset-y-3 after:content-[''];
+        }
+
         & .fi-section:not(.fi-section-not-contained, .fi-modal *) {
             @apply rounded-none bg-transparent shadow-none ring-0;
 
