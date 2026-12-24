@@ -17,7 +17,7 @@
         data-board-view-settings
         role="group"
         aria-label="{{ __('filament/pages/boards.view_settings.panel') }}"
-        x-on:card-attributes-restoring.window="window.matchMedia('(width < 40rem)').matches ? close() : $refs.addAttribute.focus()"
+        x-on:card-attributes-restoring.window="window.phoneScreen.matches ? close() : $refs.addAttribute.focus()"
         x-on:dropdown-escape="rowMenuShown() ? ($event.preventDefault(), closeRowMenu(), escapeRowMenu()) : panel !== 'main' && ($event.preventDefault(), closePanel())"
         x-data="boardViewSettings"
     >
@@ -90,7 +90,7 @@
                     </span>
                 </div>
 
-                <div class="fi-board-switch-row" x-on:click="$wire.setHideEmptyAttributes({{ $hideEmpty ? 'false' : 'true' }}).finally(() => syncSwitch($el))">
+                <div class="fi-board-switch-row max-sm:hidden!" x-on:click="$wire.setHideEmptyAttributes({{ $hideEmpty ? 'false' : 'true' }}).finally(() => syncSwitch($el))">
                     <x-filament::icon icon="lucide-eye" />
                     <span class="fi-board-switch-label">{{ __('filament/pages/boards.view_settings.hide_empty') }}</span>
                     <span class="fi-board-stage-switch">

@@ -1,9 +1,9 @@
 <div class="flex min-h-full flex-col">
-    <div class="flex justify-center py-6">
+    <div class="flex justify-center py-6 max-sm:justify-start max-sm:py-4">
         <x-brand.logo-lockup size="md" class="text-gray-900 dark:text-white" />
     </div>
 
-    <div class="mx-auto w-full max-w-[960px] flex-1 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
+    <div class="fi-onboarding-card mx-auto w-full max-w-[960px] flex-1 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-gray-950/5 dark:bg-gray-900 dark:ring-white/10">
         {{ $slot }}
     </div>
 

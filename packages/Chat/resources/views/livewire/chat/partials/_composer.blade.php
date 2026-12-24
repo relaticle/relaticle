@@ -26,7 +26,7 @@
             {{-- Bounded, but NOT a scroller: the card scrolls its own steps and keeps
                  the decision buttons pinned. Scrolling here instead would push
                  Approve below the fold on any plan taller than the dock. --}}
-            <div class="flex max-h-[55vh] min-h-0 flex-col max-sm:max-h-[62vh]">
+            <div class="flex max-h-[55vh] min-h-0 flex-col max-sm:max-h-[min(62dvh,calc(100dvh-var(--topbar-height)-var(--keyboard-height,0px)-3rem))]">
                 <livewire:chat.proposal-card
                     :context="$context ?? 'conversation'"
                     :initial-pending-action-id="$initialProposalId ?? null"

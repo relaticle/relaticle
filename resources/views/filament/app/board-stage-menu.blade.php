@@ -1,6 +1,13 @@
 @use('Illuminate\Support\Js')
 
 <div class="fi-board-stage-menu flex flex-col gap-2" data-stage-menu="{{ $id }}" x-data="{ swatches: false, syncSwitch(wrapper) { const toggle = wrapper.querySelector('[data-visible]'); if (toggle) { window.Alpine.$data(toggle).state = toggle.dataset.visible === 'true' } } }">
+    @if ($this->getBoardCreateCardAction($id)?->isVisible())
+        <button type="button" class="fi-filter-item sm:hidden" data-stage-add-card x-on:click="close(); $wire.mountAction('addCard', { column: {{ Js::from($id) }} })">
+            <x-filament::icon icon="lucide-plus" />
+            <span>{{ $this->getBoardCreateCardAction($id)->getLabel() }}</span>
+        </button>
+    @endif
+
     @if ($editable)
         <div class="relative" data-stage-edit="{{ $id }}">
             <div

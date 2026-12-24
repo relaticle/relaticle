@@ -31,6 +31,8 @@ return [
         ],
 
         'permissions' => [
+            'records' => 'Datensätze',
+            'email' => 'E-Mail',
             'heading' => ':client kann',
             'read' => 'Ihre Einträge lesen und durchsuchen',
             'write' => 'Einträge erstellen und aktualisieren',

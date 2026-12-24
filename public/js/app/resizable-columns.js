@@ -31,8 +31,11 @@
         items[(index + delta + items.length) % items.length]?.focus()
     }
 
+    // The same phone the panel's `max-sm` rules know: a narrow screen, or a phone on its side (vite.config.js).
+    window.phoneScreen = window.matchMedia('(width < 40rem), (width < 64rem) and (height < 30rem)')
+
     // On a touch screen or a narrow window a focused search box zooms the page and the keyboard covers the menu.
-    window.avoidsSearchFocus = () => window.matchMedia('(width < 40rem), (pointer: coarse)').matches
+    window.avoidsSearchFocus = () => window.phoneScreen.matches || window.matchMedia('(pointer: coarse)').matches
 
     // The add panel of View settings, for the table's list and the board's card attributes.
     window.viewSettingsAddPanel = ({ root, items, key, back, pick, search = '[data-view-settings-search]', create = '[data-view-settings-create]' }) => ({
@@ -123,11 +126,8 @@
         return stickyHeadersStyleElement
     }
 
-    // Matches Tailwind's `max-sm`, where a stacked table turns each row into a card.
-    const stackedCardsQuery = window.matchMedia('(width < 40rem)')
-
     function showsCards(table) {
-        return stackedCardsQuery.matches && table.classList.contains('fi-ta-table-stacked-on-mobile')
+        return window.phoneScreen.matches && table.classList.contains('fi-ta-table-stacked-on-mobile')
     }
 
     // Keyframes cannot interpolate CSS variables, so each table's pixel range is written out.
@@ -1427,7 +1427,11 @@
                     const box = this.$el.closest('.fi-ta-content-ctn')
                     if (!box) return
 
-                    unwatchPage = this.$wire.$watch('paginators', () => box.scrollTo({ top: 0 }))
+                    unwatchPage = this.$wire.$watch('paginators', () => {
+                        box.scrollTo({ top: 0 })
+                        // On a phone the page scrolls, not the table.
+                        window.phoneScreen.matches && window.scrollTo({ top: 0 })
+                    })
 
                     // Not a container query: containment on the box makes Floating UI flip the popovers in its cells.
                     resizeObserver = new ResizeObserver(() => this.$el.style.setProperty('--table-visible-width', `${box.clientWidth}px`))

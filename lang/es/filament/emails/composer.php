@@ -35,6 +35,7 @@ return [
 
     'mass_send' => [
         'summary' => '{0}Aún no hay destinatarios|{1}Enviando a 1 destinatario|[2,*]Enviando un correo electrónico por separado a cada uno de los :count destinatarios',
+        'recipients' => '{1}1 destinatario|[2,*]:count destinatarios',
         'toggle' => 'Envío masivo',
         'send_button' => 'Enviar correos electrónicos (:count)',
         'add_recipients' => 'Agregar destinatarios',
@@ -47,6 +48,7 @@ return [
         'attach' => 'Adjuntar archivos',
         'signature' => 'Firma',
         'template' => 'Usar plantilla',
+        'formatting' => 'Formato de texto',
         'create_signature' => 'Nueva firma',
         'create_template' => 'Guardar como plantilla',
         'variable' => 'Insertar variable',

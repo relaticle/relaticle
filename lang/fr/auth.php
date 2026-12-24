@@ -32,6 +32,7 @@ return [
         'email_placeholder' => 'Saisissez votre adresse e-mail',
         'password_placeholder' => 'Mot de passe',
     ],
+    'reset_sent' => 'Si :email a un compte, un lien pour définir un nouveau mot de passe est en route.',
     'verify_email' => [
         'heading' => 'Consultez votre boîte de réception',
         'description' => 'Ouvrez le lien de vérification que nous venons d\'envoyer à',

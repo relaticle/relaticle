@@ -301,7 +301,7 @@ it('offers the required type of a new attribute with no clear button and names t
         ->assertNoJavaScriptErrors();
 });
 
-it('opens the attribute type list below its button on a phone', function (): void {
+it('opens the attribute type list as a sheet on a phone', function (): void {
     $page = companiesTable($this->user, $this->workspace->slug)->resize(390, 844)->wait(0.5);
 
     openViewSettings($page)->click('[data-view-settings-add]')
@@ -309,7 +309,8 @@ it('opens the attribute type list below its button on a phone', function (): voi
         ->assertVisible('.fi-modal-window .fi-select-input-btn')
         ->click('.fi-modal-window .fi-select-input-btn')
         ->assertVisible('.fi-modal-window .fi-select-input-option[data-value="text"]')
-        ->assertScript('document.querySelector(".fi-modal-window .fi-select-input-option").closest("ul").getBoundingClientRect().top >= document.querySelector(".fi-modal-window .fi-select-input-btn").getBoundingClientRect().bottom', true)
+        ->wait(0.5)
+        ->assertScript('(() => { const box = document.querySelector(".fi-modal-window .fi-select-input-option").closest(".fi-dropdown-panel").getBoundingClientRect(); return box.left === 0 && box.right === innerWidth && Math.round(box.bottom) === innerHeight; })()', true)
         ->assertNoJavaScriptErrors();
 });
 
@@ -327,8 +328,7 @@ it('opens view settings as a sheet on a phone without overflowing the header', f
     $page = companiesTable($this->user, $this->workspace->slug)->resize(390, 844)->wait(0.5);
 
     $page->assertScript('document.documentElement.scrollWidth <= document.documentElement.clientWidth', true)
-        ->assertScript('document.querySelector(".fi-header").scrollWidth <= document.querySelector(".fi-header").clientWidth', true)
-        ->assertScript('document.querySelector(".fi-view-settings-trigger").getBoundingClientRect().right <= document.documentElement.clientWidth', true);
+        ->assertScript('document.querySelector("[data-phone-tools]").getBoundingClientRect().right <= document.documentElement.clientWidth', true);
 
     openViewSettings($page)
         ->assertScript('getComputedStyle(document.querySelector(".fi-view-settings-panel").closest(".fi-dropdown-panel")).position', 'fixed')

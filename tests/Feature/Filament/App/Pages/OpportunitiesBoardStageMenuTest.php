@@ -1025,3 +1025,33 @@ it('words the add input placeholder by the grouped attribute', function (): void
 
     expect($component->instance()->getBoard()->getAddColumnPlaceholder())->toBe('New option name');
 });
+
+it('moves a card back to the stage it came from on undo', function (): void {
+    [$from, $to] = stageIds($this->stageField);
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
+    $opportunity->saveCustomAttributeValue($this->stageField, $from);
+    $stage = fn (): string => (string) $opportunity->fresh(['customAttributeValues.customAttribute'])->getCustomAttributeValue($this->stageField);
+
+    $component = livewire(OpportunitiesBoard::class)
+        ->call('mountAction', 'moveTo', ['to' => $to], ['recordKey' => (string) $opportunity->getKey()]);
+
+    expect($stage())->toBe($to);
+
+    $component->dispatch('undo-card-move', card: (string) $opportunity->getKey(), column: $from);
+
+    expect($stage())->toBe($from);
+});
+
+it('loads the cards of a collapsed stage a phone opens and keeps it collapsed in the view', function (): void {
+    [$stage] = stageIds($this->stageField);
+    $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Halden rollout']);
+    $opportunity->saveCustomAttributeValue($this->stageField, $stage);
+    $component = livewire(OpportunitiesBoard::class)->call('setBoardColumnCollapsed', $stage, true);
+
+    expect($component->instance()->getBoard()->getCollapsedColumns())->toBe([$stage]);
+
+    $component->call('openPhoneStages', [$stage, 'not-a-stage'])->assertSee('Halden rollout');
+
+    expect($component->get('openedStages'))->toBe([$stage])
+        ->and(TablePreference::query()->sole()->board_state->collapsedColumns)->toBe([$stage]);
+});

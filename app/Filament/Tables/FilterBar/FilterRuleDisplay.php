@@ -98,11 +98,7 @@ final readonly class FilterRuleDisplay
             return (string) Number::format($value, maxPrecision: self::MAX_DECIMALS);
         }
 
-        $decimals = $definition->getDecimalPlaces();
-
-        return $definition->getCurrencyDisplayType() === 'code'
-            ? $definition->getCurrencyCode().' '.Number::format($value, $decimals)
-            : (string) Number::currency($value, $definition->getCurrencyCode(), precision: $decimals);
+        return $definition->formatAmount($value);
     }
 
     /** @param  array<string, LinkOption>  $names */

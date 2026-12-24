@@ -45,7 +45,7 @@
     --spacing-chat-part: 0.5rem;
     --spacing-chat-control: 1.75rem;
     --spacing-chat-button: 2rem;
-    --spacing-chat-touch: 2.5rem;
+    --spacing-chat-touch: 2.75rem;
 
     --z-index-infinity: calc(infinity);
 }

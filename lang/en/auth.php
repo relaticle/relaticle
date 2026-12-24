@@ -32,6 +32,7 @@ return [
         'email_placeholder' => 'Enter your email address',
         'password_placeholder' => 'Password',
     ],
+    'reset_sent' => 'If :email has an account, a link to set a new password is on its way.',
     'verify_email' => [
         'heading' => 'Check your inbox',
         'description' => 'Open the verification link we just sent to',

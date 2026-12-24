@@ -36,6 +36,18 @@ final class CommunicationIntelligenceInfolist
     }
 
     /**
+     * Linking a coming meeting stores its start as the last interaction. Until it starts, read the real one.
+     */
+    public static function lastInteractionAt(People|Company|Opportunity $record): ?CarbonInterface
+    {
+        if (! $record->last_interaction_at?->isFuture()) {
+            return $record->last_interaction_at;
+        }
+
+        return Feature::active(EmailIntegration::class) ? self::metrics($record)->lastInteractionAt() : null;
+    }
+
+    /**
      * @return array<int, TextEntry>
      */
     public static function entries(): array

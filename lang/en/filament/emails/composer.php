@@ -35,6 +35,7 @@ return [
 
     'mass_send' => [
         'summary' => '{0}No recipients yet|{1}Sending to 1 recipient|[2,*]Sending a separate email to each of :count recipients',
+        'recipients' => '{1}1 recipient|[2,*]:count recipients',
         'toggle' => 'Mass sending',
         'send_button' => 'Send emails (:count)',
         'add_recipients' => 'Add recipients',
@@ -47,6 +48,7 @@ return [
         'attach' => 'Attach files',
         'signature' => 'Signature',
         'template' => 'Use template',
+        'formatting' => 'Text formatting',
         'create_signature' => 'New signature',
         'create_template' => 'Save as template',
         'variable' => 'Insert variable',

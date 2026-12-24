@@ -14,6 +14,7 @@ use App\Features\EmailIntegration;
 use App\Features\SupportMenu;
 use App\Filament\Clusters\Settings;
 use App\Filament\Pages\AccessTokens;
+use App\Filament\Pages\AllSettings;
 use App\Filament\Pages\Auth\EmailVerificationPrompt;
 use App\Filament\Pages\Auth\Login;
 use App\Filament\Pages\Auth\RequestPasswordReset;
@@ -201,6 +202,8 @@ final class AppPanelProvider extends PanelProvider
                 ->reorderableColumns()
                 ->stackedOnMobile()
                 ->columnManager(! $table->getLivewire() instanceof RelationManager)
+                ->filtersTriggerAction(fn (Action $action): Action => $action
+                    ->extraAttributes(fn (): array => $table->getActiveFiltersCount() > 0 ? ['data-filtered' => 'true'] : []))
                 ->defaultPaginationPageOption(self::DEFAULT_PAGINATION_PAGE_OPTION)
                 ->paginationPageOptions(fn (HasTable $livewire): array => $this->paginationPageOptions($livewire))
                 ->contentFooter(fn (HasTable $livewire, Table $table): ?View => $this->isListPage($livewire)
@@ -255,7 +258,7 @@ final class AppPanelProvider extends PanelProvider
                     .map(Number);
 
                 return day === date && focusedMonth === month - 1 && focusedYear === year;
-            }
+            }; usePhoneDatePicker(\$el, \$data)
             JS;
     }
 
@@ -398,6 +401,27 @@ final class AppPanelProvider extends PanelProvider
                 PanelsRenderHook::HEAD_END,
                 fn (): View|Factory => view('filament.app.password-reveal-preload'),
                 scopes: [Login::class, ResetPassword::class],
+            );
+    }
+
+    private function registerTopbarHooks(Panel $panel): void
+    {
+        $this->registerSidebarToggles($panel);
+        $this->registerPhoneHomeBar($panel);
+    }
+
+    private function registerPhoneHomeBar(Panel $panel): void
+    {
+        $panel
+            ->renderHook(
+                PanelsRenderHook::TOPBAR_LOGO_AFTER,
+                fn (): string => Filament::getTenant() instanceof Workspace
+                    ? Blade::render('<x-filament-panels::tenant-menu is-phone teleport class="fi-phone-home-only" />')
+                    : '',
+            )
+            ->renderHook(
+                PanelsRenderHook::GLOBAL_SEARCH_AFTER,
+                fn (): View|Factory => view('filament.app.phone-home-actions')
             );
     }
 
@@ -680,7 +704,7 @@ final class AppPanelProvider extends PanelProvider
 
         $this->discoverPackagePages($panel);
         $this->registerHeadHooks($panel);
-        $this->registerSidebarToggles($panel);
+        $this->registerTopbarHooks($panel);
 
         $panel
             // STYLES_AFTER renders past the panel stylesheet, which is what lets the
@@ -783,8 +807,15 @@ final class AppPanelProvider extends PanelProvider
             Action::make('settings')
                 ->label(fn (): string => __('filament/panel.user_menu.settings'))
                 ->icon('lucide-settings')
+                ->extraAttributes(['class' => 'max-sm:hidden!'])
                 ->visible(fn (): bool => $this->shouldRegisterMenuItem())
                 ->url(fn (): string => url(Settings::getUrl())),
+            Action::make('phone_settings')
+                ->label(fn (): string => __('filament/panel.user_menu.settings'))
+                ->icon('lucide-settings')
+                ->extraAttributes(['class' => 'sm:hidden!'])
+                ->visible(fn (): bool => $this->shouldRegisterMenuItem())
+                ->url(fn (): string => AllSettings::getUrl()),
         ];
 
         if (Features::hasApiFeatures()) {

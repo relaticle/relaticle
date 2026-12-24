@@ -203,7 +203,7 @@ it('opens only the clicked column out of collapse all on a single click', functi
     $page->assertNoJavaScriptErrors();
 })->with('stage order boards');
 
-it('lets a phone expand the columns that collapse all folded', function (string $model, string $fieldCode, string $path, CrmEntity $entity): void {
+it('opens a stage that collapse all folded on a phone and leaves the desktop board collapsed', function (string $model, string $fieldCode, string $path, CrmEntity $entity): void {
     $this->withVite();
 
     $user = User::factory()->withWorkspace()->create();
@@ -212,20 +212,25 @@ it('lets a phone expand the columns that collapse all folded', function (string 
     TenantContextService::setTenantId($workspace->getKey());
     $field = CustomAttribute::query()->forEntity($model)->where('code', $fieldCode)->firstOrFail();
     $columns = $field->options->count();
+    $stage = $field->options->first()->getKey();
+    $record = $model::factory()->recycle([$user, $workspace])->create();
+    $record->saveCustomAttributeValue($field, $stage);
     TenantContextService::setTenantId(null);
 
     $page = openBoard($user, $path);
     pressLayout($page, 'columns', 'collapsed', 'boardColumns');
     $page->assertScript(boardWaitFor("document.querySelectorAll('.ff-column[data-collapsed]').length === {$columns}"), true);
 
-    $page->resize(390, 844)->navigate("/app/{$workspace->slug}/{$path}")->assertVisible('.ff-column >> nth=0');
-    $page->assertVisible('[data-board-columns-option="expanded"]')
-        ->assertScript(boardWaitFor("document.querySelectorAll('.ff-column[data-collapsed]').length === {$columns}"), true);
+    $toggle = "[data-phone-section=\"{$stage}\"] .fi-phone-stage-toggle";
 
-    $page->click('[data-board-columns-option="expanded"]');
-    $page->assertScript(boardWaitFor('document.querySelectorAll(".ff-column[data-collapsed]").length === 0'), true);
-    expect(storedBoardState($user, $entity)?->columnsCollapsed)->toBeFalse();
-    $page->assertNoJavaScriptErrors();
+    $page->resize(390, 844)->navigate("/app/{$workspace->slug}/{$path}")
+        ->assertAttribute($toggle, 'aria-expanded', 'false')
+        ->click($toggle)
+        ->assertAttribute($toggle, 'aria-expanded', 'true')
+        ->assertVisible("[data-phone-card=\"{$record->getKey()}\"]")
+        ->assertNoJavaScriptErrors();
+
+    expect(storedBoardState($user, $entity)?->columnsCollapsed)->toBeTrue();
 })->with([
     'tasks' => [Task::class, TaskField::STATUS->value, 'tasks/board', CrmEntity::Task],
     'opportunities' => [Opportunity::class, OpportunityField::STAGE->value, 'opportunities/board', CrmEntity::Opportunity],

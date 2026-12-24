@@ -220,8 +220,36 @@ it('computes calendar intelligence without an ambiguous workspace_id join', func
     $metrics = $this->service->visibleCommunicationIntelligence($person, $this->user);
 
     expect($metrics->nextMeetingAt?->toDateTimeString())->toBe($startsAt->toDateTimeString())
-        ->and($metrics->lastMeetingAt?->toDateTimeString())->toBe($startsAt->toDateTimeString())
+        ->and($metrics->firstMeetingAt)->toBeNull()
+        ->and($metrics->lastMeetingAt)->toBeNull()
+        ->and($metrics->lastInteractionAt())->toBeNull()
         ->and($metrics->strongestConnectionName)->toBe($this->user->name);
+});
+
+it('takes the first and last meeting from meetings that have started', function (): void {
+    $this->travelTo('2026-11-13 10:00:00');
+
+    $person = People::factory()->for($this->workspace)->create();
+    $account = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
+        'workspace_id' => $this->workspace->id,
+        'user_id' => $this->user->id,
+    ]));
+
+    foreach (['2026-11-02 09:00:00', '2026-11-13 10:00:00', '2026-11-13 10:00:01', '2026-11-20 09:00:00'] as $startsAt) {
+        $meeting = Meeting::factory()->create([
+            'workspace_id' => $this->workspace->id,
+            'connected_account_id' => $account->getKey(),
+            'starts_at' => $startsAt,
+        ]);
+        $person->meetings()->attach($meeting->getKey());
+    }
+
+    $metrics = $this->service->visibleCommunicationIntelligence($person, $this->user);
+
+    expect($metrics->firstMeetingAt?->toDateTimeString())->toBe('2026-11-02 09:00:00')
+        ->and($metrics->lastMeetingAt?->toDateTimeString())->toBe('2026-11-13 10:00:00')
+        ->and($metrics->nextMeetingAt?->toDateTimeString())->toBe('2026-11-13 10:00:01')
+        ->and($metrics->lastInteractionAt()?->toDateTimeString())->toBe('2026-11-13 10:00:00');
 });
 
 it('counts one preferred copy when the same rfc message is synced twice', function (): void {

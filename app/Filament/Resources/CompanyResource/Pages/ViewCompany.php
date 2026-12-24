@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\CompanyResource\Pages;
 
+use App\Enums\CustomAttributes\CompanyField;
 use App\Filament\Components\Infolists\RecordChipEntry;
 use App\Filament\Components\Infolists\RecordOverview;
 use App\Filament\Concerns\HasRecordPageLayout;
@@ -40,6 +41,12 @@ final class ViewCompany extends ViewRecord
                 ->label(__('filament/resources/company.pages.view.infolist.fields.account_owner.label'))
                 ->beforeLabel(Icon::make('lucide-circle-user')),
         ];
+    }
+
+    /** @return list<?string> */
+    protected function phoneRecordLine(): array
+    {
+        return [$this->phoneFact(CompanyField::DOMAINS->value)];
     }
 
     /** @return array<int, Action> */

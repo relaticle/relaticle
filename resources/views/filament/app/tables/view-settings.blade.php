@@ -1,8 +1,8 @@
 @use('Illuminate\Support\Js')
 
-<x-filament::dropdown :menu="false" placement="bottom-start" width="xs" shift size class="fi-view-settings">
+<x-filament::dropdown :menu="false" placement="bottom-start" width="xs" shift size class="fi-view-settings" :data-sheet-title="__('filament/panel.phone.fields')">
     <x-slot name="trigger">
-        <x-filament::button color="gray" size="sm" class="fi-view-settings-trigger">
+        <x-filament::button color="gray" size="sm" class="fi-view-settings-trigger" :aria-label="__('filament/panel.tables.views.settings')">
             <x-filament::icon icon="lucide-sliders-horizontal" class="fi-view-settings-icon" />
             <span class="fi-view-settings-text">{{ __('filament/panel.tables.views.settings') }}</span>
             <x-filament::icon icon="lucide-chevron-down" class="fi-view-switcher-chevron" />
@@ -11,6 +11,8 @@
 
     <div class="fi-view-settings-panel" x-data="viewSettingsColumns" x-on:resize.window="closeMenu(false)" x-on:scroll.window.capture="closeMenu(false)" x-on:livewire:navigating.window="closeMenu(false)" data-view-settings role="group" x-on:dropdown-escape="adding && ($event.preventDefault(), closeAdd())" aria-label="{{ __('filament/panel.tables.views.view_settings_panel') }}">
         <div class="fi-view-settings-view" x-show="! adding" x-on:keydown.arrow-down.prevent="stepList(1)" x-on:keydown.arrow-up.prevent="stepList(-1)">
+            <p class="fi-phone-hint sm:hidden">{{ __('filament/panel.phone.fields_hint') }}</p>
+
             <div class="fi-view-settings-scroll">
                 <div
                     x-sortable

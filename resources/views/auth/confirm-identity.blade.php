@@ -3,7 +3,7 @@
 @endassets
 
 <x-layouts::filament-standalone :title="__('auth.confirm.heading')">
-    <div class="flex min-h-dvh flex-col items-center justify-center gap-8 px-4 py-8 sm:px-6">
+    <div class="flex min-h-dvh flex-col items-center justify-center gap-8 px-4 py-8 max-sm:justify-start sm:px-6">
         <header class="flex justify-center">
             <a href="{{ url('/') }}">
                 <x-brand.logo-lockup size="md" class="text-black dark:text-white" />
@@ -12,7 +12,7 @@
 
         <main class="flex w-full justify-center">
             <div
-                class="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-8 shadow-sm dark:border-gray-800 dark:bg-gray-900"
+                class="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-8 dark:border-gray-800 dark:bg-gray-900"
                 x-data="{
                     submitting: false,
                     waiting: false,

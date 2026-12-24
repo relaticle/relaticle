@@ -28,6 +28,8 @@ return [
             ],
         ],
         'permissions' => [
+            'records' => 'Record',
+            'email' => 'Email',
             'heading' => ':client potrà',
             'read' => 'Leggere e cercare i tuoi record',
             'write' => 'Crearli e aggiornarli',

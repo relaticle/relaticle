@@ -31,6 +31,8 @@ return [
         ],
 
         'permissions' => [
+            'records' => 'Fiches',
+            'email' => 'E-mail',
             'heading' => ':client pourra',
             'read' => 'Lire et rechercher vos enregistrements',
             'write' => 'Les créer et les modifier',
