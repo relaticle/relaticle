@@ -339,6 +339,8 @@ One word per business concept. The model class owns the word, and code, tests an
 | A human the workspace tracks | person, people (`App\Models\People`) | contact as the record's name |
 | A sale in progress | opportunity (`App\Models\Opportunity`) | deal as a label or as the record's name |
 | A property a record carries beyond the built-in ones | custom attribute (`App\Models\CustomAttribute`) | custom field |
+| Follow-up steps with waits between them | sequence (`Relaticle\Sequences\Models\Sequence`) | cadence, campaign |
+| A record going through a sequence | enrollment (`Relaticle\Sequences\Models\Enrollment`) | subscription |
 
 `team` survives in three places. Jetstream's own contract and event names keep it
 (`AddsTeamMembers`, `TeamMemberAdded`). `teammate` is a person, not the tenant. A company's
@@ -363,6 +365,12 @@ use of the retired `editor` role key. It fails a bare `Contact` or `Deal` label 
 source. It fails `contacts` and `a contact` in published copy: `lang/`, `resources/views/`,
 `resources/js/` and each package's `resources/`. The gate reads no other form of the two
 words, so a reviewer does.
+
+A sequence enrolls a record, and the enrollment has one run (`Relaticle\Sequences\Execution\Models\Run`),
+which holds its state and timing. The app says run for what a person pauses, resumes or stops, and
+enrollment for the record, its owner and its history. Recipient is the person the steps address, and
+preview is the plan with dates before anything starts. The assistant says enrollment for both, because its
+`CrmAssistant` prompt tells it to. No test reads for these words, so a reviewer does.
 
 `custom field` is retired everywhere: class names, tables and columns, the REST API
 (`custom_attributes`), MCP and chat tool names, config (`custom-attributes`) and help page slugs
@@ -419,14 +427,18 @@ production: message ordering, approval races, duplicate proposals.
   write tool must be listed in `ownedForeignKeys()`/`ownedForeignKeyLists()`, or
   it will accept neither reference validation nor ownership checks.
 - A write that leaves the workspace is approved on its own: an email send and a
-  workspace invitation. `ProposalEntity::needsOwnApproval()` owns that list.
+  workspace invitation. `ProposalEntity::needsOwnApproval()` owns that list. A sequence
+  enrollment joins it when its run would send email with nobody approving it again:
+  `SequenceDisplay` marks that proposal `sends_alone`, and `PendingAction::needsOwnApproval()`
+  reads the mark, so ask the proposal and never the entity alone.
   `ProposalPlanService::approveAll()` skips such a step: it stays pending, shown in
   full, with its own button, and the keyboard shortcut never approves it.
   `SendEmailTool` takes one email per call, and `PendingAction::isEmailSend()` makes
   `approveStep()` refuse a batch of them. An invitation step may hold several
   addresses, and its button sends them all. `tests/Feature/Chat/EmailToolsTest.php`
   and `tests/Feature/Chat/InviteWorkspaceMemberToolTest.php` fail when approving the
-  plan, or its shortcut, sends either.
+  plan, or its shortcut, sends either. `tests/Feature/Sequences/DeliveryBouncesTest.php`
+  fails when it starts such an enrollment.
 - `Relaticle\Chat\Enums\ProposalEntity` owns every fact that follows from what a proposal
   writes: its title key, its core fields, its verbs, and whether it is approved on its own.
   `PendingAction::entity_type` is cast to it. A new kind of proposal is a new case, and every
