@@ -78,6 +78,18 @@ it('retries a failed listing rather than caching the emptiness for a day', funct
         ->and($catalog('anthropic'))->toBe(['claude-sonnet-5' => ['label' => 'claude-sonnet-5', 'released_at' => 1769904000]]);
 });
 
+it('lists the google models that generate text under the id a chat turn sends', function (): void {
+    config(['ai.providers.gemini.key' => 'test-key']);
+    Http::fake(['generativelanguage.googleapis.com/v1beta/models*' => Http::response(['models' => [
+        ['name' => 'models/gemini-3.8-flash', 'displayName' => 'Gemini 3.8 Flash', 'supportedGenerationMethods' => ['generateContent', 'countTokens']],
+        ['name' => 'models/gemini-embedding-2', 'displayName' => 'Gemini Embedding 2', 'supportedGenerationMethods' => ['embedContent']],
+        ['name' => 'models/genie-4', 'displayName' => 'Genie 4'],
+    ]])]);
+
+    expect(resolve(ProviderModelCatalog::class)('gemini'))
+        ->toBe(['gemini-3.8-flash' => ['label' => 'Gemini 3.8 Flash', 'released_at' => 0]]);
+});
+
 it('does not re-fetch a listing it already has', function (): void {
     Http::fake(['api.anthropic.com/v1/models*' => Http::response(['data' => [
         ['id' => 'claude-sonnet-5', 'created_at' => '2026-02-01T00:00:00Z'],

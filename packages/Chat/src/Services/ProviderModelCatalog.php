@@ -83,6 +83,8 @@ final readonly class ProviderModelCatalog
                 ->get('https://api.anthropic.com/v1/models', ['limit' => 100]),
             'openai' => $this->client()->withToken($key)
                 ->get(rtrim((string) config('ai.providers.openai.url', 'https://api.openai.com/v1'), '/').'/models'),
+            'gemini' => $this->client()->withHeaders(['x-goog-api-key' => $key])
+                ->get('https://generativelanguage.googleapis.com/v1beta/models', ['pageSize' => 1000]),
             default => null,
         };
 
@@ -91,7 +93,9 @@ final readonly class ProviderModelCatalog
         }
 
         /** @var array<int, array<string, mixed>> $rows */
-        $rows = $response->throw()->json('data', []);
+        $rows = $provider === 'gemini'
+            ? $this->geminiRows($response->throw()->json('models', []))
+            : $response->throw()->json('data', []);
 
         return collect($rows)
             ->filter(fn (array $row): bool => is_string($row['id'] ?? null))
@@ -100,6 +104,22 @@ final readonly class ProviderModelCatalog
                 'released_at' => $this->releasedAt($row),
             ]])
             ->sortByDesc(fn (array $row): int => $row['released_at'])
+            ->all();
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $models
+     * @return array<int, array<string, mixed>>
+     */
+    private function geminiRows(array $models): array
+    {
+        return collect($models)
+            ->filter(fn (array $model): bool => in_array('generateContent', (array) ($model['supportedGenerationMethods'] ?? []), true))
+            ->map(fn (array $model): array => [
+                'id' => str((string) ($model['name'] ?? ''))->after('models/')->toString(),
+                'display_name' => $model['displayName'] ?? null,
+            ])
+            ->values()
             ->all();
     }
 

@@ -984,10 +984,8 @@ PROMPT;
             Lab::OpenAI->value => [
                 'parallel_tool_calls' => false,
             ],
-            // Gemini is absent on purpose: its driver merges providerOptions() into
-            // generationConfig rather than hoisting them to the request top level,
-            // so function_calling_config mode cannot be set this way and the
-            // sequential-write guard would be unenforceable.
+            // Gemini is absent on purpose: its API documents no switch that limits a step
+            // to one tool call, so its write guard stays the prompt and the approval card.
             default => [],
         };
     }
