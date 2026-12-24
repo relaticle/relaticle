@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Fortify;
 
 use App\Models\User;
+use App\Rules\WithoutWebLink;
 use App\Support\Auth\EmailProbeLimiter;
 use Closure;
 use Filament\Facades\Filament;
@@ -26,7 +27,7 @@ final readonly class UpdateUserProfileInformation implements UpdatesUserProfileI
         }
 
         Validator::make($input, [
-            'name' => ['required', 'string', 'max:255'],
+            'name' => ['required', 'string', 'max:255', new WithoutWebLink],
             'email' => ['required', 'email', 'max:255', Rule::unique('users')->ignore($user->id)],
             'profile_photo_path' => [
                 'bail',

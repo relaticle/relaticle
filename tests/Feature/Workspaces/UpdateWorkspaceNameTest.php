@@ -7,12 +7,13 @@ use App\Filament\Pages\CreateWorkspace;
 use App\Livewire\App\Workspaces\UpdateWorkspaceName;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Rules\WithoutWebLink;
 use App\Support\WorkspaceUrlPrefix;
 use Filament\Facades\Filament;
 use Illuminate\Support\Uri;
 use Livewire\Livewire;
 
-mutates(UpdateWorkspaceName::class, WorkspaceUrlPrefix::class);
+mutates(UpdateWorkspaceName::class, WorkspaceUrlPrefix::class, WithoutWebLink::class);
 
 test('workspace name and slug can be updated', function () {
     $this->actingAs($user = User::factory()->withWorkspace()->create());
@@ -26,6 +27,43 @@ test('workspace name and slug can be updated', function () {
 
     expect($workspace->name)->toBe('New Name')
         ->and($workspace->slug)->toBe('new-name');
+});
+
+test('a workspace cannot be renamed to a name with a web link', function (): void {
+    $this->actingAs($user = User::factory()->withWorkspace()->create());
+    $workspace = $user->currentWorkspace;
+    $component = Livewire::test(UpdateWorkspaceName::class, ['workspace' => $workspace]);
+
+    $names = [
+        'Вам одобрено. Войдите-HTTPS://example.com',
+        'Log in at WWW.example.com',
+        'Claim today: calendar.example.com/abc123',
+        'Write to tg://resolve?domain=example',
+    ];
+
+    foreach ($names as $name) {
+        $component
+            ->fillForm(['name' => $name, 'slug' => $workspace->slug])
+            ->call('updateWorkspaceName', $workspace)
+            ->assertHasFormErrors(['name' => WithoutWebLink::class]);
+    }
+
+    expect($workspace->fresh()->name)->toBe($workspace->name);
+});
+
+test('a workspace can be named after a plain domain or with a slash', function (): void {
+    $this->actingAs($user = User::factory()->withWorkspace()->create());
+    $workspace = $user->currentWorkspace;
+    $component = Livewire::test(UpdateWorkspaceName::class, ['workspace' => $workspace]);
+
+    foreach (['Acme.ai', 'Smith & Co. / Berlin', 'R&D/Ops', 'St. John/Mary'] as $name) {
+        $component
+            ->fillForm(['name' => $name, 'slug' => $workspace->slug])
+            ->call('updateWorkspaceName', $workspace)
+            ->assertHasNoFormErrors();
+
+        expect($workspace->fresh()->name)->toBe($name);
+    }
 });
 
 test('slug is required', function () {

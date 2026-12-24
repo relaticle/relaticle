@@ -12,6 +12,7 @@ use App\Features\EmailIntegration;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Rules\ValidWorkspaceSlug;
+use App\Rules\WithoutWebLink;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -89,7 +90,7 @@ final readonly class CreateWorkspace implements CreatesTeams
     private function validate(array $input): void
     {
         Validator::make($input, [
-            'name' => ['required', 'string', 'max:255'],
+            'name' => ['required', 'string', 'max:255', new WithoutWebLink],
             // Null hands the handle to Workspace's HasSlug pass, which settles it inside
             // the insert instead of between a check and a write.
             'slug' => ['nullable', 'string', 'max:255', new ValidWorkspaceSlug, 'unique:workspaces,slug'],

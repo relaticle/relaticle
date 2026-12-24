@@ -4,7 +4,7 @@ description: Abra Configuración en el menú de su avatar para cambiar nombre, c
 order: 4
 updated: "2026-12-24"
 related: [help/workspace/manage-members-and-roles, help/tasks-and-notes/work-with-tasks]
-source: 51a354c98c6f
+source: '927e40852378'
 ---
 
 Abra **Configuración** en el menú de su avatar para cambiar su nombre, correo electrónico, foto, zona horaria, idioma, contraseña y métodos de inicio de sesión. Esta configuración es suya y no de un espacio de trabajo, así que se aplica en cada espacio de trabajo al que usted se une.
@@ -77,6 +77,7 @@ Pasado el plazo, su cuenta se elimina para siempre, junto con cada espacio de tr
 
 | Límite | Detalle |
 |---|---|
+| Nombre | No puede contener un enlace web. Un dominio simple como `acme.com` se acepta |
 | Correo electrónico nuevo | Se aplica solo cuando abre el enlace de verificación enviado a esa dirección |
 | Último método de inicio de sesión | No se puede quitar. Antes agregue una llave de acceso, establezca una contraseña o conecte Google o Microsoft |
 | **Eliminar cuenta** | Aparece solo donde la instalación lo activa. Si no, escríbanos o contáctenos |

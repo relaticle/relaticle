@@ -12,6 +12,7 @@ use App\Filament\Pages\EditProfile;
 use App\Livewire\BaseLivewireComponent;
 use App\Models\User;
 use App\Models\UserSocialAccount;
+use App\Rules\WithoutWebLink;
 use App\Support\Auth\AuthenticationSession;
 use App\Support\Auth\EmailProbeLimiter;
 use App\Support\EmailAddress;
@@ -124,11 +125,7 @@ final class UpdateProfileInformation extends BaseLivewireComponent
                                 ->visible(fn (): bool => filled($this->authUser()->profile_photo_path))
                                 ->action(fn () => $this->removeProfilePhoto()),
                         ]),
-                        TextInput::make('name')
-                            ->label(__('profile.form.name.label'))
-                            ->string()
-                            ->maxLength(255)
-                            ->required(),
+                        $this->getNameComponent(),
                         TextInput::make('email')
                             ->label(__('profile.form.email.label'))
                             ->email()
@@ -157,6 +154,16 @@ final class UpdateProfileInformation extends BaseLivewireComponent
                     ]),
             ])
             ->statePath('data');
+    }
+
+    private function getNameComponent(): TextInput
+    {
+        return TextInput::make('name')
+            ->label(__('profile.form.name.label'))
+            ->string()
+            ->maxLength(255)
+            ->required()
+            ->rules([new WithoutWebLink]);
     }
 
     public function updateProfile(): void
