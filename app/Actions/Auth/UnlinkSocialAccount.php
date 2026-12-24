@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Actions\Auth;
 
-use App\Enums\SocialiteProvider;
 use App\Models\User;
 use App\Models\UserSocialAccount;
 use App\Notifications\Auth\SignInAccountChanged;
@@ -31,8 +30,8 @@ final readonly class UnlinkSocialAccount
             AuthenticationSession::consumeOperation($lockedUser, 'unlink_provider', (string) $account->getKey());
 
             $account->delete();
-
-            $lockedUser->notify(new SignInAccountChanged(SocialiteProvider::from($account->provider_name), $account->label(), connected: false));
         });
+
+        rescue(fn () => $user->notify(new SignInAccountChanged($account->provider(), $account->label(), connected: false)));
     }
 }

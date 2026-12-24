@@ -74,7 +74,7 @@ final readonly class LinkSocialAccountCallbackController
             ->success()
             ->send();
 
-        return $this->security($user);
+        return $this->redirectToSecurity($user);
     }
 
     private function handleLinkError(User $user, string $message): RedirectResponse
@@ -86,6 +86,6 @@ final readonly class LinkSocialAccountCallbackController
             ->persistent()
             ->send();
 
-        return $this->security($user);
+        return $this->redirectToSecurity($user);
     }
 }

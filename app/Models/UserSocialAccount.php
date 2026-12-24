@@ -30,19 +30,16 @@ final class UserSocialAccount extends Model
         return $this->belongsTo(User::class);
     }
 
-    public function rememberEmail(?string $email): void
+    // Not a cast: rows of a provider we no longer support still exist, and every read of one would throw.
+    public function provider(): SocialiteProvider
     {
-        if (blank($email)) {
-            return;
-        }
-
-        $this->fill(['email' => $email])->save();
+        return SocialiteProvider::from($this->provider_name);
     }
 
     public function label(): string
     {
         return $this->email ?? __('auth.link.unnamed_account', [
-            'provider' => SocialiteProvider::from($this->provider_name)->label(),
+            'provider' => $this->provider()->label(),
             'date' => $this->created_at?->isoFormat('LL'),
         ]);
     }
@@ -74,5 +71,12 @@ final class UserSocialAccount extends Model
     protected function available(Builder $query): void
     {
         $query->whereIn('provider_name', SocialiteProvider::available());
+    }
+
+    /** @param Builder<self> $query */
+    #[Scope]
+    protected function identifiedBy(Builder $query, string $providerName, string $providerId): void
+    {
+        $query->where('provider_name', $providerName)->where('provider_id', $providerId);
     }
 }

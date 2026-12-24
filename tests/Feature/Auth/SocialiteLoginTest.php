@@ -972,9 +972,9 @@ test('connecting an account the user already has changes nothing', function (): 
     $this->get(route('auth.socialite.link.redirect', ['provider' => SocialiteProvider::GOOGLE->value]));
     Socialite::fake('google', makeSocialiteUser('already-mine', 'Maya', 'maya@example.com'));
 
-    $this->get(route('auth.socialite.link.callback', ['provider' => SocialiteProvider::GOOGLE->value, 'code' => 'accepted']))
-        ->assertSessionMissing('error');
+    $this->get(route('auth.socialite.link.callback', ['provider' => SocialiteProvider::GOOGLE->value, 'code' => 'accepted']));
 
+    FilamentNotification::assertNotified(__('auth.link.suggestion.connected', ['email' => 'maya@example.com']));
     expect($user->socialAccounts()->pluck('provider_id')->all())->toBe(['already-mine']);
 });
 
@@ -991,6 +991,7 @@ test('a provider sign-in stores the address the provider reports', function (?st
 })->with([
     'a changed address' => ['After@Example.com', 'after@example.com'],
     'no address' => [null, 'before@example.com'],
+    'an empty address' => ['', 'before@example.com'],
 ]);
 
 test('a refusal for another account of the same provider says which account to use', function (?string $stored, ?string $hostedDomain, string $key, array $extra): void {
@@ -1018,6 +1019,13 @@ test('google shows the account list only after a refusal', function (): void {
     AuthenticationSession::suggestLink('google', 'new-id', 'ceo@agency.test', true);
 
     $this->get(route('auth.socialite.redirect', ['provider' => 'google']))->assertRedirectContains('prompt=select_account');
+});
+
+test('a refusal from one provider leaves the account list of another closed', function (): void {
+    config(['services.microsoft.client_id' => 'client', 'services.microsoft.client_secret' => 'secret']);
+    AuthenticationSession::suggestLink('google', 'new-id', 'ceo@agency.test', true);
+
+    expect($this->get(route('auth.socialite.redirect', ['provider' => 'microsoft']))->headers->get('Location'))->not->toContain('prompt=select_account');
 });
 
 test('a signed-in person who picks another provider account is told who is signed in', function (string $routeName): void {

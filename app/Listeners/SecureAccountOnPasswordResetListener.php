@@ -20,6 +20,6 @@ final readonly class SecureAccountOnPasswordResetListener
         }
 
         $this->destroyOtherBrowserSessions->execute($event->user, session()->getId());
-        $event->user->notify(new PasswordChanged);
+        rescue(fn () => $event->user->notify(PasswordChanged::for($event->user)));
     }
 }

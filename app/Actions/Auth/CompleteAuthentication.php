@@ -61,13 +61,15 @@ final readonly class CompleteAuthentication
             $session->put('fathom.track_login_completed', (string) Str::uuid());
         }
 
-        $destination = $this->loginDestination->resolve($user, is_string($intended) ? $intended : null);
+        // A guest who opened the offer page holds it as the destination, and it would lead back to itself.
+        $intended = is_string($intended) && $intended !== route('auth.link-suggestion.show') ? $intended : null;
+        $destination = $this->loginDestination->resolve($user, $intended);
 
         if ($pending['method'] === AuthMethod::REMEMBERED->value || AuthenticationSession::linkSuggestionFor($user) === null) {
             return $destination;
         }
 
-        AuthenticationSession::holdLinkSuggestion($destination);
+        AuthenticationSession::rememberLinkDestination($destination);
 
         return route('auth.link-suggestion.show');
     }

@@ -69,10 +69,10 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::middleware('auth')->group(function (): void {
-    Route::controller(LinkSuggestionController::class)->middleware('throttle:10,1,link-suggestion')->group(function (): void {
-        Route::get('/auth/link-suggestion', 'show')->name('auth.link-suggestion.show');
-        Route::post('/auth/link-suggestion', 'store')->name('auth.link-suggestion.store');
-        Route::delete('/auth/link-suggestion', 'destroy')->name('auth.link-suggestion.destroy');
+    Route::prefix('/auth/link-suggestion')->name('auth.link-suggestion.')->middleware('throttle:10,1,link-suggestion')->group(function (): void {
+        Route::get('/', [LinkSuggestionController::class, 'show'])->name('show');
+        Route::post('/', [LinkSuggestionController::class, 'store'])->name('store');
+        Route::delete('/', [LinkSuggestionController::class, 'destroy'])->name('destroy');
     });
 
     if (Feature::for(null)->active(SocialAuth::class)) {

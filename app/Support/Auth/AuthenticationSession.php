@@ -390,11 +390,7 @@ final readonly class AuthenticationSession
         ]);
     }
 
-    /**
-     * Keep a refused provider identity until the person signs in to the account
-     * holding its email. The email match alone never links: AcceptLinkSuggestion
-     * needs that completed sign-in, an authoritative provider and a click.
-     */
+    // A hint, never proof: only AcceptLinkSuggestion turns it into a link.
     public static function suggestLink(string $providerName, string $providerId, string $email, bool $authoritative): void
     {
         session()->put(self::LINK_SUGGESTION_KEY, [
@@ -446,21 +442,24 @@ final readonly class AuthenticationSession
         }
 
         $taken = UserSocialAccount::query()
-            ->where('provider_name', $suggestion['provider'])
-            ->where('provider_id', $suggestion['provider_id'])
+            ->identifiedBy($suggestion['provider'], $suggestion['provider_id'])
             ->exists();
 
         return $taken ? null : $suggestion;
     }
 
-    public static function holdLinkSuggestion(string $destination): void
+    public static function forgetLinkSuggestion(): void
+    {
+        session()->forget(self::LINK_SUGGESTION_KEY);
+    }
+
+    public static function rememberLinkDestination(string $destination): void
     {
         session()->put(self::LINK_DESTINATION_KEY, $destination);
     }
 
-    public static function closeLinkSuggestion(): ?string
+    public static function linkDestination(): ?string
     {
-        session()->forget(self::LINK_SUGGESTION_KEY);
         $destination = session()->get(self::LINK_DESTINATION_KEY);
 
         return is_string($destination) ? $destination : null;

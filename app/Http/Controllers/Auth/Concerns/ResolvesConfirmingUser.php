@@ -29,11 +29,9 @@ trait ResolvesConfirmingUser
         return is_string($value) && $value !== '' ? $value : null;
     }
 
-    private function security(User $user): RedirectResponse
+    private function redirectToSecurity(User $user): RedirectResponse
     {
-        return $user->currentWorkspace === null
-            ? to_route('dashboard')
-            : redirect()->to(Security::getUrl(['tenant' => $user->currentWorkspace], panel: 'app'));
+        return redirect()->to(Security::urlFor($user));
     }
 
     private function destination(): Response

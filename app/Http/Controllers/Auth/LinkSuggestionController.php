@@ -62,8 +62,8 @@ final readonly class LinkSuggestionController
 
     private function proceed(Request $request): RedirectResponse
     {
-        $intended = AuthenticationSession::closeLinkSuggestion();
+        AuthenticationSession::forgetLinkSuggestion();
 
-        return redirect()->to($this->destination->resolve($this->user($request), $intended));
+        return redirect()->to($this->destination->resolve($this->user($request), AuthenticationSession::linkDestination()));
     }
 }

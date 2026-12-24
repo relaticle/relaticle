@@ -14,7 +14,6 @@ use App\Mail\TaskAssignedMail;
 use App\Mail\TaskDigestMail;
 use App\Mail\WorkspaceInvitationMail;
 use App\Models\User;
-use App\Models\UserSocialAccount;
 use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
 use App\Notifications\Auth\NoticeOfEmailChangeRequest;
@@ -32,11 +31,9 @@ use App\Notifications\WorkspaceDeletionScheduledNotification;
 use App\Notifications\WorkspaceMemberRemovedNotification;
 use Closure;
 use Illuminate\Contracts\Support\Htmlable;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Mail\Mailable;
 use Illuminate\Notifications\Messages\MailMessage;
 use InvalidArgumentException;
-use Laravel\Passkeys\Passkey;
 
 final readonly class MailPreview
 {
@@ -115,12 +112,7 @@ final readonly class MailPreview
 
                 return $notification->toMail($owner);
             },
-            'password-changed' => function (User $owner): MailMessage {
-                $owner->setRelation('socialAccounts', UserSocialAccount::factory()->count(1)->make(['user_id' => $owner->id, 'email' => 'ada@gmail.com']));
-                $owner->setRelation('passkeys', new Collection([new Passkey(['name' => 'iPhone'])]));
-
-                return new PasswordChanged()->toMail($owner);
-            },
+            'password-changed' => fn (User $owner): MailMessage => new PasswordChanged(['Google (ada@gmail.com)', 'Microsoft (ada@example.com)'], ['iPhone'])->toMail($owner),
             ...$this->extensions,
         ];
     }

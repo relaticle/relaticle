@@ -14,17 +14,17 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Establish a brand-new provider association for an already-authenticated
- * user. Both proofs must already be settled before this runs: the caller's
- * fresh account confirmation gated entry to the OAuth redirect, and the just
- * completed OAuth round trip proved the provider identity, bound to the
- * operation grant this consumes.
+ * The caller settles both proofs first: a fresh sign-in or identity check for
+ * the user, and a completed OAuth round trip for the provider identity, bound
+ * to the operation grant this consumes.
  */
 final readonly class LinkSocialAccount
 {
+    public function __construct(private RememberSocialAccountEmail $rememberSocialAccountEmail) {}
+
     public function execute(User $user, SocialiteProvider $provider, string $providerId, ?string $email): UserSocialAccount
     {
-        return DB::transaction(function () use ($user, $provider, $providerId, $email): UserSocialAccount {
+        $account = DB::transaction(function () use ($user, $provider, $providerId, $email): UserSocialAccount {
             $lockedUser = User::query()->whereKey($user->getKey())->lockForUpdate()->first();
 
             if (! $lockedUser instanceof User) {
@@ -41,8 +41,7 @@ final readonly class LinkSocialAccount
             }
 
             $existing = UserSocialAccount::query()
-                ->where('provider_name', $provider->value)
-                ->where('provider_id', $providerId)
+                ->identifiedBy($provider->value, $providerId)
                 ->first();
 
             if ($existing instanceof UserSocialAccount && $existing->user_id !== $lockedUser->getKey()) {
@@ -52,13 +51,13 @@ final readonly class LinkSocialAccount
             AuthenticationSession::consumeOperation($lockedUser, 'link_provider', $provider->value.':'.$providerId);
 
             if ($existing instanceof UserSocialAccount) {
-                $existing->rememberEmail($email);
+                $this->rememberSocialAccountEmail->execute($existing, $email);
 
                 return $existing;
             }
 
             try {
-                $account = $lockedUser->socialAccounts()->create([
+                return $lockedUser->socialAccounts()->create([
                     'provider_name' => $provider->value,
                     'provider_id' => $providerId,
                     'email' => $email,
@@ -66,11 +65,13 @@ final readonly class LinkSocialAccount
             } catch (UniqueConstraintViolationException) {
                 throw $this->alreadyLinked($provider);
             }
-
-            $lockedUser->notify(new SignInAccountChanged($provider, $account->label(), connected: true));
-
-            return $account;
         });
+
+        if ($account->wasRecentlyCreated) {
+            rescue(fn () => $user->notify(new SignInAccountChanged($provider, $account->label(), connected: true)));
+        }
+
+        return $account;
     }
 
     private function alreadyLinked(SocialiteProvider $provider): ValidationException

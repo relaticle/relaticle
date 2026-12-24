@@ -1,12 +1,11 @@
 <div class="space-y-4">
     <div class="overflow-hidden rounded-lg border border-gray-200 dark:border-gray-700">
         @forelse ($this->accounts as $account)
-            @php($provider = \App\Enums\SocialiteProvider::from($account->provider_name))
             <div wire:key="sign-in-account-{{ $account->id }}" class="flex items-center justify-between gap-4 p-4 {{ ! $loop->last ? 'border-b border-gray-200 dark:border-gray-700' : '' }}">
                 <div class="flex min-w-0 items-center gap-3">
-                    <x-filament::icon :icon="$provider->icon()" class="size-5 shrink-0 text-gray-500 dark:text-gray-400" />
+                    <x-filament::icon :icon="$account->provider()->icon()" class="size-5 shrink-0 text-gray-500 dark:text-gray-400" />
                     <div class="min-w-0 space-y-1">
-                        <p class="truncate font-medium text-gray-900 dark:text-white">{{ $account->email ?? $provider->label() }}</p>
+                        <p class="truncate font-medium text-gray-900 dark:text-white">{{ $account->email ?? $account->provider()->label() }}</p>
                         <p class="text-xs text-gray-500 dark:text-gray-400">
                             {{ __('profile.sections.sign_in_accounts.added', ['time' => $account->created_at?->diffForHumans() ?? '']) }}
                             @if ($account->email === null)

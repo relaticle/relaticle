@@ -14,6 +14,7 @@ use Filament\Auth\Pages\PasswordReset\RequestPasswordReset;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
 use Laravel\Socialite\Facades\Socialite;
+use Tests\TestCase;
 
 mutates(AcceptLinkSuggestion::class, LinkSuggestionController::class);
 
@@ -128,6 +129,14 @@ it('returns to the page the person first asked for', function (): void {
     $this->post(route('auth.link-suggestion.store'))->assertRedirect($asked);
 });
 
+it('goes to the dashboard after an offer page that was opened before signing in', function (): void {
+    $this->get(route('auth.link-suggestion.show'))->assertRedirect(route('login'));
+    refuseGoogle();
+    signInWithOldGoogle()->assertRedirect(route('auth.link-suggestion.show'));
+
+    $this->delete(route('auth.link-suggestion.destroy'))->assertRedirect($this->dashboard);
+});
+
 it('makes no offer', function (Closure $arrange): void {
     $arrange($this);
 
@@ -136,16 +145,16 @@ it('makes no offer', function (Closure $arrange): void {
 
     expect($this->user->socialAccounts()->pluck('provider_id')->all())->toBe(['old-id']);
 })->with([
-    'when google does not own the address' => fn () => fn () => refuseGoogle(hostedDomain: null),
-    'after ten minutes' => fn () => function ($test): void {
+    'when google does not own the address' => fn (): mixed => refuseGoogle(hostedDomain: null),
+    'after ten minutes' => function (TestCase $test): void {
         refuseGoogle();
         $test->travel(11)->minutes();
     },
-    'when the address belongs to another user' => fn () => function (): void {
+    'when the address belongs to another user' => function (): void {
         User::factory()->withWorkspace()->create(['email' => 'other@agency.test']);
         refuseGoogle('other@agency.test');
     },
-    'when another user connected it meanwhile' => fn () => function (): void {
+    'when another user connected it meanwhile' => function (): void {
         refuseGoogle();
         User::factory()->create()->socialAccounts()->create(['provider_name' => 'google', 'provider_id' => 'new-id']);
     },

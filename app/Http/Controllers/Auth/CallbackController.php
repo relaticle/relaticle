@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Auth;
 use App\Actions\Auth\BeginAuthentication;
 use App\Actions\Auth\DeleteUnclaimedAccount;
 use App\Actions\Auth\RecordSignup;
+use App\Actions\Auth\RememberSocialAccountEmail;
 use App\Contracts\User\CreatesNewSocialUsers;
 use App\Enums\AuthMethod;
 use App\Enums\SocialiteProvider;
@@ -33,6 +34,7 @@ final readonly class CallbackController
         private BeginAuthentication $beginAuthentication,
         private DeleteUnclaimedAccount $deleteUnclaimedAccount,
         private RecordSignup $recordSignup,
+        private RememberSocialAccountEmail $rememberSocialAccountEmail,
     ) {}
 
     public function __invoke(
@@ -90,12 +92,11 @@ final readonly class CallbackController
         return DB::transaction(function () use ($provider, $socialUser, $creator): ?UserSocialAccount {
             $existingAccount = UserSocialAccount::query()
                 ->with('user')
-                ->where('provider_name', $provider->value)
-                ->where('provider_id', $socialUser->getId())
+                ->identifiedBy($provider->value, (string) $socialUser->getId())
                 ->first();
 
             if ($existingAccount?->user) {
-                $existingAccount->rememberEmail($socialUser->getEmail());
+                $this->rememberSocialAccountEmail->execute($existingAccount, $socialUser->getEmail());
 
                 return $existingAccount;
             }
@@ -175,7 +176,7 @@ final readonly class CallbackController
         }
 
         return __('auth.link.account_exists_provider', [
-            'existing' => SocialiteProvider::from($existing->provider_name)->label(),
+            'existing' => $existing->provider()->label(),
             'provider' => $provider->label(),
         ]);
     }

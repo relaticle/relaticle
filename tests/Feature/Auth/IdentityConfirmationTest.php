@@ -317,10 +317,7 @@ test('any connected account of a provider confirms identity, and an unconnected 
     $this->actingAs($user);
     session()->forget('auth.password_confirmed_at');
 
-    $identity = new Laravel\Socialite\Two\User;
-    $identity->id = $providerId;
-    $identity->email = 'maya@example.com';
-    Socialite::fake('google', $identity);
+    Socialite::fake('google', makeSocialiteUser($providerId, 'Maya', 'maya@example.com'));
 
     $this->get(route('auth.socialite.confirm.redirect', ['provider' => 'google']));
     $this->get(route('auth.socialite.confirm.callback', ['provider' => 'google', 'code' => 'accepted']));

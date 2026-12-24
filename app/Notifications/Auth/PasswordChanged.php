@@ -14,13 +14,31 @@ use Illuminate\Notifications\Notification;
 use Illuminate\Queue\Attributes\Backoff;
 use Illuminate\Queue\Attributes\Tries;
 use Illuminate\Support\Str;
-use Laravel\Passkeys\Passkey;
 
 #[Tries(3)]
 #[Backoff(60, 300)]
 final class PasswordChanged extends Notification implements ShouldQueueAfterCommit
 {
     use Queueable;
+
+    /**
+     * @param  array<int, string>  $signInAccounts
+     * @param  array<int, string>  $passkeys
+     */
+    public function __construct(
+        private readonly array $signInAccounts,
+        private readonly array $passkeys,
+    ) {}
+
+    public static function for(User $user): self
+    {
+        return new self(
+            $user->socialAccounts()->available()->oldest()->get()
+                ->map(fn (UserSocialAccount $account): string => $account->provider()->label().($account->email === null ? '' : " ({$account->email})"))
+                ->all(),
+            $user->passkeys()->oldest()->pluck('name')->all(),
+        );
+    }
 
     /** @return list<string> */
     public function via(object $notifiable): array
@@ -35,12 +53,8 @@ final class PasswordChanged extends Notification implements ShouldQueueAfterComm
             ->markdown('mail.notifications.password-changed', [
                 'email' => $notifiable->email,
                 'waysIn' => array_filter([
-                    __('profile.sections.sign_in_accounts.title') => $notifiable->socialAccounts
-                        ->map(fn (UserSocialAccount $account): string => Str::squish($account->label()))
-                        ->join(', '),
-                    __('profile.sections.passkeys.title') => $notifiable->passkeys
-                        ->map(fn (Passkey $passkey): string => Str::squish($passkey->name))
-                        ->join(', '),
+                    __('profile.sections.sign_in_accounts.title') => Str::squish(implode(', ', $this->signInAccounts)),
+                    __('profile.sections.passkeys.title') => Str::squish(implode(', ', $this->passkeys)),
                 ]),
                 'securityUrl' => Security::urlFor($notifiable),
             ]);

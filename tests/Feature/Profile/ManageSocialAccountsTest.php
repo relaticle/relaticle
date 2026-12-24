@@ -14,6 +14,7 @@ use App\Support\Auth\IdentityConfirmation;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification as FilamentNotification;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Validation\ValidationException;
 use Laravel\Socialite\Facades\Socialite;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -43,6 +44,13 @@ it('lists only the accounts that open this user', function (): void {
         ->assertDontSee('someone@gmail.com');
 });
 
+it('leaves out an account whose provider can no longer sign anyone in', function (): void {
+    signInAccount($this->user, 'mine', 'maya@gmail.com');
+    $this->user->socialAccounts()->create(['provider_name' => 'github', 'provider_id' => 'legacy', 'email' => 'maya@legacy.test']);
+
+    livewire(ManageSocialAccounts::class)->assertSee('maya@gmail.com')->assertDontSee('maya@legacy.test');
+});
+
 it('opens the provider only after the person confirms who they are', function (): void {
     livewire(ManageSocialAccounts::class)
         ->callAction('connectAccount', ['password' => 'wrong'], ['provider' => 'google'])
@@ -65,8 +73,8 @@ it('returns to security with the outcome after the provider', function (string $
     FilamentNotification::assertNotified($title);
     expect($this->user->socialAccounts()->count())->toBe($connected);
 })->with([
-    'connected' => ['fresh', 'Connected maya@gmail.com', 1],
-    'belongs to someone else' => ['taken', 'Could not connect the account', 0],
+    'connected' => ['fresh', fn (): string => __('auth.link.suggestion.connected', ['email' => 'maya@gmail.com']), 1],
+    'belongs to someone else' => ['taken', fn (): string => __('auth.link.failed_title'), 0],
 ]);
 
 it('disconnects an account so it no longer signs in', function (): void {
@@ -189,4 +197,28 @@ it('emails the owner when an account is connected or disconnected', function ():
     livewire(ManageSocialAccounts::class)
         ->callAction('disconnectAccount', ['password' => 'password'], ['accountId' => $this->user->socialAccounts()->sole()->id]);
     Notification::assertSentToTimes($this->user, SignInAccountChanged::class, 2);
+});
+
+it('connects and disconnects even when the owner cannot be emailed', function (): void {
+    Notification::shouldReceive('send')->twice()->andThrow(new RuntimeException('The queue is down.'));
+    IdentityConfirmation::markConfirmed();
+    $this->get(route('auth.socialite.link.redirect', ['provider' => 'google']));
+    Socialite::fake('google', makeSocialiteUser('fresh', 'Maya', 'maya@gmail.com'));
+
+    $this->get(route('auth.socialite.link.callback', ['provider' => 'google', 'code' => 'accepted']))
+        ->assertRedirect(Security::getUrl(['tenant' => $this->user->currentWorkspace], panel: 'app'));
+    expect($this->user->socialAccounts()->count())->toBe(1);
+
+    livewire(ManageSocialAccounts::class)
+        ->callAction('disconnectAccount', ['password' => 'password'], ['accountId' => $this->user->socialAccounts()->sole()->id]);
+    expect($this->user->socialAccounts()->count())->toBe(0);
+});
+
+it('keeps the account when nobody confirmed the disconnect', function (): void {
+    signInAccount($this->user, 'first');
+    $unconfirmed = signInAccount($this->user, 'second');
+
+    expect(fn () => resolve(UnlinkSocialAccount::class)->execute($this->user, $unconfirmed))->toThrow(ValidationException::class)
+        ->and($unconfirmed->fresh())->not->toBeNull();
+    Notification::assertNothingSent();
 });

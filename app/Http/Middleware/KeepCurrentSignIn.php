@@ -24,8 +24,8 @@ final readonly class KeepCurrentSignIn
             return $next($request);
         }
 
+        /** @var SocialiteProvider $provider */
         $provider = $request->route('provider');
-        $provider = $provider instanceof SocialiteProvider ? $provider : SocialiteProvider::from((string) $provider);
 
         Notification::make()
             ->title(__('auth.provider.already_signed_in_title'))

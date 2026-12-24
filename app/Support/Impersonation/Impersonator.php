@@ -169,7 +169,7 @@ final readonly class Impersonator
         $guard = Auth::guard('web');
 
         AuthenticationSession::clear();
-        AuthenticationSession::closeLinkSuggestion();
+        AuthenticationSession::forgetLinkSuggestion();
 
         $session->put($guard->getName(), $user->getAuthIdentifier());
         $session->migrate(true);

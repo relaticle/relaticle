@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
 
+/** @property-read Collection<int, UserSocialAccount> $accounts */
 final class ManageSocialAccounts extends BaseLivewireComponent
 {
     public function form(Schema $schema): Schema
@@ -40,7 +41,7 @@ final class ManageSocialAccounts extends BaseLivewireComponent
     #[Computed]
     public function accounts(): Collection
     {
-        return $this->authUser()->socialAccounts()->oldest()->get();
+        return $this->authUser()->socialAccounts()->available()->oldest()->get();
     }
 
     public function connectAccountAction(): ConfirmIdentityAction
@@ -50,7 +51,6 @@ final class ManageSocialAccounts extends BaseLivewireComponent
             ->icon(fn (array $arguments): string => $this->provider($arguments)->icon())
             ->color('gray')
             ->modalIcon(fn (array $arguments): string => $this->provider($arguments)->icon())
-            ->modalHeading(fn (array $arguments): string => __('profile.sections.sign_in_accounts.connect', ['provider' => $this->provider($arguments)->label()]))
             ->modalDescription(fn (array $arguments): string => __('profile.sections.sign_in_accounts.connect_description', ['provider' => $this->provider($arguments)->label()]))
             ->modalWidth(Width::Medium)
             ->alwaysConfirm()
@@ -66,7 +66,7 @@ final class ManageSocialAccounts extends BaseLivewireComponent
         return ConfirmIdentityAction::make('disconnectAccount')
             ->label(__('profile.sections.sign_in_accounts.disconnect'))
             ->modalHeading(__('profile.sections.sign_in_accounts.disconnect_heading'))
-            ->modalDescription(fn (array $arguments): string => __('profile.sections.sign_in_accounts.disconnect_description', ['account' => $this->accounts()->firstWhere('id', $arguments['accountId'] ?? null)?->label() ?? '']))
+            ->modalDescription(fn (array $arguments): string => __('profile.sections.sign_in_accounts.disconnect_description', ['account' => $this->accounts->firstWhere('id', $arguments['accountId'] ?? null)?->label() ?? '']))
             ->modalSubmitActionLabel(__('profile.sections.sign_in_accounts.disconnect'))
             ->link()
             ->size(Size::Small)
@@ -75,7 +75,7 @@ final class ManageSocialAccounts extends BaseLivewireComponent
             ->resumable()
             ->operation('unlink_provider', fn (array $arguments): ?string => is_string($arguments['accountId'] ?? null) ? $arguments['accountId'] : null)
             ->confirmedUsing(function (?string $operationTarget, UnlinkSocialAccount $unlinkSocialAccount): void {
-                $account = $this->accounts()->firstWhere('id', $operationTarget);
+                $account = $this->accounts->firstWhere('id', $operationTarget);
 
                 if (! $account instanceof UserSocialAccount) {
                     $this->sendNotification(__('auth.confirm.required'), type: 'danger');

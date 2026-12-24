@@ -35,7 +35,7 @@ final readonly class IdentityConfirmationMfaController
         $user = $this->user($request);
         $cancelIdentityConfirmation->execute($user);
 
-        return $this->security($user);
+        return $this->redirectToSecurity($user);
     }
 
     public function store(Request $request): Response
