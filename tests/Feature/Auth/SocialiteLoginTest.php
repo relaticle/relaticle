@@ -20,6 +20,7 @@ use App\Models\UserSocialAccount;
 use App\Support\Auth\AuthenticationSession;
 use App\Support\Auth\IdentityConfirmation;
 use App\Support\Locales;
+use Filament\Facades\Filament;
 use Filament\Notifications\Notification as FilamentNotification;
 use Illuminate\Foundation\Bootstrap\LoadConfiguration;
 use Illuminate\Foundation\Support\Providers\RouteServiceProvider;
@@ -532,16 +533,27 @@ test('a throttled social callback returns to the sign-in page instead of a bare 
         $this->get(route('auth.socialite.callback', ['provider' => SocialiteProvider::GOOGLE->value]));
     }
 
-    $this->get(route('auth.socialite.callback', ['provider' => SocialiteProvider::GOOGLE->value]))
-        ->assertRedirect(route('login'));
+    $this->followingRedirects()
+        ->get(route('auth.socialite.callback', ['provider' => SocialiteProvider::GOOGLE->value]))
+        ->assertOk()
+        ->assertSee(__('auth.provider.failed_title'))
+        ->assertSee(__('auth.throttle', ['seconds' => 60]))
+        ->assertDontSee(__('auth.login.social_reset'));
+});
 
-    FilamentNotification::assertNotified(
-        FilamentNotification::make()
-            ->title(__('auth.provider.failed_title'))
-            ->body(__('auth.throttle', ['seconds' => 60]))
-            ->danger()
-            ->persistent(),
-    );
+test('a refused provider sign-in explains itself once on the sign-in page and links to the password reset', function (): void {
+    $user = User::factory()->withWorkspace()->socialOnly()->create(['email' => 'ceo@agency.test']);
+    $user->socialAccounts()->create(['provider_name' => 'google', 'provider_id' => 'old-id', 'email' => null]);
+    Socialite::fake('google', makeSocialiteUser('new-id', 'Nora', 'ceo@agency.test'));
+    $message = __('auth.link.account_exists_same_provider', ['provider' => 'Google']);
+
+    $this->followingRedirects()
+        ->get(route('auth.socialite.callback', ['provider' => 'google', 'code' => 'accepted']))
+        ->assertOk()
+        ->assertSee($message)
+        ->assertSeeInOrder([Filament::getPanel('app')->getRequestPasswordResetUrl(), __('auth.login.social_reset')]);
+
+    $this->get(url()->getAppUrl('login'))->assertOk()->assertDontSee($message);
 });
 
 test('a throttled provider step returns a signed-in user to the page that started it', function (string $routeName) {

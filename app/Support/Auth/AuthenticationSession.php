@@ -33,6 +33,8 @@ final readonly class AuthenticationSession
 
     private const string LINK_DESTINATION_KEY = 'auth.link_destination';
 
+    private const string SIGN_IN_ERROR_KEY = 'auth.sign_in_error';
+
     private const string RESUME_KEY = 'auth.confirm.resume';
 
     private const int LIFETIME_MINUTES = 10;
@@ -388,6 +390,19 @@ final readonly class AuthenticationSession
             'expires_at' => $pending['expires_at'],
             'proven' => true,
         ]);
+    }
+
+    // Kept until read, because the login route redirects once more and a flash would not survive it.
+    public static function rememberSignInError(string $message): void
+    {
+        session()->put(self::SIGN_IN_ERROR_KEY, $message);
+    }
+
+    public static function pullSignInError(): ?string
+    {
+        $message = session()->pull(self::SIGN_IN_ERROR_KEY);
+
+        return is_string($message) ? $message : null;
     }
 
     // A hint, never proof: only AcceptLinkSuggestion turns it into a link.

@@ -28,6 +28,7 @@ use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\ViewField;
 use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Callout;
 use Filament\Schemas\Components\Html;
 use Filament\Schemas\Components\RenderHook;
 use Filament\Schemas\Schema;
@@ -69,11 +70,15 @@ final class Login extends \Filament\Auth\Pages\Login
     #[Locked]
     public ?string $socialProvider = null;
 
+    #[Locked]
+    public ?string $signInError = null;
+
     public HoneypotData $extraFields;
 
     public function mount(): void
     {
         $this->extraFields = new HoneypotData;
+        $this->signInError = AuthenticationSession::pullSignInError();
 
         parent::mount();
     }
@@ -85,6 +90,7 @@ final class Login extends \Filament\Auth\Pages\Login
                 Html::make(fn (): string => $this->getInvitationContentHtml())
                     ->visible(fn (): bool => $this->getInvitationContentHtml() !== ''),
                 Html::make(fn (): string => Blade::render('<x-honeypot livewire-model="extraFields" />')),
+                $this->getSignInErrorComponent(),
                 RenderHook::make(PanelsRenderHook::AUTH_LOGIN_FORM_BEFORE),
                 $this->getFormContentComponent(),
                 Html::make(fn (): string => $this->getDiscoveryHintHtml())
@@ -92,6 +98,21 @@ final class Login extends \Filament\Auth\Pages\Login
                 $this->getMultiFactorChallengeFormContentComponent(),
                 RenderHook::make(PanelsRenderHook::AUTH_LOGIN_FORM_AFTER),
             ]);
+    }
+
+    private function getSignInErrorComponent(): Callout
+    {
+        return Callout::make(__('auth.provider.failed_title'))
+            ->description(fn (): ?string => $this->signInError)
+            ->danger()
+            ->extraAttributes(['role' => 'alert'])
+            ->actions([
+                Action::make('resetPassword')
+                    ->label(__('auth.login.social_reset'))
+                    ->url(filament()->getRequestPasswordResetUrl())
+                    ->visible(fn (): bool => AuthenticationSession::linkSuggestion() !== []),
+            ])
+            ->visible(fn (): bool => $this->signInError !== null);
     }
 
     public function getMaxWidth(): Width
