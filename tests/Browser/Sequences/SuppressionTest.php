@@ -24,7 +24,7 @@ beforeEach(function (): void {
     $this->workspace->update(['name' => 'Acme Sales']);
     resolve(CurrentWorkspace::class)->set($this->workspace);
     $this->link = fn (string $address): string => (string) parse_url(UnsubscribeLink::for($this->workspace, $address), PHP_URL_PATH);
-    $this->suppress = fn (string $address) => resolve(SuppressAddress::class)->execute($this->workspace, $address, SequenceSuppression::UNSUBSCRIBED, 'link:'.$address);
+    $this->suppress = fn (string $address, string $reason = SequenceSuppression::OPTED_OUT) => resolve(SuppressAddress::class)->execute($this->workspace, $address, $reason, 'test:'.$address);
     $this->rows = fn (): array => DB::table('sequence_suppressions')->where('workspace_id', $this->workspace->id)->orderBy('created_at')->orderBy('id')
         ->get(['address', 'reason', 'recorded_by', 'lifted_by'])->map(fn (object $row): array => (array) $row)->all();
 });
@@ -56,10 +56,12 @@ it('shows a plain page for a damaged link', function (): void {
 
 it('adds, finds and lifts a suppressed address from the library by keyboard', function (): void {
     ($this->suppress)('kim@harborline.test');
+    ($this->suppress)('ada@initech.test', SequenceSuppression::UNSUBSCRIBED);
 
     visitAs($this->owner, "/app/{$this->workspace->slug}/sequences", 1440, 900)
         ->click('[data-open-suppressions]:visible')
         ->assertSeeIn('[data-suppression-list]', 'kim@harborline.test')->assertSeeIn('[data-suppression-list]', 'Unsubscribed with the link')
+        ->assertCount('[data-lift]', 1)->assertSee('An address that unsubscribed with the link stays suppressed.')
         ->assertSeeIn('[data-suppression-list]', 'Jan 4, 2027 09:00')
         ->type('[data-suppression-search]', 'nobody')->assertSeeIn('[data-suppression-list]', 'No matching addresses')
         ->type('[data-suppress-address]', 'Lee@Northwind.test')->click('[data-add-suppression]')
@@ -75,7 +77,8 @@ it('adds, finds and lifts a suppressed address from the library by keyboard', fu
         ->assertScript('document.documentElement.scrollWidth', 1440)->assertNoJavaScriptErrors();
 
     expect(($this->rows)())->toBe([
-        ['address' => 'kim@harborline.test', 'reason' => 'unsubscribed', 'recorded_by' => null, 'lifted_by' => $this->owner->id],
+        ['address' => 'kim@harborline.test', 'reason' => 'opted_out', 'recorded_by' => null, 'lifted_by' => $this->owner->id],
+        ['address' => 'ada@initech.test', 'reason' => 'unsubscribed', 'recorded_by' => null, 'lifted_by' => null],
         ['address' => 'lee@northwind.test', 'reason' => 'opted_out', 'recorded_by' => $this->owner->id, 'lifted_by' => null],
     ]);
 });

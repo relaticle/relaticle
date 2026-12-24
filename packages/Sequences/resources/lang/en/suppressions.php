@@ -18,5 +18,6 @@ return [
     'lift_confirm' => 'Lift suppression',
     'lift_hint' => 'Sequences can send to this address again. Nothing restarts by itself.',
     'lift_admin' => 'An owner or admin can lift a suppression.',
+    'lift_never' => 'An address that unsubscribed with the link stays suppressed.',
     'limited' => 'Showing the latest :count. Search to find an earlier address.',
 ];

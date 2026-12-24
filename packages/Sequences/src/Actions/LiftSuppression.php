@@ -20,6 +20,6 @@ final readonly class LiftSuppression
         abort_unless($actor && $actor->can('viewAny', Sequence::class) && $actor->hasWorkspaceCapability($workspace->id, AuthorityQuery::ACTIVATES), 403);
 
         SequenceSuppression::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspace->id)
-            ->live()->whereKey($suppressionId)->update(['lifted_by' => $actor->id, 'lifted_at' => now()]);
+            ->live()->whereNot('reason', SequenceSuppression::UNSUBSCRIBED)->whereKey($suppressionId)->update(['lifted_by' => $actor->id, 'lifted_at' => now()]);
     }
 }

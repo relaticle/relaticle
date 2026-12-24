@@ -18,5 +18,6 @@ return [
     'lift_confirm' => 'Sperre aufheben',
     'lift_hint' => 'Sequenzen können wieder an diese Adresse senden. Nichts startet von selbst neu.',
     'lift_admin' => 'Inhaber oder Admins können eine Sperre aufheben.',
+    'lift_never' => 'Eine Adresse, die sich über den Link abgemeldet hat, bleibt gesperrt.',
     'limited' => 'Die neuesten :count werden angezeigt. Suchen Sie, um eine frühere Adresse zu finden.',
 ];

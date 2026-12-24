@@ -229,7 +229,7 @@ it('ignores a delivery report outside the conversation of a linked message', fun
 
 it('lets an owner or admin lift a suppression, refuses a member and restarts nothing', function (): void {
     $enrollment = ($this->ready)();
-    ($this->suppress)();
+    ($this->optOut)();
     ($this->due)();
     $id = ($this->suppressions)()->sole()->id;
     $member = ($this->member)(WorkspaceRole::Member, 'Tom Teammate');
@@ -248,7 +248,7 @@ it('lets an owner or admin lift a suppression, refuses a member and restarts not
     $this->account->update(['inbound_covered_at' => now()]);
     expect(($this->again)($enrollment))->toBeNull()
         ->and(($this->progress)($enrollment))->toBe('queued');
-    ($this->suppress)();
+    ($this->optOut)();
     expect(($this->suppressions)())->toHaveCount(2)
         ->and(DB::table('emails')->where('status', EmailStatus::CANCELLED)->count())->toBe(1);
 });

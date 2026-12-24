@@ -361,6 +361,7 @@ function sequenceDeliverySafetyFixture(): Closure
             'automatic' => FetchedEmailData::AUTOMATIC_REPORT, 'report' => $recipients === null ? null : new DeliveryReport($recipients),
         ]));
         $this->suppress = fn (string $address = 'lee@northwind.test') => resolve(SuppressAddress::class)->execute($this->workspace, $address, SequenceSuppression::UNSUBSCRIBED, 'test:'.Str::ulid());
+        $this->optOut = fn () => resolve(SuppressAddress::class)->execute($this->workspace, 'lee@northwind.test', SequenceSuppression::OPTED_OUT, 'member:'.Str::ulid());
         $this->suppressions = fn (): Collection => DB::table('sequence_suppressions')->where('workspace_id', $this->workspace->id)->get();
         $this->token = fn (string $address = 'lee@northwind.test'): string => Str::afterLast(UnsubscribeLink::for($this->workspace, $address), '/');
         $this->record = fn (Opportunity $opportunity): array => [

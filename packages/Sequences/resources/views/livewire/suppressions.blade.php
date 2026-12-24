@@ -27,6 +27,7 @@
     @endif
     <ul data-suppression-list class="divide-y divide-gray-100 dark:divide-white/10">
         @forelse ($rows as $row)
+            @php($liftable = $canLift && $row->reason !== \Relaticle\Sequences\Models\SequenceSuppression::UNSUBSCRIBED)
             <li data-suppression="{{ $row->id }}" wire:key="suppression-{{ $row->id }}" class="p-3">
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <span class="min-w-0 flex-1 basis-40">
@@ -39,14 +40,14 @@
                             · <time class="whitespace-nowrap" datetime="{{ $row->created_at->toIso8601String() }}">{{ $row->created_at->setTimezone($zone)->translatedFormat(__('formats.php.date_time')) }}</time>
                         </span>
                     </span>
-                    @if ($canLift)
+                    @if ($liftable)
                         <x-filament::button size="sm" color="gray" data-lift="{{ $row->id }}" aria-controls="confirm-{{ $row->id }}" aria-label="{{ __('sequences::suppressions.lift') }}: {{ $row->address }}"
                             x-bind:aria-expanded="confirming === '{{ $row->id }}'" x-on:click="confirming = '{{ $row->id }}'">
                             {{ __('sequences::suppressions.lift') }}
                         </x-filament::button>
                     @endif
                 </div>
-                @if ($canLift)
+                @if ($liftable)
                     <x-sequences::confirm-row :id="$row->id" action="lift('{{ $row->id }}')" focus="[data-suppress-address]" data-confirm-lift class="mt-2"
                         :hint="__('sequences::suppressions.lift_hint')" :label="__('sequences::suppressions.lift_confirm')" />
                 @endif
@@ -62,7 +63,10 @@
     @if ($more)
         <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('sequences::suppressions.limited', ['count' => $rows->count()]) }}</p>
     @endif
-    @unless ($canLift)
-        <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('sequences::suppressions.lift_admin') }}</p>
-    @endunless
+    <p class="text-xs text-gray-500 dark:text-gray-400">
+        @unless ($canLift)
+            {{ __('sequences::suppressions.lift_admin') }}
+        @endunless
+        {{ __('sequences::suppressions.lift_never') }}
+    </p>
 </div>

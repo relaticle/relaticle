@@ -18,5 +18,6 @@ return [
     'lift_confirm' => 'Revoca la soppressione',
     'lift_hint' => 'Le sequenze possono di nuovo inviare a questo indirizzo. Nulla riparte da solo.',
     'lift_admin' => 'Un proprietario o un amministratore può revocare una soppressione.',
+    'lift_never' => 'Un indirizzo che ha annullato l’iscrizione dal link resta soppresso.',
     'limited' => 'Sono mostrati i :count più recenti. Cerca per trovare un indirizzo precedente.',
 ];

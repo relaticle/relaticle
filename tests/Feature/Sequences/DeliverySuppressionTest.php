@@ -470,6 +470,16 @@ it('keeps one suppression for one address in any letter case and from any source
         ->set('address', 'kim@harborline.test')->call('add')->assertHasNoErrors()->assertNotified('kim@harborline.test is suppressed.');
 });
 
+it('keeps the choice of a recipient who unsubscribes after a member recorded the opt-out', function (): void {
+    livewire(Suppressions::class)->set('address', 'lee@northwind.test')->call('add')->assertHasNoErrors()->assertSeeHtml('data-lift');
+    $this->post(UnsubscribeLink::for($this->workspace, 'lee@northwind.test'))->assertOk();
+
+    $row = ($this->suppressions)()->sole();
+    livewire(Suppressions::class)->assertSee('lee@northwind.test')->assertDontSeeHtml('data-lift')->call('lift', $row->id)->assertHasNoErrors();
+
+    expect([$row->reason, $row->recorded_by])->toBe(['unsubscribed', null])->and(($this->suppressions)()->sole()->lifted_at)->toBeNull();
+});
+
 it('blocks every sender in the workspace and leaves another workspace alone', function (): void {
     $teammate = ($this->member)(WorkspaceRole::Member, 'Tom Teammate');
     $mailbox = ($this->mailbox)($teammate);

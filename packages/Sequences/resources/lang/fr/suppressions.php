@@ -18,5 +18,6 @@ return [
     'lift_confirm' => 'Lever la suppression',
     'lift_hint' => 'Les séquences peuvent de nouveau envoyer à cette adresse. Rien ne redémarre tout seul.',
     'lift_admin' => 'Un propriétaire ou un administrateur peut lever une suppression.',
+    'lift_never' => 'Une adresse désabonnée par le lien reste supprimée des envois.',
     'limited' => 'Les :count plus récentes sont affichées. Recherchez pour trouver une adresse plus ancienne.',
 ];

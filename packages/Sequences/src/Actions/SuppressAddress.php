@@ -24,6 +24,10 @@ final readonly class SuppressAddress
                 'id' => new SequenceSuppression()->newUniqueId(), 'workspace_id' => $workspace->id, 'address' => $canonical,
                 'reason' => $reason, 'event_id' => $eventId, 'recorded_by' => $recordedBy, 'created_at' => now()->toDateTimeString(),
             ]);
+            if ($reason === SequenceSuppression::UNSUBSCRIBED) {
+                SequenceSuppression::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspace->id)->live()
+                    ->where('address', $canonical)->whereNot('reason', $reason)->update(['reason' => $reason, 'recorded_by' => null]);
+            }
             // Every live run to this address in the workspace: its queued mail is taken back and its step checked again.
             $this->runs->execute($workspace->id, [$canonical])->each(function (Run $run) use ($reason, $eventId, $recordedBy): void {
                 $this->cancel->execute($run);
