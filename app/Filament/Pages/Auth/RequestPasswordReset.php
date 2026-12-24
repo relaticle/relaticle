@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Pages\Auth;
 
+use App\Support\Auth\AuthenticationSession;
 use App\Support\EmailAddress;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
@@ -21,6 +22,13 @@ final class RequestPasswordReset extends \Filament\Auth\Pages\PasswordReset\Requ
 {
     #[Locked]
     public ?string $sentTo = null;
+
+    public function mount(): void
+    {
+        parent::mount();
+
+        $this->form->fill(['email' => AuthenticationSession::signInEmail()]);
+    }
 
     public function content(Schema $schema): Schema
     {

@@ -432,6 +432,7 @@ final class Login extends \Filament\Auth\Pages\Login
         $this->assertDiscoveryIsNotRateLimited($email);
 
         $this->discoveredEmail = $email;
+        AuthenticationSession::rememberSignInEmail($email);
 
         /**
          * The Timebox pads every branch to the same duration so the response
