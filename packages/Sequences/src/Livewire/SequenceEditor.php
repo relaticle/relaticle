@@ -22,6 +22,7 @@ use Relaticle\EmailIntegration\Models\EmailTemplate;
 use Relaticle\Sequences\Actions\ActivatePlan;
 use Relaticle\Sequences\Actions\ConsentToMailbox;
 use Relaticle\Sequences\Actions\CopyTemplate;
+use Relaticle\Sequences\Actions\DiscardChanges;
 use Relaticle\Sequences\Actions\PublishSequence;
 use Relaticle\Sequences\Actions\RevokeApproval;
 use Relaticle\Sequences\Actions\SaveSequence;
@@ -61,6 +62,9 @@ final class SequenceEditor extends Component
 
     #[Locked]
     public ?int $conflictRevision = null;
+
+    #[Locked]
+    public ?string $refusal = null;
 
     #[Locked]
     public int $loads = 0;
@@ -107,6 +111,7 @@ final class SequenceEditor extends Component
         $this->order = array_keys($this->steps);
         $this->undo = null;
         $this->conflictRevision = null;
+        $this->refusal = null;
         $this->baseline = $this->fingerprint($sequence);
         $this->loads++;
         $this->changed = $this->settings->exit_stages !== $sequence->draft->exitStages;
@@ -266,7 +271,19 @@ final class SequenceEditor extends Component
 
     public function saveDraft(SaveSequence $save): void
     {
-        $this->persist($save, $this->revision);
+        try {
+            $this->persist($save, $this->revision);
+        } catch (ValidationException $refusal) {
+            throw_if(isset($refusal->errors()['revision']), $refusal);
+            $this->setErrorBag($refusal->errors());
+            $this->refusal = Arr::first(Arr::flatten($refusal->errors()));
+        }
+    }
+
+    public function discardChanges(DiscardChanges $discard): void
+    {
+        $discard->execute($this->user(), $this->sequence(), $this->revision);
+        $this->reloadDraft();
     }
 
     public function replaceDraft(SaveSequence $save): void
@@ -278,7 +295,7 @@ final class SequenceEditor extends Component
     public function publish(SaveSequence $save, PublishSequence $publish): void
     {
         if ($this->changed) {
-            $this->saveDraft($save);
+            $this->persist($save, $this->revision);
         }
 
         $version = $publish->execute($this->user(), $this->sequence(), $this->revision);
@@ -416,6 +433,7 @@ final class SequenceEditor extends Component
         $this->resetValidation();
         $this->changed = false;
         $this->conflictRevision = null;
+        $this->refusal = null;
     }
 
     /** @return array<string, string> */

@@ -52,7 +52,7 @@ it('chooses the exits by keyboard and keeps them after a reload', function (): v
         ->keys('[data-exit-meeting]', 'Space')->assertSeeIn('[data-exits]', 'On')->assertChecked('[data-exit-meeting]')
         ->keys("[data-exit-stage][value='$won']", 'Space')->assertScript($icon, 12)
         ->assertScript('document.documentElement.scrollWidth', 1440)
-        ->click('[data-save-draft]')->assertSee('Draft saved');
+        ->assertVisible('[data-save-state=saved]');
 
     $page->refresh()->click('[data-tab=settings]')->assertChecked('[data-exit-meeting]')->assertChecked("[data-exit-stage][value='$won']")
         ->assertScript($icon, 12)->assertNoJavaScriptErrors();

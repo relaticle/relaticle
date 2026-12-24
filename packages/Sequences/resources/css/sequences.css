@@ -75,22 +75,18 @@
         @apply bg-warning-400/15;
     }
 
-    /* What the floating bar says about the draft: the state, then what stays in use. */
-    .sequence-change-status {
-        @apply flex min-w-0 flex-wrap content-center items-baseline gap-x-2 px-2.5 max-sm:min-h-7;
+    /* Why the draft is not saved. A phone gives it a line of its own under the actions. */
+    .sequence-save-problem {
+        @apply max-w-72 text-end text-xs leading-tight font-medium text-balance text-warning-700 @max-md:order-last @max-md:w-full @max-md:max-w-none @max-md:text-start dark:text-warning-400;
     }
 
-    [data-sequence-editor] :is(button, input, select, textarea, a, summary) {
-        @apply scroll-mb-20 max-sm:scroll-mb-44;
+    /* The phone tab bar covers the end of the page, so a field in focus stops above it. */
+    [data-sequence-editor] :is(button, input, select, textarea, a, summary, article, [data-sequence-field]) {
+        scroll-margin-bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom) + 1rem);
     }
 
     [data-sequence-step] article {
-        @apply scroll-mt-40 scroll-mb-20 max-sm:scroll-mb-44;
-    }
-
-    /* The bar is always in view, so focus inside it never moves the page. */
-    [data-change-bar] :is(button, a) {
-        @apply scroll-mb-0 max-sm:scroll-mb-0;
+        @apply scroll-mt-40;
     }
 
     /* Every quiet control on a sequence screen: formatting, step menu, move, dismiss. Add a label and it grows. */

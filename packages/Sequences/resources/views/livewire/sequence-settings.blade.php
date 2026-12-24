@@ -28,7 +28,7 @@
         },
     }"
     x-on:scroll.window.capture="follow()" x-on:open-setting.window="$nextTick(() => open($event.detail))"
-    class="flex-1 sequence-gutter flex flex-col gap-4 pt-4 pb-24 max-sm:pb-44 lg:flex-row lg:gap-8 lg:pt-6">
+    class="flex-1 sequence-gutter flex flex-col gap-4 pt-4 pb-10 lg:flex-row lg:gap-8 lg:pt-6">
     <x-filament::tabs vertical data-settings-nav :label="__('sequences::editor.settings')" class="self-start bg-transparent! p-0! shadow-none! ring-0! max-lg:flex-row max-lg:flex-wrap max-lg:gap-x-1 max-sm:-ms-2 max-sm:[&_button>.fi-icon]:hidden lg:sticky lg:top-20 lg:w-56 lg:shrink-0">
         @foreach ($sections as [$id, $icon, $label, $attention])
             <x-filament::tabs.item :icon="$icon" class="text-start whitespace-normal" alpine-active="section === '{{ $id }}'" x-bind:aria-current="section === '{{ $id }}'"

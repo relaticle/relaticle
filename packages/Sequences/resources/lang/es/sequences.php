@@ -9,7 +9,6 @@ return [
     'name' => 'Nombre',
     'sequence_name' => 'Nombre de la secuencia',
     'draft' => 'Borrador',
-    'save' => 'Guardar borrador',
     'cancel' => 'Cancelar',
     'saved' => 'Borrador guardado',
     'conflict' => 'Otra persona ha guardado este borrador. Revise el nombre actual antes de reemplazarlo.',

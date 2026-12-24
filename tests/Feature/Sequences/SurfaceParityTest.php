@@ -499,6 +499,20 @@ it('shows only what an edit changes on its card, and proposes nothing when nothi
     ]);
 });
 
+it('refuses a card the sequence moved past and says so', function (): void {
+    $this->actingAs($this->user);
+    Filament::setTenant($this->workspace);
+    $steps = [['id' => (string) Str::ulid(), 'kind' => 'call', 'title' => 'Discuss pricing']];
+    $saved = resolve(SaveSequence::class)->execute($this->user, null, ['name' => 'Renewal follow-up', 'steps' => $steps], 0);
+    $proposal = ($this->propose)('SaveSequence', ['sequence_id' => $saved->id, 'name' => 'Expansion follow-up', 'revision' => $saved->revision, 'steps' => $steps]);
+    resolve(SaveSequence::class)->execute($this->user, $saved, ['name' => 'Autumn follow-up', 'steps' => $steps], $saved->revision);
+
+    livewire(ProposalCard::class)->call('setActive', $proposal['pending_action_id'])->call('createCurrent')
+        ->assertSee(__('sequences::editor.stale'));
+
+    expect($saved->refresh()->name)->toBe('Autumn follow-up');
+});
+
 it('starts an assistant enrollment on the dates its card showed', function (): void {
     $this->actingAs($this->user);
     Filament::setTenant($this->workspace);

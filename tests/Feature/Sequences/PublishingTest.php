@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Laravel\Pennant\Feature;
+use Relaticle\Sequences\Actions\DiscardChanges;
 use Relaticle\Sequences\Actions\PublishSequence;
 use Relaticle\Sequences\Actions\SaveSequence;
 use Relaticle\Sequences\Actions\SetSequenceEnabled;
@@ -22,7 +23,7 @@ use Relaticle\Sequences\Livewire\SequenceEditor;
 use Relaticle\Sequences\Models\SequenceVersion;
 use Relaticle\Sequences\Queries\StageOptionsQuery;
 
-mutates(EditSequence::class, SequenceEditor::class, SaveSequence::class, PublishSequence::class, SetSequenceEnabled::class, SequenceVersion::class, Definition::class, Step::class);
+mutates(EditSequence::class, SequenceEditor::class, SaveSequence::class, PublishSequence::class, DiscardChanges::class, SetSequenceEnabled::class, SequenceVersion::class, Definition::class, Step::class);
 
 beforeEach(function (): void {
     $this->user = User::factory()->withWorkspace()->create(['timezone' => 'America/New_York']);
@@ -69,7 +70,7 @@ it('publishes email, call, email without sending', function (): void {
     $editor->call('toggleEnabled')->assertHasNoErrors()->assertSee('Published v1')
         ->call('moveStep', $ids[2], 1)
         ->set("steps.{$ids[0]}.title", 'Send revised proposal')
-        ->call('saveDraft')->assertHasNoErrors()->assertSee('Unpublished changes');
+        ->call('saveDraft')->assertHasNoErrors()->assertSee('Saved, not published');
 
     expect($this->sequence->refresh()->enabled)->toBeTrue()
         ->and($this->sequence->publishedVersion->id)->toBe($first->id);
@@ -210,6 +211,39 @@ it('refuses invalid manual definitions before saving or publishing', function ()
     $editor->set("steps.$id.kind", 'automatic')->assertStatus(422);
     expect($this->sequence->refresh()->revision)->toBe(1);
     $this->assertDatabaseCount(SequenceVersion::class, 0);
+});
+
+it('names what keeps a draft from being saved in the editor, without a notification', function (): void {
+    $editor = livewire(SequenceEditor::class, $this->params)->call('addStep', 'call', 0);
+    $id = $editor->get('order')[0];
+
+    $editor->set("steps.$id.title", '')->call('saveDraft')->assertSet('refusal', 'Enter a title for step 1.')->assertNotNotified();
+    expect($this->sequence->refresh()->draft->steps)->toBe([]);
+
+    $editor->set("steps.$id.title", 'Call')->call('saveDraft')->assertHasNoErrors()->assertSet('refusal', null);
+});
+
+it('goes back to the published version as it was, even when it names a member who left', function (): void {
+    $member = User::factory()->create(['current_workspace_id' => $this->workspace->id]);
+    $this->workspace->users()->attach($member, ['role' => WorkspaceRole::Member->value]);
+    $editor = livewire(SequenceEditor::class, $this->params)->call('addStep', 'task', 0);
+    $id = $editor->get('order')[0];
+    $editor->set("steps.$id.assignee_id", $member->id)->call('publish')->assertHasNoErrors();
+    $this->workspace->users()->detach($member);
+    $editor->set("steps.$id.assignee_id", '')->set("steps.$id.title", 'Send quote')->call('saveDraft')->assertHasNoErrors();
+
+    $stale = livewire(SequenceEditor::class, $this->params);
+    $editor->call('discardChanges')->assertHasNoErrors()->assertSet("steps.$id.assignee_id", $member->id);
+    expect($this->sequence->refresh()->hasUnpublishedChanges())->toBeFalse()
+        ->and($this->sequence->draft->steps[0]->title)->toBe(__('sequences::editor.task'));
+    $stale->call('discardChanges')->assertHasErrors(['revision']);
+});
+
+it('has nothing to go back to before the first version', function (): void {
+    livewire(SequenceEditor::class, $this->params)->call('addStep', 'call', 0)->call('saveDraft')
+        ->call('discardChanges')->assertHasErrors(['draft']);
+
+    expect($this->sequence->refresh()->draft->steps)->toHaveCount(1);
 });
 
 it('accepts consolidated edits only for existing IDs and editable fields', function (): void {

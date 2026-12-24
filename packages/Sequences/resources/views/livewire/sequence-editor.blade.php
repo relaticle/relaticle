@@ -8,22 +8,31 @@
 @endphp
 
 <div data-sequence-editor="{{ $sequenceId }}"
-    data-stored="{{ $sequence->revision === $revision ? json_encode(['saved' => $sequence->draft, 'published' => $version?->definition]) : '' }}"
+    data-stored="{{ $sequence->revision === $revision ? json_encode(['saved' => ['exit_stages' => array_values(array_intersect($sequence->draft->exitStages, array_keys($stages)))] + $sequence->draft->toArray(), 'published' => $version?->definition]) : '' }}"
     x-data="{
         tab: @js($tab), count: null, preview: false, selected: null, detail: false, caret: null, edits: 0,
-        current: null, saved: null, published: null, typing: false, fresh: [],
-        entry: window.navigation?.currentEntry?.key, returning: false,
+        current: null, saved: null, published: null, typing: false, fresh: [], announced: false,
+        timer: null, tried: null, attempt: null, failed: false,
+        entry: window.navigation?.currentEntry?.key, returning: null, going: false,
         variables: @js(array_map(static fn ($variable) => $variable->toArray(), $variables)),
         scopes: @js(__('sequences::variables.scopes')),
         fieldTexts: @js(['unknown' => __('sequences::variables.unknown_chip'), 'protected' => __('sequences::variables.protected'), 'fallback' => __('sequences::variables.fallback')]),
         stepTexts: @js(__('sequences::variables.step')),
         get dirty() { return this.typing || this.current !== this.saved },
-        get publishing() { return this.$wire.order.length > 0 && (this.typing || this.current !== this.published) },
+        get differs() { return this.typing || this.current !== this.published },
+        get publishing() { return this.$wire.order.length > 0 && this.differs },
+        get pending() { return this.publishing && (this.tab !== 'recipients' || !this.published) },
+        get state() {
+            if (this.$wire.conflictRevision) return 'conflict';
+            if (!this.dirty) return 'saved';
+            if (this.failed) return 'failed';
+            return this.$wire.refusal ? 'refused' : 'saving';
+        },
         outline({ steps, days, exit_stages, ...rest }) {
             const tidy = value => Array.isArray(value) ? value.map(tidy)
                 : value && typeof value === 'object' ? tidy(Object.entries(value).sort(([a], [b]) => a < b ? -1 : 1))
                 : String(value ?? '');
-            const rows = steps.map(({ variables, body, ...step }) => [step, this.markup(body)]);
+            const rows = steps.map(({ variables, body, subject, ...step }) => [step, subject?.trim(), this.markup(body)]);
             return JSON.stringify(tidy([rest, [...days].sort(), [...exit_stages].sort(), rows]));
         },
         markup(html) {
@@ -45,6 +54,21 @@
             }
             this.current = this.written();
         },
+        queue() {
+            clearTimeout(this.timer);
+            this.timer = setTimeout(() => document.body.classList.contains('sorting') ? this.queue() : this.save(), 1000);
+        },
+        save() {
+            clearTimeout(this.timer);
+            if (this.$wire.conflictRevision) return Promise.resolve();
+            const { typing } = this;
+            if (typing) this.$root.querySelector('[data-change-value]:focus')?.dispatchEvent(new Event('change', { bubbles: true }));
+            if (!this.dirty || !typing && this.current === this.tried) return this.attempt;
+            this.failed = !navigator.onLine;
+            if (this.failed) return Promise.resolve();
+            this.tried = this.current;
+            return this.attempt = this.$wire.saveDraft().catch(() => {});
+        },
         get scroller() {
             const layout = document.querySelector('.fi-layout');
             return getComputedStyle(layout).overflowY === 'visible' ? document.scrollingElement : layout;
@@ -64,18 +88,31 @@
         },
         init() {
             this.compare();
-            this.$watch(() => this.written(), current => this.current = current);
+            this.$watch(() => this.written(), current => {
+                this.current = current;
+                this.queue();
+            });
             this.$wire.$interceptMessage(({ message, onSuccess, onFailure, onError }) => {
                 const edits = this.edits;
                 const actions = [...message.actions].map(action => action.name);
                 const moving = actions.includes('moveStep') || actions.includes('undoMove');
+                const saving = actions.includes('saveDraft');
+                const reloading = actions.includes('reloadDraft') || actions.includes('discardChanges');
                 if (moving) {
                     onError(() => this.restoreOrder());
                     onFailure(() => this.restoreOrder());
                 }
+                if (saving) {
+                    const fail = () => {
+                        this.failed = true;
+                        this.tried = null;
+                    };
+                    onError(fail);
+                    onFailure(fail);
+                }
                 onSuccess(({ onSync, onMorphed }) => {
                     if (moving || actions.includes('removeStep')) this.remember(document.activeElement);
-                    if (this.edits !== edits && !actions.some(action => ['reloadDraft', 'follow'].includes(action))) {
+                    if ((saving || this.edits !== edits) && !reloading && !actions.includes('follow')) {
                         const rows = structuredClone(Alpine.raw(this.$wire.steps));
                         onSync(() => {
                             for (const id of this.$wire.order) {
@@ -89,21 +126,30 @@
                     const scrollTop = scroller.scrollTop;
                     onMorphed(() => {
                         if (moving) scroller.scrollTop = scrollTop;
-                        if (actions.includes('toggleEnabled')) document.querySelector('[data-enable]')?.focus();
+                        if (actions.includes('toggleEnabled')) (this.control('enable').offsetParent ? this.control('enable') : this.control('next')).focus();
                         if (this.edits === edits) this.typing = false;
+                        if (reloading) {
+                            this.preview = this.detail = false;
+                            this.selected = this.caret = null;
+                        }
                         this.compare();
-                        if (actions.includes('saveDraft') || actions.includes('publish')) this.$nextTick(() => this.settle(actions.includes('publish')));
+                        if (!this.dirty) this.tried = null;
+                        else if (this.current !== this.tried) this.queue();
+                        if (saving) this.announced = false;
+                        if (actions.includes('replaceDraft') || actions.includes('publish')) this.$nextTick(() => this.settle(actions.includes('publish')));
                     });
                 });
             });
         },
         settle(published) {
-            const control = name => this.$root.querySelector(`[data-${name}]`);
-            const status = control('live-status');
-            const off = published && !this.publishing && control('enable').ariaChecked === 'false';
-            const next = this.dirty ? 'save-draft' : this.publishing ? 'publish' : published && !off ? 'enroll-version' : 'live-status';
-            if ([document.body, control('save-draft'), control('publish')].includes(document.activeElement)) control(next)?.focus();
-            if (off) Alpine.$data(status.closest('.fi-dropdown')).open(status);
+            const next = this.$wire.conflictRevision ? 'conflict' : this.publishing ? 'publish' : published ? 'next' : 'live-status';
+            this.announced = published && !this.publishing;
+            requestAnimationFrame(() => {
+                if ([document.body, this.control('publish')].includes(document.activeElement)) this.control(next)?.focus();
+            });
+        },
+        control(name) {
+            return this.$root.querySelector(`[data-${name}]`);
         },
         openEntry() {
             this.tab = 'steps';
@@ -119,19 +165,33 @@
                 }
             });
         },
-        leaving(event) {
+        async leaving(event) {
             if (this.returning && event.detail.history) {
-                this.returning = false;
                 event.preventDefault();
+                this.returning = this.returning();
                 return;
             }
-            if (!this.dirty || confirm(@js(__('sequences::editor.leave')))) return;
+            if (!this.dirty) return;
             event.preventDefault();
-            if (event.detail.history) {
-                this.returning = true;
-                if (this.entry) window.navigation.traverseTo(this.entry);
-                else history.forward();
+            if (this.going) return;
+            this.going = true;
+            const { url, history: back } = event.detail;
+            const place = window.navigation?.currentEntry?.key;
+            if (back) {
+                await new Promise(resolve => {
+                    this.returning = resolve;
+                    if (this.entry) window.navigation.traverseTo(this.entry);
+                    else history.forward();
+                });
             }
+            await this.save();
+            this.going = false;
+            if (this.dirty && !confirm(@js(__('sequences::editor.leave')))) return;
+            this.typing = false;
+            this.saved = this.current;
+            if (!back) Livewire.navigate(url);
+            else if (place) window.navigation.traverseTo(place);
+            else history.back();
         },
         remember(field) {
             if (field.matches('[data-writing]')) {
@@ -151,8 +211,6 @@
                         field.setSelectionRange(this.caret.start, this.caret.end);
                     }
                     field.style.scrollMarginTop = this.$refs.header.offsetHeight + 'px';
-                    const bar = this.$root.querySelector('[data-change-bar]:not([data-quiet])');
-                    field.style.scrollMarginBottom = bar ? innerHeight - bar.getBoundingClientRect().top + 8 + 'px' : '';
                     field.scrollIntoView({ block: 'nearest', inline: 'nearest' });
                 } else if (id) {
                     document.getElementById('handle-' + id)?.focus({ preventScroll: true });
@@ -175,22 +233,24 @@
             });
         },
     }"
-    x-on:input="edits++; fresh = []; typing = $event.target.matches('[data-change-value]') && $event.target.value !== $event.target.defaultValue" x-on:focusout="remember($event.target)"
+    x-on:input="edits++; fresh = []; typing = $event.target.matches('[data-change-value]') && $event.target.value !== $event.target.defaultValue; queue()" x-on:focusout="remember($event.target)"
     x-on:show-recipients.window="tab = 'recipients'; preview = false"
     x-on:recipient-count="count = $event.detail"
     x-on:select-step="$event.detail.removed && selected && selected !== $event.detail.removed ? resume(selected) : select($event.detail.id)"
     x-on:steps-changed="reveal($event.detail.ids)"
     x-on:ai-write-completed.window="$event.detail.entityType?.startsWith('sequence') && $wire.follow(dirty)"
-    x-on:chat-sending.window="fresh = []; dirty && !$wire.conflictRevision && $event.detail.waitFor($wire.saveDraft())"
+    x-on:chat-sending.window="fresh = []; dirty && !$wire.conflictRevision && $event.detail.waitFor(save())"
     x-on:step-moved="resume(selected ?? $event.detail.id)"
-    x-on:beforeunload.window="if (dirty) $event.preventDefault()"
+    x-on:online.window="failed && save()"
+    x-on:visibilitychange.document="document.hidden && save()"
+    x-on:beforeunload.window="if (dirty) { save(); $event.preventDefault() }"
     x-on:livewire:navigate.document="leaving($event)"
     x-bind:class="tab === 'recipients' && 'h-[calc(100dvh-var(--topbar-height)-var(--bottom-nav-height)-env(safe-area-inset-bottom))]'"
     class="flex min-h-[calc(100dvh-var(--topbar-height)-var(--bottom-nav-height)-env(safe-area-inset-bottom))] min-w-0 flex-col text-sm text-gray-950 dark:text-white"
 >
     @include('sequences::components.sequence-header')
 
-    <div x-show="tab === 'steps'" class="flex-1 sequence-gutter bg-gray-50/70 pt-6 pb-24 max-sm:pb-44 dark:bg-black/10">
+    <div x-show="tab === 'steps'" class="flex-1 sequence-gutter bg-gray-50/70 pt-6 pb-10 dark:bg-black/10">
         <div class="mx-auto max-w-3xl">
             @include('sequences::components.entry')
             @if ($order === [])
@@ -223,5 +283,4 @@
         <livewire:sequences.recipients :sequence-id="$sequenceId" :enrollment="$enrollment" />
     </div>
     @include('sequences::livewire.sequence-settings')
-    @include('sequences::components.change-bar')
 </div>

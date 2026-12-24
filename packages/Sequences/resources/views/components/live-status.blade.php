@@ -1,11 +1,4 @@
 @php
-    $label = $version ? __('sequences::editor.'.($sequence->enabled ? 'on' : 'off')).' · '.($waiting || $triggerHeld ? __('sequences::editor.attention') : __('sequences::editor.version', ['number' => $version->ordinal])) : __('sequences::sequences.draft');
-    [$icon, $tone] = match (true) {
-        $waiting || $triggerHeld => ['lucide-circle-alert', 'text-warning-600 dark:text-warning-400'],
-        ! $version => ['lucide-pencil', 'text-gray-500 dark:text-gray-400'],
-        $sequence->enabled => ['lucide-circle-play', 'text-success-600 dark:text-success-400'],
-        default => ['lucide-circle-pause', 'text-gray-500 dark:text-gray-400'],
-    };
     $enableHint = match (true) {
         ! $version => __('sequences::editor.publish_first'),
         (bool) $conflictRevision => __('sequences::editor.conflict'),
@@ -16,25 +9,32 @@
 
 <x-filament::dropdown placement="bottom-end" width="xs" shift size :menu="false" wire:key="live-status">
     <x-slot name="trigger">
-        <x-filament::button size="sm" color="gray" data-live-status>
-            <span class="flex items-center gap-1.5">
-                <x-filament::icon :icon="$icon" class="size-4 shrink-0 {{ $tone }}" />
-                <span class="whitespace-nowrap"><span class="sr-only">{{ __('sequences::sequences.status') }}:</span> {{ $label }}</span>
-                <x-filament::icon icon="lucide-chevron-down" class="size-3.5 shrink-0 text-gray-500 dark:text-gray-400" />
-            </span>
-        </x-filament::button>
+        <button type="button" class="sequence-tool" data-live-status>
+            <span class="sr-only">{{ __('sequences::sequences.status') }}:</span>
+            @include('sequences::components.status', ['held' => $waiting || $triggerHeld ? [$sequence->id => true] : []])
+            <x-filament::icon icon="lucide-chevron-down" />
+        </button>
     </x-slot>
-    <div data-live-panel role="group" aria-label="{{ $label }}" class="divide-y divide-gray-100 text-sm dark:divide-white/10">
+    <div data-live-panel role="group" aria-label="{{ __('sequences::sequences.status') }}" class="divide-y divide-gray-100 text-sm dark:divide-white/10">
         <div class="px-4 py-3">
             <p class="font-medium">{{ $version ? __('sequences::editor.live_version', ['number' => $version->ordinal]) : __('sequences::editor.live_none') }}</p>
             <p class="sequence-hint mt-0.5">
                 @if ($version)
-                    <span x-show="publishing">{{ __('sequences::editor.live_changes') }}</span>
-                    <span x-show="!publishing">{{ __('sequences::editor.live_same') }}</span>
+                    <span x-show="differs">{{ __('sequences::editor.in_use', ['number' => $version->ordinal]) }}</span>
+                    <span x-show="!differs">{{ __('sequences::editor.live_same') }}</span>
                 @else
                     {{ __('sequences::editor.live_none_hint') }}
                 @endif
             </p>
+            @if ($version && ! $conflictRevision)
+                <div x-cloak x-show="differs" x-data="{ confirming: null }" class="mt-3" wire:key="discard-{{ $version->id }}">
+                    <x-filament::button size="sm" color="gray" icon="lucide-rotate-ccw" data-discard aria-controls="confirm-draft" x-bind:hidden="confirming" x-on:click="confirming = 'draft'">
+                        {{ __('sequences::editor.discard') }}
+                    </x-filament::button>
+                    <x-sequences::confirm-row id="draft" action="discardChanges()" focus="[data-live-status]" data-confirm-discard
+                        :hint="__('sequences::editor.discard_hint', ['number' => $version->ordinal])" :label="__('sequences::editor.discard')" />
+                </div>
+            @endif
         </div>
         <div class="flex items-start gap-3 px-4 py-3">
             <div class="min-w-0 flex-1">

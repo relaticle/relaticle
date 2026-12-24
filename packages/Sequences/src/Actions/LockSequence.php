@@ -20,7 +20,7 @@ final readonly class LockSequence
             ->whereKey($sequence->getKey())->lockForUpdate()->firstOrFail();
 
         if ($current->revision !== $expectedRevision) {
-            throw ValidationException::withMessages(['revision' => __('sequences::editor.conflict')]);
+            throw ValidationException::withMessages(['revision' => __('sequences::editor.stale')]);
         }
 
         return $current;

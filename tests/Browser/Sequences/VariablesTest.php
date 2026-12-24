@@ -71,7 +71,7 @@ it('inserts variables from the keyboard and keeps text and focus through a move 
         ->click("$body .sequence-field")->keys("$body .sequence-field", 'Alt+ArrowDown')->assertVisible('[data-undo]')
         ->assertPresent("[data-sequence-step='$this->second']:first-child")->assertFocused("$body .sequence-field")
         ->assertSeeIn("$body .sequence-field", 'your quote is ready.')->typeSlowly("$body .sequence-field", ' Thanks', 5)
-        ->click('[data-save-draft]')->assertSee('Draft saved')
+        ->assertVisible('[data-save-state=saved]')
         ->assertPresent("$body [data-variable-chip='recipient.first_name']")->assertSeeIn("$body .sequence-field", 'Thanks');
     $step = collect($this->sequence->refresh()->draft->steps)->firstWhere('id', $this->first);
     expect($step->subject)->toBe('Quote {{opportunity.amount}}')

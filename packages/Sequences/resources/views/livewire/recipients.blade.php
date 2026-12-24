@@ -76,7 +76,7 @@
             @php($summary = trans_choice('sequences::report.'.($opened === $report['runs'] ? 'total' : 'opened'), $report['runs'], ['count' => $report['runs'], 'opened' => $opened]))
             <span data-insights-runs role="status" class="sr-only">{{ $summary }}</span>
             @include('sequences::components.recipient-filters')
-            <div class="min-h-24 flex-1 divide-y divide-gray-100 overflow-y-auto pb-20 max-sm:pb-32 dark:divide-white/10">
+            <div class="min-h-24 flex-1 divide-y divide-gray-100 overflow-y-auto pb-6 dark:divide-white/10">
                 @php($rowClass = 'sequence-gutter flex w-full cursor-pointer items-start gap-3 py-3 text-start hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-inset aria-[current=true]:bg-gray-100/70 dark:hover:bg-white/5 dark:aria-[current=true]:bg-white/10')
                 @foreach ($proposals as $row)
                     @php($title = $row->target?->getAttribute(CrmEntity::from($row->target_type)->titleColumn()))
@@ -156,7 +156,7 @@
                         @php($look = Enrollment::stateLook('proposed'))
                         <x-filament::badge :color="$look['color']" :icon="$look['icon']" class="shrink-0"><span data-run-state>{{ Enrollment::stateLabel('proposed') }}</span></x-filament::badge>
                     </header>
-                    <div class="sequence-gutter min-h-0 flex-1 overflow-y-auto pt-6 pb-20 max-sm:pb-32">
+                    <div class="sequence-gutter min-h-0 flex-1 overflow-y-auto pt-6 pb-6">
                         <section class="sequence-card sequence-now max-w-3xl">
                             <div class="p-4">
                                 <p class="sequence-hint flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -209,7 +209,7 @@
                         @php($look = Enrollment::stateLook($active->progressState()))
                         <x-filament::badge :color="$look['color']" :icon="$look['icon']" class="shrink-0"><span data-run-state>{{ Enrollment::stateLabel($active->progressState()) }}</span></x-filament::badge>
                     </header>
-                    <div class="sequence-gutter min-h-0 flex-1 overflow-y-auto pt-4 pb-20 max-sm:pb-32 md:pt-6"><div class="flex max-w-3xl flex-col gap-6 md:gap-8">
+                    <div class="sequence-gutter min-h-0 flex-1 overflow-y-auto pt-4 pb-6 md:pt-6"><div class="flex max-w-3xl flex-col gap-6 md:gap-8">
                         @include('sequences::components.run-now')
                         @include('sequences::components.run-steps')
                         @if ($progress['messages'] || $progress['linkable'] !== null)

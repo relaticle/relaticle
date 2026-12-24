@@ -81,8 +81,9 @@ it('keeps focus on the changed part of a rule and never leaves a stale choice se
     $page->select('[data-entry-entity]', 'company')->assertValue('[data-entry-field]', 'region')->assertValue('[data-entry-value]', '')
         ->assertFocused('[data-entry-entity]')->select('[data-entry-event]', 'created')->assertMissing('[data-entry-field]');
 
-    resolve(SaveSequence::class)->execute($this->owner, $sequence, ['name' => 'Renamed elsewhere'], $sequence->refresh()->revision);
-    $page->click('[data-save-draft]')->click('Discard my changes')->assertVisible('[data-entry-field]')
+    $page->assertVisible('[data-save-state=saved]');
+    resolve(SaveSequence::class)->execute($this->owner, $sequence, ['name' => 'Renamed elsewhere'] + $sequence->publishedVersion->definition->toArray(), $sequence->refresh()->revision);
+    $page->select('[data-entry-event]', 'changed')->click('Discard my changes')->assertVisible('[data-entry-field]')
         ->assertValue('[data-entry-entity]', 'opportunity')->assertValue('[data-entry-event]', 'changed')
         ->assertValue('[data-entry-field]', 'stage')->assertValue('[data-entry-value]', $this->stage)->assertNoJavaScriptErrors();
 });

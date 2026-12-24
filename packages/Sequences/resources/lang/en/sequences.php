@@ -9,7 +9,6 @@ return [
     'name' => 'Name',
     'sequence_name' => 'Sequence name',
     'draft' => 'Draft',
-    'save' => 'Save draft',
     'cancel' => 'Cancel',
     'saved' => 'Draft saved',
     'conflict' => 'Someone else saved this draft. Review the current name before replacing it.',

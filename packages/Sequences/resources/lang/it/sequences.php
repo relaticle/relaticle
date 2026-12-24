@@ -9,7 +9,6 @@ return [
     'name' => 'Nome',
     'sequence_name' => 'Nome della sequenza',
     'draft' => 'Bozza',
-    'save' => 'Salva bozza',
     'cancel' => 'Annulla',
     'saved' => 'Bozza salvata',
     'conflict' => 'Un’altra persona ha salvato questa bozza. Controlla il nome attuale prima di sostituirlo.',

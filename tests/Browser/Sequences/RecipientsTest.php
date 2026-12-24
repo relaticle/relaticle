@@ -40,7 +40,7 @@ it('reorders, publishes and opens the selected timeline with only that person’
     $lee = People::factory()->for($this->workspace)->create(['name' => 'Lee Park']);
     $page = visitAs($this->user, "$this->path/sequences/{$this->sequence->id}", 1440, 900)
         ->keys('[data-sequence-step] textarea >> nth=2', 'Alt+ArrowUp')->assertVisible('[data-undo]')
-        ->click('[data-publish]')->assertSeeIn('[data-live-panel]', 'Version 1 is published')->click('[data-enable]')->assertVisible('[data-enable][aria-checked=true]')->assertFocused('[data-enable]')
+        ->click('[data-publish]')->click('[data-turn-on]')->assertFocused('[data-enroll-version]')
         ->click('[data-enroll-version]')->type('[data-add-record]', 'Alex')->click("[data-result='$alex->id']")
         ->assertSee('1 ready')->type('[data-add-record]', 'Lee')->click("[data-result='$lee->id']")->assertSee('2 ready')
         ->click("[data-row='$alex->id']")->assertSeeIn('[data-plan]', 'Alex Kim')
@@ -113,11 +113,11 @@ it('refreshes recipients after a partial start and opens the committed timeline 
         ->assertSeeIn('dialog[open]', 'Enrolled')->assertSeeIn('[data-tab=recipients]', '1')
         ->click("[data-remove='$company->id']")->assertSeeIn('[data-start]', 'Recipients')->assertDontSee('Review the updated preview')->click('[data-start]')
         ->assertMissing('dialog[open]')->assertSeeIn('[data-timeline]', 'Alex Kim')->assertQueryStringHas('search', 'Trial')
-        ->click('[data-tab=steps]')->type('[data-step-title] >> nth=0', 'Review next month')->click('[data-tab=recipients]');
+        ->click('[data-tab=steps]')->type('[data-step-title] >> nth=0', '')->assertVisible('[data-save-state=refused]')->click('[data-tab=recipients]');
     expect(Enrollment::sole()->target_id)->toBe($person->id);
     $page->script('window.confirm = () => ++window.prompts > 1; window.prompts = 0');
     $page->back()->assertScript('window.prompts', 1)->assertQueryStringHas('enrollment', Enrollment::sole()->id)
-        ->click('[data-tab=steps]')->assertValue('[data-step-title] >> nth=0', 'Review next month')->back()
+        ->click('[data-tab=steps]')->assertValue('[data-step-title] >> nth=0', '')->back()
         ->assertPathIs("$this->path/sequences")->assertValue('#sequence-search', 'Trial')->assertScript('window.prompts', 2)->assertNoJavaScriptErrors();
 });
 

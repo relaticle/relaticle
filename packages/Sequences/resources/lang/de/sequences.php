@@ -9,7 +9,6 @@ return [
     'name' => 'Name',
     'sequence_name' => 'Name der Sequenz',
     'draft' => 'Entwurf',
-    'save' => 'Entwurf speichern',
     'cancel' => 'Abbrechen',
     'saved' => 'Entwurf gespeichert',
     'conflict' => 'Jemand hat diesen Entwurf inzwischen gespeichert. Prüfen Sie den aktuellen Namen, bevor Sie ihn ersetzen.',

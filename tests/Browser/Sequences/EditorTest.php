@@ -7,7 +7,6 @@ use App\Models\User;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Queue;
 use Laravel\Ai\Tools\Request;
-use Pest\Browser\Api\AwaitableWebpage;
 use Relaticle\Chat\Jobs\ProcessChatMessage;
 use Relaticle\Chat\Tools\Sequences\SaveSequenceTool;
 use Relaticle\Sequences\Actions\PublishSequence;
@@ -27,23 +26,6 @@ beforeEach(function (): void {
     $this->path = "/app/{$this->user->currentWorkspace->slug}/sequences";
     $this->sequence = resolve(SaveSequence::class)->execute($this->user, null, ['name' => 'Trial follow-up'], 0);
 });
-
-function holdSequenceRequest(AwaitableWebpage $page, string $method): void
-{
-    $page->script(<<<JS
-        (() => {
-            const original = window.fetch;
-            window.fetch = (input, init) => {
-                if (!String(init?.body).includes('$method')) return original(input, init);
-                window.fetch = original;
-                return new Promise((resolve, reject) => {
-                    window.resumeRequest = () => resolve(original(input, init));
-                    window.failRequest = () => reject(new TypeError('Offline'));
-                });
-            };
-        })();
-        JS);
-}
 
 describe('saved draft', function (): void {
     beforeEach(function (): void {
@@ -73,33 +55,32 @@ describe('saved draft', function (): void {
     it('saves every edited title in one request and keeps them on reorder', function (): void {
         visitAs($this->user, $this->url, 1440, 900)
             ->type('#title-'.$this->first, 'Call Alex')->type('#title-'.$this->second, 'Confirm quote')
-            ->click('[data-save-draft]')->assertSee('Draft saved')
+            ->assertVisible('[data-save-state=saved]')
             ->refresh()->assertValue('#title-'.$this->first, 'Call Alex')->assertValue('#title-'.$this->second, 'Confirm quote')
             ->type('#title-'.$this->first, 'Call Lee')->type('#title-'.$this->second, 'Review terms')
             ->keys('#title-'.$this->second, 'Alt+ArrowUp')->assertVisible('[data-undo]')
-            ->click('[data-save-draft]')->assertSee('Draft saved')->assertNoJavaScriptErrors();
+            ->assertVisible('[data-save-state=saved]')->assertNoJavaScriptErrors();
         expect(array_column($this->sequence->refresh()->draft->steps, 'title'))->toBe(['Review terms', 'Call Lee']);
     });
 
-    it('floats the save bar clear of the phone tab bar and the last step', function (): void {
-        $clear = <<<'JS'
-            (() => {
-                const bar = document.querySelector('[data-change-bar]').getBoundingClientRect();
-                const add = [...document.querySelectorAll('[data-add-step]')].findLast((button) => button.offsetParent).getBoundingClientRect();
-                return bar.left > 0 && bar.right < innerWidth && add.bottom <= bar.top
-                    && bar.bottom < document.querySelector('.fi-bottom-nav').getBoundingClientRect().top;
-            })()
-            JS;
-        $page = visitAs($this->user, $this->url, 320, 568)->assertVisible('[data-publish]');
+    it('keeps the actions under the tabs and off the page on a phone', function (): void {
+        $page = visitAs($this->user, $this->url, 320, 568)->assertVisible('[data-publish]')
+            ->assertScript('document.documentElement.scrollWidth', 320);
         $page->script('Alpine.$data(document.querySelector("[data-sequence-editor]")).scroller.scrollTop = 99999');
-        $page->assertScript($clear, true)->assertScript('document.documentElement.scrollWidth', 320)->assertNoJavaScriptErrors();
+        $page->assertScript(<<<'JS'
+            (() => {
+                const add = [...document.querySelectorAll('[data-add-step]')].findLast((button) => button.offsetParent).getBoundingClientRect();
+                return add.bottom <= document.querySelector('.fi-bottom-nav').getBoundingClientRect().top;
+            })()
+            JS)->assertNoJavaScriptErrors();
     });
 
-    it('shows a new step whole above the save bar', function (int $width, int $height): void {
+    it('shows a new step whole', function (int $width, int $height): void {
         $clear = <<<'JS'
             (() => {
                 const card = document.activeElement.closest('article')?.getBoundingClientRect();
-                return !!card && card.bottom <= document.querySelector('[data-change-bar]').getBoundingClientRect().top;
+                const tabs = document.querySelector('.fi-bottom-nav');
+                return !!card && card.bottom <= (tabs?.offsetParent || tabs?.offsetHeight ? tabs.getBoundingClientRect().top : innerHeight);
             })()
             JS;
         visitAs($this->user, $this->url, $width, $height)
@@ -115,7 +96,7 @@ describe('saved draft', function (): void {
             ->assertScript('!!window.resumeRequest')->type($notes, 'While removing');
         $page->script('window.resumeRequest()');
         $page->assertMissing('#title-'.$this->first)->assertValue($notes, 'While removing')->assertFocused($notes)
-            ->click('[data-save-draft]')->assertSee('Draft saved')->refresh()->assertValue($notes, 'While removing')
+            ->assertVisible('[data-save-state=saved]')->refresh()->assertValue($notes, 'While removing')
             ->assertNoJavaScriptErrors();
     });
 
@@ -124,7 +105,7 @@ describe('saved draft', function (): void {
         $start = '[data-first-wait] select';
         visitAs($this->user, $this->url, 1440, 900)
             ->assertValue($start, 'now')->assertMissing($gap)->select($start, 'business')->assertValue($gap, '2')
-            ->type($gap, '3')->click('[data-save-draft]')->assertSee('Draft saved')
+            ->type($gap, '3')->assertVisible('[data-save-state=saved]')
             ->refresh()->assertValue($gap, '3')->assertValue($start, 'business')
             ->type($gap, '')->assertVisible($gap)->type($gap, '5')->assertValue($gap, '5')
             ->keys('#title-'.$this->first, 'Alt+ArrowDown')->assertVisible('[data-undo]')
@@ -153,28 +134,18 @@ describe('saved draft', function (): void {
         $page->assertScript('!!window.failRequest');
         $page->script('window.failRequest()');
         $page->assertSee('Check your connection and try again.')->assertPresent($first.':first-child')
-            ->assertDisabled('[data-save-draft]')->click('.fi-no-notification-close-btn')
-            ->type('#title-'.$this->first, 'Call Alex')->click('[data-save-draft]')->assertSee('Draft saved')
+            ->assertVisible('[data-save-state=saved]')->click('.fi-no-notification-close-btn')
+            ->type('#title-'.$this->first, 'Call Alex')->assertVisible('[data-save-state=saved]')
             ->refresh()->assertPresent($first.':first-child')->assertValue('#title-'.$this->first, 'Call Alex');
     });
 
     it('leaves preview when discarding changes for an empty draft', function (): void {
-        $page = visitAs($this->user, $this->url, 1440, 900)->type('#title-'.$this->first, 'Call Alex')
-            ->click('[data-preview]')->assertSee('Call Alex');
+        $page = visitAs($this->user, $this->url, 1440, 900)->assertVisible('#title-'.$this->first);
         resolve(SaveSequence::class)->execute($this->user, $this->sequence, ['name' => $this->sequence->name, 'steps' => []], $this->sequence->revision);
-        $page->click('[data-save-draft]')->click('Discard my changes')->assertMissing('[data-preview]')
+        $page->type('#title-'.$this->first, 'Call Alex')->click('[data-preview]')->assertSee('Call Alex')
+            ->click('Discard my changes')->assertMissing('[data-preview]')
             ->assertVisible('[data-add-step]')->click('[data-add-step]')->click('[data-kind="task"]:visible')
             ->assertFocused('[data-step-title]')->assertNoJavaScriptErrors();
-    });
-
-    it('cancels Back without losing the editor history entry', function (): void {
-        $page = visitAs($this->user, $this->path.'?search=Trial', 1440, 900)->click('Trial follow-up')
-            ->type('#title-'.$this->first, 'Call Alex');
-        $page->script('window.entry = history.state.alpine.snapshotIdx; window.confirm = () => ++window.prompts > 1; window.prompts = 0');
-        $page->back()->assertScript('window.prompts', 1)->assertPathIs($this->url)->assertQueryStringHas('search', 'Trial')
-            ->assertScript('history.state.alpine.snapshotIdx === window.entry')
-            ->assertValue('#title-'.$this->first, 'Call Alex')->back()->assertPathIs($this->path)
-            ->assertValue('#sequence-search', 'Trial')->assertScript('window.prompts', 2)->assertNoJavaScriptErrors();
     });
 });
 
@@ -189,7 +160,7 @@ it('publishes email, call, email without sending', function (): void {
         ->click('[data-tab="settings"]')->select('#sequence-timezone', 'Europe/Berlin')
         ->click('[data-tab="steps"]')->assertValue('[data-sequence-step]:nth-child(2) textarea', 'Check the budget')
         ->click('[data-tab="recipients"]')->assertSeeIn('[data-no-enrollments]', __('sequences::editor.publish_first'))
-        ->click('[data-tab="steps"]')->keys('[data-publish]', 'Enter')->assertSeeIn('[data-live-panel]', 'Version 1 is published')->assertFocused('[data-live-status]')
+        ->click('[data-tab="steps"]')->keys('[data-publish]', 'Enter')->assertSeeIn('[data-save-state]', 'Published v1')->assertFocused('[data-turn-on]')
         ->click('[data-tab="recipients"]')->assertSeeIn('[data-no-enrollments]', __('sequences::progress.empty'))
         ->click('[data-live-status]')->click('[data-enable]')->assertAttribute('[data-enable]', 'wire:key', 'enable-on')->assertAttribute('[data-enable]', 'aria-checked', 'true')
         ->refresh()->assertValue('[data-step-title] >> nth=0', 'Share proposal')
@@ -216,7 +187,7 @@ it('stops offering to publish once an edit is put back by hand', function (): vo
 
     visitAs($this->user, $this->path.'/'.$sequence->id, 1440, 900)->assertMissing('[data-publish]')
         ->type("#title-$call", 'Call Alex')->assertVisible('[data-publish]')
-        ->type("#title-$call", 'Call')->assertMissing('[data-publish]')->assertMissing('[data-save-draft]')
+        ->type("#title-$call", 'Call')->assertMissing('[data-publish]')
         ->select('[data-first-wait] select', 'business')->assertVisible('[data-publish]')
         ->select('[data-first-wait] select', 'now')->assertMissing("#gap-$call")->assertMissing('[data-publish]')
         ->select('[data-first-wait] select', 'business')->type("#gap-$call", '0')->assertVisible('[data-publish]')
@@ -226,10 +197,10 @@ it('stops offering to publish once an edit is put back by hand', function (): vo
         ->keys("#title-$call", 'Alt+ArrowDown')->assertVisible('[data-publish]')
         ->keys("#title-$call", 'Alt+ArrowUp')->assertMissing('[data-publish]')
         ->keys($body, 'End')->keys($body, 'x')->assertVisible('[data-publish]')
-        ->click('[data-save-draft]')->assertSee('Unpublished changes')
+        ->assertVisible('[data-save-state=saved]')->assertSee('Saved, not published')
         ->refresh()->assertVisible('[data-publish]')->click($body)
-        ->keys($body, 'End')->keys($body, 'Backspace')->assertMissing('[data-publish]')->assertVisible('[data-save-draft]')
-        ->click('[data-save-draft]')->assertMissing('[data-save-draft]')->assertMissing('[data-publish]')
+        ->keys($body, 'End')->keys($body, 'Backspace')->assertMissing('[data-publish]')
+        ->assertVisible('[data-save-state=saved]')->assertMissing('[data-publish]')
         ->assertNoJavaScriptErrors();
     expect($sequence->refresh()->hasUnpublishedChanges())->toBeFalse()
         ->and(SequenceVersion::query()->count())->toBe(1);
@@ -257,12 +228,13 @@ it('keeps the caret on the edited step across keyboard and pointer moves, undo a
 
     $first = SequenceVersion::query()->sole();
     $snapshot = $first->definition->toArray();
+    $page->assertVisible('[data-save-state=saved]');
     resolve(SaveSequence::class)->execute($this->user, $this->sequence, ['name' => 'Autumn renewal'], $this->sequence->refresh()->revision);
-    $page->click('[data-save-draft]')->assertSee('Autumn renewal')->assertValue($notes, 'Ask about renewal')
-        ->assertFocused($notes)->assertScript('document.activeElement.selectionStart', 4)
-        ->click('[data-replace]')->assertSee('Unpublished changes')->assertFocused($notes)
-        ->assertScript('document.activeElement.selectionStart', 4)
-        ->refresh()->assertValue($notes, 'Ask about renewal')->assertPresent($row.':last-child')
+    $page->keys(':focus', 'x')->assertSee('Autumn renewal')->assertValue($notes, 'Ask xabout renewal')
+        ->assertFocused($notes)->assertScript('document.activeElement.selectionStart', 5)
+        ->click('[data-replace]')->assertSee('Saved, not published')->assertFocused($notes)
+        ->assertScript('document.activeElement.selectionStart', 5)
+        ->refresh()->assertValue($notes, 'Ask xabout renewal')->assertPresent($row.':last-child')
         ->click('[data-publish]')->assertSee('Published v2')->assertNoJavaScriptErrors();
     expect($first->refresh()->definition->toArray())->toBe($snapshot)
         ->and($this->sequence->refresh()->publishedVersion->definition->steps[1]->id)->toBe($id);
@@ -297,42 +269,6 @@ it('keeps the writing field in view below the sticky header when moving and undo
     }
 
     $page->assertValue($notes, 'Confirm the proposal')->assertNoJavaScriptErrors();
-});
-
-it('keeps typing during a save dirty until the new text is saved', function (): void {
-    $page = visitAs($this->user, $this->path.'/'.$this->sequence->id, 1440, 900)
-        ->click('[data-add-step]')->click('[data-kind="email"]:visible')
-        ->type('[data-sequence-step] textarea', 'Schedule');
-    $page->script(<<<'JS'
-        const field = document.querySelector('[data-sequence-step] textarea');
-        const editor = Livewire.find(field.closest('[wire\\:id]').getAttribute('wire:id'));
-        const stop = editor.$interceptMessage('saveDraft', ({ onSend }) => onSend(() => {
-            stop();
-            field.value += ' a demo';
-            field.dispatchEvent(new Event('input', { bubbles: true }));
-        }));
-        JS);
-    $page->click('[data-save-draft]')
-        ->assertValue('[data-sequence-step] textarea', 'Schedule a demo')
-        ->assertSee('Unsaved changes')->assertEnabled('[data-save-draft]');
-    expect($this->sequence->refresh()->draft->steps[0]->notes)->toBe('Schedule');
-    $page->click('[data-save-draft]')->assertSee('Draft saved')
-        ->refresh()->assertValue('[data-sequence-step] textarea', 'Schedule a demo')->assertNoJavaScriptErrors();
-});
-
-it('keeps an interrupted save editable and lets the author retry', function (): void {
-    $page = visitAs($this->user, $this->path.'/'.$this->sequence->id, 1440, 900)
-        ->click('[data-add-step]')->click('[data-kind="call"]:visible')
-        ->type('[data-step-title]', 'Review the quote');
-    holdSequenceRequest($page, 'saveDraft');
-    $page->click('[data-save-draft]')->assertScript('!!window.failRequest');
-    $page->script('window.failRequest()');
-    $page->assertSee('Check your connection and try again.')
-        ->assertValue('[data-step-title]', 'Review the quote')->assertEnabled('[data-save-draft]')
-        ->click('.fi-no-notification-close-btn');
-    expect($this->sequence->refresh()->draft->steps)->toBe([]);
-    $page->click('[data-save-draft]')->assertSee('Draft saved')->assertDontSee('Check your connection and try again.')
-        ->refresh()->assertValue('[data-step-title]', 'Review the quote');
 });
 
 it('shows a change approved in the chat panel at once and keeps the publish button beside the panel', function (): void {
@@ -373,13 +309,16 @@ it('saves what is typed in the editor before a message reaches the assistant', f
     ]], $this->sequence->revision);
     $composer = '[data-chat-side-panel] [data-chat-composer] [contenteditable=true]';
 
-    visitAs($this->user, $this->path.'/'.$sequence->id, 1440, 900)
-        ->fill('#title-'.$id, 'Call the buyer')->assertSee('Unsaved changes')
+    $page = visitAs($this->user, $this->path.'/'.$sequence->id, 1440, 900)->assertVisible('#title-'.$id);
+    holdSequenceRequest($page, 'saveDraft');
+    $page->fill('#title-'.$id, 'Call the buyer')->assertScript('!!window.resumeRequest')
         ->click('button[aria-label="Ask '.config('chat.assistant_name').'"]')
         ->assertSeeIn('[data-chat-side-panel] [data-chat-empty-greeting]', 'Ask for a change to this sequence')
-        ->type($composer, 'Shorten step 1')->keys($composer, 'Enter')
-        ->assertSeeIn('[data-chat-side-panel]', 'Shorten step 1')
-        ->assertDontSee('Unsaved changes')
+        ->type($composer, 'Shorten step 1')->keys($composer, 'Enter');
+    Queue::assertNothingPushed();
+    $page->script('window.resumeRequest()');
+    $page->assertSeeIn('[data-chat-side-panel] [data-send-state=sent]', 'Shorten step 1')
+        ->assertVisible('[data-save-state=saved]')
         ->assertNoJavaScriptErrors();
 
     expect($sequence->refresh()->draft->steps[0]->title)->toBe('Call the buyer');
@@ -402,19 +341,19 @@ it('picks two values for a record change with plain clicks and saves them', func
     holdSequenceRequest($page, 'setChange');
     $page->click("$field label:has([value='{$regions['North']}'])")->click("$field label:has([value='{$regions['West']}'])");
     $page->script('window.resumeRequest()');
-    $page->assertMissing("$field [data-change-clears]")->click('[data-save-draft]')->assertSee('Draft saved')
-        ->refresh()->assertCount("$field input:checked", 2);
+    $page->assertMissing("$field [data-change-clears]")->assertVisible('[data-save-state=saved]')
+        ->refresh()->assertCount("$field input:checked", 2)
+        ->fill('[data-change="name"] [data-change-value]', 'Typed and dropped')->assertVisible('[data-save-state=saving]')
+        ->fill('[data-change="name"] [data-change-value]', 'Annual renewal')->assertVisible('[data-save-state=saved]');
 
     resolve(SaveSequence::class)->execute($this->user, $this->sequence, ['name' => 'Autumn renewal'], $this->sequence->refresh()->revision);
-    $page->fill('[data-change="name"] [data-change-value]', 'Typed and dropped')->assertVisible('[data-save-draft]')
-        ->fill('[data-change="name"] [data-change-value]', 'Annual renewal')->assertMissing('[data-save-draft]')
-        ->fill('[data-change="name"] [data-change-value]', 'Typed and dropped')->click('[data-save-draft]')
+    $page->fill('[data-change="name"] [data-change-value]', 'Typed and dropped')
         ->click('Discard my changes')->assertValue('[data-change="name"] [data-change-value]', 'Annual renewal')->assertNoJavaScriptErrors();
 
     expect($this->sequence->refresh()->draft->steps[0]->changes['custom_attributes']['regions'])->toEqualCanonicalizing([$regions['North'], $regions['West']]);
 });
 
-it('returns to the selected reminder on a phone and previews unsaved text without editing the draft', function (): void {
+it('returns to the selected reminder on a phone and previews what was just typed', function (): void {
     $fits = 'document.querySelector(".fi-layout").scrollWidth <= document.querySelector(".fi-layout").clientWidth';
     $page = visitAs($this->user, $this->path.'/'.$this->sequence->id, 390, 844)
         ->click('[data-add-step]')->click('[data-kind="task"]:visible')
@@ -427,5 +366,4 @@ it('returns to the selected reminder on a phone and previews unsaved text withou
         ->click('[id^="summary-"]')->assertValue('[data-sequence-step] textarea', 'Confirm dates with operations')
         ->click('[data-tab="settings"]')->assertScript($fits)
         ->click('[data-tab="steps"]')->assertVisible('[data-step-title]')->assertNoJavaScriptErrors();
-    expect($this->sequence->refresh()->draft->steps)->toBe([]);
 });

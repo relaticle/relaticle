@@ -9,7 +9,6 @@ return [
     'name' => 'Nom',
     'sequence_name' => 'Nom de la séquence',
     'draft' => 'Brouillon',
-    'save' => 'Enregistrer le brouillon',
     'cancel' => 'Annuler',
     'saved' => 'Brouillon enregistré',
     'conflict' => 'Une autre personne a enregistré ce brouillon. Vérifiez le nom actuel avant de le remplacer.',
