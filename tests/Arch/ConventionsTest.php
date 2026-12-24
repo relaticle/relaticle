@@ -1833,3 +1833,41 @@ it('draws every chat block and bubble from the chat classes', function (): void 
         'A chat block uses chat-block and a bubble or composer uses rounded-chat-bubble (.ai/guidelines/relaticle/ui.md): '.implode(', ', $offenders),
     );
 });
+
+it('asks what a phone is with one query', function (): void {
+    $root = dirname(__DIR__, 2);
+    $phone = '(width < 40rem), (width < 64rem) and (height < 30rem)';
+    $owners = ['resources/js/filament/resizable-columns.js', 'packages/Chat/resources/views/filament/pages/chat-conversation.blade.php'];
+
+    expect(file_get_contents($root.'/vite.config.js'))->toContain("const side = '((width < 64rem) and (height < 30rem))'");
+
+    foreach ($owners as $owner) {
+        expect(file_get_contents("{$root}/{$owner}"))->toContain("window.matchMedia('{$phone}')");
+    }
+
+    $offenders = [];
+    $directories = ['resources/js', 'resources/views/filament', 'resources/views/livewire', ...array_map(
+        fn (string $package): string => "packages/{$package}/resources",
+        ['Chat', 'CustomAttributes', 'EmailIntegration', 'ImportWizard'],
+    )];
+
+    foreach ($directories as $directory) {
+        /** @var SplFileInfo $file */
+        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator("{$root}/{$directory}", FilesystemIterator::SKIP_DOTS)) as $file) {
+            $path = str_replace($root.'/', '', $file->getPathname());
+
+            if (in_array($path, $owners, true)) {
+                continue;
+            }
+
+            if (preg_match('/matchMedia\([^)]*\((max-width|width <)|innerWidth\s*<=?\s*\d/', (string) file_get_contents($file->getPathname())) === 1) {
+                $offenders[] = $path;
+            }
+        }
+    }
+
+    expect($offenders)->toBe(
+        [],
+        'A panel script asks window.phoneScreen.matches (.ai/rules/phone.md): '.implode(', ', $offenders),
+    );
+});
