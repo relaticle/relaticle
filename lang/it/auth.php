@@ -78,7 +78,7 @@ return [
         'account_exists_passkey' => 'Hai già un account con questa email. Accedi con la tua passkey. Potrai aggiungere l\'accesso con :provider in seguito nella sezione Sicurezza.',
         'account_exists_provider' => 'Hai già un account con questa email. Accedi con :existing. Potrai aggiungere l\'accesso con :provider in seguito nella sezione Sicurezza.',
         'account_exists_reset' => 'Hai già un account con questa email. Reimposta la password per accedere.',
-        'account_exists_same_provider' => 'Questa email appartiene a un account che accede con un altro account :provider. Scegli l\'account :provider con cui ti sei registrato oppure reimposta la password.',
+        'account_exists_same_provider' => 'L\'account con questa email usa un altro account :provider, forse uno personale con cui ti sei registrato. Scegli quello oppure reimposta la password.',
         'account_exists_same_provider_masked' => 'Questa email appartiene a un account che accede con un altro account :provider. Scegli :account oppure reimposta la password.',
         'suggestion' => [
             'heading' => 'Collegare questo account :provider?',
