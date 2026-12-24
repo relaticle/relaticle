@@ -2,9 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Enums\SocialiteProvider;
 use App\Features\EmailIntegration;
+use App\Filament\Pages\CreateWorkspace;
 use App\Http\Controllers\Mcp\ApproveAuthorizationController;
 use App\Http\Middleware\RequireConsent;
+use App\Http\Middleware\ResumeConnectorAuthorization;
 use App\Http\Middleware\SetApiWorkspaceContext;
 use App\Listeners\Mcp\CopyWorkspaceIdToAccessToken;
 use App\Mcp\Servers\RelaticleServer;
@@ -12,6 +15,7 @@ use App\Mcp\Tools\WhoAmiTool;
 use App\Models\Passport\AuthCode;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Models\WorkspaceInvitation;
 use App\Support\Passport\WorkspaceBearerTokenResponse;
 use Defuse\Crypto\Crypto;
 use Illuminate\Auth\Middleware\EnsureEmailIsVerified;
@@ -22,12 +26,14 @@ use Laravel\Passport\Client;
 use Laravel\Passport\Passport;
 use Laravel\Pennant\Feature;
 use Laravel\Sanctum\Sanctum;
+use Laravel\Socialite\Facades\Socialite;
 use Relaticle\SystemAdmin\Enums\SystemAdministratorRole;
 use Relaticle\SystemAdmin\Models\SystemAdministrator;
 
 mutates(
     ApproveAuthorizationController::class,
     RequireConsent::class,
+    ResumeConnectorAuthorization::class,
     AuthCode::class,
     CopyWorkspaceIdToAccessToken::class,
     SetApiWorkspaceContext::class,
@@ -210,6 +216,85 @@ it('renders the consent view with the user\'s workspaces', function (): void {
     $response->assertSee($this->personalWorkspace->name);
     $response->assertSee($this->otherWorkspace->name);
     $response->assertSee('name="workspace_id"', false);
+});
+
+function urlAfterFirstWorkspace(): string
+{
+    return livewire(CreateWorkspace::class)
+        ->fillForm(['name' => 'Harbor Lane Studio'])
+        ->call('register')
+        ->assertHasNoFormErrors()
+        ->effects['redirect'];
+}
+
+it('returns a person with no workspace to the consent page once they create one', function (): void {
+    $newcomer = User::factory()->create();
+    $this->actingAs($newcomer);
+
+    $this->get(authorizeUrl($this->client, ['scope' => 'mcp:use']))->assertRedirect(url()->getAppUrl());
+
+    $setupUrl = urlAfterFirstWorkspace();
+    $consentUrl = (string) $this->get($setupUrl)
+        ->assertRedirectContains('/oauth/authorize?')
+        ->headers->get('Location');
+
+    $this->actingAs($newcomer->fresh())
+        ->get($consentUrl)
+        ->assertOk()
+        ->assertSee('Harbor Lane Studio')
+        ->assertSee('value="test-state"', false);
+
+    $this->get($setupUrl)->assertOk();
+});
+
+it('returns an invited person to the consent page once they join', function (): void {
+    $newcomer = User::factory()->create();
+    $token = '';
+    WorkspaceInvitation::factory()->withToken($token)->create([
+        'workspace_id' => $this->otherWorkspace->getKey(),
+        'email' => $newcomer->email,
+    ]);
+    $this->actingAs($newcomer);
+
+    $this->get(authorizeUrl($this->client, ['scope' => 'mcp:use']))->assertRedirect(url()->getAppUrl());
+
+    $workspaceUrl = (string) $this->post(route('workspace-invitations.token.join', ['token' => $token]))
+        ->assertRedirect()
+        ->headers->get('Location');
+
+    $this->get($workspaceUrl)->assertRedirectContains('/oauth/authorize?');
+});
+
+it('asks a person who signs up from a prompt=login request to sign in only once', function (): void {
+    Socialite::fake(
+        SocialiteProvider::GOOGLE->value,
+        makeSocialiteUser('new-person', 'Ana Reyes', 'ana@example.com'),
+    );
+
+    $this->get(authorizeUrl($this->client, ['scope' => 'mcp:use', 'prompt' => 'login']))->assertRedirect(route('login'));
+
+    $afterSignup = (string) $this->get(route('auth.socialite.callback', ['provider' => SocialiteProvider::GOOGLE->value, 'code' => 'test-code']))
+        ->assertRedirectContains('/oauth/authorize?')
+        ->headers->get('Location');
+
+    $this->get($afterSignup)->assertRedirect(url()->getAppUrl());
+
+    $consentUrl = (string) $this->get(urlAfterFirstWorkspace())
+        ->assertRedirectContains('/oauth/authorize?')
+        ->headers->get('Location');
+
+    $this->actingAs(User::query()->where('email', 'ana@example.com')->sole())
+        ->get($consentUrl)
+        ->assertOk()
+        ->assertSee('Harbor Lane Studio');
+});
+
+it('does not return a person to a request the authorization server refused', function (): void {
+    $this->actingAs(User::factory()->create());
+
+    $this->get(authorizeUrl($this->client, ['redirect_uri' => 'https://attacker.example/callback']))->assertUnauthorized();
+
+    $this->get(urlAfterFirstWorkspace())->assertOk();
 });
 
 it('names the host the connector sends the authorization back to', function (): void {

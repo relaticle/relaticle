@@ -22,10 +22,6 @@ return [
             'personal' => 'Personale',
             'paused' => 'In pausa. Abbonati per collegarti',
             'all_paused' => 'Tutti gli spazi di lavoro di questo account sono in pausa. Abbonati a un piano Cloud prima di collegarti. Un connettore autorizzato su uno spazio di lavoro in pausa non può leggere né scrivere alcun dato.',
-            'none' => [
-                'heading' => 'Non fai parte di nessuno spazio di lavoro.',
-                'description' => 'Crea uno spazio di lavoro in Relaticle o unisciti a uno prima di autorizzare questo connettore.',
-            ],
         ],
         'permissions' => [
             'records' => 'Record',

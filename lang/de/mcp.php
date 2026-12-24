@@ -24,10 +24,6 @@ return [
             'personal' => 'Persönlich',
             'paused' => 'Pausiert. Abonnieren, um zu verbinden',
             'all_paused' => 'Jeder Arbeitsbereich dieses Kontos ist pausiert. Schließen Sie vor dem Verbinden einen Cloud-Tarif ab. Ein Konnektor, der für einen pausierten Arbeitsbereich autorisiert wurde, kann keine Daten lesen oder schreiben.',
-            'none' => [
-                'heading' => 'Sie gehören keinem Arbeitsbereich an.',
-                'description' => 'Erstellen Sie einen Arbeitsbereich in Relaticle oder treten Sie einem bei, bevor Sie diesen Konnektor autorisieren.',
-            ],
         ],
 
         'permissions' => [
