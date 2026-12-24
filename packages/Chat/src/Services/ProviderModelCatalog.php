@@ -84,7 +84,7 @@ final readonly class ProviderModelCatalog
             'openai' => $this->client()->withToken($key)
                 ->get(rtrim((string) config('ai.providers.openai.url', 'https://api.openai.com/v1'), '/').'/models'),
             'gemini' => $this->client()->withHeaders(['x-goog-api-key' => $key])
-                ->get('https://generativelanguage.googleapis.com/v1beta/models', ['pageSize' => 1000]),
+                ->get(rtrim((string) config('ai.providers.gemini.url', 'https://generativelanguage.googleapis.com/v1beta'), '/').'/models', ['pageSize' => 1000]),
             default => null,
         };
 
