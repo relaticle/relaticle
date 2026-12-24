@@ -11,6 +11,7 @@ use App\Filament\Actions\ConfirmIdentityAction;
 use App\Filament\Pages\EditProfile;
 use App\Livewire\BaseLivewireComponent;
 use App\Models\User;
+use App\Models\UserSocialAccount;
 use App\Support\Auth\AuthenticationSession;
 use App\Support\Auth\EmailProbeLimiter;
 use App\Support\EmailAddress;
@@ -216,9 +217,7 @@ final class UpdateProfileInformation extends BaseLivewireComponent
     {
         return ConfirmIdentityAction::make('confirmEmailChange')
             ->modalHeading(__('auth.confirm.heading'))
-            ->modalDescription(fn (): string => __('auth.confirm.email_change_description', [
-                'email' => AuthenticationSession::pendingOperation()['target_id'] ?? '',
-            ]))
+            ->modalDescription($this->emailChangeDescription(...))
             ->alwaysConfirm()
             ->operation('change_email', fn (): string => EmailAddress::canonicalize((string) ($this->data['email'] ?? '')))
             ->beforeFormFilled(function (Action $action): void {
@@ -232,6 +231,21 @@ final class UpdateProfileInformation extends BaseLivewireComponent
                 $this->inUserLocale(fn () => $this->sendEmailChangeVerification((string) $operationTarget));
                 $this->reloadWhenLanguageChanged();
             });
+    }
+
+    private function emailChangeDescription(): string
+    {
+        $description = __('auth.confirm.email_change_description', [
+            'email' => AuthenticationSession::pendingOperation()['target_id'] ?? '',
+        ]);
+
+        $accounts = $this->authUser()->socialAccounts()->available()->oldest()->get()
+            ->map(fn (UserSocialAccount $account): string => $account->label())
+            ->unique();
+
+        return $accounts->isEmpty()
+            ? $description
+            : $description.' '.__('auth.confirm.email_change_sign_in_accounts', ['accounts' => $accounts->join(', ', ' '.__('auth.confirm.and').' ')]);
     }
 
     private function probeLimitReached(): bool

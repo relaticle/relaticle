@@ -192,6 +192,15 @@ describe('email change verification', function () {
             ->email->toBe('original@example.com');
     });
 
+    test('email confirmation names the accounts that keep signing in', function (): void {
+        $this->verifiedUser->socialAccounts()->create(['provider_name' => 'google', 'provider_id' => 'g-1', 'email' => 'signs-in@gmail.com']);
+
+        Livewire::test(UpdateProfileInformationComponent::class)
+            ->fillForm(['email' => 'new@example.com'])
+            ->call('updateProfile')
+            ->assertMountedActionModalSee('signs-in@gmail.com');
+    });
+
     test('email confirmation keeps the normalized target when the form changes afterward', function (): void {
         Livewire::test(UpdateProfileInformationComponent::class)
             ->fillForm(['email' => '  New@Example.com  '])

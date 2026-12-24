@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Auth\Concerns;
 
+use App\Filament\Pages\Security;
 use App\Models\User;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Laravel\Fortify\Fortify;
 use Symfony\Component\HttpFoundation\Response;
@@ -25,6 +27,11 @@ trait ResolvesConfirmingUser
         $value = $request->input($key);
 
         return is_string($value) && $value !== '' ? $value : null;
+    }
+
+    private function redirectToSecurity(User $user): RedirectResponse
+    {
+        return redirect()->to(Security::urlFor($user));
     }
 
     private function destination(): Response

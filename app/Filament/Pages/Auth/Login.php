@@ -386,10 +386,17 @@ final class Login extends \Filament\Auth\Pages\Login
         }
 
         if ($this->authMethod === 'social') {
-            return Blade::render(
-                '<p role="status" class="mt-3 text-center text-sm text-gray-500 dark:text-gray-400">{{ __(\'auth.login.social_hint\', [\'provider\' => $provider]) }}</p>',
-                ['provider' => SocialiteProvider::from((string) $this->socialProvider)->label()],
-            );
+            return Blade::render(<<<'BLADE'
+                <div role="status" class="mt-3 space-y-2 text-center text-sm text-gray-500 dark:text-gray-400">
+                    <p>{{ __('auth.login.social_hint', ['provider' => $provider]) }}</p>
+                    @if (filament()->hasPasswordReset())
+                        <p>
+                            {{ __('auth.login.social_reset_question', ['provider' => $provider]) }}
+                            <x-filament::link :href="filament()->getRequestPasswordResetUrl()">{{ __('auth.login.social_reset') }}</x-filament::link>
+                        </p>
+                    @endif
+                </div>
+            BLADE, ['provider' => SocialiteProvider::from((string) $this->socialProvider)->label()]);
         }
 
         return '';
