@@ -8,6 +8,7 @@ use App\Data\DigestRecord;
 use App\Data\DigestTaskItem;
 use App\Data\TaskDigest;
 use App\Enums\CrmEntity;
+use App\Enums\SocialiteProvider;
 use App\Mail\SetupNudgeMail;
 use App\Mail\TaskAssignedMail;
 use App\Mail\TaskDigestMail;
@@ -16,7 +17,9 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
 use App\Notifications\Auth\NoticeOfEmailChangeRequest;
+use App\Notifications\Auth\PasswordChanged;
 use App\Notifications\Auth\ResetPassword;
+use App\Notifications\Auth\SignInAccountChanged;
 use App\Notifications\Auth\VerifyEmail;
 use App\Notifications\Auth\VerifyEmailChange;
 use App\Notifications\UserDeletionCancelledNotification;
@@ -101,12 +104,15 @@ final readonly class MailPreview
                 return $notification->toMail($owner);
             },
             'email-change-notice' => fn (User $owner): MailMessage => new NoticeOfEmailChangeRequest('ada.new@example.com', url()->getAppUrl('email-change-verification/block/preview'))->toMail($owner),
+            'sign-in-account-connected' => fn (User $owner): MailMessage => new SignInAccountChanged(SocialiteProvider::GOOGLE, 'ada@gmail.com', connected: true)->toMail($owner),
+            'sign-in-account-disconnected' => fn (User $owner): MailMessage => new SignInAccountChanged(SocialiteProvider::MICROSOFT, 'ada@example.com', connected: false)->toMail($owner),
             'reset-password' => function (User $owner): MailMessage {
                 $notification = new ResetPassword('preview-token');
                 $notification->url = url()->getAppUrl('password-reset/reset?token=preview');
 
                 return $notification->toMail($owner);
             },
+            'password-changed' => fn (User $owner): MailMessage => new PasswordChanged(['Google (ada@gmail.com)', 'Microsoft (ada@example.com)'], ['iPhone'])->toMail($owner),
             ...$this->extensions,
         ];
     }

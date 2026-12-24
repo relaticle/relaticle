@@ -40,6 +40,14 @@ it('renders the create workspace page with wizard for workspaceless users', func
         ->assertSee('Create your workspace');
 });
 
+it('says who is signed in before a first workspace is made', function (): void {
+    $this->actingAs(User::factory()->create(['email' => 'wrong-account@example.com']));
+
+    livewire(CreateWorkspace::class)
+        ->assertSee('wrong-account@example.com')
+        ->assertSeeHtml('action="'.filament()->getLogoutUrl().'"');
+});
+
 it('links the configured legal pages in the onboarding footer', function (): void {
     config()->set('relaticle.legal.privacy_url', 'https://legal.example.test/privacy');
     config()->set('relaticle.legal.terms_url', 'https://legal.example.test/terms');

@@ -4,7 +4,7 @@ description: Esegui Relaticle sul tuo server con Docker Compose e un solo file .
 order: 1
 updated: "2026-12-24"
 related: [docs/self-hosting/run-local-ai-with-ollama, docs/rest-api/overview, docs/mcp/overview]
-source: 97cc4a779648
+source: 1fcbdcfb339b
 ---
 
 Inserisci `APP_KEY`, `DB_PASSWORD` e `APP_URL` in un file `.env` accanto al `compose.yml` di Relaticle, poi esegui `docker compose up -d` per avviare i suoi sei container. Crea il tuo primo utente con `make:filament-user` nel container `app` e accedi su `{APP_URL}/app`.
@@ -138,8 +138,8 @@ Senza il websocket la chat funziona comunque. Ogni risposta appare qualche secon
 Queste richiedono l'[override](#passa-le-impostazioni-ai-container).
 
 - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`: l'accesso con Google. Il pulsante Google appare solo quando il client ID è impostato.
-- `GOOGLE_REDIRECT_URI`: il callback. Usa il percorso `/auth/callback/google` sul tuo host, oppure solo il percorso per prendere l'host dalla richiesta.
-- `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET`: l'accesso con Microsoft tramite Entra ID. Registra `/auth/callback/microsoft` sul tuo host come URI di reindirizzamento.
+- `GOOGLE_REDIRECT_URI`: il callback. Usa il percorso `/auth/callback/google` sul tuo host, oppure solo il percorso per prendere l'host dalla richiesta. Registra anche `/auth/confirm/callback/google` e `/auth/link/callback/google`. Servono per confermare una modifica e per aggiungere un account di accesso.
+- `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET`: l'accesso con Microsoft tramite Entra ID. Registra `/auth/callback/microsoft` sul tuo host come URI di reindirizzamento. Registra anche `/auth/confirm/callback/microsoft` e `/auth/link/callback/microsoft`. Servono per confermare una modifica e per aggiungere un account di accesso.
 - `SENTRY_LARAVEL_DSN`: invia gli errori a Sentry.
 - `FATHOM_ANALYTICS_SITE_ID`: Fathom Analytics.
 

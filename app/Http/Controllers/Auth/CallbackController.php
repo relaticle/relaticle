@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Auth;
 use App\Actions\Auth\BeginAuthentication;
 use App\Actions\Auth\DeleteUnclaimedAccount;
 use App\Actions\Auth\RecordSignup;
+use App\Actions\Auth\RememberSocialAccountEmail;
 use App\Contracts\User\CreatesNewSocialUsers;
 use App\Enums\AuthMethod;
 use App\Enums\SocialiteProvider;
@@ -33,6 +34,7 @@ final readonly class CallbackController
         private BeginAuthentication $beginAuthentication,
         private DeleteUnclaimedAccount $deleteUnclaimedAccount,
         private RecordSignup $recordSignup,
+        private RememberSocialAccountEmail $rememberSocialAccountEmail,
     ) {}
 
     public function __invoke(
@@ -90,11 +92,12 @@ final readonly class CallbackController
         return DB::transaction(function () use ($provider, $socialUser, $creator): ?UserSocialAccount {
             $existingAccount = UserSocialAccount::query()
                 ->with('user')
-                ->where('provider_name', $provider->value)
-                ->where('provider_id', $socialUser->getId())
+                ->identifiedBy($provider->value, (string) $socialUser->getId())
                 ->first();
 
             if ($existingAccount?->user) {
+                $this->rememberSocialAccountEmail->execute($existingAccount, $socialUser->getEmail());
+
                 return $existingAccount;
             }
 
@@ -105,7 +108,7 @@ final readonly class CallbackController
                 : null;
 
             if ($matchedUser instanceof User && ! $this->deleteUnclaimedAccount->execute($matchedUser, $provider, $socialUser)) {
-                AuthenticationSession::suggestLink($provider->value, (string) $socialUser->getId(), $canonicalEmail);
+                AuthenticationSession::suggestLink($provider->value, (string) $socialUser->getId(), $canonicalEmail, $provider->isAuthoritativeForEmailOf($socialUser));
 
                 return null;
             }
@@ -121,7 +124,7 @@ final readonly class CallbackController
                 $this->logReplacement($matchedUser, $user, $provider);
             }
 
-            return $this->linkSocialAccount($user, $provider->value, $socialUser->getId());
+            return $this->linkSocialAccount($user, $provider->value, $socialUser->getId(), $canonicalEmail);
         });
     }
 
@@ -142,7 +145,8 @@ final readonly class CallbackController
 
     private function existingAccountMessage(SocialiteProvider $provider): string
     {
-        $email = AuthenticationSession::linkSuggestion()['email'] ?? null;
+        $suggestion = AuthenticationSession::linkSuggestion();
+        $email = $suggestion['email'] ?? null;
         $holder = $email === null ? null : User::query()->where('email', $email)->first();
 
         if (! $holder instanceof User) {
@@ -157,14 +161,22 @@ final readonly class CallbackController
             return __('auth.link.account_exists_password', ['provider' => $provider->label()]);
         }
 
-        $existingProvider = $holder->availableSocialAccount()?->provider_name;
+        $existing = $holder->availableSocialAccount();
 
-        if ($existingProvider === null) {
+        if (! $existing instanceof UserSocialAccount) {
             return __('auth.link.account_exists_reset');
         }
 
+        if ($existing->provider_name === $provider->value) {
+            $account = ($suggestion['authoritative'] ?? false) ? $existing->maskedEmail() : null;
+
+            return $account === null
+                ? __('auth.link.account_exists_same_provider', ['provider' => $provider->label()])
+                : __('auth.link.account_exists_same_provider_masked', ['provider' => $provider->label(), 'account' => $account]);
+        }
+
         return __('auth.link.account_exists_provider', [
-            'existing' => SocialiteProvider::from($existingProvider)->label(),
+            'existing' => $existing->provider()->label(),
             'provider' => $provider->label(),
         ]);
     }
@@ -196,13 +208,14 @@ final readonly class CallbackController
         session()->put('fathom.track_signup', true);
     }
 
-    private function linkSocialAccount(User $user, string $provider, string|int $providerId): UserSocialAccount
+    private function linkSocialAccount(User $user, string $provider, string|int $providerId, ?string $email): UserSocialAccount
     {
         $account = $user->socialAccounts()->updateOrCreate(
             [
                 'provider_name' => $provider,
                 'provider_id' => (string) $providerId,
-            ]
+            ],
+            ['email' => $email],
         );
         $account->setRelation('user', $user);
 
