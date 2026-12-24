@@ -12,6 +12,7 @@ use App\Filament\Pages\Concerns\BuildsOnboardingPreview;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Rules\ValidWorkspaceSlug;
+use App\Rules\WithoutWebLink;
 use App\Support\WorkspaceUrlPrefix;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -302,6 +303,7 @@ final class CreateWorkspace extends RegisterTenant
             ->trim()
             ->required()
             ->maxLength(255)
+            ->rules([new WithoutWebLink])
             ->placeholder(__('filament/pages/workspaces.create_workspace.form.your_name.placeholder'))
             ->live(onBlur: true)
             ->visible(fn (): bool => $this->isFirstWorkspace())
@@ -330,6 +332,7 @@ final class CreateWorkspace extends RegisterTenant
                 ->autofocus()
                 ->required()
                 ->maxLength(255)
+                ->rules([new WithoutWebLink])
                 ->placeholder(__('filament/pages/workspaces.create_workspace.form.workspace_name.placeholder'))
                 // Typed, not blurred: the handle has to track the name as it is written.
                 // That unanchors the derive from focus, so ownership is decided by

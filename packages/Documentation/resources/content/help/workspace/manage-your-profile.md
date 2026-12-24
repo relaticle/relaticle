@@ -76,6 +76,7 @@ After the grace period your account is removed for good, with every workspace yo
 
 | Limit | Detail |
 |---|---|
+| Name | Can't contain a web link. A plain domain such as `acme.com` is fine |
 | New email | Applies only after you open the verification link sent to it |
 | Last sign-in method | Can't be removed. Add a passkey, set a password or connect Google or Microsoft first |
 | **Delete Account** | Appears only where the install turns it on. Otherwise email or contact us |

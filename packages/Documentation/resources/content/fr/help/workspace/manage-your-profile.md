@@ -4,7 +4,7 @@ description: Ouvrez Paramètres dans le menu de votre avatar pour changer nom, e
 order: 4
 updated: "2026-12-24"
 related: [help/workspace/manage-members-and-roles, help/tasks-and-notes/work-with-tasks]
-source: 51a354c98c6f
+source: '927e40852378'
 ---
 
 Ouvrez **Paramètres** dans le menu de votre avatar pour changer votre nom, votre e-mail, votre photo, votre fuseau horaire, votre langue, votre mot de passe et vos méthodes de connexion. Ces paramètres vous appartiennent et non à un espace de travail, ils s'appliquent donc dans chaque espace de travail que vous rejoignez.
@@ -77,6 +77,7 @@ Après ce délai, votre compte est supprimé définitivement, avec chaque espace
 
 | Limite | Détail |
 |---|---|
+| Nom | Ne peut pas contenir de lien web. Un simple domaine comme `acme.com` est accepté |
 | Nouvel e-mail | Ne s'applique qu'une fois ouvert le lien de vérification envoyé à cette adresse |
 | Dernière méthode de connexion | Ne peut pas être supprimée. Ajoutez d'abord une clé d'accès, définissez un mot de passe ou associez Google ou Microsoft |
 | **Supprimer le compte** | N'apparaît que si l'installation a activé la fonction. Sinon, écrivez-nous ou contactez-nous |
