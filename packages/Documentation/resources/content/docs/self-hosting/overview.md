@@ -137,8 +137,8 @@ Without the websocket the chat still works. Each reply appears a few seconds aft
 These need the [override](#pass-settings-to-the-containers).
 
 - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`: Google sign-in. The Google button appears only when the client ID is set.
-- `GOOGLE_REDIRECT_URI`: the callback. Use the path `/auth/callback/google` on your host, or the path alone to take the host from the request.
-- `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET`: Microsoft sign-in through Entra ID. Register `/auth/callback/microsoft` on your host as the redirect URI.
+- `GOOGLE_REDIRECT_URI`: the callback. Use the path `/auth/callback/google` on your host, or the path alone to take the host from the request. Register `/auth/confirm/callback/google` and `/auth/link/callback/google` too. People use them to confirm a change and to add a sign-in account.
+- `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET`: Microsoft sign-in through Entra ID. Register `/auth/callback/microsoft` on your host as the redirect URI. Register `/auth/confirm/callback/microsoft` and `/auth/link/callback/microsoft` too. People use them to confirm a change and to add a sign-in account.
 - `SENTRY_LARAVEL_DSN`: sends errors to Sentry.
 - `FATHOM_ANALYTICS_SITE_ID`: Fathom Analytics.
 

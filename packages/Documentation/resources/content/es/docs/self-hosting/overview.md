@@ -138,8 +138,8 @@ Sin el websocket el chat sigue funcionando. Cada respuesta aparece unos segundos
 Estas necesitan el [override](#pasar-la-configuración-a-los-contenedores).
 
 - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`: el inicio de sesión con Google. El botón de Google aparece solo cuando el ID de cliente está definido.
-- `GOOGLE_REDIRECT_URI`: el callback. Use la ruta `/auth/callback/google` en su host, o solo la ruta para tomar el host de la solicitud.
-- `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET`: el inicio de sesión con Microsoft mediante Entra ID. Registre `/auth/callback/microsoft` en su host como URI de redirección.
+- `GOOGLE_REDIRECT_URI`: el callback. Use la ruta `/auth/callback/google` en su host, o solo la ruta para tomar el host de la solicitud. Registre también `/auth/confirm/callback/google` y `/auth/link/callback/google`. Sirven para confirmar un cambio y para añadir una cuenta de inicio de sesión.
+- `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET`: el inicio de sesión con Microsoft mediante Entra ID. Registre `/auth/callback/microsoft` en su host como URI de redirección. Registre también `/auth/confirm/callback/microsoft` y `/auth/link/callback/microsoft`. Sirven para confirmar un cambio y para añadir una cuenta de inicio de sesión.
 - `SENTRY_LARAVEL_DSN`: envía los errores a Sentry.
 - `FATHOM_ANALYTICS_SITE_ID`: Fathom Analytics.
 
