@@ -96,7 +96,7 @@ return [
     'integration' => 'Email is turned off for this workspace, so steps that run without a person are held. After email is turned on, the owner checks again.',
     'superseded' => 'This run is on an earlier version whose activation no longer holds, and an earlier version cannot be activated again. Stop the run and enroll the record again.',
     'start_owner' => 'A connection can start or resume a run with steps that run without a person only for its own user, because the email leaves the mailbox of the enrollment owner. The owner starts or resumes it themselves.',
-    'suppressed' => 'This address opted out of sequence email or hard-bounced, so nothing is sent to it. Skip this step if it is not required, or stop the run. An owner or admin can lift the suppression on the Sequences page.',
+    'suppressed' => 'This address opted out of sequence email or hard-bounced, so nothing is sent to it. Skip this step if it is not required, or stop the run. An owner or admin can lift an opt-out or a bounce on the Sequences page. An address that unsubscribed with the link stays suppressed.',
     'sync_inactive' => 'Reply detection is not working: the sending mailbox is disconnected. Its owner reconnects it. Then the enrollment owner checks again.',
     'sync_inbound_off' => 'Reply detection is not working: incoming sync is switched off for the sending mailbox. Its owner switches it on. Then the enrollment owner checks again.',
     'sync_importing' => 'Reply detection is not working yet: the sending mailbox is still importing its mail. Check again when the import has finished.',
