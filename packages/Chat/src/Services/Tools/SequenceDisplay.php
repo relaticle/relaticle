@@ -357,7 +357,7 @@ final readonly class SequenceDisplay
         $steps = array_map(Step::from(...), array_filter(Arr::wrap($preview['steps']), is_array(...)));
         $alone = array_filter($steps, static fn (Step $step): bool => $step->isUnattended());
 
-        return $this->card(ProposalEntity::SequenceEnrollment, $name, [
+        $card = $this->card(ProposalEntity::SequenceEnrollment, $name, [
             ['label' => __('Record'), 'value' => $name],
             ['label' => __('sequences::enroll.sequence'), 'value' => $this->text($preview['sequence'])],
             ...$this->audienceRows($preview, $record),
@@ -367,6 +367,11 @@ final readonly class SequenceDisplay
             ...$this->overrideRows($user, $preview),
             ...$this->messageRows($preview),
         ], $record);
+        if (array_any($alone, static fn (Step $step): bool => $step->mode === 'automatic')) {
+            $card['display']['sends_alone'] = true;
+        }
+
+        return $card;
     }
 
     /**

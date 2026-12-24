@@ -989,7 +989,7 @@ final class ProposalCard extends BaseLivewireComponent
             return;
         }
 
-        if ($step?->entity_type->approvesFromKeyboard() !== true) {
+        if ($step?->approvesFromKeyboard() !== true) {
             return;
         }
 
@@ -1237,7 +1237,7 @@ final class ProposalCard extends BaseLivewireComponent
         $docked = $this->dockedOwnApprovalStep();
 
         if ($docked instanceof PendingAction) {
-            return ! $docked->entity_type->approvesFromKeyboard();
+            return ! $docked->approvesFromKeyboard();
         }
 
         if ($this->overwrites() !== []) {
@@ -1252,7 +1252,7 @@ final class ProposalCard extends BaseLivewireComponent
             }
         }
 
-        return count($stillIn) === 1 && $stillIn[0]->needsOwnApproval() && ! $stillIn[0]->entity_type->approvesFromKeyboard();
+        return count($stillIn) === 1 && $stillIn[0]->needsOwnApproval() && ! $stillIn[0]->approvesFromKeyboard();
     }
 
     /**

@@ -261,7 +261,8 @@ enum ProposalEntity: string
             self::EmailRetry => __('Then send again'),
             self::WorkspaceInvitation => __('Then invite'),
             self::WebAccess => __('Then search the web'),
-            self::Company, self::People, self::Opportunity, self::Task, self::Note, self::EmailDraft, self::EmailDraftDelete, self::CustomAttribute, self::SavedView, self::SampleData, self::Sequence, self::SequencePublication, self::SequenceEnabling, self::SequenceDisabling, self::SequenceEnrollment, self::SequenceRunUpdate => __('Then'),
+            self::SequenceEnrollment => __('Then enroll'),
+            self::Company, self::People, self::Opportunity, self::Task, self::Note, self::EmailDraft, self::EmailDraftDelete, self::CustomAttribute, self::SavedView, self::SampleData, self::Sequence, self::SequencePublication, self::SequenceEnabling, self::SequenceDisabling, self::SequenceRunUpdate => __('Then'),
         };
     }
 

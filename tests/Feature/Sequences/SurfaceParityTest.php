@@ -1122,7 +1122,9 @@ describe('approve all', function (): void {
         $sequence = ($this->plan)(['name' => 'Automatic offer', 'steps' => [($this->email)('automatic'), ['kind' => 'task', 'title' => 'Check the answer', 'gap' => 2]]]);
         $first = $sequence->published_version_id;
         ($this->activate)($sequence);
-        ($this->start)($sequence, ($this->deal)('Northwind renewal'))->call('approveAll')->assertHasNoErrors();
+        $card = ($this->start)($sequence, ($this->deal)('Northwind renewal'))->call('approveAll');
+        expect(Enrollment::withoutGlobalScopes()->count())->toBe(0);
+        $card->call('createCurrent')->assertHasNoErrors();
         $this->artisan('sequences:run-due')->assertSuccessful();
         expect(($this->authority)())->toBe(['activations' => 1, 'consents' => 1, 'approved' => 0, 'emails' => 1])
             ->and(DB::table('emails')->sole()->status)->toBe(EmailStatus::QUEUED->value)
@@ -1139,7 +1141,7 @@ describe('approve all', function (): void {
             ->and(Enrollment::withoutGlobalScopes()->count())->toBe(1);
     });
 
-    it('starts no run and sends nothing when the activation an enrollment was proposed under is gone before one click approves it', function (string $change, string $reason): void {
+    it('starts no run and sends nothing when the activation an enrollment was proposed under is gone before it is approved', function (string $change, string $reason): void {
         $sequence = ($this->plan)(['name' => 'Automatic offer', 'steps' => [($this->email)('automatic')]]);
         ($this->activate)($sequence);
         $deal = ($this->deal)('Northwind renewal');
@@ -1153,7 +1155,7 @@ describe('approve all', function (): void {
             ($this->plan)(['name' => 'Automatic offer', 'steps' => [['subject' => 'A better offer'] + $read['draft']['steps'][0]]], $read['revision'], $sequence->id);
         }
 
-        $card->call('approveAll');
+        $card->call('createCurrent');
         $this->artisan('sequences:run-due')->assertSuccessful();
         $this->artisan('email:dispatch-outbox')->assertSuccessful();
         $proposal = PendingAction::query()->where('entity_type', ProposalEntity::SequenceEnrollment)->sole();
@@ -1227,7 +1229,7 @@ describe('approve all', function (): void {
         $deals = [($this->deal)('Northwind renewal'), ($this->deal)('Contoso pilot', 'Kim Roe'), ($this->deal)('Fabrikam trial', 'Sam Stone')];
         $card = ($this->start)($sequence, ...$deals);
         $proposal = PendingAction::query()->latest('id')->firstOrFail();
-        $card->call('toggleLeftOutRow', $proposal->id, 1)->call('approveAll')->call('approveAll');
+        $card->call('toggleLeftOutRow', $proposal->id, 1)->call('createCurrent')->call('createCurrent');
         $this->artisan('sequences:run-due')->assertSuccessful();
 
         expect(Enrollment::withoutGlobalScopes()->orderBy('id')->pluck('target_id')->all())->toBe([$deals[0]->id, $deals[2]->id])
@@ -1239,7 +1241,7 @@ describe('approve all', function (): void {
     it('stops the next unattended step of an enrollment the assistant started', function (string $change, string $reason): void {
         $sequence = ($this->plan)(['name' => 'Automatic offer', 'steps' => [($this->email)('automatic')]]);
         ($this->activate)($sequence);
-        ($this->start)($sequence, ($this->deal)('Northwind renewal'))->call('approveAll')->assertHasNoErrors();
+        ($this->start)($sequence, ($this->deal)('Northwind renewal'))->call('createCurrent')->assertHasNoErrors();
         match ($change) {
             'the activation is revoked' => ($this->as)($this->user) && livewire(SequenceEditor::class, ['sequenceId' => $sequence->id])
                 ->call('revokePlan', DB::table('sequence_plan_approvals')->value('id'))->assertHasNoErrors(),

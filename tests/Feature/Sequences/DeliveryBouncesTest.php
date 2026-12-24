@@ -11,7 +11,9 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
 use Laravel\Ai\Tools\Request;
 use Laravel\Pennant\Feature;
+use Relaticle\Chat\Livewire\Chat\ProposalCard;
 use Relaticle\Chat\Models\PendingAction;
+use Relaticle\Chat\Services\ProposalPlanService;
 use Relaticle\Chat\Tools\Sequences\EnrollRecordsTool;
 use Relaticle\Chat\Tools\Sequences\ListSequenceRunsTool;
 use Relaticle\EmailIntegration\Actions\ConfirmInboundCheck;
@@ -302,6 +304,25 @@ it('shows the assistant the notice of a suppressed address on the card of a star
     expect(collect(PendingAction::findOrFail($result['pending_action_id'])->display_data['fields'])->pluck('value')->all())
         ->toContain(__('sequences::work.suppressed_notice'));
 });
+
+it('asks for a click of its own before the assistant starts a run that sends without a person', function (string $mode, bool $alone): void {
+    ($this->publish)(($this->steps)(auto: ['mode' => $mode]));
+    ($this->activate)();
+    ($this->consent)($this->account);
+    $preview = ($this->surface)('assistant', 'PreviewEnrollment', ($this->record)($this->renewal));
+    $result = json_decode(resolve(EnrollRecordsTool::class)->handle(new Request(['records' => [$preview['record']]])), true, flags: JSON_THROW_ON_ERROR);
+    $card = livewire(ProposalCard::class)->call('setActive', $result['pending_action_id']);
+
+    $card->dispatch('proposal:create-current');
+    expect(Enrollment::query()->count())->toBe($alone ? 0 : 1);
+    resolve(ProposalPlanService::class)->approveAll(PendingAction::findOrFail($result['pending_action_id']), $this->owner);
+    expect(Enrollment::query()->count())->toBe($alone ? 0 : 1);
+
+    if ($alone) {
+        $card->assertSee(__('Own approval'))->call('createCurrent')->assertHasNoErrors();
+        expect(Enrollment::query()->count())->toBe(1);
+    }
+})->with(['sends by itself' => ['automatic', true], 'a person approves each email' => ['draft', false]]);
 
 it('tells the assistant that a run paused on a delivery report waits for its owner to read the report', function (): void {
     $enrollment = ($this->ready)(($this->steps)(['manual', 'auto']));
