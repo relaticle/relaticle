@@ -78,7 +78,7 @@ return [
         'account_exists_passkey' => 'Vous avez déjà un compte avec cette adresse e-mail. Connectez-vous avec votre clé d\'accès. Vous pourrez ensuite ajouter la connexion avec :provider dans Sécurité.',
         'account_exists_provider' => 'Vous avez déjà un compte avec cette adresse e-mail. Connectez-vous avec :existing. Vous pourrez ensuite ajouter la connexion avec :provider dans Sécurité.',
         'account_exists_reset' => 'Vous avez déjà un compte avec cette adresse e-mail. Réinitialisez votre mot de passe pour vous connecter.',
-        'account_exists_same_provider' => 'Cette adresse e-mail appartient à un compte qui se connecte avec un autre compte :provider. Choisissez le compte :provider utilisé lors de votre inscription ou réinitialisez votre mot de passe.',
+        'account_exists_same_provider' => 'Le compte associé à cette adresse e-mail utilise un autre compte :provider, peut-être un compte personnel utilisé lors de votre inscription. Choisissez-le ou réinitialisez votre mot de passe.',
         'account_exists_same_provider_masked' => 'Cette adresse e-mail appartient à un compte qui se connecte avec un autre compte :provider. Choisissez :account ou réinitialisez votre mot de passe.',
         'suggestion' => [
             'heading' => 'Associer ce compte :provider ?',

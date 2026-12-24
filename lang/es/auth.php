@@ -78,7 +78,7 @@ return [
         'account_exists_passkey' => 'Ya tiene una cuenta con este correo electrónico. Inicie sesión con su llave de acceso. Puede agregar el inicio de sesión con :provider después en Seguridad.',
         'account_exists_provider' => 'Ya tiene una cuenta con este correo electrónico. Inicie sesión con :existing. Puede agregar el inicio de sesión con :provider después en Seguridad.',
         'account_exists_reset' => 'Ya tiene una cuenta con este correo electrónico. Restablezca su contraseña para iniciar sesión.',
-        'account_exists_same_provider' => 'Este correo electrónico pertenece a una cuenta que inicia sesión con otra cuenta de :provider. Elija la cuenta de :provider con la que se registró o restablezca su contraseña.',
+        'account_exists_same_provider' => 'La cuenta con este correo electrónico usa otra cuenta de :provider, quizá una personal con la que se registró. Elíjala o restablezca su contraseña.',
         'account_exists_same_provider_masked' => 'Este correo electrónico pertenece a una cuenta que inicia sesión con otra cuenta de :provider. Elija :account o restablezca su contraseña.',
         'suggestion' => [
             'heading' => '¿Conectar esta cuenta de :provider?',
