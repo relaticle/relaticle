@@ -336,7 +336,7 @@ it('writes, reads and previews a personalized step the same way outside the app'
     $saved = $call('SaveSequence', ['records' => [['name' => 'Quote follow-up', 'revision' => 0, 'steps' => [[
         'kind' => 'email', 'title' => 'Send the quote', 'subject' => 'Quote for {{recipient.first_name|there}}',
         'body' => '<p>Your quote is {{opportunity.amount}}.</p><script>alert(1)</script>',
-    ]]]]], ['Quote for {{recipient.first_name|there}}', 'Your quote is {{opportunity.amount}}.']);
+    ]]]]], ['Quote for [Recipient › First name | there]', 'Your quote is [Opportunity › Amount].']);
     $call('PublishSequence', ['records' => [['sequence_id' => $saved['id'], 'revision' => 1, 'accept_starts' => true]]]);
     $read = $call('GetSequence', ['sequence_id' => $saved['id']]);
     $step = $read['published']['steps'][0];
