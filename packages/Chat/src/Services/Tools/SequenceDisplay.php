@@ -34,6 +34,8 @@ final readonly class SequenceDisplay
 {
     private const string TYPE = 'sequence';
 
+    private const array BLANK_STEP = ['kind' => 'task', 'title' => '', 'gap' => 0];
+
     public function __construct(
         private SequencesQuery $query,
         private RecordNameResolver $names,
@@ -228,6 +230,14 @@ final readonly class SequenceDisplay
         $definition = SequenceOperation::draft($user, $sequence, $row);
         $draft = $definition->toArray();
         $name = trim($this->text($row['name']));
+
+        if ($sequence instanceof Sequence) {
+            $changes = $this->changeRows($user, $sequence, $name, $draft);
+
+            return $changes === []
+                ? 'The saved draft already says exactly this, so there is nothing to propose.'
+                : $this->card(ProposalEntity::Sequence, $name, [...$changes, ...$this->authorityRows($definition)], $row);
+        }
 
         return $this->card(ProposalEntity::Sequence, $name, [
             ['label' => __('sequences::sequences.name'), 'value' => $name],
@@ -531,13 +541,7 @@ final readonly class SequenceDisplay
         $rows = [];
 
         foreach (array_values(Arr::wrap($draft['steps'] ?? [])) as $index => $step) {
-            $label = __('sequences::editor.step', ['number' => $index + 1]);
-            $texts = is_array($step) ? [
-                $label => trim($this->text($step['notes'] ?? null)),
-                $label.' · '.__('sequences::variables.subject') => trim($this->text($step['subject'] ?? null)),
-                $label.' · '.__('sequences::variables.body') => PlainText::paragraphsFromHtml($this->text($step['body'] ?? null)),
-                $label.' · '.__('sequences::record.changes') => $this->changesText($user, $step, $this->text($draft['timezone'] ?? 'UTC')),
-            ] : [];
+            $texts = is_array($step) ? $this->stepTexts($user, $step, __('sequences::editor.step', ['number' => $index + 1]), $this->text($draft['timezone'] ?? 'UTC')) : [];
 
             foreach (array_filter($texts, static fn (string $text): bool => $text !== '') as $name => $text) {
                 $rows[] = ['label' => $name, 'value' => $text];
@@ -545,6 +549,111 @@ final readonly class SequenceDisplay
         }
 
         return $rows;
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $step
+     * @return array<string, string>
+     */
+    private function stepTexts(User $user, array $step, string $label, string $zone): array
+    {
+        return [
+            $label => trim($this->text($step['notes'] ?? null)),
+            $label.' · '.__('sequences::variables.subject') => trim($this->text($step['subject'] ?? null)),
+            $label.' · '.__('sequences::variables.body') => PlainText::paragraphsFromHtml($this->text($step['body'] ?? null)),
+            $label.' · '.__('sequences::record.changes') => $this->changesText($user, $step, $zone),
+        ];
+    }
+
+    /**
+     * Only what the save changes, so the card never buries one new sentence in fifty unchanged steps.
+     *
+     * @param  array<array-key, mixed>  $draft
+     * @return list<array<string, mixed>>
+     */
+    private function changeRows(User $user, Sequence $sequence, string $name, array $draft): array
+    {
+        $saved = $sequence->draft->toArray();
+        $before = array_column($saved['steps'], null, 'id');
+        $after = array_column(Arr::wrap($draft['steps']), null, 'id');
+        $rows = $sequence->name === $name ? [] : [['label' => __('sequences::sequences.name'), 'old' => $sequence->name, 'new' => $name]];
+
+        foreach (array_keys($after) as $index => $id) {
+            $label = __('sequences::editor.step', ['number' => $index + 1]);
+            $isNew = ! isset($before[$id]);
+            $old = $this->stepFacts($user, $label, $before[$id] ?? self::BLANK_STEP, $this->text($saved['timezone']));
+
+            foreach ($this->stepFacts($user, $label, $after[$id], $this->text($draft['timezone'])) as $fact => [$heading, $raw, $text]) {
+                $rows[] = $isNew && $fact === 'name'
+                    ? ['label' => __('sequences::editor.step_added', ['number' => $index + 1]), 'value' => $text]
+                    : $this->changed($heading, $old[$fact][1], $raw, $isNew ? '' : $old[$fact][2], $text);
+            }
+        }
+
+        foreach (array_keys($before) as $index => $id) {
+            if (! isset($after[$id])) {
+                $rows[] = ['label' => __('sequences::editor.step', ['number' => $index + 1]), 'old' => $this->stepName($before[$id]), 'new' => __('sequences::editor.step_removed')];
+            }
+        }
+
+        if (array_keys(array_intersect_key($before, $after)) !== array_keys(array_intersect_key($after, $before))) {
+            $rows[] = CustomAttributeOptionPlan::listRow(__('sequences::editor.step_order'), array_map($this->stepName(...), array_values($after)));
+        }
+
+        foreach ([
+            [__('sequences::editor.schedule'), ['days', 'starts_at', 'ends_at', 'timezone'], $this->schedule(...)],
+            [__('sequences::trigger.heading'), ['trigger'], fn (array $side): string => $this->entry($user, $side)],
+            [__('sequences::editor.exits'), ['exit_on_meeting', 'exit_stages'], fn (array $side): string => $this->exits($user, $side)],
+        ] as [$label, $keys, $describe]) {
+            $rows[] = $this->changed($label, Arr::only($saved, $keys), Arr::only($draft, $keys), $describe($saved), $describe($draft));
+        }
+
+        return array_values(array_filter($rows));
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $step
+     * @return array<string, array{string, mixed, string}>
+     */
+    private function stepFacts(User $user, string $label, array $step, string $zone): array
+    {
+        $assignee = $step['assignee_id'] ?? null;
+        $member = $assignee === null
+            ? __('sequences::editor.owner')
+            : (once(fn (): array => User::query()->memberOf($user->currentWorkspace)->pluck('name', 'id')->all())[$assignee] ?? __('sequences::sequences.former_member'));
+        $facts = [
+            'name' => [$label, $this->stepName($step), $this->stepName($step)],
+            'wait' => [$label, $this->wait($step), $this->wait($step)],
+            'policy' => [$label.' · '.__('sequences::editor.policy'), $step['policy'] ?? 'ask', __('sequences::editor.'.$this->text($step['policy'] ?? 'ask'))],
+            'assignee' => [$label.' · '.__('sequences::editor.assignee'), $assignee, $this->text($member)],
+        ];
+
+        foreach (array_combine(['notes', 'subject', 'body', 'changes'], array_chunk($this->stepTexts($user, $step, $label, $zone), 1, true)) as $field => $text) {
+            $facts[$field] = [key($text), $step[$field] ?? '', current($text)];
+        }
+
+        return $facts;
+    }
+
+    /**
+     * A change that reads the same, such as bold text or a trigger option, still says that something changed.
+     *
+     * @return array<string, string>|null
+     */
+    private function changed(string $label, mixed $before, mixed $after, string $old, string $new): ?array
+    {
+        return match (true) {
+            $before === $after, $old === '' && $new === '' => null,
+            $old === $new => ['label' => $label, 'value' => trim($new.' '.__('sequences::editor.details_changed'))],
+            $old === '' => ['label' => $label, 'value' => $new],
+            default => ['label' => $label, 'old' => $old, 'new' => $new === '' ? __('None') : $new],
+        };
+    }
+
+    /** @param  array<array-key, mixed>  $step */
+    private function stepName(array $step): string
+    {
+        return Step::describe($this->text($step['kind'] ?? null), $this->text($step['mode'] ?? 'reminder')).': '.$this->text($step['title'] ?? null);
     }
 
     /** @param  array<array-key, mixed>  $step */

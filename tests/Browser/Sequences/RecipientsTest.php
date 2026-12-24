@@ -79,7 +79,7 @@ it('keeps a renamed person in review when switching rows with unsaved notes', fu
         ->click('[data-start]')->assertPresent("[data-target='$alex->id']");
 
     expect(Enrollment::pluck('target_id')->all())->toBe([$alex->id]);
-    $page->assertSeeIn('dialog[open]', 'Review the updated preview')->assertSeeIn('[data-plan]', 'Lee Martin')
+    $page->assertSeeIn('.fi-no', 'Review the updated preview')->assertSeeIn('[data-plan]', 'Lee Martin')
         ->assertValue('[data-plan] textarea >> nth=0', 'Ask about the pilot')->click('[data-start]')
         ->assertMissing('dialog[open]')->assertSeeIn('[data-tab=recipients]', '2')
         ->assertSeeIn('[data-timeline]', 'Ask about the pilot')->assertNoJavaScriptErrors();
@@ -136,7 +136,7 @@ it('recovers a lost start response and returns to the selected row on a phone', 
             throw new TypeError('Lost response');
         })(window.fetch);
         JS);
-    $page->click('[data-start]')->assertSeeIn('dialog[open]', 'Check your connection')->assertScript('window.startStatus', 200)
+    $page->click('[data-start]')->assertSeeIn('.fi-no', 'try again')->assertScript('window.startStatus', 200)
         ->click('[data-retry-start]')->assertSeeIn('[data-timeline]', 'Expansion')->assertScript('document.documentElement.scrollWidth', 390)
         ->click('[data-back-recipients]')->assertFocused("[data-target='$opportunity->id']")
         ->assertScript("document.querySelector('[data-sequence-editor] aside').getBoundingClientRect().bottom - 1 <= document.querySelector('.fi-bottom-nav').getBoundingClientRect().top", true)

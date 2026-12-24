@@ -551,7 +551,7 @@ it('shows why a review cannot continue when the assignee left', function (): voi
 
     ($this->recipients)($enrollment)->call('review', $enrollment->id, $this->second, $enrollment->prepared[$this->second]['hold'])
         ->assertHasErrors('hold')->assertSeeHtml('data-held-step')
-        ->assertSee('Check workspace access, the owner, assignee, recipient and task settings before continuing.');
+        ->assertNotified('Check workspace access, the owner, assignee, recipient and task settings before continuing.');
     expect(Run::sole()->state)->toBe('failed');
 });
 

@@ -9,6 +9,7 @@ use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
 use Filament\Facades\Filament;
+use Filament\Notifications\NotificationMailbox;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
@@ -70,7 +71,8 @@ it('retries a recipient-less start', function (): void {
         ->and(Run::sole()->wake_at->toDateTimeString())->toBe('2027-01-04 09:00:00')
         ->and(StepRun::count())->toBe(2)->and(RunEvent::sole()->actor_id)->toBe($this->user->id);
     $request['components'][0]['updates'] = ["rows.$opportunity->id.overrides.$this->first.title" => 'Different intent'];
-    $this->postJson(Livewire::getUpdateUri(), $request)->assertOk()->assertSee('already used');
+    $response = $this->postJson(Livewire::getUpdateUri(), $request)->assertOk();
+    expect(array_column(resolve(NotificationMailbox::class)->pull([$response->json('filamentNotificationBatch')]), 'title'))->toBe([__('sequences::progress.conflict')]);
     $this->user->update(['email_verified_at' => null]);
     $this->postJson(Livewire::getUpdateUri(), $request)->assertForbidden();
 });
@@ -87,7 +89,7 @@ it('replays every row including skips after eligibility changes without creating
     $note->people()->attach($person);
     $dialog->set("rows.$person->id.address", 'pat@example.test')->set("rows.$person->id.overrides.$this->second", ['notes' => 'Trial only', 'gap' => 4])
         ->call('start')->assertSet('results', $results);
-    $dialog->set("rows.$person->id.overrides.$this->second.notes", 'Different instructions')->call('start')->assertHasErrors('request');
+    $dialog->set("rows.$person->id.overrides.$this->second.notes", 'Different instructions')->call('start')->assertNotified(__('sequences::progress.conflict'));
     $enrollment = Enrollment::sole();
     expect($enrollment->address)->toBe('pat@example.test')->and($enrollment->protected_values['recipient'])->toBe($person->name)
         ->and($enrollment->overrides[$this->second]['notes'])->toBe('Trial only')
@@ -105,7 +107,7 @@ it('requires review when a search hides a changed person', function (): void {
     $lee->update(['name' => 'Lee Martin']);
     $dialog->set('search', 'Alex')->assertDontSee('Lee Martin')->call('start');
     expect(Enrollment::where('target_id', $lee->id)->exists())->toBeFalse();
-    $dialog->assertSet('selected', $lee->id)->assertSee('Lee Martin')->assertSee('Review the updated preview')->call('start');
+    $dialog->assertSet('selected', $lee->id)->assertSee('Lee Martin')->assertNotified(__('sequences::progress.changed'))->call('start');
     expect(Enrollment::count())->toBe(2)->and(Enrollment::where('target_id', $lee->id)->sole()->protected_values['target'])->toBe('Lee Martin');
 });
 
@@ -199,13 +201,14 @@ it('rejects a changed publication, protected name, unpreviewed schedule and remo
     $dialog = livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: [$person->id => 'people'])
         ->set("rows.$person->id.address", 'pat@example.test');
     $person->update(['name' => 'Renamed']);
-    $dialog->call('start')->assertSee('Review the updated preview')->assertSee('Renamed');
+    $dialog->call('start')->assertNotified(__('sequences::progress.changed'))->assertSee('Renamed');
     $person->update(['custom_attributes' => ['emails' => []]]);
     $dialog->call('start')->assertSee('Choose an address again.')->set("rows.$person->id.address", '');
-    $this->withHeaders(['X-Livewire' => 'true'])->postJson(Livewire::getUpdateUri(), ['components' => [[
+    $response = $this->withHeaders(['X-Livewire' => 'true'])->postJson(Livewire::getUpdateUri(), ['components' => [[
         'snapshot' => json_encode($dialog->snapshot, JSON_THROW_ON_ERROR), 'updates' => ["rows.$person->id.overrides.$this->first.gap" => 4],
         'calls' => [['method' => 'start', 'params' => [], 'path' => '']],
-    ]]])->assertOk()->assertSee('Review the updated preview');
+    ]]])->assertOk();
+    expect(array_column(resolve(NotificationMailbox::class)->pull([$response->json('filamentNotificationBatch')]), 'title'))->toContain(__('sequences::progress.changed'));
     $draft = resolve(SaveSequence::class)->execute($this->user, $this->sequence, ['name' => 'Trial', 'days' => [2]], 3);
     resolve(PublishSequence::class)->execute($this->user, $draft, 4);
     $dialog->call('start')->assertSee('Choose the latest published version.');

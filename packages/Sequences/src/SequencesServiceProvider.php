@@ -20,6 +20,7 @@ use App\Models\Workspace;
 use Filament\Support\Facades\FilamentView;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
@@ -37,9 +38,9 @@ use Relaticle\Sequences\Actions\RevokeMemberApprovals;
 use Relaticle\Sequences\Actions\WithdrawAutomaticStart;
 use Relaticle\Sequences\Actions\WithdrawLostAutomaticStart;
 use Relaticle\Sequences\Console\Commands\RunDueSequencesCommand;
-use Relaticle\Sequences\Contracts\WordingAssistant;
 use Relaticle\Sequences\Delivery\SequenceMail;
 use Relaticle\Sequences\Filament\Pages\EditSequence;
+use Relaticle\Sequences\Filament\Pages\Sequences;
 use Relaticle\Sequences\Listeners\CaptureEntryListener;
 use Relaticle\Sequences\Listeners\CaptureMeetingListener;
 use Relaticle\Sequences\Listeners\CaptureReplyListener;
@@ -52,14 +53,12 @@ use Relaticle\Sequences\Livewire\Suppressions;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\Sequence;
 use Relaticle\Sequences\Models\TriggerSwitch;
-use Relaticle\Sequences\Wording\NoWordingAssistant;
 
 final class SequencesServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
         $this->app->bind(LinkedMail::class, SequenceMail::class);
-        $this->app->bindIf(WordingAssistant::class, NoWordingAssistant::class);
     }
 
     public function boot(): void
@@ -115,7 +114,12 @@ final class SequencesServiceProvider extends ServiceProvider
         FilamentView::registerRenderHook(
             PanelsRenderHook::BODY_END,
             static fn (): string => Blade::render("@livewire('sequences.enroll-records')"),
-            scopes: [CompanyResource::class, PeopleResource::class, OpportunityResource::class, TaskResource::class, NoteResource::class, EditSequence::class],
+            scopes: $enrolling = [CompanyResource::class, PeopleResource::class, OpportunityResource::class, TaskResource::class, NoteResource::class, EditSequence::class],
+        );
+        FilamentView::registerRenderHook(
+            PanelsRenderHook::BODY_END,
+            static fn (): View => view('sequences::components.connection-toast'),
+            scopes: [...$enrolling, Sequences::class],
         );
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'sequences');
         $this->loadTranslationsFrom(__DIR__.'/../resources/lang', 'sequences');

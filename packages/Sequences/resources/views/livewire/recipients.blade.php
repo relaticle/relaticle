@@ -7,14 +7,11 @@
 @use('Relaticle\Sequences\Models\SequenceMessage')
 
 <div x-data="{
-        showing: false, offline: false, filter: null, shown: 0,
+        showing: false, filter: null, shown: 0,
         init() {
             this.showing = new URL(location.href).searchParams.has('enrollment');
-            this.$wire.$interceptMessage(({ message, onFailure, onError, onSuccess }) => {
-                onFailure(() => this.offline = true);
-                onError(() => this.offline = true);
+            this.$wire.$interceptMessage(({ message, onSuccess }) => {
                 onSuccess(({ onMorphed }) => onMorphed(() => {
-                    this.offline = false;
                     if (document.activeElement === document.body && (this.filter || [...message.actions].some(action => action.name === 'clearFilters'))) {
                         (this.$refs.empty ?? this.$refs.list.querySelector(`[data-${this.filter}-filter]`) ?? this.selectedRow() ?? this.$refs.search).focus({ preventScroll: true });
                     }
@@ -53,15 +50,8 @@
             this.$nextTick(() => (this.$refs.empty ?? this.selectedRow() ?? this.$refs.search).focus());
         },
     }" x-effect="syncLink(tab === 'recipients' ? $wire.selected : null)" x-on:show-recipients.window="showing = true"
-    x-on:step-updated="$wire.refreshStep($event.detail.enrollment, $event.detail.stale)" class="flex h-full flex-col">
+    x-on:step-updated="$wire.refreshStep($event.detail.enrollment)" class="flex h-full flex-col">
     <span hidden wire:key="count-{{ $count }}" x-init="$dispatch('recipient-count', {{ $count }})"></span>
-    <div x-cloak x-show="offline" class="shrink-0 border-b border-gray-200 p-3 dark:border-white/10" role="alert">
-        <x-filament::callout color="danger" icon="lucide-wifi-off" :description="__('sequences::editor.failed')">
-            <x-slot name="footer">
-                <x-filament::button size="sm" color="gray" wire:click="$refresh">{{ __('sequences::progress.refresh') }}</x-filament::button>
-            </x-slot>
-        </x-filament::callout>
-    </div>
     @php($filtered = $status !== '' || array_filter($report['filters']))
     @php($blank = $report['runs'] === 0 && $report['proposals'] === 0 && ! $filtered)
     @if ($blank)
@@ -182,7 +172,6 @@
                             @endif
                             @if ($canEnroll)
                                 <div class="p-4">
-                                    @error('proposal')<p role="alert" data-proposal-refused class="mb-3 font-medium text-danger-600 dark:text-danger-400">{{ $message }}</p>@enderror
                                     <div class="flex flex-wrap gap-2">
                                         @unless (in_array($row->unclear, ['recipient', 'preview'], true))
                                             <x-filament::button size="sm" data-accept-proposal wire:click="accept('{{ $row->id }}')" wire:loading.attr="disabled">{{ __('sequences::trigger.accept') }}</x-filament::button>
@@ -238,7 +227,6 @@
                                         <p class="sequence-hint basis-full">{{ __('sequences::progress.link_hint') }}</p>
                                     @endif
                                 </div>
-                                @error('link')<p role="alert" class="mt-1 text-danger-600 dark:text-danger-400">{{ $message }}</p>@enderror
                                 @if ($progress['messages'])
                                     <ul class="mt-2 divide-y divide-gray-100 dark:divide-white/10">
                                         @foreach ($progress['messages'] as $message)

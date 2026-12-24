@@ -58,7 +58,7 @@ it('inserts variables from the keyboard and keeps text and focus through a move 
         ->keys("$body [role=combobox]", 'Enter')
         ->assertMissing("$body [data-variable-picker]")->assertFocused("$body .sequence-field")
         ->assertPresent("$body [data-variable-chip='recipient.first_name']")
-        ->typeSlowly("$body .sequence-field", 'your quote is ready.', 5)
+        ->typeSlowly("$body .sequence-field", ', your quote is ready.', 5)
         ->click("$body [data-variable-chip='recipient.first_name']")->assertVisible("$body [data-variable-fallback]")
         ->typeSlowly("$body [data-variable-fallback] input", 'there', 10)
         ->assertSeeIn("$body [data-variable-chip='recipient.first_name']", '| there')
@@ -75,7 +75,7 @@ it('inserts variables from the keyboard and keeps text and focus through a move 
         ->assertPresent("$body [data-variable-chip='recipient.first_name']")->assertSeeIn("$body .sequence-field", 'Thanks');
     $step = collect($this->sequence->refresh()->draft->steps)->firstWhere('id', $this->first);
     expect($step->subject)->toBe('Quote {{opportunity.amount}}')
-        ->and($step->body)->toStartWith('<p>Hi {{recipient.first_name|there}} your quote is ready.')->toContain('Thanks')
+        ->and($step->body)->toStartWith('<p>Hi {{recipient.first_name|there}}, your quote is ready.')->toContain('Thanks')
         ->and(array_column($step->variables, 'path'))->toBe(['opportunity.amount']);
     $page->refresh()->assertSeeIn("$body [data-variable-chip='recipient.first_name']", 'First name | there')
         ->assertSeeIn("$subject .sequence-field", 'Amount')->assertNoJavaScriptErrors();

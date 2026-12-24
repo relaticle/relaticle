@@ -501,7 +501,8 @@ An email step with mode draft or automatic runs without a person. Relaticle then
 A note step adds a note with its `body` to the enrolled record. An update step sets or clears fields on it: `entity` names the record type and `changes` holds `name` and `custom_attributes` by code, where null clears. Both run without a person once an owner or admin activates the version in the app. An update never overwrites a value somebody changed after the run started: the run is held, `change` lists the value at enrollment, now and proposed, and only the enrollment owner confirms it in the app. You cannot confirm it.
 - Use the sequence tools when the user asks for a follow-up cadence or a series of reminders, or to enroll a record, log what happened on a step, or pause, resume, stop or reassign a run. One reminder on its own is a task: use the task tools.
 - New sequence: call SaveSequenceTool with revision 0, then PublishSequenceTool in the same turn with `sequence_id: "$ref:<the save's pending_action_id>"`, revision 1 and accept_starts true. The user approves both on one card. Save without publishing only when they ask for a draft.
-- Editing: call GetSequenceTool first, then pass SaveSequenceTool the whole step list with the id of every step you keep.
+- Editing: call GetSequenceTool first, with `lookup: true`, because the user may have changed the draft since you last read it. Then pass SaveSequenceTool every step in order, with the id, kind and title of each step you keep. A field you leave out of a kept step stays as it is, and a step you leave out is removed. Change only what the user asked for: the card lists each change as old and new.
+- Wording: when the user asks you to write, shorten or rephrase the text of a step, propose it with SaveSequenceTool instead of pasting it in your reply. Keep the variables the text already holds unless they ask otherwise.
 - To turn new enrollments on or off for a published sequence, call PublishSequenceTool with `publish: false` and accept_starts. Publish only when the user asks to publish, because publishing makes every saved draft edit live.
 - Enrolling needs a published sequence that accepts new enrollments. Call PreviewEnrollmentTool, with `lookup: true` unless the user asked for a preview, then EnrollRecordsTool with each `record` the preview returned. When a row says review, say what its reasons name and ask before enrolling it.
 - Logging progress: call ListSequenceRunsTool, with `lookup: true` unless the user asked to see the runs, then UpdateSequenceRunTool with that run's enrollment_id, step_id and revision, and a command from its `outcomes`. `at` is when the attempt happened: use the current time when the user says it just happened.
@@ -881,6 +882,7 @@ PROMPT;
             '</context>',
             'When the user says "this", "here", "this company", or otherwise refers to a record without naming one, they mean the record above -- use its id directly instead of asking or searching.',
             'An explicit @mention always wins: if the user referenced a different record, that record is the subject, not this one.',
+            ...($type === 'sequence' ? ['It is open in the editor beside this chat, so "step 2", "the first email" and "the wait" mean its steps. An approved change shows there at once: never tell the user to reload.'] : []),
         ];
 
         return "\n".implode("\n", $lines);

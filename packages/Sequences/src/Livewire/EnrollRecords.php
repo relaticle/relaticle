@@ -8,6 +8,7 @@ use App\Enums\CrmEntity;
 use App\Models\Task;
 use App\Models\User;
 use Filament\Facades\Filament;
+use Filament\Notifications\Notification;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Arr;
@@ -20,6 +21,7 @@ use Relaticle\Sequences\Data\EnrollmentInput;
 use Relaticle\Sequences\Data\EnrollmentPreview;
 use Relaticle\Sequences\Data\SequenceOperation;
 use Relaticle\Sequences\Filament\Pages\EditSequence;
+use Relaticle\Sequences\Livewire\Concerns\NotifiesRefusals;
 use Relaticle\Sequences\Models\Sequence;
 use Relaticle\Sequences\Models\SequenceVersion;
 use Relaticle\Sequences\Queries\EnrollmentPreviewQuery;
@@ -27,6 +29,8 @@ use Relaticle\Sequences\Queries\RecordChangesQuery;
 
 final class EnrollRecords extends Component
 {
+    use NotifiesRefusals;
+
     #[Locked]
     public bool $opened = false;
 
@@ -99,7 +103,7 @@ final class EnrollRecords extends Component
         abort_unless(CrmEntity::tryFrom($type) && Str::isUlid($id), 422);
         $this->search = '';
         if (! isset($this->sources[$id]) && count($this->sources) >= SequenceOperation::MAX_RECORDS) {
-            $this->addError('request', __('sequences::enroll.limit', ['max' => SequenceOperation::MAX_RECORDS]));
+            Notification::make()->warning()->title(__('sequences::enroll.limit', ['max' => SequenceOperation::MAX_RECORDS]))->send();
 
             return;
         }
@@ -190,7 +194,7 @@ final class EnrollRecords extends Component
             $this->select($review[0]);
             $this->search = '';
             if ($this->results[$review[0]]['reason'] === 'changed') {
-                $this->addError('request', __('sequences::progress.changed'));
+                Notification::make()->warning()->title(__('sequences::progress.changed'))->send();
             }
         }
 

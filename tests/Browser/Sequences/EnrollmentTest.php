@@ -65,24 +65,20 @@ it('restores confirmed choices after a failed recipient, target or sequence chan
         ->select('[data-recipient]', $alice->id)->assertSee('1 ready')->assertSeeIn('dialog[open] aside', 'Alice')
         ->type('[data-plan] textarea', 'Keep this note');
     $page->script('window.confirm = () => true');
-    $offline = <<<'JS'
-        window.fetch = ((original) => (input, init) => {
-            if (!init?.body?.includes('"calls"')) return original(input, init);
-            window.fetch = original;
-            return Promise.reject(new TypeError('Offline'));
-        })(window.fetch);
-        JS;
+    $page->script('window.online = window.fetch; void 0');
+    $offline = 'window.fetch = () => Promise.reject(new TypeError("Offline")); void 0';
     $restored = [];
     foreach (['recipient' => $bob->id, 'follow' => 'company:'.$companies[1]->id, 'choose-version' => $other->id] as $field => $value) {
         $page->script($offline);
-        $page->select("[data-$field]", $value)->assertSeeIn('dialog[open]', 'Check your connection and try again.')
-            ->click('dialog[open] [role="alert"] button')->assertMissing('dialog[open] [role="alert"]')
+        $page->select("[data-$field]", $value)->assertSeeIn('.fi-no-notification', 'Check your connection and try again.')
+            ->click('.fi-no-notification-close-btn')->assertMissing('.fi-no-notification')->script('window.fetch = window.online; void 0');
+        $page->click('[data-retry]')->assertMissing('[data-retry]')->assertVisible('[data-start]')
             ->assertSeeIn('dialog[open] aside', 'Alice')->assertValue('[data-plan] textarea', 'Keep this note');
         $restored[$field] = $page->script("document.querySelector('[data-$field]').selectedOptions[0].textContent.trim()");
     }
     expect($restored)->toBe(['recipient' => 'Alice', 'follow' => 'Company · Northwind', 'choose-version' => 'Trial follow-up · v1']);
     $page->script($offline);
-    $page->click("[data-row='$note->id']")->assertSeeIn('dialog[open]', 'Check your connection and try again.')->assertNoJavaScriptErrors();
+    $page->click("[data-row='$note->id']")->assertVisible('.fi-no-notification')->assertVisible('[data-retry]')->assertNoJavaScriptErrors();
 });
 
 it('hides invalid forecasts on blur and restores the edited wait when corrected', function (): void {

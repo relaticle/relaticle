@@ -42,9 +42,6 @@
         </div>
     </div>
 
-    <div role="alert" x-show="failed" x-cloak class="sequence-gutter py-3">
-        <x-filament::callout color="danger" icon="lucide-circle-alert" :description="__('sequences::editor.failed')" />
-    </div>
     @if ($conflictRevision)
         <div class="sequence-gutter max-h-72 overflow-y-auto py-3" role="alert">
             <x-filament::callout color="warning" icon="lucide-triangle-alert" :heading="__('sequences::editor.conflict')" :description="__('sequences::editor.conflict_hint')">
@@ -64,18 +61,6 @@
                     <x-filament::button size="sm" data-replace wire:click="replaceDraft" x-on:mousedown.prevent>
                         {{ __('sequences::editor.replace') }}
                     </x-filament::button>
-                </x-slot>
-            </x-filament::callout>
-        </div>
-    @endif
-    @php($refusals = collect($errors->messages())->reject(fn (array $messages, string $key): bool => in_array($key, ['revision', 'authority'], true) || str_starts_with($key, 'mailbox.'))->flatten()->unique())
-    @if ($refusals->isNotEmpty())
-        <div role="alert" data-refusals class="sequence-gutter max-h-48 overflow-y-auto py-3">
-            <x-filament::callout color="danger" icon="lucide-circle-alert">
-                <x-slot name="description">
-                    @foreach ($refusals as $message)
-                        <p class="wrap-anywhere">{{ $message }}</p>
-                    @endforeach
                 </x-slot>
             </x-filament::callout>
         </div>

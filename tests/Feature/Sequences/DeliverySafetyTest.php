@@ -312,8 +312,7 @@ it('refuses a mailbox confirmation when the gap changed after the owner saw it, 
     failStoringMessage($this->account->refresh(), 'M7', syncs: 1);
     $editor->call('confirmMailbox', $this->account->id, $seen)
         ->assertHasErrors("mailbox.{$this->account->id}")
-        ->assertSee(__('sequences::authority.gap_changed'))->assertSeeHtml('data-confirm-mailbox');
-    expect(substr_count($editor->html(), __('sequences::authority.gap_changed')))->toBe(1);
+        ->assertNotified(__('sequences::authority.gap_changed'))->assertSeeHtml('data-confirm-mailbox');
 
     $mailbox = $this->account->refresh();
     expect([$mailbox->inbound_gap_reason, $mailbox->inbound_gap_items, $mailbox->inbound_checked_by, $mailbox->inbound_checked_items])

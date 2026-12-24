@@ -14,6 +14,7 @@ use Relaticle\Chat\Agents\CrmAssistant;
 use Relaticle\Chat\Jobs\ProcessChatMessage;
 use Relaticle\Chat\Models\AiCreditBalance;
 use Relaticle\Chat\Services\CreditService;
+use Relaticle\Sequences\Actions\SaveSequence;
 
 mutates(ProcessChatMessage::class);
 
@@ -81,6 +82,22 @@ it('drops a page context pointing at another workspace record', function (): voi
         ProcessChatMessage::class,
         static fn (ProcessChatMessage $job): bool => $job->pageContext === null,
     );
+});
+
+it('binds the open sequence to the turn and refuses one of another workspace', function (): void {
+    $stranger = User::factory()->withPersonalWorkspace()->create();
+    $this->actingAs($stranger);
+    $theirs = resolve(SaveSequence::class)->execute($stranger, null, ['name' => 'Private plan'], 0);
+    $this->actingAs($this->user);
+    $sequence = resolve(SaveSequence::class)->execute($this->user, null, ['name' => 'Renewal follow-up'], 0);
+
+    sendWithPageContext($this->conversationId, ['type' => 'sequence', 'id' => $theirs->id])->assertOk();
+    Queue::assertPushed(ProcessChatMessage::class, static fn (ProcessChatMessage $job): bool => $job->pageContext === null);
+
+    Queue::fake();
+    sendWithPageContext($this->conversationId, ['type' => 'sequence', 'id' => $sequence->id])->assertOk();
+    Queue::assertPushed(ProcessChatMessage::class, static fn (ProcessChatMessage $job): bool => $job->pageContext !== null
+        && [$job->pageContext['type'], $job->pageContext['id'], $job->pageContext['label']] === ['sequence', $sequence->id, 'Renewal follow-up']);
 });
 
 it('carries no page context when none is sent', function (): void {

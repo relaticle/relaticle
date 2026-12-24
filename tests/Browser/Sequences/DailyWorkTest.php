@@ -93,7 +93,7 @@ it('pauses from a phone, returns to the same row and rejects stale work', functi
         ->click('[data-outcome=sent]');
     livewire(StepControls::class, ['enrollmentId' => $this->row->id])->set('reason', 'Trial ended')->call('apply', 'stopped')->assertHasNoErrors();
     $page->click('[data-confirm-step]')->assertSee('This step changed')->assertSeeIn('[data-timeline]', 'Trial ended')
-        ->assertScript('document.querySelector("[data-timeline]").innerText.split("This step changed").length', 2)
+        ->assertCount('.fi-no-notification:has-text("This step changed")', 1)
         ->assertMissing('[data-outcome=sent]')->assertNoJavaScriptErrors();
     expect($this->row->run->state)->toBe('stopped');
 });
@@ -192,9 +192,9 @@ it('updates the record overview after a run action and keeps the panel, its mess
         $page->click('[data-run-menu]');
     }
     $page->click($choice)->type('[data-run-reason]', 'Customer is away')->click('[data-confirm-step]')
-        ->assertSeeIn('[data-step-controls] [role=status]', $message)
+        ->assertSeeIn('.fi-no', $message)
         ->assertDontSeeIn('.fi-record-highlights', 'Send pricing')->assertDontSeeIn('.fi-record-overview-related', 'Send pricing')
-        ->assertSeeIn('[data-step-controls] [role=status]', $message)->assertFocused('[data-step-controls]')->assertNoJavaScriptErrors();
+        ->assertSeeIn('.fi-no', $message)->assertFocused('[data-step-controls]')->assertNoJavaScriptErrors();
 })->with([
     'pause' => ['[data-pause-run]', 'Paused'],
     'stop' => ['[data-stop-run]', 'Stopped'],
@@ -223,9 +223,9 @@ it('retries a lost response without recording a second attempt', function (strin
             throw new TypeError('Lost response');
         })(window.fetch);
         JS);
-    $page->click('[data-confirm-step]')->assertSeeIn('[data-step-controls]', 'Check your connection')
+    $page->click('[data-confirm-step]')->assertSeeIn('.fi-no', 'try again')
         ->assertScript('window.applyStatus', 200)->assertValue('[data-attempt-date]', '2027-01-04T09:00')
-        ->click('[data-confirm-step]')->assertSeeIn('[data-step-controls]', 'Email logged')
+        ->click('[data-confirm-step]')->assertSeeIn('.fi-no', 'Email logged')
         ->assertDontSee('This step changed')->assertScript('document.documentElement.scrollWidth', 390)->assertNoJavaScriptErrors();
     expect($this->row->run->events()->where('reason', 'sent')->count())->toBe(1)
         ->and($this->row->run->wake_at->toDateString())->toBe('2027-01-06');

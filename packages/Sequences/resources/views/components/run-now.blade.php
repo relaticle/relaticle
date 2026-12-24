@@ -47,7 +47,6 @@
                             @endforeach
                         </ul>
                     @endif
-                    @error('review')<p role="alert" class="font-medium text-danger-600 dark:text-danger-400">{{ $message }}</p>@enderror
                     @if ($progress['canResolve'])
                         <div class="flex flex-wrap gap-2">
                             <x-filament::button size="sm" wire:click="resolve('{{ $active->id }}', true)" wire:loading.attr="disabled" :disabled="$errors->has('review')">{{ __('sequences::progress.approve') }}</x-filament::button>
@@ -103,9 +102,6 @@
                     @endif
                     @foreach ($hold->reasonTexts() as $reason)
                         <p class="flex items-start gap-2"><x-filament::icon icon="lucide-circle-alert" class="mt-0.5 size-4 shrink-0 text-warning-600 dark:text-warning-400" />{{ $reason }}</p>
-                    @endforeach
-                    @foreach (['review', 'hold'] as $key)
-                        @error($key)<p role="alert" class="font-medium text-danger-600 dark:text-danger-400">{{ $message }}</p>@enderror
                     @endforeach
                     <div class="flex flex-wrap items-center gap-2">
                         @if (! $progress['canResolve'])
@@ -175,12 +171,9 @@
     @endif
     @if ($progress['message'])
         @include('sequences::components.message-review', ['mail' => $progress['message'], 'enrollment' => $active])
-    @else
-        @error('message')<p role="alert" data-message-refused class="p-4 font-medium text-danger-600 dark:text-danger-400">{{ $message }}</p>@enderror
     @endif
     @unless (in_array($progress['state'], ['pending', 'dismissed'], true))
         <div class="sequence-now-actions p-4">
-            @error('stale')<p role="alert" class="mb-3 text-danger-600 dark:text-danger-400">{{ $message }}</p>@enderror
             <livewire:sequences.step-controls :enrollment-id="$active->id" :progress="true" :key="'progress-'.$active->id.'-'.$progress['events']->count()" />
         </div>
     @endunless

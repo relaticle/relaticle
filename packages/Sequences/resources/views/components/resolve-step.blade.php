@@ -1,7 +1,8 @@
+@use('Relaticle\Sequences\Livewire\StepControls')
 @use('Relaticle\Sequences\Models\Enrollment')
 
 <div data-step-controls tabindex="-1" class="flex min-w-0 flex-col gap-2 rounded-lg text-sm wrap-anywhere focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500" x-data="{
-        choice: '', label: '', trigger: null, offline: false,
+        choice: '', label: '', trigger: null,
         choose(event, value) {
             const button = event.currentTarget;
             const controls = button.closest('[data-step-controls]');
@@ -140,16 +141,13 @@
             <p class="basis-full text-warning-800 dark:text-warning-300" x-bind:hidden="choice !== 'opted_out'">{{ __('sequences::work.opted_out_hint') }}</p>
             <x-filament::button type="button" size="sm" color="gray" x-on:click="cancel()">{{ __('sequences::work.cancel') }}</x-filament::button>
             <x-filament::button type="button" size="sm" class="max-w-full whitespace-normal" data-confirm-step x-ref="confirm" wire:loading.attr="disabled"
-                x-on:click="offline = false; $wire.apply(choice).catch(() => offline = true)">
+                x-on:click="$wire.apply(choice).catch(() => {})">
                 {{ __('sequences::work.confirm') }} · <span x-text="label"></span>
             </x-filament::button>
         </div>
     @endif
-    <p x-show="offline" x-cloak role="alert" class="text-danger-600 dark:text-danger-400">{{ __('sequences::editor.failed') }}</p>
     <x-filament::loading-indicator wire:loading class="size-4" />
-    @if ($errors->any())
-        <p role="alert" class="text-danger-600 dark:text-danger-400">{{ $errors->first() }}</p>
-    @elseif ($saved)
-        <p role="status" class="text-gray-600 dark:text-gray-300">{{ __('sequences::progress.'.$saved) }}</p>
-    @endif
+    @foreach (StepControls::FIELDS as $field)
+        @error($field)<p role="alert" class="text-danger-600 dark:text-danger-400">{{ $message }}</p>@enderror
+    @endforeach
 </div>

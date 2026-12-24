@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Support\CanonicalRecordUrl;
 use Carbon\CarbonImmutable;
 use Filament\Facades\Filament;
+use Filament\Notifications\Notification;
 use Filament\Support\Facades\FilamentTimezone;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Date;
@@ -27,6 +28,7 @@ use Relaticle\Sequences\Actions\ResumeRun;
 use Relaticle\Sequences\Actions\StopRun;
 use Relaticle\Sequences\Data\StepOutcome;
 use Relaticle\Sequences\Filament\Pages\EditSequence;
+use Relaticle\Sequences\Livewire\Concerns\NotifiesRefusals;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\Sequence;
 use Relaticle\Sequences\Queries\DeliveryQuery;
@@ -34,6 +36,10 @@ use Relaticle\Sequences\Queries\EnrollmentPreviewQuery;
 
 final class StepControls extends Component
 {
+    use NotifiesRefusals;
+
+    public const array FIELDS = ['date', 'reason', 'assignee'];
+
     #[Locked]
     public string $enrollmentId;
 
@@ -90,12 +96,14 @@ final class StepControls extends Component
                     new StepOutcome($result, $result === 'skipped' ? null : $this->date($row), $this->revision, $this->taskId), $this->requestId),
             };
             $this->saved = $result;
+            Notification::make()->success()->title(__('sequences::progress.'.$result))
+                ->body(e(Sequence::query()->findOrFail($row->sequence_id)->name))->send();
         } catch (ValidationException $e) {
             throw_unless(isset($e->errors()['stale']), $e);
-            $this->addError('stale', __('sequences::work.stale'));
+            $this->refuse('stale', __('sequences::work.stale'));
         }
         $this->loadStep();
-        $this->dispatch('step-updated', enrollment: $this->enrollmentId, stale: $this->saved === null, task: $this->taskChanges());
+        $this->dispatch('step-updated', enrollment: $this->enrollmentId, task: $this->taskChanges());
     }
 
     public function render(CanonicalRecordUrl $urls, EnrollmentPreviewQuery $previews): View
@@ -128,6 +136,12 @@ final class StepControls extends Component
                 'url' => $actor->can('update', $task) ? $urls->buildOrFail(CrmEntity::Task, $task->getKey(), $actor->currentWorkspace) : null,
             ]),
         ]);
+    }
+
+    /** @return list<string> */
+    protected function inlineErrors(): array
+    {
+        return self::FIELDS;
     }
 
     private function hasOpenTask(Enrollment $row): bool

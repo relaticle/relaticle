@@ -213,7 +213,7 @@ it('previews at most a page of records at a time', function (): void {
     $extra = People::factory()->for($this->workspace)->create();
 
     livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: $sources)
-        ->call('add', 'people', $extra->id)->assertHasErrors('request')->assertSee('Preview up to 25 records at a time.')
+        ->call('add', 'people', $extra->id)->assertNotified('Preview up to 25 records at a time.')
         ->assertCount('sources', 25)->assertSet('selected', array_key_first($sources));
     livewire(ListPeople::class)->callTableBulkAction('previewSequence', People::factory()->count(26)->for($this->workspace)->create())
         ->assertNotified('Preview up to 25 records at a time.')->assertNotDispatched('preview-sequence');

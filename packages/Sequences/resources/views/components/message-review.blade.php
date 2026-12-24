@@ -36,7 +36,6 @@
             <span><span class="font-medium">{{ __('sequences::delivery.error') }}:</span> {{ $mail['error'] }}</span>
         </p>
     @endif
-    @error('message')<p role="alert" data-message-refused class="mt-3 font-medium text-danger-600 dark:text-danger-400">{{ $message }}</p>@enderror
     @if ($state === 'review')
         <div class="mt-3 flex flex-wrap items-center gap-2">
             <p class="sequence-hint min-w-0 flex-1 basis-56 leading-5" id="review-hint-{{ $mail['id'] }}">{{ __('sequences::delivery.review_hint') }}</p>

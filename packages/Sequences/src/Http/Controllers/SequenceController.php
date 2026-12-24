@@ -58,7 +58,7 @@ final readonly class SequenceController
     }
 
     /** @return array<string, mixed> */
-    #[Endpoint('Get a sequence', 'Returns the draft and the published version. Read it before an edit: a save replaces the whole step list and needs the current revision. `automation` is tasks when every step is a manual reminder. Otherwise only active means the published version may run its steps without a person, earlier means an earlier version is still activated for records in progress, and `review_url` opens the review in the app. Needs `read`.')]
+    #[Endpoint('Get a sequence', 'Returns the draft and the published version. Read it before an edit: a save removes every step you leave out and needs the current revision. `automation` is tasks when every step is a manual reminder. Otherwise only active means the published version may run its steps without a person, earlier means an earlier version is still activated for records in progress, and `review_url` opens the review in the app. Needs `read`.')]
     #[UrlParam('id', 'string', 'The sequence ULID.', example: '01jz8x0m6v1b4n7q2r5t8w9y3a')]
     #[Response(['data' => [
         ...self::SEQUENCE, 'draft' => self::DEFINITION, 'published' => self::DEFINITION,
@@ -89,7 +89,7 @@ final readonly class SequenceController
     }
 
     /** @return array<string, mixed> */
-    #[Endpoint('Save drafts', 'Pass revision 0 for a new sequence. To edit, pass sequence_id, its current revision and the full step list. A draft changes nothing for enrolled records until it is published. Needs `read`, `create` and `update`.')]
+    #[Endpoint('Save drafts', 'Pass revision 0 for a new sequence. To edit, pass sequence_id, its current revision and the full step list in order. A field left out of a kept step stays as it is, and a step left out is removed. A draft changes nothing for enrolled records until it is published. Needs `read`, `create` and `update`.')]
     #[BodyParam('records', 'object[]', 'Drafts to save.', required: true)]
     #[BodyParam('records[].name', 'string', required: true, example: 'Renewal follow-up')]
     #[BodyParam('records[].revision', 'integer', 'Use 0 for a new sequence.', required: true, example: 0)]

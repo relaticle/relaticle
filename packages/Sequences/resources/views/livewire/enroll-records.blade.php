@@ -7,7 +7,7 @@
     'skip' => ['lucide-skip-forward', 'gray', 'text-gray-600 dark:text-gray-300'],
 ])
 <div x-data="{
-    detail: false, changed: false, edited: false, trigger: null, failed: false, edits: 0, retryStart: false,
+    open: false, detail: false, changed: false, edited: false, trigger: null, failed: false, edits: 0, retryStart: false,
     init() {
         this.$wire.$interceptMessage(({ message, onSuccess, onFailure, onError }) => {
             const id = this.$wire.selected;
@@ -74,16 +74,17 @@
         this.$wire.chooseVersion(select.value);
     },
 }" x-on:click.window.capture="trigger = $event.target.closest('[data-enroll-record], [data-enroll-bulk], [data-enroll-version]') ?? trigger"
-    x-on:show-enrollment.window="detail = changed = edited = false; $nextTick(() => $refs.dialog.showModal())"
+    x-on:show-enrollment.window="detail = changed = edited = false; open = true; $nextTick(() => $refs.dialog.show())"
     x-on:sequence-enrolled.window="
         const { sequenceId, enrollment, url, partial } = $event.detail;
         if (!partial) $refs.dialog.close();
         if (document.querySelector(`[data-sequence-editor='${sequenceId}']`)) $dispatch('show-recipients', { enrollment });
         else if (!partial) Livewire.navigate(url);
     ">
-    <dialog x-ref="dialog" wire:ignore.self aria-labelledby="enrollment-heading" x-on:close="trigger?.focus()"
-        closedby="none" x-on:cancel.prevent x-on:keydown.escape.stop.prevent="close()"
-        class="m-auto h-dvh max-h-dvh w-full max-w-5xl overflow-hidden bg-(--surface-elevated-bg) p-0 text-sm text-gray-950 shadow-(--shadow-dialog) ring-1 ring-(--border-default) backdrop:bg-gray-950/35 open:flex open:flex-col md:h-[85dvh] md:rounded-xl md:has-[.empty-library]:h-auto md:has-[.empty-library]:max-w-md dark:text-white dark:backdrop:bg-gray-950/60">
+    <div x-cloak x-show="open" class="fixed inset-0 z-70 bg-gray-950/35 dark:bg-gray-950/60"></div>
+    <dialog x-ref="dialog" wire:ignore.self tabindex="-1" aria-modal="true" aria-labelledby="enrollment-heading" x-trap.noreturn="open"
+        x-on:close="open = false; $nextTick(() => trigger?.focus())" x-on:keydown.escape.stop.prevent="close()"
+        class="fixed inset-0 z-70 m-auto h-dvh max-h-dvh w-full max-w-5xl overflow-hidden bg-(--surface-elevated-bg) p-0 text-sm text-gray-950 shadow-(--shadow-dialog) ring-1 ring-(--border-default) outline-none open:flex open:flex-col md:h-[85dvh] md:rounded-xl md:has-[.empty-library]:h-auto md:has-[.empty-library]:max-w-md dark:text-white">
         @if ($opened)
             <header class="sequence-gutter flex min-h-14 shrink-0 flex-wrap items-center gap-2 border-b border-gray-200 py-2 dark:border-white/10">
                 <button type="button" data-back-records x-ref="back" x-on:click="back()" x-show="detail" x-cloak x-bind:inert="retryStart" wire:loading.attr="inert" wire:target="start"
@@ -111,18 +112,6 @@
                 <x-filament::loading-indicator wire:loading class="size-4" />
                 <x-filament::icon-button color="gray" size="sm" icon-size="sm" icon="lucide-x" class="m-0 -me-1.5" data-close-enrollment x-on:click="close()" :label="__('sequences::enroll.close')" />
             </header>
-            <div x-cloak x-show="failed" role="alert" class="sequence-gutter py-4">
-                <x-filament::callout color="danger" icon="lucide-circle-alert" :description="__('sequences::editor.failed')">
-                    <x-slot name="footer">
-                        <x-filament::button size="sm" color="gray" x-bind:data-retry-start="retryStart || null" wire:loading.attr="disabled"
-                            x-on:click="retryStart ? $wire.start() : $wire.$refresh()">
-                            <span x-text="retryStart ? @js(__('sequences::progress.retry')) : @js(__('sequences::editor.preview'))"></span>
-                        </x-filament::button>
-                    </x-slot>
-                </x-filament::callout>
-            </div>
-            @error('request')<p role="alert" class="sequence-gutter pt-4 text-warning-700 dark:text-warning-400">{{ $message }}</p>@enderror
-
             @if ($sequences->isEmpty())
                 <x-filament::empty-state :contained="false" icon-color="gray" icon="lucide-list-ordered" heading-tag="p" :heading="__('sequences::enroll.none')" class="empty-library grid flex-1 place-content-center">
                     <x-slot name="footer">
@@ -246,6 +235,10 @@
                     @unless ($finished)
                         <x-filament::button size="sm" color="gray" data-cancel-enrollment x-on:click="close()">{{ __('sequences::sequences.cancel') }}</x-filament::button>
                     @endunless
+                    <x-filament::button size="sm" x-cloak x-show="failed" data-retry x-bind:data-retry-start="retryStart || null" wire:loading.attr="disabled"
+                        x-on:click="retryStart ? $wire.start() : $wire.$refresh()">
+                        <span x-text="retryStart ? @js(__('sequences::progress.retry')) : @js(__('sequences::editor.preview'))"></span>
+                    </x-filament::button>
                     <x-filament::button data-start size="sm" wire:click="start" wire:loading.attr="disabled" x-show="!failed" :disabled="! $finished && ! $ready">
                         {{ match (true) {
                             $finished => __('sequences::progress.recipients'),

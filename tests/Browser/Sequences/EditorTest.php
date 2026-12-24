@@ -4,12 +4,18 @@ declare(strict_types=1);
 
 use App\Actions\CustomAttributes\CreateCustomAttribute;
 use App\Models\User;
+use Filament\Facades\Filament;
+use Illuminate\Support\Facades\Queue;
+use Laravel\Ai\Tools\Request;
 use Pest\Browser\Api\AwaitableWebpage;
+use Relaticle\Chat\Jobs\ProcessChatMessage;
+use Relaticle\Chat\Tools\Sequences\SaveSequenceTool;
 use Relaticle\Sequences\Actions\PublishSequence;
 use Relaticle\Sequences\Actions\SaveSequence;
 use Relaticle\Sequences\Filament\Pages\EditSequence;
 use Relaticle\Sequences\Livewire\SequenceEditor;
 use Relaticle\Sequences\Models\SequenceVersion;
+use Tests\Helpers\ChatBrowser;
 
 pest()->group('webkit');
 
@@ -88,6 +94,18 @@ describe('saved draft', function (): void {
         $page->script('Alpine.$data(document.querySelector("[data-sequence-editor]")).scroller.scrollTop = 99999');
         $page->assertScript($clear, true)->assertScript('document.documentElement.scrollWidth', 320)->assertNoJavaScriptErrors();
     });
+
+    it('shows a new step whole above the save bar', function (int $width, int $height): void {
+        $clear = <<<'JS'
+            (() => {
+                const card = document.activeElement.closest('article')?.getBoundingClientRect();
+                return !!card && card.bottom <= document.querySelector('[data-change-bar]').getBoundingClientRect().top;
+            })()
+            JS;
+        visitAs($this->user, $this->url, $width, $height)
+            ->click('[data-add-step] >> visible=true >> nth=-1')->click('button[data-kind=call] >> visible=true')
+            ->assertPresent('[data-sequence-step]:nth-child(3)')->assertScript($clear, true)->assertNoJavaScriptErrors();
+    })->with(['desktop' => [1440, 900], 'phone' => [390, 844]]);
 
     it('keeps writing on a remaining step while removing another', function (): void {
         $notes = '#notes-'.$this->second;
@@ -313,6 +331,57 @@ it('keeps an interrupted save editable and lets the author retry', function (): 
     expect($this->sequence->refresh()->draft->steps)->toBe([]);
     $page->click('[data-save-draft]')->assertSee('Draft saved')->assertDontSee('Check your connection and try again.')
         ->refresh()->assertValue('[data-step-title]', 'Review the quote');
+});
+
+it('shows a change approved in the chat panel at once and keeps the publish button beside the panel', function (): void {
+    Queue::fake();
+    $this->actingAs($this->user);
+    Filament::setTenant($this->user->currentWorkspace);
+    [$first, $second] = [(string) Str::ulid(), (string) Str::ulid()];
+    $sequence = resolve(SaveSequence::class)->execute($this->user, $this->sequence, ['name' => 'Trial follow-up', 'steps' => [
+        ['id' => $first, 'title' => 'Call', 'kind' => 'call'], ['id' => $second, 'title' => 'Confirm', 'kind' => 'task'],
+    ]], $this->sequence->revision);
+    $conversation = ChatBrowser::seedConversation($this->user, $this->user->currentWorkspace->id, 'Trial wording');
+    resolve(SaveSequenceTool::class)->setConversationId($conversation)->setTurnId((string) Str::ulid())->handle(new Request(['records' => [[
+        'sequence_id' => $sequence->id, 'name' => 'Pilot follow-up', 'revision' => $sequence->revision, 'steps' => [
+            ['id' => $first, 'title' => 'Call', 'kind' => 'call'], ['id' => $second, 'title' => 'Confirm the pilot', 'kind' => 'task'],
+        ],
+    ]]]));
+
+    visitAs($this->user, $this->path.'/'.$sequence->id, 1440, 900)
+        ->click('button[aria-label="Ask '.config('chat.assistant_name').'"]')
+        ->click('[data-chat-side-panel] button[aria-label="View history"]')
+        ->click('[data-chat-side-panel] span[title="Trial wording"]')
+        ->assertSeeIn('[data-chat-side-panel]', 'Internal task: Confirm the pilot')
+        ->assertValue('#title-'.$second, 'Confirm')
+        ->click('[data-chat-side-panel] .chat-button-primary:visible')
+        ->assertValue('#title-'.$second, 'Confirm the pilot')
+        ->assertVisible('[data-sequence-step="'.$second.'"] [data-just-changed]')
+        ->assertMissing('[data-sequence-step="'.$first.'"] [data-just-changed]')
+        ->assertSeeIn('.fi-topbar', 'Pilot follow-up')
+        ->assertScript('document.querySelector("[data-publish]").getBoundingClientRect().right < document.querySelector("[data-chat-side-panel]").getBoundingClientRect().left')
+        ->assertNoJavaScriptErrors();
+});
+
+it('saves what is typed in the editor before a message reaches the assistant', function (): void {
+    Queue::fake();
+    $id = (string) Str::ulid();
+    $sequence = resolve(SaveSequence::class)->execute($this->user, $this->sequence, ['name' => 'Trial follow-up', 'steps' => [
+        ['id' => $id, 'title' => 'Call', 'kind' => 'call'],
+    ]], $this->sequence->revision);
+    $composer = '[data-chat-side-panel] [data-chat-composer] [contenteditable=true]';
+
+    visitAs($this->user, $this->path.'/'.$sequence->id, 1440, 900)
+        ->fill('#title-'.$id, 'Call the buyer')->assertSee('Unsaved changes')
+        ->click('button[aria-label="Ask '.config('chat.assistant_name').'"]')
+        ->assertSeeIn('[data-chat-side-panel] [data-chat-empty-greeting]', 'Ask for a change to this sequence')
+        ->type($composer, 'Shorten step 1')->keys($composer, 'Enter')
+        ->assertSeeIn('[data-chat-side-panel]', 'Shorten step 1')
+        ->assertDontSee('Unsaved changes')
+        ->assertNoJavaScriptErrors();
+
+    expect($sequence->refresh()->draft->steps[0]->title)->toBe('Call the buyer');
+    Queue::assertPushed(ProcessChatMessage::class, static fn (ProcessChatMessage $job): bool => ($job->pageContext['id'] ?? null) === $sequence->id);
 });
 
 it('picks two values for a record change with plain clicks and saves them', function (): void {

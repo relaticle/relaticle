@@ -47,13 +47,11 @@ use Relaticle\Chat\Livewire\Chat\ProposalCard;
 use Relaticle\Chat\Models\AgentConversation;
 use Relaticle\Chat\Services\MeteredAiCredits;
 use Relaticle\Chat\Services\ModelRegistry;
-use Relaticle\Chat\Services\SequenceWordingAssistant;
 use Relaticle\Chat\Settings\ChatSettings;
 use Relaticle\Chat\Storage\SupersededAwareConversationStore;
 use Relaticle\Chat\Support\AgentRunTelemetry;
 use Relaticle\Chat\Support\AttributeIcon;
 use Relaticle\Chat\Support\RecordChipRenderer;
-use Relaticle\Sequences\Contracts\WordingAssistant;
 
 final class ChatServiceProvider extends ServiceProvider
 {
@@ -67,7 +65,6 @@ final class ChatServiceProvider extends ServiceProvider
 
         $this->app->singleton(ModelRegistry::class);
         $this->app->bind(AiCredits::class, MeteredAiCredits::class);
-        $this->app->bind(WordingAssistant::class, SequenceWordingAssistant::class);
 
         $this->registerRoutes();
 

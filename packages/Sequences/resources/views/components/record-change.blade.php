@@ -17,9 +17,6 @@
                     </div>
                 @endforeach
             </dl>
-            @foreach (['change', 'hold'] as $key)
-                @error($key)<p role="alert" data-change-refused class="font-medium text-danger-600 dark:text-danger-400">{{ $message }}</p>@enderror
-            @endforeach
             <div class="flex flex-wrap items-center gap-2">
                 @if ($change['canConfirm'])
                     <x-filament::button size="sm" data-confirm-change wire:loading.attr="disabled"

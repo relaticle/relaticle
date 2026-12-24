@@ -19,6 +19,11 @@ final readonly class SequencePolicy
         return $this->allowsInCurrentWorkspace($user, WorkspaceCapability::RecordsView);
     }
 
+    public function view(User $user, Sequence $sequence): bool
+    {
+        return $sequence->workspace_id === $user->currentWorkspace?->getKey() && $this->viewAny($user);
+    }
+
     public function create(User $user): bool
     {
         return $this->allowsInCurrentWorkspace($user, WorkspaceCapability::RecordsCreate);

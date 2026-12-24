@@ -200,11 +200,19 @@ final readonly class SequenceOperation
         $defaults = $sequence instanceof Sequence ? $sequence->draft : new Definition(timezone: $user->effectiveTimezone());
         $row += $defaults->toArray();
         $steps = is_array($row['steps']) ? $row['steps'] : [];
+        $saved = array_column($defaults->toArray()['steps'], null, 'id');
 
         foreach ($steps as $index => $step) {
-            if (is_array($step) && ! isset($step['id'])) {
-                $steps[$index]['id'] = (string) Str::ulid();
+            if (! is_array($step)) {
+                continue;
             }
+
+            $kept = is_string($step['id'] ?? null) ? ($saved[$step['id']] ?? []) : [];
+            $steps[$index] = [
+                ...$step,
+                'id' => $step['id'] ?? (string) Str::ulid(),
+                ...(($kept['kind'] ?? null) === ($step['kind'] ?? null) ? array_diff_key($kept, $step) : []),
+            ];
         }
 
         return Definition::checked([...$row, 'steps' => $steps], $user->currentWorkspace, author: $user);

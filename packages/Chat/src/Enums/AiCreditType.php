@@ -18,13 +18,12 @@ enum AiCreditType: string implements HasColor, HasLabel
     case Reservation = 'reservation';
     case Purchase = 'purchase';
     case Internal = 'internal';
-    case Writing = 'writing';
 
     public function getColor(): string
     {
         return match ($this) {
             self::Chat => 'primary',
-            self::Summary, self::Autofill, self::Writing => 'info',
+            self::Summary, self::Autofill => 'info',
             self::Embedding, self::Reservation, self::Internal => 'gray',
             self::Adjustment => 'warning',
             self::Refund => 'success',

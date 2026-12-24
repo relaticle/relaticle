@@ -7,6 +7,7 @@ use App\Models\User;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Relaticle\Sequences\Actions\PublishSequence;
 use Relaticle\Sequences\Actions\SaveSequence;
@@ -120,6 +121,33 @@ it('retains text through a stale publish, a second conflict and an explicit retr
         ->and(SequenceVersion::query()->sole()->definition->steps[0]->title)->toBe('Send quote');
     $first->call('publish')->assertHasErrors(['revision'])->call('reloadDraft')
         ->assertHasNoErrors()->assertSet("steps.$id.notes", 'Call billing');
+});
+
+it('follows a change saved beside the open editor without losing unsaved text', function (): void {
+    [$first, $second] = [(string) Str::ulid(), (string) Str::ulid()];
+    $save = function (string $title): void {
+        $draft = $this->sequence->refresh()->draft->toArray();
+        $draft['steps'][0]['title'] = $title;
+        resolve(SaveSequence::class)->execute($this->user, $this->sequence, ['name' => $this->sequence->name, ...$draft], $this->sequence->revision);
+    };
+    resolve(SaveSequence::class)->execute($this->user, $this->sequence, ['name' => $this->sequence->name, 'steps' => [
+        ['id' => $first, 'kind' => 'task', 'title' => 'Send quote'], ['id' => $second, 'kind' => 'call', 'title' => 'Discuss quote'],
+    ]], $this->sequence->revision);
+    $editor = livewire(SequenceEditor::class, $this->params);
+
+    $save('Send the new quote');
+    $editor->call('follow', false)->assertSet("steps.$first.title", 'Send the new quote')->assertSet('conflictRevision', null)
+        ->assertDispatched('steps-changed', ids: [$first]);
+
+    resolve(PublishSequence::class)->execute($this->user, $this->sequence->refresh(), $this->sequence->revision);
+    $editor->set("steps.$second.notes", 'Ask for a date')->call('follow', true)->assertSet('conflictRevision', null)
+        ->call('saveDraft')->assertHasNoErrors();
+
+    $save('Send the final quote');
+    $editor->set("steps.$second.notes", 'Ask for two dates')->call('follow', true)
+        ->assertSet('conflictRevision', $this->sequence->refresh()->revision)->assertSet("steps.$second.notes", 'Ask for two dates')
+        ->assertSee(__('sequences::editor.conflict'));
+    expect($this->sequence->draft->steps[0]->title)->toBe('Send the final quote');
 });
 
 it('keeps moves reversible without reverting later text or duplicating an identity', function (): void {

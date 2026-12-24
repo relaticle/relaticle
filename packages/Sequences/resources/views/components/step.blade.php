@@ -9,7 +9,7 @@
 
 <div data-sequence-step="{{ $id }}" wire:key="step-{{ $id }}" wire:sort:item="{{ $id }}"
     x-bind:class="detail && !preview && selected !== '{{ $id }}' && 'max-sm:hidden'"
-    x-on:focusin="selected = '{{ $id }}'" x-on:click="selected = '{{ $id }}'"
+    x-on:focusin="selected = '{{ $id }}'" x-on:click="selected = '{{ $id }}'; fresh = fresh.filter(id => id !== '{{ $id }}')"
     x-on:keydown.alt.arrow-up.prevent="remember($event.target); $wire.moveStep('{{ $id }}', {{ $index - 1 }})"
     x-on:keydown.alt.arrow-down.prevent="remember($event.target); $wire.moveStep('{{ $id }}', {{ $index + 1 }})">
     <div wire:key="timing-{{ $id }}-{{ $index ? 'wait' : 'start' }}" class="relative flex justify-center py-3">
@@ -41,13 +41,15 @@
 
     <article class="sequence-card group/step" x-data="{ folded: false }"
         x-on:select-step.window="if ($event.detail.id === '{{ $id }}') folded = false"
-        x-bind:class="selected === '{{ $id }}' && !preview && 'ring-primary-500'">
+        x-bind:class="(selected === '{{ $id }}' && !preview || fresh.includes('{{ $id }}')) && 'ring-primary-500'">
         <div class="flex items-start gap-3 px-4 pt-3 pb-2">
             <span class="sequence-marker mt-0.5 size-8! rounded-lg!">
                 <x-filament::icon :icon="Step::ICONS[$step['kind']]" class="size-4" />
             </span>
             <div class="min-w-0 flex-1">
-                <h2 class="sequence-hint"><span class="font-medium text-gray-700 dark:text-gray-200">{{ $label }}</span> · {{ $mode }}</h2>
+                <h2 class="sequence-hint"><span class="font-medium text-gray-700 dark:text-gray-200">{{ $label }}</span> · {{ $mode }}
+                    <span x-cloak x-show="fresh.includes('{{ $id }}')" data-just-changed class="chat-chip ms-1">{{ __('sequences::editor.just_changed') }}</span>
+                </h2>
                 <input id="title-{{ $id }}" data-writing data-step-title wire:model="steps.{{ $id }}.title" maxlength="255"
                     aria-label="{{ __('sequences::editor.title') }}" placeholder="{{ __('sequences::editor.title') }}" x-bind:hidden="preview" x-bind:class="!detail && 'max-sm:hidden'"
                     class="-mx-1.5 block h-8 w-[calc(100%+0.75rem)] rounded-md border-0 bg-transparent px-1.5 text-base font-semibold text-gray-950 hover:bg-gray-950/5 focus:bg-transparent focus:ring-0 focus:outline-2 focus:-outline-offset-2 focus:outline-primary-500 dark:text-white dark:hover:bg-white/5" />
@@ -109,14 +111,10 @@
                     @include('sequences::components.record-change-editor')
                 @endif
                 @unless ($record)
-                <div class="relative flex items-start gap-2" x-bind:hidden="preview">
+                <div x-bind:hidden="preview">
                     <textarea id="notes-{{ $id }}" data-writing wire:model="steps.{{ $id }}.notes" rows="2" maxlength="10000"
                         aria-label="{{ __('sequences::editor.notes') }}" placeholder="{{ __('sequences::editor.notes') }}"
                         @class(['field-sizing-content block w-full min-w-0 resize-none border-0 bg-transparent px-0 py-3 text-sm placeholder:text-gray-500 focus:ring-0 focus:outline-none dark:placeholder:text-gray-400', 'min-h-16' => $step['kind'] !== 'email'])></textarea>
-                    @if ($writing !== 'unavailable')
-                        <div class="shrink-0 pt-2" x-bind:class="selected !== '{{ $id }}' && 'invisible group-hover/step:visible'">@include('sequences::components.writing-popover', ['part' => 'trigger', 'labelled' => false, 'field' => 'notes'])</div>
-                        @include('sequences::components.writing-popover', ['part' => 'popover', 'field' => 'notes'])
-                    @endif
                 </div>
                 <p x-cloak x-show="preview && $wire.steps['{{ $id }}'].notes" class="py-4 whitespace-pre-wrap wrap-anywhere" x-text="$wire.steps['{{ $id }}'].notes"></p>
                 @endunless

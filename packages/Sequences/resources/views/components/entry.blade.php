@@ -39,7 +39,6 @@
                     @endif
                 </p>
             @endunless
-            @error('trigger')<p role="alert" data-entry-error class="text-xs font-medium text-danger-600 dark:text-danger-400">{{ $message }}</p>@enderror
         </div>
         @if ($manual)
             <button type="button" class="sequence-tool" data-entry-add x-show="!preview"

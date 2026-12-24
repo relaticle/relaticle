@@ -114,10 +114,10 @@ it('requires a real attempt, records one unanswered call and finishes without a 
         ->set('date', '2027-01-07T09:00')->call('apply', 'sent')->assertHasErrors('date')
         ->set('date', '2027-01-04T09:00')->call('apply', 'sent')->assertHasNoErrors();
     $this->artisan('sequences:run-due')->assertSuccessful();
-    $stale->call('apply', 'sent')->assertSee('This step changed');
+    $stale->call('apply', 'sent')->assertNotified(__('sequences::work.stale'));
     $oldCall = livewire(StepControls::class, ['enrollmentId' => $row->id]);
     livewire(StepControls::class, ['enrollmentId' => $row->id])->call('apply', 'no_answer')->assertHasNoErrors();
-    $oldCall->call('apply', 'reached')->assertSee('This step changed');
+    $oldCall->call('apply', 'reached')->assertNotified(__('sequences::work.stale'));
     $this->travelTo('2027-01-08 16:00:00');
     $this->artisan('sequences:run-due')->assertSuccessful();
     livewire(StepControls::class, ['enrollmentId' => $row->id])->call('apply', 'completed')->assertHasNoErrors();
@@ -305,7 +305,7 @@ it('stops only this run and withdraws only outstanding work', function (bool $co
     $stop->set('reason', '  ')->call('apply', 'stopped')->assertHasErrors('reason')
         ->set('reason', 'Requested by Lee')->call('apply', 'stopped')->assertHasNoErrors();
     if (! $completeFirst) {
-        $log->call('apply', 'sent')->assertSee('This step changed');
+        $log->call('apply', 'sent')->assertNotified(__('sequences::work.stale'));
     }
     $this->travel(7)->days();
     $this->artisan('sequences:run-due')->assertSuccessful();

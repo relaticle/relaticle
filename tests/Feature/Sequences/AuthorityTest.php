@@ -46,7 +46,7 @@ it('cannot widen a reviewed audience', function (string $change): void {
         'the sender mailbox' => $this->account->update(['is_default' => false]) && ($this->mailbox)($this->owner, ['email_address' => 'sales@acme.test', 'is_default' => true]),
     };
 
-    $editor->call('activate', $reviewed)->assertHasErrors('authority')->assertSee(__('sequences::authority.stale'));
+    $editor->call('activate', $reviewed)->assertHasErrors('authority')->assertNotified(__('sequences::authority.stale'));
     expect(($this->approvals)())->toBe(0);
 
     $editor->call('activate', $editor->viewData('authority')['digest'])->assertHasNoErrors();

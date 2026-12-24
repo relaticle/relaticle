@@ -126,7 +126,7 @@ it('shows a held change with its three values and refuses a confirmation by keyb
     $opportunity->update(['custom_attributes' => ['amount' => 130]]);
 
     $page->keys('[data-confirm-change]', 'Enter')
-        ->assertVisible('[data-change-refused]')->assertSeeIn("$amount [data-current]", '130')
+        ->assertVisible('.fi-no-notification')->assertSeeIn("$amount [data-current]", '130')
         ->assertScript('document.activeElement === document.querySelector("[data-timeline] h2")', true)
         ->assertScript('document.documentElement.scrollWidth', 390);
     expect($changed())->toBe(0);

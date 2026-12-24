@@ -63,7 +63,7 @@ it('adds, finds and lifts a suppressed address from the library by keyboard', fu
         ->assertSeeIn('[data-suppression-list]', 'Jan 4, 2027 09:00')
         ->type('[data-suppression-search]', 'nobody')->assertSeeIn('[data-suppression-list]', 'No matching addresses')
         ->type('[data-suppress-address]', 'Lee@Northwind.test')->click('[data-add-suppression]')
-        ->assertSeeIn('[data-suppressions] [role=status]', 'lee@northwind.test is suppressed.')->assertFocused('[data-suppress-address]')
+        ->assertSeeIn('.fi-no', 'lee@northwind.test is suppressed.')->assertFocused('[data-suppress-address]')
         ->assertSeeIn('[data-suppression-list]', 'lee@northwind.test')->assertSeeIn('[data-suppression-list]', 'Opt-out recorded · Olivia Owner')
         ->assertValue('[data-suppress-address]', '')
         ->type('[data-suppression-search]', 'harbor')

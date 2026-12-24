@@ -32,6 +32,7 @@ use Relaticle\Sequences\Actions\RetryReminder;
 use Relaticle\Sequences\Actions\ReviewPreparedStep;
 use Relaticle\Sequences\Actions\SettleMessage;
 use Relaticle\Sequences\Execution\Models\RunEvent;
+use Relaticle\Sequences\Livewire\Concerns\NotifiesRefusals;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\Proposal;
 use Relaticle\Sequences\Models\Sequence;
@@ -45,6 +46,8 @@ use Relaticle\Sequences\Queries\SequenceReportQuery;
 #[On('sequence-published')]
 final class Recipients extends Component
 {
+    use NotifiesRefusals;
+
     #[Locked]
     public string $sequenceId;
 
@@ -106,7 +109,7 @@ final class Recipients extends Component
         try {
             $enrollment = $resolve->execute($this->user(), $this->proposals()->findOrFail($id), true);
         } catch (ValidationException $e) {
-            $this->addError('proposal', __('sequences::trigger.refused', ['reason' => Arr::first(Arr::flatten($e->errors()))]));
+            $this->refuse('proposal', __('sequences::trigger.refused', ['reason' => Arr::first(Arr::flatten($e->errors()))]));
 
             return;
         }
@@ -134,15 +137,12 @@ final class Recipients extends Component
         $this->reset('status', 'outcome', 'owner', 'limit');
     }
 
-    public function refreshStep(string $enrollment, bool $stale): void
+    public function refreshStep(string $enrollment): void
     {
         if ($this->selected === $enrollment) {
             $this->preferred = $enrollment;
             $this->status = '';
             $this->resetValidation();
-            if ($stale) {
-                $this->addError('stale', __('sequences::work.stale'));
-            }
         }
     }
 
@@ -172,7 +172,7 @@ final class Recipients extends Component
             $review->execute($this->user(), $this->rows()->findOrFail($id), $stepId, $hold, (string) Str::ulid());
         } catch (ValidationException $e) {
             throw_unless(isset($e->errors()['stale']), $e);
-            $this->addError('review', __('sequences::variables.review_stale'));
+            $this->refuse('review', __('sequences::variables.review_stale'));
         }
         $this->preferred = $id;
         $this->status = '';
@@ -187,7 +187,7 @@ final class Recipients extends Component
             $approve->execute($this->user(), SequenceMessage::query()->where('run_id', $row->run_id)->findOrFail($messageId), $revision);
         } catch (ValidationException $e) {
             throw_unless(isset($e->errors()['message']), $e);
-            $this->addError('message', $e->errors()['message'][0]);
+            $this->refuse('message', $e->errors()['message'][0]);
         }
         $this->preferred = $id;
         $this->status = '';
@@ -204,7 +204,7 @@ final class Recipients extends Component
             resolve(SettleMessage::class)->execute($this->user(), SequenceMessage::query()->where('run_id', $row->run_id)->findOrFail($messageId), $choice, $sentAt);
         } catch (ValidationException $e) {
             throw_unless(isset($e->errors()['message']), $e);
-            $this->addError('message', $e->errors()['message'][0]);
+            $this->refuse('message', $e->errors()['message'][0]);
         }
         $this->preferred = $id;
         $this->status = '';
@@ -226,7 +226,7 @@ final class Recipients extends Component
             $confirm->execute($this->user(), $this->rows()->findOrFail($id), $stepId, $seen);
         } catch (ValidationException $e) {
             throw_unless(isset($e->errors()['change']), $e);
-            $this->addError('change', $e->errors()['change'][0]);
+            $this->refuse('change', $e->errors()['change'][0]);
         }
         $this->preferred = $id;
         $this->status = '';

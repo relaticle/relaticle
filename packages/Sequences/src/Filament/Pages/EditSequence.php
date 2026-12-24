@@ -8,6 +8,7 @@ use Filament\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\HtmlString;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Relaticle\Sequences\Models\Sequence;
 
 final class EditSequence extends Page
@@ -47,6 +48,17 @@ final class EditSequence extends Page
         $this->tab = request()->string('tab')->toString() ?: (request()->hasAny(['status', 'outcome', 'owner']) ? 'recipients' : 'steps');
         $this->name = $sequence->name;
         $this->libraryUrl = Sequences::getUrl(request()->only(['search', 'author', 'sort', 'direction', 'display', 'page']));
+    }
+
+    protected function setUpErrorNotifications(): void
+    {
+        $this->registerErrorNotification(__('sequences::editor.failed'));
+    }
+
+    #[On('ai-write-completed')]
+    public function refreshName(): void
+    {
+        $this->name = Sequence::query()->findOrFail($this->sequenceId)->name;
     }
 
     public function getTitle(): string

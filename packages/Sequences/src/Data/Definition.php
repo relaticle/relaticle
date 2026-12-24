@@ -27,6 +27,8 @@ final class Definition extends Data
 {
     public const int MAX_STEPS = 50;
 
+    public const int MAX_WAIT_DAYS = 365;
+
     /** @var list<string> */
     private const array STEP_KEYS = ['id', 'kind', 'title', 'gap', 'unit', 'mode', 'policy', 'assignee_id', 'notes', 'subject', 'body', 'variables', 'entity', 'changes'];
 
@@ -91,7 +93,7 @@ final class Definition extends Data
             'steps.*.changes.name' => ['sometimes', 'required', 'string', 'max:255'],
             'steps.*.changes.custom_attributes' => ['array'],
             'steps.*.variables' => ['array'],
-            'steps.*.gap' => ['sometimes', 'required', 'integer', 'between:0,365'],
+            'steps.*.gap' => ['sometimes', 'required', 'integer', 'between:0,'.self::MAX_WAIT_DAYS],
             'steps.*.unit' => ['sometimes', 'required', Rule::in(Step::UNITS)],
             'steps.*.mode' => ['sometimes', 'required', Rule::in(Step::MODES)],
             'steps.*.policy' => ['sometimes', 'required', Rule::in(Step::POLICIES)],

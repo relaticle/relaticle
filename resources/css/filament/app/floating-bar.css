@@ -11,6 +11,10 @@
             left: calc(var(--sidebar-width) + 1rem);
         }
     }
+
+    html.fi-chat-docked & {
+        right: calc(var(--chat-panel-width) + 1rem);
+    }
 }
 
 /* Off screen but still in the page, so a status inside it is announced after the bar goes. */

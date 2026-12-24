@@ -423,6 +423,65 @@ it('shows on the card the wording, wait and recipient an assistant enrollment wr
         ->assertSee(__('sequences::editor.assignee').': '.$this->user->name);
 });
 
+it('keeps what an edit leaves out of a kept step and removes a step it leaves out', function (string $surface): void {
+    $this->actingAs($this->user);
+    Filament::setTenant($this->workspace);
+    $saved = resolve(SaveSequence::class)->execute($this->user, null, ['name' => 'Renewal follow-up', 'steps' => [
+        ['id' => (string) Str::ulid(), 'kind' => 'email', 'title' => 'Send pricing', 'subject' => 'Your pricing', 'body' => '<p>Hello</p>', 'notes' => 'Attach the quote', 'gap' => 3, 'unit' => 'business'],
+        ['id' => (string) Str::ulid(), 'kind' => 'call', 'title' => 'Discuss pricing', 'notes' => 'Ask about the budget'],
+        ['id' => (string) Str::ulid(), 'kind' => 'task', 'title' => 'Close the file'],
+    ]], 0);
+    [$email, $call] = array_column($saved->draft->toArray()['steps'], null);
+
+    sequenceSurface($this, $this->user, $surface)('SaveSequence', ['records' => [[
+        'sequence_id' => $saved->id, 'name' => 'Renewal follow-up', 'revision' => $saved->revision, 'steps' => [
+            ['id' => $call['id'], 'kind' => 'task', 'title' => 'Prepare the call'],
+            ['id' => $email['id'], 'kind' => 'email', 'title' => 'Send pricing', 'subject' => '', 'gap' => 1],
+        ],
+    ]]]);
+
+    resolve(CurrentWorkspace::class)->set($this->workspace);
+    $steps = Sequence::sole()->draft->toArray()['steps'];
+    expect(array_column($steps, 'id'))->toBe([$call['id'], $email['id']])
+        ->and(Arr::only($steps[0], ['kind', 'title', 'notes']))->toEqualCanonicalizing(['kind' => 'task', 'title' => 'Prepare the call', 'notes' => ''])
+        ->and($steps[1])->toEqual([...$email, 'subject' => '', 'gap' => 1]);
+})->with(['rest', 'mcp', 'chat']);
+
+it('shows only what an edit changes on its card, and proposes nothing when nothing changes', function (): void {
+    $this->actingAs($this->user);
+    Filament::setTenant($this->workspace);
+    [$first, $second, $third] = [(string) Str::ulid(), (string) Str::ulid(), (string) Str::ulid()];
+    $saved = resolve(SaveSequence::class)->execute($this->user, null, ['name' => 'Renewal follow-up', 'steps' => [
+        ['id' => $first, 'kind' => 'email', 'title' => 'Send pricing', 'body' => '<p>Hello there</p>'],
+        ['id' => $second, 'kind' => 'call', 'title' => 'Discuss pricing', 'gap' => 2],
+        ['id' => $third, 'kind' => 'task', 'title' => 'Close the file'],
+    ]], 0);
+    $edit = ['sequence_id' => $saved->id, 'name' => 'Renewal follow-up', 'revision' => $saved->revision];
+    $kept = [['id' => $first, 'kind' => 'email', 'title' => 'Send pricing'], ['id' => $second, 'kind' => 'call', 'title' => 'Discuss pricing'], ['id' => $third, 'kind' => 'task', 'title' => 'Close the file']];
+
+    expect(($this->propose)('SaveSequence', [...$edit, 'steps' => $kept]))->toHaveKey('error')
+        ->and(PendingAction::count())->toBe(0);
+
+    $proposal = ($this->propose)('SaveSequence', [...$edit, 'name' => 'Expansion follow-up', 'steps' => [
+        ['gap' => 5] + $kept[1], ['body' => '<p>Good morning</p>'] + $kept[0], ['kind' => 'note', 'title' => 'Log the result', 'body' => 'We finished'],
+    ]]);
+    $fields = array_map(
+        static fn (array $row): array => [$row['label'], $row['old'] ?? null, $row['values'] ?? $row['new'] ?? $row['value'] ?? null],
+        PendingAction::findOrFail($proposal['pending_action_id'])->display_data['fields'],
+    );
+
+    expect($fields)->toBe([
+        ['Name', 'Renewal follow-up', 'Expansion follow-up'],
+        ['Step 1', 'Wait 2 calendar days', 'Wait 5 calendar days'],
+        ['Step 2 · Message', 'Hello there', 'Good morning'],
+        ['Step 3, new', null, 'Note: Log the result'],
+        ['Step 3 · Message', null, 'We finished'],
+        ['Step 3', 'Internal task: Close the file', 'Removed'],
+        ['Step order', null, ['Call reminder: Discuss pricing', 'Email reminder: Send pricing', 'Note: Log the result']],
+        [__('sequences::authority.heading'), null, __('sequences::authority.card')],
+    ]);
+});
+
 it('starts an assistant enrollment on the dates its card showed', function (): void {
     $this->actingAs($this->user);
     Filament::setTenant($this->workspace);

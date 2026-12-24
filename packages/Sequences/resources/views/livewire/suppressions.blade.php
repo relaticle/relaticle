@@ -16,9 +16,6 @@
         @error('address')
             <p id="suppression-error" role="alert" class="basis-full text-danger-600 dark:text-danger-400">{{ $message }}</p>
         @enderror
-        @if ($added)
-            <p role="status" class="basis-full wrap-anywhere text-success-700 dark:text-success-400">{{ __('sequences::suppressions.added', ['address' => $added]) }}</p>
-        @endif
     </form>
     <div class="sequence-card">
     @if ($rows->isNotEmpty() || filled($search))

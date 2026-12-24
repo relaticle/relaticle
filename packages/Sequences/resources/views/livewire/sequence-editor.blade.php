@@ -10,8 +10,8 @@
 <div data-sequence-editor="{{ $sequenceId }}"
     data-stored="{{ $sequence->revision === $revision ? json_encode(['saved' => $sequence->draft, 'published' => $version?->definition]) : '' }}"
     x-data="{
-        tab: @js($tab), count: null, preview: false, selected: null, detail: false, caret: null, edits: 0, failed: false,
-        current: null, saved: null, published: null, typing: false,
+        tab: @js($tab), count: null, preview: false, selected: null, detail: false, caret: null, edits: 0,
+        current: null, saved: null, published: null, typing: false, fresh: [],
         entry: window.navigation?.currentEntry?.key, returning: false,
         variables: @js(array_map(static fn ($variable) => $variable->toArray(), $variables)),
         scopes: @js(__('sequences::variables.scopes')),
@@ -65,19 +65,17 @@
         init() {
             this.compare();
             this.$watch(() => this.written(), current => this.current = current);
-            this.$watch('selected', id => id && this.writing.key && id !== this.writing.step && ['pending', 'ready'].includes(this.writing.state) && this.dropWording());
             this.$wire.$interceptMessage(({ message, onSuccess, onFailure, onError }) => {
                 const edits = this.edits;
                 const actions = [...message.actions].map(action => action.name);
                 const moving = actions.includes('moveStep') || actions.includes('undoMove');
-                if (moving) onError(() => this.restoreOrder());
-                onFailure(() => {
-                    if (moving) this.restoreOrder();
-                    this.failed = true;
-                });
+                if (moving) {
+                    onError(() => this.restoreOrder());
+                    onFailure(() => this.restoreOrder());
+                }
                 onSuccess(({ onSync, onMorphed }) => {
                     if (moving || actions.includes('removeStep')) this.remember(document.activeElement);
-                    if (this.edits !== edits && !actions.includes('reloadDraft')) {
+                    if (this.edits !== edits && !actions.some(action => ['reloadDraft', 'follow'].includes(action))) {
                         const rows = structuredClone(Alpine.raw(this.$wire.steps));
                         onSync(() => {
                             for (const id of this.$wire.order) {
@@ -91,7 +89,6 @@
                     const scrollTop = scroller.scrollTop;
                     onMorphed(() => {
                         if (moving) scroller.scrollTop = scrollTop;
-                        this.failed = false;
                         if (actions.includes('toggleEnabled')) document.querySelector('[data-enable]')?.focus();
                         if (this.edits === edits) this.typing = false;
                         this.compare();
@@ -162,97 +159,9 @@
                 }
             });
         },
-        writing: { key: null, step: null, field: null, instruction: '', state: 'idle', text: '', id: null, asked: '', timer: null },
-        writingField() {
-            return document.getElementById(`${this.writing.field}-${this.writing.step}`);
-        },
-        fieldText(field) {
-            return field.matches('textarea') ? field.value : Alpine.$data(field).wordingText();
-        },
-        forgetWording(id = this.writing.id) {
-            if (id) this.$wire.cancelWording(id).catch(() => {});
-        },
-        openWriting(step, field) {
-            clearTimeout(this.writing.timer);
-            this.forgetWording();
-            this.writing = { key: `${step}:${field}`, step, field, instruction: '', state: @js($writing === 'no_credits' ? 'no_credits' : 'idle'), text: '', id: null, asked: '', timer: null };
-            this.focusWriting(this.writing.state === 'no_credits' ? 'data-cancel-wording' : 'data-wording-instruction');
-        },
-        focusWriting(name) {
-            const key = this.writing.key;
-            this.$nextTick(() => requestAnimationFrame(() => this.writing.key === key && document.querySelector(`[data-writing-popover='${key}'] [${name}]`)?.focus()));
-        },
-        dropWording() {
-            clearTimeout(this.writing.timer);
-            this.forgetWording();
-            Object.assign(this.writing, { state: 'stale', text: '', id: null });
-        },
-        closeWriting(refocus = true) {
-            const field = this.writingField();
-            clearTimeout(this.writing.timer);
-            this.forgetWording();
-            this.writing = { ...this.writing, key: null, state: 'idle', text: '', id: null };
-            if (refocus && field) field.matches('textarea') ? field.focus({ preventScroll: true }) : Alpine.$data(field).focusEditor();
-        },
-        async askWording() {
-            const field = this.writingField();
-            if (!field || !this.writing.instruction.trim() || ['pending', 'no_credits'].includes(this.writing.state)) return;
-            const key = this.writing.key;
-            const asked = this.fieldText(field);
-            const selection = field.matches('textarea') ? field.value.slice(field.selectionStart, field.selectionEnd) : Alpine.$data(field).wordingSelection();
-            Object.assign(this.writing, { state: 'pending', text: '', id: null, asked });
-            try {
-                const result = await this.$wire.requestWording(this.writing.step, this.writing.field, this.writing.instruction, asked, selection);
-                if (this.writing.key !== key || this.writing.state !== 'pending') return this.forgetWording(result.id);
-                if (result.state !== 'pending') {
-                    this.writing.state = ['no_credits', 'rate_limited', 'too_long'].includes(result.state) ? result.state : 'failed';
-                    return;
-                }
-                this.writing.id = result.id;
-                this.pollWording(key, result.id, 0);
-            } catch {
-                if (this.writing.key === key) this.writing.state = 'failed';
-            }
-        },
-        pollWording(key, id, tries) {
-            this.writing.timer = setTimeout(async () => {
-                const waiting = () => this.writing.key === key && this.writing.id === id && this.writing.state === 'pending';
-                const field = this.writingField();
-                if (!waiting()) return;
-                if (!field) return this.dropWording();
-                try {
-                    const result = await this.$wire.wording(id, this.writing.step, this.writing.field, this.fieldText(field));
-                    if (!waiting()) return;
-                    if (result.state === 'pending' && tries >= 60) {
-                        this.forgetWording();
-                        return Object.assign(this.writing, { state: 'failed', id: null });
-                    }
-                    if (result.state === 'pending') return this.pollWording(key, id, tries + 1);
-                    Object.assign(this.writing, { state: result.state, text: result.text ?? '' });
-                    this.focusWriting(result.state === 'ready' ? 'data-insert-wording' : 'data-wording-instruction');
-                } catch {
-                    if (!waiting()) return;
-                    this.forgetWording();
-                    Object.assign(this.writing, { state: 'failed', id: null });
-                }
-            }, 1000);
-        },
-        async insertWording() {
-            const field = this.writingField();
-            const { key, id, text } = this.writing;
-            if (this.writing.state !== 'ready' || !field) return;
-            if (this.fieldText(field) !== this.writing.asked) return this.dropWording();
-            const live = await this.$wire.wording(id, this.writing.step, this.writing.field, this.writing.asked).catch(() => null);
-            if (this.writing.key !== key || this.writing.id !== id || this.writing.state !== 'ready') return;
-            if (live?.state !== 'ready' || this.fieldText(field) !== this.writing.asked) return this.dropWording();
-            this.writing = { ...this.writing, key: null, state: 'idle', text: '', id: null };
-            if (field.matches('textarea')) {
-                field.focus({ preventScroll: true });
-                field.setRangeText(text, field.selectionStart, field.selectionEnd, 'end');
-                field.dispatchEvent(new Event('input', { bubbles: true }));
-            } else {
-                Alpine.$data(field).placeWording(text);
-            }
+        reveal(ids) {
+            this.fresh = ids;
+            this.$nextTick(() => this.$root.querySelector(`[data-sequence-step='${ids[0]}'] article`)?.scrollIntoView({ block: 'nearest' }));
         },
         select(id) {
             this.selected = id;
@@ -260,15 +169,19 @@
             this.caret = null;
             this.$nextTick(() => {
                 const field = document.getElementById('title-' + id);
-                if (field) field.select();
-                else this.$root.querySelector('[data-add-step]')?.focus();
+                field?.select();
+                field?.closest('article').scrollIntoView({ block: 'nearest' });
+                if (!field) this.$root.querySelector('[data-add-step]')?.focus();
             });
         },
     }"
-    x-on:input="edits++; typing = $event.target.matches('[data-change-value]') && $event.target.value !== $event.target.defaultValue" x-on:focusout="remember($event.target)"
+    x-on:input="edits++; fresh = []; typing = $event.target.matches('[data-change-value]') && $event.target.value !== $event.target.defaultValue" x-on:focusout="remember($event.target)"
     x-on:show-recipients.window="tab = 'recipients'; preview = false"
     x-on:recipient-count="count = $event.detail"
     x-on:select-step="$event.detail.removed && selected && selected !== $event.detail.removed ? resume(selected) : select($event.detail.id)"
+    x-on:steps-changed="reveal($event.detail.ids)"
+    x-on:ai-write-completed.window="$event.detail.entityType?.startsWith('sequence') && $wire.follow(dirty)"
+    x-on:chat-sending.window="fresh = []; dirty && !$wire.conflictRevision && $event.detail.waitFor($wire.saveDraft())"
     x-on:step-moved="resume(selected ?? $event.detail.id)"
     x-on:beforeunload.window="if (dirty) $event.preventDefault()"
     x-on:livewire:navigate.document="leaving($event)"
@@ -277,7 +190,7 @@
 >
     @include('sequences::components.sequence-header')
 
-    <div x-show="tab === 'steps'" x-bind:class="writing.key && 'max-sm:pb-96'" class="flex-1 sequence-gutter bg-gray-50/70 pt-6 pb-24 max-sm:pb-44 dark:bg-black/10">
+    <div x-show="tab === 'steps'" class="flex-1 sequence-gutter bg-gray-50/70 pt-6 pb-24 max-sm:pb-44 dark:bg-black/10">
         <div class="mx-auto max-w-3xl">
             @include('sequences::components.entry')
             @if ($order === [])

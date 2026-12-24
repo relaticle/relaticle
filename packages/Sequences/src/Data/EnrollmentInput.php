@@ -69,7 +69,7 @@ final class EnrollmentInput extends Data
             'edits.*' => ['array:title,notes,gap,unit'],
             'edits.*.title' => ['sometimes', 'required', 'string', 'max:255'],
             'edits.*.notes' => ['string', 'max:10000'],
-            'edits.*.gap' => ['sometimes', 'required', 'integer', 'between:0,365'],
+            'edits.*.gap' => ['sometimes', 'required', 'integer', 'between:0,'.Definition::MAX_WAIT_DAYS],
             'edits.*.unit' => ['sometimes', 'required', 'string', Rule::in(Step::UNITS)],
         ])->validate();
 

@@ -84,6 +84,10 @@
         @apply scroll-mb-20 max-sm:scroll-mb-44;
     }
 
+    [data-sequence-step] article {
+        @apply scroll-mt-40 scroll-mb-20 max-sm:scroll-mb-44;
+    }
+
     /* The bar is always in view, so focus inside it never moves the page. */
     [data-change-bar] :is(button, a) {
         @apply scroll-mb-0 max-sm:scroll-mb-0;

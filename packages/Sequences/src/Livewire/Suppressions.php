@@ -7,8 +7,8 @@ namespace Relaticle\Sequences\Livewire;
 use App\Models\User;
 use App\Support\EmailAddress;
 use Filament\Facades\Filament;
+use Filament\Notifications\Notification;
 use Illuminate\Contracts\View\View;
-use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Relaticle\Sequences\Actions\AddSuppression;
 use Relaticle\Sequences\Actions\LiftSuppression;
@@ -21,21 +21,17 @@ final class Suppressions extends Component
 
     public string $address = '';
 
-    #[Locked]
-    public ?string $added = null;
-
     public function add(AddSuppression $add): void
     {
-        $this->reset('added');
         $this->resetValidation();
         $add->execute($this->user(), $this->address);
-        $this->added = EmailAddress::canonicalize($this->address);
+        Notification::make()->success()
+            ->title(e(__('sequences::suppressions.added', ['address' => EmailAddress::canonicalize($this->address)])))->send();
         $this->reset('address', 'search');
     }
 
     public function lift(string $id, LiftSuppression $lift): void
     {
-        $this->reset('added');
         $lift->execute($this->user(), $id);
     }
 

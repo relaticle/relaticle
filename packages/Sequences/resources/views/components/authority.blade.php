@@ -43,7 +43,6 @@
                         } }}</span>
                     </x-slot>
                     <x-slot name="footer">
-                        @error('authority')<p role="alert" class="w-full font-medium text-danger-600 dark:text-danger-400">{{ $message }}</p>@enderror
                         @if ($state === 'active' && $authority['unreviewed'])
                             <p data-unreviewed-note class="w-full text-xs text-warning-700 dark:text-warning-400">{{ __('sequences::authority.review_again') }}</p>
                         @endif
@@ -224,7 +223,6 @@
                                     <span>{{ __('sequences::authority.recover_owner', ['name' => $sender['name']]) }}</span>
                                 @endif
                             </div>
-                            @error('mailbox.'.$sender['mailbox_id'])<p role="alert" data-gap-changed class="mt-1 text-xs font-medium text-danger-600 dark:text-danger-400">{{ $message }}</p>@enderror
                             @if ($detection['canConfirm'])
                                 <p class="mt-1 text-xs">{{ __('sequences::authority.recover_confirm_hint') }}</p>
                             @endif

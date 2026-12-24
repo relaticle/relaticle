@@ -13,7 +13,6 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
-use Livewire\Attributes\Renderless;
 use Livewire\Component;
 use Relaticle\EmailIntegration\Actions\ConfirmInboundCheck;
 use Relaticle\EmailIntegration\EmailIntegrationServiceProvider;
@@ -21,19 +20,16 @@ use Relaticle\EmailIntegration\Exceptions\InboundGapChanged;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\EmailTemplate;
 use Relaticle\Sequences\Actions\ActivatePlan;
-use Relaticle\Sequences\Actions\CollectWording;
 use Relaticle\Sequences\Actions\ConsentToMailbox;
 use Relaticle\Sequences\Actions\CopyTemplate;
-use Relaticle\Sequences\Actions\ForgetWording;
 use Relaticle\Sequences\Actions\PublishSequence;
-use Relaticle\Sequences\Actions\RequestWording;
 use Relaticle\Sequences\Actions\RevokeApproval;
 use Relaticle\Sequences\Actions\SaveSequence;
 use Relaticle\Sequences\Actions\SetSequenceEnabled;
 use Relaticle\Sequences\Actions\SwitchTrigger;
-use Relaticle\Sequences\Contracts\WordingAssistant;
 use Relaticle\Sequences\Data\Step;
 use Relaticle\Sequences\Data\Trigger;
+use Relaticle\Sequences\Livewire\Concerns\NotifiesRefusals;
 use Relaticle\Sequences\Models\MailboxConsent;
 use Relaticle\Sequences\Models\PlanApproval;
 use Relaticle\Sequences\Models\Sequence;
@@ -47,6 +43,8 @@ use Throwable;
 
 final class SequenceEditor extends Component
 {
+    use NotifiesRefusals;
+
     #[Locked]
     public string $sequenceId;
 
@@ -74,6 +72,10 @@ final class SequenceEditor extends Component
     /** @var list<string> */
     #[Locked]
     public array $order = [];
+
+    /** @var array<string, string> */
+    #[Locked]
+    public array $baseline = [];
 
     /** @var array{id: string, position: int}|null */
     #[Locked]
@@ -103,8 +105,31 @@ final class SequenceEditor extends Component
         $this->order = array_keys($this->steps);
         $this->undo = null;
         $this->conflictRevision = null;
+        $this->baseline = $this->fingerprint($sequence);
         $this->loads++;
         $this->changed = $this->settings->exit_stages !== $sequence->draft->exitStages;
+    }
+
+    public function follow(bool $dirty): void
+    {
+        $sequence = $this->sequence();
+        $saved = $this->fingerprint($sequence);
+
+        if ($saved === $this->baseline) {
+            $this->revision = $sequence->revision;
+
+            return;
+        }
+
+        if ($dirty) {
+            $this->conflictRevision = $sequence->revision;
+
+            return;
+        }
+
+        $changed = array_keys(array_diff_assoc($saved, $this->baseline));
+        $this->reloadDraft();
+        $this->dispatch('steps-changed', ids: array_values(array_intersect($this->order, $changed)));
     }
 
     public function updatingSteps(mixed $value, ?string $key): void
@@ -220,31 +245,6 @@ final class SequenceEditor extends Component
         $this->touch();
     }
 
-    /** @return array{state: string, id: ?string} */
-    #[Renderless]
-    public function requestWording(string $stepId, string $field, string $instruction, string $text, string $selection, RequestWording $request): array
-    {
-        abort_unless(isset($this->steps[$stepId]), 422);
-
-        return $request->execute($this->user(), $this->sequence(), [
-            'step_id' => $stepId, 'kind' => $this->steps[$stepId]['kind'], 'field' => $field, 'instruction' => $instruction,
-            'text' => $text, 'selection' => $selection, 'earlier' => array_slice($this->order, 0, $this->position($stepId)),
-        ]);
-    }
-
-    /** @return array{state: string, text: ?string} */
-    #[Renderless]
-    public function wording(string $requestId, string $stepId, string $field, string $text, CollectWording $collect): array
-    {
-        return $collect->execute($this->user(), $this->sequence(), $requestId, $stepId, $field, $text);
-    }
-
-    #[Renderless]
-    public function cancelWording(string $requestId, ForgetWording $forget): void
-    {
-        $forget->execute($this->user(), $this->sequence(), $requestId);
-    }
-
     public function insertTemplate(string $id, string $templateId, CopyTemplate $copy): void
     {
         abort_unless(($this->steps[$id]['kind'] ?? null) === 'email', 422);
@@ -344,7 +344,7 @@ final class SequenceEditor extends Component
         try {
             $confirm->execute($this->user(), $mailboxId, $seen);
         } catch (InboundGapChanged) {
-            $this->addError("mailbox.$mailboxId", __('sequences::authority.gap_changed'));
+            $this->refuse("mailbox.$mailboxId", __('sequences::authority.gap_changed'));
         }
     }
 
@@ -367,7 +367,6 @@ final class SequenceEditor extends Component
             'variables' => resolve(VariableValuesQuery::class)->catalog($user->currentWorkspace),
             'stages' => $this->stages(),
             'changeFields' => $this->changeFields($user),
-            'writing' => resolve(WordingAssistant::class)->availability($user),
             'authority' => resolve(AuthorityQuery::class)->forUser($user, $sequence),
             'entry' => resolve(EntryQuery::class)->state($user, $sequence),
             'triggerChoices' => $this->settings->trigger === null ? [] : Trigger::choices($user->currentWorkspace->id, (string) $this->settings->trigger['entity']),
@@ -378,6 +377,12 @@ final class SequenceEditor extends Component
                     ->orderBy('name')->pluck('name', 'id')
                 : collect(),
         ]);
+    }
+
+    /** @return list<string> */
+    protected function inlineErrors(): array
+    {
+        return ['revision'];
     }
 
     private function persist(SaveSequence $save, int $expectedRevision): void
@@ -391,9 +396,21 @@ final class SequenceEditor extends Component
         $saved = $save->execute($this->user(), $sequence, $draft, $expectedRevision);
         $this->revision = $saved->revision;
         $this->steps = array_column($saved->draft->toArray()['steps'], null, 'id');
+        $this->baseline = $this->fingerprint($saved);
         $this->resetValidation();
         $this->changed = false;
         $this->conflictRevision = null;
+    }
+
+    /** @return array<string, string> */
+    private function fingerprint(Sequence $sequence): array
+    {
+        $draft = $sequence->draft->toArray();
+
+        return array_map(
+            static fn (array $part): string => hash('xxh128', json_encode($part, JSON_THROW_ON_ERROR)),
+            [...array_column($draft['steps'], null, 'id'), 'settings' => Arr::except($draft, 'steps')],
+        );
     }
 
     private function assertEditable(string $key, mixed $value): void

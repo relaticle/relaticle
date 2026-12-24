@@ -6,18 +6,16 @@ namespace Relaticle\Chat\Actions;
 
 use App\Models\User;
 use App\Models\Workspace;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Relaticle\Chat\Jobs\GenerateConversationTitle;
 use Relaticle\Chat\Jobs\ProcessChatMessage;
 use Relaticle\Chat\Services\AiModelResolver;
+use Relaticle\Chat\Services\ChatContextService;
 use Relaticle\Chat\Services\CreditService;
 use Relaticle\Chat\Support\ChatAttachment;
 use Relaticle\Chat\Support\ConversationTitleGate;
 use Relaticle\Chat\Support\ModelDescriptor;
-use Relaticle\Chat\Support\RecordReferenceResolver;
 use Relaticle\Chat\Support\TurnPresence;
 use stdClass;
 
@@ -181,10 +179,7 @@ final readonly class StartChatTurn
             return null;
         }
 
-        /** @var class-string<Model>|null $modelClass */
-        $modelClass = in_array($type, RecordReferenceResolver::CHIP_TYPES, true)
-            ? Relation::getMorphedModel($type)
-            : null;
+        $modelClass = ChatContextService::modelFor($type);
 
         if ($modelClass === null) {
             return null;

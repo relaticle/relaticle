@@ -319,7 +319,8 @@ Alpine.data('chatInterface', (initialConversationId, sendUrl, initialMessage, in
     },
 
     pageContextIconPath() {
-        return window.ChatModules.recordChipIcon(this.pageContext?.type)
+        return (this.pageContext?.type === 'sequence' && @js(\Relaticle\Chat\Enums\ProposalEntity::Sequence->iconPath()))
+            || window.ChatModules.recordChipIcon(this.pageContext?.type)
             || window.ChatModules.recordChipIcon('company');
     },
 

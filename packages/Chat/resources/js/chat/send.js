@@ -394,6 +394,14 @@ export const sendModule = ({ sendUrl, createConversationUrl, texts = {} }) => ({
         this.restoreInputFocus();
     },
 
+    // The assistant reads what is saved. A page with an unsaved draft beside the
+    // panel saves it here, so the reply works on the text the user is looking at.
+    async settlePage() {
+        const saves = [];
+        window.dispatchEvent(new CustomEvent('chat-sending', { detail: { waitFor: (save) => saves.push(save) } }));
+        await Promise.allSettled(saves);
+    },
+
     // The network round trip shared by a fresh sendMessage() and a
     // resendMessage() retry. `userMsg` is mutated in place (sendState only,
     // never re-pushed), so both callers converge on the exact same bubble.
@@ -406,6 +414,7 @@ export const sendModule = ({ sendUrl, createConversationUrl, texts = {} }) => ({
 
         this.stopWatchingTurn();
         this.anchorTo(userMsg);
+        await this.settlePage();
 
         if (isFirstMessage) {
             this.mintAssistantStub();
