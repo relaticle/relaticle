@@ -7,6 +7,8 @@ return [
     'password' => 'Le mot de passe fourni est incorrect.',
     'throttle' => 'Tentatives de connexion trop nombreuses. Veuillez essayer de nouveau dans :seconds secondes.',
     'throttle_long' => 'Trop de tentatives. Veuillez réessayer plus tard.',
+    'signed_in_as' => 'Connecté en tant que :email.',
+
     'login' => [
         'welcome' => 'Bienvenue sur Relaticle',
         'continue' => 'Continuer',
@@ -14,6 +16,8 @@ return [
         'passkey_waiting' => 'En attente de votre clé d\'accès…',
         'account_exists' => 'Un compte existe déjà avec cette adresse e-mail. Connectez-vous plutôt à ce compte.',
         'social_hint' => 'Ce compte se connecte avec :provider. Utilisez le bouton Continuer avec :provider ci-dessus.',
+        'social_reset_question' => 'Vous ne pouvez pas utiliser ce compte :provider ?',
+        'social_reset' => 'Réinitialiser le mot de passe',
         'last_used' => 'Dernière utilisation',
         'continue_with' => 'Continuer avec :provider',
         'passkey_retry' => 'Réessayer avec la clé d\'accès',
@@ -43,6 +47,7 @@ return [
         'heading' => 'Confirmez votre identité',
         'description' => 'Cette modification est sensible, nous devons donc vérifier qu\'il s\'agit bien de vous.',
         'email_change_description' => 'Nous enverrons un lien de vérification à :email.',
+        'email_change_sign_in_accounts' => 'Vous continuerez à vous connecter avec :accounts. Pour vous connecter avec un compte de la nouvelle adresse, associez-le dans Sécurité.',
         'continue' => 'Continuer',
         'use_passkey' => 'Utiliser plutôt votre clé d\'accès',
         'passkey_waiting' => 'En attente de votre clé d\'accès…',

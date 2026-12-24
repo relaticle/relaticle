@@ -7,6 +7,8 @@ return [
     'password' => 'La contraseña es incorrecta.',
     'throttle' => 'Demasiados intentos de inicio de sesión. Inténtelo de nuevo en :seconds segundos.',
     'throttle_long' => 'Demasiados intentos. Inténtelo de nuevo más tarde.',
+    'signed_in_as' => 'Sesión iniciada como :email.',
+
     'login' => [
         'welcome' => 'Le damos la bienvenida a Relaticle',
         'continue' => 'Continuar',
@@ -14,6 +16,8 @@ return [
         'passkey_waiting' => 'Esperando su llave de acceso…',
         'account_exists' => 'Ya existe una cuenta con este correo electrónico. Inicie sesión en ella.',
         'social_hint' => 'Esta cuenta inicia sesión con :provider. Use el botón Continuar con :provider de arriba.',
+        'social_reset_question' => '¿No puede usar esa cuenta de :provider?',
+        'social_reset' => 'Restablecer la contraseña',
         'last_used' => 'Último uso',
         'continue_with' => 'Continuar con :provider',
         'passkey_retry' => 'Intentar de nuevo con la llave de acceso',
@@ -43,6 +47,7 @@ return [
         'heading' => 'Confirme su identidad',
         'description' => 'Este es un cambio sensible, por lo que necesitamos comprobar que es usted.',
         'email_change_description' => 'Enviaremos un enlace de verificación a :email.',
+        'email_change_sign_in_accounts' => 'Seguirá iniciando sesión con :accounts. Para iniciar sesión con una cuenta de la nueva dirección, conéctela en Seguridad.',
         'continue' => 'Continuar',
         'use_passkey' => 'Usar su llave de acceso',
         'passkey_waiting' => 'Esperando su llave de acceso…',

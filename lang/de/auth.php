@@ -7,6 +7,8 @@ return [
     'password' => 'Das Passwort ist falsch.',
     'throttle' => 'Zu viele Anmeldeversuche. Bitte versuchen Sie es in :seconds Sekunden erneut.',
     'throttle_long' => 'Zu viele Versuche. Bitte versuchen Sie es später erneut.',
+    'signed_in_as' => 'Angemeldet als :email.',
+
     'login' => [
         'welcome' => 'Willkommen bei Relaticle',
         'continue' => 'Weiter',
@@ -14,6 +16,8 @@ return [
         'passkey_waiting' => 'Warten auf Ihren Passkey …',
         'account_exists' => 'Ein Konto mit dieser E-Mail-Adresse existiert bereits. Melden Sie sich stattdessen dort an.',
         'social_hint' => 'Dieses Konto meldet sich über :provider an. Verwenden Sie oben die Schaltfläche „Weiter mit :provider“.',
+        'social_reset_question' => 'Sie können dieses :provider-Konto nicht verwenden?',
+        'social_reset' => 'Passwort zurücksetzen',
         'last_used' => 'Zuletzt verwendet',
         'continue_with' => 'Weiter mit :provider',
         'passkey_retry' => 'Passkey erneut versuchen',
@@ -43,6 +47,7 @@ return [
         'heading' => 'Identität bestätigen',
         'description' => 'Diese Änderung ist sensibel, daher müssen wir prüfen, ob Sie es sind.',
         'email_change_description' => 'Wir senden einen Bestätigungslink an :email.',
+        'email_change_sign_in_accounts' => 'Sie melden sich weiterhin mit :accounts an. Um sich mit einem Konto der neuen Adresse anzumelden, verbinden Sie es unter „Sicherheit“.',
         'continue' => 'Weiter',
         'use_passkey' => 'Stattdessen Passkey verwenden',
         'passkey_waiting' => 'Warten auf Ihren Passkey …',

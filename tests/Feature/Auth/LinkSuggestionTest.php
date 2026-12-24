@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 use App\Actions\Auth\AcceptLinkSuggestion;
 use App\Filament\Pages\Auth\Login;
+use App\Filament\Pages\Auth\ResetPassword as ResetPasswordPage;
 use App\Filament\Pages\Dashboard;
 use App\Http\Controllers\Auth\LinkSuggestionController;
 use App\Models\User;
+use App\Notifications\Auth\ResetPassword;
 use App\Support\Auth\AuthenticationSession;
+use Filament\Auth\Pages\PasswordReset\RequestPasswordReset;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
 use Laravel\Socialite\Facades\Socialite;
 
@@ -82,6 +86,24 @@ it('forgets the account when the person says not now', function (): void {
     $this->post(route('auth.link-suggestion.store'))->assertRedirect($this->dashboard);
 
     expect($this->user->socialAccounts()->pluck('provider_id')->all())->toBe(['old-id']);
+});
+
+it('gets someone back in who lost the old account', function (): void {
+    Notification::fake();
+    $this->user->forceFill(['password' => null])->save();
+    refuseGoogle();
+
+    livewire(RequestPasswordReset::class)->fillForm(['email' => 'ceo@agency.test'])->call('request');
+    $token = Notification::sent($this->user, ResetPassword::class)->sole()->token;
+    livewire(ResetPasswordPage::class, ['email' => 'ceo@agency.test', 'token' => $token])
+        ->fillForm(['password' => 'a-new-password-1', 'passwordConfirmation' => 'a-new-password-1'])
+        ->call('resetPassword');
+
+    $this->post(route('login.store'), ['email' => 'ceo@agency.test', 'password' => 'a-new-password-1'])
+        ->assertRedirect(route('auth.link-suggestion.show'));
+    $this->post(route('auth.link-suggestion.store'));
+
+    expect($this->user->socialAccounts()->pluck('provider_id')->all())->toEqualCanonicalizing(['old-id', 'new-id']);
 });
 
 it('returns to the page the person first asked for', function (): void {
