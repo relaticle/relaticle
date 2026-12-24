@@ -125,6 +125,7 @@ it('never removes the last way to sign in', function (): void {
         resolve(UnlinkSocialAccount::class)->execute($this->user, $account);
     };
 
+    livewire(ManageSocialAccounts::class)->assertDontSee(__('profile.sections.sign_in_accounts.only_method'));
     $disconnect($first);
     livewire(ManageSocialAccounts::class)
         ->assertSee(__('profile.sections.sign_in_accounts.only_method'))

@@ -1,7 +1,7 @@
 <div class="space-y-4">
     <div class="overflow-hidden rounded-lg border border-gray-200 dark:border-gray-700">
         @forelse ($this->accounts as $account)
-            @php($removable = $this->authUser()->canSignInWithout($account))
+            @php($removable = $this->accounts->count() > 1 || $this->authUser()->canSignInWithout($account))
             <div wire:key="sign-in-account-{{ $account->id }}" class="flex items-center justify-between gap-4 p-4 {{ ! $loop->last ? 'border-b border-gray-200 dark:border-gray-700' : '' }}">
                 <div class="flex min-w-0 items-center gap-3">
                     <x-filament::icon :icon="$account->provider()->icon()" class="size-5 shrink-0 text-gray-500 dark:text-gray-400" />
