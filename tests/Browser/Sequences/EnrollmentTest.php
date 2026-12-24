@@ -99,12 +99,15 @@ it('hides invalid forecasts on blur and restores the edited wait when corrected'
         ->click('[data-enroll-record]')->assertSeeIn('[data-plan] time >> nth=0', 'Fri Mar 12, 2027');
     $time = 'document.querySelector("[data-plan] time").dateTime';
     $original = $page->script($time);
-    $page->click('[data-start-timing]')->type('#wait-'.$this->step, '4')->click('[data-words] >> nth=1')->assertScript("$time !== '$original'");
+    $page->select('[data-first-wait] select', 'business')->assertScript("$time !== '$original'");
+    $opened = $page->script($time);
+    $page->type('#wait-'.$this->step, '4')->click('[data-words] >> nth=1')->assertScript("$time !== '$opened'");
     $edited = $page->script($time);
     $page->clear('[data-words] >> nth=1')->click('[data-plan] h3')->assertSee('1 needs review')->assertValue('#wait-'.$this->step, '4');
     expect($page->script('document.querySelectorAll("[data-plan] time").length'))->toBe(0);
     $page->type('[data-words] >> nth=1', 'Discuss quote')->click('[data-plan] h3')->assertSee('1 ready')
-        ->assertScript($time, $edited)->assertNoJavaScriptErrors();
+        ->assertScript($time, $edited)->select('[data-first-wait] select', 'now')->assertScript($time, $original)
+        ->assertMissing('#wait-'.$this->step)->assertNoJavaScriptErrors();
 });
 
 it('keeps only the pending edit when typing during a row switch', function (): void {
@@ -144,7 +147,7 @@ it('keeps unsaved wording, date and address per person on keyboard and pointer s
         ->click("[data-address='$alex->id']")->assertVisible('[data-option="kim@northwind.test"]')->keys("[data-address='$alex->id']", 'Escape')
         ->assertScript('document.activeElement.hasAttribute("data-address") && !!document.querySelector("dialog[open]")')
         ->click("[data-address='$alex->id']")->click('[data-option="kim@northwind.test"]')
-        ->type('[data-words]', 'Alex only')->click('[data-start-timing]')->type('[data-wait]', '3')->type('[data-plan] textarea', 'Ask about timing')
+        ->type('[data-words]', 'Alex only')->select('[data-first-wait] select', 'calendar')->type('[data-wait]', '3')->type('[data-plan] textarea', 'Ask about timing')
         ->keys("[data-row='$lee->id']", 'Enter')->assertSeeIn('[data-plan]', 'Lee Park')
         ->assertValue('[data-words]', 'Check in')->assertValue('[data-wait]', '0')->type('[data-words]', 'Lee only')
         ->click("[data-row='$alex->id']")->assertSeeIn('[data-plan]', 'Alex Kim')

@@ -103,10 +103,12 @@ describe('saved draft', function (): void {
 
     it('keeps the first wait in place while it is emptied and after its step moves', function (): void {
         $gap = '#gap-'.$this->first;
+        $start = '[data-first-wait] select';
         visitAs($this->user, $this->url, 1440, 900)
-            ->click('[data-start-timing]')->type($gap, '3')->click('[data-save-draft]')->assertSee('Draft saved')
-            ->refresh()->assertValue($gap, '3')->assertMissing('[data-start-timing]')
-            ->type($gap, '')->assertVisible($gap)->assertMissing('[data-start-timing]')->type($gap, '5')->assertValue($gap, '5')
+            ->assertValue($start, 'now')->assertMissing($gap)->select($start, 'business')->assertValue($gap, '2')
+            ->type($gap, '3')->click('[data-save-draft]')->assertSee('Draft saved')
+            ->refresh()->assertValue($gap, '3')->assertValue($start, 'business')
+            ->type($gap, '')->assertVisible($gap)->type($gap, '5')->assertValue($gap, '5')
             ->keys('#title-'.$this->first, 'Alt+ArrowDown')->assertVisible('[data-undo]')
             ->type($gap, '0')->click('#title-'.$this->second)->assertVisible($gap)->assertNoJavaScriptErrors();
     });
@@ -197,6 +199,10 @@ it('stops offering to publish once an edit is put back by hand', function (): vo
     visitAs($this->user, $this->path.'/'.$sequence->id, 1440, 900)->assertMissing('[data-publish]')
         ->type("#title-$call", 'Call Alex')->assertVisible('[data-publish]')
         ->type("#title-$call", 'Call')->assertMissing('[data-publish]')->assertMissing('[data-save-draft]')
+        ->select('[data-first-wait] select', 'business')->assertVisible('[data-publish]')
+        ->select('[data-first-wait] select', 'now')->assertMissing("#gap-$call")->assertMissing('[data-publish]')
+        ->select('[data-first-wait] select', 'business')->type("#gap-$call", '0')->assertVisible('[data-publish]')
+        ->click("#title-$call")->assertValue('[data-first-wait] select', 'now')->assertMissing('[data-publish]')
         ->keys("#title-$call", 'Alt+ArrowDown')->assertVisible('[data-publish]')
         ->keys("#title-$call", 'Alt+ArrowUp')->assertMissing('[data-publish]')
         ->keys($body, 'End')->keys($body, 'x')->assertVisible('[data-publish]')

@@ -42,7 +42,7 @@ it('sets up a trigger in the editor, turns it on and starts by itself only after
     $sequence = ($this->publish)(null);
 
     $page = visitAs($this->owner, ($this->url)($sequence, 'steps'), 1440, 900)
-        ->assertSeeIn('[data-entry=none]', 'Manual enrollment')->assertVisible('[data-entry-add]')
+        ->assertSeeIn('[data-entry=none]', 'Enrolled by hand')->assertVisible('[data-entry-add]')
         ->click('[data-entry-add]')->assertVisible('[data-entry-rule]')->assertFocused('[data-entry-entity]')
         ->select('[data-entry-value]', $this->stage)->assertSeeIn('[data-entry-unpublished]', 'Publish to use it')
         ->click('[data-publish]')->assertSeeIn('[data-entry=off]', 'Set up, off')
@@ -70,7 +70,7 @@ it('keeps focus on the changed part of a rule and never leaves a stale choice se
     ]);
 
     $page = visitAs($this->owner, ($this->url)($sequence, 'steps'), 1440, 900)
-        ->assertSeeIn('[data-entry-summary]', 'Stage changes into Proposal/Price Quote')->assertMissing('[data-entry-rule]')
+        ->assertSeeIn('[data-entry-summary]', 'When an opportunity’s Stage changes to Proposal/Price Quote')->assertMissing('[data-entry-rule]')
         ->click('[data-entry-edit]')->assertValue('[data-entry-value]', $this->stage)
         ->assertSeeIn('[data-entry-filter]', 'contains')->assertSeeIn('[data-entry-filter]', 'Northwind')
         ->click('[data-entry-filter-remove]')->assertMissing('[data-entry-filter]')->assertFocused('[data-entry-remove]');
