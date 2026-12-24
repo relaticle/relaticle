@@ -171,7 +171,8 @@
 
                 @if ($hasDatabaseNotificationsInSidebar)
                     @livewire(filament()->getDatabaseNotificationsLivewireComponent(), [
-                        'lazy' => filament()->hasLazyLoadedDatabaseNotifications(),
+                        // Not on sight: a phone keeps the sidebar off screen and still opens the Inbox.
+                        'lazy' => filament()->hasLazyLoadedDatabaseNotifications() ? 'on-load' : false,
                     ])
                 @endif
             </div>

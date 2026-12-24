@@ -27,6 +27,21 @@
         method_exists($this, 'getHeadingIcon') => $this->getHeadingIcon(),
         default => null,
     };
+
+    [$backUrl, $backLabel] = match (true) {
+        filled($headingStart ?? null), $this instanceof \App\Filament\Pages\Records => [null, null],
+        $this instanceof \App\Filament\Pages\AllSettings => [\App\Filament\Pages\Dashboard::getUrl(), __('filament/panel.settings_layout.back_to_app')],
+        \App\Filament\Pages\AllSettings::isParentOf($this) => [\App\Filament\Pages\AllSettings::getUrl(), __('filament/panel.phone.back_to_settings')],
+        \App\Enums\PhoneTab::forUrl(\Livewire\Livewire::originalUrl()) === \App\Enums\PhoneTab::Records => [\App\Filament\Pages\Records::getUrl(), __('filament/panel.phone.back')],
+        default => [null, null],
+    };
+    $headingEnd = method_exists($this, 'getHeadingEnd') ? $this->getHeadingEnd() : null;
+    $viewName = method_exists($this, 'getActiveViewName') ? $this->getActiveViewName() : null;
+    $selectionLabel = match (true) {
+        method_exists($this, 'getSelectionLabel') => $this->getSelectionLabel(),
+        method_exists($this, 'getFilterBarData') && method_exists($this, 'getTable') => __('filament/panel.phone.select', ['records' => \Illuminate\Support\Str::lower(strip_tags((string) $heading))]),
+        default => null,
+    };
 @endphp
 
 <template x-teleport=".fi-topbar-start" data-page-heading-source>
@@ -35,6 +50,16 @@
         class="fi-topbar-page-heading"
         title="{{ str(strip_tags((string) $heading))->squish() }}"
     >
+        @if ($backUrl !== null)
+            <a
+                {{ \Filament\Support\generate_href_html($backUrl) }}
+                aria-label="{{ $backLabel }}"
+                class="fi-phone-back sm:hidden"
+            >
+                <x-filament::icon icon="lucide-chevron-left" />
+            </a>
+        @endif
+
         @if (filled($headingIcon))
             <x-filament::icon :icon="$headingIcon" class="fi-topbar-page-icon" />
         @endif
@@ -43,6 +68,35 @@
             {{ $headingStart }}
         @endif
 
-        <h1 class="fi-topbar-page-title">{{ $heading }}</h1>
+        @if (filled($viewName))
+            <div class="fi-phone-views">
+                <h1 class="fi-topbar-page-title">{{ $heading }}</h1>
+                <button
+                    type="button"
+                    x-data
+                    x-on:click="openPhoneSheet('.fi-view-switcher', $el)"
+                    aria-haspopup="menu"
+                    aria-label="{{ __('filament/panel.tables.views.switch', ['name' => $viewName]) }}"
+                    class="fi-phone-views-btn sm:hidden"
+                >
+                    <span class="truncate">{{ $viewName }}</span>
+                    <x-filament::icon icon="lucide-chevron-down" />
+                </button>
+            </div>
+        @else
+            <h1 class="fi-topbar-page-title">{{ $heading }}</h1>
+        @endif
+
+        @if (filled($headingEnd))
+            <div class="fi-phone-heading-end sm:hidden">{{ $headingEnd }}</div>
+        @endif
+
+        @if (filled($selectionLabel))
+            <div x-data class="fi-phone-selecting">
+                <button type="button" x-on:click="phoneSelection.stop()" class="fi-phone-text-btn">{{ __('filament/panel.phone.cancel') }}</button>
+                <span aria-live="polite">{{ $selectionLabel }}</span>
+                <button type="button" x-on:click="phoneSelection.selectPage()" class="fi-phone-text-btn">{{ __('filament/panel.phone.select_page') }}</button>
+            </div>
+        @endif
     </div>
 </template>

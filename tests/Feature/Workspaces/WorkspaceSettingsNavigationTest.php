@@ -1152,3 +1152,25 @@ test('the custom attributes page counts only the bound workspace and nothing whe
 
     expect($page->entityFieldCounts())->toBe([]);
 });
+
+/** @return list<string> */
+function activeFieldCodes(string $workspaceId): array
+{
+    return CustomAttribute::query()->where('tenant_id', $workspaceId)->where('entity_type', 'company')->where('active', true)->orderBy('sort_order')->pluck('code')->all();
+}
+
+test('move down swaps a field with the next one, and does nothing at the end of the list', function (): void {
+    $before = activeFieldCodes($this->workspace->getKey());
+    $id = fn (string $code): string => (string) CustomAttribute::query()->where('tenant_id', $this->workspace->getKey())->where('entity_type', 'company')->where('code', $code)->sole()->getKey();
+    $table = livewire(ManageFieldsTable::class, ['entityType' => 'company'])
+        ->callAction('moveFieldDown', arguments: ['fieldId' => $id($before[0])]);
+
+    $swapped = [$before[1], $before[0], ...array_slice($before, 2)];
+    expect(activeFieldCodes($this->workspace->getKey()))->toBe($swapped);
+
+    $table->callAction('moveFieldDown', arguments: ['fieldId' => $id(array_last($before))]);
+    expect(activeFieldCodes($this->workspace->getKey()))->toBe($swapped);
+
+    $table->callAction('moveFieldUp', arguments: ['fieldId' => $id($before[0])]);
+    expect(activeFieldCodes($this->workspace->getKey()))->toBe($before);
+});

@@ -9,6 +9,7 @@
 @import './saved-views.css';
 @import './filter-bar.css';
 @import './bulk-bar.css';
+@import './tablet.css';
 
 @plugin "@tailwindcss/typography";
 
@@ -458,7 +459,7 @@ html.fi-chat-docked .fi-app-main-wrapper {
     --topbar-height: 3rem;
     --bottom-nav-height: 0rem;
 
-    @apply max-sm:[--bottom-nav-height:3.75rem];
+    @apply max-sm:[--bottom-nav-height:3.75rem] max-sm:[--topbar-height:3.25rem];
 }
 
 /* One hairline under every bar at this height: the topbar, the chat side panel and the all-chats panel. */
@@ -478,7 +479,7 @@ html.fi-chat-docked .fi-app-main-wrapper {
     @apply flex min-w-0 max-w-[50vw] items-center gap-x-3 text-sm font-semibold text-gray-950 max-sm:max-w-none dark:text-white;
 
     .fi-topbar-page-icon {
-        @apply -me-1.5 size-4 shrink-0 text-gray-500 dark:text-gray-400;
+        @apply -me-1.5 size-4 shrink-0 text-gray-500 max-sm:hidden dark:text-gray-400;
     }
 
     .fi-topbar-page-title {
@@ -1066,8 +1067,9 @@ a.fi-linked-records-chip {
     @apply dark:border-white/5;
 }
 
-/* Below sm a stacked row is a card: the first column heads it, then one label and value per line. */
-.fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row {
+/* Below sm a stacked row is a card: the first column heads it, then one label and value per line.
+   A list that marks its title column has two-line rows instead, in phone-lists.css. */
+.fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row:not(:has(> td[data-column-title])) {
     @apply max-sm:py-3;
 
     & > td {
@@ -1105,13 +1107,7 @@ a.fi-linked-records-chip {
         }
     }
 
-    /* A list that marks its title column heads each card with it, so a moved or pinned column cannot take its place. */
-    &:has(> td[data-column-title]) {
-        @apply max-sm:flex max-sm:flex-col;
-    }
-
-    & > td.fi-ta-cell[data-column-title],
-    &:not(:has(> td[data-column-title])) > td:is(.fi-ta-selection-cell + td, :first-child:not(.fi-ta-selection-cell)) {
+    & > td:is(.fi-ta-selection-cell + td, :first-child:not(.fi-ta-selection-cell)) {
         @apply max-sm:order-first max-sm:block max-sm:min-w-0 max-sm:overflow-hidden max-sm:pe-24 max-sm:pb-2;
 
         & > .fi-ta-cell-label {
@@ -1316,15 +1312,15 @@ a.fi-linked-records-chip {
     }
 
     .fi-modal-content :is(.fi-input, select.fi-select-input, .fi-select-input-btn, .fi-fo-date-time-picker-display-text-input) {
-        @apply py-1;
+        @apply sm:py-1;
     }
 
     .fi-modal-content :is(.fi-select-input-btn, div[x-ref='select'], .fi-linked-records-field) {
-        @apply min-h-8;
+        @apply sm:min-h-8;
     }
 
     .fi-modal-content .fi-linked-records-field {
-        @apply py-1;
+        @apply sm:py-1;
     }
 
     & > .fi-modal-footer {
@@ -1904,14 +1900,24 @@ html.fi-record-stacked .fi-record-layout {
         @apply size-4 shrink-0;
     }
 
-    /* A phone keeps the icon as the way back so the page title gets the room. */
+    .fi-record-breadcrumb-back {
+        @apply size-6 shrink-0 sm:hidden;
+    }
+
+    /* On a phone the link is a back button, and its label stays for screen readers. */
+    @apply max-sm:-ms-3 max-sm:-me-2 max-sm:size-11 max-sm:justify-center max-sm:p-0;
+
+    .fi-record-breadcrumb-icon {
+        @apply max-sm:hidden;
+    }
+
     .fi-record-breadcrumb-label {
         @apply max-sm:sr-only;
     }
 }
 
 .fi-record-breadcrumb-separator {
-    @apply -ms-2.5 -me-1 text-gray-300 dark:text-gray-600;
+    @apply -ms-2.5 -me-1 text-gray-300 max-sm:hidden dark:text-gray-600;
 }
 
 /* ===================================
@@ -2131,16 +2137,21 @@ html.fi-record-stacked .fi-record-layout {
 }
 
 /* `x-show` hides a group with an inline style, which `divide-y` still counts, so the rule tops each group after a visible
-   one. Read that style only through sibling selectors: inside :has() it restyled the page on every x-show toggle. */
+   one. Read that style only through sibling selectors: inside :has() it restyled the page on every x-show toggle.
+   The bar of a phone sheet is no group: a wide screen hides it with a class, so it must not count as one. */
 .fi-dropdown-panel > * {
     @apply border-b-0;
 }
 
-.fi-dropdown-panel > :not([style*='display: none']) ~ :not([style*='display: none']) {
+.fi-dropdown-panel > .fi-sheet-bar {
+    @apply max-sm:border-b max-sm:border-(--border-subtle);
+}
+
+.fi-dropdown-panel > :not(.fi-sheet-bar, [style*='display: none']) ~ :not([style*='display: none']) {
     @apply border-t border-(--border-subtle);
 }
 
-.fi-dropdown-panel > :not([style*='display: none']) ~ .fi-dropdown-list:not([style*='display: none']) {
+.fi-dropdown-panel > :not(.fi-sheet-bar, [style*='display: none']) ~ .fi-dropdown-list:not([style*='display: none']) {
     @apply pt-1;
 }
 
@@ -3198,18 +3209,17 @@ html.fi-record-stacked .fi-record-layout {
     }
 }
 
-/* A rich editor whose tools sit in one group ran its toolbar off a phone screen: the toolbar wraps groups, not tools. */
-.fi-fo-rich-editor-toolbar-group {
-    @apply max-sm:flex-wrap max-sm:gap-y-1;
-}
-
 /* A toast is capped at max-w-sm and pinned to the right, so on a phone it sat off-centre. It spans the screen
-   there instead, below the notch. */
+   there instead, under the page's own bar, and older ones wait behind the newest two. */
 .fi-no {
-    @apply max-sm:top-[calc(env(safe-area-inset-top)+1rem)] max-sm:items-stretch;
+    @apply max-sm:top-[calc(env(safe-area-inset-top)+3.75rem)] max-sm:items-stretch;
 
     & .fi-no-notification {
-        @apply max-sm:max-w-none;
+        @apply max-sm:max-w-none max-sm:not-nth-last-[-n+2]:hidden;
+    }
+
+    & .fi-ac :is(.fi-link, .fi-btn) {
+        @apply max-sm:relative max-sm:after:absolute max-sm:after:-inset-3 max-sm:after:content-[''];
     }
 }
 
@@ -3218,24 +3228,25 @@ html.fi-record-stacked .fi-record-layout {
 /* Phones scroll the document rather than the content box. iOS clips a fixed sheet or dialog to a scrolling
    box it sits in, and only the document gets tap-to-top and Safari's collapsing toolbar. */
 @media (width < 40rem) {
-    html.fi:has(body.fi-panel-app .fi-app-layout),
-    .fi-body.fi-panel-app:has(.fi-app-layout),
-    .fi-app-layout,
+    html.fi:has(body.fi-panel-app :is(.fi-app-layout, .fi-settings-layout)),
+    .fi-body.fi-panel-app:has(:is(.fi-app-layout, .fi-settings-layout)),
+    :is(.fi-app-layout, .fi-settings-layout),
+    .fi-settings-main,
     .fi-app-main-wrapper > .fi-layout {
         height: auto;
         overflow: visible;
     }
 
-    html.fi:has(body.fi-panel-app .fi-app-layout) {
+    html.fi:has(body.fi-panel-app :is(.fi-app-layout, .fi-settings-layout)) {
         overflow-x: clip;
     }
 
-    .fi-body.fi-panel-app:has(.fi-app-layout) {
+    .fi-body.fi-panel-app:has(:is(.fi-app-layout, .fi-settings-layout)) {
         padding-top: 0;
         padding-bottom: 0;
     }
 
-    .fi-app-layout {
+    :is(.fi-app-layout, .fi-settings-layout) {
         min-height: 100dvh;
     }
 
@@ -3245,7 +3256,7 @@ html.fi-record-stacked .fi-record-layout {
 
     /* The page holds still under an open sheet, as it does under a dialog, so a drag on the sheet never moves it.
        Read an open menu from its trigger: a :has() on the panel's inline style restyled the page on every x-show. */
-    html.fi:has(body.fi-panel-app .fi-app-layout):has(.fi-dropdown-trigger [aria-expanded='true'], [data-sheet][data-open]) {
+    html.fi:has(body.fi-panel-app :is(.fi-app-layout, .fi-settings-layout)):has(:is(.fi-dropdown-trigger, .fi-select-input) [aria-expanded='true'], [data-sheet][data-open]) {
         overflow: hidden;
     }
 }
@@ -3261,20 +3272,252 @@ html.fi-record-stacked .fi-record-layout {
     @apply sticky bottom-0 z-25 box-content flex h-(--bottom-nav-height) shrink-0 border-t border-gray-200 bg-white pb-[env(safe-area-inset-bottom)] sm:hidden dark:border-white/10 dark:bg-gray-900;
 }
 
+html[data-typing] .fi-body {
+    @apply max-sm:[--bottom-nav-height:0rem];
+
+    .fi-bottom-nav {
+        @apply max-sm:hidden;
+    }
+}
+
 .fi-bottom-nav-item {
     @apply flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-medium text-gray-500 max-[22.5rem]:text-[0.625rem] max-[22.5rem]:tracking-tight dark:text-gray-400;
 
-    & > .fi-icon {
+    & .fi-icon {
         @apply size-6;
-    }
-
-    & > span {
-        @apply max-w-full truncate;
     }
 
     &.fi-active {
         @apply text-primary-600 dark:text-primary-400;
     }
+}
+
+.fi-bottom-nav-label {
+    @apply max-w-full truncate;
+}
+
+/* On its side a phone is short, so the tab puts its icon and name on one line. */
+@media (orientation: landscape) and (width < 64rem) and (height < 30rem) {
+    .fi-body {
+        --bottom-nav-height: 2.75rem;
+        --topbar-height: 2.75rem;
+    }
+
+    .fi-bottom-nav-item {
+        @apply flex-row gap-1.5 text-xs;
+
+        & .fi-icon {
+            @apply size-5;
+        }
+    }
+}
+
+.fi-bottom-nav-dot {
+    @apply absolute -end-0.5 -top-0.5 size-2 rounded-full bg-primary-600 ring-2 ring-white dark:bg-primary-400 dark:ring-gray-900;
+}
+
+/* A tap opens a tooltip too, and there it only covers what the button just did. Text keeps its tooltip, which holds the full name. */
+@media (hover: none) {
+    body:has(:is(a, button)[aria-describedby^='tippy']) > [data-tippy-root] {
+        display: none;
+    }
+}
+
+/* The phone's top bar: one 44px button per action, and Home alone carries the workspace, Inbox and account. */
+.fi-phone-bar-btn,
+.fi-phone-back {
+    @apply relative flex size-11 shrink-0 items-center justify-center rounded-lg text-gray-600 outline-none active:bg-gray-100 focus-visible:ring-2 focus-visible:ring-primary-500 dark:text-gray-300 dark:active:bg-white/10;
+
+    & > .fi-icon {
+        @apply size-5.5;
+    }
+}
+
+.fi-phone-back {
+    @apply -ms-3 -me-2;
+
+    & > .fi-icon {
+        @apply size-6;
+    }
+}
+
+.fi-phone-bar-badge {
+    @apply absolute end-0.5 top-0.5 min-w-4.5 rounded-full bg-primary-600 px-1 text-center text-[0.6875rem]/[1.125rem] font-semibold text-white tabular-nums;
+}
+
+.fi-phone-heading-end {
+    @apply ms-auto -me-3 flex shrink-0 items-center;
+}
+
+/* These styles sit outside Tailwind's layers, so its sm:hidden alone would lose to them. */
+@media (width >= 40rem) {
+    [class*='fi-'].sm\:hidden {
+        @apply hidden;
+    }
+}
+
+.fi-phone-home-only {
+    @apply hidden;
+}
+
+@media (width < 40rem) {
+    .fi-phone-home .fi-phone-home-only {
+        @apply flex;
+    }
+
+    .fi-app-layout:not(.fi-phone-home) .fi-topbar-end,
+    .fi-topbar-end :has(> .fi-topbar-ask-btn) {
+        @apply hidden;
+    }
+
+    .fi-phone-home .fi-topbar-start {
+        @apply flex min-w-0 flex-1 items-center;
+    }
+
+    .fi-phone-home .fi-topbar-end {
+        @apply -me-2 gap-0;
+    }
+
+    /* The hidden end slot would still take its margin and push the page's own buttons in from the edge. */
+    .fi-app-layout:not(.fi-phone-home) .fi-topbar-start {
+        @apply me-0;
+    }
+
+    .fi-topbar-page-heading {
+        @apply w-full text-base;
+    }
+
+    .fi-home-heading {
+        @apply text-sm tracking-normal normal-case;
+    }
+
+    .fi-phone-home-setup {
+        @apply mt-2 empty:hidden;
+
+        & > * {
+            @apply mx-0 border-0 pt-0;
+        }
+
+        .fi-sidebar-item {
+            @apply mx-0;
+        }
+    }
+
+    .fi-phone-home .fi-tenant-menu-trigger {
+        @apply -ms-2 min-h-11 max-w-full text-base;
+    }
+
+    .fi-topbar .fi-user-menu-trigger {
+        @apply flex size-11 items-center justify-center;
+    }
+
+    .fi-app-main-wrapper .fi-main {
+        @apply motion-safe:animate-[fi-phone-page_160ms_ease-out];
+    }
+}
+
+@keyframes fi-phone-page {
+    from {
+        opacity: 0;
+    }
+}
+
+/* Favorites on the Records page: the sidebar's own list, drawn as this page's rows. */
+.fi-favorites-inline {
+    @apply m-0 list-none;
+
+    & > .fi-sidebar-group-btn {
+        @apply min-h-11 px-0 pt-4 pb-0;
+
+        & .fi-icon-btn {
+            @apply m-0 size-11 first-of-type:-me-3 last-of-type:-me-3;
+        }
+    }
+
+    .fi-sidebar-group-label {
+        @apply text-sm font-medium text-gray-500 dark:text-gray-400;
+    }
+
+    .fi-sidebar-item-btn {
+        @apply min-h-13 gap-3 ps-0 text-base;
+    }
+
+    .fi-sidebar-favorites-folder-items .fi-sidebar-item-btn {
+        @apply ps-8;
+    }
+
+    .fi-sidebar-item-icon {
+        @apply size-5;
+    }
+
+    .fi-sidebar-item-label {
+        @apply text-base font-normal text-gray-950 dark:text-white;
+    }
+
+    [aria-haspopup='menu'] {
+        @apply -end-3;
+    }
+}
+
+/* Rows shared by the Records and Search pages. */
+.fi-page-header-main-ctn:has(.fi-phone-page) {
+    @apply max-sm:py-3;
+}
+
+.fi-phone-page {
+    @apply mx-auto w-full max-w-2xl;
+}
+
+.fi-phone-list {
+    @apply -mx-4 divide-y divide-(--border-subtle) sm:mx-0;
+}
+
+.fi-phone-row {
+    @apply flex min-h-13 w-full items-center gap-3 px-4 py-2 text-base text-gray-950 outline-none active:bg-gray-100 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-inset dark:text-white dark:active:bg-white/5;
+
+    .fi-phone-page > & {
+        @apply -mx-4 w-[calc(100%+2rem)] sm:mx-0 sm:w-full;
+    }
+}
+
+.fi-phone-row-icon {
+    @apply size-5 shrink-0 text-gray-500 dark:text-gray-400;
+}
+
+.fi-phone-row-body {
+    @apply min-w-0 flex-1;
+}
+
+.fi-phone-row-end {
+    @apply max-w-[40%] shrink-0 truncate text-sm text-gray-500 dark:text-gray-400;
+}
+
+.fi-phone-row-detail {
+    @apply block truncate text-sm text-gray-500 dark:text-gray-400;
+}
+
+.fi-phone-row-chevron {
+    @apply -me-1 size-4 shrink-0 text-gray-400 dark:text-gray-500;
+}
+
+.fi-phone-section-heading {
+    @apply pt-6 pb-1 text-sm font-medium text-gray-500 dark:text-gray-400;
+}
+
+.fi-phone-empty {
+    @apply py-8 text-center text-sm text-gray-500 dark:text-gray-400;
+}
+
+.fi-phone-search {
+    @apply mb-2 flex h-12 items-center gap-2 rounded-xl bg-white ps-3 ring-1 ring-gray-950/10 focus-within:ring-2 focus-within:ring-primary-500 dark:bg-white/5 dark:ring-white/15;
+}
+
+.fi-phone-search-icon {
+    @apply size-5 shrink-0 text-gray-500 dark:text-gray-400;
+}
+
+.fi-phone-search-input {
+    @apply h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-base text-gray-950 outline-none placeholder:text-gray-500 focus:ring-0 dark:text-white dark:placeholder:text-gray-400 [&::-webkit-search-cancel-button]:hidden;
 }
 
 .fi-sidebar-drawer-close-btn {
@@ -3288,7 +3531,7 @@ html.fi-record-stacked .fi-record-layout {
 /* Floating UI writes position inline, hence !important; min-width outranks every fi-width-* cap. Menus inside
    the sidebar or a dialog stay anchored to their trigger. A hand-placed menu opts in with data-sheet. */
 :is(.fi-dropdown-panel[x-ref='panel']:not(.fi-sidebar *, .fi-modal *), [data-sheet]) {
-    @apply max-sm:fixed! max-sm:inset-x-0! max-sm:top-auto! max-sm:bottom-0! max-sm:z-40 max-sm:max-h-[80dvh]! max-sm:min-w-full max-sm:overflow-y-auto max-sm:overscroll-contain max-sm:rounded-b-none max-sm:rounded-t-2xl max-sm:border-x-0 max-sm:border-b-0 max-sm:px-2 max-sm:pt-3 max-sm:pb-[max(0.5rem,env(safe-area-inset-bottom))] max-sm:transition-[opacity,translate] max-sm:duration-200;
+    @apply max-sm:fixed! max-sm:inset-x-0! max-sm:top-auto! max-sm:bottom-0! max-sm:z-40 max-sm:max-h-[80dvh]! max-sm:min-w-full max-sm:overflow-y-auto max-sm:overscroll-contain max-sm:rounded-b-none max-sm:rounded-t-2xl max-sm:border-x-0 max-sm:border-b-0 max-sm:px-2 max-sm:pt-0 max-sm:pb-[max(0.5rem,env(safe-area-inset-bottom))] max-sm:transition-[opacity,translate] max-sm:duration-200;
     @apply max-sm:shadow-[0_0_0_100vmax_rgb(3_7_18/0.5)] max-sm:dark:ring-white/20;
 
     &.fi-opacity-0 {
@@ -3298,6 +3541,31 @@ html.fi-record-stacked .fi-record-layout {
     & .fi-dropdown-list-item {
         @apply max-sm:gap-3 max-sm:px-3 max-sm:py-3 max-sm:text-base;
     }
+}
+
+/* The bar holds still while the list under it scrolls. */
+.fi-sheet-bar {
+    @apply sticky top-0 z-10 -mx-2 hidden h-13 shrink-0 items-center justify-between gap-2 rounded-t-2xl bg-white ps-5 pe-1 pt-2 max-sm:flex dark:bg-gray-900;
+
+    :is(.fi-sidebar, .fi-modal) .fi-dropdown-panel:not([data-sheet]) & {
+        @apply hidden;
+    }
+}
+
+.fi-sheet-handle {
+    @apply absolute top-2 left-1/2 h-1 w-9 -translate-x-1/2 rounded-full bg-gray-300 dark:bg-gray-600;
+}
+
+.fi-sheet-back + .fi-sheet-title {
+    @apply flex-1;
+}
+
+.fi-sheet-title {
+    @apply min-w-0 truncate text-base font-semibold text-gray-950 dark:text-white;
+}
+
+.fi-sheet-dragging {
+    transition: none !important;
 }
 
 /* A select inside the filter sheet opens in the flow rather than beside it, where Floating UI placed it past the sheet's edge. */
@@ -3314,10 +3582,28 @@ html.fi-record-stacked .fi-record-layout {
     @apply max-sm:overflow-hidden!;
 }
 
-/* A sheet or dialog from the page must outrank the topbar and tab bar. The record pane isolates its content at
-   level 0, so both bars stop sticking and leave the stacking order, keeping their space so nothing shifts. */
-.fi-app-main-wrapper:has(> .fi-layout :is(.fi-dropdown-trigger [aria-expanded='true'], .fi-modal.fi-modal-open)) > :is(.fi-topbar-ctn, .fi-bottom-nav) {
+/* A sheet or dialog from the page must outrank the tab bar. The record pane isolates its content at level 0, so the
+   bar stops sticking and leaves the stacking order, keeping its space so nothing shifts. */
+.fi-app-main-wrapper:has(> .fi-layout :is(:is(.fi-dropdown-trigger, .fi-select-input) [aria-expanded='true'], .fi-modal.fi-modal-open, [data-sheet][data-open])) > .fi-bottom-nav {
     @apply max-sm:static max-sm:z-auto;
+}
+
+/* No sheet is tall enough to reach the topbar, so it stays in place above the page's layers and wears the sheet's dim itself. */
+.fi-app-main-wrapper:has(> .fi-layout :is(:is(.fi-dropdown-trigger, .fi-select-input) [aria-expanded='true'], [data-sheet][data-open], [data-filter-bar] [data-sheet])) > .fi-topbar-ctn {
+    @apply max-sm:z-41;
+
+    &::after {
+        @apply max-sm:absolute max-sm:inset-0 max-sm:animate-[fi-phone-page_200ms_ease-out] max-sm:bg-gray-950/50 max-sm:content-[''] motion-reduce:animate-none;
+    }
+}
+
+/* A form that fills the screen covers the topbar too. */
+.fi-app-main-wrapper:has(> .fi-layout .fi-modal.fi-modal-open:is(.fi-modal-slide-over, .fi-width-screen, :has(> .fi-modal-window-ctn > .fi-modal-window-fills-phone))) > .fi-topbar-ctn {
+    @apply max-sm:static max-sm:z-auto;
+
+    &::after {
+        @apply max-sm:hidden;
+    }
 }
 
 /* A stacked row's actions cell must outrank the table header. */
@@ -3329,6 +3615,11 @@ html.fi-record-stacked .fi-record-layout {
    and a record pane isolates its tables. The table holding an open sheet outranks its later siblings. */
 :is(.fi-ta-ctn, .fi-ta-header-ctn):not(.fi-modal *):has(.fi-dropdown-trigger [aria-expanded='true']) {
     @apply max-sm:z-40;
+}
+
+/* The toolbar above would stay bright over the dim of a row's own sheet. */
+.fi-ta-ctn:has(.fi-ta-row .fi-dropdown-trigger [aria-expanded='true']) .fi-ta-header-ctn {
+    @apply max-sm:z-auto;
 }
 
 /* The container clips rather than scrolls: mid-rise the window overflows it, and iOS scrolled it to the
@@ -3375,7 +3666,23 @@ html.fi-record-stacked .fi-record-layout {
     }
 
     .fi-settings-back-link {
-        @apply -my-2 min-h-11;
+        @apply hidden;
+    }
+
+    .fi-settings-topbar {
+        @apply sticky top-0 z-30 bg-white pt-[env(safe-area-inset-top)] pb-0 dark:bg-gray-900;
+    }
+
+    .fi-settings-container {
+        @apply h-13;
+    }
+
+    .fi-settings-main {
+        @apply motion-safe:animate-[fi-phone-page_160ms_ease-out];
+
+        .fi-page {
+            @apply py-0;
+        }
     }
 
     :is(.fi-record-page, .fi-record-embedded-page) .fi-sc-actions :is(.fi-btn, .fi-icon-btn),
