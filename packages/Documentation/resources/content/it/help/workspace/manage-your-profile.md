@@ -41,7 +41,7 @@ Al prossimo accesso inserisci la tua email e continua: la richiesta della passke
 
 Cambiare email non cambia questi account. Se il nuovo indirizzo ha un proprio account Google, collegalo qui prima di usarlo per accedere. Con **Scollega** un account non ti fa più accedere, ma il tuo ultimo metodo di accesso resta. Relaticle ti invia un'email ogni volta che un account viene collegato o scollegato.
 
-Questi account servono solo per accedere. Per sincronizzare una casella, [collega il tuo account Google](/help/email-and-calendar/connect-your-google-account) in **Impostazioni dello spazio di lavoro**.
+Questi account servono solo per accedere. Per sincronizzare una casella, [collega il tuo account Google](/it/help/email-and-calendar/connect-your-google-account) in **Impostazioni dello spazio di lavoro**.
 
 Se non puoi più usare il tuo account Google o Microsoft, inserisci la tua email nella pagina di accesso e scegli **Reimposta la password**.
 

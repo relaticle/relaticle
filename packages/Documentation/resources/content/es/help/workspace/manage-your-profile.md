@@ -41,7 +41,7 @@ La próxima vez que inicie sesión, escriba su correo electrónico y continúe, 
 
 Cambiar su correo electrónico no cambia estas cuentas. Si su nueva dirección tiene su propia cuenta de Google, conéctela aquí antes de iniciar sesión con ella. **Desconectar** hace que una cuenta deje de iniciar su sesión, pero su última forma de iniciar sesión se mantiene. Relaticle le envía un correo cada vez que se conecta o se desconecta una cuenta.
 
-Estas cuentas solo sirven para iniciar sesión. Para sincronizar un buzón, [conecte su cuenta de Google](/help/email-and-calendar/connect-your-google-account) en **Configuración del espacio de trabajo**.
+Estas cuentas solo sirven para iniciar sesión. Para sincronizar un buzón, [conecte su cuenta de Google](/es/help/email-and-calendar/connect-your-google-account) en **Configuración del espacio de trabajo**.
 
 Si ya no puede usar su cuenta de Google o Microsoft, escriba su correo electrónico en la página de inicio de sesión y elija **Restablecer la contraseña**.
 

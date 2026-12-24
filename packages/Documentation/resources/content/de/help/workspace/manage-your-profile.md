@@ -41,7 +41,7 @@ Bei der nächsten Anmeldung geben Sie Ihre E-Mail-Adresse ein und fahren fort, d
 
 Eine neue E-Mail-Adresse ändert diese Konten nicht. Hat Ihre neue Adresse ein eigenes Google-Konto, verbinden Sie es hier, bevor Sie sich damit anmelden. Mit **Trennen** meldet Sie ein Konto nicht mehr an, aber Ihre letzte Anmeldemethode bleibt. Relaticle schickt Ihnen eine E-Mail, wenn ein Konto verbunden oder getrennt wird.
 
-Diese Konten dienen nur der Anmeldung. Um ein Postfach zu synchronisieren, [verbinden Sie Ihr Google-Konto](/help/email-and-calendar/connect-your-google-account) in den **Einstellungen des Arbeitsbereichs**.
+Diese Konten dienen nur der Anmeldung. Um ein Postfach zu synchronisieren, [verbinden Sie Ihr Google-Konto](/de/help/email-and-calendar/connect-your-google-account) in den **Einstellungen des Arbeitsbereichs**.
 
 Wenn Sie Ihr Google- oder Microsoft-Konto nicht mehr verwenden können, geben Sie auf der Anmeldeseite Ihre E-Mail-Adresse ein und wählen Sie **Passwort zurücksetzen**.
 

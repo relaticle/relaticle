@@ -41,7 +41,7 @@ Une clé d'accès vous connecte avec Face ID, Touch ID ou le verrouillage d'écr
 
 Changer votre e-mail ne change pas ces comptes. Si votre nouvelle adresse a son propre compte Google, associez-le ici avant de vous connecter avec. **Dissocier** empêche un compte de vous connecter, mais votre dernière méthode de connexion reste. Relaticle vous envoie un e-mail chaque fois qu'un compte est associé ou dissocié.
 
-Ces comptes servent uniquement à vous connecter. Pour synchroniser une boîte mail, [connectez votre compte Google](/help/email-and-calendar/connect-your-google-account) dans **Paramètres de l'espace de travail**.
+Ces comptes servent uniquement à vous connecter. Pour synchroniser une boîte mail, [connectez votre compte Google](/fr/help/email-and-calendar/connect-your-google-account) dans **Paramètres de l'espace de travail**.
 
 Si vous ne pouvez plus utiliser votre compte Google ou Microsoft, saisissez votre e-mail sur la page de connexion et choisissez **Réinitialiser le mot de passe**.
 
