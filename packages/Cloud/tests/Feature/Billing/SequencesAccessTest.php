@@ -61,7 +61,7 @@ it('keeps the menu item and asks to subscribe for :dataset', function (Closure $
 
     $this->get(Sequences::getUrl())->assertOk()
         ->assertSeeHtml('data-sequences-subscribe')->assertSeeHtml('data-sequence-scene')->assertSeeHtml('href="'.Sequences::getUrl().'"')
-        ->assertSeeInOrder([__("sequences::subscribe.$offer", ['date' => 'Jan 13, 2027']), __("sequences::subscribe.$button"), __('sequences::subscribe.help')])
+        ->assertSeeInOrder([__("sequences::subscribe.$button"), __('sequences::subscribe.help'), __("sequences::subscribe.$offer", ['date' => 'Jan 13, 2027'])])
         ->assertDontSee(__('sequences::sequences.empty'));
 })->with([
     'the free trial' => [fn (Workspace $workspace) => $workspace->forceFill(['plan' => Plan::Pro, 'trial_ends_at' => now()->addDays(9)])->save(), 'offer_trial', 'action'],

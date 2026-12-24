@@ -116,22 +116,53 @@
         @apply size-4! shrink-0;
     }
 
-    /* The line between two parts of the example, with what happens on it. */
-    .sequence-scene-wait,
-    .sequence-scene-stop {
-        @apply relative ms-7 flex h-9 items-center ps-4 text-xs font-medium text-gray-500 before:absolute before:inset-y-1 before:start-0 before:w-px before:bg-primary-300;
+    /* The example on the subscribe page: a drawn line with a step on each of its points. */
+    .sequence-scene {
+        @apply relative mx-auto mt-10 aspect-[360/530] max-w-md overflow-hidden rounded-2xl bg-primary-100 text-primary-950 @2xl:aspect-[1024/360] @2xl:max-w-none;
+
+        background-image: radial-gradient(60% 90% at 85% 0%, var(--color-primary-300), transparent 75%), radial-gradient(55% 80% at 0% 100%, var(--color-primary-50), transparent 75%);
     }
 
-    .sequence-scene-stop {
-        @apply text-gray-950 before:w-0 before:border-s before:border-dashed before:border-gray-400 before:bg-transparent;
+    .dark .sequence-scene {
+        @apply bg-gray-900 text-white ring-1 ring-white/10 ring-inset;
+
+        background-image: radial-gradient(60% 90% at 85% 0%, color-mix(in oklab, var(--color-primary-700) 55%, transparent), transparent 75%), radial-gradient(55% 80% at 0% 100%, color-mix(in oklab, var(--color-primary-900) 60%, transparent), transparent 75%);
     }
 
-    .dark .sequence-scene-wait {
-        @apply text-gray-400 before:bg-primary-400/50;
+    .sequence-scene-wide {
+        @apply hidden @2xl:block;
     }
 
-    .dark .sequence-scene-stop {
-        @apply text-white before:border-gray-500;
+    .sequence-scene-narrow {
+        @apply @2xl:hidden;
+    }
+
+    .sequence-scene-node {
+        @apply absolute top-(--ny) left-(--nx) -translate-1/2 @2xl:top-(--y) @2xl:left-(--x);
+    }
+
+    .sequence-scene-label {
+        @apply absolute start-full top-1/2 ms-4 -translate-y-1/2 text-sm font-semibold whitespace-nowrap @2xl:start-1/2 @2xl:top-full @2xl:ms-0 @2xl:mt-3 @2xl:-translate-x-1/2 @2xl:translate-y-0 @2xl:text-center;
+
+        & > span {
+            @apply block text-xs font-medium text-primary-900;
+        }
+    }
+
+    .dark .sequence-scene-label > span {
+        @apply text-primary-200;
+    }
+
+    .sequence-scene-label-start {
+        @apply start-auto end-full ms-0 me-4 text-end @2xl:start-1/2 @2xl:end-auto @2xl:me-0 @2xl:text-center;
+    }
+
+    .sequence-scene-label-reply {
+        @apply top-full mt-1 translate-y-0 @2xl:mt-3;
+    }
+
+    .sequence-scene-reply {
+        @apply absolute start-full top-1/2 ms-3 -translate-y-1/2 rounded-2xl rounded-es-sm bg-primary-600 px-4 py-2.5 text-sm font-medium whitespace-nowrap text-white shadow-(--shadow-dialog) @2xl:start-1/2 @2xl:top-auto @2xl:bottom-full @2xl:ms-0 @2xl:mb-3 @2xl:translate-y-0;
     }
 
     /* A number of days inside a sentence. */
@@ -269,16 +300,27 @@
     }
 }
 
-/* The example plays once, part by part, and rests on its last frame. */
+/* The example plays once: the line reaches each step in turn, then the reply ends it. It rests on its last frame. */
 @media (prefers-reduced-motion: no-preference) {
     .sequence-scene [style*='--at'] {
-        animation: sequence-scene-in var(--duration-slow) var(--ease-out-expo) calc(var(--at) * 160ms) backwards;
+        animation: sequence-scene-in var(--duration-slow) var(--ease-out-expo) var(--at) backwards;
+    }
+
+    .sequence-scene-line {
+        stroke-dasharray: 1;
+        animation: sequence-scene-line 1.4s ease-in-out backwards;
     }
 }
 
 @keyframes sequence-scene-in {
     from {
         opacity: 0;
-        translate: 0 0.5rem;
+        scale: 0.9;
+    }
+}
+
+@keyframes sequence-scene-line {
+    from {
+        stroke-dashoffset: 1;
     }
 }

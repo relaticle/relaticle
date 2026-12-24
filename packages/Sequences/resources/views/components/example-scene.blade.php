@@ -1,57 +1,48 @@
 @use('Relaticle\Sequences\Data\Step')
 
-@php
-    $steps = [
-        ['kind' => 'email', 'at' => 1],
-        ['kind' => 'call', 'at' => 3],
-    ];
-@endphp
-
-<div role="img" aria-label="{{ __('sequences::subscribe.scene') }}" data-sequence-scene
-    class="sequence-scene mx-auto w-full max-w-md rounded-2xl bg-primary-50 p-5 ring-1 ring-primary-100 ring-inset @3xl:p-8 dark:bg-primary-500/10 dark:ring-primary-400/15">
+{{-- The steps sit on the points of both drawings: x and y in the wide one, nx and ny in the narrow one. --}}
+<div role="img" aria-label="{{ __('sequences::subscribe.scene') }}" data-sequence-scene class="sequence-scene">
     <div aria-hidden="true">
-        <div class="flex items-center gap-3 ps-3">
-            <span class="grid size-8 shrink-0 place-items-center rounded-full bg-success-100 text-xs font-semibold text-success-800 dark:bg-success-400/20 dark:text-success-300">MB</span>
-            <span class="min-w-0">
-                <span class="block truncate text-sm font-semibold text-gray-950 dark:text-white">Maya Brooks</span>
-                <span class="sequence-hint block truncate">Birch Hardware</span>
-            </span>
-        </div>
+        @foreach (['wide' => ['0 0 1024 360', 'M150 210C225 110 310 80 410 130S580 290 670 190', 'M670 190C750 240 820 240 895 190'],
+            'narrow' => ['0 0 360 530', 'M64 60C64 130 296 95 296 165S64 230 64 300', 'M64 300C64 385 80 417 150 417S296 417 296 460']] as $size => [$box, $path, $rest])
+            <svg viewBox="{{ $box }}" fill="none" stroke-linecap="round" class="sequence-scene-{{ $size }} absolute inset-0 size-full">
+                <path d="{{ $path }}" pathLength="1" stroke-width="11" class="sequence-scene-line stroke-white/70 dark:stroke-white/5" />
+                <path d="{{ $path }}" pathLength="1" stroke-width="3" class="sequence-scene-line stroke-primary-600 dark:stroke-primary-400" />
+                <path d="{{ $rest }}" stroke-width="3" stroke-dasharray="0.1 11" class="stroke-primary-400 dark:stroke-primary-300/60" style="--at: 1.9s" />
+            </svg>
+        @endforeach
 
-        @foreach ($steps as $step)
-            <div class="sequence-scene-wait" style="--at: {{ $step['at'] }}">
-                @unless ($loop->first)
-                    <span>{{ __('sequences::subscribe.wait') }}</span>
-                @endunless
-            </div>
-            <div class="sequence-card flex items-start gap-3 p-3 shadow-xs" style="--at: {{ $step['at'] }}">
-                <span class="sequence-marker size-8"><x-filament::icon :icon="Step::ICONS[$step['kind']]" class="size-4" /></span>
-                <span class="min-w-0 flex-1">
-                    <span class="block text-sm font-medium text-gray-950 dark:text-white">{{ __('sequences::subscribe.'.$step['kind']) }}</span>
-                    <span class="sequence-hint block">{{ __('sequences::subscribe.'.$step['kind'].'_by') }}</span>
-                    @if ($step['kind'] === 'email')
-                        <span class="mt-2 block border-t border-gray-100 pt-2 text-xs leading-5 text-pretty text-gray-600 dark:border-white/10 dark:text-gray-400">{{ __('sequences::subscribe.email_text') }}</span>
-                    @endif
+        @foreach ([
+            ['kind' => 'email', 'day' => 1, 'at' => '0s', 'place' => '--x: 14.65%; --y: 58.33%; --nx: 17.78%; --ny: 11.32%'],
+            ['kind' => 'call', 'day' => 3, 'at' => '0.5s', 'place' => '--x: 40.04%; --y: 36.11%; --nx: 82.22%; --ny: 31.13%'],
+        ] as $step)
+            <div class="sequence-scene-node" style="{{ $step['place'] }}; --at: {{ $step['at'] }}">
+                <span class="relative grid size-16 place-items-center rounded-2xl bg-white text-primary-600 shadow-(--shadow-dialog) dark:bg-gray-900 dark:text-primary-300 dark:ring-1 dark:ring-white/15">
+                    <x-filament::icon :icon="Step::ICONS[$step['kind']]" class="size-7" />
+                    <span class="absolute -end-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-success-600 text-white ring-2 ring-white dark:ring-gray-900">
+                        <x-filament::icon icon="lucide-check" class="size-3" />
+                    </span>
                 </span>
-                <x-filament::icon icon="lucide-circle-check" class="size-5 shrink-0 text-success-600 dark:text-success-400" />
+                <span @class(['sequence-scene-label', 'sequence-scene-label-start' => $loop->last])>{{ __('sequences::subscribe.'.$step['kind']) }}
+                    <span>{{ __('sequences::subscribe.day', ['number' => $step['day']]) }}</span>
+                </span>
             </div>
         @endforeach
 
-        <div class="sequence-scene-wait" style="--at: 5"></div>
-        <div class="flex items-start gap-3 ps-3" style="--at: 5">
-            <span class="grid size-8 shrink-0 place-items-center rounded-full bg-success-100 text-xs font-semibold text-success-800 dark:bg-success-400/20 dark:text-success-300">MB</span>
-            <span class="min-w-0 flex-1 rounded-xl rounded-ss-sm bg-primary-600 px-3 py-2.5 text-white shadow-md">
-                <span class="block text-xs font-medium text-primary-100">{{ __('sequences::subscribe.reply_from') }}</span>
-                <span class="block text-sm text-pretty">{{ __('sequences::subscribe.reply') }}</span>
+        <div class="sequence-scene-node" style="--x: 65.43%; --y: 52.78%; --nx: 17.78%; --ny: 56.6%; --at: 1.1s">
+            <span class="grid size-16 place-items-center rounded-full bg-warning-300 text-xl font-semibold text-warning-950 shadow-(--shadow-dialog) ring-4 ring-white dark:ring-gray-900">MB</span>
+            <span class="sequence-scene-reply" style="--at: 1.5s">{{ __('sequences::subscribe.reply') }}</span>
+            <span class="sequence-scene-label sequence-scene-label-reply">{{ __('sequences::subscribe.reply_from') }}
+                <span>{{ __('sequences::subscribe.stopped') }}</span>
             </span>
         </div>
 
-        <div class="sequence-scene-stop" style="--at: 7"><span>{{ __('sequences::subscribe.stopped') }}</span></div>
-        <div class="flex items-center gap-3 rounded-xl border border-dashed border-gray-300 p-3 dark:border-white/20" style="--at: 7">
-            <span class="grid size-8 shrink-0 place-items-center rounded-md text-gray-400 ring-1 ring-gray-300 ring-inset dark:text-gray-500 dark:ring-white/20"><x-filament::icon :icon="Step::ICONS['email']" class="size-4" /></span>
-            <span class="min-w-0 flex-1">
-                <span class="block text-sm font-medium text-gray-500 line-through dark:text-gray-400">{{ __('sequences::subscribe.last') }}</span>
-                <span class="sequence-hint block">{{ __('sequences::subscribe.last_by') }}</span>
+        <div class="sequence-scene-node" style="--x: 87.4%; --y: 52.78%; --nx: 82.22%; --ny: 86.8%; --at: 1.9s">
+            <span class="grid size-16 place-items-center rounded-2xl border-2 border-dashed border-primary-400 bg-primary-50 text-primary-500 dark:border-primary-300/50 dark:bg-gray-900 dark:text-primary-300/70">
+                <x-filament::icon :icon="Step::ICONS['email']" class="size-7" />
+            </span>
+            <span class="sequence-scene-label sequence-scene-label-start">{{ __('sequences::subscribe.last') }}
+                <span>{{ __('sequences::subscribe.day', ['number' => 5]) }}</span>
             </span>
         </div>
     </div>
