@@ -95,6 +95,8 @@ final readonly class CallbackController
                 ->first();
 
             if ($existingAccount?->user) {
+                $existingAccount->rememberEmail($socialUser->getEmail());
+
                 return $existingAccount;
             }
 
@@ -121,7 +123,7 @@ final readonly class CallbackController
                 $this->logReplacement($matchedUser, $user, $provider);
             }
 
-            return $this->linkSocialAccount($user, $provider->value, $socialUser->getId());
+            return $this->linkSocialAccount($user, $provider->value, $socialUser->getId(), $canonicalEmail);
         });
     }
 
@@ -196,13 +198,14 @@ final readonly class CallbackController
         session()->put('fathom.track_signup', true);
     }
 
-    private function linkSocialAccount(User $user, string $provider, string|int $providerId): UserSocialAccount
+    private function linkSocialAccount(User $user, string $provider, string|int $providerId, ?string $email): UserSocialAccount
     {
         $account = $user->socialAccounts()->updateOrCreate(
             [
                 'provider_name' => $provider,
                 'provider_id' => (string) $providerId,
-            ]
+            ],
+            ['email' => $email],
         );
         $account->setRelation('user', $user);
 

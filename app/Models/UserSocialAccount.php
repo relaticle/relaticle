@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Casts\AsCanonicalEmail;
 use App\Enums\SocialiteProvider;
 use Database\Factories\UserSocialAccountFactory;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -12,6 +13,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Str;
 
 final class UserSocialAccount extends Model
 {
@@ -26,6 +28,37 @@ final class UserSocialAccount extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function rememberEmail(?string $email): void
+    {
+        if (blank($email)) {
+            return;
+        }
+
+        $this->fill(['email' => $email])->save();
+    }
+
+    public function maskedEmail(): ?string
+    {
+        if ($this->email === null) {
+            return null;
+        }
+
+        $name = Str::before($this->email, '@');
+        $shown = mb_strlen($name) > 3 ? mb_substr($name, 0, 2) : '';
+
+        return $shown.'•••@'.Str::after($this->email, '@');
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'email' => AsCanonicalEmail::class,
+        ];
     }
 
     /** @param Builder<self> $query */

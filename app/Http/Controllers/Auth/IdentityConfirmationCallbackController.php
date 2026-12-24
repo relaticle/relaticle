@@ -57,11 +57,16 @@ final readonly class IdentityConfirmationCallbackController
             return $this->handleConfirmError($this->parseProviderError($e->getMessage(), $provider));
         }
 
-        $account = $user->socialAccounts()->where('provider_name', $provider->value)->first();
+        $account = $user->socialAccounts()
+            ->where('provider_name', $provider->value)
+            ->where('provider_id', (string) $socialUser->getId())
+            ->first();
 
-        if (! $account instanceof UserSocialAccount || $account->provider_id !== (string) $socialUser->getId()) {
+        if (! $account instanceof UserSocialAccount) {
             return $this->handleConfirmError(__('auth.confirm.not_linked'));
         }
+
+        $account->rememberEmail($socialUser->getEmail());
 
         // Trust the current session slot only if it is still the exact grant
         // that was active when this redirect began. A second modal opened

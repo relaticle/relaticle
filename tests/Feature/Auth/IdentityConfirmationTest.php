@@ -17,6 +17,7 @@ use App\Support\Auth\IdentityConfirmation;
 use Illuminate\Support\Facades\Cache;
 use Laravel\Fortify\Fortify;
 use Laravel\Passkeys\Passkey;
+use Laravel\Socialite\Facades\Socialite;
 use PragmaRX\Google2FA\Google2FA;
 use Symfony\Component\Uid\Uuid;
 use Webauthn\CredentialRecord;
@@ -308,3 +309,25 @@ test('identity confirmation waits for an in-flight login code verification befor
 
     expect(session('auth.password_confirmed_at'))->not->toBeNull();
 });
+
+test('any connected account of a provider confirms identity, and an unconnected one does not', function (string $providerId, bool $confirmed): void {
+    $user = User::factory()->withWorkspace()->socialOnly()->create();
+    $user->socialAccounts()->create(['provider_name' => 'google', 'provider_id' => 'first-id']);
+    $user->socialAccounts()->create(['provider_name' => 'google', 'provider_id' => 'second-id']);
+    $this->actingAs($user);
+    session()->forget('auth.password_confirmed_at');
+
+    $identity = new Laravel\Socialite\Two\User;
+    $identity->id = $providerId;
+    $identity->email = 'maya@example.com';
+    Socialite::fake('google', $identity);
+
+    $this->get(route('auth.socialite.confirm.redirect', ['provider' => 'google']));
+    $this->get(route('auth.socialite.confirm.callback', ['provider' => 'google', 'code' => 'accepted']));
+
+    expect(IdentityConfirmation::confirmedRecently())->toBe($confirmed);
+})->with([
+    'first' => ['first-id', true],
+    'second' => ['second-id', true],
+    'unconnected' => ['third-id', false],
+]);

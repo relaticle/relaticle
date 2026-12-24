@@ -21,9 +21,9 @@ use Illuminate\Validation\ValidationException;
  */
 final readonly class LinkSocialAccount
 {
-    public function execute(User $user, SocialiteProvider $provider, string $providerId): void
+    public function execute(User $user, SocialiteProvider $provider, string $providerId, ?string $email): UserSocialAccount
     {
-        DB::transaction(function () use ($user, $provider, $providerId): void {
+        return DB::transaction(function () use ($user, $provider, $providerId, $email): UserSocialAccount {
             $lockedUser = User::query()->whereKey($user->getKey())->lockForUpdate()->first();
 
             if (! $lockedUser instanceof User) {
@@ -41,17 +41,19 @@ final readonly class LinkSocialAccount
                 throw $this->alreadyLinked($provider);
             }
 
-            // One row per provider per user: ConfirmIdentity assumes exactly one.
-            if ($lockedUser->socialAccounts()->where('provider_name', $provider->value)->exists()) {
-                throw $this->alreadyLinked($provider);
-            }
-
             AuthenticationSession::consumeOperation($lockedUser, 'link_provider', $provider->value.':'.$providerId);
 
+            if ($existing instanceof UserSocialAccount) {
+                $existing->rememberEmail($email);
+
+                return $existing;
+            }
+
             try {
-                $lockedUser->socialAccounts()->create([
+                return $lockedUser->socialAccounts()->create([
                     'provider_name' => $provider->value,
                     'provider_id' => $providerId,
+                    'email' => $email,
                 ]);
             } catch (UniqueConstraintViolationException) {
                 throw $this->alreadyLinked($provider);

@@ -67,7 +67,7 @@ final readonly class LinkSocialAccountCallbackController
 
         try {
             AuthenticationSession::bindOperationTarget($user, 'link_provider', $stashedGrantId, $provider->value.':'.$socialUser->getId());
-            $this->linkSocialAccount->execute($user, $provider, (string) $socialUser->getId());
+            $this->linkSocialAccount->execute($user, $provider, (string) $socialUser->getId(), $socialUser->getEmail());
         } catch (ValidationException $e) {
             return $this->handleLinkError($e->validator->errors()->first());
         }

@@ -926,7 +926,30 @@ test('a link rejected by the unique index after its pre-check passes reports it 
     $this->assertDatabaseMissing('user_social_accounts', ['user_id' => $user->id]);
 });
 
-test('linking a provider the user already has one linked for reports already linked without duplicating the row', function (): void {
+test('a user connects a second account of the same provider', function (): void {
+    $user = User::factory()->withWorkspace()->create();
+    UserSocialAccount::factory()->create([
+        'user_id' => $user->id,
+        'provider_name' => SocialiteProvider::GOOGLE->value,
+        'provider_id' => 'first-google-id',
+    ]);
+    $this->actingAs($user);
+    IdentityConfirmation::markConfirmed();
+
+    $this->get(route('auth.socialite.link.redirect', ['provider' => SocialiteProvider::GOOGLE->value]));
+    Socialite::fake('google', makeSocialiteUser('second-google-id', 'Maya', 'Maya.Work@Example.com'));
+    $this->get(route('auth.socialite.link.callback', ['provider' => SocialiteProvider::GOOGLE->value, 'code' => 'accepted']));
+
+    expect($user->socialAccounts()->pluck('email', 'provider_id')->all())
+        ->toEqualCanonicalizing(['first-google-id' => null, 'second-google-id' => 'maya.work@example.com']);
+
+    auth('web')->logout();
+    $this->get(route('auth.socialite.callback', ['provider' => 'google', 'code' => 'accepted']));
+
+    $this->assertAuthenticatedAs($user);
+});
+
+test('connecting an account the user already has changes nothing', function (): void {
     $user = User::factory()->withWorkspace()->create();
     UserSocialAccount::factory()->create([
         'user_id' => $user->id,
@@ -937,17 +960,28 @@ test('linking a provider the user already has one linked for reports already lin
     IdentityConfirmation::markConfirmed();
 
     $this->get(route('auth.socialite.link.redirect', ['provider' => SocialiteProvider::GOOGLE->value]));
-
-    Socialite::fake(
-        SocialiteProvider::GOOGLE->value,
-        makeSocialiteUser('a-different-google-id', 'Existing User', $user->email),
-    );
+    Socialite::fake('google', makeSocialiteUser('already-mine', 'Maya', 'maya@example.com'));
 
     $this->get(route('auth.socialite.link.callback', ['provider' => SocialiteProvider::GOOGLE->value, 'code' => 'accepted']))
-        ->assertRedirect();
+        ->assertSessionMissing('error');
 
-    expect($user->socialAccounts()->where('provider_name', SocialiteProvider::GOOGLE->value)->count())->toBe(1);
+    expect($user->socialAccounts()->pluck('provider_id')->all())->toBe(['already-mine']);
 });
+
+test('a provider sign-in stores the address the provider reports', function (?string $reported, string $stored): void {
+    $user = User::factory()->withWorkspace()->create(['email' => 'relaticle@example.com']);
+    $user->socialAccounts()->create(['provider_name' => 'google', 'provider_id' => 'g-1', 'email' => 'before@example.com']);
+    Socialite::fake('google', makeSocialiteUser('g-1', 'Maya', $reported));
+
+    $this->get(route('auth.socialite.callback', ['provider' => 'google', 'code' => 'accepted']));
+
+    $this->assertAuthenticatedAs($user);
+    expect($user->socialAccounts()->sole()->email)->toBe($stored)
+        ->and($user->fresh()->email)->toBe('relaticle@example.com');
+})->with([
+    'a changed address' => ['After@Example.com', 'after@example.com'],
+    'no address' => [null, 'before@example.com'],
+]);
 
 describe('callback destinations - domain-routed panel', function (): void {
     beforeEach(function (): void {
