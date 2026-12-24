@@ -63,7 +63,7 @@ return [
         'delete_account' => [
             'title' => 'Elimina account',
             'description' => 'Elimina definitivamente il tuo account dopo un periodo di tolleranza di :days giorni.',
-            'notice' => 'Il tuo profilo e il tuo account di accesso verranno eliminati definitivamente dopo :days giorni. Verranno eliminati anche gli spazi di lavoro di cui fai parte solo tu, compresi i loro dati CRM. I record negli spazi di lavoro condivisi resteranno, senza il tuo profilo. Accedi prima della data di eliminazione per annullarla.',
+            'notice' => 'Il tuo profilo e il tuo account Relaticle verranno eliminati definitivamente dopo :days giorni. Verranno eliminati anche gli spazi di lavoro di cui fai parte solo tu, compresi i loro dati CRM. I record negli spazi di lavoro condivisi resteranno, senza il tuo profilo. Accedi prima della data di eliminazione per annullarla.',
             'confirm_email_label' => 'Digita l\'email del tuo account per confermare',
             'confirm_email_mismatch' => 'Non corrisponde all\'email del tuo account.',
         ],
@@ -137,6 +137,7 @@ return [
             'connect_description' => 'Confermiamo la tua identità, poi apriamo :provider per farti scegliere l\'account.',
             'continue' => 'Continua',
             'disconnect' => 'Scollega',
+            'disconnect_account' => 'Scollega :account',
             'disconnect_heading' => 'Scollegare questo account?',
             'disconnect_description' => 'Non potrai più accedere a Relaticle con :account.',
             'only_method' => 'Il tuo unico metodo di accesso',
@@ -181,7 +182,7 @@ return [
     ],
     'modals' => [
         'delete_account' => [
-            'notice' => 'Il tuo profilo e il tuo account di accesso verranno eliminati dopo :days giorni. Verranno eliminati anche gli spazi di lavoro di cui fai parte solo tu. I record degli spazi di lavoro condivisi resteranno. Accedi prima della data di eliminazione per annullarla.',
+            'notice' => 'Il tuo profilo e il tuo account Relaticle verranno eliminati dopo :days giorni. Verranno eliminati anche gli spazi di lavoro di cui fai parte solo tu. I record degli spazi di lavoro condivisi resteranno. Accedi prima della data di eliminazione per annullarla.',
         ],
         'log_out_other_browsers' => [
             'title' => 'Esci dalle altre sessioni del browser',
@@ -192,7 +193,7 @@ return [
     'scheduled_deletion_interstitial' => [
         'heading' => 'L\'eliminazione del tuo account è programmata',
         'details' => [
-            'account' => 'Il tuo profilo e il tuo account di accesso verranno eliminati definitivamente.',
+            'account' => 'Il tuo profilo e il tuo account Relaticle verranno eliminati definitivamente.',
             'deletion_date' => 'Data di eliminazione:',
             'workspaces' => 'Verrà eliminato anche :count spazio di lavoro di cui fai parte solo tu, con i suoi dati CRM.|Verranno eliminati anche :count spazi di lavoro di cui fai parte solo tu, con i loro dati CRM.',
             'shared_records' => 'I record negli spazi di lavoro condivisi resteranno, senza il tuo profilo.',

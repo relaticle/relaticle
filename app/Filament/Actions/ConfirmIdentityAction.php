@@ -20,6 +20,7 @@ use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
+use Filament\Support\Enums\Alignment;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\RateLimiter;
@@ -37,9 +38,8 @@ use LogicException;
  * then re-invokes callMountedAction. On re-entry the gate is satisfied and
  * confirmedUsing() runs. The password path validates and marks confirmed
  * inline, with no ceremony. A user with neither a password nor a passkey has
- * no inline proof to give; if a linked provider offers one, it becomes the
- * modal's only footer action, a round trip the user must actually complete,
- * never a bypass.
+ * no inline proof to give; the connected providers then become the modal's
+ * footer actions, a round trip the user must actually complete, never a bypass.
  *
  * Irreversible actions opt into alwaysConfirm(): the freshness window is
  * ignored and a fresh proof is demanded on every attempt. Re-entry is scoped to
@@ -144,21 +144,14 @@ final class ConfirmIdentityAction extends Action
             ...$this->identityFields(),
         ]);
 
-        $this->modalSubmitAction(function (Action $action): Action|false {
-            if ($this->providerProofPending()) {
-                return false;
-            }
-
-            if ($this->confirmingUser()->hasPasskey()) {
-                $action->icon('lucide-fingerprint-pattern');
-            }
-
-            return $action;
-        });
+        $this->modalSubmitAction($this->inlineProofSubmitAction(...));
 
         $this->modalCancelAction(fn (Action $action): Action|false => $this->providerProofPending() ? false : $action);
 
         $this->extraModalFooterActions($this->providerConfirmationActions(...));
+
+        // Filament reverses a centered footer and splits it into columns, and these buttons stack in provider order.
+        $this->modalFooterActionsAlignment(fn (): ?Alignment => $this->providerProofPending() ? Alignment::Start : null);
 
         $this->action(function (array $data, Action $action, ?Schema $schema): mixed {
             $user = $this->confirmingUser();
@@ -219,6 +212,19 @@ final class ConfirmIdentityAction extends Action
                 'operationTarget' => $operation['target_id'] ?? null,
             ]);
         });
+    }
+
+    private function inlineProofSubmitAction(Action $action): Action|false
+    {
+        if ($this->providerProofPending()) {
+            return false;
+        }
+
+        if ($this->confirmingUser()->hasPasskey()) {
+            $action->icon('lucide-fingerprint-pattern');
+        }
+
+        return $action;
     }
 
     /**
@@ -461,6 +467,8 @@ final class ConfirmIdentityAction extends Action
             fn (SocialiteProvider $provider): Action => Action::make('confirmWith'.$provider->label())
                 ->label(__('auth.confirm.continue_with_provider', ['provider' => $provider->label()]))
                 ->icon($provider->icon())
+                ->color('gray')
+                ->extraAttributes(['class' => 'w-full'])
                 ->action(function () use ($provider): RedirectResponse {
                     $this->rememberResumableAction();
 

@@ -13,6 +13,7 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Illuminate\Queue\Attributes\Backoff;
 use Illuminate\Queue\Attributes\Tries;
+use Illuminate\Support\Str;
 
 #[Tries(3)]
 #[Backoff(60, 300)]
@@ -41,7 +42,7 @@ final class SignInAccountChanged extends Notification implements ShouldQueueAfte
             ->markdown('mail.notifications.sign-in-account-changed', [
                 'copy' => $copy,
                 'provider' => $this->provider->label(),
-                'account' => $this->account,
+                'account' => Str::squish($this->account),
                 'securityUrl' => Security::urlFor($notifiable),
             ]);
     }

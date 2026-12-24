@@ -7,7 +7,9 @@
         </header>
 
         <main class="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-8 text-center shadow-sm dark:border-gray-800 dark:bg-gray-900">
-            <x-filament::icon :icon="$provider->icon()" class="mx-auto size-8 text-gray-700 dark:text-gray-200" />
+            <div class="mx-auto flex size-12 items-center justify-center rounded-full bg-gray-100 dark:bg-gray-500/20">
+                <x-filament::icon :icon="$provider->icon()" class="size-6 text-gray-500 dark:text-gray-400" />
+            </div>
 
             <h1 class="mt-5 text-2xl font-bold tracking-tight text-gray-950 dark:text-white">
                 {{ __('auth.link.suggestion.heading', ['provider' => $provider->label()]) }}
@@ -22,7 +24,7 @@
             <div class="mt-8 space-y-3" x-data="{ submitting: false }" x-on:submit="if (submitting) { $event.preventDefault(); return } submitting = true">
                 <form method="POST" action="{{ route('auth.link-suggestion.store') }}">
                     @csrf
-                    <x-filament::button type="submit" class="w-full justify-center">
+                    <x-filament::button type="submit" class="w-full justify-center" x-bind:disabled="submitting">
                         {{ __('auth.link.suggestion.connect') }}
                     </x-filament::button>
                 </form>
@@ -30,7 +32,7 @@
                 <form method="POST" action="{{ route('auth.link-suggestion.destroy') }}">
                     @csrf
                     @method('DELETE')
-                    <x-filament::button type="submit" color="gray" class="w-full justify-center">
+                    <x-filament::button type="submit" color="gray" class="w-full justify-center" x-bind:disabled="submitting">
                         {{ __('auth.link.suggestion.skip') }}
                     </x-filament::button>
                 </form>

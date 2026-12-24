@@ -3,14 +3,14 @@
 @endassets
 
 <x-layouts::filament-standalone :title="__('auth.confirm.heading')">
-    <div class="flex min-h-screen flex-col">
-        <header class="flex justify-center px-6 pt-10">
+    <div class="flex min-h-dvh flex-col items-center justify-center gap-8 px-4 py-8 sm:px-6">
+        <header class="flex justify-center">
             <a href="{{ url('/') }}">
-                <x-brand.logo-lockup size="lg" class="text-black dark:text-white" />
+                <x-brand.logo-lockup size="md" class="text-black dark:text-white" />
             </a>
         </header>
 
-        <main class="flex flex-1 items-center justify-center p-4 sm:p-6">
+        <main class="flex w-full justify-center">
             <div
                 class="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-8 shadow-sm dark:border-gray-800 dark:bg-gray-900"
                 x-data="{

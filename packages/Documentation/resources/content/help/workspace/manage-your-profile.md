@@ -30,7 +30,7 @@ On the **Security** tab, type a **New Password**, confirm it, then click **Save*
 
 A passkey signs you in with Face ID, Touch ID or your device's screen lock instead of a password. **Passkeys** lists yours, when each was added and when it was last used.
 
-**Add passkey** confirms it's you, then hands over to your browser or password manager to create the key. Relaticle names it after the authenticator it recognises, and **Rename** labels it by device instead. **Remove** takes a passkey off your account, but not your last way to sign in. Add another passkey, set a password or link Google or Microsoft first.
+**Add passkey** confirms it's you, then hands over to your browser or password manager to create the key. Relaticle names it after the authenticator it recognises, and **Rename** labels it by device instead. **Remove** takes a passkey off your account, but not your last way to sign in. Add another passkey, set a password or connect Google or Microsoft first.
 
 Next time you sign in, enter your email and continue, and the passkey prompt appears on its own.
 
@@ -77,7 +77,7 @@ After the grace period your account is removed for good, with every workspace yo
 | Limit | Detail |
 |---|---|
 | New email | Applies only after you open the verification link sent to it |
-| Last sign-in method | Can't be removed. Add a passkey, set a password or link Google or Microsoft first |
+| Last sign-in method | Can't be removed. Add a passkey, set a password or connect Google or Microsoft first |
 | **Delete Account** | Appears only where the install turns it on. Otherwise email or contact us |
 | Workspaces you own with other members | Block account deletion until you remove the members or delete those workspaces |
 | Workspace on a plan billed by Relaticle | Blocks account deletion until we end the plan |

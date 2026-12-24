@@ -340,7 +340,7 @@ test('the confirmation modal explains what deletion keeps and removes', function
 
     Livewire::test(DeleteAccount::class)
         ->mountAction(TestAction::make('deleteAccount')->schemaComponent())
-        ->assertMountedActionModalSee('Your profile and sign-in account will be deleted after 30 days.')
+        ->assertMountedActionModalSee('Your profile and Relaticle account will be deleted after 30 days.')
         ->assertMountedActionModalSee('Shared workspace records will remain.');
 });
 
@@ -352,7 +352,7 @@ test('the deletion copy states the configured grace period', function () {
         ->assertSee('Permanently delete your account after a 14-day grace period.')
         ->assertSee('will be permanently deleted after 14 days.')
         ->mountAction(TestAction::make('deleteAccount')->schemaComponent())
-        ->assertMountedActionModalSee('Your profile and sign-in account will be deleted after 14 days.');
+        ->assertMountedActionModalSee('Your profile and Relaticle account will be deleted after 14 days.');
 });
 
 test('a social-only account sees the same deletion scope copy', function () {
@@ -360,7 +360,7 @@ test('a social-only account sees the same deletion scope copy', function () {
 
     Livewire::test(DeleteAccount::class)
         ->mountAction(TestAction::make('deleteAccount')->schemaComponent())
-        ->assertMountedActionModalSee('Your profile and sign-in account will be deleted after 30 days.')
+        ->assertMountedActionModalSee('Your profile and Relaticle account will be deleted after 30 days.')
         ->assertMountedActionModalSee('Shared workspace records will remain.');
 });
 

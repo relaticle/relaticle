@@ -4,7 +4,7 @@ description: Unter Einstellungen hinter Ihrem Avatar ändern Sie Name, E-Mail, F
 order: 4
 updated: "2026-12-24"
 related: [help/workspace/manage-members-and-roles, help/tasks-and-notes/work-with-tasks]
-source: 7f328c0e81ac
+source: 51a354c98c6f
 ---
 
 Öffnen Sie **Einstellungen** im Menü hinter Ihrem Avatar, um Name, E-Mail-Adresse, Foto, Zeitzone, Sprache, Passwort und Anmeldemethoden zu ändern. Diese Einstellungen gehören Ihnen und nicht einem Arbeitsbereich, deshalb gelten sie in jedem Arbeitsbereich, dem Sie beitreten.
@@ -31,7 +31,7 @@ Geben Sie im Tab **Sicherheit** ein **Neues Passwort** ein, bestätigen Sie es, 
 
 Mit einem Passkey melden Sie sich per Face ID, Touch ID oder Bildschirmsperre Ihres Geräts an, statt mit einem Passwort. **Passkeys** listet Ihre Passkeys auf, mit dem Datum, an dem jeder hinzugefügt und zuletzt genutzt wurde.
 
-**Passkey hinzufügen** bestätigt Ihre Identität und übergibt dann an Ihren Browser oder Passwort-Manager, der den Schlüssel erstellt. Relaticle benennt ihn nach dem erkannten Authenticator, und mit **Umbenennen** geben Sie ihm stattdessen den Namen des Geräts. **Entfernen** nimmt einen Passkey von Ihrem Konto, aber nicht Ihre letzte Anmeldemethode. Fügen Sie vorher einen weiteren Passkey hinzu, legen Sie ein Passwort fest oder verknüpfen Sie Google oder Microsoft.
+**Passkey hinzufügen** bestätigt Ihre Identität und übergibt dann an Ihren Browser oder Passwort-Manager, der den Schlüssel erstellt. Relaticle benennt ihn nach dem erkannten Authenticator, und mit **Umbenennen** geben Sie ihm stattdessen den Namen des Geräts. **Entfernen** nimmt einen Passkey von Ihrem Konto, aber nicht Ihre letzte Anmeldemethode. Fügen Sie vorher einen weiteren Passkey hinzu, legen Sie ein Passwort fest oder verbinden Sie Google oder Microsoft.
 
 Bei der nächsten Anmeldung geben Sie Ihre E-Mail-Adresse ein und fahren fort, dann erscheint die Passkey-Abfrage von selbst.
 
@@ -78,7 +78,7 @@ Nach der Frist wird Ihr Konto endgültig entfernt, mit jedem Arbeitsbereich, des
 | Grenze | Details |
 |---|---|
 | Neue E-Mail-Adresse | Gilt erst, wenn Sie den Bestätigungslink an diese Adresse öffnen |
-| Letzte Anmeldemethode | Lässt sich nicht entfernen. Fügen Sie vorher einen Passkey hinzu, legen Sie ein Passwort fest oder verknüpfen Sie Google oder Microsoft |
+| Letzte Anmeldemethode | Lässt sich nicht entfernen. Fügen Sie vorher einen Passkey hinzu, legen Sie ein Passwort fest oder verbinden Sie Google oder Microsoft |
 | **Konto löschen** | Erscheint nur, wenn die Installation die Funktion aktiviert hat. Sonst schreiben Sie uns oder nehmen Kontakt auf |
 | Arbeitsbereiche mit weiteren Mitgliedern, deren Inhaber Sie sind | Blockieren die Kontolöschung, bis Sie die Mitglieder entfernen oder diese Arbeitsbereiche löschen |
 | Arbeitsbereich mit einem von Relaticle abgerechneten Tarif | Blockiert die Kontolöschung, bis wir den Tarif beenden |

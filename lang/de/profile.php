@@ -64,7 +64,7 @@ return [
         'delete_account' => [
             'title' => 'Konto löschen',
             'description' => 'Löschen Sie Ihr Konto nach einer Frist von :days Tagen endgültig.',
-            'notice' => 'Ihr Profil und Ihr Anmeldekonto werden nach :days Tagen endgültig gelöscht. Arbeitsbereiche, denen nur Sie angehören, werden samt ihren CRM-Daten ebenfalls gelöscht. Einträge in gemeinsamen Arbeitsbereichen bleiben ohne Ihr Profil erhalten. Melden Sie sich vor dem Löschdatum an, um den Vorgang abzubrechen.',
+            'notice' => 'Ihr Profil und Ihr Relaticle-Konto werden nach :days Tagen endgültig gelöscht. Arbeitsbereiche, denen nur Sie angehören, werden samt ihren CRM-Daten ebenfalls gelöscht. Einträge in gemeinsamen Arbeitsbereichen bleiben ohne Ihr Profil erhalten. Melden Sie sich vor dem Löschdatum an, um den Vorgang abzubrechen.',
             'confirm_email_label' => 'Geben Sie zur Bestätigung die E-Mail-Adresse Ihres Kontos ein',
             'confirm_email_mismatch' => 'Das stimmt nicht mit der E-Mail-Adresse Ihres Kontos überein.',
         ],
@@ -139,6 +139,7 @@ return [
             'connect_description' => 'Wir bestätigen Ihre Identität und öffnen dann :provider, damit Sie das Konto auswählen können.',
             'continue' => 'Weiter',
             'disconnect' => 'Trennen',
+            'disconnect_account' => ':account trennen',
             'disconnect_heading' => 'Dieses Konto trennen?',
             'disconnect_description' => 'Sie können sich mit :account nicht mehr bei Relaticle anmelden.',
             'only_method' => 'Ihre einzige Anmeldemethode',
@@ -186,7 +187,7 @@ return [
 
     'modals' => [
         'delete_account' => [
-            'notice' => 'Ihr Profil und Ihr Anmeldekonto werden nach :days Tagen gelöscht. Arbeitsbereiche, denen nur Sie angehören, werden ebenfalls gelöscht. Einträge in gemeinsamen Arbeitsbereichen bleiben erhalten. Melden Sie sich vor dem Löschdatum an, um den Vorgang abzubrechen.',
+            'notice' => 'Ihr Profil und Ihr Relaticle-Konto werden nach :days Tagen gelöscht. Arbeitsbereiche, denen nur Sie angehören, werden ebenfalls gelöscht. Einträge in gemeinsamen Arbeitsbereichen bleiben erhalten. Melden Sie sich vor dem Löschdatum an, um den Vorgang abzubrechen.',
         ],
         'log_out_other_browsers' => [
             'title' => 'Andere Browsersitzungen abmelden',
@@ -199,7 +200,7 @@ return [
     'scheduled_deletion_interstitial' => [
         'heading' => 'Ihr Konto ist zur Löschung vorgemerkt',
         'details' => [
-            'account' => 'Ihr Profil und Ihr Anmeldekonto werden endgültig gelöscht.',
+            'account' => 'Ihr Profil und Ihr Relaticle-Konto werden endgültig gelöscht.',
             'deletion_date' => 'Löschdatum:',
             'workspaces' => ':count Arbeitsbereich, dessen alleiniger Inhaber Sie sind, wird samt CRM-Daten ebenfalls gelöscht.|:count Arbeitsbereiche, deren alleiniger Inhaber Sie sind, werden samt CRM-Daten ebenfalls gelöscht.',
             'shared_records' => 'Einträge in gemeinsamen Arbeitsbereichen bleiben ohne Ihr Profil erhalten.',

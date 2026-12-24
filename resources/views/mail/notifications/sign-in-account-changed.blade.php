@@ -2,7 +2,7 @@
 <x-slot:preheader>{{ __("{$copy}.preheader") }}</x-slot:preheader>
 # {{ __("{$copy}.heading", ['provider' => $provider]) }}
 
-{{ __("{$copy}.body", ['account' => $account]) }}
+<p>{{ __("{$copy}.body", ['account' => $account]) }}</p>
 
 {{ __("{$copy}.warning") }}
 

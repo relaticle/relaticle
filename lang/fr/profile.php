@@ -64,7 +64,7 @@ return [
         'delete_account' => [
             'title' => 'Supprimer le compte',
             'description' => 'Supprimez définitivement votre compte après un délai de grâce de :days jours.',
-            'notice' => 'Votre profil et votre compte de connexion seront définitivement supprimés après :days jours. Les espaces de travail dont vous êtes le seul membre, y compris leurs données CRM, seront aussi supprimés. Les enregistrements des espaces de travail partagés resteront sans votre profil. Connectez-vous avant la date de suppression pour l\'annuler.',
+            'notice' => 'Votre profil et votre compte Relaticle seront définitivement supprimés après :days jours. Les espaces de travail dont vous êtes le seul membre, y compris leurs données CRM, seront aussi supprimés. Les enregistrements des espaces de travail partagés resteront sans votre profil. Connectez-vous avant la date de suppression pour l\'annuler.',
             'confirm_email_label' => 'Saisissez l\'e-mail de votre compte pour confirmer',
             'confirm_email_mismatch' => 'Cela ne correspond pas à l\'e-mail de votre compte.',
         ],
@@ -135,10 +135,11 @@ return [
             'empty' => 'Aucun compte de connexion pour le moment. Ajoutez-en un pour vous connecter sans mot de passe.',
             'added' => 'Ajouté :time',
             'address_unknown' => 'Son adresse apparaîtra à votre prochaine connexion avec ce compte',
-            'connect' => 'Ajouter la connexion :provider',
+            'connect' => 'Ajouter la connexion avec :provider',
             'connect_description' => 'Nous confirmons votre identité, puis ouvrons :provider pour que vous choisissiez le compte.',
             'continue' => 'Continuer',
             'disconnect' => 'Dissocier',
+            'disconnect_account' => 'Dissocier :account',
             'disconnect_heading' => 'Dissocier ce compte ?',
             'disconnect_description' => 'Vous ne pourrez plus vous connecter à Relaticle avec :account.',
             'only_method' => 'Votre seule méthode de connexion',
@@ -186,7 +187,7 @@ return [
 
     'modals' => [
         'delete_account' => [
-            'notice' => 'Votre profil et votre compte de connexion seront supprimés après :days jours. Les espaces de travail dont vous êtes le seul membre seront aussi supprimés. Les enregistrements des espaces de travail partagés resteront. Connectez-vous avant la date de suppression pour l\'annuler.',
+            'notice' => 'Votre profil et votre compte Relaticle seront supprimés après :days jours. Les espaces de travail dont vous êtes le seul membre seront aussi supprimés. Les enregistrements des espaces de travail partagés resteront. Connectez-vous avant la date de suppression pour l\'annuler.',
         ],
         'log_out_other_browsers' => [
             'title' => 'Déconnecter les autres sessions du navigateur',
@@ -199,7 +200,7 @@ return [
     'scheduled_deletion_interstitial' => [
         'heading' => 'La suppression de votre compte est programmée',
         'details' => [
-            'account' => 'Votre profil et votre compte de connexion seront définitivement supprimés.',
+            'account' => 'Votre profil et votre compte Relaticle seront définitivement supprimés.',
             'deletion_date' => 'Date de suppression :',
             'workspaces' => ':count espace de travail dont vous êtes le seul membre et ses données CRM seront aussi supprimés.|:count espaces de travail dont vous êtes le seul membre et leurs données CRM seront aussi supprimés.',
             'shared_records' => 'Les enregistrements des espaces de travail partagés resteront sans votre profil.',

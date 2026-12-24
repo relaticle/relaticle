@@ -65,8 +65,9 @@ final class ManageSocialAccounts extends BaseLivewireComponent
     {
         return ConfirmIdentityAction::make('disconnectAccount')
             ->label(__('profile.sections.sign_in_accounts.disconnect'))
+            ->extraAttributes(fn (array $arguments): array => ['aria-label' => __('profile.sections.sign_in_accounts.disconnect_account', ['account' => $this->accountLabel($arguments)])])
             ->modalHeading(__('profile.sections.sign_in_accounts.disconnect_heading'))
-            ->modalDescription(fn (array $arguments): string => __('profile.sections.sign_in_accounts.disconnect_description', ['account' => $this->accounts->firstWhere('id', $arguments['accountId'] ?? null)?->label() ?? '']))
+            ->modalDescription(fn (array $arguments): string => __('profile.sections.sign_in_accounts.disconnect_description', ['account' => $this->accountLabel($arguments)]))
             ->modalSubmitActionLabel(__('profile.sections.sign_in_accounts.disconnect'))
             ->link()
             ->size(Size::Small)
@@ -95,6 +96,12 @@ final class ManageSocialAccounts extends BaseLivewireComponent
 
                 $this->sendNotification(__('profile.notifications.sign_in_account_disconnected'));
             });
+    }
+
+    /** @param array<string, mixed> $arguments */
+    private function accountLabel(array $arguments): string
+    {
+        return $this->accounts->firstWhere('id', $arguments['accountId'] ?? null)?->label() ?? '';
     }
 
     /** @param array<string, mixed> $arguments */

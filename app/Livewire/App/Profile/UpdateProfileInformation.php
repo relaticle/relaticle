@@ -245,7 +245,7 @@ final class UpdateProfileInformation extends BaseLivewireComponent
 
         return $accounts->isEmpty()
             ? $description
-            : $description.' '.__('auth.confirm.email_change_sign_in_accounts', ['accounts' => $accounts->join(', ')]);
+            : $description.' '.__('auth.confirm.email_change_sign_in_accounts', ['accounts' => $accounts->join(', ', ' '.__('auth.confirm.and').' ')]);
     }
 
     private function probeLimitReached(): bool

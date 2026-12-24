@@ -4,7 +4,7 @@ description: Abra Configuración en el menú de su avatar para cambiar nombre, c
 order: 4
 updated: "2026-12-24"
 related: [help/workspace/manage-members-and-roles, help/tasks-and-notes/work-with-tasks]
-source: 7f328c0e81ac
+source: 51a354c98c6f
 ---
 
 Abra **Configuración** en el menú de su avatar para cambiar su nombre, correo electrónico, foto, zona horaria, idioma, contraseña y métodos de inicio de sesión. Esta configuración es suya y no de un espacio de trabajo, así que se aplica en cada espacio de trabajo al que usted se une.
@@ -31,7 +31,7 @@ En la pestaña **Seguridad**, escriba una **Contraseña nueva**, confírmela, ha
 
 Una llave de acceso le permite iniciar sesión con Face ID, Touch ID o el bloqueo de pantalla de su dispositivo en lugar de una contraseña. **Llaves de acceso** muestra las suyas, cuándo se agregó cada una y cuándo se usó por última vez.
 
-**Agregar llave de acceso** confirma su identidad y luego pasa a su navegador o gestor de contraseñas, que crea la llave. Relaticle le pone el nombre del autenticador que reconoce, y **Renombrar** le permite ponerle en cambio el nombre del dispositivo. **Quitar** elimina una llave de acceso de su cuenta, pero no su último método de inicio de sesión. Antes agregue otra llave de acceso, establezca una contraseña o vincule Google o Microsoft.
+**Agregar llave de acceso** confirma su identidad y luego pasa a su navegador o gestor de contraseñas, que crea la llave. Relaticle le pone el nombre del autenticador que reconoce, y **Renombrar** le permite ponerle en cambio el nombre del dispositivo. **Quitar** elimina una llave de acceso de su cuenta, pero no su último método de inicio de sesión. Antes agregue otra llave de acceso, establezca una contraseña o conecte Google o Microsoft.
 
 La próxima vez que inicie sesión, escriba su correo electrónico y continúe, y el aviso de la llave de acceso aparece automáticamente.
 
@@ -78,7 +78,7 @@ Pasado el plazo, su cuenta se elimina para siempre, junto con cada espacio de tr
 | Límite | Detalle |
 |---|---|
 | Correo electrónico nuevo | Se aplica solo cuando abre el enlace de verificación enviado a esa dirección |
-| Último método de inicio de sesión | No se puede quitar. Antes agregue una llave de acceso, establezca una contraseña o vincule Google o Microsoft |
+| Último método de inicio de sesión | No se puede quitar. Antes agregue una llave de acceso, establezca una contraseña o conecte Google o Microsoft |
 | **Eliminar cuenta** | Aparece solo donde la instalación lo activa. Si no, escríbanos o contáctenos |
 | Espacios de trabajo con otros miembros de los que es propietario | Bloquean la eliminación de la cuenta hasta que quite a los miembros o elimine esos espacios de trabajo |
 | Espacio de trabajo con un plan que factura Relaticle | Bloquea la eliminación de la cuenta hasta que terminemos el plan |
