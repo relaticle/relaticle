@@ -104,7 +104,7 @@ return [
     'invalid_hours' => 'Dans les paramètres, choisissez une heure de fin après l’heure de début.',
     'exits' => 'Sorties',
     'exit_reply' => 'Le destinataire répond',
-    'exit_reply_hint' => 'Une réponse à un e-mail lié à l’exécution la termine toujours.',
+    'exit_reply_hint' => 'Une réponse du destinataire à un e-mail lié à l’exécution la termine toujours. Celle d’une autre personne ne la termine pas.',
     'exit_always' => 'Toujours actif',
     'exit_meeting' => 'Réunion planifiée',
     'exit_meeting_hint' => 'Termine l’exécution quand une nouvelle réunion avec le destinataire est confirmée dans l’agenda du propriétaire.',

@@ -104,7 +104,7 @@ return [
     'invalid_hours' => 'Wählen Sie in den Einstellungen eine Endzeit nach der Startzeit.',
     'exits' => 'Beendigung',
     'exit_reply' => 'Empfänger antwortet',
-    'exit_reply_hint' => 'Eine Antwort auf eine mit dem Lauf verknüpfte E-Mail beendet ihn immer.',
+    'exit_reply_hint' => 'Eine Antwort des Empfängers auf eine mit dem Lauf verknüpfte E-Mail beendet ihn immer. Eine Antwort von jemand anderem nicht.',
     'exit_always' => 'Immer aktiv',
     'exit_meeting' => 'Meeting gebucht',
     'exit_meeting_hint' => 'Beendet den Lauf, wenn ein neues Meeting mit dem Empfänger im Kalender des Inhabers bestätigt ist.',

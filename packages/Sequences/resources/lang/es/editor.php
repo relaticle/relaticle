@@ -104,7 +104,7 @@ return [
     'invalid_hours' => 'Elija una hora de fin posterior a la de inicio en Ajustes.',
     'exits' => 'Salidas',
     'exit_reply' => 'El destinatario responde',
-    'exit_reply_hint' => 'Una respuesta a un correo vinculado a la ejecución siempre la finaliza.',
+    'exit_reply_hint' => 'Una respuesta del destinatario a un correo vinculado a la ejecución siempre la finaliza. La respuesta de otra persona no.',
     'exit_always' => 'Siempre activo',
     'exit_meeting' => 'Reunión reservada',
     'exit_meeting_hint' => 'Finaliza la ejecución cuando se confirma una reunión nueva con el destinatario en el calendario del propietario.',

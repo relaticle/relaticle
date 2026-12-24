@@ -104,7 +104,7 @@ return [
     'invalid_hours' => 'Choose an end time after the start time in Settings.',
     'exits' => 'Exits',
     'exit_reply' => 'Recipient replies',
-    'exit_reply_hint' => 'A reply to an email linked to the run always ends it.',
+    'exit_reply_hint' => 'A reply from the recipient to an email linked to the run always ends it. A reply from anyone else does not.',
     'exit_always' => 'Always on',
     'exit_meeting' => 'Meeting booked',
     'exit_meeting_hint' => 'End the run when a new meeting with the recipient is confirmed on the owner’s calendar.',
