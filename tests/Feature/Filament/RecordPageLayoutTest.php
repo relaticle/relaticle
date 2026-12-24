@@ -49,9 +49,11 @@ use Livewire\Livewire;
 use Relaticle\ActivityLog\Filament\RelationManagers\ActivityLogRelationManager;
 use Relaticle\CustomAttributes\Enums\OptionCategory;
 use Relaticle\CustomAttributes\Services\TenantContextService;
+use Relaticle\EmailIntegration\Actions\LinkMeetingToRecordAction;
 use Relaticle\EmailIntegration\Filament\Actions\ComposeEmailAction;
 use Relaticle\EmailIntegration\Filament\Pages\EmailAccountsPage;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
+use Relaticle\EmailIntegration\Models\Meeting;
 use Relaticle\EmailIntegration\Models\WorkspaceEmailBlocklist;
 
 mutates(HasRecordPageLayout::class, RecordOverview::class, ActivityPreview::class, RelatedPreview::class, CountsRelatedRecords::class, CreateTaskAction::class, ComposeEmailAction::class);
@@ -606,6 +608,35 @@ it('highlights an opportunity by stage, amount, close date, company, contact and
             __('filament/record-page.overview.no_next_task'),
         ]);
 });
+
+it('shows the latest meeting that has started as the last interaction', function (array $meetings, string $shown): void {
+    $this->travelTo('2026-11-13 10:00:00');
+
+    $company = Company::factory()->for($this->workspace)->create(['last_interaction_at' => null]);
+    $account = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
+        'workspace_id' => $this->workspace->getKey(),
+        'user_id' => $this->user->getKey(),
+        'email_address' => 'owner@getnorthwind.com',
+    ]));
+
+    foreach ($meetings as $startsAt) {
+        $meeting = Meeting::factory()->create([
+            'workspace_id' => $this->workspace->getKey(),
+            'connected_account_id' => $account->getKey(),
+            'organizer_email' => 'guest@clientcorp.com',
+            'starts_at' => $startsAt,
+        ]);
+        resolve(LinkMeetingToRecordAction::class)->execute($this->user, $meeting, $company);
+    }
+
+    livewire(ViewCompany::class, ['record' => $company->getKey()])
+        ->assertSeeTextInOrder([__('filament/record-page.overview.last_interaction'), $shown])
+        ->assertDontSeeText('from now');
+})->with([
+    'only a coming meeting' => [['2026-11-20 10:00:00'], 'No interaction yet'],
+    'a past and a coming meeting' => [['2026-11-10 10:00:00', '2026-11-20 10:00:00'], '3 days ago'],
+    'only a past meeting' => [['2026-11-10 10:00:00'], '3 days ago'],
+]);
 
 it('names the open task due soonest as the next due task and skips a done one', function (): void {
     Livewire::withoutLazyLoading();

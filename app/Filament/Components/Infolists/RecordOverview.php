@@ -43,6 +43,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Js;
 use Illuminate\Support\Str;
 use Livewire\Livewire as LivewireManager;
+use Relaticle\EmailIntegration\Filament\Infolists\CommunicationIntelligenceInfolist;
 
 /**
  * @phpstan-type OpenTask array{id: string, title: string, due: ?CarbonInterface, assignee: ?User, canUpdate: bool}
@@ -163,7 +164,7 @@ final readonly class RecordOverview
         return collect($names)
             ->map(fn (string $name): ?Entry => match ($name) {
                 self::NEXT_TASK => self::nextTaskEntry($openTasks->first()),
-                self::LAST_INTERACTION => self::lastInteractionEntry()->state($record->getAttribute(self::LAST_INTERACTION)),
+                self::LAST_INTERACTION => self::lastInteractionEntry()->state(CommunicationIntelligenceInfolist::lastInteractionAt($record)),
                 self::STAGE_PROGRESS => $record instanceof Opportunity ? self::stageEntry($record) : null,
                 default => self::withRecordState($entries->get($name), $record),
             })
