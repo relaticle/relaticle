@@ -1150,6 +1150,10 @@ a.fi-linked-records-chip {
     & .fi-icon {
         @apply size-3.5;
     }
+
+    &.fi-loading {
+        @apply opacity-100;
+    }
 }
 
 .fi-icon-btn.fi-record-preview-trigger {

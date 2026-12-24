@@ -16,11 +16,13 @@ use App\Filament\Resources\PeopleResource;
 use App\Filament\Resources\PeopleResource\Pages\ListPeople;
 use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
 use App\Models\Company;
+use App\Models\Note;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Relaticle\CustomAttributes\Services\TenantContextService;
@@ -134,6 +136,59 @@ it('places the company where the list now shows it when a stepped position has g
         ->toContain(__('filament/record-page.preview.position', ['position' => 3, 'total' => 3, 'label' => 'Companies']))
         ->toContain($middle->getKey())
         ->not->toContain($newest->getKey());
+});
+
+it('links both neighbours when a stepped position is stale by one', function (): void {
+    [$oldest, $middle, $newest] = collect([3, 2, 1])
+        ->map(fn (int $daysAgo): Company => Company::factory()->recycle([$this->user, $this->workspace])->create(['created_at' => now()->subDays($daysAgo)]))
+        ->all();
+
+    $header = previewHeader(livewire(ListCompanies::class)
+        ->mountAction(TestAction::make('preview')->table($middle)->arguments(['position' => 0]))
+        ->getMountedActionModalHtml());
+
+    expect($header)
+        ->toContain(__('filament/record-page.preview.position', ['position' => 2, 'total' => 3, 'label' => 'Companies']))
+        ->toContain($newest->getKey())
+        ->toContain($oldest->getKey());
+});
+
+it('places a company on a later page of the list and links its neighbours', function (): void {
+    $companies = Collection::range(1, 12)
+        ->map(fn (int $daysAgo): Company => Company::factory()->recycle([$this->user, $this->workspace])->create(['created_at' => now()->subDays($daysAgo)]));
+
+    $header = previewHeader(livewire(ListCompanies::class)
+        ->set('tableRecordsPerPage', 10)
+        ->call('gotoPage', 2)
+        ->mountAction(TestAction::make('preview')->table($companies[10]))
+        ->getMountedActionModalHtml());
+
+    expect($header)
+        ->toContain(__('filament/record-page.preview.position', ['position' => 11, 'total' => 12, 'label' => 'Companies']))
+        ->toContain($companies[9]->getKey())
+        ->toContain($companies[11]->getKey());
+});
+
+it('opens the preview before its activity and related records load', function (): void {
+    $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
+    $company->notes()->attach(Note::factory()->recycle([$this->user, $this->workspace])->create(['title' => 'Kickoff notes']));
+
+    livewire(ListCompanies::class)
+        ->mountAction(TestAction::make('preview')->table($company))
+        ->assertMountedActionModalSee(__('filament/record-page.overview.highlights'))
+        ->assertMountedActionModalSeeHtml('fi-record-skeleton')
+        ->assertMountedActionModalDontSee('Kickoff notes');
+});
+
+it('shows the related records at once when a member returns to the overview tab', function (): void {
+    $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
+    $company->notes()->attach(Note::factory()->recycle([$this->user, $this->workspace])->create(['title' => 'Kickoff notes']));
+
+    livewire(ViewCompany::class, ['record' => $company->getKey(), 'isEmbedded' => true])
+        ->set('activeRelationManager', '0')
+        ->set('activeRelationManager', null)
+        ->assertSee('Kickoff notes')
+        ->assertDontSeeHtml('fi-record-skeleton');
 });
 
 it('offers the preview in the row menu for keyboard and touch users', function (string $model, string $list): void {
