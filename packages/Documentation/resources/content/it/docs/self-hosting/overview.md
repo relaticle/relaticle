@@ -2,9 +2,9 @@
 title: Self-hosting di Relaticle con Docker Compose
 description: Esegui Relaticle sul tuo server con Docker Compose e un solo file .env. La guida copre anche aggiornamenti, backup, proxy e piattaforme di hosting.
 order: 1
-updated: "2026-12-21"
+updated: "2026-12-24"
 related: [docs/self-hosting/run-local-ai-with-ollama, docs/rest-api/overview, docs/mcp/overview]
-source: 3a40619542dd
+source: a6c3b61dc4b6
 ---
 
 Inserisci `APP_KEY`, `DB_PASSWORD` e `APP_URL` in un file `.env` accanto al `compose.yml` di Relaticle, poi esegui `docker compose up -d` per avviare i suoi sei container. Crea il tuo primo utente con `make:filament-user` nel container `app` e accedi su `{APP_URL}/app`.
@@ -332,6 +332,21 @@ labels:
 5. Facoltativo: per usare un tuo dominio, apri il servizio e vai in **Settings** → **Domain**. Inseriscilo in **Your domain** e fai clic su **Add domain**. Aggiungi al tuo DNS il record A indicato, poi fai clic su **Check now**.
 6. Fai clic su **Open Relaticle** e accedi con l'email e la password che trovi nella sezione **Credentials** del servizio.
 ::::
+
+### Railway
+
+[Railway](https://railway.com/) esegue Relaticle, PostgreSQL e Redis dal [template che manteniamo](https://railway.com/deploy/relaticle-2). Genera `APP_KEY` e le password, imposta `APP_URL` e crea il tuo primo utente, quindi non devi eseguire alcun comando. Serve il piano Hobby o superiore.
+
+::::steps
+1. Apri il [template di Relaticle](https://railway.com/deploy/relaticle-2) e fai clic su **Deploy Now**.
+2. Nel servizio **Relaticle**, inserisci il tuo indirizzo email in `FIRST_USER_EMAIL` e fai clic su **Save Config**. Poi fai clic su **Deploy**.
+3. Quando il servizio è in esecuzione, copia `FIRST_USER_PASSWORD` dalla sua scheda **Variables**.
+4. Apri l'indirizzo pubblico del servizio e accedi. Poi cambia la password nella scheda **Sicurezza** delle impostazioni.
+5. Copia `APP_KEY` dalla scheda **Variables** e conservala fuori da Railway. Senza di essa i dati cifrati di un backup non si possono leggere.
+6. Nella scheda **Backups** dei servizi **Postgres** e **Relaticle**, attiva una pianificazione dei backup.
+::::
+
+Railway blocca SMTP nel piano Hobby. Per inviare email, imposta `MAIL_MAILER=postmark`, `POSTMARK_TOKEN` e `MAIL_FROM_ADDRESS` nel servizio **Relaticle**. La pagina del template spiega anche domini personalizzati e aggiornamenti.
 
 ### Coolify
 

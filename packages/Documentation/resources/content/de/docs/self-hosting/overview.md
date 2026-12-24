@@ -2,9 +2,9 @@
 title: Relaticle mit Docker Compose selbst hosten
 description: Betreiben Sie Relaticle mit Docker Compose und einer .env-Datei auf Ihrem eigenen Server. Dazu Updates, Sicherungen, Proxys und Hosting-Plattformen.
 order: 1
-updated: "2026-12-21"
+updated: "2026-12-24"
 related: [docs/self-hosting/run-local-ai-with-ollama, docs/rest-api/overview, docs/mcp/overview]
-source: 3a40619542dd
+source: a6c3b61dc4b6
 ---
 
 Legen Sie `APP_KEY`, `DB_PASSWORD` und `APP_URL` in einer `.env`-Datei neben der `compose.yml` von Relaticle ab und starten Sie mit `docker compose up -d` die sechs Container. Erstellen Sie dann mit `make:filament-user` im Container `app` Ihren ersten Benutzer und melden Sie sich unter `{APP_URL}/app` an.
@@ -332,6 +332,21 @@ labels:
 5. Optional: Für Ihre eigene Domain öffnen Sie den Dienst und gehen zu **Settings** → **Domain**. Tragen Sie sie unter **Your domain** ein und klicken Sie auf **Add domain**. Legen Sie den angezeigten A-Eintrag in Ihrem DNS an und klicken Sie dann auf **Check now**.
 6. Klicken Sie auf **Open Relaticle** und melden Sie sich mit E-Mail und Passwort aus dem Abschnitt **Credentials** des Dienstes an.
 ::::
+
+### Railway
+
+[Railway](https://railway.com/) betreibt Relaticle, PostgreSQL und Redis aus der [Vorlage, die wir pflegen](https://railway.com/deploy/relaticle-2). Es erzeugt `APP_KEY` und die Passwörter, setzt `APP_URL` und legt Ihren ersten Benutzer an, sodass Sie keinen Befehl ausführen. Sie brauchen mindestens den Hobby-Tarif.
+
+::::steps
+1. Öffnen Sie die [Relaticle-Vorlage](https://railway.com/deploy/relaticle-2) und klicken Sie auf **Deploy Now**.
+2. Tragen Sie beim Dienst **Relaticle** Ihre E-Mail-Adresse in `FIRST_USER_EMAIL` ein und klicken Sie auf **Save Config**. Klicken Sie dann auf **Deploy**.
+3. Sobald der Dienst läuft, kopieren Sie `FIRST_USER_PASSWORD` aus seinem Tab **Variables**.
+4. Öffnen Sie die öffentliche Adresse des Dienstes und melden Sie sich an. Ändern Sie dann das Passwort in Ihren Einstellungen im Tab **Sicherheit**.
+5. Kopieren Sie `APP_KEY` aus dem Tab **Variables** und bewahren Sie ihn außerhalb von Railway auf. Ohne ihn lassen sich verschlüsselte Daten in einer Sicherung nicht lesen.
+6. Schalten Sie im Tab **Backups** der Dienste **Postgres** und **Relaticle** einen Zeitplan für Sicherungen ein.
+::::
+
+Railway sperrt SMTP im Hobby-Tarif. Um E-Mails zu senden, setzen Sie beim Dienst **Relaticle** `MAIL_MAILER=postmark`, `POSTMARK_TOKEN` und `MAIL_FROM_ADDRESS`. Die Seite der Vorlage erklärt auch eigene Domains und Updates.
 
 ### Coolify
 
