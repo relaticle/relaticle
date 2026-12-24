@@ -4,7 +4,7 @@ description: Fügen Sie Schritte hinzu, legen Sie die Wartezeit vor jedem fest u
 order: 1
 updated: "2026-12-24"
 related: [help/sequences/enroll-people-in-a-sequence, help/sequences/let-steps-run-without-a-person, help/ai-assistant/approve-what-the-assistant-changes]
-source: ac9dd07cda07
+source: 99a216a4cc90
 ---
 
 Klicken Sie in der Seitenleiste auf **Sequenzen**, dann auf **Neue Sequenz**, fügen Sie Ihre Schritte hinzu und veröffentlichen Sie sie. Nichts startet, bevor Sie [einen Eintrag aufnehmen](/de/help/sequences/enroll-people-in-a-sequence).
@@ -22,15 +22,23 @@ Ein Beispiel: Eine Sequenz erinnert Sie am Tag einer Demo daran, eine Zusammenfa
 2. Klicken Sie auf **Schritt zur Sequenz hinzufügen** und wählen Sie einen Schritt.
 3. Geben Sie dem Schritt einen Titel. Ein E-Mail-Schritt hat außerdem **Betreff** und **Nachricht**.
 4. Legen Sie die Wartezeit vor jedem Schritt in Kalendertagen oder Arbeitstagen fest. Die Zeile über Schritt 1 sagt, wann er startet, zum Beispiel **sofort**.
-5. Klicken Sie auf **Version 1 veröffentlichen**. Der Statusbereich öffnet sich.
-6. Schalten Sie **Neue Aufnahmen** ein.
+5. Klicken Sie oben auf der Seite auf **Veröffentlichen**.
+6. Klicken Sie auf **Einschalten**. Die Sequenz nimmt jetzt neue Einträge auf.
 ::::
 
 ![Eine Sequenz im Editor. Schritt 1 startet sofort und ist eine E-Mail-Erinnerung mit Betreff und Nachricht, danach folgen eine Wartezeit und eine Anruferinnerung](/help-assets/sequences/create-a-sequence-1.png)
 
 Tippen Sie in einer Nachricht zwei öffnende geschweifte Klammern, um eine Variable einzufügen, zum Beispiel den Vornamen der Person. Relaticle füllt sie für jeden Eintrag aus.
 
-**Vorschau** zeigt die Schritte ohne die Bearbeitungselemente. Spätere Änderungen bleiben im Entwurf, bis Sie erneut veröffentlichen.
+**Vorschau** zeigt die Schritte ohne die Bearbeitungselemente.
+
+## Später ändern
+
+Relaticle speichert jede Änderung von selbst im Entwurf. Neue Aufnahmen nutzen die veröffentlichte Version, bis Sie erneut auf **Veröffentlichen** klicken.
+
+Ein unfertiger Schritt, zum Beispiel einer ohne Titel, hält den ganzen Entwurf zurück. Oben auf der Seite steht dann **Nicht gespeichert** und der Grund. Stellen Sie den Schritt fertig, dann wird alles gespeichert.
+
+Um nicht veröffentlichte Änderungen zu verwerfen, klicken Sie auf den Status neben **Vorschau** und dann auf **Änderungen verwerfen**. Der Entwurf kehrt zur veröffentlichten Version zurück. Das lässt sich nicht rückgängig machen.
 
 ## Die Schritte
 
@@ -56,7 +64,7 @@ Eine Aufgabe geht an die Person unter **Für Aufnahme zuständig**, außer der S
 
 Klicken Sie auf der Karte auf **Speichern**. Die offene Seite aktualisiert sich von selbst und markiert jeden geänderten Schritt mit **Gerade geändert**.
 
-Noch nicht gespeicherter Text kommt in den Entwurf, sobald Sie die Nachricht senden. Wenn Sie tippen, während die Karte wartet, wählen Sie zwischen **Meine Änderungen verwerfen** und **Stattdessen meinen Entwurf speichern**.
+Relaticle speichert, was Sie getippt haben, bevor Ihre Nachricht gesendet wird. Wenn Sie die Sequenz ändern, während die Karte wartet, ist die Karte veraltet und lässt sich nicht speichern. Fragen Sie Rela dann erneut.
 
 ## Grenzen und was nicht geht
 

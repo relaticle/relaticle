@@ -4,7 +4,7 @@ description: Ajoutez des étapes de relance, réglez l'attente avant chacune et 
 order: 1
 updated: "2026-12-24"
 related: [help/sequences/enroll-people-in-a-sequence, help/sequences/let-steps-run-without-a-person, help/ai-assistant/approve-what-the-assistant-changes]
-source: ac9dd07cda07
+source: 99a216a4cc90
 ---
 
 Cliquez sur **Séquences** dans la barre latérale, puis sur **Nouvelle séquence**, ajoutez vos étapes et publiez-les. Rien ne commence tant que vous n'avez pas [inscrit un enregistrement](/fr/help/sequences/enroll-people-in-a-sequence).
@@ -22,15 +22,23 @@ Par exemple, une séquence vous rappelle d'envoyer un récapitulatif le jour d'u
 2. Cliquez sur **Ajouter une étape à la séquence** et choisissez une étape.
 3. Donnez un titre à l'étape. Une étape d'e-mail a aussi un **Objet** et un **Message**.
 4. Réglez l'attente avant chaque étape en jours calendaires ou en jours ouvrés. La ligne au-dessus de l'étape 1 indique quand elle commence, par exemple **tout de suite**.
-5. Cliquez sur **Publier la version 1**. Le panneau d'état s'ouvre.
-6. Activez **Nouvelles inscriptions**.
+5. Cliquez sur **Publier** en haut de la page.
+6. Cliquez sur **Activer**. La séquence accepte maintenant de nouvelles inscriptions.
 ::::
 
 ![Une séquence dans l'éditeur. L'étape 1 commence tout de suite et est un rappel d'e-mail avec un objet et un message, suivi d'une attente et d'un rappel d'appel](/help-assets/sequences/create-a-sequence-1.png)
 
 Tapez deux accolades ouvrantes dans un message pour insérer une variable, comme le prénom de la personne. Relaticle la remplit pour chaque enregistrement.
 
-**Aperçu** montre les étapes sans les commandes de modification. Vos changements ultérieurs restent dans le brouillon jusqu'à la prochaine publication.
+**Aperçu** montre les étapes sans les commandes de modification.
+
+## La modifier plus tard
+
+Relaticle enregistre de lui-même chaque modification dans le brouillon. Les nouvelles inscriptions utilisent la version publiée jusqu'à ce que vous cliquiez de nouveau sur **Publier**.
+
+Une étape inachevée, par exemple sans titre, bloque l'enregistrement de tout le brouillon. Le haut de la page indique alors **Non enregistré** et la raison. Terminez l'étape et tout s'enregistre.
+
+Pour abandonner des modifications non publiées, cliquez sur le statut à côté d'**Aperçu**, puis sur **Annuler les modifications**. Le brouillon revient à la version publiée. Cette action est irréversible.
 
 ## Les étapes
 
@@ -56,7 +64,7 @@ Ouvrez une séquence, cliquez sur **Demander à Rela** et dites quoi changer, co
 
 Cliquez sur **Enregistrer** sur la carte. La page ouverte se met à jour seule et marque chaque étape changée avec **Modifiée à l’instant**.
 
-Le texte non enregistré passe dans le brouillon quand vous envoyez le message. Si vous écrivez pendant que la carte attend, vous choisissez entre **Annuler mes modifications** et **Enregistrer mon brouillon à la place**.
+Relaticle enregistre ce que vous avez écrit avant d'envoyer votre message. Si vous modifiez la séquence pendant que la carte attend, la carte n'est plus à jour et ne peut pas être enregistrée. Demandez de nouveau à Rela.
 
 ## Limites et ce qui n'est pas possible
 

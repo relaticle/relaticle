@@ -21,15 +21,23 @@ For example, a sequence reminds you to email a recap on the day of a demo, to ca
 2. Click **Add step to sequence** and pick a step.
 3. Give the step a title. An email step also has a **Subject** and a **Message**.
 4. Set the wait before each step in calendar days or business days. The line above step 1 says when it starts, such as **right away**.
-5. Click **Publish version 1**. The status panel opens.
-6. Switch on **New enrollments**.
+5. Click **Publish** at the top of the page.
+6. Click **Turn on**. The sequence now takes new enrollments.
 ::::
 
 ![A sequence in the editor. Step 1 starts right away and is an email reminder with a subject and a message, followed by a wait and a call reminder](/help-assets/sequences/create-a-sequence-1.png)
 
 Type two opening braces in a message to insert a variable, such as the person's first name. Relaticle fills it in for each record.
 
-**Preview** shows the steps without the editing controls. Changes you make later stay in the draft until you publish again.
+**Preview** shows the steps without the editing controls.
+
+## Change it later
+
+Relaticle saves each change to the draft by itself. New enrollments use the published version until you click **Publish** again.
+
+An unfinished step, such as one without a title, holds back the whole draft. The top of the page then says **Not saved** and the reason. Finish the step and everything saves.
+
+To drop changes you have not published, click the status next to **Preview**, then **Discard changes**. The draft goes back to the published version. You can't undo this.
 
 ## The steps
 
@@ -55,7 +63,7 @@ Open a sequence, click **Ask Rela** and say what to change, such as "make the fi
 
 Click **Save** on the card. The open page updates by itself and marks each changed step with **Just changed**.
 
-Unsaved typing is saved to the draft when you send the message. If you type while the card waits, you choose between **Discard my changes** and **Save my draft instead**.
+Relaticle saves what you typed before your message goes out. If you change the sequence while the card waits, the card is out of date and can't be saved. Ask Rela again.
 
 ## Limits and what it can't do
 

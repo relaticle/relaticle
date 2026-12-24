@@ -4,7 +4,7 @@ description: Aggiungi i passaggi, imposta l'attesa prima di ognuno e pubblica. P
 order: 1
 updated: "2026-12-24"
 related: [help/sequences/enroll-people-in-a-sequence, help/sequences/let-steps-run-without-a-person, help/ai-assistant/approve-what-the-assistant-changes]
-source: ac9dd07cda07
+source: 99a216a4cc90
 ---
 
 Fai clic su **Sequenze** nella barra laterale, poi su **Nuova sequenza**, aggiungi i passaggi e pubblicali. Non inizia nulla finché non [iscrivi un record](/it/help/sequences/enroll-people-in-a-sequence).
@@ -22,15 +22,23 @@ Per esempio, una sequenza ti ricorda di inviare un riepilogo il giorno di una de
 2. Fai clic su **Aggiungi passaggio alla sequenza** e scegli un passaggio.
 3. Dai un titolo al passaggio. Un passaggio email ha anche **Oggetto** e **Messaggio**.
 4. Imposta l'attesa prima di ogni passaggio in giorni di calendario o giorni lavorativi. La riga sopra il passaggio 1 dice quando inizia, per esempio **subito**.
-5. Fai clic su **Pubblica versione 1**. Si apre il pannello di stato.
-6. Attiva **Nuove iscrizioni**.
+5. Fai clic su **Pubblica** in alto nella pagina.
+6. Fai clic su **Attiva**. La sequenza ora accetta nuove iscrizioni.
 ::::
 
 ![Una sequenza nell'editor. Il passaggio 1 inizia subito ed è un promemoria email con oggetto e messaggio, seguito da un'attesa e da un promemoria chiamata](/help-assets/sequences/create-a-sequence-1.png)
 
 Digita due parentesi graffe aperte in un messaggio per inserire una variabile, come il nome della persona. Relaticle la compila per ogni record.
 
-**Anteprima** mostra i passaggi senza i controlli di modifica. Le modifiche successive restano nella bozza finché non pubblichi di nuovo.
+**Anteprima** mostra i passaggi senza i controlli di modifica.
+
+## Modificala in seguito
+
+Relaticle salva da solo ogni modifica nella bozza. Le nuove iscrizioni usano la versione pubblicata finché non fai di nuovo clic su **Pubblica**.
+
+Un passaggio non finito, per esempio uno senza titolo, blocca il salvataggio di tutta la bozza. In alto nella pagina compaiono allora **Non salvato** e il motivo. Completa il passaggio e viene salvato tutto.
+
+Per scartare le modifiche non pubblicate, fai clic sullo stato accanto ad **Anteprima**, poi su **Annulla le modifiche**. La bozza torna alla versione pubblicata. Questa azione non si può annullare.
 
 ## I passaggi
 
@@ -56,7 +64,7 @@ Apri una sequenza, fai clic su **Chiedi a Rela** e di' che cosa cambiare, per es
 
 Fai clic su **Salva** nella scheda. La pagina aperta si aggiorna da sola e segna ogni passaggio cambiato con **Appena modificato**.
 
-Il testo non salvato entra nella bozza quando invii il messaggio. Se scrivi mentre la scheda aspetta, scegli tra **Annulla le mie modifiche** e **Salva la mia bozza al suo posto**.
+Relaticle salva quello che hai scritto prima di inviare il messaggio. Se modifichi la sequenza mentre la scheda aspetta, la scheda non è più aggiornata e non si può salvare. Chiedi di nuovo a Rela.
 
 ## Limiti e cosa non è possibile
 

@@ -4,7 +4,7 @@ description: Agregue pasos de seguimiento, defina la espera antes de cada uno y 
 order: 1
 updated: "2026-12-24"
 related: [help/sequences/enroll-people-in-a-sequence, help/sequences/let-steps-run-without-a-person, help/ai-assistant/approve-what-the-assistant-changes]
-source: ac9dd07cda07
+source: 99a216a4cc90
 ---
 
 Haga clic en **Secuencias** en la barra lateral y luego en **Nueva secuencia**, agregue sus pasos y publíquelos. No empieza nada hasta que usted [inscriba un registro](/es/help/sequences/enroll-people-in-a-sequence).
@@ -22,15 +22,23 @@ Por ejemplo, una secuencia le recuerda enviar un resumen por correo el día de u
 2. Haga clic en **Añadir paso a la secuencia** y elija un paso.
 3. Póngale un título al paso. Un paso de correo tiene además **Asunto** y **Mensaje**.
 4. Defina la espera antes de cada paso en días naturales o días laborables. La línea encima del paso 1 dice cuándo empieza, por ejemplo **de inmediato**.
-5. Haga clic en **Publicar versión 1**. Se abre el panel de estado.
-6. Active **Nuevas inscripciones**.
+5. Haga clic en **Publicar** en la parte superior de la página.
+6. Haga clic en **Activar**. La secuencia ya acepta nuevas inscripciones.
 ::::
 
 ![Una secuencia en el editor. El paso 1 empieza de inmediato y es un recordatorio de correo con asunto y mensaje, seguido de una espera y un recordatorio de llamada](/help-assets/sequences/create-a-sequence-1.png)
 
 Escriba dos llaves de apertura en un mensaje para insertar una variable, como el nombre de la persona. Relaticle la completa para cada registro.
 
-**Vista previa** muestra los pasos sin los controles de edición. Los cambios posteriores quedan en el borrador hasta que publique de nuevo.
+**Vista previa** muestra los pasos sin los controles de edición.
+
+## Cámbiela más adelante
+
+Relaticle guarda cada cambio en el borrador por sí solo. Las nuevas inscripciones usan la versión publicada hasta que haga clic de nuevo en **Publicar**.
+
+Un paso sin terminar, por ejemplo uno sin título, impide guardar todo el borrador. La parte superior de la página dice entonces **No guardado** y el motivo. Termine el paso y se guarda todo.
+
+Para descartar cambios que no ha publicado, haga clic en el estado junto a **Vista previa** y luego en **Descartar cambios**. El borrador vuelve a la versión publicada. Esto no se puede deshacer.
 
 ## Los pasos
 
@@ -56,7 +64,7 @@ Abra una secuencia, haga clic en **Preguntar a Rela** y diga qué cambiar, como 
 
 Haga clic en **Guardar** en la tarjeta. La página abierta se actualiza sola y marca cada paso cambiado con **Recién cambiado**.
 
-Lo que haya escrito sin guardar pasa al borrador cuando envía el mensaje. Si escribe mientras la tarjeta espera, elige entre **Descartar mis cambios** y **Guardar mi borrador en su lugar**.
+Relaticle guarda lo que ha escrito antes de enviar su mensaje. Si cambia la secuencia mientras la tarjeta espera, la tarjeta queda desactualizada y no se puede guardar. Pregunte de nuevo a Rela.
 
 ## Límites y lo que no puede hacer
 
