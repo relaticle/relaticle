@@ -54,6 +54,11 @@ final readonly class CompleteAuthentication
         Auth::guard('web')->login($user);
         $session->regenerateToken();
 
+        if (! $user->hasPassword()) {
+            // AuthenticateSession stores no hash without a password, so a later reset could not end this session.
+            $session->put('password_hash_web', Auth::guard('web')->hashPasswordForCookie(''));
+        }
+
         AuthenticationSession::markComplete($user);
         AuthenticationSession::markStarted($startedAt);
 

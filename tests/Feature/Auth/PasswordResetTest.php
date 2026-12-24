@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Filament\Pages\Auth\RequestPasswordReset;
 use App\Filament\Pages\Auth\ResetPassword;
+use App\Filament\Pages\Security;
 use App\Models\User;
 use App\Notifications\Auth\PasswordChanged;
 use App\Notifications\Auth\ResetPassword as ResetPasswordNotification;
@@ -14,6 +15,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
 use Laravel\Passkeys\Passkey;
+use Laravel\Socialite\Facades\Socialite;
 
 mutates(RequestPasswordReset::class, ResetPassword::class, PasswordChanged::class);
 
@@ -201,6 +203,21 @@ test('a password reset finishes even when the owner cannot be emailed', function
 
     expect(Hash::check('new-secure-password', $user->fresh()->password))->toBeTrue()
         ->and(Password::broker('users')->tokenExists($user, $token))->toBeFalse();
+});
+
+test('a reset signs out a provider-only session that the session store cannot find', function () {
+    $user = User::factory()->withWorkspace()->socialOnly()->create();
+    $user->socialAccounts()->create(['provider_name' => 'google', 'provider_id' => 'only-id']);
+    Socialite::fake('google', makeSocialiteUser('only-id', 'Maya', 'maya@gmail.com'));
+    $this->get(route('auth.socialite.callback', ['provider' => 'google', 'code' => 'accepted']));
+    $security = Security::getUrl(['tenant' => $user->currentWorkspace], panel: 'app');
+    $this->get($security)->assertOk();
+
+    $user->fresh()->forceFill(['password' => Hash::make('new-secure-password')])->save();
+    auth('web')->forgetUser();
+
+    $this->get($security)->assertRedirect();
+    $this->assertGuest('web');
 });
 
 test('password cannot be reset with invalid token', function () {
