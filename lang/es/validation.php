@@ -62,6 +62,7 @@ return [
         'members_ids_only' => ':name admite $in, $not_in o $is_empty.',
         'stale_days' => 'stale_days admite {"$gte": <días enteros de 1 a :max>}.',
         'assigned_to_me' => 'assigned_to_me admite {"$eq": true}.',
+        'no_won_stage' => 'Para filtrar las oportunidades abiertas se necesita un atributo de etapa activo con una etapa marcada como ganada.',
         'relation_operator' => ':name no admite :operator. Use $in, $not_in, $is_empty o condiciones sobre el registro relacionado.',
         'node_object' => 'Cada condición debe ser un objeto de condiciones de campo.',
         'logic_list' => ':keyword admite una lista no vacía de objetos de condición.',

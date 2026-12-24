@@ -358,7 +358,6 @@
     "Not sent": "Non inviato",
     "Not shown there": "Non mostrato lì",
     "Note": "Nota",
-    "Noted. Go on, or ask me a question.": "Preso nota. Continua pure o fammi una domanda.",
     "Notes": "Note",
     "Nothing to change. The field already has these options in this order.": "Nulla da modificare. Il campo ha già queste opzioni in quest'ordine.",
     "Notification Preferences": "Preferenze di notifica",
@@ -782,5 +781,6 @@
     "Reading a sequence…": "Lettura di una sequenza…",
     "Reading a sequence report…": "Lettura del report di una sequenza…",
     "Reading sequence enrollments…": "Lettura delle iscrizioni alle sequenze…",
-    "Reading your sequences…": "Lettura delle tue sequenze…"
+    "Reading your sequences…": "Lettura delle tue sequenze…",
+    "This reply came back empty, so nothing was changed. Ask again, or carry on.": "Questa risposta è arrivata vuota, quindi non è stato modificato nulla. Chiedi di nuovo o continua pure."
 }

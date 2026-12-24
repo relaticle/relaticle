@@ -127,7 +127,7 @@ it('counts timeouts, typed turns and blank replies', function (): void {
     chatHealthMessage($this->user, $conversation, role: 'user', origin: 'resume');
     chatHealthMessage($this->user, $conversation, content: TurnNotes::timeout(150), meta: ['error' => true]);
     chatHealthMessage($this->user, $conversation, content: __('The assistant encountered an error. Please try again.'), meta: ['error' => true]);
-    chatHealthMessage($this->user, $conversation, content: TurnNotes::blankReply()['noted']);
+    chatHealthMessage($this->user, $conversation, content: TurnNotes::blankReply()['empty']);
 
     $report = resolve(ChatHealthQuery::class)->forWindow(...chatHealthWindow());
 

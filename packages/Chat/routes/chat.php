@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Middleware\CheckScheduledDeletion;
 use App\Http\Middleware\EnsureHostedWorkspaceAccess;
 use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Support\Facades\Route;
@@ -11,7 +12,7 @@ use Relaticle\Chat\Http\Controllers\MessageFeedbackController;
 use Relaticle\Chat\Http\Controllers\RecordRedirectController;
 use Relaticle\Chat\Http\Controllers\TranscribeController;
 
-Route::middleware(['auth:web', AuthenticateSession::class, EnsureHostedWorkspaceAccess::class])->group(function (): void {
+Route::middleware(['auth:web', AuthenticateSession::class, 'verified', CheckScheduledDeletion::class, EnsureHostedWorkspaceAccess::class])->group(function (): void {
     Route::get('/r/{type}/{id}', RecordRedirectController::class)
         ->middleware('throttle:60,1,record-redirect')
         ->name('chat.record-redirect');

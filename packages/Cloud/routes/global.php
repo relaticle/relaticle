@@ -5,11 +5,14 @@ declare(strict_types=1);
 use App\Features\Documentation;
 use App\Http\Middleware\EnsureHostedWorkspaceAccess;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Uri;
 use Laravel\Pennant\Feature;
+use Relaticle\Cloud\Blog\BlogCover;
 use Relaticle\Cloud\Docs\Http\Controllers\ApiReferenceController;
 use Relaticle\Cloud\Docs\Http\Controllers\DocFeedbackController;
 use Relaticle\Cloud\Docs\Http\Controllers\DocsAnswerController;
@@ -41,6 +44,15 @@ Route::get('/{key}.txt', function (string $key): Response {
 
     return response($key, Response::HTTP_OK, ['Content-Type' => 'text/plain; charset=UTF-8']);
 })->where('key', '[A-Za-z0-9-]{8,128}')->name('indexnow-key');
+
+// Posts written before uploads moved to a bucket hard-code this address for their images.
+Route::get('/storage/ink/{file}', function (Request $request, string $file): RedirectResponse {
+    $url = new BlogCover("ink/{$file}")->url();
+
+    abort_if(Uri::of($url)->host() === $request->getHost(), Response::HTTP_NOT_FOUND);
+
+    return redirect()->away($url, Response::HTTP_FOUND, ['Cache-Control' => 'public, max-age=3600']);
+})->where('file', '[\w-]+\.\w+')->withoutMiddleware('web')->name('blog.legacy-image');
 
 Route::get('/discord', fn (): RedirectResponse => redirect()->away(config('services.discord.invite_url')))->name('discord');
 

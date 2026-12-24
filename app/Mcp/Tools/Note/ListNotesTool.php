@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Title;
 
 #[Title('List Notes')]
-#[Description('List notes a page at a time, filtered and sorted. Use it for the notes linked to a company, person or opportunity, or those written in a date range. To find a note by its words, use search.')]
+#[Description('List notes by date or direct links to companies, people or opportunities. For company-wide history, filter by company_history. Each note shows the records it links to directly. To find a note by its words, use search.')]
 final class ListNotesTool extends BaseListTool
 {
     protected function entity(): CrmEntity

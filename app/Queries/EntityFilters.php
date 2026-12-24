@@ -9,7 +9,9 @@ use App\Enums\CrmEntity;
 use App\Enums\FilterKind;
 use App\Models\User;
 use App\Queries\Filters\AssignedToMeFilter;
+use App\Queries\Filters\CompanyHistoryFilter;
 use App\Queries\Filters\CustomAttributeFilter;
+use App\Queries\Filters\IsOpenFilter;
 use App\Queries\Filters\LogicFilter;
 use App\Queries\Filters\NativeFilter;
 use App\Queries\Filters\RelationFilter;
@@ -115,9 +117,14 @@ final readonly class EntityFilters
             CrmEntity::Opportunity => [
                 'company' => FilterDefinition::relation(CrmEntity::Company),
                 'contact' => FilterDefinition::relation(CrmEntity::People),
+                'tasks' => FilterDefinition::relation(CrmEntity::Task),
+                'notes' => FilterDefinition::relation(CrmEntity::Note),
+                'is_open' => FilterDefinition::computed(IsOpenFilter::class),
                 'stale_days' => FilterDefinition::computed(StaleDaysFilter::class),
             ],
             CrmEntity::Task => [
+                'is_open' => FilterDefinition::computed(IsOpenFilter::class),
+                'company_history' => FilterDefinition::computed(CompanyHistoryFilter::class),
                 'assignees' => FilterDefinition::members(),
                 'companies' => FilterDefinition::relation(CrmEntity::Company),
                 'people' => FilterDefinition::relation(CrmEntity::People),
@@ -125,6 +132,7 @@ final readonly class EntityFilters
                 'assigned_to_me' => FilterDefinition::computed(AssignedToMeFilter::class),
             ],
             CrmEntity::Note => [
+                'company_history' => FilterDefinition::computed(CompanyHistoryFilter::class),
                 'companies' => FilterDefinition::relation(CrmEntity::Company),
                 'people' => FilterDefinition::relation(CrmEntity::People),
                 'opportunities' => FilterDefinition::relation(CrmEntity::Opportunity),

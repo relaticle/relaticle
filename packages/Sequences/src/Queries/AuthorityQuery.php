@@ -272,7 +272,7 @@ final readonly class AuthorityQuery
 
         return match (true) {
             $sendsMail && ! EmailIntegrationServiceProvider::enabled() => 'off',
-            ! $shown instanceof PlanApproval, ! $reviewed instanceof PlanTerms => 'inactive',
+            ! $shown instanceof PlanApproval => 'inactive',
             $shown->revoked_at !== null => 'revoked',
             ! $managers->has($shown->activated_by) => 'lapsed',
             ! hash_equals($shown->digest, $reviewed->digest()), ! $reviewed->sameWork($terms), $terms->acceptsStarts && ! $reviewed->acceptsStarts => 'wider',

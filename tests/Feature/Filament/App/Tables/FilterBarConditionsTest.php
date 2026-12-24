@@ -236,10 +236,16 @@ it('shows every record for a rule that compiles to nothing', function (string $s
     'inactivity past the maximum' => ['stale', ['field' => 'stale_days', 'condition' => 'no_activity_for', 'value' => StaleDaysFilter::MAX_DAYS + 1]],
 ]);
 
-it('lists every native filter in definition order before the custom attributes', function (string $page, string $model): void {
+it('lists native panel filters in definition order before the custom attributes', function (string $page, string $model): void {
     $entity = CrmEntity::tryFromModel(new $model);
     $keys = array_keys(FilterFieldCatalog::for($entity, $this->user));
-    $native = array_values(array_diff(array_keys(EntityFilters::definitions($entity)), ['assigned_to_me']));
+    $apiOnly = match ($entity) {
+        CrmEntity::Opportunity => ['tasks', 'notes', 'is_open'],
+        CrmEntity::Task => ['assigned_to_me', 'is_open', 'company_history'],
+        CrmEntity::Note => ['company_history'],
+        CrmEntity::Company, CrmEntity::People => [],
+    };
+    $native = array_values(array_diff(array_keys(EntityFilters::definitions($entity)), $apiOnly));
 
     expect(array_slice($keys, 0, count($native)))->toBe($native)
         ->and(array_slice($keys, count($native)))->each->toStartWith('custom_attributes.');

@@ -60,6 +60,46 @@ it('rejects administrator changes to customer authentication fields', function (
     'email verification' => ['email_verified_at', '2026-09-15 12:00:00'],
 ]);
 
+it('refuses a current workspace the user is not a member of', function (string $role): void {
+    $this->actingAs(SystemAdministrator::factory()->create(['role' => $role]), 'sysadmin');
+    $user = User::factory()->withWorkspace()->create();
+    $foreignWorkspace = Workspace::factory()->create();
+
+    livewire(EditUser::class, ['record' => $user->getKey()])
+        ->set('data.current_workspace_id', $foreignWorkspace->getKey())
+        ->call('save')
+        ->assertHasFormErrors(['current_workspace_id']);
+
+    expect($user->refresh()->current_workspace_id)->not->toBe($foreignWorkspace->getKey());
+})->with(['administrator', 'super_administrator']);
+
+it('lets administrators switch a user between their own workspaces', function (): void {
+    $this->actingAs(SystemAdministrator::factory()->administrator()->create(), 'sysadmin');
+    $user = User::factory()->withWorkspace()->create();
+    $joined = Workspace::factory()->create();
+    $joined->users()->attach($user, ['role' => WorkspaceRole::Member->value]);
+
+    livewire(EditUser::class, ['record' => $user->getKey()])
+        ->fillForm(['current_workspace_id' => $joined->getKey()])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($user->refresh()->current_workspace_id)->toBe($joined->getKey());
+});
+
+it('ignores a current workspace sent while creating a user', function (): void {
+    $this->actingAs(SystemAdministrator::factory()->administrator()->create(), 'sysadmin');
+    $foreignWorkspace = Workspace::factory()->create();
+
+    livewire(CreateUser::class)
+        ->fillForm(['name' => 'New Customer', 'email' => 'new-customer@example.test', 'password' => 'creation-password'])
+        ->set('data.current_workspace_id', $foreignWorkspace->getKey())
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    expect(User::query()->where('email', 'new-customer@example.test')->firstOrFail()->current_workspace_id)->toBeNull();
+});
+
 it('lets administrators edit ordinary customer details', function (): void {
     $this->actingAs(SystemAdministrator::factory()->administrator()->create(), 'sysadmin');
     $user = User::factory()->create();
