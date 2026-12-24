@@ -4,7 +4,7 @@ description: Unter Einstellungen hinter Ihrem Avatar ändern Sie Name, E-Mail, F
 order: 4
 updated: "2026-12-24"
 related: [help/workspace/manage-members-and-roles, help/tasks-and-notes/work-with-tasks]
-source: 51a354c98c6f
+source: '927e40852378'
 ---
 
 Öffnen Sie **Einstellungen** im Menü hinter Ihrem Avatar, um Name, E-Mail-Adresse, Foto, Zeitzone, Sprache, Passwort und Anmeldemethoden zu ändern. Diese Einstellungen gehören Ihnen und nicht einem Arbeitsbereich, deshalb gelten sie in jedem Arbeitsbereich, dem Sie beitreten.
@@ -77,6 +77,7 @@ Nach der Frist wird Ihr Konto endgültig entfernt, mit jedem Arbeitsbereich, des
 
 | Grenze | Details |
 |---|---|
+| Name | Darf keinen Weblink enthalten. Eine einfache Domain wie `acme.com` ist erlaubt |
 | Neue E-Mail-Adresse | Gilt erst, wenn Sie den Bestätigungslink an diese Adresse öffnen |
 | Letzte Anmeldemethode | Lässt sich nicht entfernen. Fügen Sie vorher einen Passkey hinzu, legen Sie ein Passwort fest oder verbinden Sie Google oder Microsoft |
 | **Konto löschen** | Erscheint nur, wenn die Installation die Funktion aktiviert hat. Sonst schreiben Sie uns oder nehmen Kontakt auf |

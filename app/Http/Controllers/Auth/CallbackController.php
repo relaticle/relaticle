@@ -14,6 +14,7 @@ use App\Enums\SocialiteProvider;
 use App\Http\Controllers\Auth\Concerns\ResolvesSocialiteUsers;
 use App\Models\User;
 use App\Models\UserSocialAccount;
+use App\Rules\WithoutWebLink;
 use App\Support\Auth\AuthenticationSession;
 use App\Support\EmailAddress;
 use Filament\Notifications\Notification;
@@ -21,6 +22,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Laravel\Socialite\Contracts\User as SocialiteUser;
 use Laravel\Socialite\Two\InvalidStateException;
@@ -224,9 +226,9 @@ final readonly class CallbackController
 
     private function extractName(SocialiteUser $socialUser): string
     {
-        return $socialUser->getName()
-            ?? $socialUser->getNickname()
-            ?? 'Unknown User';
+        $name = $socialUser->getName() ?? $socialUser->getNickname();
+
+        return $name === null || Str::isMatch(WithoutWebLink::PATTERN, $name) ? 'Unknown User' : $name;
     }
 
     private function handleError(string $message): RedirectResponse

@@ -2,9 +2,9 @@
 title: Renommer, créer, supprimer un espace de travail
 description: Le propriétaire renomme un espace de travail et le supprime avec un délai pour annuler. Créer un espace de travail en ouvre un autre, avec ses enregistrements.
 order: 2
-updated: "2026-12-05"
+updated: "2026-12-24"
 related: [help/workspace/manage-members-and-roles, help/workspace/billing-and-plans, help/records/export-your-data]
-source: 03ef39fdcea4
+source: 41ee3d5dbf69
 ---
 
 Le propriétaire renomme un espace de travail dans **Paramètres de l'espace de travail**, **Général**, et l'y supprime avec {{ fact:deletion.grace_days }} jours pour annuler, sauf s'il est personnel ou facturé directement par Relaticle. **Créer un espace de travail**, dans son menu, en ouvre un autre avec ses propres enregistrements, membres et offre ; vous pouvez posséder jusqu'à {{ fact:workspaces.max_owned }} espaces de travail.
@@ -61,5 +61,6 @@ Vous ne pouvez pas supprimer votre espace de travail personnel d'origine depuis 
 | Offre facturée par Relaticle | L'espace de travail ne peut pas être supprimé tant que nous n'avons pas mis fin à l'offre |
 | Délai | {{ fact:deletion.grace_days }} jours, après quoi la suppression est irréversible |
 | Espaces de travail dont vous êtes propriétaire | Jusqu'à {{ fact:workspaces.max_owned }}. **Créer un espace de travail** affiche alors « Limite d'espaces de travail atteinte » |
+| Nom | Ne peut pas contenir de lien web. Un simple domaine comme `acme.com` est accepté |
 | Identifiant d'URL | Lettres minuscules, chiffres et tirets, pas déjà pris par un autre espace de travail ni réservé |
 | Invitations | Aucune ne peut être envoyée tant qu'une suppression est programmée |

@@ -87,6 +87,17 @@ test('callback from socialite provider creates new user when user does not exist
     $response->assertRedirect(url()->getAppUrl());
 });
 
+test('a provider signup never stores a name with a web link', function (): void {
+    Socialite::fake(
+        SocialiteProvider::GOOGLE->value,
+        makeSocialiteUser('link-1', 'Claim your bonus https://example.com', 'link@example.com'),
+    );
+
+    $this->get(route('auth.socialite.callback', ['provider' => SocialiteProvider::GOOGLE->value, 'code' => 'test-code']));
+
+    expect(User::where('email', 'link@example.com')->sole()->name)->toBe('Unknown User');
+});
+
 test('a provider signup stores the guest language', function (): void {
     Socialite::fake(
         SocialiteProvider::GOOGLE->value,

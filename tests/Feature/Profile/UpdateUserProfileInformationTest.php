@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Models\UserSocialAccount;
 use App\Notifications\Auth\NoticeOfEmailChangeRequest;
 use App\Notifications\Auth\VerifyEmailChange;
+use App\Rules\WithoutWebLink;
 use App\Support\Auth\AuthenticationSession;
 use App\Support\Locales;
 use App\Support\SameOriginUrl;
@@ -78,6 +79,18 @@ describe('profile component functionality', function () {
             ->name->toBe('Updated Name')
             ->email->toBe('stable@example.com')
             ->email_verified_at->not->toBeNull();
+    });
+
+    test('a name with a web link is refused', function (): void {
+        $user = User::factory()->withWorkspace()->create(['name' => 'Jane Doe']);
+        $this->actingAs($user);
+
+        Livewire::test(UpdateProfileInformationComponent::class)
+            ->fillForm(['name' => 'Claim your bonus bit.ly/bonus'])
+            ->call('updateProfile')
+            ->assertHasFormErrors(['name' => WithoutWebLink::class]);
+
+        expect($user->fresh()->name)->toBe('Jane Doe');
     });
 });
 
@@ -804,6 +817,17 @@ describe('the raw profile-information route', function () {
         expect($user->fresh())
             ->email->toBe('owner@example.com')
             ->email_verified_at->not->toBeNull();
+    });
+
+    test('a direct request cannot put a web link in the name', function (): void {
+        $this->actingAs($this->user)
+            ->putJson(route('user-profile-information.update'), [
+                'name' => 'Claim your bonus https://example.com',
+                'email' => $this->user->email,
+            ])
+            ->assertJsonValidationErrorFor('name');
+
+        expect($this->user->fresh()->name)->toBe('John Doe');
     });
 
     test('a direct request may still update non-credential fields', function () {

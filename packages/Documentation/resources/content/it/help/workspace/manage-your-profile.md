@@ -4,7 +4,7 @@ description: Apri Impostazioni nel menu del tuo avatar per cambiare nome, email,
 order: 4
 updated: "2026-12-24"
 related: [help/workspace/manage-members-and-roles, help/tasks-and-notes/work-with-tasks]
-source: 51a354c98c6f
+source: '927e40852378'
 ---
 
 Apri **Impostazioni** nel menu dietro il tuo avatar per cambiare nome, email, foto, fuso orario, lingua, password e metodi di accesso. Queste impostazioni appartengono a te, non a uno spazio di lavoro, quindi ti seguono in ogni spazio di lavoro in cui entri.
@@ -77,6 +77,7 @@ Dopo il periodo di tolleranza il tuo account viene rimosso per sempre, con ogni 
 
 | Limite | Dettaglio |
 |---|---|
+| Nome | Non può contenere un link web. Un semplice dominio come `acme.com` va bene |
 | Nuova email | Vale solo dopo che apri il link di verifica inviato a quell'indirizzo |
 | Ultimo metodo di accesso | Non si può rimuovere. Prima aggiungi una passkey, imposta una password o collega Google o Microsoft |
 | **Elimina account** | Compare solo dove l'installazione lo attiva. Altrimenti scrivici o contattaci |
