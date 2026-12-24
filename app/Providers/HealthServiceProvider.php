@@ -86,10 +86,13 @@ final class HealthServiceProvider extends ServiceProvider
             ...$this->applicationChecks(),
         ]);
 
-        // ChatServiceProvider boots after this one and puts the stored model catalog into config.
-        $this->app->booted(function (): void {
-            Health::checks(ChatProviderCheck::forConfiguredProviders());
-        });
+        $this->app->booted($this->registerChatProviderChecks(...));
+    }
+
+    // ChatServiceProvider boots after this one and puts the stored model catalog into config.
+    private function registerChatProviderChecks(): void
+    {
+        Health::checks(ChatProviderCheck::forConfiguredProviders());
     }
 
     /**
