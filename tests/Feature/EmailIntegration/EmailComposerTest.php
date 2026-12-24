@@ -917,6 +917,91 @@ it('does not save empty drafts on close', function (): void {
     expect(Email::query()->where('status', EmailStatus::DRAFT)->exists())->toBeFalse();
 });
 
+it('saves no draft when an email opened from a record is closed untouched', function (): void {
+    $signature = EmailSignature::withoutEvents(fn () => EmailSignature::factory()->create([
+        'connected_account_id' => $this->account->id,
+        'content_html' => '<p>Jane, Acme</p>',
+        'is_default' => true,
+    ]));
+
+    Livewire::test(EmailComposer::class, ['pageTo' => 'jane@example.com'])
+        ->dispatch('composer:open')
+        ->assertSet('to', ['jane@example.com'])
+        ->assertSet('signatureId', $signature->getKey())
+        ->call('close')
+        ->assertNotNotified(__('filament/emails/composer.notifications.draft_saved.title'))
+        ->assertSet('isOpen', false);
+
+    expect(Email::query()->where('status', EmailStatus::DRAFT)->exists())->toBeFalse();
+});
+
+it('saves a draft once the person adds something to an email opened from a record', function (array $changes): void {
+    $component = Livewire::test(EmailComposer::class, ['pageTo' => 'jane@example.com'])->dispatch('composer:open');
+
+    foreach ($changes as $property => $value) {
+        $component->set($property, $value);
+    }
+
+    $component->call('close')->assertNotified(__('filament/emails/composer.notifications.draft_saved.title'));
+
+    expect(Email::query()->where('status', EmailStatus::DRAFT)->count())->toBe(1);
+})->with([
+    'a subject' => [['subject' => 'Pricing']],
+    'a message' => [['bodyHtml' => '<p>Hi Jane</p>']],
+    'an image' => [['bodyHtml' => '<p><img src="https://example.com/chart.png"></p>']],
+    'an image and no recipient' => [['to' => [], 'bodyHtml' => '<p><img src="https://example.com/chart.png"></p>']],
+    'a second recipient' => [['to' => ['jane@example.com', 'sam@example.com']]],
+    'a copy' => [['cc' => ['sam@example.com']]],
+    'a hidden copy' => [['bcc' => ['sam@example.com']]],
+]);
+
+it('saves no draft when a reply or forward is closed untouched', function (string $mode): void {
+    $email = Email::factory()->inbound()->create([
+        'workspace_id' => $this->user->current_workspace_id,
+        'user_id' => $this->user->id,
+        'connected_account_id' => $this->account->id,
+        'privacy_tier' => EmailPrivacyTier::FULL,
+        'subject' => 'Contract',
+    ]);
+    EmailParticipant::factory()->create([
+        'email_id' => $email->id,
+        'email_address' => 'sender@contact.com',
+        'role' => EmailParticipantRole::FROM,
+    ]);
+    EmailAttachment::factory()->create([
+        'email_id' => $email->id,
+        'filename' => 'contract.pdf',
+        'size' => 18,
+        'is_inline' => false,
+    ]);
+
+    Livewire::test(EmailComposer::class, ['dock' => 'inline'])
+        ->dispatch('composer:reply', emailId: $email->id, mode: $mode)
+        ->assertSet('isOpen', true)
+        ->dispatch('composer:dismiss-inline')
+        ->assertNotNotified(__('filament/emails/composer.notifications.draft_saved.title'))
+        ->assertSet('isOpen', false);
+
+    expect(Email::query()->where('status', EmailStatus::DRAFT)->exists())->toBeFalse();
+})->with(['reply', 'reply_all', 'forward']);
+
+it('keeps a saved draft when it is opened and closed again', function (): void {
+    Livewire::test(EmailComposer::class, ['pageTo' => 'jane@example.com'])
+        ->dispatch('composer:open')
+        ->set('subject', 'Pricing')
+        ->call('close');
+
+    $draft = Email::query()->where('status', EmailStatus::DRAFT)->sole();
+
+    Livewire::test(EmailComposer::class, ['pageTo' => 'jane@example.com'])
+        ->dispatch('composer:open', draftId: (string) $draft->getKey())
+        ->set('subject', null)
+        ->call('close')
+        ->assertNotified(__('filament/emails/composer.notifications.draft_saved.title'));
+
+    expect(Email::query()->where('status', EmailStatus::DRAFT)->sole()->subject)->toBeNull();
+});
+
 it('does not load another user\'s draft into the composer', function (): void {
     $otherUser = User::factory()->withWorkspace()->create();
     $otherAccount = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
