@@ -16,7 +16,6 @@ use App\Models\User;
 use App\Models\UserSocialAccount;
 use App\Support\Auth\AuthenticationSession;
 use App\Support\EmailAddress;
-use Filament\Notifications\Notification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -231,16 +230,9 @@ final readonly class CallbackController
 
     private function handleError(string $message): RedirectResponse
     {
-        Notification::make()
-            ->title(__('auth.provider.failed_title'))
-            ->body($message)
-            ->danger()
-            ->persistent()
-            ->send();
+        AuthenticationSession::rememberSignInError($message);
 
-        return to_route('login')
-            ->withErrors(['login' => $message])
-            ->with('error', $message);
+        return to_route('login')->withErrors(['login' => $message]);
     }
 
     private function beginAndRedirect(User $user, SocialiteProvider $provider, UserSocialAccount $account): RedirectResponse
