@@ -90,6 +90,15 @@ it('lists the google models that generate text under the id a chat turn sends', 
         ->toBe(['gemini-3.8-flash' => ['label' => 'Gemini 3.8 Flash', 'released_at' => 0]]);
 });
 
+it('sends the google key only to the configured gemini address', function (): void {
+    config(['ai.providers.gemini.key' => 'relay-secret', 'ai.providers.gemini.url' => 'https://relay.example/v1']);
+    Http::fake(['relay.example/v1/models*' => Http::response(['error' => ['code' => 404]], 404)]);
+
+    expect(resolve(ProviderModelCatalog::class)('gemini'))->toBe([]);
+
+    Http::assertSentCount(1);
+});
+
 it('does not re-fetch a listing it already has', function (): void {
     Http::fake(['api.anthropic.com/v1/models*' => Http::response(['data' => [
         ['id' => 'claude-sonnet-5', 'created_at' => '2026-02-01T00:00:00Z'],
