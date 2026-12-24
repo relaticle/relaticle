@@ -133,6 +133,7 @@ SH
 
 # Bootstrap Passport RSA keys on first boot when env keys and key files are absent,
 # so REST API and MCP OAuth work on Docker and PaaS without a manual artisan step.
+# They live in the storage/app volume: new keys on each upgrade would refuse every issued access token.
 COPY --chmod=755 <<'SH' /etc/entrypoint.d/55-relaticle-passport.sh
 #!/bin/sh
 set -e
@@ -144,10 +145,20 @@ fi
 APP_DIR="${APP_BASE_DIR:-/var/www/html}"
 PRIVATE_KEY="$APP_DIR/storage/oauth-private.key"
 PUBLIC_KEY="$APP_DIR/storage/oauth-public.key"
+KEY_DIR="$APP_DIR/storage/app/passport"
 
 if [ -z "${PASSPORT_PRIVATE_KEY:-}" ] || [ -z "${PASSPORT_PUBLIC_KEY:-}" ]; then
-    if [ ! -f "$PRIVATE_KEY" ] || [ ! -f "$PUBLIC_KEY" ]; then
-        php "$APP_DIR/artisan" passport:keys --no-interaction
+    if [ ! -s "$PRIVATE_KEY" ] || [ ! -s "$PUBLIC_KEY" ]; then
+        # A volume www-data cannot write to must not stop the boot: the keys then stay in the container.
+        if mkdir -p -m 700 "$KEY_DIR" 2>/dev/null && [ -w "$KEY_DIR" ]; then
+            ln -sf "$KEY_DIR/oauth-private.key" "$PRIVATE_KEY"
+            ln -sf "$KEY_DIR/oauth-public.key" "$PUBLIC_KEY"
+        fi
+
+        if [ ! -s "$PRIVATE_KEY" ] || [ ! -s "$PUBLIC_KEY" ]; then
+            php "$APP_DIR/artisan" passport:keys --force --no-interaction
+        fi
+
         chmod 600 "$PRIVATE_KEY" "$PUBLIC_KEY"
     fi
 fi
