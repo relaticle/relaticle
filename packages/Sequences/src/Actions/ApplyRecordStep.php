@@ -23,6 +23,7 @@ use App\Support\CurrentWorkspace;
 use App\Support\Locales;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -66,7 +67,7 @@ final readonly class ApplyRecordStep
         try {
             $reason = $this->current->within($workspace, fn (): ?array => CurrentSource::during(CreationSource::SEQUENCE, fn (): ?array => $step->kind === 'note'
                 ? $this->note($actor, $enrollment, $step)
-                : $this->change($actor, $enrollment, $step, $record, $confirmed)));
+                : Context::scope(fn (): array => $this->change($actor, $enrollment, $step, $record, $confirmed), hidden: [self::class => $enrollment->run_id])));
         } catch (ValidationException) {
             throw new ExecutionRefused(AutomationHold::STEP);
         }

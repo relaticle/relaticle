@@ -124,7 +124,7 @@ final readonly class ProcessSignal
     {
         return array_values(Enrollment::query()->whereNull('ended_at')->where('target_type', CrmEntity::Opportunity->value)
             ->where('target_id', $signal->data['opportunity_id'])->where('created_at', '<=', $signal->occurred_at)->with('run')->orderBy('id')->get()
-            ->filter(static fn (Enrollment $row): bool => in_array($signal->data['to'], $row->definition()->exitStages, true))->pluck('id')->all());
+            ->filter(static fn (Enrollment $row): bool => $row->run_id !== ($signal->data['run_id'] ?? null) && in_array($signal->data['to'], $row->definition()->exitStages, true))->pluck('id')->all());
     }
 
     private function apply(Workspace $workspace, SequenceSignal $signal, string $enrollmentId, string $exit, ?string $doubt): void

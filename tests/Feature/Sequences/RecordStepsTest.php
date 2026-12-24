@@ -38,6 +38,7 @@ use Relaticle\Sequences\Livewire\StepControls;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\Sequence;
 use Relaticle\Sequences\Queries\RecordChangesQuery;
+use Relaticle\Sequences\Queries\StageOptionsQuery;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 mutates(ApplyRecordStep::class, ConfirmRecordChange::class, RecordChangesQuery::class);
@@ -147,6 +148,33 @@ it('does not overwrite a later quote', function (): void {
         ->and(($this->quote)($renamed))->toEqual(150)
         ->and(($this->run)($free)->step_id)->toBe($this->last)
         ->and(($this->events)($free))->toContain('record_changed');
+});
+
+it('keeps the run that moved the opportunity to an exit stage and ends the other run that follows it', function (): void {
+    $won = (string) array_flip(resolve(StageOptionsQuery::class)->names($this->workspace))['Closed Won'];
+    $runs = array_map(function (array $steps) use ($won): Enrollment {
+        $sequence = resolve(SaveSequence::class)->execute($this->owner, null, ['name' => $steps[0]['title'], 'exit_stages' => [$won], 'steps' => $steps], 0);
+        resolve(PublishSequence::class)->execute($this->owner, $sequence, 1);
+        $this->sequence = resolve(SetSequenceEnabled::class)->execute($this->owner, $sequence, 2, true);
+        if ($steps[0]['kind'] === 'update') {
+            ($this->activate)();
+        }
+        livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: [$this->renewal->id => 'opportunity'], versionId: $this->sequence->published_version_id)
+            ->call('start')->assertHasNoErrors();
+
+        return Enrollment::query()->where('sequence_id', $sequence->id)->sole();
+    }, [[$this->check], [($this->raise)(['custom_attributes' => ['stage' => $won]]), [...$this->check, 'id' => (string) Str::ulid()]]]);
+
+    ($this->due)();
+
+    expect(($this->events)($runs[1]))->toContain('record_changed')->not->toContain('stage_reached')
+        ->and($runs[1]->refresh()->ended_at)->toBeNull()
+        ->and(($this->events)($runs[0]))->toContain('stage_reached')
+        ->and($runs[0]->refresh()->ended_at)->not->toBeNull();
+
+    $this->renewal->update(['custom_attributes' => ['stage' => (string) array_flip(resolve(StageOptionsQuery::class)->names($this->workspace))['Prospecting']]]);
+    $this->renewal->update(['custom_attributes' => ['stage' => $won]]);
+    expect($runs[1]->refresh()->ended_at)->not->toBeNull();
 });
 
 it('holds a text value that was corrected to another spelling of the same number', function (): void {

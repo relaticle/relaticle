@@ -181,7 +181,8 @@ final readonly class DeliveryQuery
                 return match ($signal->getRawOriginal('kind')) {
                     SequenceSignal::REPLY => ($signal->data['from'] ?? null) === $row->address,
                     SequenceSignal::MEETING => ($signal->data['owner_id'] ?? null) === $row->owner_id && in_array($row->address, $signal->data['attendees'] ?? [], true),
-                    SequenceSignal::STAGE => $row->target_type === CrmEntity::Opportunity->value && ($signal->data['opportunity_id'] ?? null) === $row->target_id,
+                    SequenceSignal::STAGE => $row->target_type === CrmEntity::Opportunity->value && ($signal->data['opportunity_id'] ?? null) === $row->target_id
+                        && ($signal->data['run_id'] ?? null) !== $row->run_id,
                     SequenceSignal::BOUNCE => in_array($row->address, array_column($signal->data['recipients'] ?? [], 'recipient'), true)
                         || in_array(($signal->data['account_id'] ?? '').':'.($signal->data['thread_id'] ?? ''), $threads ??= $this->threads($row), true),
                     default => true,
