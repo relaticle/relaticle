@@ -111,6 +111,14 @@ final class SequencesServiceProvider extends ServiceProvider
         Livewire::component('sequences.enroll-records', EnrollRecords::class);
         Livewire::component('sequences.recipients', Recipients::class);
         Livewire::component('sequences.suppressions', Suppressions::class);
+        $this->registerPanelViews();
+        $this->loadViewsFrom(__DIR__.'/../resources/views', 'sequences');
+        $this->loadTranslationsFrom(__DIR__.'/../resources/lang', 'sequences');
+        $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
+    }
+
+    private function registerPanelViews(): void
+    {
         FilamentView::registerRenderHook(
             PanelsRenderHook::BODY_END,
             static fn (): string => Blade::render("@livewire('sequences.enroll-records')"),
@@ -121,8 +129,5 @@ final class SequencesServiceProvider extends ServiceProvider
             static fn (): View => view('sequences::components.connection-toast'),
             scopes: [...$enrolling, Sequences::class],
         );
-        $this->loadViewsFrom(__DIR__.'/../resources/views', 'sequences');
-        $this->loadTranslationsFrom(__DIR__.'/../resources/lang', 'sequences');
-        $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
     }
 }
