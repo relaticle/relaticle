@@ -115,6 +115,13 @@ const slideOver = (page) => box(page.locator('.fi-modal-window:visible').last())
 const imported = 'Name,Domain,LinkedIn\nRamp,ramp.com,https://www.linkedin.com/company/ramp\nRetool,retool.com,https://www.linkedin.com/company/retool\n';
 
 // Each shot takes the steps its page describes, then returns the rectangle to keep.
+const sequence = async (page, go, settle, name) => {
+    await go('/sequences');
+    await page.getByText(name, { exact: true }).first().click();
+    await page.locator('[data-entry]').waitFor();
+    await settle();
+};
+
 const SHOTS = {
     'ai-assistant/approve-what-the-assistant-changes-1': async ({ page, go }) => {
         await go('');
@@ -262,6 +269,18 @@ const SHOTS = {
         await settle();
         return record(page);
     },
+    'tasks-and-notes/follow-up-with-a-sequence-1': async ({ page, go, settle }) => {
+        await sequence(page, go, settle, 'Second location quote review');
+        return union(await box(page.locator('[data-entry]'), 16), await box(page.locator('article.sequence-card').nth(1), 8));
+    },
+    'tasks-and-notes/follow-up-with-a-sequence-2': async ({ page, go, settle }) => {
+        await sequence(page, go, settle, 'Warehouse pilot after a demo');
+        await page.locator('.fi-main').getByText(/^\s*Recipients/).first().click();
+        await page.getByText('Maya Brooks', { exact: true }).first().click();
+        await page.getByRole('button', { name: 'No answer' }).waitFor();
+        await settle();
+        return main(page, 900);
+    },
     'tasks-and-notes/use-the-task-board-1': async ({ page, go }) => {
         await go('/tasks/board');
         return main(page, (await box(page.getByText('Answer Datadog security questionnaire'))).y + 150);
@@ -279,10 +298,16 @@ const SHOTS = {
 };
 
 // Sofia's mailbox is the Microsoft one; a wider window shows more of the pipeline and the filter row.
-const AS = { 'email-and-calendar/connect-your-microsoft-account-1': 'sofia@getnorthwind.com' };
+const AS = {
+    'email-and-calendar/connect-your-microsoft-account-1': 'sofia@getnorthwind.com',
+    // The owner persona carries the sequences, so these two need `php artisan local:seed` for it as well.
+    'tasks-and-notes/follow-up-with-a-sequence-1': 'owner@relaticle.test',
+    'tasks-and-notes/follow-up-with-a-sequence-2': 'owner@relaticle.test',
+};
 const SIZE = {
     'getting-started/track-a-deal-through-the-pipeline-1': { width: 1600, height: 900 },
     'getting-started/find-anything-with-search-and-filters-2': { width: 1600, height: 900 },
+    'tasks-and-notes/follow-up-with-a-sequence-1': { width: 1280, height: 1000 },
     'tasks-and-notes/use-the-task-board-1': { width: 1600, height: 900 },
     'email-and-calendar/read-and-reply-to-email-1': { width: 1600, height: 900 },
     'email-and-calendar/see-meetings-and-link-them-to-records-1': { width: 1600, height: 900 },
