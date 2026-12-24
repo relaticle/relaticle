@@ -21,7 +21,7 @@
             :label="__('filament/record-page.preview.previous')"
             :tooltip="__('filament/record-page.preview.previous')"
             :disabled="$previousKey === null"
-            :x-on:click="$previousKey === null ? null : $step($previousKey, $position - 1)"
+            :wire:click="$previousKey === null ? null : $step($previousKey, $position - 1)"
             class="fi-record-preview-header-btn"
         />
         <x-filament::icon-button
@@ -31,7 +31,7 @@
             :label="__('filament/record-page.preview.next')"
             :tooltip="__('filament/record-page.preview.next')"
             :disabled="$nextKey === null"
-            :x-on:click="$nextKey === null ? null : $step($nextKey, $position + 1)"
+            :wire:click="$nextKey === null ? null : $step($nextKey, $position + 1)"
             class="fi-record-preview-header-btn"
         />
         <span class="fi-record-preview-position">
