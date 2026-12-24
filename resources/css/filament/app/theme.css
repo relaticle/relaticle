@@ -9,6 +9,7 @@
 @import './resizable-columns.css';
 @import './saved-views.css';
 @import './filter-bar.css';
+@import './floating-bar.css';
 @import './bulk-bar.css';
 
 @plugin "@tailwindcss/typography";

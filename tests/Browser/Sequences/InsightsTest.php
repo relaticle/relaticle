@@ -71,12 +71,13 @@ it('opens a total as the runs behind it and restores the filter and the run afte
 
     $page = visitAs($this->user, "$this->progress?tab=recipients", 1440, 900)
         ->assertSeeIn('[data-total=finished]', '1')->assertSeeIn('[data-total=active]', '1')->assertSeeIn('[data-total=paused]', '1')
-        ->assertSeeIn('[data-total=waiting]', '0')->assertSeeIn('[data-insights]', '3')
+        ->assertMissing('[data-total=waiting]')->assertSeeIn('[data-total=all]', '3')->assertAttribute('[data-total=all]', 'aria-pressed', 'true')
         ->assertSeeIn('[data-insights-runs]', trans_choice('sequences::report.total', 3, ['count' => 3]))
         ->click('[data-total=paused]')->assertQueryStringHas('status', 'paused')
         ->assertSeeIn('[data-insights-runs]', trans_choice('sequences::report.opened', 3, ['opened' => 1, 'count' => 3]))
         ->assertVisible("[data-target='{$this->away->id}']")->assertMissing("[data-target='{$this->done->id}']")
-        ->assertSeeIn('[data-active-filter=paused]', __('sequences::progress.paused'))->assertSeeIn('[data-timeline]', 'Ava Away')
+        ->assertAttribute('[data-total=paused]', 'aria-pressed', 'true')->assertSeeIn('[data-insights-filters]', trans_choice('sequences::report.opened', 3, ['opened' => 1, 'count' => 3]))
+        ->assertSeeIn('[data-timeline]', 'Ava Away')
         ->click('[data-clear-filter]')->assertQueryStringMissing('status')->assertVisible("[data-target='{$this->done->id}']")
         ->click('[data-insights-toggle]')->assertSeeIn('[data-total=calls_not_reached]', $both)->assertSeeIn('[data-total=calls_reached]', '0')
         ->click('[data-total=calls_not_reached]')->assertQueryStringHas('outcome', 'calls_not_reached')
@@ -105,14 +106,7 @@ it('names each set filter in a chip that changes or removes it and keeps focus o
     $read = fn (string $property): string => "[...document.querySelector('[data-$property-filter]').closest('.fi-filter-chip').querySelectorAll('.fi-filter-field, .fi-filter-cond, .fi-filter-val')].map((part) => part.textContent.trim())";
 
     visitAs($this->user, "$this->progress?tab=recipients", 1440, 900)
-        ->assertPresent('[data-status-filter].fi-filter-ghost')->assertPresent('[data-owner-filter].fi-filter-ghost')->assertMissing('[data-clear-status]')
-        ->keys('[data-status-filter]', 'Enter')->keys('[data-status-panel] [data-status=paused]', 'Enter')->assertQueryStringHas('status', 'paused')
-        ->assertScript($read('status'), $parts(__('sequences::sequences.status'), __('sequences::progress.paused')))
-        ->assertCount('[data-status-filter]', 1)->assertFocused('[data-status-filter]')->assertSeeIn('[data-total=paused]', '1')
-        ->click('[data-status-filter]')->click('[data-status-panel] [data-status=finished]')->assertQueryStringHas('status', 'finished')
-        ->assertScript($read('status'), $parts(__('sequences::sequences.status'), __('sequences::progress.finished')))
-        ->keys('[data-clear-status]', 'Enter')->assertQueryStringMissing('status')->assertMissing('[data-active-filter]')
-        ->assertFocused('[data-status-filter]')->assertPresent('[data-status-filter].fi-filter-ghost')
+        ->assertPresent('[data-owner-filter].fi-filter-ghost')->assertMissing('[data-active-filter]')
         ->click('[data-owner-filter]')->click("[data-owner-choice='$member->id']")->assertQueryStringHas('owner', $member->id)
         ->assertScript($read('owner'), $parts(__('sequences::report.owner'), 'Mia Member'))->assertMissing("[data-target='{$this->done->id}']")
         ->keys('[data-clear-owner]', 'Enter')->assertQueryStringMissing('owner')->assertFocused('[data-owner-filter]')
@@ -155,6 +149,18 @@ it('keeps recipients reachable with outcomes open on a short phone', function ()
         ->click('[data-total=calls_not_reached]')->assertVisible('[data-active-filter=calls_not_reached]')
         ->click("[data-target='{$this->open->id}']")->assertSeeIn('[data-timeline]', 'Omar Open')
         ->assertNoJavaScriptErrors();
+});
+
+it('moves focus to the first new recipient when Show more loads the last page', function (): void {
+    foreach (range(1, 51) as $number) {
+        $person = People::factory()->for($this->user->currentWorkspace)->create(['name' => "Person $number"]);
+        livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: [$person->id => 'people'])->call('start')->assertHasNoErrors();
+    }
+
+    visitAs($this->user, "$this->progress?tab=recipients", 1440, 900)
+        ->assertCount('aside [data-target]', 50)->keys('[data-more]', 'Enter')
+        ->assertMissing('[data-more]')->assertCount('aside [data-target]', 51)
+        ->assertFocused('aside [data-target] >> nth=50')->assertNoJavaScriptErrors();
 });
 
 it('shows a new sequence one empty state and no totals to open', function (): void {

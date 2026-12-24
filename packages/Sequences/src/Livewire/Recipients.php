@@ -277,7 +277,7 @@ final class Recipients extends Component
             'rows' => $rows, 'more' => $more, 'active' => $active, 'report' => $report,
             'opened' => $this->status === Enrollment::DECISION ? $undecided : $report['opened'],
             'undecided' => $undecided + ($this->outcome === '' && $this->owner === '' ? $report['proposals'] : 0),
-            'count' => $filters === [] ? $report['runs'] : $reports->runs($user, [], $this->sequenceId)->count(),
+            'count' => $report['proposals'] + ($filters === [] ? $report['runs'] : $reports->runs($user, [], $this->sequenceId)->count()),
             'proposals' => $proposals, 'entry' => resolve(EntryQuery::class),
             'canEnroll' => $user->can('create', Task::class),
             'versionId' => Sequence::query()->whereKey($this->sequenceId)->value('published_version_id'),

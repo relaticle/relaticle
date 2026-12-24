@@ -399,7 +399,7 @@ it('proposes nothing once nobody who turned the trigger on can enroll, and says 
     expect(DB::table('sequence_proposals')->count())->toBe(0)
         ->and(DB::table('sequence_enrollments')->count())->toBe(0)
         ->and(($this->outcomes)())->toBe(['dropped:owner', 'dropped:owner'])
-        ->and(($this->editor)($sequence)->assertSee(['On, proposes nothing', 'turns it on again to run it as themselves'])->assertSeeHtml(['data-entry="blocked"', 'data-entry-on'])
+        ->and(($this->editor)($sequence)->assertSee(['On, proposes nothing', 'turns it on again to run it as themselves'])->assertSeeHtml(['data-entry="blocked"', 'data-entry-on', 'data-live-trigger', 'data-tab-attention="steps"'])
             ->assertDontSeeHtml('data-entry-automatic')->viewData('entry'))->toMatchArray(['state' => 'blocked', 'starter' => null]);
     foreach (['chat', 'rest', 'mcp'] as $surface) {
         expect(sequenceSurface($this, $this->owner, $surface)('GetSequence', ['sequence_id' => $sequence->id])['entry'])->toMatchArray([
@@ -454,7 +454,7 @@ it('lets a person who can enroll accept or dismiss, and answers the proposal whe
 
     $panel = livewire(Recipients::class, ['sequenceId' => $sequence->id])
         ->assertSee(['Northwind renewal', 'Contoso pilot', 'Fabrikam trial', 'Stage changed to Proposal/Price Quote', 'From Web Interface, by Olivia Owner'])
-        ->assertSeeHtml('data-total="decision"')->assertSee('3 need a decision')->assertViewHas('report', fn (array $report): bool => $report['proposals'] === 3 && $report['runs'] === 0)
+        ->assertSeeHtml('data-total="decision"')->assertSeeInOrder([__('sequences::progress.decision'), '3'])->assertViewHas('report', fn (array $report): bool => $report['proposals'] === 3 && $report['runs'] === 0)
         ->call('selectProposal', $middle)->assertSet('proposal', $middle)
         ->call('dismiss', $middle)->assertHasNoErrors()->assertSet('proposal', $first)
         ->call('accept', $first)->assertHasNoErrors()->assertSet('proposal', null);
@@ -597,9 +597,9 @@ it('lets only an owner or admin switch a trigger, and only in the app', function
     expect(DB::table('sequence_trigger_switches')->count())->toBe(0);
 });
 
-it('edits the rule in settings and tells the four states apart in words', function (): void {
+it('edits the entry rule and tells the four states apart in words', function (): void {
     $sequence = resolve(SaveSequence::class)->execute($this->owner, null, ['name' => 'Proposal follow-up', 'steps' => [['id' => (string) Str::ulid(), 'kind' => 'task', 'title' => 'Send the proposal']]], 0);
-    $editor = ($this->editor)($sequence)->assertSee(['No trigger', 'Records enter only when someone enrolls them.'])->assertSeeHtml('data-entry="none"');
+    $editor = ($this->editor)($sequence)->assertSee(['Manual enrollment', 'Records enter only when someone enrolls them.'])->assertSeeHtml('data-entry="none"');
 
     resolve(CreateCustomAttribute::class)->execute($this->owner, ['name' => 'Status', 'type' => 'select', 'entity_type' => 'people', 'options' => [['name' => 'Lead'], ['name' => 'Customer']]]);
     $editor->call('addTrigger')->assertSet('settings.trigger.entity', 'opportunity')->assertSet('settings.trigger.field', 'stage')

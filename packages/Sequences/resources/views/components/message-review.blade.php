@@ -5,8 +5,8 @@
 @endphp
 
 <section data-message-review="{{ $state }}" aria-labelledby="message-{{ $mail['id'] }}"
-    class="sequence-card p-4 {{ $alert ? 'ring-warning-300! dark:ring-warning-400/40!' : '' }}">
-    <div class="flex flex-wrap items-center gap-2">
+    class="min-w-0 p-4 wrap-anywhere">
+    <div class="flex flex-wrap items-center gap-2 border-b border-gray-100 pb-3 dark:border-white/10">
         <h3 id="message-{{ $mail['id'] }}" class="me-auto flex items-center gap-2 font-medium">
             <x-filament::icon icon="lucide-mail" class="size-4 shrink-0 text-gray-500 dark:text-gray-400" />{{ __('sequences::delivery.heading') }}
         </h3>
@@ -17,39 +17,31 @@
             </x-filament::badge>
         @endif
     </div>
-    <dl class="mt-3">
-        <div class="chat-field">
-            <dt class="chat-field-label">{{ __('sequences::delivery.from') }}</dt>
-            <dd class="chat-field-value wrap-anywhere" data-message-sender>{{ $mail['sender'] }}</dd>
-        </div>
-        <div class="chat-field">
-            <dt class="chat-field-label">{{ __('sequences::delivery.to') }}</dt>
-            <dd class="chat-field-value wrap-anywhere" data-message-recipient>{{ $mail['recipient'] }}</dd>
-        </div>
+    <dl class="my-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm leading-5">
+        <dt class="sequence-hint leading-5">{{ __('sequences::delivery.from') }}</dt>
+        <dd data-message-sender>{{ $mail['sender'] }}</dd>
+        <dt class="sequence-hint leading-5">{{ __('sequences::delivery.to') }}</dt>
+        <dd data-message-recipient class="font-medium">{{ $mail['recipient'] }}</dd>
         @if (in_array($state, ['review', 'queued'], true))
-            <div class="chat-field">
-                <dt class="chat-field-label">{{ __('sequences::delivery.sends') }}</dt>
-                <dd class="chat-field-value" data-message-schedule>{{ __('sequences::delivery.'.($state === 'review' ? 'sends_after' : 'sends_at'), ['time' => $time]) }}</dd>
-            </div>
+            <dt class="sequence-hint leading-5">{{ __('sequences::delivery.sends') }}</dt>
+            <dd data-message-schedule>{{ __('sequences::delivery.'.($state === 'review' ? 'sends_after' : 'sends_at'), ['time' => $time]) }}</dd>
         @endif
-        <div class="chat-field">
-            <dt class="chat-field-label">{{ __('sequences::delivery.subject') }}</dt>
-            <dd class="chat-field-value wrap-anywhere font-medium" data-message-subject>{{ $mail['subject'] }}</dd>
-        </div>
+        <dt class="sequence-hint leading-5">{{ __('sequences::delivery.subject') }}</dt>
+        <dd data-message-subject class="font-medium">{{ $mail['subject'] }}</dd>
     </dl>
-    <div data-message-body class="sequence-text mt-3 border-y border-gray-100 py-4 wrap-anywhere dark:border-white/10">{!! $mail['body'] !!}</div>
+    <div data-message-body class="sequence-text border-y border-gray-100 py-3 wrap-anywhere dark:border-white/10">{!! $mail['body'] !!}</div>
     @if ($mail['error'])
-        <p data-message-error class="mt-3 flex items-start gap-2 text-warning-700 wrap-anywhere dark:text-warning-400">
+        <p data-message-error role="status" class="mt-3 flex items-start gap-2 rounded-lg bg-warning-50 px-3 py-2 text-warning-800 dark:bg-warning-400/10 dark:text-warning-300">
             <x-filament::icon icon="lucide-circle-alert" class="mt-0.5 size-4 shrink-0" />
             <span><span class="font-medium">{{ __('sequences::delivery.error') }}:</span> {{ $mail['error'] }}</span>
         </p>
     @endif
     @error('message')<p role="alert" data-message-refused class="mt-3 font-medium text-danger-600 dark:text-danger-400">{{ $message }}</p>@enderror
     @if ($state === 'review')
-        <p class="sequence-hint mt-3">{{ __('sequences::delivery.review_hint') }}</p>
         <div class="mt-3 flex flex-wrap items-center gap-2">
+            <p class="sequence-hint min-w-0 flex-1 basis-56 leading-5" id="review-hint-{{ $mail['id'] }}">{{ __('sequences::delivery.review_hint') }}</p>
             @if ($mail['canApprove'])
-                <x-filament::button size="sm" icon="lucide-send" data-approve-message wire:loading.attr="disabled"
+                <x-filament::button size="sm" icon="lucide-send" data-approve-message wire:loading.attr="disabled" aria-describedby="review-hint-{{ $mail['id'] }}"
                     wire:click="approve('{{ $enrollment->id }}', '{{ $mail['id'] }}', '{{ $mail['revision'] }}')">
                     {{ __('sequences::delivery.approve') }}
                 </x-filament::button>
@@ -73,10 +65,10 @@
                 </div>
                 <form hidden x-bind:hidden="!marking" class="flex flex-wrap items-end gap-2"
                     wire:submit="settle('{{ $enrollment->id }}', '{{ $mail['id'] }}', 'sent', $refs.sentAt.value)">
-                    <label class="text-xs">
+                    <label class="min-w-0 max-w-full text-xs">
                         <span class="mb-1 block font-medium">{{ __('sequences::delivery.sent_at') }} · {{ str_replace('_', ' ', $zone) }}</span>
                         <input type="datetime-local" x-ref="sentAt" data-sent-at required max="{{ now()->setTimezone($zone)->format('Y-m-d\TH:i') }}"
-                            value="{{ now()->setTimezone($zone)->format('Y-m-d\TH:i') }}" class="h-8 rounded-lg border border-gray-300 bg-transparent px-2 text-sm dark:border-white/20" />
+                            value="{{ now()->setTimezone($zone)->format('Y-m-d\TH:i') }}" class="h-9 min-w-0 max-w-full rounded-lg border border-gray-300 bg-transparent px-2 text-sm focus-visible:outline-2 focus-visible:outline-primary-500 dark:border-white/20" />
                     </label>
                     <x-filament::button type="submit" size="sm" data-confirm-sent wire:loading.attr="disabled">{{ __('sequences::work.confirm') }}</x-filament::button>
                     <x-filament::button type="button" size="sm" color="gray" x-on:click="marking = false; $refs.mark.querySelector('button').focus()">{{ __('sequences::work.cancel') }}</x-filament::button>

@@ -1,13 +1,8 @@
 @can('update', $sequence)
     <a wire:navigate href="{{ $editorUrl($sequence) }}" data-open-sequence id="sequence-{{ $sequence->id }}" title="{{ $sequence->name }}"
-        @class(['font-medium', $display === 'table' ? 'wrap-anywhere sm:truncate' : 'truncate', 'after:absolute after:inset-0 after:rounded-xl focus-visible:after:outline-2 focus-visible:after:outline-primary-500' => $display !== 'table', 'hover:underline' => $display === 'table'])>
+        @class(['wrap-anywhere text-gray-950 dark:text-white', 'line-clamp-2 text-base leading-6 font-semibold after:absolute after:inset-0 after:rounded-xl focus-visible:after:outline-2 focus-visible:after:outline-primary-500' => $display !== 'table', 'font-medium hover:underline focus-visible:outline-2 focus-visible:outline-primary-500 sm:truncate' => $display === 'table'])>
         {{ $sequence->name }}
     </a>
-    <button type="button" data-rename-sequence aria-label="{{ __('sequences::sequences.rename') }}" title="{{ __('sequences::sequences.rename') }}"
-        wire:click="openDraft('{{ $sequence->id }}')" x-on:click="$el.focus()"
-        @class(['sequence-tool sm:pointer-fine:opacity-0 sm:pointer-fine:group-hover:opacity-100 sm:pointer-fine:focus-visible:opacity-100', 'relative -my-1 -me-1.5' => $display !== 'table'])>
-        <x-filament::icon icon="lucide-pencil" />
-    </button>
 @else
-    <span class="truncate" title="{{ $sequence->name }}">{{ $sequence->name }}</span>
+    <span @class(['wrap-anywhere', 'line-clamp-2 text-base leading-6 font-semibold' => $display !== 'table', 'font-medium sm:truncate' => $display === 'table']) title="{{ $sequence->name }}">{{ $sequence->name }}</span>
 @endcan

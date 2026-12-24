@@ -1,3 +1,12 @@
+@php
+    $version = $sequence->publishedVersion;
+    $waiting = ! in_array($authority['state'], ['tasks', 'active', 'draft'], true) || $authority['unreviewed'] || $authority['unavailable'];
+    $stageRemoved = array_diff($sequence->draft->exitStages, array_keys($stages)) !== [];
+    $attention = $waiting || $stageRemoved;
+    $triggerHeld = in_array($entry['state'], ['fallback', 'blocked'], true);
+    $unattended = $authority['state'] !== 'tasks' || $authority['earlier'];
+@endphp
+
 <div data-sequence-editor="{{ $sequenceId }}"
     x-data="{
         tab: @js($tab), count: null, preview: false, selected: null, detail: false, caret: null, edits: 0, failed: false,
@@ -12,6 +21,9 @@
             const layout = document.querySelector('.fi-layout');
             return getComputedStyle(layout).overflowY === 'visible' ? document.scrollingElement : layout;
         },
+        land(done, place) {
+            done.then(() => document.querySelector(place)?.focus(), () => {});
+        },
         variablesFor(id) {
             const earlier = {};
             this.$wire.order.slice(0, this.$wire.order.indexOf(id)).forEach((step, index) => {
@@ -23,8 +35,6 @@
             return { ...this.variables, ...earlier };
         },
         init() {
-            this.$watch('dirty', dirty => dirty || this.settle('data-save-draft', 'data-publish'));
-            this.$watch('publishing', publishing => publishing || this.settle('data-publish', 'data-enroll-version'));
             this.$watch('selected', id => id && this.writing.key && id !== this.writing.step && ['pending', 'ready'].includes(this.writing.state) && this.dropWording());
             this.$wire.$interceptMessage(({ message, onSuccess, onFailure, onError }) => {
                 const edits = this.edits;
@@ -52,13 +62,25 @@
                     onMorphed(() => {
                         if (moving) scroller.scrollTop = scrollTop;
                         this.failed = false;
+                        if (actions.includes('toggleEnabled')) document.querySelector('[data-enable]')?.focus();
                         if (this.edits === edits) this.edits = 0;
+                        if (actions.includes('saveDraft') || actions.includes('publish')) this.$nextTick(() => this.settle(actions.includes('publish')));
                     });
                 });
             });
         },
-        settle(leaving, next) {
-            if (document.activeElement?.hasAttribute(leaving)) this.$nextTick(() => this.$refs.header.querySelector(`[${next}]`)?.focus());
+        settle(published) {
+            const control = name => this.$root.querySelector(`[data-${name}]`);
+            const status = control('live-status');
+            const off = published && !this.publishing && control('enable').ariaChecked === 'false';
+            const next = this.dirty ? 'save-draft' : this.publishing ? 'publish' : published && !off ? 'enroll-version' : 'live-status';
+            if ([document.body, control('save-draft'), control('publish')].includes(document.activeElement)) control(next)?.focus();
+            if (off) Alpine.$data(status.closest('.fi-dropdown')).open(status);
+        },
+        openEntry() {
+            this.tab = 'steps';
+            this.preview = this.detail = false;
+            this.$nextTick(() => document.getElementById('entry-heading').focus());
         },
         restoreOrder() {
             const canvas = this.$refs.canvas;
@@ -101,6 +123,8 @@
                         field.setSelectionRange(this.caret.start, this.caret.end);
                     }
                     field.style.scrollMarginTop = this.$refs.header.offsetHeight + 'px';
+                    const bar = this.$root.querySelector('[data-change-bar]:not([data-quiet])');
+                    field.style.scrollMarginBottom = bar ? innerHeight - bar.getBoundingClientRect().top + 8 + 'px' : '';
                     field.scrollIntoView({ block: 'nearest', inline: 'nearest' });
                 } else if (id) {
                     document.getElementById('handle-' + id)?.focus({ preventScroll: true });
@@ -217,13 +241,14 @@
     x-on:step-moved="resume(selected ?? $event.detail.id)"
     x-on:beforeunload.window="if (dirty) $event.preventDefault()"
     x-on:livewire:navigate.document="leaving($event)"
-    x-bind:class="tab === 'recipients' && 'flex h-[calc(100dvh-var(--topbar-height)-var(--bottom-nav-height)-env(safe-area-inset-bottom))] flex-col max-sm:pb-px'"
-    class="min-w-0 text-sm text-gray-950 dark:text-white"
+    x-bind:class="tab === 'recipients' && 'h-[calc(100dvh-var(--topbar-height)-var(--bottom-nav-height)-env(safe-area-inset-bottom))]'"
+    class="flex min-h-[calc(100dvh-var(--topbar-height)-var(--bottom-nav-height)-env(safe-area-inset-bottom))] min-w-0 flex-col text-sm text-gray-950 dark:text-white"
 >
     @include('sequences::components.sequence-header')
 
-    <div x-show="tab === 'steps'" x-bind:class="writing.key && 'max-sm:pb-96'" class="min-h-[calc(100dvh-2*var(--topbar-height))] sequence-gutter bg-gray-50/70 pt-6 pb-24 dark:bg-black/10">
-        <div class="mx-auto max-w-2xl">
+    <div x-show="tab === 'steps'" x-bind:class="writing.key && 'max-sm:pb-96'" class="flex-1 sequence-gutter bg-gray-50/70 pt-6 pb-24 max-sm:pb-44 dark:bg-black/10">
+        <div class="mx-auto max-w-3xl">
+            @include('sequences::components.entry')
             @if ($order === [])
                 <x-filament::empty-state :contained="false" icon-color="gray" icon="lucide-list-ordered" wire:key="no-steps"
                     :heading="__('sequences::editor.empty')" :description="__('sequences::editor.empty_hint')">
@@ -254,4 +279,5 @@
         <livewire:sequences.recipients :sequence-id="$sequenceId" :enrollment="$enrollment" />
     </div>
     @include('sequences::livewire.sequence-settings')
+    @include('sequences::components.change-bar')
 </div>

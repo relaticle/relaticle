@@ -33,4 +33,5 @@ return [
     'runs' => 'In Arbeit',
     'open_runs' => '{0} Keine in Arbeit|[1,*] :count in Arbeit',
     'undecided' => '{1} :count braucht eine Entscheidung|[2,*] :count brauchen eine Entscheidung',
+    'step_count' => '{0} Noch keine Schritte|{1} :count Schritt|[2,*] :count Schritte',
 ];

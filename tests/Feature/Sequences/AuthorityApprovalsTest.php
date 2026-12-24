@@ -224,10 +224,13 @@ it('shows each state of unattended work in Settings', function (): void {
         ->and($terms->schedule)->toBe(['days' => [1, 2, 3, 4, 5], 'starts_at' => '09:00', 'ends_at' => '17:00', 'timezone' => 'UTC'])
         ->and($terms->acceptsStarts)->toBeTrue()
         ->and($terms->senders)->toBe([['user_id' => $this->owner->id, 'mailbox_id' => $this->account->id, 'address' => $this->account->email_address]]);
-    ($this->editor)()->assertSeeHtml('data-activate')->assertSee(__('sequences::authority.difference'))->assertSeeHtml('data-consent');
+    ($this->editor)()->assertSeeHtml('data-activate')->assertSeeHtml('data-consent');
+    livewire(SequencesPage::class)->assertSee(__('sequences::editor.attention'));
 
-    ($this->activate)()->assertSee(__('sequences::authority.state_active', ['name' => 'Olivia Owner', 'time' => 'Jan 4, 2027 09:00']))->assertSeeHtml('data-revoke-plan');
+    ($this->activate)()->assertSee(__('sequences::authority.state_active', ['name' => 'Olivia Owner', 'time' => 'Jan 4, 2027 09:00']))
+        ->assertSee(__('sequences::authority.difference'))->assertSeeHtml('data-revoke-plan');
     ($this->consent)($this->account)->assertSeeHtml('data-revoke-consent')->assertDontSeeHtml('data-consent=');
+    livewire(SequencesPage::class)->assertDontSee(__('sequences::editor.attention'));
     expect($view())->state->toBe('active')
         ->and($view()['senders'][0])->toMatchArray(['name' => 'Olivia Owner', 'consent' => 'given', 'own' => true]);
 

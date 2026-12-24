@@ -40,9 +40,9 @@ it('reorders, publishes and opens the selected timeline with only that person’
     $lee = People::factory()->for($this->workspace)->create(['name' => 'Lee Park']);
     $page = visitAs($this->user, "$this->path/sequences/{$this->sequence->id}", 1440, 900)
         ->keys('[data-sequence-step] textarea >> nth=2', 'Alt+ArrowUp')->assertVisible('[data-undo]')
-        ->click('[data-publish]')->click('[data-enable]')->assertVisible('[data-enable][aria-checked=true]')
+        ->click('[data-publish]')->assertSeeIn('[data-live-panel]', 'Version 1 is published')->click('[data-enable]')->assertVisible('[data-enable][aria-checked=true]')->assertFocused('[data-enable]')
         ->click('[data-enroll-version]')->type('[data-add-record]', 'Alex')->click("[data-result='$alex->id']")
-        ->assertSee('Start 1')->type('[data-add-record]', 'Lee')->click("[data-result='$lee->id']")->assertSee('Start 2')
+        ->assertSee('1 ready')->type('[data-add-record]', 'Lee')->click("[data-result='$lee->id']")->assertSee('2 ready')
         ->click("[data-row='$alex->id']")->assertSeeIn('[data-plan]', 'Alex Kim')
         ->type('[data-wait] >> nth=1', '3')->click('[data-plan] h3')->assertVisible('[data-plan] time[datetime^="2027-01-07"]')
         ->keys("[data-row='$lee->id']", 'Enter')->assertSeeIn('[data-plan]', 'Lee Park')
@@ -69,8 +69,8 @@ it('keeps a renamed person in review when switching rows with unsaved notes', fu
     $alex = People::factory()->for($this->workspace)->create(['name' => 'Alex Kim']);
     $lee = People::factory()->for($this->workspace)->create(['name' => 'Lee Park']);
     $page = visitAs($this->user, "$this->path/sequences/{$this->sequence->id}", 1440, 900)
-        ->click('[data-enroll-version]')->type('[data-add-record]', 'Alex')->click("[data-result='$alex->id']")->assertSee('Start 1')
-        ->type('[data-add-record]', 'Lee')->click("[data-result='$lee->id']")->assertSee('Start 2')
+        ->click('[data-enroll-version]')->type('[data-add-record]', 'Alex')->click("[data-result='$alex->id']")->assertSee('1 ready')
+        ->type('[data-add-record]', 'Lee')->click("[data-result='$lee->id']")->assertSee('2 ready')
         ->type('[data-add-record]', 'Alex')->assertMissing("[data-row='$lee->id']")->assertSeeIn('[data-plan]', 'Lee Park');
 
     $lee->update(['name' => 'Lee Martin']);
@@ -92,7 +92,7 @@ it('starts unchanged people on the first submission with notes pending on switch
     $alex = People::factory()->for($this->workspace)->create(['name' => 'Alex Kim']);
     $lee = People::factory()->for($this->workspace)->create(['name' => 'Lee Park']);
     visitAs($this->user, "$this->path/people", 1440, 900)
-        ->click('thead th.fi-ta-selection-cell .fi-ta-page-checkbox')->click('[data-enroll-bulk]')->assertSee('Start 2')
+        ->click('thead th.fi-ta-selection-cell .fi-ta-page-checkbox')->click('[data-enroll-bulk]')->assertSee('2 ready')
         ->click("[data-row='$lee->id']")->assertSeeIn('[data-plan]', 'Lee Park')
         ->type('[data-add-record]', 'Alex')->assertMissing("[data-row='$lee->id']")
         ->type('[data-plan] textarea >> nth=0', 'Ask about the pilot')->click("[data-row='$alex->id']")
@@ -108,8 +108,8 @@ it('refreshes recipients after a partial start and opens the committed timeline 
     $person = People::factory()->for($this->workspace)->create(['name' => 'Alex Kim']);
     $company = Company::factory()->for($this->workspace)->create(['name' => 'Northwind']);
     $page = visitAs($this->user, "$this->path/sequences?search=Trial", 1440, 900)->click('Trial follow-up')
-        ->click('[data-enroll-version]')->type('[data-add-record]', 'Alex')->click("[data-result='$person->id']")->assertSee('Start 1')
-        ->type('[data-add-record]', 'Northwind')->click("[data-result='$company->id']")->assertSee('Review 1')->click('[data-start]')
+        ->click('[data-enroll-version]')->type('[data-add-record]', 'Alex')->click("[data-result='$person->id']")->assertSee('1 ready')
+        ->type('[data-add-record]', 'Northwind')->click("[data-result='$company->id']")->assertSee('1 needs review')->click('[data-start]')
         ->assertSeeIn('dialog[open]', 'Enrolled')->assertSeeIn('[data-tab=recipients]', '1')
         ->click("[data-remove='$company->id']")->assertSeeIn('[data-start]', 'Recipients')->assertDontSee('Review the updated preview')->click('[data-start]')
         ->assertMissing('dialog[open]')->assertSeeIn('[data-timeline]', 'Alex Kim')->assertQueryStringHas('search', 'Trial')
@@ -126,7 +126,7 @@ it('recovers a lost start response and returns to the selected row on a phone', 
     resolve(SetSequenceEnabled::class)->execute($this->user, $this->sequence, 2, true);
     $opportunity = Opportunity::factory()->for($this->workspace)->create(['name' => str_repeat('Expansion ', 20)]);
     $page = visitAs($this->user, "$this->path/opportunities/$opportunity->id", 390, 844)
-        ->click('[data-enroll-record]')->assertSee('Start 1');
+        ->click('[data-enroll-record]')->assertSee('1 ready');
     $page->script(<<<'JS'
         window.fetch = ((original) => async (input, init) => {
             if (!init?.body?.includes('"method":"start"')) return original(input, init);
@@ -139,7 +139,7 @@ it('recovers a lost start response and returns to the selected row on a phone', 
     $page->click('[data-start]')->assertSeeIn('dialog[open]', 'Check your connection')->assertScript('window.startStatus', 200)
         ->click('[data-retry-start]')->assertSeeIn('[data-timeline]', 'Expansion')->assertScript('document.documentElement.scrollWidth', 390)
         ->click('[data-back-recipients]')->assertFocused("[data-target='$opportunity->id']")
-        ->assertScript("document.querySelector('[data-sequence-editor] aside footer').getBoundingClientRect().bottom <= document.querySelector('.fi-bottom-nav').getBoundingClientRect().top", true)
+        ->assertScript("document.querySelector('[data-sequence-editor] aside').getBoundingClientRect().bottom - 1 <= document.querySelector('.fi-bottom-nav').getBoundingClientRect().top", true)
         ->keys(':focus', 'Enter')
         ->assertVisible('[data-timeline]')->keys('[data-back-recipients]', 'Escape')->assertVisible('[data-search-recipients]')
         ->assertNoJavaScriptErrors();
@@ -152,7 +152,7 @@ it('retries only the failed reminder and returns focus to that recipient on a ph
     $person = People::factory()->for($this->workspace)->create(['name' => 'Lee Martin']);
     $page = visitAs($this->user, "$this->path/sequences/{$this->sequence->id}", 390, 844)
         ->click('[data-enroll-version]')->type('[data-add-record]', 'Lee')->click("[data-result='$person->id']")
-        ->assertSee('Start 1')->click('[data-start]')->assertSeeIn('[data-timeline]', 'Lee Martin');
+        ->assertSee('1 ready')->click('[data-start]')->assertSeeIn('[data-timeline]', 'Lee Martin');
     $failures = 3;
     Task::creating(static function () use (&$failures): void {
         if ($failures-- > 0) {

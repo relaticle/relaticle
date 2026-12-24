@@ -52,6 +52,17 @@ describe('saved draft', function (): void {
         $this->url = $this->path.'/'.$this->sequence->id;
     });
 
+    it('keeps draft text when a step is folded and reveals it in preview', function (): void {
+        $step = '[data-sequence-step="'.$this->first.'"]';
+
+        visitAs($this->user, $this->url, 1440, 900)
+            ->fill('#title-'.$this->first, 'Call Alex')
+            ->keys($step.' [data-fold-step]', 'Enter')->assertMissing('#notes-'.$this->first)
+            ->assertValue('#title-'.$this->first, 'Call Alex')->assertVisible('#notes-'.$this->second)
+            ->click('[data-preview]')->assertSeeIn($step, 'Call Alex')->click('[data-preview]')
+            ->click($step.' [data-fold-step]')->assertVisible('#notes-'.$this->first)->assertNoJavaScriptErrors();
+    });
+
     it('saves every edited title in one request and keeps them on reorder', function (): void {
         visitAs($this->user, $this->url, 1440, 900)
             ->type('#title-'.$this->first, 'Call Alex')->type('#title-'.$this->second, 'Confirm quote')
@@ -61,6 +72,20 @@ describe('saved draft', function (): void {
             ->keys('#title-'.$this->second, 'Alt+ArrowUp')->assertVisible('[data-undo]')
             ->click('[data-save-draft]')->assertSee('Draft saved')->assertNoJavaScriptErrors();
         expect(array_column($this->sequence->refresh()->draft->steps, 'title'))->toBe(['Review terms', 'Call Lee']);
+    });
+
+    it('floats the save bar clear of the phone tab bar and the last step', function (): void {
+        $clear = <<<'JS'
+            (() => {
+                const bar = document.querySelector('[data-change-bar]').getBoundingClientRect();
+                const add = [...document.querySelectorAll('[data-add-step]')].findLast((button) => button.offsetParent).getBoundingClientRect();
+                return bar.left > 0 && bar.right < innerWidth && add.bottom <= bar.top
+                    && bar.bottom < document.querySelector('.fi-bottom-nav').getBoundingClientRect().top;
+            })()
+            JS;
+        $page = visitAs($this->user, $this->url, 320, 568)->assertVisible('[data-publish]');
+        $page->script('Alpine.$data(document.querySelector("[data-sequence-editor]")).scroller.scrollTop = 99999');
+        $page->assertScript($clear, true)->assertScript('document.documentElement.scrollWidth', 320)->assertNoJavaScriptErrors();
     });
 
     it('keeps writing on a remaining step while removing another', function (): void {
@@ -143,13 +168,13 @@ it('publishes email, call, email without sending', function (): void {
         ->click('[data-tab="settings"]')->select('#sequence-timezone', 'Europe/Berlin')
         ->click('[data-tab="steps"]')->assertValue('[data-sequence-step]:nth-child(2) textarea', 'Check the budget')
         ->click('[data-tab="recipients"]')->assertSeeIn('[data-no-enrollments]', __('sequences::editor.publish_first'))
-        ->click('[data-tab="steps"]')->click('[data-publish]')->assertSee('Published v1')
+        ->click('[data-tab="steps"]')->keys('[data-publish]', 'Enter')->assertSeeIn('[data-live-panel]', 'Version 1 is published')->assertFocused('[data-live-status]')
         ->click('[data-tab="recipients"]')->assertSeeIn('[data-no-enrollments]', __('sequences::progress.empty'))
-        ->click('[data-enable]')->assertAttribute('[data-enable]', 'wire:key', 'enable-on')->assertAttribute('[data-enable]', 'aria-checked', 'true')
+        ->click('[data-live-status]')->click('[data-enable]')->assertAttribute('[data-enable]', 'wire:key', 'enable-on')->assertAttribute('[data-enable]', 'aria-checked', 'true')
         ->refresh()->assertValue('[data-step-title] >> nth=0', 'Share proposal')
         ->click('.fi-record-breadcrumb-link')->assertPathIs($this->path)
         ->assertFocused('[data-open-sequence]')->assertValue('#sequence-search', 'Trial')
-        ->assertSee('Enabled')->assertNoJavaScriptErrors();
+        ->assertSeeIn('[data-sequence-status]', __('sequences::editor.on'))->assertNoJavaScriptErrors();
 
     expect($page->script('Array.from(document.querySelectorAll("[data-preview-kind]"), el => el.dataset.previewKind)'))
         ->toBe(['email', 'call', 'email']);

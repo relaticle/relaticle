@@ -26,6 +26,7 @@ use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\MailboxConsent;
 use Relaticle\Sequences\Models\Proposal;
 use Relaticle\Sequences\Models\Sequence;
+use Relaticle\Sequences\Queries\AuthorityQuery;
 
 #[On('ai-write-completed')]
 final class Sequences extends Page
@@ -217,7 +218,7 @@ final class Sequences extends Page
     {
         $column = $this->sort === 'name' ? 'name' : 'created_at';
         $order = $this->direction === 'asc' ? 'asc' : 'desc';
-        $query = Sequence::query();
+        $query = Sequence::query()->with('publishedVersion');
 
         if (filled($this->search)) {
             $query->whereLike('name', '%'.LikePattern::escape(trim($this->search)).'%');
@@ -243,6 +244,8 @@ final class Sequences extends Page
             'undecided' => (clone $open)->needingDecision()->selectRaw('sequence_id, count(*) as runs')->pluck('runs', 'sequence_id'),
             'proposals' => Proposal::query()->visibleTo($this->user())->where('state', Proposal::OPEN)->whereIn('sequence_id', $listed)
                 ->groupBy('sequence_id')->selectRaw('sequence_id, count(*) as proposals')->pluck('proposals', 'sequence_id'),
+            'held' => array_filter(resolve(AuthorityQuery::class)->states($sequences->items()),
+                static fn (array $authority): bool => ! in_array($authority['state'], ['tasks', 'earlier', 'draft', 'active'], true)),
             'editorUrl' => $this->editorUrl(...),
             'authors' => User::query()->memberOf($this->user()->currentWorkspace)
                 ->orderBy('name')->get(['id', 'name', 'profile_photo_path'])->keyBy('id'),

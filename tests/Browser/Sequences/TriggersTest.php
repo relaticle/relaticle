@@ -38,15 +38,17 @@ beforeEach(function (): void {
     $this->url = fn (Sequence $sequence, string $tab): string => "/app/{$this->workspace->slug}/sequences/$sequence->id?tab=$tab";
 });
 
-it('sets up a trigger in settings, turns it on and starts by itself only after a confirmation', function (): void {
+it('sets up a trigger in the editor, turns it on and starts by itself only after a confirmation', function (): void {
     $sequence = ($this->publish)(null);
 
-    $page = visitAs($this->owner, ($this->url)($sequence, 'settings'), 1440, 900)
-        ->assertSeeIn('[data-entry=none]', 'No trigger')
+    $page = visitAs($this->owner, ($this->url)($sequence, 'steps'), 1440, 900)
+        ->assertSeeIn('[data-entry=none]', 'Manual enrollment')->assertVisible('[data-entry-add]')
         ->click('[data-entry-add]')->assertVisible('[data-entry-rule]')->assertFocused('[data-entry-entity]')
         ->select('[data-entry-value]', $this->stage)->assertSeeIn('[data-entry-unpublished]', 'Publish to use it')
         ->click('[data-publish]')->assertSeeIn('[data-entry=off]', 'Set up, off')
         ->keys('[data-entry-on]', 'Enter')->assertSeeIn('[data-entry=review]', 'On, proposes for review')->assertFocused('#entry-heading')
+        ->click('[data-entry-edit]')->assertMissing('[data-entry-rule]')->assertSeeIn('[data-entry-summary]', 'Review before enrollment')
+        ->keys('[data-entry-edit]', 'Enter')->assertVisible('[data-entry-automatic]')
         ->keys('[data-entry-automatic]', 'Enter')->assertFocused('[data-entry-confirm]')
         ->keys('[data-entry-confirm]', 'Escape')->assertFocused('[data-entry-automatic]');
 
@@ -62,9 +64,16 @@ it('sets up a trigger in settings, turns it on and starts by itself only after a
 
 it('keeps focus on the changed part of a rule and never leaves a stale choice selected', function (): void {
     addCompanyRegionField($this->owner);
-    $sequence = ($this->publish)(['entity' => 'opportunity', 'event' => 'changed', 'field' => 'stage', 'value' => $this->stage]);
+    $sequence = ($this->publish)([
+        'entity' => 'opportunity', 'event' => 'changed', 'field' => 'stage', 'value' => $this->stage,
+        'filter' => ['name' => ['$contains' => 'Northwind']],
+    ]);
 
-    $page = visitAs($this->owner, ($this->url)($sequence, 'settings'), 1440, 900)->assertValue('[data-entry-value]', $this->stage);
+    $page = visitAs($this->owner, ($this->url)($sequence, 'steps'), 1440, 900)
+        ->assertSeeIn('[data-entry-summary]', 'Stage changes into Proposal/Price Quote')->assertMissing('[data-entry-rule]')
+        ->click('[data-entry-edit]')->assertValue('[data-entry-value]', $this->stage)
+        ->assertSeeIn('[data-entry-filter]', 'contains')->assertSeeIn('[data-entry-filter]', 'Northwind')
+        ->click('[data-entry-filter-remove]')->assertMissing('[data-entry-filter]')->assertFocused('[data-entry-remove]');
     $page->script('document.querySelector("[data-entry-event]").focus()');
     $page->select('[data-entry-event]', 'created')->assertMissing('[data-entry-field]')->assertFocused('[data-entry-event]')
         ->select('[data-entry-event]', 'changed')->assertVisible('[data-entry-field]')->assertFocused('[data-entry-event]');
@@ -90,7 +99,7 @@ it('reviews proposals from the keyboard on a phone and keeps focus on what is sh
 
     $page = visitAs($this->owner, ($this->url)($sequence, 'recipients'), 390, 844)
         ->assertSeeIn('[data-total=decision]', '2')->assertSeeIn("[data-proposal='{$proposal($renewal)}']", 'Stage changed to Proposal/Price Quote')
-        ->click('[data-total=decision]')->assertQueryStringHas('status', 'decision')->assertSeeIn('[data-active-filter=decision] [data-status-filter]', __('sequences::progress.decision'))->assertSeeIn('[data-total=decision]', '2')
+        ->click('[data-total=decision]')->assertQueryStringHas('status', 'decision')->assertAttribute('[data-total=decision]', 'aria-pressed', 'true')->assertSeeIn('[data-total=decision]', '2')
         ->keys("[data-proposal='{$proposal($renewal)}']", 'Enter')
         ->assertSeeIn('[data-proposal-detail] [data-run-state]', 'Proposed')
         ->assertSeeIn('[data-proposal-detail]', 'Northwind renewal')->assertFocused('[data-proposal-detail] h2')

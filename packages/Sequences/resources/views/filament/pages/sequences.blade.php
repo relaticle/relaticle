@@ -82,8 +82,8 @@
                                 @endif
                                 <span>{{ $currentAuthor?->name ?? __('sequences::sequences.former_member') }}</span>
                             @else
-                                <x-filament::icon icon="lucide-plus" />
-                                {{ __('filament/panel.tables.filters.add') }}
+                                <x-filament::icon icon="lucide-user-round" />
+                                {{ __('sequences::sequences.created_by') }}
                             @endif
                         </button>
                     </x-slot>
@@ -145,14 +145,17 @@
     </div>
 
     @if ($ownConsents)
-        <ul data-own-consents class="divide-y divide-gray-100 sequence-gutter border-b border-gray-200 text-sm dark:divide-white/10 dark:border-white/10">
-            @foreach ($ownConsents as $consent)
-                <li wire:key="own-consent-{{ $consent['id'] }}" class="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
-                    <span class="min-w-0 flex-1 basis-56 wrap-anywhere">{{ __('sequences::authority.own_consent', ['name' => $consent['name']]) }}</span>
-                    {{ ($this->revokeConsentAction)(['consent' => $consent['id']]) }}
-                </li>
-            @endforeach
-        </ul>
+        <section data-own-consents aria-labelledby="own-consents" class="sequence-gutter border-b border-gray-200 py-3 text-sm dark:border-white/10">
+            <h2 id="own-consents" class="flex items-center gap-2 font-semibold"><x-filament::icon icon="lucide-mail" class="size-4 shrink-0 text-gray-500 dark:text-gray-400" />{{ __('sequences::authority.senders') }}</h2>
+            <ul class="mt-1 divide-y divide-gray-100 dark:divide-white/10">
+                @foreach ($ownConsents as $consent)
+                    <li wire:key="own-consent-{{ $consent['id'] }}" class="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 last:pb-0">
+                        <span class="min-w-0 flex-1 basis-56 wrap-anywhere text-gray-600 dark:text-gray-300">{{ __('sequences::authority.own_consent', ['name' => $consent['name']]) }}</span>
+                        {{ ($this->revokeConsentAction)(['consent' => $consent['id']]) }}
+                    </li>
+                @endforeach
+            </ul>
+        </section>
     @endif
 
     @if ($sequences->isEmpty())
@@ -177,8 +180,14 @@
         <table data-sequences-table class="fi-ta-table table-fixed border-separate border-spacing-0 border-b border-gray-200/60 text-sm dark:border-white/5">
             <thead>
                 <tr>
-                    @foreach (['name', 'runs', 'created_by', 'created_at', 'status'] as $field)
-                        <th scope="col" @class(['fi-ta-header-cell border-r-gray-200/60 bg-(--surface-table-head-bg) leading-6 not-last:border-r dark:border-r-gray-800', 'lg:fi-visible' => in_array($field, ['created_by', 'created_at'], true), 'w-28 lg:w-32' => $field === 'status', 'w-24 sm:w-auto' => $field === 'runs', 'max-sm:ps-4 sm:w-1/3' => $field === 'name'])>
+                    @foreach (['name', 'status', 'runs', 'created_by', 'created_at'] as $field)
+                        <th scope="col" @class([
+                            'fi-ta-header-cell border-r-gray-200/60 bg-(--surface-table-head-bg) leading-6 not-last:border-r dark:border-r-gray-800',
+                            'lg:fi-visible' => in_array($field, ['created_by', 'created_at'], true),
+                            'w-40' => $field === 'status',
+                            'sm:fi-visible' => $field === 'runs',
+                            'max-sm:ps-4 sm:w-2/5' => $field === 'name',
+                        ])>
                             {{ __('sequences::sequences.'.$field) }}
                         </th>
                     @endforeach
@@ -189,11 +198,16 @@
                     @php($creator = $authors->get($sequence->author_id))
                     <tr wire:key="row-{{ $sequence->id }}" class="fi-ta-row fi-clickable group">
                         <td class="fi-ta-cell">
-                            <div class="fi-ta-text flex items-center gap-1 whitespace-normal sm:h-10">
-                                @include('sequences::components.library-link')
+                            <div class="fi-ta-text flex flex-col justify-center whitespace-normal sm:h-10">
+                                <div class="flex items-center gap-1">
+                                    @include('sequences::components.library-link')
+                                    @include('sequences::components.library-rename')
+                                </div>
+                                <div class="sm:hidden">@include('sequences::components.library-runs', ['display' => 'cards'])</div>
                             </div>
                         </td>
-                        <td class="fi-ta-cell"><div class="fi-ta-text">@include('sequences::components.library-runs')</div></td>
+                        <td class="fi-ta-cell"><div class="fi-ta-text">@include('sequences::components.status')</div></td>
+                        <td class="fi-ta-cell sm:fi-visible"><div class="fi-ta-text">@include('sequences::components.library-runs')</div></td>
                         <td class="fi-ta-cell lg:fi-visible">
                             <div class="fi-ta-text flex items-center gap-2">
                                 @if ($creator)
@@ -203,32 +217,35 @@
                             </div>
                         </td>
                         <td class="fi-ta-cell lg:fi-visible"><div class="fi-ta-text">{{ $sequence->created_at->timezone(auth()->user()->effectiveTimezone())->translatedFormat(__('formats.php.date')) }}</div></td>
-                        <td class="fi-ta-cell"><div class="fi-ta-text">@include('sequences::components.status')</div></td>
                     </tr>
                 @endforeach
             </tbody>
         </table>
     @else
-        <div class="sequence-gutter grid grid-cols-[repeat(auto-fill,minmax(min(100%,var(--container-3xs)),1fr))] gap-4 py-6">
+        <div class="sequence-gutter grid grid-cols-[repeat(auto-fill,minmax(min(100%,var(--container-3xs)),1fr))] gap-3 py-4">
             @foreach ($sequences as $sequence)
                 <div data-sequence-card wire:key="card-{{ $sequence->id }}"
-                    class="sequence-card group relative flex min-w-0 flex-col p-4 text-sm font-medium hover:shadow-sm hover:ring-gray-300 dark:hover:ring-white/25">
+                    class="sequence-card group relative flex min-w-0 flex-col text-sm hover:shadow-sm hover:ring-gray-300 dark:hover:ring-white/25">
+                    <div class="flex h-10 items-center justify-between gap-2 px-4 pt-2">
+                        @include('sequences::components.status')
+                        @include('sequences::components.library-rename')
+                    </div>
+                    <div class="px-4 pt-1">@include('sequences::components.library-link')</div>
                     @php($steps = $sequence->draft->steps)
-                    <div class="mb-6 flex h-6 items-center">
-                        @foreach (array_slice($steps, 0, 4) ?: [null] as $step)
-                            @unless ($loop->first)<span class="h-px w-3 bg-gray-300 dark:bg-white/20"></span>@endunless
-                            <span class="sequence-marker"
-                                @if ($step) data-preview-kind="{{ $step->kind }}" aria-label="{{ $step->label() }}" role="img" @endif>
-                                <x-filament::icon :icon="$step ? Step::ICONS[$step->kind] : 'lucide-send-horizontal'" class="size-3.5" />
-                            </span>
-                        @endforeach
-                        @if (count($steps) > 4)<span class="sequence-hint ms-2 font-normal">+{{ count($steps) - 4 }}</span>@endif
-                        <span class="ms-auto flex ps-2">@include('sequences::components.status')</span>
+                    <div class="mt-auto flex min-h-6 items-center gap-2 px-4 pt-3 pb-3">
+                        @if ($steps)
+                            <div class="flex items-center">
+                                @foreach (array_slice($steps, 0, 4) as $step)
+                                    @unless ($loop->first)<span class="h-px w-2 bg-gray-300 dark:bg-white/20"></span>@endunless
+                                    <span class="sequence-marker" data-preview-kind="{{ $step->kind }}" aria-label="{{ $step->label() }}" role="img">
+                                        <x-filament::icon :icon="Step::ICONS[$step->kind]" class="size-3.5" />
+                                    </span>
+                                @endforeach
+                            </div>
+                        @endif
+                        <span class="sequence-hint">{{ trans_choice('sequences::sequences.step_count', count($steps)) }}</span>
                     </div>
-                    <div class="mb-1 flex w-full items-center justify-between gap-2">
-                        @include('sequences::components.library-link')
-                    </div>
-                    @include('sequences::components.library-runs')
+                    <div class="border-t border-gray-100 px-4 py-2 dark:border-white/10">@include('sequences::components.library-runs')</div>
                 </div>
             @endforeach
         </div>

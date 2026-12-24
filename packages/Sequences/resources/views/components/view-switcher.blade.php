@@ -9,7 +9,7 @@
         <x-filament::button color="gray" size="sm" class="fi-view-switcher-trigger" data-sequence-views
             :aria-label="__('filament/panel.tables.views.switch', ['name' => __('sequences::sequences.'.$active)])">
             <span class="fi-view-tile fi-view-tile-{{ $tone }}"><x-filament::icon :icon="$icon" /></span>
-            <span class="fi-view-switcher-label">{{ __('sequences::sequences.'.$active) }}</span>
+            <span class="fi-view-switcher-label max-sm:hidden!">{{ __('sequences::sequences.'.$active) }}</span>
             <x-filament::icon icon="lucide-chevron-down" class="fi-view-switcher-chevron" />
         </x-filament::button>
     </x-slot>
