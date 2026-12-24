@@ -496,8 +496,21 @@ To go back to an older version, set its image tag, then run these steps with the
 Back up uploaded files from the storage volume:
 
 ```bash
-docker compose cp app:/var/www/html/storage/app ./storage-backup
+docker compose cp app:/var/www/html/storage/app/. ./storage-backup
 ```
+
+To restore them, start the containers, copy the files back and make `www-data`, the user the app runs as, their owner:
+
+```bash
+docker compose cp ./storage-backup/. app:/var/www/html/storage/app
+docker compose exec -u root app chown -R www-data:www-data /var/www/html/storage/app
+```
+
+Keep the `/.` in both copy commands. Without it, the files can land in a nested folder that the app does not read. Without the `chown`, images can return `404` and uploads can fail, even though the copy reports success.
+
+The restore replaces files with the same name. It does not delete files added after the backup.
+
+Keep a copy of `.env` in a safe place outside the server. The database and file backups do not contain it. When you move to a new server, use the same `APP_KEY`. Without it, encrypted data in the backup, such as the access tokens of connected mailboxes, cannot be read.
 
 Back up the database every night at 03:00 with a cron entry:
 

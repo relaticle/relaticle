@@ -4,7 +4,7 @@ description: Ejecute Relaticle en su propio servidor con Docker Compose y un arc
 order: 1
 updated: "2026-12-24"
 related: [docs/self-hosting/run-local-ai-with-ollama, docs/rest-api/overview, docs/mcp/overview]
-source: 1fcbdcfb339b
+source: 3ad1554e055e
 ---
 
 Ponga `APP_KEY`, `DB_PASSWORD` y `APP_URL` en un archivo `.env` junto al `compose.yml` de Relaticle y ejecute `docker compose up -d` para iniciar sus seis contenedores. Luego cree su primer usuario con `make:filament-user` en el contenedor `app` e inicie sesión en `{APP_URL}/app`.
@@ -497,8 +497,21 @@ Para volver a una versión anterior, defina la etiqueta de su imagen y luego sig
 Respalde los archivos subidos del volumen de almacenamiento:
 
 ```bash
-docker compose cp app:/var/www/html/storage/app ./storage-backup
+docker compose cp app:/var/www/html/storage/app/. ./storage-backup
 ```
+
+Para restaurarlos, inicie los contenedores, copie los archivos de vuelta y asigne como propietario a `www-data`, el usuario con el que se ejecuta la aplicación:
+
+```bash
+docker compose cp ./storage-backup/. app:/var/www/html/storage/app
+docker compose exec -u root app chown -R www-data:www-data /var/www/html/storage/app
+```
+
+Conserve el `/.` en los dos comandos de copia. Sin él, los archivos pueden acabar en una carpeta anidada que la aplicación no lee. Sin el `chown`, las imágenes pueden devolver `404` y las subidas pueden fallar, aunque la copia indique que terminó bien.
+
+La restauración reemplaza los archivos con el mismo nombre. No elimina los archivos añadidos después del respaldo.
+
+Guarde una copia de `.env` en un lugar seguro fuera del servidor. Los respaldos de la base de datos y de los archivos no lo incluyen. Al pasar a un servidor nuevo, use la misma `APP_KEY`. Sin ella no se pueden leer los datos cifrados del respaldo, como los tokens de acceso de los buzones conectados.
 
 Respalde la base de datos cada noche a las 03:00 con una entrada de cron:
 
