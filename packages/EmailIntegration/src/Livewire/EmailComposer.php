@@ -190,6 +190,18 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
     }
 
     /**
+     * The person moved to another page while this composer stayed. An email in progress steps aside,
+     * and the next one starts from the page now on screen.
+     */
+    public function movedToPage(?string $to, ?string $recordType, ?string $recordId): void
+    {
+        $this->pageTo = $to;
+        $this->pageRecordType = $recordType;
+        $this->pageRecordId = $recordId;
+        $this->isMinimized = $this->isOpen;
+    }
+
+    /**
      * Pending uploads: `TemporaryUploadedFile`s not yet written to the attachment
      * disk. They become {@see $savedAttachments} the moment the draft is saved.
      *

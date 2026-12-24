@@ -13,7 +13,7 @@
             wire:model.live.debounce.300ms="search"
             type="text"
             placeholder="{{ __('filament/pages/email-inbox.search.placeholder') }}"
-            class="h-9 w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 py-0 pl-9 pr-3 text-sm text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:border-primary-500 dark:focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
+            class="h-9 w-full max-sm:h-11 max-sm:text-base rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 py-0 pl-9 pr-3 text-sm text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:border-primary-500 dark:focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
         />
         @if (filled($search))
             <button
@@ -21,7 +21,7 @@
                 wire:click="$set('search', '')"
                 aria-label="{{ __('filament/pages/email-inbox.search.clear') }}"
                 x-tooltip="{ content: @js(__('filament/pages/email-inbox.search.clear')), theme: $store.theme }"
-                class="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
+                class="absolute inset-y-0 right-0 flex items-center pr-3 max-sm:w-11 max-sm:justify-end text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
             >
                 <x-lucide-x class="h-4 w-4" />
             </button>

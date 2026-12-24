@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\EmailIntegration\Livewire;
 
+use App\Filament\Components\Tables\RelatedRecordColumns;
 use Carbon\CarbonInterface;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
@@ -59,7 +60,7 @@ final class OutboxTable extends Component implements HasActions, HasSchemas, Has
             ->emptyStateHeading(__('filament/pages/email-inbox.outbox.empty.heading'))
             ->emptyStateDescription(__('filament/pages/email-inbox.outbox.empty.description'))
             ->emptyStateIcon('lucide-clock')
-            ->columns([
+            ->columns(RelatedRecordColumns::forPhone([
                 TextColumn::make('subject')->limit(50)->searchable(),
                 TextColumn::make('participants_to')
                     ->label(__('filament/pages/email-outbox.columns.recipients'))
@@ -71,7 +72,7 @@ final class OutboxTable extends Component implements HasActions, HasSchemas, Has
                 TextColumn::make('last_error')
                     ->visible(fn (): bool => $this->isShowingFailed())
                     ->wrap(),
-            ])
+            ], ['scheduled_for' => null]))
             ->recordActions($this->rowActions())
             ->toolbarActions([
                 BulkAction::make('bulkCancel')

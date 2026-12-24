@@ -9,7 +9,7 @@
     <div class="flex flex-col gap-6 md:flex-row">
         @foreach ([false, true] as $isVertical)
             <div @class([
-                'min-w-0 md:hidden' => ! $isVertical,
+                'min-w-0 max-sm:hidden md:hidden' => ! $isVertical,
                 'hidden min-w-48 shrink-0 md:block' => $isVertical,
             ])>
                 <x-filament::tabs :label="__('filament/pages/email-privacy-settings.tabs.aria')" :vertical="$isVertical">

@@ -43,7 +43,7 @@
                         </td>
                         <td
                             data-label="{{ __('filament/pages/email-privacy-settings.visibility.table.subdomains') }}"
-                            class="px-4 py-3 text-gray-600 dark:text-gray-300"
+                            @class(['px-4 py-3 text-gray-600 dark:text-gray-300', 'max-sm:hidden!' => $row['is_system'] || ($row['type'] ?? '') !== 'domain'])
                         >
                             @if (! $row['is_system'] && ($row['type'] ?? '') === 'domain')
                                 <label class="inline-flex items-center gap-2">
@@ -73,7 +73,7 @@
                         </td>
                         <td
                             data-label="{{ __('filament/pages/email-privacy-settings.visibility.table.updated') }}"
-                            class="px-4 py-3 text-gray-600 dark:text-gray-300"
+                            @class(['px-4 py-3 text-gray-600 dark:text-gray-300', 'max-sm:hidden!' => blank($row['updated_at'] ?? null)])
                         >
                             {{ $row['updated_at'] ?? '—' }}
                         </td>

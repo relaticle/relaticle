@@ -795,6 +795,19 @@ it('rejects a client-posted accountId that does not belong to the user', functio
         ->assertSet('accountId', null);
 });
 
+it('steps aside with its text when the person moves to another page', function (): void {
+    Livewire::test(EmailComposer::class)
+        ->dispatch('composer:open')
+        ->set('subject', 'Half-written')
+        ->call('movedToPage', 'jane@example.com', null, null)
+        ->assertSet('isMinimized', true)
+        ->assertSet('subject', 'Half-written')
+        ->assertSet('to', [])
+        ->call('close')
+        ->dispatch('composer:open')
+        ->assertSet('to', ['jane@example.com']);
+});
+
 it('does not save a draft when minimized', function (): void {
     Livewire::test(EmailComposer::class)
         ->dispatch('composer:open')
