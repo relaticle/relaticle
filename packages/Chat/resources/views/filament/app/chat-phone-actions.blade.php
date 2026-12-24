@@ -9,12 +9,15 @@
     <x-lucide-history class="fi-icon" />
 </button>
 
-@if ($this->conversationId)
-    <a
-        {{ \Filament\Support\generate_href_html(\App\Filament\Pages\ChatConversation::getUrl()) }}
-        aria-label="{{ __('New chat') }}"
-        class="fi-phone-bar-btn"
-    >
-        <x-lucide-square-pen class="fi-icon" />
-    </a>
-@endif
+{{-- The first message turns this page into a conversation without a reload. --}}
+<a
+    {{ \Filament\Support\generate_href_html(\App\Filament\Pages\ChatConversation::getUrl()) }}
+    x-data="{ started: @js($this->conversationId !== null) }"
+    x-show="started"
+    @if ($this->conversationId === null) x-cloak @endif
+    x-on:chat:conversation-created.window="started = true"
+    aria-label="{{ __('New chat') }}"
+    class="fi-phone-bar-btn"
+>
+    <x-lucide-square-pen class="fi-icon" />
+</a>
