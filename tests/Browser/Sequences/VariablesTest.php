@@ -115,8 +115,8 @@ it('previews two records with their own values and a distinct state for later re
     $alex = People::factory()->for($this->workspace)->create(['name' => 'Alex Kim', 'company_id' => $contoso->id]);
     $lee = People::factory()->for($this->workspace)->create(['name' => 'Lee Park', 'company_id' => null]);
     visitAs($this->user, $this->url, 1440, 900)->click('[data-enroll-version]')
-        ->type('[data-add-record]', 'Alex')->click("[data-result='$alex->id']")->assertSee('Start 1')
-        ->type('[data-add-record]', 'Lee')->click("[data-result='$lee->id']")->assertSee('Start 2')
+        ->type('[data-add-record]', 'Alex')->click("[data-result='$alex->id']")->assertSee('1 ready')
+        ->type('[data-add-record]', 'Lee')->click("[data-result='$lee->id']")->assertSee('2 ready')
         ->click("[data-row='$alex->id']")->assertSeeIn("[data-personalized='$this->first']", 'Hi Alex, this is for Contoso.')
         ->assertDontSeeIn('[data-plan]', 'Lee')->assertPresent("[data-personalized='$this->second'] [data-state=future]")
         ->assertSeeIn("[data-personalized='$this->second']", 'No reply yet')
@@ -156,19 +156,18 @@ it('refreshes a name but protects a quote', function (): void {
         ->assertSeeIn('[data-held-step]', 'Held for review')
         ->assertSeeIn('[data-row-state]', 'Held for review')->assertSeeIn('[data-run-state]', 'Held for review')
         ->assertSeeIn('[data-total=review]', '1')->assertSeeIn('[data-total=review]', __('sequences::progress.pending'))
-        ->assertSeeIn('[data-total=failed]', '0')->assertSeeIn('[data-timeline] ol', 'Held for review: an approved value changed')
-        ->click('[data-status-filter]')->click('[data-status-panel] [data-status=failed]')->assertMissing('[data-row-state]')
-        ->click('[data-status-filter]')->click('[data-status-panel] [data-status=review]')->assertSeeIn('[data-row-state]', 'Held for review')
+        ->assertMissing('[data-total=failed]')->assertSeeIn('[data-run-activity]', 'Held for review: an approved value changed')
+        ->click('[data-total=review]')->assertSeeIn('[data-row-state]', 'Held for review')
         ->assertSeeIn("[data-change='opportunity.amount'] [data-approved]", '$100.00')
         ->assertSeeIn("[data-change='opportunity.amount'] [data-current]", '$120.00')
-        ->assertSeeIn('[data-step-text=frozen]', 'Hi Lee, your quote is $100.00.')
+        ->click('[data-timeline-step] >> nth=0 >> [data-step-toggle]')->assertSeeIn('[data-run-steps] [data-step-text=frozen]', 'Hi Lee, your quote is $100.00.')
         ->click('[data-accept-values]')->assertMissing('[data-held-step]')
         ->assertSeeIn('[data-step-text=preview]', 'Hi Leigh Park, the quote of $120.00 still stands.')
         ->assertQueryStringHas('enrollment', $enrollment->id);
     $this->artisan('sequences:run-due')->assertSuccessful();
     resolve(CurrentWorkspace::class)->set($this->workspace);
-    $page->refresh()->assertSeeIn('[data-step-text=frozen] >> nth=1', 'Hi Leigh Park, the quote of $120.00 still stands.')
-        ->assertSeeIn('[data-step-text=frozen] >> nth=0', 'Hi Lee, your quote is $100.00.')->assertNoJavaScriptErrors();
+    $page->refresh()->assertSeeIn('[data-run-now] [data-step-text=frozen]', 'Hi Leigh Park, the quote of $120.00 still stands.')
+        ->click('[data-timeline-step] >> nth=0 >> [data-step-toggle]')->assertSeeIn('[data-run-steps] [data-step-text=frozen]', 'Hi Lee, your quote is $100.00.')->assertNoJavaScriptErrors();
     expect($enrollment->refresh()->baselines['opportunity.amount']['text'])->toBe('$100.00')
         ->and(Task::query()->where('title', 'Follow up')->count())->toBe(1);
 });

@@ -9,7 +9,7 @@
                 <x-filament::icon icon="lucide-square-plus" /> {{ __('sequences::editor.add') }}
             </button>
         @else
-            <button type="button" data-insert-step class="sequence-tool" aria-label="{{ __('sequences::editor.insert') }}" title="{{ __('sequences::editor.insert') }}">
+            <button type="button" data-insert-step class="sequence-tool relative pointer-coarse:after:absolute pointer-coarse:after:-inset-1" aria-label="{{ __('sequences::editor.insert') }}" title="{{ __('sequences::editor.insert') }}">
                 <x-filament::icon icon="lucide-plus" />
             </button>
         @endif

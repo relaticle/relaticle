@@ -33,4 +33,5 @@ return [
     'runs' => 'En cours',
     'open_runs' => '{0} Aucune en cours|[1,*] :count en cours',
     'undecided' => '{1} :count attend une décision|[2,*] :count attendent une décision',
+    'step_count' => '{0} Aucune étape pour l’instant|{1} :count étape|[2,*] :count étapes',
 ];

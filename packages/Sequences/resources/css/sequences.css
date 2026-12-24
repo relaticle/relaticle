@@ -19,6 +19,76 @@
         @apply rounded-xl bg-(--surface-block-bg) ring-1 ring-(--surface-block-border);
     }
 
+    /* The state of one run: why it waits, the decision, then its actions. Each part spans the card. */
+    .sequence-now {
+        @apply divide-y divide-gray-100 overflow-hidden dark:divide-white/10;
+    }
+
+    .sequence-now > .fi-callout {
+        @apply rounded-none ring-0;
+    }
+
+    .sequence-now-actions:not(:has([role='group'], [role='status'], p[role='alert']:not([x-show]))) {
+        @apply hidden;
+    }
+
+    /* A count that filters the recipients. */
+    .sequence-total {
+        @apply inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium whitespace-nowrap text-gray-600 hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-primary-500 disabled:cursor-default disabled:text-gray-500 disabled:hover:bg-transparent aria-pressed:bg-primary-50 aria-pressed:text-primary-700 pointer-coarse:h-9;
+    }
+
+    .sequence-total > span {
+        @apply font-semibold text-gray-950 tabular-nums;
+    }
+
+    .sequence-total:is([aria-pressed='true'], :disabled) > span {
+        @apply text-inherit;
+    }
+
+    .sequence-total-decision,
+    .sequence-total-decision > span {
+        @apply text-warning-700;
+    }
+
+    .sequence-total-decision[aria-pressed='true'] {
+        @apply bg-warning-100;
+    }
+
+    .dark .sequence-total {
+        @apply text-gray-300 hover:bg-white/5 disabled:text-gray-400 disabled:hover:bg-transparent aria-pressed:bg-primary-500/15 aria-pressed:text-primary-300;
+    }
+
+    .dark .sequence-total > span {
+        @apply text-white;
+    }
+
+    .dark .sequence-total:is([aria-pressed='true'], :disabled) > span {
+        @apply text-inherit;
+    }
+
+    .dark .sequence-total-decision,
+    .dark .sequence-total-decision > span {
+        @apply text-warning-300;
+    }
+
+    .dark .sequence-total-decision[aria-pressed='true'] {
+        @apply bg-warning-400/15;
+    }
+
+    /* What the floating bar says about the draft: the state, then what stays in use. */
+    .sequence-change-status {
+        @apply flex min-w-0 flex-wrap content-center items-baseline gap-x-2 px-2.5 max-sm:min-h-7;
+    }
+
+    [data-sequence-editor] :is(button, input, select, textarea, a, summary) {
+        @apply scroll-mb-20 max-sm:scroll-mb-44;
+    }
+
+    /* The bar is always in view, so focus inside it never moves the page. */
+    [data-change-bar] :is(button, a) {
+        @apply scroll-mb-0 max-sm:scroll-mb-0;
+    }
+
     /* Every quiet control on a sequence screen: formatting, step menu, move, dismiss. Add a label and it grows. */
     .sequence-tool {
         @apply inline-flex h-7 min-w-7 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-md px-1.5 text-xs font-medium text-gray-500 transition-colors hover:bg-gray-950/5 hover:text-gray-950 focus-visible:outline-2 focus-visible:outline-primary-500 disabled:cursor-default disabled:opacity-50 pointer-coarse:h-9 pointer-coarse:min-w-9;
@@ -49,6 +119,10 @@
         background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
         background-position: right 0.25rem center;
         background-size: 0.875rem;
+    }
+
+    .sequence-select:disabled {
+        @apply bg-none pe-1.5;
     }
 
     .dark .sequence-select {

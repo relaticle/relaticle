@@ -208,7 +208,7 @@ it('lists an outcome after the task it answers when both fall in one minute', fu
     $html = livewire(Recipients::class, ['sequenceId' => $this->row->sequence_id, 'enrollment' => $this->row->id])->html();
 
     expect(Str::matchAll('/wire:key="event-.*?<span>(.*?)<\/span>/s', $html)->take(3)->all())
-        ->toBe([__('sequences::progress.started'), __('sequences::progress.opened'), __('sequences::progress.no_answer')]);
+        ->toBe([__('sequences::progress.no_answer'), __('sequences::progress.opened'), __('sequences::progress.started')]);
 });
 
 it('opens one new task when a run resumes after its task was permanently deleted', function (bool $departed): void {

@@ -1,4 +1,6 @@
 @use('Relaticle\Sequences\Models\Enrollment')
 
 @php($look = Enrollment::stateLook($state))
-<x-filament::badge size="sm" :color="$look['color']" :icon="$look['icon']" class="shrink-0"><span data-row-state>{{ Enrollment::stateLabel($state) }}</span></x-filament::badge>
+<x-filament::badge size="sm" :color="$look['color']" :icon="$look['icon']" class="max-w-full">
+    <span data-row-state class="whitespace-normal wrap-anywhere">{{ Enrollment::stateLabel($state) }}</span>
+</x-filament::badge>

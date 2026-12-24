@@ -138,12 +138,12 @@ it('marks the section on screen while the reader scrolls and keeps the one they 
     $scroll = "[document.querySelector('.fi-layout'), document.scrollingElement].forEach((element) => element.scrollTo(0, %s))";
 
     foreach ([1440, 390] as $width) {
-        $page = visitAs($this->owner, ($this->url)($sequence), $width, 844)->assertVisible('[data-authority=inactive]')->assertScript($current, 'Entry');
+        $page = visitAs($this->owner, ($this->url)($sequence), $width, 844)->assertVisible('[data-authority=inactive]')->assertScript($current, 'Work without a person');
         $page->script(sprintf($scroll, 99999));
-        $page->assertScript($current, 'Work without a person');
+        $page->assertScript($current, 'Exits');
         $page->script(sprintf($scroll, 0));
-        $page->assertScript($current, 'Entry')
-            ->click('[data-settings-nav] button:nth-child(3)')->assertFocused('#exits-heading')->wait(0.3)->assertScript($current, 'Exits')
+        $page->assertScript($current, 'Work without a person')
+            ->click('[data-settings-nav] button:nth-child(2)')->assertFocused('#schedule-heading')->wait(0.3)->assertScript($current, 'Schedule')
             ->assertNoJavaScriptErrors();
     }
 });
@@ -184,8 +184,8 @@ it('keeps every control in reach of the keyboard and clear of the header on a ph
     visitAs($this->owner, ($this->url)($sequence), 390, 844)
         ->assertVisible('[data-activate]')->assertVisible("[data-consent='$account->id']")
         ->assertSeeIn('[data-settings-nav]', 'Needs attention')->assertAttribute('[data-settings-nav] button:first-child', 'aria-current', 'true')
-        ->click('[data-settings-nav] button:last-child')->assertFocused('#authority-heading')
-        ->assertCount('[data-settings-nav] [aria-current]', 1)->assertAttribute('[data-settings-nav] button:last-child', 'aria-current', 'true')
+        ->click('[data-settings-nav] button:first-child')->assertFocused('#authority-heading')
+        ->assertCount('[data-settings-nav] [aria-current]', 1)->assertAttribute('[data-settings-nav] button:first-child', 'aria-current', 'true')
         ->assertScript('document.activeElement.getBoundingClientRect().top >= document.querySelector("[x-ref=header]").getBoundingClientRect().bottom')
         ->assertScript($covered, 0)->assertScript('document.documentElement.scrollWidth', 390)
         ->keys('[data-activate]', 'Enter')->assertVisible('[data-revoke-plan]')

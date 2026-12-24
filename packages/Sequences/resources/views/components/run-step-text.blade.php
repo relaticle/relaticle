@@ -1,0 +1,41 @@
+@use('Illuminate\Support\Facades\Date')
+
+@php
+    $frozen = $progress['prepared'][$step->id] ?? null;
+    $shown = $frozen ?? $progress['previews'][$step->id] ?? null;
+    $writes = $step->id === ($progress['change']['stepId'] ?? null) ? [] : $progress['writes'][$step->id] ?? [];
+@endphp
+
+@if ($step->notes || $writes || $shown)
+    <div class="space-y-3 wrap-anywhere">
+        @if ($step->notes)<p class="whitespace-pre-wrap text-gray-600 dark:text-gray-300">{{ $step->notes }}</p>@endif
+        @if ($writes)
+            <ul data-step-changes class="text-gray-600 dark:text-gray-300">
+                @foreach ($writes as $write)
+                    <li class="flex flex-wrap items-baseline gap-x-2">
+                        <span>{{ $write['label'] }}</span>
+                        <x-filament::icon icon="lucide-arrow-right" class="size-3 shrink-0 self-center text-gray-400" />
+                        <span class="font-medium text-gray-950 dark:text-white">{{ $write['text'] ?? __('sequences::record.cleared') }}</span>
+                    </li>
+                @endforeach
+            </ul>
+        @endif
+        @if ($shown)
+            <div data-step-text="{{ $frozen ? 'frozen' : 'preview' }}">
+                <p class="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
+                    <x-filament::icon :icon="$frozen ? 'lucide-lock' : 'lucide-eye'" class="size-3.5 shrink-0" />
+                    {{ $frozen
+                        ? __('sequences::variables.prepared', ['time' => Date::parse($frozen->preparedAt)->setTimezone($zone)->translatedFormat(__('formats.php.date_time'))])
+                        : __('sequences::variables.live') }}
+                </p>
+                @if ($step->subject !== '')
+                    <p class="sequence-text mt-2 font-medium"><span class="sr-only">{{ __('sequences::variables.subject') }}:</span> {!! $frozen ? e($frozen->subject) : $shown->subjectPreview !!}</p>
+                @endif
+                <div class="sequence-text mt-1">{!! $frozen ? $frozen->bodyForMember() : $shown->bodyPreview !!}</div>
+                @if (! $frozen && $shown->pending)
+                    <p class="mt-2 flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400"><x-filament::icon icon="lucide-circle-dashed" class="size-3.5 shrink-0" />{{ __('sequences::variables.future') }}</p>
+                @endif
+            </div>
+        @endif
+    </div>
+@endif

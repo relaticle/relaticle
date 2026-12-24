@@ -49,7 +49,7 @@ beforeEach(function (): void {
 it('retries a recipient-less start', function (): void {
     $opportunity = Opportunity::factory()->for($this->workspace)->create();
     $sources = [$opportunity->id => 'opportunity'];
-    $dialog = livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: $sources)->assertSee('Start 1')->assertSeeHtml('data-start');
+    $dialog = livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: $sources)->assertSee('1 ready')->assertSeeHtml('data-start');
     $other = livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: $sources);
     $request = ['components' => [[
         'snapshot' => json_encode($dialog->snapshot, JSON_THROW_ON_ERROR), 'updates' => [],
@@ -82,7 +82,7 @@ it('replays every row including skips after eligibility changes without creating
     Queue::fake();
     $dialog = livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: [$person->id => 'people', $note->id => 'note'])
         ->set("rows.$person->id.address", ' PAT@example.test ')->set("rows.$person->id.overrides.$this->second", ['gap' => '4', 'notes' => 'Trial only'])
-        ->assertSee('Start 1')->assertSee('Skip 1')->call('start')->assertSet("results.$note->id.disposition", 'skip');
+        ->assertSee('1 ready')->assertSee('1 skipped')->call('start')->assertSet("results.$note->id.disposition", 'skip');
     $results = $dialog->get('results');
     $note->people()->attach($person);
     $dialog->set("rows.$person->id.address", 'pat@example.test')->set("rows.$person->id.overrides.$this->second", ['notes' => 'Trial only', 'gap' => 4])
@@ -220,7 +220,7 @@ it('holds separate opportunities sharing an address until their owner decides on
     foreach ([$first, $second] as $index => $record) {
         $dialog->call('recipient', $record->id, $people[$index]->id)->set("rows.$record->id.address", 'Sales@example.test');
     }
-    $dialog->assertSee('Start 1')->assertSee('Review 1')->call('start')->assertSet("results.$second->id.disposition", 'pending');
+    $dialog->assertSee('1 ready')->assertSee('1 needs review')->call('start')->assertSet("results.$second->id.disposition", 'pending');
     $pending = Enrollment::where('target_id', $second->id)->sole();
     expect(Enrollment::count())->toBe(2)->and($pending->run->state)->toBe('pending')->and($pending->run->wake_at)->toBeNull();
     $progress = livewire(Recipients::class, ['sequenceId' => $this->sequence->id])->call('select', $pending->id)
@@ -270,9 +270,9 @@ it('plans the steps of an overlap run from the day its owner approves it', funct
 it('holds outreach added since preview and refuses approval after the address disappears', function (): void {
     [$alex, $lee] = People::factory()->count(2)->for($this->workspace)->create(['custom_attributes' => ['emails' => ['pilot@example.test']]]);
     $first = livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: [$alex->id => 'people'])
-        ->set("rows.$alex->id.address", 'PILOT@example.test')->assertSee('Start 1');
+        ->set("rows.$alex->id.address", 'PILOT@example.test')->assertSee('1 ready');
     $second = livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: [$lee->id => 'people'])
-        ->set("rows.$lee->id.address", 'pilot@example.test')->assertSee('Start 1');
+        ->set("rows.$lee->id.address", 'pilot@example.test')->assertSee('1 ready');
     $first->call('start')->assertSet("results.$alex->id.disposition", 'started');
     $second->call('start')->assertSet("results.$lee->id.disposition", 'pending');
     $pending = Enrollment::where('recipient_id', $lee->id)->sole();

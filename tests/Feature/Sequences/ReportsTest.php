@@ -6,6 +6,7 @@ use App\Enums\WorkspaceRole;
 use App\Models\Opportunity;
 use App\Models\User;
 use App\Support\Locales;
+use Dom\HTMLDocument;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Bus;
@@ -116,7 +117,7 @@ it('counts every run a viewer may see once, in exactly one of seven statuses', f
         ->and($order->last())->toBe('Stopped');
     livewire(Sequences::class)->assertViewHas('runs', fn (Collection $runs): bool => $runs->all() === [$this->sequence->id => 7])
         ->assertViewHas('undecided', fn (Collection $runs): bool => $runs->all() === [$this->sequence->id => 3])->assertSee('3 need a decision')->assertSeeHtml('tab=recipients&amp;status=decision');
-    $undecided = ($this->list)(['status' => 'decision'], $member)->assertSee(['3 need a decision', '3 of 8 enrollments']);
+    $undecided = ($this->list)(['status' => 'decision'], $member)->assertViewHas('undecided', 3)->assertSee(['Needs a decision', '3 of 8 enrollments']);
     expect($undecided->viewData('rows')->map(static fn (Enrollment $row): string => $names[$row->id])->all())->toEqualCanonicalizing(['Review', 'Held', 'Failed'])
         ->and($undecided->set('owner', $member->id)->viewData('rows'))->toBeEmpty()
         ->and($undecided->call('clearFilters')->viewData('rows'))->toHaveCount(8);
@@ -406,7 +407,10 @@ it('calls a run that ended on a reached call reached by phone in its row, its he
     $detail = ($this->list)()->call('select', $reached->id);
     $table = resolve(ListSequenceRunsTool::class)->handle(new Request(['sequence_id' => $this->sequence->id]));
 
-    $detail->assertSeeHtml(["data-row-state>$label<", "data-run-state>$label<", 'data-run-exit="reached"'])->assertSee(__('sequences::progress.reached'));
+    $detail->assertSeeHtml('data-run-exit="reached"')->assertSee(__('sequences::progress.reached'));
+    $document = HTMLDocument::createFromString($detail->html(), LIBXML_NOERROR, 'UTF-8');
+    expect($document->querySelector('[data-row-state]')->textContent)->toBe($label)
+        ->and($document->querySelector('[data-run-state]')->textContent)->toBe($label);
     expect([$label, __('sequences::progress.reached')])->toBe(['Reached by phone', 'Conversation'])
         ->and($table)->toContain($label)->not->toContain('"state":"'.__('sequences::progress.reached').'"');
 });

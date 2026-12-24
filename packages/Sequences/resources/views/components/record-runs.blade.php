@@ -1,4 +1,4 @@
-<div class="space-y-3"
+<div class="min-w-0 space-y-3"
     @isset($taskId)
         x-on:step-updated="
             const changes = $event.detail.task;
@@ -15,7 +15,7 @@
     @endisset
 >
     @foreach ($ids as $id)
-        <div wire:key="run-{{ $id }}" class="sequence-card p-4">
+        <div wire:key="run-{{ $id }}" class="sequence-card p-3 sm:p-4">
             <livewire:sequences.step-controls :enrollment-id="$id" :task-id="$taskId ?? null" :key="($taskId ?? 'record').'-'.$id" />
         </div>
     @endforeach

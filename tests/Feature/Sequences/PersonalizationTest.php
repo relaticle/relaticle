@@ -181,9 +181,9 @@ it('holds a missing value with a reason and never substitutes an address or a se
     $preview = $dialog->viewData('previews')[$this->opportunity->id];
     expect($preview->disposition())->toBe('review')
         ->and(implode(' ', $preview->reasons))->toContain('Close Date', 'Choose an address');
-    $dialog->assertSee('Review 1')->set("rows.{$this->opportunity->id}.address", 'lee@northwind.test');
+    $dialog->assertSee('1 needs review')->set("rows.{$this->opportunity->id}.address", 'lee@northwind.test');
     $this->opportunity->update(['custom_attributes' => ['close_date' => '2027-02-01']]);
-    $dialog->call('select', $this->opportunity->id)->assertSee('Start 1')->call('start')->assertHasNoErrors();
+    $dialog->call('select', $this->opportunity->id)->assertSee('1 ready')->call('start')->assertHasNoErrors();
 
     $this->person->update(['custom_attributes' => ['emails' => ['lee.park@contoso.test', 'lee@northwind.test']]]);
     $this->artisan('sequences:run-due')->assertSuccessful();
@@ -220,7 +220,7 @@ it('previews a mixed selection with each record’s own values', function (): vo
         ->and($previews[$expansion->id]->rendered[$this->second]->pending)->toBe(["step.$this->first.result"])
         ->and($previews[$alex->id]->disposition())->toBe('review')
         ->and(implode(' ', $previews[$alex->id]->reasons))->toContain('Amount');
-    $dialog->assertSee('Start 2')->assertSee('Review 1')->call('select', $expansion->id)
+    $dialog->assertSee('2 ready')->assertSee('1 needs review')->call('select', $expansion->id)
         ->assertSee('$2,500.50')->assertDontSee('$100.00')->assertSee('No reply yet');
 });
 
@@ -453,7 +453,7 @@ it('shows a held run as held for review wherever its state is read', function ()
     $enrollment = ($this->held)();
     $view = ($this->recipients)($enrollment);
     expect(sequenceStatusTotals($view))->toBe(['review' => 1]);
-    $view->assertSeeHtml('data-status="review"')
+    $view->assertSeeHtml('data-total="review"')
         ->assertSee('Held for review: an approved value changed')->assertDontSee('Task blocked')
         ->set('status', 'failed')->assertDontSee('Northwind renewal')
         ->set('status', 'review')->assertSee('Northwind renewal');

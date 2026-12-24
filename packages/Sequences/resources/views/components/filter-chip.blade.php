@@ -3,7 +3,6 @@
 @php
     $isSet = filled($chosen);
     $value = collect($choices)->firstWhere('key', (string) $chosen)['label'] ?? '';
-    $hook = $property === 'status' ? 'data-status' : "data-$property-choice";
 @endphp
 
 <div @class(['min-w-0', 'fi-filter-chip max-w-full' => $isSet]) x-on:click="filter = '{{ $property }}'"
@@ -14,7 +13,7 @@
     @endif
     <x-filament::dropdown placement="bottom-start" width="w-56" shift size class="min-w-0" wire:key="{{ $property }}-filter">
         <x-slot name="trigger" class="h-full min-w-0">
-            <button type="button" data-{{ $property }}-filter aria-label="{{ $label }}: {{ $value }}"
+            <button type="button" data-{{ $property }}-filter aria-label="{{ $label }}: {{ $value }}" title="{{ $label }}: {{ $value }}"
                 @class(['fi-filter-ghost' => ! $isSet, 'fi-filter-seg fi-filter-val h-full max-w-full!' => $isSet])>
                 @if ($isSet)
                     <span>{{ $value }}</span>
@@ -26,9 +25,9 @@
         <div class="fi-dropdown-list" data-{{ $property }}-panel>
             @foreach ($choices as $choice)
                 @php($selected = (string) $chosen === $choice['key'])
-                <x-filament::dropdown.list.item {{ $attributes->merge([$hook => $choice['key']]) }} wire:click="$set('{{ $property }}', '{{ $choice['key'] }}')" :aria-current="$selected ? 'true' : null">
-                    <span class="flex items-center gap-2">
-                        <span class="min-w-0 truncate">{{ $choice['label'] }}</span>
+                <x-filament::dropdown.list.item {{ $attributes->merge(['data-'.$property.'-choice' => $choice['key']]) }} wire:click="$set('{{ $property }}', '{{ $choice['key'] }}')" :aria-current="$selected ? 'true' : null">
+                    <span class="flex items-center gap-2" title="{{ $choice['label'] }}">
+                        <span class="me-auto min-w-0 truncate">{{ $choice['label'] }}</span>
                         @isset($choice['count'])
                             <span class="shrink-0 text-gray-500 tabular-nums dark:text-gray-400">{{ $choice['count'] }}</span>
                         @endisset

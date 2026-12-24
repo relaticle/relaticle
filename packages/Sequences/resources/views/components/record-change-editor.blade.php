@@ -29,7 +29,10 @@
         @foreach ($chosen as $key => $value)
             @php($input = $inputs[$key] ?? ['label' => Str::after($key, '.'), 'input' => 'gone', 'options' => []])
             <li data-change="{{ $key }}" wire:key="change-{{ $id }}-{{ $key }}" class="flex flex-wrap items-center gap-2">
-                <span class="w-36 shrink-0 truncate font-medium max-sm:w-full" title="{{ $input['label'] }}">{{ $input['label'] }}</span>
+                <span class="flex w-36 shrink-0 items-center gap-2 max-sm:w-full">
+                    <span class="min-w-0 truncate font-medium sm:flex-1" title="{{ $input['label'] }}">{{ $input['label'] }}</span>
+                    <x-filament::icon icon="lucide-arrow-right" class="size-3.5 shrink-0 text-gray-400 max-sm:rotate-90 dark:text-gray-500" />
+                </span>
                 @switch($input['input'])
                     @case('select')
                     @case('boolean')

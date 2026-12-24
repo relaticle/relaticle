@@ -2,9 +2,9 @@
 @use('Relaticle\Sequences\Filament\Pages\Sequences')
 
 @php($verdicts = [
-    'start' => ['lucide-circle-check', 'text-success-700 dark:text-success-400'],
-    'review' => ['lucide-circle-alert', 'text-warning-700 dark:text-warning-400'],
-    'skip' => ['lucide-skip-forward', 'text-gray-600 dark:text-gray-300'],
+    'start' => ['lucide-circle-check', 'success', 'text-success-700 dark:text-success-400'],
+    'review' => ['lucide-circle-alert', 'warning', 'text-warning-700 dark:text-warning-400'],
+    'skip' => ['lucide-skip-forward', 'gray', 'text-gray-600 dark:text-gray-300'],
 ])
 <div x-data="{
     detail: false, changed: false, edited: false, trigger: null, failed: false, edits: 0, retryStart: false,
@@ -85,9 +85,29 @@
         closedby="none" x-on:cancel.prevent x-on:keydown.escape.stop.prevent="close()"
         class="m-auto h-dvh max-h-dvh w-full max-w-5xl overflow-hidden bg-(--surface-elevated-bg) p-0 text-sm text-gray-950 shadow-(--shadow-dialog) ring-1 ring-(--border-default) backdrop:bg-gray-950/35 open:flex open:flex-col md:h-[85dvh] md:rounded-xl md:has-[.empty-library]:h-auto md:has-[.empty-library]:max-w-md dark:text-white dark:backdrop:bg-gray-950/60">
         @if ($opened)
-            <header class="sequence-gutter flex h-14 shrink-0 items-center gap-2 border-b border-gray-200 dark:border-white/10">
-                <x-filament::icon icon="lucide-send-horizontal" class="size-4 text-gray-500 dark:text-gray-400" />
+            <header class="sequence-gutter flex min-h-14 shrink-0 flex-wrap items-center gap-2 border-b border-gray-200 py-2 dark:border-white/10">
+                <button type="button" data-back-records x-ref="back" x-on:click="back()" x-show="detail" x-cloak x-bind:inert="retryStart" wire:loading.attr="inert" wire:target="start"
+                    class="sequence-tool -ms-1.5 md:hidden!" aria-label="{{ __('sequences::enroll.records') }}">
+                    <x-filament::icon icon="lucide-arrow-left" />
+                </button>
+                <span x-bind:class="detail && 'max-md:hidden'" class="sequence-marker">
+                    <x-filament::icon icon="lucide-send-horizontal" class="size-3.5" />
+                </span>
                 <h2 id="enrollment-heading" class="me-auto text-base leading-6 font-semibold">{{ __('sequences::enroll.heading') }}</h2>
+                @if ($sequences->isNotEmpty())
+                    <x-filament::input.wrapper class="max-md:order-last max-md:basis-full md:w-80" x-bind:class="detail && 'max-md:hidden'" x-bind:inert="retryStart" wire:loading.attr="inert" wire:target="start">
+                        <x-filament::input.select data-choose-version :aria-label="__('sequences::enroll.sequence')" x-on:change="switchVersion($el)">
+                            @if (! $sequences->contains('published_version_id', $versionId))
+                                <option value="" selected disabled>{{ __('sequences::enroll.choose') }}</option>
+                            @endif
+                            @foreach ($sequences as $sequence)
+                                <option wire:key="version-{{ $sequence->id }}" value="{{ $sequence->published_version_id }}" @selected($sequence->published_version_id === $versionId)>
+                                    {{ $sequence->enabled ? '' : __('sequences::editor.off').' · ' }}{{ $sequence->name }} · {{ __('sequences::editor.version', ['number' => $sequence->publishedVersion?->ordinal]) }}
+                                </option>
+                            @endforeach
+                        </x-filament::input.select>
+                    </x-filament::input.wrapper>
+                @endif
                 <x-filament::loading-indicator wire:loading class="size-4" />
                 <x-filament::icon-button color="gray" size="sm" icon-size="sm" icon="lucide-x" class="m-0 -me-1.5" data-close-enrollment x-on:click="close()" :label="__('sequences::enroll.close')" />
             </header>
@@ -111,82 +131,98 @@
                 </x-filament::empty-state>
             @else
                 <div class="flex min-h-0 flex-1 max-md:flex-col" x-bind:inert="retryStart" wire:loading.attr="inert" wire:target="start">
-                    <div class="flex min-h-0 min-w-0 flex-1 flex-col" x-bind:class="!detail && 'max-md:flex-none'">
-                        <button type="button" data-back-records x-ref="back" x-on:click="back()" x-bind:class="!detail && 'max-md:hidden!'" class="fi-filter-ghost fi-set mx-4 mt-4 self-start md:hidden!">
-                            <x-filament::icon icon="lucide-arrow-left" /> {{ __('sequences::enroll.records') }}
-                        </button>
-                        <div class="sequence-gutter grid gap-4 border-b border-gray-200 py-4 sm:grid-cols-2 dark:border-white/10">
-                            <label class="min-w-0 text-xs text-gray-500 dark:text-gray-400">
-                                {{ __('sequences::enroll.sequence') }}
-                                <x-filament::input.wrapper inline-prefix class="mt-1">
-                                    <x-slot name="prefix">
-                                        <span class="sequence-marker size-5!">
-                                            <x-filament::icon icon="lucide-send-horizontal" class="size-3.5" />
+                    <aside x-ref="records" aria-label="{{ __('sequences::enroll.records') }}" x-bind:class="detail && 'max-md:hidden'" class="flex min-h-0 w-full flex-col border-gray-200 max-md:flex-1 md:w-80 md:shrink-0 md:border-e lg:w-88 dark:border-white/10">
+                        <label class="sequence-gutter flex h-14 shrink-0 items-center gap-2 border-b border-gray-200 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-primary-500 has-[input:focus-visible]:ring-inset dark:border-white/10">
+                            <x-filament::icon icon="lucide-search" class="size-4 shrink-0 text-gray-500 dark:text-gray-400" />
+                            <input type="search" data-add-record wire:model.live.debounce.250ms="search" autofocus maxlength="255"
+                                placeholder="{{ __('sequences::enroll.add') }}" aria-label="{{ __('sequences::enroll.add') }}"
+                                class="h-8 min-w-0 flex-1 border-0 bg-transparent p-0 text-sm placeholder:text-gray-500 focus:ring-0 focus:outline-none dark:placeholder:text-gray-400 [&::-webkit-search-cancel-button]:appearance-none" />
+                        </label>
+                        <div class="min-h-0 flex-1 overflow-y-auto">
+                            @foreach ($matches as $type => $records)
+                                @foreach ($records as $id => $name)
+                                    <button type="button" data-result="{{ $id }}" wire:key="result-{{ $id }}" wire:click="add('{{ $type }}', '{{ $id }}')"
+                                        title="{{ $name }}" class="sequence-gutter flex min-h-10 w-full items-center gap-3 border-b border-gray-100 bg-primary-50/40 text-start hover:bg-primary-50 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none focus-visible:ring-inset dark:border-white/10 dark:bg-primary-500/5 dark:hover:bg-primary-500/10">
+                                        <span class="grid w-7 shrink-0 place-content-center text-gray-500 dark:text-gray-400"><x-filament::icon :icon="CrmEntity::from($type)->icon()" class="size-menu-icon" /></span>
+                                        <span class="truncate">{{ $name }}</span>
+                                        <x-filament::icon icon="lucide-plus" class="ms-auto size-menu-icon shrink-0 text-primary-600 dark:text-primary-400" />
+                                    </button>
+                                @endforeach
+                            @endforeach
+                            @foreach ($previews as $id => $row)
+                                @continue(filled($search) && ! Str::contains($row->name.' '.implode(' ', $row->addresses), trim($search), ignoreCase: true))
+                                @if (isset($completed[$id]))
+                                    <div wire:key="result-row-{{ $id }}" role="status" class="sequence-gutter flex min-h-14 items-center gap-3 border-b border-gray-100 dark:border-white/10">
+                                        <span class="grid w-7 shrink-0 place-content-center"><x-filament::icon :icon="match ($completed[$id]) { 'started' => 'lucide-circle-check', 'pending' => 'lucide-circle-alert', default => 'lucide-skip-forward' }"
+                                            @class(['size-4', 'text-success-600 dark:text-success-400' => $completed[$id] === 'started', 'text-warning-600 dark:text-warning-400' => $completed[$id] === 'pending', 'text-gray-500 dark:text-gray-400' => $completed[$id] === 'skip']) /></span>
+                                        <span class="me-auto truncate font-medium" title="{{ $row->name }}">{{ $row->name }}</span>
+                                        <span class="shrink-0 text-xs text-gray-600 dark:text-gray-300">{{ $completed[$id] === 'skip' ? __('sequences::enroll.verdicts.skip') : __('sequences::progress.'.$completed[$id]) }}</span>
+                                    </div>
+                                    @continue
+                                @endif
+                                @php($verdict = $row->disposition())
+                                <div wire:key="record-{{ $id }}" @class(['relative flex items-start gap-3 border-b border-gray-100 py-3 ps-4 pe-2 md:ps-6 md:pe-3 dark:border-white/10', 'bg-gray-100/70 dark:bg-white/10' => $selected === $id, 'hover:bg-gray-50 dark:hover:bg-white/5' => $selected !== $id])>
+                                    @if ($row->recipient?->getFilamentAvatarUrl())
+                                        <x-filament::avatar :src="$row->recipient->getFilamentAvatarUrl()" alt="" size="size-7" />
+                                    @else
+                                        <span class="grid size-7 shrink-0 place-content-center rounded-full bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-300">
+                                            <x-filament::icon :icon="CrmEntity::from($sources[$id])->icon()" class="size-4" />
                                         </span>
-                                    </x-slot>
-                                    <x-filament::input.select inline-prefix data-choose-version x-on:change="switchVersion($el)">
-                                        @if (! $sequences->contains('published_version_id', $versionId))
-                                            <option value="" selected disabled>{{ __('sequences::enroll.choose') }}</option>
-                                        @endif
-                                        @foreach ($sequences as $sequence)
-                                            <option wire:key="version-{{ $sequence->id }}" value="{{ $sequence->published_version_id }}" @selected($sequence->published_version_id === $versionId)>
-                                                {{ $sequence->name }} · {{ __('sequences::editor.version', ['number' => $sequence->publishedVersion?->ordinal]) }}{{ $sequence->enabled ? '' : ' · '.__('sequences::editor.disabled') }}
-                                            </option>
-                                        @endforeach
-                                    </x-filament::input.select>
-                                </x-filament::input.wrapper>
-                            </label>
-                            @if ($active)
-                                <div class="min-w-0" wire:key="owner-{{ $selected }}" x-bind:class="!detail && 'max-md:hidden'">
-                                    <div id="enrollment-owner" class="mb-1 text-xs text-gray-500 dark:text-gray-400">{{ __('sequences::editor.owner') }}</div>
-                                    <x-filament::input.wrapper>
-                                    <x-filament::dropdown placement="bottom-start" width="xs" shift size :offset="6">
-                                        <x-slot name="trigger">
-                                            <button type="button" data-owner aria-labelledby="enrollment-owner" class="flex h-9 w-full items-center gap-1.5 px-2 text-start outline-none">
-                                                @if ($active->owner)
-                                                    <img class="size-4 rounded-full" src="{{ $active->owner->profile_photo_url }}" alt="" />
-                                                    <span class="truncate">{{ $active->owner->name }}</span>
-                                                    <span class="min-w-0 flex-1 truncate text-gray-500 dark:text-gray-400">{{ $active->owner->email }}</span>
-                                                @else
-                                                    <span class="me-auto truncate">{{ __('sequences::enroll.owner') }}</span>
-                                                @endif
-                                                <x-filament::icon icon="lucide-chevron-down" class="size-4 shrink-0 text-gray-500" />
-                                            </button>
-                                        </x-slot>
-                                        <div class="fi-ta-views-panel" x-data="{ query: '' }" x-init="$el.closest('.fi-dropdown-panel').addEventListener('dropdown-opened', () => { query = ''; window.avoidsSearchFocus() || $nextTick(() => $refs.ownerSearch.focus()) })">
-                                            <label class="fi-ta-views-search">
-                                                <x-filament::icon icon="lucide-search" />
-                                                <input type="search" x-ref="ownerSearch" x-model="query" x-on:keydown.arrow-down.prevent="focusMenuItem('first')" placeholder="{{ __('sequences::enroll.search_owner') }}" aria-label="{{ __('sequences::enroll.search_owner') }}" />
-                                            </label>
-                                            <div class="fi-ta-views-scroll" x-ref="owners">
-                                                @foreach ($owners as $member)
-                                                    <x-filament::dropdown.list.item data-owner-id="{{ $member->id }}" data-name="{{ mb_strtolower($member->name.' '.$member->email) }}"
-                                                        x-bind:hidden="!$el.dataset.name.includes(query.trim().toLowerCase())" :aria-current="$active->owner?->is($member) ? 'true' : null"
-                                                        x-on:click="changed = true; $wire.$set('rows.{{ $selected }}.ownerId', $el.dataset.ownerId)">
-                                                        <span class="flex items-center gap-2">
-                                                            <img class="size-menu-icon rounded-full" src="{{ $member->profile_photo_url }}" alt="" />
-                                                            <span class="truncate">{{ $member->name }}</span>
-                                                            <span class="min-w-0 flex-1 truncate text-gray-500 dark:text-gray-400">{{ $member->email }}</span>
-                                                        </span>
-                                                        @if ($active->owner?->is($member))
-                                                            <x-slot name="badge"><x-filament::icon icon="lucide-check" class="fi-menu-check" /></x-slot>
-                                                        @endif
-                                                    </x-filament::dropdown.list.item>
-                                                @endforeach
-                                                <p class="fi-menu-empty" x-show="! [...$refs.owners.querySelectorAll('[data-name]')].some(row => row.dataset.name.includes(query.trim().toLowerCase()))">{{ __('sequences::enroll.no_members') }}</p>
-                                            </div>
+                                    @endif
+                                    <div class="min-w-0 flex-1">
+                                        <div class="flex items-center gap-1">
+                                            <button type="button" data-row="{{ $id }}" @if ($selected === $id) aria-current="true" @endif
+                                                x-on:click="show('{{ $id }}')" class="min-w-0 flex-1 truncate text-start font-medium after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-primary-500 focus-visible:after:ring-inset" title="{{ $row->name }}">{{ $row->name }}</button>
+                                            <x-filament::icon-button color="gray" size="sm" icon-size="sm" icon="lucide-x" class="relative m-0 -my-1.5" data-remove="{{ $id }}" wire:click="remove('{{ $id }}')" :label="__('sequences::enroll.remove', ['name' => $row->name])" />
                                         </div>
-                                    </x-filament::dropdown>
-                                    </x-filament::input.wrapper>
+                                        @if ($row->addresses || filled($rows[$id]['address'] ?? null))
+                                            <x-filament::dropdown wire:key="addresses-{{ $id }}" placement="bottom-start" width="3xs" shift size :offset="4">
+                                                <x-slot name="trigger">
+                                                    <button type="button" data-address="{{ $id }}" class="relative -mx-1 flex max-w-full items-center gap-1 rounded px-1 text-xs text-gray-600 hover:bg-gray-200/60 focus-visible:outline-2 focus-visible:outline-primary-500 pointer-coarse:min-h-7 dark:text-gray-300 dark:hover:bg-white/10">
+                                                        <span class="truncate">{{ $row->address ?? __('sequences::enroll.choose_address') }}</span>
+                                                        <x-filament::icon icon="lucide-chevron-down" class="size-3 shrink-0" />
+                                                    </button>
+                                                </x-slot>
+                                                <div class="fi-dropdown-list">
+                                                    @foreach ([...$row->addresses, ''] as $address)
+                                                        <x-filament::dropdown.list.item wire:key="email-{{ $id }}-{{ $loop->index }}" data-option="{{ $address }}" x-on:click="changed = true; $wire.$set('rows.{{ $id }}.address', $el.dataset.option)">
+                                                            <span class="block truncate">{{ $address ?: __('sequences::enroll.address') }}</span>
+                                                            @if ($rows[$id]['address'] === $address)
+                                                                <x-slot name="badge"><x-filament::icon icon="lucide-check" class="fi-menu-check" /></x-slot>
+                                                            @endif
+                                                        </x-filament::dropdown.list.item>
+                                                    @endforeach
+                                                </div>
+                                            </x-filament::dropdown>
+                                        @else
+                                            <span class="sequence-hint block truncate">{{ match (true) {
+                                                $row->recipient && $row->recipient->id !== $id => $row->people[$row->recipient->id],
+                                                $row->people && ! $row->recipient && ! $row->reasons => __('sequences::enroll.optional'),
+                                                default => CrmEntity::from($sources[$id])->label(),
+                                            } }}</span>
+                                        @endif
+                                        <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+                                            <x-filament::badge size="sm" :color="$verdicts[$verdict][1]" :icon="$verdicts[$verdict][0]" class="shrink-0">{{ __('sequences::enroll.verdicts.'.$verdict) }}</x-filament::badge>
+                                            @if ($note = $row->reasons[0] ?? $row->notices[0] ?? match (true) {
+                                                $row->duplicate => __('sequences::progress.existing'),
+                                                $row->overlap => __('sequences::progress.overlap'),
+                                                $sendsMail && $row->address === null => __('sequences::enroll.held_without_address'),
+                                                default => null,
+                                            })
+                                                <p data-row-note class="line-clamp-2 min-w-0 flex-1 basis-32 text-xs text-gray-600 dark:text-gray-300" title="{{ implode(' ', [...$row->reasons, ...$row->notices]) ?: $note }}">{{ $note }}</p>
+                                            @endif
+                                        </div>
+                                    </div>
                                 </div>
-                            @endif
+                            @endforeach
+                            <p class="sequence-hint hidden p-6 text-center only:block">{{ filled($search) ? __('sequences::enroll.no_results') : __('sequences::enroll.empty') }}</p>
                         </div>
-
-                        <div class="contents" x-bind:class="!detail && 'max-md:hidden'">
+                    </aside>
+                    <section class="flex min-h-0 min-w-0 flex-1 flex-col" x-bind:class="!detail && 'max-md:hidden'">
                         @if ($active)
                             @include('sequences::components.enrollment-plan')
                         @elseif ($finished)
-                            <div class="grid flex-1 place-content-center justify-items-center gap-2 p-6">
+                            <div class="grid flex-1 place-content-center justify-items-center gap-2 p-6 font-medium">
                                 <x-filament::icon icon="lucide-circle-check" class="size-6 text-success-600 dark:text-success-400" />
                                 {{ __('sequences::progress.recipients') }} · {{ $included }}
                             </div>
@@ -194,98 +230,16 @@
                             <x-filament::empty-state :contained="false" icon-color="gray" icon="lucide-calendar-clock" heading-tag="p" data-plan-empty class="grid flex-1 place-content-center"
                                 :heading="__($previews === [] ? 'sequences::enroll.preview' : 'sequences::enroll.empty')" />
                         @endif
-                        </div>
-                    </div>
-                    <aside x-ref="records" x-bind:class="detail && 'max-md:hidden'" class="flex w-full flex-col gap-2 overflow-y-auto border-gray-200 max-md:min-h-0 max-md:flex-1 md:border-s bg-gray-50/60 p-4 md:w-80 dark:border-white/10 dark:bg-white/3">
-                        <x-filament::input.wrapper prefix-icon="lucide-plus" class="mb-1 shrink-0">
-                            <x-filament::input type="search" data-add-record wire:model.live.debounce.250ms="search" autofocus maxlength="255"
-                                :placeholder="__('sequences::enroll.add')" :aria-label="__('sequences::enroll.add')"
-                                class="placeholder:text-gray-500! dark:placeholder:text-gray-400! [&::-webkit-search-cancel-button]:appearance-none" />
-                        </x-filament::input.wrapper>
-                        @foreach ($matches as $type => $records)
-                            @foreach ($records as $id => $name)
-                                <button type="button" data-result="{{ $id }}" wire:key="result-{{ $id }}" wire:click="add('{{ $type }}', '{{ $id }}')"
-                                    title="{{ $name }}" class="flex min-h-menu-row items-center gap-2 rounded-menu-item px-2 text-start hover:bg-gray-100 dark:hover:bg-white/5">
-                                    <x-filament::icon :icon="CrmEntity::from($type)->icon()" class="size-menu-icon shrink-0" />
-                                    <span class="truncate">{{ $name }}</span>
-                                    <x-filament::icon icon="lucide-plus" class="ms-auto size-menu-icon shrink-0" />
-                                </button>
-                            @endforeach
-                        @endforeach
-                        @foreach ($previews as $id => $row)
-                            @continue(filled($search) && ! Str::contains($row->name.' '.implode(' ', $row->addresses), trim($search), ignoreCase: true))
-                            @if (isset($completed[$id]))
-                                <div wire:key="result-row-{{ $id }}" role="status" class="flex items-center gap-2 rounded-lg p-3">
-                                    <x-filament::icon :icon="match ($completed[$id]) { 'started' => 'lucide-circle-check', 'pending' => 'lucide-circle-alert', default => 'lucide-skip-forward' }" class="size-4 shrink-0" />
-                                    <span class="me-auto truncate font-medium" title="{{ $row->name }}">{{ $row->name }}</span>
-                                    <span class="text-xs text-gray-600 dark:text-gray-300">{{ $completed[$id] === 'skip' ? __('sequences::enroll.skip') : __('sequences::progress.'.$completed[$id]) }}</span>
-                                </div>
-                                @continue
-                            @endif
-                            <div wire:key="record-{{ $id }}" @class(['relative flex shrink-0 flex-wrap items-center gap-x-1 rounded-lg p-3 hover:bg-gray-100 dark:hover:bg-white/5', 'bg-white shadow-xs ring-1 ring-gray-200 dark:bg-gray-800 dark:ring-white/10' => $selected === $id])>
-                                @if ($row->recipient?->getFilamentAvatarUrl())
-                                    <x-filament::avatar :src="$row->recipient->getFilamentAvatarUrl()" alt="" size="sm" />
-                                @else
-                                    <span class="grid size-6 shrink-0 place-content-center rounded-full bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-200">
-                                        <x-filament::icon :icon="CrmEntity::from($sources[$id])->icon()" class="size-4" />
-                                    </span>
-                                @endif
-                                <div class="min-w-0 flex-1 ps-1">
-                                    <button type="button" data-row="{{ $id }}" @if ($selected === $id) aria-current="true" @endif
-                                        x-on:click="show('{{ $id }}')" class="block w-full truncate text-start font-medium after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-primary-500" title="{{ $row->name }}">{{ $row->name }}</button>
-                                    @if ($row->addresses || filled($rows[$id]['address'] ?? null))
-                                        <x-filament::dropdown wire:key="addresses-{{ $id }}" placement="bottom-start" width="3xs" shift size :offset="4">
-                                            <x-slot name="trigger">
-                                                <button type="button" data-address="{{ $id }}" class="relative flex max-w-full items-center gap-1 rounded text-xs text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/10">
-                                                    <span class="truncate">{{ $row->address ?? __('sequences::enroll.choose_address') }}</span>
-                                                    <x-filament::icon icon="lucide-chevron-down" class="size-3 shrink-0" />
-                                                </button>
-                                            </x-slot>
-                                            <div class="fi-dropdown-list">
-                                                @foreach ([...$row->addresses, ''] as $address)
-                                                    <x-filament::dropdown.list.item wire:key="email-{{ $id }}-{{ $loop->index }}" data-option="{{ $address }}" x-on:click="changed = true; $wire.$set('rows.{{ $id }}.address', $el.dataset.option)">
-                                                        <span class="block truncate">{{ $address ?: __('sequences::enroll.address') }}</span>
-                                                        @if ($rows[$id]['address'] === $address)
-                                                            <x-slot name="badge"><x-filament::icon icon="lucide-check" class="fi-menu-check" /></x-slot>
-                                                        @endif
-                                                    </x-filament::dropdown.list.item>
-                                                @endforeach
-                                            </div>
-                                        </x-filament::dropdown>
-                                    @else
-                                        <span class="block truncate text-xs text-gray-500 dark:text-gray-400">{{ match (true) {
-                                            $row->recipient && $row->recipient->id !== $id => $row->people[$row->recipient->id],
-                                            $row->people && ! $row->recipient && ! $row->reasons => __('sequences::enroll.optional'),
-                                            default => CrmEntity::from($sources[$id])->label(),
-                                        } }}</span>
-                                    @endif
-                                </div>
-                                @php($verdict = $row->disposition())
-                                <span @class(['flex shrink-0 items-center gap-1 self-start pt-0.5 text-xs font-medium', $verdicts[$verdict][1]])>
-                                    <x-filament::icon :icon="$verdicts[$verdict][0]" class="size-3.5" />{{ __('sequences::enroll.'.$verdict) }}
-                                </span>
-                                <x-filament::icon-button color="gray" size="sm" icon-size="sm" icon="lucide-x" class="m-0 -mt-1 -me-1 self-start" data-remove="{{ $id }}" wire:click="remove('{{ $id }}')" :label="__('sequences::enroll.remove', ['name' => $row->name])" />
-                                @if ($note = $row->reasons[0] ?? $row->notices[0] ?? match (true) {
-                                    $row->duplicate => __('sequences::progress.existing'),
-                                    $row->overlap => __('sequences::progress.overlap'),
-                                    $sendsMail && $row->address === null => __('sequences::enroll.held_without_address'),
-                                    default => null,
-                                })
-                                    <p data-row-note class="mt-1 line-clamp-2 w-full ps-8 text-xs text-warning-700 dark:text-warning-400" title="{{ implode(' ', [...$row->reasons, ...$row->notices]) ?: $note }}">{{ $note }}</p>
-                                @endif
-                            </div>
-                        @endforeach
-                        <p class="hidden p-3 text-center text-xs text-gray-500 nth-2:block dark:text-gray-400">{{ filled($search) ? __('sequences::enroll.no_results') : __('sequences::enroll.empty') }}</p>
-                    </aside>
+                    </section>
                 </div>
-                <footer class="flex shrink-0 flex-wrap items-center sequence-gutter gap-x-3 gap-y-2 border-t border-gray-200 py-4 text-xs dark:border-white/10">
-                    <div class="me-auto flex flex-wrap items-center gap-4 font-medium" role="status">
+                <footer class="sequence-gutter flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-gray-200 py-3 text-xs dark:border-white/10">
+                    <div class="me-auto flex flex-wrap items-center gap-x-3 gap-y-1 font-medium tabular-nums max-sm:basis-full" role="status">
                         @if ($included && ! $finished)
                             <span>{{ __('sequences::progress.recipients') }} {{ $included }}</span>
                         @endif
                         @unless ($finished)
-                            @foreach ($verdicts as $key => [$icon, $tone])
-                                <span @class(['flex items-center gap-1', ($counts[$key] ?? 0) ? $tone : 'text-gray-500 dark:text-gray-400']) wire:key="total-{{ $key }}"><x-filament::icon :icon="$icon" class="size-3.5" />{{ __('sequences::enroll.'.$key) }} {{ $counts[$key] ?? 0 }}</span>
+                            @foreach (array_intersect_key($verdicts, $counts->all()) as $key => [$icon, , $tone])
+                                <span class="flex items-center gap-1 {{ $tone }}" wire:key="total-{{ $key }}"><x-filament::icon :icon="$icon" class="size-3.5" />{{ trans_choice('sequences::enroll.totals.'.$key, $counts[$key]) }}</span>
                             @endforeach
                         @endunless
                     </div>
