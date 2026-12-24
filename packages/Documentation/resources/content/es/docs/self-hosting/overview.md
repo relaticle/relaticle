@@ -4,7 +4,7 @@ description: Ejecute Relaticle en su propio servidor con Docker Compose y un arc
 order: 1
 updated: "2026-12-24"
 related: [docs/self-hosting/run-local-ai-with-ollama, docs/rest-api/overview, docs/mcp/overview]
-source: a6c3b61dc4b6
+source: 97cc4a779648
 ---
 
 Ponga `APP_KEY`, `DB_PASSWORD` y `APP_URL` en un archivo `.env` junto al `compose.yml` de Relaticle y ejecute `docker compose up -d` para iniciar sus seis contenedores. Luego cree su primer usuario con `make:filament-user` en el contenedor `app` e inicie sesión en `{APP_URL}/app`.
@@ -444,7 +444,20 @@ Deje `RELATICLE_CLOUD` fuera del entorno. Carga `packages/Cloud`, el código pro
 
 El contenedor `app` ejecuta las migraciones pendientes y reconstruye sus cachés antes de atender tráfico, así que usted no necesita ejecutar ningún otro comando.
 
+Pida a los miembros que guarden su trabajo antes de actualizar. Una página que estaba abierta durante la actualización pide recargarse y no guarda nada hasta entonces. Para conservar el texto sin guardar, elija **Cancelar**, copie el texto y luego recargue la página. Una instalación que se ejecuta desde el código fuente, como un [despliegue manual](#despliegue-manual), no tiene una versión definida, así que sus páginas rara vez lo piden. En ese caso, pida a los miembros que recarguen todas las páginas abiertas. Un formulario abierto antes de la actualización puede vaciar valores de atributos personalizados al guardarse.
+
 Un `compose.yml` descargado antes de octubre de 2026 no tiene contenedor `reverb`, y sus respuestas del chat aparecen unos segundos después de guardarse. Descargue de nuevo el archivo para tener transmisión en vivo y luego ejecute `docker compose up -d`. Antes, pase a `compose.override.yml` los cambios que hizo en el archivo anterior. El archivo nuevo también pasa las variables de los proveedores de IA. Sus contenedores comparten una caché de Redis, lo que permite que el botón Detener del chat llegue al worker.
+
+### Actualizar scripts de la API anteriores a 3.17.1
+
+La versión 3.17.1 cambió el nombre de `custom_fields` a `custom_attributes` en la API REST. Los tokens existentes siguen funcionando. Cambie estas partes de un script cuando actualice más allá de esa versión:
+
+| Nombre anterior | Nombre nuevo | Qué hace ahora el nombre anterior |
+|---|---|---|
+| `custom_fields` al crear o actualizar | `custom_attributes` | Devuelve `422` y no guarda nada |
+| `custom_fields` en un filtro | `custom_attributes` | Devuelve `422` |
+| `custom_fields` en una respuesta | `custom_attributes` | La clave ya no aparece |
+| `/api/v1/custom-fields` | `/api/v1/custom-attributes` | Devuelve `404` |
 
 ## Comprobación de actualizaciones
 
@@ -471,10 +484,15 @@ docker compose stop app horizon scheduler reverb
 docker compose exec -T postgres psql -U relaticle -d postgres -c "DROP DATABASE IF EXISTS relaticle WITH (FORCE);"
 docker compose exec -T postgres psql -U relaticle -d postgres -c "CREATE DATABASE relaticle OWNER relaticle;"
 docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U relaticle -d relaticle < backup-20260320.sql
-docker compose start app horizon scheduler reverb
+docker compose up -d
+docker compose exec -T app php artisan cache:clear
 ```
 
 Importar un volcado directamente sobre una base de datos ya migrada falla por las tablas y claves existentes, aunque `psql` salga con código `0`. Recrear la base de datos ofrece una restauración limpia, y `ON_ERROR_STOP=1` se detiene en el primer error SQL.
+
+El último comando vacía la caché de Redis, que la importación de la base de datos deja como estaba. Sin él, las páginas pueden devolver `500` después de restaurar un respaldo de una versión anterior.
+
+Para volver a una versión anterior, defina la etiqueta de su imagen y luego siga estos pasos con el respaldo que hizo antes de actualizar. La etiqueta sola no basta: la versión anterior no puede leer la base de datos actualizada.
 
 Respalde los archivos subidos del volumen de almacenamiento:
 

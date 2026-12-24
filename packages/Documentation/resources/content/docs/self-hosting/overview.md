@@ -443,7 +443,20 @@ Leave `RELATICLE_CLOUD` out of the environment. It loads `packages/Cloud`, relat
 
 The `app` container runs pending migrations and rebuilds its caches before it serves traffic, so you run no other command.
 
+Ask members to save their work before you upgrade. A page that was open during the upgrade asks to be reloaded, and saves nothing until it is. To keep unsaved text, choose **Cancel**, copy the text, then reload the page. An install that runs from source, such as a [manual deployment](#manual-deployment), has no version set, so its pages rarely ask. There, tell members to reload every open page. A form opened before the upgrade can clear custom attribute values when it is saved.
+
 A `compose.yml` downloaded before October 2026 has no `reverb` container, and its chat replies appear a few seconds after they are saved. Download the file again to get live streaming, then run `docker compose up -d`. Copy any edits you made to the old file into `compose.override.yml` first. The newer file also passes the AI provider variables. Its containers share one Redis cache, which lets the chat's Stop button reach the worker.
+
+### Update API scripts written before 3.17.1
+
+Version 3.17.1 renamed `custom_fields` to `custom_attributes` in the REST API. Existing tokens keep working. Change these parts of a script when you upgrade past that version:
+
+| Old name | New name | What the old name does now |
+|---|---|---|
+| `custom_fields` in a create or update | `custom_attributes` | Returns `422` and saves nothing |
+| `custom_fields` in a filter | `custom_attributes` | Returns `422` |
+| `custom_fields` in a response | `custom_attributes` | The key is gone |
+| `/api/v1/custom-fields` | `/api/v1/custom-attributes` | Returns `404` |
 
 ## Update check
 
@@ -470,10 +483,15 @@ docker compose stop app horizon scheduler reverb
 docker compose exec -T postgres psql -U relaticle -d postgres -c "DROP DATABASE IF EXISTS relaticle WITH (FORCE);"
 docker compose exec -T postgres psql -U relaticle -d postgres -c "CREATE DATABASE relaticle OWNER relaticle;"
 docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U relaticle -d relaticle < backup-20260320.sql
-docker compose start app horizon scheduler reverb
+docker compose up -d
+docker compose exec -T app php artisan cache:clear
 ```
 
 Piping a dump straight into a migrated database fails on existing tables and keys while `psql` still exits `0`. Recreating the database first gives you a clean restore, and `ON_ERROR_STOP=1` stops on the first SQL error.
+
+The last command clears the cache in Redis, which the database import leaves as it was. Without it, pages can return `500` after you restore a backup from an older version.
+
+To go back to an older version, set its image tag, then run these steps with the backup you took before the upgrade. The tag alone is not enough: the older version cannot read the upgraded database.
 
 Back up uploaded files from the storage volume:
 
