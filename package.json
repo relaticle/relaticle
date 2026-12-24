@@ -17,7 +17,7 @@
         "@tailwindcss/typography": "^0.5.20",
         "autoprefixer": "^10.7.1",
         "chokidar": "^6.0.1",
-        "laravel-vite-plugin": "^3.2.1",
+        "laravel-vite-plugin": "^3.2.2",
         "pagefind": "^1.6.0",
         "playwright": "1.65.2",
         "postcss": "^8.5.35",
@@ -42,7 +42,7 @@
         "@tiptap/suggestion": "^3.35.3",
         "alpinejs": "^3.17.6",
         "dompurify": "^3.5.2",
-        "laravel-echo": "^2.6.3",
+        "laravel-echo": "^2.6.4",
         "marked": "^18.4.4",
         "motion": "^15.0.3",
         "pusher-js": "^8.6.0"
