@@ -194,7 +194,7 @@
             <button
                 type="button"
                 x-on:click="goToPreviousStep()"
-                class="flex items-center gap-x-1 text-xs font-medium text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
+                class="fi-onboarding-link flex items-center gap-x-1 text-xs font-medium text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
             >
                 {{ \Filament\Support\generate_icon_html(
                     'lucide-arrow-left',
@@ -210,7 +210,7 @@
         {{ $step }}
     @endforeach
 
-    <div x-cloak class="mt-auto pt-6">
+    <div x-cloak class="fi-onboarding-actions mt-auto pt-6">
         <div
             x-show="! isLastStep()"
             x-cloak

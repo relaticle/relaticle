@@ -529,6 +529,15 @@ it('drops the administrators identity confirmation when assuming the customer', 
     expect(AuthenticationSession::pendingOperation())->toBe([]);
 });
 
+it('drops the refused provider account the administrators browser held', function (): void {
+    AuthenticationSession::suggestLink('google', 'administrator-google', $this->customer->email, true);
+
+    $this->get(impersonationLink($this->customer));
+    $this->post(route('auth.link-suggestion.store'));
+
+    expect($this->customer->socialAccounts()->count())->toBe(0);
+});
+
 it('drops the confirmation the customer session held when restoring the administrator', function (): void {
     $administratorsOwnAccount = User::factory()->withWorkspace()->create();
 

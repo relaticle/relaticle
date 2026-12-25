@@ -32,7 +32,7 @@
         aria-label="{{ $accessibleName }}"
         x-data="filamentSidebarTooltip"
         x-tooltip="getTooltip({ content: @js($accessibleName) })"
-        @if ($favorite->parent_id !== null) x-bind:class="{ 'ps-7': $store.sidebar.isOpen }" @endif
+        @if ($favorite->parent_id !== null) x-bind:class="{ 'ps-7': expanded }" @endif
         class="fi-sidebar-item-btn pe-8 max-sm:pe-13 group-hover/favorite-item:bg-(--surface-sidebar-hover-bg) [@media(hover:hover)]:group-has-[[aria-haspopup=menu][aria-expanded=true]]/favorite-item:bg-(--surface-sidebar-hover-bg)"
     >
         @if (filled($logo))
@@ -54,7 +54,7 @@
             {{ $icon }}
         @endif
         <span
-            x-show="$store.sidebar.isOpen"
+            x-show="expanded"
             x-transition:enter="fi-transition-enter"
             x-transition:enter-start="fi-transition-enter-start"
             x-transition:enter-end="fi-transition-enter-end"
@@ -70,7 +70,7 @@
 
     <button
         type="button"
-        x-show="$store.sidebar.isOpen"
+        x-show="expanded"
         x-on:click="openMenu($el, $event.detail === 0 ? 1 : 0)"
         x-on:keydown.down.prevent="openMenu($el, 1)"
         x-on:keydown.up.prevent="openMenu($el, -1)"

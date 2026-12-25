@@ -348,6 +348,7 @@
     x-on:resize.window="close(); hideHover(); hideCard()"
     x-on:scroll.window.capture="scrolled($event)"
     x-on:livewire:navigating.window="pressEnd(); close(); hideHover(); hideCard()"
+    x-effect="$dispatch('value-menu', menu || history)"
     data-value-menu-root
 >
     <div

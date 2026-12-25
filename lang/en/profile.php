@@ -64,7 +64,7 @@ return [
         'delete_account' => [
             'title' => 'Delete Account',
             'description' => 'Permanently delete your account after a :days-day grace period.',
-            'notice' => 'Your profile and sign-in account will be permanently deleted after :days days. Workspaces that only you belong to, including their CRM data, will also be deleted. Records in shared workspaces will remain without your profile. Sign in before the deletion date to cancel.',
+            'notice' => 'Your profile and Relaticle account will be permanently deleted after :days days. Workspaces that only you belong to, including their CRM data, will also be deleted. Records in shared workspaces will remain without your profile. Sign in before the deletion date to cancel.',
             'confirm_email_label' => 'Type your account email to confirm',
             'confirm_email_mismatch' => 'That does not match your account email.',
         ],
@@ -129,6 +129,21 @@ return [
             'remove_confirm_title' => 'Remove passkey',
             'remove_confirm' => 'You will no longer be able to use it to sign in.',
         ],
+        'sign_in_accounts' => [
+            'title' => 'Sign-in accounts',
+            'description' => 'Google and Microsoft accounts that open your Relaticle account.',
+            'empty' => 'No sign-in accounts yet. Add one to sign in without a password.',
+            'added' => 'Added :time',
+            'address_unknown' => 'Its address appears after you next sign in with it',
+            'connect' => 'Add :provider sign-in',
+            'connect_description' => 'We confirm it is you, then open :provider so you can choose the account.',
+            'continue' => 'Continue',
+            'disconnect' => 'Disconnect',
+            'disconnect_account' => 'Disconnect :account',
+            'disconnect_heading' => 'Disconnect this account?',
+            'disconnect_description' => 'You will no longer be able to sign in to Relaticle with :account.',
+            'only_method' => 'Your only way to sign in',
+        ],
     ],
 
     'actions' => [
@@ -152,6 +167,7 @@ return [
         'delete_account_blocked' => [
             'title' => 'Account deletion blocked',
         ],
+        'sign_in_account_disconnected' => 'Account disconnected.',
         'passkey_removed' => [
             'success' => 'Passkey removed.',
         ],
@@ -171,7 +187,7 @@ return [
 
     'modals' => [
         'delete_account' => [
-            'notice' => 'Your profile and sign-in account will be deleted after :days days. Workspaces that only you belong to will also be deleted. Shared workspace records will remain. Sign in before the deletion date to cancel.',
+            'notice' => 'Your profile and Relaticle account will be deleted after :days days. Workspaces that only you belong to will also be deleted. Shared workspace records will remain. Sign in before the deletion date to cancel.',
         ],
         'log_out_other_browsers' => [
             'title' => 'Log Out Other Browser Sessions',
@@ -184,7 +200,7 @@ return [
     'scheduled_deletion_interstitial' => [
         'heading' => 'Your account is scheduled for deletion',
         'details' => [
-            'account' => 'Your profile and sign-in account will be permanently deleted.',
+            'account' => 'Your profile and Relaticle account will be permanently deleted.',
             'deletion_date' => 'Deletion date:',
             'workspaces' => ':count sole-owned workspace and its CRM data will also be deleted.|:count sole-owned workspaces and their CRM data will also be deleted.',
             'shared_records' => 'Records in shared workspaces will remain without your profile.',

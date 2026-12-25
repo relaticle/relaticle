@@ -1,0 +1,516 @@
+/* Lists on a phone. A row is two lines: the title, then the first two fields the member chose, with the first date or
+   amount at the end. A yes or no icon is skipped, because it says nothing without its header. ResizableColumns marks the
+   title and the dates and amounts, and the column order in the markup picks the rest, as View settings sets it. */
+@media (width < 40rem) {
+    .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row:has(> td[data-column-title]) {
+        @apply relative grid min-h-16 border-0 grid-cols-[fit-content(60%)_minmax(0,1fr)_auto] content-center items-center px-4 py-2.5 active:bg-gray-100 dark:active:bg-white/5;
+
+        --phone-row-start: 1rem;
+
+        &::after {
+            @apply absolute end-0 bottom-0 h-px bg-(--border-subtle) content-[''];
+            inset-inline-start: var(--phone-row-start);
+        }
+
+        /* The tile or the tick sits before both lines, so they start on one edge. */
+        &:has(> td[data-column-title] .fi-record-chip > :nth-child(2), .fi-phone-tick) {
+            --phone-row-start: 3.75rem;
+            padding-inline-start: 3.75rem;
+        }
+
+        & > td {
+            @apply static! hidden w-auto! max-w-full! min-w-0! overflow-hidden! border-0! bg-transparent! bg-none! p-0!;
+        }
+
+        /* A row is one target: its values are plain text here, and links and menus wait on the record's page. */
+        & > td.fi-ta-cell:not(.fi-ta-selection-cell, [data-column-title], :has(.fi-ta-actions)) {
+            @apply pointer-events-none;
+        }
+
+        & > td[data-column-title] {
+            @apply col-span-2 col-start-1 row-start-1 block;
+
+            & .fi-ta-col {
+                @apply static outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-primary-500 focus-visible:after:ring-inset;
+            }
+
+            & :is(.fi-ta-text-item, .fi-record-chip) {
+                @apply block truncate text-base/6 font-medium text-gray-950 dark:text-white;
+            }
+
+            & .fi-record-chip > .truncate {
+                @apply block;
+            }
+
+            & .fi-record-chip > :first-child:not(:only-child) {
+                @apply absolute start-4 top-1/2 size-8 -translate-y-1/2;
+
+                & > svg {
+                    @apply size-4;
+                }
+            }
+        }
+
+        & > td[data-column-trailing]:nth-child(1 of [data-column-trailing]:not([class*=':fi-visible'])) {
+            @apply col-start-3 row-span-2 row-start-1 block ps-3! text-sm text-gray-500 tabular-nums dark:text-gray-400;
+        }
+
+        & > td:nth-child(-n + 2 of .fi-ta-cell:not(.fi-ta-selection-cell, [data-column-title], [data-column-trailing], [class*=':fi-visible'], :has(.fi-ta-actions, .fi-ta-icon))) {
+            @apply row-start-2 block text-sm/5 text-gray-500 dark:text-gray-400;
+        }
+
+        & > td:nth-child(2 of .fi-ta-cell:not(.fi-ta-selection-cell, [data-column-title], [data-column-trailing], [class*=':fi-visible'], :has(.fi-ta-actions, .fi-ta-icon))) {
+            @apply col-start-2;
+        }
+
+        & > td:is(:has(.fi-ta-text:not(.fi-ta-text-item)):not(:has(.fi-ta-text:not(.fi-ta-text-item) > :not(.sr-only))), :has(.fi-linked-records-cell-empty)) {
+            @apply hidden!;
+        }
+
+        & > td[data-phone-date] {
+            &::after {
+                content: attr(data-phone-date);
+            }
+
+            & > .fi-ta-cell-content {
+                @apply hidden!;
+            }
+        }
+
+        & > td > .fi-ta-cell-label {
+            @apply hidden;
+        }
+
+        & > td:not([data-column-title]) .fi-ta-cell-content {
+            @apply flex min-w-0 items-center text-inherit!;
+
+            & * {
+                @apply min-w-0 text-inherit! no-underline!;
+                font-size: inherit !important;
+                line-height: inherit !important;
+            }
+
+            & .fi-linked-records-cell-link {
+                @apply mx-0 px-0;
+            }
+
+            & .fi-linked-records-cell-more {
+                @apply hidden;
+            }
+
+            & :is(.fi-ta-text-item, .truncate) {
+                @apply block truncate;
+            }
+
+            & .fi-record-chip > :first-child:not(:only-child) {
+                @apply hidden;
+            }
+
+            & .fi-badge {
+                @apply bg-transparent p-0 font-normal ring-0;
+            }
+        }
+
+        &:not(:has(.fi-ta-record-checkbox:checked)) {
+            @apply bg-transparent;
+        }
+    }
+
+    /* The dot between two fields goes with the second one, and only when the first has something to say. */
+    .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row:has(> td[data-column-title])
+        > td:nth-child(1 of .fi-ta-cell:not(.fi-ta-selection-cell, [data-column-title], [data-column-trailing], [class*=':fi-visible'], :has(.fi-ta-actions, .fi-ta-icon))):not(:has(.fi-ta-text:not(.fi-ta-text-item)):not(:has(.fi-ta-text:not(.fi-ta-text-item) > :not(.sr-only))), :has(.fi-linked-records-cell-empty))
+        ~ td:nth-child(2 of .fi-ta-cell:not(.fi-ta-selection-cell, [data-column-title], [data-column-trailing], [class*=':fi-visible'], :has(.fi-ta-actions, .fi-ta-icon)))
+        .fi-ta-cell-content::before {
+        @apply mx-1.5 content-['·'];
+    }
+
+    /* The row's own controls: the tick on a task and the word on a deleted record. */
+    .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row > td:has(.fi-phone-tick, .fi-phone-deleted) {
+        @apply contents!;
+
+        & .fi-ta-actions {
+            @apply contents;
+        }
+    }
+
+    /* The name of a group sticks under the top bar while its rows scroll by. */
+    .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-group-header-row {
+        @apply sticky top-13 z-2 flex min-h-10 items-center gap-0 border-0 border-b border-(--border-subtle) bg-gray-50 px-4 py-0 dark:bg-gray-900;
+
+        & > td {
+            @apply static! block w-auto! border-0! bg-transparent! p-0!;
+        }
+
+        & .fi-ta-group-checkbox {
+            @apply hidden;
+        }
+
+        & > .fi-ta-group-header-cell {
+            @apply min-w-0 flex-1 text-start;
+        }
+
+        & .fi-ta-group-header {
+            @apply p-0;
+        }
+    }
+
+    .fi-phone-tick {
+        @apply absolute start-1.5 top-1/2 z-1 flex size-11 -translate-y-1/2 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-primary-500;
+
+        & > span {
+            @apply flex size-6 items-center justify-center rounded-full border border-gray-400 text-transparent dark:border-gray-500;
+        }
+
+        & svg {
+            @apply size-4;
+        }
+
+        &[aria-checked='true'] > span {
+            @apply border-primary-600 bg-primary-600 text-white dark:border-primary-500 dark:bg-primary-500;
+        }
+    }
+
+    .fi-ta-row:has(.fi-phone-tick[data-overdue]:not([aria-checked='true'])) > .fi-ta-cell-custom-attributes\.due-date[data-column-trailing] {
+        @apply text-danger-600! dark:text-danger-400!;
+    }
+
+    .fi-ta-row:has(.fi-phone-tick[aria-checked='true']) > td[data-column-title] .fi-ta-text-item {
+        @apply text-gray-500! line-through dark:text-gray-400!;
+    }
+
+    .fi-phone-deleted {
+        @apply col-start-3 row-span-2 row-start-1 ms-3 rounded-md bg-danger-50 px-1.5 text-xs/5 font-medium text-danger-700 ring-1 ring-danger-600/10 dark:bg-danger-400/10 dark:text-danger-400 dark:ring-danger-400/20;
+    }
+
+    .fi-ta-row:has(.fi-phone-deleted) > td[data-column-trailing] {
+        @apply hidden!;
+    }
+
+    /* The first paint has the shape of the rows that replace it. */
+    .fi-ta-skeleton {
+        & tbody > tr.fi-ta-row {
+            @apply relative flex h-16 flex-col justify-center border-b border-(--border-subtle) px-4 py-0;
+
+            & > td {
+                @apply hidden!;
+            }
+
+            & > td:nth-child(-n + 2 of .fi-ta-cell:not(.fi-ta-selection-cell)) {
+                @apply block! h-5.5 w-3/5! max-w-none! min-w-0! border-0! p-0!;
+            }
+
+            & > td:nth-child(2 of .fi-ta-cell:not(.fi-ta-selection-cell)) {
+                @apply w-2/5!;
+            }
+        }
+    }
+}
+
+/* Notes: the title and date, two lines of the text, then the linked record and who wrote it. */
+@media (width < 40rem) {
+    .fi-ta-content-ctn:has(.fi-note-card, .fi-ta-group-header-row) {
+        @apply overflow-visible!;
+    }
+
+    .fi-ta-content-grid.fi-ta-content:has(.fi-note-card) {
+        @apply gap-0 p-0;
+
+        & .fi-ta-group-header {
+            @apply sticky top-13 z-2 mt-0 flex h-9 items-center border-b border-(--border-subtle) bg-gray-50 px-4 first:mt-0 dark:bg-gray-900;
+        }
+
+        & .fi-ta-record {
+            @apply rounded-none border-b border-(--border-subtle) shadow-none ring-0 active:bg-gray-100 dark:active:bg-white/5;
+        }
+
+        & .fi-ta-record-content {
+            @apply p-0;
+        }
+
+        & .fi-note-card {
+            @apply grid h-auto grid-cols-[minmax(0,1fr)_auto] gap-x-3 px-4 py-1.5;
+        }
+
+        & .fi-note-card-title {
+            @apply col-start-1 row-start-1 line-clamp-1 text-base/6;
+        }
+
+        & .fi-note-card-excerpt {
+            @apply col-span-2 row-start-2 mt-0 line-clamp-2 text-sm/5;
+        }
+
+        & .fi-note-card-footer {
+            @apply contents;
+        }
+
+        & .fi-note-card-date {
+            @apply col-start-2 row-start-1 justify-self-end text-sm/6;
+        }
+
+        & .fi-note-card-records {
+            @apply col-start-1 row-start-3 m-0 pe-0 text-sm/5 font-normal text-gray-500 dark:text-gray-400;
+        }
+
+        & .fi-note-card-creator {
+            @apply col-start-2 row-start-3 justify-self-end text-sm/5 font-normal text-gray-500 dark:text-gray-400;
+        }
+
+        & .fi-note-card-records .fi-badge {
+            @apply min-h-0 bg-transparent p-0 text-sm/5 font-normal text-inherit ring-0;
+        }
+
+        & :is(.fi-note-card-records, .fi-note-card-creator) .fi-record-chip > :first-child:not(:only-child) {
+            @apply hidden;
+        }
+    }
+}
+
+@media (width < 40rem) {
+    .fi-ta:is(:has(.fi-note-card), .fi-record-pane *, .ei-mail-table *) {
+        & .fi-ta-header-toolbar .fi-icon-btn {
+            @apply min-h-11 min-w-11;
+        }
+
+        & .fi-ta-header-toolbar .fi-ta-search-field .fi-input-wrp {
+            @apply h-11;
+
+            & .fi-input {
+                @apply text-base;
+            }
+        }
+
+        & .fi-ta-header-toolbar .fi-icon-btn:not([data-filtered]) .fi-icon-btn-badge-ctn {
+            @apply hidden;
+        }
+
+        & .fi-ta-filters-header .fi-ta-filters-heading {
+            @apply invisible;
+        }
+    }
+}
+
+/* The page's own header row is empty on a phone: the top bar names the view and holds the buttons. The menus stay here. */
+@media (width < 40rem) {
+    .fi-header:has(> div > .fi-view-controls),
+    .fi-page:has(.fi-board-header) .fi-board-header-row {
+        @apply block border-0 p-0!;
+    }
+
+    .fi-view-controls,
+    .fi-header-actions-ctn:is(.fi-header:has(.fi-view-controls) > *),
+    .fi-page:has(.fi-board-header) .fi-board-header-actions {
+        @apply block;
+
+        & .fi-dropdown-trigger,
+        & .fi-ac > .fi-btn {
+            @apply hidden;
+        }
+    }
+}
+
+.fi-phone-views {
+    @apply min-w-0 max-sm:relative max-sm:flex max-sm:h-11 max-sm:flex-col max-sm:justify-center max-sm:leading-tight;
+}
+
+.fi-phone-views-btn {
+    @apply flex min-w-0 items-center gap-1 text-xs/4 font-normal text-gray-500 outline-none after:absolute after:-inset-x-1 after:inset-y-0 after:rounded-lg after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-primary-500 dark:text-gray-400;
+
+    & > .fi-icon {
+        @apply size-3.5 shrink-0;
+    }
+}
+
+/* A dot says that filters are on. The chips under the bar say which. */
+.fi-app-main-wrapper:has(.fi-filter-bar[data-filtered]) [data-phone-tools]::after {
+    @apply absolute end-2 top-2 size-2 rounded-full bg-primary-600 ring-2 ring-white content-[''] dark:bg-primary-400 dark:ring-gray-900;
+}
+
+@media (width < 40rem) {
+    .fi-view-settings-row,
+    .fi-ta-views-row {
+        @apply h-12 text-base;
+    }
+
+    .fi-view-settings-handle,
+    :is(.fi-view-settings-row, .fi-ta-views-row-actions) .fi-icon-btn {
+        @apply size-11;
+    }
+}
+
+/* While selecting, the top bar holds Cancel and Select page, and the bulk bar takes the tab bar's place. */
+.fi-phone-selecting {
+    @apply hidden;
+}
+
+.fi-phone-text-btn {
+    @apply min-h-11 shrink-0 rounded-lg px-2 text-base font-medium text-primary-600 outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:text-primary-400;
+}
+
+@media (width < 40rem) {
+    .fi-ta-page-checkbox,
+    .fi-ta-table-stacked-header-row {
+        @apply hidden!;
+    }
+
+    /* The menu of a view takes the place of the list of views, which comes back when it closes. */
+    .fi-dropdown-panel:has(> .fi-ta-views-panel [data-view-actions][aria-expanded='true']) {
+        @apply invisible;
+
+        & .fi-ta-views-row-menu {
+            @apply visible;
+        }
+    }
+
+    html[data-selecting] {
+        & .fi-topbar-page-heading {
+            & > :not(.fi-phone-selecting) {
+                @apply hidden;
+            }
+
+            & > .fi-phone-selecting {
+                @apply -mx-2 flex w-[calc(100%+1rem)] items-center justify-between gap-2;
+            }
+        }
+
+        & .fi-bottom-nav {
+            @apply invisible;
+        }
+
+        & .fi-ta-row:has(> td[data-column-title]) {
+            --phone-row-start: 3.75rem !important;
+            padding-inline-start: 3.75rem !important;
+
+            & > td.fi-ta-selection-cell {
+                @apply absolute! start-5 top-1/2 flex! -translate-y-1/2 overflow-visible!;
+
+                & .fi-ta-record-checkbox {
+                    @apply size-5.5;
+                }
+            }
+
+            & > td[data-column-title] .fi-record-chip > :first-child:not(:only-child),
+            & .fi-phone-tick {
+                @apply hidden;
+            }
+        }
+
+        & .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-group-header-row .fi-ta-group-checkbox {
+            @apply relative ms-1 me-4.5 block size-5.5 after:absolute after:-inset-3 after:content-[''];
+        }
+    }
+
+    .fi-bulk-bar {
+        @apply inset-x-0 bottom-0 z-26 m-0! w-full max-w-none flex-nowrap justify-start overflow-x-auto rounded-none rounded-t-2xl px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] [scrollbar-width:none];
+        min-height: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom));
+    }
+
+    .fi-bulk-bar :is(.fi-bulk-bar-selection, .fi-bulk-bar-actions .fi-btn) {
+        @apply h-11;
+    }
+}
+
+/* Filters: nothing takes room until one is on. */
+.fi-sheet-footer {
+    @apply sticky bottom-0 -mx-2 mt-1 hidden bg-white px-4 pt-2 pb-1 max-sm:block dark:bg-gray-900;
+
+    & .fi-btn {
+        @apply min-h-11;
+    }
+}
+
+.fi-phone-hint {
+    @apply px-3 pb-2 text-sm text-gray-500 dark:text-gray-400;
+}
+
+.fi-filter-item-value {
+    @apply ms-auto min-w-0 truncate text-gray-500 dark:text-gray-400;
+}
+
+.fi-sheet-back {
+    @apply -ms-4;
+}
+
+@media (width < 40rem) {
+    .fi-filter-bar {
+        @apply min-h-0 border-b-0 p-0;
+
+        &[data-filtered] {
+            @apply px-4 py-2;
+        }
+
+        &:not([data-filtered]) .fi-filter-bar-start {
+            @apply m-0 p-0;
+        }
+    }
+
+    .fi-filter-ghost,
+    .fi-filter-sep,
+    .fi-filter-chip[data-chip-id] .fi-filter-seg {
+        @apply hidden;
+    }
+
+    .fi-filter-bar-start > .fi-filter-part {
+        @apply contents;
+    }
+
+    .fi-filter-chip {
+        @apply h-9 rounded-full bg-primary-50 ring-primary-600/15 dark:bg-primary-400/10 dark:ring-primary-400/20;
+
+        &.fi-pending {
+            @apply contents;
+        }
+
+        & .fi-filter-seg {
+            @apply border-e-0 bg-transparent text-primary-700 dark:text-primary-300;
+        }
+    }
+
+    /* The chip is 36px tall and its buttons reach 4px past it. */
+    .fi-phone-chip,
+    .fi-phone-chip-remove {
+        @apply relative text-sm font-medium text-primary-700 outline-none after:absolute after:inset-x-0 after:-inset-y-1 after:content-[''] focus-visible:ring-2 focus-visible:ring-primary-500 dark:text-primary-300;
+    }
+
+    .fi-phone-chip {
+        @apply max-w-[70vw] truncate rounded-s-full ps-3.5;
+    }
+
+    .fi-phone-chip-remove {
+        @apply flex w-11 items-center justify-center rounded-e-full;
+
+        & svg {
+            @apply size-4;
+        }
+    }
+
+    .fi-filter-item {
+        @apply h-12 gap-3 px-3;
+    }
+
+    .fi-phone-condition {
+        @apply shrink-0 border-b border-(--border-subtle) text-gray-500 dark:text-gray-400;
+    }
+}
+
+/* Pages: Previous, the position, Next. The page size is a wide screen's choice. */
+@media (width < 40rem) {
+    .fi-pagination {
+        @apply grid-cols-[auto_minmax(0,1fr)_auto];
+
+        & .fi-pagination-records-per-page-select-ctn {
+            @apply hidden;
+        }
+
+        & .fi-pagination-overview {
+            @apply col-start-2 block px-2 text-center text-pretty whitespace-normal font-normal text-gray-500 dark:text-gray-400;
+        }
+
+        & :is(.fi-pagination-previous-btn, .fi-pagination-next-btn) {
+            @apply min-h-11;
+        }
+
+        &:not(:has(.fi-pagination-previous-btn, .fi-pagination-next-btn)) {
+            @apply hidden;
+        }
+    }
+}

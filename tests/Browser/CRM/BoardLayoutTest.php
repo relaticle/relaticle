@@ -440,20 +440,24 @@ it('gives an empty attribute its own line and labelled rows one gap, one line an
     'opportunities' => [Opportunity::class, OpportunityField::STAGE->value, 'opportunities/board', CrmEntity::Opportunity, ['Company', 'Amount']],
 ]);
 
-it('lets the next board column peek past the first on a 320px phone', function (string $path): void {
+it('shows every stage as one list on a 320px phone and keeps the columns from 640px', function (string $path): void {
     $this->withVite();
 
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->ownedWorkspaces()->first();
 
     $page = visitAs($user, "/app/{$workspace->slug}/{$path}", 320, 568)
-        ->assertVisible('.ff-column >> nth=0')
-        ->assertNoJavaScriptErrors();
+        ->assertVisible('.fi-phone-stage >> nth=1')
+        ->assertScript('document.querySelector(".ff-column").checkVisibility({ visibilityProperty: true })', false)
+        ->assertScript('document.documentElement.scrollWidth <= innerWidth', true);
 
-    expect($page->script('Math.round(document.querySelectorAll(".ff-column")[1].getBoundingClientRect().left)'))->toBeLessThanOrEqual(304);
+    $page->resize(640, 900)
+        ->assertVisible('.ff-column >> nth=0')
+        ->assertScript('document.querySelector(".fi-phone-stage").checkVisibility()', false)
+        ->assertNoJavaScriptErrors();
 })->with(['tasks/board', 'opportunities/board']);
 
-it('moves a card on a phone by tapping a column in its move to sheet', function (string $model, string $columnFieldCode, string $path): void {
+it('moves a card on a phone by tapping a stage in its row sheet', function (string $model, string $columnFieldCode, string $path): void {
     $this->withVite();
 
     $user = User::factory()->withWorkspace()->create();
@@ -469,19 +473,19 @@ it('moves a card on a phone by tapping a column in its move to sheet', function 
 
     TenantContextService::setTenantId(null);
 
-    $card = "[data-card-id=\"{$record->getKey()}\"]";
+    $card = "[data-phone-card=\"{$record->getKey()}\"]";
+    $sheet = '.fi-phone-board [data-sheet][data-open=true]';
 
     visitAs($user, "/app/{$workspace->slug}/{$path}", 430, 932)
-        ->click("{$card} .fi-dropdown-trigger")
-        ->click(".fi-dropdown-panel[style*='display: block'] .fi-dropdown-list-item:has-text('".__('filament/pages/boards.move_to.label')."')")
-        ->assertVisible('.fi-modal-open .fi-modal-window')
+        ->click("{$card} .fi-phone-deal-more")
+        ->assertVisible($sheet)
         ->wait(0.5)
-        ->assertScript("(() => { const r = document.querySelector('.fi-modal-open .fi-modal-window').getBoundingClientRect(); return r.left === 0 && Math.round(r.right) === innerWidth; })()", true)
-        ->assertScript("document.querySelector('.fi-modal-open [role=radio][aria-checked=true]').textContent.trim()", $from->name)
-        ->click(".fi-modal-open [role=radio]:has-text('{$to->name}')")
+        ->assertScript("(() => { const r = document.querySelector('{$sheet}').getBoundingClientRect(); return r.left === 0 && Math.round(r.right) === innerWidth && Math.round(r.bottom) === innerHeight; })()", true)
+        ->assertScript("document.querySelector('{$sheet} [data-move-to]:disabled').dataset.moveTo", (string) $from->getKey())
+        ->click("{$sheet} [data-move-to=\"{$to->getKey()}\"]")
         ->assertSee(__('filament/pages/boards.move_to.moved', ['column' => $to->name]))
-        ->assertScript("document.querySelector('{$card}').closest('[data-column-root]').dataset.columnRoot", (string) $to->getKey())
-        ->assertScript("document.querySelector('.fi-modal-open') === null", true)
+        ->assertVisible("[data-phone-section=\"{$to->getKey()}\"] {$card}")
+        ->assertScript("document.querySelector('{$sheet}') === null", true)
         ->assertNoJavaScriptErrors();
 
     expect($record->fresh()->customAttributeValues()->where('custom_attribute_id', $columnField->getKey())->value($columnField->getValueColumn()))
@@ -650,8 +654,11 @@ it('keeps the board view settings usable on a 390px phone', function (string $mo
     $ids = boardStageOptionIds($model, $fieldCode);
 
     $page = visitAs($user, "/app/{$workspace->slug}/{$path}", 390, 844)
-        ->click('.fi-view-settings-trigger')
+        ->click('[data-phone-tools]')
+        ->wait(0.3)
+        ->click('[data-tool=fields]')
         ->assertVisible('[data-board-view-settings]')
+        ->wait(0.5)
         ->assertScript('(() => { const box = document.querySelector("[data-board-view-settings]").closest(".fi-dropdown-panel").getBoundingClientRect(); return box.left >= 0 && box.right <= innerWidth && box.bottom <= innerHeight; })()', true)
         ->click('[data-board-columns-trigger]');
 

@@ -54,6 +54,11 @@ final readonly class CompleteAuthentication
         Auth::guard('web')->login($user);
         $session->regenerateToken();
 
+        if (! $user->hasPassword()) {
+            // AuthenticateSession stores no hash without a password, so a later reset could not end this session.
+            $session->put('password_hash_web', Auth::guard('web')->hashPasswordForCookie(''));
+        }
+
         AuthenticationSession::markComplete($user);
         AuthenticationSession::markStarted($startedAt);
 
@@ -61,7 +66,17 @@ final readonly class CompleteAuthentication
             $session->put('fathom.track_login_completed', (string) Str::uuid());
         }
 
-        return $this->loginDestination->resolve($user, is_string($intended) ? $intended : null);
+        // A guest who opened the offer page holds it as the destination, and it would lead back to itself.
+        $intended = is_string($intended) && $intended !== route('auth.link-suggestion.show') ? $intended : null;
+        $destination = $this->loginDestination->resolve($user, $intended);
+
+        if ($pending['method'] === AuthMethod::REMEMBERED->value || AuthenticationSession::linkSuggestionFor($user) === null) {
+            return $destination;
+        }
+
+        AuthenticationSession::rememberLinkDestination($destination);
+
+        return route('auth.link-suggestion.show');
     }
 
     // These are dotted session paths (`fathom.track_signup` nests under `fathom`),

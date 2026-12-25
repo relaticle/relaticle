@@ -86,7 +86,7 @@
 
             <a
                 href="{{ request()->fullUrlWithQuery(['recovery' => $recovery ? 0 : 1]) }}"
-                class="block w-full text-center text-sm font-medium text-primary-600 underline-offset-2 hover:underline dark:text-primary-400"
+                class="block w-full text-center text-sm font-medium max-sm:flex max-sm:min-h-11 max-sm:items-center max-sm:justify-center text-primary-600 underline-offset-2 hover:underline dark:text-primary-400"
             >{{ $recovery ? __('auth.mfa.use_code') : __('auth.mfa.use_recovery_code') }}</a>
         </form>
     @endunless
@@ -99,7 +99,7 @@
                 {{ $exitLabel }}
             </x-filament::button>
         @else
-            <button type="submit" class="text-sm font-medium text-gray-500 underline-offset-2 hover:text-gray-950 hover:underline dark:text-gray-400 dark:hover:text-white">
+            <button type="submit" class="text-sm font-medium max-sm:min-h-11 max-sm:px-4 text-gray-500 underline-offset-2 hover:text-gray-950 hover:underline dark:text-gray-400 dark:hover:text-white">
                 {{ $exitLabel }}
             </button>
         @endif

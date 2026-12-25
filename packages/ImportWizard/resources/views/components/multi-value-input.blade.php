@@ -170,6 +170,7 @@
     x-on:keydown.esc="isOpen() && (closePanel(), $event.stopPropagation())"
     x-on:update-errors="errors = $event.detail.errors || {}"
     data-multi-value-input
+    data-picker
     {{ $attributes->merge(['class' => 'relative w-full']) }}
 >
     {{-- Trigger Button --}}
@@ -239,6 +240,9 @@
         <div
             x-cloak
             x-show="open"
+            data-sheet="closePanel"
+            data-sheet-title="{{ rtrim((string) $placeholder, '.') }}"
+            :data-open="open"
             x-anchor.bottom-start.offset.4="$refs.trigger"
             x-ref="panel"
             x-transition:enter="transition ease-out duration-100"
@@ -262,6 +266,7 @@
                 <template x-for="(value, index) in values" :key="`${value}-${index}`">
                     <div
                         :x-sortable-item="value"
+                        data-sheet-row
                         class="group flex items-center gap-2 px-3 py-2"
                     >
                         {{-- Drag Handle --}}
@@ -321,7 +326,7 @@
             </template>
 
             {{-- Add New Value --}}
-            <div class="flex items-center gap-2 px-3 py-2.5 bg-gray-50 dark:bg-gray-800/50">
+            <div class="flex items-center gap-2 px-3 py-2.5 bg-gray-50 max-sm:-mx-2 max-sm:min-h-12 max-sm:[&_:is(input,button)]:min-h-11 max-sm:[&_:is(input,button)]:text-base dark:bg-gray-800/50">
             <x-lucide-plus class="size-4 text-gray-400 shrink-0" aria-hidden="true" />
 
             <input

@@ -225,7 +225,7 @@
         aria-modal="false"
         aria-label="{{ __('Chat side panel') }}"
         tabindex="-1"
-        class="fixed inset-y-0 right-0 z-50 flex w-full max-w-full sm:w-(--chat-panel-width)"
+        class="fixed inset-y-0 right-0 z-50 flex w-full max-w-full max-sm:top-(--visible-top,0px) max-sm:bottom-(--keyboard-height,0px) sm:w-(--chat-panel-width)"
         data-chat-side-panel
     >
         <x-resize-handle
@@ -242,7 +242,7 @@
             :class="{ 'shadow-[var(--shadow-dialog)]': !docked }"
         >
             {{-- Panel Header --}}
-            <div class="flex h-(--topbar-height) shrink-0 items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-4 max-sm:h-auto max-sm:py-1.5">
+            <div class="flex h-(--topbar-height) shrink-0 items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-4 max-sm:h-auto max-sm:pb-1.5 max-sm:pt-[calc(0.375rem+env(safe-area-inset-top))]">
                 <div class="flex min-w-0 items-center gap-2">
                     <x-lucide-messages-square class="size-4 shrink-0 text-primary-600 dark:text-primary-400" />
                     <h3 class="truncate text-sm font-semibold text-gray-900 dark:text-white">{{ config('chat.assistant_name') }}</h3>
@@ -398,6 +398,7 @@
                         @click="open = false"
                         type="button"
                         aria-label="{{ __('Close chat panel') }}"
+                        data-close-chat
                         class="chat-icon-button max-sm:size-11"
                     >
                         <x-lucide-x class="size-4" aria-hidden="true" />

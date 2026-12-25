@@ -30,5 +30,7 @@
         <main id="fi-main-content" class="fi-settings-main">
             {{ $slot }}
         </main>
+
+        @include('filament.app.phone-shell')
     </div>
 </x-filament-panels::layout.base>

@@ -92,6 +92,18 @@ return [
 
     'sorted_no_reorder' => 'Les cartes sont triées par :field. Supprimez le tri pour les organiser à la main.',
 
+    'phone' => [
+        'closes' => 'clôture le :date',
+        'row_actions' => 'Actions pour :name',
+        'show_all' => 'Afficher les :count',
+        'more' => 'Afficher plus',
+        'fold' => 'Tout replier',
+        'unfold' => 'Tout déplier',
+        'layout' => 'Disposition',
+        'more_lanes' => 'Afficher plus de groupes',
+        'add' => 'Ajouter',
+    ],
+
     'move_to' => [
         'label' => 'Déplacer vers',
         'moved' => 'Déplacé vers :column',

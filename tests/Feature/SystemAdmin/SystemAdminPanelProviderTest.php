@@ -117,6 +117,7 @@ it('keeps showing every workspace when the staff companies table updates', funct
     $page = $this->get(CompanyResource::getUrl('index'))->assertOk()->getContent();
     preg_match('/wire:snapshot="([^"]+)"[^>]*wire:name="[^"]*ListCompanies"/', $page, $matches);
     app()->forgetScopedInstances();
+    Filament::clearResolvedInstances();
 
     $this->withHeader('X-Livewire', '1')->postJson(route('default-livewire.update'), ['components' => [[
         'snapshot' => html_entity_decode($matches[1]),

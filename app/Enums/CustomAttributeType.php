@@ -37,6 +37,11 @@ enum CustomAttributeType: string
     case RECORD = 'record';
     case RELATIONSHIP = 'relationship';
 
+    public function isDateOrAmount(): bool
+    {
+        return in_array($this, [self::CURRENCY, self::DATE, self::DATE_TIME], true);
+    }
+
     /** The value shape an agent must send when writing this field. */
     public function inputFormat(): string
     {

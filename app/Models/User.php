@@ -10,6 +10,7 @@ use App\Data\NotificationPreferences;
 use App\Enums\EmailGrant;
 use App\Enums\Notifications\NotificationChannel;
 use App\Enums\Notifications\NotificationType;
+use App\Enums\SocialiteProvider;
 use App\Enums\WorkspaceCapability;
 use App\Enums\WorkspaceRole;
 use App\Jobs\PurgeUser;
@@ -55,6 +56,7 @@ use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 use Laravel\Jetstream\Jetstream;
+use Laravel\Passkeys\Passkey;
 use Laravel\Passport\Client;
 use Laravel\Passport\Passport;
 use Laravel\Sanctum\HasApiTokens;
@@ -225,7 +227,25 @@ final class User extends Authenticatable implements FilamentUser, HasAvatar, Has
 
     public function availableSocialAccount(): ?UserSocialAccount
     {
-        return $this->socialAccounts()->available()->first();
+        return $this->socialAccounts()->available()->oldest()->first();
+    }
+
+    /** @return list<SocialiteProvider> */
+    public function signInProviders(): array
+    {
+        $connected = $this->socialAccounts()->pluck('provider_name');
+
+        return array_values(array_filter(
+            SocialiteProvider::available(),
+            fn (SocialiteProvider $provider): bool => $connected->contains($provider->value),
+        ));
+    }
+
+    public function canSignInWithout(UserSocialAccount|Passkey $method): bool
+    {
+        return $this->hasPassword()
+            || $this->passkeys()->whereKeyNot($method instanceof Passkey ? $method->getKey() : [])->exists()
+            || $this->socialAccounts()->available()->whereKeyNot($method instanceof UserSocialAccount ? $method->getKey() : [])->exists();
     }
 
     public function hasPassword(): bool

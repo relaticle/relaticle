@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Relaticle\ImportWizard\Filament\Pages;
 
 use App\Filament\Pages\Concerns\HasWorkspaceSettingsNavigation;
+use App\Filament\Tables\ResizableColumns;
 use App\Models\User;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -15,6 +16,7 @@ use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Number;
 use Relaticle\ImportWizard\Actions\MarkImportFailed;
 use Relaticle\ImportWizard\Enums\ImportEntityType;
 use Relaticle\ImportWizard\Enums\ImportStatus;
@@ -57,6 +59,76 @@ final class ImportHistory extends Page implements HasTable
         return $user;
     }
 
+    private function summary(Import $record): string
+    {
+        return collect(['total', 'created', 'updated', 'skipped', 'failed'])
+            ->filter(fn (string $count): bool => $record->getAttribute("{$count}_rows") > 0)
+            ->map(fn (string $count): string => __("import-wizard-new::history.columns.{$count}").' '.Number::format($record->getAttribute("{$count}_rows")))
+            ->implode(' · ');
+    }
+
+    /** @return list<TextColumn> */
+    private function columns(): array
+    {
+        return [
+            TextColumn::make('entity_type')
+                ->label(__('import-wizard-new::history.columns.type'))
+                ->badge()
+                ->formatStateUsing(fn (ImportEntityType $state): string => $state->label())
+                ->icon(fn (ImportEntityType $state): string => $state->icon()),
+
+            TextColumn::make('file_name')
+                ->label(__('import-wizard-new::history.columns.file'))
+                ->extraCellAttributes(['data-column-title' => '1'])
+                ->searchable()
+                ->limit(30),
+
+            TextColumn::make('status')
+                ->badge()
+                ->color(fn (ImportStatus $state): string => match ($state) {
+                    ImportStatus::Completed => 'success',
+                    ImportStatus::Failed => 'danger',
+                    ImportStatus::Importing => 'warning',
+                    default => 'gray',
+                }),
+
+            TextColumn::make('summary')
+                ->state($this->summary(...))
+                ->extraCellAttributes(['data-phone-line' => '1'])
+                ->hiddenFrom('sm'),
+
+            ...$this->countColumns(),
+
+            TextColumn::make('user.name')
+                ->label(__('import-wizard-new::history.columns.user')),
+
+            TextColumn::make('created_at')
+                ->label(__('import-wizard-new::history.columns.date'))
+                ->extraCellAttributes(fn (Import $record): array => [
+                    'data-column-trailing' => '1',
+                    'data-phone-date' => ResizableColumns::phoneDate($record, 'created_at', null),
+                ])
+                ->since()
+                ->dateTimeTooltip()
+                ->sortable(),
+        ];
+    }
+
+    /** @return list<TextColumn> */
+    private function countColumns(): array
+    {
+        $colors = ['total' => null, 'created' => 'success', 'updated' => 'info', 'skipped' => 'gray', 'failed' => 'danger'];
+
+        return array_map(
+            fn (string $count, ?string $color): TextColumn => TextColumn::make("{$count}_rows")
+                ->label(__("import-wizard-new::history.columns.{$count}"))
+                ->numeric()
+                ->color($color),
+            array_keys($colors),
+            $colors,
+        );
+    }
+
     public function table(Table $table): Table
     {
         return $table
@@ -66,60 +138,7 @@ final class ImportHistory extends Page implements HasTable
                     ->whereIn('status', [ImportStatus::Completed, ImportStatus::Failed, ImportStatus::Importing])
                     ->latest()
             )
-            ->columns([
-                TextColumn::make('entity_type')
-                    ->label(__('import-wizard-new::history.columns.type'))
-                    ->badge()
-                    ->formatStateUsing(fn (ImportEntityType $state): string => $state->label())
-                    ->icon(fn (ImportEntityType $state): string => $state->icon()),
-
-                TextColumn::make('file_name')
-                    ->label(__('import-wizard-new::history.columns.file'))
-                    ->searchable()
-                    ->limit(30),
-
-                TextColumn::make('status')
-                    ->badge()
-                    ->color(fn (ImportStatus $state): string => match ($state) {
-                        ImportStatus::Completed => 'success',
-                        ImportStatus::Failed => 'danger',
-                        ImportStatus::Importing => 'warning',
-                        default => 'gray',
-                    }),
-
-                TextColumn::make('total_rows')
-                    ->label(__('import-wizard-new::history.columns.total'))
-                    ->numeric(),
-
-                TextColumn::make('created_rows')
-                    ->label(__('import-wizard-new::history.columns.created'))
-                    ->numeric()
-                    ->color('success'),
-
-                TextColumn::make('updated_rows')
-                    ->label(__('import-wizard-new::history.columns.updated'))
-                    ->numeric()
-                    ->color('info'),
-
-                TextColumn::make('skipped_rows')
-                    ->label(__('import-wizard-new::history.columns.skipped'))
-                    ->numeric()
-                    ->color('gray'),
-
-                TextColumn::make('failed_rows')
-                    ->label(__('import-wizard-new::history.columns.failed'))
-                    ->numeric()
-                    ->color('danger'),
-
-                TextColumn::make('user.name')
-                    ->label(__('import-wizard-new::history.columns.user')),
-
-                TextColumn::make('created_at')
-                    ->label(__('import-wizard-new::history.columns.date'))
-                    ->since()
-                    ->dateTimeTooltip()
-                    ->sortable(),
-            ])
+            ->columns($this->columns())
             ->filters([
                 SelectFilter::make('entity_type')
                     ->options(ImportEntityType::class),

@@ -9,8 +9,10 @@ use App\Filament\Actions\EditTaskAction;
 use App\Filament\Components\Tables\RelatedRecordColumns;
 use App\Filament\Concerns\CountsRelatedRecords;
 use App\Filament\Concerns\LabelsRelationFromResource;
+use App\Filament\Concerns\TicksTasks;
 use App\Filament\Resources\TaskResource;
 use App\Filament\Resources\TaskResource\Forms\TaskForm;
+use App\Filament\Tables\RowActions;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
@@ -24,6 +26,7 @@ final class TasksRelationManager extends RelationManager
 {
     use CountsRelatedRecords;
     use LabelsRelationFromResource;
+    use TicksTasks;
 
     protected static string $relationship = 'tasks';
 
@@ -48,6 +51,7 @@ final class TasksRelationManager extends RelationManager
                 CreateTaskAction::make()->icon('lucide-plus')->size(Size::Small),
             ])
             ->recordActions([
+                RowActions::withoutMenu([EditTaskAction::make()]),
                 ActionGroup::make([
                     TaskResource::copyActions(),
                     EditTaskAction::make(),

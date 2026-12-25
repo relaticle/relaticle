@@ -99,6 +99,8 @@ return [
             'activate' => 'Activate',
             'deactivate' => 'Deactivate',
             'reorder' => 'Move :name',
+            'move_up' => 'Move up',
+            'move_down' => 'Move down',
             'edit_modal_heading' => 'Edit attribute',
             'delete_modal_heading' => 'Delete ":name"?',
             'delete_modal_description' => '{0} No record holds a value for this attribute. Deleting it cannot be undone.|{1} 1 record holds a value for this attribute. The value is deleted with it, and this cannot be undone.|[2,*] :count records hold a value for this attribute. Their values are deleted with it, and this cannot be undone.',

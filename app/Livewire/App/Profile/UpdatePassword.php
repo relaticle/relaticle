@@ -103,6 +103,7 @@ final class UpdatePassword extends BaseLivewireComponent
 
         $this->reset('data');
 
+        $this->dispatch('sign-in-methods:changed');
         $this->sendNotification();
     }
 

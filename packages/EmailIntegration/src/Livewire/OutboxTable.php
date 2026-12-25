@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\EmailIntegration\Livewire;
 
+use App\Filament\Components\Tables\RelatedRecordColumns;
 use Carbon\CarbonInterface;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
@@ -59,7 +60,7 @@ final class OutboxTable extends Component implements HasActions, HasSchemas, Has
             ->emptyStateHeading(__('filament/pages/email-inbox.outbox.empty.heading'))
             ->emptyStateDescription(__('filament/pages/email-inbox.outbox.empty.description'))
             ->emptyStateIcon('lucide-clock')
-            ->columns([
+            ->columns(RelatedRecordColumns::forPhone([
                 TextColumn::make('subject')->limit(50)->searchable(),
                 TextColumn::make('participants_to')
                     ->label(__('filament/pages/email-outbox.columns.recipients'))
@@ -71,7 +72,7 @@ final class OutboxTable extends Component implements HasActions, HasSchemas, Has
                 TextColumn::make('last_error')
                     ->visible(fn (): bool => $this->isShowingFailed())
                     ->wrap(),
-            ])
+            ], ['scheduled_for' => null]))
             ->recordActions($this->rowActions())
             ->toolbarActions([
                 BulkAction::make('bulkCancel')
@@ -121,6 +122,10 @@ final class OutboxTable extends Component implements HasActions, HasSchemas, Has
                 ->icon('lucide-x')
                 ->color('danger')
                 ->requiresConfirmation()
+                ->modalHeading(__('filament/pages/email-outbox.cancel_confirmation.heading'))
+                ->modalDescription(__('filament/pages/email-outbox.cancel_confirmation.description'))
+                ->modalSubmitActionLabel(__('filament/pages/email-outbox.cancel_confirmation.submit'))
+                ->modalCancelActionLabel(__('filament/pages/email-outbox.cancel_confirmation.keep'))
                 ->visible(fn (Email $record): bool => $record->status === EmailStatus::QUEUED)
                 ->action(function (Email $record): void {
                     resolve(CancelQueuedEmailAction::class)->execute($record);
@@ -140,6 +145,7 @@ final class OutboxTable extends Component implements HasActions, HasSchemas, Has
                         ->required(),
                 ])
                 ->fillForm(fn (Email $record): array => ['scheduled_for' => $record->scheduled_for])
+                ->modalSubmitActionLabel(__('filament/pages/email-outbox.actions.reschedule'))
                 ->action(function (Email $record, array $data): void {
                     resolve(RescheduleQueuedEmailAction::class)->execute($record, Date::parse((string) $data['scheduled_for']));
                     Notification::make()->title(__('filament/pages/email-outbox.notifications.rescheduled'))->success()->send();

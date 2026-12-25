@@ -3,8 +3,8 @@
 ## Verifying visual work
 
 - Verify every visual change with an agent-browser screenshot (light + dark, and
-  mobile viewport where relevant) before reporting it done. Never make the user
-  act as the renderer.
+  393px wide for any screen of the app panel) before reporting it done. Never make
+  the user act as the renderer.
 - Any change to a Blade view, Livewire component, or Filament page must be
   clicked through with agent-browser (including empty-state data) before being
   reported done. Tests passing is not sufficient for UI work.
@@ -57,6 +57,17 @@
 - With Cloud present, the app and sysadmin panels load `packages/Cloud/resources/css/filament/{app,admin}/theme.css` in place
   of the core themes. Each imports its core theme and adds Cloud's `@source` directories. A class added to a Cloud billing view
   or sysadmin page reaches CSS only through them, and `packages/Cloud/tests/Feature/AppPanelThemeTest.php` pins the swap.
+
+## Phones and tablets
+
+- The app panel has its own phone design: five tabs, two-line rows, bottom sheets and full-screen forms. A new or
+  changed panel screen ships with it in the same pull request, never as a follow-up.
+- Read `.ai/rules/phone.md` before you touch a panel screen. It names the owner of each part, the sizes, and how a
+  picker becomes a sheet.
+- `tests/Browser/Panel/PhoneScreensTest.php` opens the main screens at 320px and fails a page that scrolls sideways, a
+  bar button under 44px, or an input under 16px, which iOS zooms into.
+- A phone is one definition with three copies: `phoneOnItsSide()` in `vite.config.js`, `window.phoneScreen`, and the
+  inline script of the chat page. `tests/Arch/ConventionsTest.php` fails when they differ.
 
 ## Menus
 

@@ -5,6 +5,9 @@
 <li
     x-data="{
         label: @js($groupLabel),
+        get expanded() {
+            return @js($isInline) || $store.sidebar.isOpen
+        },
         neighbour(item, direction) {
             let sibling = item[direction]
             while (sibling && ! sibling.dataset.favoriteKey) {
@@ -18,6 +21,7 @@
         },
         {{-- One menu per kind serves every row: the one whose button opened it. --}}
         menu: { key: null, parent: null, previous: null, next: null },
+        shown: null,
         get openPanel() {
             return [this.$refs.menu, this.$refs.folderMenu].find((panel) => panel?._x_isShown)
         },
@@ -34,7 +38,8 @@
                 previous: this.neighbour(item, 'previousElementSibling'),
                 next: this.neighbour(item, 'nextElementSibling'),
             }
-            this.$refs[item.dataset.favoriteKind === 'folder' ? 'folderMenu' : 'menu'].open(button)
+            this.shown = item.dataset.favoriteKind === 'folder' ? 'folderMenu' : 'menu'
+            this.$refs[this.shown].open(button)
             focus !== 0 && this.$nextTick(() => this.focusMenuItem(focus))
         },
         closeMenu(restoreFocus = false) {
@@ -45,7 +50,11 @@
             const trigger = panel.trigger
             panel.querySelectorAll('.fi-dropdown').forEach((dropdown) => Alpine.$data(dropdown)?.close())
             panel.close()
+            this.shown = null
             restoreFocus && trigger?.focus()
+        },
+        close() {
+            this.closeMenu(true)
         },
         handleEscape(event) {
             if (! this.openPanel) {
@@ -81,7 +90,7 @@
     data-group-label="{{ $groupLabel }}"
     x-bind:class="{ 'fi-collapsed': $store.sidebar.groupIsCollapsed(label) }"
     {{-- -ml-2 offsets this hook, a sibling of Filament's .fi-sidebar-nav-groups list (margin-left: -8px). --}}
-    @class(['fi-sidebar-group fi-sidebar-favorites fi-collapsible -ml-2', 'hidden' => ! $hasFavorites])
+    @class(['fi-sidebar-group fi-sidebar-favorites fi-collapsible -ml-2', 'fi-favorites-inline' => $isInline, 'hidden' => ! $hasFavorites])
 >
     @if ($hasFavorites)
     @php
@@ -95,7 +104,7 @@
     @endphp
     <div
         x-on:click="$store.sidebar.toggleCollapsedGroup(label)"
-        x-show="$store.sidebar.isOpen"
+        x-show="expanded"
         x-transition:enter="fi-transition-enter"
         x-transition:enter-start="fi-transition-enter-start"
         x-transition:enter-end="fi-transition-enter-end"
@@ -127,7 +136,7 @@
     </div>
 
     <ul
-        x-show="$store.sidebar.isOpen ? ! $store.sidebar.groupIsCollapsed(label) : true"
+        x-show="expanded ? ! $store.sidebar.groupIsCollapsed(label) : true"
         x-collapse.duration.200ms
         x-transition:enter="fi-transition-enter"
         x-transition:enter-start="fi-transition-enter-start"
@@ -158,8 +167,12 @@
         x-on:keydown.tab="closeMenu()"
         id="{{ $menuId }}"
         role="menu"
+        data-sheet
+        x-bind:data-open="shown === 'menu'"
         class="fi-dropdown-panel fi-sidebar-favorite-menu"
     >
+        @include('filament.app.sheet-bar', ['title' => $groupLabel])
+
         <div class="fi-dropdown-list" role="group">
             @foreach ([['previous', 'arrow-up', 'move_up', 'null, menu.previous'], ['next', 'arrow-down', 'move_down', 'menu.next, null']] as [$neighbour, $menuIcon, $menuLabel, $order])
                 <button
@@ -230,8 +243,12 @@
         x-on:keydown.tab="closeMenu()"
         id="{{ $menuId }}-folder"
         role="menu"
+        data-sheet
+        x-bind:data-open="shown === 'folderMenu'"
         class="fi-dropdown-panel fi-sidebar-favorites-folder-menu"
     >
+        @include('filament.app.sheet-bar', ['title' => $groupLabel])
+
         <div class="fi-dropdown-list" role="group">
             <button type="button" role="menuitem" tabindex="-1" x-on:click="closeMenu(); $wire.mountAction('renameFolder', { folder: menu.key })" class="fi-dropdown-list-item">
                 {!! $menuIcons['square-pen'] !!}

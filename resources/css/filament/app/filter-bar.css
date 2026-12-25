@@ -393,7 +393,7 @@ body.sorting * {
         @apply z-40;
     }
 
-    .fi-app-main-wrapper:has(> .fi-layout [data-filter-bar] [data-sheet]) > :is(.fi-topbar-ctn, .fi-bottom-nav) {
+    .fi-app-main-wrapper:has(> .fi-layout [data-filter-bar] [data-sheet]) > .fi-bottom-nav {
         @apply static z-auto;
     }
 }

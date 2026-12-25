@@ -4,6 +4,7 @@
     `x-show`, so it popped in and out of the sidebar collapse animation.
 --}}
 @props([
+    'isPhone' => false,
     'teleport' => false,
 ])
 
@@ -30,7 +31,7 @@
     $multiGroupAfterSwitcher = $this->hasMultipleTenantMenuItemGroups();
     $afterSwitcherItemGroups = $multiGroupAfterSwitcher ? $this->getTenantMenuItemGroupsAfterSwitcher() : [];
 
-    $isSidebarCollapsibleOnDesktop = filament()->isSidebarCollapsibleOnDesktop();
+    $isSidebarCollapsibleOnDesktop = ! $isPhone && filament()->isSidebarCollapsibleOnDesktop();
 
     if ($isSearchable) {
         foreach ($items as $item) {
@@ -42,7 +43,9 @@
     }
 @endphp
 
-{{ \Filament\Support\Facades\FilamentView::renderHook(\Filament\View\PanelsRenderHook::TENANT_MENU_BEFORE) }}
+@unless ($isPhone)
+    {{ \Filament\Support\Facades\FilamentView::renderHook(\Filament\View\PanelsRenderHook::TENANT_MENU_BEFORE) }}
+@endunless
 
 <x-filament::dropdown
     :menu="! $isSearchable"
@@ -200,6 +203,16 @@
             @endforeach
         </x-filament::dropdown.list>
     @endif
+
+    @if ($isPhone && auth()->user()?->can('manageMembers', $currentTenant))
+        <x-filament::dropdown.list>
+            <x-filament::dropdown.list.item icon="lucide-user-plus" x-on:click="$dispatch('open-invite-workspace-members'); close()">
+                {{ __('filament/pages/dashboard.activation.invite_members') }}
+            </x-filament::dropdown.list.item>
+        </x-filament::dropdown.list>
+    @endif
 </x-filament::dropdown>
 
-{{ \Filament\Support\Facades\FilamentView::renderHook(\Filament\View\PanelsRenderHook::TENANT_MENU_AFTER) }}
+@unless ($isPhone)
+    {{ \Filament\Support\Facades\FilamentView::renderHook(\Filament\View\PanelsRenderHook::TENANT_MENU_AFTER) }}
+@endunless

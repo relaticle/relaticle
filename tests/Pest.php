@@ -87,7 +87,7 @@ pest()->beforeAll(function (): void {
     Splits::assertComplete();
 })->in('Evals');
 
-pest()->evals()->judgeUsing(new RecordingJudge(EvalModels::runner() === 'plan'
+pest()->evals()->judgeUsing(new RecordingJudge(EvalModels::judgeRunner() === 'plan'
     ? new ClaudeCodeJudge(EvalReport::JUDGE_MODEL)
     : new LaravelAiJudge(provider: 'anthropic', model: EvalReport::JUDGE_MODEL)));
 

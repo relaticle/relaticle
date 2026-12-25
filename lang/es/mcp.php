@@ -31,6 +31,8 @@ return [
         ],
 
         'permissions' => [
+            'records' => 'Registros',
+            'email' => 'Correo',
             'heading' => ':client podrá',
             'read' => 'Leer y buscar sus registros',
             'write' => 'Crearlos y actualizarlos',

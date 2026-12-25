@@ -40,12 +40,12 @@ final class RelatedPreview extends Component
     }
 
     /**
-     * @param  array{tabs?: OverviewTabs}  $params
+     * @param  array{tabs?: OverviewTabs, record?: Company|People|Opportunity}  $params
      */
     public function placeholder(array $params = []): string
     {
         return view('filament.app.record-overview-related', [
-            'sections' => RecordOverview::loadingSections($params['tabs'] ?? []),
+            'sections' => RecordOverview::loadingSections($params['tabs'] ?? [], ! ($params['record'] ?? null) instanceof Opportunity),
         ])->render();
     }
 

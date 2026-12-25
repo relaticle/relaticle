@@ -15,6 +15,9 @@
     const DEFAULT_PERIOD_UNIT = 'days'
     const ME = '@me'
 
+    // Must match the max-sm: breakpoint the sheet rules use in resources/css/filament/app/theme.css.
+    const isPhone = () => window.phoneScreen.matches
+
     const strip = (rule) => ({ field: rule.field, condition: rule.condition, ...('value' in rule ? { value: rule.value } : {}) })
 
     const register = () =>
@@ -43,6 +46,7 @@
                 inflight: 0,
                 timer: null,
                 opener: null,
+                fromTools: false,
                 observer: null,
                 sizeObserver: null,
                 results: [],
@@ -308,6 +312,66 @@
                     this.$nextTick(() => this.focusPop())
                 },
 
+                filterCount() {
+                    return this.chips.filter((chip) => this.complete(chip)).length + (this.deleted ? 1 : 0)
+                },
+
+                openTools(opener) {
+                    this.fromTools = true
+                    this.opener = opener
+                    this.step('tools', 'main')
+                },
+
+                // A phone moves through one sheet, so each step replaces the last and keeps the button that opened it.
+                step(id, part) {
+                    this.open = { id, part }
+                    this.find = ''
+                    this.opened()
+                    this.$nextTick(() => this.focusPop())
+                },
+
+                leaveFor(selector) {
+                    const opener = this.opener
+
+                    this.close(false)
+                    window.openPhoneSheet(selector, opener)
+                },
+
+                openChip() {
+                    return this.chips.find((chip) => chip.id === this.open?.id)
+                },
+
+                canGoBack() {
+                    const chip = this.openChip()
+
+                    return this.fromTools || (this.isOpen('sort', 'pick') && this.sorts.length > 0) || (this.open?.part === 'cond' && Boolean(chip && this.conditionOf(chip)?.takesValue))
+                },
+
+                back() {
+                    const chip = this.openChip()
+
+                    if (this.isOpen('sort', 'pick') && this.sorts.length > 0) {
+                        return this.showSorts(this.sortTarget)
+                    }
+
+                    if (chip && this.open.part === 'cond' && this.conditionOf(chip)?.takesValue) {
+                        return this.step(chip.id, 'val')
+                    }
+
+                    if (chip && !this.complete(chip)) {
+                        this.dropUnfinished()
+
+                        return this.step('add', 'field')
+                    }
+
+                    this.step('tools', 'main')
+                },
+
+                // An unfinished filter shows as a dashed chip on a wide screen. A phone has no room for one.
+                dropUnfinished() {
+                    this.chips = this.chips.filter((chip) => this.complete(chip))
+                },
+
                 opened() {
                     const chip = this.chips.find((other) => other.id === this.open?.id)
 
@@ -332,7 +396,12 @@
                     this.resetLookup()
                     this.open = null
                     this.opener = null
+                    this.fromTools = false
                     this.flush()
+
+                    if (isPhone()) {
+                        this.dropUnfinished()
+                    }
 
                     if (restoreFocus && opener?.isConnected) {
                         opener.focus()
@@ -355,6 +424,10 @@
                     }
 
                     event.stopPropagation()
+
+                    if (isPhone() && this.canGoBack() && !this.isOpen('tools', 'main')) {
+                        return this.back()
+                    }
 
                     if (this.isOpen('sort', 'pick') && this.sorts.length > 0) {
                         return this.showSorts(this.sortTarget)
@@ -389,6 +462,10 @@
                 },
 
                 reveal(element) {
+                    if (!scroller.contains(element)) {
+                        return
+                    }
+
                     const bounds = scroller.getBoundingClientRect()
                     const box = element.getBoundingClientRect()
 
@@ -622,6 +699,11 @@
                     const chip = { id: this.nextId++, field: field.key, condition: null, value: null, display: '', labels: {} }
 
                     this.chips.push(chip)
+
+                    if (isPhone()) {
+                        return this.startOnValue(this.chips.at(-1))
+                    }
+
                     this.resetLookup()
                     this.open = { id: chip.id, part: 'cond' }
                     this.find = ''
@@ -630,6 +712,15 @@
                         this.opener = this.segment(chip, 'condition')
                         this.focusPop()
                     })
+                },
+
+                // The first condition is the plain one ("is"), so a phone starts there and offers the rest above the values.
+                startOnValue(chip) {
+                    const [condition] = this.fieldOf(chip).conditions
+
+                    chip.condition = condition.value
+                    this.step(chip.id, condition.takesValue ? 'val' : 'cond')
+                    this.push()
                 },
 
                 changeField(chip, field) {
@@ -657,6 +748,12 @@
                     if (!condition.takesValue || crossesShape) {
                         chip.value = null
                         chip.display = ''
+                    }
+
+                    if (isPhone()) {
+                        condition.takesValue ? this.step(chip.id, 'val') : this.close()
+
+                        return this.push()
                     }
 
                     const needsValue = condition.takesValue && !this.complete(chip)

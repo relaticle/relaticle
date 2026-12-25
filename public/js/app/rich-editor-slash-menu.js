@@ -159,6 +159,7 @@ class SlashMenuView {
         }
         document.addEventListener('scroll', this.reposition, { capture: true, passive: true })
         window.addEventListener('resize', this.reposition)
+        window.visualViewport.addEventListener('resize', this.reposition)
     }
 
     update() {
@@ -370,8 +371,10 @@ class SlashMenuView {
         const margin = 8
         const caret = this.view.coordsAtPos(this.range.from)
 
-        const spaceBelow = window.innerHeight - caret.bottom - margin * 2
-        const spaceAbove = caret.top - margin * 2
+        // A phone's keyboard covers the bottom of the window without making it shorter.
+        const { offsetTop, height: visibleHeight } = window.visualViewport
+        const spaceBelow = offsetTop + visibleHeight - caret.bottom - margin * 2
+        const spaceAbove = caret.top - offsetTop - margin * 2
 
         // The chosen side caps the height, so a short viewport scrolls the list instead
         // of pushing it off-screen.
@@ -391,6 +394,7 @@ class SlashMenuView {
         document.removeEventListener('mousedown', this.onDocumentPointerDown)
         document.removeEventListener('scroll', this.reposition, { capture: true })
         window.removeEventListener('resize', this.reposition)
+        window.visualViewport.removeEventListener('resize', this.reposition)
         this.panel.remove()
     }
 }

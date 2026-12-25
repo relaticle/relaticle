@@ -71,7 +71,12 @@
             this.$refs.panel?.close?.();
             this.open = false;
         },
+        closeSubmenu() {
+            this.activeSubmenu = null;
+        },
+        isPhone: () => window.phoneScreen.matches,
         showSubmenu(name, event) {
+            if (this.isPhone() && ['mouseenter', 'focus'].includes(event.type)) return;
             clearTimeout(this.submenuTimeout);
             const rect = event.currentTarget.getBoundingClientRect();
             this.submenuPosition = { top: rect.top, left: rect.right + 4 };
@@ -102,6 +107,7 @@
             });
         },
         hideSubmenu() {
+            if (this.isPhone()) return;
             this.submenuTimeout = setTimeout(() => { this.activeSubmenu = null; }, 150);
         },
         keepSubmenu() {
@@ -121,6 +127,7 @@
     }"
     @click.outside="close()"
     @keydown.escape.window="open && close()"
+    data-picker
     class="w-52 relative"
 >
     {{-- Trigger Button --}}
@@ -180,16 +187,20 @@
         x-ref="panel"
         x-cloak
         x-show="open"
+        data-sheet="close"
+        data-sheet-title="{{ $column }}"
+        :data-open="open"
+        :data-submenu-open="activeSubmenu !== null"
         x-float.placement.bottom-start.flip.offset.teleport="{ offset: 4 }"
         x-transition:enter="transition ease-out duration-100"
         x-transition:enter-start="opacity-0 scale-95"
         x-transition:enter-end="opacity-100 scale-100"
         role="listbox"
         aria-label="{{ __('Available attributes') }}"
-        class="absolute z-50 w-52 rounded-menu popover-surface overflow-hidden"
+        class="absolute z-50 w-52 rounded-menu popover-surface overflow-hidden max-sm:data-submenu-open:hidden!"
     >
         {{-- Search Header --}}
-        <div class="relative border-b border-gray-200 dark:border-gray-700">
+        <div data-sheet-search class="relative border-b border-gray-200 dark:border-gray-700">
             <x-filament::icon icon="lucide-search" class="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400 pointer-events-none" />
             <input
                 type="text"
@@ -202,7 +213,7 @@
         </div>
 
         {{-- Options (unified sorted list) --}}
-        <div class="max-h-56 overflow-y-auto p-1">
+        <div data-sheet-list class="max-h-56 overflow-y-auto p-1">
             @foreach ($sortedItems as $entry)
                 @if ($entry->type === 'field')
                     @php
@@ -250,6 +261,7 @@
                             aria-haspopup="menu"
                             {{ $isLinkFullyMapped ? 'disabled aria-disabled=true' : '' }}
                             @if (!$isLinkFullyMapped)
+                                @click="showSubmenu('{{ $linkKey }}', $event)"
                                 @focus="showSubmenu('{{ $linkKey }}', $event)"
                                 @blur="hideSubmenu()"
                                 @keydown.enter.prevent="showSubmenu('{{ $linkKey }}', $event)"
@@ -287,6 +299,9 @@
                 data-submenu="{{ $dropdownId }}-{{ $linkKey }}"
                 x-cloak
                 x-show="activeSubmenu === '{{ $linkKey }}'"
+                data-sheet="closeSubmenu"
+                data-sheet-title="{{ $link->label }}"
+                :data-open="activeSubmenu === '{{ $linkKey }}'"
                 x-transition:enter="transition ease-out duration-100"
                 x-transition:enter-start="opacity-0"
                 x-transition:enter-end="opacity-100"

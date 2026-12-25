@@ -37,6 +37,12 @@ return [
         'reschedule' => 'Reprogramar',
         'retry' => 'Reintentar',
     ],
+    'cancel_confirmation' => [
+        'heading' => '¿Cancelar este correo?',
+        'description' => 'No se enviará.',
+        'submit' => 'Cancelar correo',
+        'keep' => 'Conservar correo',
+    ],
     'notifications' => [
         'cancelled' => 'Cancelado',
         'rescheduled' => 'Reprogramado',

@@ -11,7 +11,9 @@
         tab: 'notifications',
         expandedRequest: null,
         left: 8,
+        opener: null,
         toggle() {
+            this.opener = null
             this.open ? this.hide() : this.show()
         },
         show() {
@@ -32,7 +34,7 @@
             }
 
             if (returnFocus) {
-                this.$nextTick(() => this.$refs.trigger?.focus())
+                this.$nextTick(() => (this.opener ?? this.$refs.trigger)?.focus())
             }
         },
         measure() {
@@ -85,7 +87,16 @@
     }"
     x-on:resize.window.debounce.150ms="open && measure()"
     x-on:inbox:close.window="hide(false)"
+    x-effect="
+        if ($store.inboxOpener) {
+            opener = $store.inboxOpener
+            $store.inboxOpener = null
+            show()
+        }
+    "
 >
+    <span wire:key="inbox-count-{{ $unreadCount + $pendingCount }}" x-init="Alpine.store('inbox', {{ $unreadCount + $pendingCount }})" hidden></span>
+
     {{ $this->getTrigger()->with(['unreadNotificationsCount' => $unreadCount, 'pendingRequestsCount' => $pendingCount]) }}
 
     <div class="sr-only" role="status" aria-live="polite" aria-atomic="true">

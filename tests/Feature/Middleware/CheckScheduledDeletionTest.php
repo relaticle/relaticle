@@ -33,7 +33,7 @@ test('interstitial component renders for user with scheduled deletion', function
     livewire(ScheduledDeletionInterstitial::class)
         ->assertSuccessful()
         ->assertSee('Your account is scheduled for deletion')
-        ->assertSee('Your profile and sign-in account will be permanently deleted.')
+        ->assertSee('Your profile and Relaticle account will be permanently deleted.')
         ->assertSee('1 sole-owned workspace and its CRM data will also be deleted.')
         ->assertSee('Records in shared workspaces will remain without your profile.');
 });

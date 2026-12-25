@@ -137,8 +137,8 @@ Without the websocket the chat still works. Each reply appears a few seconds aft
 These need the [override](#pass-settings-to-the-containers).
 
 - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`: Google sign-in. The Google button appears only when the client ID is set.
-- `GOOGLE_REDIRECT_URI`: the callback. Use the path `/auth/callback/google` on your host, or the path alone to take the host from the request.
-- `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET`: Microsoft sign-in through Entra ID. Register `/auth/callback/microsoft` on your host as the redirect URI.
+- `GOOGLE_REDIRECT_URI`: the callback. Use the path `/auth/callback/google` on your host, or the path alone to take the host from the request. Register `/auth/confirm/callback/google` and `/auth/link/callback/google` too. People use them to confirm a change and to add a sign-in account.
+- `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET`: Microsoft sign-in through Entra ID. Register `/auth/callback/microsoft` on your host as the redirect URI. Register `/auth/confirm/callback/microsoft` and `/auth/link/callback/microsoft` too. People use them to confirm a change and to add a sign-in account.
 - `SENTRY_LARAVEL_DSN`: sends errors to Sentry.
 - `FATHOM_ANALYTICS_SITE_ID`: Fathom Analytics.
 
@@ -443,7 +443,20 @@ Leave `RELATICLE_CLOUD` out of the environment. It loads `packages/Cloud`, relat
 
 The `app` container runs pending migrations and rebuilds its caches before it serves traffic, so you run no other command.
 
+Ask members to save their work before you upgrade. A page that was open during the upgrade asks to be reloaded, and saves nothing until it is. To keep unsaved text, choose **Cancel**, copy the text, then reload the page. An install that runs from source, such as a [manual deployment](#manual-deployment), has no version set, so its pages rarely ask. There, tell members to reload every open page. A form opened before the upgrade can clear custom attribute values when it is saved.
+
 A `compose.yml` downloaded before October 2026 has no `reverb` container, and its chat replies appear a few seconds after they are saved. Download the file again to get live streaming, then run `docker compose up -d`. Copy any edits you made to the old file into `compose.override.yml` first. The newer file also passes the AI provider variables. Its containers share one Redis cache, which lets the chat's Stop button reach the worker.
+
+### Update API scripts written before 3.17.1
+
+Version 3.17.1 renamed `custom_fields` to `custom_attributes` in the REST API. Existing tokens keep working. Change these parts of a script when you upgrade past that version:
+
+| Old name | New name | What the old name does now |
+|---|---|---|
+| `custom_fields` in a create or update | `custom_attributes` | Returns `422` and saves nothing |
+| `custom_fields` in a filter | `custom_attributes` | Returns `422` |
+| `custom_fields` in a response | `custom_attributes` | The key is gone |
+| `/api/v1/custom-fields` | `/api/v1/custom-attributes` | Returns `404` |
 
 ## Update check
 
@@ -470,16 +483,34 @@ docker compose stop app horizon scheduler reverb
 docker compose exec -T postgres psql -U relaticle -d postgres -c "DROP DATABASE IF EXISTS relaticle WITH (FORCE);"
 docker compose exec -T postgres psql -U relaticle -d postgres -c "CREATE DATABASE relaticle OWNER relaticle;"
 docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U relaticle -d relaticle < backup-20260320.sql
-docker compose start app horizon scheduler reverb
+docker compose up -d
+docker compose exec -T app php artisan cache:clear
 ```
 
 Piping a dump straight into a migrated database fails on existing tables and keys while `psql` still exits `0`. Recreating the database first gives you a clean restore, and `ON_ERROR_STOP=1` stops on the first SQL error.
 
+The last command clears the cache in Redis, which the database import leaves as it was. Without it, pages can return `500` after you restore a backup from an older version.
+
+To go back to an older version, set its image tag, then run these steps with the backup you took before the upgrade. The tag alone is not enough: the older version cannot read the upgraded database.
+
 Back up uploaded files from the storage volume:
 
 ```bash
-docker compose cp app:/var/www/html/storage/app ./storage-backup
+docker compose cp app:/var/www/html/storage/app/. ./storage-backup
 ```
+
+To restore them, start the containers, copy the files back and make `www-data`, the user the app runs as, their owner:
+
+```bash
+docker compose cp ./storage-backup/. app:/var/www/html/storage/app
+docker compose exec -u root app chown -R www-data:www-data /var/www/html/storage/app
+```
+
+Keep the `/.` in both copy commands. Without it, the files can land in a nested folder that the app does not read. Without the `chown`, images can return `404` and uploads can fail, even though the copy reports success.
+
+The restore replaces files with the same name. It does not delete files added after the backup.
+
+Keep a copy of `.env` in a safe place outside the server. The database and file backups do not contain it. When you move to a new server, use the same `APP_KEY`. Without it, encrypted data in the backup, such as the access tokens of connected mailboxes, cannot be read.
 
 Back up the database every night at 03:00 with a cron entry:
 

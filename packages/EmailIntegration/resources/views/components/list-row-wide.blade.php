@@ -41,6 +41,7 @@
     $decode = fn (?string $text): string => html_entity_decode((string) $text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
     $subject = $decode($email->subject);
+    $subjectLine = $canViewSubject ? ($subject ?: __('filament/pages/email-inbox.subject.none')) : __('filament/pages/email-inbox.subject.hidden');
 
     $snippet = $canViewBody
         ? trim(preg_replace('/^\s*\S+@\S+\.\S+\s*/u', '', $decode($email->snippet)) ?? '')
@@ -77,18 +78,19 @@
 
     <span class="min-w-0 flex-1">
         <span class="flex items-center justify-between gap-3">
-            <span class="min-w-0 flex-1 truncate text-sm font-medium leading-5 text-gray-800 dark:text-gray-200">
-                {{ $canViewSubject ? ($subject ?: __('filament/pages/email-inbox.subject.none')) : __('filament/pages/email-inbox.subject.hidden') }}
+            <span class="min-w-0 flex-1 truncate text-sm font-medium leading-5 text-gray-800 max-sm:text-base/6 dark:text-gray-200">
+                <span class="max-sm:hidden">{{ $subjectLine }}</span>
+                <span class="sm:hidden">{{ $senderName }}</span>
             </span>
 
-            <span class="flex shrink-0 items-center gap-2 text-xs text-gray-400 dark:text-gray-500">
+            <span class="flex shrink-0 items-center gap-2 text-xs text-gray-400 max-sm:text-sm dark:text-gray-500">
                 @if (count($email->accessMailboxes) >= 2)
                     <span
                         x-data="{ open: false }"
                         x-on:mouseenter="open = true"
                         x-on:mouseleave="open = false"
                         x-on:click.stop
-                        class="relative flex min-w-0 items-center gap-1 text-gray-500 dark:text-gray-400"
+                        class="relative flex min-w-0 items-center gap-1 text-gray-500 max-sm:hidden dark:text-gray-400"
                     >
                         <x-lucide-mail class="h-3.5 w-3.5 shrink-0 text-gray-400 dark:text-gray-500" aria-hidden="true" />
                         <span class="whitespace-nowrap">{{ trans_choice('filament/pages/email-inbox.list_row.via_mailboxes', count($email->accessMailboxes), ['count' => count($email->accessMailboxes)]) }}</span>
@@ -114,7 +116,7 @@
                         </span>
                     </span>
                 @elseif (filled($mailboxViaName))
-                    <span class="flex min-w-0 items-center gap-1 text-gray-500 dark:text-gray-400">
+                    <span class="flex min-w-0 items-center gap-1 text-gray-500 max-sm:hidden dark:text-gray-400">
                         <x-lucide-mail class="h-3.5 w-3.5 shrink-0 text-gray-400 dark:text-gray-500" aria-hidden="true" />
                         <span class="max-w-[7rem] truncate" title="{{ $mailboxViaName }}">{{ __('filament/pages/email-inbox.list_row.via', ['name' => $mailboxViaName]) }}</span>
                     </span>
@@ -132,14 +134,15 @@
             </span>
         </span>
 
-        <span class="mt-0.5 block truncate text-xs text-gray-500 dark:text-gray-400">
-            {{ $participantLine }}
+        <span class="mt-0.5 block truncate text-xs text-gray-500 max-sm:mt-0 max-sm:text-sm/5 max-sm:text-gray-950 dark:text-gray-400 max-sm:dark:text-white">
+            <span class="max-sm:hidden">{{ $participantLine }}</span>
+            <span class="sm:hidden">{{ $subjectLine }}</span>
         </span>
 
         @if ($canViewBody && (filled($snippet) || $categoryLabel !== null))
             <span class="mt-0.5 flex items-center justify-between gap-3">
                 @if (filled($snippet))
-                    <span class="flex min-w-0 items-center gap-1 truncate text-xs leading-5 text-gray-500 dark:text-gray-400">
+                    <span class="flex min-w-0 items-center gap-1 truncate text-xs leading-5 text-gray-500 max-sm:text-sm/5 dark:text-gray-400">
                         @if ($isReply)
                             <x-lucide-reply class="h-3.5 w-3.5 shrink-0 text-gray-400 dark:text-gray-500" aria-hidden="true" />
                         @else
