@@ -12,7 +12,7 @@ return [
     'records' => ':count Datensätze',
     'send_from' => 'Senden von',
     'start_on' => 'Beginnen am',
-    'last_email' => 'Die letzte erste E-Mail geht am :date raus.',
+    'last_email' => 'Bis :date sind alle ersten E-Mails gesendet.',
     'no_sending' => 'Das Sendelimit, das Sie für dieses Postfach festgelegt haben, lässt keine E-Mail für Sequenzen übrig. Ein Datum gibt es erst, wenn Sie es erhöhen.',
     'hint' => 'Personen, die bereit sind, starten im Hintergrund. Die anderen warten auf Ihre Auswahl.',
     'submit' => [

@@ -12,7 +12,7 @@ return [
     'records' => ':count records',
     'send_from' => 'Send from',
     'start_on' => 'Start on',
-    'last_email' => 'The last first email leaves on :date.',
+    'last_email' => 'All first emails are sent by :date.',
     'no_sending' => 'The sending limit you set on this mailbox leaves no email for sequences. No date can be given until you raise it.',
     'hint' => 'People who are ready start in the background. The others wait for your choice.',
     'submit' => [

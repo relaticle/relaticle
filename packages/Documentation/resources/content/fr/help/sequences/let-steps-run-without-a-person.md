@@ -30,7 +30,7 @@ Vous le choisissez pour chaque étape d'e-mail dans l'éditeur, sous **À l’é
 1. Cliquez sur **Publier**, puis sur **Activer**.
 2. Ouvrez **Paramètres** et lisez **Travail sans personne**. Chaque étape y figure, avec son délai, son texte et qui peut être inscrit.
 3. En tant que propriétaire ou administrateur, cliquez sur **Activer la version 1**. Le numéro est celui de la version publiée.
-4. Si la séquence envoie des e-mails, chaque personne dont elle utilise la boîte mail clique sur **Autoriser ma boîte** sous **Boîtes d’envoi**.
+4. Si la séquence envoie des e-mails, chaque personne dont elle utilise la boîte mail clique sur **Autoriser ma boîte** sous **Boîtes mail d’envoi**.
 ::::
 
 Mettez la séquence en marche avec **Activer** avant d'activer la version. L'activation d'une version ne couvre que ce qui a été vérifié. Si la séquence était désactivée, il faut une deuxième activation après sa mise en marche. C'est aussi le cas quand quelqu'un connecte plus tard une boîte mail à l'espace de travail.

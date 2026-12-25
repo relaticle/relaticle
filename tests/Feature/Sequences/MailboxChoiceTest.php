@@ -173,7 +173,7 @@ it('gives the date of the last first email for the chosen mailbox, and says whos
     $this->sales->update(['daily_send_limit' => 4]);
     $this->toms->update(['hourly_send_limit' => 1]);
 
-    ($this->screen)(($this->people)(26))->assertSee('The last first email leaves on Mon, Jan 4, 2027.')
-        ->call('sendFrom', $this->sales->id)->assertSee('The last first email leaves on Thu, Jan 14, 2027.')
+    ($this->screen)(($this->people)(26))->assertSee('All first emails are sent by Mon, Jan 4, 2027.')
+        ->call('sendFrom', $this->sales->id)->assertSee('All first emails are sent by Thu, Jan 14, 2027.')
         ->call('sendFrom', $this->toms->id)->assertSee(__('sequences::mail.mailbox.no_room', ['name' => 'Tom Teammate']));
 });

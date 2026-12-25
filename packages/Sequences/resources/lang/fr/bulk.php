@@ -12,7 +12,7 @@ return [
     'records' => ':count fiches',
     'send_from' => 'Envoyer depuis',
     'start_on' => 'Commencer le',
-    'last_email' => 'Le dernier premier e-mail part le :date.',
+    'last_email' => 'Tous les premiers e-mails partent au plus tard le :date.',
     'no_sending' => 'La limite d’envoi que vous avez fixée pour cette boîte ne laisse aucun e-mail aux séquences. Aucune date n’est possible tant que vous ne l’augmentez pas.',
     'hint' => 'Les personnes prêtes démarrent en arrière-plan. Les autres attendent votre choix.',
     'submit' => [

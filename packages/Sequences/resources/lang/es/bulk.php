@@ -12,7 +12,7 @@ return [
     'records' => ':count registros',
     'send_from' => 'Enviar desde',
     'start_on' => 'Empezar el',
-    'last_email' => 'El último primer correo sale el :date.',
+    'last_email' => 'Todos los primeros correos salen a más tardar el :date.',
     'no_sending' => 'El límite de envío que fijó en este buzón no deja ningún correo para las secuencias. No habrá fecha hasta que lo aumente.',
     'hint' => 'Las personas que están listas empiezan en segundo plano. Las demás esperan su elección.',
     'submit' => [

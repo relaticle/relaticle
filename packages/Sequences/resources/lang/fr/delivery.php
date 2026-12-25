@@ -34,7 +34,7 @@ return [
     'settle_owner' => 'Seul le responsable de l’inscription peut en décider.',
     'sent_invalid' => 'Indiquez le moment où il est parti, pas un moment futur.',
     'sent_gone' => 'L’e-mail n’est plus dans la boîte d’envoi et ne peut pas être marqué comme envoyé. Renvoyez-le ou arrêtez l’exécution.',
-    'resend_refused' => 'Rien n’a été mis en file d’attente. La boîte d’envoi a changé ou ne peut pas envoyer. Marquez l’e-mail comme envoyé ou arrêtez l’exécution.',
+    'resend_refused' => 'Rien n’a été mis en file d’attente. La boîte mail d’envoi a changé ou ne peut pas envoyer. Marquez l’e-mail comme envoyé ou arrêtez l’exécution.',
     'settle_stale' => 'Ce message n’attend plus votre décision. Vérifiez la progression actuelle.',
     'outbox_review' => 'Cet e-mail appartient à une séquence. Vérifiez-le, modifiez-le ou arrêtez-le dans l’exécution de la séquence.',
     'open_review' => 'Ouvrir l’exécution de la séquence',

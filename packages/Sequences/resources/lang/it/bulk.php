@@ -12,7 +12,7 @@ return [
     'records' => ':count record',
     'send_from' => 'Invia da',
     'start_on' => 'Inizia il',
-    'last_email' => 'L’ultima prima email parte il :date.',
+    'last_email' => 'Tutte le prime email partono entro il :date.',
     'no_sending' => 'Il limite di invio che hai impostato per questa casella non lascia email per le sequenze. Non c’è una data finché non lo aumenti.',
     'hint' => 'Le persone pronte partono in background. Le altre aspettano la tua scelta.',
     'submit' => [

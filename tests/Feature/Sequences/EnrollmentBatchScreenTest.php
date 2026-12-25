@@ -77,7 +77,7 @@ it('names who was skipped and why', function (): void {
         ->set('explained', true)->assertSee(['Lee Park', 'Already in this sequence', 'Hide the skipped ones']);
 });
 
-it('says when the last first email leaves, or why no day can be given', function (?int $daily, string $text): void {
+it('says by when all first emails are sent, or why no day can be given', function (?int $daily, string $text): void {
     ($this->publish)(($this->write)('automatic'));
     ($this->activate)();
     ($this->consent)($this->account);
@@ -85,7 +85,7 @@ it('says when the last first email leaves, or why no day can be given', function
 
     ($this->screen)(($this->people)(100, ['one@example.test']))->assertSee(['olivia-owner@acme.test', $text]);
 })->with([
-    'the default pace' => [null, 'The last first email leaves on Tue, Jan 5, 2027.'],
+    'the default pace' => [null, 'All first emails are sent by Tue, Jan 5, 2027.'],
     'a limit of one' => [1, 'The sending limit you set on this mailbox leaves no email for sequences.'],
 ]);
 
