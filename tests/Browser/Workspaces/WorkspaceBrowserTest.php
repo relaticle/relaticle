@@ -57,7 +57,7 @@ it('fits every role column of the compare roles table on a phone', function (int
 it('keeps the menu of a member above the rows and the tab bar on a phone', function (): void {
     $this->withVite();
 
-    $user = User::factory()->withWorkspace()->create();
+    $user = User::factory()->withWorkspace()->create(['name' => 'Aaa Owner']);
     $workspace = $user->ownedWorkspaces()->first();
     User::factory()->count(4)->create()->each(fn (User $member) => $workspace->users()->attach($member, ['role' => 'member']));
 

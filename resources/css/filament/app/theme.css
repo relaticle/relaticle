@@ -3393,7 +3393,7 @@ html[data-typing] .fi-body {
     }
 
     /* The hidden end slot would still take its margin and push the page's own buttons in from the edge. */
-    .fi-app-layout:not(.fi-phone-home) .fi-topbar-start {
+    .fi-topbar-start {
         @apply me-0;
     }
 
@@ -3417,8 +3417,22 @@ html[data-typing] .fi-body {
         }
     }
 
-    .fi-phone-home .fi-tenant-menu-trigger {
-        @apply -ms-2 min-h-11 max-w-full text-base;
+    .fi-tenant-menu.fi-phone-home-only {
+        @apply -ms-2;
+    }
+
+    .fi-tenant-menu.fi-phone-home-only,
+    .fi-phone-home-only .fi-dropdown-trigger,
+    .fi-phone-home-only .fi-tenant-menu-trigger-text {
+        @apply min-w-0;
+    }
+
+    .fi-phone-home-only .fi-tenant-menu-trigger {
+        @apply min-h-11 gap-x-1.5 text-base;
+    }
+
+    .fi-phone-home-only .fi-tenant-menu-trigger-tenant-name {
+        @apply max-w-full truncate;
     }
 
     .fi-topbar .fi-user-menu-trigger {
