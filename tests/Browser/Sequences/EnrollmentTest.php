@@ -160,6 +160,22 @@ it('keeps unsaved wording, date and address per person on keyboard and pointer s
     expect($this->sequence->refresh()->draft->steps[0]->title)->toBe('Check in');
 });
 
+it('keeps the next name a person types while the last pick is still being added', function (): void {
+    [$alex, $lee] = array_map(fn (string $name): People => People::factory()->for($this->workspace)->create(['name' => $name]), ['Alex Kim', 'Lee Park']);
+    $page = visitAs($this->user, "$this->path/sequences/{$this->sequence->id}", 1440, 900)
+        ->click('[data-enroll-version]')->type('[data-add-record]', 'Alex')->assertVisible("[data-result='$alex->id']");
+    $page->script(<<<JS
+        (() => {
+            document.querySelector("[data-result='$alex->id']").click();
+            const field = document.querySelector('[data-add-record]');
+            field.value = 'Lee';
+            field.dispatchEvent(new Event('input', { bubbles: true }));
+        })()
+    JS);
+
+    $page->click("[data-result='$lee->id']")->assertSee('2 ready')->assertValue('[data-add-record]', '')->assertNoJavaScriptErrors();
+});
+
 it('previews the publication on a phone without touching the editor draft', function (): void {
     $company = Company::factory()->for($this->workspace)->create(['name' => str_repeat('Northwind ', 20)]);
     $person = People::factory()->for($this->workspace)->for($company)->create();

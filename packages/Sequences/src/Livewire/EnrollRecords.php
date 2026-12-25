@@ -217,7 +217,6 @@ final class EnrollRecords extends Component
     public function add(string $type, string $id): void
     {
         abort_unless(CrmEntity::tryFrom($type) && Str::isUlid($id), 422);
-        $this->search = '';
         if (! isset($this->sources[$id]) && count($this->sources) >= SequenceOperation::MAX_RECORDS) {
             Notification::make()->warning()->title(__('sequences::enroll.limit', ['max' => SequenceOperation::MAX_RECORDS]))->send();
 

@@ -128,7 +128,7 @@
                         <div class="min-h-0 flex-1 overflow-y-auto">
                             @foreach ($matches as $type => $records)
                                 @foreach ($records as $id => $name)
-                                    <button type="button" data-result="{{ $id }}" wire:key="result-{{ $id }}" wire:click="add('{{ $type }}', '{{ $id }}')"
+                                    <button type="button" data-result="{{ $id }}" wire:key="result-{{ $id }}" x-on:click="$wire.search = ''; $wire.add('{{ $type }}', '{{ $id }}')"
                                         title="{{ $name }}" class="sequence-gutter flex min-h-10 w-full items-center gap-3 border-b border-gray-100 bg-primary-50/40 text-start hover:bg-primary-50 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none focus-visible:ring-inset dark:border-white/10 dark:bg-primary-500/5 dark:hover:bg-primary-500/10">
                                         <span class="grid w-7 shrink-0 place-content-center text-gray-500 dark:text-gray-400"><x-filament::icon :icon="CrmEntity::from($type)->icon()" class="size-menu-icon" /></span>
                                         <span class="truncate">{{ $name }}</span>
