@@ -2,7 +2,7 @@
 title: Work with company records
 description: A company record holds one business, its account owner and domains, and its page gathers the people, tasks, notes and changes linked to it.
 order: 1
-updated: "2026-12-06"
+updated: "2026-12-25"
 related: [help/records/people-records, help/getting-started/create-your-first-company, help/records/see-who-changed-a-record]
 ---
 
@@ -35,7 +35,7 @@ Every custom attribute your workspace adds for companies appears here too.
 
 ## The record page
 
-The left side shows **Details**, **Record info** (who created the company and when) and, with email and calendar sync on, **Communication Intelligence**. Above them sit **Edit** and the **Actions** button (three dots) with **Copy page URL**, **Copy record ID** and **Delete record**. Below the name, two icon buttons add a linked note or task, and **Compose email** sits beside them when email is on.
+The left side shows **Details**, **Record info** (who created the company and when) and, with email and calendar sync on, **Communication Intelligence**. Above them sit **Edit** and the **Actions** button (three dots) with **Copy page URL**, **Copy record ID** and **Delete record**. Below the name, two icon buttons add a linked note or task, and **Compose email** sits beside them when email is on. When your plan includes [sequences](/help/sequences/enroll-people-in-a-sequence), **Enroll in sequence** is there too.
 
 | Tab | What it shows |
 |---|---|

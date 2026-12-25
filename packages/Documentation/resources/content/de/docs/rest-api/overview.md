@@ -2,9 +2,9 @@
 title: CRM-Einträge per REST-API lesen und schreiben
 description: Die REST-API von Relaticle liest und schreibt Unternehmen, Personen, Verkaufschancen, Aufgaben und Notizen eines Arbeitsbereichs, mit einem Zugriffstoken.
 order: 1
-updated: "2026-12-20"
+updated: "2026-12-25"
 related: [docs/rest-api/authentication, docs/rest-api/pagination, docs/mcp/overview]
-source: af5c6fe86232
+source: eab606ee81ad
 ---
 
 Die REST-API von Relaticle unter `https://api.relaticle.com/v1` liest, erstellt, aktualisiert und löscht die Unternehmen, Personen, Verkaufschancen, Aufgaben und Notizen eines Arbeitsbereichs. Authentifizieren Sie Ihre Anfragen mit einem persönlichen Zugriffstoken.
@@ -40,7 +40,7 @@ Relaticle Cloud stellt die API unter `https://api.relaticle.com/v1` bereit. Eine
 | Aufgaben | `/v1/tasks` |
 | Notizen | `/v1/notes` |
 | Benutzerdefinierte Attribute (Custom Attributes) | `/v1/custom-attributes` (nur lesen) |
-| Sequenzen | `/v1/sequences`, Nachfass-Schritte: Erinnerungen, die zu Aufgaben werden, E-Mails, Notizen und Änderungen am Datensatz, sowie `/v1/sequences/{id}/report` für die Summen einer Sequenz. Siehe die [API-Referenz](/developers/api) |
+| Sequenzen | `/v1/sequences`, um Sequenzen zum Nachfassen zu lesen, zu speichern, zu veröffentlichen, zu kopieren und zu archivieren, `/v1/sequences/runs` für die darin aufgenommenen Einträge und `/v1/sequences/{id}/report` für die Summen und Raten einer Sequenz. In Relaticle Cloud brauchen sie einen bezahlten Tarif. Siehe die [API-Referenz](/developers/api) |
 | Authentifizierung | `/v1/user`, das Mitglied, als das ein Token handelt. Siehe [REST-API-Anfragen authentifizieren](/de/developers/rest-api/authentication) |
 
 Jede Eintragsressource unterstützt Auflisten (`GET /v1/companies`), Erstellen (`POST`), Lesen (`GET /v1/companies/{id}`), Aktualisieren (`PUT` oder `PATCH`) und Löschen (`DELETE`). Ein Erstellen liefert `201` mit dem neuen Eintrag, ein Löschen liefert `204` ohne Body. Schreiben Sie ein benutzerdefiniertes Attribut über seinen Code in `custom_attributes`, so wie `GET /v1/custom-attributes` die Codes auflistet:

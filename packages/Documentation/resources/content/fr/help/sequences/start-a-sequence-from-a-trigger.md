@@ -1,10 +1,10 @@
 ---
 title: Démarrer une séquence avec un déclencheur
-description: Proposez un enregistrement à une séquence quand il est créé ou qu'un champ change, puis vérifiez chaque correspondance ou laissez les claires démarrer.
+description: Proposez un enregistrement à une séquence quand il est créé ou qu'un champ change, puis vérifiez chaque correspondance ou laissez les claires démarrer seules.
 order: 5
-updated: "2026-12-24"
+updated: "2026-12-25"
 related: [help/sequences/enroll-people-in-a-sequence, help/sequences/let-steps-run-without-a-person, help/custom-attributes/edit-the-options-in-a-select-field]
-source: c446f9c87697
+source: 7ba3a712979a
 ---
 
 Ouvrez la séquence et cliquez sur **Ajouter un déclencheur** sur la première carte. Chaque nouvelle correspondance attend ensuite votre vérification avant que quoi que ce soit commence.
@@ -13,7 +13,7 @@ Ouvrez la séquence et cliquez sur **Ajouter un déclencheur** sur la première 
 {{ fact:roles.can.members.manage }} Les membres peuvent configurer le déclencheur, et un propriétaire ou un administrateur l'active.
 :::
 
-Par exemple, une opportunité passe à Proposition, et la séquence "Relance de la proposition" la propose.
+Par exemple, une opportunité passe à Proposition, et la séquence « Relance de la proposition » la propose.
 
 ## Le configurer
 
@@ -30,7 +30,7 @@ Par exemple, une opportunité passe à Proposition, et la séquence "Relance de 
 
 Chaque correspondance attend sous **Destinataires** que quelqu'un clique sur **Accepter et démarrer** ou **Écarter**. La personne qui a activé le déclencheur reçoit une notification dans la **Boîte de réception**.
 
-Quand vous lui faites confiance, cliquez sur **Démarrer seul**. Chaque correspondance claire démarre alors sans vérification, et vous êtes responsable du parcours. Une correspondance qui demande une décision attend toujours, comme une opportunité sans personne liée.
+Quand vous lui faites confiance, cliquez sur **Démarrer seul**. Chaque correspondance claire démarre alors sans vérification, et vous êtes responsable de l'exécution. Une correspondance qui demande une décision attend toujours, comme une opportunité sans personne liée.
 
 ## Limites et ce qui n'est pas possible
 
@@ -38,7 +38,8 @@ Quand vous lui faites confiance, cliquez sur **Démarrer seul**. Chaque correspo
 |---|---|
 | Enregistrements existants | Seulement ceux qui changent après l'activation du déclencheur. Ceux qui correspondent déjà ne sont jamais proposés |
 | Champs | Champs à choix unique seulement |
-| Dates des filtres | Dates exactes. Une période glissante comme "cette semaine" n'est pas disponible |
+| Dates des filtres | Dates exactes. Une période glissante comme « cette semaine » n'est pas disponible |
 | Nouvelle version | Commence avec son déclencheur désactivé |
 | **Nouvelles inscriptions** désactivées | Le déclencheur attend |
+| Boîte mail | Une exécution démarrée par un déclencheur envoie depuis la boîte mail par défaut de son responsable |
 | Étapes qui se font sans personne | Demandent toujours leur propre [activation](/fr/help/sequences/let-steps-run-without-a-person) |

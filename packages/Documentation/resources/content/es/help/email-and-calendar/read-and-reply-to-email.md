@@ -2,9 +2,9 @@
 title: Lea y responda correos en un registro
 description: Abra la pestaña Correos electrónicos de una empresa, persona u oportunidad para leer el correo que puede ver, y responda, reenvíe o escriba desde allí.
 order: 3
-updated: "2026-12-05"
+updated: "2026-12-25"
 related: [help/email-and-calendar/connect-your-google-account, help/email-and-calendar/send-email-to-many-people, help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/request-access-to-an-email]
-source: aab3b6a62347
+source: 6998d8f35369
 ---
 
 Abra una empresa, persona u oportunidad y haga clic en su pestaña **Correos electrónicos** para leer sus conversaciones sincronizadas, según el nivel de uso compartido de cada buzón. Abra un correo y haga clic en **Responder**, **Responder a todos** o **Reenviar**, o use **Redactar correo electrónico** arriba en el registro para escribir uno nuevo.
@@ -45,7 +45,7 @@ En el editor, haga clic en **Firma** y luego en **Nueva firma**. Escriba un **No
 **Correos** en la barra lateral tiene tres pestañas para su propio correo saliente:
 
 - **Borradores**: mensajes que cerró antes de enviar. **Seguir escribiendo** reabre uno.
-- **Bandeja de salida**: correo que espera salir, en **En cola**, **Programados**, **Enviando**, **Fallidos** y **Enviados en las últimas 24 horas**. **Cancelar** detiene un correo en cola, **Reprogramar** cambia su hora en **Enviar el**, y **Reintentar** vuelve a enviar uno fallido.
+- **Bandeja de salida**: correo que espera salir, en **En cola**, **Programados**, **Enviando**, **Fallidos** y **Enviados en las últimas 24 horas**. **Cancelar** detiene un correo en cola, **Reprogramar** cambia su hora en **Enviar el**, y **Reintentar** vuelve a enviar uno fallido. Los correos que una [secuencia](/es/help/sequences/let-steps-run-without-a-person) envía desde su buzón también esperan aquí. Si cancela uno, la secuencia se pausa para esa persona.
 - **Plantillas**: mensajes guardados para reutilizar.
 
 Si el editor muestra "Relaticle aún no puede enviar desde este buzón.", el buzón se conectó sin permiso de envío. Haga clic en **Conceder permiso** y permítalo en Google o Microsoft.

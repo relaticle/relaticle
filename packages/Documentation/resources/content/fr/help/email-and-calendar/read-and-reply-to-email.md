@@ -2,9 +2,9 @@
 title: Lire et répondre aux e-mails d'un enregistrement
 description: Ouvrez l'onglet E-mails d'une entreprise, personne ou opportunité pour lire les e-mails visibles, puis répondez, transférez ou écrivez depuis cet onglet.
 order: 3
-updated: "2026-12-05"
+updated: "2026-12-25"
 related: [help/email-and-calendar/connect-your-google-account, help/email-and-calendar/send-email-to-many-people, help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/request-access-to-an-email]
-source: aab3b6a62347
+source: 6998d8f35369
 ---
 
 Ouvrez une entreprise, une personne ou une opportunité et cliquez sur son onglet **E-mails** pour lire ses conversations synchronisées, dans la mesure où le niveau de partage de chaque boîte mail le permet. Ouvrez un e-mail et cliquez sur **Répondre**, **Répondre à tous** ou **Transférer**, ou cliquez sur **Rédiger un e-mail** en haut de l'enregistrement pour en écrire un nouveau.
@@ -45,7 +45,7 @@ Dans l'éditeur, cliquez sur **Signature**, puis sur **Nouvelle signature**. Sai
 **E-mails** dans la barre latérale a trois onglets pour vos propres e-mails sortants :
 
 - **Brouillons** : les messages fermés avant l'envoi. **Continuer la rédaction** en rouvre un.
-- **Boîte d'envoi** : les e-mails qui attendent de partir, sous **En file d'attente**, **Programmés**, **Envoi en cours**, **Échoués** et **Envoyés ces dernières 24 heures**. **Annuler** arrête un e-mail en file d'attente, **Reprogrammer** change son heure dans **Envoyer le**, et **Réessayer** renvoie un e-mail échoué.
+- **Boîte d'envoi** : les e-mails qui attendent de partir, sous **En file d'attente**, **Programmés**, **Envoi en cours**, **Échoués** et **Envoyés ces dernières 24 heures**. **Annuler** arrête un e-mail en file d'attente, **Reprogrammer** change son heure dans **Envoyer le**, et **Réessayer** renvoie un e-mail échoué. Les e-mails qu'une [séquence](/fr/help/sequences/let-steps-run-without-a-person) envoie depuis votre boîte mail attendent ici aussi. Si vous en annulez un, la séquence se met en pause pour cette personne.
 - **Modèles** : des messages enregistrés pour être réutilisés.
 
 Si l'éditeur affiche « Relaticle ne peut pas encore envoyer depuis cette boîte mail. », la boîte mail a été connectée sans droit d'envoi. Cliquez sur **Accorder l'autorisation** et autorisez-le chez Google ou Microsoft.

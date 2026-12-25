@@ -2,9 +2,9 @@
 title: Lire et écrire des enregistrements par API REST
 description: L'API REST de Relaticle lit et écrit les entreprises, personnes, opportunités, tâches et notes d'un espace de travail, avec un jeton d'accès personnel.
 order: 1
-updated: "2026-12-20"
+updated: "2026-12-25"
 related: [docs/rest-api/authentication, docs/rest-api/pagination, docs/mcp/overview]
-source: af5c6fe86232
+source: eab606ee81ad
 ---
 
 L'API REST de Relaticle, à `https://api.relaticle.com/v1`, lit, crée, met à jour et supprime les entreprises, personnes, opportunités, tâches et notes d'un espace de travail. Authentifiez vos requêtes avec un jeton d'accès personnel.
@@ -40,7 +40,7 @@ Relaticle Cloud sert l'API à l'adresse `https://api.relaticle.com/v1`. Une inst
 | Tâches | `/v1/tasks` |
 | Notes | `/v1/notes` |
 | Attributs personnalisés | `/v1/custom-attributes` (lecture seule) |
-| Séquences | `/v1/sequences`, des étapes de suivi : rappels qui deviennent des tâches, e-mails, notes et modifications de la fiche, et `/v1/sequences/{id}/report` pour les totaux d'une séquence. Voir la [référence de l'API](/developers/api) |
+| Séquences | `/v1/sequences` pour lire, enregistrer, publier, copier et archiver des séquences de suivi, `/v1/sequences/runs` pour les enregistrements qui y sont inscrits, et `/v1/sequences/{id}/report` pour les totaux et les taux d'une séquence. Sur Relaticle Cloud, les séquences demandent une offre payante. Voir la [référence de l'API](/developers/api) |
 | Authentification | `/v1/user`, le membre au nom duquel agit un jeton. Voir [Authentifier les requêtes à l'API REST](/fr/developers/rest-api/authentication) |
 
 Chaque ressource d'enregistrement permet de lister (`GET /v1/companies`), créer (`POST`), lire (`GET /v1/companies/{id}`), mettre à jour (`PUT` ou `PATCH`) et supprimer (`DELETE`). Une création renvoie `201` avec le nouvel enregistrement, et une suppression renvoie `204` sans corps. Écrivez un attribut personnalisé par son code dans `custom_attributes`, tel que `GET /v1/custom-attributes` les liste :

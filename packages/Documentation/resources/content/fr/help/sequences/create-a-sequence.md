@@ -1,10 +1,10 @@
 ---
 title: Créer une séquence
-description: Ajoutez des étapes de relance, réglez l'attente avant chacune et publiez. Vous pouvez aussi demander à Rela de modifier une séquence ouverte.
+description: Ajoutez des étapes de relance, écrivez les e-mails, réglez les attentes et publiez. Partez de zéro ou d'une séquence prête, puis copiez-la ou archivez-la.
 order: 1
-updated: "2026-12-24"
-related: [help/sequences/enroll-people-in-a-sequence, help/sequences/let-steps-run-without-a-person, help/ai-assistant/approve-what-the-assistant-changes]
-source: fd6a9e4c7128
+updated: "2026-12-25"
+related: [help/sequences/enroll-people-in-a-sequence, help/sequences/let-steps-run-without-a-person, help/sequences/share-a-sequence]
+source: 151f635db6eb
 ---
 
 Cliquez sur **Séquences** dans la barre latérale, puis sur **Nouvelle séquence**, ajoutez vos étapes et publiez-les. Rien ne commence tant que vous n'avez pas [inscrit un enregistrement](/fr/help/sequences/enroll-people-in-a-sequence).
@@ -13,24 +13,34 @@ Cliquez sur **Séquences** dans la barre latérale, puis sur **Nouvelle séquenc
 {{ fact:roles.can.records.create }}
 :::
 
-Par exemple, une séquence vous rappelle d'envoyer un récapitulatif le jour d'une démo, d'appeler deux jours plus tard, puis de conclure. Si la personne répond, elle s'arrête là.
+Par exemple, une séquence vous rappelle d'envoyer un récapitulatif le jour d'une démo, d'appeler deux jours plus tard, puis de clore le suivi. Si la personne répond, la séquence s'arrête là.
 
 ## La créer et la publier
 
 ::::steps
-1. Cliquez sur **Séquences** dans la barre latérale, puis sur **Nouvelle séquence**. Saisissez un **Nom**, par exemple "Relance après une démo".
+1. Cliquez sur **Séquences** dans la barre latérale, puis sur **Nouvelle séquence**. Saisissez un **Nom**, par exemple « Relance après une démo ».
 2. Cliquez sur **Ajouter une étape à la séquence** et choisissez une étape.
 3. Donnez un titre à l'étape. Une étape d'e-mail a aussi un **Objet** et un **Message**.
 4. Réglez l'attente avant chaque étape en jours calendaires ou en jours ouvrés. La ligne au-dessus de l'étape 1 indique quand elle commence, par exemple **tout de suite**.
 5. Cliquez sur **Publier** en haut de la page.
-6. Cliquez sur **Activer**. La séquence accepte maintenant de nouvelles inscriptions.
+6. Cliquez sur **Activer**. La séquence accepte maintenant de nouvelles inscriptions, et le bouton devient **Inscrire**.
 ::::
 
 ![Une séquence dans l'éditeur. L'étape 1 commence tout de suite et est un rappel d'e-mail avec un objet et un message, suivi d'une attente et d'une tâche pour appeler la personne](/help-assets/sequences/create-a-sequence-1.png)
 
-Tapez deux accolades ouvrantes dans un message pour insérer une variable, comme le prénom de la personne. Relaticle la remplit pour chaque enregistrement.
+Tant que vous n'avez aucune séquence, la page en propose aussi trois toutes prêtes : **Après une démo**, **Relance de devis** et **Client silencieux**. Cliquez sur l'une d'elles pour l'ouvrir comme brouillon, puis changez ce que vous voulez.
 
 **Aperçu** montre les étapes sans les commandes de modification.
+
+## Écrire un e-mail
+
+Les boutons sous le message mettent le texte en forme et ajoutent des liens, des listes, une **Image** ou un **Fichier**.
+
+Cliquez sur **Insérer une variable**, ou tapez deux accolades ouvrantes, pour ajouter une valeur comme le prénom de la personne. Relaticle la remplit pour chaque personne. Cliquez ensuite sur la variable dans le texte et saisissez un mot sous **Si vide, utiliser**, comme « à vous » quand le prénom manque. Sans ce mot, une valeur vide bloque l'étape.
+
+Si votre espace de travail a des modèles d'e-mail, **Insérer un modèle** en copie un dans l'étape. Changer le modèle plus tard ne change pas l'étape.
+
+Les e-mails suivants affichent **Même conversation** à la place d'un objet, parce qu'ils répondent au premier. Vous pouvez changer cela sous [Ce que contient chaque e-mail](/fr/help/sequences/let-steps-run-without-a-person#ce-que-contient-chaque-e-mail).
 
 ## La modifier plus tard
 
@@ -53,17 +63,28 @@ Une étape d'e-mail peut faire plus qu'un rappel. Sous **À l’échéance**, ch
 
 Une tâche va au **Responsable de l’inscription**, sauf si l'étape désigne un autre membre. **En cas de retard** décide de ce qui se passe quand personne ne répond à temps à une étape :
 
-- **La fermer à l’étape suivante** est le choix par défaut. L'étape se ferme quand la suivante arrive à échéance. Elle attend si l'étape suivante se fait sans personne. La dernière étape se ferme 14 jours après sa date.
+- **La fermer à l’étape suivante** est le choix par défaut. L'étape se ferme quand la suivante arrive à échéance. La dernière étape se ferme {{ fact:sequences.listen_days }} jours après sa date. Avant une **Note**, une **Modification de la fiche** ou un e-mail réglé sur **Envoyer automatiquement**, le choix devient **Attendre qu’elle soit terminée**, et l'étape reste ouverte jusqu'à ce que vous y répondiez.
 - **Me demander** garde l'étape ouverte jusqu'à ce que vous y répondiez ou la passiez.
 - **Obligatoire** la garde ouverte, et on ne peut pas la passer.
 
 ## Modifier une séquence avec Rela
 
-Ouvrez une séquence, cliquez sur **Demander à Rela** et dites quoi changer, comme "raccourcis le premier e-mail" ou "attends trois jours ouvrés avant l'appel". Rela, l'assistant IA intégré, sait quelle séquence est ouverte et montre la modification sur une carte, avec l'ancien texte et le nouveau.
+Ouvrez une séquence, cliquez sur **Demander à Rela** et dites quoi changer, comme « raccourcis le premier e-mail » ou « attends trois jours ouvrés avant l'appel ». Rela, l'assistant IA intégré, sait quelle séquence est ouverte et montre la modification sur une carte, avec l'ancien texte et le nouveau.
 
 Cliquez sur **Enregistrer** sur la carte. La page ouverte se met à jour seule et marque chaque étape changée avec **Modifiée à l’instant**.
 
 Relaticle enregistre ce que vous avez écrit avant d'envoyer votre message. Si vous modifiez la séquence pendant que la carte attend, la carte n'est plus à jour et ne peut pas être enregistrée. Demandez de nouveau à Rela.
+
+## Trouver, copier ou retirer une séquence
+
+Dans **Séquences**, utilisez **Trier**, **Grouper** et les filtres pour en trouver une. Cliquez sur son étoile pour la garder dans la barre latérale. Le menu de chaque séquence contient le reste :
+
+- **Nom et description** change les deux.
+- **Dupliquer** crée un brouillon avec les mêmes étapes et les mêmes réglages. La copie est désactivée, sans personne dedans, sans activation et sans boîte mail autorisée.
+- **Archiver** désactive la séquence et la retire de la liste. S'il y reste des personnes, vous choisissez si elles s'arrêtent ou continuent. Pour la récupérer, réglez **Statut** sur **Archivée** et cliquez sur **Restaurer**. Elle reste désactivée jusqu'à ce que vous cliquiez sur **Activer**.
+- **Supprimer** n'apparaît que pour une séquence jamais publiée. Cette action est irréversible.
+
+Pour ne plus accepter de nouvelles personnes sans archiver, cliquez sur le statut à côté d'**Aperçu** et désactivez **Nouvelles inscriptions**.
 
 ## Limites et ce qui n'est pas possible
 
@@ -73,6 +94,9 @@ Relaticle enregistre ce que vous avez écrit avant d'envoyer votre message. Si v
 | Attente | De 0 à {{ fact:sequences.max_wait_days }} jours avant une étape |
 | Jours ouvrés | Excluent le samedi et le dimanche. Les jours fériés comptent comme des jours ouvrés |
 | Jours et horaires actifs | Au départ, du lundi au vendredi, de 09:00 à 17:00 dans votre fuseau horaire. Changez-les dans **Paramètres**, sous **Calendrier** |
-| Suppression | Une séquence peut être renommée, mais pas supprimée. Désactivez **Nouvelles inscriptions** pour la retirer |
+| Fichiers | Jusqu'à {{ fact:sequences.max_files }} dans un e-mail, chacun jusqu'à {{ fact:email.max_attachment_size }} et tous ensemble jusqu'à {{ fact:email.max_attachments_total }}. Une boîte mail Microsoft [en permet moins](/fr/help/email-and-calendar/connect-your-microsoft-account#limites-et-ce-qui-nest-pas-possible) |
+| Images | JPG, PNG, GIF ou WebP |
+| Rela | Écrit le texte d'un e-mail et ne peut pas ajouter de fichiers ni d'images |
 | Offre | Sur Relaticle Cloud, une offre payante. L'[essai](/fr/help/workspace/billing-and-plans) ne comprend pas les séquences |
-| Rôles | Les lecteurs peuvent lire une séquence, mais ne peuvent ni la modifier ni inscrire quelqu'un |
+| Quand l'offre prend fin | Rien de nouveau ne commence et rien n'est envoyé. Vous pouvez toujours lire vos séquences et arrêter les personnes qui s'y trouvent |
+| Rôles | Les lecteurs peuvent lire une séquence, mais ne peuvent ni la modifier ni inscrire personne |

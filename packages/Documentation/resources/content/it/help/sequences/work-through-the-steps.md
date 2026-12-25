@@ -1,10 +1,10 @@
 ---
 title: Lavora sui passaggi
-description: Vedi chi è a quale passaggio, registra ciò che hai fatto, metti in pausa o interrompi un'esecuzione e scopri perché una sequenza è terminata.
+description: Vedi chi è a quale passaggio, registra com'è andata, rispondi a una domanda su una risposta e metti in pausa, riassegna o interrompi una o più persone.
 order: 3
-updated: "2026-12-24"
-related: [help/sequences/enroll-people-in-a-sequence, help/sequences/let-steps-run-without-a-person, help/tasks-and-notes/work-with-tasks]
-source: 4b2cd541ef79
+updated: "2026-12-25"
+related: [help/sequences/enroll-people-in-a-sequence, help/sequences/see-the-results-of-a-sequence, help/tasks-and-notes/work-with-tasks]
+source: a326e5f5238c
 ---
 
 Apri la sequenza, fai clic su **Destinatari** e scegli una persona. Vedi il passaggio attuale, quelli che mancano e ciò che è già successo.
@@ -17,21 +17,40 @@ Apri la sequenza, fai clic su **Destinatari** e scegli una persona. Vedi il pass
 
 ## Registra com'è andata
 
-- Per un'email, inviala dalla tua casella e fai clic su **Registra email inviata**.
+- Per un'email, inviala dalla tua casella collegata. Relaticle la trova e chiude il passaggio per te.
 - Per un'attività, come una chiamata o un preventivo, fai clic su **Fatto**.
-- Quando hai parlato con la persona in qualsiasi modo, fai clic su **Contatto avvenuto**. Questo termina l'esecuzione, qualunque sia il passaggio.
+- Quando hai raggiunto la persona in qualsiasi modo, fai clic su **Contatto avvenuto**. Questo termina l'esecuzione, qualunque sia il passaggio.
 
-Indica quando l'hai fatto in **Quando è successo** e fai clic su **Conferma**. L'attesa successiva parte da quel momento.
+Se l'hai inviata da una casella non collegata, fai clic su **Registra email inviata**.
+
+Quando fai clic su uno di questi pulsanti, indica quando l'hai fatto in **Quando è successo** e conferma. L'attesa successiva parte da quel momento.
 
 Puoi anche segnare l'attività come completata in **Attività**. Questo registra il passaggio per te. Quando un passaggio termina senza essere stato fatto, la sua attività esce dal tuo elenco e resta nella cronologia dell'esecuzione.
 
-## Cambia una sola esecuzione
+## Cambia l'esecuzione di una persona
 
-**Metti in pausa**, **Riprendi**, **Interrompi**, **Riassegna** e **Salta passaggio** agiscono sull'esecuzione di una sola persona. Per mettere in pausa o interrompere serve un motivo.
+**Metti in pausa** e **Riprendi** sono accanto al passaggio attuale. **Salta passaggio**, **Riassegna**, **Registra rinuncia** e **Interrompi** sono in **Altre azioni**. Per mettere in pausa o interrompere serve un motivo.
+
+## Cambiane molte insieme
+
+Fai clic sull'icona **Seleziona persone** sopra l'elenco e spunta le persone, oppure spunta tutte quelle dell'elenco. Prima puoi impostare un filtro per agire su un gruppo, come le persone di un responsabile. Poi fai clic su **Metti in pausa**, **Riprendi** o **Interrompi**.
+
+**Riprendi** può aspettare un giorno che scegli in **Continua il**.
+
+## Rispondi a una domanda su una risposta
+
+Una risposta nella stessa conversazione termina l'esecuzione da sola. Quando Relaticle non è sicuro, mette in pausa l'esecuzione e chiede al suo responsabile. Per esempio, Maya scrive una nuova email invece di rispondere, e Relaticle chiede "Riguarda la sequenza?"
+
+- **Sì. Termina l’esecuzione** la conta come risposta. Solo il responsabile dell'esecuzione può dire di sì.
+- **No. Continua** riprende dal passaggio in cui si era fermata.
+
+Se nessuno risponde a questa domanda entro {{ fact:sequences.listen_days }} giorni, l'esecuzione termina.
+
+Una risposta automatica come "I'm out of office until 12 January" mette in pausa l'esecuzione fino al giorno dopo quella data. Relaticle legge la data solo nelle risposte in inglese. Per le altre lingue chiede a te.
 
 ## Quando un'esecuzione ha bisogno di te
 
-Un'esecuzione aspetta il suo responsabile quando un'email va approvata, un passaggio non è riuscito o un messaggio potrebbe essere una risposta. Il responsabile riceve una notifica in **Notifiche**, e **Verifica** apre l'esecuzione. Il filtro **Serve una decisione** in **Destinatari** elenca tutte le esecuzioni in attesa.
+Un'esecuzione aspetta il suo responsabile anche quando un'email va approvata o un passaggio non è riuscito. Il responsabile riceve una notifica in **Notifiche**, e **Verifica** apre l'esecuzione. Il filtro **Serve una decisione** in **Destinatari** elenca tutte le esecuzioni in attesa.
 
 ## Quando un'esecuzione termina da sola
 
@@ -41,6 +60,12 @@ Un'esecuzione termina dopo l'ultimo passaggio, o prima quando non c'è più null
 - **Riunione fissata** termina l'esecuzione quando una nuova riunione con la persona è confermata nel calendario del responsabile.
 - **Fase dell’opportunità** la termina quando l'opportunità raggiunge una fase che scegli tu. Una fase impostata dalla sequenza stessa non termina la sua esecuzione.
 
-Relaticle conosce le email che ha inviato per te. Dopo averne inviata una dalla tua casella, apri l'esecuzione e usa **Collega un’email inviata**, così una risposta conta.
+Una risposta che arriva fino a {{ fact:sequences.listen_days }} giorni dopo l'ultimo passaggio conta ancora. Il responsabile riceve un avviso in **Notifiche** per ogni risposta.
 
-Risposte e riunioni richiedono una casella [Google](/it/help/email-and-calendar/connect-your-google-account) o [Microsoft](/it/help/email-and-calendar/connect-your-microsoft-account) collegata. Se Relaticle non è sicuro che una risposta appartenga all'esecuzione, come una risposta automatica di assenza, la mette in pausa e chiede al responsabile.
+## Limiti e cosa non è possibile
+
+| Limite | Dettaglio |
+|---|---|
+| Risposte, riunioni ed email inviate | Richiedono una casella [Google](/it/help/email-and-calendar/connect-your-google-account) o [Microsoft](/it/help/email-and-calendar/connect-your-microsoft-account) collegata. Contano solo le email successive al collegamento |
+| Email inviata | Chiude il passaggio da fare quando va all'indirizzo dell'esecuzione, dalla casella del responsabile dell'esecuzione o della persona che ha l'attività. Relaticle non controlla il testo, quindi conta qualsiasi email a quell'indirizzo |
+| Due sequenze per un indirizzo | Relaticle collega l'email inviata a entrambe e non chiude nessun passaggio. Fai clic su **Registra email inviata** in quella giusta |

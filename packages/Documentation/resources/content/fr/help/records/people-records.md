@@ -2,9 +2,9 @@
 title: Travailler avec les personnes
 description: Un enregistrement de personne garde les e-mails, le téléphone, le poste et l'entreprise de quelqu'un, et sa page réunit ses tâches, notes et modifications.
 order: 2
-updated: "2026-12-04"
+updated: "2026-12-25"
 related: [help/records/company-records, help/getting-started/add-your-first-person]
-source: 3004dae22051
+source: 07f33d56abb1
 ---
 
 Un enregistrement de personne contient des informations sur quelqu'un avec qui vous travaillez : jusqu'à {{ fact:records.max_emails }} adresses e-mail par défaut, un téléphone, un poste, un profil LinkedIn et son entreprise. Cliquez sur **Personnes** dans la barre latérale, puis sur un nom pour ouvrir sa page, où **Modifier** change ses détails et où les onglets contiennent ses tâches, notes et historique.
@@ -37,7 +37,7 @@ Chaque attribut personnalisé que votre espace de travail ajoute pour les person
 
 ## La page de l'enregistrement
 
-La page a le même en-tête qu'une entreprise : **Modifier**, le bouton **Actions** (trois points) avec **Copier l'URL de la page**, **Copier l'identifiant** et **Supprimer l'enregistrement**, et des boutons-icônes qui ajoutent une note ou une tâche liée. Ses onglets sont **Aperçu**, **Activité**, **Tâches** et **Notes**, plus **E-mails** et **Réunions** quand la synchronisation e-mail et agenda est active. Une personne n'a pas d'onglet **Personnes**. Ouvrez son entreprise pour voir ses collègues.
+La page a le même en-tête qu'une entreprise : **Modifier**, le bouton **Actions** (trois points) avec **Copier l'URL de la page**, **Copier l'identifiant** et **Supprimer l'enregistrement**, et des boutons-icônes qui ajoutent une note ou une tâche liée. Si votre offre comprend les [séquences](/fr/help/sequences/enroll-people-in-a-sequence), **Inscrire à une séquence** s'y trouve aussi. Ses onglets sont **Aperçu**, **Activité**, **Tâches** et **Notes**, plus **E-mails** et **Réunions** quand la synchronisation e-mail et agenda est active. Une personne n'a pas d'onglet **Personnes**. Ouvrez son entreprise pour voir ses collègues.
 
 ## Limites et ce qui n'est pas possible
 

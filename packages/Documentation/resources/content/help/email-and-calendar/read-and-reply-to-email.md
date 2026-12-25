@@ -2,7 +2,7 @@
 title: Read and reply to email on a record
 description: Open the Emails tab on a company, person or opportunity to read the synced email you can see, then reply, forward or write a new email from there.
 order: 3
-updated: "2026-12-05"
+updated: "2026-12-25"
 related: [help/email-and-calendar/connect-your-google-account, help/email-and-calendar/send-email-to-many-people, help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/request-access-to-an-email]
 ---
 
@@ -44,7 +44,7 @@ In the composer, click **Signature**, then **New signature**. Enter a **Signatur
 **Emails** in the sidebar has three tabs for your own outgoing mail:
 
 - **Drafts**: messages you closed before sending. **Continue writing** reopens one.
-- **Outbox**: email waiting to go, under **Queued**, **Scheduled**, **Sending**, **Failed** and **Sent in the last 24 hours**. **Cancel** stops a queued email, **Reschedule** changes its **Send at** time, and **Retry** sends a failed one again.
+- **Outbox**: email waiting to go, under **Queued**, **Scheduled**, **Sending**, **Failed** and **Sent in the last 24 hours**. **Cancel** stops a queued email, **Reschedule** changes its **Send at** time, and **Retry** sends a failed one again. Email that a [sequence](/help/sequences/let-steps-run-without-a-person) sends from your mailbox waits here too. Cancelling one pauses the sequence for that person.
 - **Templates**: messages saved to reuse.
 
 If the composer shows "Relaticle can't send from this account yet.", the account was connected without send access. Click **Grant permission** and allow it at Google or Microsoft.

@@ -2,9 +2,9 @@
 title: Einträge als CSV oder Excel exportieren
 description: Exportieren Sie Unternehmen, Personen, Verkaufschancen, Aufgaben oder Notizen aus der Liste. CSV und Excel folgen Ihren Filtern und kommen in Ihren Posteingang.
 order: 5
-updated: "2026-12-04"
+updated: "2026-12-25"
 related: [help/import/update-existing-records, help/import/prepare-your-csv, help/records/restore-deleted-records]
-source: 02ea5511cd95
+source: 7a297c25e3b4
 ---
 
 Ein Export lädt die Einträge einer Liste als CSV-Datei und als Excel-Datei herunter, mit den Spalten, die Sie wählen, und nur den Einträgen, die Ihre Filter zeigen. Öffnen Sie die Liste, klicken Sie auf **Import / Export** und den Export dieser Liste, etwa **Unternehmen exportieren**, dann auf **Export**, und laden Sie die Datei aus Ihrem Posteingang, sobald sie fertig ist.
@@ -22,6 +22,8 @@ Ein Export lädt die Einträge einer Liste als CSV-Datei und als Excel-Datei her
 ::::
 
 Um nur einige Einträge zu exportieren, haken Sie ihre Zeilen in der Liste an (unter **Verkaufschancen** wählen Sie zuerst **Alle Verkaufschancen** im Ansichtswechsler, unter **Notizen** **Alle Notizen**) und klicken Sie in der Leiste, die unten erscheint, auf **Unternehmen exportieren** (oder den Export dieser Liste).
+
+Die Personen in einer Sequenz zum Nachfassen haben ihren eigenen Export. Siehe [Ergebnisse einer Sequenz ansehen](/de/help/sequences/see-the-results-of-a-sequence#die-liste-exportieren).
 
 ## Was die Datei enthält
 

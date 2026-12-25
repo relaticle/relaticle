@@ -2,9 +2,9 @@
 title: Demander l'accès à un e-mail d'un membre
 description: Demandez à un membre de partager l'objet ou l'e-mail complet avec ses pièces jointes. Suivez votre demande et lisez la réponse dans vos notifications.
 order: 7
-updated: "2026-12-14"
+updated: "2026-12-25"
 related: [help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/set-workspace-email-privacy]
-source: 26039715daef
+source: 97301f3c3630
 ---
 
 Vous pouvez demander à un membre de partager l'objet ou le message complet. S'il accepte, vous seul obtenez cet accès et uniquement pour cet e-mail.
@@ -38,6 +38,8 @@ Ouvrez **Boîte de réception** > **Demandes**. Cliquez sur le résumé de la de
 - **Objet uniquement** : cliquez sur **Partager l'objet** pour le partager immédiatement.
 - **E-mail complet et pièces jointes** : cliquez sur **Examiner l'e-mail** pour lire le message sans le partager. Pour accorder l'accès, cliquez sur **Partager l'e-mail et les pièces jointes** au-dessus du message.
 - Pour rejeter l'une ou l'autre demande, cliquez sur **Refuser**.
+
+Une demande pour **envoyer** depuis votre boîte mail vient d'une séquence et apparaît dans la même liste. Voir [Autoriser une boîte mail](/fr/help/sequences/let-steps-run-without-a-person#autoriser-une-boîte-mail).
 
 L'e-mail de notification contient le même bouton **Examiner l'e-mail**. Si la demande concerne uniquement l'objet, le bouton au-dessus du message indique **Partager l'objet**.
 

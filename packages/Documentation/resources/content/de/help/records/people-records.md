@@ -2,9 +2,9 @@
 title: Mit Personeneinträgen arbeiten
 description: Ein Personeneintrag hält E-Mail-Adressen, Telefon, Position und Unternehmen einer Person fest. Seine Seite bündelt ihre Aufgaben, Notizen und Änderungen.
 order: 2
-updated: "2026-12-04"
+updated: "2026-12-25"
 related: [help/records/company-records, help/getting-started/add-your-first-person]
-source: 3004dae22051
+source: 07f33d56abb1
 ---
 
 Ein Personeneintrag erfasst jemanden, mit dem Sie arbeiten: standardmäßig bis zu {{ fact:records.max_emails }} E-Mail-Adressen, eine Telefonnummer, Position, LinkedIn und das Unternehmen der Person. Klicken Sie in der Seitenleiste auf **Personen** und dann auf einen Namen, um ihre Seite zu öffnen, wo **Bearbeiten** ihre Details ändert und die Tabs ihre Aufgaben, Notizen und ihren Verlauf zeigen.
@@ -37,7 +37,7 @@ Jedes benutzerdefinierte Attribut, das Ihr Arbeitsbereich für Personen anlegt, 
 
 ## Die Eintragsseite
 
-Die Seite hat denselben Kopf wie ein Unternehmen: **Bearbeiten**, die Schaltfläche **Aktionen** (drei Punkte) mit **Seiten-URL kopieren**, **Eintrags-ID kopieren** und **Eintrag löschen** sowie Symbolschaltflächen, die eine verknüpfte Notiz oder Aufgabe hinzufügen. Ihre Tabs sind **Übersicht**, **Aktivität**, **Aufgaben** und **Notizen**, dazu **E-Mails** und **Meetings** bei aktiver E-Mail- und Kalendersynchronisierung. Eine Person hat keinen Tab **Personen**. Öffnen Sie ihr Unternehmen, um Kollegen zu sehen.
+Die Seite hat denselben Kopf wie ein Unternehmen: **Bearbeiten**, die Schaltfläche **Aktionen** (drei Punkte) mit **Seiten-URL kopieren**, **Eintrags-ID kopieren** und **Eintrag löschen** sowie Symbolschaltflächen, die eine verknüpfte Notiz oder Aufgabe hinzufügen. Enthält Ihr Tarif [Sequenzen](/de/help/sequences/enroll-people-in-a-sequence), finden Sie dort auch **In Sequenz aufnehmen**. Ihre Tabs sind **Übersicht**, **Aktivität**, **Aufgaben** und **Notizen**, dazu **E-Mails** und **Meetings** bei aktiver E-Mail- und Kalendersynchronisierung. Eine Person hat keinen Tab **Personen**. Öffnen Sie ihr Unternehmen, um Kollegen zu sehen.
 
 ## Grenzen und was nicht geht
 
