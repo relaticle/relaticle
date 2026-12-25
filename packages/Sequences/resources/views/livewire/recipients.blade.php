@@ -22,7 +22,7 @@
                         this.$nextTick(() => (this.$refs.list.querySelector(`[data-ask=${this.asked}]:enabled`) ?? this.$refs.list.querySelector('[data-tick-all]')).focus());
                     }
                     this.filter = null;
-                    if ([...message.actions].some(action => ['show', 'select', 'selectProposal', 'accept', 'dismiss', 'resolve', 'retry', 'refreshStep', 'confirmMatch', 'confirmChange', 'approve', 'settle'].includes(action.name))) {
+                    if ([...message.actions].some(action => ['show', 'select', 'selectProposal', 'accept', 'dismiss', 'resolve', 'retry', 'refreshStep', 'confirmMatch', 'declineMatch', 'confirmChange', 'approve', 'settle'].includes(action.name))) {
                         this.showing = true;
                         this.$nextTick(() => {
                             if (this.$refs.heading?.isConnected) return this.$refs.heading.focus({ preventScroll: true });

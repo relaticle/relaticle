@@ -456,7 +456,7 @@ it('queues the message again when the run resumes after a doubtful reply arrived
         ->and($this->requests)->toBe([])
         ->and($claimed->refresh()->status)->toBe(EmailStatus::CANCELLED);
 
-    ($this->controls)($enrollment)->call('apply', 'resumed')->assertHasNoErrors();
+    ($this->recipients)($enrollment)->call('declineMatch', $enrollment->id, (string) $enrollment->refresh()->pendingSignal())->assertHasNoErrors();
     ($this->covered)();
     ($this->due)();
 

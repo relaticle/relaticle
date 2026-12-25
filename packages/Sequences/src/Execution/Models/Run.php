@@ -67,7 +67,7 @@ final class Run extends Model
     }
 
     // A run that a person paused, or that never started, has no time to wake: only a person moves it on.
-    public function suspend(string $expectedEvent, CarbonImmutable $wakeAt): void
+    public function suspend(string $expectedEvent, ?CarbonImmutable $wakeAt): void
     {
         $prior = $this->suspended ?? [
             'state' => $this->state, 'wake_at' => $this->wake_at?->toIso8601String(),

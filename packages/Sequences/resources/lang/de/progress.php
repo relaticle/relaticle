@@ -95,11 +95,8 @@ return [
     'match_reply_automatic' => 'Eine automatische Antwort kam an, etwa eine Abwesenheitsnotiz. Der Lauf pausiert, bis Sie entscheiden.',
     'match_reply_conversation' => 'Eine Nachricht von dieser Adresse kam an, bevor die verknüpfte E-Mail fertig synchronisiert war. Die Unterhaltung ließ sich nicht bestätigen.',
     'match_meeting_ambiguous' => 'Ein Meeting mit diesem Empfänger wurde gebucht, während mehr als ein Lauf offen war. Prüfen Sie, ob es zu diesem Lauf gehört.',
-    'match_confirm_reply' => 'Es war eine Antwort. Lauf beenden',
-    'match_confirm_meeting' => 'Es gehört zu diesem Lauf. Lauf beenden',
-    'match_resume' => 'Falls nicht, setzen Sie den Lauf unten fort. Er macht dort weiter, wo er war.',
     'match_dismissed' => 'Nicht bestätigt. Der Lauf macht dort weiter, wo er war.',
-    'match_owner' => 'Nur die für die Aufnahme zuständige Person kann das bestätigen.',
+    'match_owner' => 'Nur die für die Aufnahme zuständige Person kann Ja sagen.',
     'subject_hidden' => '(Betreff ausgeblendet)',
     'messages' => 'Verknüpfte E-Mails',
     'opted_out' => 'Abmeldung vermerkt',
@@ -107,5 +104,4 @@ return [
     'delivery_delayed' => 'Zustellung verzögert',
     'match_bounce' => 'Mögliche Unzustellbarkeit',
     'match_bounce_report' => 'In einer verknüpften Unterhaltung kam ein Zustellbericht an, der nicht eindeutig sagt, dass E-Mails an diese Adresse dauerhaft fehlschlagen. Der Lauf pausiert, bis Sie entscheiden.',
-    'match_confirm_bounce' => 'Dauerhaft unzustellbar. Adresse sperren',
 ];
