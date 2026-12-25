@@ -241,14 +241,16 @@
             this.fresh = ids;
             this.$nextTick(() => this.$root.querySelector(`[data-sequence-step='${ids[0]}'] article`)?.scrollIntoView({ block: 'nearest' }));
         },
-        select(id) {
+        select(id, write = true) {
             this.selected = id;
             this.detail = !!id;
             this.caret = null;
             this.$nextTick(() => {
                 const field = document.getElementById('title-' + id);
-                field?.select();
-                field?.closest('article').scrollIntoView({ block: 'nearest' });
+                if (write) field?.select();
+                else document.getElementById('heading-' + id)?.focus({ preventScroll: true });
+                if (field && window.phoneScreen.matches) this.scroller.scrollTop = 0;
+                else field?.closest('article').scrollIntoView({ block: 'nearest' });
                 if (!field) this.$root.querySelector('[data-add-step]')?.focus();
             });
         },

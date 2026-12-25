@@ -89,7 +89,7 @@
                             <span class="font-medium text-gray-950 dark:text-white">{{ __('sequences::editor.step', ['number' => $step['position']]) }} · {{ Step::describe($step['kind'], $step['mode']) }}</span>
                             <x-filament::badge size="sm" :color="$step['mode'] === 'reminder' ? 'gray' : 'warning'">{{ __('sequences::authority.mode_'.(Step::writesRecord($step['kind']) ? 'record' : $step['mode'])) }}</x-filament::badge>
                             <span class="ms-auto flex items-center gap-2 text-xs">
-                                {{ $step['wait'] ? Step::describeWait($step['wait'], $step['unit']) : __('sequences::authority.timing_start') }}
+                                {{ $step['wait'] || $step['position'] > 1 ? Step::describeWait($step['wait'], $step['unit']) : __('sequences::authority.timing_start') }}
                                 @if ($shown)
                                     <x-filament::icon icon="lucide-chevron-down" class="size-4 shrink-0 text-gray-500 transition-transform group-open:rotate-180 dark:text-gray-400" />
                                 @endif

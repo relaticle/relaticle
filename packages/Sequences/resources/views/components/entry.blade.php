@@ -17,28 +17,30 @@
         <x-filament::icon :icon="$held ? 'lucide-triangle-alert' : 'lucide-play'" @class(['size-4 shrink-0', 'text-warning-600 dark:text-warning-400' => $held]) />
         <div class="min-w-0 flex-1 wrap-anywhere">
             <h2 id="entry-heading" tabindex="-1" class="scroll-mt-40 font-medium text-gray-950 outline-none dark:text-white">
-                <span @class(['sr-only' => ! $incomplete])>{{ __('sequences::trigger.heading') }}</span>
+                <span @class(['sr-only' => ! $incomplete || $rule['field'] !== null])>{{ __('sequences::trigger.heading') }}</span>
                 @if ($manual)
                     {{ __('sequences::trigger.manual') }}
                     <span class="sr-only">{{ __('sequences::trigger.state_none_hint') }}</span>
                 @elseif ($publishedTrigger)
                     {{ $publishedTrigger->summary($sequence->workspace_id) }}
-                @elseif (! $incomplete)
-                    {{ Trigger::from($rule)->summary($sequence->workspace_id) }}
+                @elseif (! $incomplete || $rule['field'] !== null)
+                    {{ Trigger::from([...$rule, 'value' => $incomplete ? '…' : $rule['value']])->summary($sequence->workspace_id) }}
                 @endif
             </h2>
-            @unless ($manual)
+            @if ($publishedTrigger || $incomplete || $version && $rule != $published)
                 <p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1" x-show="!expanded || preview">
                     @if ($publishedTrigger)
                         <x-filament::badge size="sm" :color="match (true) { $held => 'warning', in_array($state, [Trigger::REVIEW, Trigger::AUTOMATIC], true) => 'success', default => 'gray' }">
                             {{ __($state === Trigger::REVIEW ? 'sequences::trigger.review' : 'sequences::trigger.state_'.$state) }}
                         </x-filament::badge>
                     @endif
-                    @if ($rule != $published)
+                    @if ($incomplete)
+                        <span class="text-xs text-warning-700 dark:text-warning-400">{{ __('sequences::trigger.needs_value') }}</span>
+                    @elseif ($version && $rule != $published)
                         <span class="text-xs text-warning-700 dark:text-warning-400">{{ __('sequences::trigger.draft') }}</span>
                     @endif
                 </p>
-            @endunless
+            @endif
         </div>
         @if ($manual)
             <button type="button" class="sequence-tool" data-entry-add x-show="!preview"

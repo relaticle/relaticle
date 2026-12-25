@@ -62,7 +62,10 @@ final class Trigger extends Data
             'trigger.imports' => ['boolean'],
             'trigger.mailbox' => ['boolean'],
         ]);
-        throw_if($checked->fails(), ValidationException::withMessages(['trigger' => __('sequences::trigger.invalid')]));
+        if ($checked->fails()) {
+            $unfinished = $checked->errors()->keys() === ['trigger.value'] && $input['event'] === self::CHANGED;
+            throw ValidationException::withMessages(['trigger' => __($unfinished ? 'sequences::trigger.needs_value' : 'sequences::trigger.invalid')]);
+        }
         $data = $checked->validated()['trigger'];
         $trigger = new self($data['entity'], $data['event'], $data['field'] ?? null, $data['value'] ?? null,
             FilterTree::trimmed($input['filter'] ?? null) ?: null, (bool) ($data['imports'] ?? false), (bool) ($data['mailbox'] ?? false));

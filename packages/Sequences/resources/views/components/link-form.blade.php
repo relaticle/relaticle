@@ -1,4 +1,4 @@
-<form x-cloak x-show="linking" data-link-form x-on:submit.prevent="applyLink()" x-on:keydown.escape.stop.prevent="closeLink()"
+<form hidden x-bind:hidden="!linking" data-link-form x-on:submit.prevent="applyLink()" x-on:keydown.escape.stop.prevent="closeLink()"
     class="flex w-full flex-wrap items-center gap-2 border-t border-gray-100 py-2 text-xs text-gray-600 dark:border-white/10 dark:text-gray-300">
     <label class="flex min-w-0 grow basis-56 items-center gap-2">
         <span class="shrink-0">{{ __('sequences::mail.compose.link_address') }}</span>

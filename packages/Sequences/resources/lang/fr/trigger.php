@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 return [
     'invalid' => 'Choisissez une entreprise, une personne ou une opportunité, puis « est créé » ou un champ avec l’une de ses valeurs.',
+    'needs_value' => 'Choisissez une valeur pour le déclencheur.',
     'invalid_value' => 'Choisissez un champ à choix unique de ce type d’enregistrement et l’une de ses options actuelles.',
     'invalid_filter' => 'Le filtre d’entrée n’est pas valide : :reason',
     'filter_denied' => 'Vous ne pouvez pas filtrer ces enregistrements. Demandez à un administrateur de définir le filtre d’entrée.',
@@ -16,6 +17,7 @@ return [
     'edit' => 'Modifier',
     'review' => 'Vérifier avant l’inscription',
     'draft' => 'Modifications non publiées',
+    'new' => 'Pas encore publié',
     'remove' => 'Retirer le déclencheur',
     'state_none' => 'Aucun déclencheur',
     'state_none_hint' => 'Les enregistrements n’entrent que lorsque quelqu’un les inscrit.',

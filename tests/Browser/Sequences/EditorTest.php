@@ -123,7 +123,8 @@ describe('saved draft', function (): void {
             ->refresh()->assertValue($gap, '3')->assertValue($start, 'business')
             ->type($gap, '')->assertVisible($gap)->type($gap, '5')->assertValue($gap, '5')
             ->keys('#title-'.$this->first, 'Alt+ArrowDown')->assertVisible('[data-undo]')
-            ->type($gap, '0')->click('#title-'.$this->second)->assertVisible($gap)->assertNoJavaScriptErrors();
+            ->type($gap, '0')->click('#title-'.$this->second)->assertMissing($gap)
+            ->assertSeeIn("[data-sequence-step='$this->first']", 'Starts')->assertVisible('[data-save-state=saved]')->assertNoJavaScriptErrors();
     });
 
     it('keeps the newly selected step and its caret while moving another', function (): void {
@@ -380,4 +381,14 @@ it('returns to the selected reminder on a phone and previews what was just typed
         ->click('[id^="summary-"]')->assertValue('[data-sequence-step] textarea', 'Confirm dates with operations')
         ->click('[data-tab="settings"]')->assertScript($fits)
         ->click('[data-tab="steps"]')->assertVisible('[data-step-title]')->assertNoJavaScriptErrors();
+});
+
+it('opens a step at its top on a phone, wherever the list was scrolled', function (): void {
+    $steps = array_map(fn (int $number): array => ['id' => (string) Str::ulid(), 'kind' => 'email', 'title' => "Follow-up $number", 'body' => str_repeat('<p>One more line.</p>', 30)], range(1, 9));
+    resolve(SaveSequence::class)->execute($this->user, $this->sequence, ['name' => $this->sequence->name, 'steps' => $steps], $this->sequence->revision);
+    $last = $steps[8]['id'];
+    visitAs($this->user, $this->path.'/'.$this->sequence->id, 390, 844)
+        ->click("#summary-$last")->assertFocused("#heading-$last")
+        ->assertScript('Math.max(document.scrollingElement.scrollTop, document.querySelector(".fi-layout").scrollTop)', 0)
+        ->assertNoJavaScriptErrors();
 });

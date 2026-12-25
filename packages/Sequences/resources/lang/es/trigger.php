@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 return [
     'invalid' => 'Elija una empresa, una persona o una oportunidad, y luego «se crea» o bien un campo con uno de sus valores.',
+    'needs_value' => 'Elija un valor para el disparador.',
     'invalid_value' => 'Elija un campo de selección única de este tipo de registro y una de sus opciones actuales.',
     'invalid_filter' => 'El filtro de entrada no es válido: :reason',
     'filter_denied' => 'No puede filtrar estos registros. Pida a un administrador que defina el filtro de entrada.',
@@ -16,6 +17,7 @@ return [
     'edit' => 'Editar',
     'review' => 'Revisar antes de inscribir',
     'draft' => 'Cambios sin publicar',
+    'new' => 'Aún sin publicar',
     'remove' => 'Quitar el disparador',
     'state_none' => 'Sin disparador',
     'state_none_hint' => 'Los registros solo entran cuando alguien los inscribe.',

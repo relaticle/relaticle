@@ -20,7 +20,9 @@
         <div x-ref="editor" wire:ignore class="min-h-12 pt-3 pb-1"></div>
         <div data-message-ending class="sequence-text pt-2 pb-1 text-gray-500 dark:text-gray-400">{!! $links->shown($prepared->endingForMember()) !!}</div>
         <div class="sequence-tools">
-            @include('sequences::components.format-tools')
+            <div>
+                @include('sequences::components.format-tools')
+            </div>
         </div>
         @include('sequences::components.link-form', ['id' => $messageId])
     </div>

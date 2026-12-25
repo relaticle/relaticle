@@ -1,8 +1,8 @@
 @use('Relaticle\Sequences\Data\Step')
 
-@props(['path', 'id', 'disabled' => 'false', 'live' => false])
+@props(['path', 'id', 'first' => false, 'disabled' => 'false', 'live' => false])
 
-<div data-first-wait class="flex min-w-0 flex-wrap items-center justify-center gap-x-1 ps-1"
+<div @if ($first) data-first-wait @endif class="flex min-w-0 flex-wrap items-baseline justify-center gap-x-1 ps-1"
     x-data="{
         editing: false,
         get gap() { return Number(this.$wire.$get('{{ $path }}.gap') ?? 0) },
@@ -13,11 +13,11 @@
             this.$wire.$set('{{ $path }}.unit', waits ? unit : 'calendar', @js($live));
         },
     }">
-    <label for="{{ $id }}" class="flex min-w-0 items-center gap-1">
-        <x-filament::icon icon="lucide-clock-3" class="size-3.5 shrink-0 text-gray-500 max-[22rem]:hidden dark:text-gray-400" />
-        <span x-text="waits ? @js(__('sequences::editor.first_after')) : @js(__('sequences::editor.first_starts'))">{{ __('sequences::editor.first_starts') }}</span>
+    <label for="{{ $id }}" class="flex min-w-0 items-baseline gap-1">
+        <x-filament::icon icon="lucide-clock-3" class="size-3.5 shrink-0 self-center text-gray-500 max-[22rem]:hidden dark:text-gray-400" />
+        <span x-text="waits ? @js(__($first ? 'sequences::editor.first_after' : 'sequences::editor.wait')) : @js(__($first ? 'sequences::editor.first_starts' : 'sequences::editor.starts'))">{{ __($first ? 'sequences::editor.first_starts' : 'sequences::editor.wait') }}</span>
     </label>
-    <span class="flex shrink-0 items-center gap-0.5">
+    <span class="flex shrink-0 items-baseline gap-0.5">
         <input {{ $attributes }} type="number" id="{{ $id }}" wire:model="{{ $path }}.gap" min="0" max="365" class="sequence-number" x-cloak x-show="waits" x-bind:disabled="{{ $disabled }}"
             x-on:focus="editing = true" x-on:blur="editing = false; gap || choose('now')" @if ($live) x-on:change="gap && $wire.$commit()" @endif />
         <select aria-label="{{ __('sequences::editor.change_start') }}" class="sequence-select shrink-0" x-bind:disabled="{{ $disabled }}"

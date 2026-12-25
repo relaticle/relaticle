@@ -195,6 +195,7 @@ const spansToTokens = (html) => {
 // Without variables the text is final, so braces in it are only braces.
 export default ({ step, field, rich, media, answered, placeholder, variables, scopes, texts, autofocus = false }) => ({
     picking: false,
+    place: {},
     linking: null,
     writing: null,
     uploading: false,
@@ -350,7 +351,10 @@ export default ({ step, field, rich, media, answered, placeholder, variables, sc
         this.picking = false
         this.linking = null
         this.writing = { id: null, instruction: '', length: 'sentence', missing: false }
-        this.$nextTick(() => this.$refs.instruction?.focus())
+        this.$nextTick(() => {
+            this.reveal('[data-ai-form]')
+            this.$refs.instruction?.focus({ preventScroll: true })
+        })
     },
 
     // The caret goes behind a chosen block, so the next click chooses it again.
@@ -383,7 +387,22 @@ export default ({ step, field, rich, media, answered, placeholder, variables, sc
         this.picking = false
         this.writing = null
         this.linking = { address: (this.editor().getAttributes('link').href ?? '').replace(/^mailto:/, ''), wrong: false }
-        this.$nextTick(() => this.$refs.address.select())
+        this.$nextTick(() => {
+            this.reveal('[data-link-form]')
+            this.$refs.address.focus({ preventScroll: true })
+            this.$refs.address.select()
+        })
+    },
+
+    // A form opens under the text, which may be below the window. It opens with `hidden`, because x-show waits a frame longer than $nextTick in Safari.
+    reveal(form) {
+        this.$root.querySelector(form)?.scrollIntoView({ block: 'nearest' })
+    },
+
+    showChip() {
+        if (!this.chip) return
+        const form = isAi(this.chip.path) ? '[data-ai-form]' : '[data-variable-fallback]'
+        this.$nextTick(() => this.reveal(form))
     },
 
     closeLink() {
@@ -474,16 +493,32 @@ export default ({ step, field, rich, media, answered, placeholder, variables, sc
     },
 
     openPicker() {
-        this.$root.style.setProperty('--menu-room', `${window.innerHeight - this.$root.getBoundingClientRect().bottom - 16}px`)
+        this.place = this.placement()
         this.linking = null
         this.writing = null
         this.picking = true
         this.query = ''
         this.active = this.options()[0]?.path ?? null
-        this.$nextTick(() => this.$refs.search.focus())
+        this.$nextTick(() => (window.avoidsSearchFocus() ? this.$refs.picker : this.$refs.search).focus({ preventScroll: true }))
     },
 
-    closePicker() {
+    // The list opens under its button, or above it where the window has more room. On a phone it is a sheet.
+    placement() {
+        if (window.phoneScreen.matches) return {}
+        const field = this.$root.getBoundingClientRect()
+        const button = this.$refs.insert.getBoundingClientRect()
+        const below = window.innerHeight - button.bottom - 16
+        const above = button.top - this.$refs.header.getBoundingClientRect().bottom - 16
+        const up = below < 320 && above > below
+
+        return {
+            '--menu-room': `${up ? above : below}px`,
+            left: `${Math.max(0, Math.min(button.left - field.left, field.width - 320))}px`,
+            ...(up ? { bottom: `${field.bottom - button.top + 4}px` } : { top: `${button.bottom - field.top + 4}px` }),
+        }
+    },
+
+    close() {
         if (!this.picking) return
         this.picking = false
         this.focusEditor()

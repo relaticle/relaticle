@@ -44,6 +44,7 @@ it('sets up a trigger in the editor, turns it on and starts by itself only after
     $page = visitAs($this->owner, ($this->url)($sequence, 'steps'), 1440, 900)
         ->assertSeeIn('[data-entry=none]', 'Enrolled by hand')->assertVisible('[data-entry-add]')
         ->click('[data-entry-add]')->assertVisible('[data-entry-rule]')->assertFocused('[data-entry-entity]')
+        ->assertSeeIn('#entry-heading', 'When an opportunity’s Stage changes to …')->assertSee('Not saved: Choose a value for the trigger.')
         ->select('[data-entry-value]', $this->stage)->assertSeeIn('[data-entry-unpublished]', 'works after you publish')
         ->click('[data-publish]')->assertSeeIn('[data-entry=off]', 'Set up, off')
         ->keys('[data-entry-on]', 'Enter')->assertSeeIn('[data-entry=review]', 'On, proposes for review')->assertFocused('#entry-heading')
@@ -79,6 +80,7 @@ it('keeps focus on the changed part of a rule and never leaves a stale choice se
         ->select('[data-entry-event]', 'changed')->assertVisible('[data-entry-field]')->assertFocused('[data-entry-event]');
     $page->script('document.querySelector("[data-entry-entity]").focus()');
     $page->select('[data-entry-entity]', 'company')->assertValue('[data-entry-field]', 'region')->assertValue('[data-entry-value]', '')
+        ->assertSee('Not saved: Choose a value for the trigger.')
         ->assertFocused('[data-entry-entity]')->select('[data-entry-event]', 'created')->assertMissing('[data-entry-field]');
 
     $page->assertVisible('[data-save-state=saved]');

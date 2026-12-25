@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 return [
     'invalid' => 'Choose a company, a person or an opportunity, and either “is created” or a field with one of its values.',
+    'needs_value' => 'Choose a value for the trigger.',
     'invalid_value' => 'Choose a single-choice field of this record type and one of its current options.',
     'invalid_filter' => 'The entry filter is not valid: :reason',
     'filter_denied' => 'You cannot filter these records. Ask an admin to set the entry filter.',
@@ -16,6 +17,7 @@ return [
     'edit' => 'Edit',
     'review' => 'Review before enrollment',
     'draft' => 'Unpublished changes',
+    'new' => 'Not published yet',
     'remove' => 'Remove trigger',
     'state_none' => 'No trigger',
     'state_none_hint' => 'Records enter only when someone enrolls them.',

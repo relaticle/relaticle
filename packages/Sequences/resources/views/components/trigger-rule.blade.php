@@ -16,7 +16,7 @@
             <p role="status" data-entry-state class="flex items-center gap-2 font-medium text-gray-950 dark:text-white">
                 <x-filament::icon :icon="match ($state) { Trigger::AUTOMATIC => 'lucide-zap', Trigger::REVIEW, 'fallback' => 'lucide-eye', 'blocked' => 'lucide-triangle-alert', Trigger::OFF => 'lucide-circle-pause', default => 'lucide-circle-dashed' }"
                     @class(['size-4 shrink-0', 'text-success-600 dark:text-success-400' => $on && ! $held, 'text-warning-600 dark:text-warning-400' => $held, 'text-gray-500 dark:text-gray-400' => ! $on]) />
-                {{ __($state === 'none' ? 'sequences::trigger.draft' : 'sequences::trigger.state_'.$state) }}
+                {{ __(match (true) { $state !== 'none' => 'sequences::trigger.state_'.$state, $version !== null => 'sequences::trigger.draft', default => 'sequences::trigger.new' }) }}
             </p>
             <p class="sequence-hint mt-0.5 ps-6">{{ match (true) {
                 $state === 'none' => __('sequences::trigger.hint'),

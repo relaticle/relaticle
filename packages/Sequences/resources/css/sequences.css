@@ -122,11 +122,11 @@
 
     /* Why the draft is not saved. A phone gives it a line of its own under the actions. */
     .sequence-save-problem {
-        @apply max-w-72 text-end text-xs leading-tight font-medium text-balance text-warning-700 @max-md:order-last @max-md:w-full @max-md:max-w-none @max-md:text-start dark:text-warning-400;
+        @apply max-w-72 text-end text-xs @5xl:max-w-md leading-tight font-medium text-balance text-warning-700 @max-md:order-last @max-md:w-full @max-md:max-w-none @max-md:text-start dark:text-warning-400;
     }
 
     /* The phone tab bar covers the end of the page, so a field in focus stops above it. */
-    [data-sequence-editor] :is(button, input, select, textarea, a, summary, article, [data-sequence-field]) {
+    [data-sequence-editor] :is(button, input, select, textarea, a, summary, article, form, [data-sequence-field], [data-variable-fallback]) {
         scroll-margin-bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom) + 1rem);
     }
 
@@ -140,9 +140,14 @@
         @apply inline-flex h-7 min-w-7 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-md px-1.5 text-xs font-medium text-gray-500 transition-colors hover:bg-gray-950/5 hover:text-gray-950 focus-visible:outline-2 focus-visible:outline-primary-500 disabled:cursor-default disabled:opacity-50 pointer-coarse:relative pointer-coarse:h-9 pointer-coarse:min-w-9 pointer-coarse:after:absolute pointer-coarse:after:-inset-1 pointer-coarse:after:content-[''];
     }
 
-    /* A row of formatting tools. They stand side by side, so under a finger each one is 44px itself. */
+    /* Two groups of tools, one that formats and one that inserts, so a narrow row breaks between them.
+       They stand side by side, so under a finger each tool is 44px itself. */
     .sequence-tools {
-        @apply -ms-1.5 flex min-h-9 flex-wrap items-center gap-0.5 pb-1.5 pointer-coarse:-ms-3.5;
+        @apply -ms-1.5 flex min-h-9 flex-wrap items-center gap-x-2 pb-1.5 pointer-coarse:-ms-3.5;
+
+        & > div {
+            @apply flex flex-wrap items-center gap-0.5 pointer-coarse:gap-0;
+        }
 
         & .sequence-tool {
             @apply pointer-coarse:h-11 pointer-coarse:px-3.5 pointer-coarse:after:inset-0;
@@ -309,7 +314,7 @@
 }
 
 .sequence-variable.ProseMirror-selectednode {
-    @apply border-primary-500 outline-2 outline-primary-500;
+    @apply border-primary-500 outline-1 outline-primary-500;
 }
 
 .sequence-text {

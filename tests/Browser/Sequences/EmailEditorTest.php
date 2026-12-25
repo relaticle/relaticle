@@ -31,7 +31,7 @@ it('formats an email, adds a link and saves them as they are shown', function ()
     $page = visitAs($this->user, $this->url, 1440, 900)->click($body)->keys($body, 'End')
         ->keys($body, 'Enter')->click("$card [data-format=bulletList]")->typeSlowly($body, 'One', 5)->keys($body, 'Enter')->typeSlowly($body, 'Two', 5)
         ->keys($body, ['Enter', 'Enter'])->click("$card [data-format=strike]")->typeSlowly($body, 'Old', 5)->click("$card [data-format=strike]")
-        ->click("$card [data-format=link]")->type("$card [data-link-form] input", 'acme')->keys("$card [data-link-form] input", 'Enter')
+        ->click("$card [data-format=link]")->assertFocused("$card [data-link-form] input")->type("$card [data-link-form] input", 'acme')->keys("$card [data-link-form] input", 'Enter')
         ->assertSeeIn("$card [data-link-form] [role=alert]", 'Enter a web address')
         ->type("$card [data-link-form] input", 'acme.com/offer')->click("$card [data-apply-link]")->assertMissing("$card [data-link-form]")
         ->assertVisible('[data-save-state=saved]');

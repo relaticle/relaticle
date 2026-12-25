@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 return [
     'invalid' => 'Scegli un’azienda, una persona o un’opportunità, e «viene creato» oppure un campo con uno dei suoi valori.',
+    'needs_value' => 'Scegli un valore per il trigger.',
     'invalid_value' => 'Scegli un campo a scelta singola di questo tipo di record e una delle sue opzioni attuali.',
     'invalid_filter' => 'Il filtro di ingresso non è valido: :reason',
     'filter_denied' => 'Non puoi filtrare questi record. Chiedi a un amministratore di impostare il filtro di ingresso.',
@@ -16,6 +17,7 @@ return [
     'edit' => 'Modifica',
     'review' => 'Verifica prima dell’iscrizione',
     'draft' => 'Modifiche non pubblicate',
+    'new' => 'Non ancora pubblicato',
     'remove' => 'Rimuovi il trigger',
     'state_none' => 'Nessun trigger',
     'state_none_hint' => 'I record entrano solo quando qualcuno li iscrive.',

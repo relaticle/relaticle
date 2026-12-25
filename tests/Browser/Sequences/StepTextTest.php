@@ -29,7 +29,7 @@ it('adds an AI text by keyboard, changes its instruction, and brings a deleted o
     $form = "$card [data-ai-form]";
     $chip = "$body [data-variable-chip^=\"ai.\"]";
     $page = visitAs($this->user, $this->url, 1440, 900)->click($body)->keys($body, 'End')
-        ->click("$card [data-insert-ai]")->assertVisible($form)
+        ->click("$card [data-insert-ai]")->assertFocused("$form input")
         ->keys("$form input", 'Enter')->assertSeeIn($form, __('sequences::writing.required'))
         ->typeSlowly("$form input", 'One sentence about their last order', 2)->keys("$form input", 'Enter')
         ->assertMissing($form)->assertSeeIn($chip, '✦ One sentence about their last order')

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 return [
     'invalid' => 'Wählen Sie ein Unternehmen, eine Person oder eine Verkaufschance und entweder „wird erstellt“ oder ein Feld mit einem seiner Werte.',
+    'needs_value' => 'Wählen Sie einen Wert für den Auslöser.',
     'invalid_value' => 'Wählen Sie ein Einfachauswahlfeld dieser Eintragsart und eine seiner aktuellen Optionen.',
     'invalid_filter' => 'Der Eintrittsfilter ist ungültig: :reason',
     'filter_denied' => 'Sie können diese Einträge nicht filtern. Bitten Sie einen Admin, den Eintrittsfilter festzulegen.',
@@ -16,6 +17,7 @@ return [
     'edit' => 'Bearbeiten',
     'review' => 'Vor der Aufnahme prüfen',
     'draft' => 'Unveröffentlichte Änderungen',
+    'new' => 'Noch nicht veröffentlicht',
     'remove' => 'Auslöser entfernen',
     'state_none' => 'Kein Auslöser',
     'state_none_hint' => 'Einträge treten nur ein, wenn jemand sie aufnimmt.',

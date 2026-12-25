@@ -93,15 +93,30 @@ it('offers no fallback for an address or a sender', function (): void {
         ->assertNoJavaScriptErrors();
 });
 
-it('fits the picker on a phone and returns focus on Escape', function (): void {
+it('opens the picker as a bottom sheet on a phone and returns focus however it closes', function (): void {
     ($this->save)([['id' => $this->first, 'kind' => 'email', 'title' => 'Send the quote']], publish: false);
     $body = "#body-$this->first";
+    $picker = "$body [data-variable-picker]";
     visitAs($this->user, $this->url, 390, 844)->click("#summary-$this->first")->assertVisible("$body .sequence-field")
-        ->click("$body [data-insert-variable]")->assertFocused("$body [role=combobox]")
-        ->assertScript("document.querySelector('$body [data-variable-picker]').getBoundingClientRect().right <= innerWidth")
+        ->click("$body [data-insert-variable]")->assertFocused($picker)
+        ->assertScript("(({ left, right, bottom }) => [left, right, bottom].join())(document.querySelector('$picker').getBoundingClientRect())", '0,390,844')
         ->assertScript('document.documentElement.scrollWidth <= innerWidth')
         ->keys("$body [role=combobox]", ['ArrowDown', 'ArrowDown', 'ArrowUp', 'Escape'])
-        ->assertMissing("$body [data-variable-picker]")->assertFocused("$body .sequence-field")->assertNoJavaScriptErrors();
+        ->assertMissing($picker)->assertFocused("$body .sequence-field")
+        ->click("$body [data-insert-variable]")->click("$picker .fi-sheet-bar button")
+        ->assertMissing($picker)->assertFocused("$body .sequence-field")
+        ->click("$body [data-insert-variable]")->click("$picker [data-path='recipient.first_name']")
+        ->assertMissing($picker)->assertPresent("$body [data-variable-chip='recipient.first_name']")->assertNoJavaScriptErrors();
+});
+
+it('opens the picker whole when its button sits near the window edge', function (): void {
+    ($this->save)([['id' => $this->first, 'kind' => 'email', 'title' => 'Send the quote', 'body' => str_repeat('<p>One more line.</p>', 14)]], publish: false);
+    $body = "#body-$this->first";
+    $page = visitAs($this->user, $this->url, 1440, 900)->assertVisible("$body [data-insert-variable]");
+    $edge = $page->script("Math.round(document.querySelector('$body [data-insert-variable]').getBoundingClientRect().bottom)");
+    $page->resize(1440, $edge + 40)->click("$body [data-insert-variable]")->assertFocused("$body [role=combobox]")
+        ->assertScript("(({ top, bottom, height }) => top >= 0 && bottom <= innerHeight && height > 300)(document.querySelector('$body [data-variable-picker]').getBoundingClientRect())")
+        ->assertNoJavaScriptErrors();
 });
 
 it('previews two records with their own values and a distinct state for later results', function (): void {

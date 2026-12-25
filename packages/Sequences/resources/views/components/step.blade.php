@@ -22,20 +22,7 @@
                 </div>
             @endif
             <div class="flex min-h-8 min-w-0 items-center gap-0.5 rounded-lg border border-gray-200 bg-white px-1 text-xs text-gray-600 pointer-coarse:text-base dark:border-white/10 dark:bg-gray-900 dark:text-gray-300">
-                @if ($index)
-                    <div class="flex min-w-0 items-center gap-0.5 ps-1">
-                        <x-filament::icon icon="lucide-clock-3" class="me-0.5 size-3.5 shrink-0 text-gray-500 max-[22rem]:hidden dark:text-gray-400" />
-                        <label for="gap-{{ $id }}">{{ __('sequences::editor.wait') }}</label>
-                        <input type="number" id="gap-{{ $id }}" wire:model="steps.{{ $id }}.gap" min="0" max="365" x-bind:disabled="preview" class="sequence-number" />
-                        <select wire:model="steps.{{ $id }}.unit" aria-label="{{ __('sequences::editor.unit') }}" x-bind:disabled="preview" class="sequence-select min-w-0">
-                            @foreach (Step::UNITS as $unit)
-                                <option value="{{ $unit }}" x-text="Number($wire.steps['{{ $id }}'].gap) === 1 ? @js(trans_choice('sequences::editor.'.$unit, 1)) : @js(trans_choice('sequences::editor.'.$unit, 2))">{{ trans_choice('sequences::editor.'.$unit, (int) $step['gap']) }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                @else
-                    <x-sequences::first-wait :path="'steps.'.$id" :id="'gap-'.$id" disabled="preview" />
-                @endif
+                <x-sequences::wait :path="'steps.'.$id" :id="'gap-'.$id" :first="$index === 0" disabled="preview" />
             </div>
         </div>
     </div>
@@ -43,12 +30,12 @@
     <article class="sequence-card group/step" x-data="{ folded: false }"
         x-on:select-step.window="if ($event.detail.id === '{{ $id }}') folded = false"
         x-bind:class="(selected === '{{ $id }}' && !preview || fresh.includes('{{ $id }}')) && 'ring-primary-500'">
-        <div class="flex items-start gap-3 px-4 pt-3 max-sm:pb-2">
+        <div class="flex items-start gap-3 px-4 pt-3 max-sm:pb-2" x-bind:class="folded && !preview && 'sm:pb-2'">
             <span class="sequence-marker mt-0.5 size-8! rounded-lg!">
                 <x-filament::icon :icon="Step::ICONS[$step['kind']]" class="size-4" />
             </span>
             <div class="min-w-0 flex-1">
-                <h2 class="sequence-hint"><span class="font-medium text-gray-700 dark:text-gray-200">{{ $label }}</span> · {{ $mode }}
+                <h2 id="heading-{{ $id }}" tabindex="-1" class="sequence-hint outline-none"><span class="font-medium text-gray-700 dark:text-gray-200">{{ $label }}</span> · {{ $mode }}
                     <span x-cloak x-show="fresh.includes('{{ $id }}')" data-just-changed class="chat-chip ms-1">{{ __('sequences::editor.just_changed') }}</span>
                 </h2>
                 <input id="title-{{ $id }}" data-writing data-step-title wire:model="steps.{{ $id }}.title" maxlength="255"
@@ -56,7 +43,7 @@
                     class="-mx-1.5 block h-8 text-ellipsis w-[calc(100%+0.75rem)] rounded-md border-0 bg-transparent px-1.5 text-base font-semibold text-gray-950 hover:bg-gray-950/5 focus:bg-transparent focus:ring-0 focus:outline-2 focus:-outline-offset-2 focus:outline-primary-500 dark:text-white dark:hover:bg-white/5" />
                 <p x-cloak x-show="preview" class="py-1 text-base font-semibold wrap-anywhere" x-text="$wire.steps['{{ $id }}'].title"></p>
                 <button type="button" id="summary-{{ $id }}" x-bind:hidden="detail || preview" class="flex min-h-8 w-full items-center gap-2 text-start text-base font-semibold sm:hidden"
-                    x-on:click="select('{{ $id }}')">
+                    x-on:click="select('{{ $id }}', false)">
                     <span class="line-clamp-3 min-w-0 pe-5 wrap-anywhere">
                         <span x-text="$wire.steps['{{ $id }}'].title || @js(__('sequences::editor.title'))"></span><span class="relative"><x-filament::icon icon="lucide-chevron-right" class="absolute start-1 top-1/2 size-4 -translate-y-1/2 text-gray-500 dark:text-gray-400" /></span>
                     </span>
@@ -101,9 +88,9 @@
                             @if ($rich) x-bind:class="preview && !$wire.steps['{{ $id }}'].notes && 'border-b-0!'" @endif
                             @class(['relative border-b border-gray-100 last:border-b-0 dark:border-white/10', 'flex flex-wrap items-center gap-x-3' => ! $rich])>
                             @unless ($rich)
-                                <span class="sequence-hint shrink-0" x-on:click="focusEditor()">{{ __('sequences::variables.subject') }}</span>
+                                <span class="sequence-hint shrink-0 max-sm:me-auto max-sm:py-2.5" x-on:click="focusEditor()">{{ __('sequences::variables.subject') }}</span>
                             @endunless
-                            <div x-ref="editor" wire:ignore data-{{ $field }}="{{ $id }}" x-bind:class="{ 'pb-4!': preview && @js($rich), 'sequence-answer': isAnswer() }" @class(['min-w-0 text-sm', 'flex-1 py-3 font-medium' => ! $rich, 'min-h-10 pt-4 pb-1' => $rich])></div>
+                            <div x-ref="editor" wire:ignore x-on:click="showChip()" data-{{ $field }}="{{ $id }}" x-bind:class="{ 'pb-4!': preview && @js($rich), 'sequence-answer': isAnswer() }" @class(['min-w-0 text-sm pointer-coarse:text-base', 'flex-1 py-3 font-medium max-sm:order-1 max-sm:basis-full max-sm:pt-0' => ! $rich, 'pt-4 pb-1' => $rich, 'min-h-10' => $rich && $step['kind'] === 'email'])></div>
                             @if ($rich && $step['kind'] === 'email')
                                 @if ($unattended)
                                     <div data-step-ending class="sequence-hint space-y-0.5 pt-1 pb-3">
@@ -123,18 +110,21 @@
                     @include('sequences::components.record-change-editor')
                 @endif
                 @unless ($record)
+                @if ($step['kind'] === 'email')
+                    <label for="notes-{{ $id }}" class="sequence-hint block pt-3" x-show="!preview || $wire.steps['{{ $id }}'].notes">{{ __('sequences::editor.instructions') }}</label>
+                @endif
                 <div x-bind:hidden="preview">
-                    <textarea id="notes-{{ $id }}" data-writing wire:model="steps.{{ $id }}.notes" rows="2" maxlength="10000"
-                        aria-label="{{ __('sequences::editor.notes') }}" placeholder="{{ __('sequences::editor.notes') }}"
-                        class="field-sizing-content block w-full min-w-0 resize-none border-0 bg-transparent px-0 py-3 text-sm placeholder:text-gray-500 focus:ring-0 focus:outline-none dark:placeholder:text-gray-400"></textarea>
+                    <textarea id="notes-{{ $id }}" data-writing wire:model="steps.{{ $id }}.notes" rows="{{ $step['kind'] === 'email' ? 1 : 2 }}" maxlength="10000"
+                        aria-label="{{ __('sequences::editor.notes') }}" placeholder="{{ __($step['kind'] === 'email' ? 'sequences::editor.email_notes' : 'sequences::editor.notes') }}"
+                        @class(['field-sizing-content block w-full min-w-0 resize-none border-0 bg-transparent px-0 pb-3 text-sm placeholder:text-gray-500 focus:ring-0 focus:outline-none dark:placeholder:text-gray-400', 'pt-1' => $step['kind'] === 'email', 'pt-3' => $step['kind'] !== 'email'])></textarea>
                 </div>
-                <p x-cloak x-show="preview && $wire.steps['{{ $id }}'].notes" class="py-4 whitespace-pre-wrap wrap-anywhere" x-text="$wire.steps['{{ $id }}'].notes"></p>
+                <p x-cloak x-show="preview && $wire.steps['{{ $id }}'].notes" @class(['whitespace-pre-wrap wrap-anywhere pointer-coarse:text-base', 'pt-1 pb-3' => $step['kind'] === 'email', 'py-4' => $step['kind'] !== 'email']) x-text="$wire.steps['{{ $id }}'].notes"></p>
                 @endunless
             </div>
             <div class="flex min-h-10 flex-wrap items-center gap-x-6 gap-y-1 rounded-b-xl border-t border-gray-100 px-4 py-1.5 sm:ps-15 text-xs pointer-coarse:text-sm text-gray-600 dark:border-white/10 dark:text-gray-300">
                 @if ($step['kind'] === 'email' && ($synced || $unattended))
                     <label class="flex min-w-0 items-center gap-1" wire:key="mode-{{ $id }}-{{ $loads }}">
-                        <x-filament::icon icon="lucide-send" class="size-3.5 shrink-0 text-gray-500 dark:text-gray-400" />
+                        <x-filament::icon icon="lucide-send" class="size-3.5 shrink-0 max-[22rem]:hidden text-gray-500 dark:text-gray-400" />
                         <span class="shrink-0 text-gray-500 dark:text-gray-400">{{ __('sequences::editor.mode') }}</span>
                         <select data-step-mode aria-label="{{ __('sequences::editor.mode') }}" x-bind:disabled="preview" wire:change="setMode('{{ $id }}', $event.target.value)" class="sequence-select">
                             @foreach (Step::MODES as $choice)
@@ -145,7 +135,7 @@
                 @endif
                 @if (! $record)
                 <label class="flex min-w-0 items-center gap-1" title="{{ __('sequences::editor.assignee') }}">
-                    <x-filament::icon icon="lucide-user-round" class="size-3.5 shrink-0 text-gray-500 dark:text-gray-400" />
+                    <x-filament::icon icon="lucide-user-round" class="size-3.5 shrink-0 max-[22rem]:hidden text-gray-500 dark:text-gray-400" />
                     <span class="shrink-0 text-gray-500 sm:hidden dark:text-gray-400">{{ __('sequences::editor.assignee') }}</span>
                     <select wire:model="steps.{{ $id }}.assignee_id" aria-label="{{ __('sequences::editor.assignee') }}" x-bind:disabled="preview" class="sequence-select max-w-56">
                         <option value="">{{ __('sequences::editor.owner') }}</option>
@@ -158,7 +148,7 @@
                     </select>
                 </label>
                 <label class="flex min-w-0 items-center gap-1" title="{{ __('sequences::editor.policy') }}">
-                    <x-filament::icon icon="lucide-alarm-clock" class="size-3.5 shrink-0 text-gray-500 dark:text-gray-400" />
+                    <x-filament::icon icon="lucide-alarm-clock" class="size-3.5 shrink-0 max-[22rem]:hidden text-gray-500 dark:text-gray-400" />
                     <span class="shrink-0 text-gray-500 dark:text-gray-400">{{ __('sequences::editor.policy') }}</span>
                     <select wire:model="steps.{{ $id }}.policy" aria-label="{{ __('sequences::editor.policy') }}" x-bind:disabled="preview" class="sequence-select max-w-56">
                         @foreach (Step::POLICIES as $policy)
