@@ -991,7 +991,7 @@ it('finds a sent message by its reconciliation property', function (): void {
 
     $result = resolve(MicrosoftGraphServiceFactory::class)
         ->make(makeAzureAccount())
-        ->findSentMessage('<local-id@example.com>');
+        ->findSentMessage('<local-id@example.com>', 'recipient@example.com', now());
 
     expect($result)->toBe([
         'provider_message_id' => 'AAA1',

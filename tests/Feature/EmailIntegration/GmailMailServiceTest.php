@@ -435,6 +435,32 @@ it('keeps an email sent when reading its Message-ID back fails', function (): vo
     expect($sent)->toBe(['provider_message_id' => 'gmail-id', 'thread_id' => 'gmail-thread', 'rfc_message_id' => '<stamped@example.com>']);
 });
 
+it('finds an email it already sent although Gmail replaced its Message-ID', function (): void {
+    $this->travelTo('2026-12-25 10:00:00');
+    $raw = sentRaw(['subject' => 'Quote', 'body_html' => '<p>Hi</p>', 'to' => [['email' => 'recipient@example.com', 'name' => null]], 'rfc_message_id' => '<stamped@example.com>']);
+    $delivered = static fn (string $id, string $headers): Message => new Message(['id' => $id, 'threadId' => "thread-$id", 'payload' => new MessagePart(['headers' => array_map(
+        static fn (string $header): MessagePartHeader => new MessagePartHeader(['name' => Str::before($header, ': '), 'value' => Str::after($header, ': ')]),
+        ["Message-Id: <$id@mail.gmail.com>", ...array_filter(explode("\r\n", $headers), static fn (string $header): bool => str_starts_with($header, 'X-'))],
+    )])]);
+    $mailbox = ['by-hand' => $delivered('by-hand', ''), 'later' => $delivered('later', 'X-Relaticle-Message-ID: <other@example.com>'), 'ours' => $delivered('ours', Str::before($raw, "\r\n\r\n"))];
+    $messages = Mockery::mock();
+    $messages->shouldReceive('listUsersMessages')
+        ->with('me', Mockery::subset(['labelIds' => ['SENT'], 'q' => 'to:"recipient@example.com" after:'.now()->subHours(2)->subMinute()->getTimestamp()]))
+        ->andReturn(new ListMessagesResponse(['messages' => array_values($mailbox)]));
+    $messages->shouldReceive('get')->andReturnUsing(static fn (string $user, string $id): Message => $mailbox[$id]);
+    $gmail = Mockery::mock(Gmail::class);
+    $gmail->users_messages = $messages;
+    $service = new GmailService(ConnectedAccount::factory()->make(), $gmail);
+
+    expect($service->findSentMessage('<stamped@example.com>', 'recipient@example.com', now()->subHours(2)))
+        ->toBe(['provider_message_id' => 'ours', 'thread_id' => 'thread-ours', 'rfc_message_id' => '<ours@mail.gmail.com>'])
+        ->and($service->findSentMessage('<never-sent@example.com>', 'recipient@example.com', now()->subHours(2)))->toBeNull();
+});
+
+it('hands over the id it stamped on an email it sent, so the import finds its own row', function (): void {
+    expect(fetchGmailMessageFromHeader('Owner <owner@example.test>', ['SENT'], ['X-Relaticle-Message-ID' => '<stamped@example.com>'])->reconciliationMessageId)->toBe('<stamped@example.com>');
+});
+
 it('sends a reply without a provider thread id when the thread belongs to another mailbox', function (): void {
     $account = ConnectedAccount::factory()->make([
         'email_address' => 'sender@example.com',

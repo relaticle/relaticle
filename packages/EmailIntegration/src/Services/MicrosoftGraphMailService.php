@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\EmailIntegration\Services;
 
+use Carbon\CarbonInterface;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\RequestException;
@@ -553,7 +554,7 @@ final class MicrosoftGraphMailService implements MailServiceInterface
         return str_replace("'", "''", $value);
     }
 
-    public function findSentMessage(string $rfcMessageId): ?array
+    public function findSentMessage(string $rfcMessageId, string $recipient, CarbonInterface $since): ?array
     {
         $escaped = $this->escapeODataString($rfcMessageId);
 

@@ -252,6 +252,23 @@ it('settles an uncertain message as sent when a later lookup finds it', function
         ->and(($this->events)($enrollment, 'message_sent'))->toBe(1);
 });
 
+it('settles an uncertain message as sent when the mailbox sync finds its copy', function (): void {
+    [$enrollment, $mail] = ($this->uncertain)();
+    ($this->due)();
+    expect(($this->state)($enrollment))->toBe(['automation_held', 'uncertain', 'uncertain']);
+
+    resolve(StoreEmailAction::class)->execute($this->account, new FetchedEmailData(
+        providerMessageId: 'found-1', rfcMessageId: '<replaced@mail.gmail.com>', threadId: 'thread-offer', inReplyTo: null, subject: 'Your renewal offer', snippet: 'Hello', sentAt: now(),
+        direction: EmailDirection::OUTBOUND, folder: EmailFolder::Sent, hasAttachments: false, isRead: true, bodyText: 'Hello', bodyHtml: null,
+        participants: [['email_address' => 'lee@northwind.test', 'name' => null, 'role' => 'to']], attachments: [], reconciliationMessageId: $mail->rfc_message_id,
+    ));
+
+    expect(Email::query()->sole()->is($mail))->toBeTrue()
+        ->and($mail->refresh()->status)->toBe(EmailStatus::SENT)
+        ->and(($this->run)($enrollment)['row']->step_id)->toBe($this->call)
+        ->and(($this->events)($enrollment, 'message_sent'))->toBe(1);
+});
+
 it('lets the owner mark an uncertain message as sent and plans the next step from that time', function (): void {
     [$enrollment, $mail] = ($this->uncertain)();
     $this->travelTo('2027-01-06 15:00:00');

@@ -118,6 +118,17 @@ Graph `/me/sendMail` returns 202 with no body. A successful send stores
 and `internetMessageId`. Match the RelaticleMessageId extended property
 and update that SENT row. Creating a new synced row duplicates the send.
 
+## A sent copy belongs to the row that sent it
+
+A worker can stop after the provider took an email and before the result is saved.
+Gmail replaces the `Message-ID` we stamp, so `GmailService` also stamps
+`X-Relaticle-Message-ID`, which Gmail keeps. Outlook uses its extended property.
+`findSentMessage()` reads that id before a retry sends again, and
+`StoreEmailAction::adoptSentEmail()` reads it when the mailbox sync comes first. A new
+provider needs its own mark in both places, or the retry sends a second email.
+`tests/Feature/EmailIntegration/SendEmailIdempotencyTest.php` and
+`GmailMailServiceTest.php` fail without them.
+
 ## Authorize composer inline images
 
 `EmailInlineImageEmbedder` copies files named in composer HTML (`data-id` or

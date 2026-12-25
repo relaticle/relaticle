@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Relaticle\EmailIntegration\Services;
 
 use App\Support\PlainText;
+use Carbon\CarbonInterface;
 use Google\Service\Exception as GoogleServiceException;
 use Google\Service\Gmail;
 use Google\Service\Gmail\Message;
@@ -30,6 +31,9 @@ use Symfony\Component\Mime\Encoder\QpContentEncoder;
 
 final readonly class GmailService implements MailServiceInterface
 {
+    /** Gmail replaces the Message-ID we stamp and keeps every other header, so this one names the email. */
+    private const string RECONCILIATION_HEADER = 'X-Relaticle-Message-ID';
+
     /** @var list<string> */
     private const array BULK_CATEGORIES = ['promotions', 'social', 'forums', 'updates'];
 
@@ -164,6 +168,7 @@ final readonly class GmailService implements MailServiceInterface
             participants: $participants,
             attachments: $attachments,
             providerCategory: in_array('CATEGORY_PERSONAL', $labelIds, true) ? EmailCategory::Personal : null,
+            reconciliationMessageId: $headers->get(strtolower(self::RECONCILIATION_HEADER))?->getValue(),
             isBulkMail: $this->isBulkCategory($labelIds) && ! $this->isRelayedForAnotherSender($participants, $headers),
             automatic: FetchedEmailData::automaticFrom(
                 $headers->map(fn (MessagePartHeader $header): string => (string) $header->getValue())->all(),
@@ -259,40 +264,44 @@ final readonly class GmailService implements MailServiceInterface
         return [
             'provider_message_id' => $sent->getId(),
             'thread_id' => $sent->getThreadId(),
-            'rfc_message_id' => $this->deliveredMessageId($sent->getId()) ?? $data['rfc_message_id'] ?? '<'.$sent->getId().'@mail.gmail.com>',
+            // An answer must name the Message-ID the recipient got. The email has left by now, so a failed read never fails the send.
+            'rfc_message_id' => rescue(fn (): ?string => $this->identityHeaders($sent->getId())->get('message-id')?->getValue())
+                ?? $data['rfc_message_id'] ?? '<'.$sent->getId().'@mail.gmail.com>',
         ];
     }
 
-    // Gmail replaces the Message-ID we stamp, and an answer must name the one the recipient got.
-    // The email has left by now, so a failed read never fails the send.
-    private function deliveredMessageId(string $messageId): ?string
+    public function findSentMessage(string $rfcMessageId, string $recipient, CarbonInterface $since): ?array
     {
-        return rescue(fn (): ?string => $this->indexHeaders($this->gmail->users_messages->get('me', $messageId, [
-            'format' => 'metadata',
-            'metadataHeaders' => ['Message-ID'],
-        ])->getPayload())->get('message-id')?->getValue());
-    }
+        $sent = $this->gmail->users_messages->listUsersMessages('me', [
+            'labelIds' => ['SENT'],
+            'q' => 'to:"'.str_replace('"', '', $recipient).'" after:'.$since->subMinute()->getTimestamp(),
+            'maxResults' => 100,
+        ])->getMessages() ?? [];
 
-    public function findSentMessage(string $rfcMessageId): ?array
-    {
-        $list = $this->gmail->users_messages->listUsersMessages('me', [
-            'q' => 'rfc822msgid:'.trim($rfcMessageId, '<>'),
-            'maxResults' => 1,
-        ]);
+        foreach ($sent as $message) {
+            $headers = $this->identityHeaders($message->getId());
 
-        $messages = $list->getMessages();
-
-        if ($messages === null || $messages === []) {
-            return null;
+            if ($headers->get(strtolower(self::RECONCILIATION_HEADER))?->getValue() === $rfcMessageId) {
+                return [
+                    'provider_message_id' => $message->getId(),
+                    'thread_id' => $message->getThreadId(),
+                    'rfc_message_id' => $headers->get('message-id')?->getValue() ?? $rfcMessageId,
+                ];
+            }
         }
 
-        $message = $this->gmail->users_messages->get('me', $messages[0]->getId(), ['format' => 'minimal']);
+        return null;
+    }
 
-        return [
-            'provider_message_id' => $message->getId(),
-            'thread_id' => $message->getThreadId(),
-            'rfc_message_id' => $rfcMessageId,
-        ];
+    /**
+     * @return Collection<string, MessagePartHeader>
+     */
+    private function identityHeaders(string $messageId): Collection
+    {
+        return $this->indexHeaders($this->gmail->users_messages->get('me', $messageId, [
+            'format' => 'metadata',
+            'metadataHeaders' => ['Message-ID', self::RECONCILIATION_HEADER],
+        ])->getPayload());
     }
 
     /**
@@ -303,10 +312,9 @@ final readonly class GmailService implements MailServiceInterface
     {
         $headers = [];
 
-        // Stamp our own Message-ID so a retry can find an already-sent copy via
-        // Gmail's rfc822msgid search instead of re-delivering the message.
         if (isset($data['rfc_message_id'])) {
             $headers[] = 'Message-ID: '.$data['rfc_message_id'];
+            $headers[] = self::RECONCILIATION_HEADER.': '.$data['rfc_message_id'];
         }
 
         if ($inReplyTo !== null) {

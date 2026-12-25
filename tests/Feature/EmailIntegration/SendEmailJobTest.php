@@ -9,6 +9,7 @@ use App\Models\People;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\CurrentWorkspace;
+use Carbon\CarbonInterface;
 use Google\Service\Exception as GoogleServiceException;
 use Illuminate\Contracts\Queue\Job as QueueJob;
 use Illuminate\Support\Facades\Cache;
@@ -469,7 +470,7 @@ it('completes the batch when a later step fails after the provider already accep
             ];
         }
 
-        public function findSentMessage(string $rfcMessageId): ?array
+        public function findSentMessage(string $rfcMessageId, string $recipient, CarbonInterface $since): ?array
         {
             return null;
         }
@@ -614,7 +615,7 @@ it('retries linking after a post-send crash without double-counting the batch or
             ];
         }
 
-        public function findSentMessage(string $rfcMessageId): ?array
+        public function findSentMessage(string $rfcMessageId, string $recipient, CarbonInterface $since): ?array
         {
             return null;
         }
@@ -797,7 +798,7 @@ it('does not deliver the same email twice when a second attempt overlaps the fir
             ];
         }
 
-        public function findSentMessage(string $rfcMessageId): ?array
+        public function findSentMessage(string $rfcMessageId, string $recipient, CarbonInterface $since): ?array
         {
             return null;
         }

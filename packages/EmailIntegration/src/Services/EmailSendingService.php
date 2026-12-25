@@ -45,7 +45,8 @@ final readonly class EmailSendingService
         // message up by the Message-ID we stamped at queue time and adopt it if the
         // provider already has it.
         if ($email->attempts > 1 && $email->rfc_message_id !== null) {
-            $existing = $service->findSentMessage($email->rfc_message_id);
+            $recipient = (string) $email->participants->whereIn('role', ['to', 'cc', 'bcc'])->first()?->email_address;
+            $existing = $service->findSentMessage($email->rfc_message_id, $recipient, $email->created_at);
 
             if ($existing !== null) {
                 return $this->finalizeSentEmail($email, $existing);

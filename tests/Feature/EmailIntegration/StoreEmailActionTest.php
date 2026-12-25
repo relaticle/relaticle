@@ -12,6 +12,7 @@ use Relaticle\EmailIntegration\Actions\AutoCreatePersonAction;
 use Relaticle\EmailIntegration\Actions\StoreEmailAction;
 use Relaticle\EmailIntegration\Data\FetchedEmailData;
 use Relaticle\EmailIntegration\Enums\ContactCreationMode;
+use Relaticle\EmailIntegration\Enums\EmailBatchStatus;
 use Relaticle\EmailIntegration\Enums\EmailCategory;
 use Relaticle\EmailIntegration\Enums\EmailDirection;
 use Relaticle\EmailIntegration\Enums\EmailFolder;
@@ -20,6 +21,7 @@ use Relaticle\EmailIntegration\Enums\EmailStatus;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailAttachment;
+use Relaticle\EmailIntegration\Models\EmailBatch;
 use Relaticle\EmailIntegration\Models\EmailThread;
 use Relaticle\EmailIntegration\Services\EmailClassifier;
 
@@ -858,4 +860,44 @@ it('does not adopt a pending Microsoft send that belongs to another mailbox', fu
         'connected_account_id' => $otherAccount->getKey(),
         'provider_message_id' => 'ms-pending-OTHERMAILBOX',
     ]);
+});
+
+it('marks an email as sent when the mailbox holds the copy its worker lost', function (): void {
+    $batch = EmailBatch::factory()->create([
+        'workspace_id' => $this->workspace->id, 'user_id' => $this->user->id, 'connected_account_id' => $this->account->getKey(),
+        'total_recipients' => 1, 'failed_count' => 1, 'status' => EmailBatchStatus::PartialFailure,
+    ]);
+    $lost = Email::factory()->outbound()->create([
+        'workspace_id' => $this->workspace->id, 'user_id' => $this->user->id, 'connected_account_id' => $this->account->getKey(), 'batch_id' => $batch->getKey(),
+        'rfc_message_id' => '<local-id@example.com>', 'provider_message_id' => null, 'thread_id' => null, 'sent_at' => null,
+        'status' => EmailStatus::FAILED, 'last_error' => 'Connection reset by peer', 'attempts' => 3,
+    ]);
+
+    resolve(StoreEmailAction::class)->execute($this->account, makeFetchedEmailData([
+        'providerMessageId' => 'gmail-1', 'rfcMessageId' => '<replaced@mail.gmail.com>', 'reconciliationMessageId' => '<local-id@example.com>', 'threadId' => 'conversation-1',
+        'sentAt' => now()->startOfSecond()->subMinutes(20), 'direction' => EmailDirection::OUTBOUND, 'folder' => EmailFolder::Sent,
+    ]));
+
+    expect(Email::query()->sole()->is($lost))->toBeTrue()
+        ->and($lost->refresh())
+        ->status->toBe(EmailStatus::SENT)
+        ->provider_message_id->toBe('gmail-1')
+        ->rfc_message_id->toBe('<replaced@mail.gmail.com>')
+        ->thread_id->toBe('conversation-1')
+        ->last_error->toBeNull()
+        ->sent_at->toDateTimeString()->toBe(now()->subMinutes(20)->toDateTimeString())
+        ->linked_at->not->toBeNull()
+        ->and($batch->refresh())->sent_count->toBe(1)->failed_count->toBe(0)->status->toBe(EmailBatchStatus::Completed);
+});
+
+it('never takes a received email for the sent copy of an unsent one', function (): void {
+    $unsent = Email::factory()->outbound()->create([
+        'workspace_id' => $this->workspace->id, 'user_id' => $this->user->id, 'connected_account_id' => $this->account->getKey(),
+        'rfc_message_id' => '<local-id@example.com>', 'provider_message_id' => null, 'sent_at' => null, 'status' => EmailStatus::QUEUED,
+    ]);
+
+    resolve(StoreEmailAction::class)->execute($this->account, makeFetchedEmailData(['reconciliationMessageId' => '<local-id@example.com>', 'direction' => EmailDirection::INBOUND]));
+
+    expect($unsent->refresh()->status)->toBe(EmailStatus::QUEUED)
+        ->and(Email::query()->count())->toBe(2);
 });
