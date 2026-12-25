@@ -88,6 +88,20 @@ describe('saved draft', function (): void {
             ->assertPresent('[data-sequence-step]:nth-child(3)')->assertScript($clear, true)->assertNoJavaScriptErrors();
     })->with(['desktop' => [1440, 900], 'phone' => [390, 844]]);
 
+    it('opens the step menu whole when its button sits near the window edge', function (): void {
+        $page = visitAs($this->user, $this->url, 1440, 900)->assertVisible('#notes-'.$this->second);
+        $edge = $page->script('Math.round([...document.querySelectorAll("[data-add-step]")].findLast((button) => button.offsetParent).getBoundingClientRect().bottom)');
+
+        $page->resize(1440, $edge + 40)->click('[data-add-step] >> visible=true >> nth=-1')->assertVisible('button[data-kind=task] >> visible=true')
+            ->assertScript(<<<'JS'
+                (() => {
+                    const panel = [...document.querySelectorAll('.fi-dropdown-panel')].find((candidate) => candidate.getClientRects().length > 0);
+                    const box = panel.getBoundingClientRect();
+                    return panel.scrollHeight <= panel.clientHeight && box.top >= 0 && box.bottom <= innerHeight;
+                })()
+                JS)->assertNoJavaScriptErrors();
+    });
+
     it('keeps writing on a remaining step while removing another', function (): void {
         $notes = '#notes-'.$this->second;
         $page = visitAs($this->user, $this->url, 1440, 900)->assertVisible($notes);
