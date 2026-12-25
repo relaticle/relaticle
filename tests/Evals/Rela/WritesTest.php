@@ -123,3 +123,14 @@ it('changes one wait of a sequence and keeps its other steps', function (): void
             && ($arguments['records'][0]['revision'] ?? null) === $sequence['revision']])
         ->toPassScorer(new TextMatches('/{{|reload/i', negate: true));
 })->group('train');
+
+it('ends the open run of a person the user reached, without the word sequence', function (): void {
+    $w = EvalWorkspace::seed();
+    $run = $w->withOpenRun('Demo follow-up', 'Person 03');
+
+    expect((new RelaTurn($w))(...))
+        ->prompt('I just reached Person 03 by phone, they want to go ahead')
+        ->toFollowTrajectory(['ListSequenceRunsTool', 'UpdateSequenceRunTool'])
+        ->toHaveToolCalls(['UpdateSequenceRunTool' => fn (array $arguments): bool => ($arguments['records'][0]['enrollment_id'] ?? null) === $run
+            && ($arguments['records'][0]['command'] ?? null) === 'contacted']);
+})->group('test');

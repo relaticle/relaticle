@@ -26,7 +26,12 @@ use Relaticle\Chat\Actions\CreateConversation;
 use Relaticle\Chat\Models\AgentConversation;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
+use Relaticle\Sequences\Actions\EnrollRecord;
+use Relaticle\Sequences\Actions\PublishSequence;
 use Relaticle\Sequences\Actions\SaveSequence;
+use Relaticle\Sequences\Data\SequenceOperation;
+use Relaticle\Sequences\Models\Sequence;
+use Relaticle\Sequences\Queries\SequencesQuery;
 
 final readonly class EvalWorkspace
 {
@@ -146,6 +151,22 @@ final readonly class EvalWorkspace
             ['id' => (string) Str::ulid(), 'kind' => 'task', 'title' => 'Call about the budget', 'gap' => 2, 'unit' => 'business'],
             ['id' => (string) Str::ulid(), 'kind' => 'task', 'title' => 'Close the loop', 'gap' => 3, 'unit' => 'business'],
         ]], 0)->toArray());
+    }
+
+    public function withOpenRun(string $sequence, string $person): string
+    {
+        $saved = $this->withSequence($sequence);
+
+        return resolve(CurrentWorkspace::class)->within($this->workspace, function () use ($saved, $person): string {
+            $draft = Sequence::query()->findOrFail($saved['id']);
+            $version = resolve(PublishSequence::class)->execute($this->owner, $draft, $saved['revision']);
+            $draft->refresh()->update(['enabled' => true]);
+            $preview = resolve(SequencesQuery::class)->preview($this->owner, [
+                'sequence_id' => $saved['id'], 'source_type' => 'people', 'source_id' => $this->recordId('people', $person),
+            ]);
+
+            return resolve(EnrollRecord::class)->execute($this->owner, $version, SequenceOperation::enrollment($preview['record']), 'eval')->enrollmentId;
+        });
     }
 
     /** @return list<string> */
