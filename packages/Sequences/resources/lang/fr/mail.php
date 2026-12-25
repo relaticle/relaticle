@@ -23,7 +23,7 @@ return [
     'upload_failed' => 'Le fichier n’est pas arrivé. Vérifiez votre connexion et réessayez.',
     'files_gone' => 'Un fichier ou une image de l’étape :position est introuvable. Retirez-le et ajoutez-le de nouveau.',
     'files_too_large' => 'Les fichiers de l’étape :position sont trop volumineux pour :provider. Chaque fichier doit faire moins de :max, et tous les fichiers ensemble moins de :total.',
-    'editor' => [
+    'compose' => [
         'strike' => 'Barré',
         'link' => 'Lien',
         'link_address' => 'Adresse du lien',

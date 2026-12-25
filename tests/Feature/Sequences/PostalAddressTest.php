@@ -44,15 +44,15 @@ it('lets owners and admins fill in, change and clear the address', function (str
 
 it('refuses everyone else, and hides the field from them', function (string $who): void {
     $this->workspace->update(['sequence_settings' => new SequenceSettings('1 Harbour Street')]);
-    $user = $who === 'member' ? ($this->member)(WorkspaceRole::Member) : User::factory()->withWorkspace()->create();
+    $user = $who === 'no manager' ? ($this->member)(WorkspaceRole::Member) : User::factory()->withWorkspace()->create();
     ($this->as)($user);
-    if ($who === 'member') {
+    if ($who === 'no manager') {
         livewire(EditWorkspace::class)->assertDontSeeLivewire(PostalAddress::class);
     }
 
     ($this->save)('2 Other Street')->assertForbidden();
     expect($this->workspace->fresh()->sequence_settings->postalAddress)->toBe('1 Harbour Street');
-})->with(['member', 'the owner of another workspace']);
+})->with(['no manager', 'the owner of another workspace']);
 
 it('offers the field only while the plan includes sequences', function (): void {
     withHostedBilling();

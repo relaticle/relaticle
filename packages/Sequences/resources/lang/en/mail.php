@@ -23,7 +23,7 @@ return [
     'upload_failed' => 'The file did not arrive. Check your connection and try again.',
     'files_gone' => 'A file or image of step :position is gone. Remove it and add it again.',
     'files_too_large' => 'The files of step :position are too large for :provider. Each file must be under :max, and all files together under :total.',
-    'editor' => [
+    'compose' => [
         'strike' => 'Strikethrough',
         'link' => 'Link',
         'link_address' => 'Link address',

@@ -12,7 +12,7 @@
                 </a>
                 @if ($removable)
                     <button type="button" class="sequence-tool" x-show="!preview" data-remove-file wire:click="removeFile('{{ $removable }}', '{{ $file['path'] }}')"
-                        aria-label="{{ __('sequences::mail.editor.remove_file', ['name' => $file['name']]) }}" title="{{ __('sequences::mail.editor.remove_file', ['name' => $file['name']]) }}">
+                        aria-label="{{ __('sequences::mail.compose.remove_file', ['name' => $file['name']]) }}" title="{{ __('sequences::mail.compose.remove_file', ['name' => $file['name']]) }}">
                         <x-filament::icon icon="lucide-x" />
                     </button>
                 @endif

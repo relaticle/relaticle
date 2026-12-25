@@ -23,7 +23,7 @@ return [
     'upload_failed' => 'El archivo no ha llegado. Compruebe su conexión e inténtelo de nuevo.',
     'files_gone' => 'Falta un archivo o una imagen del paso :position. Quítelo y añádalo de nuevo.',
     'files_too_large' => 'Los archivos del paso :position son demasiado grandes para :provider. Cada archivo debe pesar menos de :max y todos juntos menos de :total.',
-    'editor' => [
+    'compose' => [
         'strike' => 'Tachado',
         'link' => 'Enlace',
         'link_address' => 'Dirección del enlace',

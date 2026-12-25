@@ -108,13 +108,13 @@
                             @if ($rich && $step['kind'] === 'email')
                                 @if ($unattended)
                                     <div data-step-ending class="sequence-hint space-y-0.5 pt-1 pb-3">
-                                        <p x-show="$wire.settings.signature">{{ __('sequences::mail.editor.signature') }}</p>
+                                        <p x-show="$wire.settings.signature">{{ __('sequences::mail.compose.signature') }}</p>
                                         <p class="underline" x-text="@js(__('sequences::mail.unsubscribe'))[$wire.settings.unsubscribe]"></p>
                                     </div>
                                 @endif
                                 <x-sequences::files :files="$step['attachments']" :links="$links" :removable="$id" class="pt-1 pb-3" />
                             @elseif (! $rich)
-                                <span x-cloak x-show="answers('{{ $id }}')" data-same-conversation class="shrink-0"><x-filament::badge size="sm" color="gray">{{ __('sequences::mail.editor.same_conversation') }}</x-filament::badge></span>
+                                <span x-cloak x-show="answers('{{ $id }}')" data-same-conversation class="shrink-0"><x-filament::badge size="sm" color="gray">{{ __('sequences::mail.compose.same_conversation') }}</x-filament::badge></span>
                             @endif
                             @include('sequences::components.variable-picker', $step['kind'] === 'email' ? [] : ['templates' => collect()])
                         </div>

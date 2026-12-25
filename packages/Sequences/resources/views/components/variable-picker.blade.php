@@ -7,10 +7,10 @@
         @foreach ([
             ['bold', 'lucide-bold', __('sequences::variables.bold'), "toggle('bold')"],
             ['italic', 'lucide-italic', __('sequences::variables.italic'), "toggle('italic')"],
-            ['strike', 'lucide-strikethrough', __('sequences::mail.editor.strike'), "toggle('strike')"],
-            ['link', 'lucide-link', __('sequences::mail.editor.link'), 'linking ? closeLink() : openLink()'],
-            ['bulletList', 'lucide-list', __('sequences::mail.editor.bullets'), "toggleList('bulletList')"],
-            ['orderedList', 'lucide-list-ordered', __('sequences::mail.editor.numbers'), "toggleList('orderedList')"],
+            ['strike', 'lucide-strikethrough', __('sequences::mail.compose.strike'), "toggle('strike')"],
+            ['link', 'lucide-link', __('sequences::mail.compose.link'), 'linking ? closeLink() : openLink()'],
+            ['bulletList', 'lucide-list', __('sequences::mail.compose.bullets'), "toggleList('bulletList')"],
+            ['orderedList', 'lucide-list-ordered', __('sequences::mail.compose.numbers'), "toggleList('orderedList')"],
         ] as [$name, $icon, $label, $press])
             <button type="button" class="sequence-tool" data-format="{{ $name }}" x-on:mousedown.prevent x-on:click="{{ $press }}"
                 x-bind:aria-pressed="marks.{{ $name }} ? 'true' : 'false'" @if ($name === 'link') x-bind:aria-expanded="linking ? 'true' : 'false'" @endif
@@ -21,7 +21,7 @@
         @if ($step['kind'] === 'email')
             @foreach (['image' => ['lucide-image', 'image/jpeg,image/png,image/gif,image/webp'], 'file' => ['lucide-paperclip', UploadAllowlist::emailAccept()]] as $kind => [$icon, $accept])
                 <button type="button" class="sequence-tool" data-add-{{ $kind }} x-on:mousedown.prevent x-on:click="$el.nextElementSibling.click()" x-bind:disabled="uploading"
-                    aria-label="{{ __('sequences::mail.editor.'.$kind) }}" title="{{ __('sequences::mail.editor.'.$kind) }}">
+                    aria-label="{{ __('sequences::mail.compose.'.$kind) }}" title="{{ __('sequences::mail.compose.'.$kind) }}">
                     <x-filament::icon :icon="$icon" />
                 </button>
                 <input type="file" hidden data-{{ $kind }}-input accept="{{ $accept }}" @if ($kind === 'file') multiple @endif x-on:input.stop x-on:change.stop="upload($el, @js($kind === 'image'))" />
@@ -48,20 +48,20 @@
                 </div>
             </x-filament::dropdown>
         @endif
-        <span role="status" class="sequence-hint px-1.5"><span x-cloak x-show="uploading" data-uploading>{{ __('sequences::mail.editor.uploading') }}</span></span>
+        <span role="status" class="sequence-hint px-1.5"><span x-cloak x-show="uploading" data-uploading>{{ __('sequences::mail.compose.uploading') }}</span></span>
     </div>
     <form x-cloak x-show="linking && !preview" data-link-form x-on:submit.prevent="applyLink()" x-on:keydown.escape.stop.prevent="closeLink()"
         class="flex w-full flex-wrap items-center gap-2 border-t border-gray-100 py-2 text-xs text-gray-600 dark:border-white/10 dark:text-gray-300">
         <label class="flex min-w-0 grow basis-56 items-center gap-2">
-            <span class="shrink-0">{{ __('sequences::mail.editor.link_address') }}</span>
+            <span class="shrink-0">{{ __('sequences::mail.compose.link_address') }}</span>
             <x-filament::input.wrapper class="min-w-0 grow">
                 <x-filament::input type="text" inputmode="url" autocapitalize="none" autocomplete="off" x-ref="address" aria-describedby="link-{{ $id }}"
                     x-bind:value="linking?.address" x-bind:aria-invalid="linking?.wrong ? 'true' : 'false'" x-on:input.stop="linking.address = $event.target.value; linking.wrong = false" />
             </x-filament::input.wrapper>
         </label>
-        <x-filament::button type="submit" size="sm" data-apply-link>{{ __('sequences::mail.editor.link_apply') }}</x-filament::button>
-        <x-filament::button type="button" size="sm" color="gray" data-remove-link x-show="marks.link" x-on:click="removeLink()">{{ __('sequences::mail.editor.link_remove') }}</x-filament::button>
-        <p id="link-{{ $id }}" role="alert" class="w-full font-medium text-danger-600 empty:hidden dark:text-danger-400" x-text="linking?.wrong ? @js(__('sequences::mail.editor.link_invalid')) : ''"></p>
+        <x-filament::button type="submit" size="sm" data-apply-link>{{ __('sequences::mail.compose.link_apply') }}</x-filament::button>
+        <x-filament::button type="button" size="sm" color="gray" data-remove-link x-show="marks.link" x-on:click="removeLink()">{{ __('sequences::mail.compose.link_remove') }}</x-filament::button>
+        <p id="link-{{ $id }}" role="alert" class="w-full font-medium text-danger-600 empty:hidden dark:text-danger-400" x-text="linking?.wrong ? @js(__('sequences::mail.compose.link_invalid')) : ''"></p>
     </form>
 @else
     <div class="flex shrink-0 items-center" x-show="!preview && !answers('{{ $id }}')" x-bind:class="selected !== '{{ $id }}' && 'invisible group-hover/step:visible'">
