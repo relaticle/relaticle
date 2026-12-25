@@ -61,10 +61,15 @@ final readonly class DeliveryQuery
 
         return [
             'message' => $message, 'email' => $email, 'state' => $unknown ? SequenceMessage::UNCERTAIN : $message->state,
-            'sender' => $email->connectedAccount->email_address ?? $this->terms->mailbox($row->workspace_id, (string) $row->owner_id, $row->connected_account_id)?->email_address,
+            'sender' => $email->connectedAccount->email_address ?? $this->sender($row->workspace_id, (string) $row->owner_id, $row->connected_account_id),
             'recipient' => $row->address,
             'error' => $message->state === SequenceMessage::FAILED ? $email?->last_error : null,
         ];
+    }
+
+    private function sender(string $workspaceId, string $ownerId, ?string $mailboxId): ?string
+    {
+        return once(fn (): ?string => $this->terms->mailbox($workspaceId, $ownerId, $mailboxId)?->email_address);
     }
 
     /** @param  Collection<int, Enrollment>  $rows */

@@ -45,6 +45,7 @@ final readonly class SequencesQuery
         private EntryQuery $entry,
         private SequenceReportQuery $report,
         private Entitlements $entitlements,
+        private ConversationQuery $conversation,
     ) {}
 
     public function authorize(User $user): void
@@ -72,6 +73,7 @@ final readonly class SequencesQuery
             SequenceOperation::RUNS => $this->page($this->runs($user, $input), $input, function (array $rows) use ($user): array {
                 $suppressed = $rows === [] ? [] : $this->delivery->suppressed($rows[0]->workspace_id, array_map(static fn (Enrollment $row): ?string => $row->address, $rows));
                 $this->delivery->loadEmails(new Collection($rows));
+                $this->conversation->loadAnswered($user, $rows);
 
                 return array_map(fn (Enrollment $row): array => $this->run($user, $row, $suppressed), $rows);
             }),
@@ -157,7 +159,7 @@ final readonly class SequencesQuery
         $run = $row->run;
         $step = $row->remaining($row->definition())[0];
         $target = $row->target;
-        $prepared = $row->prepared[$step->id] ?? null;
+        $shown = isset($row->prepared[$step->id]['revision']) ? $this->conversation->shown($user, PreparedStep::fromArray($step->id, $row->prepared[$step->id]), $row) : null;
         $hold = $row->heldStep();
         $automation = $row->automationHold();
         $detail = $row->automationHoldText();
@@ -185,7 +187,7 @@ final readonly class SequencesQuery
                 default => [],
             },
             'planned_at' => $run->steps->firstWhere('step_id', $step->id)?->planned_at?->toIso8601String(),
-            'message' => isset($prepared['revision']) ? Arr::only($prepared, ['subject', 'body', 'prepared_at']) : null,
+            'message' => $shown instanceof PreparedStep ? ['subject' => $shown->subject, 'body' => $shown->bodyForMember(), 'prepared_at' => $shown->preparedAt] : null,
             'delivery' => ($delivery = $this->delivery->message($row)) === null ? null : Arr::only($delivery, ['state', 'sender', 'recipient', 'error']),
             'hold' => $hold instanceof PreparedStep ? ['changes' => $hold->changeTexts(), 'reasons' => $hold->reasonTexts()] : null,
             'match' => $this->match($row),

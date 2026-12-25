@@ -27,6 +27,8 @@ final readonly class ConversationQuery
 {
     public const string WAIT = 'conversation';
 
+    private const string ANSWERED = 'answeredEmails';
+
     /** Outlook names the conversation of a sent email with a later sync. An email that would answer it waits this long at most. */
     private const int NAMED_WITHIN_HOURS = 24;
 
@@ -84,13 +86,37 @@ final readonly class ConversationQuery
     }
 
     // The subject of an email a person sent by hand stays with the people who may see that email.
-    public function shown(User $viewer, PreparedStep $prepared): PreparedStep
+    public function shown(User $viewer, PreparedStep $prepared, ?Enrollment $row = null): PreparedStep
     {
-        $answered = $prepared->borrowed ? Email::query()->where('workspace_id', $viewer->current_workspace_id)->find($prepared->replyTo) : null;
+        if (! $prepared->borrowed) {
+            return $prepared;
+        }
+        $answered = $row?->relationLoaded(self::ANSWERED) ? $row->getRelation(self::ANSWERED)->get($prepared->replyTo) : $this->answered($viewer, [$prepared->replyTo])->first();
 
-        return ! $prepared->borrowed || ($answered instanceof Email && $viewer->can('viewSubject', $answered))
-            ? $prepared
-            : $prepared->withSubject(__('sequences::progress.subject_hidden'));
+        return $answered instanceof Email && $viewer->can('viewSubject', $answered) ? $prepared : $prepared->withSubject(__('sequences::progress.subject_hidden'));
+    }
+
+    /**
+     * Loads what shown() reads for a page of runs at once.
+     *
+     * @param  array<int, Enrollment>  $rows
+     */
+    public function loadAnswered(User $viewer, array $rows): void
+    {
+        $borrowed = array_merge(...array_map(static fn (Enrollment $row): array => array_filter($row->prepared ?? [], static fn (array $step): bool => $step['borrowed'] ?? false), $rows));
+        $answered = $borrowed === [] ? new Collection : $this->answered($viewer, array_column($borrowed, 'reply_to'));
+        foreach ($rows as $row) {
+            $row->setRelation(self::ANSWERED, $answered);
+        }
+    }
+
+    /**
+     * @param  list<?string>  $ids
+     * @return Collection<string, Email>
+     */
+    private function answered(User $viewer, array $ids): Collection
+    {
+        return Email::query()->where('workspace_id', $viewer->current_workspace_id)->with(['participants', 'shares'])->findMany($ids)->keyBy('id')->toBase();
     }
 
     /**

@@ -357,7 +357,7 @@ function sequenceDeliverySafetyFixture(): Closure
             bodyText: 'Thanks, let us talk.', bodyHtml: null,
             participants: [
                 ['email_address' => $state['from'] ?? ($direction === EmailDirection::OUTBOUND ? $this->account->email_address : 'Lee@Northwind.test'), 'name' => null, 'role' => 'from'],
-                ['email_address' => $direction === EmailDirection::OUTBOUND ? 'lee@northwind.test' : $this->account->email_address, 'name' => null, 'role' => 'to'],
+                ['email_address' => $direction === EmailDirection::OUTBOUND ? ($state['to'] ?? 'lee@northwind.test') : $this->account->email_address, 'name' => null, 'role' => 'to'],
             ],
             attachments: [], automatic: $state['automatic'] ?? null, report: $state['report'] ?? null,
         );
