@@ -82,7 +82,7 @@
             @if ($canStop || in_array('skipped', $outcomes, true))
             <x-filament::dropdown placement="bottom-start" width="w-56" shift size wire:key="run-menu-{{ $enrollmentId }}">
                 <x-slot name="trigger">
-                    <button type="button" data-run-menu @class(['sequence-tool h-8! min-w-8!', '-ms-1.5' => $alone]) aria-label="{{ __('sequences::work.menu') }}" title="{{ __('sequences::work.menu') }}">
+                    <button type="button" data-run-menu @class(['sequence-tool h-8! min-w-8! pointer-coarse:h-11! pointer-coarse:min-w-11!', '-ms-1.5' => $alone]) aria-label="{{ __('sequences::work.menu') }}" title="{{ __('sequences::work.menu') }}">
                         <x-filament::icon icon="lucide-ellipsis" /> @if ($alone) {{ __('sequences::work.menu') }} @endif
                     </button>
                 </x-slot>

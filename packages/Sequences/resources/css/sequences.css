@@ -28,6 +28,10 @@
         @apply rounded-none ring-0;
     }
 
+    .sequence-now .fi-btn {
+        @apply pointer-coarse:min-h-11;
+    }
+
     .sequence-now-actions:not(:has([role='group'], [role='status'], p[role='alert']:not([x-show]))) {
         @apply hidden;
     }
