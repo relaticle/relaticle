@@ -4,7 +4,7 @@ description: Esegui Relaticle sul tuo server con Docker Compose e un solo file .
 order: 1
 updated: "2026-12-25"
 related: [docs/self-hosting/run-local-ai-with-ollama, docs/rest-api/overview, docs/mcp/overview]
-source: dc6c00b9b0c5
+source: d5379b31f436
 ---
 
 Inserisci `APP_KEY`, `DB_PASSWORD` e `APP_URL` in un file `.env` accanto al `compose.yml` di Relaticle, poi esegui `docker compose up -d` per avviare i suoi sei container. Crea il tuo primo utente con `make:filament-user` nel container `app` e accedi su `{APP_URL}/app`.
@@ -513,7 +513,7 @@ docker compose cp ./storage-backup/. app:/var/www/html/storage/app
 docker compose exec -u root app chown -R www-data:www-data /var/www/html/storage/app
 ```
 
-Mantieni il `/.` in entrambi i comandi di copia. Senza, i file possono finire in una cartella annidata che l'app non legge. Senza il `chown`, le immagini possono restituire `404` e i caricamenti possono fallire, anche se la copia segnala che è riuscita.
+Mantieni il `/.` in entrambi i comandi di copia. Senza, i file possono finire in una cartella annidata che l'app non legge. Senza il `chown`, le immagini possono restituire `404` e i caricamenti possono fallire, anche se la copia segnala che è riuscita. Se hai riavviato l'app prima del `chown`, esegui anche `docker compose up -d --force-recreate app`.
 
 Il ripristino sostituisce i file con lo stesso nome. Non elimina i file aggiunti dopo il backup.
 

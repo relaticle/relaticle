@@ -512,7 +512,7 @@ docker compose cp ./storage-backup/. app:/var/www/html/storage/app
 docker compose exec -u root app chown -R www-data:www-data /var/www/html/storage/app
 ```
 
-Keep the `/.` in both copy commands. Without it, the files can land in a nested folder that the app does not read. Without the `chown`, images can return `404` and uploads can fail, even though the copy reports success.
+Keep the `/.` in both copy commands. Without it, the files can land in a nested folder that the app does not read. Without the `chown`, images can return `404` and uploads can fail, even though the copy reports success. If you restarted the app before the `chown`, also run `docker compose up -d --force-recreate app`.
 
 The restore replaces files with the same name. It does not delete files added after the backup.
 
