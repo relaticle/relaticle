@@ -11,14 +11,19 @@ use App\Models\People;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\CurrentSource;
+use Database\Seeders\Showcase\ShowcaseMail;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Relaticle\EmailIntegration\Enums\EmailProvider;
+use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\Sequences\Actions\ActAsSystem;
+use Relaticle\Sequences\Actions\EndRun;
 use Relaticle\Sequences\Actions\EnrollRecord;
 use Relaticle\Sequences\Actions\PauseRun;
 use Relaticle\Sequences\Actions\PublishSequence;
+use Relaticle\Sequences\Actions\RecordContact;
 use Relaticle\Sequences\Actions\ResolveStep;
 use Relaticle\Sequences\Actions\RunDueStep;
 use Relaticle\Sequences\Actions\SaveSequence;
@@ -37,8 +42,9 @@ final class SequenceFixture implements WorkspaceFixture
         resolve(ActAsSystem::class)->execute($workspace, function () use ($workspace): void {
             $owner = $workspace->owner;
             Auth::setUser($owner);
-            DB::transaction(function () use ($owner): void {
+            DB::transaction(function () use ($workspace, $owner): void {
                 $this->examples($owner);
+                $this->results($workspace, $owner);
             });
         });
 
@@ -97,6 +103,47 @@ final class SequenceFixture implements WorkspaceFixture
         }
     }
 
+    // Insights needs replies, and a reply rate needs a connected mailbox.
+    private function results(Workspace $workspace, User $owner): void
+    {
+        $show = $this->publish($owner, 'After the warehouse expo', [
+            $this->email('Recap the booth conversation', 0, 'The cycle count problem you described',
+                'At the expo you said two people spend every Friday recounting the same aisles. Scanning at pick time removes most of that work.',
+                'Could we look at last month’s adjustments together for 20 minutes?'),
+            ['kind' => 'task', 'gap' => 2, 'title' => 'Call about last month’s stock adjustments', 'notes' => 'Ask how many adjustments they booked and which aisle they came from.'],
+            $this->email('Send the Friday recount example', 3, 'How another warehouse stopped recounting',
+                'A parts supplier with 4,000 bins moved from a weekly recount to ten bins a day. I attached their schedule.',
+                'Would a schedule like this fit your team?'),
+        ], 30);
+        if (! $show instanceof SequenceVersion) {
+            return;
+        }
+        if (! ConnectedAccount::query()->where('workspace_id', $workspace->id)->where('user_id', $owner->id)->exists()) {
+            ShowcaseMail::connect($workspace, $owner, EmailProvider::GMAIL);
+        }
+
+        foreach ([
+            ['Hugo Lindqvist', 'Pine Street Tools', 'Warehouse Lead', '+13125550162', 27, ['sent'], 'replied'],
+            ['Amelia Stone', 'Northgate Parts', 'Operations Manager', '+14155550117', 26, ['sent', 'completed', 'sent'], null],
+            ['Ravi Menon', 'Lakeside Paper', 'Inventory Manager', '+12125550183', 22, ['sent', 'completed', 'sent'], 'replied'],
+            ['Clara Novak', 'Juniper Outdoor', 'Fulfillment Director', '+16175550149', 21, ['sent'], 'contacted'],
+            ['Tom Becker', 'Fairview Electrical', 'Stock Controller', '+12065550126', 20, ['sent', 'completed', 'sent'], null],
+            ['Ines Duarte', 'Coral Bay Foods', 'Supply Chain Lead', '+13055550171', 16, ['sent'], 'replied'],
+            ['Peter Walsh', 'Ironwood Flooring', 'Warehouse Manager', '+17185550134', 12, ['sent', 'completed'], 'contacted'],
+            ['Grace Kim', 'Harvest Lane Supply', 'Operations Lead', '+15035550158', 11, ['sent', 'completed', 'sent'], null],
+        ] as [$name, $business, $role, $phone, $daysAgo, $outcomes, $end]) {
+            $row = $this->run($owner, $show, $name, $business, $role, $phone, $daysAgo, $outcomes);
+            $run = $row->run()->sole();
+            Date::withTestNow($run->events()->max('occurred_at'), function () use ($workspace, $owner, $row, $end): void {
+                match ($end) {
+                    'replied' => resolve(EndRun::class)->execute($workspace, $row->load('run'), 'replied', ['event_key' => (string) Str::ulid(), 'source' => CreationSource::MAILBOX->value, 'reason' => 'replied']),
+                    'contacted' => resolve(RecordContact::class)->execute($owner, $row, now(), (string) Str::ulid()),
+                    null => null,
+                };
+            });
+        }
+    }
+
     /** @return array<string, mixed> */
     private function email(string $title, int $gap, string $subject, string $opening, string $ask): array
     {
@@ -114,13 +161,13 @@ final class SequenceFixture implements WorkspaceFixture
     }
 
     /** @param list<array<string, mixed>> $steps */
-    private function publish(User $owner, string $name, array $steps): ?SequenceVersion
+    private function publish(User $owner, string $name, array $steps, int $daysAgo = 15): ?SequenceVersion
     {
         if (Sequence::query()->where('name', $name)->exists()) {
             return null;
         }
 
-        return Date::withTestNow(today()->subWeekdays(15), function () use ($owner, $name, $steps): SequenceVersion {
+        return Date::withTestNow(today()->subWeekdays($daysAgo), function () use ($owner, $name, $steps): SequenceVersion {
             $sequence = $this->draft($owner, $name, $steps);
             $version = resolve(PublishSequence::class)->execute($owner, $sequence, 1);
             resolve(SetSequenceEnabled::class)->execute($owner, $sequence, 2, true);
@@ -130,7 +177,7 @@ final class SequenceFixture implements WorkspaceFixture
     }
 
     /** @param list<string> $outcomes */
-    private function run(User $owner, SequenceVersion $version, string $name, string $business, string $role, string $phone, int $daysAgo, array $outcomes, ?string $pause = null): void
+    private function run(User $owner, SequenceVersion $version, string $name, string $business, string $role, string $phone, int $daysAgo, array $outcomes, ?string $pause = null): Enrollment
     {
         $start = today()->subWeekdays($daysAgo)->setTime(16, 0);
         $row = Date::withTestNow($start, function () use ($owner, $version, $name, $business, $role, $phone): Enrollment {
@@ -163,5 +210,7 @@ final class SequenceFixture implements WorkspaceFixture
         } elseif ($run->state === 'waiting') {
             resolve(RunDueStep::class)->execute($row->workspace_id, $run->id, $run->step_id);
         }
+
+        return $row;
     }
 }

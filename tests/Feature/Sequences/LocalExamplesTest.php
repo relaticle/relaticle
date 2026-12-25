@@ -21,9 +21,9 @@ it('seeds manual follow-ups for the local owner once, even on a weekend', functi
     $seeder->seed($persona);
 
     resolve(CurrentWorkspace::class)->within($workspace, function (): void {
-        expect(Sequence::count())->toBe(4)
+        expect(Sequence::count())->toBe(5)
             ->and(Sequence::whereNull('published_version_id')->sole()->draft->steps)->toHaveCount(3)
-            ->and(Run::orderBy('state')->pluck('state')->all())->toBe(['finished', 'finished', 'open', 'open', 'paused'])
+            ->and(Run::orderBy('state')->pluck('state')->countBy()->all())->toBe(['contacted' => 2, 'finished' => 5, 'open' => 2, 'paused' => 1, 'replied' => 3])
             ->and(SequenceTask::whereNull('closed_at')->count())->toBe(2);
         foreach (Sequence::all() as $sequence) {
             expect($sequence->draft->isUnattended())->toBeFalse();
