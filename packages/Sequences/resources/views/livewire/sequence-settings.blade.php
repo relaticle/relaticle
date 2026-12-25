@@ -1,9 +1,12 @@
+@use('Relaticle\Sequences\Data\Definition')
+
 @php
     $activation = ['authority-heading', 'lucide-shield-check', __('sequences::authority.heading'), $waiting];
     $sections = [
         ...($unattended ? [$activation] : []),
         ['schedule-heading', 'lucide-calendar-clock', __('sequences::editor.schedule'), false],
         ['exits-heading', 'lucide-log-out', __('sequences::editor.exits'), $stageRemoved],
+        ['emails-heading', 'lucide-mail', __('sequences::mail.settings.heading'), false],
         ...($unattended ? [] : [$activation]),
     ];
 @endphp
@@ -118,6 +121,30 @@
                             @endforeach
                         </div>
                     @endif
+                </x-sequences::settings-row>
+            </div>
+        </div>
+        <div>
+            <h2 id="emails-heading" class="mb-3 text-base font-semibold outline-none" tabindex="-1">{{ __('sequences::mail.settings.heading') }}</h2>
+            <div data-email-settings class="sequence-card divide-y divide-gray-100 text-gray-600 dark:divide-white/10 dark:text-gray-300">
+                @foreach (['conversation' => ['lucide-messages-square', 'one_conversation'], 'signature' => ['lucide-signature', 'signature']] as $name => [$icon, $setting])
+                    <x-sequences::settings-row compact>
+                        <x-sequences::setting :id="'email-'.$name" :icon="$icon" :name="__('sequences::mail.settings.'.$name)" :hint="__('sequences::mail.settings.'.$name.'_hint')" />
+                        <span class="flex items-center gap-2 text-xs font-medium">
+                            <span x-text="$wire.settings.{{ $setting }} ? @js(__('sequences::editor.exit_on')) : @js(__('sequences::editor.exit_off'))"></span>
+                            <x-filament::toggle state="$wire.$entangle('settings.{{ $setting }}')" :data-email-setting="$name" :aria-labelledby="'email-'.$name.'-label'" :aria-describedby="'email-'.$name.'-hint'" />
+                        </span>
+                    </x-sequences::settings-row>
+                @endforeach
+                <x-sequences::settings-row compact>
+                    <x-sequences::setting id="email-unsubscribe" icon="lucide-mail-x" :name="__('sequences::mail.settings.unsubscribe')" :hint="__('sequences::mail.settings.unsubscribe_hint')" />
+                    <x-filament::input.wrapper class="w-full sm:w-72">
+                        <x-filament::input.select wire:model="settings.unsubscribe" data-email-unsubscribe aria-labelledby="email-unsubscribe-label" aria-describedby="email-unsubscribe-hint">
+                            @foreach (Definition::UNSUBSCRIBE as $wording)
+                                <option value="{{ $wording }}">{{ __('sequences::mail.unsubscribe.'.$wording) }}</option>
+                            @endforeach
+                        </x-filament::input.select>
+                    </x-filament::input.wrapper>
                 </x-sequences::settings-row>
             </div>
         </div>

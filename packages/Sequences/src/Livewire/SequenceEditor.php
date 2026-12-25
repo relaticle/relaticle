@@ -32,6 +32,7 @@ use Relaticle\Sequences\Actions\SetSequenceEnabled;
 use Relaticle\Sequences\Actions\StoreStepFiles;
 use Relaticle\Sequences\Actions\SwitchTrigger;
 use Relaticle\Sequences\Data\Step;
+use Relaticle\Sequences\Data\StepFiles;
 use Relaticle\Sequences\Data\Trigger;
 use Relaticle\Sequences\Livewire\Concerns\FiltersTrigger;
 use Relaticle\Sequences\Livewire\Concerns\NotifiesRefusals;
@@ -96,6 +97,10 @@ final class SequenceEditor extends Component
 
     /** @var array<string, array<array-key, mixed>> the files on their way into a step, by step id */
     public array $uploads = [];
+
+    /** @var array<string, string> where the browser finds each image of the steps, by its path */
+    #[Locked]
+    public array $images = [];
 
     public SequenceSettings $settings;
 
@@ -422,9 +427,13 @@ final class SequenceEditor extends Component
         $user = $this->user();
         $sequence = $this->sequence();
         $this->unpublished = $sequence->hasUnpublishedChanges();
+        $links = StepFiles::ofSequence($sequence->id);
+        $paths = StepFiles::images(implode('', array_column($this->steps, 'body')));
+        $this->images = array_combine($paths, array_map($links->url(...), $paths));
 
         return view('sequences::livewire.sequence-editor', [
             'sequence' => $sequence,
+            'links' => $links,
             'members' => User::query()->memberOf($user->currentWorkspace)->orderBy('name')->pluck('name', 'id'),
             'variables' => resolve(VariableValuesQuery::class)->catalog($user->currentWorkspace),
             'stages' => $this->stages(),
@@ -482,6 +491,15 @@ final class SequenceEditor extends Component
         [$id, $field] = explode('.', $key, 2) + [1 => null];
         abort_unless(isset($this->steps[$id]) && (is_scalar($value) || $value === null)
             && in_array($field, ['title', 'notes', 'subject', 'body', 'gap', 'unit', 'policy', 'assignee_id'], true), 422);
+    }
+
+    // Livewire names the property in its own message. The browser waits for the event to stop the upload.
+    public function _uploadErrored(string $name): never
+    {
+        $this->dispatch('upload:errored', name: $name)->self();
+        $this->uploads = [];
+
+        throw ValidationException::withMessages(['uploads' => __('sequences::mail.upload_failed')]);
     }
 
     // An upload is used once, also when it is refused.

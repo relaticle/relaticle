@@ -20,6 +20,7 @@ return [
     'files' => 'File',
     'too_many' => 'Un’email può contenere al massimo :files file.',
     'not_image' => 'Non aggiunto: :files. Aggiungi un’immagine JPG, PNG, GIF o WebP.',
+    'upload_failed' => 'Il file non è arrivato. Controlla la connessione e riprova.',
     'files_gone' => 'Un file o un’immagine del passaggio :position non c’è più. Rimuovilo e aggiungilo di nuovo.',
     'files_too_large' => 'I file del passaggio :position sono troppo grandi per :provider. Ogni file deve essere inferiore a :max e tutti i file insieme inferiori a :total.',
     'editor' => [

@@ -20,6 +20,7 @@ return [
     'files' => 'Dateien',
     'too_many' => 'Eine E-Mail kann höchstens :files Dateien enthalten.',
     'not_image' => 'Nicht hinzugefügt: :files. Fügen Sie ein Bild als JPG, PNG, GIF oder WebP hinzu.',
+    'upload_failed' => 'Die Datei ist nicht angekommen. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.',
     'files_gone' => 'Eine Datei oder ein Bild in Schritt :position fehlt. Entfernen Sie sie und fügen Sie sie erneut hinzu.',
     'files_too_large' => 'Die Dateien in Schritt :position sind zu groß für :provider. Jede Datei muss kleiner als :max sein, alle Dateien zusammen kleiner als :total.',
     'editor' => [

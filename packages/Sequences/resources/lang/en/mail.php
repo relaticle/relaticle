@@ -20,6 +20,7 @@ return [
     'files' => 'Files',
     'too_many' => 'One email can hold up to :files files.',
     'not_image' => 'Not added: :files. Add a JPG, PNG, GIF or WebP image.',
+    'upload_failed' => 'The file did not arrive. Check your connection and try again.',
     'files_gone' => 'A file or image of step :position is gone. Remove it and add it again.',
     'files_too_large' => 'The files of step :position are too large for :provider. Each file must be under :max, and all files together under :total.',
     'editor' => [

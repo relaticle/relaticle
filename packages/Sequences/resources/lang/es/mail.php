@@ -20,6 +20,7 @@ return [
     'files' => 'Archivos',
     'too_many' => 'Un correo puede llevar :files archivos como máximo.',
     'not_image' => 'No se añadió: :files. Añada una imagen JPG, PNG, GIF o WebP.',
+    'upload_failed' => 'El archivo no ha llegado. Compruebe su conexión e inténtelo de nuevo.',
     'files_gone' => 'Falta un archivo o una imagen del paso :position. Quítelo y añádalo de nuevo.',
     'files_too_large' => 'Los archivos del paso :position son demasiado grandes para :provider. Cada archivo debe pesar menos de :max y todos juntos menos de :total.',
     'editor' => [

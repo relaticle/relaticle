@@ -1,14 +1,32 @@
+@use('App\Support\Media\UploadAllowlist')
+
 @php($list = 'variables-'.$field.'-'.$id)
 
 @if ($rich)
     <div class="-ms-1.5 flex min-h-9 flex-wrap items-center gap-0.5 pb-1.5" x-show="!preview" x-bind:class="selected !== '{{ $id }}' && 'invisible group-hover/step:visible'" data-field-toolbar>
-        @foreach (['bold' => 'lucide-bold', 'italic' => 'lucide-italic'] as $mark => $icon)
-            <button type="button" class="sequence-tool" x-on:mousedown.prevent x-on:click="toggle('{{ $mark }}')"
-                x-bind:aria-pressed="marks.{{ $mark }} ? 'true' : 'false'"
-                aria-label="{{ __('sequences::variables.'.$mark) }}" title="{{ __('sequences::variables.'.$mark) }}">
+        @foreach ([
+            ['bold', 'lucide-bold', __('sequences::variables.bold'), "toggle('bold')"],
+            ['italic', 'lucide-italic', __('sequences::variables.italic'), "toggle('italic')"],
+            ['strike', 'lucide-strikethrough', __('sequences::mail.editor.strike'), "toggle('strike')"],
+            ['link', 'lucide-link', __('sequences::mail.editor.link'), 'linking ? closeLink() : openLink()'],
+            ['bulletList', 'lucide-list', __('sequences::mail.editor.bullets'), "toggleList('bulletList')"],
+            ['orderedList', 'lucide-list-ordered', __('sequences::mail.editor.numbers'), "toggleList('orderedList')"],
+        ] as [$name, $icon, $label, $press])
+            <button type="button" class="sequence-tool" data-format="{{ $name }}" x-on:mousedown.prevent x-on:click="{{ $press }}"
+                x-bind:aria-pressed="marks.{{ $name }} ? 'true' : 'false'" @if ($name === 'link') x-bind:aria-expanded="linking ? 'true' : 'false'" @endif
+                aria-label="{{ $label }}" title="{{ $label }}">
                 <x-filament::icon :icon="$icon" />
             </button>
         @endforeach
+        @if ($step['kind'] === 'email')
+            @foreach (['image' => ['lucide-image', 'image/jpeg,image/png,image/gif,image/webp'], 'file' => ['lucide-paperclip', UploadAllowlist::emailAccept()]] as $kind => [$icon, $accept])
+                <button type="button" class="sequence-tool" data-add-{{ $kind }} x-on:mousedown.prevent x-on:click="$el.nextElementSibling.click()" x-bind:disabled="uploading"
+                    aria-label="{{ __('sequences::mail.editor.'.$kind) }}" title="{{ __('sequences::mail.editor.'.$kind) }}">
+                    <x-filament::icon :icon="$icon" />
+                </button>
+                <input type="file" hidden data-{{ $kind }}-input accept="{{ $accept }}" @if ($kind === 'file') multiple @endif x-on:input.stop x-on:change.stop="upload($el, @js($kind === 'image'))" />
+            @endforeach
+        @endif
         <button type="button" class="sequence-tool" data-insert-variable x-on:mousedown.prevent x-on:click="picking ? closePicker() : openPicker()"
             aria-haspopup="listbox" x-bind:aria-expanded="picking ? 'true' : 'false'" aria-controls="{{ $list }}">
             <x-filament::icon icon="lucide-braces" /> {{ __('sequences::variables.insert') }}
@@ -30,9 +48,23 @@
                 </div>
             </x-filament::dropdown>
         @endif
+        <span role="status" class="sequence-hint px-1.5"><span x-cloak x-show="uploading" data-uploading>{{ __('sequences::mail.editor.uploading') }}</span></span>
     </div>
+    <form x-cloak x-show="linking && !preview" data-link-form x-on:submit.prevent="applyLink()" x-on:keydown.escape.stop.prevent="closeLink()"
+        class="flex w-full flex-wrap items-center gap-2 border-t border-gray-100 py-2 text-xs text-gray-600 dark:border-white/10 dark:text-gray-300">
+        <label class="flex min-w-0 grow basis-56 items-center gap-2">
+            <span class="shrink-0">{{ __('sequences::mail.editor.link_address') }}</span>
+            <x-filament::input.wrapper class="min-w-0 grow">
+                <x-filament::input type="text" inputmode="url" autocapitalize="none" autocomplete="off" x-ref="address" aria-describedby="link-{{ $id }}"
+                    x-bind:value="linking?.address" x-bind:aria-invalid="linking?.wrong ? 'true' : 'false'" x-on:input.stop="linking.address = $event.target.value; linking.wrong = false" />
+            </x-filament::input.wrapper>
+        </label>
+        <x-filament::button type="submit" size="sm" data-apply-link>{{ __('sequences::mail.editor.link_apply') }}</x-filament::button>
+        <x-filament::button type="button" size="sm" color="gray" data-remove-link x-show="marks.link" x-on:click="removeLink()">{{ __('sequences::mail.editor.link_remove') }}</x-filament::button>
+        <p id="link-{{ $id }}" role="alert" class="w-full font-medium text-danger-600 empty:hidden dark:text-danger-400" x-text="linking?.wrong ? @js(__('sequences::mail.editor.link_invalid')) : ''"></p>
+    </form>
 @else
-    <div class="flex shrink-0 items-center" x-show="!preview" x-bind:class="selected !== '{{ $id }}' && 'invisible group-hover/step:visible'">
+    <div class="flex shrink-0 items-center" x-show="!preview && !answers('{{ $id }}')" x-bind:class="selected !== '{{ $id }}' && 'invisible group-hover/step:visible'">
     <button type="button" class="sequence-tool" data-insert-variable x-on:mousedown.prevent
         x-on:click="picking ? closePicker() : openPicker()" aria-haspopup="listbox" x-bind:aria-expanded="picking ? 'true' : 'false'" aria-controls="{{ $list }}"
         aria-label="{{ __('sequences::variables.insert') }}" title="{{ __('sequences::variables.insert') }}">

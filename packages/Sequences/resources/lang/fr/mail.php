@@ -20,6 +20,7 @@ return [
     'files' => 'Fichiers',
     'too_many' => 'Un e-mail peut contenir :files fichiers au maximum.',
     'not_image' => 'Non ajouté : :files. Ajoutez une image JPG, PNG, GIF ou WebP.',
+    'upload_failed' => 'Le fichier n’est pas arrivé. Vérifiez votre connexion et réessayez.',
     'files_gone' => 'Un fichier ou une image de l’étape :position est introuvable. Retirez-le et ajoutez-le de nouveau.',
     'files_too_large' => 'Les fichiers de l’étape :position sont trop volumineux pour :provider. Chaque fichier doit faire moins de :max, et tous les fichiers ensemble moins de :total.',
     'editor' => [

@@ -196,8 +196,31 @@
     @apply min-h-[inherit] outline-none wrap-anywhere;
 }
 
-.sequence-field p + p {
+.sequence-field p + p,
+.sequence-field :is(p, ul, ol) + :is(ul, ol),
+.sequence-field :is(ul, ol) + p {
     @apply mt-2;
+}
+
+:is(.sequence-field, .sequence-text) ul {
+    @apply list-disc ps-5;
+}
+
+:is(.sequence-field, .sequence-text) ol {
+    @apply list-decimal ps-5;
+}
+
+:is(.sequence-field, .sequence-text) img {
+    @apply my-1 inline-block h-auto max-w-full rounded-md;
+}
+
+.sequence-field img.ProseMirror-selectednode {
+    @apply outline-2 outline-offset-2 outline-primary-500;
+}
+
+/* A later email of one conversation answers the first one, so its subject only shows. */
+.sequence-answer .sequence-field p::before {
+    content: 'Re: ';
 }
 
 .sequence-field p.is-editor-empty:first-child::before {
@@ -230,8 +253,14 @@
     @apply wrap-anywhere;
 }
 
-.sequence-text p + p {
+.sequence-text p + p,
+.sequence-text :is(p, ul, ol) + :is(ul, ol),
+.sequence-text :is(ul, ol) + p {
     @apply mt-2;
+}
+
+.sequence-text a {
+    @apply underline;
 }
 
 .sequence-value {

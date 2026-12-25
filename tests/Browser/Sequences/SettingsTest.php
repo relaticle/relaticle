@@ -140,7 +140,7 @@ it('marks the section on screen while the reader scrolls and keeps the one they 
     foreach ([1440, 390] as $width) {
         $page = visitAs($this->owner, ($this->url)($sequence), $width, 844)->assertVisible('[data-authority=inactive]')->assertScript($current, 'Work without a person');
         $page->script(sprintf($scroll, 99999));
-        $page->assertScript($current, 'Exits');
+        $page->assertScript($current, 'Emails');
         $page->script(sprintf($scroll, 0));
         $page->assertScript($current, 'Work without a person')
             ->click('[data-settings-nav] button:nth-child(2)')->assertFocused('#schedule-heading')->wait(0.3)->assertScript($current, 'Schedule')
