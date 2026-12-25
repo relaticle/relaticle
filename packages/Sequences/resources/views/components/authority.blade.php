@@ -191,6 +191,12 @@
                                     <x-filament::button size="sm" color="gray" data-consent="{{ $sender['mailbox_id'] }}" x-on:click="land($wire.consent('{{ $sender['mailbox_id'] }}'), `[data-sender='{{ $sender['mailbox_id'] }}']`)" wire:target="consent('{{ $sender['mailbox_id'] }}')" wire:loading.attr="disabled">
                                         {{ __('sequences::authority.allow') }}
                                     </x-filament::button>
+                                @elseif ($sender['consent'] !== 'given' && $sender['asked'])
+                                    <span data-asked class="text-xs">{{ __('sequences::mail.mailbox.asked', ['name' => $sender['name']]) }}</span>
+                                @elseif ($sender['consent'] !== 'given' && $sender['canAsk'])
+                                    <x-filament::button size="sm" color="gray" data-ask-mailbox="{{ $sender['mailbox_id'] }}" x-on:click="land($wire.askForMailbox('{{ $sender['mailbox_id'] }}'), `[data-sender='{{ $sender['mailbox_id'] }}']`)" wire:target="askForMailbox('{{ $sender['mailbox_id'] }}')" wire:loading.attr="disabled">
+                                        {{ __('sequences::mail.mailbox.ask', ['name' => $sender['name']]) }}
+                                    </x-filament::button>
                                 @elseif ($sender['consent'] !== 'given')
                                     <span class="text-xs">{{ __('sequences::authority.only_owner', ['name' => $sender['name']]) }}</span>
                                 @elseif ($sender['canRevoke'])

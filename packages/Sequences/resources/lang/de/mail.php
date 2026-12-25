@@ -48,4 +48,19 @@ return [
         'unsubscribe' => 'Abmeldelink',
         'unsubscribe_hint' => 'Jede E-Mail, die Relaticle für diese Sequenz sendet, endet mit diesem Link. Darunter steht die Postanschrift aus den Workspace-Einstellungen.',
     ],
+    'mailbox' => [
+        'choose' => 'Senden von',
+        'teammates' => 'Postfächer von Teammitgliedern',
+        'ask_heading' => 'Ein Teammitglied um sein Postfach bitten',
+        'not_allowed' => 'Für diese Sequenz noch nicht erlaubt',
+        'no_room' => 'Das Sendelimit lässt keine E-Mail für Sequenzen übrig',
+        'ask' => ':name fragen',
+        'asked' => 'Warten auf die Antwort von :name',
+        'request' => [
+            'title' => ':name möchte aus Ihrem Postfach senden',
+            'detail' => 'Wenn Sie es erlauben, können alle, die Personen in diese Sequenz aufnehmen dürfen, deren E-Mails von :address senden. Diese Personen gehören dann zu Ihnen: Sie erhalten ihre Antworten, Entwürfe und Aufgaben. Sie können das in den Einstellungen der Sequenz beenden.',
+            'disconnected' => 'Dieses Postfach ist nicht mehr verbunden. Verbinden Sie es erneut, um das zu erlauben.',
+            'allow' => 'Erlauben',
+        ],
+    ],
 ];

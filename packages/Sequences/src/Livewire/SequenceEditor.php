@@ -26,6 +26,7 @@ use Relaticle\Sequences\Actions\ConsentToMailbox;
 use Relaticle\Sequences\Actions\CopyTemplate;
 use Relaticle\Sequences\Actions\DiscardChanges;
 use Relaticle\Sequences\Actions\PublishSequence;
+use Relaticle\Sequences\Actions\RequestMailboxConsent;
 use Relaticle\Sequences\Actions\RevokeApproval;
 use Relaticle\Sequences\Actions\SaveSequence;
 use Relaticle\Sequences\Actions\SetSequenceEnabled;
@@ -397,6 +398,13 @@ final class SequenceEditor extends Component
     {
         $this->resetValidation();
         $revoke->execute($this->user(), PlanApproval::query()->where('sequence_id', $this->sequence()->id)->findOrFail($approvalId));
+    }
+
+    public function askForMailbox(string $mailboxId, RequestMailboxConsent $request): void
+    {
+        $this->resetValidation();
+        $request->execute($this->user(), $this->sequence(), ConnectedAccount::query()
+            ->where('workspace_id', $this->user()->currentWorkspace->id)->findOrFail($mailboxId));
     }
 
     public function revokeConsent(string $consentId, RevokeApproval $revoke): void

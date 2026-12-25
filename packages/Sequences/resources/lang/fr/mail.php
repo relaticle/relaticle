@@ -48,4 +48,19 @@ return [
         'unsubscribe' => 'Lien de désinscription',
         'unsubscribe_hint' => 'Chaque e-mail que Relaticle envoie pour cette séquence se termine par ce lien. L’adresse postale des paramètres de l’espace de travail figure en dessous.',
     ],
+    'mailbox' => [
+        'choose' => 'Envoyer depuis',
+        'teammates' => 'Boîtes des collègues',
+        'ask_heading' => 'Demander sa boîte à un collègue',
+        'not_allowed' => 'Pas encore autorisée pour cette séquence',
+        'no_room' => 'Sa limite d’envoi ne laisse aucun e-mail aux séquences',
+        'ask' => 'Demander à :name',
+        'asked' => 'En attente de la réponse de :name',
+        'request' => [
+            'title' => ':name souhaite envoyer depuis votre boîte',
+            'detail' => 'Si vous l’autorisez, toutes les personnes qui peuvent inscrire des contacts dans cette séquence pourront envoyer ses e-mails depuis :address. Ces contacts vous sont alors confiés : vous recevez leurs réponses, brouillons et tâches. Vous pouvez y mettre fin dans les réglages de la séquence.',
+            'disconnected' => 'Cette boîte n’est plus connectée. Reconnectez-la pour l’autoriser.',
+            'allow' => 'Autoriser',
+        ],
+    ],
 ];

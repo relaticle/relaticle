@@ -48,4 +48,19 @@ return [
         'unsubscribe' => 'Enlace para darse de baja',
         'unsubscribe_hint' => 'Cada correo que Relaticle envía para esta secuencia termina con este enlace. Debajo aparece la dirección postal de los ajustes del espacio de trabajo.',
     ],
+    'mailbox' => [
+        'choose' => 'Enviar desde',
+        'teammates' => 'Buzones de compañeros',
+        'ask_heading' => 'Pedir el buzón a un compañero',
+        'not_allowed' => 'Aún no permitido para esta secuencia',
+        'no_room' => 'Su límite de envío no deja ningún correo para las secuencias',
+        'ask' => 'Pedírselo a :name',
+        'asked' => 'Esperando la respuesta de :name',
+        'request' => [
+            'title' => ':name quiere enviar desde su buzón',
+            'detail' => 'Si lo permite, todos los que pueden inscribir a personas en esta secuencia podrán enviar sus correos desde :address. Esas personas quedan a su cargo: usted recibe sus respuestas, borradores y tareas. Puede detenerlo en los ajustes de la secuencia.',
+            'disconnected' => 'Este buzón ya no está conectado. Conéctelo de nuevo para permitirlo.',
+            'allow' => 'Permitir',
+        ],
+    ],
 ];

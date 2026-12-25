@@ -48,4 +48,19 @@ return [
         'unsubscribe' => 'Unsubscribe link',
         'unsubscribe_hint' => 'Every email Relaticle sends for this sequence ends with this link. The postal address from the workspace settings stands under it.',
     ],
+    'mailbox' => [
+        'choose' => 'Send from',
+        'teammates' => 'Mailboxes of teammates',
+        'ask_heading' => 'Ask a teammate for their mailbox',
+        'not_allowed' => 'Not allowed for this sequence yet',
+        'no_room' => 'Its sending limit leaves no email for sequences',
+        'ask' => 'Ask :name',
+        'asked' => 'Waiting for :name to answer',
+        'request' => [
+            'title' => ':name wants to send from your mailbox',
+            'detail' => 'If you allow it, everyone who may enroll people in this sequence can send its emails from :address. Those people are then yours: you get their replies, drafts and tasks. You can stop it in the settings of the sequence.',
+            'disconnected' => 'This mailbox is not connected any more. Connect it again to allow this.',
+            'allow' => 'Allow',
+        ],
+    ],
 ];

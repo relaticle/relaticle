@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\Sequences;
 
+use App\Contracts\Inbox\RequestSource;
 use App\Events\CustomAttributeValuesChanged;
 use App\Events\RecordsCreated;
 use App\Filament\Resources\CompanyResource;
@@ -43,6 +44,7 @@ use Relaticle\Sequences\Delivery\SequenceMail;
 use Relaticle\Sequences\Execution\Models\Run;
 use Relaticle\Sequences\Filament\Pages\EditSequence;
 use Relaticle\Sequences\Filament\Pages\Sequences;
+use Relaticle\Sequences\Inbox\MailboxRequestSource;
 use Relaticle\Sequences\Listeners\CaptureEntryListener;
 use Relaticle\Sequences\Listeners\CaptureMeetingListener;
 use Relaticle\Sequences\Listeners\CaptureReplyListener;
@@ -62,6 +64,7 @@ final class SequencesServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(LinkedMail::class, SequenceMail::class);
+        $this->app->tag([MailboxRequestSource::class], RequestSource::class);
     }
 
     public function boot(): void
