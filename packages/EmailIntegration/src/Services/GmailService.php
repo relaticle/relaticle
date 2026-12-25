@@ -259,10 +259,18 @@ final readonly class GmailService implements MailServiceInterface
         return [
             'provider_message_id' => $sent->getId(),
             'thread_id' => $sent->getThreadId(),
-            // Prefer the Message-ID we stamped on the outgoing MIME (used for retry
-            // de-duplication); fall back to a Gmail-derived id for older callers.
-            'rfc_message_id' => $data['rfc_message_id'] ?? '<'.$sent->getId().'@mail.gmail.com>',
+            'rfc_message_id' => $this->deliveredMessageId($sent->getId()) ?? $data['rfc_message_id'] ?? '<'.$sent->getId().'@mail.gmail.com>',
         ];
+    }
+
+    // Gmail replaces the Message-ID we stamp, and an answer must name the one the recipient got.
+    // The email has left by now, so a failed read never fails the send.
+    private function deliveredMessageId(string $messageId): ?string
+    {
+        return rescue(fn (): ?string => $this->indexHeaders($this->gmail->users_messages->get('me', $messageId, [
+            'format' => 'metadata',
+            'metadataHeaders' => ['Message-ID'],
+        ])->getPayload())->get('message-id')?->getValue());
     }
 
     public function findSentMessage(string $rfcMessageId): ?array

@@ -30,7 +30,7 @@ mutates(EmailAddressHeaderParser::class);
 /**
  * @param  Closure(Message): void  $capture
  */
-function fakeGmail(Closure $capture): Gmail
+function fakeGmail(Closure $capture, string|Throwable $deliveredAs = '<replaced@mail.gmail.com>'): Gmail
 {
     $messages = Mockery::mock();
     $messages->shouldReceive('send')
@@ -40,6 +40,10 @@ function fakeGmail(Closure $capture): Gmail
 
             return new Message(['id' => 'gmail-id', 'threadId' => 'gmail-thread']);
         });
+    $read = $messages->shouldReceive('get')->with('me', 'gmail-id', Mockery::subset(['format' => 'metadata']));
+    $deliveredAs instanceof Throwable ? $read->andThrow($deliveredAs) : $read->andReturn(new Message([
+        'payload' => new MessagePart(['headers' => [new MessagePartHeader(['name' => 'Message-Id', 'value' => $deliveredAs])]]),
+    ]));
 
     $gmail = Mockery::mock(Gmail::class);
     $gmail->users_messages = $messages;
@@ -412,6 +416,23 @@ it('threads a same-mailbox reply with the provider thread id', function (): void
     ]);
 
     expect($captured->getThreadId())->toBe('gmail-thread-abc');
+});
+
+it('returns the Message-ID Gmail delivered with, so a later answer names an email the recipient has', function (): void {
+    $sent = new GmailService(ConnectedAccount::factory()->make(), fakeGmail(static fn (): null => null))->sendMessage([
+        'subject' => 'Quote', 'body_html' => '<p>Hi</p>', 'to' => [['email' => 'recipient@example.com', 'name' => null]], 'rfc_message_id' => '<stamped@example.com>',
+    ]);
+
+    expect($sent)->toBe(['provider_message_id' => 'gmail-id', 'thread_id' => 'gmail-thread', 'rfc_message_id' => '<replaced@mail.gmail.com>']);
+});
+
+it('keeps an email sent when reading its Message-ID back fails', function (): void {
+    $gmail = fakeGmail(static fn (): null => null, new GoogleServiceException('Rate limit exceeded', 429));
+    $sent = new GmailService(ConnectedAccount::factory()->make(), $gmail)->sendMessage([
+        'subject' => 'Quote', 'body_html' => '<p>Hi</p>', 'to' => [['email' => 'recipient@example.com', 'name' => null]], 'rfc_message_id' => '<stamped@example.com>',
+    ]);
+
+    expect($sent)->toBe(['provider_message_id' => 'gmail-id', 'thread_id' => 'gmail-thread', 'rfc_message_id' => '<stamped@example.com>']);
 });
 
 it('sends a reply without a provider thread id when the thread belongs to another mailbox', function (): void {
