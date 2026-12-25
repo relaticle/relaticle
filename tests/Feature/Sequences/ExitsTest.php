@@ -185,6 +185,7 @@ beforeEach(function (): void {
         'request_id' => (string) Str::ulid(), ...$change,
     ]]])['data'][0];
     $this->controls = fn (Enrollment $row): Testable => livewire(StepControls::class, ['enrollmentId' => $row->id]);
+    $this->decline = fn (Enrollment $row): Testable => ($this->recipients)($row)->call('declineMatch', $row->id, (string) $row->refresh()->pendingSignal());
     $this->out = fn (array $state = []): Email => ($this->reply)('thread-renewal', ['automatic' => FetchedEmailData::AUTOMATIC_REPLY, 'subject' => 'Out of office', ...$state]);
 });
 
@@ -231,14 +232,15 @@ it('pauses both runs when a reply could answer either and lets the owner settle 
     $signal = ($this->replies)()->sole()->id;
     expect(($this->states)())->toBe(['match_needed', 'match_needed'])->and(($this->events)('replied'))->toBe(0);
     $this->actingAs(($this->teammate)());
-    ($this->recipients)($renewal)->assertSee('Only the enrollment owner can confirm this.')->assertSee('(subject hidden)')
-        ->assertDontSee('Re: Your renewal offer')->assertDontSeeHtml('data-confirm-match')
+    ($this->recipients)($renewal)->assertSee('Only the enrollment owner can say yes.')->assertSee('(subject hidden)')
+        ->assertDontSee('Re: Your renewal offer')->assertDontSeeHtml('data-confirm-match')->assertSeeHtml('data-decline-match')
         ->call('confirmMatch', $renewal->id, $signal)->assertForbidden();
+    ($this->decline)($expansion)->assertHasNoErrors()->assertDontSeeHtml('data-match');
+    ($this->recipients)($expansion)->call('declineMatch', $expansion->id, $signal)->assertHasErrors('stale');
     $this->actingAs($this->owner);
     ($this->recipients)($renewal)->assertSee('Possible reply')->assertSee('Re: Your renewal offer')->assertSeeHtml('data-confirm-match')
         ->call('confirmMatch', $renewal->id, $signal)->assertHasNoErrors()->assertSee('Replied');
     ($this->recipients)($renewal)->call('confirmMatch', $renewal->id, $signal)->assertHasErrors('stale');
-    resolve(ResumeRun::class)->execute($this->owner, $expansion, $this->first, now()->addDay()->toImmutable(), 'resume-1');
 
     expect(($this->states)())->toBe(['replied', 'waiting'])->and(($this->events)('replied'))->toBe(1)
         ->and($renewal->refresh()->ended_at)->not->toBeNull();
@@ -732,7 +734,7 @@ it('catches up with the reminder task when the note was not a reply', function (
     resolve($change)->execute($this->owner, Task::sole());
     expect(($this->states)())->toBe(['match_needed']);
 
-    ($this->controls)($enrollment)->call('apply', 'resumed')->assertHasNoErrors();
+    ($this->decline)($enrollment)->assertHasNoErrors();
 
     expect(($this->states)())->toBe([$state])->and(($this->events)('resumed'))->toBe(1);
 })->with(['completed' => [CompleteTask::class, 'waiting'], 'deleted' => [DeleteTask::class, 'paused']]);
@@ -751,7 +753,7 @@ it('expires a restored step by the date its task was moved to during the check',
     ($this->out)();
     resolve(UpdateTask::class)->execute($this->owner, Task::sole(), ['custom_attributes' => ['due_date' => '2027-01-05 15:00:00']]);
 
-    ($this->controls)($enrollment)->call('apply', 'resumed')->assertHasNoErrors();
+    ($this->decline)($enrollment)->assertHasNoErrors();
 
     expect(($this->states)())->toBe(['open'])->and($enrollment->run->refresh()->wake_at->toDateTimeString())->toBe('2027-01-07 15:00:00');
 });
@@ -783,7 +785,7 @@ it('asks about a possible reply on a held step and leaves it held unless the own
 
         return;
     }
-    ($this->controls)($enrollment)->call('apply', 'resumed')->assertHasNoErrors();
+    ($this->decline)($enrollment)->assertHasNoErrors();
 
     expect(($this->states)())->toBe(['review_needed'])
         ->and(DB::table('sequence_runs')->where('id', $enrollment->run_id)->first(['state', 'wake_at', 'expected_event', 'attempts']))->toEqual($held);
@@ -802,7 +804,7 @@ it('keeps a person\'s own pause a pause after the check', function (): void {
     ($this->out)();
 
     expect(($this->states)())->toBe(['match_needed']);
-    ($this->controls)($enrollment)->call('apply', 'resumed')->assertHasNoErrors();
+    ($this->decline)($enrollment)->assertHasNoErrors();
     expect(($this->states)())->toBe(['paused']);
     ($this->controls)($enrollment)->assertSeeHtml('data-attempt-date')->call('apply', 'resumed')->assertHasErrors('date');
     resolve(ResumeRun::class)->execute($this->owner, $enrollment, $this->first, now()->addDay()->toImmutable(), 'resume-1');
@@ -821,7 +823,8 @@ it('asks on a run that still waits for approval and returns it to that approval'
     ($this->meet)(['id' => 'booked']);
 
     expect(($this->states)())->toBe(['match_needed', 'match_needed']);
-    ($this->controls)($pending)->call('apply', 'resumed')->assertHasNoErrors();
+    ($this->recipients)($pending)->assertSee('Does this meeting belong to this run?');
+    ($this->decline)($pending)->assertHasNoErrors();
     expect(($this->states)())->toBe(['match_needed', 'pending']);
     ($this->recipients)($pending)->call('resolve', $pending->id, true)->assertHasNoErrors();
     expect(($this->states)())->toBe(['match_needed', 'waiting']);
@@ -1034,6 +1037,20 @@ it('pauses and asks when the person writes a new email, and ignores a newsletter
     ($this->command)($enrollment, ['command' => 'resumed', 'at' => now()->toIso8601String()]);
 
     expect(($this->states)())->toBe(['open'])->and(Task::query()->listed()->count())->toBe(1);
+});
+
+it('leaves only the menu under an open question, and shows a viewer no answer', function (): void {
+    ($this->publish)();
+    $enrollment = ($this->enroll)($this->renewal);
+    ($this->reply)('thread-new');
+
+    livewire(StepControls::class, ['enrollmentId' => $enrollment->id, 'progress' => true])
+        ->assertDontSeeHtml('data-resume-run')->assertDontSeeHtml('data-contact-made')->assertSeeHtml('data-stop-run');
+    $viewer = User::factory()->create(['current_workspace_id' => $this->workspace->id]);
+    $this->workspace->users()->attach($viewer, ['role' => WorkspaceRole::Viewer->value]);
+    $this->actingAs($viewer);
+    ($this->recipients)($enrollment)->assertSeeHtml('data-match')->assertDontSeeHtml('data-confirm-match')->assertDontSeeHtml('data-decline-match')
+        ->call('declineMatch', $enrollment->id, (string) $enrollment->refresh()->pendingSignal())->assertForbidden();
 });
 
 it('asks again in a conversation the owner said was not about the sequence, and still ends on a reply to the sequence', function (): void {

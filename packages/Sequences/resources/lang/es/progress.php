@@ -95,11 +95,8 @@ return [
     'match_reply_automatic' => 'Llegó una respuesta automática, como un aviso de ausencia. La ejecución queda en pausa hasta que usted decida.',
     'match_reply_conversation' => 'Llegó un mensaje de esta dirección antes de que el correo vinculado terminara de sincronizarse, así que no se pudo confirmar la conversación.',
     'match_meeting_ambiguous' => 'Se reservó una reunión con este destinatario mientras había más de una ejecución abierta. Compruebe si pertenece a esta.',
-    'match_confirm_reply' => 'Fue una respuesta. Finalizar la ejecución',
-    'match_confirm_meeting' => 'Era para esta ejecución. Finalizarla',
-    'match_resume' => 'Si no lo fue, reanude la ejecución abajo. Continúa donde estaba.',
     'match_dismissed' => 'Sin confirmar. La ejecución continúa donde estaba.',
-    'match_owner' => 'Solo el responsable de la inscripción puede confirmarlo.',
+    'match_owner' => 'Solo el responsable de la inscripción puede responder que sí.',
     'subject_hidden' => '(asunto oculto)',
     'messages' => 'Correos vinculados',
     'opted_out' => 'Baja registrada',
@@ -107,5 +104,4 @@ return [
     'delivery_delayed' => 'Entrega retrasada',
     'match_bounce' => 'Posible rebote',
     'match_bounce_report' => 'Llegó un informe de entrega en una conversación vinculada y no deja claro que el correo a esta dirección falló de forma permanente. La ejecución queda en pausa hasta que usted decida.',
-    'match_confirm_bounce' => 'Rebotó de forma permanente. Suprimir la dirección',
 ];

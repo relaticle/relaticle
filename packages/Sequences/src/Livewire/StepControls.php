@@ -90,7 +90,7 @@ final class StepControls extends Component
             match ($result) {
                 'stopped' => resolve(StopRun::class)->execute($actor, $row, $this->reason, $this->requestId),
                 'paused' => resolve(PauseRun::class)->execute($actor, $row, $this->stepId, $this->reason, $this->requestId, $this->revision),
-                'resumed' => resolve(ResumeRun::class)->execute($actor, $row, $this->stepId, $row->pendingSignal() === null ? $this->date($row, 'new_date') : null, $this->requestId, $this->revision),
+                'resumed' => resolve(ResumeRun::class)->execute($actor, $row, $this->stepId, $this->date($row, 'new_date'), $this->requestId, $this->revision),
                 'reassigned' => resolve(ReassignStep::class)->execute($actor, $row, $this->stepId, $this->assignee, $this->requestId, $this->revision),
                 'opted_out' => resolve(OptOutRun::class)->execute($actor, $row, $this->stepId, $this->requestId, $this->revision),
                 RecordContact::EVENT => resolve(RecordContact::class)->execute($actor, $row, $this->date($row, 'attempt'), $this->requestId, $this->revision),
@@ -120,17 +120,18 @@ final class StepControls extends Component
         $manages = $row->changeableBy($actor, 'paused');
         $hold = $row->blockReason();
         $status = $row->progressState();
+        $matchNeeded = $row->pendingSignal() !== null;
 
         return view('sequences::components.resolve-step', [
             'sequence' => $sequence, 'step' => $step, 'state' => $row->run->state, 'zone' => $definition->timezone,
-            'status' => $status, 'matchNeeded' => $row->pendingSignal() !== null, 'hold' => in_array($hold, Enrollment::HOLDS, true) ? $hold : null, 'automation' => $row->automationHold(), 'automationText' => $this->progress ? null : $row->automationHoldText(),
+            'status' => $status, 'matchNeeded' => $matchNeeded, 'hold' => in_array($hold, Enrollment::HOLDS, true) ? $hold : null, 'automation' => $row->automationHold(), 'automationText' => $this->progress ? null : $row->automationHoldText(),
             'recipient' => $this->progress ? null : $previews->recipientLabel($actor, $row), 'address' => $row->address,
             'suppressed' => $row->address !== null && resolve(DeliveryQuery::class)->suppressed($row->workspace_id, [$row->address]) !== [],
             'canSkip' => $row->canSkipHeld($step), 'overdue' => $row->isOverdue($actor->effectiveTimezone()),
             'url' => $editable ? EditSequence::getUrl(['sequenceId' => $sequence->id, 'enrollment' => $row->id]) : null,
             'members' => User::query()->memberOf($actor->currentWorkspace)->orderBy('name')->pluck('name', 'id'),
             'canAct' => $live && ($manages || $row->changeableBy($actor, $step->outcomes()[0] ?? 'paused')), 'canManage' => $manages,
-            'canContact' => $manages && in_array($row->run->state, RecordContact::FROM, true),
+            'canContact' => $manages && ! $matchNeeded && in_array($row->run->state, RecordContact::FROM, true),
             'now' => now()->setTimezone($definition->timezone)->format(self::DATE_FORMAT),
         ]);
     }

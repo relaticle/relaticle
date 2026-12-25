@@ -95,11 +95,8 @@ return [
     'match_reply_automatic' => 'È arrivata una risposta automatica, ad esempio un avviso di assenza. L’esecuzione resta in pausa finché non decidi.',
     'match_reply_conversation' => 'È arrivato un messaggio da questo indirizzo prima che l’email collegata finisse di sincronizzarsi, quindi la conversazione non è stata confermata.',
     'match_meeting_ambiguous' => 'È stata fissata una riunione con questo destinatario mentre più esecuzioni erano aperte. Verifica se riguarda questa.',
-    'match_confirm_reply' => 'Era una risposta. Termina l’esecuzione',
-    'match_confirm_meeting' => 'Riguarda questa esecuzione. Terminala',
-    'match_resume' => 'Altrimenti, riprendi l’esecuzione qui sotto. Continua da dove era.',
     'match_dismissed' => 'Non confermato. L’esecuzione continua da dove era.',
-    'match_owner' => 'Solo il proprietario dell’iscrizione può confermare.',
+    'match_owner' => 'Solo il proprietario dell’iscrizione può rispondere di sì.',
     'subject_hidden' => '(oggetto nascosto)',
     'messages' => 'Email collegate',
     'opted_out' => 'Rinuncia registrata',
@@ -107,5 +104,4 @@ return [
     'delivery_delayed' => 'Consegna in ritardo',
     'match_bounce' => 'Possibile mancata consegna',
     'match_bounce_report' => 'In una conversazione collegata è arrivato un rapporto di consegna che non dice chiaramente che la posta a questo indirizzo è fallita in modo permanente. L’esecuzione resta in pausa finché non decidi.',
-    'match_confirm_bounce' => 'Mancata consegna permanente. Sopprimi l’indirizzo',
 ];

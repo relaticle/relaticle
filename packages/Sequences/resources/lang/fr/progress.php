@@ -95,11 +95,8 @@ return [
     'match_reply_automatic' => 'Une réponse automatique est arrivée, par exemple un message d’absence. L’exécution est en pause jusqu’à votre décision.',
     'match_reply_conversation' => 'Un message de cette adresse est arrivé avant la fin de la synchronisation de l’e-mail lié. La conversation n’a pas pu être confirmée.',
     'match_meeting_ambiguous' => 'Une réunion avec ce destinataire a été planifiée alors que plusieurs exécutions étaient ouvertes. Vérifiez si elle concerne celle-ci.',
-    'match_confirm_reply' => 'C’était une réponse. Terminer l’exécution',
-    'match_confirm_meeting' => 'Elle concerne cette exécution. La terminer',
-    'match_resume' => 'Sinon, reprenez l’exécution ci-dessous. Elle continue là où elle en était.',
     'match_dismissed' => 'Non confirmé. L’exécution continue là où elle en était.',
-    'match_owner' => 'Seul le propriétaire de l’inscription peut confirmer.',
+    'match_owner' => 'Seul le propriétaire de l’inscription peut répondre oui.',
     'subject_hidden' => '(objet masqué)',
     'messages' => 'E-mails liés',
     'opted_out' => 'Désabonnement enregistré',
@@ -107,5 +104,4 @@ return [
     'delivery_delayed' => 'Remise retardée',
     'match_bounce' => 'Rebond possible',
     'match_bounce_report' => 'Un rapport de remise est arrivé dans une conversation liée, et il ne dit pas clairement que l’envoi à cette adresse a échoué définitivement. L’exécution est en pause jusqu’à votre décision.',
-    'match_confirm_bounce' => 'Rebond définitif. Supprimer l’adresse des envois',
 ];

@@ -95,11 +95,8 @@ return [
     'match_reply_automatic' => 'An automatic reply arrived, such as an out-of-office note. The run is paused until you decide.',
     'match_reply_conversation' => 'A message from this address arrived before the linked email finished syncing, so the conversation could not be confirmed.',
     'match_meeting_ambiguous' => 'A meeting with this recipient was booked while more than one run was open. Check whether it belongs to this one.',
-    'match_confirm_reply' => 'It was a reply. End the run',
-    'match_confirm_meeting' => 'It was for this run. End the run',
-    'match_resume' => 'If it was not, resume the run below. It continues where it was.',
     'match_dismissed' => 'Not confirmed. The run continues where it was.',
-    'match_owner' => 'Only the enrollment owner can confirm this.',
+    'match_owner' => 'Only the enrollment owner can say yes.',
     'subject_hidden' => '(subject hidden)',
     'messages' => 'Linked emails',
     'opted_out' => 'Opt-out recorded',
@@ -107,5 +104,4 @@ return [
     'delivery_delayed' => 'Delivery delayed',
     'match_bounce' => 'Possible bounce',
     'match_bounce_report' => 'A delivery report arrived in a linked conversation, and it does not clearly say that mail to this address failed for good. The run is paused until you decide.',
-    'match_confirm_bounce' => 'It bounced for good. Suppress the address',
 ];

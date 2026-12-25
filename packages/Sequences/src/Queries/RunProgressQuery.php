@@ -182,7 +182,7 @@ final readonly class RunProgressQuery
 
     /**
      * @param  Collection<string, string>  $members
-     * @return array{details: array<string, ?string>, found: array<string, string>, kinds: array<string, string>, match: ?array{id: string, kind: string, doubt: string, detail: ?string}, messages: list<array<string, mixed>>}
+     * @return array{details: array<string, ?string>, found: array<string, string>, kinds: array<string, string>, match: ?array{id: string, kind: string, doubt: string, detail: ?string, canDecline: bool}, messages: list<array<string, mixed>>}
      */
     private function activity(User $user, Enrollment $row, Collection $members, string $zone): array
     {
@@ -229,7 +229,7 @@ final readonly class RunProgressQuery
             'kinds' => $kinds,
             'match' => $asked instanceof RunEvent && isset($signals[$pending]) ? [
                 'id' => $pending, 'kind' => $signals[$pending]->kind, 'doubt' => $asked->detail ?? 'ambiguous',
-                'detail' => $details[$asked->id],
+                'detail' => $details[$asked->id], 'canDecline' => $row->changeableBy($user, 'resumed'),
             ] : null,
             'messages' => array_values($links->map(static fn (string $id): array => $mail[$id] ?? ['id' => null, 'subject' => null, 'sent_at' => null, 'mailbox' => null])->all()),
         ];

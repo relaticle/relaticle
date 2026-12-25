@@ -27,6 +27,7 @@ use Relaticle\Sequences\Actions\ConfirmRecordChange;
 use Relaticle\Sequences\Actions\ResolveMatch;
 use Relaticle\Sequences\Actions\ResolveOverlap;
 use Relaticle\Sequences\Actions\ResolveProposal;
+use Relaticle\Sequences\Actions\ResumeRun;
 use Relaticle\Sequences\Actions\RetryReminder;
 use Relaticle\Sequences\Actions\ReviewPreparedStep;
 use Relaticle\Sequences\Actions\SettleMessage;
@@ -228,6 +229,21 @@ final class Recipients extends Component
         abort_unless($this->selected === $id, 409);
         $this->resetValidation();
         $resolve->execute($this->user(), $this->rows()->findOrFail($id), $signalId, (string) Str::ulid());
+        $this->preferred = $id;
+        $this->status = '';
+    }
+
+    public function declineMatch(string $id, string $signalId, ResumeRun $resume): void
+    {
+        abort_unless($this->selected === $id, 409);
+        $this->resetValidation();
+        $row = $this->rows()->findOrFail($id);
+        $run = $row->run()->withCount('events')->firstOrFail();
+        $row->setRelation('run', $run);
+        if ($row->pendingSignal() !== $signalId) {
+            throw ValidationException::withMessages(['stale' => __('sequences::work.stale')]);
+        }
+        $resume->execute($this->user(), $row, $run->step_id, null, (string) Str::ulid(), $run->events_count);
         $this->preferred = $id;
         $this->status = '';
     }

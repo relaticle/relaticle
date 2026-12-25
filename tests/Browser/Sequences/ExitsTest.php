@@ -95,9 +95,9 @@ it('finds the sent email, continues after one uncertain reply, ends the run on a
     $store(EmailDirection::INBOUND, 'Automatic reply: back on Monday', FetchedEmailData::AUTOMATIC_REPLY);
 
     $page->refresh()->assertSeeIn('[data-match]', 'Automatic reply: back on Monday')->assertSeeIn('[data-run-state]', 'Needs a check')
-        ->keys('[data-resume-run]', 'Enter')->assertFocused('[data-confirm-step]')->assertMissing('[data-attempt-date]')
-        ->keys('[data-confirm-step]', 'Enter')->assertMissing('[data-match]')->assertSeeIn('[data-run-state]', 'Scheduled')
-        ->assertVisible('[data-pause-run]')->assertQueryStringHas('enrollment', $enrollment->id);
+        ->assertSeeIn('[data-match]', 'Does this count as a reply?')->assertMissing('[data-resume-run]')->assertMissing('[data-contact-made]')->assertVisible('[data-run-menu]')
+        ->keys('[data-decline-match]', 'Enter')->assertMissing('[data-match]')->assertSeeIn('[data-run-state]', 'Scheduled')
+        ->assertFocused('[data-timeline] h2')->assertVisible('[data-pause-run]')->assertQueryStringHas('enrollment', $enrollment->id);
     expect($enrollment->refresh()->run)->state->toBe('waiting')->suspended->toBeNull();
 
     $this->travel(1)->hours();

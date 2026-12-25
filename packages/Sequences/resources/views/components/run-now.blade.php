@@ -60,8 +60,9 @@
         </x-filament::callout>
     @elseif ($progress['match'])
         @php($match = $progress['match'])
+        @php($asked = $match['doubt'] === 'new_email' ? 'new_email' : $match['kind'])
         <x-filament::callout color="warning" icon="lucide-circle-help" role="alert" data-match="{{ $match['id'] }}"
-            :heading="$match['doubt'] === 'new_email' ? __('sequences::endings.new_email') : __('sequences::progress.match_'.$match['kind'])"
+            :heading="__('sequences::endings.ask.'.$asked)"
             :description="$match['doubt'] === 'new_email' ? __('sequences::endings.new_email_hint') : __('sequences::progress.match_'.$match['kind'].'_'.$match['doubt'])">
             <x-slot name="footer">
                 <div class="grid w-full gap-3 text-gray-700 dark:text-gray-300">
@@ -71,12 +72,17 @@
                     <div class="flex flex-wrap items-center gap-2">
                         @if ($progress['canResolve'])
                             <x-filament::button size="sm" data-confirm-match wire:loading.attr="disabled" wire:click="confirmMatch('{{ $active->id }}', '{{ $match['id'] }}')">
-                                {{ $match['doubt'] === 'new_email' ? __('sequences::endings.new_email_confirm') : __('sequences::progress.match_confirm_'.$match['kind']) }}
+                                {{ __('sequences::endings.'.($match['kind'] === 'bounce' ? 'yes_bounce' : 'yes')) }}
                             </x-filament::button>
-                        @else
-                            <p>{{ __('sequences::progress.match_owner') }}</p>
                         @endif
-                        <p>{{ __('sequences::progress.match_resume') }}</p>
+                        @if ($match['canDecline'])
+                            <x-filament::button size="sm" color="gray" data-decline-match wire:loading.attr="disabled" wire:click="declineMatch('{{ $active->id }}', '{{ $match['id'] }}')">
+                                {{ __('sequences::endings.no') }}
+                            </x-filament::button>
+                        @endif
+                        @unless ($progress['canResolve'])
+                            <p>{{ __('sequences::progress.match_owner') }}</p>
+                        @endunless
                     </div>
                     @if ($progress['wakeAt'])
                         <p data-match-deadline>{{ __('sequences::endings.deadline', ['date' => $progress['wakeAt']->setTimezone($zone)->translatedFormat('D '.__('formats.php.date'))]) }}</p>

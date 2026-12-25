@@ -60,7 +60,7 @@ it('suppresses on a definitive hard bounce, notes a delay and asks the owner abo
         ->and(DB::table('sequence_signals')->where('kind', 'reply')->count())->toBe(0);
     if ($kind === 'unreadable') {
         expect($run['match'])->toMatchArray(['kind' => 'bounce', 'doubt' => 'report']);
-        ($this->recipients)($enrollment)->assertSee(__('sequences::progress.match_bounce'))->assertSee(__('sequences::progress.match_bounce_report'))
+        ($this->recipients)($enrollment)->assertSee('Did the email bounce for good?')->assertSee('Yes. Suppress the address')->assertSee(__('sequences::progress.match_bounce_report'))
             ->call('confirmMatch', $enrollment->id, $run['match']['id'])->assertHasNoErrors();
         $row = ($this->suppressions)()->sole();
         expect([$row->reason, $row->recorded_by])->toBe(['bounced', $this->owner->id])

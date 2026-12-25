@@ -3,7 +3,7 @@
 
 <div data-step-controls tabindex="-1" class="flex min-w-0 flex-col gap-2 rounded-lg text-sm wrap-anywhere focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500" x-data="{
         choice: '', label: '', trigger: null,
-        undated: @js(['paused', 'stopped', 'reassigned', 'skipped', 'opted_out', ...($matchNeeded ? ['resumed'] : [])]),
+        undated: ['paused', 'stopped', 'reassigned', 'skipped', 'opted_out'],
         choose(event, value) {
             const button = event.currentTarget;
             const controls = button.closest('[data-step-controls]');
@@ -78,8 +78,8 @@
             @if ($canContact)
                 <x-filament::button type="button" size="sm" color="gray" icon="lucide-handshake" data-contact-made x-on:click="choose($event, 'contacted')">{{ __('sequences::work.contacted') }}</x-filament::button>
             @endif
-            @if ($canManage && $state === 'paused')
-                <x-filament::button type="button" size="sm" :color="$matchNeeded ? 'gray' : 'primary'" icon="lucide-play" data-resume-run x-on:click="choose($event, 'resumed')">{{ __('sequences::work.resumed') }}</x-filament::button>
+            @if ($canManage && $state === 'paused' && ! $matchNeeded)
+                <x-filament::button type="button" size="sm" icon="lucide-play" data-resume-run x-on:click="choose($event, 'resumed')">{{ __('sequences::work.resumed') }}</x-filament::button>
             @elseif ($canManage && in_array($state, ['waiting', 'open']))
                 <x-filament::button type="button" size="sm" color="gray" icon="lucide-pause" data-pause-run x-on:click="choose($event, 'paused')">{{ __('sequences::work.paused') }}</x-filament::button>
             @endif

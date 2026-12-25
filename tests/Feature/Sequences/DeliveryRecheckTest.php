@@ -126,7 +126,7 @@ it('sends a message the provider was too busy for once the owner resumes after a
 
     $this->travel(5)->minutes();
     ($this->covered)();
-    ($this->controls)($enrollment)->call('apply', 'resumed')->assertHasNoErrors();
+    ($this->recipients)($enrollment)->call('declineMatch', $enrollment->id, (string) $enrollment->refresh()->pendingSignal())->assertHasNoErrors();
     ($this->due)();
     ($this->work)(($this->claim)($mail));
 
@@ -192,7 +192,7 @@ it('advances a run that was held on a doubtful reply once a lookup finds its unc
     ($this->work)(($this->claim)());
     expect([($this->state)($enrollment)[0], ($this->stored)($enrollment)->state])->toBe(['match_needed', 'sent']);
 
-    ($this->controls)($enrollment)->call('apply', 'resumed')->assertHasNoErrors();
+    ($this->recipients)($enrollment)->call('declineMatch', $enrollment->id, (string) $enrollment->refresh()->pendingSignal())->assertHasNoErrors();
     ($this->due)();
 
     expect(($this->state)($enrollment))->toBe(['waiting', null, null])
