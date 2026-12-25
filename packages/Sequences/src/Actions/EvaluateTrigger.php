@@ -80,7 +80,7 @@ final readonly class EvaluateTrigger
         }
 
         [$input, $preview] = $this->previewed($viewer, $version, $entity, $record);
-        $unclear = $this->unclear($version, $preview);
+        $unclear = $preview->unclear($version->definition);
         if ($unclear === null && $starter instanceof User) {
             return $this->start($signal, $version, $starter, $input, $preview, $entity, $record);
         }
@@ -97,23 +97,12 @@ final readonly class EvaluateTrigger
         $input = static fn (?string $recipient = null): EnrollmentInput => new EnrollmentInput(
             CrmEntity::from($entity), $record, "$entity:$record", $recipient, ownerId: $viewer->id, previewAt: $at);
         $preview = $this->previews->preview($viewer, $version, $chosen = $input());
-        if (! $preview->recipient && count($preview->people) === 1) {
-            $preview = $this->previews->preview($viewer, $version, $chosen = $input(array_key_first($preview->people)));
+        $person = $preview->onlyPerson();
+        if ($person !== null) {
+            $preview = $this->previews->preview($viewer, $version, $chosen = $input($person));
         }
 
         return [$chosen, $preview];
-    }
-
-    private function unclear(SequenceVersion $version, EnrollmentPreview $preview): ?string
-    {
-        return match (true) {
-            $preview->lacksAddress($version->definition->sendsMail()) => 'recipient',
-            $preview->restartId !== null => 'restart',
-            $version->definition->needsRecipient() && ! $preview->recipient => 'recipient',
-            $preview->reasons !== [], ! $preview->target, ! $preview->owner, $preview->dates === [] => 'preview',
-            $preview->overlap => 'overlap',
-            default => null,
-        };
     }
 
     private function start(SequenceSignal $signal, SequenceVersion $version, User $starter, EnrollmentInput $input, EnrollmentPreview $preview, string $entity, string $record): string

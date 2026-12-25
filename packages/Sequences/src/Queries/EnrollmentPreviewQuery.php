@@ -22,6 +22,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Validation\ValidationException;
 use Relaticle\CustomAttributes\Models\Scopes\TenantScope;
 use Relaticle\EmailIntegration\Data\AgentConnection;
@@ -88,17 +89,7 @@ final readonly class EnrollmentPreviewQuery
             ->where('workspace_id', $workspace->id)->findOrFail($version->sequence_id);
         $definition = $version->definition;
         [$members, $owners] = $this->members($user);
-        $issues = [];
-        if ($sequence->published_version_id !== $version->id) {
-            $issues[] = __('sequences::enroll.stale');
-        } elseif (! $sequence->enabled) {
-            $issues[] = __('sequences::enroll.disabled');
-        }
-        foreach ($definition->steps as $index => $step) {
-            if ($step->assigneeId && ! $members->has($step->assigneeId)) {
-                $issues[] = __('sequences::editor.invalid_member', ['position' => $index + 1]);
-            }
-        }
+        $issues = $this->issues($sequence, $version, $members);
 
         $sources = $this->sources($user, $inputs);
         $targets = $choices = [];
@@ -116,7 +107,6 @@ final readonly class EnrollmentPreviewQuery
         }
         $records = array_merge($sources, ...array_values($choices), ...array_values($options));
         [$labels, $addresses] = $this->recordDetails($user, $records);
-        $anchor = now()->startOfSecond();
         $refusals = $this->authority->startRefusals($user, $version, array_keys($owners->all()), $connection);
         $previews = [];
         foreach ($inputs as $key => $input) {
@@ -125,10 +115,53 @@ final readonly class EnrollmentPreviewQuery
             $owner = $owners->get($input->ownerId ?? $user->id);
             $refused = array_map(static fn (string $reason): string => __("sequences::authority.$reason"), $refusals[$owner->id ?? ''] ?? []);
             $previews[$key] = $this->row($user, $input, $sources[$key] ?? null, $choices[$key], $target, $people, $labels, $addresses,
-                $owner, $definition, $anchor->setTimestamp($input->previewAt ?? $anchor->timestamp), [...$issues, ...$refused], $fields);
+                $owner, $definition, $this->anchor($input, $definition), [...$issues, ...$refused], $fields);
         }
 
         return $this->withHistory($version, $inputs, $this->withDelivery($version, $previews));
+    }
+
+    /**
+     * What keeps everyone out, whoever they are. A chosen mailbox has its own holder, so the starter's mailbox is not looked at then.
+     *
+     * @return list<string>
+     */
+    public function refusals(User $user, SequenceVersion $version, ?string $mailboxId = null): array
+    {
+        [$members] = $this->members($user);
+        $sequence = Sequence::query()->withoutGlobalScope(WorkspaceScope::class)
+            ->where('workspace_id', $version->workspace_id)->findOrFail($version->sequence_id);
+        $refused = $this->authority->startRefusals($user, $version, [$user->id], null)[$mailboxId === null ? $user->id : ''] ?? [];
+
+        return [...$this->issues($sequence, $version, $members), ...array_map(static fn (string $reason): string => __("sequences::authority.$reason"), $refused)];
+    }
+
+    /**
+     * @param  Collection<string, User>  $members
+     * @return list<string>
+     */
+    private function issues(Sequence $sequence, SequenceVersion $version, Collection $members): array
+    {
+        $issues = [];
+        if ($sequence->published_version_id !== $version->id) {
+            $issues[] = __('sequences::enroll.stale');
+        } elseif (! $sequence->enabled) {
+            $issues[] = __('sequences::enroll.disabled');
+        }
+        foreach ($version->definition->steps as $index => $step) {
+            if ($step->assigneeId && ! $members->has($step->assigneeId)) {
+                $issues[] = __('sequences::editor.invalid_member', ['position' => $index + 1]);
+            }
+        }
+
+        return $issues;
+    }
+
+    private function anchor(EnrollmentInput $input, Definition $definition): CarbonImmutable
+    {
+        $now = now()->setTimestamp($input->previewAt ?? now()->getTimestamp());
+
+        return blank($input->startsOn) ? $now : $now->max(Date::parse($input->startsOn, $definition->timezone));
     }
 
     /**

@@ -52,6 +52,24 @@ final readonly class EnrollmentPreview
         return $this->recipient instanceof People && $this->address === null && (count($this->addresses) > 1 || ($sendsMail && $this->addresses === []));
     }
 
+    public function onlyPerson(): ?string
+    {
+        return $this->recipient instanceof People || count($this->people) !== 1 ? null : array_key_first($this->people);
+    }
+
+    // Why a person has to look before this record starts, or null when nothing is left to choose.
+    public function unclear(Definition $definition): ?string
+    {
+        return match (true) {
+            $this->lacksAddress($definition->sendsMail()) => 'recipient',
+            $this->restartId !== null => 'restart',
+            $definition->needsRecipient() && ! $this->recipient => 'recipient',
+            $this->reasons !== [], ! $this->target, ! $this->owner, $this->dates === [] => 'preview',
+            $this->overlap => 'overlap',
+            default => null,
+        };
+    }
+
     public function refused(string ...$reasons): self
     {
         return $reasons === [] ? $this : clone($this, ['reasons' => array_values(array_unique([...$this->reasons, ...$reasons]))]);
