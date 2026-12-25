@@ -30,6 +30,8 @@ return [
     'menu' => 'Weitere Aktionen',
     'opted_out' => 'Abmeldung vermerken',
     'opted_out_hint' => 'Nutzen Sie das, wenn die Empfängerperson keine E-Mails mehr möchte. Keine Sequenz in diesem Arbeitsbereich sendet von sich aus wieder an diese Adresse. Der Lauf behält seinen Status.',
+    'skipped_hint' => 'Die Sequenz läuft ohne diesen Schritt weiter.',
+    'skipped_email_hint' => 'Diese E-Mail wird nicht gesendet. Die Sequenz läuft ohne diesen Schritt weiter.',
     'unsubscribe_title' => 'Abmelden',
     'unsubscribe_heading' => 'Diese E-Mails abbestellen?',
     'unsubscribe_body' => ':workspace sendet dann keine Follow-up-E-Mails mehr an :address.',

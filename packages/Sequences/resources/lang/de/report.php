@@ -40,15 +40,15 @@ return [
     'ended_at' => 'Beendet :time',
     'next_label' => 'Als Nächstes',
     'next' => [
-        'waiting' => '„:step“ ist für :time geplant.',
+        'waiting' => 'Bis dahin ist nichts zu tun.',
         'queued' => 'Die E-Mail geht zur Sendezeit raus.',
         'approval_needed' => ':owner gibt die E-Mail vor dem Senden frei.',
         'pending' => ':owner prüft die Überschneidung, bevor die Arbeit beginnt.',
         'review_needed' => ':owner prüft die geänderten Werte.',
         'match_needed' => ':owner prüft die mögliche Antwort, das Meeting oder die Unzustellbarkeit.',
-        'paused' => 'Setzen Sie die Teilnahme fort, um mit „:step“ weiterzumachen.',
+        'paused' => 'Setzen Sie die Teilnahme fort, um weiterzumachen.',
         'automation_held' => 'Der Schritt bleibt angehalten, bis die Ursache geklärt ist.',
         'failed' => ':owner muss die Aufgabe wiederholen.',
-        'open' => ':assignee erfasst das Ergebnis von „:step“.',
+        'open' => ':assignee erledigt diesen Schritt und erfasst das Ergebnis.',
     ],
 ];

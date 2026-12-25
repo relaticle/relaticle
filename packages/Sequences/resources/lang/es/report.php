@@ -40,15 +40,15 @@ return [
     'ended_at' => 'Terminó :time',
     'next_label' => 'Siguiente',
     'next' => [
-        'waiting' => '«:step» está previsto para :time.',
+        'waiting' => 'No hay nada que hacer hasta entonces.',
         'queued' => 'El correo sale a su hora de envío.',
         'approval_needed' => ':owner aprueba el correo antes de enviarlo.',
         'pending' => ':owner revisa el solapamiento antes de empezar.',
         'review_needed' => ':owner revisa los valores que cambiaron.',
         'match_needed' => ':owner comprueba la posible respuesta, reunión o rebote.',
-        'paused' => 'Reanude la inscripción para continuar con «:step».',
+        'paused' => 'Reanude la inscripción para continuar.',
         'automation_held' => 'El paso queda retenido hasta resolver su causa.',
         'failed' => ':owner debe reintentar la tarea.',
-        'open' => ':assignee registra el resultado de «:step».',
+        'open' => ':assignee hace este paso y registra el resultado.',
     ],
 ];

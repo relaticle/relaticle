@@ -79,7 +79,7 @@
     @endunless
     <div wire:key="enrollments" class="flex min-h-0 flex-1" @if ($blank) hidden @endif>
         <aside x-ref="list" aria-label="{{ __('sequences::progress.recipients') }}" x-bind:class="showing && 'max-md:hidden'" class="flex w-full shrink-0 flex-col overflow-y-auto border-gray-200 md:w-80 md:border-e xl:w-96 dark:border-white/10">
-            <div class="sequence-gutter flex h-14 shrink-0 items-center gap-2 border-b border-gray-200 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-primary-500 has-[input:focus-visible]:ring-inset dark:border-white/10">
+            <div class="sequence-gutter sequence-search h-14 shrink-0">
                 <x-filament::icon icon="lucide-search" class="size-4 shrink-0 text-gray-500 dark:text-gray-400" />
                 <input type="search" x-ref="search" data-search-recipients wire:model.live.debounce.250ms="search" maxlength="255"
                     placeholder="{{ __('sequences::progress.search') }}" aria-label="{{ __('sequences::progress.search') }}"
@@ -87,7 +87,7 @@
                 <x-filament::loading-indicator wire:loading class="size-4 shrink-0" />
                 @includeWhen(! $report['filters']['owner'] && count($report['owners']) > 1, 'sequences::components.owner-filter')
                 @if ($selects && $rows->isNotEmpty())
-                    <button type="button" data-select-people class="sequence-tool relative -me-1.5 pointer-coarse:after:absolute pointer-coarse:after:-inset-1" x-bind:aria-pressed="selecting" x-on:click="select(!selecting)" title="{{ __('sequences::bulk.select') }}">
+                    <button type="button" data-select-people class="sequence-tool -me-1.5" x-bind:aria-pressed="selecting" x-on:click="select(!selecting)" title="{{ __('sequences::bulk.select') }}">
                         <x-filament::icon icon="lucide-list-checks" /><span class="sr-only">{{ __('sequences::bulk.select') }}</span>
                     </button>
                 @endif
@@ -228,7 +228,7 @@
                 @php($zone = $progress['zone'])
                 @php($last = $progress['events']->whereNotIn('reason', ['opted_out', 'bounced'])->last()?->reason)
                 <div data-timeline wire:key="timeline-{{ $active->id }}" class="flex min-h-0 flex-1 flex-col">
-                    <header class="sequence-gutter flex min-h-14 shrink-0 items-start gap-3 border-b border-gray-200 py-2 dark:border-white/10">
+                    <header class="sequence-gutter flex min-h-14 shrink-0 items-start gap-3 border-b border-gray-200 py-3 dark:border-white/10">
                         @if ($active->recipient?->getFilamentAvatarUrl())
                             <x-filament::avatar :src="$active->recipient->getFilamentAvatarUrl()" alt="" />
                         @endif

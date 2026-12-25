@@ -30,6 +30,8 @@ return [
     'menu' => 'Altre azioni',
     'opted_out' => 'Registra rinuncia',
     'opted_out_hint' => 'Usalo quando il destinatario ha chiesto di non ricevere altre email. Nessuna sequenza di questo spazio di lavoro invia più da sola a questo indirizzo. L’esecuzione mantiene il suo stato.',
+    'skipped_hint' => 'La sequenza continua senza questo passaggio.',
+    'skipped_email_hint' => 'Questa email non viene inviata. La sequenza continua senza questo passaggio.',
     'unsubscribe_title' => 'Annulla iscrizione',
     'unsubscribe_heading' => 'Interrompere queste email?',
     'unsubscribe_body' => ':workspace non invierà più email di follow-up a :address.',

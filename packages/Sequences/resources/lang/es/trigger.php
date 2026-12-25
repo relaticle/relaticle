@@ -31,7 +31,7 @@ return [
     'state_blocked' => 'Activado, no propone nada',
     'state_blocked_hint' => 'Nadie que haya activado este disparador puede ya inscribir registros, así que los cambios coincidentes se descartan y no se recuperan. Un propietario o administrador lo activa de nuevo para ejecutarlo en su propio nombre.',
     'waiting' => 'Esta secuencia no acepta inscripciones nuevas, así que el disparador espera.',
-    'unpublished' => 'Esta regla difiere de la publicada. Publique para usarla. Una versión nueva empieza desactivada.',
+    'unpublished' => 'Este cambio se aplica cuando publique. Una versión nueva empieza con el disparador desactivado.',
     'turn_on' => 'Activar',
     'turn_off' => 'Desactivar',
     'automatic' => 'Iniciar por sí solo',

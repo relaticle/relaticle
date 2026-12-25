@@ -134,6 +134,12 @@ final class Sequences extends Page
         return __('sequences::sequences.title');
     }
 
+    /** @return list<string> */
+    public static function getNavigationItemActiveRoutePattern(): array
+    {
+        return [self::getRouteName(), EditSequence::getRouteName()];
+    }
+
     public function getTitle(): string
     {
         return self::getNavigationLabel();

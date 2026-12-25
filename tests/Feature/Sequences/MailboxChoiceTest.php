@@ -100,7 +100,7 @@ it('keeps the mailbox of a record that started when another one is chosen for th
 
     $screen->call('sendFrom', $this->sales->id)->call('select', $twice->id)->set("rows.$twice->id.address", 'two@northwind.test')->call('start')->assertHasNoErrors();
 
-    expect(Enrollment::query()->pluck('connected_account_id', 'target_id')->all())->toBe([$ready => $this->account->id, $twice->id => $this->sales->id]);
+    expect(Enrollment::query()->orderBy('id')->pluck('connected_account_id', 'target_id')->all())->toBe([$ready => $this->account->id, $twice->id => $this->sales->id]);
 });
 
 it('enrolls more people than fit in the preview from the chosen mailbox, and every email leaves from it', function (string $choice): void {

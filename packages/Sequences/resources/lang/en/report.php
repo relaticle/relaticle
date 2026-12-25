@@ -40,15 +40,15 @@ return [
     'ended_at' => 'Ended :time',
     'next_label' => 'Next',
     'next' => [
-        'waiting' => '“:step” is planned for :time.',
+        'waiting' => 'Nothing to do until then.',
         'queued' => 'The email leaves at its sending time.',
         'approval_needed' => ':owner approves the email before it is sent.',
         'pending' => ':owner reviews the overlap before work starts.',
         'review_needed' => ':owner reviews the changed values.',
         'match_needed' => ':owner checks the possible reply, meeting or bounce.',
-        'paused' => 'Resume the enrollment to continue with “:step”.',
+        'paused' => 'Resume the enrollment to continue.',
         'automation_held' => 'The step is held until its cause is settled.',
         'failed' => ':owner needs to retry the task.',
-        'open' => ':assignee logs the outcome of “:step”.',
+        'open' => ':assignee does this step and logs the outcome.',
     ],
 ];

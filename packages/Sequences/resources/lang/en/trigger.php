@@ -31,7 +31,7 @@ return [
     'state_blocked' => 'On, proposes nothing',
     'state_blocked_hint' => 'Nobody who turned this trigger on can still enroll records, so matching changes are dropped and are not replayed. An owner or admin turns it on again to run it as themselves.',
     'waiting' => 'This sequence accepts no new enrollments, so the trigger waits.',
-    'unpublished' => 'This rule differs from the published one. Publish to use it. A new version starts off.',
+    'unpublished' => 'This change works after you publish. A new version starts with its trigger off.',
     'turn_on' => 'Turn on',
     'turn_off' => 'Turn off',
     'automatic' => 'Start by itself',

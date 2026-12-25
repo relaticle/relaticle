@@ -11,6 +11,7 @@
             @php($outcome = $progress['events']->where('step_id', $step->id)->whereIn('reason', [...$step->outcomes(), 'expired', 'message_sent', 'marked_sent', 'note_added', 'record_changed', 'record_unchanged', 'skipped'])->first())
             @php($found = $outcome ? $progress['found'][$outcome->id] ?? null : null)
             @php($current = ! $outcome && ! $active->ended_at && $step->id === $progress['currentStep'] && $progress['state'] !== 'pending')
+            @php($moved = $outcome && ! $outcome->occurred_at->setTimezone($zone)->isSameDay($date->planned_at->setTimezone($zone)))
             @php($missed = $outcome && in_array($outcome->reason, ['skipped', 'expired'], true))
             @php($text = $current ? '' : trim(view('sequences::components.run-step-text', ['step' => $step, 'progress' => $progress, 'zone' => $zone])->render()))
             <li data-timeline-step wire:key="run-step-{{ $step->id }}" x-data="{ open: false }" class="flex items-start gap-3 p-4">
@@ -21,23 +22,25 @@
                         $current => 'text-primary-600 dark:text-primary-400',
                         default => 'text-gray-400 dark:text-gray-500',
                     }]) />
-                <div class="min-w-0 flex-1">
-                    <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <h4 class="min-w-0 font-medium wrap-anywhere">
-                            @if ($text === '')
-                                {{ $step->title }}
-                            @else
-                                <button type="button" data-step-toggle class="cursor-pointer rounded-sm text-start hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500"
-                                    x-on:click="open = !open" x-bind:aria-expanded="open" aria-controls="run-step-text-{{ $step->id }}">
+                <div class="@container min-w-0 flex-1">
+                    <div class="grid gap-x-4 gap-y-1 @xl:grid-cols-[minmax(0,1fr)_auto]">
+                        <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                            <h4 class="min-w-0 font-medium wrap-anywhere">
+                                @if ($text === '')
                                     {{ $step->title }}
-                                    <x-filament::icon icon="lucide-chevron-down" class="inline size-3.5 text-gray-500 transition dark:text-gray-400" x-bind:class="open && 'rotate-180'" />
-                                </button>
+                                @else
+                                    <button type="button" data-step-toggle class="flex cursor-pointer items-start gap-1 rounded-sm text-start hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500"
+                                        x-on:click="open = !open" x-bind:aria-expanded="open" aria-controls="run-step-text-{{ $step->id }}">
+                                        {{ $step->title }}
+                                        <x-filament::icon icon="lucide-chevron-down" class="mt-[calc((1lh-var(--spacing)*3.5)/2)] size-3.5 shrink-0 text-gray-500 transition dark:text-gray-400" x-bind:class="open && 'rotate-180'" />
+                                    </button>
+                                @endif
+                            </h4>
+                            @if ($current)
+                                <x-filament::badge size="sm" color="primary" aria-current="step">{{ __('sequences::progress.current') }}</x-filament::badge>
                             @endif
-                        </h4>
-                        @if ($current)
-                            <x-filament::badge size="sm" color="primary" aria-current="step">{{ __('sequences::progress.current') }}</x-filament::badge>
-                        @endif
-                        <span class="text-xs text-gray-500 max-sm:basis-full sm:ms-auto dark:text-gray-400">
+                        </div>
+                        <span class="text-xs/5 text-gray-500 dark:text-gray-400">
                             @if ($outcome)
                                 {{ __('sequences::progress.'.$outcome->reason) }}@if (! $found) · {{ $outcome->occurred_at->setTimezone($zone)->translatedFormat(__('formats.php.date_time')) }}@if ($outcome->actor_id) · <span data-step-actor>{{ $members[$outcome->actor_id] ?? __('sequences::sequences.former_member') }}</span>@endif @endif
                             @else
@@ -50,11 +53,11 @@
                     @endif
                     <p class="sequence-hint mt-1 flex flex-wrap gap-x-2">
                         <span>{{ implode(' · ', array_filter([$step->label(), $members[$active->assignee($step)] ?? __('sequences::sequences.former_member'), $step->gap ? Step::describeWait($step->gap, $step->unit) : null])) }}</span>
-                        @if ($outcome)
-                            <time class="max-sm:basis-full sm:ms-auto" datetime="{{ $date->planned_at->toIso8601String() }}">{{ __('sequences::progress.planned') }} · {{ $date->planned_at->setTimezone($zone)->translatedFormat(__('formats.php.date_time')) }}</time>
+                        @if ($moved)
+                            <time class="@max-xl:basis-full @xl:ms-auto" datetime="{{ $date->planned_at->toIso8601String() }}">{{ __('sequences::progress.planned') }} · {{ $date->planned_at->setTimezone($zone)->translatedFormat(__('formats.php.date_time')) }}</time>
                         @endif
                         @if (! $date->original_at->equalTo($date->planned_at))
-                            <span @class(['max-sm:basis-full', 'sm:ms-auto' => ! $outcome])>{{ __('sequences::progress.original') }} · {{ $date->original_at->setTimezone($zone)->translatedFormat(__('formats.php.date_time')) }}</span>
+                            <span @class(['@max-xl:basis-full', '@xl:ms-auto' => ! $moved])>{{ __('sequences::progress.original') }} · {{ $date->original_at->setTimezone($zone)->translatedFormat(__('formats.php.date_time')) }}</span>
                         @endif
                     </p>
                     @if ($text !== '')

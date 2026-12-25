@@ -30,6 +30,8 @@ return [
     'menu' => 'Más acciones',
     'opted_out' => 'Registrar baja',
     'opted_out_hint' => 'Úselo cuando el destinatario pidió no recibir más correos. Ninguna secuencia de este espacio de trabajo vuelve a enviar por sí sola a esta dirección. La ejecución conserva su estado.',
+    'skipped_hint' => 'La secuencia continúa sin este paso.',
+    'skipped_email_hint' => 'Este correo no se envía. La secuencia continúa sin este paso.',
     'unsubscribe_title' => 'Darse de baja',
     'unsubscribe_heading' => '¿Dejar de recibir estos correos?',
     'unsubscribe_body' => ':workspace dejará de enviar correos de seguimiento a :address.',

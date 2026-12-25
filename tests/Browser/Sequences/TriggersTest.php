@@ -44,7 +44,7 @@ it('sets up a trigger in the editor, turns it on and starts by itself only after
     $page = visitAs($this->owner, ($this->url)($sequence, 'steps'), 1440, 900)
         ->assertSeeIn('[data-entry=none]', 'Enrolled by hand')->assertVisible('[data-entry-add]')
         ->click('[data-entry-add]')->assertVisible('[data-entry-rule]')->assertFocused('[data-entry-entity]')
-        ->select('[data-entry-value]', $this->stage)->assertSeeIn('[data-entry-unpublished]', 'Publish to use it')
+        ->select('[data-entry-value]', $this->stage)->assertSeeIn('[data-entry-unpublished]', 'works after you publish')
         ->click('[data-publish]')->assertSeeIn('[data-entry=off]', 'Set up, off')
         ->keys('[data-entry-on]', 'Enter')->assertSeeIn('[data-entry=review]', 'On, proposes for review')->assertFocused('#entry-heading')
         ->click('[data-entry-edit]')->assertMissing('[data-entry-rule]')->assertSeeIn('[data-entry-summary]', 'Review before enrollment')

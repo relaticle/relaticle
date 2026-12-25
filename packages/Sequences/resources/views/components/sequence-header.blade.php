@@ -11,7 +11,7 @@
 <div x-ref="header" class="sticky top-0 z-20 shrink-0 max-sm:top-(--topbar-height) border-b border-gray-200/60 bg-white dark:border-white/10 dark:bg-gray-900">
     <div class="sequence-gutter @container flex min-h-(--topbar-height) flex-wrap items-center gap-x-3">
         <div class="fi-record-pane min-w-0 max-w-full @max-xs:[&_.fi-icon]:hidden!">
-            <x-filament::tabs class="border-none! px-0! pt-0!" :label="__('sequences::sequences.title')">
+            <x-filament::tabs class="border-none! px-0! pt-0! [&_.fi-tabs-item]:my-2.5! [&_.fi-tabs-item.fi-active]:after:-bottom-2.5! @max-md:[&_.fi-tabs-item]:my-1.5! @max-md:[&_.fi-tabs-item.fi-active]:after:-bottom-1.5!" :label="__('sequences::sequences.title')">
                 @foreach (['steps' => 'lucide-list-ordered', 'recipients' => 'lucide-users', 'settings' => 'lucide-settings'] as $key => $icon)
                     <x-filament::tabs.item :icon="$icon" data-tab="{{ $key }}" alpine-active="tab === '{{ $key }}'"
                         x-bind:aria-current="tab === '{{ $key }}'" x-on:click="tab = '{{ $key }}'; preview = false">

@@ -31,7 +31,7 @@ return [
     'state_blocked' => 'Attivo, non propone nulla',
     'state_blocked_hint' => 'Nessuno di coloro che hanno attivato questo trigger può ancora iscrivere record, quindi le modifiche corrispondenti vengono scartate e non vengono recuperate. Un proprietario o un amministratore lo attiva di nuovo per eseguirlo a proprio nome.',
     'waiting' => 'Questa sequenza non accetta nuove iscrizioni, quindi il trigger attende.',
-    'unpublished' => 'Questa regola è diversa da quella pubblicata. Pubblica per usarla. Una nuova versione parte disattivata.',
+    'unpublished' => 'Questa modifica vale dopo la pubblicazione. Una nuova versione parte con il trigger disattivato.',
     'turn_on' => 'Attiva',
     'turn_off' => 'Disattiva',
     'automatic' => 'Avvia da solo',

@@ -19,7 +19,7 @@
     </form>
     <div class="sequence-card">
     @if ($rows->isNotEmpty() || filled($search))
-        <label class="flex h-11 items-center gap-2 rounded-t-xl border-b border-gray-100 px-3 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-primary-500 has-[input:focus-visible]:ring-inset dark:border-white/10">
+        <label class="sequence-search h-11 px-3">
             <x-filament::icon icon="lucide-search" class="size-4 shrink-0 text-gray-500 dark:text-gray-400" />
             <input type="search" data-suppression-search wire:model.live.debounce.250ms="search" placeholder="{{ __('sequences::suppressions.search') }}" aria-label="{{ __('sequences::suppressions.search') }}"
                 class="h-8 min-w-0 flex-1 border-0 bg-transparent p-0 text-sm placeholder:text-gray-500 focus:ring-0 focus:outline-none dark:placeholder:text-gray-400" />
@@ -54,7 +54,7 @@
             </li>
         @empty
             <li wire:key="suppressions-empty">
-                <x-filament::empty-state compact :contained="false" icon-color="gray" heading-tag="p" :icon="filled($search) ? 'lucide-search' : 'lucide-mail-x'"
+                <x-filament::empty-state compact class="[&_.fi-empty-state-content]:items-center" :contained="false" icon-color="gray" heading-tag="p" :icon="filled($search) ? 'lucide-search' : 'lucide-mail-x'"
                     :heading="__('sequences::suppressions.'.(filled($search) ? 'no_results' : 'empty'))" />
             </li>
         @endforelse

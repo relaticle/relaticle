@@ -17,9 +17,9 @@
             step: @js($stepId), field: 'body', rich: true, media: {}, autofocus: 'end',
             placeholder: @js(__('sequences::variables.body_placeholder')), texts: { label: @js(__('sequences::variables.body')) },
         })">
-        <div x-ref="editor" wire:ignore class="min-h-24 pt-3 pb-1"></div>
+        <div x-ref="editor" wire:ignore class="min-h-12 pt-3 pb-1"></div>
         <div data-message-ending class="sequence-text pt-2 pb-1 text-gray-500 dark:text-gray-400">{!! $links->shown($prepared->endingForMember()) !!}</div>
-        <div class="-ms-1.5 flex min-h-9 flex-wrap items-center gap-0.5 pb-1.5">
+        <div class="sequence-tools">
             @include('sequences::components.format-tools')
         </div>
         @include('sequences::components.link-form', ['id' => $messageId])
@@ -28,7 +28,7 @@
     @if ($errors->any())
         <p role="alert" data-edit-error class="pb-3 text-sm text-danger-600 dark:text-danger-400">{{ $errors->first() }}</p>
     @endif
-    <div class="flex flex-wrap items-center gap-2 border-t border-gray-100 pt-3 dark:border-white/10">
+    <div class="flex flex-wrap items-center justify-end gap-2 border-t border-gray-100 pt-3 dark:border-white/10">
         <p class="sequence-hint min-w-0 flex-1 basis-56 leading-5 max-sm:basis-full" id="edit-hint-{{ $messageId }}">{{ __('sequences::delivery.edit_hint') }}</p>
         <x-filament::button type="button" size="sm" color="gray" data-cancel-edit wire:click="$parent.edit(null)" wire:loading.attr="disabled">{{ __('sequences::work.cancel') }}</x-filament::button>
         <x-filament::button type="button" size="sm" data-save-edit wire:click="save" wire:loading.attr="disabled" aria-describedby="edit-hint-{{ $messageId }}">{{ __('sequences::delivery.edit_save') }}</x-filament::button>

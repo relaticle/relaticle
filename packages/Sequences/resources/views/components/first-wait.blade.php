@@ -17,7 +17,7 @@
         <x-filament::icon icon="lucide-clock-3" class="size-3.5 shrink-0 text-gray-500 max-[22rem]:hidden dark:text-gray-400" />
         <span x-text="waits ? @js(__('sequences::editor.first_after')) : @js(__('sequences::editor.first_starts'))">{{ __('sequences::editor.first_starts') }}</span>
     </label>
-    <span class="flex shrink-0 items-center gap-1">
+    <span class="flex shrink-0 items-center gap-0.5">
         <input {{ $attributes }} type="number" id="{{ $id }}" wire:model="{{ $path }}.gap" min="0" max="365" class="sequence-number" x-cloak x-show="waits" x-bind:disabled="{{ $disabled }}"
             x-on:focus="editing = true" x-on:blur="editing = false; gap || choose('now')" @if ($live) x-on:change="gap && $wire.$commit()" @endif />
         <select aria-label="{{ __('sequences::editor.change_start') }}" class="sequence-select shrink-0" x-bind:disabled="{{ $disabled }}"

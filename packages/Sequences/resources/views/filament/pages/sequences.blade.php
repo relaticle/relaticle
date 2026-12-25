@@ -336,21 +336,29 @@
                 @endif
             </div>
             <x-slot name="footerActions">
-                <x-filament::button color="gray" x-on:click="close()">{{ __('sequences::sequences.cancel') }}</x-filament::button>
                 <x-filament::button data-save-sequence type="submit" wire:target="saveDraft">
                     {{ $conflictingName !== null ? __('sequences::sequences.retry') : __('filament/panel.tables.views.save') }}
                 </x-filament::button>
+                <x-filament::button color="gray" x-on:click="close()">{{ __('sequences::sequences.cancel') }}</x-filament::button>
             </x-slot>
         </x-filament::modal>
     @endif
 
-    <x-filament::modal id="sequence-archive" width="md" :heading="$archiving ? __('sequences::library.archive_heading', ['name' => $archiving->name]) : ''">
-        @if ($archiving)
-            <div wire:key="archive-{{ $asks }}" x-data="{ confirming: 'archive' }" x-init="$watch('confirming', () => $dispatch('close-modal', { id: 'sequence-archive' }))" class="text-sm">
-                <x-sequences::stop-people id="archive" method="archive" :count="$archiving->in_progress" :hint="__('sequences::library.archive_hint')"
-                    :label="__('sequences::library.archive')" focus="[data-sequence-sort]" data-confirm-archive />
-            </div>
+    <x-filament::modal id="sequence-archive" width="md" footer-actions-alignment="end" :heading="$archiving ? __('sequences::library.archive_heading', ['name' => $archiving->name]) : ''"
+        :description="__('sequences::library.archive_hint')">
+        @if ($archiving?->in_progress > 0)
+            <label wire:key="archive-stop-{{ $asks }}" class="flex items-center gap-2 text-sm pointer-coarse:min-h-11">
+                <x-filament::input.checkbox data-stop-people />
+                {{ trans_choice('sequences::editor.stop_people', $archiving->in_progress) }}
+            </label>
         @endif
+        <x-slot name="footerActions">
+            <x-filament::button color="danger" data-confirm-archive wire:target="archive"
+                x-on:click="$wire.archive($root.querySelector('[data-stop-people]')?.checked ?? false).then(() => document.querySelector('[data-sequence-sort]').focus(), () => {})">
+                {{ __('sequences::library.archive') }}
+            </x-filament::button>
+            <x-filament::button color="gray" x-on:click="close()">{{ __('sequences::sequences.cancel') }}</x-filament::button>
+        </x-slot>
     </x-filament::modal>
 
     <livewire:sequences.sharing />

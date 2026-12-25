@@ -4,7 +4,7 @@
 @php($list = 'variables-'.$field.'-'.$id)
 
 @if ($rich)
-    <div class="-ms-1.5 flex min-h-9 flex-wrap items-center gap-0.5 pb-1.5" x-show="!preview" x-bind:class="selected !== '{{ $id }}' && 'invisible group-hover/step:visible'" data-field-toolbar>
+    <div class="sequence-tools" x-show="!preview" x-bind:class="selected !== '{{ $id }}' && 'invisible group-hover/step:visible'" data-field-toolbar>
         @include('sequences::components.format-tools')
         @if ($step['kind'] === 'email')
             @foreach (['image' => ['lucide-image', 'image/jpeg,image/png,image/gif,image/webp'], 'file' => ['lucide-paperclip', UploadAllowlist::emailAccept()]] as $kind => [$icon, $accept])
@@ -17,7 +17,7 @@
         @endif
         <button type="button" class="sequence-tool" data-insert-variable x-on:mousedown.prevent x-on:click="picking ? closePicker() : openPicker()"
             aria-haspopup="listbox" x-bind:aria-expanded="picking ? 'true' : 'false'" aria-controls="{{ $list }}">
-            <x-filament::icon icon="lucide-braces" /> {{ __('sequences::variables.insert') }}
+            <x-filament::icon icon="lucide-braces" /> <span class="max-[22rem]:sr-only">{{ __('sequences::variables.insert') }}</span>
         </button>
         @if ($step['kind'] === 'email' && $writer)
             <button type="button" class="sequence-tool" data-insert-ai x-on:mousedown.prevent x-on:click="writing ? closeWriter() : openWriter()"

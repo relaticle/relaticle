@@ -40,15 +40,15 @@ return [
     'ended_at' => 'Terminé :time',
     'next_label' => 'Suite',
     'next' => [
-        'waiting' => '« :step » est prévu pour :time.',
+        'waiting' => 'Rien à faire d’ici là.',
         'queued' => 'L’e-mail part à son heure d’envoi.',
         'approval_needed' => ':owner approuve l’e-mail avant l’envoi.',
         'pending' => ':owner vérifie le chevauchement avant le début du travail.',
         'review_needed' => ':owner vérifie les valeurs modifiées.',
         'match_needed' => ':owner vérifie la réponse, la réunion ou le rejet possible.',
-        'paused' => 'Reprenez l’inscription pour continuer avec « :step ».',
+        'paused' => 'Reprenez l’inscription pour continuer.',
         'automation_held' => 'L’étape reste retenue tant que sa cause n’est pas réglée.',
         'failed' => ':owner doit relancer la tâche.',
-        'open' => ':assignee enregistre le résultat de « :step ».',
+        'open' => ':assignee effectue cette étape et enregistre le résultat.',
     ],
 ];

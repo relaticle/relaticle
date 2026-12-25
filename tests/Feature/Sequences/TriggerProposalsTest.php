@@ -635,7 +635,7 @@ it('edits the entry rule and tells the four states apart in words', function ():
         ->call('switchTrigger', $version, 'automatic')->assertSee(['On, starts by itself', 'Set by Olivia Owner on Jan 4, 2027 14:00'])->assertSeeHtml('data-entry="automatic"')
         ->call('switchTrigger', $version, 'off')->assertSee(['Set up, off', 'Turned off by Olivia Owner on Jan 4, 2027 14:00'])
         ->call('switchTrigger', $version, 'review')->assertSeeHtml('data-entry="review"')
-        ->call('removeTrigger')->assertSet('settings.trigger', null)->assertSee('differs from the published one');
+        ->call('removeTrigger')->assertSet('settings.trigger', null)->assertSee('This change works after you publish');
 });
 
 it('describes the trigger and lists its proposals the same way outside the app, where accepting is an enrollment', function (string $surface): void {

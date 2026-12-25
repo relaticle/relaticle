@@ -30,6 +30,8 @@ return [
     'menu' => 'Plus d’actions',
     'opted_out' => 'Enregistrer le désabonnement',
     'opted_out_hint' => 'Utilisez ceci quand le destinataire ne veut plus d’e-mails. Aucune séquence de cet espace de travail n’envoie plus d’elle-même à cette adresse. L’exécution garde son état.',
+    'skipped_hint' => 'La séquence continue sans cette étape.',
+    'skipped_email_hint' => 'Cet e-mail n’est pas envoyé. La séquence continue sans cette étape.',
     'unsubscribe_title' => 'Se désabonner',
     'unsubscribe_heading' => 'Arrêter ces e-mails ?',
     'unsubscribe_body' => ':workspace n’enverra plus d’e-mails de suivi à :address.',

@@ -135,11 +135,11 @@
             <div wire:key="preview-{{ $selected }}-{{ $step->id }}">
                 <div class="relative flex flex-col items-center py-3">
                     <div @class(['absolute bottom-0 w-px bg-gray-300 dark:bg-white/20', 'top-0' => ! $loop->first, 'top-1/2' => $loop->first])></div>
-                    <div class="relative flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-1.5 text-xs text-gray-600 dark:border-white/10 dark:bg-gray-900 dark:text-gray-300">
+                    <div class="relative flex items-center gap-0.5 rounded-lg border border-gray-200 bg-white px-1.5 text-xs text-gray-600 pointer-coarse:text-sm dark:border-white/10 dark:bg-gray-900 dark:text-gray-300">
                         @if ($loop->first)
                             <x-sequences::first-wait data-wait :path="$binding" :id="'wait-'.$step->id" :disabled="$step->isUnattended() ? 'true' : 'false'" live />
                         @else
-                            <x-filament::icon icon="lucide-clock-3" class="size-3.5" />
+                            <x-filament::icon icon="lucide-clock-3" class="me-0.5 size-3.5" />
                             <label for="wait-{{ $step->id }}">{{ __('sequences::editor.wait') }}</label>
                             <input data-wait id="wait-{{ $step->id }}" type="number" min="0" max="365" wire:model.live.change="{{ $binding }}.gap" @disabled($step->isUnattended()) class="sequence-number" />
                             <select wire:model.live="{{ $binding }}.unit" @disabled($step->isUnattended()) aria-label="{{ __('sequences::editor.unit') }}" class="sequence-select">
@@ -171,7 +171,7 @@
                                 @endisset
                             </div>
                             <input data-words wire:model.live.blur="{{ $binding }}.title" maxlength="255" @disabled($step->isUnattended()) aria-label="{{ __('sequences::editor.title') }}"
-                                class="-mx-1.5 block h-8 w-[calc(100%+0.75rem)] rounded-md border-0 bg-transparent px-1.5 text-base font-semibold text-gray-950 enabled:hover:bg-gray-950/5 focus:bg-transparent focus:ring-0 focus:outline-2 focus:-outline-offset-2 focus:outline-primary-500 dark:text-white dark:enabled:hover:bg-white/5" />
+                                class="-mx-1.5 block h-8 text-ellipsis w-[calc(100%+0.75rem)] rounded-md border-0 bg-transparent px-1.5 text-base font-semibold text-gray-950 enabled:hover:bg-gray-950/5 focus:bg-transparent focus:ring-0 focus:outline-2 focus:-outline-offset-2 focus:outline-primary-500 dark:text-white dark:enabled:hover:bg-white/5" />
                         </div>
                     </div>
                     <div class="px-4 sm:ps-15">

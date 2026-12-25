@@ -798,7 +798,8 @@ it('states why a run ended and what happens next on its detail', function (): vo
     ($this->publish)();
     [$waiting, $stopped] = ($this->enroll)(($this->record)('Northwind renewal'), ($this->record)('Globex renewal'));
     ($this->due)();
-    ($this->command)($waiting, ['command' => 'sent', 'at' => '2027-01-04T08:30:00Z']);
+    $this->travelTo('2027-01-05 09:00:00');
+    ($this->command)($waiting, ['command' => 'sent', 'at' => '2027-01-05T08:30:00Z']);
     ($this->command)($stopped, ['command' => 'stopped', 'reason' => 'Changed plans']);
 
     $ended = ($this->list)()->call('select', $stopped->id);
@@ -806,7 +807,7 @@ it('states why a run ended and what happens next on its detail', function (): vo
 
     $ended->assertSeeHtml('data-run-exit="stopped"')->assertSee(__('sequences::report.exit.stopped'))->assertDontSeeHtml('data-run-next');
     $next->assertSeeHtml('data-run-next')->assertDontSeeHtml('data-run-exit')
-        ->assertSee(__('sequences::report.next.waiting', ['step' => 'Call about the offer', 'time' => 'Wed Jan 6, 2027 09:00']))
+        ->assertSee(__('sequences::report.next.waiting'))
         ->assertSeeHtml('data-step-actor')->assertSee('Olivia Owner')->assertSee('Planned · Jan 4, 2027 09:00');
     expect($ended->viewData('progress')['exit'])->toBe('stopped')
         ->and($next->viewData('progress')['exit'])->toBeNull();

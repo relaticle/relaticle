@@ -13,7 +13,7 @@
                 ? @js(__('sequences::bulk.ticked', ['count' => $everyone ? Number::format($ticked) : '…']))
                 : $wire.chosen.length ? @js(__('sequences::bulk.ticked', ['count' => ':n'])).replace(':n', $wire.chosen.length) : @js(__('sequences::bulk.tick_all'))"></span>
         </label>
-        <button type="button" data-select-done class="sequence-tool relative -me-1.5 pointer-coarse:after:absolute pointer-coarse:after:-inset-1" x-on:click="select(false); ($refs.list.querySelector('[data-select-people]') ?? $refs.search).focus()">{{ __('sequences::bulk.end') }}</button>
+        <button type="button" data-select-done class="sequence-tool -me-1.5" x-on:click="select(false); ($refs.list.querySelector('[data-select-people]') ?? $refs.search).focus()">{{ __('sequences::bulk.end') }}</button>
     </div>
     @if ($asking)
         <div wire:key="ask-{{ $asking }}" role="group" aria-label="{{ __('sequences::work.'.$asking) }}" data-asking="{{ $asking }}" class="space-y-2" x-init="$nextTick(() => ($el.querySelector('input') ?? $el.querySelector('button')).focus())">
@@ -35,13 +35,13 @@
             @if ($takes < $ticked)
                 <p class="text-xs text-gray-600 dark:text-gray-300" data-left-out>{{ $takes === 0 ? __('sequences::bulk.nobody.'.$asking) : trans_choice('sequences::bulk.left_out.'.$asking, $ticked - $takes, ['count' => Number::format($ticked - $takes)]) }}</p>
             @endif
-            <div class="flex flex-wrap gap-2">
+            <div class="flex flex-wrap justify-end gap-2">
+                <x-filament::button size="sm" color="gray" data-cancel-change wire:click="ask(null)">{{ __('sequences::sequences.cancel') }}</x-filament::button>
                 @if ($takes > 0)
                     <x-filament::button size="sm" :color="$asking === 'stopped' ? 'danger' : 'primary'" x-ref="apply" data-apply-change wire:click="change" wire:loading.attr="disabled">
                         {{ trans_choice('sequences::bulk.apply.'.$asking, $takes, ['count' => Number::format($takes)]) }}
                     </x-filament::button>
                 @endif
-                <x-filament::button size="sm" color="gray" data-cancel-change wire:click="ask(null)">{{ __('sequences::sequences.cancel') }}</x-filament::button>
             </div>
         </div>
     @else

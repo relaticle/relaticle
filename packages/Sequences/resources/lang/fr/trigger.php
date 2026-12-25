@@ -31,7 +31,7 @@ return [
     'state_blocked' => 'Activé, ne propose rien',
     'state_blocked_hint' => 'Aucune des personnes qui ont activé ce déclencheur ne peut encore inscrire des enregistrements. Les changements correspondants sont donc ignorés et ne sont pas rejoués. Un propriétaire ou un administrateur l’active de nouveau pour l’exécuter en son nom.',
     'waiting' => 'Cette séquence n’accepte aucune nouvelle inscription. Le déclencheur attend.',
-    'unpublished' => 'Cette règle diffère de la règle publiée. Publiez pour l’utiliser. Une nouvelle version démarre désactivée.',
+    'unpublished' => 'Cette modification s’applique après la publication. Une nouvelle version démarre avec son déclencheur désactivé.',
     'turn_on' => 'Activer',
     'turn_off' => 'Désactiver',
     'automatic' => 'Démarrer seul',

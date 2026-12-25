@@ -11,6 +11,15 @@
         @apply text-xs text-gray-500 dark:text-gray-400;
     }
 
+    /* A search field that fills the head of a list. The line under it marks the focus. */
+    .sequence-search {
+        @apply flex items-center gap-2 border-b border-gray-200 dark:border-white/10;
+
+        &:has(input:focus-visible) {
+            @apply border-primary-500 shadow-[inset_0_-1px_0_var(--color-primary-500)] dark:border-primary-400;
+        }
+    }
+
     .sequence-marker {
         @apply grid size-6 shrink-0 place-items-center rounded-md bg-primary-50 text-primary-700 ring-1 ring-primary-200 ring-inset dark:bg-primary-500/15 dark:text-primary-300 dark:ring-primary-400/20;
     }
@@ -125,14 +134,19 @@
         @apply scroll-mt-40;
     }
 
-    /* Every quiet control on a sequence screen: formatting, step menu, move, dismiss. Add a label and it grows. */
+    /* Every quiet control on a sequence screen: formatting, step menu, move, dismiss. Add a label and it grows.
+       A finger needs 44px, so its tap area is larger than the button. */
     .sequence-tool {
-        @apply inline-flex h-7 min-w-7 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-md px-1.5 text-xs font-medium text-gray-500 transition-colors hover:bg-gray-950/5 hover:text-gray-950 focus-visible:outline-2 focus-visible:outline-primary-500 disabled:cursor-default disabled:opacity-50 pointer-coarse:h-9 pointer-coarse:min-w-9;
+        @apply inline-flex h-7 min-w-7 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-md px-1.5 text-xs font-medium text-gray-500 transition-colors hover:bg-gray-950/5 hover:text-gray-950 focus-visible:outline-2 focus-visible:outline-primary-500 disabled:cursor-default disabled:opacity-50 pointer-coarse:relative pointer-coarse:h-9 pointer-coarse:min-w-9 pointer-coarse:after:absolute pointer-coarse:after:-inset-1 pointer-coarse:after:content-[''];
     }
 
-    /* A finger needs 44px. The button keeps its size and only its tap area grows. */
-    .sequence-tap {
-        @apply pointer-coarse:relative pointer-coarse:after:absolute pointer-coarse:after:-inset-1 pointer-coarse:after:content-[''];
+    /* A row of formatting tools. They stand side by side, so under a finger each one is 44px itself. */
+    .sequence-tools {
+        @apply -ms-1.5 flex min-h-9 flex-wrap items-center gap-0.5 pb-1.5 pointer-coarse:-ms-3.5;
+
+        & .sequence-tool {
+            @apply pointer-coarse:h-11 pointer-coarse:px-3.5 pointer-coarse:after:inset-0;
+        }
     }
 
     .sequence-tool[aria-pressed='true'],
@@ -204,7 +218,7 @@
 
     /* A number of days inside a sentence. */
     .sequence-number {
-        @apply h-7 w-10 [appearance:textfield] rounded-md border-0 bg-transparent px-1 text-center text-xs font-medium text-gray-950 tabular-nums hover:bg-gray-950/5 focus:ring-0 focus:outline-2 focus:outline-offset-0 focus:outline-primary-500 disabled:hover:bg-transparent pointer-coarse:h-9 [&::-webkit-inner-spin-button]:appearance-none;
+        @apply h-7 w-6 [appearance:textfield] rounded-md border-0 bg-transparent px-0 text-center text-xs font-medium text-gray-950 tabular-nums hover:bg-gray-950/5 focus:ring-0 focus:outline-2 focus:outline-offset-0 focus:outline-primary-500 disabled:hover:bg-transparent pointer-coarse:h-9 pointer-coarse:w-9 [&::-webkit-inner-spin-button]:appearance-none;
     }
 
     .dark .sequence-number {
@@ -213,7 +227,7 @@
 
     /* A native select that is as wide as its choice, inside a sentence or a footer. */
     .sequence-select {
-        @apply field-sizing-content h-7 max-w-full cursor-pointer appearance-none truncate rounded-md border-0 bg-transparent bg-no-repeat py-0 ps-1.5 pe-5.5 text-xs font-medium text-gray-950 hover:bg-gray-950/5 focus:ring-0 focus:outline-2 focus:outline-offset-0 focus:outline-primary-500 disabled:cursor-default disabled:opacity-100 disabled:hover:bg-transparent pointer-coarse:h-9;
+        @apply field-sizing-content h-7 max-w-full min-w-0 cursor-pointer appearance-none truncate rounded-md border-0 bg-transparent bg-no-repeat py-0 ps-1 pe-5.5 text-xs font-medium text-gray-950 hover:bg-gray-950/5 focus:ring-0 focus:outline-2 focus:outline-offset-0 focus:outline-primary-500 disabled:cursor-default disabled:opacity-100 disabled:hover:bg-transparent pointer-coarse:h-9;
 
         background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
         background-position: right 0.25rem center;

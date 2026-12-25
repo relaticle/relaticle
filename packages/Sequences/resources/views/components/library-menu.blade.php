@@ -9,7 +9,7 @@
 @if ($edits || $user->can('create', Sequence::class))
     <x-filament::dropdown placement="bottom-end" width="w-56" shift size wire:key="menu-{{ $sequence->id }}">
         <x-slot name="trigger">
-            <button type="button" data-sequence-menu class="sequence-tool sequence-tap" aria-label="{{ __('sequences::library.menu', ['name' => $sequence->name]) }}" title="{{ __('sequences::library.menu', ['name' => $sequence->name]) }}">
+            <button type="button" data-sequence-menu class="sequence-tool" aria-label="{{ __('sequences::library.menu', ['name' => $sequence->name]) }}" title="{{ __('sequences::library.menu', ['name' => $sequence->name]) }}">
                 <x-filament::icon icon="lucide-ellipsis" />
             </button>
         </x-slot>
@@ -25,7 +25,7 @@
                 @if ($archived)
                     <x-filament::dropdown.list.item icon="lucide-archive-restore" data-restore-sequence wire:click="restore('{{ $sequence->id }}')">{{ __('sequences::library.restore') }}</x-filament::dropdown.list.item>
                 @else
-                    <x-filament::dropdown.list.item icon="lucide-archive" data-archive-sequence :aria-controls="$asked === $sequence->id ? 'confirm-archive' : null" wire:click="askArchive('{{ $sequence->id }}')">{{ __('sequences::library.archive') }}</x-filament::dropdown.list.item>
+                    <x-filament::dropdown.list.item icon="lucide-archive" data-archive-sequence wire:click="askArchive('{{ $sequence->id }}')">{{ __('sequences::library.archive') }}</x-filament::dropdown.list.item>
                 @endif
                 @if ($sequence->published_version_id === null && $user->can('delete', $sequence))
                     <x-filament::dropdown.list.item icon="lucide-trash-2" color="danger" data-delete-sequence wire:click="mountAction('delete', { sequence: '{{ $sequence->id }}' })">{{ __('sequences::library.delete') }}</x-filament::dropdown.list.item>

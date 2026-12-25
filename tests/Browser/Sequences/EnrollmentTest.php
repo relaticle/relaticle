@@ -173,7 +173,7 @@ it('keeps the next name a person types while the last pick is still being added'
         })()
     JS);
 
-    $page->click("[data-result='$lee->id']")->assertSee('2 ready')->assertValue('[data-add-record]', '')->assertNoJavaScriptErrors();
+    $page->click("[data-result='$lee->id']")->assertSee('2 ready')->assertValue('[data-add-record]', '')->assertFocused('[data-add-record]')->assertNoJavaScriptErrors();
 });
 
 it('previews the publication on a phone without touching the editor draft', function (): void {

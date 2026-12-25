@@ -31,7 +31,7 @@ return [
     'state_blocked' => 'Ein, schlägt nichts vor',
     'state_blocked_hint' => 'Niemand, der diesen Auslöser eingeschaltet hat, kann noch Einträge aufnehmen. Passende Änderungen werden deshalb verworfen und nicht nachgeholt. Ein Inhaber oder Admin schaltet ihn erneut ein, damit er in seinem Namen läuft.',
     'waiting' => 'Diese Sequenz nimmt keine neuen Aufnahmen an. Der Auslöser wartet.',
-    'unpublished' => 'Diese Regel weicht von der veröffentlichten ab. Veröffentlichen Sie, um sie zu nutzen. Eine neue Version startet ausgeschaltet.',
+    'unpublished' => 'Diese Änderung gilt, sobald Sie veröffentlichen. Der Auslöser einer neuen Version ist zuerst ausgeschaltet.',
     'turn_on' => 'Einschalten',
     'turn_off' => 'Ausschalten',
     'automatic' => 'Selbst starten',

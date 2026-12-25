@@ -119,7 +119,7 @@
                 <x-sequences::enrollment-options :$version :$mailbox :$choices :$closed :last="$lastEmail" x-bind:class="detail && 'max-md:hidden'" x-bind:inert="retryStart" />
                 <div class="flex min-h-0 flex-1 max-md:flex-col" x-bind:inert="retryStart" wire:loading.attr="inert" wire:target="start">
                     <aside x-ref="records" aria-label="{{ __('sequences::enroll.records') }}" x-bind:class="detail && 'max-md:hidden'" class="flex min-h-0 w-full flex-col border-gray-200 max-md:flex-1 md:w-80 md:shrink-0 md:border-e lg:w-88 dark:border-white/10">
-                        <label class="sequence-gutter flex h-14 shrink-0 items-center gap-2 border-b border-gray-200 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-primary-500 has-[input:focus-visible]:ring-inset dark:border-white/10">
+                        <label class="sequence-gutter sequence-search h-14 shrink-0">
                             <x-filament::icon icon="lucide-search" class="size-4 shrink-0 text-gray-500 dark:text-gray-400" />
                             <input type="search" data-add-record wire:model.live.debounce.250ms="search" autofocus maxlength="255"
                                 placeholder="{{ __('sequences::enroll.add') }}" aria-label="{{ __('sequences::enroll.add') }}"
@@ -128,7 +128,7 @@
                         <div class="min-h-0 flex-1 overflow-y-auto">
                             @foreach ($matches as $type => $records)
                                 @foreach ($records as $id => $name)
-                                    <button type="button" data-result="{{ $id }}" wire:key="result-{{ $id }}" x-on:click="$wire.search = ''; $wire.add('{{ $type }}', '{{ $id }}')"
+                                    <button type="button" data-result="{{ $id }}" wire:key="result-{{ $id }}" x-on:click="$wire.search = ''; $wire.add('{{ $type }}', '{{ $id }}'); (window.avoidsSearchFocus() ? $refs.dialog : $refs.records.querySelector('[data-add-record]')).focus()"
                                         title="{{ $name }}" class="sequence-gutter flex min-h-10 w-full items-center gap-3 border-b border-gray-100 bg-primary-50/40 text-start hover:bg-primary-50 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:outline-none focus-visible:ring-inset dark:border-white/10 dark:bg-primary-500/5 dark:hover:bg-primary-500/10">
                                         <span class="grid w-7 shrink-0 place-content-center text-gray-500 dark:text-gray-400"><x-filament::icon :icon="CrmEntity::from($type)->icon()" class="size-menu-icon" /></span>
                                         <span class="truncate">{{ $name }}</span>
@@ -198,7 +198,7 @@
                                                 $sendsMail && $row->address === null && ! $asked => __('sequences::enroll.held_without_address'),
                                                 default => null,
                                             })
-                                                <p data-row-note class="line-clamp-2 min-w-0 flex-1 basis-32 text-xs text-gray-600 dark:text-gray-300" title="{{ implode(' ', [...$row->reasons, ...$row->notices]) ?: $note }}">{{ $note }}</p>
+                                                <p data-row-note class="line-clamp-2 min-w-0 text-xs text-gray-600 dark:text-gray-300" title="{{ implode(' ', [...$row->reasons, ...$row->notices]) ?: $note }}">{{ $note }}</p>
                                             @endif
                                         </div>
                                     </div>
@@ -217,7 +217,8 @@
                             </div>
                         @else
                             <x-filament::empty-state :contained="false" icon-color="gray" icon="lucide-calendar-clock" heading-tag="p" data-plan-empty class="grid flex-1 place-content-center"
-                                :heading="__($previews === [] ? 'sequences::enroll.preview' : 'sequences::enroll.empty')" />
+                                :heading="__($previews === [] ? 'sequences::enroll.preview' : 'sequences::enroll.empty')"
+                                :description="$previews === [] ? __('sequences::enroll.preview_hint', ['button' => __('sequences::progress.submit')]) : null" />
                         @endif
                     </section>
                 </div>

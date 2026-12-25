@@ -21,10 +21,13 @@
         },
     }" x-on:keydown.escape="if (choice) { $event.stopPropagation(); $event.preventDefault(); cancel() }"
     x-on:step-updated="choice = ''; $el.focus({ preventScroll: true })">
+    @php($outcomes = $canAct && $state === 'open' ? $step->outcomes() : [])
+    @php($hasMenu = $canStop || in_array('skipped', $outcomes, true))
     @unless ($progress)
         <div class="flex items-start gap-1.5">
             <x-filament::icon icon="lucide-send-horizontal" class="mt-0.5 size-4 shrink-0 text-gray-500 dark:text-gray-400" />
-            <a data-run-link href="{{ $url }}" title="{{ $sequence->name }}" class="line-clamp-2 min-w-0 font-medium hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600">{{ $sequence->name }}</a>
+            <a data-run-link href="{{ $url }}" title="{{ $sequence->name }}" class="line-clamp-2 me-auto min-w-0 font-medium hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600">{{ $sequence->name }}</a>
+            @includeWhen($hasMenu, 'sequences::components.run-menu')
         </div>
         @if ($canAct)
             @php($look = Enrollment::stateLook($status))
@@ -57,10 +60,8 @@
         </p>
     @endif
     @if ($canAct || $canStop)
-        @php($outcomes = $canAct && $state === 'open' ? $step->outcomes() : [])
         @php($review = ! $progress && $url && in_array($status, ['approval_needed', 'review_needed', 'match_needed', 'automation_held'], true))
-        @php($alone = ! $review && ! $canSkip && ! $canContact)
-        <div class="flex flex-wrap items-center gap-2 not-first:mt-1" role="group" aria-label="{{ $step->title }}" x-bind:class="choice && 'hidden!'">
+        <div class="flex flex-wrap items-center gap-2 not-first:mt-1 not-has-[*]:hidden" role="group" aria-label="{{ $step->title }}" x-bind:class="choice && 'hidden!'">
             @if ($review)
                 <x-filament::button tag="a" size="sm" :href="$url" data-review-run>{{ __('sequences::enroll.review') }}</x-filament::button>
             @endif
@@ -79,32 +80,11 @@
             @elseif ($canManage && in_array($state, ['waiting', 'open']))
                 <x-filament::button type="button" size="sm" color="gray" icon="lucide-pause" data-pause-run x-on:click="choose($event, 'paused')">{{ __('sequences::work.paused') }}</x-filament::button>
             @endif
-            @if ($canStop || in_array('skipped', $outcomes, true))
-            <x-filament::dropdown placement="bottom-start" width="w-56" shift size wire:key="run-menu-{{ $enrollmentId }}">
-                <x-slot name="trigger">
-                    <button type="button" data-run-menu @class(['sequence-tool h-8! min-w-8! pointer-coarse:h-11! pointer-coarse:min-w-11!', '-ms-1.5' => $alone]) aria-label="{{ __('sequences::work.menu') }}" title="{{ __('sequences::work.menu') }}">
-                        <x-filament::icon icon="lucide-ellipsis" /> @if ($alone) {{ __('sequences::work.menu') }} @endif
-                    </button>
-                </x-slot>
-                <div class="fi-dropdown-list" data-run-actions>
-                    @if (in_array('skipped', $outcomes, true))
-                        <x-filament::dropdown.list.item icon="lucide-skip-forward" data-outcome="skipped" x-on:click="choose($event, 'skipped')">{{ __('sequences::work.skipped') }}</x-filament::dropdown.list.item>
-                    @endif
-                    @if ($canManage && in_array($state, ['waiting', 'open', 'paused']) && ! $step->isUnattended())
-                        <x-filament::dropdown.list.item icon="lucide-user-round-cog" data-reassign-step x-on:click="choose($event, 'reassigned')">{{ __('sequences::work.reassigned') }}</x-filament::dropdown.list.item>
-                    @endif
-                    @if ($canManage && $address && ! $suppressed)
-                        <x-filament::dropdown.list.item icon="lucide-mail-x" data-opt-out x-on:click="choose($event, 'opted_out')">{{ __('sequences::work.opted_out') }}</x-filament::dropdown.list.item>
-                    @endif
-                    @if ($canStop)
-                        <x-filament::dropdown.list.item icon="lucide-circle-stop" color="danger" data-stop-run x-on:click="choose($event, 'stopped')">{{ __('sequences::work.stopped') }}</x-filament::dropdown.list.item>
-                    @endif
-                </div>
-            </x-filament::dropdown>
-            @endif
+            @includeWhen($progress && $hasMenu, 'sequences::components.run-menu')
         </div>
         <div x-cloak x-bind:class="choice ? 'flex' : 'hidden'" x-ref="form" role="group" x-bind:aria-label="label"
             class="flex-wrap items-end justify-end gap-2 rounded-lg bg-gray-50 p-3 dark:bg-white/5">
+            <p class="basis-full font-medium text-gray-950 dark:text-white" x-text="label"></p>
             <label class="min-w-0 flex-1 basis-56" x-bind:hidden="!['paused','stopped'].includes(choice)">
                 <span class="sequence-hint mb-1 block font-medium">{{ __('sequences::work.reason') }}</span>
                 <x-filament::input.wrapper>
@@ -129,10 +109,11 @@
                 </x-filament::input.wrapper>
             </label>
             <p class="basis-full text-warning-800 dark:text-warning-300" x-bind:hidden="choice !== 'opted_out'">{{ __('sequences::work.opted_out_hint') }}</p>
+            <p class="basis-full" x-bind:hidden="choice !== 'skipped'">{{ __($status === 'approval_needed' ? 'sequences::work.skipped_email_hint' : 'sequences::work.skipped_hint') }}</p>
             <x-filament::button type="button" size="sm" color="gray" x-on:click="cancel()">{{ __('sequences::work.cancel') }}</x-filament::button>
             <x-filament::button type="button" size="sm" class="max-w-full whitespace-normal" data-confirm-step x-ref="confirm" wire:loading.attr="disabled"
                 x-on:click="$wire.apply(choice).catch(() => {})">
-                {{ __('sequences::work.confirm') }} · <span x-text="label"></span>
+                {{ __('sequences::work.confirm') }}
             </x-filament::button>
         </div>
     @endif

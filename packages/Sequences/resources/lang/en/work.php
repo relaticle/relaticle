@@ -30,6 +30,8 @@ return [
     'menu' => 'More actions',
     'opted_out' => 'Record opt-out',
     'opted_out_hint' => 'Use this when the recipient asked for no more email. No sequence in this workspace sends to this address on its own again. The run keeps its state.',
+    'skipped_hint' => 'The sequence goes on without this step.',
+    'skipped_email_hint' => 'This email is not sent. The sequence goes on without this step.',
     'unsubscribe_title' => 'Unsubscribe',
     'unsubscribe_heading' => 'Stop these emails?',
     'unsubscribe_body' => ':workspace will stop sending follow-up emails to :address.',

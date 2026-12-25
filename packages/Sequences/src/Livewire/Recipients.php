@@ -340,7 +340,7 @@ final class Recipients extends Component
         $filters = array_filter($report['filters']);
         $query = $reports->listed($user, $this->sequenceId, [...$filters, 'status' => $this->status], $this->search);
         $changesAll = $user->can('changeRuns', [$this->sequence(), Enrollment::STOPPED]);
-        $selects = $changesAll || $this->rows()->changeable($user, $this->sequence(), Enrollment::STOPPED)->exists();
+        $selects = ($changesAll && $this->asking !== null) || $this->rows()->whereNull('ended_at')->changeable($user, $this->sequence(), Enrollment::STOPPED)->exists();
         $rows = (clone $query)->with('run.steps', 'recipient.media')->urgentFirst()->limit($this->limit + 1)->get();
         $more = $rows->count() > $this->limit;
         $rows = $rows->take($this->limit);

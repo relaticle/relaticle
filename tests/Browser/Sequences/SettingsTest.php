@@ -120,6 +120,21 @@ it('lets an owner review the terms, activate, allow their mailbox and revoke by 
         ->and(DB::table('sequence_mailbox_consents')->whereNull('revoked_at')->count())->toBe(0);
 });
 
+it('opens Settings on its first section when the tabs scroll under the click, with Sequences marked in the sidebar', function (): void {
+    $page = visitAs($this->owner, Str::before(($this->url)(($this->publish)($this->unattended)), '?'), 1440, 500)
+        ->assertPresent('.fi-sidebar-item.fi-active a[href$="/sequences"]')->assertPresent('[data-settings-nav]');
+    $page->script(<<<'JS'
+        (() => {
+            const tab = document.querySelector('[data-tab=settings]');
+            tab.click();
+            tab.parentElement.dispatchEvent(new Event('scroll'));
+        })()
+    JS);
+
+    $page->assertVisible('[data-settings-nav]')
+        ->assertAriaAttribute('[data-settings-nav] button:first-child', 'current', 'true')->assertNoJavaScriptErrors();
+});
+
 it('takes a click on a control at the bottom edge of the window', function (): void {
     $account = ($this->mailbox)($this->owner);
     $sequence = ($this->publish)($this->unattended);

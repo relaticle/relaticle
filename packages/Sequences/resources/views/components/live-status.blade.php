@@ -15,7 +15,7 @@
             <x-filament::icon icon="lucide-chevron-down" />
         </button>
     </x-slot>
-    <div data-live-panel role="group" aria-label="{{ __('sequences::sequences.status') }}" class="divide-y divide-gray-100 text-sm dark:divide-white/10">
+    <div data-live-panel role="group" aria-label="{{ __('sequences::sequences.status') }}" class="divide-y divide-gray-100 text-sm max-sm:[&>div]:px-3 dark:divide-white/10">
         <div class="px-4 py-3">
             <p class="font-medium">{{ $version ? __('sequences::editor.live_version', ['number' => $version->ordinal]) : __('sequences::editor.live_none') }}</p>
             <p class="sequence-hint mt-0.5">
@@ -52,7 +52,7 @@
                 @endif
             </div>
             @if ($enrolled > 0)
-                <x-sequences::stop-people id="turn-off" method="toggleEnabled" :count="$enrolled" class="mt-3 [&_p]:basis-full pointer-coarse:[&_:is(.fi-btn,label)]:min-h-11" focus="[data-enable]" data-confirm-turn-off
+                <x-sequences::stop-people id="turn-off" method="toggleEnabled" :count="$enrolled" class="[&>div]:mt-3 [&_p]:basis-full pointer-coarse:[&_:is(.fi-btn,label)]:min-h-11" focus="[data-enable]" data-confirm-turn-off
                     :hint="__('sequences::bulk.turn_off_hint')" :label="__('sequences::trigger.turn_off')" />
             @endif
         </div>
