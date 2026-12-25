@@ -39,7 +39,7 @@ use Relaticle\Sequences\Timing\StepSchedule;
 
 final readonly class EnrollmentPreviewQuery
 {
-    public function __construct(private StepSchedule $schedule, private VariableValuesQuery $values, private MembersQuery $members, private AuthorityQuery $authority, private DeliveryQuery $delivery) {}
+    public function __construct(private StepSchedule $schedule, private VariableValuesQuery $values, private MembersQuery $members, private AuthorityQuery $authority, private DeliveryQuery $delivery, private PlanTermsQuery $terms) {}
 
     public function preview(User $user, SequenceVersion $version, EnrollmentInput $input, ?AgentConnection $connection = null): EnrollmentPreview
     {
@@ -117,18 +117,36 @@ final readonly class EnrollmentPreviewQuery
         $records = array_merge($sources, ...array_values($choices), ...array_values($options));
         [$labels, $addresses] = $this->recordDetails($user, $records);
         $anchor = now()->startOfSecond();
-        $refusals = $this->authority->startRefusals($user, $version, array_keys($owners->all()), $connection);
+        $starters = $this->starters($user, $inputs, $owners);
+        $refusals = $this->authority->startRefusals($user, $version, $starters, $connection);
         $previews = [];
         foreach ($inputs as $key => $input) {
             $target = $targets[$key];
             $people = $target === null ? [] : $options[$target->getKey()] ?? [];
-            $owner = $owners->get($input->ownerId ?? $user->id);
-            $refused = array_map(static fn (string $reason): string => __("sequences::authority.$reason"), $refusals[$owner->id ?? ''] ?? []);
+            $owner = $owners->get($starters[$key]['owner'] ?? '');
+            $refused = array_map(static fn (string $reason): string => __("sequences::authority.$reason"), $refusals[$key] ?? []);
             $previews[$key] = $this->row($user, $input, $sources[$key] ?? null, $choices[$key], $target, $people, $labels, $addresses,
                 $owner, $definition, $anchor->setTimestamp($input->previewAt ?? $anchor->timestamp), [...$issues, ...$refused], $fields);
         }
 
         return $this->withHistory($version, $inputs, $this->withDelivery($version, $previews));
+    }
+
+    // Mail leaves the mailbox of the run owner, so whoever holds the chosen mailbox owns the run.
+    /**
+     * @param  array<string, EnrollmentInput>  $inputs
+     * @param  Collection<string, User>  $owners
+     * @return array<string, array{owner: ?string, mailbox: ?string}>
+     */
+    private function starters(User $user, array $inputs, Collection $owners): array
+    {
+        $holders = $this->terms->holders($user->currentWorkspace->id, array_values(array_filter(array_column($inputs, 'mailboxId'))));
+
+        return array_map(static function (EnrollmentInput $input) use ($user, $owners, $holders): array {
+            $owner = $input->mailboxId ? $holders[$input->mailboxId] ?? '' : $input->ownerId ?? $user->id;
+
+            return ['owner' => $owners->has($owner) ? $owner : null, 'mailbox' => $input->mailboxId ?: null];
+        }, $inputs);
     }
 
     /**
@@ -542,7 +560,7 @@ final readonly class EnrollmentPreviewQuery
             $target, $recipient, $address, $owner,
             array_map(static fn (Model $record): string => CrmEntity::from($record->getMorphClass())->label().' · '.$labels[$record->getKey()], $choices),
             array_map(static fn (People $person): string => $labels[$person->id], $people), $options, $dates, $steps, $issues,
-            rendered: $rendered, baselines: $baselines,
+            rendered: $rendered, baselines: $baselines, mailboxId: $input->mailboxId ?: null,
         );
     }
 

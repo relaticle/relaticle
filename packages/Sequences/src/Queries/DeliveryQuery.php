@@ -59,7 +59,7 @@ final readonly class DeliveryQuery
 
         return [
             'message' => $message, 'email' => $email, 'state' => $unknown ? SequenceMessage::UNCERTAIN : $message->state,
-            'sender' => $email->connectedAccount->email_address ?? $this->terms->mailbox($row->workspace_id, (string) $row->owner_id)?->email_address,
+            'sender' => $email->connectedAccount->email_address ?? $this->terms->mailbox($row->workspace_id, (string) $row->owner_id, $row->connected_account_id)?->email_address,
             'recipient' => $row->address,
             'error' => $message->state === SequenceMessage::FAILED ? $email?->last_error : null,
         ];
@@ -135,17 +135,17 @@ final readonly class DeliveryQuery
     }
 
     /**
-     * @param  array<string, string>  $mailboxes  mailbox id by owner id
-     * @return array<string, string> the known gap by owner id
+     * @param  array<array-key, string>  $mailboxes  mailbox id by the start that would use it
+     * @return array<array-key, string> the known gap by the same key
      */
     public function gaps(string $workspaceId, array $mailboxes): array
     {
-        $detections = $this->detections($workspaceId, array_values($mailboxes));
+        $detections = $this->detections($workspaceId, array_values(array_unique($mailboxes)));
         $gaps = [];
-        foreach ($mailboxes as $ownerId => $mailboxId) {
+        foreach ($mailboxes as $key => $mailboxId) {
             $detection = $detections[$mailboxId] ?? null;
             if ($detection?->state === ReplyDetection::GAP) {
-                $gaps[$ownerId] = (string) $detection->reason;
+                $gaps[$key] = (string) $detection->reason;
             }
         }
 

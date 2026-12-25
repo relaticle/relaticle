@@ -34,7 +34,7 @@ final readonly class QueueMessage
         $workspace = Workspace::query()->findOrFail($enrollment->workspace_id);
         $owner = User::query()->memberOf($workspace)->findOrFail($enrollment->owner_id);
         $owner->forceFill(['current_workspace_id' => $workspace->id])->setRelation('currentWorkspace', $workspace);
-        $mailbox = $this->terms->mailbox($workspace->id, $owner->id);
+        $mailbox = $this->terms->mailbox($workspace->id, $owner->id, $enrollment->connected_account_id);
         throw_if(! $mailbox instanceof ConnectedAccount || $enrollment->address === null, ExecutionRefused::class, 'sender');
 
         $now = now();

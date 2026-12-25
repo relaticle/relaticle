@@ -44,6 +44,7 @@ final readonly class EnrollmentPreview
         public array $rendered = [],
         public array $baselines = [],
         public array $notices = [],
+        public ?string $mailboxId = null,
     ) {}
 
     // Nobody picked an address, and the recipient offers several or none to send to.
@@ -92,6 +93,7 @@ final readonly class EnrollmentPreview
             $versionId, $this->target?->getMorphClass(), $this->target?->getKey(), $this->recipient?->id, $this->owner?->id,
             $this->protectedValues(), $steps, $this->dates, $this->reasons === [], $this->restartId, $this->existingId, $this->overlap, $this->duplicate,
             ...($this->baselines === [] ? [] : [Arr::pluck($this->baselines, 'value')]),
+            ...($this->mailboxId === null ? [] : ['mailbox' => $this->mailboxId]),
         ], JSON_THROW_ON_ERROR));
     }
 

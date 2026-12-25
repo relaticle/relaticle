@@ -56,6 +56,13 @@ final readonly class PlanTerms
         return array_any($this->senders, static fn (array $sender): bool => $sender['user_id'] === $userId && $sender['mailbox_id'] === $mailboxId);
     }
 
+    // The senders list the default mailbox of each person first, so no choice means the default one.
+    public function mailboxOf(string $userId, ?string $chosenId = null): ?string
+    {
+        return array_find($this->senders, static fn (array $sender): bool => $sender['user_id'] === $userId
+            && ($chosenId === null || $sender['mailbox_id'] === $chosenId))['mailbox_id'] ?? null;
+    }
+
     /** @param  array<array-key, mixed>  $value */
     private function canonical(array $value): string
     {

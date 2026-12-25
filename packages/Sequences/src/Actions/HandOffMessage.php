@@ -119,7 +119,7 @@ final readonly class HandOffMessage
             return $prepared->blockKey();
         }
         $step = collect($enrollment->definition()->steps)->firstWhere('id', $message->step_id);
-        $sender = $this->terms->mailbox($workspace->id, $owner->id)?->id;
+        $sender = $this->terms->mailbox($workspace->id, $owner->id, $enrollment->connected_account_id)?->id;
         $current = $sender === $mailboxId && $message->revision === SequenceMessage::revisionOf($prepared, $mailboxId, (string) $enrollment->address);
 
         return $current && ($step instanceof Step && $step->mode === 'automatic' || $message->approved_at !== null) ? null : '';

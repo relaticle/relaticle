@@ -359,7 +359,7 @@ it('lists an earlier version that is still approved, lets an owner or admin revo
         ->and($this->getJson("/api/v1/sequences/{$this->sequence->id}")->assertOk()->json('data.automation'))->toBe('tasks');
 });
 
-it('keeps the control for a live consent whose mailbox is not a current sender', function (string $change): void {
+it('keeps the control for a live consent when its mailbox or its owner changes', function (string $change, bool $current): void {
     $sender = ($this->member)(WorkspaceRole::Member, 'Tom Teammate');
     $mailbox = ($this->mailbox)($sender);
     ($this->publish)();
@@ -373,10 +373,10 @@ it('keeps the control for a live consent whose mailbox is not a current sender',
 
     ($this->as)($this->owner);
     $row = collect(($this->editor)()->viewData('authority')['senders'])->firstWhere('mailbox_id', $mailbox->id);
-    expect($row)->toMatchArray(['name' => 'Tom Teammate', 'consent' => 'given', 'current' => false, 'canRevoke' => true]);
+    expect($row)->toMatchArray(['name' => 'Tom Teammate', 'consent' => 'given', 'current' => $current, 'canRevoke' => true]);
     ($this->editor)()->assertSeeHtml('data-revoke-consent')->call('revokeConsent', $row['consent_id'])->assertHasNoErrors();
     expect(DB::table('sequence_mailbox_consents')->sole()->revoked_by)->toBe($this->owner->id);
-})->with(['needs reconnecting', 'no longer the default', 'owner demoted']);
+})->with([['needs reconnecting', false], ['no longer the default', true], ['owner demoted', false]]);
 
 it('lets a member who can only view sequences take back their own consent and nobody else\'s', function (): void {
     $sender = ($this->member)(WorkspaceRole::Member, 'Tom Teammate');

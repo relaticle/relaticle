@@ -312,6 +312,17 @@ function sequenceDeliverySafetyFixture(): Closure
 
             return ($this->enroll)($this->renewal);
         };
+        $this->readyFrom = function (User $user, array $mailbox): array {
+            $chosen = ($this->mailbox)($user, $mailbox);
+            ($this->publish)();
+            ($this->activate)();
+            foreach ([$this->account, $chosen] as $allowed) {
+                ($this->consent)($allowed);
+            }
+            ($this->dialog)($this->renewal)->set("rows.{$this->renewal->id}.mailboxId", $chosen->id)->call('start')->assertHasNoErrors();
+
+            return [Enrollment::query()->where('target_id', $this->renewal->id)->sole(), $chosen];
+        };
         $this->due = fn () => $this->artisan('sequences:run-due')->assertSuccessful();
         $this->recipients = fn (Enrollment $row): Testable => livewire(Recipients::class, ['sequenceId' => $row->sequence_id, 'enrollment' => $row->id]);
         $this->run = function (Enrollment $row): array {

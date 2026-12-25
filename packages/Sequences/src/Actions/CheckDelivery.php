@@ -34,7 +34,7 @@ final readonly class CheckDelivery
         throw_if($row->address === null, ExecutionRefused::class, 'address');
         throw_if($this->delivery->suppressed($workspace->id, [$row->address]) !== [], ExecutionRefused::class, 'suppressed');
 
-        $detection = ReplyDetection::of($this->terms->mailbox($workspace->id, $owner->id));
+        $detection = ReplyDetection::of($this->terms->mailbox($workspace->id, $owner->id, $row->connected_account_id));
         throw_if($detection->state === ReplyDetection::GAP, ExecutionRefused::class, (string) $detection->reason);
         throw_if($row->pendingSignal() !== null, ExecutionRefused::class, 'reply_check');
         $signals = $this->delivery->openSignals($row);

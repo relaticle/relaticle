@@ -120,10 +120,10 @@ final readonly class AuthorityQuery
     }
 
     /**
-     * @param  list<string>  $ownerIds
-     * @return array<string, list<string>>
+     * @param  array<array-key, array{owner: ?string, mailbox: ?string}>  $starts  the owner of each run and the mailbox chosen for it
+     * @return array<array-key, list<string>> the reasons each start is refused, by the same key
      */
-    public function startRefusals(User $actor, SequenceVersion $version, array $ownerIds, ?AgentConnection $connection): array
+    public function startRefusals(User $actor, SequenceVersion $version, array $starts, ?AgentConnection $connection): array
     {
         if (! $version->definition->isUnattended()) {
             return [];
@@ -131,21 +131,21 @@ final readonly class AuthorityQuery
         $standing = $this->standing($version);
         $plan = $this->planRefusal($standing, starting: true);
         if (! $version->definition->sendsMail()) {
-            return array_fill_keys(['', ...$ownerIds], $plan === null ? [] : [$plan]);
+            return array_map(static fn (): array => $plan === null ? [] : [$plan], $starts);
         }
         if (! EmailIntegrationServiceProvider::enabled()) {
-            return array_fill_keys(['', ...$ownerIds], ['integration']);
+            return array_map(static fn (): array => ['integration'], $starts);
         }
         $credential = $connection?->isCredential() === true;
         $grant = $credential && $this->callerRefusal($version->workspace_id, $actor, $connection) !== null ? 'start_grant' : null;
-        $mailboxes = array_column($standing['terms']->senders, 'mailbox_id', 'user_id');
-        $gaps = $this->delivery->gaps($version->workspace_id, array_intersect_key($mailboxes, array_flip($ownerIds)));
-        $refusals = ['' => array_values(array_filter([$plan, $grant]))];
-        foreach (array_unique($ownerIds) as $ownerId) {
-            $refusals[$ownerId] = array_values(array_filter([
+        $mailboxes = array_map(static fn (array $start): ?string => $standing['terms']->mailboxOf((string) $start['owner'], $start['mailbox']), $starts);
+        $gaps = $this->delivery->gaps($version->workspace_id, array_filter($mailboxes));
+        $refusals = [];
+        foreach ($starts as $key => ['owner' => $ownerId]) {
+            $refusals[$key] = array_values(array_filter($ownerId === null ? [$plan, $grant] : [
                 $plan,
-                $this->senderRefusal($standing, $ownerId, $mailboxes[$ownerId] ?? null),
-                $gaps[$ownerId] ?? null,
+                $this->senderRefusal($standing, $ownerId, $mailboxes[$key]),
+                $gaps[$key] ?? null,
                 $credential && $ownerId !== $actor->id ? 'start_owner' : null,
                 $grant,
             ]));
@@ -165,7 +165,7 @@ final readonly class AuthorityQuery
         $standing = $this->standing($version);
 
         return $this->planRefusal($standing)
-            ?? $this->senderRefusal($standing, $owner->id, $this->terms->mailbox($version->workspace_id, $owner->id)?->id)
+            ?? $this->senderRefusal($standing, $owner->id, $this->terms->mailbox($version->workspace_id, $owner->id, $enrollment->connected_account_id)?->id)
             ?? $this->connectionRefusal($version->workspace_id, $enrollment->credential_user_id, $enrollment->oauth_client_id, $enrollment->personal_access_token_id);
     }
 
