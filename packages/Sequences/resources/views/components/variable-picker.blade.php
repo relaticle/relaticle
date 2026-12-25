@@ -1,4 +1,5 @@
 @use('App\Support\Media\UploadAllowlist')
+@use('Relaticle\Sequences\Data\Definition')
 
 @php($list = 'variables-'.$field.'-'.$id)
 
@@ -31,6 +32,12 @@
             aria-haspopup="listbox" x-bind:aria-expanded="picking ? 'true' : 'false'" aria-controls="{{ $list }}">
             <x-filament::icon icon="lucide-braces" /> {{ __('sequences::variables.insert') }}
         </button>
+        @if ($step['kind'] === 'email' && $writer)
+            <button type="button" class="sequence-tool" data-insert-ai x-on:mousedown.prevent x-on:click="writing ? closeWriter() : openWriter()"
+                x-bind:aria-expanded="writing ? 'true' : 'false'" aria-controls="writer-{{ $id }}" aria-label="{{ __('sequences::writing.add') }}" title="{{ __('sequences::writing.add') }}">
+                <x-filament::icon icon="lucide-sparkles" /> {{ __('sequences::writing.button') }}
+            </button>
+        @endif
         @if ($templates->isNotEmpty())
             <x-filament::dropdown placement="bottom-start" width="w-64" shift size>
                 <x-slot name="trigger">
@@ -63,6 +70,30 @@
         <x-filament::button type="button" size="sm" color="gray" data-remove-link x-show="marks.link" x-on:click="removeLink()">{{ __('sequences::mail.compose.link_remove') }}</x-filament::button>
         <p id="link-{{ $id }}" role="alert" class="w-full font-medium text-danger-600 empty:hidden dark:text-danger-400" x-text="linking?.wrong ? @js(__('sequences::mail.compose.link_invalid')) : ''"></p>
     </form>
+    @if ($step['kind'] === 'email')
+        <form x-cloak x-show="writing && !preview" id="writer-{{ $id }}" data-ai-form x-on:submit.prevent="applyWriter()" x-on:keydown.escape.stop.prevent="closeWriter()"
+            class="flex w-full flex-wrap items-center gap-2 border-t border-gray-100 py-2 text-xs text-gray-600 dark:border-white/10 dark:text-gray-300">
+            @if ($step['mode'] === 'automatic')
+                <p data-needs-reader class="w-full">{{ __('sequences::writing.needs_reader') }}</p>
+            @else
+                <label class="flex min-w-0 grow basis-64 flex-wrap items-center gap-x-2 gap-y-1">
+                    <span class="shrink-0">{{ __('sequences::writing.instruction') }}</span>
+                    <x-filament::input.wrapper class="min-w-48 grow">
+                        <x-filament::input type="text" maxlength="1000" autocomplete="off" x-ref="instruction" placeholder="{{ __('sequences::writing.instruction_placeholder') }}" aria-describedby="writer-problem-{{ $id }}"
+                            x-bind:value="writing?.instruction" x-bind:aria-invalid="writing?.missing ? 'true' : 'false'" x-on:input.stop="writing.instruction = $event.target.value; writing.missing = false" />
+                    </x-filament::input.wrapper>
+                </label>
+                <select data-ai-length class="sequence-select" aria-label="{{ __('sequences::writing.length') }}" x-bind:value="writing?.length" x-on:input.stop x-on:change.stop="writing.length = $event.target.value">
+                    @foreach (Definition::PROMPT_LENGTHS as $length)
+                        <option value="{{ $length }}">{{ __('sequences::writing.'.$length) }}</option>
+                    @endforeach
+                </select>
+                <x-filament::button type="submit" size="sm" data-apply-ai><span x-text="writing?.id ? @js(__('sequences::writing.update')) : @js(__('sequences::writing.insert'))">{{ __('sequences::writing.insert') }}</span></x-filament::button>
+                <p id="writer-problem-{{ $id }}" role="alert" class="w-full font-medium text-danger-600 empty:hidden dark:text-danger-400" x-text="writing?.missing ? @js(__('sequences::writing.required')) : ''"></p>
+                <p class="w-full text-gray-500 dark:text-gray-400">{{ __('sequences::writing.hint') }} @if ($metered){{ __('sequences::writing.cost') }}@endif</p>
+            @endif
+        </form>
+    @endif
 @else
     <div class="flex shrink-0 items-center" x-show="!preview && !answers('{{ $id }}')" x-bind:class="selected !== '{{ $id }}' && 'invisible group-hover/step:visible'">
     <button type="button" class="sequence-tool" data-insert-variable x-on:mousedown.prevent

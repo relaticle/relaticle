@@ -22,6 +22,7 @@ final readonly class PreparedStep
      * @param  list<string>  $pending
      * @param  array<string, array{value: mixed, text: ?string}>  $accepted
      * @param  list<array{path: string, name: string, size: int}>  $attachments
+     * @param  list<string>  $unwritten  the instructions of the AI texts that are not written yet
      */
     public function __construct(
         public string $stepId,
@@ -43,18 +44,21 @@ final readonly class PreparedStep
         public bool $borrowed = false,
         public ?string $newConversation = null,
         public array $attachments = [],
+        public array $unwritten = [],
     ) {}
 
     /** @param  array<string, array{value: mixed, text: ?string, state: string, field: ?string, number: ?int, protected: bool, fallback: bool}>  $values */
     public static function render(Step $step, array $values): self
     {
-        $reasons = $pending = [];
-        $fill = static function (string $template, bool $html, bool $marked) use ($values, &$reasons, &$pending): string {
-            return (string) preg_replace_callback(Variable::TOKEN, static function (array $match) use ($values, $html, $marked, &$reasons, &$pending): string {
+        $reasons = $pending = $unwritten = [];
+        $fill = static function (string $template, bool $html, bool $marked) use ($values, &$reasons, &$pending, &$unwritten): string {
+            return (string) preg_replace_callback(Variable::TOKEN, static function (array $match) use ($values, $html, $marked, &$reasons, &$pending, &$unwritten): string {
                 $value = $values[$match[1]] ?? ['text' => null, 'state' => 'removed', 'field' => null, 'number' => null, 'fallback' => true];
                 $fallback = $value['fallback'] ? trim($match[2] ?? '') : '';
                 $text = $value['text'] === null ? null : self::inserted($value['text'], $html || $marked, $html);
-                if ($value['state'] === 'future') {
+                if ($value['state'] === 'unwritten') {
+                    $unwritten[$match[1]] = (string) $value['field'];
+                } elseif ($value['state'] === 'future') {
                     $pending[$match[1]] = $match[1];
                 } elseif ($text === null && $fallback === '') {
                     $reasons[$match[1]] = ['state' => $value['state'], 'path' => $match[1], 'field' => $value['field'], 'number' => $value['number']];
@@ -64,7 +68,7 @@ final readonly class PreparedStep
                     return $shown;
                 }
                 $state = match (true) {
-                    $value['state'] === 'future' => 'future',
+                    in_array($value['state'], ['future', 'unwritten'], true) => $value['state'],
                     $text !== null => 'ok',
                     $fallback !== '' => 'fallback',
                     default => 'missing',
@@ -85,7 +89,7 @@ final readonly class PreparedStep
             $step->id, Str::squish($fill($step->subject, false, false)), $body(false),
             array_map(static fn (array $value): array => ['value' => $value['value'], 'text' => $value['text']], $protected),
             reasons: array_values($reasons), pending: array_values($pending),
-            subjectPreview: $fill(e($step->subject), false, true), bodyPreview: $body(true), attachments: $step->attachments,
+            subjectPreview: $fill(e($step->subject), false, true), bodyPreview: $body(true), attachments: $step->attachments, unwritten: array_values($unwritten),
         );
     }
 

@@ -98,7 +98,7 @@
                                 placeholder: @js($step['kind'] === 'note' ? __('sequences::record.note_placeholder') : __('sequences::variables.'.$field.'_placeholder')),
                                 texts: { ...fieldTexts, label: @js($step['kind'] === 'note' ? __('sequences::record.note_body') : __('sequences::variables.'.$field)) },
                             })"
-                            x-effect="setEditable(!preview && tab === 'steps')" x-on:step-moved.window="refresh()" x-on:select-step.window="refresh()" x-on:click.outside="picking = false; linking = null"
+                            x-effect="setEditable(!preview && tab === 'steps')" x-on:step-moved.window="refresh()" x-on:select-step.window="refresh()" x-on:click.outside="picking = false; linking = null; writing = null"
                             @if ($rich) x-bind:class="preview && !$wire.steps['{{ $id }}'].notes && 'border-b-0!'" @endif
                             @class(['relative border-b border-gray-100 last:border-b-0 dark:border-white/10', 'flex flex-wrap items-center gap-x-3' => ! $rich])>
                             @unless ($rich)
@@ -169,6 +169,9 @@
                 @endif
                 @if ($unattended)
                     <p data-record-step-hint class="flex w-full items-center gap-1.5 py-1"><x-filament::icon icon="lucide-shield-check" class="size-4 shrink-0" />{{ __($record ? 'sequences::record.editor_hint' : 'sequences::editor.'.$step['mode'].'_hint') }}</p>
+                @endif
+                @if ($step['kind'] === 'email' && $step['mode'] === 'automatic')
+                    <p x-cloak x-show="holdsAi('{{ $id }}')" data-unread-ai class="flex w-full items-center gap-1.5 py-1 font-medium text-warning-700 dark:text-warning-400"><x-filament::icon icon="lucide-triangle-alert" class="size-4 shrink-0" />{{ __('sequences::writing.needs_reader') }}</p>
                 @endif
             </div>
         </div>

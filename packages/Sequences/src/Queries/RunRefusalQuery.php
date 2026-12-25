@@ -50,7 +50,7 @@ final readonly class RunRefusalQuery
             $command === 'opted_out' => blank($run['address'] ?? null) ? (string) __('sequences::work.no_address') : null,
             $run['state'] === 'match_needed' && ! in_array($command, ['resumed', 'reassigned', ...self::ENDS], true) => $this->checkNeeded($run),
             $command === 'reassigned' && Step::from($run['step'])->isUnattended() => (string) __('sequences::authority.reassign'),
-            $run['state'] === 'automation_held' && ! in_array($command, self::ENDS, true) && ! in_array($command, $outcomes, true) => "The current step runs without a person and is held: {$run['automation_hold']['detail']} ".$this->wayOut($run, in_array('skipped', $outcomes, true)),
+            $run['state'] === 'automation_held' && ! in_array($command, self::ENDS, true) && ! in_array($command, $outcomes, true) => "The current step is held: {$run['automation_hold']['detail']} ".$this->wayOut($run, in_array('skipped', $outcomes, true)),
             $run['state'] === 'review_needed' && ! in_array($command, self::ENDS, true) => 'The current step is held for review, because a value approved at enrollment changed or is missing. The enrollment owner reviews it in the app, on the Recipients tab of the sequence. Until then the run can only be stopped or recorded as contacted.',
             $allowed === null && $command !== 'stopped' && in_array($run['state'], ['approval_needed', 'queued'], true) => $this->messagePending($run['state'] === 'queued'),
             $allowed !== null && ! in_array($state, $allowed, true) => "A run can be {$command} only while it is ".implode(' or ', $allowed).". This run is {$state}.",
@@ -107,6 +107,7 @@ final readonly class RunRefusalQuery
             'confirm_change' => 'The values at enrollment, now and proposed are under `change` of the run. In the app, on the Recipients tab of the sequence, the enrollment owner confirms the change. No tool can confirm it. '
                 .($skippable ? 'Send the outcome skipped to keep the value as it is now, or stop the run.' : 'Until then the run can only be stopped or recorded as contacted.'),
             'confirm_sent' => 'In the app, on the Recipients tab of the sequence, the enrollment owner marks it as sent or sends it again on purpose. No tool can do either. Until then the run can only be stopped or recorded as contacted.',
+            'retry_text' => 'In the app, on the Recipients tab of the sequence, the enrollment owner checks again and AI writes the text anew. Until then the run can only be stopped or recorded as contacted.',
             default => 'That is settled in the app, on the Settings tab of the sequence. Until then the run can only be stopped or recorded as contacted.',
         };
     }

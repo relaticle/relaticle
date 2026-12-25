@@ -16,7 +16,8 @@
     $positions = $terms ? array_column($terms->steps, 'position', 'id') : [];
     $revocable = $approval && ! $approval['revoked_at'] && $authority['canActivate'];
     $activatable = $authority['canActivate'] && $authority['unavailable'] !== 'integration' && ($state !== 'active' || $authority['unreviewed']);
-    $named = static fn (string $path): string => Variable::describe($path, ($variables[$path] ?? null)?->label, $positions[explode('.', $path)[1]] ?? null);
+    $instructions = array_column(array_merge(...array_column($terms->steps ?? [], 'prompts')), 'instruction', 'id');
+    $named = static fn (string $path): string => Variable::describe($path, $instructions[substr($path, 3)] ?? ($variables[$path] ?? null)?->label, $positions[explode('.', $path)[1]] ?? null);
 @endphp
 
 <h2 id="authority-heading" class="scroll-mt-40 text-base font-semibold outline-none" tabindex="-1">{{ __('sequences::authority.heading') }}</h2>

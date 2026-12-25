@@ -15,6 +15,21 @@ const received = new WeakMap()
 // Where the browser finds each image. A new one is shown from the computer it came from until its step is saved.
 const pictures = new Map()
 
+// The server takes the id of an AI block as a ULID: ten characters of time, then sixteen at random.
+const ulid = () => {
+    const digits = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
+    let time = Date.now()
+    let head = ''
+    for (let place = 0; place < 10; place++) {
+        head = digits[time % 32] + head
+        time = Math.floor(time / 32)
+    }
+
+    return head + [...crypto.getRandomValues(new Uint8Array(16))].map((byte) => digits[byte % 32]).join('')
+}
+
+const isAi = (path) => path.startsWith('ai.')
+
 const token = ({ path, fallback }) => (fallback ? `{{${path}|${fallback}}}` : `{{${path}}}`)
 
 const mark = (name, tag, aliases, key) => Mark.create({
@@ -124,7 +139,7 @@ const variableNode = (describe) => Node.create({
             'data-variable-chip': node.attrs.path,
             'data-token': token(node.attrs),
             'data-known': known ? 'true' : 'false',
-            class: 'chat-chip sequence-variable',
+            class: `chat-chip sequence-variable${isAi(node.attrs.path) ? ' sequence-ai' : ''}`,
             title,
         }, label]
     },
@@ -180,6 +195,7 @@ const spansToTokens = (html) => {
 export default ({ step, field, rich, media, answered, placeholder, variables, scopes, texts }) => ({
     picking: false,
     linking: null,
+    writing: null,
     uploading: false,
     query: '',
     active: null,
@@ -216,7 +232,11 @@ export default ({ step, field, rich, media, answered, placeholder, variables, sc
             },
             onUpdate: () => this.push(),
             onSelectionUpdate: ({ editor }) => this.track(editor),
-            onFocus: () => { this.picking = false; this.linking = null },
+            onFocus: () => {
+                this.picking = false
+                this.linking = null
+                if (!this.writing?.id) this.writing = null
+            },
         })
         editors.set(this.$refs.editor, editor)
         this.receive(this.value())
@@ -281,13 +301,18 @@ export default ({ step, field, rich, media, answered, placeholder, variables, sc
     track(editor) {
         const node = this.from() === step ? editor.state.selection.node : null
         this.chip = node?.type.name === 'variable' ? { ...node.attrs, ...this.describe(node.attrs) } : null
+        const prompt = this.chip && isAi(this.chip.path) ? this.prompts().find(({ id }) => `ai.${id}` === this.chip.path) : null
+        if (prompt && prompt.id !== this.writing?.id) this.writing = { ...prompt, missing: false }
+        if (!prompt && this.writing?.id) this.writing = null
         this.marks = Object.fromEntries(['bold', 'italic', 'strike', 'link', 'bulletList', 'orderedList'].map((name) => [name, editor.isActive(name)]))
     },
 
     describe({ path, fallback }) {
         const variable = variables()[path]
-        const label = variable ? `${scopes[variable.scope]} › ${variable.label}` : texts.unknown
-        const title = [variable?.detail, variable?.protected ? texts.protected : null, fallback ? `${texts.fallback}: ${fallback}` : null]
+        const label = !variable ? texts.unknown : isAi(path)
+            ? `${texts.mark} ${variable.label.length > 60 ? `${variable.label.slice(0, 60).trim()}…` : variable.label}`
+            : `${scopes[variable.scope]} › ${variable.label}`
+        const title = [variable?.detail, variable && isAi(path) ? variable.label : null, variable?.protected ? texts.protected : null, fallback ? `${texts.fallback}: ${fallback}` : null]
 
         return {
             label: fallback ? `${label} | ${fallback}` : label,
@@ -315,8 +340,46 @@ export default ({ step, field, rich, media, answered, placeholder, variables, sc
         this.track(this.editor())
     },
 
+    prompts() {
+        return this.$wire.steps[step]?.prompts ?? []
+    },
+
+    openWriter() {
+        this.picking = false
+        this.linking = null
+        this.writing = { id: null, instruction: '', length: 'sentence', missing: false }
+        this.$nextTick(() => this.$refs.instruction?.focus())
+    },
+
+    // The caret goes behind a chosen block, so the next click chooses it again.
+    closeWriter() {
+        this.writing = null
+        this.editor().commands.focus(this.editor().state.selection.to)
+    },
+
+    // The instruction is stored beside the text, and the text holds only the id.
+    applyWriter() {
+        const { id, length } = this.writing
+        const instruction = this.writing.instruction.trim()
+        this.writing.missing = !instruction
+        if (!instruction) return this.$refs.instruction.focus()
+        const prompt = { id: id ?? ulid(), instruction, length }
+        this.$wire.steps[step].prompts = id ? this.prompts().map((known) => (known.id === id ? prompt : known)) : [...this.prompts(), prompt]
+        if (!id) {
+            this.writing = null
+
+            return this.insert(`ai.${prompt.id}`)
+        }
+        // ProseMirror keeps the DOM of a node that did not change, and here only its label did.
+        const { label, title } = this.describe({ path: `ai.${id}` })
+        this.$refs.editor.querySelectorAll(`[data-variable-chip="ai.${id}"]`).forEach((chip) => Object.assign(chip, { textContent: label, title }))
+        this.$refs.editor.dispatchEvent(new Event('input', { bubbles: true }))
+        this.closeWriter()
+    },
+
     openLink() {
         this.picking = false
+        this.writing = null
         this.linking = { address: (this.editor().getAttributes('link').href ?? '').replace(/^mailto:/, ''), wrong: false }
         this.$nextTick(() => this.$refs.address.select())
     },
@@ -393,7 +456,7 @@ export default ({ step, field, rich, media, answered, placeholder, variables, sc
 
     groups() {
         const words = this.query.trim().toLowerCase().split(/\s+/).filter(Boolean)
-        const matches = Object.values(variables()).filter((variable) => {
+        const matches = Object.values(variables()).filter((variable) => variable.scope !== 'ai').filter((variable) => {
             const text = `${scopes[variable.scope]} ${variable.label} ${variable.detail ?? ''}`.toLowerCase()
 
             return words.every((word) => text.includes(word))
@@ -411,6 +474,7 @@ export default ({ step, field, rich, media, answered, placeholder, variables, sc
     openPicker() {
         this.$root.style.setProperty('--menu-room', `${window.innerHeight - this.$root.getBoundingClientRect().bottom - 16}px`)
         this.linking = null
+        this.writing = null
         this.picking = true
         this.query = ''
         this.active = this.options()[0]?.path ?? null

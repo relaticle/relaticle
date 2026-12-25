@@ -1,5 +1,6 @@
 @use('Illuminate\Support\Number')
 @use('Relaticle\EmailIntegration\Services\ForwardAttachmentCopyService')
+@use('Relaticle\Sequences\Data\Variable')
 
 @php
     $version = $sequence->publishedVersion;
@@ -19,7 +20,7 @@
         entry: window.navigation?.currentEntry?.key, returning: null, going: false,
         variables: @js(array_map(static fn ($variable) => $variable->toArray(), $variables)),
         scopes: @js(__('sequences::variables.scopes')),
-        fieldTexts: @js(['unknown' => __('sequences::variables.unknown_chip'), 'protected' => __('sequences::variables.protected'), 'fallback' => __('sequences::variables.fallback')]),
+        fieldTexts: @js(['unknown' => __('sequences::variables.unknown_chip'), 'protected' => __('sequences::variables.protected'), 'fallback' => __('sequences::variables.fallback'), 'mark' => Variable::AI_MARK]),
         stepTexts: @js(__('sequences::variables.step')),
         media: @js(['max' => ForwardAttachmentCopyService::MAX_ATTACHMENT_BYTES, 'tooLarge' => __('filament/emails/composer.notifications.attachment_too_large.body', [
             'max' => Number::fileSize(ForwardAttachmentCopyService::MAX_ATTACHMENT_BYTES), 'total' => Number::fileSize(ForwardAttachmentCopyService::MAX_ATTACHMENTS_TOTAL_BYTES),
@@ -38,7 +39,7 @@
             const tidy = value => Array.isArray(value) ? value.map(tidy)
                 : value && typeof value === 'object' ? tidy(Object.entries(value).sort(([a], [b]) => a < b ? -1 : 1))
                 : String(value ?? '');
-            const rows = steps.map(({ variables, body, subject, ...step }) => [step, subject?.trim(), this.markup(body)]);
+            const rows = steps.map(({ variables, body, subject, prompts, ...step }) => [step, subject?.trim(), this.markup(body), (prompts ?? []).filter(({ id }) => body?.includes(id))]);
             return JSON.stringify(tidy([rest, [...days].sort(), [...exit_stages].sort(), rows]));
         },
         markup(html) {
@@ -88,8 +89,15 @@
             const first = settings.one_conversation ? order.findIndex(step => steps[step]?.kind === 'email' && steps[step].subject?.trim()) : -1;
             return first >= 0 && order.indexOf(id) > first ? order[first] : null;
         },
+        holdsAi(id) {
+            const { prompts, body } = this.$wire.steps[id] ?? {};
+            return (prompts ?? []).some(prompt => body?.includes(prompt.id));
+        },
         variablesFor(id) {
             const earlier = {};
+            for (const { id: prompt, instruction } of this.$wire.steps[id]?.prompts ?? []) {
+                earlier[`ai.${prompt}`] = { path: `ai.${prompt}`, scope: 'ai', label: instruction, protected: false, fallback: false };
+            }
             this.$wire.order.slice(0, this.$wire.order.indexOf(id)).forEach((step, index) => {
                 for (const part of ['result', 'date']) {
                     const path = `step.${step}.${part}`;

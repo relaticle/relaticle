@@ -98,7 +98,7 @@ final readonly class PlanTermsQuery
         return match (true) {
             $step->kind === 'note' => [...$timing, 'title' => $step->title, 'body' => $step->body, 'variables' => $step->variables],
             $step->kind === 'update' => [...$timing, 'title' => $step->title, 'entity' => $step->entity, 'changes' => $step->changes],
-            $step->isUnattended() => [...$timing, 'subject' => $step->subject, 'body' => $step->body, 'variables' => $step->variables, ...array_filter(['attachments' => $step->attachments])],
+            $step->isUnattended() => [...$timing, 'subject' => $step->subject, 'body' => $step->body, 'variables' => $step->variables, ...array_filter(['attachments' => $step->attachments, 'prompts' => $step->prompts])],
             default => [...$timing, 'policy' => $step->policy],
         };
     }

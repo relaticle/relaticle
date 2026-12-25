@@ -17,7 +17,9 @@ use Relaticle\Sequences\Data\Conversation;
 use Relaticle\Sequences\Data\PreparedStep;
 use Relaticle\Sequences\Data\Step;
 use Relaticle\Sequences\Data\VariableContext;
+use Relaticle\Sequences\Exceptions\DeliveryWaiting;
 use Relaticle\Sequences\Http\UnsubscribeLink;
+use Relaticle\Sequences\Jobs\WriteStepTexts;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\Sequence;
 use Relaticle\Sequences\Queries\ConversationQuery;
@@ -53,6 +55,7 @@ final readonly class PrepareStep
             $fresh = PreparedStep::render($step, $values);
             $prepared = $this->compared($row, $fresh, $values);
             if (! $prepared->held()) {
+                throw_if($step->unwritten($row->ai_texts ?? []) !== [], DeliveryWaiting::class, DeliveryWaiting::AI_TEXT, now()->addMinutes(WriteStepTexts::LOST_AFTER_MINUTES));
                 $prepared = $step->kind === 'email' && $step->isUnattended()
                     ? $this->sendable($user->currentWorkspace, $row, $owner, $prepared, $fresh, Conversation::continues($definition, $written, $stepId) ? $steps : [])
                     : $this->frozen($prepared);

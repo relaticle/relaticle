@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\Sequences\Livewire;
 
+use App\Contracts\Entitlements;
 use App\Models\User;
 use Filament\Facades\Filament;
 use Illuminate\Contracts\Database\Eloquent\Builder;
@@ -33,6 +34,7 @@ use Relaticle\Sequences\Actions\SetSequenceEnabled;
 use Relaticle\Sequences\Actions\StopAllRuns;
 use Relaticle\Sequences\Actions\StoreStepFiles;
 use Relaticle\Sequences\Actions\SwitchTrigger;
+use Relaticle\Sequences\Agents\StepTextAgent;
 use Relaticle\Sequences\Data\Step;
 use Relaticle\Sequences\Data\StepFiles;
 use Relaticle\Sequences\Data\Trigger;
@@ -194,7 +196,13 @@ final class SequenceEditor extends Component
     public function duplicateStep(string $id): void
     {
         $index = $this->position($id);
-        $this->insert([...$this->steps[$id], 'id' => (string) Str::ulid()], $index + 1);
+        $step = [...$this->steps[$id], 'id' => (string) Str::ulid()];
+        // Each AI text is written under its own id, so the copy asks for texts of its own.
+        foreach ($step['prompts'] ?? [] as $key => $prompt) {
+            $step['prompts'][$key]['id'] = (string) Str::ulid();
+            $step['body'] = str_replace($prompt['id'], $step['prompts'][$key]['id'], $step['body']);
+        }
+        $this->insert($step, $index + 1);
     }
 
     public function removeStep(string $id): void
@@ -458,6 +466,8 @@ final class SequenceEditor extends Component
             'triggerChoices' => $this->settings->trigger === null ? [] : Trigger::choices($user->currentWorkspace->id, (string) $this->settings->trigger['entity']),
             'triggerRules' => $this->triggerRules(),
             'synced' => EmailIntegrationServiceProvider::enabled(),
+            'writer' => StepTextAgent::provider() !== null,
+            'metered' => resolve(Entitlements::class)->metersCredits($user->currentWorkspace),
             'templates' => EmailIntegrationServiceProvider::enabled()
                 ? EmailTemplate::query()->where('workspace_id', $user->currentWorkspace->id)
                     ->where(static fn (Builder $query): Builder => $query->where('is_shared', true)->orWhere('created_by', $user->id))
@@ -504,6 +514,10 @@ final class SequenceEditor extends Component
     private function assertEditable(string $key, mixed $value): void
     {
         [$id, $field] = explode('.', $key, 2) + [1 => null];
+        // The browser keeps the AI blocks of a text beside it, as rows that the save checks.
+        if (isset($this->steps[$id]) && $this->steps[$id]['kind'] === 'email' && Str::before((string) $field, '.') === 'prompts') {
+            return;
+        }
         abort_unless(isset($this->steps[$id]) && (is_scalar($value) || $value === null)
             && in_array($field, ['title', 'notes', 'subject', 'body', 'gap', 'unit', 'policy', 'assignee_id'], true), 422);
     }

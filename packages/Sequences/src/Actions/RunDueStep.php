@@ -19,6 +19,7 @@ use Relaticle\Sequences\Exceptions\ExecutionRefused;
 use Relaticle\Sequences\Exceptions\ReminderBlocked;
 use Relaticle\Sequences\Execution\Actions\AdvanceRun;
 use Relaticle\Sequences\Execution\Models\Run;
+use Relaticle\Sequences\Jobs\WriteStepTexts;
 use Relaticle\Sequences\Models\Enrollment;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
@@ -98,6 +99,9 @@ final readonly class RunDueStep
             });
         } catch (DeliveryWaiting $wait) {
             $run->defer($wait->reason, $wait->recheckAt());
+            if ($wait->reason === DeliveryWaiting::AI_TEXT) {
+                dispatch(new WriteStepTexts($workspace->id, $row->id, $run->step_id))->afterCommit();
+            }
         } catch (ExecutionRefused $error) {
             $this->advance->execute($run, $run->step_id, AutomationHold::eventKey($error->reason), 'blocked', now(), null);
         } catch (AuthorizationException|ValidationException|HttpExceptionInterface|ReminderBlocked $error) {

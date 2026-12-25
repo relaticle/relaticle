@@ -23,6 +23,10 @@ final readonly class AutomationHold
 
     public const string FILES = 'files';
 
+    public const string AI_FAILED = 'ai_failed';
+
+    public const string AI_CREDITS = 'ai_credits';
+
     /** @var list<string> */
     public const array CONNECTION = ['connection_revoked', 'connection_expired', 'grant'];
 
@@ -30,7 +34,7 @@ final readonly class AutomationHold
     private const array NEEDS_PUBLISHED_VERSION = ['plan', 'plan_revoked', 'plan_changed', 'activator', 'sender'];
 
     /** @var list<string> */
-    public const array SETTLED_ON_RUN = ['address', 'suppressed', 'reply_check', 'signal_stalled', self::SEND_FAILED, self::UNCERTAIN, self::LIMIT, self::FILES];
+    public const array SETTLED_ON_RUN = ['address', 'suppressed', 'reply_check', 'signal_stalled', self::SEND_FAILED, self::UNCERTAIN, self::LIMIT, self::FILES, self::AI_FAILED, self::AI_CREDITS];
 
     /** @var list<string> */
     public const array SKIPPABLE = ['address', 'suppressed', self::CHANGE_CONFLICT, self::STEP, self::FILES];
@@ -42,6 +46,7 @@ final readonly class AutomationHold
         'sync_unresolved_items' => 'confirm', 'sync_inbound_was_off' => 'confirm',
         'address' => 'skip_or_stop', 'suppressed' => 'skip_or_stop', 'reply_check' => 'check', 'signal_stalled' => 'support',
         self::SEND_FAILED => 'retry_send', self::UNCERTAIN => 'confirm_sent', self::CHANGE_CONFLICT => 'confirm_change', self::STEP => 'skip_or_stop', self::FILES => 'skip_or_stop',
+        self::AI_FAILED => 'retry_text', self::AI_CREDITS => 'retry_text',
     ];
 
     public static function recovery(string $reason): ?string
@@ -63,6 +68,10 @@ final readonly class AutomationHold
 
     public static function text(string $reason, bool $superseded): string
     {
+        if (in_array($reason, [self::AI_FAILED, self::AI_CREDITS], true)) {
+            return (string) __("sequences::writing.$reason");
+        }
+
         return (string) __('sequences::authority.'.($superseded && in_array($reason, self::NEEDS_PUBLISHED_VERSION, true) ? 'superseded' : $reason));
     }
 }
