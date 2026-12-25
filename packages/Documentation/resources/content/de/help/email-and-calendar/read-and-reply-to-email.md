@@ -4,7 +4,7 @@ description: Lesen Sie im Tab E-Mails eines Unternehmens, einer Person oder Verk
 order: 3
 updated: "2026-12-25"
 related: [help/email-and-calendar/connect-your-google-account, help/email-and-calendar/send-email-to-many-people, help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/request-access-to-an-email]
-source: 6998d8f35369
+source: 8f213fc99d1e
 ---
 
 Öffnen Sie ein Unternehmen, eine Person oder eine Verkaufschance und klicken Sie auf den Tab **E-Mails**, um die synchronisierten Unterhaltungen zu lesen, soweit die Freigabestufe jedes Postfachs es erlaubt. Öffnen Sie eine E-Mail und klicken Sie auf **Antworten**, **Allen antworten** oder **Weiterleiten**, oder schreiben Sie mit **E-Mail verfassen** oben im Eintrag eine neue.

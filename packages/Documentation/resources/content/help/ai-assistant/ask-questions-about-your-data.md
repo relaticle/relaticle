@@ -2,7 +2,7 @@
 title: Ask Rela about your CRM data
 description: Ask Rela in plain words about your companies, people, opportunities, tasks and notes, and get answers that link every record they name.
 order: 1
-updated: "2026-12-04"
+updated: "2026-12-25"
 related: [help/ai-assistant/approve-what-the-assistant-changes, help/ai-assistant/ai-credits-and-limits, help/getting-started/find-anything-with-search-and-filters]
 ---
 
@@ -10,7 +10,7 @@ Rela, the built-in AI assistant, answers plain-language questions about your com
 
 ::::steps
 1. Open **Home** and type into **Ask anything...**, or click **Ask Rela** in the top bar to open the chat over the page you are on.
-2. Type **@** to mention a record. Companies, people, opportunities, tasks and notes come up as you type, and Rela reads the one you pick.
+2. Type the at sign to mention a record. Companies, people, opportunities, tasks and notes come up as you type, and Rela reads the one you pick.
 3. To share a file, click **Attach a CSV, TXT or MD file**.
 4. Send the message. Rela answers in the chat and links each record it mentions.
 ::::

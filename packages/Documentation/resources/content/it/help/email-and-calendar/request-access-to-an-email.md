@@ -4,7 +4,7 @@ description: Chiedi a un collega di condividere l'oggetto o l'email completa con
 order: 7
 updated: "2026-12-25"
 related: [help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/set-workspace-email-privacy]
-source: 97301f3c3630
+source: b1dea3b57976
 ---
 
 Puoi chiedere a un collega di condividere l'oggetto o il messaggio completo. Se accetta, solo tu ottieni l'accesso e solo per quella singola email.

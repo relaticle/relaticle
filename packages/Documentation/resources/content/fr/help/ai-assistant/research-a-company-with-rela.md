@@ -4,7 +4,7 @@ description: Laissez Rela chercher sur le web ce que vos enregistrements ne couv
 order: 6
 updated: "2026-12-04"
 related: [help/ai-assistant/approve-what-the-assistant-changes, help/ai-assistant/ai-credits-and-limits, help/ai-assistant/choose-an-ai-model]
-source: f4a4c7954d02
+source: e546c47d2c4a
 ---
 
 Quand une question demande des informations que vos enregistrements n'ont pas, Rela, l'assistant IA intégré, peut chercher sur le web avec un modèle Claude ou GPT, jusqu'à {{ fact:chat.max_web_searches }} recherches par réponse. Rela demande avant de chercher, sauf si vous avez choisi **Toujours autoriser**, et sur Relaticle Cloud chaque recherche coûte {{ fact:chat.web_search_credits }} crédits en plus du message.

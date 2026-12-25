@@ -1075,6 +1075,7 @@
                 creating: false,
                 trigger: null,
                 placed: false,
+                at: null,
                 top: 0,
                 left: 0,
 
@@ -1125,6 +1126,19 @@
                     // The Add column header is the last column, so the menu opens leftwards from its button, clear of the window edge.
                     this.left = Math.max(8, Math.min(rect.right - panel.offsetWidth, viewportWidth - panel.offsetWidth - 8))
                     this.top = opensBelow ? rect.bottom + 2 : rect.top - 2 - panel.offsetHeight
+                    this.at = this.spot()
+                },
+
+                spot() {
+                    const { left, top } = this.trigger.getBoundingClientRect()
+
+                    return `${Math.round(left)}:${Math.round(top)}`
+                },
+
+                // Focusing the button after a pick scrolls the table to it, and that event can reach a menu already
+                // open again, so only a moved button closes it.
+                scrolled() {
+                    if (this.trigger !== null && this.placed && this.spot() !== this.at) this.close(false)
                 },
 
                 close(returnFocus) {

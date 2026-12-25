@@ -4,7 +4,7 @@ description: Un record azienda contiene un'attività, il suo responsabile e i su
 order: 1
 updated: "2026-12-25"
 related: [help/records/people-records, help/getting-started/create-your-first-company, help/records/see-who-changed-a-record]
-source: a29e58a4a631
+source: 4e77b8a3cd6b
 ---
 
 Un record azienda contiene un'attività commerciale a cui vendi o con cui lavori: il suo responsabile, fino a {{ fact:records.max_domains }} domini per impostazione predefinita, il suo LinkedIn e ogni persona, attività e nota collegata. Per modificarne i dettagli, aprila da **Aziende** nella barra laterale e fai clic su **Modifica**.

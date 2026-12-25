@@ -3,7 +3,7 @@
     x-data="tableAddColumn"
     x-on:add-column-open.window="open($event.detail.trigger)"
     x-on:resize.window="close(false)"
-    x-on:scroll.window.capture="$event.target.closest?.('[data-add-column]') || close(false)"
+    x-on:scroll.window.capture="scrolled()"
     x-on:livewire:navigating.window="close(false)"
     x-on:keydown.escape.prevent.stop="creating ? closeCreate() : close(true)"
     x-on:click.outside="$event.target.closest('[data-add-column-trigger]') || close(false)"

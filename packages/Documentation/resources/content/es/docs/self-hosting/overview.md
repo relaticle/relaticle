@@ -4,7 +4,7 @@ description: Ejecute Relaticle en su propio servidor con Docker Compose y un arc
 order: 1
 updated: "2026-12-25"
 related: [docs/self-hosting/run-local-ai-with-ollama, docs/rest-api/overview, docs/mcp/overview]
-source: 528c320ff6cb
+source: 2236fe0b5dc1
 ---
 
 Ponga `APP_KEY`, `DB_PASSWORD` y `APP_URL` en un archivo `.env` junto al `compose.yml` de Relaticle y ejecute `docker compose up -d` para iniciar sus seis contenedores. Luego cree su primer usuario con `make:filament-user` en el contenedor `app` e inicie sesión en `{APP_URL}/app`.
@@ -524,7 +524,7 @@ El respaldo de los archivos contiene la clave privada que firma el acceso de las
 Respalde la base de datos cada noche a las 03:00 con una entrada de cron:
 
 ```bash
-0 3 * * * cd /path/to/relaticle && docker compose exec -T postgres pg_dump -U relaticle relaticle | gzip > /backups/relaticle-$(date +\%Y\%m\%d).sql.gz
+0 3 * * * cd /path/to/relaticle && f=/backups/relaticle-$(date +\%Y\%m\%d).sql && docker compose exec -T postgres pg_dump -U relaticle relaticle > $f && gzip -f $f
 ```
 
 ## Despliegue manual

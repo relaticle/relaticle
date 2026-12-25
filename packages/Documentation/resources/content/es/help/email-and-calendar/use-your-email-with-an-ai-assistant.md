@@ -4,7 +4,7 @@ description: Rela, el asistente de IA integrado, y Claude o ChatGPT leen el corr
 order: 9
 updated: "2026-12-06"
 related: [help/email-and-calendar/choose-who-sees-your-email, help/ai-assistant/connect-claude-or-chatgpt, help/ai-assistant/approve-what-the-assistant-changes, help/workspace/manage-members-and-roles]
-source: ecf46a08b9df
+source: d1015788b5e7
 ---
 
 Rela, el asistente de IA integrado, lee, redacta y envía correo desde su buzón conectado, y nada sale hasta que usted hace clic en **Enviar correo electrónico** en su tarjeta. Claude o ChatGPT obtienen lo mismo cuando los conecta con acceso al correo, y un correo que envían espera al menos {{ fact:email.assistant_hold_minutes }} minutos para que usted pueda cancelarlo.

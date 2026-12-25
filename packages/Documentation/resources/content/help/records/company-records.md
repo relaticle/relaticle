@@ -14,7 +14,7 @@ A company record holds one business you sell to or work with: its account owner,
 
 ::::steps
 1. Click **Companies** in the sidebar. **All companies** lists every company, newest first.
-2. Click a company's name to open its page, or click **Open preview** beside the name to read it in a side panel without leaving the list.
+2. Click a name to open the company's page, or click **Open preview** beside it to read it in a side panel.
 3. To change it, click **Edit**, change **Name**, **Account Owner**, **ICP**, **Domains**, **LinkedIn** or your own attributes, and click **Save changes**.
 4. To add a person who works there, open the **People** tab and click **New person**. The person is linked to this company.
 ::::

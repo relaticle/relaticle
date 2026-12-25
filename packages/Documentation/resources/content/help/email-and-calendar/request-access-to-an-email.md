@@ -10,7 +10,7 @@ You can ask a teammate to share the subject or the full message. If they agree, 
 
 ::::steps
 1. Open the record's **Emails** tab.
-2. On the restricted email, click **Request access from [name]**.
+2. On the restricted email, click **Request access from**. The button ends with your teammate's name.
 3. Choose **Subject only** to see the subject without the body or attachments. Choose **Full email and attachments** to read the message and open attachments. If you already see the subject, only **Full email and attachments** appears.
 4. Check who will receive the request and click **Send request**.
 ::::

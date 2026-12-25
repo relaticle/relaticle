@@ -2,9 +2,9 @@
 title: Travailler avec les opportunités
 description: Une opportunité contient une vente en cours avec son montant, sa date de clôture et son étape, liée à une entreprise et une personne, sur le board ou en liste.
 order: 3
-updated: "2026-12-04"
+updated: "2026-12-25"
 related: [help/getting-started/track-a-deal-through-the-pipeline, help/custom-attributes/edit-the-options-in-a-select-field, help/records/company-records]
-source: dea71e62e0c7
+source: 578d6aaad4b7
 ---
 
 Un enregistrement d'opportunité contient une vente en cours : son montant, sa date de clôture, son étape, l'entreprise concernée et votre interlocuteur sur place. **Opportunités** dans la barre latérale ouvre le board **Pipeline**, où chaque opportunité est une carte dans la colonne de son étape, et **Ouvrir l'aperçu** sur la carte affiche l'enregistrement complet.
@@ -18,6 +18,7 @@ Un enregistrement d'opportunité contient une vente en cours : son montant, sa d
 2. Survolez une carte et cliquez sur **Ouvrir l'aperçu** pour lire l'opportunité dans un panneau latéral. **Ouvrir l'enregistrement** y ouvre sa page complète.
 3. Pour la modifier, cliquez sur la carte, changez **Nom**, **Entreprise**, **Interlocuteur** ou tout autre champ, puis cliquez sur **Valider**. Sur la page de l'opportunité, **Modifier** ouvre les mêmes champs avec **Sauvegarder les modifications**.
 4. Pour la passer à une autre étape depuis le board, faites glisser la carte dans cette colonne, ou cliquez sur le bouton **Actions** de la carte et choisissez **Déplacer vers**.
+5. Après **Déplacer vers**, choisissez la nouvelle étape. La carte passe dans cette colonne.
 ::::
 
 ## Les champs

@@ -29,6 +29,8 @@ final readonly class IdentityConfirmationController
     {
         $user = $this->user($request);
 
+        AuthenticationSession::forgetExpiredOperation();
+
         return view('auth.confirm-identity', [
             'hasPassword' => $user->hasPassword(),
             'hasPasskey' => $user->hasPasskey(),

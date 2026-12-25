@@ -4,7 +4,7 @@ description: Ein Unternehmenseintrag enthält Unternehmen, Verantwortlichen und 
 order: 1
 updated: "2026-12-25"
 related: [help/records/people-records, help/getting-started/create-your-first-company, help/records/see-who-changed-a-record]
-source: a29e58a4a631
+source: 4e77b8a3cd6b
 ---
 
 Ein Unternehmenseintrag erfasst ein Unternehmen, an das Sie verkaufen oder mit dem Sie arbeiten: seinen Verantwortlichen, standardmäßig bis zu {{ fact:records.max_domains }} Domains, sein LinkedIn sowie jede verknüpfte Person, Aufgabe und Notiz. Um seine Details zu ändern, öffnen Sie es über **Unternehmen** in der Seitenleiste und klicken Sie auf **Bearbeiten**.

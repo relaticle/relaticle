@@ -4,7 +4,7 @@ description: Ouvrez l'onglet E-mails d'une entreprise, personne ou opportunité 
 order: 3
 updated: "2026-12-25"
 related: [help/email-and-calendar/connect-your-google-account, help/email-and-calendar/send-email-to-many-people, help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/request-access-to-an-email]
-source: 6998d8f35369
+source: 8f213fc99d1e
 ---
 
 Ouvrez une entreprise, une personne ou une opportunité et cliquez sur son onglet **E-mails** pour lire ses conversations synchronisées, dans la mesure où le niveau de partage de chaque boîte mail le permet. Ouvrez un e-mail et cliquez sur **Répondre**, **Répondre à tous** ou **Transférer**, ou cliquez sur **Rédiger un e-mail** en haut de l'enregistrement pour en écrire un nouveau.

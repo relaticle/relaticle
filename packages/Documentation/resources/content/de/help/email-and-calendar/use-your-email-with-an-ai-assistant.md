@@ -4,7 +4,7 @@ description: Rela, der integrierte KI-Assistent, und Claude oder ChatGPT lesen s
 order: 9
 updated: "2026-12-06"
 related: [help/email-and-calendar/choose-who-sees-your-email, help/ai-assistant/connect-claude-or-chatgpt, help/ai-assistant/approve-what-the-assistant-changes, help/workspace/manage-members-and-roles]
-source: ecf46a08b9df
+source: d1015788b5e7
 ---
 
 Rela, der integrierte KI-Assistent, liest, entwirft und sendet E-Mails aus Ihrem verbundenen Postfach, und nichts geht hinaus, bevor Sie auf seiner Karte auf **E-Mail senden** klicken. Claude oder ChatGPT erhalten dasselbe, sobald Sie sie mit E-Mail-Zugriff verbinden, und eine E-Mail, die sie senden, wartet mindestens {{ fact:email.assistant_hold_minutes }} Minuten, damit Sie sie abbrechen können.

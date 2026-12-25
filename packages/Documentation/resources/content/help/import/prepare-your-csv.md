@@ -2,18 +2,20 @@
 title: Prepare your CSV file
 description: Save a UTF-8 CSV with column names in the first row and one record per row, and name each column after the attribute it fills.
 order: 1
-updated: "2026-12-06"
+updated: "2026-12-25"
 related: [help/import/what-each-record-type-needs, help/import/fix-import-errors, help/getting-started/import-your-existing-data]
 ---
 
 Save the file as CSV UTF-8 with the column names in the first row and one record per row, up to {{ fact:import.max_rows }} rows and {{ fact:import.max_file_size }}. Name each column after the attribute it fills, so the import maps it for you.
 
 ::::steps
-1. Keep one record type in the file: {{ fact:import.record_types }}. Each list has its own import.
-2. Write the column names in the first row. A column named after an attribute, such as `Name`, `Domains` or `Job Title`, maps to it on its own. [Columns each record type can import](/help/import/what-each-record-type-needs) lists them.
+1. Keep one record type in the file. Each list has its own import.
+2. Write the column names in the first row. A column named after an attribute, such as `Name`, `Domains` or `Job Title`, maps to it on its own.
 3. Write each value in the format its attribute takes, from the table below.
 4. Save as CSV UTF-8. In Excel, choose **File**, **Save As**, then **CSV UTF-8**.
 ::::
+
+[Columns each record type can import](/help/import/what-each-record-type-needs) lists every column name.
 
 ## Value formats
 
@@ -44,6 +46,6 @@ An export of the same list makes a good template. Click **Import / Export**, the
 | Encoding | UTF-8 only. Another encoding is refused at upload, naming the first row it cannot read |
 | Column names | Only the letters a to z, digits, spaces, `-` and `_` are kept, so `Téléphone` arrives as `Tlphone` and needs mapping by hand. Two columns with one name are refused, and a column with no name becomes `Column_1`, `Column_2` and so on |
 | Empty rows | Skipped, wherever they are in the file |
-| Record types | One per file |
+| Record types | One per file. You can import {{ fact:import.record_types }} |
 | Dates | One format per column: ISO, European or American |
 | Numbers | One decimal separator per column. With **Point**, `1.500` reads as 1.5, so choose **Comma** for a file that writes `1.500,00` |

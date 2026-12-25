@@ -12,7 +12,7 @@ Open a company, person or opportunity and click its **Emails** tab to read the s
 1. Open the record and click its **Emails** tab. **Search emails…** narrows the list.
 2. Click a row to open the email. The reader shows the sender and the recipients, plus the message and any attachments when your access allows.
 3. Click **Reply**, **Reply all** or **Forward**.
-4. Write your message and click **Send email**. "Email queued" appears with **Undo** for {{ fact:email.undo_seconds }} seconds, then it is sent from your mailbox as your send limits allow.
+4. Write your message and click **Send email**. The notice "Email queued" appears with **Undo**, then the email is sent from your mailbox as your send limits allow.
 ::::
 
 ![A person's Emails tab listing four conversations, two fully visible and two from a teammate's mailbox with a Request access button](/help-assets/email-and-calendar/read-and-reply-to-email-1.png)

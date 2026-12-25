@@ -4,7 +4,7 @@ description: Demandez à un membre de partager l'objet ou l'e-mail complet avec 
 order: 7
 updated: "2026-12-25"
 related: [help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/set-workspace-email-privacy]
-source: 97301f3c3630
+source: b1dea3b57976
 ---
 
 Vous pouvez demander à un membre de partager l'objet ou le message complet. S'il accepte, vous seul obtenez cet accès et uniquement pour cet e-mail.
