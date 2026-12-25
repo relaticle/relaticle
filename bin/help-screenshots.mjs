@@ -296,8 +296,6 @@ const SHOTS = {
     },
     'sequences/create-a-sequence-1': async ({ page, go, settle }) => {
         await sequence(page, go, settle, 'Second location quote review');
-        // The buttons under a message show while it is being written.
-        await page.locator('.ProseMirror').getByText('Would it help to split setup').click();
         await page.locator('[data-image-input]').first().waitFor({ state: 'attached' });
         await settle();
         return union(await box(page.locator('[data-entry]'), 16), await box(page.locator('article.sequence-card').nth(1), 8));
