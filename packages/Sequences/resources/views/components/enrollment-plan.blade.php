@@ -84,6 +84,9 @@
                 </div>
             </x-filament::dropdown>
             </x-filament::input.wrapper>
+            @if ($active->mailboxId !== $mailbox?->id && $address = array_column([...$choices['own'], ...$choices['teammates']], 'address', 'id')[$active->mailboxId] ?? null)
+                <p data-row-mailbox class="sequence-hint mt-1">{{ __('sequences::bulk.send_from') }} {{ $address }}</p>
+            @endif
         </div>
     </div>
     @if ($active->people && ! $active->recipient)

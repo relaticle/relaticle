@@ -13,6 +13,7 @@ use Illuminate\Validation\ValidationException;
 use Relaticle\EmailIntegration\Enums\EmailCreationSource;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\Sequences\Actions\StartEnrollmentBatch;
+use Relaticle\Sequences\Data\SendingAllowance;
 use Relaticle\Sequences\Jobs\EnrollBatchJob;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\EnrollmentBatch;
@@ -182,7 +183,7 @@ it('counts with the limit the mailbox owner typed in, and gives no date when it 
     $this->account->update(['daily_send_limit' => $daily]);
     $forecast = resolve(SendingForecastQuery::class);
 
-    expect($forecast->isClosed($this->account))->toBe($closed)
+    expect(SendingAllowance::of($this->account)->isEmpty())->toBe($closed)
         ->and($forecast->lastFirstEmail($this->owner, $this->sequence->publishedVersion, 40, null)?->toDateTimeString())->toBe($expected);
 })->with([
     'no limit' => [null, false, '2027-01-04 12:15:00'],

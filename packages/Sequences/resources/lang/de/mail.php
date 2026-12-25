@@ -49,11 +49,12 @@ return [
         'unsubscribe_hint' => 'Jede E-Mail, die Relaticle für diese Sequenz sendet, endet mit diesem Link. Darunter steht die Postanschrift aus den Workspace-Einstellungen.',
     ],
     'mailbox' => [
-        'choose' => 'Senden von',
+        'choose' => 'Postfach wählen',
         'teammates' => 'Postfächer von Teammitgliedern',
         'ask_heading' => 'Ein Teammitglied um sein Postfach bitten',
         'not_allowed' => 'Für diese Sequenz noch nicht erlaubt',
-        'no_room' => 'Das Sendelimit lässt keine E-Mail für Sequenzen übrig',
+        'no_room' => 'Das Sendelimit dieses Postfachs lässt keine E-Mail für Sequenzen übrig. :name kann es erhöhen.',
+        'theirs' => 'Diese Personen gehören dann zu :name. Antworten, Entwürfe und Aufgaben gehen dorthin.',
         'ask' => ':name fragen',
         'asked' => 'Warten auf die Antwort von :name',
         'request' => [

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Data\TableStateData;
 use App\Enums\CrmEntity;
+use App\Enums\WorkspaceRole;
 use App\Models\Company;
 use App\Models\People;
 use App\Models\SavedView;
@@ -13,6 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Pest\Browser\Api\AwaitableWebpage;
 use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
 use Relaticle\CustomAttributes\Services\TenantContextService;
+use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\Sequences\Actions\PublishSequence;
 use Relaticle\Sequences\Actions\SaveSequence;
 use Relaticle\Sequences\Actions\SetSequenceEnabled;
@@ -59,12 +61,20 @@ it('draws every menu with the shared row, icon and corner spec', function (mixed
         addBoardChoiceField($this->user);
     }
 
-    if (in_array($path, ['sequences/editor', 'sequences/email', 'sequences/enrollment', 'sequences/report'], true)) {
+    if (in_array($path, ['sequences/editor', 'sequences/email', 'sequences/enrollment', 'sequences/mailbox', 'sequences/report'], true)) {
         $sequence = resolve(SaveSequence::class)->execute($this->user, null, [
             'name' => 'Annual renewal',
-            'steps' => [['id' => (string) Str::ulid(), 'kind' => $path === 'sequences/email' ? 'email' : 'task', 'title' => 'Review terms']],
+            'steps' => [['id' => (string) Str::ulid(), 'title' => 'Review terms', ...match ($path) {
+                'sequences/email' => ['kind' => 'email'],
+                'sequences/mailbox' => ['kind' => 'email', 'mode' => 'automatic', 'subject' => 'Your renewal', 'body' => '<p>Hello</p>'],
+                default => ['kind' => 'task'],
+            }]],
         ], 0);
-        if ($path === 'sequences/enrollment') {
+        foreach ($path === 'sequences/mailbox' ? ['Mia Stone', 'Tom Baker'] : [] as $name) {
+            $this->workspace->users()->attach($teammate = User::factory()->create(['name' => $name]), ['role' => WorkspaceRole::Member->value]);
+            ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create(['workspace_id' => $this->workspace->id, 'user_id' => $teammate->id]));
+        }
+        if (in_array($path, ['sequences/enrollment', 'sequences/mailbox'], true)) {
             resolve(PublishSequence::class)->execute($this->user, $sequence, 1);
             $person = People::factory()->for($this->workspace)->create(['custom_attributes' => ['emails' => ['alex@northwind.test']]]);
             $path = 'people/'.$person->id;
@@ -129,6 +139,7 @@ it('draws every menu with the shared row, icon and corner spec', function (mixed
     'sequence owner' => ['[data-owner]', 'dialog .fi-ta-views-panel', '[data-owner-id]', '[data-owner-id] img', 'sequences/enrollment', ['[data-enroll-record]'], ['pitch' => []]],
     'sequence start date' => ['[data-range-filter]', '.fi-dropdown-panel:has(> [data-range-panel])', '.fi-dropdown-list-item', '.fi-menu-check', 'sequences/report', ['[data-insights-toggle]']],
     'sequence address' => ['[data-address]', 'dialog aside .fi-dropdown-panel', '[data-option]', '.fi-menu-check', 'sequences/enrollment', ['[data-enroll-record]']],
+    'sequence mailbox' => ['[data-choose-mailbox]', '.fi-dropdown-panel:has([data-ask-mailbox])', '[data-ask-mailbox]', '[data-ask-mailbox] > svg', 'sequences/mailbox', ['[data-enroll-record]']],
     'import and export' => ['.fi-header button.fi-ac-btn-group:visible', '.fi-header .fi-dropdown-panel:not([style*="display: none"])', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg'],
     'column header' => ["th[x-data^=\"resizableColumn('created_at'\"] [data-column-menu-trigger]", '.fi-ta-column-menu', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg'],
     'add column' => ['[data-add-column-trigger]', '.fi-ta-add-column-menu', '.fi-ta-add-column-menu .fi-dropdown-list-item', '.fi-ta-add-column-menu .fi-dropdown-list-item > svg', 'companies', [ADD_COLUMN_IN_VIEW]],

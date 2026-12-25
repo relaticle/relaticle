@@ -49,11 +49,12 @@ return [
         'unsubscribe_hint' => 'Chaque e-mail que Relaticle envoie pour cette séquence se termine par ce lien. L’adresse postale des paramètres de l’espace de travail figure en dessous.',
     ],
     'mailbox' => [
-        'choose' => 'Envoyer depuis',
+        'choose' => 'Choisir une boîte',
         'teammates' => 'Boîtes des collègues',
         'ask_heading' => 'Demander sa boîte à un collègue',
         'not_allowed' => 'Pas encore autorisée pour cette séquence',
-        'no_room' => 'Sa limite d’envoi ne laisse aucun e-mail aux séquences',
+        'no_room' => 'La limite d’envoi de cette boîte ne laisse aucun e-mail aux séquences. :name peut l’augmenter.',
+        'theirs' => 'Ces personnes seront confiées à :name, qui recevra leurs réponses, brouillons et tâches.',
         'ask' => 'Demander à :name',
         'asked' => 'En attente de la réponse de :name',
         'request' => [

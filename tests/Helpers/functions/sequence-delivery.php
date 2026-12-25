@@ -189,6 +189,7 @@ function sequenceDeliveryFixture(): Closure
         $this->events = fn (Enrollment $row, string $reason): int => DB::table('sequence_run_events')->where('run_id', $row->run_id)->where('reason', $reason)->count();
         $this->stored = fn (Enrollment $row): object => DB::table('sequence_messages')->where('run_id', $row->run_id)->sole();
         $this->moveSender = function (): ConnectedAccount {
+            DB::table('sequence_enrollments')->update(['connected_account_id' => null]);
             $this->account->update(['status' => EmailAccountStatus::REAUTH_REQUIRED]);
             $second = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
                 'workspace_id' => $this->workspace->id, 'user_id' => $this->owner->id, 'email_address' => 'olivia.second@acme.test',

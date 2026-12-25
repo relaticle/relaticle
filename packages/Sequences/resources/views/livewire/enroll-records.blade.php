@@ -116,7 +116,7 @@
             @elseif ($batch)
                 @include('sequences::components.enroll-batch')
             @else
-                <x-sequences::enrollment-options :$version :$mailbox :$closed :last="$lastEmail" x-bind:class="detail && 'max-md:hidden'" x-bind:inert="retryStart" />
+                <x-sequences::enrollment-options :$version :$mailbox :$choices :$closed :last="$lastEmail" x-bind:class="detail && 'max-md:hidden'" x-bind:inert="retryStart" />
                 <div class="flex min-h-0 flex-1 max-md:flex-col" x-bind:inert="retryStart" wire:loading.attr="inert" wire:target="start">
                     <aside x-ref="records" aria-label="{{ __('sequences::enroll.records') }}" x-bind:class="detail && 'max-md:hidden'" class="flex min-h-0 w-full flex-col border-gray-200 max-md:flex-1 md:w-80 md:shrink-0 md:border-e lg:w-88 dark:border-white/10">
                         <label class="sequence-gutter flex h-14 shrink-0 items-center gap-2 border-b border-gray-200 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-primary-500 has-[input:focus-visible]:ring-inset dark:border-white/10">
