@@ -8,6 +8,7 @@ use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Task;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Filament\Facades\Filament;
 use Filament\Notifications\NotificationMailbox;
 use Illuminate\Support\Facades\Mail;
@@ -317,4 +318,40 @@ it('allows only the assigned owner to dismiss and requires a deliberate restart 
     Filament::setTenant($outsider->currentWorkspace);
     livewire(Recipients::class, $params)->assertNotFound();
     expect(Run::count())->toBe(0)->and(Enrollment::count())->toBe(0)->and(StepRun::count())->toBe(0)->and(RunEvent::count())->toBe(0);
+});
+
+it('moves a start day without sending hours to the next one and never plans before now', function (): void {
+    $person = People::factory()->for($this->workspace)->create();
+    $dates = fn (string $day): array => array_values(array_map(static fn (CarbonImmutable $date): string => $date->toDateTimeString(),
+        livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: [$person->id => 'people'])->set('startsOn', $day)->viewData('active')->dates));
+
+    expect($dates('2027-01-09'))->toBe(['2027-01-11 09:00:00', '2027-01-13 09:00:00'])
+        ->and($dates('2026-12-01'))->toBe(['2027-01-04 09:00:00', '2027-01-06 09:00:00']);
+});
+
+it('starts the remaining people on a day changed after the first ones started', function (): void {
+    $alex = People::factory()->for($this->workspace)->create();
+    $company = Company::factory()->for($this->workspace)->create();
+    $recipient = People::factory()->for($this->workspace)->for($company)->create();
+    $dialog = livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: [$alex->id => 'people', $company->id => 'company'])
+        ->call('start')->assertSet("results.$alex->id.disposition", 'started')
+        ->set('startsOn', '2027-01-09')->call('recipient', $company->id, $recipient->id)->call('start')->assertHasNoErrors();
+
+    $planned = Enrollment::query()->with('run')->get()->mapWithKeys(static fn (Enrollment $row): array => [$row->target_id => $row->run->wake_at->toDateString()])->all();
+    expect($dialog->get('opened'))->toBeFalse()->and($planned)->toEqual([$alex->id => '2027-01-04', $company->id => '2027-01-11']);
+});
+
+it('keeps the start day on today in the timezone of the chosen sequence until somebody picks another', function (): void {
+    $this->travelTo('2027-01-04 23:30:00');
+    $person = People::factory()->for($this->workspace)->create();
+    $version = function (string $timezone): string {
+        $sequence = resolve(SaveSequence::class)->execute($this->user, null, ['name' => $timezone, 'timezone' => $timezone, 'steps' => [['id' => (string) Str::ulid(), 'kind' => 'task', 'title' => 'Call them']]], 0);
+
+        return resolve(PublishSequence::class)->execute($this->user, $sequence, 1)->id;
+    };
+    [$berlin, $lima] = [$version('Europe/Berlin'), $version('America/Lima')];
+
+    livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: [$person->id => 'people'], versionId: $berlin)->assertSet('startsOn', '2027-01-05')
+        ->call('chooseVersion', $lima)->assertSet('startsOn', '2027-01-04')
+        ->set('startsOn', '2027-01-20')->call('chooseVersion', $berlin)->assertSet('startsOn', '2027-01-20');
 });

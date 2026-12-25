@@ -1,0 +1,72 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'limit' => 'Inscrivez jusqu’à :max fiches à la fois.',
+    'heading' => [
+        'people' => 'Inscrire :count personnes',
+        'records' => 'Inscrire :count fiches',
+    ],
+    'people' => ':count personnes',
+    'records' => ':count fiches',
+    'send_from' => 'Envoyer depuis',
+    'start_on' => 'Commencer le',
+    'last_email' => 'Le dernier premier e-mail part le :date.',
+    'no_sending' => 'La limite d’envoi que vous avez fixée pour cette boîte ne laisse aucun e-mail aux séquences. Aucune date n’est possible tant que vous ne l’augmentez pas.',
+    'hint' => 'Les personnes qui ne demandent aucun choix démarrent en arrière-plan. Les autres attendent votre décision.',
+    'submit' => [
+        'people' => 'Inscrire :count personnes',
+        'records' => 'Inscrire :count fiches',
+    ],
+    'starting' => 'Démarrage',
+    'finished' => 'Terminé',
+    'progress' => 'Progression',
+    'done' => ':done sur :total traitées',
+    'started' => '{0,1} :count démarrée|[2,*] :count démarrées',
+    'review' => '{0,1} :count demande un choix|[2,*] :count demandent un choix',
+    'skipped' => '{0,1} :count ignorée|[2,*] :count ignorées',
+    'goes_on' => 'Vous pouvez fermer cette fenêtre. Le reste démarre sans vous.',
+    'review_open' => 'Vérifier :count',
+    'review_part' => 'La vérification en ouvre :max à la fois.',
+    'why' => '{1} Voir pourquoi :count a été ignorée|[2,*] Voir pourquoi :count ont été ignorées',
+    'hide' => 'Masquer les fiches ignorées',
+    'more' => 'Et :count de plus',
+    'already' => 'Déjà dans cette séquence',
+    'nothing' => 'Supprimée, ou sans lien avec une personne, une entreprise ou une opportunité',
+    'open' => 'Ouvrir',
+    'select' => 'Sélectionner des personnes',
+    'tick' => 'Sélectionner :name',
+    'tick_all' => 'Sélectionner toute la liste',
+    'ticked' => 'Sélection : :count',
+    'end' => 'Terminé',
+    'resumes_on' => 'Continuer le',
+    'apply' => [
+        'paused' => '{1} Mettre :count personne en pause|[2,*] Mettre :count personnes en pause',
+        'resumed' => '{1} Reprendre pour :count personne|[2,*] Reprendre pour :count personnes',
+        'stopped' => '{1} Arrêter pour :count personne|[2,*] Arrêter pour :count personnes',
+    ],
+    'nobody' => [
+        'paused' => 'Aucune personne de votre sélection ne peut être mise en pause.',
+        'resumed' => 'Aucune personne de votre sélection ne peut reprendre ici. En cas de question ouverte, la séquence continue dès que vous y répondez.',
+        'stopped' => 'Toutes les personnes de votre sélection ont déjà terminé.',
+    ],
+    'left_out' => [
+        'paused' => '{1} :count autre reste inchangée, car elle est en pause, bloquée ou terminée.|[2,*] :count autres restent inchangées, car elles sont en pause, bloquées ou terminées.',
+        'resumed' => '{1} :count autre reste inchangée, car elle n’est pas en pause ou une question est ouverte.|[2,*] :count autres restent inchangées, car elles ne sont pas en pause ou une question est ouverte.',
+        'stopped' => '{1} :count autre a déjà terminé.|[2,*] :count autres ont déjà terminé.',
+    ],
+    'changing' => [
+        'paused' => 'Mise en pause de :count personnes',
+        'resumed' => 'Reprise pour :count personnes',
+        'stopped' => 'Arrêt pour :count personnes',
+    ],
+    'changed' => [
+        'paused' => '{0} Personne n’a été mis en pause|{1} :count personne mise en pause|[2,*] :count personnes mises en pause',
+        'resumed' => '{0} Aucune reprise|{1} Reprise pour :count personne|[2,*] Reprise pour :count personnes',
+        'stopped' => '{0} Aucun arrêt|{1} Arrêt pour :count personne|[2,*] Arrêt pour :count personnes',
+    ],
+    'unchanged' => '{1} :count personne reste inchangée. Elle a déjà avancé, ou vous ne pouvez pas la modifier.|[2,*] :count personnes restent inchangées. Elles ont déjà avancé, ou vous ne pouvez pas les modifier.',
+    'turn_off_hint' => 'Tant que la séquence est désactivée, personne d’autre ne peut être inscrit.',
+    'turned_off' => 'La séquence a été désactivée',
+];

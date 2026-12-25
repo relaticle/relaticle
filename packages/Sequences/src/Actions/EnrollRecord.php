@@ -34,7 +34,7 @@ final readonly class EnrollRecord
         private RecordChangesQuery $changes,
     ) {}
 
-    public function execute(User $user, SequenceVersion $version, EnrollmentInput $input, string $requestId, ?AgentConnection $connection = null): EnrollmentResult
+    public function execute(User $user, SequenceVersion $version, EnrollmentInput $input, string $requestId, ?AgentConnection $connection = null, ?string $batchId = null): EnrollmentResult
     {
         $workspace = $user->currentWorkspace;
         abort_unless($workspace && $user->can('viewAny', Sequence::class) && $user->can('create', Task::class), 403);
@@ -43,7 +43,7 @@ final readonly class EnrollRecord
         $key = ['workspace_id' => $workspace->id, 'actor_id' => $user->id, 'request_id' => $requestId];
         $intent = $input->intent($version->id);
 
-        return $this->requests->transactional('enroll-request:'.implode(':', $key), function () use ($user, $version, $input, $key, $intent, $connection): EnrollmentResult {
+        return $this->requests->transactional('enroll-request:'.implode(':', $key), function () use ($user, $version, $input, $key, $intent, $connection, $batchId): EnrollmentResult {
             $previous = DB::table('sequence_enrollment_requests')->where($key)->first();
             if ($previous) {
                 $this->authorize($user);
@@ -57,7 +57,7 @@ final readonly class EnrollRecord
                 return new EnrollmentResult($previous->disposition, $previous->reason, $previous->enrollment_id);
             }
 
-            $result = $this->enrollments->execute($version, $input, fn (): EnrollmentResult => $this->enroll($user, $version, $input, $connection));
+            $result = $this->enrollments->execute($version, $input, fn (): EnrollmentResult => $this->enroll($user, $version, $input, $connection, $batchId));
             DB::table('sequence_enrollment_requests')->insert([
                 ...$key, 'intent' => $intent, 'disposition' => $result->disposition, 'reason' => $result->reason,
                 'enrollment_id' => $result->enrollmentId, 'created_at' => now(),
@@ -74,7 +74,7 @@ final readonly class EnrollRecord
         abort_unless($actor && $actor->can('viewAny', Sequence::class) && $actor->can('create', Task::class), 403);
     }
 
-    private function enroll(User $user, SequenceVersion $version, EnrollmentInput $input, ?AgentConnection $connection): EnrollmentResult
+    private function enroll(User $user, SequenceVersion $version, EnrollmentInput $input, ?AgentConnection $connection, ?string $batchId): EnrollmentResult
     {
         $this->authorize($user);
         $preview = $this->previews->preview($user, $version, $input, $connection);
@@ -109,6 +109,7 @@ final readonly class EnrollRecord
             'overrides' => $input->overrides,
             'connected_account_id' => $input->mailboxId ?: null,
             'starts_on' => $input->startsOn ?: null,
+            'batch_id' => $batchId,
             'protected_values' => $preview->protectedValues(),
             'baselines' => $preview->baselines ?: null,
             'field_values' => $this->changes->snapshot($preview->target, $preview->steps, $version->definition->timezone) ?: null,

@@ -54,6 +54,7 @@
     <span hidden wire:key="count-{{ $count }}" x-init="$dispatch('recipient-count', {{ $count }})"></span>
     @php($filtered = $status !== '' || array_filter($report['filters']))
     @php($blank = $report['runs'] === 0 && $report['proposals'] === 0 && ! $filtered)
+    @includeWhen($batch, 'sequences::components.batch-strip')
     @if ($blank)
         <div wire:key="no-enrollments" data-no-enrollments x-ref="empty" tabindex="-1" class="grid flex-1 place-content-center focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-inset">
             <x-filament::empty-state :contained="false" icon="lucide-users-round" icon-color="gray"

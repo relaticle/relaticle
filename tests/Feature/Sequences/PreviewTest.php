@@ -215,6 +215,16 @@ it('previews at most a page of records at a time', function (): void {
     livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: $sources)
         ->call('add', 'people', $extra->id)->assertNotified('Preview up to 25 records at a time.')
         ->assertCount('sources', 25)->assertSet('selected', array_key_first($sources));
-    livewire(ListPeople::class)->callTableBulkAction('previewSequence', People::factory()->count(26)->for($this->workspace)->create())
-        ->assertNotified('Preview up to 25 records at a time.')->assertNotDispatched('preview-sequence');
+});
+
+it('takes up to a thousand selected people from the list', function (): void {
+    $rows = People::factory()->count(1001)->make(['workspace_id' => $this->workspace->id, 'creator_id' => $this->user->id])
+        ->map(static fn (People $person): array => [...$person->only('name', 'workspace_id', 'creator_id'), 'id' => (string) Str::ulid(), 'creation_source' => 'web', 'created_at' => now(), 'updated_at' => now()]);
+    People::query()->insert($rows->all());
+    $ids = $rows->pluck('id')->all();
+
+    livewire(ListPeople::class)->callTableBulkAction('previewSequence', $ids)
+        ->assertNotified('Enroll up to 1,000 records at a time.')->assertNotDispatched('preview-sequence');
+    livewire(ListPeople::class)->callTableBulkAction('previewSequence', array_slice($ids, 1))
+        ->assertDispatched('preview-sequence', static fn (string $event, array $params): bool => count($params['sources']) === 1000);
 });

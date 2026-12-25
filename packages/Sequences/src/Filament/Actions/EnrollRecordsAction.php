@@ -11,8 +11,9 @@ use Filament\Notifications\Notification;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Number;
 use Livewire\Component;
-use Relaticle\Sequences\Data\SequenceOperation;
+use Relaticle\Sequences\Models\EnrollmentBatch;
 use Relaticle\Sequences\Models\Sequence;
 
 final class EnrollRecordsAction extends Action
@@ -42,8 +43,8 @@ final class EnrollRecordsAction extends Action
             ->visible(static fn (): bool => Gate::allows('viewAny', Sequence::class))
             ->extraAttributes(['data-enroll-bulk' => true])
             ->action(function (Collection $records, Component $livewire): void {
-                if ($records->count() > SequenceOperation::MAX_RECORDS) {
-                    Notification::make()->warning()->title(__('sequences::enroll.limit', ['max' => SequenceOperation::MAX_RECORDS]))->send();
+                if ($records->count() > EnrollmentBatch::MAX_RECORDS) {
+                    Notification::make()->warning()->title(__('sequences::bulk.limit', ['max' => Number::format(EnrollmentBatch::MAX_RECORDS)]))->send();
 
                     return;
                 }

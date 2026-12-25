@@ -63,6 +63,7 @@ final readonly class EnrollmentController
     #[BodyParam('records[].address', 'string', 'Leave it out to use the only address of the recipient. Send an empty string for no address.', required: false)]
     #[BodyParam('records[].owner_id', 'string', 'A workspace member who can create tasks.', required: false)]
     #[BodyParam('records[].restart_after', 'string', 'The ended run a preview offered to restart, from its restart_after.', required: false)]
+    #[BodyParam('records[].starts_on', 'string', 'The day the first step is planned from, as YYYY-MM-DD in the timezone of the sequence. It moves to the next allowed weekday. Leave it out to start now.', required: false, example: '2027-01-11')]
     #[BodyParam('records[].overrides', 'object', 'Per step id: title, notes, gap or unit for this record only. A step that runs without a person takes none.', required: false)]
     #[Response(['data' => [self::PREVIEW]])]
     public function preview(Request $request): array
@@ -85,6 +86,7 @@ final readonly class EnrollmentController
     #[BodyParam('records[].address', 'string', 'The email address, when the preview returned one.', required: false)]
     #[BodyParam('records[].owner_id', 'string', 'The owner of the run, when the preview returned one.', required: false)]
     #[BodyParam('records[].restart_after', 'string', 'The ended run to restart, when the preview returned one.', required: false)]
+    #[BodyParam('records[].starts_on', 'string', 'The start day sent to the preview, unchanged.', required: false, example: '2027-01-11')]
     #[BodyParam('records[].overrides', 'object', 'The overrides sent to the preview, unchanged.', required: false)]
     #[Response(['data' => [[...self::RUN, 'state' => 'waiting', 'revision' => 1, 'outcomes' => [], 'disposition' => 'started', 'reason' => 'started']]])]
     public function store(Request $request): array

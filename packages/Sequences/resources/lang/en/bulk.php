@@ -1,0 +1,72 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'limit' => 'Enroll up to :max records at a time.',
+    'heading' => [
+        'people' => 'Enroll :count people',
+        'records' => 'Enroll :count records',
+    ],
+    'people' => ':count people',
+    'records' => ':count records',
+    'send_from' => 'Send from',
+    'start_on' => 'Start on',
+    'last_email' => 'The last first email leaves on :date.',
+    'no_sending' => 'The sending limit you set on this mailbox leaves no email for sequences. No date can be given until you raise it.',
+    'hint' => 'Everyone who needs no choice starts in the background. The rest wait for you.',
+    'submit' => [
+        'people' => 'Enroll :count people',
+        'records' => 'Enroll :count records',
+    ],
+    'starting' => 'Starting',
+    'finished' => 'Finished',
+    'progress' => 'Progress',
+    'done' => ':done of :total done',
+    'started' => ':count started',
+    'review' => '{1} :count needs a choice|[2,*] :count need a choice',
+    'skipped' => ':count skipped',
+    'goes_on' => 'You can close this window. The rest start without you.',
+    'review_open' => 'Review :count',
+    'review_part' => 'The review opens :max at a time.',
+    'why' => '{1} See why :count was skipped|[2,*] See why :count were skipped',
+    'hide' => 'Hide the skipped ones',
+    'more' => 'And :count more',
+    'already' => 'Already in this sequence',
+    'nothing' => 'Deleted, or not linked to a person, company or opportunity',
+    'open' => 'Open',
+    'select' => 'Select people',
+    'tick' => 'Select :name',
+    'tick_all' => 'Select everyone in this list',
+    'ticked' => ':count selected',
+    'end' => 'Done',
+    'resumes_on' => 'Continue on',
+    'apply' => [
+        'paused' => '{1} Pause :count person|[2,*] Pause :count people',
+        'resumed' => '{1} Resume :count person|[2,*] Resume :count people',
+        'stopped' => '{1} Stop :count person|[2,*] Stop :count people',
+    ],
+    'nobody' => [
+        'paused' => 'Nobody you selected can be paused.',
+        'resumed' => 'Nobody you selected can be resumed here. Someone with an open question continues when you answer it.',
+        'stopped' => 'Everyone you selected has already ended.',
+    ],
+    'left_out' => [
+        'paused' => '{1} :count other stays as it is, because it is paused, held or has ended.|[2,*] :count others stay as they are, because they are paused, held or have ended.',
+        'resumed' => '{1} :count other stays as it is, because it is not paused or has an open question.|[2,*] :count others stay as they are, because they are not paused or have an open question.',
+        'stopped' => '{1} :count other has already ended.|[2,*] :count others have already ended.',
+    ],
+    'changing' => [
+        'paused' => 'Pausing :count people',
+        'resumed' => 'Resuming :count people',
+        'stopped' => 'Stopping :count people',
+    ],
+    'changed' => [
+        'paused' => '{0} Nobody was paused|{1} :count person paused|[2,*] :count people paused',
+        'resumed' => '{0} Nobody was resumed|{1} :count person resumed|[2,*] :count people resumed',
+        'stopped' => '{0} Nobody was stopped|{1} :count person stopped|[2,*] :count people stopped',
+    ],
+    'unchanged' => '{1} :count person stays as it was. It moved on, or you may not change it.|[2,*] :count people stay as they were. They moved on, or you may not change them.',
+    'turn_off_hint' => 'Nobody new can be enrolled while it is off.',
+    'turned_off' => 'The sequence was turned off',
+];

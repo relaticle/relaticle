@@ -37,6 +37,7 @@ use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\Proposal;
 use Relaticle\Sequences\Models\Sequence;
 use Relaticle\Sequences\Models\SequenceMessage;
+use Relaticle\Sequences\Queries\EnrollmentBatchQuery;
 use Relaticle\Sequences\Queries\EnrollmentPreviewQuery;
 use Relaticle\Sequences\Queries\EntryQuery;
 use Relaticle\Sequences\Queries\RunProgressQuery;
@@ -44,6 +45,7 @@ use Relaticle\Sequences\Queries\SequenceReportQuery;
 
 #[On('ai-write-completed')]
 #[On('sequence-published')]
+#[On('sequence-batch-started')]
 final class Recipients extends Component
 {
     use NotifiesRefusals;
@@ -278,6 +280,7 @@ final class Recipients extends Component
             'opened' => $this->status === Enrollment::DECISION ? $undecided : $report['opened'],
             'undecided' => $undecided + (Arr::except($filters, 'status') === [] ? $report['proposals'] : 0),
             'count' => $report['proposals'] + ($filters === [] ? $report['runs'] : $reports->runs($user, [], $this->sequenceId)->count()),
+            'batch' => resolve(EnrollmentBatchQuery::class)->open($user, $this->sequenceId),
             'proposals' => $proposals, 'entry' => resolve(EntryQuery::class),
             'canEnroll' => $user->can('create', Task::class),
             'versionId' => Sequence::query()->whereKey($this->sequenceId)->value('published_version_id'),
