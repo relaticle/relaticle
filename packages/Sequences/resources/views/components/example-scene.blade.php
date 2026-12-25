@@ -13,12 +13,12 @@
         @endforeach
 
         @foreach ([
-            ['kind' => 'email', 'day' => 1, 'at' => '0s', 'place' => '--x: 14.65%; --y: 58.33%; --nx: 17.78%; --ny: 11.32%'],
-            ['kind' => 'call', 'day' => 3, 'at' => '0.5s', 'place' => '--x: 40.04%; --y: 36.11%; --nx: 82.22%; --ny: 31.13%'],
+            ['kind' => 'email', 'icon' => Step::ICONS['email'], 'day' => 1, 'at' => '0s', 'place' => '--x: 14.65%; --y: 58.33%; --nx: 17.78%; --ny: 11.32%'],
+            ['kind' => 'call', 'icon' => 'lucide-phone', 'day' => 3, 'at' => '0.5s', 'place' => '--x: 40.04%; --y: 36.11%; --nx: 82.22%; --ny: 31.13%'],
         ] as $step)
             <div class="sequence-scene-node" style="{{ $step['place'] }}; --at: {{ $step['at'] }}">
                 <span class="relative grid size-16 place-items-center rounded-2xl bg-white text-primary-600 shadow-(--shadow-dialog) dark:bg-gray-900 dark:text-primary-300 dark:ring-1 dark:ring-white/15">
-                    <x-filament::icon :icon="Step::ICONS[$step['kind']]" class="size-7" />
+                    <x-filament::icon :icon="$step['icon']" class="size-7" />
                     <span class="absolute -end-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-success-600 text-white ring-2 ring-white dark:ring-gray-900">
                         <x-filament::icon icon="lucide-check" class="size-3" />
                     </span>

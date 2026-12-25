@@ -21,8 +21,7 @@ return [
     'event' => [
         'emails_sent' => 'Emails sent',
         'replies' => 'Replies',
-        'calls_reached' => 'Calls reached',
-        'calls_not_reached' => 'Calls not reached',
+        'contacts_made' => 'Contact made',
         'meetings' => 'Meetings booked',
         'opt_outs' => 'Opt-outs',
         'bounces' => 'Bounces',
@@ -32,7 +31,7 @@ return [
         'replied' => 'Replied',
         'meeting_booked' => 'Meeting booked',
         'stage_reached' => 'Stage reached',
-        'reached' => 'Reached by phone',
+        'contacted' => 'Contact made',
         'stopped' => 'Stopped by a person',
         'opted_out' => 'Opted out',
         'bounced' => 'Bounced',
@@ -52,6 +51,5 @@ return [
         'automation_held' => 'The step is held until its cause is settled.',
         'failed' => ':owner needs to retry the task.',
         'open' => ':assignee logs the outcome of “:step”.',
-        'outcome_needed' => ':assignee logs the outcome of “:step”.',
     ],
 ];

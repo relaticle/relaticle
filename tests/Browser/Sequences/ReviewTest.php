@@ -40,7 +40,7 @@ beforeEach(function (): void {
     $this->waiting = function (string $body = '<p>Hello, the offer is attached.</p>', array $values = []): Enrollment {
         $this->sequence = resolve(SaveSequence::class)->execute($this->owner, null, ['name' => 'Renewal follow-up', 'steps' => [
             ['id' => (string) Str::ulid(), 'kind' => 'email', 'title' => 'Send the offer', 'mode' => 'draft', 'subject' => 'Your renewal offer', 'body' => $body, 'notes' => 'Check the price first.'],
-            ['id' => (string) Str::ulid(), 'kind' => 'call', 'title' => 'Call about the offer', 'gap' => 2, 'unit' => 'business'],
+            ['id' => (string) Str::ulid(), 'kind' => 'task', 'title' => 'Call about the offer', 'gap' => 2, 'unit' => 'business'],
         ]], 0);
         resolve(PublishSequence::class)->execute($this->owner, $this->sequence, 1);
         $this->sequence = resolve(SetSequenceEnabled::class)->execute($this->owner, $this->sequence, 2, true);

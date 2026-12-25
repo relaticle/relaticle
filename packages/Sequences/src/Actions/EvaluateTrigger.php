@@ -109,7 +109,7 @@ final readonly class EvaluateTrigger
         return match (true) {
             $preview->lacksAddress($version->definition->sendsMail()) => 'recipient',
             $preview->restartId !== null => 'restart',
-            $version->definition->isOutreach() && ! $preview->recipient => 'recipient',
+            $version->definition->needsRecipient() && ! $preview->recipient => 'recipient',
             $preview->reasons !== [], ! $preview->target, ! $preview->owner, $preview->dates === [] => 'preview',
             $preview->overlap => 'overlap',
             default => null,

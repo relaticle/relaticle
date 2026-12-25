@@ -26,12 +26,16 @@ final class EnrollmentInput extends Data
         public readonly ?int $previewAt = null,
         public readonly ?string $approval = null,
         public readonly ?string $restartAfter = null,
+        public readonly ?string $mailboxId = null,
+        public readonly ?string $startsOn = null,
     ) {}
 
     public static function checked(CrmEntity $type, string $id, mixed $row, ?int $previewAt = null, ?string $approval = null, ?string $restartAfter = null): self
     {
         $validated = Validator::make(['row' => $row], [
-            'row' => ['array:ownerId,recipientId,address,target,overrides'],
+            'row' => ['array:ownerId,recipientId,address,target,overrides,mailboxId,startsOn'],
+            'row.mailboxId' => ['nullable', 'ulid'],
+            'row.startsOn' => ['nullable', 'date_format:Y-m-d'],
             'row.ownerId' => ['nullable', 'string'],
             'row.recipientId' => ['nullable', 'string'],
             'row.target' => ['nullable', 'string'],
@@ -48,6 +52,8 @@ final class EnrollmentInput extends Data
         $input = $this->toArray();
         $input['address'] = filled($this->address) ? EmailAddress::canonicalize($this->address) : null;
         $input['recipientId'] = $this->recipientId ?: null;
+        $input['mailboxId'] = $this->mailboxId ?: null;
+        $input['startsOn'] = $this->startsOn ?: null;
         foreach ($this->overrides as $id => $values) {
             if (isset($values['gap']) && filter_var($values['gap'], FILTER_VALIDATE_INT) !== false) {
                 $input['overrides'][$id]['gap'] = (int) $values['gap'];

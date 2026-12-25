@@ -49,7 +49,7 @@ mutates(SequenceReportQuery::class, Recipients::class, SuppressAddress::class);
 
 beforeEach(sequenceReportFixture());
 
-it('keeps a failed call distinct from a conversation', function (): void {
+it('counts a task somebody did apart from a conversation', function (): void {
     ($this->publish)();
     [$emailed, $called] = ($this->enroll)(($this->record)('Northwind renewal', 'lee@northwind.test'), ($this->record)('Globex renewal', 'gil@globex.test'));
     ($this->due)();
@@ -62,7 +62,7 @@ it('keeps a failed call distinct from a conversation', function (): void {
     ($this->store)($inbound);
     $this->travelTo('2027-01-06 10:00:00');
     ($this->due)();
-    $unanswered = ($this->command)($called, ['command' => 'no_answer', 'at' => '2027-01-06T10:00:00Z']);
+    $completed = ($this->command)($called, ['command' => 'completed', 'at' => '2027-01-06T10:00:00Z']);
 
     $before = ($this->report)();
     $rows = DB::table('sequence_run_events')->count();
@@ -70,14 +70,14 @@ it('keeps a failed call distinct from a conversation', function (): void {
     ($this->store)($inbound);
     $signal = DB::table('sequence_signals')->sole();
     new ProcessSignalJob($signal->workspace_id, $signal->id)->handle(resolve(ProcessSignal::class));
-    foreach ([$sent, $skipped, $unanswered] as $record) {
+    foreach ([$sent, $skipped, $completed] as $record) {
         resolve(HandleSequence::class)->execute($this->owner, SequenceOperation::COMMAND, ['records' => [$record]]);
     }
     ($this->due)();
     ($this->due)();
 
     expect(($this->events)($before))->toBe([
-        'emails_sent' => [1, 1], 'replies' => [1, 1], 'calls_reached' => [0, 0], 'calls_not_reached' => [1, 1],
+        'emails_sent' => [1, 1], 'replies' => [1, 1], 'contacts_made' => [0, 0],
         'meetings' => [0, 0], 'opt_outs' => [0, 0], 'bounces' => [0, 0],
     ])
         ->and(($this->runs)($before, 'statuses'))->toBe(['waiting' => 0, 'review' => 0, 'paused' => 0, 'held' => 0, 'failed' => 0, 'active' => 0, 'finished' => 2])
@@ -131,21 +131,21 @@ it('counts every run a viewer may see once, in exactly one of seven statuses', f
 
 it('opens every total as exactly the runs behind it', function (): void {
     ($this->publish)();
-    $names = ['Waiting', 'Paused', 'Active', 'Reached', 'Unanswered', 'Emailed', 'Stopped', 'Left'];
+    $names = ['Waiting', 'Paused', 'Active', 'Contacted', 'Unanswered', 'Emailed', 'Stopped', 'Left'];
     $rows = array_combine($names, ($this->enroll)(...array_map(fn (string $name): Opportunity => ($this->record)("$name renewal", Str::lower($name).'@example.test'), $names)));
     ($this->due)();
     ($this->command)($rows['Paused'], ['command' => 'paused', 'reason' => 'On holiday']);
     ($this->command)($rows['Stopped'], ['command' => 'stopped', 'reason' => 'Changed plans']);
     ($this->command)($rows['Left'], ['command' => 'opted_out']);
     ($this->command)($rows['Left']->refresh(), ['command' => 'stopped', 'reason' => 'Asked us to stop']);
-    foreach (['Reached', 'Unanswered', 'Emailed'] as $name) {
+    foreach (['Contacted', 'Unanswered', 'Emailed'] as $name) {
         ($this->command)($rows[$name], ['command' => 'sent', 'at' => '2027-01-04T09:00:00Z']);
     }
     ($this->states)([$rows['Waiting']->id => 'waiting']);
     $this->travelTo('2027-01-06 10:00:00');
     ($this->due)();
-    ($this->command)($rows['Reached'], ['command' => 'reached', 'at' => '2027-01-06T10:00:00Z']);
-    ($this->command)($rows['Unanswered'], ['command' => 'no_answer', 'at' => '2027-01-06T10:00:00Z']);
+    ($this->command)($rows['Contacted'], ['command' => 'contacted', 'at' => '2027-01-06T10:00:00Z']);
+    ($this->command)($rows['Unanswered'], ['command' => 'completed', 'at' => '2027-01-06T10:00:00Z']);
     $this->withToken($this->owner->createToken('Reports', ['read'])->plainTextToken);
     $report = ($this->report)();
     $opened = [];
@@ -160,13 +160,13 @@ it('opens every total as exactly the runs behind it', function (): void {
 
     expect($opened)->toBe([
         'waiting' => [1, 1, 1], 'review' => [0, 0, 0], 'paused' => [1, 1, 1], 'held' => [0, 0, 0], 'failed' => [0, 0, 0], 'active' => [2, 2, 2], 'finished' => [4, 4, 4],
-        'emails_sent' => [3, 3, 3], 'replies' => [0, 0, 0], 'calls_reached' => [1, 1, 1], 'calls_not_reached' => [1, 1, 1], 'meetings' => [0, 0, 0],
+        'emails_sent' => [3, 3, 3], 'replies' => [0, 0, 0], 'contacts_made' => [1, 1, 1], 'meetings' => [0, 0, 0],
         'opt_outs' => [1, 1, 1], 'bounces' => [0, 0, 0],
-        'completed' => [1, 1, 1], 'replied' => [0, 0, 0], 'meeting_booked' => [0, 0, 0], 'stage_reached' => [0, 0, 0], 'reached' => [1, 1, 1],
+        'completed' => [1, 1, 1], 'replied' => [0, 0, 0], 'meeting_booked' => [0, 0, 0], 'stage_reached' => [0, 0, 0], 'contacted' => [1, 1, 1],
         'stopped' => [1, 1, 1], 'opted_out' => [1, 1, 1], 'bounced' => [0, 0, 0], 'dismissed' => [0, 0, 0],
     ])
         ->and(($this->list)(['status' => 'finished', 'outcome' => 'emails_sent'])->viewData('rows')->pluck('id')->sort()->values()->all())
-        ->toBe(collect([$rows['Reached']->id, $rows['Unanswered']->id])->sort()->values()->all());
+        ->toBe(collect([$rows['Contacted']->id, $rows['Unanswered']->id])->sort()->values()->all());
 });
 
 it('adds the seven statuses up to runs under a status filter and says how many runs the filters open', function (): void {
@@ -265,7 +265,7 @@ it('keeps a run a person stopped under stopped when its email bounces afterwards
 
 it('gives a finished run the same reason in the totals and on its detail, and counts every status and event it maps', function (): void {
     ($this->publish)();
-    $names = ['Completed', 'Replied', 'Meeting', 'Stage', 'Reached', 'Dismissed', 'Stopped', 'Left', 'Bounced', 'Bounced late', 'Left late', 'Approval'];
+    $names = ['Completed', 'Replied', 'Meeting', 'Stage', 'Contacted', 'Dismissed', 'Stopped', 'Left', 'Bounced', 'Bounced late', 'Left late', 'Approval'];
     $rows = array_combine($names, ($this->enroll)(...array_map(fn (string $name): Opportunity => ($this->record)("$name renewal", Str::slug($name).'@example.test'), $names)));
     ($this->due)();
     ($this->history)($rows['Meeting'], 'meeting_booked');
@@ -276,7 +276,7 @@ it('gives a finished run the same reason in the totals and on its detail, and co
     }
     ($this->states)([
         $rows['Completed']->id => 'finished', $rows['Replied']->id => 'replied', $rows['Meeting']->id => 'meeting_booked',
-        $rows['Stage']->id => 'stage_reached', $rows['Reached']->id => 'reached', $rows['Dismissed']->id => 'dismissed',
+        $rows['Stage']->id => 'stage_reached', $rows['Contacted']->id => 'contacted', $rows['Dismissed']->id => 'dismissed',
     ]);
     DB::table('sequence_runs')->where('id', $rows['Approval']->run_id)->update(['state' => 'waiting', 'expected_event' => 'wait:approval']);
     $this->travel(1)->hours();
@@ -284,7 +284,7 @@ it('gives a finished run the same reason in the totals and on its detail, and co
     ($this->history)($rows['Left late'], 'opted_out');
     $report = ($this->report)();
     $expected = [
-        'Completed' => 'completed', 'Replied' => 'replied', 'Meeting' => 'meeting_booked', 'Stage' => 'stage_reached', 'Reached' => 'reached', 'Dismissed' => 'dismissed',
+        'Completed' => 'completed', 'Replied' => 'replied', 'Meeting' => 'meeting_booked', 'Stage' => 'stage_reached', 'Contacted' => 'contacted', 'Dismissed' => 'dismissed',
         'Stopped' => 'stopped', 'Left' => 'opted_out', 'Bounced' => 'bounced', 'Bounced late' => 'stopped', 'Left late' => 'stopped', 'Approval' => null,
     ];
     $counted = $shown = array_fill_keys($names, null);
@@ -299,7 +299,7 @@ it('gives a finished run the same reason in the totals and on its detail, and co
 
     expect($counted)->toBe($expected)->and($shown)->toBe($expected)
         ->and(($this->runs)($report, 'exits'))->toBe([
-            'completed' => 1, 'replied' => 1, 'meeting_booked' => 1, 'stage_reached' => 1, 'reached' => 1, 'stopped' => 3, 'opted_out' => 1, 'bounced' => 1, 'dismissed' => 1,
+            'completed' => 1, 'replied' => 1, 'meeting_booked' => 1, 'stage_reached' => 1, 'contacted' => 1, 'stopped' => 3, 'opted_out' => 1, 'bounced' => 1, 'dismissed' => 1,
         ])
         ->and(($this->runs)($report, 'statuses'))->toBe(['waiting' => 0, 'review' => 1, 'paused' => 0, 'held' => 0, 'failed' => 0, 'active' => 0, 'finished' => 11])
         ->and(Arr::only(($this->events)($report), ['meetings', 'opt_outs', 'bounces']))->toBe(['meetings' => [1, 1], 'opt_outs' => [2, 2], 'bounces' => [2, 2]])
@@ -393,26 +393,25 @@ it('keeps saying when a failed step is tried again after the recipient opts out'
     $detail()->assertSee('Next attempt:');
 });
 
-it('calls a run that ended on a reached call reached by phone in its row, its header and its exit', function (): void {
+it('names a run that ended on a conversation the same way in its row, its header and its exit', function (): void {
     ($this->publish)([
-        ['id' => $this->first, 'kind' => 'call', 'title' => 'First call'],
-        ['id' => $this->second, 'kind' => 'call', 'title' => 'Second call', 'gap' => 2],
+        ['id' => $this->first, 'kind' => 'task', 'title' => 'First call'],
+        ['id' => $this->second, 'kind' => 'task', 'title' => 'Second call', 'gap' => 2],
     ]);
-    [$reached] = ($this->enroll)(($this->record)('Northwind renewal'));
+    [$contacted] = ($this->enroll)(($this->record)('Northwind renewal'));
     ($this->due)();
-    ($this->command)($reached, ['command' => 'reached', 'at' => '2027-01-04T09:00:00Z']);
+    ($this->command)($contacted, ['command' => 'contacted', 'at' => '2027-01-04T09:00:00Z']);
     ($this->as)($this->owner);
-    $label = __('sequences::report.exit.reached');
+    $label = 'Contact made';
 
-    $detail = ($this->list)()->call('select', $reached->id);
+    $detail = ($this->list)()->call('select', $contacted->id);
     $table = resolve(ListSequenceRunsTool::class)->handle(new Request(['sequence_id' => $this->sequence->id]));
 
-    $detail->assertSeeHtml('data-run-exit="reached"')->assertSee(__('sequences::progress.reached'));
+    $detail->assertSeeHtml('data-run-exit="contacted"');
     $document = HTMLDocument::createFromString($detail->html(), LIBXML_NOERROR, 'UTF-8');
     expect($document->querySelector('[data-row-state]')->textContent)->toBe($label)
         ->and($document->querySelector('[data-run-state]')->textContent)->toBe($label);
-    expect([$label, __('sequences::progress.reached')])->toBe(['Reached by phone', 'Conversation'])
-        ->and($table)->toContain($label)->not->toContain('"state":"'.__('sequences::progress.reached').'"');
+    expect($table)->toContain($label);
 });
 
 it('opens each total through its url as the runs behind it', function (): void {
@@ -442,8 +441,8 @@ it('opens each total through its url as the runs behind it', function (): void {
     }
     $expected = [
         'waiting' => [1, 1], 'review' => [0, 0], 'paused' => [1, 1], 'held' => [0, 0], 'failed' => [0, 0], 'active' => [1, 1], 'finished' => [1, 1],
-        'emails_sent' => [1, 1], 'replies' => [0, 0], 'calls_reached' => [0, 0], 'calls_not_reached' => [0, 0], 'meetings' => [0, 0], 'opt_outs' => [0, 0], 'bounces' => [0, 0],
-        'completed' => [0, 0], 'replied' => [0, 0], 'meeting_booked' => [0, 0], 'stage_reached' => [0, 0], 'reached' => [0, 0], 'stopped' => [1, 1],
+        'emails_sent' => [1, 1], 'replies' => [0, 0], 'contacts_made' => [0, 0], 'meetings' => [0, 0], 'opt_outs' => [0, 0], 'bounces' => [0, 0],
+        'completed' => [0, 0], 'replied' => [0, 0], 'meeting_booked' => [0, 0], 'stage_reached' => [0, 0], 'contacted' => [0, 0], 'stopped' => [1, 1],
         'opted_out' => [0, 0], 'bounced' => [0, 0], 'dismissed' => [0, 0], 'owner' => [4, 4],
     ];
 
@@ -452,28 +451,28 @@ it('opens each total through its url as the runs behind it', function (): void {
 
 it('says how many runs hold the events of a total when the two numbers differ, and narrows every total to one owner', function (): void {
     ($this->publish)([
-        ['id' => $this->first, 'kind' => 'call', 'title' => 'First call'],
-        ['id' => $this->second, 'kind' => 'call', 'title' => 'Second call', 'gap' => 2],
+        ['id' => $this->first, 'kind' => 'email', 'title' => 'First email'],
+        ['id' => $this->second, 'kind' => 'email', 'title' => 'Second email', 'gap' => 2],
     ]);
     $member = ($this->member)();
     [$twice, $once] = ($this->enroll)(($this->record)('Northwind renewal'), ($this->record)('Globex renewal'));
     $once->update(['owner_id' => $member->id]);
     ($this->due)();
-    ($this->command)($twice, ['command' => 'no_answer', 'at' => '2027-01-04T09:00:00Z']);
-    ($this->command)($once, ['command' => 'no_answer', 'at' => '2027-01-04T09:00:00Z']);
+    ($this->command)($twice, ['command' => 'sent', 'at' => '2027-01-04T09:00:00Z']);
+    ($this->command)($once, ['command' => 'sent', 'at' => '2027-01-04T09:00:00Z']);
     $this->travelTo('2027-01-06 10:00:00');
     ($this->due)();
-    ($this->command)($twice, ['command' => 'no_answer', 'at' => '2027-01-06T10:00:00Z']);
+    ($this->command)($twice, ['command' => 'sent', 'at' => '2027-01-06T10:00:00Z']);
 
     $report = ($this->report)();
     $mine = ($this->report)(['owner' => $this->owner->id]);
 
-    expect(($this->events)($report)['calls_not_reached'])->toBe([3, 2])
-        ->and(($this->events)($mine)['calls_not_reached'])->toBe([2, 1])
+    expect(($this->events)($report)['emails_sent'])->toBe([3, 2])
+        ->and(($this->events)($mine)['emails_sent'])->toBe([2, 1])
         ->and($mine['runs'])->toBe(1)
         ->and(array_column($report['owners'], 'runs', 'name'))->toBe(['Olivia Owner' => 1, 'Tom Teammate' => 1])
-        ->and($mine['events'][3]['criteria'])->toBe(['sequence_id' => $this->sequence->id, 'outcome' => 'calls_not_reached', 'owner' => $this->owner->id]);
-    ($this->list)(['outcome' => 'calls_not_reached'])->assertSeeHtml('data-active-filter="calls_not_reached"')
+        ->and($mine['events'][0]['criteria'])->toBe(['sequence_id' => $this->sequence->id, 'outcome' => 'emails_sent', 'owner' => $this->owner->id]);
+    ($this->list)(['outcome' => 'emails_sent'])->assertSeeHtml('data-active-filter="emails_sent"')
         ->assertSee(trans_choice('sequences::report.in_runs', 2, ['events' => 3]));
 });
 
@@ -494,7 +493,7 @@ it('counts a real send once and keeps an uncertain one under held until its owne
     app()->instance(MailServiceFactoryInterface::class, $factory);
     ($this->publish)([
         ['id' => $this->first, 'kind' => 'email', 'title' => 'Send the offer', 'mode' => 'automatic', 'subject' => 'Your renewal offer', 'body' => '<p>Hello, the offer is attached.</p>'],
-        ['id' => $this->second, 'kind' => 'call', 'title' => 'Call about the offer', 'gap' => 2, 'unit' => 'business'],
+        ['id' => $this->second, 'kind' => 'task', 'title' => 'Call about the offer', 'gap' => 2, 'unit' => 'business'],
     ]);
     $editor = fn (): Testable => livewire(SequenceEditor::class, ['sequenceId' => $this->sequence->id]);
     $editor()->call('activate', $editor()->viewData('authority')['digest'])->assertHasNoErrors();

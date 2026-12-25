@@ -5,11 +5,9 @@ declare(strict_types=1);
 use App\Actions\Task\CompleteTask;
 use App\Actions\Task\DeleteTask;
 use App\Actions\Task\UpdateTask;
-use App\Enums\CustomAttributes\TaskField;
+use App\Enums\WorkspaceRole;
 use App\Features\EmailIntegration;
 use App\Filament\Resources\OpportunityResource\Pages\OpportunitiesBoard;
-use App\Filament\Resources\TaskResource\Pages\TasksBoard;
-use App\Models\CustomAttribute;
 use App\Models\CustomAttributeOption;
 use App\Models\Opportunity;
 use App\Models\People;
@@ -28,7 +26,6 @@ use Livewire\Features\SupportTesting\Testable;
 use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Tools\Sequences\PublishSequenceTool;
 use Relaticle\Chat\Tools\Sequences\UpdateSequenceRunTool;
-use Relaticle\CustomAttributes\Enums\OptionCategory;
 use Relaticle\EmailIntegration\Actions\StoreEmailAction;
 use Relaticle\EmailIntegration\Actions\StoreMeetingAction;
 use Relaticle\EmailIntegration\Data\DeliveryReport;
@@ -58,11 +55,13 @@ use Relaticle\Sequences\Actions\LinkRunMessage;
 use Relaticle\Sequences\Actions\PauseRun;
 use Relaticle\Sequences\Actions\ProcessSignal;
 use Relaticle\Sequences\Actions\PublishSequence;
+use Relaticle\Sequences\Actions\RecordContact;
 use Relaticle\Sequences\Actions\ResolveMatch;
 use Relaticle\Sequences\Actions\ResolveStep;
 use Relaticle\Sequences\Actions\ResumeRun;
 use Relaticle\Sequences\Actions\SaveSequence;
 use Relaticle\Sequences\Actions\SetSequenceEnabled;
+use Relaticle\Sequences\Actions\StopAllRuns;
 use Relaticle\Sequences\Actions\StopRun;
 use Relaticle\Sequences\Data\SequenceOperation;
 use Relaticle\Sequences\Data\StepOutcome;
@@ -77,6 +76,7 @@ use Relaticle\Sequences\Models\SequenceSignal;
 use Relaticle\Sequences\Models\SequenceTask;
 use Relaticle\Sequences\Queries\SequencesQuery;
 use Relaticle\Sequences\Queries\StageOptionsQuery;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\Helpers\ImportExecutionFixture;
 
 mutates(CaptureSignal::class, ProcessSignal::class, LinkRunMessage::class, ResolveMatch::class, ResumeRun::class);
@@ -92,7 +92,7 @@ beforeEach(function (): void {
     $this->publish = function (array $exits = []): void {
         $this->sequence = resolve(SaveSequence::class)->execute($this->owner, null, ['name' => 'Renewal follow-up', ...$exits, 'steps' => [
             ['id' => $this->first, 'kind' => 'email', 'title' => 'Send the offer'],
-            ['id' => $this->second, 'kind' => 'call', 'title' => 'Call about the offer', 'gap' => 2],
+            ['id' => $this->second, 'kind' => 'task', 'title' => 'Call about the offer', 'gap' => 2],
         ]], 0);
         resolve(PublishSequence::class)->execute($this->owner, $this->sequence, 1);
         $this->sequence = resolve(SetSequenceEnabled::class)->execute($this->owner, $this->sequence, 2, true);
@@ -106,9 +106,9 @@ beforeEach(function (): void {
     $this->account = ($this->mailbox)($this->owner);
     $this->recipients = fn (Enrollment $enrollment): Testable => livewire(Recipients::class, ['sequenceId' => $this->sequence->id, 'enrollment' => $enrollment->id]);
     $this->enroll = function (Opportunity $opportunity): Enrollment {
-        livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: [$opportunity->id => 'opportunity'])
+        livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: [$opportunity->id => 'opportunity'], versionId: $this->sequence->refresh()->published_version_id)
             ->call('recipient', $opportunity->id, $this->person->id)->set("rows.$opportunity->id.address", 'lee@northwind.test')->call('start')->assertHasNoErrors();
-        $enrollment = Enrollment::query()->where('target_id', $opportunity->id)->sole();
+        $enrollment = Enrollment::query()->where('sequence_id', $this->sequence->id)->where('target_id', $opportunity->id)->sole();
         if ($enrollment->run->state === 'pending') {
             ($this->recipients)($enrollment)->call('resolve', $enrollment->id, true)->assertHasNoErrors();
         }
@@ -534,7 +534,7 @@ it('picks up a signal no worker finished, reports one that keeps failing once an
     expect(Task::query()->count())->toBe(1)->and(($this->states)())->toBe(['replied']);
 });
 
-it('keeps Stop, Reached and a stage exit working with email sync off', function (): void {
+it('keeps a stop, a logged contact and a stage exit working with email sync off', function (): void {
     Feature::for(null)->deactivate(EmailIntegration::class);
     ($this->publish)(['exit_stages' => [($this->stage)('Closed Won')]]);
     $renewal = ($this->enroll)($this->renewal);
@@ -551,10 +551,58 @@ it('keeps Stop, Reached and a stage exit working with email sync off', function 
     resolve(ResolveStep::class)->execute($this->owner, $expansion->refresh(), $this->first, new StepOutcome('sent', now()), 'sent-1');
     $this->travelTo('2027-01-06 14:00:00');
     $this->artisan('sequences:run-due')->assertSuccessful();
-    resolve(ResolveStep::class)->execute($this->owner, $expansion->refresh(), $this->second, new StepOutcome('reached', now()), 'reached-1');
+    resolve(RecordContact::class)->execute($this->owner, $expansion->refresh(), now(), 'contacted-1');
     ($this->move)($third, 'Closed Won');
 
-    expect(($this->states)())->toBe(['stopped', 'reached', 'stage_reached'])->and($services->refresh()->ended_at)->not->toBeNull();
+    expect(($this->states)())->toBe(['stopped', 'contacted', 'stage_reached'])->and($services->refresh()->ended_at)->not->toBeNull();
+});
+
+it('ends a run from any state when somebody logs that they reached the person, on every surface', function (string $surface, string $state): void {
+    ($this->publish)();
+    $enrollment = ($this->linked)($this->renewal, 'thread-renewal');
+    if ($state !== 'waiting') {
+        $this->artisan('sequences:run-due')->assertSuccessful();
+    }
+    if ($state === 'paused') {
+        ($this->controls)($enrollment)->set('reason', 'On holiday')->call('apply', 'paused')->assertHasNoErrors();
+    }
+    if ($state === 'match_needed') {
+        $this->travel(1)->minutes();
+        ($this->out)();
+    }
+    $call = sequenceSurface($this, $this->owner, $surface);
+    $run = $call('ListSequenceRuns', ['enrollment_id' => $enrollment->id]);
+    expect($run['state'])->toBe($state);
+
+    $call('UpdateSequenceRun', ['records' => [[
+        'enrollment_id' => $run['id'], 'step_id' => $run['step_id'], 'revision' => $run['revision'], 'request_id' => 'contacted-1',
+        'command' => 'contacted', 'at' => '2027-01-04T14:00:00Z',
+    ]]]);
+
+    resolve(CurrentWorkspace::class)->set($this->workspace);
+    expect(($this->states)())->toBe(['contacted'])
+        ->and($enrollment->refresh()->ended_at)->not->toBeNull()
+        ->and(($this->events)('contacted'))->toBe(1)
+        ->and(Task::query()->listed()->count())->toBe(0);
+})->with(['rest', 'mcp', 'chat'])->with(['waiting', 'open', 'paused', 'match_needed']);
+
+it('stops every open run of a sequence once and leaves other sequences and ended runs alone', function (): void {
+    ($this->publish)();
+    $other = $this->sequence;
+    $kept = ($this->enroll)($this->renewal);
+    ($this->publish)();
+    $running = ($this->enroll)($this->renewal);
+    $ended = ($this->enroll)($this->expansion);
+    resolve(RecordContact::class)->execute($this->owner, $ended, now(), 'contacted-1');
+
+    resolve(StopAllRuns::class)->execute($this->owner, $this->sequence, 'We changed our prices');
+
+    expect(array_map(static fn (Enrollment $row): string => $row->run->refresh()->state, [$kept, $running, $ended]))->toBe(['waiting', 'stopped', 'contacted'])
+        ->and(DB::table('sequence_run_events')->where('reason', 'stopped')->sole())->toMatchObject(['run_id' => $running->run_id, 'detail' => 'We changed our prices']);
+
+    $viewer = User::factory()->create(['current_workspace_id' => $this->workspace->id]);
+    $this->workspace->users()->attach($viewer, ['role' => WorkspaceRole::Viewer->value]);
+    expect(fn () => resolve(StopAllRuns::class)->execute($viewer, $other, 'No longer needed'))->toThrow(HttpException::class);
 });
 
 it('shows a run that needs a check the same way wherever its state is read', function (): void {
@@ -704,25 +752,6 @@ it('ends the run when the link lands between the reply being stored and a worker
     expect(($this->states)())->toBe(['replied'])->and(($this->events)('replied'))->toBe(1);
 });
 
-it('returns a run that awaited an outcome to that outcome when the note was not a reply', function (): void {
-    ($this->publish)();
-    $enrollment = ($this->linked)($this->renewal, 'thread-renewal');
-    $this->artisan('sequences:run-due')->assertSuccessful();
-    $status = CustomAttribute::query()->forEntity(Task::class)->where('code', TaskField::STATUS)->sole();
-    livewire(TasksBoard::class)->call('moveCard', Task::sole()->id, $status->optionIdsIn(OptionCategory::Completed)[0]);
-    expect(($this->states)())->toBe(['outcome_needed']);
-    $this->travel(1)->hours();
-
-    ($this->out)();
-
-    expect(($this->states)())->toBe(['match_needed']);
-    ($this->controls)($enrollment)->assertSee('Needs a check')->assertSeeHtml('data-resume-run')->assertDontSeeHtml('data-attempt-date')
-        ->call('apply', 'resumed')->assertHasNoErrors();
-    expect(($this->states)())->toBe(['outcome_needed'])->and(($this->events)('resumed'))->toBe(1);
-    ($this->controls)($enrollment)->assertSeeHtml('data-outcome="sent"')->call('apply', 'sent')->assertHasNoErrors();
-    expect(($this->states)())->toBe(['waiting'])->and($enrollment->refresh()->run->step_id)->toBe($this->second);
-});
-
 it('keeps the planned times of a waiting run and lets the worker pick up work that came due meanwhile', function (): void {
     ($this->publish)();
     $enrollment = ($this->linked)($this->renewal, 'thread-renewal');
@@ -758,12 +787,12 @@ it('catches up with the reminder task when the note was not a reply', function (
     ($this->controls)($enrollment)->call('apply', 'resumed')->assertHasNoErrors();
 
     expect(($this->states)())->toBe([$state])->and(($this->events)('resumed'))->toBe(1);
-})->with(['completed' => [CompleteTask::class, 'outcome_needed'], 'deleted' => [DeleteTask::class, 'paused']]);
+})->with(['completed' => [CompleteTask::class, 'waiting'], 'deleted' => [DeleteTask::class, 'paused']]);
 
 it('expires a restored step by the date its task was moved to during the check', function (): void {
     $this->sequence = resolve(SaveSequence::class)->execute($this->owner, null, ['name' => 'Renewal follow-up', 'steps' => [
         ['id' => $this->first, 'kind' => 'email', 'title' => 'Send the offer', 'policy' => 'expire'],
-        ['id' => $this->second, 'kind' => 'call', 'title' => 'Call about the offer', 'gap' => 2],
+        ['id' => $this->second, 'kind' => 'task', 'title' => 'Call about the offer', 'gap' => 2],
     ]], 0);
     resolve(PublishSequence::class)->execute($this->owner, $this->sequence, 1);
     $this->sequence = resolve(SetSequenceEnabled::class)->execute($this->owner, $this->sequence, 2, true);

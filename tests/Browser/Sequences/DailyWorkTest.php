@@ -35,8 +35,8 @@ beforeEach(function (): void {
     $this->path = "/app/$workspace->slug";
     $sequence = resolve(SaveSequence::class)->execute($this->user, null, [
         'name' => 'Trial follow-up', 'steps' => [
-            ['id' => (string) Str::ulid(), 'kind' => 'email', 'title' => 'Send pricing'],
-            ['id' => (string) Str::ulid(), 'kind' => 'call', 'title' => 'Discuss pricing', 'gap' => 2],
+            ['id' => (string) Str::ulid(), 'kind' => 'email', 'title' => 'Send pricing', 'policy' => 'ask'],
+            ['id' => (string) Str::ulid(), 'kind' => 'task', 'title' => 'Discuss pricing', 'gap' => 2],
             ['id' => (string) Str::ulid(), 'kind' => 'task', 'title' => 'Close trial', 'gap' => 2],
         ],
     ], 0);
@@ -50,16 +50,14 @@ beforeEach(function (): void {
     $this->travelTo('2027-01-06 10:00:00');
 });
 
-it('asks for the missing outcome on a completed reminder and its progress row', function (): void {
+it('records the step when the task is ticked and shows it on its progress row', function (): void {
     $task = Task::sole();
     resolve(CompleteTask::class)->execute($this->user, $task);
-    visitAs($this->user, "$this->path/tasks?task=$task->id", 390, 844)
-        ->assertSeeIn('[data-step-controls]', 'Task complete')->assertMissing('[data-overdue]')->assertSeeIn('[data-step-controls]', 'Record the outcome')
-        ->click('[data-run-link]')->assertSeeIn('[data-timeline]', 'Outcome needed')
-        ->assertScript('document.documentElement.scrollWidth', 390)
-        ->keys('[data-outcome=sent]', 'Enter')->assertFocused('[data-attempt-date]')
-        ->keys('[data-attempt-date]', 'Escape')->assertFocused('[data-outcome=sent]')->assertNoJavaScriptErrors();
-    expect($this->row->run->events()->where('reason', 'sent')->count())->toBe(0);
+    visitAs($this->user, "$this->path/people/{$this->person->id}", 390, 844)
+        ->assertSeeIn('[data-step-controls]', 'Discuss pricing')->assertMissing('[data-outcome=sent]')
+        ->click('[data-run-link]')->assertSeeIn('[data-timeline]', 'Email logged')
+        ->assertScript('document.documentElement.scrollWidth', 390)->assertNoJavaScriptErrors();
+    expect($this->row->run->events()->where('reason', 'sent')->count())->toBe(1);
 });
 
 it('resolves Monday on Wednesday', function (): void {
@@ -67,16 +65,16 @@ it('resolves Monday on Wednesday', function (): void {
         ->assertSeeIn('[data-step-controls]', 'Overdue')->assertScript('document.querySelector("[data-confirm-step]").getClientRects().length', 0)->click('[data-outcome=sent]')
         ->type('[data-attempt-date]', '2027-01-04T09:00')->click('[data-confirm-step]')->assertSee('Email logged')->assertNoJavaScriptErrors();
     $this->artisan('sequences:run-due')->assertSuccessful();
-    $page->navigate("$this->path/people/{$this->person->id}")->assertVisible('[data-outcome=reached]')
+    $page->navigate("$this->path/people/{$this->person->id}")->assertVisible('[data-contact-made]')
         ->assertScript('[...document.querySelectorAll("[x-init*=__lazyLoad], [x-intersect*=__lazyLoad]")].filter((el) => el.checkVisibility()).map((el) => el.getAttribute("wire:name")).join()', '')
         ->assertScript('Alpine.$data(document.querySelector(".fi-tabs")).isLoadingBadges', false)->assertNoJavaScriptErrors()
         ->click('[data-run-link]')->assertQueryStringHas('enrollment', $this->row->id)
-        ->assertSeeIn('[data-timeline]', 'Email logged')->keys('[data-outcome=reached]', 'Enter')
-        ->assertVisible('[data-confirm-step]')->keys('[data-confirm-step]', 'Enter')->assertSeeIn('[data-timeline]', 'Conversation')
+        ->assertSeeIn('[data-timeline]', 'Email logged')->keys('[data-contact-made]', 'Enter')
+        ->assertVisible('[data-confirm-step]')->keys('[data-confirm-step]', 'Enter')->assertSeeIn('[data-timeline]', 'Contact made')
         ->assertMissing('[data-stop-run]')->assertNoJavaScriptErrors();
     $this->travelTo('2027-01-08 15:00:00');
     $this->artisan('sequences:run-due')->assertSuccessful();
-    expect(Task::where('title', 'Close trial')->count())->toBe(0)->and($this->row->run->state)->toBe('reached');
+    expect(Task::where('title', 'Close trial')->count())->toBe(0)->and($this->row->run->state)->toBe('contacted');
     $this->assertDatabaseCount('emails', 0);
 });
 
@@ -168,21 +166,16 @@ it('distinguishes namesakes without email before stopping a company follow-up', 
     expect($cards[1])->not->toBe($cards[0]);
 })->with(['company', 'task']);
 
-it('links the unresolved skipped task without asking anyone to close the new task', function (): void {
+it('takes a skipped task off the list and keeps its page as history of the run', function (): void {
     $first = Task::sole();
     $page = visitAs($this->user, "$this->path/tasks?task=$first->id", 1440, 900)->click('[data-run-menu]')->click('[data-outcome=skipped]')
         ->click('[data-confirm-step]')->assertSee('Skipped');
     $this->artisan('sequences:run-due')->assertSuccessful();
-    $call = Task::where('title', 'Discuss pricing')->sole();
-    $page->navigate("$this->path/tasks?task=$call->id")->assertVisible('[data-outcome=reached]');
-    $current = $page->script("document.querySelector('[data-step-controls]').innerText");
-    $page->click('[data-run-link]')->assertSeeIn('[data-timeline]', 'task is still open');
-    expect($current)->not->toContain('task is still open');
-    $page->assertSeeIn('[data-step-controls] [role=alert] a', $first->title)->click('[data-step-controls] [role=alert] a')
-        ->assertQueryStringHas('task', $first->id)->assertValue('[id="mountedActionSchema0.title"]', $first->title)
-        ->assertSeeIn('[data-step-controls] [role=alert] a', $first->title)->assertMissing('[data-outcome=reached]')
-        ->navigate("$this->path/people/{$this->person->id}")->assertSeeIn('[data-step-controls] [role=alert] a', $first->title)
-        ->assertVisible('[data-outcome=reached]')->assertNoJavaScriptErrors();
+    $next = Task::where('title', 'Discuss pricing')->sole();
+    $page->navigate("$this->path/tasks")->assertSee($next->title)->assertDontSee($first->title)
+        ->navigate("$this->path/tasks?task=$next->id")->assertVisible('[data-outcome=completed]')
+        ->navigate("$this->path/tasks?task=$first->id")->assertValue('[id="mountedActionSchema0.title"]', $first->title)
+        ->assertVisible('[data-run-link]')->assertMissing('[data-outcome=completed]')->assertNoJavaScriptErrors();
 });
 
 it('updates the record overview after a run action and keeps the panel, its message and focus', function (string $choice, string $message): void {

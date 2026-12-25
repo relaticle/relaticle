@@ -41,11 +41,11 @@ it('takes the same number of queries for five runs as for two hundred', function
         $rows = ($this->enroll)(...array_map(fn (int $index): Opportunity => ($this->record)("Renewal $index"), range($have + 1, $to)));
         $events = [];
         foreach ($rows as $index => $row) {
-            foreach (['sent', 'no_answer', 'opted_out'] as $reason) {
+            foreach (['sent', 'contacted', 'opted_out'] as $reason) {
                 $events[] = ['id' => (string) Str::ulid(), 'workspace_id' => $this->workspace->id, 'run_id' => $row->run_id, 'step_id' => $this->first,
                     'event_key' => "history:$reason", 'source' => 'web', 'reason' => $reason, 'occurred_at' => now()];
             }
-            DB::table('sequence_runs')->where('id', $row->run_id)->update(['state' => ['waiting', 'open', 'paused', 'failed', 'stopped', 'finished', 'reached'][$index % 7], 'expected_event' => null]);
+            DB::table('sequence_runs')->where('id', $row->run_id)->update(['state' => ['waiting', 'open', 'paused', 'failed', 'stopped', 'finished', 'contacted'][$index % 7], 'expected_event' => null]);
         }
         DB::table('sequence_run_events')->insert($events);
     };

@@ -104,6 +104,7 @@ final readonly class SequencesQuery
         return [
             'id' => $sequence->id,
             'name' => $sequence->name,
+            'description' => $sequence->description,
             'revision' => $sequence->revision,
             'accept_starts' => $sequence->enabled,
             'version_id' => $sequence->published_version_id,

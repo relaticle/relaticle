@@ -125,6 +125,17 @@ final class Task extends Model implements HasCustomAttributes, HasMedia, HasTime
         });
     }
 
+    // Leaves out a sequence task that nobody did before its run moved on. Only the history of that run still links it.
+    /** @param Builder<self> $query */
+    #[Scope]
+    protected function listed(Builder $query): void
+    {
+        $query->whereNotExists(static fn (QueryBuilder $links): QueryBuilder => $links->selectRaw('1')->from('sequence_tasks')
+            ->whereColumn('sequence_tasks.task_id', 'tasks.id')
+            ->whereColumn('sequence_tasks.workspace_id', 'tasks.workspace_id')
+            ->where('sequence_tasks.cancellation_pending', true));
+    }
+
     /** @return HasOne<SequenceTask, $this> */
     public function sequenceTask(): HasOne
     {

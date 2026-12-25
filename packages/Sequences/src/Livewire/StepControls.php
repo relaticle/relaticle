@@ -4,12 +4,10 @@ declare(strict_types=1);
 
 namespace Relaticle\Sequences\Livewire;
 
-use App\Enums\CrmEntity;
 use App\Enums\CustomAttributes\TaskField;
 use App\Filament\Components\RecordChip;
 use App\Models\Task;
 use App\Models\User;
-use App\Support\CanonicalRecordUrl;
 use Carbon\CarbonImmutable;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
@@ -23,6 +21,7 @@ use Livewire\Component;
 use Relaticle\Sequences\Actions\OptOutRun;
 use Relaticle\Sequences\Actions\PauseRun;
 use Relaticle\Sequences\Actions\ReassignStep;
+use Relaticle\Sequences\Actions\RecordContact;
 use Relaticle\Sequences\Actions\ResolveStep;
 use Relaticle\Sequences\Actions\ResumeRun;
 use Relaticle\Sequences\Actions\StopRun;
@@ -39,6 +38,8 @@ final class StepControls extends Component
     use NotifiesRefusals;
 
     public const array FIELDS = ['date', 'reason', 'assignee'];
+
+    private const string DATE_FORMAT = 'Y-m-d\TH:i';
 
     #[Locked]
     public string $enrollmentId;
@@ -89,11 +90,12 @@ final class StepControls extends Component
             match ($result) {
                 'stopped' => resolve(StopRun::class)->execute($actor, $row, $this->reason, $this->requestId),
                 'paused' => resolve(PauseRun::class)->execute($actor, $row, $this->stepId, $this->reason, $this->requestId, $this->revision),
-                'resumed' => resolve(ResumeRun::class)->execute($actor, $row, $this->stepId, $row->pendingSignal() === null ? $this->date($row) : null, $this->requestId, $this->revision),
+                'resumed' => resolve(ResumeRun::class)->execute($actor, $row, $this->stepId, $row->pendingSignal() === null ? $this->date($row, 'new_date') : null, $this->requestId, $this->revision),
                 'reassigned' => resolve(ReassignStep::class)->execute($actor, $row, $this->stepId, $this->assignee, $this->requestId, $this->revision),
                 'opted_out' => resolve(OptOutRun::class)->execute($actor, $row, $this->stepId, $this->requestId, $this->revision),
+                RecordContact::EVENT => resolve(RecordContact::class)->execute($actor, $row, $this->date($row, 'attempt'), $this->requestId, $this->revision),
                 default => resolve(ResolveStep::class)->execute($actor, $row, $this->stepId,
-                    new StepOutcome($result, $result === 'skipped' ? null : $this->date($row), $this->revision, $this->taskId), $this->requestId),
+                    new StepOutcome($result, $result === 'skipped' ? null : $this->date($row, 'attempt'), $this->revision, $this->taskId), $this->requestId),
             };
             $this->saved = $result;
             Notification::make()->success()->title(__('sequences::progress.'.$result))
@@ -106,7 +108,7 @@ final class StepControls extends Component
         $this->dispatch('step-updated', enrollment: $this->enrollmentId, task: $this->taskChanges());
     }
 
-    public function render(CanonicalRecordUrl $urls, EnrollmentPreviewQuery $previews): View
+    public function render(EnrollmentPreviewQuery $previews): View
     {
         $actor = $this->user();
         $row = $this->row();
@@ -115,12 +117,9 @@ final class StepControls extends Component
         $step = $row->remaining($definition)[0];
         $live = ! $row->ended_at && $this->stepId === $step->id;
         $editable = $actor->can('update', $sequence);
+        $manages = $row->changeableBy($actor, 'paused');
         $hold = $row->blockReason();
         $status = $row->progressState();
-        $pending = $row->reminders()->where('cancellation_pending', true);
-        if ($this->taskId) {
-            $pending->where('task_id', $this->taskId);
-        }
 
         return view('sequences::components.resolve-step', [
             'sequence' => $sequence, 'step' => $step, 'state' => $row->run->state, 'zone' => $definition->timezone,
@@ -130,11 +129,9 @@ final class StepControls extends Component
             'canSkip' => $row->canSkipHeld($step), 'overdue' => $row->isOverdue($actor->effectiveTimezone()),
             'url' => $editable ? EditSequence::getUrl(['sequenceId' => $sequence->id, 'enrollment' => $row->id]) : null,
             'members' => User::query()->memberOf($actor->currentWorkspace)->orderBy('name')->pluck('name', 'id'),
-            'canAct' => $live && $editable && $actor->can('create', Task::class),
-            'pending' => Task::query()->whereIn('id', $pending->select('task_id'))->get()->map(static fn (Task $task): array => [
-                'title' => $task->title,
-                'url' => $actor->can('update', $task) ? $urls->buildOrFail(CrmEntity::Task, $task->getKey(), $actor->currentWorkspace) : null,
-            ]),
+            'canAct' => $live && ($manages || $row->changeableBy($actor, $step->outcomes()[0] ?? 'paused')), 'canManage' => $manages,
+            'canContact' => $manages && in_array($row->run->state, RecordContact::FROM, true),
+            'now' => now()->setTimezone($definition->timezone)->format(self::DATE_FORMAT),
         ]);
     }
 
@@ -177,11 +174,11 @@ final class StepControls extends Component
         return $changes;
     }
 
-    private function date(Enrollment $row): CarbonImmutable
+    private function date(Enrollment $row, string $label): CarbonImmutable
     {
-        $format = 'Y-m-d\TH:i';
+        $format = self::DATE_FORMAT;
         $this->validate(['date' => ['required', 'date_format:'.$format]], attributes: [
-            'date' => __('sequences::work.'.($row->run->state === 'paused' ? 'new_date' : 'attempt')),
+            'date' => __("sequences::work.$label"),
         ]);
         $date = Date::createFromFormat('!'.$format, $this->date, $row->definition()->timezone);
         if ($date->format($format) !== $this->date) {
@@ -198,7 +195,7 @@ final class StepControls extends Component
         $this->stepId = $this->taskId && ! $this->hasOpenTask($row) ? null : $row->run->step_id;
         $this->revision = $row->run->events_count;
         $this->requestId = (string) Str::ulid();
-        $this->date = $row->run->state === 'paused' ? '' : now()->setTimezone($definition->timezone)->format('Y-m-d\TH:i');
+        $this->date = $row->run->state === 'paused' ? '' : now()->setTimezone($definition->timezone)->format(self::DATE_FORMAT);
         $this->assignee = $row->assignee($row->remaining($definition)[0]) ?? '';
         $this->reason = '';
     }

@@ -41,7 +41,7 @@ it('publishes email, call, email without sending', function (): void {
     $editor = livewire(SequenceEditor::class, $this->params)
         ->call('addStep', 'email', 0)
         ->call('addStep', 'email', 1)
-        ->call('addStep', 'call', 1);
+        ->call('addStep', 'task', 1);
     $ids = $editor->get('order');
     $editor->set("steps.{$ids[0]}.title", 'Send proposal')
         ->set("steps.{$ids[1]}.policy", 'required')
@@ -55,9 +55,9 @@ it('publishes email, call, email without sending', function (): void {
     $modes = array_column($steps, 'mode');
     expect($modes)->toBe(['reminder', 'reminder', 'reminder'])
         ->and(array_column($steps, 'gap'))->toBe([0, 2, 2])
-        ->and(array_column($steps, 'kind'))->toBe(['email', 'call', 'email'])
+        ->and(array_column($steps, 'kind'))->toBe(['email', 'task', 'email'])
         ->and(array_column($steps, 'id'))->toBe($ids)
-        ->and(array_column($steps, 'policy'))->toBe(['ask', 'required', 'ask'])
+        ->and(array_column($steps, 'policy'))->toBe(['expire', 'required', 'expire'])
         ->and($steps[0]->assigneeId)->toBeNull()
         ->and($steps[2]->unit)->toBe('business')
         ->and($first->publisher_id)->toBe($this->user->id)
@@ -90,7 +90,7 @@ it('publishes email, call, email without sending', function (): void {
 
 it('publishes no new version when the same exit stages are picked in another order', function (): void {
     $stages = array_slice(array_keys(resolve(StageOptionsQuery::class)->names($this->workspace)), 0, 2);
-    $editor = livewire(SequenceEditor::class, $this->params)->call('addStep', 'call', 0)
+    $editor = livewire(SequenceEditor::class, $this->params)->call('addStep', 'task', 0)
         ->set('settings.exit_stages', $stages)->call('publish')->assertHasNoErrors();
 
     $editor->set('settings.exit_stages', array_reverse($stages))->call('publish')->assertHasNoErrors()->assertSee('Published v1');
@@ -110,7 +110,7 @@ it('keeps the instructions, assignee and overdue policy of an automatic email wi
 
 it('sets an email step to remind, draft or send from the editor and publishes it', function (string $mode): void {
     Feature::for(null)->activate(EmailIntegration::class);
-    $editor = livewire(SequenceEditor::class, $this->params)->call('addStep', 'email', 0)->call('addStep', 'call', 1);
+    $editor = livewire(SequenceEditor::class, $this->params)->call('addStep', 'email', 0)->call('addStep', 'task', 1);
     [$email, $call] = $editor->get('order');
     $editor->set("steps.$email.subject", 'Your offer')->set("steps.$email.body", '<p>Hello</p>')
         ->call('setMode', $email, $mode)->call('publish')->assertHasNoErrors();
@@ -142,7 +142,7 @@ it('retains text through a stale publish, a second conflict and an explicit retr
     $second = livewire(SequenceEditor::class, $this->params)->set("steps.$id.notes", 'Call billing');
     $first->set("steps.$id.title", 'Send quote')->call('publish')->assertHasNoErrors();
     $second->call('publish')->assertHasErrors(['revision'])->assertSee('Send quote')
-        ->assertSee('Mon, Tue, Wed, Thu, Fri')->assertSee('Internal task · Send quote')
+        ->assertSee('Mon, Tue, Wed, Thu, Fri')->assertSee('Task · Send quote')
         ->assertSet("steps.$id.notes", 'Call billing');
     $first->set("steps.$id.title", 'Update quote')->call('saveDraft');
     $second->call('replaceDraft')->assertHasErrors(['revision'])->assertSee('Update quote');
@@ -162,7 +162,7 @@ it('follows a change saved beside the open editor without losing unsaved text', 
         resolve(SaveSequence::class)->execute($this->user, $this->sequence, ['name' => $this->sequence->name, ...$draft], $this->sequence->revision);
     };
     resolve(SaveSequence::class)->execute($this->user, $this->sequence, ['name' => $this->sequence->name, 'steps' => [
-        ['id' => $first, 'kind' => 'task', 'title' => 'Send quote'], ['id' => $second, 'kind' => 'call', 'title' => 'Discuss quote'],
+        ['id' => $first, 'kind' => 'task', 'title' => 'Send quote'], ['id' => $second, 'kind' => 'task', 'title' => 'Discuss quote'],
     ]], $this->sequence->revision);
     $editor = livewire(SequenceEditor::class, $this->params);
 
@@ -200,10 +200,10 @@ it('refuses invalid manual definitions before saving or publishing', function ()
         ->call('toggleEnabled')->assertHasErrors(['enabled'])
         ->call('publish')->assertHasErrors(['steps'])
         ->call('addStep', 'automatic', 0)->assertHasErrors(['kind'])
-        ->call('addStep', 'call', 0);
+        ->call('addStep', 'task', 0);
     $id = $editor->get('order')[0];
     $outsider = User::factory()->withWorkspace()->create();
-    $editor->set("steps.$id.gap", -1)->set("steps.$id.policy", 'expire')
+    $editor->set("steps.$id.gap", -1)->set("steps.$id.policy", 'never')
         ->set("steps.$id.assignee_id", $outsider->id)
         ->set("steps.$id.title", ' ')->set('settings.days', [])
         ->set('settings.timezone', 'Local')->set('settings.ends_at', '08:00')
@@ -214,7 +214,7 @@ it('refuses invalid manual definitions before saving or publishing', function ()
 });
 
 it('names what keeps a draft from being saved in the editor, without a notification', function (): void {
-    $editor = livewire(SequenceEditor::class, $this->params)->call('addStep', 'call', 0);
+    $editor = livewire(SequenceEditor::class, $this->params)->call('addStep', 'task', 0);
     $id = $editor->get('order')[0];
 
     $editor->set("steps.$id.title", '')->call('saveDraft')->assertSet('refusal', 'Enter a title for step 1.')->assertNotNotified();
@@ -240,7 +240,7 @@ it('goes back to the published version as it was, even when it names a member wh
 });
 
 it('has nothing to go back to before the first version', function (): void {
-    livewire(SequenceEditor::class, $this->params)->call('addStep', 'call', 0)->call('saveDraft')
+    livewire(SequenceEditor::class, $this->params)->call('addStep', 'task', 0)->call('saveDraft')
         ->call('discardChanges')->assertHasErrors(['draft']);
 
     expect($this->sequence->refresh()->draft->steps)->toHaveCount(1);
@@ -255,7 +255,7 @@ it('accepts consolidated edits only for existing IDs and editable fields', funct
     $editor->set('steps', $steps)->assertOk()->call('saveDraft')->assertHasNoErrors();
     expect($this->sequence->refresh()->draft->steps[1]->notes)->toBe('Check the quote');
 
-    foreach (['id' => $second, 'kind' => 'call', 'mode' => 'automatic', 'unknown' => 'extra', 'notes' => []] as $field => $value) {
+    foreach (['id' => $second, 'kind' => 'task', 'mode' => 'automatic', 'unknown' => 'extra', 'notes' => []] as $field => $value) {
         $edited = $steps;
         $edited[$first][$field] = $value;
         livewire(SequenceEditor::class, $this->params)->set('steps', $edited)->assertStatus(422);
@@ -264,8 +264,8 @@ it('accepts consolidated edits only for existing IDs and editable fields', funct
     livewire(SequenceEditor::class, $this->params)->set('steps', $steps)->assertStatus(422);
 });
 
-it('rejects duplicate IDs and unsupported kinds, modes and final policies at the shared draft boundary', function (): void {
-    $step = ['id' => (string) Str::ulid(), 'kind' => 'call', 'title' => 'Call'];
+it('rejects duplicate IDs and unsupported kinds, modes and policies at the shared draft boundary', function (): void {
+    $step = ['id' => (string) Str::ulid(), 'kind' => 'task', 'title' => 'Call'];
     foreach ([[$step, $step], [array_replace($step, ['kind' => 'webhook'])], [$step + ['mode' => 'automatic']], [$step + ['policy' => 'other']]] as $steps) {
         expect(fn () => resolve(SaveSequence::class)->execute($this->user, $this->sequence, ['name' => 'Trial', 'steps' => $steps], 1))
             ->toThrow(ValidationException::class);
@@ -275,7 +275,7 @@ it('rejects duplicate IDs and unsupported kinds, modes and final policies at the
 
 it('keeps a validated draft in list order before storage', function (): void {
     $steps = [
-        ['id' => (string) Str::ulid(), 'title' => 'Call', 'kind' => 'call', 'policy' => 'expire'],
+        ['id' => (string) Str::ulid(), 'title' => 'Call', 'kind' => 'task', 'policy' => 'expire'],
         ['id' => (string) Str::ulid(), 'title' => 'Confirm', 'kind' => 'task', 'policy' => 'required'],
     ];
     $draft = Definition::checked(['steps' => $steps] + $this->sequence->draft->toArray(), $this->workspace);

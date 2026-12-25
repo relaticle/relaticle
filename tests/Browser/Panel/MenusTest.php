@@ -59,7 +59,7 @@ it('draws every menu with the shared row, icon and corner spec', function (mixed
     if (in_array($path, ['sequences/editor', 'sequences/email', 'sequences/enrollment'], true)) {
         $sequence = resolve(SaveSequence::class)->execute($this->user, null, [
             'name' => 'Annual renewal',
-            'steps' => [['id' => (string) Str::ulid(), 'kind' => $path === 'sequences/email' ? 'email' : 'call', 'title' => 'Review terms']],
+            'steps' => [['id' => (string) Str::ulid(), 'kind' => $path === 'sequences/email' ? 'email' : 'task', 'title' => 'Review terms']],
         ], 0);
         if ($path === 'sequences/enrollment') {
             resolve(PublishSequence::class)->execute($this->user, $sequence, 1);

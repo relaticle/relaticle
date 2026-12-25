@@ -34,7 +34,7 @@ describe('saved draft', function (): void {
         $this->sequence = resolve(SaveSequence::class)->execute($this->user, $this->sequence, [
             'name' => $this->sequence->name,
             'steps' => [
-                ['id' => $this->first, 'title' => 'Call', 'kind' => 'call'],
+                ['id' => $this->first, 'title' => 'Call', 'kind' => 'task'],
                 ['id' => $this->second, 'title' => 'Confirm', 'kind' => 'task'],
             ],
         ], $this->sequence->revision);
@@ -84,7 +84,7 @@ describe('saved draft', function (): void {
             })()
             JS;
         visitAs($this->user, $this->url, $width, $height)
-            ->click('[data-add-step] >> visible=true >> nth=-1')->click('button[data-kind=call] >> visible=true')
+            ->click('[data-add-step] >> visible=true >> nth=-1')->click('button[data-kind=task] >> visible=true')
             ->assertPresent('[data-sequence-step]:nth-child(3)')->assertScript($clear, true)->assertNoJavaScriptErrors();
     })->with(['desktop' => [1440, 900], 'phone' => [390, 844]]);
 
@@ -149,13 +149,13 @@ describe('saved draft', function (): void {
     });
 });
 
-it('publishes email, call, email without sending', function (): void {
+it('publishes email, task, email without sending', function (): void {
     $page = visitAs($this->user, $this->path.'?search=Trial', 1440, 900)
         ->click('Trial follow-up')->assertPathIs($this->path.'/'.$this->sequence->id)
         ->click('[data-add-step]')->click('[data-kind="email"]:visible')
         ->type('[data-step-title]', 'Share proposal')
         ->click('[data-add-step]')->click('[data-kind="email"]:visible')
-        ->click('[data-insert-step]')->click('[data-sequence-step] [data-kind="call"]:visible')
+        ->click('[data-insert-step]')->click('[data-sequence-step] [data-kind="task"]:visible')
         ->assertSee('Step 3')->type('[data-sequence-step]:nth-child(2) textarea', 'Check the budget')
         ->click('[data-tab="settings"]')->select('#sequence-timezone', 'Europe/Berlin')
         ->click('[data-tab="steps"]')->assertValue('[data-sequence-step]:nth-child(2) textarea', 'Check the budget')
@@ -169,7 +169,7 @@ it('publishes email, call, email without sending', function (): void {
         ->assertSeeIn('[data-sequence-status]', __('sequences::editor.on'))->assertNoJavaScriptErrors();
 
     expect($page->script('Array.from(document.querySelectorAll("[data-preview-kind]"), el => el.dataset.previewKind)'))
-        ->toBe(['email', 'call', 'email']);
+        ->toBe(['email', 'task', 'email']);
     $definition = SequenceVersion::query()->sole()->definition;
     expect(array_column($definition->steps, 'mode'))->toBe(['reminder', 'reminder', 'reminder'])
         ->and(array_column($definition->steps, 'gap'))->toBe([0, 2, 2])
@@ -179,7 +179,7 @@ it('publishes email, call, email without sending', function (): void {
 it('stops offering to publish once an edit is put back by hand', function (): void {
     [$call, $mail] = [(string) Str::ulid(), (string) Str::ulid()];
     $sequence = resolve(SaveSequence::class)->execute($this->user, $this->sequence, ['name' => $this->sequence->name, 'steps' => [
-        ['id' => $call, 'kind' => 'call', 'title' => 'Call'],
+        ['id' => $call, 'kind' => 'task', 'title' => 'Call'],
         ['id' => $mail, 'kind' => 'email', 'title' => 'Mail', 'subject' => 'Offer', 'body' => '<p>See <a href="https://example.com">the offer</a> today</p>'],
     ]], $this->sequence->revision);
     resolve(PublishSequence::class)->execute($this->user, $sequence, $sequence->revision);
@@ -208,7 +208,7 @@ it('stops offering to publish once an edit is put back by hand', function (): vo
 
 it('keeps the caret on the edited step across keyboard and pointer moves, undo and stale recovery', function (): void {
     $page = visitAs($this->user, $this->path.'/'.$this->sequence->id, 1440, 900)
-        ->click('[data-add-step]')->click('[data-kind="call"]:visible')
+        ->click('[data-add-step]')->click('[data-kind="task"]:visible')
         ->click('[data-add-step]')->click('[data-kind="task"]:visible')
         ->assertFocused('[data-sequence-step]:nth-child(2) [data-step-title]')
         ->click('[data-publish]')->assertSee('Published v1')
@@ -243,7 +243,7 @@ it('keeps the caret on the edited step across keyboard and pointer moves, undo a
 it('keeps the writing field in view below the sticky header when moving and undoing on a short screen', function (): void {
     $steps = array_map(static fn (string $kind): array => [
         'id' => (string) Str::ulid(), 'kind' => $kind, 'title' => ucfirst($kind),
-    ], ['email', 'call', 'email']);
+    ], ['email', 'task', 'email']);
     resolve(SaveSequence::class)->execute($this->user, $this->sequence, ['name' => $this->sequence->name, 'steps' => $steps], $this->sequence->revision);
     $row = '[data-sequence-step="'.$steps[1]['id'].'"]';
     $notes = $row.' textarea';
@@ -277,12 +277,12 @@ it('shows a change approved in the chat panel at once and keeps the publish butt
     Filament::setTenant($this->user->currentWorkspace);
     [$first, $second] = [(string) Str::ulid(), (string) Str::ulid()];
     $sequence = resolve(SaveSequence::class)->execute($this->user, $this->sequence, ['name' => 'Trial follow-up', 'steps' => [
-        ['id' => $first, 'title' => 'Call', 'kind' => 'call'], ['id' => $second, 'title' => 'Confirm', 'kind' => 'task'],
+        ['id' => $first, 'title' => 'Call', 'kind' => 'task'], ['id' => $second, 'title' => 'Confirm', 'kind' => 'task'],
     ]], $this->sequence->revision);
     $conversation = ChatBrowser::seedConversation($this->user, $this->user->currentWorkspace->id, 'Trial wording');
     resolve(SaveSequenceTool::class)->setConversationId($conversation)->setTurnId((string) Str::ulid())->handle(new Request(['records' => [[
         'sequence_id' => $sequence->id, 'name' => 'Pilot follow-up', 'revision' => $sequence->revision, 'steps' => [
-            ['id' => $first, 'title' => 'Call', 'kind' => 'call'], ['id' => $second, 'title' => 'Confirm the pilot', 'kind' => 'task'],
+            ['id' => $first, 'title' => 'Call', 'kind' => 'task'], ['id' => $second, 'title' => 'Confirm the pilot', 'kind' => 'task'],
         ],
     ]]]));
 
@@ -290,7 +290,7 @@ it('shows a change approved in the chat panel at once and keeps the publish butt
         ->click('button[aria-label="Ask '.config('chat.assistant_name').'"]')
         ->click('[data-chat-side-panel] button[aria-label="View history"]')
         ->click('[data-chat-side-panel] span[title="Trial wording"]')
-        ->assertSeeIn('[data-chat-side-panel]', 'Internal task: Confirm the pilot')
+        ->assertSeeIn('[data-chat-side-panel]', 'Task: Confirm the pilot')
         ->assertValue('#title-'.$second, 'Confirm')
         ->click('[data-chat-side-panel] .chat-button-primary:visible')
         ->assertValue('#title-'.$second, 'Confirm the pilot')
@@ -305,7 +305,7 @@ it('saves what is typed in the editor before a message reaches the assistant', f
     Queue::fake();
     $id = (string) Str::ulid();
     $sequence = resolve(SaveSequence::class)->execute($this->user, $this->sequence, ['name' => 'Trial follow-up', 'steps' => [
-        ['id' => $id, 'title' => 'Call', 'kind' => 'call'],
+        ['id' => $id, 'title' => 'Call', 'kind' => 'task'],
     ]], $this->sequence->revision);
     $composer = '[data-chat-side-panel] [data-chat-composer] [contenteditable=true]';
 

@@ -37,7 +37,7 @@ beforeEach(function (): void {
     $this->sequence = resolve(SaveSequence::class)->execute($this->user, null, [
         'name' => 'Renewal follow-up', 'steps' => [
             ['id' => (string) Str::ulid(), 'kind' => 'email', 'title' => 'Send the offer'],
-            ['id' => (string) Str::ulid(), 'kind' => 'call', 'title' => 'Call about the offer', 'gap' => 2],
+            ['id' => (string) Str::ulid(), 'kind' => 'task', 'title' => 'Call about the offer', 'gap' => 2],
         ],
     ], 0);
 });

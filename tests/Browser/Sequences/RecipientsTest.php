@@ -30,7 +30,7 @@ beforeEach(function (): void {
         'name' => 'Trial follow-up', 'steps' => [
             ['id' => (string) Str::ulid(), 'kind' => 'email', 'title' => 'Email'],
             ['id' => (string) Str::ulid(), 'kind' => 'email', 'title' => 'Close the loop', 'gap' => 2],
-            ['id' => (string) Str::ulid(), 'kind' => 'call', 'title' => 'Ask for feedback', 'gap' => 2],
+            ['id' => (string) Str::ulid(), 'kind' => 'task', 'title' => 'Ask for feedback', 'gap' => 2],
         ],
     ], 0);
 });

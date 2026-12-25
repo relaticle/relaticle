@@ -101,7 +101,6 @@ final readonly class EnrollmentPreviewQuery
         }
 
         $sources = $this->sources($user, $inputs);
-        $outreach = $definition->isOutreach();
         $targets = $choices = [];
         foreach ($inputs as $key => $input) {
             $choices[$key] = $this->choices($user, $sources[$key] ?? null);
@@ -109,7 +108,7 @@ final readonly class EnrollmentPreviewQuery
             $targets[$key] = $target === null ? null : $choices[$key][$target] ?? null;
         }
 
-        $options = $outreach ? $this->recipients($user, $targets) : [];
+        $options = $this->recipients($user, $targets);
         $fields = null;
         if (array_any($definition->steps, static fn (Step $step): bool => Variable::paths($step) !== [])) {
             $fields = $this->values->fields($workspace);
@@ -126,7 +125,7 @@ final readonly class EnrollmentPreviewQuery
             $owner = $owners->get($input->ownerId ?? $user->id);
             $refused = array_map(static fn (string $reason): string => __("sequences::authority.$reason"), $refusals[$owner->id ?? ''] ?? []);
             $previews[$key] = $this->row($user, $input, $sources[$key] ?? null, $choices[$key], $target, $people, $labels, $addresses,
-                $owner, $definition, $anchor->setTimestamp($input->previewAt ?? $anchor->timestamp), [...$issues, ...$refused], $outreach, $fields);
+                $owner, $definition, $anchor->setTimestamp($input->previewAt ?? $anchor->timestamp), [...$issues, ...$refused], $fields);
         }
 
         return $this->withHistory($version, $inputs, $this->withDelivery($version, $previews));
@@ -213,11 +212,15 @@ final readonly class EnrollmentPreviewQuery
                 continue;
             }
             $person = $preview->recipient?->id;
-            $key = $version->sequence_id.':'.$preview->target->getMorphClass().':'.$preview->target->getKey().':'.$person;
-            if (isset($open[$key])) {
-                $previews[$id] = $preview->duplicate($open[$key]);
-            } elseif (($ended[$key] ?? null) !== $inputs[$id]->restartAfter) {
-                $previews[$id] = $preview->needsRestart($ended[$key] ?? null);
+            // A run without a recipient follows the record itself, so it counts for everyone linked to the record.
+            $record = $version->sequence_id.':'.$preview->target->getMorphClass().':'.$preview->target->getKey().':';
+            $key = $record.$person;
+            $running = $open[$key] ?? $open[$record] ?? null;
+            $finished = $ended[$key] ?? $ended[$record] ?? null;
+            if ($running !== null) {
+                $previews[$id] = $preview->duplicate($running);
+            } elseif ($finished !== $inputs[$id]->restartAfter) {
+                $previews[$id] = $preview->needsRestart($finished);
             } else {
                 $overlap = ($person && isset($people[$person])) || ($preview->address && isset($addresses[$preview->address]));
                 $previews[$id] = $preview->withOverlap($overlap);
@@ -486,7 +489,7 @@ final readonly class EnrollmentPreviewQuery
      * @param  array<string, CustomAttribute>|null  $fields
      */
     private function row(User $user, EnrollmentInput $input, ?Model $source, array $choices, Company|People|Opportunity|null $target,
-        array $people, array $labels, array $addresses, ?User $owner, Definition $definition, CarbonImmutable $anchor, array $issues, bool $outreach, ?array $fields): EnrollmentPreview
+        array $people, array $labels, array $addresses, ?User $owner, Definition $definition, CarbonImmutable $anchor, array $issues, ?array $fields): EnrollmentPreview
     {
         if (! $source instanceof Model) {
             $issues[] = __('sequences::enroll.unavailable');
@@ -498,9 +501,9 @@ final readonly class EnrollmentPreviewQuery
         if (! $owner instanceof User) {
             $issues[] = __('sequences::enroll.owner');
         }
-        $recipientId = $input->recipientId ?? ($outreach && $target instanceof People ? $target->id : null);
+        $recipientId = $input->recipientId ?? ($target instanceof People ? $target->id : null);
         $recipient = $recipientId === null ? null : $people[$recipientId] ?? null;
-        if (! $recipient && (filled($recipientId) || ($outreach && ($target instanceof Company || $target instanceof People)))) {
+        if (! $recipient && (filled($recipientId) || ($definition->needsRecipient() && $target instanceof Company))) {
             $issues[] = __('sequences::enroll.'.($target instanceof Company && ! $people ? 'no_person' : 'person'));
         }
         $options = $recipient === null ? [] : $addresses[$recipient->id] ?? [];

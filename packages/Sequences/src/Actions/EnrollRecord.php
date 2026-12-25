@@ -107,6 +107,8 @@ final readonly class EnrollRecord
             'recipient_id' => $preview->recipient?->id,
             'address' => $preview->address,
             'overrides' => $input->overrides,
+            'connected_account_id' => $input->mailboxId ?: null,
+            'starts_on' => $input->startsOn ?: null,
             'protected_values' => $preview->protectedValues(),
             'baselines' => $preview->baselines ?: null,
             'field_values' => $this->changes->snapshot($preview->target, $preview->steps, $version->definition->timezone) ?: null,

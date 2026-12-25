@@ -17,6 +17,6 @@ final readonly class StepOutcome
 
     public function attempted(): bool
     {
-        return in_array($this->result, ['sent', 'no_answer', 'reached', 'completed'], true);
+        return in_array($this->result, ['sent', 'completed'], true);
     }
 }

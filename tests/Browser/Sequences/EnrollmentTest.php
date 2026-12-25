@@ -87,7 +87,7 @@ it('hides invalid forecasts on blur and restores the edited wait when corrected'
     $draft = resolve(SaveSequence::class)->execute($this->user, $this->sequence, [
         'name' => 'Trial follow-up', 'steps' => [
             ['id' => $this->step, 'kind' => 'email', 'title' => 'Check in'],
-            ['id' => (string) Str::ulid(), 'kind' => 'call', 'title' => 'Discuss trial'],
+            ['id' => (string) Str::ulid(), 'kind' => 'task', 'title' => 'Discuss trial'],
         ],
     ], 3);
     resolve(PublishSequence::class)->execute($this->user, $draft, 4);

@@ -30,6 +30,10 @@ use Throwable;
 
 final readonly class SequenceMail implements LinkedMail
 {
+    public const int GAP_MINUTES = 5;
+
+    public const int DAILY_LIMIT = 200;
+
     public function __construct(
         private ActAsSystem $system,
         private LockAddress $address,

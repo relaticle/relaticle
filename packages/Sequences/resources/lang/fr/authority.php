@@ -53,7 +53,7 @@ return [
     'agent_inactive' => 'Cette version contient des étapes qui s’exécutent sans personne. Elles restent retenues jusqu’à ce qu’un propriétaire ou un administrateur les vérifie et les active dans l’application, à review_url.',
     'agent_active' => 'Un propriétaire ou un administrateur a activé dans l’application les étapes qui s’exécutent sans personne.',
     'agent_review' => 'L’activation ne couvre plus cette version. Un propriétaire ou un administrateur doit la vérifier de nouveau dans l’application, à review_url.',
-    'invalid_mode' => 'Seule une étape d’e-mail peut s’exécuter sans personne. Utilisez le mode reminder pour un appel ou une tâche, et reminder, draft ou automatic pour un e-mail.',
+    'invalid_mode' => 'Seule une étape d’e-mail peut s’exécuter sans personne. Utilisez le mode reminder pour une tâche, et reminder, draft ou automatic pour un e-mail.',
     'invalid_content' => 'Un e-mail qui s’exécute sans personne a besoin d’un objet et d’un message avant d’être publié.',
     'held' => 'Cette étape est retenue',
     'retry_owner' => 'Seul le responsable de l’inscription peut vérifier de nouveau.',

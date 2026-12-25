@@ -23,16 +23,17 @@ final readonly class SequenceController
     private const string URL = 'https://example.com/app/acme/sequences/01jz8x0m6v1b4n7q2r5t8w9y3a';
 
     private const array SEQUENCE = [
-        'id' => '01jz8x0m6v1b4n7q2r5t8w9y3a', 'name' => 'Renewal follow-up', 'revision' => 3, 'accept_starts' => true,
+        'id' => '01jz8x0m6v1b4n7q2r5t8w9y3a', 'name' => 'Renewal follow-up', 'description' => null, 'revision' => 3, 'accept_starts' => true,
         'version_id' => '01jz8x0m6v1b4n7q2r5t8w9y3b', 'version' => 1, 'unpublished_changes' => false, 'automation' => 'tasks', 'automation_note' => null, 'url' => self::URL,
     ];
 
     private const array DEFINITION = [
         'steps' => [[
-            'id' => '01JZ8X0M6V1B4N7Q2R5T8W9Y3C', 'kind' => 'call', 'title' => 'Discuss the renewal', 'gap' => 2, 'unit' => 'calendar', 'mode' => 'reminder', 'policy' => 'ask',
-            'assignee_id' => null, 'notes' => '', 'subject' => '', 'body' => '', 'variables' => [], 'entity' => null, 'changes' => [],
+            'id' => '01JZ8X0M6V1B4N7Q2R5T8W9Y3C', 'kind' => 'task', 'title' => 'Call about the renewal', 'gap' => 2, 'unit' => 'calendar', 'mode' => 'reminder', 'policy' => 'expire',
+            'assignee_id' => null, 'notes' => '', 'subject' => '', 'body' => '', 'variables' => [], 'entity' => null, 'changes' => [], 'attachments' => [], 'prompts' => [],
         ]],
         'days' => [1, 2, 3, 4, 5], 'starts_at' => '09:00', 'ends_at' => '17:00', 'timezone' => 'Europe/Berlin', 'exit_on_meeting' => false, 'exit_stages' => [], 'trigger' => null,
+        'one_conversation' => true, 'signature' => true, 'unsubscribe' => 'default',
     ];
 
     private const array REPORT = [
@@ -74,7 +75,7 @@ final readonly class SequenceController
     }
 
     /** @return array<string, mixed> */
-    #[Endpoint('Get the report of a sequence', 'Counts for the whole life of the sequence, over the runs you may see. `statuses` counts each run once by where it stands now: waiting, review, paused, held, failed, active or finished. `runs` is their sum under any filter: the runs the outcome and owner filters leave, whatever the status filter. `opened` is the number of runs all filters open, equal to `runs` when no status is chosen. `events` counts recorded events by their own identity and says how many runs hold one: emails_sent (a real send or one a person logged), replies, calls_reached, calls_not_reached, meetings, opt_outs (logged by a member, confirmed by the recipient on the unsubscribe link, or added in settings) and bounces. `exits` splits the finished runs by why they ended. completed means the run reached its last step, whatever the outcomes. opted_out and bounced count a stopped run only when that event was recorded before the stop. An exit is not a success, and an unanswered call is not a conversation. `owners` lists each owner with the runs the status and outcome filters leave, and runs with no owner under the id none. Each total carries `criteria`: send them to the run listing to get exactly the runs behind it. `proposals` counts open proposals, which are not runs. There is no rate and no date range. Needs `read`.')]
+    #[Endpoint('Get the report of a sequence', 'Counts for the whole life of the sequence, over the runs you may see. `statuses` counts each run once by where it stands now: waiting, review, paused, held, failed, active or finished. `runs` is their sum under any filter: the runs the outcome and owner filters leave, whatever the status filter. `opened` is the number of runs all filters open, equal to `runs` when no status is chosen. `events` counts recorded events by their own identity and says how many runs hold one: emails_sent (a real send or one a person logged), replies, contacts_made (a person logged that they reached the recipient), meetings, opt_outs (logged by a member, confirmed by the recipient on the unsubscribe link, or added in settings) and bounces. `exits` splits the finished runs by why they ended. completed means the run went through its last step, whatever the outcomes. contacted means a person ended the run because they reached the recipient. opted_out and bounced count a stopped run only when that event was recorded before the stop. An exit is not a success. `owners` lists each owner with the runs the status and outcome filters leave, and runs with no owner under the id none. Each total carries `criteria`: send them to the run listing to get exactly the runs behind it. `proposals` counts open proposals, which are not runs. There is no rate and no date range. Needs `read`.')]
     #[UrlParam('id', 'string', 'The sequence ULID.', example: '01jz8x0m6v1b4n7q2r5t8w9y3a')]
     #[QueryParam('status', 'string', 'Narrow the event and exit totals to runs in this status: waiting, review, paused, held, failed, active or finished.', required: false, example: 'finished')]
     #[QueryParam('outcome', 'string', 'Narrow the status totals to runs with this recorded event or exit reason.', required: false, example: 'replies')]
@@ -92,9 +93,10 @@ final readonly class SequenceController
     #[Endpoint('Save drafts', 'Pass revision 0 for a new sequence. To edit, pass sequence_id, its current revision and the full step list in order. A field left out of a kept step stays as it is, and a step left out is removed. A draft changes nothing for enrolled records until it is published. Needs `read`, `create` and `update`.')]
     #[BodyParam('records', 'object[]', 'Drafts to save.', required: true)]
     #[BodyParam('records[].name', 'string', required: true, example: 'Renewal follow-up')]
+    #[BodyParam('records[].description', 'string', 'What the sequence is for. Null clears it.', required: false, example: 'Follow up before a contract renews', nullable: true)]
     #[BodyParam('records[].revision', 'integer', 'Use 0 for a new sequence.', required: true, example: 0)]
     #[BodyParam('records[].sequence_id', 'string', 'Omit for a new sequence.', required: false)]
-    #[BodyParam('records[].steps', 'object[]', 'Ordered steps. Each has kind (email, call, task, note or update), title, gap in days, and optional id, notes, unit, policy and assignee_id. A note step carries body and adds a note to the record of the run. An update step carries entity (company, people or opportunity) and changes (name, and custom_attributes keyed by code where null clears a value). Both run without a person and never overwrite a value changed after the run started. An email step may also carry subject and body, with variables written as {{path}} or {{path|fallback}}. Keep the id of each step you keep. An email step may set mode to draft or automatic to run without a person. That needs a subject and a body before publishing, and an owner or admin must then activate the version in the app, at the `review_url` of the result.', required: false)]
+    #[BodyParam('records[].steps', 'object[]', 'Ordered steps. Each has kind (email, task, note or update), title, gap in days, and optional id, notes, unit, policy and assignee_id. A call is a task whose title says so. policy decides what happens to an email or task step nobody marked as done: expire (the default) closes it when the next step is due, ask waits for an outcome, and required waits and cannot be skipped. A note step carries body and adds a note to the record of the run. An update step carries entity (company, people or opportunity) and changes (name, and custom_attributes keyed by code where null clears a value). Both run without a person and never overwrite a value changed after the run started. An email step may also carry subject and body, with variables written as {{path}} or {{path|fallback}}. Keep the id of each step you keep. An email step may set mode to draft or automatic to run without a person. That needs a subject and a body before publishing, and an owner or admin must then activate the version in the app, at the `review_url` of the result.', required: false)]
     #[BodyParam('records[].days', 'integer[]', 'Weekdays reminders may fall on. Monday is 1.', required: false)]
     #[BodyParam('records[].starts_at', 'string', 'Start of the working hours, as HH:mm.', required: false, example: '09:00')]
     #[BodyParam('records[].ends_at', 'string', 'End of the working hours, as HH:mm.', required: false, example: '17:00')]

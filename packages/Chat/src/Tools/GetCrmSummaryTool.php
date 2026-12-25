@@ -46,12 +46,12 @@ final class GetCrmSummaryTool implements Tool
                 'companies' => Company::query()->whereBelongsTo($workspace)->count(),
                 'people' => People::query()->whereBelongsTo($workspace)->count(),
                 'opportunities' => Opportunity::query()->whereBelongsTo($workspace)->count(),
-                'tasks' => Task::query()->whereBelongsTo($workspace)->count(),
+                'tasks' => Task::query()->whereBelongsTo($workspace)->listed()->count(),
                 'notes' => Note::query()->whereBelongsTo($workspace)->count(),
             ],
             'recent_activity' => [
                 'companies_this_week' => Company::query()->whereBelongsTo($workspace)->where('created_at', '>=', $startOfWeek)->count(),
-                'tasks_this_week' => Task::query()->whereBelongsTo($workspace)->where('created_at', '>=', $startOfWeek)->count(),
+                'tasks_this_week' => Task::query()->whereBelongsTo($workspace)->listed()->where('created_at', '>=', $startOfWeek)->count(),
                 'opportunities_this_week' => Opportunity::query()->whereBelongsTo($workspace)->where('created_at', '>=', $startOfWeek)->count(),
             ],
         ];

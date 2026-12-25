@@ -4,6 +4,7 @@
 @use('Relaticle\Sequences\Data\Step')
 
 @php($zone = $version->definition->timezone)
+@php($optional = $active->target instanceof Opportunity || ! $version->definition->needsRecipient())
 <div data-plan wire:key="plan-{{ $versionId }}-{{ $selected }}" x-on:input="changed = true; edits++; edited ||= !$event.target.matches('[data-follow], [data-recipient]')"
     class="sequence-gutter min-h-0 flex-1 overflow-y-auto bg-gray-50/70 py-4 wrap-anywhere dark:bg-black/10">
     <h3 class="text-base font-semibold">{{ $active->name }}</h3>
@@ -27,10 +28,10 @@
                 <x-filament::input.wrapper>
                 <x-filament::input.select data-recipient wire:key="recipient-{{ $active->target->id }}"
                     wire:change="recipient('{{ $selected }}', $event.target.value)">
-                    @if ($active->target instanceof Company || (! $active->recipient && filled($rows[$selected]['recipientId'] ?? null)))
+                    @if (! $optional || (! $active->recipient && filled($rows[$selected]['recipientId'] ?? null)))
                         <option value="missing" disabled @selected(! $active->recipient)>{{ __('sequences::enroll.person') }}</option>
                     @endif
-                    @if ($active->target instanceof Opportunity)
+                    @if ($optional)
                         <option value="" @selected(empty($rows[$selected]['recipientId']))>{{ __('sequences::enroll.optional') }}</option>
                     @endif
                     @foreach ($active->people as $key => $name)
@@ -203,7 +204,7 @@
                     </div>
                     <div class="flex flex-wrap items-center gap-x-6 gap-y-1 rounded-b-xl border-t border-gray-100 px-4 py-2.5 text-xs text-gray-600 sm:ps-15 dark:border-white/10 dark:text-gray-300">
                         <span class="flex min-w-0 items-center gap-1"><x-filament::icon icon="lucide-user-round" class="size-3.5 shrink-0" /><span class="truncate">{{ $members[$step->assigneeId ?? $active->owner?->id]->name ?? __('sequences::sequences.former_member') }}</span></span>
-                        <span class="flex items-center gap-1"><x-filament::icon icon="lucide-alarm-clock" class="size-3.5 shrink-0" />{{ __('sequences::editor.policy') }} · {{ __('sequences::editor.'.$step->policy) }}</span>
+                        <span class="flex items-center gap-1"><x-filament::icon icon="lucide-alarm-clock" class="size-3.5 shrink-0" />{{ __('sequences::editor.policy') }} · {{ Step::describePolicy($step->policy, $step->mode, $active->steps[$loop->index + 1]->mode ?? null) }}</span>
                     </div>
                 </article>
             </div>

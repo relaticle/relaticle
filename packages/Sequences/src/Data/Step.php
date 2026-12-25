@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\Sequences\Data;
 
+use Relaticle\Sequences\Models\Enrollment;
 use Spatie\LaravelData\Attributes\MapName;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Mappers\SnakeCaseMapper;
@@ -12,7 +13,7 @@ use Spatie\LaravelData\Mappers\SnakeCaseMapper;
 final class Step extends Data
 {
     public const array ICONS = [
-        'email' => 'lucide-mail', 'call' => 'lucide-phone', 'task' => 'lucide-square-check',
+        'email' => 'lucide-mail', 'task' => 'lucide-square-check',
         'note' => 'lucide-sticky-note', 'update' => 'lucide-square-pen',
     ];
 
@@ -22,7 +23,7 @@ final class Step extends Data
     /** @var list<string> */
     public const array ENTITIES = ['company', 'people', 'opportunity'];
 
-    public const array POLICIES = ['ask', 'required', 'expire'];
+    public const array POLICIES = ['expire', 'ask', 'required'];
 
     public const array UNITS = ['calendar', 'business'];
 
@@ -33,6 +34,8 @@ final class Step extends Data
     /**
      * @param  list<array{path: string, id: string}>  $variables
      * @param  array{name?: string, custom_attributes?: array<string, mixed>}  $changes
+     * @param  list<array{path: string, name: string, size: int}>  $attachments
+     * @param  list<array{id: string, instruction: string, length: string}>  $prompts
      */
     public function __construct(
         public readonly string $id,
@@ -41,7 +44,7 @@ final class Step extends Data
         public readonly int $gap = 0,
         public readonly string $unit = 'calendar',
         public readonly string $mode = 'reminder',
-        public readonly string $policy = 'ask',
+        public readonly string $policy = 'expire',
         public readonly ?string $assigneeId = null,
         public readonly string $notes = '',
         public readonly string $subject = '',
@@ -49,6 +52,8 @@ final class Step extends Data
         public readonly array $variables = [],
         public readonly ?string $entity = null,
         public readonly array $changes = [],
+        public readonly array $attachments = [],
+        public readonly array $prompts = [],
     ) {}
 
     public static function writesRecord(?string $kind): bool
@@ -88,6 +93,17 @@ final class Step extends Data
         };
     }
 
+    // What happens to a step nobody did depends on the step after it: null when it is the last one. Only a reminder can close.
+    public static function describePolicy(string $policy, string $mode, ?string $nextMode): string
+    {
+        return __('sequences::editor.'.match (true) {
+            $policy !== 'expire' => $policy,
+            $mode !== 'reminder', $nextMode === 'automatic' => 'expire_waits',
+            $nextMode === null => 'expire_last',
+            default => 'expire',
+        }, ['days' => Enrollment::LISTEN_DAYS]);
+    }
+
     public static function describeWait(int $gap, string $unit): string
     {
         return __('sequences::editor.wait').' '.$gap.' '.trans_choice("sequences::editor.$unit", $gap);
@@ -107,7 +123,6 @@ final class Step extends Data
 
         $choices = match ($this->kind) {
             'email' => ['sent'],
-            'call' => ['reached', 'no_answer'],
             'task' => ['completed'],
             default => [],
         };

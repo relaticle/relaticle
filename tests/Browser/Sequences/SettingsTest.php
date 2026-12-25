@@ -80,7 +80,7 @@ beforeEach(function (): void {
 });
 
 it('says a sequence of reminders only creates tasks', function (): void {
-    $sequence = ($this->publish)([['id' => (string) Str::ulid(), 'kind' => 'call', 'title' => 'Call about the offer']]);
+    $sequence = ($this->publish)([['id' => (string) Str::ulid(), 'kind' => 'task', 'title' => 'Call about the offer']]);
 
     visitAs($this->owner, ($this->url)($sequence), 1440, 900)
         ->assertSeeIn('[data-authority=tasks]', 'This sequence only creates tasks. Nothing runs without a person.')

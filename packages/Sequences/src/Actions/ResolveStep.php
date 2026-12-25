@@ -26,7 +26,7 @@ final readonly class ResolveStep
             $next = $steps[0] ?? null;
             $expiry = $outcome->result === 'expired' && CurrentSource::get() === CreationSource::SYSTEM
                 && $run->wake_at?->lessThanOrEqualTo(now()) && $row->expiryAt($step, $next)?->lessThanOrEqualTo(now());
-            $open = $run->state === 'open' && in_array($run->expected_event, ["resolve:$stepId", "outcome:$stepId"], true);
+            $open = $run->state === 'open' && $run->expected_event === "resolve:$stepId";
             $passes = $outcome->result === 'skipped' && $row->canSkipHeld($step);
             if (! $open && ! $passes && (! $expiry || $run->state !== 'waiting')) {
                 throw ValidationException::withMessages(['stale' => __('sequences::work.stale')]);
@@ -40,11 +40,6 @@ final readonly class ResolveStep
             }
 
             $this->close->execute($actor, $row, $outcome->attempted(), $outcome->taskId);
-            if ($outcome->result === 'reached') {
-                $row->end('reached');
-
-                return;
-            }
             $this->next->execute($row, $actor->currentWorkspace, $at);
         }, $outcome->revision, attemptedAt: $outcome->attemptedAt);
     }

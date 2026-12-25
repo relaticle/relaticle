@@ -51,7 +51,7 @@ final class SequenceFixture implements WorkspaceFixture
             $this->email('Send the barcode pilot checklist', 0, 'A one-aisle test for your warehouse',
                 'You mentioned that the night shift still counts stock on paper. Could we try ten items in one aisle before changing the whole floor?',
                 'Send me the scanner model and a sample export with item codes and bin numbers. I’ll set up the test with those columns.'),
-            ['kind' => 'call', 'gap' => 2, 'title' => 'Confirm the pilot aisle and shift lead', 'notes' => 'Ask which aisle has the most count corrections. Agree on a shift lead and a 30-minute slot outside picking hours.'],
+            ['kind' => 'task', 'gap' => 2, 'title' => 'Call to confirm the pilot aisle and shift lead', 'notes' => 'Ask which aisle has the most count corrections. Agree on a shift lead and a 30-minute slot outside picking hours.'],
             $this->email('Offer a smaller scanner test', 3, 'Can we start with one shelf?',
                 'I missed you by phone. If a full aisle is too much this week, one shelf and ten labels will tell us whether your scanners read the codes.',
                 'Would you prefer a short video or a live test with your shift lead?'),
@@ -59,14 +59,14 @@ final class SequenceFixture implements WorkspaceFixture
         ]);
         if ($demo instanceof SequenceVersion) {
             $this->run($owner, $demo, 'Maya Brooks', 'Birch Hardware', 'Warehouse Manager', '+13125550131', 3, ['sent']);
-            $this->run($owner, $demo, 'Leo Vargas', 'Summit Cycle Supply', 'Operations Director', '+14155550144', 6, ['sent', 'no_answer']);
+            $this->run($owner, $demo, 'Leo Vargas', 'Summit Cycle Supply', 'Operations Director', '+14155550144', 6, ['sent', 'completed']);
         }
 
         $quote = $this->publish($owner, 'Second location quote review', [
             $this->email('Share the two-site price breakdown', 0, 'Adding your second stockroom',
                 'The second location adds $240 a month for six scanners. The $450 setup fee covers label templates and one training session for both shifts.',
                 'Would it help to split setup and monthly costs into separate purchase orders?'),
-            ['kind' => 'call', 'gap' => 3, 'title' => 'Check purchasing approval and opening date', 'notes' => 'Confirm the budget owner, purchase order number and the last day to ship scanners before the new site opens.'],
+            ['kind' => 'task', 'gap' => 3, 'title' => 'Call about purchasing approval and the opening date', 'notes' => 'Confirm the budget owner, purchase order number and the last day to ship scanners before the new site opens.'],
             ['kind' => 'task', 'gap' => 2, 'title' => 'Review the scanner reservation', 'notes' => 'Check the signed quote before releasing hardware. If approval is still pending, ask dispatch to extend the hold.'],
         ]);
         if ($quote instanceof SequenceVersion) {
@@ -92,7 +92,7 @@ final class SequenceFixture implements WorkspaceFixture
                 $this->email('Confirm the renewal quantity', 2, 'How many scanners should we renew?',
                     'Before I prepare the annual quote, could you check how many spare scanners you still need for busy weeks?',
                     'We can remove unused units before the next invoice. Are any shifts adding staff this quarter?'),
-                ['kind' => 'call', 'gap' => 5, 'title' => 'Agree on returns and the renewal date', 'notes' => 'Read back the final quantity. Confirm the return address for spare units and who can sign the renewal.'],
+                ['kind' => 'task', 'gap' => 5, 'title' => 'Call to agree on returns and the renewal date', 'notes' => 'Read back the final quantity. Confirm the return address for spare units and who can sign the renewal.'],
             ]);
         }
     }

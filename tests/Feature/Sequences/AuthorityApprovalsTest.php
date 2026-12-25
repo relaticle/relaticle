@@ -205,7 +205,7 @@ it('explains a hold and how to recover in the language of the person reading it'
 
 it('shows each state of unattended work in Settings', function (): void {
     $view = fn (): array => ($this->editor)()->viewData('authority');
-    $this->sequence = resolve(SaveSequence::class)->execute($this->owner, null, ['name' => 'Tasks only', 'steps' => [['id' => (string) Str::ulid(), 'kind' => 'call', 'title' => 'Call']]], 0);
+    $this->sequence = resolve(SaveSequence::class)->execute($this->owner, null, ['name' => 'Tasks only', 'steps' => [['id' => (string) Str::ulid(), 'kind' => 'task', 'title' => 'Call']]], 0);
     ($this->editor)()->assertSee(__('sequences::authority.tasks_only'))->assertDontSeeHtml('data-activate');
     expect($view())->state->toBe('tasks')->terms->toBeNull();
 
@@ -242,7 +242,7 @@ it('shows each state of unattended work in Settings', function (): void {
 it('names every variable an unattended step fills in for each record', function (): void {
     $earlier = (string) Str::ulid();
     ($this->publish)([
-        ['id' => $earlier, 'kind' => 'call', 'title' => 'Call first'],
+        ['id' => $earlier, 'kind' => 'task', 'title' => 'Call first'],
         ...($this->steps)(['gap' => 1, 'subject' => 'Your offer, {{recipient.first_name|there}}', 'body' => "Hello {{recipient.first_name|there}}. {{step.$earlier.result|No call yet}}. {{sender.name}}"]),
     ]);
 
@@ -276,7 +276,7 @@ it('lets no surface but the app panel activate, consent or revoke', function ():
 
     expect(($this->approvals)())->toBe(0)->and(DB::table('sequence_mailbox_consents')->count())->toBe(0)
         ->and(collect(Route::getRoutes()->getRoutes())->map->uri()->filter(fn (string $uri): bool => str_contains($uri, 'sequences'))->filter(fn (string $uri): bool => (bool) preg_match('/activ|consent|revok|approv/', $uri))->all())->toBe([])
-        ->and(SequenceOperation::WRITES)->toBe(['save_sequence', 'publish_sequence', 'enroll_records', 'update_sequence_run']);
+        ->and(SequenceOperation::WRITES)->toBe(['save_sequence', 'publish_sequence', 'enroll_records', 'update_sequence_run', 'manage_sequences']);
 });
 
 it('judges a start and a resume by the grant of the calling token, not of another token of the same connector', function (string $surface): void {
@@ -641,7 +641,7 @@ it('refuses to publish an unattended email whose message shows nothing', functio
 it('reads sequences of reminders without an authority query and a list with a fixed number', function (): void {
     $create = function (int $count, ?array $steps): void {
         foreach (range(1, $count) as $number) {
-            $sequence = resolve(SaveSequence::class)->execute($this->owner, null, ['name' => 'Sequence '.Str::random(6), 'steps' => $steps ?? [['id' => (string) Str::ulid(), 'kind' => 'call', 'title' => 'Call']]], 0);
+            $sequence = resolve(SaveSequence::class)->execute($this->owner, null, ['name' => 'Sequence '.Str::random(6), 'steps' => $steps ?? [['id' => (string) Str::ulid(), 'kind' => 'task', 'title' => 'Call']]], 0);
             resolve(PublishSequence::class)->execute($this->owner, $sequence, 1);
         }
     };

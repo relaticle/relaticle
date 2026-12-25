@@ -271,8 +271,8 @@
                             @foreach ($progress['events']->reverse() as $event)
                                 @php([$mark, $tone] = match (true) {
                                     $event->reason === 'failed' => ['lucide-circle-x', 'text-danger-600 dark:text-danger-400'],
-                                    in_array($event->reason, ['retrying', 'blocked', 'match', 'overlap', 'bounced', 'delivery_delayed', 'send_cancelled', 'departed', 'held', 'outcome_needed'], true) => ['lucide-circle-alert', 'text-warning-600 dark:text-warning-400'],
-                                    in_array($event->reason, ['sent', 'message_sent', 'marked_sent', 'message_approved', 'completed', 'reached', 'replied', 'meeting_booked', 'stage_reached', 'record_changed', 'note_added', 'approved', 'finished'], true) => ['lucide-circle-check', 'text-success-600 dark:text-success-400'],
+                                    in_array($event->reason, ['retrying', 'blocked', 'match', 'overlap', 'bounced', 'delivery_delayed', 'send_cancelled', 'departed', 'held'], true) => ['lucide-circle-alert', 'text-warning-600 dark:text-warning-400'],
+                                    in_array($event->reason, ['sent', 'message_sent', 'marked_sent', 'message_approved', 'completed', 'contacted', 'replied', 'meeting_booked', 'stage_reached', 'record_changed', 'note_added', 'approved', 'finished'], true) => ['lucide-circle-check', 'text-success-600 dark:text-success-400'],
                                     $event->reason === 'paused' => ['lucide-circle-pause', 'text-gray-500 dark:text-gray-400'],
                                     in_array($event->reason, ['stopped', 'dismissed'], true) => ['lucide-circle-stop', 'text-gray-500 dark:text-gray-400'],
                                     in_array($event->reason, ['skipped', 'expired'], true) => ['lucide-circle-slash', 'text-gray-500 dark:text-gray-400'],

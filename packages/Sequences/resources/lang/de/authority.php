@@ -53,7 +53,7 @@ return [
     'agent_inactive' => 'Diese Version enthält Schritte, die ohne Person laufen. Sie bleiben angehalten, bis ein Inhaber oder Admin sie in der App unter review_url prüft und aktiviert.',
     'agent_active' => 'Ein Inhaber oder Admin hat die Schritte ohne Person in der App aktiviert.',
     'agent_review' => 'Die Aktivierung deckt diese Version nicht mehr ab. Ein Inhaber oder Admin muss sie in der App unter review_url erneut prüfen.',
-    'invalid_mode' => 'Nur ein E-Mail-Schritt kann ohne Person laufen. Verwenden Sie den Modus reminder für einen Anruf oder eine Aufgabe und reminder, draft oder automatic für eine E-Mail.',
+    'invalid_mode' => 'Nur ein E-Mail-Schritt kann ohne Person laufen. Verwenden Sie den Modus reminder für eine Aufgabe und reminder, draft oder automatic für eine E-Mail.',
     'invalid_content' => 'Eine E-Mail, die ohne Person läuft, braucht vor der Veröffentlichung einen Betreff und eine Nachricht.',
     'held' => 'Dieser Schritt ist angehalten',
     'retry_owner' => 'Nur die für die Aufnahme zuständige Person kann erneut prüfen.',

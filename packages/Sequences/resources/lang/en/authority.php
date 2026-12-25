@@ -53,7 +53,7 @@ return [
     'agent_inactive' => 'This version has steps that run without a person. They are held until an owner or admin reviews and activates them in the app, at review_url.',
     'agent_active' => 'An owner or admin activated the steps that run without a person in the app.',
     'agent_review' => 'The activation no longer covers this version. An owner or admin must review it again in the app, at review_url.',
-    'invalid_mode' => 'Only an email step can run without a person. Use the mode reminder for a call or a task, and reminder, draft or automatic for an email.',
+    'invalid_mode' => 'Only an email step can run without a person. Use the mode reminder for a task, and reminder, draft or automatic for an email.',
     'invalid_content' => 'An email that runs without a person needs a subject and a message before it is published.',
     'held' => 'This step is held',
     'retry_owner' => 'Only the enrollment owner can check again.',

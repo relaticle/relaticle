@@ -53,7 +53,7 @@ return [
     'agent_inactive' => 'Questa versione contiene passaggi eseguiti senza una persona. Restano trattenuti finché un proprietario o un amministratore non li verifica e li attiva nell’app, a review_url.',
     'agent_active' => 'Un proprietario o un amministratore ha attivato nell’app i passaggi eseguiti senza una persona.',
     'agent_review' => 'L’attivazione non copre più questa versione. Un proprietario o un amministratore deve verificarla di nuovo nell’app, a review_url.',
-    'invalid_mode' => 'Solo un passaggio email può essere eseguito senza una persona. Usa la modalità reminder per una chiamata o un’attività, e reminder, draft o automatic per un’email.',
+    'invalid_mode' => 'Solo un passaggio email può essere eseguito senza una persona. Usa la modalità reminder per un’attività, e reminder, draft o automatic per un’email.',
     'invalid_content' => 'Un’email eseguita senza una persona richiede un oggetto e un messaggio prima della pubblicazione.',
     'held' => 'Questo passaggio è trattenuto',
     'retry_owner' => 'Solo il responsabile dell’iscrizione può controllare di nuovo.',

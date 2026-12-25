@@ -49,8 +49,8 @@ beforeEach(function (): void {
     $this->second = (string) Str::ulid();
     $this->sequence = resolve(SaveSequence::class)->execute($this->owner, null, [
         'name' => 'Trial follow-up', 'steps' => [
-            ['id' => $this->first, 'kind' => 'email', 'title' => 'Email', 'assignee_id' => $this->assignee->id],
-            ['id' => $this->second, 'kind' => 'call', 'title' => 'Call', 'gap' => 2],
+            ['id' => $this->first, 'kind' => 'email', 'title' => 'Email', 'assignee_id' => $this->assignee->id, 'policy' => 'ask'],
+            ['id' => $this->second, 'kind' => 'task', 'title' => 'Call', 'gap' => 2],
         ],
     ], 0);
     resolve(PublishSequence::class)->execute($this->owner, $this->sequence, 1);

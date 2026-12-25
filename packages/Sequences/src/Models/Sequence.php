@@ -21,7 +21,7 @@ use Relaticle\Sequences\Policies\SequencePolicy;
 /** @property Definition $draft */
 #[ScopedBy(WorkspaceScope::class)]
 #[UsePolicy(SequencePolicy::class)]
-#[Fillable(['workspace_id', 'author_id', 'name', 'revision', 'draft', 'published_version_id', 'enabled'])]
+#[Fillable(['workspace_id', 'author_id', 'name', 'revision', 'draft', 'published_version_id', 'enabled', 'description', 'archived_at', 'access'])]
 final class Sequence extends Model
 {
     /** @use HasFactory<Factory<static>> */
@@ -32,10 +32,12 @@ final class Sequence extends Model
 
     public const int NAME_MAX_LENGTH = 255;
 
+    public const int DESCRIPTION_MAX_LENGTH = 1000;
+
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['draft' => Definition::class, 'enabled' => 'boolean'];
+        return ['draft' => Definition::class, 'enabled' => 'boolean', 'archived_at' => 'immutable_datetime'];
     }
 
     /** @return BelongsTo<SequenceVersion, $this> */

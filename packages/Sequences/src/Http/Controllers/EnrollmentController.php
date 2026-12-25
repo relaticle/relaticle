@@ -30,10 +30,10 @@ final readonly class EnrollmentController
         'owner_id' => '01jz8x0m6v1b4n7q2r5t8w9y3d', 'assignee_id' => '01jz8x0m6v1b4n7q2r5t8w9y3d', 'recipient_id' => null, 'address' => null,
         'version_id' => '01jz8x0m6v1b4n7q2r5t8w9y3b', 'state' => 'open', 'ended' => false, 'revision' => 2, 'step_id' => '01JZ8X0M6V1B4N7Q2R5T8W9Y3C',
         'step' => [
-            'id' => '01JZ8X0M6V1B4N7Q2R5T8W9Y3C', 'kind' => 'call', 'title' => 'Discuss the renewal', 'gap' => 2, 'unit' => 'calendar', 'mode' => 'reminder', 'policy' => 'ask',
-            'assignee_id' => null, 'notes' => '', 'subject' => '', 'body' => '', 'variables' => [], 'entity' => null, 'changes' => [],
+            'id' => '01JZ8X0M6V1B4N7Q2R5T8W9Y3C', 'kind' => 'task', 'title' => 'Call about the renewal', 'gap' => 2, 'unit' => 'calendar', 'mode' => 'reminder', 'policy' => 'expire',
+            'assignee_id' => null, 'notes' => '', 'subject' => '', 'body' => '', 'variables' => [], 'entity' => null, 'changes' => [], 'attachments' => [], 'prompts' => [],
         ],
-        'outcomes' => ['reached', 'no_answer', 'skipped'], 'planned_at' => '2027-01-06T09:00:00+00:00', 'message' => null, 'delivery' => null, 'hold' => null, 'match' => null,
+        'outcomes' => ['completed', 'skipped'], 'planned_at' => '2027-01-06T09:00:00+00:00', 'message' => null, 'delivery' => null, 'hold' => null, 'match' => null,
         'automation_hold' => null, 'change' => null, 'wait' => null, 'suppressed' => false, 'url' => self::URL.'?enrollment=01jz8x0m6v1b4n7q2r5t8w9y3f',
     ];
 
@@ -41,7 +41,7 @@ final readonly class EnrollmentController
         'sequence_id' => '01jz8x0m6v1b4n7q2r5t8w9y3a', 'sequence' => 'Renewal follow-up', 'accept_starts' => true, 'source_id' => '01jz8x0m6v1b4n7q2r5t8w9y3g', 'name' => 'Northwind renewal',
         'disposition' => 'start', 'reasons' => [], 'notices' => [], 'overlap' => false, 'restart_after' => null, 'existing_id' => null,
         'targets' => ['opportunity:01jz8x0m6v1b4n7q2r5t8w9y3g' => 'Opportunity · Northwind renewal'], 'people' => [], 'addresses' => [], 'owner' => 'Dana Whitfield',
-        'steps' => [['id' => '01JZ8X0M6V1B4N7Q2R5T8W9Y3C', 'kind' => 'call', 'title' => 'Discuss the renewal', 'mode' => 'reminder']],
+        'steps' => [['id' => '01JZ8X0M6V1B4N7Q2R5T8W9Y3C', 'kind' => 'task', 'title' => 'Call about the renewal', 'mode' => 'reminder']],
         'dates' => ['01JZ8X0M6V1B4N7Q2R5T8W9Y3C' => '2027-01-06T09:00:00+00:00'], 'messages' => [], 'protected' => [],
         'record' => [
             'sequence_id' => '01jz8x0m6v1b4n7q2r5t8w9y3a', 'source_type' => 'opportunity', 'source_id' => '01jz8x0m6v1b4n7q2r5t8w9y3g', 'version_id' => '01jz8x0m6v1b4n7q2r5t8w9y3b', 'preview_at' => 1799053200,
@@ -98,7 +98,7 @@ final readonly class EnrollmentController
     #[QueryParam('enrollment_id', 'string', 'One run.', required: false)]
     #[QueryParam('target_id', 'string', 'The followed company, person or opportunity.', required: false)]
     #[QueryParam('status', 'string', 'waiting, review, paused, held, failed, active or finished.', required: false, example: 'waiting')]
-    #[QueryParam('outcome', 'string', 'Runs that hold a recorded event (emails_sent, replies, calls_reached, calls_not_reached, meetings, opt_outs, bounces) or that ended for a reason (completed, replied, meeting_booked, stage_reached, reached, stopped, opted_out, bounced, dismissed).', required: false, example: 'replies')]
+    #[QueryParam('outcome', 'string', 'Runs that hold a recorded event (emails_sent, replies, contacts_made, meetings, opt_outs, bounces) or that ended for a reason (completed, replied, meeting_booked, stage_reached, contacted, stopped, opted_out, bounced, dismissed).', required: false, example: 'replies')]
     #[QueryParam('owner', 'string', 'The workspace member who owns the run, or none for runs with no owner.', required: false)]
     #[QueryParam('due', 'string', 'today, overdue or upcoming, by your local day.', required: false, example: 'today')]
     #[QueryParam('page', 'integer', required: false, example: 1)]
@@ -110,14 +110,14 @@ final readonly class EnrollmentController
     }
 
     /** @return array<string, mixed> */
-    #[Endpoint('Update runs', 'Logs what happened on the current step, pauses, resumes, stops or reassigns the run, or records that the recipient opted out. No command approves or sends an email: sent records that the person sent the email themselves. paused and stopped cancel an email of the run that is still queued. Resuming a run with steps that run without a person needs email:send, is allowed only to the enrollment owner and ties the run to this token. reassigned is refused while the current step runs without a person. opted_out suppresses the address of the run for the whole workspace and leaves the run in its state. It is refused for a run without an address. Needs `read` and `update`.')]
+    #[Endpoint('Update runs', 'Logs what happened on the current step, pauses, resumes, stops or reassigns the run, or records that the recipient opted out. contacted records that somebody reached the recipient on any channel, and ends the run from any step. No command approves or sends an email: sent records that the person sent the email themselves. paused, stopped and contacted cancel an email of the run that is still queued. Resuming a run with steps that run without a person needs email:send, is allowed only to the enrollment owner and ties the run to this token. reassigned is refused while the current step runs without a person. opted_out suppresses the address of the run for the whole workspace and leaves the run in its state. It is refused for a run without an address. Needs `read` and `update`.')]
     #[BodyParam('records', 'object[]', 'Updates to apply.', required: true)]
     #[BodyParam('records[].enrollment_id', 'string', required: true)]
     #[BodyParam('records[].step_id', 'string', 'The current step from the run listing.', required: true)]
     #[BodyParam('records[].revision', 'integer', 'The revision from the run listing.', required: true, example: 2)]
     #[BodyParam('records[].request_id', 'string', 'An idempotency key. A repeat with the same id changes nothing and returns the run as it is now. Use a new id for every new update.', required: true, example: 'log-0001')]
-    #[BodyParam('records[].command', 'string', 'sent, reached, no_answer, completed, skipped, paused, resumed, stopped, reassigned or opted_out.', required: true, example: 'reached')]
-    #[BodyParam('records[].at', 'string', 'ISO 8601 with seconds and offset. Required for sent, reached, no_answer, completed and resumed. Ignored when resumed continues a run in state match_needed, which goes back to where it was.', required: false, example: '2027-01-06T10:00:00+00:00')]
+    #[BodyParam('records[].command', 'string', 'sent, completed, contacted, skipped, paused, resumed, stopped, reassigned or opted_out.', required: true, example: 'completed')]
+    #[BodyParam('records[].at', 'string', 'ISO 8601 with seconds and offset. Required for sent, completed, contacted and resumed. Ignored when resumed continues a run in state match_needed, which goes back to where it was.', required: false, example: '2027-01-06T10:00:00+00:00')]
     #[BodyParam('records[].reason', 'string', 'Required for paused and stopped.', required: false)]
     #[BodyParam('records[].assignee_id', 'string', 'Required for reassigned.', required: false)]
     #[Response(['data' => [[...self::RUN, 'state' => 'paused', 'revision' => 3, 'outcomes' => []]]])]

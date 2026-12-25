@@ -93,7 +93,7 @@ final readonly class CrmSummaryQuery
 
     private function tasks(string $workspaceId, ?CustomAttribute $status): Builder
     {
-        return Task::query()->withoutGlobalScope(WorkspaceScope::class)->where('tasks.workspace_id', $workspaceId)->toBase()
+        return Task::query()->withoutGlobalScope(WorkspaceScope::class)->where('tasks.workspace_id', $workspaceId)->listed()->toBase()
             ->leftJoin('custom_attribute_values as closed', function (JoinClause $join) use ($status): void {
                 $join->on('closed.entity_id', '=', 'tasks.id')
                     ->on('closed.tenant_id', '=', 'tasks.workspace_id')

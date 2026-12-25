@@ -74,7 +74,7 @@ function sequenceDeliveryFixture(): Closure
         $this->call = (string) Str::ulid();
         $this->steps = fn (string $mode = 'automatic', array $email = []): array => [
             ['id' => $this->email, 'kind' => 'email', 'title' => 'Send the offer', 'mode' => $mode, 'subject' => 'Your renewal offer', 'body' => '<p>Hello, the offer is attached.</p>', 'gap' => 0, ...$email],
-            ['id' => $this->call, 'kind' => 'call', 'title' => 'Call about the offer', 'gap' => 2, 'unit' => 'business'],
+            ['id' => $this->call, 'kind' => 'task', 'title' => 'Call about the offer', 'gap' => 2, 'unit' => 'business'],
         ];
         $this->editor = fn (): Testable => livewire(SequenceEditor::class, ['sequenceId' => $this->sequence->id]);
         $this->person = People::factory()->for($this->workspace)->create(['name' => 'Lee Park', 'custom_attributes' => ['emails' => ['lee@northwind.test']]]);

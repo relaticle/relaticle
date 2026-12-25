@@ -37,12 +37,15 @@ use Relaticle\Sequences\Models\Concerns\ScopedToWorkspace;
  * @property array<string, array<string, mixed>>|null $prepared
  * @property array<string, array{value: mixed, text: ?string}>|null $field_values
  * @property int|null $personal_access_token_id
+ * @property CarbonImmutable|null $starts_on
+ * @property array<string, string>|null $ai_texts
  */
 #[Table('sequence_enrollments')]
 #[Fillable([
     'workspace_id', 'sequence_id', 'run_id', 'source_type', 'source_id', 'target_type', 'target_id', 'recipient_id',
     'owner_id', 'address', 'overrides', 'protected_values', 'ended_at', 'assignments', 'baselines', 'prepared',
     'credential_user_id', 'oauth_client_id', 'personal_access_token_id', 'field_values',
+    'connected_account_id', 'starts_on', 'batch_id', 'ai_texts',
 ])]
 final class Enrollment extends Model
 {
@@ -52,6 +55,9 @@ final class Enrollment extends Model
     public const array HOLDS = ['review', 'values'];
 
     public const string DECISION = 'decision';
+
+    /** The days a run still listens after its last planned moment: the last task closes then, and a late reply counts until then. */
+    public const int LISTEN_DAYS = 14;
 
     /** @var array<string, string> */
     public const array EXITS = [SequenceSignal::REPLY => 'replied', SequenceSignal::MEETING => 'meeting_booked', SequenceSignal::STAGE => 'stage_reached'];
@@ -82,7 +88,6 @@ final class Enrollment extends Model
         'review_needed' => ['lucide-circle-alert', 'warning'],
         'match_needed' => ['lucide-circle-question-mark', 'warning'],
         'automation_held' => ['lucide-shield-alert', 'warning'],
-        'outcome_needed' => ['lucide-square-check', 'warning'],
         'failed' => ['lucide-circle-x', 'danger'],
         'open' => ['lucide-square-check', 'primary'],
         'waiting' => ['lucide-clock-3', 'gray'],
@@ -91,7 +96,7 @@ final class Enrollment extends Model
         'stopped' => ['lucide-circle-stop', 'gray'],
         'dismissed' => ['lucide-circle-minus', 'gray'],
         'finished' => ['lucide-circle-check', 'success'],
-        'reached' => ['lucide-phone', 'success'],
+        'contacted' => ['lucide-handshake', 'success'],
         'replied' => ['lucide-reply', 'success'],
         'meeting_booked' => ['lucide-calendar-check', 'success'],
         'stage_reached' => ['lucide-flag', 'success'],
@@ -101,7 +106,8 @@ final class Enrollment extends Model
     protected function casts(): array
     {
         return ['address' => AsCanonicalEmail::class, 'overrides' => 'array', 'protected_values' => 'array', 'ended_at' => 'immutable_datetime', 'assignments' => 'array',
-            'baselines' => 'array', 'prepared' => 'array', 'field_values' => 'array', 'personal_access_token_id' => 'integer'];
+            'baselines' => 'array', 'prepared' => 'array', 'field_values' => 'array', 'personal_access_token_id' => 'integer',
+            'starts_on' => 'immutable_date', 'ai_texts' => 'array'];
     }
 
     /** @return HasMany<SequenceTask, $this> */
@@ -117,10 +123,9 @@ final class Enrollment extends Model
         return $task->{$relation}()->whereKey($this->target_id)->exists();
     }
 
-    // A run that ended on a reached call is named as its exit is. The outcome logged on a call step keeps its own label.
     public static function stateLabel(string $state): string
     {
-        return (string) __($state === 'reached' ? 'sequences::report.exit.reached' : "sequences::progress.$state");
+        return (string) __("sequences::progress.$state");
     }
 
     /** @return array{icon: string, color: string} */
@@ -147,7 +152,7 @@ final class Enrollment extends Model
             return $wait === SequenceMessage::APPROVAL ? 'approval_needed' : 'queued';
         }
 
-        return $this->run->expected_event === "outcome:{$this->run->step_id}" ? 'outcome_needed' : $this->run->state;
+        return $this->run->state;
     }
 
     public function isOverdue(string $timezone): bool
@@ -260,7 +265,30 @@ final class Enrollment extends Model
 
     public function expiryAt(Step $step, ?Step $next): ?CarbonImmutable
     {
-        return $step->canExpire() && $next instanceof Step ? $this->run->steps()->where('step_id', $next->id)->sole()->planned_at : null;
+        if (! $step->canExpire() || $next?->mode === 'automatic') {
+            return null;
+        }
+        $planned = $this->run->steps()->where('step_id', ($next ?? $step)->id)->sole()->planned_at;
+
+        return $next instanceof Step ? $planned : $planned->addDays(self::LISTEN_DAYS);
+    }
+
+    // Edit access changes every run, an owner changes their own, and an assignee records the outcome of their step.
+    public function changeableBy(User $user, string $event): bool
+    {
+        $sequence = Sequence::query()->find($this->sequence_id);
+        if (! $sequence || $user->cannot('create', Task::class) || $user->cannot('view', $sequence)) {
+            return false;
+        }
+
+        return $this->owner_id === $user->id || $user->can('update', $sequence) || $this->takesOutcomeFrom($user, $event);
+    }
+
+    private function takesOutcomeFrom(User $user, string $event): bool
+    {
+        $step = $this->remaining($this->definition())[0];
+
+        return in_array($event, $step->outcomes(), true) && $this->assignee($step) === $user->id;
     }
 
     public function pauseBySystem(string $reason): void
@@ -358,6 +386,7 @@ final class Enrollment extends Model
     public function input(): EnrollmentInput
     {
         return new EnrollmentInput(CrmEntity::from($this->target_type), $this->target_id, "$this->target_type:$this->target_id",
-            $this->recipient_id, $this->address, $this->owner_id, $this->overrides);
+            $this->recipient_id, $this->address, $this->owner_id, $this->overrides,
+            mailboxId: $this->connected_account_id, startsOn: $this->starts_on?->toDateString());
     }
 }

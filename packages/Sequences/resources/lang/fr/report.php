@@ -21,8 +21,7 @@ return [
     'event' => [
         'emails_sent' => 'E-mails envoyés',
         'replies' => 'Réponses',
-        'calls_reached' => 'Appels aboutis',
-        'calls_not_reached' => 'Appels sans réponse',
+        'contacts_made' => 'Contact établi',
         'meetings' => 'Réunions planifiées',
         'opt_outs' => 'Désinscriptions',
         'bounces' => 'Rejets',
@@ -32,7 +31,7 @@ return [
         'replied' => 'A répondu',
         'meeting_booked' => 'Réunion planifiée',
         'stage_reached' => 'Étape atteinte',
-        'reached' => 'Joint par téléphone',
+        'contacted' => 'Contact établi',
         'stopped' => 'Arrêté par une personne',
         'opted_out' => 'Désinscrit',
         'bounced' => 'Rejeté',
@@ -52,6 +51,5 @@ return [
         'automation_held' => 'L’étape reste retenue tant que sa cause n’est pas réglée.',
         'failed' => ':owner doit relancer la tâche.',
         'open' => ':assignee enregistre le résultat de « :step ».',
-        'outcome_needed' => ':assignee enregistre le résultat de « :step ».',
     ],
 ];

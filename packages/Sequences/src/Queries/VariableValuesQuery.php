@@ -39,7 +39,7 @@ final readonly class VariableValuesQuery
 
     /** @var list<string> */
     private const array STEP_RESULTS = [
-        'sent', 'reached', 'no_answer', 'completed', 'skipped', 'expired',
+        'sent', 'completed', 'skipped', 'expired',
         'message_sent', 'marked_sent', 'note_added', 'record_changed', 'record_unchanged',
     ];
 

@@ -78,7 +78,7 @@ beforeEach(function (): void {
     $this->workspace = $this->user->currentWorkspace;
     $this->draft = ['name' => 'Renewal follow-up', 'revision' => 0, 'steps' => [
         ['kind' => 'email', 'title' => 'Send pricing'],
-        ['kind' => 'call', 'title' => 'Discuss pricing', 'gap' => 2],
+        ['kind' => 'task', 'title' => 'Discuss pricing', 'gap' => 2],
         ['kind' => 'email', 'title' => 'Final reminder', 'gap' => 2],
     ]];
     $this->publish = function (User $user, array $draft): array {
@@ -195,7 +195,7 @@ it('runs the same three reminders through all four surfaces', function (string $
 
     $this->artisan('sequences:run-due')->assertSuccessful();
     $this->travelTo('2027-01-06 10:00:00');
-    foreach (['sent' => '2027-01-04T09:00:00Z', 'reached' => '2027-01-06T10:00:00Z'] as $outcome => $date) {
+    foreach (['sent' => '2027-01-04T09:00:00Z', 'contacted' => '2027-01-06T10:00:00Z'] as $outcome => $date) {
         if ($surface === 'panel') {
             livewire(StepControls::class, ['enrollmentId' => Enrollment::sole()->id])->set('date', substr($date, 0, 16))->call('apply', $outcome)->assertHasNoErrors();
         } else {
@@ -218,7 +218,7 @@ it('runs the same three reminders through all four surfaces', function (string $
     expect([$fridayTasks, $fridayNotices, $outbound])->toBe([0, 0, 0]);
     expect(Task::orderBy('id')->pluck('title')->all())->toBe(['Send pricing', 'Discuss pricing']);
     $run = Enrollment::sole()->run;
-    expect($run->state)->toBe('reached')->and($run->events()->where('reason', 'reached')->count())->toBe(1);
+    expect($run->state)->toBe('contacted')->and($run->events()->where('reason', 'contacted')->count())->toBe(1);
 })->with(['rest', 'mcp', 'chat', 'panel']);
 
 it('chains publication only to its own draft and leaves rejected work untouched', function (): void {
@@ -262,7 +262,7 @@ it('creates no work when a proposal is approved twice or after the approver lost
     expect(Sequence::count())->toBe(1)->and(PendingAction::findOrFail($second)->status)->not->toBe(PendingActionStatus::Approved);
 });
 
-it('answers each record of a batch on its own and refuses a call or a task that runs without a person', function (string $surface, string $kind, string $mode): void {
+it('answers each record of a batch on its own and refuses a task that runs without a person', function (string $surface, string $kind, string $mode): void {
     $this->withToken($this->user->createToken('Sequences', ['read', 'create', 'update'])->plainTextToken);
     $records = [$this->draft, ['name' => 'Automatic', 'revision' => 0, 'steps' => [['kind' => $kind, 'title' => 'Discuss pricing', 'mode' => $mode]]]];
 
@@ -277,7 +277,7 @@ it('answers each record of a batch on its own and refuses a call or a task that 
         ->and($rows[0]['id'])->toBe(Sequence::sole()->id)
         ->and($rows[0]['url'])->toContain('/sequences/')
         ->and($rows[1])->toHaveKey('error')->not->toHaveKey('id');
-})->with(['rest', 'mcp'])->with([['call', 'automatic'], ['task', 'draft'], ['email', 'scheduled']]);
+})->with(['rest', 'mcp'])->with([['task', 'automatic'], ['task', 'draft'], ['email', 'scheduled']]);
 
 it('saves and publishes a step that runs without a person on every surface and only points to the review in the app', function (string $surface): void {
     if ($surface === 'chat') {
@@ -289,7 +289,7 @@ it('saves and publishes a step that runs without a person on every surface and o
     $steps = [
         ['kind' => 'email', 'title' => 'Send the offer', 'mode' => 'automatic', 'subject' => 'Your offer', 'body' => 'Hello'],
         ['kind' => 'email', 'title' => 'Prepare the reminder', 'mode' => 'draft', 'subject' => 'A reminder', 'body' => 'Hello again', 'gap' => 2],
-        ['kind' => 'call', 'title' => 'Discuss the offer', 'gap' => 2],
+        ['kind' => 'task', 'title' => 'Discuss the offer', 'gap' => 2],
     ];
 
     $opensReview = fn (Testable $card): Testable => $card->assertDispatched('proposal:resolved', fn (string $event, array $params): bool => $params['decision'] === 'approved'
@@ -432,7 +432,7 @@ it('shows on the card the wording, wait and recipient an assistant enrollment wr
         ->assertSee('Dana Whitfield');
 
     $save = ($this->propose)('SaveSequence', ['name' => 'Expansion follow-up', 'revision' => 0, 'steps' => [
-        ['kind' => 'call', 'title' => 'Call the buyer', 'notes' => 'Mention the renewal discount', 'policy' => 'required', 'assignee_id' => $this->user->id],
+        ['kind' => 'task', 'title' => 'Call the buyer', 'notes' => 'Mention the renewal discount', 'policy' => 'required', 'assignee_id' => $this->user->id],
     ]]);
     livewire(ProposalCard::class)->call('setActive', $save['pending_action_id'])
         ->assertSee('Mention the renewal discount')
@@ -445,7 +445,7 @@ it('keeps what an edit leaves out of a kept step and removes a step it leaves ou
     Filament::setTenant($this->workspace);
     $saved = resolve(SaveSequence::class)->execute($this->user, null, ['name' => 'Renewal follow-up', 'steps' => [
         ['id' => (string) Str::ulid(), 'kind' => 'email', 'title' => 'Send pricing', 'subject' => 'Your pricing', 'body' => '<p>Hello</p>', 'notes' => 'Attach the quote', 'gap' => 3, 'unit' => 'business'],
-        ['id' => (string) Str::ulid(), 'kind' => 'call', 'title' => 'Discuss pricing', 'notes' => 'Ask about the budget'],
+        ['id' => (string) Str::ulid(), 'kind' => 'email', 'title' => 'Confirm pricing', 'notes' => 'Ask about the budget'],
         ['id' => (string) Str::ulid(), 'kind' => 'task', 'title' => 'Close the file'],
     ]], 0);
     [$email, $call] = array_column($saved->draft->toArray()['steps'], null);
@@ -470,11 +470,11 @@ it('shows only what an edit changes on its card, and proposes nothing when nothi
     [$first, $second, $third] = [(string) Str::ulid(), (string) Str::ulid(), (string) Str::ulid()];
     $saved = resolve(SaveSequence::class)->execute($this->user, null, ['name' => 'Renewal follow-up', 'steps' => [
         ['id' => $first, 'kind' => 'email', 'title' => 'Send pricing', 'body' => '<p>Hello {{recipient.first_name|there}}</p>'],
-        ['id' => $second, 'kind' => 'call', 'title' => 'Discuss pricing', 'gap' => 2],
+        ['id' => $second, 'kind' => 'task', 'title' => 'Discuss pricing', 'gap' => 2],
         ['id' => $third, 'kind' => 'task', 'title' => 'Close the file'],
     ]], 0);
     $edit = ['sequence_id' => $saved->id, 'name' => 'Renewal follow-up', 'revision' => $saved->revision];
-    $kept = [['id' => $first, 'kind' => 'email', 'title' => 'Send pricing'], ['id' => $second, 'kind' => 'call', 'title' => 'Discuss pricing'], ['id' => $third, 'kind' => 'task', 'title' => 'Close the file']];
+    $kept = [['id' => $first, 'kind' => 'email', 'title' => 'Send pricing'], ['id' => $second, 'kind' => 'task', 'title' => 'Discuss pricing'], ['id' => $third, 'kind' => 'task', 'title' => 'Close the file']];
 
     expect(($this->propose)('SaveSequence', [...$edit, 'steps' => $kept]))->toHaveKey('error')
         ->and(PendingAction::count())->toBe(0);
@@ -493,8 +493,8 @@ it('shows only what an edit changes on its card, and proposes nothing when nothi
         ['Step 2 · Message', 'Hello [Recipient › First name | there]', 'Good morning, step one: [Earlier steps › Step 1 result]'],
         ['Step 3, new', null, 'Note: Log the result'],
         ['Step 3 · Message', null, 'We finished'],
-        ['Step 3', 'Internal task: Close the file', 'Removed'],
-        ['Step order', null, ['Call reminder: Discuss pricing', 'Email reminder: Send pricing', 'Note: Log the result']],
+        ['Step 3', 'Task: Close the file', 'Removed'],
+        ['Step order', null, ['Task: Discuss pricing', 'Email reminder: Send pricing', 'Note: Log the result']],
         [__('sequences::authority.heading'), null, __('sequences::authority.card')],
     ]);
 });
@@ -502,7 +502,7 @@ it('shows only what an edit changes on its card, and proposes nothing when nothi
 it('refuses a card the sequence moved past and says so', function (): void {
     $this->actingAs($this->user);
     Filament::setTenant($this->workspace);
-    $steps = [['id' => (string) Str::ulid(), 'kind' => 'call', 'title' => 'Discuss pricing']];
+    $steps = [['id' => (string) Str::ulid(), 'kind' => 'task', 'title' => 'Discuss pricing']];
     $saved = resolve(SaveSequence::class)->execute($this->user, null, ['name' => 'Renewal follow-up', 'steps' => $steps], 0);
     $proposal = ($this->propose)('SaveSequence', ['sequence_id' => $saved->id, 'name' => 'Expansion follow-up', 'revision' => $saved->revision, 'steps' => $steps]);
     resolve(SaveSequence::class)->execute($this->user, $saved, ['name' => 'Autumn follow-up', 'steps' => $steps], $saved->revision);
@@ -619,7 +619,7 @@ it('says in the same words on every surface why a run update is refused', functi
         ->and($error(['command' => 'paused', 'reason' => 'Away', 'revision' => 99]))->toContain('Read the run again and copy step_id and revision from it.');
 
     $this->artisan('sequences:run-due')->assertSuccessful();
-    expect($error(['command' => 'reached', 'at' => '2027-01-04T09:00:00Z']))->toContain('The current step accepts: sent, skipped.')
+    expect($error(['command' => 'completed', 'at' => '2027-01-04T09:00:00Z']))->toContain('The current step accepts: sent, skipped.')
         ->and($error(['command' => 'sent', 'at' => '2027-01-05T10:00:00Z']))->toContain(__('sequences::work.actual'))
         ->and($error(['command' => 'skipped', 'at' => '2027-01-04T09:00:00Z']))->toContain('skipped takes no `at`');
 
@@ -667,7 +667,7 @@ it('names an unknown key and the accepted ones on every surface', function (stri
 it('names an unknown parameter of a read without the wrapper it was checked in', function (): void {
     $this->withToken($this->user->createToken('Sequences', ['read', 'create', 'update'])->plainTextToken);
 
-    $this->getJson('/api/v1/sequences?sort=name')->assertUnprocessable()->assertJsonValidationErrors(['sort' => 'sort is not accepted here. Accepted: page, per_page, search.']);
+    $this->getJson('/api/v1/sequences?order=name')->assertUnprocessable()->assertJsonValidationErrors(['order' => 'order is not accepted here. Accepted: page, per_page, search']);
     $this->getJson('/api/v1/sequences?%ff=1')->assertUnprocessable();
     $this->postJson('/api/v1/sequences', [])->assertUnprocessable()->assertJsonValidationErrors(['records'])->assertJsonMissingValidationErrors('row.records');
 });
@@ -693,7 +693,7 @@ it('previews the steps without repeating the published wording', function (): vo
     $this->actingAs($this->user);
     $sequence = ($this->publish)($this->user, [...$this->draft, 'steps' => [
         ['kind' => 'email', 'title' => 'Send the offer', 'subject' => 'Your offer', 'body' => 'Hello, the offer is attached.'],
-        ['kind' => 'call', 'title' => 'Discuss the offer', 'gap' => 2],
+        ['kind' => 'task', 'title' => 'Discuss the offer', 'gap' => 2],
     ]]);
     $preview = sequenceSurface($this, $this->user, 'rest')('PreviewEnrollment', ['records' => [[
         'sequence_id' => $sequence['id'], 'source_type' => 'opportunity', 'source_id' => Opportunity::factory()->for($this->workspace)->create()->id,
@@ -938,7 +938,7 @@ it('stores the same run when a person enrolls with their own wording, assigns, l
     [$first, $second] = [(string) Str::ulid(), (string) Str::ulid()];
     $sequence = ($this->publish)($this->user, ['name' => 'Renewal follow-up', 'revision' => 0, 'steps' => [
         ['id' => $first, 'kind' => 'email', 'title' => 'Send pricing'],
-        ['id' => $second, 'kind' => 'call', 'title' => 'Discuss pricing', 'gap' => 2],
+        ['id' => $second, 'kind' => 'task', 'title' => 'Discuss pricing', 'gap' => 2],
     ]]);
     $opportunity = Opportunity::factory()->for($this->workspace)->create(['name' => 'Northwind renewal']);
     $wording = ['title' => 'Send Northwind its pricing', 'notes' => 'Mention the pilot'];
@@ -1061,10 +1061,10 @@ it('offers no tool and no route that activates, consents, approves a message, co
             'ListSequencesTool.php', 'GetSequenceTool.php', 'SaveSequenceTool.php', 'PublishSequenceTool.php', 'PreviewEnrollmentTool.php',
             'EnrollRecordsTool.php', 'ListSequenceRunsTool.php', 'UpdateSequenceRunTool.php', 'SequenceReportTool.php',
         ])
-        ->and(SequenceOperation::COMMANDS)->toBe(['sent', 'no_answer', 'reached', 'completed', 'skipped', 'paused', 'resumed', 'stopped', 'reassigned', 'opted_out'])
+        ->and(SequenceOperation::COMMANDS)->toBe(['sent', 'completed', 'contacted', 'skipped', 'paused', 'resumed', 'stopped', 'reassigned', 'opted_out'])
         ->and($message('messagePending', false))->toContain('The enrollment owner reads the exact message and approves it in the app, on the Recipients tab of the sequence. No tool can approve it.')
         ->and($message('wayOut', ['automation_hold' => ['recovery' => 'confirm_change']], false))->toContain('the enrollment owner confirms the change. No tool can confirm it.')
-        ->and($message('wayOut', ['automation_hold' => ['recovery' => 'activate']], false))->toBe('That is settled in the app, on the Settings tab of the sequence. Until then the run can only be stopped.')
+        ->and($message('wayOut', ['automation_hold' => ['recovery' => 'activate']], false))->toBe('That is settled in the app, on the Settings tab of the sequence. Until then the run can only be stopped or recorded as contacted.')
         ->and(__('sequences::authority.agent_inactive'))->toContain('held until an owner or admin reviews and activates them in the app, at review_url')
         ->and(__('sequences::trigger.card_off'))->toContain('in the app');
 });
@@ -1211,9 +1211,9 @@ describe('approve all', function (): void {
         expect($row[__('sequences::authority.card_enroll')])->toBe('Automatic email: Send the offer, Email draft: Prepare a reminder')
             ->and($row)->toHaveKey('Automatic email')->not->toHaveKey(__('sequences::enroll.first'));
 
-        $manual = ($this->plan)(['name' => 'Manual offer', 'steps' => [['kind' => 'call', 'title' => 'Discuss the offer']]]);
+        $manual = ($this->plan)(['name' => 'Manual offer', 'steps' => [['kind' => 'task', 'title' => 'Discuss the offer']]]);
         ($this->start)($manual, ($this->deal)('Contoso pilot', 'Kim Roe'));
-        expect($fields())->toHaveKey('Call reminder')->not->toHaveKey(__('sequences::authority.card_enroll'));
+        expect($fields())->toHaveKey('Task')->not->toHaveKey(__('sequences::authority.card_enroll'));
     });
 
     it('approves a prepared draft one message at a time, in the app only, never with the enrollment', function (): void {

@@ -15,7 +15,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Relaticle\Sequences\Models\Enrollment;
-use Relaticle\Sequences\Models\Sequence;
 use Relaticle\Sequences\Queries\EnrollmentPreviewQuery;
 
 final readonly class ChangeEnrollment
@@ -30,9 +29,9 @@ final readonly class ChangeEnrollment
             $workspace = $user->currentWorkspace;
             $actor = User::query()->memberOf($workspace)->find($user->id);
             $actor?->setRelation('currentWorkspace', $workspace);
-            abort_unless($actor && $actor->can('create', Task::class), 403);
+            abort_unless($actor instanceof User, 403);
             $row = Enrollment::query()->visibleTo($actor)->lockForUpdate()->findOrFail($enrollment->id);
-            abort_unless($actor->can('update', Sequence::query()->findOrFail($row->sequence_id)), 403);
+            abort_unless($row->changeableBy($actor, $event), 403);
             $run = $row->run()->lockForUpdate()->firstOrFail();
             $row->setRelation('run', $run);
             Validator::make(['request' => $requestId], ['request' => ['required', 'max:255']])->validate();
@@ -50,7 +49,7 @@ final readonly class ChangeEnrollment
                 || ($revision !== null && $run->events()->count() !== $revision)) {
                 throw ValidationException::withMessages(['stale' => __('sequences::work.stale')]);
             }
-            if (! in_array($event, ['paused', 'stopped', 'opted_out', 'bounced', ...array_values(Enrollment::EXITS)], true)) {
+            if (! in_array($event, ['paused', 'stopped', 'opted_out', 'bounced', RecordContact::EVENT, ...array_values(Enrollment::EXITS)], true)) {
                 $this->checkAccess($actor, $row, $event);
             }
 

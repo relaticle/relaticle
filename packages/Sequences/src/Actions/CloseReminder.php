@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Relaticle\Sequences\Actions;
 
 use App\Actions\Task\CompleteTask;
-use App\Actions\Task\UpdateTask;
 use App\Enums\CustomAttributes\TaskField;
 use App\Models\CustomAttribute;
 use App\Models\Task;
@@ -16,7 +15,7 @@ use Relaticle\Sequences\Models\Enrollment;
 
 final readonly class CloseReminder
 {
-    public function __construct(private CompleteTask $complete, private UpdateTask $update) {}
+    public function __construct(private CompleteTask $complete) {}
 
     public function execute(User $actor, Enrollment $row, bool $attempted, ?string $taskId = null): void
     {
@@ -50,12 +49,6 @@ final readonly class CloseReminder
             return;
         }
 
-        $cancelled = $status?->optionIdsIn(OptionCategory::Cancelled)[0] ?? null;
-        if (! $cancelled) {
-            $link->update(['cancellation_pending' => true]);
-
-            return;
-        }
-        $this->update->execute($actor, $task, ['custom_attributes' => [TaskField::STATUS->value => $cancelled]]);
+        $link->update(['cancellation_pending' => true]);
     }
 }

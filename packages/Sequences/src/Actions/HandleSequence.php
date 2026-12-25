@@ -6,6 +6,7 @@ namespace Relaticle\Sequences\Actions;
 
 use App\Models\Scopes\WorkspaceScope;
 use App\Models\User;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
@@ -33,6 +34,7 @@ final readonly class HandleSequence
         private ResumeRun $resume,
         private ReassignStep $reassign,
         private OptOutRun $optOut,
+        private RecordContact $contact,
     ) {}
 
     /**
@@ -49,7 +51,8 @@ final readonly class HandleSequence
             SequenceOperation::SAVE => $this->saved($user, $row),
             SequenceOperation::PUBLISH => $this->published($user, $row),
             SequenceOperation::ENROLL => $this->enrolled($user, $row, $connection),
-            default => $this->changed($user, $row, $connection),
+            SequenceOperation::COMMAND => $this->changed($user, $row, $connection),
+            default => throw new InvalidArgumentException("[{$operation}] has no action."),
         })];
     }
 
@@ -61,7 +64,7 @@ final readonly class HandleSequence
     {
         $sequence = isset($row['sequence_id']) ? $this->query->find($user, (string) $row['sequence_id']) : null;
         $draft = SequenceOperation::draft($user, $sequence, $row);
-        $saved = $this->save->execute($user, $sequence, ['name' => $row['name'], ...$draft->toArray()], $this->revision($row));
+        $saved = $this->save->execute($user, $sequence, ['name' => $row['name'], ...Arr::only($row, ['description']), ...$draft->toArray()], $this->revision($row));
 
         return $this->query->sequence($this->query->find($user, $saved->id), detail: true);
     }
@@ -133,6 +136,7 @@ final readonly class HandleSequence
                 'resumed' => $this->resume->execute($user, $run, $step, $at ?? now(), $id, $revision, $connection),
                 'reassigned' => $this->reassign->execute($user, $run, $step, (string) $row['assignee_id'], $id, $revision),
                 'opted_out' => $this->optOut->execute($user, $run, $step, $id, $revision),
+                RecordContact::EVENT => $this->contact->execute($user, $run, $at ?? now(), $id, $revision),
                 default => $this->resolve->execute($user, $run, $step, new StepOutcome($command, $at, $revision), $id),
             };
         } catch (ValidationException $exception) {

@@ -42,11 +42,25 @@ final readonly class SequenceOperation
 
     public const string REPORT = 'get_sequence_report';
 
-    /** @var list<string> */
-    public const array WRITES = [self::SAVE, self::PUBLISH, self::ENROLL, self::COMMAND];
+    public const string MANAGE = 'manage_sequences';
 
     /** @var list<string> */
-    public const array COMMANDS = ['sent', 'no_answer', 'reached', 'completed', 'skipped', 'paused', 'resumed', 'stopped', 'reassigned', 'opted_out'];
+    public const array WRITES = [self::SAVE, self::PUBLISH, self::ENROLL, self::COMMAND, self::MANAGE];
+
+    /** @var list<string> */
+    public const array COMMANDS = ['sent', 'completed', 'contacted', 'skipped', 'paused', 'resumed', 'stopped', 'reassigned', 'opted_out'];
+
+    /** @var list<string> */
+    public const array MANAGES = ['duplicated', 'archived', 'restored', 'deleted'];
+
+    /** @var list<string> */
+    public const array STATUSES = ['draft', 'on', 'off', 'archived'];
+
+    /** @var list<string> */
+    public const array SORTS = ['name', 'created_at', 'last_activity', 'in_progress'];
+
+    /** @var list<string> the commands that name when they happened, besides the logged outcomes */
+    private const array DATED = ['contacted', 'resumed'];
 
     /** @var list<string> */
     private const array ENROLL_ONLY = ['version_id', 'preview_at', 'approval'];
@@ -74,6 +88,7 @@ final readonly class SequenceOperation
             self::SAVE => ['read', 'create', 'update'],
             self::PUBLISH, self::COMMAND => ['read', 'update'],
             self::ENROLL => ['read', 'create'],
+            self::MANAGE => ['read', 'create', 'update', 'delete'],
             default => ['read'],
         };
     }
@@ -85,10 +100,11 @@ final readonly class SequenceOperation
         // The report query checks its own filters, so each fails under its own name.
         $filters = array_fill_keys(SequenceReportQuery::FILTERS, 'sometimes');
         $rules = match ($this->operation) {
-            self::LIST => [...$page, 'search' => 'string|max:255'],
+            self::LIST => [...$page, 'search' => 'string|max:255', 'status' => Rule::in(self::STATUSES), 'author_id' => 'ulid', 'favorite' => 'boolean',
+                'sort' => Rule::in(self::SORTS), 'direction' => Rule::in(['asc', 'desc'])],
             self::GET => ['sequence_id' => 'required|ulid'],
             self::RUNS => [...$page, 'sequence_id' => 'ulid', 'enrollment_id' => 'ulid', 'target_id' => 'ulid', 'due' => Rule::in(self::DUE), ...$filters],
-            self::REPORT => ['sequence_id' => 'required|ulid', ...$filters],
+            self::REPORT => ['sequence_id' => 'required|ulid', ...$filters, 'from' => 'date_format:Y-m-d', 'to' => 'date_format:Y-m-d|after_or_equal:from'],
             default => ['records' => 'required|array|list|min:1|max:'.self::MAX_RECORDS],
         };
 
@@ -100,19 +116,20 @@ final readonly class SequenceOperation
     {
         $revision = ['revision' => 'required|integer|min:0'];
         $request = $proposal ? [] : ['request_id' => 'required|string|max:255'];
-        $dated = implode(',', [...array_filter(self::COMMANDS, static fn (string $command): bool => new StepOutcome($command)->attempted()), 'resumed']);
+        $dated = implode(',', [...array_filter(self::COMMANDS, static fn (string $command): bool => new StepOutcome($command)->attempted()), ...self::DATED]);
         // A preview returns these for the enroll call, and the same record may come back to be previewed again.
         $row = $this->operation === self::PREVIEW && is_array($row) ? Arr::except($row, self::ENROLL_ONLY) : $row;
         $rules = match ($this->operation) {
             self::SAVE => [...$revision, 'name' => 'required|string|max:'.Sequence::NAME_MAX_LENGTH, 'sequence_id' => 'ulid',
                 'steps' => 'array|list', 'days' => 'array|list', 'starts_at' => 'string', 'ends_at' => 'string', 'timezone' => 'string',
-                'exit_on_meeting' => 'boolean:strict', 'exit_stages' => 'array|list', 'trigger' => 'nullable|array'],
+                'exit_on_meeting' => 'boolean:strict', 'exit_stages' => 'array|list', 'trigger' => 'nullable|array',
+                'description' => 'nullable|string|max:'.Sequence::DESCRIPTION_MAX_LENGTH, 'one_conversation' => 'boolean:strict', 'signature' => 'boolean:strict', 'unsubscribe' => 'string'],
             self::PUBLISH => [...$revision, 'sequence_id' => $proposal ? 'required|string' : 'required|ulid',
                 'publish' => 'boolean:strict', 'accept_starts' => 'required_if:publish,false|boolean:strict'],
             self::PREVIEW, self::ENROLL => ['sequence_id' => 'required|ulid',
                 'source_type' => ['required', Rule::enum(CrmEntity::class)],
                 'source_id' => 'required|ulid', 'target' => 'string', 'recipient_id' => 'ulid', 'address' => 'nullable|string|max:255',
-                'owner_id' => 'ulid', 'restart_after' => 'ulid', 'overrides' => 'array',
+                'owner_id' => 'ulid', 'restart_after' => 'ulid', 'overrides' => 'array', 'mailbox_id' => 'ulid', 'starts_on' => 'date_format:Y-m-d',
                 ...($this->operation === self::ENROLL ? [...$request, 'version_id' => 'required|ulid',
                     'preview_at' => 'required|integer|between:1,'.(now()->getTimestamp() + self::PREVIEW_LEAD_SECONDS),
                     ...($proposal ? [] : ['approval' => 'required|string|size:64'])] : [])],
@@ -120,6 +137,8 @@ final readonly class SequenceOperation
                 'command' => ['required', 'string', Rule::in(self::COMMANDS)], 'assignee_id' => 'required_if:command,reassigned|ulid',
                 'reason' => 'required_if:command,paused,stopped|string|max:255',
                 'at' => ['required_if:command,'.$dated, 'date', 'regex:/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(Z|[+-]\d\d:\d\d)$/D']],
+            self::MANAGE => [...$revision, ...$request, 'sequence_id' => 'required|ulid',
+                'command' => ['required', 'string', Rule::in(self::MANAGES)], 'stop_runs' => 'boolean:strict'],
             default => throw new InvalidArgumentException("[{$this->operation}] takes no records."),
         };
 
@@ -209,6 +228,10 @@ final readonly class SequenceOperation
             }
 
             $kept = is_string($step['id'] ?? null) ? ($saved[$step['id']] ?? []) : [];
+            // A path names a stored file, so only the app adds one. A caller may send back what it read.
+            throw_if(! in_array($step['attachments'] ?? [], [[], $kept['attachments'] ?? []], true), ValidationException::withMessages([
+                "steps.$index.attachments" => __('sequences::editor.files_in_app'),
+            ]));
             $steps[$index] = [
                 ...$step,
                 'id' => $step['id'] ?? (string) Str::ulid(),
@@ -228,6 +251,7 @@ final readonly class SequenceOperation
             'target' => $row['target'] ?? null, 'ownerId' => $row['owner_id'] ?? null, 'recipientId' => $row['recipient_id'] ?? null,
             // REST turns an empty string into null, so either one is the choice to have no address.
             'address' => array_key_exists('address', $row) ? (string) $row['address'] : null, 'overrides' => $row['overrides'] ?? [],
+            'mailboxId' => $row['mailbox_id'] ?? null, 'startsOn' => $row['starts_on'] ?? null,
         ], is_numeric($previewAt) ? (int) $previewAt : now()->getTimestamp(),
             is_string($row['approval'] ?? null) ? $row['approval'] : null,
             is_string($row['restart_after'] ?? null) ? $row['restart_after'] : null);

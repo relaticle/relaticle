@@ -16,6 +16,7 @@ use App\Filament\Resources\TaskResource\Pages\ManageTasks;
 use App\Filament\Resources\TaskResource\Pages\TasksBoard;
 use App\Mcp\Resources\CrmSummaryResource;
 use App\Mcp\Servers\RelaticleServer;
+use App\Mcp\Tools\Task\ListTasksTool as McpListTasksTool;
 use App\Models\CustomAttribute;
 use App\Models\People;
 use App\Models\Task;
@@ -35,6 +36,7 @@ use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Services\MyTasksService;
 use Relaticle\Chat\Services\PendingActionService;
 use Relaticle\Chat\Tools\CustomAttribute\SetCustomAttributeOptionsTool;
+use Relaticle\Chat\Tools\Task\ListTasksTool;
 use Relaticle\CustomAttributes\Enums\OptionCategory;
 use Relaticle\ImportWizard\Data\ColumnData;
 use Relaticle\ImportWizard\Enums\ImportEntityType;
@@ -65,7 +67,7 @@ beforeEach(function (): void {
     $this->done = $this->status->optionIdsIn(OptionCategory::Completed)[0];
     $this->first = (string) Str::ulid();
     $this->second = (string) Str::ulid();
-    $this->start = function (string $kind = 'call', array $options = [], ?string $address = null): void {
+    $this->start = function (string $kind = 'task', array $options = [], ?string $address = null): void {
         $sequence = resolve(SaveSequence::class)->execute($this->owner, null, [
             'name' => 'Contract renewal', 'steps' => [
                 $options + ['id' => $this->first, 'kind' => $kind, 'title' => 'Check renewal terms'],
@@ -84,7 +86,7 @@ beforeEach(function (): void {
 });
 
 it('takes the address key before it locks the run of an edited task', function (): void {
-    ($this->start)('call', [], 'lee@northwind.test');
+    ($this->start)('task', [], 'lee@northwind.test');
     DB::enableQueryLog();
     resolve(ChangeTask::class)->execute($this->owner, $this->task, static fn (Task $task): bool => true);
     $queries = array_column(DB::getQueryLog(), 'query');
@@ -93,21 +95,32 @@ it('takes the address key before it locks the run of an edited task', function (
         ->and($first('pg_advisory_xact_lock'))->toBeInt()->toBeLessThan($first('for update'));
 });
 
-it('does not infer contact from Done', function (): void {
-    ($this->start)('call', ['policy' => 'expire']);
-    livewire(TasksBoard::class)->call('moveCard', $this->task->id, $this->done)->assertDispatched('kanban-card-moved');
-    expect($this->task->fresh('customAttributeValues.customAttribute')->getCustomAttributeValue($this->status))->toBe($this->done);
+it('records a ticked email reminder as sent once and plans the next step from that moment', function (): void {
+    ($this->start)('email', ['policy' => 'ask']);
+    $this->travelTo('2027-01-06 15:00:00');
 
-    $this->travel(3)->days();
-    $this->artisan('sequences:run-due')->assertSuccessful();
+    livewire(TasksBoard::class)->call('moveCard', $this->task->id, $this->done)->assertDispatched('kanban-card-moved');
+    livewire(TasksBoard::class)->call('moveCard', $this->task->id, $this->done);
+
     $run = $this->row->run;
-    $attempts = $run->events()->whereIn('reason', ['sent', 'no_answer', 'reached'])->count();
-    $conversations = $run->events()->where('reason', 'reached')->count();
-    $successors = SequenceTask::where('step_id', $this->second)->count();
-    expect([$attempts, $conversations, $successors])->toBe([0, 0, 0]);
-    livewire(StepControls::class, ['enrollmentId' => $this->row->id, 'taskId' => $this->task->id])
-        ->assertSee('Record the outcome')->call('apply', 'no_answer')->assertHasNoErrors();
-    expect($run->refresh()->step_id)->toBe($this->second)->and($run->events()->where('reason', 'no_answer')->count())->toBe(1);
+    expect([$run->state, $run->step_id, $run->wake_at->toDateTimeString()])->toBe(['waiting', $this->second, '2027-01-08 15:00:00'])
+        ->and($run->events()->where('reason', 'sent')->sole()->occurred_at->toDateTimeString())->toBe('2027-01-06 15:00:00');
+});
+
+it('keeps a task nobody did in the history of its ended run and out of every task list', function (): void {
+    ($this->start)();
+    livewire(StepControls::class, ['enrollmentId' => $this->row->id])->set('date', '2027-01-04T09:00')->call('apply', 'contacted')->assertHasNoErrors();
+    $row = fn (): array => json_decode(resolve(ListTasksTool::class)->handle(new Request([])), true, flags: JSON_THROW_ON_ERROR)['data'];
+
+    livewire(ManageTasks::class)->assertCanNotSeeTableRecords([$this->task]);
+    livewire(TasksRelationManager::class, ['ownerRecord' => $this->person, 'pageClass' => ViewPeople::class])->assertCanNotSeeTableRecords([$this->task]);
+    livewire(Recipients::class, ['sequenceId' => $this->row->sequence_id, 'enrollment' => $this->row->id])->assertSee('Check renewal terms');
+    RelaticleServer::actingAs($this->owner)->tool(McpListTasksTool::class, [])->assertOk()->assertDontSee('Check renewal terms');
+    expect($row())->toBe([])
+        ->and(resolve(MyTasksService::class)->forUser($this->owner, $this->workspace))->toBeEmpty();
+    Sanctum::actingAs($this->owner);
+    $this->getJson('/api/v1/tasks')->assertOk()->assertJsonCount(0, 'data');
+    expect($this->task->fresh())->not->toBeNull();
 });
 
 it('advances an internal task once when the board marks it Done', function (): void {
@@ -217,18 +230,18 @@ it('pauses a broken reminder and requires repair before resuming', function (str
 it('lists an outcome after the task it answers when both fall in one minute', function (): void {
     $this->travelTo('2027-01-04 14:00:40');
     ($this->start)();
-    livewire(StepControls::class, ['enrollmentId' => $this->row->id])->set('date', '2027-01-04T09:00')->call('apply', 'no_answer')->assertHasNoErrors();
+    livewire(StepControls::class, ['enrollmentId' => $this->row->id])->set('date', '2027-01-04T09:00')->call('apply', 'completed')->assertHasNoErrors();
 
     $html = livewire(Recipients::class, ['sequenceId' => $this->row->sequence_id, 'enrollment' => $this->row->id])->html();
 
     expect(Str::matchAll('/wire:key="event-.*?<span>(.*?)<\/span>/s', $html)->take(3)->all())
-        ->toBe([__('sequences::progress.no_answer'), __('sequences::progress.opened'), __('sequences::progress.started')]);
+        ->toBe([__('sequences::progress.completed'), __('sequences::progress.opened'), __('sequences::progress.started')]);
 });
 
 it('opens one new task when a run resumes after its task was permanently deleted', function (bool $departed): void {
     $member = User::factory()->create();
     $this->workspace->users()->attach($member, ['role' => 'member']);
-    ($this->start)('call', ['assignee_id' => $member->id]);
+    ($this->start)('task', ['assignee_id' => $member->id]);
     resolve(DeleteTask::class)->execute($this->owner, $this->task);
     $this->task->forceDelete();
     $controls = livewire(StepControls::class, ['enrollmentId' => $this->row->id]);
@@ -394,12 +407,11 @@ it('discards a queued digest across local midnight and delivers the next morning
     expect(Mail::mailer('array')->getSymfonyTransport()->messages()->sole()->getOriginalMessage()->getHtmlBody())->toContain('Check renewal terms');
 });
 
-it('clears a manual cancellation warning without advancing a stopped run', function (): void {
+it('leaves a stopped run alone when its leftover task is marked as done', function (): void {
     ($this->start)('task');
     livewire(StepControls::class, ['enrollmentId' => $this->row->id])->set('reason', 'Not renewing')
-        ->call('apply', 'stopped')->assertHasNoErrors()->assertSee('This task is still open');
+        ->call('apply', 'stopped')->assertHasNoErrors();
     resolve(CompleteTask::class)->execute($this->owner, $this->task);
-    livewire(StepControls::class, ['enrollmentId' => $this->row->id])->assertDontSee('This task is still open');
     expect($this->row->run->state)->toBe('stopped')->and($this->row->run->wake_at)->toBeNull()
         ->and($this->row->run->events()->where('reason', 'completed')->exists())->toBeFalse()
         ->and(Task::actionable()->exists())->toBeFalse();

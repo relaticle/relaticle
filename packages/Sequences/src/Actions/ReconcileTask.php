@@ -70,8 +70,8 @@ final readonly class ReconcileTask
             $row->pauseBySystem('held');
         } elseif ($task->trashed() || $status === OptionCategory::Cancelled || ! $row->followsTarget($task)) {
             $this->pause->execute($user, $row, $link->step_id, __('sequences::work.repair'), (string) Str::ulid());
-        } else {
-            $this->completion($user, $row, $link, $status === OptionCategory::Completed, $step->kind);
+        } elseif ($status === OptionCategory::Completed) {
+            $this->resolve->execute($user, $row, $link->step_id, new StepOutcome($step->outcomes()[0], now(), taskId: $link->task_id), (string) Str::ulid());
         }
     }
 
@@ -107,25 +107,5 @@ final readonly class ReconcileTask
                 $run->transition('open', $current->expiryAt($steps[0], $steps[1] ?? null), $run->expected_event);
             }
         }, detail: $due->toDateTimeString());
-    }
-
-    private function completion(User $user, Enrollment $row, SequenceTask $link, bool $done, string $kind): void
-    {
-        $id = $link->step_id;
-        if ($kind === 'task') {
-            if ($done) {
-                $this->resolve->execute($user, $row, $id, new StepOutcome('completed', now(), taskId: $link->task_id), (string) Str::ulid());
-            }
-
-            return;
-        }
-        if (($row->run->expected_event === "outcome:$id") === $done) {
-            return;
-        }
-
-        $this->change->execute($user, $row, $id, (string) Str::ulid(), $done ? 'outcome_needed' : 'reopened', static function (Enrollment $current) use ($id, $done): void {
-            $steps = $current->remaining($current->definition());
-            $current->run->transition('open', $done ? null : $current->expiryAt($steps[0], $steps[1] ?? null), $done ? "outcome:$id" : "resolve:$id");
-        });
     }
 }

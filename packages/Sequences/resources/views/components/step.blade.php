@@ -5,6 +5,7 @@
     $mode = Step::describe($step['kind'], $step['mode'] ?? 'reminder');
     $record = Step::writesRecord($step['kind']);
     $unattended = ($step['mode'] ?? 'reminder') !== 'reminder';
+    $nextMode = $steps[$order[$index + 1] ?? '']['mode'] ?? null;
 @endphp
 
 <div data-sequence-step="{{ $id }}" wire:key="step-{{ $id }}" wire:sort:item="{{ $id }}"
@@ -149,7 +150,7 @@
                     <span class="shrink-0 text-gray-500 dark:text-gray-400">{{ __('sequences::editor.policy') }}</span>
                     <select wire:model="steps.{{ $id }}.policy" aria-label="{{ __('sequences::editor.policy') }}" x-bind:disabled="preview" class="sequence-select max-w-56">
                         @foreach (Step::POLICIES as $policy)
-                            <option value="{{ $policy }}" @disabled($policy === 'expire' && $index === count($order) - 1)>{{ __('sequences::editor.'.$policy) }}</option>
+                            <option value="{{ $policy }}">{{ Step::describePolicy($policy, $step['mode'] ?? 'reminder', $nextMode) }}</option>
                         @endforeach
                     </select>
                 </label>

@@ -82,7 +82,7 @@ it('takes the address key before it locks a run wherever a suppression can meet 
 
 it('never takes the address key after it has locked a run', function (string $path): void {
     ($this->publish)([
-        ['id' => $this->manual, 'kind' => 'call', 'title' => 'Call about the offer', 'gap' => 0],
+        ['id' => $this->manual, 'kind' => 'task', 'title' => 'Call about the offer', 'gap' => 0],
         ['id' => $this->auto, 'kind' => 'task', 'title' => 'Prepare the renewal', 'gap' => 2],
     ]);
     $enrollment = ($this->enroll)($this->renewal);
@@ -99,7 +99,7 @@ it('never takes the address key after it has locked a run', function (string $pa
     }
 
     $locks = ($this->locks)(fn () => match ($path) {
-        'a resolved step' => $controls()->call('apply', 'no_answer')->assertHasNoErrors(),
+        'a resolved step' => $controls()->call('apply', 'completed')->assertHasNoErrors(),
         'a pause' => $controls()->set('reason', 'On holiday')->call('apply', 'paused')->assertHasNoErrors(),
         'a resume' => $controls()->set('date', '2027-01-05T10:00')->call('apply', 'resumed')->assertHasNoErrors(),
         'a stop' => $controls()->set('reason', 'Changed plans')->call('apply', 'stopped')->assertHasNoErrors(),
@@ -112,7 +112,7 @@ it('never takes the address key after it has locked a run', function (string $pa
         ->and($locks['key'] ?? -1)->toBeLessThan($locks['rows']);
     if ($path === 'a reply') {
         expect(($this->run)($enrollment)['row']->state)->toBe('replied')
-            ->and(DB::table('sequence_tasks')->whereNull('closed_at')->orWhere('cancellation_pending', true)->count())->toBe(0);
+            ->and(DB::table('sequence_tasks')->whereNull('closed_at')->count())->toBe(0);
     } else {
         expect($locks['key'])->not->toBeNull();
     }

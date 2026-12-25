@@ -31,9 +31,9 @@ beforeEach(function (): void {
     resolve(CurrentWorkspace::class)->set($workspace);
     Filament::setTenant($workspace);
     $this->path = "/app/$workspace->slug";
-    $this->sequence = resolve(SaveSequence::class)->execute($this->user, null, ['name' => 'Renewal calls', 'steps' => [
-        ['id' => (string) Str::ulid(), 'kind' => 'call', 'title' => 'First call'],
-        ['id' => (string) Str::ulid(), 'kind' => 'call', 'title' => 'Second call', 'gap' => 2],
+    $this->sequence = resolve(SaveSequence::class)->execute($this->user, null, ['name' => 'Renewal emails', 'steps' => [
+        ['id' => (string) Str::ulid(), 'kind' => 'email', 'title' => 'First email'],
+        ['id' => (string) Str::ulid(), 'kind' => 'email', 'title' => 'Second email', 'gap' => 2],
     ]], 0);
     resolve(PublishSequence::class)->execute($this->user, $this->sequence, 1);
     resolve(SetSequenceEnabled::class)->execute($this->user, $this->sequence, 2, true);
@@ -55,12 +55,12 @@ beforeEach(function (): void {
             livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: [$person->id => 'people'])->call('start')->assertHasNoErrors();
         }
         $this->artisan('sequences:run-due')->assertSuccessful();
-        ($this->command)($this->done, ['command' => 'no_answer', 'at' => '2027-01-04T09:00:00Z']);
-        ($this->command)($this->open, ['command' => 'no_answer', 'at' => '2027-01-04T09:00:00Z']);
+        ($this->command)($this->done, ['command' => 'sent', 'at' => '2027-01-04T09:00:00Z']);
+        ($this->command)($this->open, ['command' => 'sent', 'at' => '2027-01-04T09:00:00Z']);
         ($this->command)($this->away, ['command' => 'paused', 'reason' => 'On holiday']);
         $this->travelTo('2027-01-06 10:00:00');
         $this->artisan('sequences:run-due')->assertSuccessful();
-        ($this->command)($this->done, ['command' => 'no_answer', 'at' => '2027-01-06T10:00:00Z']);
+        ($this->command)($this->done, ['command' => 'sent', 'at' => '2027-01-06T10:00:00Z']);
         $this->ids = Enrollment::query()->pluck('id', 'target_id');
     };
 });
@@ -79,13 +79,13 @@ it('opens a total as the runs behind it and restores the filter and the run afte
         ->assertAttribute('[data-total=paused]', 'aria-pressed', 'true')->assertSeeIn('[data-insights-filters]', trans_choice('sequences::report.opened', 3, ['opened' => 1, 'count' => 3]))
         ->assertSeeIn('[data-timeline]', 'Ava Away')
         ->click('[data-clear-filter]')->assertQueryStringMissing('status')->assertVisible("[data-target='{$this->done->id}']")
-        ->click('[data-insights-toggle]')->assertSeeIn('[data-total=calls_not_reached]', $both)->assertSeeIn('[data-total=calls_reached]', '0')
-        ->click('[data-total=calls_not_reached]')->assertQueryStringHas('outcome', 'calls_not_reached')
-        ->assertVisible('[data-active-filter=calls_not_reached]')->assertSeeIn('[data-total=calls_not_reached]', $both)
+        ->click('[data-insights-toggle]')->assertSeeIn('[data-total=emails_sent]', $both)->assertSeeIn('[data-total=contacts_made]', '0')
+        ->click('[data-total=emails_sent]')->assertQueryStringHas('outcome', 'emails_sent')
+        ->assertVisible('[data-active-filter=emails_sent]')->assertSeeIn('[data-total=emails_sent]', $both)
         ->assertVisible("[data-target='{$this->done->id}']")->assertVisible("[data-target='{$this->open->id}']")->assertMissing("[data-target='{$this->away->id}']")
         ->click("[data-target='{$this->open->id}']")->assertSeeIn('[data-timeline]', 'Omar Open')->assertQueryStringHas('enrollment', $this->ids[$this->open->id])
-        ->refresh()->assertSeeIn('[data-timeline]', 'Omar Open')->assertQueryStringHas('outcome', 'calls_not_reached')
-        ->assertVisible('[data-active-filter=calls_not_reached]')->assertSeeIn('[data-total=calls_not_reached]', $both)->assertMissing("[data-target='{$this->away->id}']")
+        ->refresh()->assertSeeIn('[data-timeline]', 'Omar Open')->assertQueryStringHas('outcome', 'emails_sent')
+        ->assertVisible('[data-active-filter=emails_sent]')->assertSeeIn('[data-total=emails_sent]', $both)->assertMissing("[data-target='{$this->away->id}']")
         ->click("[data-target='{$this->done->id}']")->assertSeeIn('[data-run-exit]', __('sequences::report.exit.completed'))
         ->assertNoJavaScriptErrors();
 
@@ -110,24 +110,24 @@ it('names each set filter in a chip that changes or removes it and keeps focus o
         ->click('[data-owner-filter]')->click("[data-owner-choice='$member->id']")->assertQueryStringHas('owner', $member->id)
         ->assertScript($read('owner'), $parts(__('sequences::report.owner'), 'Mia Member'))->assertMissing("[data-target='{$this->done->id}']")
         ->keys('[data-clear-owner]', 'Enter')->assertQueryStringMissing('owner')->assertFocused('[data-owner-filter]')
-        ->click('[data-insights-toggle]')->click('[data-total=calls_not_reached]')->assertQueryStringHas('outcome', 'calls_not_reached')
-        ->assertScript($read('outcome'), $parts(__('sequences::report.outcome'), __('sequences::report.event.calls_not_reached')))
+        ->click('[data-insights-toggle]')->click('[data-total=emails_sent]')->assertQueryStringHas('outcome', 'emails_sent')
+        ->assertScript($read('outcome'), $parts(__('sequences::report.outcome'), __('sequences::report.event.emails_sent')))
         ->keys('[data-clear-outcome]', 'Enter')->assertQueryStringMissing('outcome')->assertMissing('[data-active-filter]')
-        ->assertScript('document.querySelector("[x-ref=list]").contains(document.activeElement)')
+        ->assertScript('document.querySelector("aside[x-ref=list]").contains(document.activeElement)')
         ->assertNoJavaScriptErrors();
 });
 
 it('restores a shared link on a phone as the run first, with a way back to the filtered list', function (): void {
     ($this->work)();
-    $link = "$this->progress?".http_build_query(['enrollment' => $this->ids[$this->open->id], 'outcome' => 'calls_not_reached']);
+    $link = "$this->progress?".http_build_query(['enrollment' => $this->ids[$this->open->id], 'outcome' => 'emails_sent']);
 
     visitAs($this->user, $link, 390, 844)
         ->assertSeeIn('[data-timeline]', 'Omar Open')->assertVisible('[data-back-recipients]')
         ->assertScript('document.documentElement.scrollWidth', 390)
-        ->click('[data-back-recipients]')->assertVisible('[data-active-filter=calls_not_reached]')
+        ->click('[data-back-recipients]')->assertVisible('[data-active-filter=emails_sent]')
         ->assertVisible("[data-target='{$this->done->id}']")->assertMissing("[data-target='{$this->away->id}']")
         ->assertScript('document.documentElement.scrollWidth', 390)
-        ->refresh()->assertSeeIn('[data-timeline]', 'Omar Open')->assertQueryStringHas('outcome', 'calls_not_reached')
+        ->refresh()->assertSeeIn('[data-timeline]', 'Omar Open')->assertQueryStringHas('outcome', 'emails_sent')
         ->navigate("$this->path/people/{$this->open->id}")
         ->assertScript('Alpine.$data(document.querySelector(".fi-tabs")).isLoadingBadges', false)->click('[data-run-link]')
         ->assertQueryStringHas('enrollment', $this->ids[$this->open->id])->assertSeeIn('[data-timeline]', 'Omar Open')->assertVisible('[data-back-recipients]')
@@ -146,7 +146,7 @@ it('keeps recipients reachable with outcomes open on a short phone', function ()
                 return row.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2));
             })
             JS)
-        ->click('[data-total=calls_not_reached]')->assertVisible('[data-active-filter=calls_not_reached]')
+        ->click('[data-total=emails_sent]')->assertVisible('[data-active-filter=emails_sent]')
         ->click("[data-target='{$this->open->id}']")->assertSeeIn('[data-timeline]', 'Omar Open')
         ->assertNoJavaScriptErrors();
 });

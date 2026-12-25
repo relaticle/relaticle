@@ -519,12 +519,12 @@ final readonly class SequenceDisplay
         $lines = [];
 
         foreach ($steps as $step) {
-            $policy = $this->text($step['policy'] ?? 'ask');
+            $policy = $this->text($step['policy'] ?? 'expire');
             $assignee = $members[$step['assignee_id'] ?? null] ?? null;
             $lines[] = implode(' · ', array_filter([
                 Step::describe($this->text($step['kind'] ?? null), $this->text($step['mode'] ?? 'reminder')).': '.$this->text($step['title'] ?? null),
                 ($step['gap'] ?? 0) > 0 ? $this->wait($step) : null,
-                $policy === 'ask' ? null : __('sequences::editor.policy').': '.__("sequences::editor.{$policy}"),
+                $policy === 'expire' ? null : __('sequences::editor.policy').': '.__("sequences::editor.{$policy}"),
                 is_string($assignee) ? __('sequences::editor.assignee').': '.$assignee : null,
             ]));
         }
@@ -657,7 +657,7 @@ final readonly class SequenceDisplay
         $facts = [
             'name' => [$label, $this->stepName($step), $this->stepName($step)],
             'wait' => [$label, $this->wait($step), $this->wait($step)],
-            'policy' => [$label.' · '.__('sequences::editor.policy'), $step['policy'] ?? 'ask', __('sequences::editor.'.$this->text($step['policy'] ?? 'ask'))],
+            'policy' => [$label.' · '.__('sequences::editor.policy'), $step['policy'] ?? 'expire', __('sequences::editor.'.$this->text($step['policy'] ?? 'expire'))],
             'assignee' => [$label.' · '.__('sequences::editor.assignee'), $assignee, $this->text($member)],
         ];
 

@@ -94,7 +94,7 @@
                         <p>{{ collect($sequence->draft->days)->map(fn (int $day): string => today()->isoWeekday($day)->isoFormat('ddd'))->join(', ') }} · {{ $sequence->draft->startsAt }} – {{ $sequence->draft->endsAt }} · {{ $sequence->draft->timezone }}</p>
                         @foreach ($sequence->draft->steps as $saved)
                             <p class="mt-1 font-medium wrap-anywhere">{{ $loop->iteration }}. {{ $saved->label() }} · {{ $saved->title }}</p>
-                            <p class="wrap-anywhere">{{ Step::describeWait($saved->gap, $saved->unit) }} · {{ $saved->assigneeId ? $members->get($saved->assigneeId, __('sequences::sequences.former_member')) : __('sequences::editor.owner') }} · {{ __('sequences::editor.'.$saved->policy) }}</p>
+                            <p class="wrap-anywhere">{{ Step::describeWait($saved->gap, $saved->unit) }} · {{ $saved->assigneeId ? $members->get($saved->assigneeId, __('sequences::sequences.former_member')) : __('sequences::editor.owner') }} · {{ Step::describePolicy($saved->policy, $saved->mode, $sequence->draft->steps[$loop->index + 1]->mode ?? null) }}</p>
                             <p class="whitespace-pre-wrap wrap-anywhere">{{ $saved->notes }}</p>
                         @endforeach
                     </details>

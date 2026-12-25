@@ -36,7 +36,7 @@ beforeEach(function (): void {
         'name' => 'Trial follow-up',
         'steps' => [
             ['id' => $this->first, 'kind' => 'email', 'title' => 'Check in', 'policy' => 'required'],
-            ['id' => $this->second, 'kind' => 'call', 'title' => 'Discuss trial', 'gap' => 1, 'unit' => 'business'],
+            ['id' => $this->second, 'kind' => 'task', 'title' => 'Discuss trial', 'gap' => 1, 'unit' => 'business'],
         ],
     ], 0);
     $this->version = resolve(PublishSequence::class)->execute($this->user, $this->sequence, 1);

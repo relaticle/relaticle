@@ -24,4 +24,10 @@ final class SequenceSettings extends Form
 
     /** @var array<string, mixed>|null */
     public ?array $trigger = null;
+
+    public bool $one_conversation = true;
+
+    public bool $signature = true;
+
+    public string $unsubscribe = 'default';
 }

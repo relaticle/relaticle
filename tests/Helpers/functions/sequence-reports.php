@@ -56,8 +56,8 @@ function sequenceReportFixture(): Closure
         $this->second = (string) Str::ulid();
         $this->publish = function (?array $steps = null): Sequence {
             $this->sequence = resolve(SaveSequence::class)->execute($this->owner, null, ['name' => 'Renewal follow-up', 'steps' => $steps ?? [
-                ['id' => $this->first, 'kind' => 'email', 'title' => 'Send the offer'],
-                ['id' => $this->second, 'kind' => 'call', 'title' => 'Call about the offer', 'gap' => 2],
+                ['id' => $this->first, 'kind' => 'email', 'title' => 'Send the offer', 'policy' => 'ask'],
+                ['id' => $this->second, 'kind' => 'task', 'title' => 'Call about the offer', 'gap' => 2],
             ]], 0);
             resolve(PublishSequence::class)->execute($this->owner, $this->sequence, 1);
 

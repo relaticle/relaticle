@@ -47,7 +47,7 @@ beforeEach(function (): void {
         $this->sequence = resolve(SaveSequence::class)->execute($this->owner, null, [
             'name' => 'Trial follow-up', 'steps' => [
                 $first + ['id' => $this->first, 'kind' => 'email', 'title' => 'Send pricing'],
-                $second + ['id' => $this->second, 'kind' => 'call', 'title' => 'Discuss pricing', 'gap' => 2],
+                $second + ['id' => $this->second, 'kind' => 'task', 'title' => 'Discuss pricing', 'gap' => 2],
                 ['id' => $this->third, 'kind' => 'task', 'title' => 'Close trial', 'gap' => 2],
             ],
         ], 0);
@@ -62,7 +62,7 @@ beforeEach(function (): void {
 });
 
 it('resolves Monday on Wednesday', function (): void {
-    ($this->start)(count: 4);
+    ($this->start)(['policy' => 'ask'], count: 4);
     $this->travelTo('2027-01-06 15:00:00');
     $this->artisan('sequences:run-due')->assertSuccessful();
     [$logged, $sent, $skip, $waiting] = Enrollment::orderBy('id')->get();
@@ -102,7 +102,7 @@ it('uses local hours across clock changes and weekends', function (string $attem
     'weekend' => ['2027-01-08 20:00:00', 'calendar', '2027-01-11 14:00:00'],
 ]);
 
-it('requires a real attempt, records one unanswered call and finishes without a conversation', function (): void {
+it('requires a real attempt at a required step and finishes without recording a conversation', function (): void {
     ($this->start)(['policy' => 'required'], ['policy' => 'required']);
     $row = Enrollment::sole();
     $this->travelTo('2027-01-06 15:00:00');
@@ -110,19 +110,19 @@ it('requires a real attempt, records one unanswered call and finishes without a 
     $stale = livewire(StepControls::class, ['enrollmentId' => $row->id]);
     livewire(StepControls::class, ['enrollmentId' => $row->id])->assertDontSee('Skip step')
         ->call('apply', 'skipped')->assertHasErrors('outcome')
-        ->call('apply', 'no_answer')->assertHasErrors('outcome')
+        ->call('apply', 'completed')->assertHasErrors('outcome')
         ->set('date', '2027-01-07T09:00')->call('apply', 'sent')->assertHasErrors('date')
         ->set('date', '2027-01-04T09:00')->call('apply', 'sent')->assertHasNoErrors();
     $this->artisan('sequences:run-due')->assertSuccessful();
     $stale->call('apply', 'sent')->assertNotified(__('sequences::work.stale'));
     $oldCall = livewire(StepControls::class, ['enrollmentId' => $row->id]);
-    livewire(StepControls::class, ['enrollmentId' => $row->id])->call('apply', 'no_answer')->assertHasNoErrors();
-    $oldCall->call('apply', 'reached')->assertNotified(__('sequences::work.stale'));
+    livewire(StepControls::class, ['enrollmentId' => $row->id])->call('apply', 'completed')->assertHasNoErrors();
+    $oldCall->call('apply', 'contacted')->assertNotified(__('sequences::work.stale'));
     $this->travelTo('2027-01-08 16:00:00');
     $this->artisan('sequences:run-due')->assertSuccessful();
     livewire(StepControls::class, ['enrollmentId' => $row->id])->call('apply', 'completed')->assertHasNoErrors();
-    expect($row->run->events()->where('reason', 'no_answer')->count())->toBe(1)
-        ->and($row->run->events()->where('reason', 'reached')->exists())->toBeFalse()
+    expect($row->run->events()->where('reason', 'completed')->count())->toBe(2)
+        ->and($row->run->events()->where('reason', 'contacted')->exists())->toBeFalse()
         ->and($row->run->state)->toBe('finished')->and($row->run->wake_at)->toBeNull()
         ->and($row->refresh()->ended_at)->not->toBeNull()->and(SequenceTask::whereNull('closed_at')->count())->toBe(0);
 });
@@ -139,8 +139,30 @@ it('expires the optional reminder only at its next plan and never repeats the de
         ->and($row->run->wake_at->equalTo(now()))->toBeTrue()->and($row->run->events()->where('reason', 'expired')->count())->toBe(1);
     $this->artisan('sequences:run-due')->assertSuccessful();
     expect(Task::count())->toBe(2)->and(SequenceTask::whereNull('closed_at')->sole()->step_id)->toBe($this->second);
-    livewire(Recipients::class, ['sequenceId' => $this->sequence->id, 'enrollment' => $row->id])->assertSee('task is still open');
+    expect(Task::query()->listed()->pluck('title')->all())->toBe(['Discuss pricing']);
     $this->assertDatabaseCount('emails', 0);
+});
+
+it('ends the run when nobody did its last task fourteen days after its date', function (): void {
+    ($this->start)();
+    $row = Enrollment::sole();
+    foreach (['2027-01-06 14:00:00', '2027-01-08 14:00:00'] as $due) {
+        $this->travelTo($due);
+        $this->artisan('sequences:run-due')->assertSuccessful();
+        $this->artisan('sequences:run-due')->assertSuccessful();
+    }
+    expect([$row->run->refresh()->state, $row->run->step_id])->toBe(['open', $this->third]);
+
+    $this->travelTo('2027-01-22 13:59:59');
+    $this->artisan('sequences:run-due')->assertSuccessful();
+    expect($row->run->refresh()->state)->toBe('open');
+    $this->travel(1)->second();
+    $this->artisan('sequences:run-due')->assertSuccessful();
+
+    expect($row->run->refresh()->state)->toBe('finished')->and($row->run->wake_at)->toBeNull()
+        ->and($row->refresh()->ended_at)->not->toBeNull()
+        ->and($row->run->events()->where('reason', 'expired')->count())->toBe(3)
+        ->and(Task::query()->listed()->count())->toBe(0);
 });
 
 it('tries to expire an open reminder three times before it pauses the run', function (int $failures, array $expected): void {
@@ -168,7 +190,7 @@ it('tries to expire an open reminder three times before it pauses the run', func
     'three failures' => [3, ['paused', 'first', 2, 0]],
 ]);
 
-it('expires a missed call before creating a task or notifying its assignee', function (): void {
+it('expires a missed step before creating a task or notifying its assignee', function (): void {
     $member = User::factory()->create();
     $this->workspace->users()->attach($member, ['role' => 'member']);
     ($this->start)(second: ['policy' => 'expire', 'assignee_id' => $member->id]);
@@ -282,7 +304,7 @@ it('rejects new commands from the closed task without blocking an in-flight stop
     $this->travel(2)->days();
     $this->artisan('sequences:run-due')->assertSuccessful();
     livewire(StepControls::class, $task)->assertDontSeeHtml('data-stop-run')
-        ->call('apply', 'reached')->assertHasErrors('stale')
+        ->call('apply', 'contacted')->assertHasErrors('stale')
         ->set('reason', 'Wrong step')->call('apply', 'stopped')->assertHasErrors('stale');
     expect($row->run->state)->toBe('open')->and($row->run->step_id)->toBe($this->second);
     $stop->call('apply', 'stopped')->assertHasNoErrors();
@@ -290,11 +312,9 @@ it('rejects new commands from the closed task without blocking an in-flight stop
 });
 
 it('stops only this run and withdraws only outstanding work', function (bool $completeFirst): void {
-    ($this->start)(count: 2);
+    ($this->start)(['policy' => 'ask'], count: 2);
     [$row, $other] = Enrollment::orderBy('id')->get();
     $status = CustomAttribute::forEntity(Task::class)->where('code', TaskField::STATUS)->sole();
-    $cancelled = $status->options()->create(['tenant_id' => $this->workspace->id, 'name' => 'Withdrawn', 'sort_order' => 4,
-        'settings' => ['category' => OptionCategory::Cancelled->value]]);
     $stop = livewire(StepControls::class, ['enrollmentId' => $row->id]);
     $log = livewire(StepControls::class, ['enrollmentId' => $row->id]);
     if ($completeFirst) {
@@ -312,7 +332,8 @@ it('stops only this run and withdraws only outstanding work', function (bool $co
     $tasks = SequenceTask::where('run_id', $row->run_id)->orderBy('id')->pluck('task_id');
     expect($row->load('run')->run->state)->toBe('stopped')->and($row->run->wake_at)->toBeNull()->and($row->refresh()->ended_at)->not->toBeNull()
         ->and(SequenceTask::whereNull('closed_at')->sole()->run_id)->toBe($other->run_id)
-        ->and(Task::with('customAttributeValues.customAttribute')->findOrFail($tasks->last())->getCustomAttributeValue($status))->toBe($cancelled->id);
+        ->and(Task::query()->listed()->whereKey($tasks->last())->exists())->toBeFalse()
+        ->and(Task::with('customAttributeValues.customAttribute')->findOrFail($tasks->last())->getCustomAttributeValue($status))->toBeNull();
     if ($completeFirst) {
         expect(Task::with('customAttributeValues.customAttribute')->findOrFail($tasks->first())->getCustomAttributeValue($status))->toBe($status->optionIdsIn(OptionCategory::Completed)[0]);
     }

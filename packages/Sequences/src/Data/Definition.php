@@ -30,7 +30,17 @@ final class Definition extends Data
     public const int MAX_WAIT_DAYS = 365;
 
     /** @var list<string> */
-    private const array STEP_KEYS = ['id', 'kind', 'title', 'gap', 'unit', 'mode', 'policy', 'assignee_id', 'notes', 'subject', 'body', 'variables', 'entity', 'changes'];
+    private const array STEP_KEYS = ['id', 'kind', 'title', 'gap', 'unit', 'mode', 'policy', 'assignee_id', 'notes', 'subject', 'body', 'variables', 'entity', 'changes', 'attachments', 'prompts'];
+
+    /** @var list<string> the wordings of the unsubscribe link */
+    public const array UNSUBSCRIBE = ['default', 'short', 'polite', 'person'];
+
+    public const int MAX_ATTACHMENTS = 10;
+
+    public const int MAX_PROMPTS = 5;
+
+    /** @var list<string> */
+    public const array PROMPT_LENGTHS = ['sentence', 'paragraph'];
 
     // Text a recipient would see: something left after tags, spaces and non-breaking spaces.
     private const string SHOWS_TEXT = '/^(?:\s|&nbsp;|&#160;|\x{00A0}|<[^>]*>)*+(?!$)/u';
@@ -50,6 +60,9 @@ final class Definition extends Data
         public readonly bool $exitOnMeeting = false,
         public readonly array $exitStages = [],
         public readonly ?Trigger $trigger = null,
+        public readonly bool $oneConversation = true,
+        public readonly bool $signature = true,
+        public readonly string $unsubscribe = 'default',
     ) {}
 
     public function isUnattended(): bool
@@ -62,9 +75,9 @@ final class Definition extends Data
         return array_any($this->steps, static fn (Step $step): bool => $step->isUnattended() && ! $step->isRecordStep());
     }
 
-    public function isOutreach(): bool
+    public function needsRecipient(): bool
     {
-        return array_any($this->steps, static fn (Step $step): bool => $step->kind !== 'task' && ! $step->isRecordStep());
+        return array_any($this->steps, static fn (Step $step): bool => $step->kind === 'email');
     }
 
     /** @param array<string, mixed> $input */
@@ -76,7 +89,6 @@ final class Definition extends Data
         }
         $assigned = array_filter(array_column($steps, 'assignee_id'), is_string(...));
         $members = $assigned === [] ? [] : User::query()->memberOf($workspace)->whereKey($assigned)->modelKeys();
-        $last = count($steps) - 1;
         $stages = blank($input['exit_stages'] ?? null) ? [] : array_keys(resolve(StageOptionsQuery::class)->names($workspace));
 
         $validator = Validator::make($input, [
@@ -86,13 +98,11 @@ final class Definition extends Data
             'steps.*.kind' => ['required', Rule::in(array_keys(Step::ICONS))],
             'steps.*.title' => ['required', 'string', 'max:255'],
             'steps.*.notes' => ['nullable', 'string', 'max:10000'],
-            'steps.*.subject' => ['nullable', 'string', 'max:255', 'not_regex:/\v/', 'prohibited_unless:steps.*.kind,email'],
-            'steps.*.body' => ['nullable', 'string', 'max:'.Step::BODY_MAX_LENGTH, 'prohibited_unless:steps.*.kind,email,note'],
+            ...self::contentRules(),
             'steps.*.entity' => ['nullable', Rule::in(Step::ENTITIES), 'prohibited_unless:steps.*.kind,update'],
             'steps.*.changes' => ['array:name,custom_attributes', 'prohibited_unless:steps.*.kind,update'],
             'steps.*.changes.name' => ['sometimes', 'required', 'string', 'max:255'],
             'steps.*.changes.custom_attributes' => ['array'],
-            'steps.*.variables' => ['array'],
             'steps.*.gap' => ['sometimes', 'required', 'integer', 'between:0,'.self::MAX_WAIT_DAYS],
             'steps.*.unit' => ['sometimes', 'required', Rule::in(Step::UNITS)],
             'steps.*.mode' => ['sometimes', 'required', Rule::in(Step::MODES)],
@@ -106,12 +116,11 @@ final class Definition extends Data
             'exit_on_meeting' => ['boolean'],
             'exit_stages' => ['array', 'list'],
             'exit_stages.*' => ['required', 'string', 'distinct', Rule::in($stages)],
+            'one_conversation' => ['boolean'],
+            'signature' => ['boolean'],
+            'unsubscribe' => ['string', Rule::in(self::UNSUBSCRIBE)],
         ], self::messages($steps));
 
-        // The explicit rule must merge after wildcard expansion to keep the policy allowlist and list order.
-        if ($last >= 0) {
-            $validator->addRules(["steps.$last.policy" => ['not_in:expire']]);
-        }
         foreach ($steps as $index => $step) {
             $validator->addRules(self::modeRules($index, is_array($step) ? $step : [], $publishing));
         }
@@ -120,12 +129,34 @@ final class Definition extends Data
         $data['days'] = array_map(intval(...), $data['days']);
         sort($data['days']);
         $data['exit_on_meeting'] = (bool) ($data['exit_on_meeting'] ?? false);
+        $data['one_conversation'] = (bool) ($data['one_conversation'] ?? true);
+        $data['signature'] = (bool) ($data['signature'] ?? true);
         $data['exit_stages'] = array_values($data['exit_stages'] ?? []);
         sort($data['exit_stages']);
         $data['steps'] = self::personalized(self::settled($data['steps'] ?? [], $workspace, $publishing), $workspace);
         $data['trigger'] = Trigger::checked($input['trigger'] ?? null, $workspace, $author);
 
         return self::from($data);
+    }
+
+    /** @return array<string, list<string>> */
+    private static function contentRules(): array
+    {
+        return [
+            'steps.*.subject' => ['nullable', 'string', 'max:255', 'not_regex:/\v/', 'prohibited_unless:steps.*.kind,email'],
+            'steps.*.body' => ['nullable', 'string', 'max:'.Step::BODY_MAX_LENGTH, 'prohibited_unless:steps.*.kind,email,note'],
+            'steps.*.variables' => ['array'],
+            'steps.*.attachments' => ['array', 'list', 'max:'.self::MAX_ATTACHMENTS, 'prohibited_unless:steps.*.kind,email'],
+            'steps.*.attachments.*' => ['array:path,name,size'],
+            'steps.*.attachments.*.path' => ['required', 'string', 'max:255'],
+            'steps.*.attachments.*.name' => ['required', 'string', 'max:255'],
+            'steps.*.attachments.*.size' => ['required', 'integer', 'min:0'],
+            'steps.*.prompts' => ['array', 'list', 'max:'.self::MAX_PROMPTS, 'prohibited_unless:steps.*.kind,email'],
+            'steps.*.prompts.*' => ['array:id,instruction,length'],
+            'steps.*.prompts.*.id' => ['required', 'ulid'],
+            'steps.*.prompts.*.instruction' => ['required', 'string', 'max:1000'],
+            'steps.*.prompts.*.length' => ['required', 'in:'.implode(',', self::PROMPT_LENGTHS)],
+        ];
     }
 
     /**
@@ -221,7 +252,6 @@ final class Definition extends Data
             'steps.*.body.required' => __('sequences::authority.invalid_content'),
             'steps.*.body.regex' => __('sequences::authority.invalid_content'),
             'steps.required' => __('sequences::editor.empty'),
-            'steps.*.policy.not_in' => __('sequences::editor.last_expiry'),
             'steps.*.assignee_id.in' => __('sequences::editor.invalid_member'),
             'steps.*.title.required' => __('sequences::editor.invalid_title'),
             'steps.*.gap.*' => __('sequences::editor.invalid_gap'),
@@ -248,7 +278,8 @@ final class Definition extends Data
             if ($subject !== '' || $body !== '') {
                 $body = resolve(HtmlSanitizerService::class)->sanitizeRichText($body);
                 $catalog ??= resolve(VariableValuesQuery::class)->catalog($workspace);
-                $pins = self::pins($subject, $body, $index, $catalog, $earlier);
+                $written = array_map(static fn (string $id): string => "ai.$id", array_column($step['prompts'] ?? [], 'id'));
+                $pins = self::pins($subject, $body, $index, $catalog, [...$earlier, ...$written]);
             }
             $steps[$index] = [...$step, 'subject' => $subject, 'body' => $body, 'variables' => $pins];
             $earlier[] = "step.{$step['id']}.result";

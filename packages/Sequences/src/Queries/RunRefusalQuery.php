@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Relaticle\Sequences\Queries;
 
-use App\Models\Task;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Validation\ValidationException;
+use Relaticle\Sequences\Actions\RecordContact;
 use Relaticle\Sequences\Data\SequenceOperation;
 use Relaticle\Sequences\Data\Step;
 use Relaticle\Sequences\Data\StepOutcome;
@@ -16,7 +16,10 @@ use Relaticle\Sequences\Timing\StepSchedule;
 
 final readonly class RunRefusalQuery
 {
-    public function __construct(private SequencesQuery $query, private StepSchedule $schedule) {}
+    /** @var list<string> the commands that end a run wherever it is */
+    private const array ENDS = ['stopped', RecordContact::EVENT];
+
+    public function __construct(private StepSchedule $schedule) {}
 
     /**
      * @param  array<string, mixed>  $run  the run as SequencesQuery reads it
@@ -26,9 +29,9 @@ final readonly class RunRefusalQuery
     {
         $command = (string) $update['command'];
         $state = match ($run['state']) {
-            'outcome_needed' => 'open',
             'match_needed' => 'paused',
             'approval_needed', 'queued' => 'waiting',
+            'automation_held', 'review_needed' => 'failed',
             default => (string) $run['state'],
         };
         $outcomes = array_filter(is_array($run['outcomes']) ? $run['outcomes'] : [], is_string(...));
@@ -36,22 +39,24 @@ final readonly class RunRefusalQuery
             'paused' => ['waiting', 'open'],
             'resumed' => ['paused'],
             'reassigned' => ['waiting', 'open', 'paused'],
+            RecordContact::EVENT => RecordContact::FROM,
             default => null,
         };
 
         return match (true) {
-            $user->cannot('create', Task::class), $user->cannot('update', $this->query->find($user, (string) $run['sequence_id'])) => (string) __('sequences::work.denied'),
+            ! Enrollment::query()->visibleTo($user)->findOrFail((string) $run['id'])->changeableBy($user, $command) => (string) __('sequences::work.denied'),
             $run['ended'] === true => 'This enrollment has ended, so it takes no update.',
             $run['step_id'] !== $update['step_id'] || $run['revision'] !== (int) $update['revision'] => __('sequences::work.stale').' Read the run again and copy step_id and revision from it.',
             $command === 'opted_out' => blank($run['address'] ?? null) ? (string) __('sequences::work.no_address') : null,
-            $run['state'] === 'match_needed' && ! in_array($command, ['resumed', 'stopped', 'reassigned'], true) => $this->checkNeeded($run),
+            $run['state'] === 'match_needed' && ! in_array($command, ['resumed', 'reassigned', ...self::ENDS], true) => $this->checkNeeded($run),
             $command === 'reassigned' && Step::from($run['step'])->isUnattended() => (string) __('sequences::authority.reassign'),
-            $run['state'] === 'automation_held' && $command !== 'stopped' && ! in_array($command, $outcomes, true) => "The current step runs without a person and is held: {$run['automation_hold']['detail']} ".$this->wayOut($run, in_array('skipped', $outcomes, true)),
-            $run['state'] === 'review_needed' && $command !== 'stopped' => 'The current step is held for review, because a value approved at enrollment changed or is missing. The enrollment owner reviews it in the app, on the Recipients tab of the sequence. Until then the run can only be stopped.',
+            $run['state'] === 'automation_held' && ! in_array($command, self::ENDS, true) && ! in_array($command, $outcomes, true) => "The current step runs without a person and is held: {$run['automation_hold']['detail']} ".$this->wayOut($run, in_array('skipped', $outcomes, true)),
+            $run['state'] === 'review_needed' && ! in_array($command, self::ENDS, true) => 'The current step is held for review, because a value approved at enrollment changed or is missing. The enrollment owner reviews it in the app, on the Recipients tab of the sequence. Until then the run can only be stopped or recorded as contacted.',
             $allowed === null && $command !== 'stopped' && in_array($run['state'], ['approval_needed', 'queued'], true) => $this->messagePending($run['state'] === 'queued'),
             $allowed !== null && ! in_array($state, $allowed, true) => "A run can be {$command} only while it is ".implode(' or ', $allowed).". This run is {$state}.",
             $command === 'reassigned' => User::query()->memberOf($user->currentWorkspace)->whereKey($update['assignee_id'])->exists() ? null : __('sequences::work.member').' Pass the id of a current member as assignee_id.',
             $command === 'resumed' && $run['state'] !== 'match_needed' => $this->resumeDate($user, (string) $run['id'], $update),
+            $command === RecordContact::EVENT => SequenceOperation::at($update)?->isFuture() !== false ? (string) __('sequences::work.actual') : null,
             $allowed !== null || $command === 'stopped' => null,
             $run['state'] === 'paused' => 'This run is paused, so its step takes no outcome. Send the command resumed first.',
             $outcomes === [] => 'The current step is not open for an outcome yet. It opens when its task is created at the planned time.',
@@ -97,12 +102,12 @@ final readonly class RunRefusalQuery
         return match ($run['automation_hold']['recovery'] ?? null) {
             'skip_or_stop' => $skippable
                 ? 'Nothing in the app settings changes that. Send the outcome skipped to skip this step, or stop the run.'
-                : 'Nothing in the app settings changes that, and this step is required, so the run can only be stopped.',
-            'retry_send' => 'The reason is under `delivery.error` of the run. Once it is fixed, the enrollment owner checks again in the app, on the Recipients tab of the sequence. Until then the run can only be stopped.',
+                : 'Nothing in the app settings changes that, and this step is required, so the run can only be stopped or recorded as contacted.',
+            'retry_send' => 'The reason is under `delivery.error` of the run. Once it is fixed, the enrollment owner checks again in the app, on the Recipients tab of the sequence. Until then the run can only be stopped or recorded as contacted.',
             'confirm_change' => 'The values at enrollment, now and proposed are under `change` of the run. In the app, on the Recipients tab of the sequence, the enrollment owner confirms the change. No tool can confirm it. '
-                .($skippable ? 'Send the outcome skipped to keep the value as it is now, or stop the run.' : 'Until then the run can only be stopped.'),
-            'confirm_sent' => 'In the app, on the Recipients tab of the sequence, the enrollment owner marks it as sent or sends it again on purpose. No tool can do either. Until then the run can only be stopped.',
-            default => 'That is settled in the app, on the Settings tab of the sequence. Until then the run can only be stopped.',
+                .($skippable ? 'Send the outcome skipped to keep the value as it is now, or stop the run.' : 'Until then the run can only be stopped or recorded as contacted.'),
+            'confirm_sent' => 'In the app, on the Recipients tab of the sequence, the enrollment owner marks it as sent or sends it again on purpose. No tool can do either. Until then the run can only be stopped or recorded as contacted.',
+            default => 'That is settled in the app, on the Settings tab of the sequence. Until then the run can only be stopped or recorded as contacted.',
         };
     }
 

@@ -40,7 +40,7 @@ beforeEach(function (): void {
     $this->sequence = resolve(SaveSequence::class)->execute($this->user, null, [
         'name' => 'Trial follow-up', 'steps' => [
             ['id' => $this->first, 'kind' => 'email', 'title' => 'Email'],
-            ['id' => $this->second, 'kind' => 'call', 'title' => 'Call', 'gap' => 2],
+            ['id' => $this->second, 'kind' => 'task', 'title' => 'Call', 'gap' => 2],
         ],
     ], 0);
     $this->version = resolve(PublishSequence::class)->execute($this->user, $this->sequence, 1);
@@ -236,7 +236,7 @@ it('holds separate opportunities sharing an address until their owner decides on
 it('names and links each sequence that held the person before an overlap run, and none that came later', function (): void {
     [$alex, $kim] = People::factory()->count(2)->for($this->workspace)->create();
     $versions = array_map(function (string $name): string {
-        $sequence = resolve(SaveSequence::class)->execute($this->user, null, ['name' => $name, 'steps' => [['id' => (string) Str::ulid(), 'kind' => 'call', 'title' => 'Call']]], 0);
+        $sequence = resolve(SaveSequence::class)->execute($this->user, null, ['name' => $name, 'steps' => [['id' => (string) Str::ulid(), 'kind' => 'task', 'title' => 'Call']]], 0);
         $version = resolve(PublishSequence::class)->execute($this->user, $sequence, 1);
         resolve(SetSequenceEnabled::class)->execute($this->user, $sequence, 2, true);
 

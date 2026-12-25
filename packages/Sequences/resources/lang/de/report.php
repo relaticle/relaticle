@@ -21,8 +21,7 @@ return [
     'event' => [
         'emails_sent' => 'Gesendete E-Mails',
         'replies' => 'Antworten',
-        'calls_reached' => 'Erreichte Anrufe',
-        'calls_not_reached' => 'Nicht erreichte Anrufe',
+        'contacts_made' => 'Kontakt hergestellt',
         'meetings' => 'Gebuchte Termine',
         'opt_outs' => 'Abmeldungen',
         'bounces' => 'Unzustellbar',
@@ -32,7 +31,7 @@ return [
         'replied' => 'Geantwortet',
         'meeting_booked' => 'Termin gebucht',
         'stage_reached' => 'Phase erreicht',
-        'reached' => 'Telefonisch erreicht',
+        'contacted' => 'Kontakt hergestellt',
         'stopped' => 'Von einer Person gestoppt',
         'opted_out' => 'Abgemeldet',
         'bounced' => 'Unzustellbar',
@@ -52,6 +51,5 @@ return [
         'automation_held' => 'Der Schritt bleibt angehalten, bis die Ursache geklärt ist.',
         'failed' => ':owner muss die Aufgabe wiederholen.',
         'open' => ':assignee erfasst das Ergebnis von „:step“.',
-        'outcome_needed' => ':assignee erfasst das Ergebnis von „:step“.',
     ],
 ];

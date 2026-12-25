@@ -53,7 +53,7 @@ return [
     'agent_inactive' => 'Esta versión tiene pasos que se ejecutan sin una persona. Quedan retenidos hasta que un propietario o administrador los revise y active en la aplicación, en review_url.',
     'agent_active' => 'Un propietario o administrador activó en la aplicación los pasos que se ejecutan sin una persona.',
     'agent_review' => 'La activación ya no cubre esta versión. Un propietario o administrador debe revisarla de nuevo en la aplicación, en review_url.',
-    'invalid_mode' => 'Solo un paso de correo puede ejecutarse sin una persona. Use el modo reminder para una llamada o una tarea, y reminder, draft o automatic para un correo.',
+    'invalid_mode' => 'Solo un paso de correo puede ejecutarse sin una persona. Use el modo reminder para una tarea, y reminder, draft o automatic para un correo.',
     'invalid_content' => 'Un correo que se ejecuta sin una persona necesita un asunto y un mensaje antes de publicarse.',
     'held' => 'Este paso está retenido',
     'retry_owner' => 'Solo el responsable de la inscripción puede comprobar de nuevo.',

@@ -28,22 +28,21 @@ final readonly class SequenceReportQuery
         'held' => ['automation_held'],
         'failed' => ['failed'],
         'active' => ['open'],
-        'finished' => ['finished', 'reached', 'replied', 'meeting_booked', 'stage_reached', 'stopped', 'dismissed'],
+        'finished' => ['finished', 'contacted', 'replied', 'meeting_booked', 'stage_reached', 'stopped', 'dismissed'],
     ];
 
     /** @var array<string, list<string>> each recorded outcome and the event reasons it counts */
     public const array EVENTS = [
         'emails_sent' => ['sent', 'message_sent', 'marked_sent'],
         'replies' => ['replied'],
-        'calls_reached' => ['reached'],
-        'calls_not_reached' => ['no_answer'],
+        'contacts_made' => ['contacted'],
         'meetings' => ['meeting_booked'],
         'opt_outs' => ['opted_out'],
         'bounces' => ['bounced'],
     ];
 
     /** @var list<string> why a finished run ended */
-    public const array EXITS = ['completed', 'replied', 'meeting_booked', 'stage_reached', 'reached', 'stopped', 'opted_out', 'bounced', 'dismissed'];
+    public const array EXITS = ['completed', 'replied', 'meeting_booked', 'stage_reached', 'contacted', 'stopped', 'opted_out', 'bounced', 'dismissed'];
 
     /** @var list<string> the filters a report and a run listing take */
     public const array FILTERS = ['status', 'outcome', 'owner'];
