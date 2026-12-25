@@ -4,7 +4,7 @@ description: Pida a otro miembro que comparta el asunto o el correo completo con
 order: 7
 updated: "2026-12-14"
 related: [help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/set-workspace-email-privacy]
-source: 26039715daef
+source: ea5ef07870a9
 ---
 
 Puede pedir a otro miembro que comparta el asunto o el mensaje completo. Si acepta, solo usted obtiene ese acceso y únicamente para ese correo.

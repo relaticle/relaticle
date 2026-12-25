@@ -2,7 +2,7 @@
 title: Use your email with an AI assistant
 description: Rela, the built-in AI assistant, and Claude or ChatGPT can read the email you can see, save drafts and send it. You approve or can cancel each send.
 order: 9
-updated: "2026-12-06"
+updated: "2026-12-25"
 related: [help/email-and-calendar/choose-who-sees-your-email, help/ai-assistant/connect-claude-or-chatgpt, help/ai-assistant/approve-what-the-assistant-changes, help/workspace/manage-members-and-roles]
 ---
 
@@ -13,12 +13,14 @@ Sending: {{ fact:roles.can.email.agent_send }} Every role can read and save draf
 :::
 
 ::::steps
-1. Connect a mailbox. See [Connect your Google account](/help/email-and-calendar/connect-your-google-account).
+1. Connect a mailbox under **Workspace Settings**, **Email and Calendar**.
 2. Ask Rela, for example "what did Lena say about the Q4 rates?", "draft a reply that confirms Thursday" or "email Lena the new price list".
 3. For a draft, check the card and click **Approve**. The draft goes into **Drafts** under **Emails**.
 4. For a send, check the card: the mailbox, every recipient, the subject, the message and your signature. Click **Send email**, or **Don't send**.
-5. "Email queued" appears with **Undo** for {{ fact:email.undo_seconds }} seconds. Then it is sent from your own mailbox as your send limits allow.
+5. After you send, "Email queued" appears with **Undo**. Then it is sent from your own mailbox as your send limits allow.
 ::::
+
+**Undo** stays for {{ fact:email.undo_seconds }} seconds. For help with the first step, see [Connect your Google account](/help/email-and-calendar/connect-your-google-account).
 
 Each email gets its own card and its own click. When Rela proposes an email together with other changes, approving the plan saves the other changes, and the email waits on its card for you. The keyboard shortcut never sends one. Sending a saved draft, cancelling, rescheduling and sending a failed email again work the same way.
 

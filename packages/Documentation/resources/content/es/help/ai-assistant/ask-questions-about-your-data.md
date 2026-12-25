@@ -4,7 +4,7 @@ description: Pregunte a Rela con sus propias palabras sobre empresas, personas, 
 order: 1
 updated: "2026-12-04"
 related: [help/ai-assistant/approve-what-the-assistant-changes, help/ai-assistant/ai-credits-and-limits, help/getting-started/find-anything-with-search-and-filters]
-source: 0dbe6e38a16e
+source: f6e58a8a59a7
 ---
 
 Rela, el asistente de IA integrado, responde preguntas en lenguaje sencillo sobre sus empresas, personas, oportunidades, tareas y notas, y enlaza cada registro que nombra. Escriba en **Pregunte lo que quiera...** en la página de inicio o haga clic en **Preguntar a Rela** en la barra superior, con hasta 5.000 caracteres y un archivo de hasta {{ fact:chat.max_attachment_size }} por mensaje.

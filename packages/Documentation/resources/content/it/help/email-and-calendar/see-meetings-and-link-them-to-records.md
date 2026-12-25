@@ -4,7 +4,7 @@ description: Gli eventi sincronizzati compaiono in Home e nella scheda Riunioni 
 order: 8
 updated: "2026-12-05"
 related: [help/email-and-calendar/connect-your-google-account, help/email-and-calendar/connect-your-microsoft-account, help/email-and-calendar/set-workspace-email-privacy, help/records/opportunity-records]
-source: dde32d04e0b2
+source: ac74782c9f07
 ---
 
 Il tuo calendario sincronizzato compare come pannello **Riunioni** in **Home** e come scheda **Riunioni** su ogni azienda, persona e opportunità che coinvolge. Per mettere una riunione su un altro record, aprila e clicca **Collega record**, poi scegli il **Tipo** e il **Record**.

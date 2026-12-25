@@ -4,7 +4,7 @@ description: Guarde un CSV en UTF-8 con los nombres de columna en la primera fil
 order: 1
 updated: "2026-12-06"
 related: [help/import/what-each-record-type-needs, help/import/fix-import-errors, help/getting-started/import-your-existing-data]
-source: d164fbc2a4b4
+source: 4492c1b3322a
 ---
 
 Guarde el archivo como CSV UTF-8, con los nombres de columna en la primera fila y un registro por fila, hasta {{ fact:import.max_rows }} filas y {{ fact:import.max_file_size }}. Nombre cada columna como el atributo que llena, para que la importación la asigne sola.
