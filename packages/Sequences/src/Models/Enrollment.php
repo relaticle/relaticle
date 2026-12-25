@@ -11,6 +11,7 @@ use App\Models\Scopes\WorkspaceScope;
 use App\Models\Task;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -165,7 +166,13 @@ final class Enrollment extends Model
     {
         $expected = (string) $this->run->expected_event;
 
-        return $this->run->state === 'paused' && str_starts_with($expected, 'match:') ? Str::after($expected, 'match:') : null;
+        return $this->run->state === 'paused' && str_starts_with($expected, Run::MATCH) ? Str::after($expected, Run::MATCH) : null;
+    }
+
+    // The person is out of office, and the run goes on by itself at this time.
+    public function awayUntil(): ?CarbonImmutable
+    {
+        return $this->run->state === 'paused' && str_starts_with((string) $this->run->expected_event, Run::AWAY) ? $this->run->wake_at : null;
     }
 
     public function waitReason(): ?string
@@ -356,6 +363,17 @@ final class Enrollment extends Model
     protected function inProgressState(Builder $query, string $state): void
     {
         $query->whereHas('run', static fn (Builder $run): Builder => $run->whereRaw(self::PROGRESS_SQL.' = ?', [$state]));
+    }
+
+    // Runs an email of that moment can still belong to: the open ones, and those that finished at most this many days before it.
+    /** @param Builder<self> $query */
+    #[Scope]
+    protected function listeningAt(Builder $query, CarbonInterface $at, int $days = self::LISTEN_DAYS): void
+    {
+        $query->where('created_at', '<=', $at)->where(static fn (Builder $live): Builder => $live->whereNull('ended_at')
+            ->orWhere(static fn (Builder $ended): Builder => $ended->where('ended_at', '>=', $at->toImmutable()->subDays($days))
+                ->whereIn('run_id', Run::query()->withoutGlobalScope(WorkspaceScope::class)->select('id')
+                    ->whereColumn('sequence_runs.workspace_id', 'sequence_enrollments.workspace_id')->where('state', 'finished'))));
     }
 
     /** @param Builder<self> $query */

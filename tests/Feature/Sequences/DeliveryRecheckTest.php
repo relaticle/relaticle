@@ -111,7 +111,8 @@ it('sends a message the provider was too busy for once the owner resumes after a
         : ['provider_message_id' => 'provider-2', 'thread_id' => 'thread-offer', 'rfc_message_id' => $data['rfc_message_id']]);
     $enrollment = ($this->ready)();
     ($this->due)();
-    $reply = ($this->earlier)($enrollment);
+    $reply = ($this->earlier)();
+    ($this->covered)();
     $mail = ($this->claim)();
     ($this->work)($mail);
     if ($outages > 0) {
@@ -183,7 +184,7 @@ it('sends a Microsoft message once when its token endpoint was down for the firs
 
 it('advances a run that was held on a doubtful reply once a lookup finds its uncertain message', function (): void {
     [$enrollment, $mail] = ($this->uncertain)();
-    $reply = ($this->earlier)($enrollment);
+    $reply = ($this->earlier)();
     $reply(FetchedEmailData::AUTOMATIC_REPLY);
     expect(($this->state)($enrollment)[0])->toBe('match_needed');
     ($this->provider)(find: fn (): array => ['provider_message_id' => 'found-1', 'thread_id' => 'thread-offer', 'rfc_message_id' => $mail->rfc_message_id]);
@@ -448,7 +449,7 @@ it('makes zero provider calls after a pause, a doubtful reply or a lost owner be
     Bus::fake([SendEmailJob::class]);
     $enrollment = ($this->ready)();
     ($this->due)();
-    $reply = $change === 'a doubtful reply' ? ($this->earlier)($enrollment) : null;
+    $reply = $change === 'a doubtful reply' ? ($this->earlier)() : null;
     $claimed = ($this->claim)();
     match ($change) {
         'a pause' => ($this->controls)($enrollment)->set('reason', 'On holiday')->call('apply', 'paused')->assertHasNoErrors(),

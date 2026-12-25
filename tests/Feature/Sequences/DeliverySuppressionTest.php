@@ -57,7 +57,7 @@ it('takes the address key before it locks a run wherever a suppression can meet 
     $enrollment = ($this->ready)($path === 'the due step' ? null : ($this->steps)(['manual', 'auto']));
     if (in_array($path, ['a confirmed bounce', 'a delivery report'], true)) {
         ($this->due)();
-        ($this->linked)($enrollment, 'thread-renewal', ['sent_at' => now()->subMinute()]);
+        ($this->linked)('thread-renewal');
     }
     $match = null;
     if ($path === 'a confirmed bounce') {
@@ -92,7 +92,7 @@ it('never takes the address key after it has locked a run', function (string $pa
     $member = ($this->member)(WorkspaceRole::Member, 'Max Member');
     $controls = fn (): Testable => livewire(StepControls::class, ['enrollmentId' => $enrollment->id]);
     if ($path === 'a reply') {
-        ($this->linked)($enrollment, 'thread-renewal', ['sent_at' => now()->subMinute()]);
+        ($this->linked)('thread-renewal');
     }
     if ($path === 'a resume') {
         $controls()->set('reason', 'On holiday')->call('apply', 'paused')->assertHasNoErrors();
@@ -130,9 +130,10 @@ it('takes the key of every linked address in sorted order, and starts over when 
         ($this->recipients)($second)->call('resolve', $second->id, true)->assertHasNoErrors();
     }
     ($this->due)();
-    $sent = ($this->linked)($first, 'thread-renewal', ['sent_at' => now()->subMinute()]);
+    $sent = ($this->linked)('thread-renewal');
+    resolve(ProcessSignal::class)->execute($this->workspace->id, DB::table('sequence_signals')->sole()->id);
     ($this->report)('thread-renewal', [['recipient' => 'lee@northwind.test', 'action' => 'failed', 'status' => '5.1.1']]);
-    $signal = DB::table('sequence_signals')->sole();
+    $signal = DB::table('sequence_signals')->where('kind', 'bounce')->sole();
     $link = fn (): bool => DB::table('sequence_run_messages')->insert([
         'id' => strtolower((string) Str::ulid()), 'workspace_id' => $this->workspace->id, 'run_id' => $second->run_id, 'step_id' => $this->manual,
         'email_id' => $sent->id, 'source' => 'linked', 'actor_id' => $this->owner->id, 'created_at' => now(),
@@ -286,7 +287,7 @@ it('waits while coverage is not later than the previous outgoing step of the run
     livewire(StepControls::class, ['enrollmentId' => $enrollment->id])->set('date', '2027-01-04T09:00')->call('apply', 'sent')->assertHasNoErrors();
     $this->travelTo('2027-01-06 09:00:00');
     $this->account->update(['inbound_covered_at' => now()->subMinute()]);
-    ($this->linked)($enrollment, 'thread-renewal', ['sent_at' => now()->subSeconds(30)]);
+    ($this->linked)('thread-renewal');
 
     ($this->due)();
     expect(($this->run)($enrollment)['wait'])->toBe('sync_stale');

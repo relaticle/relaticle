@@ -372,10 +372,8 @@ it('cancels the queued email when the run exits and never claims to recall one',
                 ['email_address' => $direction === EmailDirection::OUTBOUND ? 'lee@northwind.test' : 'olivia@acme.test', 'name' => null, 'role' => 'to'],
             ], attachments: [],
         ));
-        $this->travel(-1)->minutes();
-        $sent = $thread(EmailDirection::OUTBOUND, 'earlier-1');
+        $thread(EmailDirection::OUTBOUND, 'earlier-1');
         $this->travel(1)->minutes();
-        ($this->recipients)($enrollment)->call('link', $enrollment->id, $sent->id)->assertHasNoErrors();
     }
 
     match ($exit) {

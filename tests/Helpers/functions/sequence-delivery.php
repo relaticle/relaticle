@@ -225,7 +225,7 @@ function sequenceDeliveryFixture(): Closure
 
             return [$enrollment, $mail];
         };
-        $this->earlier = function (Enrollment $row): Closure {
+        $this->earlier = function (): Closure {
             $thread = fn (EmailDirection $direction, string $id, ?string $automatic = null): Email => resolve(StoreEmailAction::class)->execute($this->account, new FetchedEmailData(
                 providerMessageId: $id, rfcMessageId: "<$id@mail.test>", threadId: 'thread-earlier', inReplyTo: null, subject: 'Earlier note', snippet: 'Hello', sentAt: now(),
                 direction: $direction, folder: $direction === EmailDirection::OUTBOUND ? EmailFolder::Sent : EmailFolder::Inbox, hasAttachments: false, isRead: false, bodyText: 'Hello', bodyHtml: null,
@@ -234,10 +234,8 @@ function sequenceDeliveryFixture(): Closure
                     ['email_address' => $direction === EmailDirection::OUTBOUND ? 'lee@northwind.test' : 'olivia@acme.test', 'name' => null, 'role' => 'to'],
                 ], attachments: [], automatic: $automatic,
             ));
-            $this->travel(-1)->minutes();
-            $sent = $thread(EmailDirection::OUTBOUND, 'earlier-1');
+            $thread(EmailDirection::OUTBOUND, 'earlier-1');
             $this->travel(1)->minutes();
-            ($this->recipients)($row)->call('link', $row->id, $sent->id)->assertHasNoErrors();
 
             return fn (?string $automatic = null): Email => $thread(EmailDirection::INBOUND, 'reply-1', $automatic);
         };
@@ -342,7 +340,7 @@ function sequenceDeliverySafetyFixture(): Closure
             providerMessageId: $state['id'] ?? (string) Str::ulid(), rfcMessageId: '<'.Str::ulid().'@mail.test>', threadId: $thread, inReplyTo: null,
             subject: $state['subject'] ?? 'Your renewal offer', snippet: 'Thanks, let us talk.', sentAt: $state['sent_at'] ?? now(), direction: $direction,
             folder: $direction === EmailDirection::OUTBOUND ? EmailFolder::Sent : EmailFolder::Inbox, hasAttachments: false, isRead: false,
-            bodyText: 'Thanks, let us talk.', bodyHtml: null,
+            bodyText: $state['body'] ?? 'Thanks, let us talk.', bodyHtml: null,
             participants: [
                 ['email_address' => $state['from'] ?? ($direction === EmailDirection::OUTBOUND ? $this->account->email_address : 'Lee@Northwind.test'), 'name' => null, 'role' => 'from'],
                 ['email_address' => $direction === EmailDirection::OUTBOUND ? 'lee@northwind.test' : $this->account->email_address, 'name' => null, 'role' => 'to'],
@@ -350,9 +348,9 @@ function sequenceDeliverySafetyFixture(): Closure
             attachments: [], automatic: $state['automatic'] ?? null, report: $state['report'] ?? null,
         );
         $this->store = fn (FetchedEmailData $data): Email => resolve(StoreEmailAction::class)->execute($this->account, $data);
-        $this->linked = function (Enrollment $row, string $thread, array $state = []): Email {
-            $sent = ($this->store)(($this->mail)($thread, EmailDirection::OUTBOUND, $state));
-            ($this->recipients)($row)->call('link', $row->id, $sent->id)->assertHasNoErrors();
+        $this->linked = function (string $thread): Email {
+            $sent = ($this->store)(($this->mail)($thread, EmailDirection::OUTBOUND));
+            $this->travel(1)->minutes();
 
             return $sent;
         };

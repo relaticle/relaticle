@@ -71,7 +71,7 @@ final readonly class ProcessDeliveryReport
             $this->suppress->execute($workspace, (string) $row->address, SequenceSuppression::BOUNCED, $key);
         } elseif ($verdict === 'match') {
             $this->cancel->execute($run);
-            $run->suspend("match:$signal->id");
+            $run->ask($signal->id);
         }
         $run->events()->create([
             'workspace_id' => $workspace->id, 'step_id' => $step, 'event_key' => $key, 'source' => $signal->source,

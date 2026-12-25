@@ -31,6 +31,7 @@ use Illuminate\Support\ServiceProvider;
 use Laravel\Jetstream\Events\TeamMemberRemoved;
 use Livewire\Livewire;
 use Relaticle\EmailIntegration\Contracts\LinkedMail;
+use Relaticle\EmailIntegration\Events\EmailSent;
 use Relaticle\EmailIntegration\Events\EmailStored;
 use Relaticle\EmailIntegration\Events\MeetingStored;
 use Relaticle\Sequences\Actions\NotifyRunOwner;
@@ -46,6 +47,7 @@ use Relaticle\Sequences\Filament\Pages\Sequences;
 use Relaticle\Sequences\Listeners\CaptureEntryListener;
 use Relaticle\Sequences\Listeners\CaptureMeetingListener;
 use Relaticle\Sequences\Listeners\CaptureReplyListener;
+use Relaticle\Sequences\Listeners\CaptureSentListener;
 use Relaticle\Sequences\Listeners\CaptureStageChangeListener;
 use Relaticle\Sequences\Livewire\EnrollRecords;
 use Relaticle\Sequences\Livewire\Recipients;
@@ -96,6 +98,7 @@ final class SequencesServiceProvider extends ServiceProvider
             }
         });
         Event::listen(EmailStored::class, CaptureReplyListener::class);
+        Event::listen([EmailStored::class, EmailSent::class], CaptureSentListener::class);
         Event::listen(MeetingStored::class, CaptureMeetingListener::class);
         Event::listen(CustomAttributeValuesChanged::class, CaptureStageChangeListener::class);
         Event::listen([CustomAttributeValuesChanged::class, RecordsCreated::class], CaptureEntryListener::class);
