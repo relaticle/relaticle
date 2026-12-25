@@ -121,8 +121,9 @@ final class Definition extends Data
             'unsubscribe' => ['string', Rule::in(self::UNSUBSCRIBE)],
         ], self::messages($steps));
 
+        $opener = ($input['one_conversation'] ?? true) ? Conversation::opener($steps) : null;
         foreach ($steps as $index => $step) {
-            $validator->addRules(self::modeRules($index, is_array($step) ? $step : [], $publishing));
+            $validator->addRules(self::modeRules($index, is_array($step) ? $step : [], $publishing, $opener !== null && $index > $opener));
         }
         $data = $validator->validate();
 
@@ -185,7 +186,7 @@ final class Definition extends Data
      * @param  array<array-key, mixed>  $step
      * @return array<string, list<string>>
      */
-    private static function modeRules(int $index, array $step, bool $publishing): array
+    private static function modeRules(int $index, array $step, bool $publishing, bool $continues): array
     {
         $kind = $step['kind'] ?? null;
         if ($kind === 'note') {
@@ -199,7 +200,7 @@ final class Definition extends Data
         }
 
         return $publishing && in_array($step['mode'] ?? 'reminder', ['draft', 'automatic'], true)
-            ? ["steps.$index.subject" => ['required'], "steps.$index.body" => ['required', 'regex:'.self::SHOWS_TEXT]]
+            ? [...($continues ? [] : ["steps.$index.subject" => ['required']]), "steps.$index.body" => ['required', 'regex:'.self::SHOWS_TEXT]]
             : [];
     }
 
