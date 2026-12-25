@@ -166,7 +166,7 @@
                                             <x-filament::dropdown wire:key="addresses-{{ $id }}" placement="bottom-start" width="3xs" shift size :offset="4">
                                                 <x-slot name="trigger">
                                                     <button type="button" data-address="{{ $id }}" class="relative -mx-1 flex max-w-full items-center gap-1 rounded px-1 text-xs text-gray-600 hover:bg-gray-200/60 focus-visible:outline-2 focus-visible:outline-primary-500 pointer-coarse:min-h-7 dark:text-gray-300 dark:hover:bg-white/10">
-                                                        <span class="truncate">{{ $row->address ?? __('sequences::enroll.choose_address') }}</span>
+                                                        <span class="truncate">{{ $row->address ?? __('sequences::enroll.'.($rows[$id]['address'] === '' ? 'address' : 'choose_address')) }}</span>
                                                         <x-filament::icon icon="lucide-chevron-down" class="size-3 shrink-0" />
                                                     </button>
                                                 </x-slot>
@@ -190,10 +190,12 @@
                                         @endif
                                         <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
                                             <x-filament::badge size="sm" :color="$verdicts[$verdict][1]" :icon="$verdicts[$verdict][0]" class="shrink-0">{{ __('sequences::enroll.verdicts.'.$verdict) }}</x-filament::badge>
-                                            @if ($note = $row->reasons[0] ?? $row->notices[0] ?? match (true) {
+                                            {{-- The address button above already asks for the address. --}}
+                                            @php($asked = $row->lacksAddress() ? [__('sequences::enroll.choose_address')] : [])
+                                            @if ($note = Arr::first(array_diff($row->reasons, $asked)) ?? $row->notices[0] ?? match (true) {
                                                 $row->duplicate => __('sequences::progress.existing'),
                                                 $row->overlap => __('sequences::progress.overlap'),
-                                                $sendsMail && $row->address === null => __('sequences::enroll.held_without_address'),
+                                                $sendsMail && $row->address === null && ! $asked => __('sequences::enroll.held_without_address'),
                                                 default => null,
                                             })
                                                 <p data-row-note class="line-clamp-2 min-w-0 flex-1 basis-32 text-xs text-gray-600 dark:text-gray-300" title="{{ implode(' ', [...$row->reasons, ...$row->notices]) ?: $note }}">{{ $note }}</p>

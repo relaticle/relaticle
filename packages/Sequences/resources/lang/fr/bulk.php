@@ -14,7 +14,7 @@ return [
     'start_on' => 'Commencer le',
     'last_email' => 'Le dernier premier e-mail part le :date.',
     'no_sending' => 'La limite d’envoi que vous avez fixée pour cette boîte ne laisse aucun e-mail aux séquences. Aucune date n’est possible tant que vous ne l’augmentez pas.',
-    'hint' => 'Les personnes qui ne demandent aucun choix démarrent en arrière-plan. Les autres attendent votre décision.',
+    'hint' => 'Les personnes prêtes démarrent en arrière-plan. Les autres attendent votre choix.',
     'submit' => [
         'people' => 'Inscrire :count personnes',
         'records' => 'Inscrire :count fiches',

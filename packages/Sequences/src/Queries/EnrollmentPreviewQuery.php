@@ -241,7 +241,10 @@ final readonly class EnrollmentPreviewQuery
             $people[(string) $row->recipient_id] = $addresses[(string) $row->address] = true;
         }
         foreach ($previews as $id => $preview) {
+            $asked = $preview->lacksAddress() ? $preview->refused(__('sequences::enroll.choose_address')) : $preview;
             if ($preview->reasons || ! $preview->target) {
+                $previews[$id] = $asked;
+
                 continue;
             }
             $person = $preview->recipient?->id;
@@ -253,7 +256,9 @@ final readonly class EnrollmentPreviewQuery
             if ($running !== null) {
                 $previews[$id] = $preview->duplicate($running);
             } elseif ($finished !== $inputs[$id]->restartAfter) {
-                $previews[$id] = $preview->needsRestart($finished);
+                $previews[$id] = $asked->needsRestart($finished);
+            } elseif ($asked->reasons) {
+                $previews[$id] = $asked;
             } else {
                 $overlap = ($person && isset($people[$person])) || ($preview->address && isset($addresses[$preview->address]));
                 $previews[$id] = $preview->withOverlap($overlap);
@@ -575,7 +580,7 @@ final readonly class EnrollmentPreviewQuery
             $target, $recipient, $address, $owner,
             array_map(static fn (Model $record): string => CrmEntity::from($record->getMorphClass())->label().' · '.$labels[$record->getKey()], $choices),
             array_map(static fn (People $person): string => $labels[$person->id], $people), $options, $dates, $steps, $issues,
-            rendered: $rendered, baselines: $baselines,
+            rendered: $rendered, baselines: $baselines, addressChosen: $input->address !== null,
         );
     }
 

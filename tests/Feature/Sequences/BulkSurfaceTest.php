@@ -35,6 +35,24 @@ it('plans the first step from the start day on every surface and refuses another
     $this->assertDatabaseCount('sequence_enrollments', 1);
 })->with(['rest', 'mcp', 'chat']);
 
+it('asks which address to use on every surface and starts nobody before one is picked', function (string $surface): void {
+    $call = sequenceSurface($this, $this->owner, $surface);
+    $person = People::factory()->for($this->workspace)->create(['custom_attributes' => ['emails' => ['sales@northwind.test', 'alex@northwind.test']]]);
+    $enroll = static fn (array $record, string $request, bool $refused = false): array => $call('EnrollRecords',
+        ['records' => [[...$record, ...$surface === 'chat' ? [] : ['request_id' => $request]]]], refused: $refused);
+
+    $open = $call('PreviewEnrollment', ['records' => [($this->row)(['source_id' => $person->id])]]);
+    expect($open)->toMatchArray(['disposition' => 'review', 'reasons' => ['Choose an address'], 'addresses' => ['sales@northwind.test', 'alex@northwind.test']])
+        ->and($open['record'])->not->toHaveKey('address')
+        ->and(json_encode($enroll($open['record'], 'enroll-1', $surface === 'chat'), JSON_THROW_ON_ERROR))->toContain($surface === 'chat' ? 'Choose an address' : '"disposition":"review"');
+    $this->assertDatabaseCount('sequence_enrollments', 0);
+
+    $picked = $call('PreviewEnrollment', ['records' => [[...$open['record'], 'address' => 'alex@northwind.test']]]);
+    expect($picked['disposition'])->toBe('start');
+    $enroll($picked['record'], 'enroll-2');
+    $this->assertDatabaseHas('sequence_enrollments', ['target_id' => $person->id, 'address' => 'alex@northwind.test']);
+})->with(['rest', 'mcp', 'chat']);
+
 it('refuses a start day that is no date', function (string $surface): void {
     $call = sequenceSurface($this, $this->owner, $surface);
 

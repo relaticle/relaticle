@@ -19,6 +19,7 @@ use Relaticle\Sequences\Actions\SetSequenceEnabled;
 use Relaticle\Sequences\Data\EnrollmentInput;
 use Relaticle\Sequences\Data\EnrollmentPreview;
 use Relaticle\Sequences\Livewire\EnrollRecords;
+use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Queries\EnrollmentPreviewQuery;
 use Relaticle\Sequences\Timing\StepSchedule;
 
@@ -163,6 +164,24 @@ it('never replaces a removed link, person or address with the next match', funct
     $dialog->call('$refresh')->assertSee('1 needs review');
     expect($dialog->viewData('previews')[$task->id]->target)->toBeNull();
 });
+
+it('leaves a person with several addresses open until someone picks one or picks none', function (string $choice, ?string $address): void {
+    $create = fn (string ...$emails): People => People::factory()->for($this->workspace)->create(['custom_attributes' => ['emails' => $emails]]);
+    [$person, $single, $bare] = [$create('sales@northwind.test', 'alex@northwind.test'), $create('lee@northwind.test'), $create()];
+    $dialog = livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: array_fill_keys([$person->id, $single->id, $bare->id], 'people'))
+        ->assertSee(['2 ready', '1 needs review', 'Choose an address', 'Enroll 2 of 3'])->call('start')
+        ->assertSet("results.$single->id.disposition", 'started')->assertSet("results.$bare->id.disposition", 'started')
+        ->assertSet("results.$person->id.disposition", 'review')->assertSet('selected', $person->id)->assertSee('1 needs review');
+    expect(Enrollment::query()->pluck('address', 'target_id')->all())->toEqual([$single->id => 'lee@northwind.test', $bare->id => null]);
+
+    $dialog->set("rows.$person->id.address", $choice)->assertSee('1 ready')->call('start')->assertSet("results.$person->id.disposition", 'started');
+
+    expect(Enrollment::query()->where('target_id', $person->id)->sole()->address)->toBe($address);
+    livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: [$person->id => 'people'])->assertSee(['1 skipped', 'Already included. This will not start a second run.']);
+})->with([
+    'one of them' => ['alex@northwind.test', 'alex@northwind.test'],
+    'none on purpose' => ['', null],
+]);
 
 it('rejects changes to authority, unknown steps and invalid waits while keeping the publication intact', function (): void {
     $person = People::factory()->for($this->workspace)->create();

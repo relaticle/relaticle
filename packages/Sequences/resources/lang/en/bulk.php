@@ -14,7 +14,7 @@ return [
     'start_on' => 'Start on',
     'last_email' => 'The last first email leaves on :date.',
     'no_sending' => 'The sending limit you set on this mailbox leaves no email for sequences. No date can be given until you raise it.',
-    'hint' => 'Everyone who needs no choice starts in the background. The rest wait for you.',
+    'hint' => 'People who are ready start in the background. The others wait for your choice.',
     'submit' => [
         'people' => 'Enroll :count people',
         'records' => 'Enroll :count records',

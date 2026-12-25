@@ -30,7 +30,7 @@ it('starts more people than fit in the preview from one screen and shows what be
     ($this->publish)(($this->write)());
     $sources = [...($this->people)(24), ...($this->people)(3, ['first@example.test', 'second@example.test'])];
 
-    ($this->screen)($sources)->assertSee(['Enroll 27 people', 'Everyone who needs no choice starts in the background.'])->assertDontSeeHtml('data-plan')
+    ($this->screen)($sources)->assertSee(['Enroll 27 people', 'People who are ready start in the background. The others wait for your choice.'])->assertDontSeeHtml('data-plan')
         ->call('start')->assertHasNoErrors()->assertDispatched('sequence-batch-started')
         ->assertSee(['Finished', '24 started', '3 need a choice', '0 skipped', 'Review 3']);
 
