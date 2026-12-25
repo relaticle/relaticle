@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Storage;
 use Relaticle\EmailIntegration\Actions\SyncEmailThreadAction;
 use Relaticle\EmailIntegration\Contracts\LinkedMail;
 use Relaticle\EmailIntegration\Enums\EmailStatus;
+use Relaticle\EmailIntegration\Events\EmailSent;
 use Relaticle\EmailIntegration\Exceptions\SendNotStarted;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
@@ -77,7 +78,7 @@ final readonly class EmailSendingService
             resolve(SyncEmailThreadAction::class)->execute($email->connectedAccount, $email->thread_id);
         }
 
-        return $email;
+        return tap($email, static fn (Email $email): mixed => event(new EmailSent($email)));
     }
 
     /**

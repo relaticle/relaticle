@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Relaticle\EmailIntegration\Data\FetchedEmailData;
 use Relaticle\EmailIntegration\Enums\EmailStatus;
+use Relaticle\EmailIntegration\Events\EmailSent;
 use Relaticle\EmailIntegration\Events\EmailStored;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
@@ -277,7 +278,8 @@ final readonly class StoreEmailAction
 
             $this->forgetPendingThread($connectedAccount, $previousThreadId, $threadId);
 
-            return $pending->refresh();
+            // Its conversation has a name only now, so whoever waited for that looks at the email again.
+            return tap($pending->refresh(), static fn (Email $email): mixed => event(new EmailSent($email)));
         });
     }
 

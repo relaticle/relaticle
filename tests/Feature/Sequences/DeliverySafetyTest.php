@@ -84,7 +84,7 @@ it('holds on a fresh failed batch', function (): void {
 
 it('shows a reply waiting for the owner as the reason a new start needs review', function (): void {
     $first = ($this->ready)(($this->steps)(['manual', 'auto']));
-    ($this->linked)($first, 'thread-renewal', ['sent_at' => now()->subMinute()]);
+    ($this->linked)('thread-renewal');
     ($this->store)(($this->mail)('thread-renewal', EmailDirection::INBOUND, ['automatic' => FetchedEmailData::AUTOMATIC_REPLY, 'subject' => 'Out of office']));
     expect(($this->run)($first)['progress'])->toBe('match_needed');
 

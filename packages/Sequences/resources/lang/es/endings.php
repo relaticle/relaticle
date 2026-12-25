@@ -1,0 +1,18 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'replied' => ':person respondió',
+    'open' => 'Ver',
+    'found_yours' => 'Encontrado en su :mailbox. Enviado: :time.',
+    'found_theirs' => 'Encontrado en el :mailbox de :name. Enviado: :time.',
+    'sent_here' => 'Enviado desde Relaticle: :time.',
+    'new_email' => '¿Se trata de la secuencia?',
+    'new_email_hint' => 'Esta persona escribió un correo nuevo en lugar de responder. La ejecución queda en pausa hasta que usted decida.',
+    'new_email_confirm' => 'Sí. Finalizar la ejecución',
+    'deadline' => 'Sin una respuesta, la ejecución finaliza el :date.',
+    'away' => 'Fuera de la oficina. La ejecución continúa sola el :date.',
+    'away_until' => 'Hasta el :date',
+    'unanswered' => 'Nadie respondió a la pregunta a tiempo',
+];

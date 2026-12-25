@@ -55,8 +55,7 @@ it('counts a task somebody did apart from a conversation', function (): void {
     ($this->due)();
     $sent = ($this->command)($emailed, ['command' => 'sent', 'at' => '2027-01-04T09:00:00Z']);
     $skipped = ($this->command)($called, ['command' => 'skipped']);
-    $outbound = ($this->store)(($this->mail)('thread-northwind', EmailDirection::OUTBOUND, 'lee@northwind.test'));
-    ($this->list)()->call('select', $emailed->id)->call('link', $emailed->id, $outbound->id)->assertHasNoErrors();
+    ($this->store)(($this->mail)('thread-northwind', EmailDirection::OUTBOUND, 'lee@northwind.test'));
     $this->travel(1)->hours();
     $inbound = ($this->mail)('thread-northwind', EmailDirection::INBOUND, 'lee@northwind.test');
     ($this->store)($inbound);
@@ -68,7 +67,7 @@ it('counts a task somebody did apart from a conversation', function (): void {
     $rows = DB::table('sequence_run_events')->count();
 
     ($this->store)($inbound);
-    $signal = DB::table('sequence_signals')->sole();
+    $signal = DB::table('sequence_signals')->where('kind', 'reply')->sole();
     new ProcessSignalJob($signal->workspace_id, $signal->id)->handle(resolve(ProcessSignal::class));
     foreach ([$sent, $skipped, $completed] as $record) {
         resolve(HandleSequence::class)->execute($this->owner, SequenceOperation::COMMAND, ['records' => [$record]]);
@@ -242,7 +241,7 @@ it('keeps a run a person stopped under stopped when its email bounces afterwards
     ($this->due)();
     foreach ([[$late, 'thread-northwind', 'lee@northwind.test'], [$early, 'thread-globex', 'gil@globex.test']] as [$row, $thread, $address]) {
         ($this->command)($row, ['command' => 'sent', 'at' => '2027-01-04T09:00:00Z']);
-        ($this->list)()->call('select', $row->id)->call('link', $row->id, ($this->store)(($this->mail)($thread, EmailDirection::OUTBOUND, $address))->id)->assertHasNoErrors();
+        ($this->store)(($this->mail)($thread, EmailDirection::OUTBOUND, $address));
     }
     $bounce = fn (string $thread, string $address): Email => ($this->store)(($this->mail)($thread, EmailDirection::INBOUND, 'mailer-daemon@mail.test',
         new DeliveryReport([['recipient' => $address, 'action' => 'failed', 'status' => '5.1.1']])));

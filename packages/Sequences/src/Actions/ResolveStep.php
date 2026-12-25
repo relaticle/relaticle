@@ -41,6 +41,6 @@ final readonly class ResolveStep
 
             $this->close->execute($actor, $row, $outcome->attempted(), $outcome->taskId);
             $this->next->execute($row, $actor->currentWorkspace, $at);
-        }, $outcome->revision, attemptedAt: $outcome->attemptedAt);
+        }, $outcome->revision, $outcome->emailId, $outcome->attemptedAt);
     }
 }

@@ -24,7 +24,6 @@ use Livewire\Component;
 use Relaticle\CustomAttributes\Facades\CustomAttributesType;
 use Relaticle\Sequences\Actions\ApproveMessage;
 use Relaticle\Sequences\Actions\ConfirmRecordChange;
-use Relaticle\Sequences\Actions\LinkRunMessage;
 use Relaticle\Sequences\Actions\ResolveMatch;
 use Relaticle\Sequences\Actions\ResolveOverlap;
 use Relaticle\Sequences\Actions\ResolveProposal;
@@ -208,14 +207,6 @@ final class Recipients extends Component
         }
         $this->preferred = $id;
         $this->status = '';
-    }
-
-    public function link(string $id, string $emailId, LinkRunMessage $link): void
-    {
-        abort_unless($this->selected === $id, 409);
-        $this->resetValidation();
-        $link->execute($this->user(), $this->rows()->findOrFail($id), $emailId);
-        $this->preferred = $id;
     }
 
     public function confirmChange(string $id, string $stepId, string $seen, ConfirmRecordChange $confirm): void

@@ -115,9 +115,9 @@ final readonly class RunRefusalQuery
     private function checkNeeded(array $run): string
     {
         if (is_array($run['match'] ?? null) && ($run['match']['reason'] ?? null) === 'report') {
-            return 'This run needs a check: a delivery report arrived for an email of this run, and it does not clearly say that the address failed for good. The enrollment owner reads the report in the app, on the Recipients tab of the sequence. Confirming it as a bounce suppresses the address and leaves the run where it was. If it was not a bounce, resume the run and it continues where it was. Until then it takes no outcome and no pause.';
+            return 'This run needs a check: a delivery report arrived for an email of this run, and it does not clearly say that the address failed for good. The enrollment owner reads the report in the app, on the Recipients tab of the sequence. Confirming it as a bounce suppresses the address and leaves the run where it was. If it was not a bounce, resume the run and it continues where it was. Without an answer the run ends after 14 days. Until then it takes no outcome and no pause.';
         }
 
-        return 'This run needs a check: a possible reply or meeting arrived and nobody has confirmed it. The enrollment owner confirms it in the app, on the Recipients tab of the sequence, which ends the run. If it was not one, resume the run and it continues where it was. Until then it takes no outcome and no pause.';
+        return 'This run needs a check: an email or a meeting arrived that may be about it, and nobody has said so. If it was, record contacted, or the enrollment owner confirms it in the app, on the Recipients tab of the sequence. Both end the run. If it was not, resume the run and it continues where it was. Without an answer the run ends after 14 days. Until then it takes no outcome and no pause.';
     }
 }
