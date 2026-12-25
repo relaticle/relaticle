@@ -71,8 +71,10 @@ final readonly class SequenceReportQuery
     private const string EMAILED = 'exists (select 1 from sequence_run_events as mail where mail.run_id = sequence_runs.id and mail.reason in '.self::SENT.')';
 
     // The event of a found reply holds when it was processed, and its signal when it was written.
+    // Without the cast to the type of signal.id, Postgres reads every signal.
     private const string REPLIED_AT = '(select min(coalesce(signal.occurred_at, reply.occurred_at)) from sequence_run_events as reply'
-        ." left join sequence_signals as signal on reply.event_key = 'signal:' || signal.id where reply.run_id = sequence_runs.id and reply.reason = 'replied')";
+        ." left join sequence_signals as signal on signal.id = split_part(reply.event_key, ':', 2)::char(26)"
+        ." where reply.run_id = sequence_runs.id and reply.reason = 'replied')";
 
     private const string COUNTS = 'count(distinct person) filter (where started) as started, count(distinct person) filter (where started and contacted) as contacted,'
         .' count(distinct person) filter (where emailed) as emailed, count(distinct person) filter (where emailed and replied_at is not null) as replied';

@@ -41,6 +41,7 @@ use Relaticle\Sequences\Livewire\EnrollRecords;
 use Relaticle\Sequences\Livewire\Recipients;
 use Relaticle\Sequences\Livewire\SequenceEditor;
 use Relaticle\Sequences\Models\Enrollment;
+use Relaticle\Sequences\Models\SequenceSignal;
 use Relaticle\Sequences\Models\SequenceSuppression;
 use Relaticle\Sequences\Queries\SequenceReportQuery;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -679,6 +680,29 @@ it('gives a reply that came after the run finished to the last email sent before
         ->and(array_column($after['steps'], 'reply_rate', 'id'))->toBe([$this->first => ['count' => 0, 'of' => 1], $this->second => ['count' => 1, 'of' => 1]])
         ->and(array_filter(($this->runs)($after, 'exits')))->toBe(['replied' => 1]);
 });
+
+it('counts a reply for the email it came after, though it was read after the next one left', function (string $key): void {
+    ($this->publish)([
+        ['id' => $this->first, 'kind' => 'email', 'title' => 'First email'],
+        ['id' => $this->second, 'kind' => 'email', 'title' => 'Second email', 'gap' => 2],
+    ]);
+    [$row] = ($this->enroll)(($this->record)('Northwind renewal', 'lee@northwind.test'));
+    ($this->due)();
+    ($this->command)($row, ['command' => 'sent', 'at' => '2027-01-04T09:00:00Z']);
+    $this->travelTo('2027-01-05 09:00:00');
+    $signal = SequenceSignal::query()->create(['workspace_id' => $this->workspace->id, 'kind' => SequenceSignal::REPLY, 'event_id' => 'northwind-reply', 'source' => 'mailbox', 'data' => [], 'occurred_at' => now(), 'created_at' => now()]);
+    $this->travelTo('2027-01-06 10:00:00');
+    ($this->due)();
+    ($this->command)($row->refresh(), ['command' => 'sent', 'at' => '2027-01-06T10:00:00Z']);
+    $this->travel(1)->hours();
+    $row->run->events()->create(['workspace_id' => $this->workspace->id, 'step_id' => $this->second, 'event_key' => sprintf($key, $signal->id), 'source' => 'system', 'reason' => 'replied', 'occurred_at' => now()]);
+    ($this->states)([$row->id => 'replied']);
+
+    $report = ($this->report)();
+
+    expect($report['reply_rate'])->toBe(['count' => 1, 'of' => 1])
+        ->and(array_column($report['steps'], 'reply_rate', 'id'))->toBe([$this->first => ['count' => 1, 'of' => 1], $this->second => ['count' => 0, 'of' => 1]]);
+})->with(['matched to its email' => 'signal:%s', 'read before the email it answers' => 'signal:%s:found']);
 
 it('leaves out a reply inside the dates when the person started before them', function (): void {
     ($this->publish)();
