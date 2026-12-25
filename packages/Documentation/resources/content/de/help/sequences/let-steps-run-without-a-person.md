@@ -4,7 +4,7 @@ description: Eine Sequenz kann selbst E-Mails senden, Notizen anlegen oder Felde
 order: 4
 updated: "2026-12-25"
 related: [help/sequences/create-a-sequence, help/sequences/enroll-people-in-a-sequence, help/email-and-calendar/connect-your-google-account]
-source: 4712478d78c0
+source: 2a0c6f148e8a
 ---
 
 Veröffentlichen Sie die Sequenz, schalten Sie sie ein, öffnen Sie dann ihre **Einstellungen** und klicken Sie unter **Arbeit ohne Person** auf **Version 1 aktivieren**. Bis dahin werden diese Schritte angehalten, und nichts wird gesendet.
@@ -67,7 +67,11 @@ E-Mails gehen an den aktiven Tagen und Uhrzeiten aus den **Einstellungen** hinau
 
 Ein Postfach sendet bis zu {{ fact:sequences.daily_limit }} Sequenz-E-Mails am Tag. Haben Sie für das Postfach ein eigenes [Sendelimit](/de/help/email-and-calendar/connect-your-google-account#ein-verbundenes-postfach-verwalten) eingegeben, nutzen Sequenzen höchstens drei Viertel davon. So können Sie weiterhin selbst schreiben.
 
-Bei einem Schritt mit **Entwurf zur Prüfung** öffnet der Absender **Empfänger**, liest die Nachricht und klickt auf **Genehmigen und einreihen**.
+Bei einem Schritt mit **Entwurf zur Prüfung** öffnet der Absender **Empfänger**, liest die Nachricht und wählt eine von drei Schaltflächen:
+
+- **Genehmigen und einreihen** sendet sie zum nächsten freien Zeitpunkt.
+- **Bearbeiten** ändert Betreff und Text nur für diese eine Person. Die Sequenz und alle anderen behalten ihren Text. Signatur und Abmeldelink bleiben, und eine E-Mail, die auf eine frühere antwortet, behält ihren Betreff.
+- **Schritt überspringen** sendet nichts und geht zum nächsten Schritt weiter. Ein Schritt mit **Erforderlich** lässt sich nicht überspringen.
 
 Ein Schritt wird mit sichtbarem Grund angehalten, wenn eine Prüfung fehlschlägt. Beispiele sind ein getrenntes Postfach, ein fehlender Wert oder eine Adresse, die sich abgemeldet hat. Beheben Sie die Ursache, dann klickt die zuständige Person auf **Erneut prüfen**. Die E-Mail wechselt nie in ein anderes Postfach.
 

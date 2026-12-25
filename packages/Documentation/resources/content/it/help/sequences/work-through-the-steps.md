@@ -4,7 +4,7 @@ description: Vedi chi è a quale passaggio, registra com'è andata, rispondi a u
 order: 3
 updated: "2026-12-25"
 related: [help/sequences/enroll-people-in-a-sequence, help/sequences/see-the-results-of-a-sequence, help/tasks-and-notes/work-with-tasks]
-source: d48d5cb69e5c
+source: a2ec711d821a
 ---
 
 Apri la sequenza, fai clic su **Destinatari** e scegli una persona. Vedi il passaggio attuale, quelli che mancano e ciò che è già successo.
@@ -29,7 +29,7 @@ Puoi anche segnare l'attività come completata in **Attività**. Questo registra
 
 ## Cambia l'esecuzione di una persona
 
-**Metti in pausa** e **Riprendi** sono accanto al passaggio attuale. **Salta passaggio**, **Riassegna**, **Registra rinuncia** e **Interrompi** sono in **Altre azioni**. Per mettere in pausa o interrompere serve un motivo.
+**Metti in pausa** e **Riprendi** sono accanto al passaggio attuale. **Salta passaggio**, **Riassegna**, **Registra rinuncia** e **Interrompi** sono in **Altre azioni**. Finché un'email aspetta l'approvazione o un passaggio è bloccato, anche **Salta passaggio** è un pulsante. Per mettere in pausa o interrompere serve un motivo.
 
 ## Cambiane molte insieme
 

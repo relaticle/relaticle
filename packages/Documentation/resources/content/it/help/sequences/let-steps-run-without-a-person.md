@@ -4,7 +4,7 @@ description: Una sequenza può inviare email, aggiungere note o cambiare campi d
 order: 4
 updated: "2026-12-25"
 related: [help/sequences/create-a-sequence, help/sequences/enroll-people-in-a-sequence, help/email-and-calendar/connect-your-google-account]
-source: 4712478d78c0
+source: 2a0c6f148e8a
 ---
 
 Pubblica la sequenza, attivala, poi apri le sue **Impostazioni** e fai clic su **Attiva la versione 1** in **Lavoro senza una persona**. Fino ad allora questi passaggi restano bloccati e non viene inviato nulla.
@@ -67,7 +67,11 @@ Le email partono nei giorni e orari attivi delle **Impostazioni**, ad almeno {{ 
 
 Una casella invia fino a {{ fact:sequences.daily_limit }} email di sequenze al giorno. Se hai inserito un tuo [limite di invio](/it/help/email-and-calendar/connect-your-google-account#gestisci-un-account-collegato) per la casella, le sequenze ne usano al massimo tre quarti. Così puoi sempre scrivere tu alle persone.
 
-Per un passaggio **Bozza da verificare**, il mittente apre **Destinatari**, legge il messaggio e fa clic su **Approva e metti in coda**.
+Per un passaggio **Bozza da verificare**, il mittente apre **Destinatari**, legge il messaggio e sceglie uno dei tre pulsanti:
+
+- **Approva e metti in coda** lo invia al prossimo momento libero.
+- **Modifica** cambia l'oggetto e il testo solo per questa persona. La sequenza e le altre persone mantengono il loro testo. La firma e il link per annullare l'iscrizione restano, e un'email che risponde a una precedente mantiene il suo oggetto.
+- **Salta passaggio** non invia nulla e continua con il passaggio successivo. Un passaggio **Obbligatorio** non si può saltare.
 
 Un passaggio resta bloccato, con il motivo visibile, quando un controllo non riesce. Per esempio, una casella scollegata, un valore mancante o un indirizzo che ha rinunciato. Correggi la causa, poi il responsabile fa clic su **Verifica di nuovo**. L'email non passa mai a un'altra casella.
 

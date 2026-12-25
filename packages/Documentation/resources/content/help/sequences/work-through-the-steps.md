@@ -28,7 +28,7 @@ You can also mark the task as done under **Tasks**. That logs the step for you. 
 
 ## Change one person's run
 
-**Pause** and **Resume** sit next to the current step. **Skip step**, **Reassign**, **Record opt-out** and **Stop** are under **More actions**. Pausing or stopping asks for a reason.
+**Pause** and **Resume** sit next to the current step. **Skip step**, **Reassign**, **Record opt-out** and **Stop** are under **More actions**. While an email waits for approval or a step is held, **Skip step** is a button too. Pausing or stopping asks for a reason.
 
 ## Change many at once
 

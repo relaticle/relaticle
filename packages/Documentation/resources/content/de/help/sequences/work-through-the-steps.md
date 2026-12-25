@@ -4,7 +4,7 @@ description: Sehen Sie, wer wo steht, halten Sie Ergebnisse fest, klären Sie Fr
 order: 3
 updated: "2026-12-25"
 related: [help/sequences/enroll-people-in-a-sequence, help/sequences/see-the-results-of-a-sequence, help/tasks-and-notes/work-with-tasks]
-source: d48d5cb69e5c
+source: a2ec711d821a
 ---
 
 Öffnen Sie die Sequenz, klicken Sie auf **Empfänger** und wählen Sie eine Person. Sie sehen den aktuellen Schritt, die kommenden Schritte und den bisherigen Verlauf.
@@ -29,7 +29,7 @@ Sie können die Aufgabe auch unter **Aufgaben** als erledigt markieren. Das prot
 
 ## Den Lauf einer Person ändern
 
-**Pausieren** und **Fortsetzen** stehen neben dem aktuellen Schritt. **Schritt überspringen**, **Neu zuweisen**, **Abmeldung vermerken** und **Stoppen** finden Sie unter **Weitere Aktionen**. Beim Pausieren und Stoppen geben Sie einen Grund an.
+**Pausieren** und **Fortsetzen** stehen neben dem aktuellen Schritt. **Schritt überspringen**, **Neu zuweisen**, **Abmeldung vermerken** und **Stoppen** finden Sie unter **Weitere Aktionen**. Solange eine E-Mail auf die Genehmigung wartet oder ein Schritt angehalten ist, hat auch **Schritt überspringen** eine eigene Schaltfläche. Beim Pausieren und Stoppen geben Sie einen Grund an.
 
 ## Viele auf einmal ändern
 

@@ -66,7 +66,11 @@ Email leaves during the active days and hours in **Settings**, and at least {{ f
 
 One mailbox sends up to {{ fact:sequences.daily_limit }} sequence emails a day. If you typed your own [send limit](/help/email-and-calendar/connect-your-google-account#manage-a-connected-account) for the mailbox, sequences use at most three quarters of it, so you can still write to people yourself.
 
-For a **Draft for review** step, the sender opens **Recipients**, reads the message and clicks **Approve and queue**.
+For a **Draft for review** step, the sender opens **Recipients**, reads the message and picks one of three buttons:
+
+- **Approve and queue** sends it at the next free time.
+- **Edit** changes the subject and the text for this one person. The sequence and everyone else keep their text. The signature and the unsubscribe link stay, and an email that answers an earlier one keeps its subject.
+- **Skip step** sends nothing and goes on with the next step. A **Required** step can't be skipped.
 
 A step is held, with the reason shown, when a check fails. Examples are a disconnected mailbox, a missing value or an address that opted out. Fix the cause, then the owner clicks **Check again**. The email never switches to another mailbox.
 

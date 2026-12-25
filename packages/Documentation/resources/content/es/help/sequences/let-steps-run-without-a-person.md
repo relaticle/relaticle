@@ -4,7 +4,7 @@ description: Una secuencia puede enviar correo, agregar notas o cambiar campos s
 order: 4
 updated: "2026-12-25"
 related: [help/sequences/create-a-sequence, help/sequences/enroll-people-in-a-sequence, help/email-and-calendar/connect-your-google-account]
-source: 4712478d78c0
+source: 2a0c6f148e8a
 ---
 
 Publique la secuencia, actívela, abra después sus **Ajustes** y haga clic en **Activar la versión 1** en **Trabajo sin una persona**. Hasta entonces estos pasos quedan retenidos y no se envía nada.
@@ -67,7 +67,11 @@ El correo sale en los días y horas activos de **Ajustes**, con al menos {{ fact
 
 Un buzón envía hasta {{ fact:sequences.daily_limit }} correos de secuencias al día. Si definió su propio [límite de envíos](/es/help/email-and-calendar/connect-your-google-account#administre-un-buzón-conectado) para el buzón, las secuencias usan como máximo tres cuartas partes de él. Así todavía puede escribir usted mismo a otras personas.
 
-En un paso **Borrador para revisar**, el remitente abre **Destinatarios**, lee el mensaje y hace clic en **Aprobar y poner en cola**.
+En un paso **Borrador para revisar**, el remitente abre **Destinatarios**, lee el mensaje y elige uno de tres botones:
+
+- **Aprobar y poner en cola** lo envía en el siguiente momento libre.
+- **Editar** cambia el asunto y el texto solo para esta persona. La secuencia y las demás personas conservan su texto. La firma y el enlace de baja se mantienen, y un correo que responde a uno anterior conserva su asunto.
+- **Omitir paso** no envía nada y sigue con el paso siguiente. Un paso **Obligatorio** no se puede omitir.
 
 Un paso queda retenido, con el motivo a la vista, cuando falla una comprobación. Por ejemplo, un buzón desconectado, un valor que falta o una dirección que se dio de baja. Corrija la causa y el responsable hace clic en **Comprobar de nuevo**. El correo nunca pasa a otro buzón.
 

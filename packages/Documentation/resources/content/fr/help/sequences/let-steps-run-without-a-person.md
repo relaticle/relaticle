@@ -4,7 +4,7 @@ description: Une séquence peut envoyer d'elle-même des e-mails, ajouter des no
 order: 4
 updated: "2026-12-25"
 related: [help/sequences/create-a-sequence, help/sequences/enroll-people-in-a-sequence, help/email-and-calendar/connect-your-google-account]
-source: 4712478d78c0
+source: 2a0c6f148e8a
 ---
 
 Publiez la séquence, activez-la, puis ouvrez ses **Paramètres** et cliquez sur **Activer la version 1** sous **Travail sans personne**. D'ici là, ces étapes sont retenues et rien n'est envoyé.
@@ -67,7 +67,11 @@ Les e-mails partent pendant les jours et horaires actifs définis dans les **Par
 
 Une boîte mail envoie jusqu'à {{ fact:sequences.daily_limit }} e-mails de séquence par jour. Si vous avez saisi votre propre [limite d'envoi](/fr/help/email-and-calendar/connect-your-google-account#gérer-une-boîte-mail-connectée) pour la boîte mail, les séquences en utilisent au plus les trois quarts. Vous pouvez ainsi encore écrire vous-même à vos interlocuteurs.
 
-Pour une étape **Brouillon à vérifier**, l'expéditeur ouvre **Destinataires**, lit le message et clique sur **Approuver et mettre en file d’attente**.
+Pour une étape **Brouillon à vérifier**, l'expéditeur ouvre **Destinataires**, lit le message et choisit l'un des trois boutons :
+
+- **Approuver et mettre en file d’attente** l'envoie au prochain moment libre.
+- **Modifier** change l'objet et le texte pour cette seule personne. La séquence et les autres personnes gardent leur texte. La signature et le lien de désinscription restent, et un e-mail qui répond à un e-mail précédent garde son objet.
+- **Passer l’étape** n'envoie rien et continue avec l'étape suivante. Une étape **Obligatoire** ne peut pas être passée.
 
 Une étape est retenue, avec le motif affiché, quand une vérification échoue. C'est le cas d'une boîte mail déconnectée, d'une valeur manquante ou d'une adresse désabonnée. Corrigez la cause, puis le responsable clique sur **Vérifier de nouveau**. L'e-mail ne passe jamais à une autre boîte mail.
 

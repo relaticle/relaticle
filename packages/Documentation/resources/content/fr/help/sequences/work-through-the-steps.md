@@ -4,7 +4,7 @@ description: Voyez qui en est à quelle étape, notez le résultat, répondez à
 order: 3
 updated: "2026-12-25"
 related: [help/sequences/enroll-people-in-a-sequence, help/sequences/see-the-results-of-a-sequence, help/tasks-and-notes/work-with-tasks]
-source: d48d5cb69e5c
+source: a2ec711d821a
 ---
 
 Ouvrez la séquence, cliquez sur **Destinataires** et choisissez une personne. Vous voyez l'étape en cours, celles qui restent et ce qui s'est déjà passé.
@@ -29,7 +29,7 @@ Vous pouvez aussi marquer la tâche comme terminée dans **Tâches**. Cela note 
 
 ## Changer l'exécution d'une personne
 
-**Mettre en pause** et **Reprendre** se trouvent à côté de l'étape en cours. **Passer l’étape**, **Réattribuer**, **Enregistrer le désabonnement** et **Arrêter** sont sous **Plus d’actions**. Une pause ou un arrêt demande un motif.
+**Mettre en pause** et **Reprendre** se trouvent à côté de l'étape en cours. **Passer l’étape**, **Réattribuer**, **Enregistrer le désabonnement** et **Arrêter** sont sous **Plus d’actions**. Tant qu'un e-mail attend l'approbation ou qu'une étape est retenue, **Passer l’étape** est aussi un bouton. Une pause ou un arrêt demande un motif.
 
 ## En changer plusieurs à la fois
 
