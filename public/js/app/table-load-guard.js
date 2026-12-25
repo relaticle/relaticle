@@ -12,6 +12,22 @@ document.addEventListener('livewire:init', () => {
         onFinish(() => pendingLoads.delete(action))
     })
 
+    // Livewire reads the body outside its own try, so a cancel while it arrives would surface as an unhandled rejection.
+    window.Livewire.interceptRequest(({ request, onResponse }) => {
+        onResponse(({ response }) => {
+            const readBody = response.text.bind(response)
+
+            response.text = () =>
+                readBody().catch((error) => {
+                    if (!request.isCancelled()) {
+                        throw error
+                    }
+
+                    return ''
+                })
+        })
+    })
+
     // Settled before the cancel: Filament calls loadTable from x-intersect, which leaves a rejection unhandled.
     document.addEventListener('livewire:navigating', () => {
         pendingLoads.forEach((action) => {
