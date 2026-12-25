@@ -22,17 +22,15 @@ final class StepTextAgent implements Agent, HasStructuredOutput
 
     public function __construct(public readonly string $length) {}
 
-    // The first provider that has a key and a cheap text model. Null means that this install has no AI.
-    public static function provider(): ?string
+    // The AI package asks the next one when a provider is down, too busy or out of credit.
+    /** @return list<string> */
+    public static function providers(): array
     {
-        foreach (config()->array('ai.providers') as $name => $provider) {
-            $usable = filled($provider['key'] ?? null) || $provider['driver'] === 'ollama';
-            if (is_string($name) && $usable && filled($provider['models']['text']['cheapest'] ?? null)) {
-                return $name;
-            }
-        }
-
-        return null;
+        return array_keys(array_filter(
+            config()->array('ai.providers'),
+            static fn (array $provider): bool => (filled($provider['key'] ?? null) || $provider['driver'] === 'ollama')
+                && filled($provider['models']['text']['cheapest'] ?? null),
+        ));
     }
 
     public function instructions(): string

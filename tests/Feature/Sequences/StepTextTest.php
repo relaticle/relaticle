@@ -11,6 +11,8 @@ use App\Models\CustomAttribute;
 use App\Models\Task;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Str;
+use Laravel\Ai\Exceptions\InsufficientCreditsException;
+use Laravel\Ai\Exceptions\ProviderOverloadedException;
 use Laravel\Ai\Prompts\AgentPrompt;
 use Relaticle\Chat\Enums\AiCreditType;
 use Relaticle\Chat\Livewire\Chat\ProposalCard;
@@ -141,6 +143,20 @@ it('asks again by itself a minute after the provider failed', function (): void 
 
     expect(($this->state)($enrollment))->toBe(['approval_needed', null, 'review'])->and(($this->balance)())->toBe(4);
 });
+
+it('asks the next provider at once when the first one is down or out of credit', function (string $failure): void {
+    config(['ai.providers.anthropic.key' => 'test-key', 'ai.providers.gemini.key' => null, 'ai.providers.openai.key' => 'test-key']);
+    ($this->metered)(5);
+    $this->answers = [$failure::forProvider('anthropic'), 'Your renewal is close.'];
+    $enrollment = ($this->ready)('draft', ($this->block)());
+    ($this->due)();
+    ($this->due)();
+
+    expect(($this->state)($enrollment))->toBe(['approval_needed', null, 'review'])
+        ->and(($this->text)($enrollment))->toBe('Your renewal is close.')
+        ->and(($this->balance)())->toBe(4)
+        ->and(AiCreditTransaction::query()->where('type', AiCreditType::Sequence)->sole()->model)->toBe(config('ai.providers.openai.models.text.cheapest'));
+})->with([ProviderOverloadedException::class, InsufficientCreditsException::class]);
 
 it('says on every surface why the step is held and what the owner can do', function (string $surface): void {
     $this->answers = [''];
@@ -276,7 +292,7 @@ it('finds no provider without a key', function (): void {
         'openai' => ['driver' => 'openai', 'key' => '', 'models' => ['text' => ['cheapest' => 'small']]],
         'anthropic' => ['driver' => 'anthropic', 'key' => 'test-key'],
     ]]);
-    expect(StepTextAgent::provider())->toBeNull();
+    expect(StepTextAgent::providers())->toBe([]);
     config(['ai.providers.openai.key' => 'test-key']);
-    expect(StepTextAgent::provider())->toBe('openai');
+    expect(StepTextAgent::providers())->toBe(['openai']);
 });

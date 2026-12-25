@@ -4,7 +4,7 @@ description: Exécutez Relaticle sur votre propre serveur avec Docker Compose et
 order: 1
 updated: "2026-12-25"
 related: [docs/self-hosting/run-local-ai-with-ollama, docs/rest-api/overview, docs/mcp/overview]
-source: '505998738135'
+source: 0c3ca86bcb5d
 ---
 
 Placez `APP_KEY`, `DB_PASSWORD` et `APP_URL` dans un fichier `.env` à côté du `compose.yml` de Relaticle, puis lancez `docker compose up -d` pour démarrer ses six conteneurs. Créez ensuite votre premier utilisateur avec `make:filament-user` dans le conteneur `app`, et connectez-vous sur `{APP_URL}/app`.
@@ -178,7 +178,7 @@ Transmises par `compose.yml`. Rela ne propose un modèle que si son fournisseur 
 - `OLLAMA_BASE_URL`, `OLLAMA_MODEL`, `SELF_HOSTED_AI_URL`, `SELF_HOSTED_AI_KEY`, `SELF_HOSTED_AI_MODELS` : un modèle sur votre propre matériel, comme le décrit [Exécuter Rela sur un modèle local avec Ollama](/fr/developers/self-hosting/run-local-ai-with-ollama).
 - `CHAT_RATE_LIMIT_PER_MINUTE` (`60`) : les messages qu'un espace de travail peut envoyer à Rela par minute. `0` retire la limite.
 
-Une installation auto-hébergée ne consomme aucun crédit d'IA, et vous payez directement votre fournisseur. `CHAT_RATE_LIMIT_PER_MINUTE` est la seule limite sur les messages envoyés à Rela. Les séquences écrivent leurs [textes IA](/fr/help/sequences/create-a-sequence#laisser-lia-écrire-une-partie-de-le-mail) avec le premier fournisseur configuré : `ANTHROPIC_API_KEY`, puis `GEMINI_API_KEY`, puis `OLLAMA_MODEL`, puis `OPENAI_API_KEY`. `SELF_HOSTED_AI_URL` seule ne leur suffit pas.
+Une installation auto-hébergée ne consomme aucun crédit d'IA, et vous payez directement votre fournisseur. `CHAT_RATE_LIMIT_PER_MINUTE` est la seule limite sur les messages envoyés à Rela. Les séquences écrivent leurs [textes IA](/fr/help/sequences/create-a-sequence#laisser-lia-écrire-une-partie-de-le-mail) avec le premier fournisseur configuré : `ANTHROPIC_API_KEY`, puis `GEMINI_API_KEY`, puis `OLLAMA_MODEL`, puis `OPENAI_API_KEY`. Le fournisseur suivant écrit le texte quand l'un d'eux est en panne, surchargé ou à court de crédit. `SELF_HOSTED_AI_URL` seule ne leur suffit pas.
 
 ### Feature flags
 

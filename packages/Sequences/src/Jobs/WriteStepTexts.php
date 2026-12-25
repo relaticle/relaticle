@@ -150,7 +150,7 @@ final class WriteStepTexts implements ShouldBeUnique, ShouldQueue
 
         return new StepTextAgent($prompt['length'])->prompt(
             "<instruction>{$data($prompt['instruction'])}</instruction>\n<record>\n$record\n</record>",
-            provider: StepTextAgent::provider(),
+            provider: StepTextAgent::providers(),
         );
     }
 

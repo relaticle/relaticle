@@ -469,7 +469,7 @@ final class SequenceEditor extends Component
             'triggerChoices' => $this->settings->trigger === null ? [] : Trigger::choices($user->currentWorkspace->id, (string) $this->settings->trigger['entity']),
             'triggerRules' => $this->triggerRules(),
             'synced' => EmailIntegrationServiceProvider::enabled(),
-            'writer' => StepTextAgent::provider() !== null,
+            'writer' => StepTextAgent::providers() !== [],
             'metered' => resolve(Entitlements::class)->metersCredits($user->currentWorkspace),
             'templates' => EmailIntegrationServiceProvider::enabled()
                 ? EmailTemplate::query()->where('workspace_id', $user->currentWorkspace->id)
