@@ -2,8 +2,10 @@
 @use('App\Models\Company')
 @use('App\Models\Opportunity')
 @use('Relaticle\Sequences\Data\Step')
+@use('Relaticle\Sequences\Data\StepFiles')
 
 @php($zone = $version->definition->timezone)
+@php($links = StepFiles::ofSequence($version->sequence_id))
 @php($optional = $active->target instanceof Opportunity || ! $version->definition->needsRecipient())
 <div data-plan wire:key="plan-{{ $versionId }}-{{ $selected }}" x-on:input="changed = true; edits++; edited ||= !$event.target.matches('[data-follow], [data-recipient]')"
     class="sequence-gutter min-h-0 flex-1 overflow-y-auto bg-gray-50/70 py-4 wrap-anywhere dark:bg-black/10">
@@ -195,7 +197,8 @@
                                 @if ($step->subject !== '')
                                     <p class="sequence-text mt-1 font-medium"><span class="sr-only">{{ __('sequences::variables.subject') }}:</span> {!! $shown->subjectPreview !!}</p>
                                 @endif
-                                <div class="sequence-text mt-1">{!! $shown->bodyPreview !!}</div>
+                                <div class="sequence-text mt-1">{!! $links->shown($shown->bodyPreview) !!}</div>
+                                <x-sequences::files :files="$shown->attachments" :links="$links" class="mt-2" />
                                 @if ($shown->pending)
                                     <p class="mt-2 flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400"><x-filament::icon icon="lucide-circle-dashed" class="size-3.5 shrink-0" />{{ __('sequences::variables.future') }}</p>
                                 @endif

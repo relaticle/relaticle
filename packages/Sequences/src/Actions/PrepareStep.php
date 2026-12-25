@@ -42,7 +42,7 @@ final readonly class PrepareStep
             $written = $row->input()->steps($definition);
             $steps = Conversation::steps($definition, $written);
             $step = Arr::first($steps, static fn (Step $step): bool => $step->id === $stepId);
-            if (! $step instanceof Step || ($step->subject === '' && $step->body === '')) {
+            if (! $step instanceof Step || ($step->subject === '' && $step->body === '' && $step->attachments === [])) {
                 return new PreparedStep($stepId);
             }
             throw_unless($this->previews->matchesAudience($user, $row), AuthorizationException::class);

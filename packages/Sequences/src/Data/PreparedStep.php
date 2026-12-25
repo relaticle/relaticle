@@ -21,6 +21,7 @@ final readonly class PreparedStep
      * @param  list<array{state: string, path: string, field: ?string, number: ?int}>  $reasons
      * @param  list<string>  $pending
      * @param  array<string, array{value: mixed, text: ?string}>  $accepted
+     * @param  list<array{path: string, name: string, size: int}>  $attachments
      */
     public function __construct(
         public string $stepId,
@@ -41,6 +42,7 @@ final readonly class PreparedStep
         public ?string $replyTo = null,
         public bool $borrowed = false,
         public ?string $newConversation = null,
+        public array $attachments = [],
     ) {}
 
     /** @param  array<string, array{value: mixed, text: ?string, state: string, field: ?string, number: ?int, protected: bool, fallback: bool}>  $values */
@@ -83,7 +85,7 @@ final readonly class PreparedStep
             $step->id, Str::squish($fill($step->subject, false, false)), $body(false),
             array_map(static fn (array $value): array => ['value' => $value['value'], 'text' => $value['text']], $protected),
             reasons: array_values($reasons), pending: array_values($pending),
-            subjectPreview: $fill(e($step->subject), false, true), bodyPreview: $body(true),
+            subjectPreview: $fill(e($step->subject), false, true), bodyPreview: $body(true), attachments: $step->attachments,
         );
     }
 
@@ -94,7 +96,7 @@ final readonly class PreparedStep
             $stored['changes'] ?? [], $stored['reasons'] ?? [], revision: $stored['revision'] ?? null,
             accepted: $stored['accepted'] ?? [], preparedAt: $stored['prepared_at'] ?? null,
             reviewedBy: $stored['reviewed_by'] ?? null, reviewedAt: $stored['reviewed_at'] ?? null, hasFooter: ($stored['footer'] ?? false) === true,
-            replyTo: $stored['reply_to'] ?? null, borrowed: ($stored['borrowed'] ?? false) === true, newConversation: $stored['new_conversation'] ?? null);
+            replyTo: $stored['reply_to'] ?? null, borrowed: ($stored['borrowed'] ?? false) === true, newConversation: $stored['new_conversation'] ?? null, attachments: $stored['attachments'] ?? []);
     }
 
     // The unsubscribe link acts for the recipient, so a member who reads the message gets its text without the address.
@@ -161,7 +163,9 @@ final readonly class PreparedStep
         libxml_clear_errors();
         libxml_use_internal_errors($errors);
         foreach ($document->getElementsByTagName('img') as $image) {
-            if (preg_match('/^(cid:|data:image\/)/i', trim($image->getAttribute('src'))) === 1) {
+            if ($image->hasAttribute('data-id') || preg_match('/^(cid:|data:image\/)/i', trim($image->getAttribute('src'))) === 1) {
+                $image->removeAttribute('data-id');
+                $image->removeAttribute('src');
                 $image->setAttribute('src', 'cid:');
             }
         }
@@ -171,7 +175,7 @@ final readonly class PreparedStep
 
     public function digest(): string
     {
-        return hash('sha256', json_encode([$this->stepId, $this->subject, $this->body, $this->values, $this->replyTo], JSON_THROW_ON_ERROR));
+        return hash('sha256', json_encode([$this->stepId, $this->subject, $this->body, $this->values, $this->replyTo, ...array_filter([$this->attachments])], JSON_THROW_ON_ERROR));
     }
 
     public function hold(): ?string
@@ -185,11 +189,14 @@ final readonly class PreparedStep
         return hash('sha256', json_encode([$this->stepId, $changes, $this->reasons], JSON_THROW_ON_ERROR));
     }
 
-    public function message(): string
+    public function message(StepFiles $files): string
     {
         $subject = $this->subject === '' ? '' : '<p><strong>'.e(__('sequences::variables.subject')).':</strong> '.self::inserted($this->subject, true, false).'</p>';
 
-        return $subject.$this->body;
+        $links = array_map(static fn (array $file): string => '<a href="'.e($files->url($file['path'])).'">'.e($file['name']).'</a>', $this->attachments);
+        $attached = $links === [] ? '' : '<p><strong>'.e(__('sequences::mail.files')).':</strong> '.implode(', ', $links).'</p>';
+
+        return $subject.$files->shown($this->body).$attached;
     }
 
     /**
@@ -242,7 +249,7 @@ final readonly class PreparedStep
             'revision' => $this->revision, 'subject' => $this->subject, 'body' => $this->body, 'values' => $this->values,
             'prepared_at' => $this->preparedAt, 'changes' => $this->changes, 'reasons' => $this->reasons,
             'hold' => $this->hold(), 'accepted' => $this->accepted, 'reviewed_by' => $this->reviewedBy, 'reviewed_at' => $this->reviewedAt,
-            ...array_filter(['footer' => $this->hasFooter, 'reply_to' => $this->replyTo, 'borrowed' => $this->borrowed, 'new_conversation' => $this->newConversation]),
+            ...array_filter(['footer' => $this->hasFooter, 'reply_to' => $this->replyTo, 'borrowed' => $this->borrowed, 'new_conversation' => $this->newConversation, 'attachments' => $this->attachments]),
         ];
     }
 

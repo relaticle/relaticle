@@ -22,6 +22,7 @@ use Relaticle\Sequences\Data\Conversation;
 use Relaticle\Sequences\Data\Definition;
 use Relaticle\Sequences\Data\PreparedStep;
 use Relaticle\Sequences\Data\Step;
+use Relaticle\Sequences\Data\StepFiles;
 use Relaticle\Sequences\Data\VariableContext;
 use Relaticle\Sequences\Execution\Models\RunEvent;
 use Relaticle\Sequences\Models\Enrollment;
@@ -88,6 +89,7 @@ final readonly class RunProgressQuery
         return [
             ...$this->activity($user, $row, $prepared),
             'prepared' => $prepared,
+            'files' => StepFiles::ofRun($row->id),
             'previews' => $canPreview ? array_diff_key($this->previews->personalized($user, VariableContext::forRun(
                 $row, User::query()->inWorkspace($workspaceId)->find($row->owner_id), $version->definition->timezone, $steps,
             ), $steps)[0], $prepared) : [],
@@ -240,7 +242,7 @@ final readonly class RunProgressQuery
 
         return [
             'id' => $message->id, 'revision' => $message->revision, 'step' => $message->step_id, ...Arr::only($delivery, ['state', 'sender', 'recipient', 'error']),
-            'subject' => $text->subject, 'body' => $text->bodyForMember(), 'newConversation' => $text->newConversationText(),
+            'subject' => $text->subject, 'body' => StepFiles::ofRun($row->id)->shown($text->bodyForMember()), 'attachments' => $text->attachments, 'newConversation' => $text->newConversationText(),
             'sendsAt' => $email?->scheduled_for?->greaterThan($window) ? $email->scheduled_for : $window,
             'canApprove' => $live && $message->state === SequenceMessage::REVIEW && $row->awaits($message->step_id, SequenceMessage::APPROVAL),
             'canSettle' => $live && $delivery['state'] === SequenceMessage::UNCERTAIN && $row->automationHold() === AutomationHold::UNCERTAIN,

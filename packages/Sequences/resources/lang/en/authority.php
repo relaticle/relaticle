@@ -78,6 +78,7 @@ return [
     'wait_pace' => 'This email waits for its turn. Sequence emails leave this mailbox a few minutes apart and only during the sending hours, and follow-ups go before first emails. It is sent by itself.',
     'wait_conversation' => 'This email continues the conversation of the earlier one, and Outlook has not linked that one yet. The step is checked again within a few minutes. After one day it leaves as a new email.',
     'limit' => 'The sending limit of this mailbox is too low for sequences. Its owner sets the hourly and daily send limit to 2 or more in the settings of the mailbox. Then the enrollment owner checks again.',
+    'files' => 'A file or image of this email is gone, or the files are too large for the mailbox. Nothing was sent. Skip this step if it is not required, or stop the run. Then add the file to the sequence again and publish it.',
     'step' => 'This step can no longer run without a person. Check again, skip the step, or stop the run.',
     'start_grant' => 'This connection may not send email, so it cannot start or resume a run with steps that run without a person. Add the send permission to the access token, or reconnect and allow sending.',
     'override' => 'A step that runs without a person takes no change for a single record. Leave its wait and wording as published.',

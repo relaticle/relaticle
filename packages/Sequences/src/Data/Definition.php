@@ -42,8 +42,8 @@ final class Definition extends Data
     /** @var list<string> */
     public const array PROMPT_LENGTHS = ['sentence', 'paragraph'];
 
-    // Text a recipient would see: something left after tags, spaces and non-breaking spaces.
-    private const string SHOWS_TEXT = '/^(?:\s|&nbsp;|&#160;|\x{00A0}|<[^>]*>)*+(?!$)/u';
+    // What a recipient would see: an image, or something left after tags, spaces and non-breaking spaces.
+    private const string SHOWS_TEXT = '/^(?:\s|&nbsp;|&#160;|\x{00A0}|<(?!img\b)[^>]*>)*+(?!$)/u';
 
     /**
      * @param  list<Step>  $steps
@@ -277,7 +277,7 @@ final class Definition extends Data
             $body = self::paragraphs((string) ($step['body'] ?? ''));
             $pins = [];
             if ($subject !== '' || $body !== '') {
-                $body = resolve(HtmlSanitizerService::class)->sanitizeRichText($body);
+                $body = resolve(HtmlSanitizerService::class)->sanitizeRichText($body, storedImages: $step['kind'] === 'email');
                 $catalog ??= resolve(VariableValuesQuery::class)->catalog($workspace);
                 $written = array_map(static fn (string $id): string => "ai.$id", array_column($step['prompts'] ?? [], 'id'));
                 $pins = self::pins($subject, $body, $index, $catalog, [...$earlier, ...$written]);

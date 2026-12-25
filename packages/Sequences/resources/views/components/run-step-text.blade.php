@@ -31,7 +31,8 @@
                 @if ($step->subject !== '')
                     <p class="sequence-text mt-2 font-medium"><span class="sr-only">{{ __('sequences::variables.subject') }}:</span> {!! $frozen ? e($frozen->subject) : $shown->subjectPreview !!}</p>
                 @endif
-                <div class="sequence-text mt-1">{!! $frozen ? $frozen->bodyForMember() : $shown->bodyPreview !!}</div>
+                <div class="sequence-text mt-1">{!! $progress['files']->shown($frozen ? $frozen->bodyForMember() : $shown->bodyPreview) !!}</div>
+                <x-sequences::files :files="$shown->attachments" :links="$progress['files']" class="mt-2" />
                 @if (! $frozen && $shown->pending)
                     <p class="mt-2 flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400"><x-filament::icon icon="lucide-circle-dashed" class="size-3.5 shrink-0" />{{ __('sequences::variables.future') }}</p>
                 @endif

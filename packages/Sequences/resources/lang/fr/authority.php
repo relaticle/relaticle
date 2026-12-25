@@ -79,6 +79,7 @@ return [
     'wait_pace' => 'Cet e-mail attend son tour. Les e-mails de séquence quittent cette boîte à quelques minutes d’intervalle et seulement pendant les heures d’envoi, et les relances passent avant les premiers e-mails. Il part tout seul.',
     'wait_conversation' => 'Cet e-mail poursuit la conversation du précédent, qu’Outlook n’a pas encore rattaché. L’étape est vérifiée de nouveau dans quelques minutes. Après un jour, il part comme nouvel e-mail.',
     'limit' => 'La limite d’envoi de cette boîte est trop basse pour les séquences. Son propriétaire met la limite par heure et par jour à 2 ou plus dans les paramètres de la boîte. Ensuite, le responsable de l’inscription vérifie de nouveau.',
+    'files' => 'Un fichier ou une image de cet e-mail est introuvable, ou les fichiers sont trop volumineux pour la boîte. Rien n’a été envoyé. Passez cette étape si elle n’est pas obligatoire, ou arrêtez l’exécution. Ajoutez ensuite le fichier de nouveau à la séquence et publiez-la.',
     'step' => 'Cette étape ne peut plus s’exécuter sans personne. Vérifiez de nouveau, passez l’étape ou arrêtez l’exécution.',
     'start_grant' => 'Cette connexion ne peut pas envoyer d’e-mail, donc elle ne peut ni démarrer ni reprendre une exécution avec des étapes sans personne. Ajoutez l’autorisation d’envoi au jeton d’accès, ou reconnectez et autorisez l’envoi.',
     'override' => 'Une étape qui s’exécute sans personne n’accepte aucune modification pour un seul enregistrement. Laissez son délai et son texte tels que publiés.',

@@ -21,6 +21,8 @@ final readonly class AutomationHold
 
     public const string LIMIT = 'limit';
 
+    public const string FILES = 'files';
+
     /** @var list<string> */
     public const array CONNECTION = ['connection_revoked', 'connection_expired', 'grant'];
 
@@ -28,10 +30,10 @@ final readonly class AutomationHold
     private const array NEEDS_PUBLISHED_VERSION = ['plan', 'plan_revoked', 'plan_changed', 'activator', 'sender'];
 
     /** @var list<string> */
-    public const array SETTLED_ON_RUN = ['address', 'suppressed', 'reply_check', 'signal_stalled', self::SEND_FAILED, self::UNCERTAIN, self::LIMIT];
+    public const array SETTLED_ON_RUN = ['address', 'suppressed', 'reply_check', 'signal_stalled', self::SEND_FAILED, self::UNCERTAIN, self::LIMIT, self::FILES];
 
     /** @var list<string> */
-    public const array SKIPPABLE = ['address', 'suppressed', self::CHANGE_CONFLICT, self::STEP];
+    public const array SKIPPABLE = ['address', 'suppressed', self::CHANGE_CONFLICT, self::STEP, self::FILES];
 
     /** @var array<string, string> */
     private const array RECOVERY = [
@@ -39,7 +41,7 @@ final readonly class AutomationHold
         'sync_failed_items' => 'confirm', 'sync_skipped_items' => 'confirm', 'sync_history_expired' => 'confirm',
         'sync_unresolved_items' => 'confirm', 'sync_inbound_was_off' => 'confirm',
         'address' => 'skip_or_stop', 'suppressed' => 'skip_or_stop', 'reply_check' => 'check', 'signal_stalled' => 'support',
-        self::SEND_FAILED => 'retry_send', self::UNCERTAIN => 'confirm_sent', self::CHANGE_CONFLICT => 'confirm_change', self::STEP => 'skip_or_stop',
+        self::SEND_FAILED => 'retry_send', self::UNCERTAIN => 'confirm_sent', self::CHANGE_CONFLICT => 'confirm_change', self::STEP => 'skip_or_stop', self::FILES => 'skip_or_stop',
     ];
 
     public static function recovery(string $reason): ?string

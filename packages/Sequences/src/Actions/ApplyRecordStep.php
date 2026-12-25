@@ -29,6 +29,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Relaticle\Sequences\Data\AutomationHold;
 use Relaticle\Sequences\Data\Step;
+use Relaticle\Sequences\Data\StepFiles;
 use Relaticle\Sequences\Exceptions\ExecutionRefused;
 use Relaticle\Sequences\Execution\Actions\AdvanceRun;
 use Relaticle\Sequences\Models\Enrollment;
@@ -110,7 +111,7 @@ final readonly class ApplyRecordStep
         }
         resolve(CreateNote::class)->execute($actor, [
             'title' => $step->title, ...$links,
-            'custom_attributes' => [NoteField::BODY->value => Locales::within($actor->effectiveLocale(), $prepared->message(...))],
+            'custom_attributes' => [NoteField::BODY->value => Locales::within($actor->effectiveLocale(), static fn (): string => $prepared->message(StepFiles::ofRun($enrollment->id)))],
         ]);
 
         return ['note_added', null];

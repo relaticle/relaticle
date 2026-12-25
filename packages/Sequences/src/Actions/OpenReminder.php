@@ -13,6 +13,7 @@ use App\Support\Locales;
 use Illuminate\Auth\Access\AuthorizationException;
 use Relaticle\Sequences\Data\PreparedStep;
 use Relaticle\Sequences\Data\Step;
+use Relaticle\Sequences\Data\StepFiles;
 use Relaticle\Sequences\Exceptions\ReminderBlocked;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\SequenceTask;
@@ -34,7 +35,7 @@ final readonly class OpenReminder
         $due = $run->steps()->where('step_id', $step->id)->sole()->planned_at;
         $attributes = [TaskField::DUE_DATE->value => $due->toDateTimeString()];
         $description = ($step->notes === '' ? '' : '<p>'.nl2br(e($step->notes)).'</p>')
-            .Locales::within($owner->effectiveLocale(), $prepared->message(...));
+            .Locales::within($owner->effectiveLocale(), static fn (): string => $prepared->message(StepFiles::ofRun($enrollment->id)));
         if ($description !== '') {
             $attributes[TaskField::DESCRIPTION->value] = $description;
         }

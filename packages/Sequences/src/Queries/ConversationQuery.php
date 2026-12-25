@@ -148,7 +148,7 @@ final readonly class ConversationQuery
     private function byHand(Enrollment $enrollment, Collection $links, Collection $events, string $stepId, string $nextId): ?Email
     {
         $opened = $events->where('reason', 'opened')->unique('step_id')->pluck('occurred_at', 'step_id');
-        if (! $opened->has($stepId) || ! $events->where('reason', 'sent')->contains('step_id', $stepId)) {
+        if (! $opened->has($stepId) || $events->where('reason', 'sent')->doesntContain('step_id', $stepId)) {
             return null;
         }
         $until = $opened->get($nextId)

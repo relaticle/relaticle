@@ -10,12 +10,14 @@ use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Relaticle\EmailIntegration\Enums\EmailParticipantRole;
 use Relaticle\EmailIntegration\Enums\EmailStatus;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
+use Relaticle\EmailIntegration\Models\EmailAttachment;
 use Relaticle\EmailIntegration\Models\Scopes\ActiveAccountScope;
 use Relaticle\Sequences\Data\AutomationHold;
 use Relaticle\Sequences\Data\PreparedStep;
@@ -141,9 +143,22 @@ final readonly class HandOffMessage
     {
         $prepared = PreparedStep::fromArray($message->step_id, Enrollment::query()->whereKey($enrollment->id)->value('prepared')[$message->step_id] ?? []);
         $recipients = $email->participants()->whereIn('role', ['to', 'cc', 'bcc'])->get();
+        $body = (string) $email->body()->value('body_html');
 
         return $prepared->hasFooter && $this->conversation->carries($email, $prepared) && $recipients->count() === 1 && $recipients[0]->role === EmailParticipantRole::TO && $recipients[0]->email_address === $enrollment->address
-            && $email->subject === $prepared->subject && $prepared->isBody((string) $email->body()->value('body_html'));
+            && $email->subject === $prepared->subject && $prepared->isBody($body) && $this->hasFiles($email, $prepared, $body);
+    }
+
+    // Every file of the step and every image of the text is there with its content, or the email goes back to be written again.
+    private function hasFiles(Email $email, PreparedStep $prepared, string $body): bool
+    {
+        [$images, $files] = $email->attachments()->get()->partition(static fn (EmailAttachment $file): bool => $file->is_inline);
+        $disk = Storage::disk(EmailAttachment::disk());
+        preg_match_all('/\bsrc="cid:([^"]+)"/', $body, $embedded);
+
+        return $files->pluck('filename')->sort()->values()->all() === collect($prepared->attachments)->pluck('name')->sort()->values()->all()
+            && array_diff($embedded[1], $images->pluck('content_id')->all()) === []
+            && $images->concat($files)->every(static fn (EmailAttachment $file): bool => $file->storage_path !== null && $disk->exists($file->storage_path));
     }
 
     private function cancel(SequenceMessage $message, Email $email): null

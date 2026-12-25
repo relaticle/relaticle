@@ -14,6 +14,8 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Livewire\WithFileUploads;
 use Relaticle\EmailIntegration\Actions\ConfirmInboundCheck;
 use Relaticle\EmailIntegration\EmailIntegrationServiceProvider;
 use Relaticle\EmailIntegration\Exceptions\InboundGapChanged;
@@ -27,6 +29,7 @@ use Relaticle\Sequences\Actions\PublishSequence;
 use Relaticle\Sequences\Actions\RevokeApproval;
 use Relaticle\Sequences\Actions\SaveSequence;
 use Relaticle\Sequences\Actions\SetSequenceEnabled;
+use Relaticle\Sequences\Actions\StoreStepFiles;
 use Relaticle\Sequences\Actions\SwitchTrigger;
 use Relaticle\Sequences\Data\Step;
 use Relaticle\Sequences\Data\Trigger;
@@ -47,6 +50,7 @@ final class SequenceEditor extends Component
 {
     use FiltersTrigger;
     use NotifiesRefusals;
+    use WithFileUploads;
 
     #[Locked]
     public string $sequenceId;
@@ -89,6 +93,9 @@ final class SequenceEditor extends Component
 
     /** @var array<string, array<string, mixed>> */
     public array $steps = [];
+
+    /** @var array<string, array<array-key, mixed>> the files on their way into a step, by step id */
+    public array $uploads = [];
 
     public SequenceSettings $settings;
 
@@ -267,6 +274,29 @@ final class SequenceEditor extends Component
         $this->steps[$id] = [...$this->steps[$id], ...$copy->execute($this->user(), $templateId)];
         $this->changed = true;
         $this->resetValidation();
+    }
+
+    public function addFiles(string $id, StoreStepFiles $store): void
+    {
+        $files = $this->uploaded($id);
+        $kept = $this->steps[$id]['attachments'];
+        $this->steps[$id]['attachments'] = [...$kept, ...$store->execute($this->user(), $this->sequence(), $files, $kept)];
+        $this->touch();
+    }
+
+    /** @return array{id: string, alt: string}|null the image for the browser to put at the caret */
+    public function addImage(string $id, StoreStepFiles $store): ?array
+    {
+        $image = $store->execute($this->user(), $this->sequence(), array_slice($this->uploaded($id), 0, 1), images: true)[0] ?? null;
+
+        return $image === null ? null : ['id' => $image['path'], 'alt' => pathinfo($image['name'], PATHINFO_FILENAME)];
+    }
+
+    public function removeFile(string $id, string $path): void
+    {
+        abort_unless(($this->steps[$id]['kind'] ?? null) === 'email', 422);
+        $this->steps[$id]['attachments'] = array_values(array_filter($this->steps[$id]['attachments'], static fn (array $file): bool => $file['path'] !== $path));
+        $this->touch();
     }
 
     public function saveDraft(SaveSequence $save): void
@@ -452,6 +482,17 @@ final class SequenceEditor extends Component
         [$id, $field] = explode('.', $key, 2) + [1 => null];
         abort_unless(isset($this->steps[$id]) && (is_scalar($value) || $value === null)
             && in_array($field, ['title', 'notes', 'subject', 'body', 'gap', 'unit', 'policy', 'assignee_id'], true), 422);
+    }
+
+    // An upload is used once, also when it is refused.
+    /** @return list<TemporaryUploadedFile> */
+    private function uploaded(string $id): array
+    {
+        abort_unless(($this->steps[$id]['kind'] ?? null) === 'email', 422);
+        $files = array_filter($this->uploads[$id] ?? [], static fn (mixed $file): bool => $file instanceof TemporaryUploadedFile);
+        unset($this->uploads[$id]);
+
+        return array_values($files);
     }
 
     /** @param array<string, mixed> $step */

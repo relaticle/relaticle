@@ -575,7 +575,7 @@ final readonly class EnrollmentPreviewQuery
         $rendered = $baselines = [];
         $values = $this->values->values($user, $context, $steps, fields: $fields);
         foreach ($steps as $step) {
-            if ($step->subject === '' && $step->body === '') {
+            if ($step->subject === '' && $step->body === '' && $step->attachments === []) {
                 continue;
             }
             $rendered[$step->id] = PreparedStep::render($step, $values[$step->id] ?? []);

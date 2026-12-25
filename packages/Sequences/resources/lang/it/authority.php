@@ -79,6 +79,7 @@ return [
     'wait_pace' => 'Questa email aspetta il suo turno. Le email delle sequenze lasciano questa casella a qualche minuto di distanza e solo negli orari di invio, e i follow-up passano prima delle prime email. Parte da sola.',
     'wait_conversation' => 'Questa email continua la conversazione di quella precedente, che Outlook non ha ancora collegato. Il passaggio viene controllato di nuovo entro pochi minuti. Dopo un giorno parte come nuova email.',
     'limit' => 'Il limite di invio di questa casella è troppo basso per le sequenze. Il suo proprietario porta il limite orario e giornaliero a 2 o più nelle impostazioni della casella. Poi il responsabile dell’iscrizione controlla di nuovo.',
+    'files' => 'Un file o un’immagine di questa email non c’è più, oppure i file sono troppo grandi per la casella. Non è stato inviato nulla. Salta questo passaggio se non è obbligatorio, oppure ferma l’esecuzione. Poi aggiungi di nuovo il file alla sequenza e pubblicala.',
     'step' => 'Questo passaggio non può più essere eseguito senza una persona. Controlla di nuovo, salta il passaggio o ferma l’esecuzione.',
     'start_grant' => 'Questa connessione non può inviare email, quindi non può avviare né riprendere un’esecuzione con passaggi senza una persona. Aggiungi il permesso di invio al token di accesso, oppure ricollega e consenti l’invio.',
     'override' => 'Un passaggio eseguito senza una persona non accetta modifiche per un singolo record. Lascia attesa e testo come pubblicati.',

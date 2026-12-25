@@ -79,6 +79,7 @@ return [
     'wait_pace' => 'Este correo espera su turno. Los correos de las secuencias salen de este buzón con unos minutos de separación y solo en el horario de envío, y los de seguimiento van antes que los primeros. Se envía solo.',
     'wait_conversation' => 'Este correo continúa la conversación del anterior, y Outlook todavía no lo ha vinculado. El paso se comprueba de nuevo en unos minutos. Después de un día sale como correo nuevo.',
     'limit' => 'El límite de envíos de este buzón es demasiado bajo para las secuencias. Su propietario pone el límite por hora y por día en 2 o más en los ajustes del buzón. Después, el responsable de la inscripción comprueba de nuevo.',
+    'files' => 'Falta un archivo o una imagen de este correo, o los archivos son demasiado grandes para el buzón. No se envió nada. Omita este paso si no es obligatorio o detenga la ejecución. Después, añada el archivo de nuevo a la secuencia y publíquela.',
     'step' => 'Este paso ya no puede ejecutarse sin una persona. Compruebe de nuevo, omita el paso o detenga la ejecución.',
     'start_grant' => 'Esta conexión no puede enviar correo, así que no puede iniciar ni reanudar una ejecución con pasos sin una persona. Añada el permiso de envío al token de acceso, o reconecte y permita el envío.',
     'override' => 'Un paso que se ejecuta sin una persona no admite cambios para un solo registro. Deje la espera y el texto como se publicaron.',
