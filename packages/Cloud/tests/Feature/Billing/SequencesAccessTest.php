@@ -136,7 +136,9 @@ it('reads and stops after the plan ended, and starts, resumes and sends nothing'
     expect(DB::table('sequence_runs')->pluck('state', 'id')->all())->toEqual([$paused->run_id => 'paused', $sending->run_id => 'failed']);
 
     foreach ([$paused, $sending] as $run) {
-        livewire(StepControls::class, ['enrollmentId' => $run->id])->set('reason', 'Plan ended')->call('apply', 'stopped')->assertHasNoErrors();
+        livewire(StepControls::class, ['enrollmentId' => $run->id])
+            ->assertSeeHtml('data-stop-run')->assertDontSeeHtml('data-resume-run')->assertDontSeeHtml('data-outcome')
+            ->set('reason', 'Plan ended')->call('apply', 'stopped')->assertHasNoErrors();
     }
     expect(DB::table('sequence_runs')->pluck('state')->unique()->all())->toBe(['stopped']);
 });

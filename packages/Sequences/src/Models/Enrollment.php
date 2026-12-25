@@ -288,7 +288,7 @@ final class Enrollment extends Model
             return $owns || $user->can('stop', $sequence);
         }
 
-        return $user->can('create', Task::class)
+        return $user->can('operate', Sequence::class) && $user->can('create', Task::class)
             && ($user->can('update', $sequence) || ($owns && $user->can('enroll', $sequence)) || $this->takesOutcomeFrom($user, $event));
     }
 

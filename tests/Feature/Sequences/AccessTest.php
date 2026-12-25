@@ -15,6 +15,7 @@ use Relaticle\Sequences\Actions\StopRun;
 use Relaticle\Sequences\Enums\SequenceAccess;
 use Relaticle\Sequences\Filament\Pages\EditSequence;
 use Relaticle\Sequences\Filament\Pages\Sequences;
+use Relaticle\Sequences\Livewire\EnrollRecords;
 use Relaticle\Sequences\Livewire\Recipients;
 use Relaticle\Sequences\Livewire\SequenceEditor;
 use Relaticle\Sequences\Livewire\StepControls;
@@ -43,6 +44,13 @@ beforeEach(function (): void {
         ($this->due)();
 
         return $enrollment->refresh();
+    };
+    $this->offered = function (User $user, Enrollment $run): array {
+        ($this->as)($user);
+        $html = livewire(StepControls::class, ['enrollmentId' => $run->id])->html();
+        $controls = ['data-outcome="completed"', 'data-outcome="skipped"', 'data-contact-made', 'data-pause-run', 'data-resume-run', 'data-reassign-step', 'data-opt-out', 'data-stop-run'];
+
+        return array_values(array_filter($controls, static fn (string $control): bool => str_contains($html, $control)));
     };
 });
 
@@ -155,6 +163,53 @@ it('lets a run owner without access see and stop their own run and nothing else'
 
     expect($run->refresh()->ended_at)->not->toBeNull()
         ->and($run->run()->sole()->state)->toBe('stopped');
+});
+
+it('leaves a run owner who can only view the sequence the stop button and the outcome of their own step', function (): void {
+    ($this->publish)($this->manualSteps);
+    $runner = ($this->member)(WorkspaceRole::Member, 'Rita Runner');
+    $run = ($this->open)($runner);
+    $this->sequence->update(['access' => SequenceAccess::View]);
+
+    expect(($this->offered)($this->owner, $run))->toBe(['data-outcome="completed"', 'data-outcome="skipped"', 'data-contact-made', 'data-pause-run', 'data-reassign-step', 'data-opt-out', 'data-stop-run'])
+        ->and(($this->offered)($runner, $run))->toBe(['data-outcome="completed"', 'data-outcome="skipped"', 'data-stop-run'])
+        ->and(($this->offered)(($this->member)(WorkspaceRole::Member, 'Mia Member'), $run))->toBe([]);
+
+    ($this->as)($runner);
+    $page = livewire(StepControls::class, ['enrollmentId' => $run->id])->assertSeeHtml('data-stop-run');
+    ($this->as)($this->owner);
+    resolve(CompleteTask::class)->execute($this->owner, Task::query()->sole());
+    ($this->as)($runner);
+    $page->call('$refresh')->assertDontSeeHtml('data-stop-run');
+});
+
+it('offers only stop to a run owner who can only view the sequence, on a paused run', function (): void {
+    ($this->publish)($this->manualSteps);
+    $runner = ($this->member)(WorkspaceRole::Member, 'Rita Runner');
+    $run = ($this->open)($runner);
+    ($this->as)($this->owner);
+    resolve(PauseRun::class)->execute($this->owner, $run, $run->run->step_id, 'Away', 'pause');
+    $this->sequence->update(['access' => SequenceAccess::View]);
+
+    expect(($this->offered)($this->owner, $run))->toBe(['data-contact-made', 'data-resume-run', 'data-reassign-step', 'data-opt-out', 'data-stop-run'])
+        ->and(($this->offered)($runner, $run))->toBe(['data-stop-run']);
+});
+
+it('offers only stop to a run owner who can only view the sequence, on a held step', function (): void {
+    ($this->publish)();
+    ($this->activate)();
+    ($this->consent)($this->account);
+    livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: [$this->renewal->id => 'opportunity'])
+        ->call('recipient', $this->renewal->id, $this->person->id)->set("rows.{$this->renewal->id}.address", '')->call('start')->assertHasNoErrors();
+    ($this->due)();
+    $run = Enrollment::query()->sole();
+    $runner = ($this->member)(WorkspaceRole::Member, 'Rita Runner');
+    $run->update(['owner_id' => $runner->id]);
+    $this->sequence->update(['access' => SequenceAccess::View]);
+
+    expect($run->automationHold())->toBe('address')
+        ->and(($this->offered)($this->owner, $run))->toContain('data-outcome="skipped"', 'data-stop-run')
+        ->and(($this->offered)($runner, $run))->toBe(['data-stop-run']);
 });
 
 it('lets the person a task was given to finish it without access to the sequence', function (): void {

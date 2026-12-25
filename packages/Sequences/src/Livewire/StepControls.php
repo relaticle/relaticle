@@ -113,14 +113,16 @@ final class StepControls extends Component
         $actor = $this->user();
         $row = $this->row();
         $sequence = Sequence::query()->findOrFail($row->sequence_id);
+        $stops = ! $row->ended_at && $row->changeableBy($actor, Enrollment::STOPPED);
         if ($actor->cannot('view', $sequence)) {
-            return view('sequences::components.own-hidden-run', ['canStop' => ! $row->ended_at && $row->changeableBy($actor, Enrollment::STOPPED)]);
+            return view('sequences::components.own-hidden-run', ['canStop' => $stops && $this->stepId !== null]);
         }
         $definition = $row->definition();
         $step = $row->remaining($definition)[0];
         $live = ! $row->ended_at && $this->stepId === $step->id;
         $editable = $actor->can('update', $sequence);
         $manages = $row->changeableBy($actor, 'paused');
+        $acts = $live && ($manages || $row->changeableBy($actor, $step->outcomes()[0] ?? 'paused'));
         $hold = $row->blockReason();
         $status = $row->progressState();
 
@@ -129,10 +131,10 @@ final class StepControls extends Component
             'status' => $status, 'matchNeeded' => $row->pendingSignal() !== null, 'hold' => in_array($hold, Enrollment::HOLDS, true) ? $hold : null, 'automation' => $row->automationHold(), 'automationText' => $this->progress ? null : $row->automationHoldText(),
             'recipient' => $this->progress ? null : $previews->recipientLabel($actor, $row), 'address' => $row->address,
             'suppressed' => $row->address !== null && resolve(DeliveryQuery::class)->suppressed($row->workspace_id, [$row->address]) !== [],
-            'canSkip' => $row->canSkipHeld($step), 'overdue' => $row->isOverdue($actor->effectiveTimezone()),
+            'canSkip' => $acts && $row->canSkipHeld($step), 'overdue' => $row->isOverdue($actor->effectiveTimezone()),
             'url' => $editable ? EditSequence::getUrl(['sequenceId' => $sequence->id, 'enrollment' => $row->id]) : null,
             'members' => User::query()->memberOf($actor->currentWorkspace)->orderBy('name')->pluck('name', 'id'),
-            'canAct' => $live && ($manages || $row->changeableBy($actor, $step->outcomes()[0] ?? 'paused')), 'canManage' => $manages,
+            'canAct' => $acts, 'canManage' => $manages, 'canStop' => $live && $stops,
             'canContact' => $manages && in_array($row->run->state, RecordContact::FROM, true),
             'now' => now()->setTimezone($definition->timezone)->format(self::DATE_FORMAT),
         ]);
