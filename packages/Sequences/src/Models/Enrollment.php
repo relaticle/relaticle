@@ -365,6 +365,18 @@ final class Enrollment extends Model
         $query->whereNull('ended_at')->whereHas('run', static fn (Builder $run): Builder => $run->whereRaw(self::DECISION_SQL));
     }
 
+    // The runs a command for many can change. A paused run with an open question is resumed only by its answer.
+    /** @param Builder<self> $query */
+    #[Scope]
+    protected function taking(Builder $query, string $command): void
+    {
+        $query->whereNull('sequence_enrollments.ended_at')->whereHas('run', static fn (Builder $run): Builder => match ($command) {
+            'paused' => $run->whereIn('state', ['waiting', 'open']),
+            'resumed' => $run->where('state', 'paused')->where(static fn (Builder $run): Builder => $run->whereNull('expected_event')->orWhereNotLike('expected_event', 'match:%')),
+            default => $run,
+        });
+    }
+
     /** @param Builder<self> $query */
     #[Scope]
     protected function urgentFirst(Builder $query): void

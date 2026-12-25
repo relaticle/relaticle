@@ -36,13 +36,25 @@
                 </div>
             @endif
         </div>
-        <div class="flex items-start gap-3 px-4 py-3">
-            <div class="min-w-0 flex-1">
-                <p id="sequence-enable-label" class="font-medium">{{ __('sequences::editor.enrollment') }}</p>
-                <p id="sequence-enable-hint" class="sequence-hint mt-0.5">{{ $enableHint }}</p>
+        <div class="px-4 py-3" x-data="{ confirming: null }" x-effect="if (!isOpen) confirming = null">
+            <div class="flex items-start gap-3">
+                <div class="min-w-0 flex-1">
+                    <p id="sequence-enable-label" class="font-medium">{{ __('sequences::editor.enrollment') }}</p>
+                    <p id="sequence-enable-hint" class="sequence-hint mt-0.5">{{ $enableHint }}</p>
+                </div>
+                @if ($enrolled > 0 && ! $conflictRevision)
+                    {{-- The switch stays on until the question is answered. --}}
+                    <x-filament::toggle state="true" data-enable wire:key="enable-ask" aria-controls="confirm-turn-off" x-on:click.capture="$event.stopImmediatePropagation(); confirming = 'turn-off'"
+                        wire:loading.attr="disabled" aria-labelledby="sequence-enable-label" aria-describedby="sequence-enable-hint" />
+                @else
+                    <x-filament::toggle :state="$sequence->enabled ? 'true' : 'false'" data-enable wire:key="enable-{{ $sequence->enabled ? 'on' : 'off' }}" wire:click="toggleEnabled"
+                        wire:loading.attr="disabled" :disabled="! $version || $conflictRevision" aria-labelledby="sequence-enable-label" aria-describedby="sequence-enable-hint" />
+                @endif
             </div>
-            <x-filament::toggle :state="$sequence->enabled ? 'true' : 'false'" data-enable wire:key="enable-{{ $sequence->enabled ? 'on' : 'off' }}" wire:click="toggleEnabled"
-                wire:loading.attr="disabled" :disabled="! $version || $conflictRevision" aria-labelledby="sequence-enable-label" aria-describedby="sequence-enable-hint" />
+            @if ($enrolled > 0)
+                <x-sequences::stop-people id="turn-off" method="toggleEnabled" :count="$enrolled" class="mt-3 [&_p]:basis-full pointer-coarse:[&_:is(.fi-btn,label)]:min-h-11" focus="[data-enable]" data-confirm-turn-off
+                    :hint="__('sequences::bulk.turn_off_hint')" :label="__('sequences::trigger.turn_off')" />
+            @endif
         </div>
         @if ($triggerHeld)
             <div data-live-trigger class="px-4 py-3">

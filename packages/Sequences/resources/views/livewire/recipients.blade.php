@@ -7,7 +7,7 @@
 @use('Relaticle\Sequences\Models\SequenceMessage')
 
 <div x-data="{
-        showing: false, filter: null, shown: 0,
+        showing: false, selecting: false, asked: null, filter: null, shown: 0,
         init() {
             this.showing = new URL(location.href).searchParams.has('enrollment');
             this.$wire.$interceptMessage(({ message, onSuccess }) => {
@@ -17,6 +17,9 @@
                     }
                     if (document.activeElement === document.body && [...message.actions].some(action => action.name === 'more')) {
                         this.$refs.list.querySelectorAll('[data-target]')[this.shown]?.focus();
+                    }
+                    if (document.activeElement === document.body && this.selecting && !this.$wire.asking && [...message.actions].some(action => ['ask', 'change'].includes(action.name))) {
+                        this.$nextTick(() => (this.$refs.list.querySelector(`[data-ask=${this.asked}]:enabled`) ?? this.$refs.list.querySelector('[data-tick-all]')).focus());
                     }
                     this.filter = null;
                     if ([...message.actions].some(action => ['show', 'select', 'selectProposal', 'accept', 'dismiss', 'resolve', 'retry', 'refreshStep', 'confirmMatch', 'confirmChange', 'link', 'approve', 'settle'].includes(action.name))) {
@@ -41,6 +44,13 @@
                 const chosen = totals.querySelector('[aria-pressed=true]');
                 if (chosen) totals.scrollLeft = chosen.offsetLeft - (totals.clientWidth - chosen.offsetWidth) / 2;
             });
+        },
+        select(on) {
+            this.selecting = on;
+            if (on) return;
+            this.$wire.chosen = [];
+            this.$wire.everyone = false;
+            this.$wire.ask(null);
         },
         selectedRow() {
             return this.$refs.list.querySelector('[data-target][aria-current=true]');
@@ -73,10 +83,16 @@
                     class="h-8 min-w-0 flex-1 border-0 bg-transparent p-0 text-sm placeholder:text-gray-500 focus:ring-0 focus:outline-none dark:placeholder:text-gray-400" />
                 <x-filament::loading-indicator wire:loading class="size-4 shrink-0" />
                 @includeWhen(! $report['filters']['owner'] && count($report['owners']) > 1, 'sequences::components.owner-filter')
+                @if ($canEnroll && $rows->isNotEmpty())
+                    <button type="button" data-select-people class="sequence-tool relative -me-1.5 pointer-coarse:after:absolute pointer-coarse:after:-inset-1" x-bind:aria-pressed="selecting" x-on:click="select(!selecting)" title="{{ __('sequences::bulk.select') }}">
+                        <x-filament::icon icon="lucide-list-checks" /><span class="sr-only">{{ __('sequences::bulk.select') }}</span>
+                    </button>
+                @endif
             </div>
             @php($summary = trans_choice('sequences::report.'.($opened === $report['runs'] ? 'total' : 'opened'), $report['runs'], ['count' => $report['runs'], 'opened' => $opened]))
             <span data-insights-runs role="status" class="sr-only">{{ $summary }}</span>
             @include('sequences::components.recipient-filters')
+            @includeWhen($canEnroll, 'sequences::components.change-runs')
             <div class="min-h-24 flex-1 divide-y divide-gray-100 overflow-y-auto pb-6 dark:divide-white/10">
                 @php($rowClass = 'sequence-gutter flex w-full cursor-pointer items-start gap-3 py-3 text-start hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-inset aria-[current=true]:bg-gray-100/70 dark:hover:bg-white/5 dark:aria-[current=true]:bg-white/10')
                 @foreach ($proposals as $row)
@@ -100,9 +116,16 @@
                     </button>
                 @endforeach
                 @forelse ($rows as $row)
-                    <button type="button" wire:key="recipient-{{ $row->id }}" wire:click="select('{{ $row->id }}')" data-target="{{ $row->target_id }}"
+                    <div wire:key="recipient-{{ $row->id }}" class="flex has-aria-[current=true]:bg-gray-100/70 dark:has-aria-[current=true]:bg-white/10">
+                    @if ($canEnroll)
+                        <label x-cloak x-show="selecting" class="sequence-gutter flex shrink-0 cursor-pointer items-center pe-3!">
+                            <x-filament::input.checkbox data-tick="{{ $row->id }}" value="{{ $row->id }}" wire:model="chosen" x-show="!$wire.everyone" :aria-label="__('sequences::bulk.tick', ['name' => $labels[$row->id]])" />
+                            <x-filament::input.checkbox checked disabled x-cloak x-show="$wire.everyone" :aria-label="__('sequences::bulk.tick', ['name' => $labels[$row->id]])" />
+                        </label>
+                    @endif
+                    <button type="button" wire:click="select('{{ $row->id }}')" data-target="{{ $row->target_id }}"
                         @if ($selected === $row->id) aria-current="true" @endif
-                        class="{{ $rowClass }}">
+                        class="{{ $rowClass }} min-w-0 flex-1 aria-[current=true]:bg-transparent!" x-bind:class="selecting && 'ps-0!'">
                         @if ($row->recipient?->getFilamentAvatarUrl())
                             <x-filament::avatar :src="$row->recipient->getFilamentAvatarUrl()" alt="" size="size-7" />
                         @else
@@ -127,6 +150,7 @@
                             </span>
                         </span>
                     </button>
+                    </div>
                 @empty
                     @if ($proposals->isEmpty() && ! $blank)
                         <x-filament::empty-state :contained="false" icon="lucide-funnel-x" icon-color="gray" role="status"

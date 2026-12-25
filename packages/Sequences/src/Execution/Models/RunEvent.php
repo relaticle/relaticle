@@ -18,6 +18,12 @@ final class RunEvent extends Model
 {
     use ScopedToWorkspace;
 
+    // One request of one member leaves one event on each run it changed.
+    public static function commandKey(string $actorId, string $requestId): string
+    {
+        return "command:$actorId:".hash('sha256', $requestId);
+    }
+
     public function blockReason(): ?string
     {
         return $this->reason === 'blocked' ? Str::between($this->event_key, 'blocked:', ':') : null;
