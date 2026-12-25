@@ -4,7 +4,7 @@ description: Sehen Sie, wer wo steht, halten Sie Ergebnisse fest, klären Sie Fr
 order: 3
 updated: "2026-12-25"
 related: [help/sequences/enroll-people-in-a-sequence, help/sequences/see-the-results-of-a-sequence, help/tasks-and-notes/work-with-tasks]
-source: a326e5f5238c
+source: af6f73085fce
 ---
 
 Öffnen Sie die Sequenz, klicken Sie auf **Empfänger** und wählen Sie eine Person. Sie sehen den aktuellen Schritt, die kommenden Schritte und den bisherigen Verlauf.
@@ -51,6 +51,8 @@ Eine automatische Antwort wie „I'm out of office until 12 January“ pausiert 
 ## Wenn ein Lauf Sie braucht
 
 Ein Lauf wartet auch dann auf die zuständige Person, wenn eine E-Mail genehmigt werden muss oder ein Schritt fehlgeschlagen ist. Die zuständige Person bekommt eine Benachrichtigung im **Posteingang**, und **Prüfen** öffnet den Lauf. Der Filter **Entscheidung nötig** unter **Empfänger** listet jeden wartenden Lauf.
+
+Wenn die KI [ihren Teil einer E-Mail](/de/help/sequences/create-a-sequence#ki-einen-teil-der-e-mail-schreiben-lassen) nicht schreiben konnte, wird der Schritt angehalten und nichts gesendet. Ergänzen Sie im Eintrag, was fehlt, oder warten Sie auf neue KI-Credits, wenn sie aufgebraucht sind. Danach klickt die zuständige Person auf **Erneut prüfen**. **Schritt überspringen** macht ohne die E-Mail weiter, außer der Schritt ist **Erforderlich**.
 
 ## Wann ein Lauf von selbst endet
 

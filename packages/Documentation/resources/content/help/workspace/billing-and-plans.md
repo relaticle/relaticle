@@ -2,7 +2,7 @@
 title: Billing and plans
 description: Relaticle Cloud charges each workspace one plan price, whatever its number of members. The owner subscribes on Billing, during or after the trial.
 order: 3
-updated: "2026-12-24"
+updated: "2026-12-25"
 feature: Billing
 related: [help/ai-assistant/ai-credits-and-limits, help/workspace/rename-or-delete-your-workspace]
 ---
@@ -49,7 +49,7 @@ The workspace pauses: the app, the REST API, the MCP server and Rela, the built-
 
 ## AI credits
 
-The plan's credits refill every month on the date the subscription started, on yearly plans too. **Buy more credits** on the Billing page adds a one-time credit pack. Purchased credits are spent after the monthly ones and carry over every refill. What a message costs is in [Check your AI credits and limits](/help/ai-assistant/ai-credits-and-limits).
+The plan's credits refill every month on the date the subscription started, on yearly plans too. **Buy more credits** on the Billing page adds a one-time credit pack. Purchased credits are spent after the monthly ones and carry over every refill. What a message or an AI text in a sequence costs is in [Check your AI credits and limits](/help/ai-assistant/ai-credits-and-limits).
 
 ## Limits and what it can't do
 

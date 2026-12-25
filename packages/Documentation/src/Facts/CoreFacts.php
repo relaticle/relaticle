@@ -114,6 +114,7 @@ final readonly class CoreFacts
         $facts->define('sequences.max_selection', fn (): string => (string) Number::format(EnrollmentBatch::MAX_RECORDS));
         $facts->define('sequences.review_days', fn (): string => (string) Number::format(EnrollmentBatch::REVIEW_DAYS));
         $facts->define('sequences.max_files', fn (): string => (string) Number::format(Definition::MAX_ATTACHMENTS));
+        $facts->define('sequences.max_prompts', fn (): string => (string) Number::format(Definition::MAX_PROMPTS));
         $facts->define('sequences.gap_minutes', fn (): string => (string) Number::format(SequenceMail::GAP_MINUTES));
         $facts->define('sequences.daily_limit', fn (): string => (string) Number::format(SequenceMail::DAILY_LIMIT));
         $facts->define('sequences.listen_days', fn (): string => (string) Number::format(Enrollment::LISTEN_DAYS));

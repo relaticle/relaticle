@@ -2,9 +2,9 @@
 title: Relaticle mit Docker Compose selbst hosten
 description: Betreiben Sie Relaticle mit Docker Compose und einer .env-Datei auf Ihrem eigenen Server. Dazu Updates, Sicherungen, Proxys und Hosting-Plattformen.
 order: 1
-updated: "2026-12-24"
+updated: "2026-12-25"
 related: [docs/self-hosting/run-local-ai-with-ollama, docs/rest-api/overview, docs/mcp/overview]
-source: 3ad1554e055e
+source: 1059d037dee7
 ---
 
 Legen Sie `APP_KEY`, `DB_PASSWORD` und `APP_URL` in einer `.env`-Datei neben der `compose.yml` von Relaticle ab und starten Sie mit `docker compose up -d` die sechs Container. Erstellen Sie dann mit `make:filament-user` im Container `app` Ihren ersten Benutzer und melden Sie sich unter `{APP_URL}/app` an.
@@ -178,7 +178,7 @@ Von der `compose.yml` übergeben. Rela bietet ein Modell nur an, wenn sein Anbie
 - `OLLAMA_BASE_URL`, `OLLAMA_MODEL`, `SELF_HOSTED_AI_URL`, `SELF_HOSTED_AI_KEY`, `SELF_HOSTED_AI_MODELS`: ein Modell auf Ihrer eigenen Hardware, wie [Rela mit lokalem Modell über Ollama betreiben](/de/developers/self-hosting/run-local-ai-with-ollama) beschreibt.
 - `CHAT_RATE_LIMIT_PER_MINUTE` (`60`): Nachrichten, die ein Arbeitsbereich Rela pro Minute senden darf. `0` hebt die Grenze auf.
 
-Eine selbst gehostete Installation verbraucht keine KI-Credits, und Sie bezahlen Ihren Anbieter direkt. `CHAT_RATE_LIMIT_PER_MINUTE` ist die einzige Grenze für Nachrichten an Rela.
+Eine selbst gehostete Installation verbraucht keine KI-Credits, und Sie bezahlen Ihren Anbieter direkt. `CHAT_RATE_LIMIT_PER_MINUTE` ist die einzige Grenze für Nachrichten an Rela. Sequenzen schreiben ihre [KI-Texte](/de/help/sequences/create-a-sequence#ki-einen-teil-der-e-mail-schreiben-lassen) mit dem ersten Anbieter, der eingerichtet ist: `ANTHROPIC_API_KEY`, dann `OLLAMA_MODEL`, dann `OPENAI_API_KEY`. `SELF_HOSTED_AI_URL` allein reicht dafür nicht.
 
 ### Feature-Flags
 

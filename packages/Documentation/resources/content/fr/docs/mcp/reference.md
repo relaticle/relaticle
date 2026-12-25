@@ -4,7 +4,7 @@ description: Tous les outils du MCP server de Relaticle, le langage de filtre de
 order: 7
 updated: "2026-12-25"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
-source: 1db440a9de3a
+source: d4c90de9f99d
 ---
 
 Le MCP server de Relaticle fournit {{ fact:mcp.tool_count }} outils pour les enregistrements, les séquences de suivi, les e-mails et les fichiers d'un espace de travail. Les outils de liste des entreprises, personnes, opportunités, tâches et notes renvoient jusqu'à 25 enregistrements par page et acceptent un `filter` JSON de 20 conditions au plus.
@@ -69,6 +69,8 @@ Quand une personne a plusieurs adresses, l'aperçu indique `review` et les liste
 
 Une étape d’e-mail peut contenir `subject` et `body`. Écrivez une variable sous la forme `{{recipient.first_name}}`, ou `{{recipient.first_name|there}}` pour utiliser un texte de remplacement quand la valeur est vide. `get-sequence-tool` liste toutes les variables de l’espace de travail dans `variables`. `preview-enrollment-tool` renvoie le texte rempli pour chaque fiche dans `messages`. Les valeurs sont remplies de nouveau quand une étape arrive à échéance. Un nombre, une date ou un choix affiché dans l’aperçu est protégé : s’il change après l’inscription, l’exécution signale `review_needed` avec un `hold`, et son responsable vérifie la nouvelle valeur dans l’application.
 
+Une étape d’e-mail peut aussi contenir jusqu’à {{ fact:sequences.max_prompts }} textes que l’IA écrit pour chaque personne. Donnez à l’étape des `prompts`. Chacun prend un `id`, qui est un nouvel ULID, une `instruction` et une `length`, soit `sentence`, soit `paragraph`. Placez `{{ai.<id>}}` à l’endroit du `body` où le texte doit aller. Il est refusé dans le `subject` et n’accepte pas de valeur de remplacement. Omettez `prompts` pour garder les textes de l’étape. Un texte que le `body` ne nomme plus est supprimé. L’IA écrit chaque texte une seule fois, à l’échéance de l’étape, à partir des informations de la fiche. Un aperçu montre la consigne. Une personne lit le texte avant l’envoi de l’e-mail. Une étape dont le `mode` est `automatic` ne peut donc pas être publiée avec un tel texte. Sur Relaticle Cloud, chaque texte utilise 1 crédit IA par personne.
+
 Trois réglages de `save-sequence-tool` concernent les e-mails d’une séquence. Avec `one_conversation`, actif au départ, chaque e-mail répond au précédent, avec « Re: » et le premier objet. `signature`, actif au départ, ajoute la signature par défaut de la boîte mail d’envoi. `unsubscribe` choisit le texte du lien de désinscription : `default`, `short`, `polite` ou `person`. La signature et le lien figurent sous les e-mails qui s’exécutent sans personne.
 
 Une séquence peut terminer une exécution d’elle-même. `save-sequence-tool` accepte `exit_on_meeting` et `exit_stages`, et `get-sequence-tool` liste les étapes disponibles dans `exit_stage_options`. Une réponse dans une conversation liée à l’exécution la termine toujours. Un e-mail envoyé par Relaticle est lié de lui-même. Il en va de même d’un e-mail qu’une personne a envoyé à l’adresse de l’exécution depuis la boîte mail connectée de la personne assignée ou du responsable. Cet e-mail enregistre aussi l’étape d’e-mail ouverte comme faite. Une exécution terminée ainsi signale `replied`, `meeting_booked` ou `stage_reached`.
@@ -85,7 +87,7 @@ Une étape de type `note` ajoute une note avec son `body` à la fiche de l'exéc
 
 `update-sequence-run-tool` accepte la commande `opted_out` quand un destinataire ne veut plus d’e-mails. Elle supprime des envois l’adresse de l’inscription pour tout l’espace de travail. Aucune étape d’e-mail qui s’exécute sans personne ne part plus vers cette adresse, dans aucune séquence, et un rappel devient toujours une tâche. L’inscription garde son état, et une inscription sans adresse refuse la commande. Un destinataire peut aussi se désabonner par le lien de l’e-mail, et un rebond définitif supprime l’adresse des envois. Une adresse désabonnée par le lien reste supprimée des envois. Un propriétaire ou un administrateur peut lever toute autre suppression, dans l’application. `list-sequence-runs-tool` signale `suppressed` pour une telle adresse. Une étape arrivée à échéance pour elle est retenue avec le motif `suppressed`, et `skipped` la passe sauf si l’étape est obligatoire. Une étape de ce type arrivée à échéance pour une inscription sans adresse est retenue avec le motif `address`, et `skipped` la passe de la même façon. `preview-enrollment-tool` indique `review` pour une adresse supprimée des envois quand la version a des étapes qui s’exécutent sans personne. Quand la version ne crée que des tâches, l’enregistrement démarre et porte un avis sous `notices`. Un rapport de remise qui ne dit pas clairement que l’adresse a échoué définitivement signale `match_needed`, comme une réponse incertaine.
 
-Une étape d’e-mail qui s’exécute sans personne peut aussi attendre. L’exécution signale alors `wait` :
+Une étape d’e-mail peut attendre un moment avant de continuer. L’exécution signale alors `wait`. Un rappel ne signale que `ai_text` :
 
 | `wait` | Ce que l’étape attend |
 |---|---|
@@ -95,9 +97,12 @@ Une étape d’e-mail qui s’exécute sans personne peut aussi attendre. L’ex
 | `conversation` | Qu’Outlook rattache l’e-mail précédent auquel cet e-mail répond. Après un jour, il part comme nouvel e-mail |
 | `outbox_full` | De la place dans la boîte d’envoi de l’expéditeur |
 | `outbox` | Que la boîte d’envoi envoie l’e-mail en file d’attente |
+| `ai_text` | Que l’IA écrive le texte pour cette personne. Cela prend quelques minutes |
 | `approval` | Que l’expéditeur approuve l’e-mail dans l’application |
 
 Toutes ces attentes se résolvent d’elles-mêmes, sauf `approval`. Quand des e-mails entrants peuvent manquer, l’étape est retenue avec un motif qui commence par `sync_`. `automation_hold.recovery` nomme alors ce que le propriétaire de la boîte fait dans l’application, et `preview-enrollment-tool` indique `review` pour ce propriétaire jusqu’à ce que ce soit fait.
+
+Quand l’IA n’a pas pu écrire un texte, l’exécution signale `automation_held` avec le motif `ai_failed`, ou `ai_credits` quand l’espace de travail n’a plus de crédits IA. `automation_hold.recovery` vaut alors `retry_text`. Rien n’a été envoyé, et un texte échoué n’utilise aucun crédit. Le responsable vérifie de nouveau dans l’application, ou `skipped` passe l’étape sauf si elle est obligatoire.
 
 `sequence-report-tool` renvoie les totaux d’une séquence sur les inscriptions que l’utilisateur peut voir. `from` et `to` sont le premier et le dernier jour, au format `YYYY-MM-DD`, et limitent le rapport aux inscriptions qui ont démarré entre les deux. Sans eux, le rapport couvre toute la durée de vie de la séquence. `statuses` compte chaque inscription une fois selon son état actuel : `waiting`, `review`, `paused`, `held`, `failed`, `active` ou `finished`. Les sept totalisent `runs` quel que soit le filtre, et `opened` compte les inscriptions que tous les filtres ouvrent ensemble. `events` compte les résultats enregistrés et indique combien d’inscriptions en contiennent un : `emails_sent`, `replies`, `contacts_made`, `meetings`, `opt_outs` et `bounces`. `exits` répartit les inscriptions terminées selon la raison de leur fin. `contacts_made` compte les fois où une personne a noté qu’elle a joint le destinataire, ce qui termine aussi l’exécution en `contacted`. Une fin n’est pas un succès. Chaque total porte `criteria`. Passez-les à `list-sequence-runs-tool` pour obtenir les inscriptions qu’il compte. Les inscriptions sans responsable figurent sous la valeur `none` de `owner`.
 

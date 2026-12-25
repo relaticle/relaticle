@@ -4,7 +4,7 @@ description: Eine Sequenz kann selbst E-Mails senden, Notizen anlegen oder Felde
 order: 4
 updated: "2026-12-25"
 related: [help/sequences/create-a-sequence, help/sequences/enroll-people-in-a-sequence, help/email-and-calendar/connect-your-google-account]
-source: 29693bad1fa7
+source: 4712478d78c0
 ---
 
 Veröffentlichen Sie die Sequenz, schalten Sie sie ein, öffnen Sie dann ihre **Einstellungen** und klicken Sie unter **Arbeit ohne Person** auf **Version 1 aktivieren**. Bis dahin werden diese Schritte angehalten, und nichts wird gesendet.
@@ -20,7 +20,7 @@ Veröffentlichen Sie die Sequenz, schalten Sie sie ein, öffnen Sie dann ihre **
 | **Notiz** | Fügt dem aufgenommenen Eintrag eine Notiz hinzu |
 | **Änderung am Eintrag** | Setzt oder leert Felder an einem Unternehmen, einer Person oder einer Verkaufschance |
 | E-Mail mit **Entwurf zur Prüfung** | Bereitet die E-Mail vor und wartet, bis der Absender genau diese Nachricht genehmigt |
-| E-Mail mit **Automatisch senden** | Sendet die E-Mail ohne weiteren Klick |
+| E-Mail mit **Automatisch senden** | Sendet die E-Mail ohne weiteren Klick. Diese E-Mail kann keinen [KI-Text](/de/help/sequences/create-a-sequence#ki-einen-teil-der-e-mail-schreiben-lassen) enthalten |
 
 Das wählen Sie für jeden E-Mail-Schritt im Editor unter **Bei Fälligkeit**. Jede E-Mail startet mit **Person erinnern**.
 

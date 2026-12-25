@@ -4,7 +4,7 @@ description: Une séquence peut envoyer d'elle-même des e-mails, ajouter des no
 order: 4
 updated: "2026-12-25"
 related: [help/sequences/create-a-sequence, help/sequences/enroll-people-in-a-sequence, help/email-and-calendar/connect-your-google-account]
-source: 29693bad1fa7
+source: 4712478d78c0
 ---
 
 Publiez la séquence, activez-la, puis ouvrez ses **Paramètres** et cliquez sur **Activer la version 1** sous **Travail sans personne**. D'ici là, ces étapes sont retenues et rien n'est envoyé.
@@ -20,7 +20,7 @@ Publiez la séquence, activez-la, puis ouvrez ses **Paramètres** et cliquez sur
 | **Note** | Ajoute une note à l'enregistrement inscrit |
 | **Modification de la fiche** | Renseigne ou vide des champs d'une entreprise, d'une personne ou d'une opportunité |
 | E-mail réglé sur **Brouillon à vérifier** | Prépare l'e-mail, puis attend que son expéditeur approuve ce message exact |
-| E-mail réglé sur **Envoyer automatiquement** | Envoie l'e-mail sans autre clic |
+| E-mail réglé sur **Envoyer automatiquement** | Envoie l'e-mail sans autre clic. Il ne peut pas contenir de [texte IA](/fr/help/sequences/create-a-sequence#laisser-lia-écrire-une-partie-de-le-mail) |
 
 Vous le choisissez pour chaque étape d'e-mail dans l'éditeur, sous **À l’échéance**. Chaque étape d'e-mail est d'abord réglée sur **Prévenir une personne**.
 

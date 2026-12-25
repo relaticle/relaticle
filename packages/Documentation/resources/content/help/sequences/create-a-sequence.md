@@ -41,6 +41,26 @@ If your workspace has email templates, **Insert a template** copies one into the
 
 Later emails show **Same conversation** in place of a subject, because they answer the first one. You can change that under [What every email carries](/help/sequences/let-steps-run-without-a-person#what-every-email-carries).
 
+## Let AI write a part of the email
+
+AI can write one sentence or one paragraph that differs for each person, such as a line about what their company does.
+
+::::steps
+1. Click the place in the message where the text belongs, then click **AI** under the message.
+2. Under **What should AI write?**, enter an instruction, such as "One sentence about what their company does".
+3. Choose **One sentence** or **One paragraph**, then click **Insert**. The instruction now stands in the message.
+::::
+
+To change the instruction, click it in the message, edit it and click **Update**.
+
+Relaticle writes the text once for each person, within a few minutes after the step is due. Until then, **Preview** and the enroll window show the instruction.
+
+AI reads the names and fields of the person, their company and the enrolled opportunity. It leaves out email, phone and rich editor fields, and links to other records. It doesn't read notes or emails. If the record doesn't say enough, the step is [held](/help/sequences/work-through-the-steps#when-a-run-needs-you).
+
+AI can get a fact wrong, so a person reads every text before the email leaves. You can use one in an **Email reminder** or a **Draft for review**. A step set to **Send automatically** can't be published with one.
+
+On Relaticle Cloud, each text uses [1 AI credit](/help/ai-assistant/ai-credits-and-limits#what-an-ai-text-in-a-sequence-costs) for each person.
+
 ## Change it later
 
 Relaticle saves each change to the draft by itself. New enrollments use the published version until you click **Publish** again.
@@ -94,6 +114,7 @@ To stop new people without archiving, click the status next to **Preview** and t
 | Business days | Leave out Saturday and Sunday. Public holidays count as business days |
 | Active days and hours | Monday to Friday, 09:00 to 17:00 in your time zone to start with. Change them in **Settings**, under **Schedule** |
 | Files | Up to {{ fact:sequences.max_files }} in one email, each up to {{ fact:email.max_attachment_size }} and all together up to {{ fact:email.max_attachments_total }}. A Microsoft mailbox [allows less](/help/email-and-calendar/connect-your-microsoft-account#limits-and-what-it-cant-do) |
+| AI texts | Up to {{ fact:sequences.max_prompts }} in one email, never in the subject. A self-hosted install needs a [Claude or GPT key, or a model in Ollama](/developers/self-hosting#environment-variables) |
 | Images | JPG, PNG, GIF or WebP |
 | Rela | Writes the text of an email and can't add files or images |
 | Plan | On Relaticle Cloud, a paid plan. The [trial](/help/workspace/billing-and-plans) doesn't include sequences |

@@ -133,5 +133,5 @@ The value matches case-insensitively, including inside multi-value fields. A dom
 | Custom attributes | Read only. Create and change them in the app |
 | Email and meetings | No endpoints. Email reaches agents through the [MCP server](/developers/mcp) |
 | Relaticle Cloud | Works for a workspace with a subscription or a running trial. A paused workspace answers `402` |
-| AI credits | Never spent. Only messages to Rela spend credits |
+| AI credits | Requests spend none. An [AI text in a sequence](/help/sequences/create-a-sequence#let-ai-write-a-part-of-the-email) uses 1 credit when its step is due, even when a request enrolled the person |
 | Self-hosted installs | The API is included at no cost |

@@ -4,7 +4,7 @@ description: Una sequenza può inviare email, aggiungere note o cambiare campi d
 order: 4
 updated: "2026-12-25"
 related: [help/sequences/create-a-sequence, help/sequences/enroll-people-in-a-sequence, help/email-and-calendar/connect-your-google-account]
-source: 29693bad1fa7
+source: 4712478d78c0
 ---
 
 Pubblica la sequenza, attivala, poi apri le sue **Impostazioni** e fai clic su **Attiva la versione 1** in **Lavoro senza una persona**. Fino ad allora questi passaggi restano bloccati e non viene inviato nulla.
@@ -20,7 +20,7 @@ Pubblica la sequenza, attivala, poi apri le sue **Impostazioni** e fai clic su *
 | **Nota** | Aggiunge una nota al record iscritto |
 | **Modifica del record** | Imposta o svuota campi di un'azienda, una persona o un'opportunità |
 | Email impostata su **Bozza da verificare** | Prepara l'email, poi aspetta che il mittente approvi quel messaggio esatto |
-| Email impostata su **Invia automaticamente** | Invia l'email senza altri clic |
+| Email impostata su **Invia automaticamente** | Invia l'email senza altri clic. Non può contenere un [testo IA](/it/help/sequences/create-a-sequence#fai-scrivere-allia-una-parte-dellemail) |
 
 Lo scegli per ogni passaggio email nell'editor, in **Alla scadenza**. All'inizio ogni passaggio email è impostato su **Avvisa una persona**.
 

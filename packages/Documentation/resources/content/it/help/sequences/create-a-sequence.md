@@ -4,7 +4,7 @@ description: Aggiungi i passaggi, scrivi le email, imposta le attese e pubblica.
 order: 1
 updated: "2026-12-25"
 related: [help/sequences/enroll-people-in-a-sequence, help/sequences/let-steps-run-without-a-person, help/sequences/share-a-sequence]
-source: 151f635db6eb
+source: f05a77bf9cdd
 ---
 
 Fai clic su **Sequenze** nella barra laterale, poi su **Nuova sequenza**, aggiungi i passaggi e pubblicali. Non inizia nulla finché non [iscrivi un record](/it/help/sequences/enroll-people-in-a-sequence).
@@ -41,6 +41,26 @@ Fai clic su **Inserisci variabile**, oppure digita due parentesi graffe aperte, 
 Se il tuo spazio di lavoro ha dei modelli di email, **Inserisci un modello** ne copia uno nel passaggio. Se cambi il modello in seguito, il passaggio non cambia.
 
 Le email successive mostrano **Stessa conversazione** al posto di un oggetto, perché rispondono alla prima. Puoi cambiarlo in [Che cosa contiene ogni email](/it/help/sequences/let-steps-run-without-a-person#che-cosa-contiene-ogni-email).
+
+## Fai scrivere all'IA una parte dell'email
+
+L'IA può scrivere una frase o un paragrafo diverso per ogni persona, per esempio una riga su che cosa fa la sua azienda.
+
+::::steps
+1. Fai clic nel punto del messaggio in cui va il testo, poi su **IA** sotto il messaggio.
+2. In **Che cosa deve scrivere l’IA?**, inserisci un'istruzione, per esempio "Una frase su che cosa fa la sua azienda".
+3. Scegli **Una frase** o **Un paragrafo** e fai clic su **Inserisci**. L'istruzione ora si trova nel messaggio.
+::::
+
+Per cambiare l'istruzione, fai clic su di essa nel messaggio, modificala e fai clic su **Aggiorna**.
+
+Relaticle scrive il testo una sola volta per ogni persona, entro pochi minuti dalla scadenza del passaggio. Fino ad allora, **Anteprima** e la finestra di iscrizione mostrano l'istruzione.
+
+L'IA legge i nomi e i campi della persona, della sua azienda e dell'opportunità iscritta. Tralascia i campi email, telefono e testo formattato, e i collegamenti ad altri record. Non legge note né email. Se il record non dice abbastanza, il passaggio resta [bloccato](/it/help/sequences/work-through-the-steps#quando-unesecuzione-ha-bisogno-di-te).
+
+L'IA può sbagliare un dato, quindi una persona legge ogni testo prima che l'email parta. Puoi usarlo in un **Promemoria email** o in una **Bozza da verificare**. Un passaggio impostato su **Invia automaticamente** non si può pubblicare con un testo IA.
+
+Su Relaticle Cloud, ogni testo usa [1 credito IA](/it/help/ai-assistant/ai-credits-and-limits#quanto-costa-un-testo-ia-in-una-sequenza) per ogni persona.
 
 ## Modificala in seguito
 
@@ -95,6 +115,7 @@ Per fermare le nuove persone senza archiviare, fai clic sullo stato accanto ad *
 | Giorni lavorativi | Escludono sabato e domenica. I giorni festivi contano come lavorativi |
 | Giorni e orari attivi | All'inizio, dal lunedì al venerdì, dalle 09:00 alle 17:00 nel tuo fuso orario. Cambiali in **Impostazioni**, in **Programma** |
 | File | Fino a {{ fact:sequences.max_files }} in un'email, ciascuno fino a {{ fact:email.max_attachment_size }} e tutti insieme fino a {{ fact:email.max_attachments_total }}. Una casella Microsoft [ne consente meno](/it/help/email-and-calendar/connect-your-microsoft-account#limiti-e-cosa-non-è-possibile) |
+| Testi IA | Fino a {{ fact:sequences.max_prompts }} in un'email, mai nell'oggetto. Un'installazione self-hosted richiede una [chiave per Claude o GPT, oppure un modello in Ollama](/it/developers/self-hosting#variabili-dambiente) |
 | Immagini | JPG, PNG, GIF o WebP |
 | Rela | Scrive il testo di un'email e non può aggiungere file o immagini |
 | Piano | Su Relaticle Cloud, un piano a pagamento. La [prova](/it/help/workspace/billing-and-plans) non include le sequenze |

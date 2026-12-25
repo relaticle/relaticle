@@ -68,6 +68,8 @@ When a person has several addresses, the preview says `review` and lists them un
 
 An email step can carry a `subject` and a `body`. Write a variable as `{{recipient.first_name}}`, or `{{recipient.first_name|there}}` to use a fallback when the value is empty. `get-sequence-tool` lists every variable of the workspace under `variables`. `preview-enrollment-tool` returns the text filled in for each record under `messages`. Values are filled in again when a step is due. A number, date or choice shown in the preview is protected: when it changes after enrollment, the run reports `review_needed` with a `hold`, and its owner reviews the new value in the app.
 
+An email step can also hold up to {{ fact:sequences.max_prompts }} texts that AI writes for each person. Give the step `prompts`. Each one takes an `id`, which is a new ULID, an `instruction` and a `length` of `sentence` or `paragraph`. Put `{{ai.<id>}}` where the text belongs in the `body`. It is refused in the `subject` and takes no fallback. Leave `prompts` out to keep the texts of the step. One that the body no longer names is removed. AI writes each text once, when the step is due, from the facts of the record. A preview shows the instruction. A person reads the text before the email leaves, so a step with `mode` `automatic` can't be published with one. On Relaticle Cloud, each text uses 1 AI credit for each person.
+
 Three settings of `save-sequence-tool` cover the emails of a sequence. With `one_conversation`, on by default, each email answers the one before it, under "Re:" and the first subject. `signature`, on by default, adds the default signature of the sending mailbox. `unsubscribe` picks the wording of the unsubscribe link: `default`, `short`, `polite` or `person`. The signature and the link go under the emails that run without a person.
 
 A sequence can end a run on its own. `save-sequence-tool` takes `exit_on_meeting` and `exit_stages`, and `get-sequence-tool` lists the stage choices under `exit_stage_options`. A reply in a conversation linked to the run always ends it. An email that Relaticle sent is linked by itself. So is one that a person sent to the address of the run from the connected mailbox of the assignee or the owner, and it also logs the open email step. A run that ended this way reports `replied`, `meeting_booked` or `stage_reached`.
@@ -84,7 +86,7 @@ A step of kind `note` adds a note with its `body` to the record of the run. A st
 
 `update-sequence-run-tool` takes the command `opted_out` when a recipient asked for no more email. It suppresses the address of the enrollment for the whole workspace. No email step that runs without a person goes to that address again, on any sequence, and a reminder still becomes a task. The enrollment keeps its state, and one without an address refuses the command. A recipient can also unsubscribe with the link in the email, and a hard bounce suppresses the address. An address that unsubscribed with the link stays suppressed. An owner or admin can lift any other suppression, in the app. `list-sequence-runs-tool` reports `suppressed` for such an address. A due step for it is held with the reason `suppressed`, and `skipped` moves past it unless the step is required. A due step of this kind for an enrollment without an address is held with the reason `address`, and `skipped` moves past it the same way. `preview-enrollment-tool` says `review` for a suppressed address when the version has steps that run without a person. When the version only creates tasks, the record starts and carries a notice under `notices`. A delivery report that does not clearly say the address failed for good reports `match_needed`, like an uncertain reply.
 
-An email step that runs without a person can also wait. The run then reports `wait`:
+An email step can wait for a moment before it goes on. The run then reports `wait`. A reminder only ever reports `ai_text`:
 
 | `wait` | What the step waits for |
 |---|---|
@@ -94,9 +96,12 @@ An email step that runs without a person can also wait. The run then reports `wa
 | `conversation` | Outlook to link the earlier email it answers. After a day it leaves as a new email |
 | `outbox_full` | Room in the outbox of the sender |
 | `outbox` | The outbox to send the queued email |
+| `ai_text` | AI to write the text for this person. It takes a few minutes |
 | `approval` | The sender to approve the email in the app |
 
 All but `approval` clear by themselves. When incoming mail may be missing, the step is held with a reason that starts with `sync_`. `automation_hold.recovery` then names what the mailbox owner does in the app, and `preview-enrollment-tool` says `review` for that owner until it is done.
+
+When AI could not write a text, the run reports `automation_held` with the reason `ai_failed`, or `ai_credits` when the workspace has no AI credits left. `automation_hold.recovery` is `retry_text`. Nothing was sent, and a failed text uses no credit. The owner checks again in the app, or `skipped` moves past the step unless it is required.
 
 `sequence-report-tool` returns the totals of one sequence over the enrollments the user may see. `from` and `to` are the first and the last day, as `YYYY-MM-DD`, and keep the enrollments that started in between. Without them the report covers the whole life of the sequence. `statuses` counts each enrollment once by where it stands now: `waiting`, `review`, `paused`, `held`, `failed`, `active` or `finished`. The seven add up to `runs` under any filter, and `opened` counts the enrollments all filters open. `events` counts recorded outcomes and says how many enrollments hold one: `emails_sent`, `replies`, `contacts_made`, `meetings`, `opt_outs` and `bounces`. `exits` splits the finished enrollments by why they ended. `contacts_made` counts the times a person logged that they reached the recipient, which also ends the run as `contacted`. An exit is not a success. Each total carries `criteria`. Pass them to `list-sequence-runs-tool` to get the enrollments behind it. Enrollments with no owner are listed under the owner `none`.
 

@@ -4,7 +4,7 @@ description: Fügen Sie Schritte hinzu, schreiben Sie E-Mails, legen Sie Warteze
 order: 1
 updated: "2026-12-25"
 related: [help/sequences/enroll-people-in-a-sequence, help/sequences/let-steps-run-without-a-person, help/sequences/share-a-sequence]
-source: 151f635db6eb
+source: f05a77bf9cdd
 ---
 
 Klicken Sie in der Seitenleiste auf **Sequenzen**, dann auf **Neue Sequenz**, fügen Sie Ihre Schritte hinzu und veröffentlichen Sie sie. Nichts startet, bevor Sie [einen Eintrag aufnehmen](/de/help/sequences/enroll-people-in-a-sequence).
@@ -41,6 +41,26 @@ Klicken Sie auf **Variable einfügen** oder tippen Sie zwei öffnende geschweift
 Wenn Ihr Arbeitsbereich E-Mail-Vorlagen hat, kopiert **Vorlage einfügen** eine davon in den Schritt. Wenn Sie die Vorlage später ändern, ändert sich der Schritt nicht.
 
 Spätere E-Mails zeigen **Gleiche Unterhaltung** anstelle eines Betreffs, weil sie auf die erste antworten. Das können Sie unter [Was jede E-Mail enthält](/de/help/sequences/let-steps-run-without-a-person#was-jede-e-mail-enthält) ändern.
+
+## KI einen Teil der E-Mail schreiben lassen
+
+Die KI kann einen Satz oder einen Absatz schreiben, der für jede Person anders ist, zum Beispiel eine Zeile darüber, was ihr Unternehmen macht.
+
+::::steps
+1. Klicken Sie in der Nachricht auf die Stelle, an die der Text gehört, und dann unter der Nachricht auf **KI**.
+2. Geben Sie unter **Was soll die KI schreiben?** eine Anweisung ein, zum Beispiel „Ein Satz darüber, was das Unternehmen macht“.
+3. Wählen Sie **Ein Satz** oder **Ein Absatz** und klicken Sie auf **Einfügen**. Die Anweisung steht jetzt in der Nachricht.
+::::
+
+Um die Anweisung zu ändern, klicken Sie in der Nachricht darauf, bearbeiten Sie sie und klicken Sie auf **Aktualisieren**.
+
+Relaticle schreibt den Text für jede Person einmal, innerhalb weniger Minuten, nachdem der Schritt fällig ist. Bis dahin zeigen **Vorschau** und das Fenster zum Aufnehmen die Anweisung.
+
+Die KI liest die Namen und Felder der Person, ihres Unternehmens und der aufgenommenen Verkaufschance. Felder für E-Mail, Telefonnummer und Rich-Text-Editor sowie Verknüpfungen zu anderen Einträgen lässt sie aus. Notizen und E-Mails liest sie nicht. Wenn der Eintrag nicht genug enthält, wird der Schritt [angehalten](/de/help/sequences/work-through-the-steps#wenn-ein-lauf-sie-braucht).
+
+Die KI kann Fakten falsch wiedergeben. Deshalb liest eine Person jeden Text, bevor die E-Mail hinausgeht. Sie können ihn in einer **E-Mail-Erinnerung** oder einem **Entwurf zur Prüfung** verwenden. Ein Schritt mit **Automatisch senden** lässt sich mit einem KI-Text nicht veröffentlichen.
+
+In Relaticle Cloud verbraucht jeder Text für jede Person [1 KI-Credit](/de/help/ai-assistant/ai-credits-and-limits#was-ein-ki-text-in-einer-sequenz-kostet).
 
 ## Später ändern
 
@@ -95,6 +115,7 @@ Um neue Personen zu stoppen, ohne zu archivieren, klicken Sie auf den Status neb
 | Arbeitstage | Ohne Samstag und Sonntag. Feiertage zählen als Arbeitstage |
 | Aktive Tage und Uhrzeiten | Anfangs Montag bis Freitag, 09:00 bis 17:00 Uhr in Ihrer Zeitzone. Ändern Sie sie in **Einstellungen** unter **Zeitplan** |
 | Dateien | Bis zu {{ fact:sequences.max_files }} in einer E-Mail, jede bis zu {{ fact:email.max_attachment_size }} und alle zusammen bis zu {{ fact:email.max_attachments_total }}. Ein Microsoft-Postfach [erlaubt weniger](/de/help/email-and-calendar/connect-your-microsoft-account#grenzen-und-was-nicht-geht) |
+| KI-Texte | Bis zu {{ fact:sequences.max_prompts }} in einer E-Mail, nie im Betreff. Eine selbst gehostete Installation braucht einen [Schlüssel für Claude oder GPT oder ein Modell in Ollama](/de/developers/self-hosting#umgebungsvariablen) |
 | Bilder | JPG, PNG, GIF oder WebP |
 | Rela | Schreibt den Text einer E-Mail und kann keine Dateien oder Bilder hinzufügen |
 | Tarif | In Relaticle Cloud ein bezahlter Tarif. Die [Testphase](/de/help/workspace/billing-and-plans) enthält keine Sequenzen |

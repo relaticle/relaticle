@@ -2,9 +2,9 @@
 title: Collega Claude o ChatGPT a Relaticle
 description: Aggiungi Relaticle a Claude o ChatGPT, approva uno spazio di lavoro nella schermata di consenso e il tuo assistente potrà leggere e modificare i record del CRM.
 order: 5
-updated: "2026-12-04"
+updated: "2026-12-25"
 related: [docs/mcp/overview, help/ai-assistant/ask-questions-about-your-data, help/ai-assistant/ai-credits-and-limits]
-source: db2687ef5f16
+source: '231473800076'
 ---
 
 Aggiungi Relaticle a Claude come connettore personalizzato all'indirizzo `{{ fact:mcp.url }}`, oppure aggiungilo a ChatGPT, poi autorizza uno spazio di lavoro nella schermata di consenso di Relaticle. Il connettore agisce per tuo conto in quello spazio di lavoro e modifica i record direttamente, senza scheda di approvazione, e non consuma mai crediti IA.
@@ -54,6 +54,6 @@ La revoca toglie subito l'accesso all'assistente. Le email che ha messo in coda 
 | Spazi di lavoro | Uno per connettore. Per cambiarlo, revocalo e collegati di nuovo |
 | Spazi di lavoro in pausa | Non si possono scegliere nella schermata di consenso finché lo spazio di lavoro non ha di nuovo un abbonamento |
 | Verifica prima della scrittura | Nessuna in Relaticle. Le modifiche si applicano subito, quindi affidati alle richieste di conferma del tuo assistente |
-| Crediti IA | Mai consumati. I crediti servono solo per Rela, l'assistente IA integrato |
+| Crediti IA | Il tuo assistente non ne consuma. Un [testo IA in una sequenza](/it/help/sequences/create-a-sequence#fai-scrivere-allia-una-parte-dellemail) ne usa 1, anche quando è stato il tuo assistente a iscrivere la persona |
 | Restare connessi | L'accesso si rinnova in background. Rivedi la schermata di consenso solo dopo aver revocato e ricollegato, o dopo {{ fact:mcp.refresh_token_days }} giorni senza utilizzo |
 | Altri strumenti IA | Qualsiasi client del server MCP può usare lo stesso URL, con un token di accesso personale se non supporta questo flusso di accesso. Vedi [Aggiungi Relaticle a Claude Code](/it/developers/mcp/claude-code), [Aggiungi Relaticle a Cursor](/it/developers/mcp/cursor), [Aggiungi Relaticle a VS Code](/it/developers/mcp/vs-code) e [Aggiungi Relaticle a qualsiasi client MCP con un token](/it/developers/mcp/any-mcp-client). La [guida al server MCP](/it/developers/mcp) copre le installazioni self-hosted |

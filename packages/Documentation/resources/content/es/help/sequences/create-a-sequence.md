@@ -4,7 +4,7 @@ description: Agregue pasos de seguimiento, escriba los correos, defina las esper
 order: 1
 updated: "2026-12-25"
 related: [help/sequences/enroll-people-in-a-sequence, help/sequences/let-steps-run-without-a-person, help/sequences/share-a-sequence]
-source: 151f635db6eb
+source: f05a77bf9cdd
 ---
 
 Haga clic en **Secuencias** en la barra lateral y luego en **Nueva secuencia**, agregue sus pasos y publíquelos. No empieza nada hasta que usted [inscriba un registro](/es/help/sequences/enroll-people-in-a-sequence).
@@ -41,6 +41,26 @@ Haga clic en **Insertar variable**, o escriba dos llaves de apertura, para agreg
 Si su espacio de trabajo tiene plantillas de correo, **Insertar una plantilla** copia una en el paso. Cambiar la plantilla más adelante no cambia el paso.
 
 Los correos siguientes muestran **Misma conversación** en lugar de un asunto, porque responden al primero. Puede cambiarlo en [Lo que lleva cada correo](/es/help/sequences/let-steps-run-without-a-person#lo-que-lleva-cada-correo).
+
+## Deje que la IA escriba una parte del correo
+
+La IA puede escribir una frase o un párrafo distinto para cada persona, como una línea sobre lo que hace la empresa de esa persona.
+
+::::steps
+1. Haga clic en el lugar del mensaje donde va el texto y luego en **IA**, debajo del mensaje.
+2. En **¿Qué debe escribir la IA?**, escriba una instrucción, como "Una frase sobre lo que hace la empresa de esta persona".
+3. Elija **Una frase** o **Un párrafo** y haga clic en **Insertar**. La instrucción queda en el mensaje.
+::::
+
+Para cambiar la instrucción, haga clic en ella dentro del mensaje, edítela y haga clic en **Actualizar**.
+
+Relaticle escribe el texto una sola vez para cada persona, en los minutos siguientes a que venza el paso. Hasta entonces, **Vista previa** y la ventana de inscripción muestran la instrucción.
+
+La IA lee los nombres y los campos de la persona, de su empresa y de la oportunidad inscrita. Deja fuera los campos de correo electrónico, de teléfono y de texto enriquecido, y los enlaces a otros registros. No lee notas ni correos. Si el registro no dice lo suficiente, el paso queda [retenido](/es/help/sequences/work-through-the-steps#cuando-una-ejecución-lo-necesita).
+
+La IA puede equivocarse en un dato, así que una persona lee cada texto antes de que salga el correo. Puede usarlo en un **Recordatorio de correo** o en un **Borrador para revisar**. Un paso con **Enviar automáticamente** no se puede publicar con un texto de IA.
+
+En Relaticle Cloud, cada texto usa [1 crédito de IA](/es/help/ai-assistant/ai-credits-and-limits#lo-que-cuesta-un-texto-de-ia-en-una-secuencia) por persona.
 
 ## Cámbiela más adelante
 
@@ -95,6 +115,7 @@ Para que no entren personas nuevas sin archivar la secuencia, haga clic en el es
 | Días laborables | Excluyen sábado y domingo. Los festivos cuentan como días laborables |
 | Días y horas activos | Al principio, de lunes a viernes, de 09:00 a 17:00 en su zona horaria. Cámbielos en **Ajustes**, en **Horario** |
 | Archivos | Hasta {{ fact:sequences.max_files }} en un correo, cada uno de hasta {{ fact:email.max_attachment_size }} y todos juntos de hasta {{ fact:email.max_attachments_total }}. Un buzón de Microsoft [permite menos](/es/help/email-and-calendar/connect-your-microsoft-account#límites-y-lo-que-no-puede-hacer) |
+| Textos de IA | Hasta {{ fact:sequences.max_prompts }} en un correo, nunca en el asunto. Una instalación autoalojada necesita una [clave de Claude o GPT, o un modelo en Ollama](/es/developers/self-hosting#variables-de-entorno) |
 | Imágenes | JPG, PNG, GIF o WebP |
 | Rela | Escribe el texto de un correo y no puede agregar archivos ni imágenes |
 | Plan | En Relaticle Cloud, un plan de pago. La [prueba](/es/help/workspace/billing-and-plans) no incluye secuencias |
