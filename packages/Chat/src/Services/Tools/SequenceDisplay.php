@@ -635,10 +635,11 @@ final readonly class SequenceDisplay
     private function named(User $user, array $rows, array $draft): array
     {
         $positions = array_flip(array_column(Arr::wrap($draft['steps'] ?? []), 'id'));
-        $label = function (array $match) use ($user, $positions): string {
+        $instructions = array_column(array_merge(...array_map(static fn (mixed $step): array => Arr::wrap(data_get($step, 'prompts')), array_values(Arr::wrap($draft['steps'] ?? [])))), 'instruction', 'id');
+        $label = function (array $match) use ($user, $positions, $instructions): string {
             $path = $match[1];
             $position = $positions[explode('.', $path)[1]] ?? null;
-            $name = Variable::describe($path, (once(fn (): array => $this->variables->catalog($user->currentWorkspace))[$path] ?? null)?->label, $position === null ? null : $position + 1);
+            $name = Variable::describe($path, $instructions[substr($path, 3)] ?? (once(fn (): array => $this->variables->catalog($user->currentWorkspace))[$path] ?? null)?->label, $position === null ? null : $position + 1);
             $fallback = trim($match[2] ?? '');
 
             return $name === '{{'.$path.'}}' ? $match[0] : '['.$name.($fallback === '' ? '' : ' | '.$fallback).']';

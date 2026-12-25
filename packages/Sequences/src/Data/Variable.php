@@ -12,8 +12,10 @@ final readonly class Variable
 
     public const int FALLBACK_MAX_LENGTH = 100;
 
+    public const string AI_MARK = '✦';
+
     /** @var list<string> */
-    public const array SCOPES = ['recipient', 'record', 'company', 'opportunity', 'sender', 'assignee', 'workspace', 'date', 'step'];
+    public const array SCOPES = ['recipient', 'record', 'company', 'opportunity', 'sender', 'assignee', 'workspace', 'date', 'step', 'ai'];
 
     public function __construct(
         public string $path,
@@ -32,6 +34,10 @@ final readonly class Variable
             $scope === 'step' => $number === null ? null : __('sequences::variables.step.'.$part, ['number' => $number]),
             default => __('sequences::variables.'.$path),
         };
+
+        if ($scope === 'ai' && $field !== null) {
+            return self::AI_MARK.' '.$field;
+        }
 
         return is_string($name) && $name !== 'sequences::variables.'.$path
             ? __('sequences::variables.scopes.'.$scope).' › '.$name
@@ -62,7 +68,7 @@ final readonly class Variable
         return (string) preg_replace_callback('/<[^>]*>(*SKIP)(*FAIL)|'.substr(self::TOKEN, 1), static function (array $match) use ($name): string {
             $fallback = trim($match[2] ?? '');
 
-            return '<span class="chat-chip sequence-variable">'.e($name($match[1])).($fallback === '' ? '' : ' | '.$fallback).'</span>';
+            return '<span class="chat-chip sequence-variable'.(str_starts_with($match[1], 'ai.') ? ' sequence-ai' : '').'">'.e($name($match[1])).($fallback === '' ? '' : ' | '.$fallback).'</span>';
         }, $html);
     }
 

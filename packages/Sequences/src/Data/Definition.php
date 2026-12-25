@@ -134,7 +134,7 @@ final class Definition extends Data
         $data['signature'] = (bool) ($data['signature'] ?? true);
         $data['exit_stages'] = array_values($data['exit_stages'] ?? []);
         sort($data['exit_stages']);
-        $data['steps'] = self::personalized(self::settled($data['steps'] ?? [], $workspace, $publishing), $workspace);
+        $data['steps'] = self::personalized(self::settled($data['steps'] ?? [], $workspace, $publishing), $workspace, $publishing);
         $data['trigger'] = Trigger::checked($input['trigger'] ?? null, $workspace, $author);
 
         return self::from($data);
@@ -154,7 +154,7 @@ final class Definition extends Data
             'steps.*.attachments.*.size' => ['required', 'integer', 'min:0'],
             'steps.*.prompts' => ['array', 'list', 'max:'.self::MAX_PROMPTS, 'prohibited_unless:steps.*.kind,email'],
             'steps.*.prompts.*' => ['array:id,instruction,length'],
-            'steps.*.prompts.*.id' => ['required', 'ulid'],
+            'steps.*.prompts.*.id' => ['required', 'ulid', 'distinct:ignore_case'],
             'steps.*.prompts.*.instruction' => ['required', 'string', 'max:1000'],
             'steps.*.prompts.*.length' => ['required', 'in:'.implode(',', self::PROMPT_LENGTHS)],
         ];
@@ -248,6 +248,8 @@ final class Definition extends Data
             'steps.*.entity.*' => __('sequences::record.invalid_entity'),
             'steps.*.changes.required' => __('sequences::record.no_changes'),
             'steps.*.changes.*' => __('sequences::record.invalid_changes'),
+            'steps.*.prompts.*' => $prompts = __('sequences::writing.invalid', ['max' => self::MAX_PROMPTS]),
+            'steps.*.prompts.*.*' => $prompts,
             'steps.*.mode.*' => __('sequences::authority.invalid_mode'),
             'steps.*.subject.required' => __('sequences::authority.invalid_content'),
             'steps.*.body.required' => __('sequences::authority.invalid_content'),
@@ -268,7 +270,7 @@ final class Definition extends Data
      * @param  list<array<string, mixed>>  $steps
      * @return list<array<string, mixed>>
      */
-    private static function personalized(array $steps, Workspace $workspace): array
+    private static function personalized(array $steps, Workspace $workspace, bool $publishing): array
     {
         $catalog = null;
         $earlier = [];
@@ -282,7 +284,12 @@ final class Definition extends Data
                 $written = array_map(static fn (string $id): string => "ai.$id", array_column($step['prompts'] ?? [], 'id'));
                 $pins = self::pins($subject, $body, $index, $catalog, [...$earlier, ...$written]);
             }
-            $steps[$index] = [...$step, 'subject' => $subject, 'body' => $body, 'variables' => $pins];
+            // The instruction of a block that was removed from the text goes with it.
+            $prompts = array_values(array_filter($step['prompts'] ?? [], static fn (array $prompt): bool => str_contains($body, "ai.{$prompt['id']}")));
+            // Nobody reads an automatic email before it leaves, so it cannot hold a text that AI writes.
+            throw_if($publishing && $prompts !== [] && ($step['mode'] ?? null) === 'automatic',
+                ValidationException::withMessages(["steps.$index.mode" => __('sequences::writing.automatic', ['position' => $index + 1])]));
+            $steps[$index] = [...$step, 'subject' => $subject, 'body' => $body, 'variables' => $pins, 'prompts' => $prompts];
             $earlier[] = "step.{$step['id']}.result";
             $earlier[] = "step.{$step['id']}.date";
         }
@@ -326,6 +333,8 @@ final class Definition extends Data
         foreach (Variable::tokens($text) as $token) {
             $path = $token['path'];
             $known = $catalog[$path] ?? null;
+            throw_if(str_starts_with($path, 'ai.') && ($token['fallback'] !== '' || str_contains($subject, $path)),
+                ValidationException::withMessages(["steps.$index.body" => __('sequences::writing.body_only', ['position' => $index + 1])]));
             if (! $known && ! in_array($path, $earlier, true)) {
                 throw $refuse('unknown', ['variable' => '{{'.$path.'}}']);
             }

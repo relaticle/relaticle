@@ -20,6 +20,7 @@ final readonly class VariableContext
      * @param  array<string, string|null>  $assignees
      * @param  Collection<int, RunEvent>|null  $events
      * @param  list<string>  $open
+     * @param  array<string, string>  $texts  the AI texts of the run, by prompt id
      */
     public function __construct(
         public Company|People|Opportunity|null $target,
@@ -31,6 +32,7 @@ final readonly class VariableContext
         public array $assignees = [],
         public ?Collection $events = null,
         public array $open = [],
+        public array $texts = [],
     ) {}
 
     /** @param  list<Step>  $steps */
@@ -45,7 +47,7 @@ final readonly class VariableContext
             $row->recipient, $row->address, $owner, $zone, $run->steps->pluck('planned_at', 'step_id')->all(),
             array_combine($ids, array_map($row->assignee(...), $steps)),
             $run->events->sortBy([['occurred_at', 'asc'], ['id', 'asc']])->values(),
-            array_slice($ids, (int) array_search($run->step_id, $ids, true)),
+            array_slice($ids, (int) array_search($run->step_id, $ids, true)), $row->ai_texts ?? [],
         );
     }
 }

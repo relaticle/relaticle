@@ -29,6 +29,7 @@ return [
         'workspace' => 'Espacio de trabajo',
         'date' => 'Fechas',
         'step' => 'Pasos anteriores',
+        'ai' => 'Texto de IA',
     ],
     'recipient' => ['first_name' => 'Nombre', 'name' => 'Nombre completo', 'email' => 'Dirección de correo'],
     'record' => ['name' => 'Nombre'],

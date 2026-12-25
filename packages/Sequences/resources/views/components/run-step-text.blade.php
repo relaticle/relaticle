@@ -36,6 +36,9 @@
                 @if (! $frozen && $shown->pending)
                     <p class="mt-2 flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400"><x-filament::icon icon="lucide-circle-dashed" class="size-3.5 shrink-0" />{{ __('sequences::variables.future') }}</p>
                 @endif
+                @if (! $frozen && $shown->unwritten)
+                    <p data-unwritten class="mt-2 flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400"><x-filament::icon icon="lucide-sparkles" class="size-3.5 shrink-0" />{{ __('sequences::writing.unwritten') }}</p>
+                @endif
             </div>
         @endif
     </div>

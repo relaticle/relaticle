@@ -1,4 +1,5 @@
 @use('Relaticle\Sequences\Data\AutomationHold')
+@use('Relaticle\Sequences\Exceptions\DeliveryWaiting')
 @use('Relaticle\Sequences\Filament\Pages\EditSequence')
 @use('Relaticle\Sequences\Models\SequenceMessage')
 
@@ -153,7 +154,7 @@
             </x-slot>
         </x-filament::callout>
     @elseif ($progress['wait'] && ! in_array($progress['wait'], [SequenceMessage::APPROVAL, SequenceMessage::OUTBOX], true))
-        <x-filament::callout icon="lucide-refresh-cw" role="status" data-delivery-wait="{{ $progress['wait'] }}" :description="__('sequences::authority.wait_'.$progress['wait'])">
+        <x-filament::callout icon="lucide-refresh-cw" role="status" data-delivery-wait="{{ $progress['wait'] }}" :description="DeliveryWaiting::text($progress['wait'])">
             <x-slot name="footer">
                 <x-filament::button size="sm" color="gray" wire:click="$refresh">{{ __('sequences::progress.refresh') }}</x-filament::button>
             </x-slot>

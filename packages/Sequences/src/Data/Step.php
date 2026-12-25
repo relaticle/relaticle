@@ -109,6 +109,17 @@ final class Step extends Data
         return __('sequences::editor.wait').' '.$gap.' '.trans_choice("sequences::editor.$unit", $gap);
     }
 
+    /**
+     * @param  array<string, string>  $texts
+     * @return list<array{id: string, instruction: string, length: string}> the AI blocks of the text that nothing is written for yet
+     */
+    public function unwritten(array $texts): array
+    {
+        $paths = Variable::paths($this);
+
+        return array_values(array_filter($this->prompts, static fn (array $prompt): bool => ! isset($texts[$prompt['id']]) && in_array("ai.{$prompt['id']}", $paths, true)));
+    }
+
     public function canExpire(): bool
     {
         return $this->mode === 'reminder' && $this->policy === 'expire';

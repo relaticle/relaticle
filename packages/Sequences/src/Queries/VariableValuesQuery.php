@@ -52,6 +52,13 @@ final readonly class VariableValuesQuery
         CustomAttributeType::EMAIL->value, CustomAttributeType::PHONE->value, CustomAttributeType::LINK->value, CustomAttributeType::DOMAIN->value,
     ];
 
+    /** @var list<string> */
+    private const array WITHHELD_TYPES = [
+        CustomAttributeType::EMAIL->value, CustomAttributeType::PHONE->value, CustomAttributeType::RICH_EDITOR->value, CustomAttributeType::COLOR_PICKER->value,
+    ];
+
+    private const int MAX_FACT_LENGTH = 500;
+
     /**
      * @param  list<Step>  $steps
      * @param  array<string, CustomAttribute>|null  $fields
@@ -69,6 +76,9 @@ final readonly class VariableValuesQuery
             $variables[$path] = new Variable($path, $field->name, $protected, (string) $field->id, $type?->label, $field->type !== CustomAttributeType::EMAIL->value);
         }
         foreach ($steps as $index => $step) {
+            foreach ($step->prompts as $prompt) {
+                $variables["ai.{$prompt['id']}"] = new Variable("ai.{$prompt['id']}", $prompt['instruction'], fallback: false);
+            }
             foreach (['result', 'date'] as $part) {
                 $path = "step.$step->id.$part";
                 $variables[$path] = new Variable($path, __('sequences::variables.step.'.$part, ['number' => $index + 1]), detail: $step->title);
@@ -113,7 +123,16 @@ final readonly class VariableValuesQuery
                 continue;
             }
             $pins = array_column($step->variables, 'id', 'path');
+            $instructions = array_column($step->prompts, 'instruction', 'id');
             foreach ($used[$step->id] ?? [] as $path) {
+                $prompt = str_starts_with($path, 'ai.') ? substr($path, 3) : null;
+                if ($prompt !== null && isset($instructions[$prompt])) {
+                    $text = $context->texts[$prompt] ?? null;
+                    $resolved[$step->id][$path] = ['value' => $text, 'text' => $text, 'state' => $text === null ? 'unwritten' : 'ok',
+                        'field' => $instructions[$prompt], 'number' => null, 'protected' => false, 'fallback' => false];
+
+                    continue;
+                }
                 $variable = $catalog[$path] ?? null;
                 $position = str_starts_with($path, 'step.') ? array_search(explode('.', $path)[1], $ids, true) : null;
                 $isEarlier = $position === null || ($position !== false && $position < $index);
@@ -163,6 +182,24 @@ final readonly class VariableValuesQuery
         }
 
         return $fields;
+    }
+
+    // What a model may read of the records: never an address, and no rich text, because that can hold pasted mail.
+    /** @return array<string, string> */
+    public function facts(User $viewer, VariableContext $context): array
+    {
+        $workspace = $viewer->currentWorkspace;
+        $records = $this->records($viewer, $context);
+        $fields = array_filter($this->fields($workspace), static fn (CustomAttribute $field): bool => ! in_array($field->type, self::WITHHELD_TYPES, true));
+        $facts = [];
+        foreach (['recipient.name', 'company.name', 'opportunity.name', ...array_keys($fields)] as $path) {
+            $text = $this->recordValue($workspace, $context, $records, $fields[$path] ?? null, $path)['text'];
+            if ($text !== null) {
+                $facts[Variable::describe($path, isset($fields[$path]) ? $fields[$path]->name : null)] = Str::limit(Str::squish($text), self::MAX_FACT_LENGTH);
+            }
+        }
+
+        return $facts;
     }
 
     /** @return array<string, Model|null> */
