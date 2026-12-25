@@ -2,7 +2,7 @@
 title: Request access to an email from a teammate
 description: Ask a teammate to share the subject or the full email and attachments. Track your request and see their answer in your notifications.
 order: 7
-updated: "2026-12-14"
+updated: "2026-12-25"
 related: [help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/set-workspace-email-privacy]
 ---
 
@@ -10,7 +10,7 @@ You can ask a teammate to share the subject or the full message. If they agree, 
 
 ::::steps
 1. Open the record's **Emails** tab.
-2. On the restricted email, click **Request access from [name]**.
+2. On the restricted email, click **Request access from**. The button ends with your teammate's name.
 3. Choose **Subject only** to see the subject without the body or attachments. Choose **Full email and attachments** to read the message and open attachments. If you already see the subject, only **Full email and attachments** appears.
 4. Check who will receive the request and click **Send request**.
 ::::

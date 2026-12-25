@@ -4,7 +4,7 @@ description: Abra la pestaña Correos electrónicos de una empresa, persona u op
 order: 3
 updated: "2026-12-05"
 related: [help/email-and-calendar/connect-your-google-account, help/email-and-calendar/send-email-to-many-people, help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/request-access-to-an-email]
-source: aab3b6a62347
+source: f6bf8ac1fb15
 ---
 
 Abra una empresa, persona u oportunidad y haga clic en su pestaña **Correos electrónicos** para leer sus conversaciones sincronizadas, según el nivel de uso compartido de cada buzón. Abra un correo y haga clic en **Responder**, **Responder a todos** o **Reenviar**, o use **Redactar correo electrónico** arriba en el registro para escribir uno nuevo.

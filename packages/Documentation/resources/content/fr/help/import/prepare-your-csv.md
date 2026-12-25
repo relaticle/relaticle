@@ -4,7 +4,7 @@ description: Enregistrez un CSV UTF-8, noms de colonnes en première ligne et un
 order: 1
 updated: "2026-12-06"
 related: [help/import/what-each-record-type-needs, help/import/fix-import-errors, help/getting-started/import-your-existing-data]
-source: d164fbc2a4b4
+source: 4492c1b3322a
 ---
 
 Enregistrez le fichier au format CSV UTF-8, avec les noms de colonnes en première ligne et un enregistrement par ligne, jusqu'à {{ fact:import.max_rows }} lignes et {{ fact:import.max_file_size }}. Nommez chaque colonne comme l'attribut qu'elle remplit, pour que l'import l'associe tout seul.

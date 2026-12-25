@@ -4,7 +4,7 @@ description: Lascia che Rela cerchi sul web un'azienda o una persona che i tuoi 
 order: 6
 updated: "2026-12-04"
 related: [help/ai-assistant/approve-what-the-assistant-changes, help/ai-assistant/ai-credits-and-limits, help/ai-assistant/choose-an-ai-model]
-source: f4a4c7954d02
+source: e546c47d2c4a
 ---
 
 Quando una domanda richiede fatti che i tuoi record non contengono, Rela, l'assistente IA integrato, può cercare sul web con un modello Claude o GPT, fino a {{ fact:chat.max_web_searches }} ricerche per risposta. Chiede prima di cercare, a meno che tu non abbia scelto **Consenti sempre**, e su Relaticle Cloud ogni ricerca costa {{ fact:chat.web_search_credits }} crediti in aggiunta al messaggio.

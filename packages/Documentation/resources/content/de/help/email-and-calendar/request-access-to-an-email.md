@@ -4,7 +4,7 @@ description: Bitten Sie ein Mitglied, den Betreff oder die ganze E-Mail mit Anh√
 order: 7
 updated: "2026-12-14"
 related: [help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/set-workspace-email-privacy]
-source: 26039715daef
+source: ea5ef07870a9
 ---
 
 Sie k√∂nnen ein Mitglied bitten, den Betreff oder die ganze Nachricht zu teilen. Stimmt das Mitglied zu, erhalten nur Sie Zugriff und nur auf diese eine E-Mail.
