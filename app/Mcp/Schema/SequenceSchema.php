@@ -115,6 +115,7 @@ final readonly class SequenceSchema
                 'recipient_id' => $schema->string(),
                 'address' => $schema->string()->description('Leave it out to use the only address of the recipient. When the preview lists several under `addresses`, pass the one the user picks. Pass an empty string for no address.'),
                 'restart_after' => $schema->string()->description('The ended run a preview offered to restart.'),
+                'mailbox_id' => $schema->string()->description('The mailbox the emails of draft and automatic steps leave from: the id of a mailbox from the list email accounts tool that the user allowed for this sequence in the app. The user then owns the run. Omit it to send from the default mailbox of the owner.'),
                 'starts_on' => $schema->string()->description('The day the first step is planned from, as YYYY-MM-DD in the timezone of the sequence. It moves to the next allowed weekday. Omit it to start now.'),
                 'overrides' => $schema->object()->description('Per step id: title, notes, gap or unit for this record only. A step with mode draft or automatic takes none.'),
                 ...($operation === SequenceOperation::ENROLL ? [...$request,

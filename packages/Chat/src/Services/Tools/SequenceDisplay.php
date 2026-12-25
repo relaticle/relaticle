@@ -25,6 +25,7 @@ use Relaticle\Sequences\Data\Trigger;
 use Relaticle\Sequences\Data\Variable;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\Sequence;
+use Relaticle\Sequences\Queries\PlanTermsQuery;
 use Relaticle\Sequences\Queries\RecordChangesQuery;
 use Relaticle\Sequences\Queries\RunRefusalQuery;
 use Relaticle\Sequences\Queries\SequenceReportQuery;
@@ -46,6 +47,7 @@ final readonly class SequenceDisplay
         private RecordChangesQuery $changes,
         private RunRefusalQuery $refusals,
         private VariableValuesQuery $variables,
+        private PlanTermsQuery $terms,
     ) {}
 
     /**
@@ -390,7 +392,7 @@ final readonly class SequenceDisplay
         $card = $this->card(ProposalEntity::SequenceEnrollment, $name, [
             ['label' => __('Record'), 'value' => $name],
             ['label' => __('sequences::enroll.sequence'), 'value' => $this->text($preview['sequence'])],
-            ...$this->audienceRows($preview, $record),
+            ...$this->audienceRows($user, $preview, $record),
             ...array_map(static fn (string $notice): array => ['label' => __('sequences::enroll.notice'), 'value' => $notice], $notices),
             ...($alone === [] ? [] : [CustomAttributeOptionPlan::listRow(__('sequences::authority.card_enroll'), array_map(static fn (Step $step): string => $step->label().': '.$step->title, $alone))]),
             ['label' => $steps[0]->label(), 'value' => $this->date($user, Arr::first(Arr::wrap($preview['dates'])))],
@@ -409,11 +411,13 @@ final readonly class SequenceDisplay
      * @param  array<array-key, mixed>  $record
      * @return list<array<string, mixed>>
      */
-    private function audienceRows(array $preview, array $record): array
+    private function audienceRows(User $user, array $preview, array $record): array
     {
         $target = $this->text($record['target'] ?? null);
         $recipient = $this->text($record['recipient_id'] ?? null);
         $source = $this->text($record['source_id'] ?? null);
+        $sender = is_string($record['mailbox_id'] ?? null)
+            ? $this->terms->mailbox($user->currentWorkspace->id, $this->text($record['owner_id'] ?? null), $record['mailbox_id'])?->email_address : null;
 
         return array_values(array_filter([
             $target === $this->text($record['source_type'] ?? null).':'.$source ? null
@@ -422,6 +426,7 @@ final readonly class SequenceDisplay
                 : ['label' => __('sequences::enroll.recipient'), 'value' => $this->text(Arr::get($preview, "people.{$recipient}"))],
             is_string($record['address'] ?? null) ? ['label' => __('sequences::enroll.to_address'), 'value' => $record['address'] ?: __('sequences::enroll.address')] : null,
             ['label' => __('sequences::editor.owner'), 'value' => $this->text($preview['owner'])],
+            $sender === null ? null : ['label' => __('sequences::bulk.send_from'), 'value' => $sender],
             is_string($record['restart_after'] ?? null) ? ['label' => __('sequences::progress.restart'), 'value' => __('sequences::enroll.restarts')] : null,
             $preview['overlap'] === true ? ['label' => __('sequences::progress.pending'), 'value' => __('sequences::progress.overlap')] : null,
         ]));

@@ -107,6 +107,19 @@ it('starts from the mailbox a connected person names, and only with the approval
         ->and(DB::table('sequence_enrollments')->sole()->connected_account_id)->toBe($sales->id);
 })->with(['rest', 'mcp']);
 
+it('names the chosen mailbox on the card of Rela before anything starts', function (): void {
+    $sales = ($this->mailbox)($this->owner, ['email_address' => 'sales@acme.test', 'is_default' => false]);
+    ($this->publish)();
+    ($this->activate)();
+    ($this->consent)($sales);
+    $call = sequenceSurface($this, $this->owner, 'chat');
+    $preview = $call('PreviewEnrollment', ['records' => [[...($this->record)($this->renewal), 'mailbox_id' => $sales->id]]]);
+
+    $call('EnrollRecords', ['records' => [$preview['record']]], [__('sequences::bulk.send_from'), 'sales@acme.test']);
+
+    expect(DB::table('sequence_enrollments')->sole()->connected_account_id)->toBe($sales->id);
+});
+
 it('does not let a connection start from the mailbox of a teammate who allowed it', function (string $surface): void {
     $teammate = ($this->member)(WorkspaceRole::Member, 'Tom Teammate');
     $mailbox = ($this->mailbox)($teammate);
