@@ -47,12 +47,18 @@ final readonly class HandleSequence
         throw_unless($request->isWrite(), InvalidArgumentException::class, "[{$operation}] is not a write.");
         $records = $request->input($data)['records'];
 
-        return ['data' => $request->each(is_array($records) ? $records : [], fn (array $row): array => match ($operation) {
-            SequenceOperation::SAVE => $this->saved($user, $row),
-            SequenceOperation::PUBLISH => $this->published($user, $row),
-            SequenceOperation::ENROLL => $this->enrolled($user, $row, $connection),
-            SequenceOperation::COMMAND => $this->changed($user, $row, $connection),
-            default => throw new InvalidArgumentException("[{$operation}] has no action."),
+        return ['data' => $request->each(is_array($records) ? $records : [], function (array $row) use ($user, $operation, $connection): array {
+            if ($operation !== SequenceOperation::COMMAND || $row['command'] !== Enrollment::STOPPED) {
+                $this->query->requirePlan($user);
+            }
+
+            return match ($operation) {
+                SequenceOperation::SAVE => $this->saved($user, $row),
+                SequenceOperation::PUBLISH => $this->published($user, $row),
+                SequenceOperation::ENROLL => $this->enrolled($user, $row, $connection),
+                SequenceOperation::COMMAND => $this->changed($user, $row, $connection),
+                default => throw new InvalidArgumentException("[{$operation}] has no action."),
+            };
         })];
     }
 
@@ -104,7 +110,7 @@ final readonly class HandleSequence
     {
         $version = SequenceVersion::query()->withoutGlobalScope(WorkspaceScope::class)
             ->where('workspace_id', $user->currentWorkspace->getKey())
-            ->where('sequence_id', $row['sequence_id'])
+            ->where('sequence_id', $this->query->find($user, (string) $row['sequence_id'])->id)
             ->findOrFail((string) $row['version_id']);
         $result = $this->enroll->execute($user, $version, SequenceOperation::enrollment($row), (string) $row['request_id'], $connection);
         $outcome = ['disposition' => $result->disposition, 'reason' => $result->reason, 'sequence_id' => $version->sequence_id];

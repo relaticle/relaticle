@@ -28,7 +28,7 @@ final readonly class RevokeApproval
             $sequence = Sequence::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspace->id)->findOrFail($stored->sequence_id);
             $ownsMailbox = $stored instanceof MailboxConsent && ($stored->user_id === $actor->id || ConnectedAccount::query()
                 ->where('workspace_id', $workspace->id)->where('user_id', $actor->id)->whereKey($stored->connected_account_id)->exists());
-            abort_unless(($ownsMailbox && $actor->can('viewAny', Sequence::class)) || $actor->can('activate', $sequence), 403);
+            abort_unless(($ownsMailbox && $actor->can('operate', Sequence::class)) || $actor->can('activate', $sequence), 403);
 
             if ($stored->revoked_at === null) {
                 $stored->update(['revoked_at' => now(), 'revoked_by' => $actor->id]);

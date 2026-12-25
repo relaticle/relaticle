@@ -271,7 +271,7 @@ final readonly class RecordReferenceResolver
                 'opportunity' => Opportunity::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspaceId)->whereKey($recordId)->value('name'),
                 'task' => Task::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspaceId)->whereKey($recordId)->value('title'),
                 'note' => Note::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspaceId)->whereKey($recordId)->value('title'),
-                'sequence', 'sequence_publications', 'sequence_enablings', 'sequence_disablings' => Sequence::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspaceId)->whereKey($recordId)->value('name'),
+                'sequence', 'sequence_publications', 'sequence_enablings', 'sequence_disablings' => $authUser->can('viewAny', Sequence::class) ? Sequence::query()->visibleTo($authUser)->whereKey($recordId)->value('name') : null,
                 'sequence_enrollments', 'sequence_run_updates' => $this->enrollmentLabel($authUser, $recordId),
                 default => $this->ownSavedView($authUser, $entityType, $recordId, $workspace)?->name,
             };

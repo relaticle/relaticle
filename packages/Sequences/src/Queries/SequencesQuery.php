@@ -35,6 +35,9 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 
 final readonly class SequencesQuery
 {
+    /** @var list<string> the parts of a run that tell what its sequence says */
+    private const array SEQUENCE_CONTENT = ['step', 'message', 'hold', 'automation_hold', 'change'];
+
     public function __construct(
         private EnrollmentPreviewQuery $previews,
         private VariableValuesQuery $variables,
@@ -49,9 +52,17 @@ final readonly class SequencesQuery
 
     public function authorize(User $user): void
     {
+        if ($user->cannot('viewAny', Sequence::class)) {
+            $this->requirePlan($user);
+            abort(403);
+        }
+    }
+
+    // Reading and stopping outlive the plan. Everything else asks for it.
+    public function requirePlan(User $user): void
+    {
         $workspace = $user->currentWorkspace;
         abort_if($workspace instanceof Workspace && ! $this->entitlements->allowsSequences($workspace), 402, (string) __('sequences::subscribe.required'));
-        abort_unless($user->can('viewAny', Sequence::class), 403);
     }
 
     /**
@@ -60,6 +71,9 @@ final readonly class SequencesQuery
     public function read(User $user, string $operation, mixed $data, ?AgentConnection $connection = null): array
     {
         $this->authorize($user);
+        if ($operation === SequenceOperation::PREVIEW) {
+            $this->requirePlan($user);
+        }
         $request = new SequenceOperation($operation);
         $input = $request->input($data);
 
@@ -161,11 +175,14 @@ final readonly class SequencesQuery
         $hold = $row->heldStep();
         $automation = $row->automationHold();
         $detail = $row->automationHoldText();
+        $name = array_key_exists('sequence_name', $row->getAttributes()) ? $row->getAttribute('sequence_name') : $this->sequences($user)->whereKey($row->sequence_id)->value('name');
+        // A run owner without access to the sequence reads that the run exists, and stops it with step_id and revision.
+        $hidden = $name === null ? array_fill_keys(self::SEQUENCE_CONTENT, null) : [];
 
         return [
             'id' => $row->id,
             'sequence_id' => $row->sequence_id,
-            'name' => $row->getAttribute('sequence_name') ?? $this->sequences($user)->whereKey($row->sequence_id)->value('name'),
+            'name' => $name,
             'target' => $target?->getAttribute(CrmEntity::from($row->target_type)->titleColumn()),
             'target_id' => $row->target_id,
             'target_type' => $row->target_type,
@@ -195,6 +212,8 @@ final readonly class SequencesQuery
             ], $this->changes->compare($target, $step, $row->field_values, $row->definition()->timezone)['fields']) : null,
             'wait' => $row->waitReason(),
             'suppressed' => isset(($suppressed ?? $this->delivery->suppressed($row->workspace_id, [$row->address]))[(string) $row->address]),
+            ...$hidden,
+            ...($hidden === [] ? [] : ['outcomes' => []]),
         ];
     }
 
@@ -384,6 +403,6 @@ final readonly class SequencesQuery
     /** @return Builder<Sequence> */
     private function sequences(User $user): Builder
     {
-        return Sequence::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $user->currentWorkspace->getKey());
+        return Sequence::query()->visibleTo($user);
     }
 }

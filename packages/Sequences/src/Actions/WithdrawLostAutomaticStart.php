@@ -19,7 +19,7 @@ final readonly class WithdrawLostAutomaticStart
     {
         TriggerSwitch::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspace->id)
             ->where('automatic_by', $memberId)->whereNotNull('automatic_at')->get()
-            ->reject(fn (TriggerSwitch $switch): bool => $this->entry->starter($workspace, $memberId, $switch->entity) instanceof User)
+            ->reject(fn (TriggerSwitch $switch): bool => $this->entry->starter($workspace, $memberId, $switch) instanceof User)
             ->each(fn (TriggerSwitch $switch) => $this->withdraw->execute($workspace->id, $memberId, $switch->version_id));
     }
 }

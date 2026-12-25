@@ -56,6 +56,8 @@ final class Enrollment extends Model
 
     public const string DECISION = 'decision';
 
+    public const string STOPPED = 'stopped';
+
     /** The days a run still listens after its last planned moment: the last task closes then, and a late reply counts until then. */
     public const int LISTEN_DAYS = 14;
 
@@ -273,15 +275,29 @@ final class Enrollment extends Model
         return $next instanceof Step ? $planned : $planned->addDays(self::LISTEN_DAYS);
     }
 
-    // Edit access changes every run, an owner changes their own, and an assignee records the outcome of their step.
+    // Edit access changes every run, enroll access the runs a person owns, and an assignee records the outcome of their step.
+    // An owner stops their own runs whatever access is left, also after the plan ended.
     public function changeableBy(User $user, string $event): bool
     {
         $sequence = Sequence::query()->find($this->sequence_id);
-        if (! $sequence || $user->cannot('create', Task::class) || $user->cannot('view', $sequence)) {
+        if (! $sequence || $user->cannot('viewAny', Sequence::class)) {
             return false;
         }
+        $owns = $this->owner_id === $user->id;
+        if ($event === self::STOPPED) {
+            return $owns || $user->can('stop', $sequence);
+        }
 
-        return $this->owner_id === $user->id || $user->can('update', $sequence) || $this->takesOutcomeFrom($user, $event);
+        return $user->can('create', Task::class)
+            && ($user->can('update', $sequence) || ($owns && $user->can('enroll', $sequence)) || $this->takesOutcomeFrom($user, $event));
+    }
+
+    // What waits for the owner, such as a message to approve, is decided by an owner who can read the sequence.
+    public function decidedBy(User $user): bool
+    {
+        $sequence = $this->owner_id === $user->id ? Sequence::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $this->workspace_id)->find($this->sequence_id) : null;
+
+        return $sequence instanceof Sequence && $user->can('create', Sequence::class) && $user->can('view', $sequence);
     }
 
     private function takesOutcomeFrom(User $user, string $event): bool
@@ -347,7 +363,9 @@ final class Enrollment extends Model
     protected function visibleTo(Builder $query, User $user): void
     {
         abort_unless($user->can('viewAny', Sequence::class), 403);
-        $query->withoutGlobalScope(WorkspaceScope::class)->where($query->qualifyColumn('workspace_id'), $user->currentWorkspace->id);
+        $query->withoutGlobalScope(WorkspaceScope::class)->where($query->qualifyColumn('workspace_id'), $user->currentWorkspace->id)
+            ->where(static fn (Builder $runs): Builder => $runs->where($runs->qualifyColumn('owner_id'), $user->id)
+                ->orWhereIn($runs->qualifyColumn('sequence_id'), Sequence::query()->visibleTo($user)->select('sequences.id')));
         $query->withLiveTarget();
     }
 

@@ -110,7 +110,7 @@ final readonly class RunProgressQuery
             'events' => $row->run->events->sortBy(static fn (RunEvent $event): array => [$event->occurred_at->format('YmdHi'), $event->id]),
             'steps' => $steps,
             'dates' => $row->run->steps->keyBy('step_id'),
-            'canResolve' => $row->owner_id === $user->id && $user->can('create', Task::class),
+            'canResolve' => $row->decidedBy($user),
             'exit' => SequenceReportQuery::exit($row),
             'next' => $this->next($row, $steps, $members, $version->definition->timezone),
         ];
@@ -127,7 +127,7 @@ final readonly class RunProgressQuery
                 ->when($row->recipient_id, static fn (Builder $query, string $id): Builder => $query->orWhere('recipient_id', $id))
                 ->when($row->address, static fn (Builder $query, string $address): Builder => $query->orWhere('address', $address)))
             ->orderBy('id')->pluck('id', 'sequence_id');
-        $names = Sequence::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $row->workspace_id)
+        $names = Sequence::query()->visibleTo($user)
             ->whereKey($runs->keys()->all())->orderBy('name')->pluck('name', 'id');
 
         return array_values($names->map(static fn (string $name, string $id): array => ['id' => (string) $runs[$id], 'sequence_id' => $id, 'name' => $name])->all());
@@ -170,7 +170,7 @@ final readonly class RunProgressQuery
         $compared = $this->changes->compare($target, $step, $row->field_values, $zone);
 
         return ['stepId' => $step->id, 'fields' => $compared['fields'], 'seen' => $compared['seen'],
-            'canConfirm' => $row->owner_id === $user->id && $user->can('create', Task::class)];
+            'canConfirm' => $row->decidedBy($user)];
     }
 
     /** @return array{details: array<string, ?string>, kinds: array<string, string>, match: ?array{id: string, kind: string, doubt: string, detail: ?string}, messages: list<array<string, mixed>>, linkable: ?list<array<string, mixed>>} */
@@ -228,7 +228,7 @@ final readonly class RunProgressQuery
         }
         ['message' => $message, 'email' => $email] = $delivery;
         $window = $this->schedule->window(now(), $definition);
-        $live = $row->ended_at === null && $row->owner_id === $user->id && $user->can('create', Task::class);
+        $live = $row->ended_at === null && $row->decidedBy($user);
 
         return [
             'id' => $message->id, 'revision' => $message->revision, 'step' => $message->step_id, ...Arr::only($delivery, ['state', 'sender', 'recipient', 'error']),
