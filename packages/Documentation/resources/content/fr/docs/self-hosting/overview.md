@@ -2,9 +2,9 @@
 title: Auto-héberger Relaticle avec Docker Compose
 description: Exécutez Relaticle sur votre propre serveur avec Docker Compose et un fichier .env. Le guide couvre aussi les mises à jour, sauvegardes, proxys et plateformes.
 order: 1
-updated: "2026-12-24"
+updated: "2026-12-25"
 related: [docs/self-hosting/run-local-ai-with-ollama, docs/rest-api/overview, docs/mcp/overview]
-source: 3ad1554e055e
+source: d5379b31f436
 ---
 
 Placez `APP_KEY`, `DB_PASSWORD` et `APP_URL` dans un fichier `.env` à côté du `compose.yml` de Relaticle, puis lancez `docker compose up -d` pour démarrer ses six conteneurs. Créez ensuite votre premier utilisateur avec `make:filament-user` dans le conteneur `app`, et connectez-vous sur `{APP_URL}/app`.
@@ -444,6 +444,12 @@ Laissez `RELATICLE_CLOUD` hors de l'environnement. Il charge `packages/Cloud`, l
 
 Le conteneur `app` applique les migrations en attente et reconstruit ses caches avant de servir le trafic : vous ne lancez aucune autre commande.
 
+Les applications IA connectées gardent leur accès, car les clés qui le signent restent dans le volume de stockage. La version 3.22.0 et les précédentes les conservaient dans le conteneur. Avant de mettre à jour depuis l'une de ces versions, copiez les clés dans le volume. Sinon, chaque application connectée est refusée jusqu'à ce qu'elle renouvelle son accès :
+
+```bash
+docker compose exec app sh -c 'mkdir -p -m 700 storage/app/passport && cp -p storage/oauth-*.key storage/app/passport/'
+```
+
 Demandez aux membres d'enregistrer leur travail avant la mise à jour. Une page restée ouverte pendant celle-ci demande à être rechargée et n'enregistre rien d'ici là. Pour garder un texte non enregistré, choisissez **Annuler**, copiez le texte, puis rechargez la page. Une installation lancée depuis le code source, comme un [déploiement manuel](#déploiement-manuel), n'a pas de version définie, donc ses pages le demandent rarement. Dans ce cas, demandez aux membres de recharger chaque page ouverte. Un formulaire ouvert avant la mise à jour peut vider des valeurs d'attributs personnalisés lorsqu'il est enregistré.
 
 Un `compose.yml` téléchargé avant octobre 2026 n'a pas de conteneur `reverb`, et ses réponses de chat apparaissent quelques secondes après leur enregistrement. Téléchargez à nouveau le fichier pour obtenir la diffusion en direct, puis lancez `docker compose up -d`. Reportez d'abord vos modifications de l'ancien fichier dans `compose.override.yml`. Le fichier récent transmet aussi les variables des fournisseurs d'IA. Ses conteneurs partagent un cache Redis, ce qui permet au bouton Arrêter du chat d'atteindre le worker.
@@ -507,11 +513,13 @@ docker compose cp ./storage-backup/. app:/var/www/html/storage/app
 docker compose exec -u root app chown -R www-data:www-data /var/www/html/storage/app
 ```
 
-Gardez le `/.` dans les deux commandes de copie. Sans lui, les fichiers peuvent se retrouver dans un dossier imbriqué que l'application ne lit pas. Sans le `chown`, des images peuvent renvoyer `404` et des téléversements échouer, même si la copie indique un succès.
+Gardez le `/.` dans les deux commandes de copie. Sans lui, les fichiers peuvent se retrouver dans un dossier imbriqué que l'application ne lit pas. Sans le `chown`, des images peuvent renvoyer `404` et des téléversements échouer, même si la copie indique un succès. Si vous avez redémarré l'application avant le `chown`, lancez aussi `docker compose up -d --force-recreate app`.
 
 La restauration remplace les fichiers de même nom. Elle ne supprime pas les fichiers ajoutés après la sauvegarde.
 
 Gardez une copie de `.env` en lieu sûr, hors du serveur. Les sauvegardes de la base et des fichiers ne le contiennent pas. Lors du passage à un nouveau serveur, utilisez la même `APP_KEY`. Sans elle, les données chiffrées de la sauvegarde, comme les jetons d'accès des boîtes mail connectées, sont illisibles.
+
+La sauvegarde des fichiers contient la clé privée qui signe l'accès des applications IA connectées. Conservez-la avec autant de précautions que `.env`.
 
 Sauvegardez la base chaque nuit à 03:00 avec une entrée cron :
 
@@ -732,8 +740,14 @@ Sur une installation manuelle, `RELATICLE_CLOUD` est défini dans `.env` ou dans
 ### Erreurs de permissions sur le stockage
 
 ```bash
-docker compose exec app chown -R www-data:www-data /var/www/html/storage
-docker compose exec app chmod -R 775 /var/www/html/storage
+docker compose exec -u root app chown -R www-data:www-data /var/www/html/storage
+docker compose exec -u root app chmod -R u+rwX /var/www/html/storage
+```
+
+Une version antérieure de ce guide utilisait `chmod -R 775`. Cette commande ouvre aussi les fichiers de clés qui signent l'accès des applications IA connectées, et leurs requêtes échouent alors. Si vous l'avez lancée, refermez-les :
+
+```bash
+docker compose exec app chmod 600 storage/oauth-private.key storage/oauth-public.key
 ```
 
 ### Connexion à la base de données refusée

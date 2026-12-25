@@ -2,9 +2,9 @@
 title: Relaticle mit Docker Compose selbst hosten
 description: Betreiben Sie Relaticle mit Docker Compose und einer .env-Datei auf Ihrem eigenen Server. Dazu Updates, Sicherungen, Proxys und Hosting-Plattformen.
 order: 1
-updated: "2026-12-24"
+updated: "2026-12-25"
 related: [docs/self-hosting/run-local-ai-with-ollama, docs/rest-api/overview, docs/mcp/overview]
-source: 3ad1554e055e
+source: d5379b31f436
 ---
 
 Legen Sie `APP_KEY`, `DB_PASSWORD` und `APP_URL` in einer `.env`-Datei neben der `compose.yml` von Relaticle ab und starten Sie mit `docker compose up -d` die sechs Container. Erstellen Sie dann mit `make:filament-user` im Container `app` Ihren ersten Benutzer und melden Sie sich unter `{APP_URL}/app` an.
@@ -444,6 +444,12 @@ Lassen Sie `RELATICLE_CLOUD` aus der Umgebung heraus. Es lädt `packages/Cloud`,
 
 Der Container `app` führt ausstehende Migrationen aus und baut seine Caches neu auf, bevor er Anfragen bedient. Sie führen also keinen weiteren Befehl aus.
 
+Verbundene KI-Apps behalten ihren Zugriff, weil die Schlüssel, die ihn signieren, im Storage-Volume bleiben. Version 3.22.0 und ältere bewahrten sie im Container auf. Kopieren Sie die Schlüssel in das Volume, bevor Sie von einer dieser Versionen aktualisieren. Sonst wird jede verbundene App abgewiesen, bis sie ihren Zugriff erneuert:
+
+```bash
+docker compose exec app sh -c 'mkdir -p -m 700 storage/app/passport && cp -p storage/oauth-*.key storage/app/passport/'
+```
+
 Bitten Sie die Mitglieder, ihre Arbeit vor der Aktualisierung zu speichern. Eine Seite, die währenddessen geöffnet war, fordert zum Neuladen auf und speichert bis dahin nichts. Um nicht gespeicherten Text zu behalten, wählen Sie **Abbrechen**, kopieren Sie den Text und laden Sie die Seite dann neu. Eine Installation aus dem Quellcode, etwa eine [manuelle Bereitstellung](#manuelle-bereitstellung), hat keine Version gesetzt, daher fordern ihre Seiten nur selten dazu auf. Bitten Sie die Mitglieder dort, jede geöffnete Seite neu zu laden. Ein vor der Aktualisierung geöffnetes Formular kann beim Speichern Werte benutzerdefinierter Attribute leeren.
 
 Eine vor Oktober 2026 heruntergeladene `compose.yml` hat keinen Container `reverb`, und ihre Chat-Antworten erscheinen einige Sekunden nach dem Speichern. Laden Sie die Datei erneut herunter, um Live-Streaming zu erhalten, und führen Sie dann `docker compose up -d` aus. Übertragen Sie vorher Ihre Änderungen an der alten Datei in die `compose.override.yml`. Die neuere Datei übergibt auch die Variablen der KI-Anbieter. Ihre Container teilen einen Redis-Cache, sodass die Stopp-Schaltfläche des Chats den Worker erreicht.
@@ -507,11 +513,13 @@ docker compose cp ./storage-backup/. app:/var/www/html/storage/app
 docker compose exec -u root app chown -R www-data:www-data /var/www/html/storage/app
 ```
 
-Behalten Sie das `/.` in beiden Kopierbefehlen bei. Ohne es können die Dateien in einem verschachtelten Ordner landen, den die App nicht liest. Ohne `chown` können Bilder `404` liefern und Uploads fehlschlagen, obwohl der Kopierbefehl Erfolg meldet.
+Behalten Sie das `/.` in beiden Kopierbefehlen bei. Ohne es können die Dateien in einem verschachtelten Ordner landen, den die App nicht liest. Ohne `chown` können Bilder `404` liefern und Uploads fehlschlagen, obwohl der Kopierbefehl Erfolg meldet. Falls Sie die App vor dem `chown` neu gestartet haben, führen Sie zusätzlich `docker compose up -d --force-recreate app` aus.
 
 Die Wiederherstellung ersetzt Dateien mit demselben Namen. Sie löscht keine Dateien, die nach dem Backup hinzugekommen sind.
 
 Bewahren Sie eine Kopie von `.env` an einem sicheren Ort außerhalb des Servers auf. Die Backups der Datenbank und der Dateien enthalten sie nicht. Verwenden Sie beim Umzug auf einen neuen Server denselben `APP_KEY`. Ohne ihn lassen sich verschlüsselte Daten im Backup nicht lesen, etwa die Zugriffstoken verbundener Postfächer.
+
+Das Backup der Dateien enthält den privaten Schlüssel, der den Zugriff verbundener KI-Apps signiert. Bewahren Sie es so sicher auf wie `.env`.
 
 Sichern Sie die Datenbank jede Nacht um 03:00 Uhr mit einem Cron-Eintrag:
 
@@ -732,8 +740,14 @@ Bei einer manuellen Installation ist `RELATICLE_CLOUD` in der `.env` oder der Se
 ### Berechtigungsfehler im Storage
 
 ```bash
-docker compose exec app chown -R www-data:www-data /var/www/html/storage
-docker compose exec app chmod -R 775 /var/www/html/storage
+docker compose exec -u root app chown -R www-data:www-data /var/www/html/storage
+docker compose exec -u root app chmod -R u+rwX /var/www/html/storage
+```
+
+Eine frühere Fassung dieser Anleitung verwendete `chmod -R 775`. Der Befehl öffnet auch die Schlüsseldateien, die den Zugriff verbundener KI-Apps signieren, und deren Anfragen schlagen dann fehl. Falls Sie ihn ausgeführt haben, schließen Sie die Dateien wieder:
+
+```bash
+docker compose exec app chmod 600 storage/oauth-private.key storage/oauth-public.key
 ```
 
 ### Datenbankverbindung abgelehnt
