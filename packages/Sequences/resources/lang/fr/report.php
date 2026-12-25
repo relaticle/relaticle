@@ -7,7 +7,6 @@ return [
     'total' => ':count inscription|:count inscriptions',
     'opened' => ':opened sur :count inscription|:opened sur :count inscriptions',
     'proposals' => 'Proposés',
-    'outcomes' => 'Résultats',
     'outcome' => 'Résultat',
     'plural_label' => 'inscriptions',
     'recorded' => 'Enregistré',

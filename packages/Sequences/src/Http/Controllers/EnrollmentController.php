@@ -102,6 +102,8 @@ final readonly class EnrollmentController
     #[QueryParam('status', 'string', 'waiting, review, paused, held, failed, active or finished.', required: false, example: 'waiting')]
     #[QueryParam('outcome', 'string', 'Runs that hold a recorded event (emails_sent, replies, contacts_made, meetings, opt_outs, bounces) or that ended for a reason (completed, replied, meeting_booked, stage_reached, contacted, stopped, opted_out, bounced, dismissed).', required: false, example: 'replies')]
     #[QueryParam('owner', 'string', 'The workspace member who owns the run, or none for runs with no owner.', required: false)]
+    #[QueryParam('from', 'string', 'Only runs that started on this day or later, as YYYY-MM-DD in your time zone.', required: false, example: '2027-01-01')]
+    #[QueryParam('to', 'string', 'Only runs that started on this day or earlier, as YYYY-MM-DD in your time zone.', required: false, example: '2027-03-31')]
     #[QueryParam('due', 'string', 'today, overdue or upcoming, by your local day.', required: false, example: 'today')]
     #[QueryParam('page', 'integer', required: false, example: 1)]
     #[QueryParam('per_page', 'integer', 'Up to '.SequenceOperation::MAX_RECORDS.'.', required: false, example: 15)]

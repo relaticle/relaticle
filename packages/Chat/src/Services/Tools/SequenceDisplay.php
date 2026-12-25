@@ -27,6 +27,7 @@ use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\Sequence;
 use Relaticle\Sequences\Queries\RecordChangesQuery;
 use Relaticle\Sequences\Queries\RunRefusalQuery;
+use Relaticle\Sequences\Queries\SequenceReportQuery;
 use Relaticle\Sequences\Queries\SequencesQuery;
 use Relaticle\Sequences\Queries\StageOptionsQuery;
 use Relaticle\Sequences\Queries\VariableValuesQuery;
@@ -184,12 +185,38 @@ final readonly class SequenceDisplay
             'url' => is_string($row['url'] ?? null) ? $row['url'] : null,
             'fields' => [
                 ['label' => __('sequences::report.heading'), 'value' => trans_choice('sequences::report.'.($opened === $runs ? 'total' : 'opened'), $runs, ['count' => $runs, 'opened' => $opened]), 'type' => 'text'],
+                ...$this->rates($row),
                 ['label' => __('sequences::sequences.status'), 'value' => $line($row['statuses'] ?? [], 'runs'), 'type' => 'text'],
                 ['label' => __('sequences::report.recorded'), 'value' => $line($row['events'] ?? [], 'events'), 'type' => 'text'],
                 ['label' => __('sequences::report.ended'), 'value' => $line($row['exits'] ?? [], 'runs'), 'type' => 'text'],
                 ...($proposals > 0 ? [['label' => __('sequences::report.proposals'), 'value' => (string) $proposals, 'type' => 'text']] : []),
             ],
         ];
+    }
+
+    /**
+     * A rate nobody can have yet is left out, and a reply rate without a mailbox says why it is missing.
+     *
+     * @param  array<string, mixed>  $row
+     * @return list<array{label: string, value: string, type: string}>
+     */
+    private function rates(array $row): array
+    {
+        $fields = [];
+        foreach (['reply_rate', 'contact_rate'] as $key) {
+            $rate = $row[$key] ?? null;
+            $percent = is_array($rate) && is_int($rate['count'] ?? null) && is_int($rate['of'] ?? null) ? SequenceReportQuery::percent($rate) : null;
+            $value = match (true) {
+                $percent !== null => $percent.'% · '.trans_choice("sequences::insights.$key", $rate['of'], ['count' => $rate['count'], 'of' => $rate['of']]),
+                $rate === null && array_key_exists($key, $row) => (string) __('sequences::insights.no_mailbox'),
+                default => null,
+            };
+            if ($value !== null) {
+                $fields[] = ['label' => (string) __("sequences::insights.{$key}_label"), 'value' => $value, 'type' => 'text'];
+            }
+        }
+
+        return $fields;
     }
 
     /**

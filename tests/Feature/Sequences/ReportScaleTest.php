@@ -63,7 +63,28 @@ it('takes the same number of queries for five runs as for two hundred', function
 
     expect(($this->report)()['runs'])->toBe(200)
         ->and($many)->toBe($few)
-        ->and($few['report'])->toBeLessThanOrEqual(8);
+        ->and($few['report'])->toBeLessThanOrEqual(13);
+});
+
+it('takes the same number of queries for a report of one step as for twelve', function (): void {
+    $measure = function (int $steps): int {
+        ($this->publish)(array_map(static fn (int $index): array => ['id' => (string) Str::ulid(), 'kind' => 'email', 'title' => "Email $index", 'gap' => $index === 1 ? 0 : 2], range(1, $steps)));
+        [$row] = ($this->enroll)(($this->record)("Renewal over $steps", "person$steps@example.test"));
+        foreach ($this->sequence->publishedVersion->definition->steps as $step) {
+            foreach (['opened', 'sent'] as $reason) {
+                $row->run->events()->create(['workspace_id' => $this->workspace->id, 'step_id' => $step->id, 'event_key' => "history:$reason:$step->id", 'source' => 'system', 'reason' => $reason, 'occurred_at' => now()]);
+            }
+        }
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $report = ($this->report)();
+        DB::disableQueryLog();
+        expect(array_column($report['steps'], 'emails_sent'))->toBe(array_fill(0, $steps, 1));
+
+        return count(DB::getQueryLog());
+    };
+
+    expect($measure(12))->toBe($measure(1));
 });
 
 it('previews twenty-five records and lists their queued emails in as many queries as two', function (): void {

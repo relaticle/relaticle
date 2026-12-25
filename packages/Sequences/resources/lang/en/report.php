@@ -7,7 +7,6 @@ return [
     'total' => ':count enrollment|:count enrollments',
     'opened' => ':opened of :count enrollment|:opened of :count enrollments',
     'proposals' => 'Proposed',
-    'outcomes' => 'Outcomes',
     'outcome' => 'Outcome',
     'plural_label' => 'enrollments',
     'recorded' => 'Recorded',

@@ -390,7 +390,7 @@ final class Enrollment extends Model
     {
         $query->whereNull('sequence_enrollments.ended_at')->whereHas('run', static fn (Builder $run): Builder => match ($command) {
             'paused' => $run->whereIn('state', ['waiting', 'open']),
-            'resumed' => $run->where('state', 'paused')->where(static fn (Builder $run): Builder => $run->whereNull('expected_event')->orWhereNotLike('expected_event', 'match:%')),
+            'resumed' => $run->where('state', 'paused')->where(static fn (Builder $run): Builder => $run->whereNull('expected_event')->orWhereNotLike('expected_event', Run::MATCH.'%')),
             default => $run,
         });
     }
