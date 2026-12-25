@@ -9,6 +9,8 @@ use Relaticle\Sequences\Execution\Models\Run;
 
 final readonly class AdvanceRun
 {
+    public const int RETRIES = 2;
+
     /** @param 'retried'|'opened'|'failed'|'blocked' $outcome */
     public function execute(Run $run, string $stepId, string $eventKey, string $outcome, CarbonImmutable $occurredAt, ?CarbonImmutable $wakeAt): void
     {
@@ -25,7 +27,7 @@ final readonly class AdvanceRun
             return;
         }
 
-        if ($outcome === 'failed' && $run->attempts < 2) {
+        if ($outcome === 'failed' && $run->attempts < self::RETRIES) {
             $outcome = 'retrying';
             $wakeAt = $occurredAt->addMinutes($run->attempts === 0 ? 1 : 5);
         } elseif ($run->state === 'open') {

@@ -95,19 +95,26 @@ it('puts the text into the task of an email reminder', function (): void {
     expect(Task::query()->with('customAttributeValues.customAttribute')->sole()->getCustomAttributeValue($description))->toContain('Your renewal is close. Shall we talk?');
 });
 
-it('gives the credit back, holds the step and sends nothing when the call fails, until the owner tries again', function (Throwable|string $answer): void {
+it('gives the credit back, holds the step and sends nothing when no text comes, until the owner tries again', function (array $answers): void {
     ($this->metered)(5);
-    $this->answers = [$answer, 'Your renewal is close.'];
+    $this->answers = [...$answers, 'Your renewal is close.'];
     $enrollment = ($this->ready)('draft', ($this->block)());
     ($this->due)();
+    foreach (array_slice([1, 5], 0, count($answers) - 1) as $minutes) {
+        expect(($this->state)($enrollment))->toBe(['waiting', null, null])->and(($this->balance)())->toBe(5);
+        $this->travel($minutes)->minutes();
+        ($this->due)();
+    }
 
     expect(($this->state)($enrollment))->toBe(['automation_held', 'ai_failed', null])
         ->and(($this->balance)())->toBe(5)
         ->and(($this->text)($enrollment))->toBeNull()
         ->and(($this->mail)())->toBeNull();
+    $this->travel(5)->minutes();
     ($this->due)();
-    expect($this->asked)->toHaveCount(1);
+    expect($this->asked)->toHaveCount(count($answers));
 
+    ($this->covered)();
     ($this->retry)($enrollment)->assertHasNoErrors();
     ($this->due)();
     ($this->due)();
@@ -116,9 +123,24 @@ it('gives the credit back, holds the step and sends nothing when the call fails,
         ->and(($this->balance)())->toBe(4)
         ->and(AiCreditTransaction::query()->where('type', AiCreditType::Sequence)->sole()->credits_charged)->toBe(1);
 })->with([
-    'the provider fails' => [fn (): Throwable => new RuntimeException('Overloaded')],
-    'the record does not hold the answer' => [''],
+    'the provider fails three times' => [fn (): array => array_fill(0, 3, new RuntimeException('Overloaded'))],
+    'the record does not hold the answer' => [['']],
 ]);
+
+it('asks again by itself a minute after the provider failed', function (): void {
+    ($this->metered)(5);
+    $this->answers = [new RuntimeException('Overloaded'), 'Your renewal is close.'];
+    $enrollment = ($this->ready)('draft', ($this->block)());
+    ($this->due)();
+    ($this->due)();
+    expect($this->asked)->toHaveCount(1)->and(($this->run)($enrollment)['wait'])->toBe('ai_text');
+
+    $this->travel(1)->minutes();
+    ($this->due)();
+    ($this->due)();
+
+    expect(($this->state)($enrollment))->toBe(['approval_needed', null, 'review'])->and(($this->balance)())->toBe(4);
+});
 
 it('says on every surface why the step is held and what the owner can do', function (string $surface): void {
     $this->answers = [''];

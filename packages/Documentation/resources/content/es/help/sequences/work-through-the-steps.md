@@ -4,7 +4,7 @@ description: Vea quién está en cada paso, anote el resultado, responda una pre
 order: 3
 updated: "2026-12-25"
 related: [help/sequences/enroll-people-in-a-sequence, help/sequences/see-the-results-of-a-sequence, help/tasks-and-notes/work-with-tasks]
-source: af6f73085fce
+source: d48d5cb69e5c
 ---
 
 Abra la secuencia, haga clic en **Destinatarios** y elija a una persona. Verá el paso actual, los que faltan y lo que ya ocurrió.
@@ -52,7 +52,7 @@ Una respuesta automática como "I'm out of office until 12 January" pausa la eje
 
 Una ejecución también espera a su responsable cuando un correo necesita aprobación o un paso falló. El responsable recibe una notificación en la **Bandeja de entrada**, y **Revisar** abre la ejecución. El filtro **Requiere una decisión** en **Destinatarios** muestra todas las ejecuciones que esperan.
 
-Si la IA no pudo escribir [el texto que le tocaba en un correo](/es/help/sequences/create-a-sequence#deje-que-la-ia-escriba-una-parte-del-correo), el paso queda retenido y no se envía nada. Agregue al registro lo que falta o, si se acabaron los créditos de IA, espere a tener más. Después, el responsable hace clic en **Comprobar de nuevo**. **Omitir paso** continúa sin el correo, salvo que el paso sea **Obligatorio**.
+Si la IA no pudo escribir [el texto que le tocaba en un correo](/es/help/sequences/create-a-sequence#deje-que-la-ia-escriba-una-parte-del-correo), el paso queda retenido y no se envía nada. Agregue al registro lo que falta o, si se acabaron los créditos de IA, espere a tener más. Si falla el propio servicio de IA, Relaticle lo intenta tres veces en unos minutos antes de retener el paso. Después, el responsable hace clic en **Comprobar de nuevo**. **Omitir paso** continúa sin el correo, salvo que el paso sea **Obligatorio**.
 
 ## Cuándo termina sola una ejecución
 

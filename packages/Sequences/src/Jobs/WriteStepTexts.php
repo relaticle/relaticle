@@ -78,8 +78,15 @@ final class WriteStepTexts implements ShouldBeUnique, ShouldQueue
                 $definition = $row->definition();
                 $steps = $row->input()->steps($definition);
                 $facts = $values->facts($owner, VariableContext::forRun($row, $owner, $definition->timezone, $steps));
-                foreach ($row->remaining($definition)[0]->unwritten($row->ai_texts ?? []) as $prompt) {
-                    $hold ??= $this->write($workspace, $owner, $credits, $prompt, $facts);
+                try {
+                    foreach ($row->remaining($definition)[0]->unwritten($row->ai_texts ?? []) as $prompt) {
+                        $hold ??= $this->write($workspace, $owner, $credits, $prompt, $facts);
+                    }
+                } catch (Throwable $error) {
+                    report($error);
+                    $this->settle(AutomationHold::AI_FAILED, again: true);
+
+                    return;
                 }
             }
             $this->settle($hold);
@@ -126,10 +133,9 @@ final class WriteStepTexts implements ShouldBeUnique, ShouldQueue
 
             return $usable ? null : AutomationHold::AI_FAILED;
         } catch (Throwable $error) {
-            report($error);
             $credits->release($workspace, $key);
 
-            return AutomationHold::AI_FAILED;
+            throw $error;
         }
     }
 
@@ -160,9 +166,9 @@ final class WriteStepTexts implements ShouldBeUnique, ShouldQueue
     }
 
     // The run looks at its step again at once, or waits for its owner when a text is missing.
-    private function settle(?string $hold): void
+    private function settle(?string $hold, bool $again = false): void
     {
-        DB::transaction(function () use ($hold): void {
+        DB::transaction(function () use ($hold, $again): void {
             $row = Enrollment::query()->lockForUpdate()->find($this->enrollmentId);
             $run = $row?->run()->lockForUpdate()->first();
             if ($row === null || $run === null || ! $row->setRelation('run', $run)->awaits($this->stepId, DeliveryWaiting::AI_TEXT)) {
@@ -171,7 +177,7 @@ final class WriteStepTexts implements ShouldBeUnique, ShouldQueue
             $now = now();
             $run->defer(DeliveryWaiting::AI_TEXT, $now);
             if ($hold !== null) {
-                resolve(AdvanceRun::class)->execute($run, $this->stepId, AutomationHold::eventKey($hold), 'blocked', $now, null);
+                resolve(AdvanceRun::class)->execute($run, $this->stepId, AutomationHold::eventKey($hold), $again && $run->attempts < AdvanceRun::RETRIES ? 'failed' : 'blocked', $now, null);
             }
         });
     }

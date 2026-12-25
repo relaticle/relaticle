@@ -18,7 +18,7 @@ return [
     'needs_reader' => 'Un texte IA doit être lu par une personne, et personne ne lit un e-mail automatique avant son envoi. Choisissez un brouillon à vérifier ou un rappel pour cette étape.',
     'unwritten' => 'L’IA écrit ce texte à l’échéance de l’étape.',
     'wait' => 'L’IA écrit le texte de cette étape. Il est prêt dans quelques minutes.',
-    'ai_failed' => 'L’IA n’a pas pu écrire le texte de cette étape. Rien n’a été envoyé, et un texte échoué n’utilise aucun crédit. Vérifiez que la fiche contient ce dont le texte doit parler, puis vérifiez de nouveau.',
+    'ai_failed' => 'L’IA n’a pas pu écrire le texte de cette étape. Rien n’a été envoyé, et un texte échoué n’utilise aucun crédit. Vérifiez que l’enregistrement contient ce dont le texte doit parler, puis vérifiez de nouveau. Si rien ne manque, le service d’IA est peut-être en panne : réessayez plus tard.',
     'ai_credits' => 'Cet espace de travail n’a plus de crédits IA, le texte de cette étape n’est donc pas écrit. Rien n’a été envoyé. Vérifiez de nouveau dès qu’il y a des crédits.',
     'automatic' => 'L’étape :position contient un texte IA, et personne ne lit un e-mail automatique avant son envoi. Utilisez un brouillon ou un rappel pour cette étape.',
     'body_only' => 'L’étape :position utilise un texte IA dans l’objet ou avec une valeur de remplacement. Un texte IA se place dans le message et n’a pas de valeur de remplacement.',

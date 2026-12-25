@@ -51,7 +51,7 @@ An automatic reply such as "I'm out of office until 12 January" pauses the run u
 
 A run also waits for its owner when an email needs approval or a step failed. The owner gets a notification in the **Inbox**, and **Review** opens the run. The filter **Needs a decision** under **Recipients** lists every run that waits.
 
-If AI could not write [its part of an email](/help/sequences/create-a-sequence#let-ai-write-a-part-of-the-email), the step is held and nothing is sent. Add what is missing to the record, or wait for new AI credits if they ran out. Then the owner clicks **Check again**. **Skip step** moves on without the email, unless the step is **Required**.
+If AI could not write [its part of an email](/help/sequences/create-a-sequence#let-ai-write-a-part-of-the-email), the step is held and nothing is sent. Add what is missing to the record, or wait for new AI credits if they ran out. If the AI service itself fails, Relaticle tries three times within a few minutes before it holds the step. Then the owner clicks **Check again**. **Skip step** moves on without the email, unless the step is **Required**.
 
 ## When a run ends by itself
 
