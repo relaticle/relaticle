@@ -145,7 +145,7 @@ final readonly class HandOffMessage
         $recipients = $email->participants()->whereIn('role', ['to', 'cc', 'bcc'])->get();
         $body = (string) $email->body()->value('body_html');
 
-        return $prepared->hasFooter && $this->conversation->carries($email, $prepared) && $recipients->count() === 1 && $recipients[0]->role === EmailParticipantRole::TO && $recipients[0]->email_address === $enrollment->address
+        return $prepared->ending !== '' && $this->conversation->carries($email, $prepared) && $recipients->count() === 1 && $recipients[0]->role === EmailParticipantRole::TO && $recipients[0]->email_address === $enrollment->address
             && $email->subject === $prepared->subject && $prepared->isBody($body) && $this->hasFiles($email, $prepared, $body);
     }
 

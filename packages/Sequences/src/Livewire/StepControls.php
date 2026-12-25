@@ -135,7 +135,7 @@ final class StepControls extends Component
             'status' => $status, 'matchNeeded' => $matchNeeded, 'hold' => in_array($hold, Enrollment::HOLDS, true) ? $hold : null, 'automation' => $row->automationHold(), 'automationText' => $this->progress ? null : $row->automationHoldText(),
             'about' => $this->progress ? null : $this->about($actor, $row, $previews), 'address' => $row->address,
             'suppressed' => $row->address !== null && resolve(DeliveryQuery::class)->suppressed($row->workspace_id, [$row->address]) !== [],
-            'canSkip' => $acts && $row->canSkipHeld($step), 'overdue' => $row->isOverdue($actor->effectiveTimezone()),
+            'canSkip' => $live && $row->canSkip($step) && $row->changeableBy($actor, 'skipped'), 'overdue' => $row->isOverdue($actor->effectiveTimezone()),
             'url' => EditSequence::getUrl(['sequenceId' => $sequence->id, 'enrollment' => $row->id]),
             'members' => User::query()->memberOf($actor->currentWorkspace)->orderBy('name')->pluck('name', 'id'),
             'canAct' => $acts, 'canManage' => $manages, 'canStop' => $live && $stops,

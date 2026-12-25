@@ -66,6 +66,7 @@ return [
     'approval_needed' => 'À approuver',
     'queued' => 'En file d’attente d’envoi',
     'message_approved' => 'E-mail approuvé',
+    'message_edited' => 'E-mail modifié',
     'message_sent' => 'E-mail envoyé',
     'marked_sent' => 'Marqué comme envoyé',
     'resend' => 'Nouvel envoi choisi',

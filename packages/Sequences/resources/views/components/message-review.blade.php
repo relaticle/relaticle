@@ -4,6 +4,7 @@
     $state = $mail['state'];
     $time = $mail['sendsAt']->setTimezone($zone)->translatedFormat('D '.__('formats.php.date_time')).' · '.str_replace('_', ' ', $zone);
     $alert = in_array($state, ['failed', 'uncertain'], true);
+    $editing = $mail['canApprove'] && $editing === $mail['id'];
 @endphp
 
 <section data-message-review="{{ $state }}" aria-labelledby="message-{{ $mail['id'] }}"
@@ -12,6 +13,9 @@
         <h3 id="message-{{ $mail['id'] }}" class="me-auto flex items-center gap-2 font-medium">
             <x-filament::icon icon="lucide-mail" class="size-4 shrink-0 text-gray-500 dark:text-gray-400" />{{ __('sequences::delivery.heading') }}
         </h3>
+        @if ($mail['edited'])
+            <x-filament::badge data-message-edited class="shrink-0" color="gray" icon="lucide-pencil">{{ __('sequences::delivery.edited') }}</x-filament::badge>
+        @endif
         @if ($state !== 'review')
             <x-filament::badge data-message-state class="shrink-0" :color="$alert ? 'warning' : 'gray'"
                 :icon="match ($state) { 'queued' => 'lucide-clock-3', 'sending' => 'lucide-send', 'cancelled' => 'lucide-circle-x', default => 'lucide-circle-alert' }">
@@ -28,24 +32,31 @@
             <dt class="sequence-hint leading-5">{{ __('sequences::delivery.sends') }}</dt>
             <dd data-message-schedule>{{ __('sequences::delivery.'.($state === 'review' ? 'sends_after' : 'sends_at'), ['time' => $time]) }}</dd>
         @endif
-        <dt class="sequence-hint leading-5">{{ __('sequences::delivery.subject') }}</dt>
-        <dd data-message-subject class="font-medium">
-            {{ $mail['subject'] }}
-            @if ($mail['newConversation'])<span data-new-conversation class="sequence-hint block leading-5">{{ $mail['newConversation'] }}</span>@endif
-        </dd>
+        @unless ($editing)
+            <dt class="sequence-hint leading-5">{{ __('sequences::delivery.subject') }}</dt>
+            <dd data-message-subject class="font-medium">
+                {{ $mail['subject'] }}
+                @if ($mail['newConversation'])<span data-new-conversation class="sequence-hint block leading-5">{{ $mail['newConversation'] }}</span>@endif
+            </dd>
+        @endunless
     </dl>
-    <div data-message-body class="sequence-text border-y border-gray-100 py-3 wrap-anywhere dark:border-white/10">{!! $mail['body'] !!}</div>
-    <x-sequences::files :files="$mail['attachments']" :links="StepFiles::ofRun($enrollment->id)" class="pt-3" />
+    @if ($editing)
+        <livewire:sequences.message-editor :enrollment-id="$enrollment->id" :message-id="$mail['id']" :key="'edit-'.$mail['id']" />
+    @else
+        <div data-message-body class="sequence-text border-y border-gray-100 py-3 wrap-anywhere dark:border-white/10">{!! $mail['body'] !!}</div>
+        <x-sequences::files :files="$mail['attachments']" :links="StepFiles::ofRun($enrollment->id)" class="pt-3" />
+    @endif
     @if ($mail['error'])
         <p data-message-error role="status" class="mt-3 flex items-start gap-2 rounded-lg bg-warning-50 px-3 py-2 text-warning-800 dark:bg-warning-400/10 dark:text-warning-300">
             <x-filament::icon icon="lucide-circle-alert" class="mt-0.5 size-4 shrink-0" />
             <span><span class="font-medium">{{ __('sequences::delivery.error') }}:</span> {{ $mail['error'] }}</span>
         </p>
     @endif
-    @if ($state === 'review')
+    @if ($state === 'review' && ! $editing)
         <div class="mt-3 flex flex-wrap items-center gap-2">
-            <p class="sequence-hint min-w-0 flex-1 basis-56 leading-5" id="review-hint-{{ $mail['id'] }}">{{ __('sequences::delivery.review_hint') }}</p>
+            <p class="sequence-hint min-w-0 flex-1 basis-56 leading-5 max-sm:basis-full" id="review-hint-{{ $mail['id'] }}">{{ __('sequences::delivery.review_hint') }}</p>
             @if ($mail['canApprove'])
+                <x-filament::button size="sm" color="gray" icon="lucide-pencil" data-edit-message wire:loading.attr="disabled" wire:click="edit('{{ $mail['id'] }}')">{{ __('sequences::delivery.edit') }}</x-filament::button>
                 <x-filament::button size="sm" icon="lucide-send" data-approve-message wire:loading.attr="disabled" aria-describedby="review-hint-{{ $mail['id'] }}"
                     wire:click="approve('{{ $enrollment->id }}', '{{ $mail['id'] }}', '{{ $mail['revision'] }}')">
                     {{ __('sequences::delivery.approve') }}
@@ -83,7 +94,7 @@
         @else
             <p class="mt-2">{{ __('sequences::delivery.settle_owner') }}</p>
         @endif
-    @else
+    @elseif ($state !== 'review')
         <p class="sequence-hint mt-3">{{ __('sequences::delivery.'.$state.'_hint') }}</p>
     @endif
 </section>

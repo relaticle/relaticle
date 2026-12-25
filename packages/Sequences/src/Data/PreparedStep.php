@@ -23,6 +23,8 @@ final readonly class PreparedStep
      * @param  array<string, array{value: mixed, text: ?string}>  $accepted
      * @param  list<array{path: string, name: string, size: int}>  $attachments
      * @param  list<string>  $unwritten  the instructions of the AI texts that are not written yet
+     * @param  string  $ending  the signature and the unsubscribe footer the body closes with
+     * @param  array{subject: ?string, body: string}|null  $edit  what the sender wrote for this run in place of the text of the step
      */
     public function __construct(
         public string $stepId,
@@ -39,12 +41,13 @@ final readonly class PreparedStep
         public string $bodyPreview = '',
         public ?string $reviewedBy = null,
         public ?string $reviewedAt = null,
-        public bool $hasFooter = false,
+        public string $ending = '',
         public ?string $replyTo = null,
         public bool $borrowed = false,
         public ?string $newConversation = null,
         public array $attachments = [],
         public array $unwritten = [],
+        public ?array $edit = null,
     ) {}
 
     /** @param  array<string, array{value: mixed, text: ?string, state: string, field: ?string, number: ?int, protected: bool, fallback: bool}>  $values */
@@ -99,14 +102,24 @@ final readonly class PreparedStep
         return new self($stepId, (string) ($stored['subject'] ?? ''), (string) ($stored['body'] ?? ''), $stored['values'] ?? [],
             $stored['changes'] ?? [], $stored['reasons'] ?? [], revision: $stored['revision'] ?? null,
             accepted: $stored['accepted'] ?? [], preparedAt: $stored['prepared_at'] ?? null,
-            reviewedBy: $stored['reviewed_by'] ?? null, reviewedAt: $stored['reviewed_at'] ?? null, hasFooter: ($stored['footer'] ?? false) === true,
-            replyTo: $stored['reply_to'] ?? null, borrowed: ($stored['borrowed'] ?? false) === true, newConversation: $stored['new_conversation'] ?? null, attachments: $stored['attachments'] ?? []);
+            reviewedBy: $stored['reviewed_by'] ?? null, reviewedAt: $stored['reviewed_at'] ?? null, ending: $stored['ending'] ?? '',
+            replyTo: $stored['reply_to'] ?? null, borrowed: ($stored['borrowed'] ?? false) === true, newConversation: $stored['new_conversation'] ?? null, attachments: $stored['attachments'] ?? [], edit: $stored['edit'] ?? null);
     }
 
     // The unsubscribe link acts for the recipient, so a member who reads the message gets its text without the address.
     public function bodyForMember(): string
     {
-        return (string) preg_replace('/(<p data-sequence-unsubscribe><a) href="[^"]*"/', '$1', $this->body);
+        return self::withoutLink($this->body);
+    }
+
+    public function endingForMember(): string
+    {
+        return self::withoutLink($this->ending);
+    }
+
+    public function text(): string
+    {
+        return substr($this->body, 0, strlen($this->body) - strlen($this->ending));
     }
 
     public function held(): bool
@@ -218,9 +231,16 @@ final readonly class PreparedStep
         return clone($this, ['accepted' => $accepted, 'reviewedBy' => $by, 'reviewedAt' => $at]);
     }
 
-    public function withFooter(string $html): self
+    public function withEnding(string $html): self
     {
-        return clone($this, ['body' => $this->body.$html, 'hasFooter' => true]);
+        return clone($this, ['body' => $this->body.$html, 'ending' => $html]);
+    }
+
+    // The words of the sender stand in for the text of the step, also when the step is prepared again.
+    /** @param  array{subject: ?string, body: string}  $edit */
+    public function edited(array $edit): self
+    {
+        return clone($this, ['subject' => $edit['subject'] ?? $this->subject, 'body' => $edit['body'].$this->ending, 'edit' => $edit]);
     }
 
     // An answer carries the subject of the email it answers, because a mailbox keeps only equal subjects in one conversation.
@@ -253,8 +273,13 @@ final readonly class PreparedStep
             'revision' => $this->revision, 'subject' => $this->subject, 'body' => $this->body, 'values' => $this->values,
             'prepared_at' => $this->preparedAt, 'changes' => $this->changes, 'reasons' => $this->reasons,
             'hold' => $this->hold(), 'accepted' => $this->accepted, 'reviewed_by' => $this->reviewedBy, 'reviewed_at' => $this->reviewedAt,
-            ...array_filter(['footer' => $this->hasFooter, 'reply_to' => $this->replyTo, 'borrowed' => $this->borrowed, 'new_conversation' => $this->newConversation, 'attachments' => $this->attachments]),
+            ...array_filter(['ending' => $this->ending, 'edit' => $this->edit, 'reply_to' => $this->replyTo, 'borrowed' => $this->borrowed, 'new_conversation' => $this->newConversation, 'attachments' => $this->attachments]),
         ];
+    }
+
+    private static function withoutLink(string $html): string
+    {
+        return (string) preg_replace('/(<p data-sequence-unsubscribe><a) href="[^"]*"/', '$1', $html);
     }
 
     private static function inserted(string $text, bool $escaped, bool $multiline): string

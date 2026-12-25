@@ -192,7 +192,8 @@ const spansToTokens = (html) => {
     return template.innerHTML
 }
 
-export default ({ step, field, rich, media, answered, placeholder, variables, scopes, texts }) => ({
+// Without variables the text is final, so braces in it are only braces.
+export default ({ step, field, rich, media, answered, placeholder, variables, scopes, texts, autofocus = false }) => ({
     picking: false,
     linking: null,
     writing: null,
@@ -206,11 +207,12 @@ export default ({ step, field, rich, media, answered, placeholder, variables, sc
     init() {
         const editor = new Editor({
             element: this.$refs.editor,
+            autofocus,
             extensions: [
                 rich ? Document : Document.extend({ content: 'paragraph' }),
                 Paragraph, Text, History,
                 Placeholder.configure({ placeholder }),
-                variableNode((attrs) => this.describe(attrs)),
+                ...(variables ? [variableNode((attrs) => this.describe(attrs))] : []),
                 ...(rich ? [
                     HardBreak, Link, mark('bold', 'strong', ['b'], 'Mod-b'), mark('italic', 'em', ['i'], 'Mod-i'), mark('strike', 's', ['del', 'strike'], 'Mod-Shift-s'),
                     ListItem, list('bulletList', 'ul', 'Mod-Shift-8', /^\s*[-*]\s$/), list('orderedList', 'ol', 'Mod-Shift-7', /^\s*1\.\s$/),
@@ -222,7 +224,7 @@ export default ({ step, field, rich, media, answered, placeholder, variables, sc
                 attributes: { class: 'sequence-field', role: 'textbox', 'aria-multiline': rich ? 'true' : 'false', 'aria-label': texts.label },
                 handleKeyDown: (view, event) => !rich && event.key === 'Enter',
                 handleTextInput: (view, from, to, text) => {
-                    if (text !== '{' || view.state.doc.textBetween(Math.max(0, from - 1), from) !== '{') return false
+                    if (!variables || text !== '{' || view.state.doc.textBetween(Math.max(0, from - 1), from) !== '{') return false
                     view.dispatch(view.state.tr.delete(from - 1, to))
                     this.openPicker()
 
@@ -278,7 +280,7 @@ export default ({ step, field, rich, media, answered, placeholder, variables, sc
     },
 
     content(value) {
-        if (rich) return tokensToSpans(value)
+        if (rich) return variables ? tokensToSpans(value) : value
 
         return { type: 'doc', content: [{ type: 'paragraph', content: tokensToContent(value) }] }
     },

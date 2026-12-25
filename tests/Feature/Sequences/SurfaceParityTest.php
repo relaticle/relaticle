@@ -45,6 +45,7 @@ use Relaticle\Sequences\Actions\ActivatePlan;
 use Relaticle\Sequences\Actions\ApproveMessage;
 use Relaticle\Sequences\Actions\ConfirmRecordChange;
 use Relaticle\Sequences\Actions\ConsentToMailbox;
+use Relaticle\Sequences\Actions\EditMessage;
 use Relaticle\Sequences\Actions\HandleSequence;
 use Relaticle\Sequences\Actions\SaveSequence;
 use Relaticle\Sequences\Actions\SwitchTrigger;
@@ -1097,7 +1098,7 @@ it('offers no tool and no route that activates, consents, approves a message, co
             'EnrollRecordsTool.php', 'ListSequenceRunsTool.php', 'UpdateSequenceRunTool.php', 'SequenceReportTool.php', 'ManageSequencesTool.php',
         ])
         ->and(SequenceOperation::COMMANDS)->toBe(['sent', 'completed', 'contacted', 'skipped', 'paused', 'resumed', 'stopped', 'reassigned', 'opted_out'])
-        ->and($message('messagePending', false))->toContain('The enrollment owner reads the exact message and approves it in the app, on the Recipients tab of the sequence. No tool can approve it.')
+        ->and($message('messagePending', false, true))->toContain('The enrollment owner reads the exact message, edits it if needed and approves it in the app, on the Recipients tab of the sequence. No tool can edit or approve it.')
         ->and($message('wayOut', ['automation_hold' => ['recovery' => 'confirm_change']], false))->toContain('the enrollment owner confirms the change. No tool can confirm it.')
         ->and($message('wayOut', ['automation_hold' => ['recovery' => 'activate']], false))->toBe('That is settled in the app, on the Settings tab of the sequence. Until then the run can only be stopped or recorded as contacted.')
         ->and(__('sequences::authority.agent_inactive'))->toContain('held until an owner or admin reviews and activates them in the app, at review_url')
@@ -1262,23 +1263,27 @@ describe('approve all', function (): void {
 
         expect(($this->authority)())->toBe(['activations' => 1, 'consents' => 1, 'approved' => 0, 'emails' => 0])
             ->and($states())->toBe([[SequenceMessage::REVIEW, null], [SequenceMessage::REVIEW, null]])
-            ->and([$run['state'], $run['outcomes']])->toBe(['approval_needed', []])
+            ->and([$run['state'], $run['outcomes']])->toBe(['approval_needed', ['skipped']])
             ->and(($this->propose)('UpdateSequenceRun', ['enrollment_id' => $run['id'], 'step_id' => $run['step_id'], 'revision' => $run['revision'], 'command' => 'sent', 'at' => '2027-01-04T09:00:00Z'])['error'])
-            ->toContain('approves it in the app, on the Recipients tab of the sequence. No tool can approve it.');
+            ->toContain('approves it in the app, on the Recipients tab of the sequence. No tool can edit or approve it.');
 
         $recipients = livewire(Recipients::class, ['sequenceId' => $sequence->id, 'enrollment' => $renewal->id]);
         $message = $recipients->viewData('progress')['message'];
-        $outside = array_map(function (CreationSource $source) use ($message): int {
-            try {
-                CurrentSource::during($source, fn () => resolve(ApproveMessage::class)->execute($this->sender, SequenceMessage::query()->findOrFail($message['id']), $message['revision']));
-            } catch (HttpException $exception) {
-                return $exception->getStatusCode();
-            }
+        $outside = function (Closure $decide): array {
+            return array_map(function (CreationSource $source) use ($decide): int {
+                try {
+                    CurrentSource::during($source, $decide);
+                } catch (HttpException $exception) {
+                    return $exception->getStatusCode();
+                }
 
-            return 200;
-        }, [CreationSource::API, CreationSource::MCP, CreationSource::CHAT]);
+                return 200;
+            }, [CreationSource::API, CreationSource::MCP, CreationSource::CHAT]);
+        };
+        $waiting = SequenceMessage::query()->findOrFail($message['id']);
 
-        expect($outside)->toBe([403, 403, 403])
+        expect($outside(fn () => resolve(ApproveMessage::class)->execute($this->sender, $waiting, $message['revision'])))->toBe([403, 403, 403])
+            ->and($outside(fn () => resolve(EditMessage::class)->execute($this->sender, $waiting, $message['revision'], 'Changed', '<p>Changed</p>')))->toBe([403, 403, 403])
             ->and($states())->toBe([[SequenceMessage::REVIEW, null], [SequenceMessage::REVIEW, null]])
             ->and(($this->authority)())->toBe(['activations' => 1, 'consents' => 1, 'approved' => 0, 'emails' => 0]);
 

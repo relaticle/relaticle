@@ -58,6 +58,7 @@ return [
     'held' => 'Sospeso per verifica',
     'held_changes' => 'Un valore che hai approvato è cambiato. Verificalo prima che questo passaggio continui.',
     'held_values' => 'Questo passaggio ha bisogno di un valore prima di continuare.',
+    'held_edited' => 'Hai modificato questa email, quindi il tuo testo resta come l’hai scritto. Controlla che sia adatto al nuovo valore.',
     'approved' => 'Approvato',
     'now' => 'Ora',
     'accept' => 'Usa i nuovi valori',

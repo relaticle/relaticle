@@ -52,7 +52,7 @@ final readonly class RunRefusalQuery
             $command === 'reassigned' && Step::from($run['step'])->isUnattended() => (string) __('sequences::authority.reassign'),
             $run['state'] === 'automation_held' && ! in_array($command, self::ENDS, true) && ! in_array($command, $outcomes, true) => "The current step is held: {$run['automation_hold']['detail']} ".$this->wayOut($run, in_array('skipped', $outcomes, true)),
             $run['state'] === 'review_needed' && ! in_array($command, self::ENDS, true) => 'The current step is held for review, because a value approved at enrollment changed or is missing. The enrollment owner reviews it in the app, on the Recipients tab of the sequence. Until then the run can only be stopped or recorded as contacted.',
-            $allowed === null && $command !== 'stopped' && in_array($run['state'], ['approval_needed', 'queued'], true) => $this->messagePending($run['state'] === 'queued'),
+            $allowed === null && $command !== 'stopped' && in_array($run['state'], ['approval_needed', 'queued'], true) && ! in_array($command, $outcomes, true) => $this->messagePending($run['state'] === 'queued', in_array('skipped', $outcomes, true)),
             $allowed !== null && ! in_array($state, $allowed, true) => "A run can be {$command} only while it is ".implode(' or ', $allowed).". This run is {$state}.",
             $command === 'reassigned' => User::query()->memberOf($user->currentWorkspace)->whereKey($update['assignee_id'])->exists() ? null : __('sequences::work.member').' Pass the id of a current member as assignee_id.',
             $command === 'resumed' && $run['state'] !== 'match_needed' => $this->resumeDate($user, (string) $run['id'], $update),
@@ -89,11 +89,12 @@ final readonly class RunRefusalQuery
         };
     }
 
-    private function messagePending(bool $queued): string
+    private function messagePending(bool $queued, bool $skippable): string
     {
         return $queued
             ? 'The email of the current step is queued and leaves at its sending time. The run moves on once the email is recorded as sent, so no outcome is logged for it. Its owner sees it in the app, on the Recipients tab of the sequence. Pausing or stopping the run cancels the email while it has not been handed to the mail provider.'
-            : 'The current step is an email that waits for its sender to approve it. The enrollment owner reads the exact message and approves it in the app, on the Recipients tab of the sequence. No tool can approve it. Until then the run can be paused or stopped.';
+            : 'The current step is an email that waits for its sender to approve it. The enrollment owner reads the exact message, edits it if needed and approves it in the app, on the Recipients tab of the sequence. No tool can edit or approve it. '
+                .($skippable ? 'Send the outcome skipped to send nothing and go on with the next step, or pause or stop the run.' : 'This step is required, so until then the run can only be paused, stopped or recorded as contacted.');
     }
 
     /** @param  array<string, mixed>  $run */

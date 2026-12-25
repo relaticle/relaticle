@@ -52,7 +52,9 @@ final readonly class PrepareStep
             $owner = User::query()->memberOf($user->currentWorkspace)->find($row->owner_id);
             $context = VariableContext::forRun($row, $owner, $definition->timezone, $steps);
             $values = $this->values->values($user, $context, $steps, $stepId)[$stepId] ?? [];
+            $edit = $row->prepared[$stepId]['edit'] ?? null;
             $fresh = PreparedStep::render($step, $values);
+            $fresh = $edit === null ? $fresh : $fresh->edited($edit);
             $prepared = $this->compared($row, $fresh, $values);
             if (! $prepared->held()) {
                 throw_if($step->unwritten($row->ai_texts ?? []) !== [], DeliveryWaiting::class, DeliveryWaiting::AI_TEXT, now()->addMinutes(WriteStepTexts::LOST_AFTER_MINUTES));
@@ -76,7 +78,7 @@ final readonly class PrepareStep
         if (! $owner instanceof User || ! $mailbox instanceof ConnectedAccount || $row->address === null) {
             return $prepared;
         }
-        if ($prepared->hasFooter && $this->conversation->stillAnswers($owner, $mailbox, $prepared)) {
+        if ($prepared->ending !== '' && $this->conversation->stillAnswers($owner, $mailbox, $prepared)) {
             return $prepared;
         }
         $definition = $row->definition();
@@ -84,7 +86,7 @@ final readonly class PrepareStep
         $text = $continued === [] ? $text : $this->conversation->continued($owner, $row, $continued, $mailbox, $text);
         $footer = $this->footer($owner, $workspace, $row->address, $definition->unsubscribe);
 
-        return $this->frozen($text->withFooter($definition->signature ? $this->signature($mailbox).$footer : $footer));
+        return $this->frozen($text->withEnding($definition->signature ? $this->signature($mailbox).$footer : $footer));
     }
 
     private function frozen(PreparedStep $prepared): PreparedStep

@@ -18,6 +18,7 @@ use Relaticle\Sequences\Actions\PublishSequence;
 use Relaticle\Sequences\Actions\SaveSequence;
 use Relaticle\Sequences\Actions\SetSequenceEnabled;
 use Relaticle\Sequences\Data\SequenceOperation;
+use Relaticle\Sequences\Livewire\MessageEditor;
 use Relaticle\Sequences\Livewire\Recipients;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Queries\PlanTermsQuery;
@@ -25,7 +26,7 @@ use Relaticle\Sequences\Queries\SequencesQuery;
 
 pest()->group('webkit');
 
-mutates(Recipients::class, ApproveMessage::class);
+mutates(Recipients::class, MessageEditor::class, ApproveMessage::class);
 
 beforeEach(function (): void {
     $this->withVite();
@@ -99,6 +100,57 @@ it('refuses an approval after the message changed and shows the new message on a
         ->click('[data-approve-message]')->assertSeeIn('[data-message-state]', 'Queued')
         ->assertScript('document.documentElement.scrollWidth', 390);
     expect(Email::query()->where('status', EmailStatus::QUEUED)->count())->toBe(1);
+});
+
+it('edits a waiting email by keyboard and approves the words the sender wrote', function (): void {
+    $enrollment = ($this->waiting)();
+    $body = '[data-message-editor] .ProseMirror';
+    $focused = fn (string $selector): string => "document.activeElement === document.querySelector('$selector')";
+
+    $page = visitAs($this->owner, ($this->url)($enrollment), 1440, 900)
+        ->assertSeeIn('[data-outcome=skipped]', 'Skip step')->keys('[data-edit-message]', 'Enter')
+        ->assertVisible($body)->assertScript($focused($body), true)
+        ->assertSeeIn($body, 'Hello, the offer is attached.')->assertDontSeeIn($body, 'Unsubscribe')
+        ->assertSeeIn('[data-message-ending]', 'Unsubscribe')->assertMissing('[data-approve-message]')
+        ->keys('[data-cancel-edit]', 'Enter')
+        ->assertMissing('[data-message-editor]')->assertScript($focused('[data-edit-message]'), true)
+        ->keys('[data-edit-message]', 'Enter')->assertVisible($body)->assertScript($focused($body), true)
+        ->typeSlowly($body, ' Call me {{any time}}.', 5)->keys($body, 'Escape')->assertVisible($body)
+        ->keys('[data-save-edit]', 'Enter')->assertSeeIn('[data-edit-error]', 'The recipient would read')
+        ->assertSeeIn($body, 'Call me {{any time}}.');
+
+    foreach (range(1, 13) as $press) {
+        $page->keys($body, 'Backspace');
+    }
+    $page->typeSlowly($body, 'any time.', 5)->type('[data-edit-subject]', 'Lee, your offer')->keys('[data-edit-subject]', 'Enter')
+        ->assertMissing('[data-message-editor]')->assertSeeIn('[data-message-edited]', 'Edited')
+        ->assertSeeIn('[data-message-subject]', 'Lee, your offer')->assertSeeIn('[data-message-body]', 'Hello, the offer is attached. Call me any time.')
+        ->assertScript($focused('[data-timeline] h2'), true)
+        ->keys('[data-approve-message]', 'Enter')->assertSeeIn('[data-message-state]', 'Queued')->assertNoJavaScriptErrors();
+
+    $queued = Email::query()->where('status', EmailStatus::QUEUED)->sole();
+    expect($queued->subject)->toBe('Lee, your offer')
+        ->and($queued->body->body_html)->toStartWith('<p>Hello, the offer is attached. Call me any time.</p>')->toContain('data-sequence-unsubscribe');
+});
+
+it('edits, links and skips a waiting email on a phone', function (): void {
+    $enrollment = ($this->waiting)('<p>Hello, see the offer.</p>');
+    $body = '[data-message-editor] .ProseMirror';
+    $fits = 'document.documentElement.scrollWidth <= 320';
+
+    $page = visitAs($this->owner, ($this->url)($enrollment), 320, 568)
+        ->click('[data-edit-message]')->assertVisible($body)->assertScript($fits, true)
+        ->click('[data-message-editor] [data-format=link]')->type('[data-message-editor] [data-link-form] input', 'acme.test/offer')
+        ->assertScript($fits, true)->click('[data-message-editor] [data-apply-link]')
+        ->assertSeeIn($body, 'acme.test/offer')->click('[data-save-edit]')
+        ->assertMissing('[data-message-editor]')->assertAttribute('[data-message-body] a[target=_blank]', 'href', 'https://acme.test/offer')->assertScript($fits, true)
+        ->click('[data-outcome=skipped]')->click('[data-confirm-step]')
+        ->assertMissing('[data-message-review]')->assertSeeIn('[data-run-activity]', 'Email edited')
+        ->assertScript($fits, true)->assertNoJavaScriptErrors();
+
+    expect(Email::query()->count())->toBe(0)
+        ->and(DB::table('sequence_messages')->sole()->state)->toBe('cancelled')
+        ->and(DB::table('sequence_runs')->sole()->step_id)->toBe($enrollment->refresh()->definition()->steps[1]->id);
 });
 
 it('shows a held change with its three values and refuses a confirmation by keyboard after the value changed again', function (): void {

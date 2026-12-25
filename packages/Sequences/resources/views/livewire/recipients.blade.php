@@ -21,6 +21,9 @@
                     if (document.activeElement === document.body && this.selecting && !this.$wire.asking && [...message.actions].some(action => ['ask', 'change'].includes(action.name))) {
                         this.$nextTick(() => (this.$refs.list.querySelector(`[data-ask=${this.asked}]:enabled`) ?? this.$refs.list.querySelector('[data-tick-all]')).focus());
                     }
+                    if ([...message.actions].some(action => action.name === 'edit')) {
+                        this.$nextTick(() => this.$root.querySelector('[data-edit-message]')?.focus());
+                    }
                     this.filter = null;
                     if ([...message.actions].some(action => ['show', 'select', 'selectProposal', 'accept', 'dismiss', 'resolve', 'retry', 'refreshStep', 'confirmMatch', 'declineMatch', 'confirmChange', 'approve', 'settle'].includes(action.name))) {
                         this.showing = true;

@@ -62,6 +62,7 @@ return [
     'approval_needed' => 'Needs approval',
     'queued' => 'Queued to send',
     'message_approved' => 'Email approved',
+    'message_edited' => 'Email edited',
     'message_sent' => 'Email sent',
     'marked_sent' => 'Marked as sent',
     'note_added' => 'Note added',

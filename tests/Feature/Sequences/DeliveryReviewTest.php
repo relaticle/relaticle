@@ -232,7 +232,7 @@ it('tells the assistant what the message of a run needs, and proposes a pause on
         ->and($update(['command' => 'paused', 'reason' => 'Away']) === null)->toBe($pauses)
         ->and($update(['command' => 'stopped', 'reason' => 'Changed plans']))->toBeNull();
 })->with([
-    'a message waiting for approval' => ['approval_needed', 'No tool can approve it', true],
+    'a message waiting for approval' => ['approval_needed', 'No tool can edit or approve it', true],
     'a queued message' => ['queued', 'moves on once the email is recorded as sent', true],
     'a failed send' => ['send_failed', 'checks again', false],
     'an uncertain send' => ['uncertain', 'marks it as sent', false],
@@ -257,7 +257,7 @@ it('shows the message and its state on every surface, and none of them can appro
     expect($run['state'])->toBe('approval_needed')
         ->and($run['delivery'])->toBe(['state' => 'review', 'sender' => 'olivia@acme.test', 'recipient' => 'lee@northwind.test', 'error' => null])
         ->and($run['message']['subject'])->toBe('Your renewal offer')
-        ->and($run['outcomes'])->toBe([]);
+        ->and($run['outcomes'])->toBe(['skipped']);
     ($this->as)($this->owner);
     $this->withToken($this->owner->createToken('Desk agent', ['read', 'create', 'update', 'email:send'])->plainTextToken);
     auth()->forgetGuards();

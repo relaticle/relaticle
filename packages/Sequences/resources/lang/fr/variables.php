@@ -58,6 +58,7 @@ return [
     'held' => 'En attente de vérification',
     'held_changes' => 'Une valeur que vous avez approuvée a changé. Vérifiez-la avant que cette étape continue.',
     'held_values' => 'Cette étape a besoin d’une valeur avant de continuer.',
+    'held_edited' => 'Vous avez modifié cet e-mail, votre texte reste donc tel que vous l’avez écrit. Vérifiez qu’il convient à la nouvelle valeur.',
     'approved' => 'Approuvé',
     'now' => 'Maintenant',
     'accept' => 'Utiliser les nouvelles valeurs',

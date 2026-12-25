@@ -100,7 +100,7 @@ final readonly class DeliverStep
     private function mailbox(User $owner, Enrollment $enrollment, PreparedStep $prepared): ConnectedAccount
     {
         $mailbox = $this->terms->mailbox($enrollment->workspace_id, $owner->id, $enrollment->connected_account_id);
-        throw_if(! $mailbox instanceof ConnectedAccount || $enrollment->address === null || ! $prepared->hasFooter, ExecutionRefused::class, 'sender');
+        throw_if(! $mailbox instanceof ConnectedAccount || $enrollment->address === null || $prepared->ending === '', ExecutionRefused::class, 'sender');
         throw_if($this->files->problem($owner, $mailbox->provider, $prepared->attachments, $prepared->body) !== null, ExecutionRefused::class, AutomationHold::FILES);
 
         return $mailbox;

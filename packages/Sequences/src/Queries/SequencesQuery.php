@@ -221,7 +221,7 @@ final readonly class SequencesQuery
             'step' => $step->toArray(),
             'outcomes' => match (true) {
                 $run->state === 'open' => $step->outcomes(),
-                $row->canSkipHeld($step) => ['skipped'],
+                $row->canSkip($step) => ['skipped'],
                 default => [],
             },
             'planned_at' => $run->steps->firstWhere('step_id', $step->id)?->planned_at?->toIso8601String(),

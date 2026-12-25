@@ -58,6 +58,7 @@ return [
     'held' => 'Zur Prüfung angehalten',
     'held_changes' => 'Ein von Ihnen freigegebener Wert hat sich geändert. Prüfen Sie ihn, bevor dieser Schritt weiterläuft.',
     'held_values' => 'Dieser Schritt braucht einen Wert, bevor er weiterlaufen kann.',
+    'held_edited' => 'Sie haben diese E-Mail bearbeitet, daher bleibt Ihr Text so, wie Sie ihn geschrieben haben. Prüfen Sie, ob er zum neuen Wert passt.',
     'approved' => 'Freigegeben',
     'now' => 'Jetzt',
     'accept' => 'Neue Werte verwenden',

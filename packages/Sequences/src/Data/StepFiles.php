@@ -39,6 +39,21 @@ final readonly class StepFiles
         return hash('sha256', $path);
     }
 
+    // The form that changes the email of one run holds each image under its key.
+    public static function keyed(string $html): string
+    {
+        return (string) preg_replace_callback(self::IMAGE, static fn (array $match): string => $match[1].'data-id="'.self::key(html_entity_decode($match[2])).'"', $html);
+    }
+
+    /** Puts the paths of the images back, and drops an image the text did not hold. */
+    public static function unkeyed(string $html, string $original): string
+    {
+        $paths = collect(self::images($original))->keyBy(self::key(...));
+
+        return (string) preg_replace_callback('/<img\b[^>]*?\bdata-id="([^"]*)"[^>]*>/i',
+            static fn (array $match): string => isset($paths[$match[1]]) ? str_replace($match[1], e($paths[$match[1]]), $match[0]) : '', $html);
+    }
+
     public function shown(string $html): string
     {
         return (string) preg_replace_callback(self::IMAGE, fn (array $match): string => $match[1].'src="'.e($this->url(html_entity_decode($match[2]))).'"', $html);

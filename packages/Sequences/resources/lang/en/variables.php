@@ -58,6 +58,7 @@ return [
     'held' => 'Held for review',
     'held_changes' => 'A value you approved changed. Review it before this step continues.',
     'held_values' => 'This step needs a value before it can continue.',
+    'held_edited' => 'You edited this email, so your text stays as you wrote it. Check that it fits the new value.',
     'approved' => 'Approved',
     'now' => 'Now',
     'accept' => 'Use the new values',

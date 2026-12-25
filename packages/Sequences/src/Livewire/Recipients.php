@@ -64,6 +64,10 @@ final class Recipients extends Component
     #[Locked]
     public ?string $proposal = null;
 
+    /** The waiting message whose text is being changed. */
+    #[Locked]
+    public ?string $editing = null;
+
     #[Locked]
     public int $limit = 50;
 
@@ -127,6 +131,7 @@ final class Recipients extends Component
         $this->resetValidation();
         $this->preferred = $this->rows()->findOrFail($id)->id;
         $this->proposal = null;
+        $this->editing = null;
     }
 
     public function selectProposal(string $id): void
@@ -211,6 +216,7 @@ final class Recipients extends Component
         if ($this->selected === $enrollment) {
             $this->preferred = $enrollment;
             $this->status = '';
+            $this->editing = null;
             $this->resetValidation();
         }
     }
@@ -245,6 +251,12 @@ final class Recipients extends Component
         }
         $this->preferred = $id;
         $this->status = '';
+    }
+
+    public function edit(?string $messageId): void
+    {
+        $this->resetValidation();
+        $this->editing = $messageId;
     }
 
     public function approve(string $id, string $messageId, string $revision, ApproveMessage $approve): void

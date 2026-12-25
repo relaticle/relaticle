@@ -66,6 +66,7 @@ return [
     'approval_needed' => 'Freigabe nötig',
     'queued' => 'Zum Senden eingereiht',
     'message_approved' => 'E-Mail genehmigt',
+    'message_edited' => 'E-Mail bearbeitet',
     'message_sent' => 'E-Mail gesendet',
     'marked_sent' => 'Als gesendet markiert',
     'resend' => 'Erneutes Senden gewählt',

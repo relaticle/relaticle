@@ -193,10 +193,11 @@ final class Enrollment extends Model
         return $this->ended_at === null && $this->run->step_id === $stepId && in_array($this->waitReason(), $reasons, true);
     }
 
-    public function canSkipHeld(Step $step): bool
+    // A step that no person does is skipped while nothing of it has left: held for a reason that allows it, or waiting for approval.
+    public function canSkip(Step $step): bool
     {
-        return $this->run->step_id === $step->id && $step->policy !== 'required'
-            && in_array($this->automationHold(), AutomationHold::SKIPPABLE, true);
+        return $step->policy !== 'required' && ($this->awaits($step->id, SequenceMessage::APPROVAL)
+            || ($this->run->step_id === $step->id && in_array($this->automationHold(), AutomationHold::SKIPPABLE, true)));
     }
 
     public function end(string $state): void
@@ -297,7 +298,8 @@ final class Enrollment extends Model
         if ($user->can('changeRuns', [$sequence, $event]) || ($owns && $user->can('changeOwnRuns', [$sequence, $event]))) {
             return true;
         }
-        $answers = in_array($event, self::ANSWERS, true) || ($event === 'resumed' && $this->pendingSignal() !== null);
+        $answers = in_array($event, self::ANSWERS, true) || ($event === 'resumed' && $this->pendingSignal() !== null)
+            || ($event === 'skipped' && $this->waitReason() === SequenceMessage::APPROVAL);
 
         return ($answers && $this->decidedBy($user))
             || ($user->can('create', Sequence::class) && (($owns && $event === 'expired') || $this->takesChangeFrom($user, $event)));

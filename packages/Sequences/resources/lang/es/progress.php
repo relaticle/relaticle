@@ -66,6 +66,7 @@ return [
     'approval_needed' => 'Por aprobar',
     'queued' => 'En cola para enviar',
     'message_approved' => 'Correo aprobado',
+    'message_edited' => 'Correo editado',
     'message_sent' => 'Correo enviado',
     'marked_sent' => 'Marcado como enviado',
     'resend' => 'Se eligió enviar de nuevo',

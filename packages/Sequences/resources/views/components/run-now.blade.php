@@ -111,6 +111,9 @@
                             @endforeach
                         </dl>
                     @endif
+                    @if ($hold->changes && $hold->edit)
+                        <p data-hold-edited>{{ __('sequences::variables.held_edited') }}</p>
+                    @endif
                     @foreach ($hold->reasonTexts() as $reason)
                         <p class="flex items-start gap-2"><x-filament::icon icon="lucide-circle-alert" class="mt-0.5 size-4 shrink-0 text-warning-600 dark:text-warning-400" />{{ $reason }}</p>
                     @endforeach

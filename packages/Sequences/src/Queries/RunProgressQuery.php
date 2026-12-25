@@ -294,7 +294,7 @@ final readonly class RunProgressQuery
 
         return [
             'id' => $message->id, 'revision' => $message->revision, 'step' => $message->step_id, ...Arr::only($delivery, ['state', 'sender', 'recipient', 'error']),
-            'subject' => $text->subject, 'body' => StepFiles::ofRun($row->id)->shown($text->bodyForMember()), 'attachments' => $text->attachments, 'newConversation' => $text->newConversationText(),
+            'subject' => $text->subject, 'body' => StepFiles::ofRun($row->id)->shown($text->bodyForMember()), 'attachments' => $text->attachments, 'newConversation' => $text->newConversationText(), 'edited' => $text->edit !== null,
             'sendsAt' => $email?->scheduled_for?->greaterThan($window) ? $email->scheduled_for : $window,
             'canApprove' => $live && $message->state === SequenceMessage::REVIEW && $row->awaits($message->step_id, SequenceMessage::APPROVAL),
             'canSettle' => $live && $delivery['state'] === SequenceMessage::UNCERTAIN && $row->automationHold() === AutomationHold::UNCERTAIN,

@@ -58,6 +58,7 @@ return [
     'held' => 'Retenido para revisión',
     'held_changes' => 'Cambió un valor que usted aprobó. Revíselo antes de que este paso continúe.',
     'held_values' => 'Este paso necesita un valor antes de continuar.',
+    'held_edited' => 'Usted editó este correo, así que su texto queda como lo escribió. Compruebe que encaja con el valor nuevo.',
     'approved' => 'Aprobado',
     'now' => 'Ahora',
     'accept' => 'Usar los valores nuevos',

@@ -43,7 +43,7 @@ final class Definition extends Data
     public const array PROMPT_LENGTHS = ['sentence', 'paragraph'];
 
     // What a recipient would see: an image, or something left after tags, spaces and non-breaking spaces.
-    private const string SHOWS_TEXT = '/^(?:\s|&nbsp;|&#160;|\x{00A0}|<(?!img\b)[^>]*>)*+(?!$)/u';
+    public const string SHOWS_TEXT = '/^(?:\s|&nbsp;|&#160;|\x{00A0}|<(?!img\b)[^>]*>)*+(?!$)/u';
 
     /**
      * @param  list<Step>  $steps
