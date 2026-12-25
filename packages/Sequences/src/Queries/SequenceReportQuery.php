@@ -6,11 +6,14 @@ namespace Relaticle\Sequences\Queries;
 
 use App\Models\Scopes\WorkspaceScope;
 use App\Models\User;
+use App\Support\LikePattern;
+use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Expression;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Relaticle\Sequences\Execution\Models\RunEvent;
@@ -45,7 +48,7 @@ final readonly class SequenceReportQuery
     public const array EXITS = ['completed', 'replied', 'meeting_booked', 'stage_reached', 'contacted', 'stopped', 'opted_out', 'bounced', 'dismissed'];
 
     /** @var list<string> the filters a report and a run listing take */
-    public const array FILTERS = ['status', 'outcome', 'owner'];
+    public const array FILTERS = ['status', 'outcome', 'owner', 'from', 'to'];
 
     public const string NO_OWNER = 'none';
 
@@ -80,8 +83,8 @@ final readonly class SequenceReportQuery
     }
 
     /**
-     * Every total counts the runs this viewer may see. A filter narrows the totals of the other two filters, never its own,
-     * so a total is the number of runs its criteria open. `runs` is the sum of the seven statuses, `opened` what all filters open.
+     * Every total counts the runs this viewer may see. The dates narrow every total. The status, outcome and owner narrow the
+     * totals of the other two, never their own, so a total is the number of runs its criteria open. `runs` is the sum of the seven statuses, `opened` what all filters open.
      *
      * @param  array<array-key, mixed>  $filters
      * @return array<string, mixed>
@@ -124,7 +127,7 @@ final readonly class SequenceReportQuery
      * Whoever owns a run the viewer may see is listed whatever the filters, with the runs the status and outcome filters leave.
      * Runs with no owner share one row, last, with the id none.
      *
-     * @param  array{status?: string, outcome?: string}  $others
+     * @param  array{status?: string, outcome?: string, from?: string, to?: string}  $others
      * @param  Closure(string, string): array<string, string>  $criteria
      * @return list<array{id: string, name: ?string, runs: int, criteria: array<string, string>}>
      */
@@ -144,7 +147,7 @@ final readonly class SequenceReportQuery
     }
 
     /**
-     * The runs a total opens: the ones this viewer may see, narrowed by the same three filters.
+     * The runs a total opens: the ones this viewer may see, narrowed by the same filters.
      *
      * @param  array<array-key, mixed>  $filters
      * @return Builder<Enrollment>
@@ -152,6 +155,26 @@ final readonly class SequenceReportQuery
     public function runs(User $user, array $filters, ?string $sequenceId = null): Builder
     {
         return $this->narrow($this->visible($user, $sequenceId), $this->filters($user, $filters), $user);
+    }
+
+    /**
+     * The runs the Recipients list shows under its filters and search. Unordered, so a caller may narrow it, sort it or read it in chunks.
+     *
+     * @param  array<array-key, mixed>  $filters  the status may also be Enrollment::DECISION, which only this list knows
+     * @return Builder<Enrollment>
+     */
+    public function listed(User $user, string $sequenceId, array $filters, string $search = ''): Builder
+    {
+        $undecided = ($filters['status'] ?? null) === Enrollment::DECISION;
+        $query = $this->runs($user, $undecided ? Arr::except($filters, 'status') : $filters, $sequenceId)
+            ->when($undecided, static fn (Builder $query): Builder => $query->needingDecision());
+        if (blank($search)) {
+            return $query;
+        }
+        $pattern = '%'.LikePattern::escape(trim($search)).'%';
+
+        return $query->where(static fn (Builder $query): Builder => $query->where('protected_values->target', 'ilike', $pattern)
+            ->orWhere('protected_values->recipient', 'ilike', $pattern)->orWhere('address', 'ilike', $pattern));
     }
 
     /** @return Builder<Enrollment> */
@@ -164,12 +187,14 @@ final readonly class SequenceReportQuery
 
     /**
      * @param  array<array-key, mixed>  $filters
-     * @return array{status?: string, outcome?: string, owner?: string}
+     * @return array{status?: string, outcome?: string, owner?: string, from?: string, to?: string}
      */
     private function filters(User $user, array $filters): array
     {
-        /** @var array{status?: string, outcome?: string, owner?: string} $checked */
+        /** @var array{status?: string, outcome?: string, owner?: string, from?: string, to?: string} $checked */
         $checked = Validator::make(array_filter(Arr::only($filters, self::FILTERS), filled(...)), [
+            'from' => ['date_format:Y-m-d'],
+            'to' => ['bail', 'date_format:Y-m-d', 'after_or_equal:from'],
             'status' => ['string', Rule::in(array_keys(self::STATUSES))],
             'outcome' => ['string', Rule::in([...array_keys(self::EVENTS), ...self::EXITS])],
             'owner' => ['bail', 'string', Rule::anyOf([['ulid'], [Rule::in([self::NO_OWNER])]]), static function (string $attribute, string $owner, Closure $fail) use ($user): void {
@@ -185,12 +210,19 @@ final readonly class SequenceReportQuery
 
     /**
      * @param  Builder<Enrollment>  $query
-     * @param  array{status?: string, outcome?: string, owner?: string}  $filters
+     * @param  array{status?: string, outcome?: string, owner?: string, from?: string, to?: string}  $filters
      * @return Builder<Enrollment>
      */
     private function narrow(Builder $query, array $filters, User $user): Builder
     {
         $workspaceId = $user->currentWorkspace->id;
+        $day = static fn (string $date): CarbonImmutable => Date::parse($date, $user->effectiveTimezone());
+        if (isset($filters['from'])) {
+            $query->where('sequence_enrollments.created_at', '>=', $day($filters['from'])->utc());
+        }
+        if (isset($filters['to'])) {
+            $query->where('sequence_enrollments.created_at', '<', $day($filters['to'])->addDay()->utc());
+        }
         if (isset($filters['owner'])) {
             $filters['owner'] === self::NO_OWNER
                 ? $query->whereNull('sequence_enrollments.owner_id')
