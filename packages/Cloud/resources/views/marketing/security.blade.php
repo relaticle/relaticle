@@ -40,8 +40,8 @@
             'lucide-sparkles',
             __('The built-in assistant'),
             $aiProviders->isEmpty()
-                ? __('A request to :name, a voice message or an email summary sends the content needed to answer it to an AI provider. :name proposes every change as a card and waits for your approval.', ['name' => $assistantName])
-                : __('A request to :name, a voice message or an email summary sends the content needed to answer it to an AI provider: :providers. :name proposes every change as a card and waits for your approval.', ['name' => $assistantName, 'providers' => $aiProviders->join(', ', ' '.__('or').' ')]),
+                ? __('A request to :name, a voice message, an email summary or an AI text in a sequence sends the content it needs to an AI provider. :name proposes every change as a card and waits for your approval.', ['name' => $assistantName])
+                : __('A request to :name, a voice message, an email summary or an AI text in a sequence sends the content it needs to an AI provider: :providers. :name proposes every change as a card and waits for your approval.', ['name' => $assistantName, 'providers' => $aiProviders->join(', ', ' '.__('or').' ')]),
         ],
         [
             'lucide-plug',
@@ -56,7 +56,7 @@
     ];
 
     $email = [
-        ['lucide-mail-check', __('Only the account you connect'), __('Relaticle reads mail and calendar events only from an account you connect, and never changes, labels or deletes messages in your mailbox. It sends email and answers invitations only when you do that from Relaticle.')],
+        ['lucide-mail-check', __('Only the account you connect'), __('Relaticle reads mail and calendar events only from an account you connect, and never changes, labels or deletes messages in your mailbox. It sends email only when you do that from Relaticle, or when you allow a sequence to send for you. It answers an invitation only when you do.')],
         ['lucide-lock', __('Encrypted tokens'), __('Mailbox access tokens are encrypted at rest. Disconnecting deletes them.')],
     ];
 

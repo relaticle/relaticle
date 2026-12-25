@@ -154,7 +154,7 @@ it('describes mailbox handling where the email integration is on', function (): 
 
     $this->get('/security')->assertOk()
         ->assertSee('never changes, labels or deletes messages in your mailbox')
-        ->assertSee('It sends email and answers invitations only when you do that from Relaticle.');
+        ->assertSee('It sends email only when you do that from Relaticle, or when you allow a sequence to send for you.');
 });
 
 it('leaves mailbox handling out where the email integration is off', function (): void {

@@ -1,4 +1,4 @@
-**Effective date:** December 19, 2026
+**Effective date:** December 25, 2026
 
 This Privacy Policy explains how Relaticle ("we", "us", "our") collects, uses, and protects your personal data when you use our services.
 
@@ -52,7 +52,7 @@ The Cloud service uses the following third-party providers:
 - **Hosting infrastructure:** For application and database hosting
 - **Email delivery:** For transactional emails (password resets, invitations)
 - **Error monitoring:** For detecting and fixing bugs. An error report can include data from the request that failed
-- **AI providers:** For AI features you use, such as the assistant, email thread summaries and AI autofill (currently enabled in Relaticle HQ only). They receive only the content needed to answer that request.
+- **AI providers:** For AI features you use, such as the assistant, email thread summaries, AI texts in sequences and AI autofill (currently enabled in Relaticle HQ only). They receive only the content needed to answer that request.
 - **Payments:** For Cloud plan billing. Card details go to the payment provider directly
 - **Analytics:** Fathom receives normalized page paths and intentional events. We omit query strings, raw referrer URLs, account identifiers, and CRM content
 - **Company logos:** Your browser loads a company's logo from Brandfetch's CDN, so Brandfetch receives the company domains shown on your screen. Our own logo service receives a company domain when it looks up a logo
@@ -178,7 +178,8 @@ You can connect a Google (Gmail and Google Calendar) or Microsoft account to a w
 
 - Show emails and meetings on the companies, people, and opportunities they involve, and let you read and search them there.
 - Create company and people records from email participants. By default, this happens only for addresses your workspace has emailed. Workspace admins can change or turn this off.
-- Send email you write in Relaticle from your own address. We send only when you click Send or schedule the message.
+- Send email from your own address. We send only when you click Send, schedule a message, or allow a sequence to use your mailbox for steps that run without a person. You can take that permission back at any time.
+- Stop a sequence when the person replies, books a meeting, or cannot be reached at that address.
 - Accept or decline a meeting invitation when you choose to. This changes only your own response.
 - Summarize an email thread when you ask. The thread content goes to our AI provider to produce that summary. The summary is saved with the thread in your workspace.
 - In Relaticle HQ only, look up people and companies created from email participants, through the enrichment providers in section 3. We send their email address or company domain.
