@@ -25,6 +25,7 @@ use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Validation\ValidationException;
 use Relaticle\CustomAttributes\Models\Scopes\TenantScope;
 use Relaticle\EmailIntegration\Data\AgentConnection;
+use Relaticle\Sequences\Data\Conversation;
 use Relaticle\Sequences\Data\Definition;
 use Relaticle\Sequences\Data\EnrollmentInput;
 use Relaticle\Sequences\Data\EnrollmentPreview;
@@ -539,10 +540,10 @@ final readonly class EnrollmentPreviewQuery
         }
         $dates = [];
         try {
-            $steps = $input->steps($definition);
+            $steps = Conversation::steps($definition, $input->steps($definition));
             $dates = $this->schedule->forecast($anchor, $steps, $definition);
         } catch (ValidationException $error) {
-            $steps = $definition->steps;
+            $steps = Conversation::steps($definition, $definition->steps);
             $issues[] = $error->errors()['unattended'][0] ?? __('sequences::enroll.invalid');
         }
         [$rendered, $baselines] = $target && $owner instanceof User

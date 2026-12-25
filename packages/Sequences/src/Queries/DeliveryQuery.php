@@ -41,7 +41,7 @@ final readonly class DeliveryQuery
         $run = $row->run;
         $message = match (true) {
             // An earlier attempt says nothing about an email that now waits for its turn.
-            ! EmailIntegrationServiceProvider::enabled(), $row->waitReason() === SendingSlotQuery::WAIT => null,
+            ! EmailIntegrationServiceProvider::enabled(), in_array($row->waitReason(), [SendingSlotQuery::WAIT, ConversationQuery::WAIT], true) => null,
             $run->relationLoaded('sequenceMessages') => $run->sequenceMessages->firstWhere('step_id', $run->step_id),
             default => SequenceMessage::query()->withoutGlobalScope(WorkspaceScope::class)
                 ->where('workspace_id', $row->workspace_id)->where('run_id', $row->run_id)->where('step_id', $run->step_id)->first(),

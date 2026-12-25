@@ -77,6 +77,7 @@ return [
     'uncertain_error' => 'Le fournisseur de messagerie n’a pas confirmé cet e-mail et a pu l’accepter. Il n’a pas été renvoyé. Ouvrez l’exécution de la séquence pour décider.',
     'wait_outbox_full' => 'Votre boîte d’envoi est pleine. Cet e-mail est mis en file d’attente dès qu’il y a de la place, et l’étape est vérifiée de nouveau dans quelques minutes.',
     'wait_pace' => 'Cet e-mail attend son tour. Les e-mails de séquence quittent cette boîte à quelques minutes d’intervalle et seulement pendant les heures d’envoi, et les relances passent avant les premiers e-mails. Il part tout seul.',
+    'wait_conversation' => 'Cet e-mail poursuit la conversation du précédent, qu’Outlook n’a pas encore rattaché. L’étape est vérifiée de nouveau dans quelques minutes. Après un jour, il part comme nouvel e-mail.',
     'limit' => 'La limite d’envoi de cette boîte est trop basse pour les séquences. Son propriétaire met la limite par heure et par jour à 2 ou plus dans les paramètres de la boîte. Ensuite, le responsable de l’inscription vérifie de nouveau.',
     'step' => 'Cette étape ne peut plus s’exécuter sans personne. Vérifiez de nouveau, passez l’étape ou arrêtez l’exécution.',
     'start_grant' => 'Cette connexion ne peut pas envoyer d’e-mail, donc elle ne peut ni démarrer ni reprendre une exécution avec des étapes sans personne. Ajoutez l’autorisation d’envoi au jeton d’accès, ou reconnectez et autorisez l’envoi.',

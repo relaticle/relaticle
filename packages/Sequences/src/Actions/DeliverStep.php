@@ -58,7 +58,7 @@ final readonly class DeliverStep
             return;
         }
         $mailbox = $this->terms->mailbox($enrollment->workspace_id, $owner->id, $enrollment->connected_account_id);
-        throw_if(! $mailbox instanceof ConnectedAccount || $enrollment->address === null, ExecutionRefused::class, 'sender');
+        throw_if(! $mailbox instanceof ConnectedAccount || $enrollment->address === null || ! $prepared->hasFooter, ExecutionRefused::class, 'sender');
         $revision = SequenceMessage::revisionOf($prepared, $mailbox->id, $enrollment->address);
         $message ??= SequenceMessage::query()->create([
             'workspace_id' => $enrollment->workspace_id, 'run_id' => $run->id, 'step_id' => $step->id, 'revision' => $revision, 'state' => SequenceMessage::REVIEW,

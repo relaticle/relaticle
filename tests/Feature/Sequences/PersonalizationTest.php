@@ -125,7 +125,7 @@ it('refreshes a name but protects a quote', function (): void {
 
     $enrollment->refresh();
     $task = Task::query()->where('title', 'Follow up')->sole();
-    expect(($this->description)($task))->toContain('Your quote, Leigh', 'Hi Leigh Park, the quote of $120.00 still stands. Email logged')
+    expect(($this->description)($task))->toContain('Re: Quote for Leigh', 'Hi Leigh Park, the quote of $120.00 still stands. Email logged')
         ->and($enrollment->baselines['opportunity.amount']['text'])->toBe('$100.00')
         ->and($enrollment->prepared[$this->second]['accepted']['opportunity.amount']['text'])->toBe('$120.00')
         ->and($enrollment->prepared[$this->first]['body'])->toContain('Hi Lee,')
@@ -150,7 +150,7 @@ it('escapes a record value once and never resolves it as a variable or markup', 
 
     $prepared = Enrollment::sole()->prepared[$this->second];
     expect($prepared['body'])->toBe('<p>Hi &#123;&#123;opportunity.amount&#125;&#125; &lt;b onclick=&quot;x()&quot;&gt;Bold&lt;/b&gt; &amp; Co, the quote of $100.00 still stands. Email logged</p>')
-        ->and($prepared['subject'])->toBe('Your quote, {{opportunity.amount}}')
+        ->and($prepared['subject'])->toBe('Re: Quote for {{opportunity.amount}}')
         ->and(($this->description)(Task::query()->where('title', 'Follow up')->sole()))->not->toContain('<b', 'onclick="');
 });
 

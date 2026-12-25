@@ -20,7 +20,7 @@ final readonly class WriteDraft
         $this->remove->execute($message);
         $draft = $this->save->execute($owner, [
             'connected_account_id' => $mailboxId, 'subject' => $prepared->subject, 'body_html' => $prepared->body,
-            'to' => [$address], 'cc' => [], 'bcc' => [], 'creation_source' => EmailCreationSource::SEQUENCE,
+            'to' => [$address], 'cc' => [], 'bcc' => [], 'source_email_id' => $prepared->replyTo, 'creation_source' => EmailCreationSource::SEQUENCE,
         ]);
         $message->update(['draft_id' => $draft->id]);
     }

@@ -77,6 +77,7 @@ return [
     'uncertain_error' => 'Der E-Mail-Anbieter hat diese E-Mail nicht bestätigt und kann sie angenommen haben. Sie wurde nicht erneut gesendet. Öffnen Sie den Lauf der Sequenz, um zu entscheiden.',
     'wait_outbox_full' => 'Ihr Postausgang ist voll. Diese E-Mail wird eingereiht, sobald Platz ist, und der Schritt wird in wenigen Minuten erneut geprüft.',
     'wait_pace' => 'Diese E-Mail wartet, bis sie an der Reihe ist. Sequenz-E-Mails verlassen dieses Postfach im Abstand von einigen Minuten und nur in den Sendezeiten, und Follow-ups gehen vor ersten E-Mails. Sie wird von selbst gesendet.',
+    'wait_conversation' => 'Diese E-Mail setzt die Unterhaltung der früheren fort, und Outlook hat diese noch nicht zugeordnet. Der Schritt wird in wenigen Minuten erneut geprüft. Nach einem Tag geht sie als neue E-Mail raus.',
     'limit' => 'Das Sendelimit dieses Postfachs ist zu niedrig für Sequenzen. Die Person, der es gehört, setzt das Sendelimit pro Stunde und pro Tag in den Einstellungen des Postfachs auf mindestens 2. Danach prüft die für die Aufnahme zuständige Person erneut.',
     'step' => 'Dieser Schritt kann nicht mehr ohne Person laufen. Prüfen Sie erneut, überspringen Sie den Schritt oder stoppen Sie den Lauf.',
     'start_grant' => 'Diese Verbindung darf keine E-Mails senden und kann daher keinen Lauf mit Schritten ohne Person starten oder fortsetzen. Fügen Sie dem Zugriffstoken die Sendeberechtigung hinzu oder verbinden Sie neu und erlauben Sie das Senden.',

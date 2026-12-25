@@ -25,6 +25,7 @@ use Relaticle\Sequences\Exceptions\ExecutionRefused;
 use Relaticle\Sequences\Execution\Actions\AdvanceRun;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\SequenceMessage;
+use Relaticle\Sequences\Queries\ConversationQuery;
 use Relaticle\Sequences\Queries\PlanTermsQuery;
 use Relaticle\Sequences\Queries\SendingSlotQuery;
 use Relaticle\Sequences\Timing\StepSchedule;
@@ -38,6 +39,7 @@ final readonly class HandOffMessage
         private PlanTermsQuery $terms,
         private StepSchedule $schedule,
         private SendingSlotQuery $slots,
+        private ConversationQuery $conversation,
         private AdvanceRun $advance,
     ) {}
 
@@ -119,6 +121,8 @@ final readonly class HandOffMessage
 
         try {
             $prepared = $this->prepare->execute($owner, $enrollment, $message->step_id);
+        } catch (DeliveryWaiting $wait) {
+            return $wait->recheckAt();
         } catch (AuthorizationException|ValidationException|HttpExceptionInterface) {
             return 'blocked:access:'.Str::ulid();
         }
@@ -138,7 +142,7 @@ final readonly class HandOffMessage
         $prepared = PreparedStep::fromArray($message->step_id, Enrollment::query()->whereKey($enrollment->id)->value('prepared')[$message->step_id] ?? []);
         $recipients = $email->participants()->whereIn('role', ['to', 'cc', 'bcc'])->get();
 
-        return $recipients->count() === 1 && $recipients[0]->role === EmailParticipantRole::TO && $recipients[0]->email_address === $enrollment->address
+        return $prepared->hasFooter && $this->conversation->carries($email, $prepared) && $recipients->count() === 1 && $recipients[0]->role === EmailParticipantRole::TO && $recipients[0]->email_address === $enrollment->address
             && $email->subject === $prepared->subject && $prepared->isBody((string) $email->body()->value('body_html'));
     }
 

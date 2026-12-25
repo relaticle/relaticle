@@ -27,7 +27,10 @@
             <dd data-message-schedule>{{ __('sequences::delivery.'.($state === 'review' ? 'sends_after' : 'sends_at'), ['time' => $time]) }}</dd>
         @endif
         <dt class="sequence-hint leading-5">{{ __('sequences::delivery.subject') }}</dt>
-        <dd data-message-subject class="font-medium">{{ $mail['subject'] }}</dd>
+        <dd data-message-subject class="font-medium">
+            {{ $mail['subject'] }}
+            @if ($mail['newConversation'])<span data-new-conversation class="sequence-hint block leading-5">{{ $mail['newConversation'] }}</span>@endif
+        </dd>
     </dl>
     <div data-message-body class="sequence-text border-y border-gray-100 py-3 wrap-anywhere dark:border-white/10">{!! $mail['body'] !!}</div>
     @if ($mail['error'])

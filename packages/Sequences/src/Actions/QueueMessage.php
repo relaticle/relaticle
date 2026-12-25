@@ -21,13 +21,14 @@ use Relaticle\Sequences\Exceptions\DeliveryWaiting;
 use Relaticle\Sequences\Exceptions\ExecutionRefused;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\SequenceMessage;
+use Relaticle\Sequences\Queries\ConversationQuery;
 use Relaticle\Sequences\Queries\PlanTermsQuery;
 use Relaticle\Sequences\Queries\SendingSlotQuery;
 use Relaticle\Sequences\Timing\StepSchedule;
 
 final readonly class QueueMessage
 {
-    public function __construct(private SendEmailAction $send, private PlanTermsQuery $terms, private StepSchedule $schedule, private SendingSlotQuery $slots) {}
+    public function __construct(private SendEmailAction $send, private PlanTermsQuery $terms, private StepSchedule $schedule, private SendingSlotQuery $slots, private ConversationQuery $conversation) {}
 
     // The message keeps one outbox email for its whole life, so the provider can always be asked about it.
     public function execute(Enrollment $enrollment, string $stepId): Email
@@ -88,7 +89,7 @@ final readonly class QueueMessage
     {
         return $this->send->execute($owner, [
             'connected_account_id' => $mailbox->id, 'subject' => $prepared->subject, 'body_html' => $prepared->body,
-            'to' => [['email' => $address, 'name' => null]], 'creation_source' => EmailCreationSource::SEQUENCE,
+            'to' => [['email' => $address, 'name' => null]], 'in_reply_to_email_id' => $prepared->replyTo, 'creation_source' => EmailCreationSource::SEQUENCE,
             'priority' => EmailPriority::BULK, 'scheduled_for' => $at,
         ]);
     }
@@ -99,7 +100,7 @@ final readonly class QueueMessage
     {
         throw_unless(in_array($email->status, [EmailStatus::CANCELLED, EmailStatus::FAILED], true), ExecutionRefused::class, AutomationHold::UNCERTAIN);
         if ($message->handed_at === null || $message->resend) {
-            $email->forceFill(['subject' => $prepared->subject, 'snippet' => mb_substr(PlainText::fromHtml($prepared->body), 0, 255)]);
+            $email->forceFill(['subject' => $prepared->subject, ...$this->conversation->headers($prepared) ?? [], 'snippet' => mb_substr(PlainText::fromHtml($prepared->body), 0, 255)]);
             $email->body()->update(['body_html' => $prepared->body, 'body_text' => PlainText::paragraphsFromHtml($prepared->body)]);
             $email->participants()->whereIn('role', ['to', 'cc', 'bcc'])->delete();
             $email->participants()->create(['email_address' => $address, 'name' => null, 'role' => 'to']);

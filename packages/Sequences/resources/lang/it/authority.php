@@ -77,6 +77,7 @@ return [
     'uncertain_error' => 'Il provider di posta non ha confermato questa email e può averla accettata. Non è stata inviata di nuovo. Apri l’esecuzione della sequenza per decidere.',
     'wait_outbox_full' => 'La tua posta in uscita è piena. Questa email viene messa in coda appena c’è spazio, e il passaggio viene controllato di nuovo entro pochi minuti.',
     'wait_pace' => 'Questa email aspetta il suo turno. Le email delle sequenze lasciano questa casella a qualche minuto di distanza e solo negli orari di invio, e i follow-up passano prima delle prime email. Parte da sola.',
+    'wait_conversation' => 'Questa email continua la conversazione di quella precedente, che Outlook non ha ancora collegato. Il passaggio viene controllato di nuovo entro pochi minuti. Dopo un giorno parte come nuova email.',
     'limit' => 'Il limite di invio di questa casella è troppo basso per le sequenze. Il suo proprietario porta il limite orario e giornaliero a 2 o più nelle impostazioni della casella. Poi il responsabile dell’iscrizione controlla di nuovo.',
     'step' => 'Questo passaggio non può più essere eseguito senza una persona. Controlla di nuovo, salta il passaggio o ferma l’esecuzione.',
     'start_grant' => 'Questa connessione non può inviare email, quindi non può avviare né riprendere un’esecuzione con passaggi senza una persona. Aggiungi il permesso di invio al token di accesso, oppure ricollega e consenti l’invio.',

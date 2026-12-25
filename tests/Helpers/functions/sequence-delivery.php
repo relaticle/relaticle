@@ -72,6 +72,7 @@ function sequenceDeliveryFixture(): Closure
         $this->covered = fn () => $this->account->update(['last_synced_at' => now(), 'inbound_covered_at' => now()]);
         $this->email = (string) Str::ulid();
         $this->call = (string) Str::ulid();
+        $this->settings = [];
         $this->steps = fn (string $mode = 'automatic', array $email = []): array => [
             ['id' => $this->email, 'kind' => 'email', 'title' => 'Send the offer', 'mode' => $mode, 'subject' => 'Your renewal offer', 'body' => '<p>Hello, the offer is attached.</p>', 'gap' => 0, ...$email],
             ['id' => $this->call, 'kind' => 'task', 'title' => 'Call about the offer', 'gap' => 2, 'unit' => 'business'],
@@ -81,7 +82,7 @@ function sequenceDeliveryFixture(): Closure
         $this->renewal = Opportunity::factory()->for($this->workspace)->create(['name' => 'Northwind renewal', 'contact_id' => $this->person->id]);
         $this->ready = function (string $mode = 'automatic', array $email = [], array $values = []): Enrollment {
             $this->renewal->update(['custom_attributes' => $values]);
-            $this->sequence = resolve(SaveSequence::class)->execute($this->owner, null, ['name' => 'Renewal follow-up', 'steps' => ($this->steps)($mode, $email)], 0);
+            $this->sequence = resolve(SaveSequence::class)->execute($this->owner, null, ['name' => 'Renewal follow-up', 'steps' => ($this->steps)($mode, $email), ...$this->settings], 0);
             resolve(PublishSequence::class)->execute($this->owner, $this->sequence, 1);
             $this->sequence = resolve(SetSequenceEnabled::class)->execute($this->owner, $this->sequence, 2, true);
             $editor = ($this->editor)();

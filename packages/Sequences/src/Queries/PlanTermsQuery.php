@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Relaticle\EmailIntegration\EmailIntegrationServiceProvider;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
+use Relaticle\Sequences\Data\Conversation;
 use Relaticle\Sequences\Data\PlanTerms;
 use Relaticle\Sequences\Data\Step;
 use Relaticle\Sequences\Models\Sequence;
@@ -35,10 +36,11 @@ final readonly class PlanTermsQuery
     {
         $definition = $version->definition;
         $synced = EmailIntegrationServiceProvider::enabled();
+        $steps = Conversation::steps($definition, $definition->steps);
 
         return new PlanTerms(
             ['id' => $version->id, 'number' => $version->ordinal],
-            array_map($this->step(...), $definition->steps, array_keys($definition->steps)),
+            array_map($this->step(...), $steps, array_keys($steps)),
             ['days' => $definition->days, 'starts_at' => $definition->startsAt, 'ends_at' => $definition->endsAt, 'timezone' => $definition->timezone],
             ['reply' => $synced, 'meeting' => $synced && $definition->exitOnMeeting, 'stages' => $definition->exitStages],
             $acceptsStarts,
