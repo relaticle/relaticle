@@ -4,26 +4,33 @@ declare(strict_types=1);
 
 use App\Actions\Jetstream\RemoveWorkspaceMember;
 use App\Actions\Task\CompleteTask;
+use App\Actions\Task\UpdateTask;
 use App\Enums\WorkspaceRole;
 use App\Filament\Resources\OpportunityResource\Pages\ViewOpportunity;
+use App\Models\Opportunity;
 use App\Models\Task;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Relaticle\Sequences\Actions\PauseRun;
 use Relaticle\Sequences\Actions\SaveSequence;
+use Relaticle\Sequences\Actions\StartEnrollmentBatch;
 use Relaticle\Sequences\Actions\StopRun;
 use Relaticle\Sequences\Enums\SequenceAccess;
 use Relaticle\Sequences\Filament\Pages\EditSequence;
 use Relaticle\Sequences\Filament\Pages\Sequences;
 use Relaticle\Sequences\Livewire\EnrollRecords;
+use Relaticle\Sequences\Livewire\ExportRuns;
 use Relaticle\Sequences\Livewire\Recipients;
 use Relaticle\Sequences\Livewire\SequenceEditor;
 use Relaticle\Sequences\Livewire\StepControls;
 use Relaticle\Sequences\Models\Enrollment;
+use Relaticle\Sequences\Models\EnrollmentBatch;
 use Relaticle\Sequences\Models\Proposal;
 use Relaticle\Sequences\Models\Sequence;
 use Relaticle\Sequences\Models\SequenceMember;
 use Relaticle\Sequences\Notifications\DecisionNeededNotification;
+use Relaticle\Sequences\Notifications\ReplyReceivedNotification;
 use Relaticle\Sequences\Policies\SequencePolicy;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -123,7 +130,7 @@ it('closes an open sequence when its reader loses access', function (): void {
     $this->sequence->update(['access' => SequenceAccess::None, 'name' => 'Renamed in private']);
 
     $page->dispatch('ai-write-completed')->assertRedirect(Sequences::getUrl())->assertDontSee('Renamed in private');
-    $recipients->call('$refresh')->assertDontSee('Renamed in private')->assertDontSee('Call about the offer');
+    $recipients->call('$refresh')->assertForbidden();
     $this->get(EditSequence::getUrl(['sequenceId' => $this->sequence->id]))->assertNotFound();
 });
 
@@ -295,4 +302,109 @@ it('names no sequence in an alert its reader can no longer open', function (): v
 
     expect((string) DecisionNeededNotification::present($row)->getBody())->toBe('')
         ->and(DecisionNeededNotification::present($row)->getActions())->toBe([]);
+});
+
+it('offers and starts only the sequences a member may enroll in', function (): void {
+    $access = ['Edit' => SequenceAccess::Edit, 'Enroll' => SequenceAccess::Enroll, 'View' => SequenceAccess::View, 'Hidden' => SequenceAccess::None, 'Archived' => SequenceAccess::Edit];
+    foreach ($access as $name => $level) {
+        $sequences[$name] = ($this->publish)($this->manualSteps, ['name' => "$name sequence"]);
+        $sequences[$name]->update(['access' => $level, 'archived_at' => $name === 'Archived' ? now() : null]);
+    }
+    $member = ($this->member)(WorkspaceRole::Member, 'Mia Member');
+    ($this->as)($member);
+    $dialog = livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: [$this->renewal->id => 'opportunity']);
+
+    expect($dialog->viewData('sequences')->pluck('name')->all())->toBe(['Edit sequence', 'Enroll sequence']);
+    foreach (['View', 'Hidden'] as $name) {
+        $version = $sequences[$name]->publishedVersion;
+        livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: array_fill_keys(Opportunity::factory()->count(26)->for($this->workspace)->create()->modelKeys(), 'opportunity'))
+            ->call('chooseVersion', $version->id)->assertForbidden();
+        expect(fn () => resolve(StartEnrollmentBatch::class)->execute($member, $version, (string) Str::ulid(), [$this->renewal->id => 'opportunity']))->toThrow(HttpException::class);
+    }
+    expect(EnrollmentBatch::query()->count())->toBe(0);
+});
+
+it('keeps the people, the totals and the export of a hidden sequence from someone who still owns a run in it', function (): void {
+    ($this->publish)($this->manualSteps);
+    $runner = ($this->member)(WorkspaceRole::Member, 'Rita Runner');
+    ($this->open)($runner);
+    $this->sequence->update(['access' => SequenceAccess::None]);
+    ($this->as)($runner);
+
+    livewire(Recipients::class, ['sequenceId' => $this->sequence->id])->assertForbidden();
+    livewire(ExportRuns::class, ['sequenceId' => $this->sequence->id])->assertForbidden();
+});
+
+it('changes many runs only as far as the access of a member reaches', function (SequenceAccess $access, array $offered): void {
+    ($this->publish)($this->manualSteps);
+    $runner = ($this->member)(WorkspaceRole::Member, 'Rita Runner');
+    $own = ($this->open)($runner);
+    $other = ($this->enroll)($this->expansion);
+    $this->sequence->update(['access' => $access]);
+    ($this->as)($runner);
+    $list = livewire(Recipients::class, ['sequenceId' => $this->sequence->id]);
+
+    foreach (['paused', 'resumed', 'stopped'] as $command) {
+        $list->{in_array($command, $offered, true) ? 'assertSeeHtml' : 'assertDontSeeHtml'}("data-ask=\"$command\"");
+    }
+    $edits = $access === SequenceAccess::Edit;
+    $list->assertSeeHtml("data-tick=\"$own->id\"")->{$edits ? 'assertSeeHtml' : 'assertDontSeeHtml'}("data-tick=\"$other->id\"")
+        ->set('chosen', [$own->id, $other->id])->call('ask', 'stopped')->assertSee($edits ? 'Stop 2 people' : 'Stop 1 person')
+        ->call('ask', null)->set('everyone', true)->call('ask', 'stopped')->assertSee($edits ? 'Stop 2 people' : 'Stop 1 person')
+        ->set('reason', 'Wrong list')->call('change')->assertHasNoErrors();
+
+    expect($own->run()->sole()->state)->toBe('stopped')->and($other->run()->sole()->state)->toBe($edits ? 'stopped' : 'waiting');
+
+    ($this->as)(($this->member)(WorkspaceRole::Viewer, 'Vera Viewer'));
+    livewire(Recipients::class, ['sequenceId' => $this->sequence->id])->assertDontSeeHtml('data-select-people');
+})->with([
+    'edit' => [SequenceAccess::Edit, ['paused', 'resumed', 'stopped']],
+    'enroll' => [SequenceAccess::Enroll, ['paused', 'resumed', 'stopped']],
+    'view' => [SequenceAccess::View, ['stopped']],
+]);
+
+it('ends a task nobody did when its run owner can no longer see the sequence', function (): void {
+    $this->manualSteps[0]['policy'] = 'expire';
+    ($this->publish)($this->manualSteps);
+    $run = ($this->open)(($this->member)(WorkspaceRole::Member, 'Rita Runner'));
+    $this->sequence->update(['access' => SequenceAccess::None]);
+
+    $this->travelTo($run->run->steps()->where('step_id', $this->auto)->sole()->planned_at);
+    ($this->due)();
+
+    expect($run->run()->sole()->only('step_id', 'state'))->toBe(['step_id' => $this->auto, 'state' => 'waiting'])
+        ->and($run->run()->sole()->events()->pluck('reason')->all())->toContain('expired')->not->toContain('blocked');
+});
+
+it('lets the person a task was given to move its day without access to the sequence', function (): void {
+    $assignee = ($this->member)(WorkspaceRole::Member, 'Tess Tasker');
+    $this->manualSteps[0]['assignee_id'] = $assignee->id;
+    ($this->publish)($this->manualSteps);
+    $run = ($this->open)($this->owner);
+    $this->sequence->update(['access' => SequenceAccess::None]);
+
+    ($this->as)($assignee);
+    resolve(UpdateTask::class)->execute($assignee, Task::query()->sole(), ['custom_attributes' => ['due_date' => '2027-01-06 10:00:00']]);
+
+    expect($run->run->steps()->where('step_id', $this->manual)->sole()->planned_at->toDateTimeString())->toBe('2027-01-06 10:00:00');
+});
+
+it('names no sequence in the alert about a reply once its reader can no longer open it', function (): void {
+    ($this->publish)($this->manualSteps);
+    $runner = ($this->member)(WorkspaceRole::Member, 'Rita Runner');
+    $run = ($this->open)($runner);
+    $runner->notify(new ReplyReceivedNotification($run, $this->sequence));
+    ($this->as)($runner);
+    $row = $runner->notifications()->sole();
+
+    expect(json_encode($row->data))->not->toContain('Renewal follow-up')
+        ->and(ReplyReceivedNotification::present($row)->getBody())->toBe('Renewal follow-up')
+        ->and(ReplyReceivedNotification::present($row)->getActions())->toHaveCount(1);
+
+    $this->sequence->update(['access' => SequenceAccess::None]);
+    $row = $runner->notifications()->sole();
+
+    expect((string) ReplyReceivedNotification::present($row)->getBody())->toBe('')
+        ->and(ReplyReceivedNotification::present($row)->getActions())->toBe([])
+        ->and(ReplyReceivedNotification::present($row)->getTitle())->toContain('Lee Park');
 });

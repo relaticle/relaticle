@@ -45,7 +45,11 @@ final class ExportRuns extends Component implements HasActions, HasSchemas
             ->exporter(RunExporter::class)
             ->color('gray')
             ->size(Size::Small)
-            ->authorize(fn (): bool => $this->user()->hasWorkspaceCapability($this->user()->currentWorkspace->id, WorkspaceCapability::DataExport))
+            ->authorize(function (): bool {
+                $user = $this->user();
+
+                return $user->hasWorkspaceCapability($user->currentWorkspace->id, WorkspaceCapability::DataExport);
+            })
             ->modifyQueryUsing(fn (SequenceReportQuery $reports): Builder => RunExporter::modifyQuery($reports->listed($this->user(), $this->sequenceId, $this->filters, $this->search)));
     }
 
@@ -57,7 +61,8 @@ final class ExportRuns extends Component implements HasActions, HasSchemas
     private function user(): User
     {
         $user = Filament::auth()->user();
-        abort_unless($user instanceof User && $user->isCurrentWorkspace(Filament::getTenant()) && $user->can('viewAny', Sequence::class), 403);
+        abort_unless($user instanceof User && $user->isCurrentWorkspace(Filament::getTenant())
+            && $user->can('view', Sequence::query()->findOrFail($this->sequenceId)), 403);
 
         return $user;
     }

@@ -72,6 +72,18 @@ final readonly class SequencePolicy
         return $this->allowsInCurrentWorkspace($user, WorkspaceCapability::RecordsUpdate) && $this->holds($user, $sequence, SequenceAccess::Edit);
     }
 
+    /** A change to every run of the sequence. */
+    public function changeRuns(User $user, Sequence $sequence, string $event): bool
+    {
+        return $event === Enrollment::STOPPED ? $this->stop($user, $sequence) : $this->enroll($user, $sequence) && $this->update($user, $sequence);
+    }
+
+    /** A change to the runs the member owns. An owner stops their own whatever access is left, also after the plan ended. */
+    public function changeOwnRuns(User $user, Sequence $sequence, string $event): bool
+    {
+        return $event === Enrollment::STOPPED ? $this->viewAny($user) : $this->enroll($user, $sequence);
+    }
+
     public function activate(User $user, Sequence $sequence): bool
     {
         return $this->update($user, $sequence) && $this->allowsInCurrentWorkspace($user, AuthorityQuery::ACTIVATES);

@@ -14,14 +14,16 @@ use Filament\Notifications\Notification as FilamentNotification;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
-use Relaticle\Sequences\Enums\SequenceAccess;
 use Relaticle\Sequences\Filament\Pages\EditSequence;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\Proposal;
 use Relaticle\Sequences\Models\Sequence;
+use Relaticle\Sequences\Notifications\Concerns\NamesReadableSequence;
 
 final class DecisionNeededNotification extends InboxNotification
 {
+    use NamesReadableSequence;
+
     public const string RUNS = 'runs';
 
     public const string PROPOSALS = 'proposals';
@@ -94,21 +96,6 @@ final class DecisionNeededNotification extends InboxNotification
             ->actions($url === null ? [] : [
                 Action::make('review')->button()->label(__('sequences::alerts.review'))->url($url)->markAsRead(),
             ]);
-    }
-
-    /** @return list<string> */
-    public static function presentingRelations(): array
-    {
-        return ['members'];
-    }
-
-    // Access can be taken away after the alert was sent, so it is read when the alert is shown.
-    /** @phpstan-assert-if-true Sequence $row->subject */
-    private static function readable(NotificationRow $row): bool
-    {
-        $user = auth()->user();
-
-        return $row->subject instanceof Sequence && $user instanceof User && $row->subject->accessFor($user)->covers(SequenceAccess::View);
     }
 
     private static function url(NotificationRow $row): ?string

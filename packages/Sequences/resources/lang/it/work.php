@@ -23,7 +23,7 @@ return [
     'stale' => 'Questo passaggio è cambiato. Controlla i progressi aggiornati.',
     'hold' => 'Controlla l’accesso allo spazio di lavoro, il responsabile, la persona assegnata, il destinatario e le impostazioni dell’attività.',
     'repair' => 'Ripristina e riapri l’attività. Controlla il record collegato prima di riprendere la sequenza.',
-    'denied' => 'Il tuo ruolo in questo spazio di lavoro non lo consente.',
+    'denied' => 'Non hai l’autorizzazione per farlo.',
     'unknown_key' => ':name non è accettato qui. Accettati: :accepted.',
     'suppressed_notice' => 'Questo indirizzo ha rinunciato alle email di sequenza o è rimbalzato in modo permanente. Le sequenze non gli inviano nulla da sole. Decidi tu se ricontattarlo.',
     'no_address' => 'Questa esecuzione non ha un indirizzo email, quindi non c’è alcun indirizzo da escludere.',

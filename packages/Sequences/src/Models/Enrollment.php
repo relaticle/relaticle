@@ -65,6 +65,9 @@ final class Enrollment extends Model
     /** @var array<string, string> */
     public const array EXITS = [SequenceSignal::REPLY => 'replied', SequenceSignal::MEETING => 'meeting_booked', SequenceSignal::STAGE => 'stage_reached'];
 
+    /** @var list<string> the changes that answer what a run asks its owner */
+    private const array ANSWERS = ['replied', 'meeting_booked', 'stage_reached', 'bounced', 'reviewed', 'change_confirmed'];
+
     public const string PROGRESS_SQL = "case when sequence_runs.state = 'paused' and sequence_runs.expected_event like 'match:%' then 'match_needed'"
         ." when sequence_runs.state = 'waiting' and sequence_runs.expected_event = '".Run::WAIT.SequenceMessage::APPROVAL."' then 'approval_needed'"
         ." when sequence_runs.state = 'waiting' and sequence_runs.expected_event = '".Run::WAIT.SequenceMessage::OUTBOX."' then 'queued'"
@@ -282,21 +285,22 @@ final class Enrollment extends Model
         return $next instanceof Step ? $planned : $planned->addDays(self::LISTEN_DAYS);
     }
 
-    // Edit access changes every run, enroll access the runs a person owns, and an assignee records the outcome of their step.
-    // An owner stops their own runs whatever access is left, also after the plan ended.
+    // Edit access changes every run, enroll access the runs a person owns, and an assignee the step they were given.
+    // The system expires a step in the name of the owner, whatever access that owner has left.
     public function changeableBy(User $user, string $event): bool
     {
         $sequence = Sequence::query()->find($this->sequence_id);
-        if (! $sequence || $user->cannot('viewAny', Sequence::class)) {
+        if (! $sequence) {
             return false;
         }
         $owns = $this->owner_id === $user->id;
-        if ($event === self::STOPPED) {
-            return $owns || $user->can('stop', $sequence);
+        if ($user->can('changeRuns', [$sequence, $event]) || ($owns && $user->can('changeOwnRuns', [$sequence, $event]))) {
+            return true;
         }
+        $answers = in_array($event, self::ANSWERS, true) || ($event === 'resumed' && $this->pendingSignal() !== null);
 
-        return $user->can('operate', Sequence::class) && $user->can('create', Task::class)
-            && ($user->can('update', $sequence) || ($owns && $user->can('enroll', $sequence)) || $this->takesOutcomeFrom($user, $event));
+        return ($answers && $this->decidedBy($user))
+            || ($user->can('create', Sequence::class) && (($owns && $event === 'expired') || $this->takesChangeFrom($user, $event)));
     }
 
     // What waits for the owner, such as a message to approve, is decided by an owner who can read the sequence.
@@ -307,11 +311,11 @@ final class Enrollment extends Model
         return $sequence instanceof Sequence && $user->can('create', Sequence::class) && $user->can('view', $sequence);
     }
 
-    private function takesOutcomeFrom(User $user, string $event): bool
+    private function takesChangeFrom(User $assignee, string $event): bool
     {
         $step = $this->remaining($this->definition())[0];
 
-        return in_array($event, $step->outcomes(), true) && $this->assignee($step) === $user->id;
+        return in_array($event, [...$step->outcomes(), 'rescheduled'], true) && $this->assignee($step) === $assignee->id;
     }
 
     public function pauseBySystem(string $reason): void
@@ -399,6 +403,18 @@ final class Enrollment extends Model
     protected function needingDecision(Builder $query): void
     {
         $query->whereNull('ended_at')->whereHas('run', static fn (Builder $run): Builder => $run->whereRaw(self::DECISION_SQL));
+    }
+
+    // The runs of one sequence that changeableBy() lets a member change with a command for many.
+    /** @param Builder<self> $query */
+    #[Scope]
+    protected function changeable(Builder $query, User $user, Sequence $sequence, string $command): void
+    {
+        match (true) {
+            $user->can('changeRuns', [$sequence, $command]) => $query->where('sequence_enrollments.sequence_id', $sequence->id),
+            $user->can('changeOwnRuns', [$sequence, $command]) => $query->where('sequence_enrollments.sequence_id', $sequence->id)->where('sequence_enrollments.owner_id', $user->id),
+            default => $query->whereKey([]),
+        };
     }
 
     // The runs a command for many can change. A paused run with an open question is resumed only by its answer.

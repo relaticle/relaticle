@@ -14,9 +14,12 @@ use Filament\Notifications\Notification as FilamentNotification;
 use Relaticle\Sequences\Filament\Pages\EditSequence;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\Sequence;
+use Relaticle\Sequences\Notifications\Concerns\NamesReadableSequence;
 
 final class ReplyReceivedNotification extends InboxNotification
 {
+    use NamesReadableSequence;
+
     public function __construct(private readonly Enrollment $enrollment, private readonly Sequence $sequence) {}
 
     public function workspace(): Workspace
@@ -45,20 +48,19 @@ final class ReplyReceivedNotification extends InboxNotification
         return [
             'enrollment_id' => $this->enrollment->id,
             'person' => $this->enrollment->protected_values['recipient'] ?? $this->enrollment->protected_values['target'] ?? $this->enrollment->address,
-            'sequence' => $this->sequence->name,
         ];
     }
 
     public static function present(NotificationRow $row): FilamentNotification
     {
         $look = Enrollment::stateLook('replied');
-        $sequence = $row->subject instanceof Sequence ? $row->subject : null;
+        $sequence = self::readable($row) ? $row->subject : null;
 
         return FilamentNotification::make((string) $row->getKey())
             ->icon($look['icon'])
             ->iconColor($look['color'])
             ->title(__('sequences::endings.replied', ['person' => e((string) data_get($row->data, 'person'))]))
-            ->body(e($sequence->name ?? (string) data_get($row->data, 'sequence')))
+            ->body($sequence instanceof Sequence ? e($sequence->name) : null)
             ->actions(! $sequence instanceof Sequence || ! $row->workspace instanceof Workspace ? [] : [
                 Action::make('open')->button()->label(__('sequences::endings.open'))->markAsRead()->url(EditSequence::getUrl([
                     'sequenceId' => $sequence->id, 'tab' => 'recipients', 'enrollment' => (string) data_get($row->data, 'enrollment_id'),

@@ -124,8 +124,8 @@ final readonly class SequenceReportQuery
      */
     public function forUser(User $user, Sequence $sequence, array $filters): array
     {
-        abort_unless($user->can('viewAny', Sequence::class), 403);
         abort_unless($sequence->workspace_id === $user->currentWorkspace->id, 404);
+        abort_unless($user->can('view', $sequence), 403);
         $filters = $this->filters($user, $filters);
         $runs = fn (string ...$without): Builder => $this->narrow($this->visible($user, $sequence->id), Arr::except($filters, $without), $user);
         $chosen = [...array_fill_keys(self::FILTERS, null), ...$filters];
