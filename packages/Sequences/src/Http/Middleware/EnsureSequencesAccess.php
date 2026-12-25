@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use Closure;
 use Illuminate\Http\Request;
+use Relaticle\Sequences\Models\Sequence;
 use Symfony\Component\HttpFoundation\Response;
 
 final readonly class EnsureSequencesAccess
@@ -22,7 +23,10 @@ final readonly class EnsureSequencesAccess
         $user = $request->user();
         $workspace = $user instanceof User ? $user->currentWorkspace : null;
 
-        if (! $workspace instanceof Workspace || $this->entitlements->allowsSequences($workspace)) {
+        // A stop is one command of the run update, so that route decides per record.
+        $staysOpen = $request->isMethodSafe() || $request->routeIs('sequences.update');
+        if (! $workspace instanceof Workspace || $this->entitlements->allowsSequences($workspace)
+            || ($staysOpen && $user->can('viewAny', Sequence::class))) {
             return $next($request);
         }
 

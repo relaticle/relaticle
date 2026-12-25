@@ -1,5 +1,3 @@
-@use('Relaticle\Sequences\Actions\ChangeRuns')
-
 @php($icons = ['paused' => 'lucide-pause', 'resumed' => 'lucide-play', 'stopped' => 'lucide-circle-stop'])
 @if ($changing)
     <p wire:key="changing" wire:poll.2s="settleChange" role="status" data-changing class="sequence-gutter flex shrink-0 items-center gap-2 border-b border-gray-200 py-3 text-xs dark:border-white/10">
@@ -48,7 +46,7 @@
         </div>
     @else
         <div wire:key="commands" role="group" aria-label="{{ __('sequences::bulk.select') }}" class="flex flex-wrap gap-2">
-            @foreach (ChangeRuns::COMMANDS as $command)
+            @foreach ($commands as $command)
                 <x-filament::button size="sm" color="gray" :icon="$icons[$command]" data-ask="{{ $command }}" x-on:click="asked = '{{ $command }}'" x-bind:disabled="!$wire.everyone && !$wire.chosen.length" wire:click="ask('{{ $command }}')">{{ __('sequences::work.'.$command) }}</x-filament::button>
             @endforeach
         </div>

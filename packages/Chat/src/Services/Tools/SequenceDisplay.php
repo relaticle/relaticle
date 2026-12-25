@@ -57,10 +57,13 @@ final readonly class SequenceDisplay
     public function proposal(User $user, string $operation, array $row): array|string
     {
         try {
+            $this->query->requirePlan($user, $operation, $row);
+
             return match ($operation) {
                 SequenceOperation::SAVE => $this->save($user, $row),
                 SequenceOperation::PUBLISH => $this->publish($user, $row),
                 SequenceOperation::ENROLL => $this->enroll($user, $row),
+                SequenceOperation::MANAGE => $this->manage($user, $row),
                 default => $this->update($user, $row),
             };
         } catch (ValidationException|ModelNotFoundException|HttpException $exception) {
@@ -349,6 +352,34 @@ final readonly class SequenceDisplay
                 ...$enrollment,
                 ['label' => __('sequences::sequences.status'), 'value' => $this->statusCells($this->query->sequence($sequence))['status']],
             ], $row);
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     * @return array{entity: ProposalEntity, display: array<string, mixed>, record: array<string, mixed>}|string
+     */
+    private function manage(User $user, array $row): array|string
+    {
+        $sequence = $this->query->find($user, $this->text($row['sequence_id']));
+        $stops = ($row['stop_runs'] ?? false) === true;
+        [$entity, $allowed, $pointless] = match ($row['command']) {
+            'duplicated' => [ProposalEntity::SequenceCopy, $user->can('create', Sequence::class), null],
+            'archived' => [ProposalEntity::SequenceArchiving, $user->can('update', $sequence), $sequence->archived_at !== null && ! $stops ? 'This sequence is already archived.' : null],
+            'deleted' => [ProposalEntity::SequenceDeletion, $user->can('delete', $sequence), $sequence->published_version_id === null ? null : (string) __('sequences::library.delete_published')],
+            default => [ProposalEntity::SequenceRestoring, $user->can('update', $sequence), $sequence->archived_at === null ? 'This sequence is not archived.' : null],
+        };
+        $refusal = match (true) {
+            ! $allowed => (string) __('sequences::work.denied'),
+            $sequence->revision !== $this->revision($row) => $this->staleSequence($sequence),
+            default => $pointless,
+        };
+        $open = $row['command'] === 'archived' ? Enrollment::query()->visibleTo($user)->where('sequence_id', $sequence->id)->whereNull('ended_at')->count() : 0;
+
+        return $refusal ?? $this->card($entity, $sequence->name, array_values(array_filter([
+            ['label' => __('sequences::enroll.sequence'), 'value' => $sequence->name],
+            $row['command'] === 'duplicated' ? ['label' => __('sequences::library.copy'), 'value' => $sequence->copyName()] : null,
+            $open === 0 ? null : ['label' => __('sequences::sequences.runs'), 'value' => trans_choice('sequences::library.'.($stops ? 'people_stop' : 'people_go_on'), $open)],
+        ])), $row);
     }
 
     /** @param  array<string, mixed>  $row */

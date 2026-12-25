@@ -6,7 +6,6 @@ namespace Relaticle\Sequences\Livewire;
 
 use App\Enums\CrmEntity;
 use App\Enums\CustomAttributes\TaskField;
-use App\Models\Task;
 use App\Models\User;
 use App\Support\LikePattern;
 use Filament\Facades\Filament;
@@ -106,6 +105,8 @@ final class Recipients extends Component
     #[Locked]
     public ?array $changing = null;
 
+    private ?Sequence $sequence = null;
+
     public function mount(string $sequenceId, ?string $enrollment = null): void
     {
         $this->sequenceId = $sequenceId;
@@ -183,7 +184,7 @@ final class Recipients extends Component
         $user = $this->user();
         abort_unless($this->asking !== null, 409);
         $this->resetValidation();
-        $rows = $this->ticked($user, resolve(SequenceReportQuery::class))->taking($this->asking)->get('sequence_enrollments.id');
+        $rows = $this->taken($user, resolve(SequenceReportQuery::class))->get('sequence_enrollments.id');
         $ids = array_values($rows->map(static fn (Enrollment $row): string => $row->id)->all());
         $request = (string) Str::ulid();
         $batch = $change->execute($user, $this->asking, $ids, $this->asking === 'resumed' ? $this->resumesOn : trim($this->reason), $request);
@@ -326,6 +327,8 @@ final class Recipients extends Component
         }
         $filters = array_filter($report['filters']);
         $query = $reports->listed($user, $this->sequenceId, [...$filters, 'status' => $this->status], $this->search);
+        $changesAll = $user->can('changeRuns', [$this->sequence(), Enrollment::STOPPED]);
+        $selects = $changesAll || $this->rows()->changeable($user, $this->sequence(), Enrollment::STOPPED)->exists();
         $rows = (clone $query)->with('run.steps', 'recipient.media')->urgentFirst()->limit($this->limit + 1)->get();
         $more = $rows->count() > $this->limit;
         $rows = $rows->take($this->limit);
@@ -344,6 +347,7 @@ final class Recipients extends Component
         $this->proposal = ($proposals->find($this->proposal) ?? ($rows->isEmpty() ? $proposals->first() : null))?->id;
         $active = $this->proposal ? null : ($rows->find($preferred) ?? $rows->first());
         $this->selected = $active?->id;
+        $canEnroll = $user->can('enroll', $this->sequence());
         $progress = $active ? resolve(RunProgressQuery::class)->forUser($user, $active) : null;
 
         return view('sequences::livewire.recipients', [
@@ -351,12 +355,14 @@ final class Recipients extends Component
             'opened' => $this->status === Enrollment::DECISION ? $undecided : $report['opened'],
             'undecided' => $undecided + (Arr::except($filters, 'status') === [] ? $report['proposals'] : 0),
             'count' => $report['proposals'] + ($filters === [] ? $report['runs'] : $reports->runs($user, [], $this->sequenceId)->count()),
-            'batch' => resolve(EnrollmentBatchQuery::class)->open($user, $this->sequenceId),
+            'batch' => $canEnroll ? resolve(EnrollmentBatchQuery::class)->open($user, $this->sequenceId) : null,
             'ticked' => $this->everyone ? $this->ticked($user, $reports)->count() : count($this->chosen),
-            'takes' => $this->asking === null ? 0 : $this->ticked($user, $reports)->taking($this->asking)->count(),
+            'takes' => $this->asking === null ? 0 : $this->taken($user, $reports)->count(),
+            'commands' => array_filter(ChangeRuns::COMMANDS, fn (string $command): bool => $user->can('changeOwnRuns', [$this->sequence(), $command]) || $user->can('changeRuns', [$this->sequence(), $command])),
+            'selects' => $selects, 'changesAll' => $changesAll,
             'proposals' => $proposals, 'entry' => resolve(EntryQuery::class),
-            'canEnroll' => $user->can('create', Task::class),
-            'versionId' => Sequence::query()->whereKey($this->sequenceId)->value('published_version_id'),
+            'canEnroll' => $canEnroll,
+            'versionId' => $this->sequence()->published_version_id,
             'labels' => resolve(EnrollmentPreviewQuery::class)->progressLabels($user, $rows),
             'progress' => $progress,
             'recovery' => ($progress['state'] ?? null) === 'failed' && ! $progress['hold'] && ! $progress['automation'] ? $this->recovery($active->blockEvent() ?? $progress['events']->last()) : null,
@@ -368,10 +374,17 @@ final class Recipients extends Component
         return json_encode($this->only('status', 'outcome', 'owner', 'from', 'to', 'search'), JSON_THROW_ON_ERROR);
     }
 
+    /** @return Builder<Enrollment> the runs the asked command changes */
+    private function taken(User $user, SequenceReportQuery $reports): Builder
+    {
+        return $this->ticked($user, $reports)->taking((string) $this->asking)->changeable($user, $this->sequence(), (string) $this->asking);
+    }
+
     /** @return Builder<Enrollment> */
     private function ticked(User $user, SequenceReportQuery $reports): Builder
     {
-        $listed = $reports->listed($user, $this->sequenceId, $this->only('status', 'outcome', 'owner', 'from', 'to'), $this->search);
+        $listed = $reports->listed($user, $this->sequenceId, $this->only('status', 'outcome', 'owner', 'from', 'to'), $this->search)
+            ->changeable($user, $this->sequence(), Enrollment::STOPPED);
 
         return $this->everyone && $this->scope === $this->filterKey() ? $listed : $listed->whereKey($this->chosen);
     }
@@ -383,7 +396,7 @@ final class Recipients extends Component
      */
     private function report(SequenceReportQuery $reports, User $user): array
     {
-        $sequence = Sequence::query()->findOrFail($this->sequenceId);
+        $sequence = $this->sequence();
         $filters = fn (): array => [...$this->only('outcome', 'owner', 'from', 'to'), 'status' => $this->status === Enrollment::DECISION ? '' : $this->status];
         try {
             return $reports->forUser($user, $sequence, $filters());
@@ -441,16 +454,18 @@ final class Recipients extends Component
     /** @return Builder<Enrollment> */
     private function rows(): Builder
     {
-        $user = $this->user();
-        Sequence::query()->findOrFail($this->sequenceId);
+        return Enrollment::query()->visibleTo($this->user())->where('sequence_id', $this->sequenceId);
+    }
 
-        return Enrollment::query()->visibleTo($user)->where('sequence_id', $this->sequenceId);
+    private function sequence(): Sequence
+    {
+        return $this->sequence ??= Sequence::query()->findOrFail($this->sequenceId);
     }
 
     private function user(): User
     {
         $user = Filament::auth()->user();
-        abort_unless($user instanceof User && $user->isCurrentWorkspace(Filament::getTenant()) && $user->can('viewAny', Sequence::class), 403);
+        abort_unless($user instanceof User && $user->isCurrentWorkspace(Filament::getTenant()) && $user->can('view', $this->sequence()), 403);
 
         return $user;
     }

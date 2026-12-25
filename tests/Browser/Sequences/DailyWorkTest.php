@@ -15,10 +15,12 @@ use Relaticle\CustomAttributes\Enums\OptionCategory;
 use Relaticle\Sequences\Actions\PublishSequence;
 use Relaticle\Sequences\Actions\SaveSequence;
 use Relaticle\Sequences\Actions\SetSequenceEnabled;
+use Relaticle\Sequences\Enums\SequenceAccess;
 use Relaticle\Sequences\Livewire\EnrollRecords;
 use Relaticle\Sequences\Livewire\Recipients;
 use Relaticle\Sequences\Livewire\StepControls;
 use Relaticle\Sequences\Models\Enrollment;
+use Relaticle\Sequences\Models\Sequence;
 
 pest()->group('webkit');
 
@@ -193,14 +195,19 @@ it('updates the record overview after a run action and keeps the panel, its mess
     'stop' => ['[data-stop-run]', 'Stopped'],
 ]);
 
-it('keeps viewers off editor links they cannot open', function (): void {
+it('links a viewer to a sequence only while they may open it', function (): void {
     $viewer = User::factory()->create();
     $workspace = $this->user->currentWorkspace;
     $workspace->users()->attach($viewer, ['role' => 'viewer']);
     $viewer->switchWorkspace($workspace);
-    $page = visitAs($viewer, "$this->path/people/{$this->person->id}", 1440, 900)->assertSee($this->person->name)->assertNoJavaScriptErrors();
-    $this->actingAs($viewer)->get($this->progress)->assertForbidden();
-    expect($page->script("document.querySelector('[data-run-link]')?.href ?? null"))->toBeNull();
+    $record = "$this->path/people/{$this->person->id}";
+    visitAs($viewer, $record, 1440, 900)->assertVisible("[data-run-link][href\$='$this->progress']")->assertNoJavaScriptErrors();
+    visitAs($viewer, $this->progress, 1440, 900)->assertVisible('[data-timeline]')->assertMissing('[data-run-menu]')->assertNoJavaScriptErrors();
+
+    Sequence::query()->withoutGlobalScopes()->update(['access' => SequenceAccess::None]);
+
+    visitAs($viewer, $record, 1440, 900)->assertSee($this->person->name)->assertMissing('[data-run-link]')->assertNoJavaScriptErrors();
+    $this->actingAs($viewer)->get($this->progress)->assertNotFound();
 });
 
 it('retries a lost response without recording a second attempt', function (string $surface): void {

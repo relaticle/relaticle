@@ -66,6 +66,21 @@ final readonly class RunProgressQuery
         return array_values($query->whereRelation('run', 'state', '!=', 'pending')->pluck('id')->all());
     }
 
+    /** @return list<string> who runs the sequences this record is in and this member cannot see, so two people do not write to one person */
+    public function hiddenOn(User $user, Model $record): array
+    {
+        if ($user->cannot('viewAny', Sequence::class)) {
+            return [];
+        }
+        $owners = Enrollment::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $user->currentWorkspace->id)->withLiveTarget()
+            ->whereNull('ended_at')->where('target_type', $record->getMorphClass())->where('target_id', $record->getKey())
+            ->whereRelation('run', 'state', '!=', 'pending')
+            ->whereNotIn('id', Enrollment::query()->visibleTo($user)->select('sequence_enrollments.id'))->orderBy('id')->pluck('owner_id');
+        $names = User::query()->inWorkspace($user->currentWorkspace->id)->whereKey($owners->filter()->all())->pluck('name', 'id');
+
+        return array_values($owners->map(static fn (?string $id): string => (string) ($names[$id] ?? __('sequences::sequences.former_member')))->all());
+    }
+
     /** @return array<string, mixed> */
     public function forUser(User $user, Enrollment $enrollment): array
     {
@@ -118,7 +133,7 @@ final readonly class RunProgressQuery
             'events' => $row->run->events->sortBy(static fn (RunEvent $event): array => [$event->occurred_at->format('YmdHi'), $event->id]),
             'steps' => $steps,
             'dates' => $row->run->steps->keyBy('step_id'),
-            'canResolve' => $row->owner_id === $user->id && $user->can('create', Task::class),
+            'canResolve' => $row->decidedBy($user),
             'exit' => SequenceReportQuery::exit($row),
             'next' => $this->next($row, $steps, $members, $version->definition->timezone),
         ];
@@ -135,7 +150,7 @@ final readonly class RunProgressQuery
                 ->when($row->recipient_id, static fn (Builder $query, string $id): Builder => $query->orWhere('recipient_id', $id))
                 ->when($row->address, static fn (Builder $query, string $address): Builder => $query->orWhere('address', $address)))
             ->orderBy('id')->pluck('id', 'sequence_id');
-        $names = Sequence::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $row->workspace_id)
+        $names = Sequence::query()->visibleTo($user)
             ->whereKey($runs->keys()->all())->orderBy('name')->pluck('name', 'id');
 
         return array_values($names->map(static fn (string $name, string $id): array => ['id' => (string) $runs[$id], 'sequence_id' => $id, 'name' => $name])->all());
@@ -181,7 +196,7 @@ final readonly class RunProgressQuery
         $compared = $this->changes->compare($target, $step, $row->field_values, $zone);
 
         return ['stepId' => $step->id, 'fields' => $compared['fields'], 'seen' => $compared['seen'],
-            'canConfirm' => $row->owner_id === $user->id && $user->can('create', Task::class)];
+            'canConfirm' => $row->decidedBy($user)];
     }
 
     /**
@@ -275,7 +290,7 @@ final readonly class RunProgressQuery
         }
         ['message' => $message, 'email' => $email] = $delivery;
         $window = $this->schedule->window(now(), $definition);
-        $live = $row->ended_at === null && $row->owner_id === $user->id && $user->can('create', Task::class);
+        $live = $row->ended_at === null && $row->decidedBy($user);
 
         return [
             'id' => $message->id, 'revision' => $message->revision, 'step' => $message->step_id, ...Arr::only($delivery, ['state', 'sender', 'recipient', 'error']),

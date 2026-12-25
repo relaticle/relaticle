@@ -128,7 +128,7 @@ it('lets a viewer select and change nobody', function (): void {
     ($this->as)(($this->member)(WorkspaceRole::Viewer, 'Vera Viewer'));
 
     ($this->list)()->assertDontSeeHtml('data-select-people')
-        ->set('chosen', $ids)->call('ask', 'stopped')->set('reason', 'Wrong list')->call('change')->assertForbidden();
+        ->set('chosen', $ids)->call('ask', 'stopped')->assertDontSeeHtml('data-apply-change')->set('reason', 'Wrong list')->call('change');
 
     expect(($this->stopped)())->toBe([]);
 });

@@ -220,6 +220,7 @@ Alpine.data('chatInterface', (initialConversationId, sendUrl, initialMessage, in
             'sequence_report' => __('Reading a sequence report…'),
             'save_sequence' => __('Drafting a sequence…'),
             'publish_sequence' => __('Preparing to publish a sequence…'),
+            'manage_sequences' => __('Preparing a change to a sequence…'),
             'enroll_records' => __('Preparing an enrollment…'),
             'update_sequence_run' => __('Preparing an enrollment update…'),
         ]),

@@ -7,9 +7,11 @@ use App\Models\People;
 use App\Models\User;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\Sequences\Actions\SaveSequence;
+use Relaticle\Sequences\Enums\SequenceAccess;
 use Relaticle\Sequences\Filament\Pages\Sequences;
 use Relaticle\Sequences\Models\MailboxConsent;
 use Relaticle\Sequences\Models\Sequence;
+use Relaticle\Sequences\Models\SequenceMember;
 
 pest()->group('webkit');
 
@@ -75,10 +77,11 @@ it("finds only this workspace's sequences", function (): void {
         ->assertVisible('[data-add-step]')
         ->click('.fi-record-breadcrumb-link')
         ->assertFocused('[data-sequences-table] [data-open-sequence]')
+        ->click('[data-sequences-table] [data-sequence-menu]')
         ->click('[data-rename-sequence]')
         ->assertFocused('#sequence-name')
         ->keys('#sequence-name', 'Escape')
-        ->assertFocused('[data-sequences-table] button')
+        ->assertFocused('[data-sequences-table] [data-sequence-menu]')
         ->assertValue('#sequence-search', 'renewal')
         ->assertQueryStringHas('author', $this->user->getKey())
         ->assertQueryStringHas('display', 'table')
@@ -241,6 +244,7 @@ it('creates and renames a draft on a phone without spilling past the viewport', 
         ->assertSee($name)
         ->assertScript($fits)
         ->assertScript('(() => { const label = document.querySelector("[data-sequence-card] .fi-badge-label"); return label.scrollWidth <= label.clientWidth; })()')
+        ->click('[data-sequence-menu]')
         ->click('[data-rename-sequence]')
         ->assertValue('#sequence-name', $name)
         ->type('#sequence-name', 'Annual renewal')
@@ -283,10 +287,11 @@ it('returns to the same card and scroll position on cancel and after visiting Pe
     $position = $page->script($scroll);
     expect($position)->toBeGreaterThan(0);
 
-    $page->click('[data-sequence-card]:last-child [data-rename-sequence]')
+    $page->click('[data-sequence-card]:last-child [data-sequence-menu]')
+        ->click('[data-sequence-card]:last-child [data-rename-sequence]')
         ->assertFocused('#sequence-name')
         ->click('Cancel')
-        ->assertFocused('[data-sequence-card]:last-child [data-rename-sequence]')
+        ->assertFocused('[data-sequence-card]:last-child [data-sequence-menu]')
         ->assertScript($scroll, $position)
         ->click('[data-sequence-card]:last-child [data-open-sequence]')
         ->assertVisible('[data-add-step]')
@@ -307,5 +312,67 @@ it('returns to the same card and scroll position on cancel and after visiting Pe
         ->assertQueryStringHas('search', 'Renewal')
         ->assertValue('#sequence-search', 'Renewal')
         ->assertScript($scroll, $position)
+        ->assertNoJavaScriptErrors();
+});
+
+it('shares a sequence from the keyboard and keeps the focus in the dialog', function (): void {
+    $member = User::factory()->create(['name' => 'Tom Teammate', 'current_workspace_id' => $this->workspace->getKey()]);
+    $this->workspace->users()->attach($member, ['role' => WorkspaceRole::Member->value]);
+    $sequence = resolve(SaveSequence::class)->execute($this->user, null, ['name' => 'Renewal follow-up'], 0);
+    $sequence->update(['access' => SequenceAccess::None]);
+    $level = fn (): ?SequenceAccess => SequenceMember::query()->withoutGlobalScopes()->first()?->access;
+
+    $page = visitAs($this->user, $this->path, 1440, 900)
+        ->click('[data-sequence-menu]')
+        ->click('[data-share-sequence]')
+        ->assertFocused('[data-share-everyone]')
+        ->keys('[data-add-person]', 'Enter')
+        ->assertFocused('[data-add-person-panel] input')
+        ->keys('[data-add-person-panel] input', 'ArrowDown')
+        ->assertFocused("[data-person=\"{$member->getKey()}\"]")
+        ->keys(':focus', 'Enter')
+        ->assertFocused("[data-shared-with=\"{$member->getKey()}\"] select");
+    expect($level())->toBe(SequenceAccess::View);
+
+    $page->select("[data-shared-with=\"{$member->getKey()}\"] select", SequenceAccess::Enroll->value)->wait(0.5);
+    expect($level())->toBe(SequenceAccess::Enroll);
+
+    $page->keys('[data-remove-person]', 'Enter')
+        ->assertFocused('[data-add-person]')
+        ->assertMissing('[data-shared-with]')
+        ->keys('[data-add-person]', 'Escape')
+        ->assertFocused('[data-sequence-menu]')
+        ->assertNoJavaScriptErrors();
+    expect($level())->toBeNull();
+});
+
+it('opens the menu of a card and the people to share with as sheets nothing draws over', function (): void {
+    $member = User::factory()->create(['name' => 'Tom Teammate', 'current_workspace_id' => $this->workspace->getKey()]);
+    $this->workspace->users()->attach($member, ['role' => WorkspaceRole::Member->value]);
+    foreach (range(1, 6) as $number) {
+        resolve(SaveSequence::class)->execute($this->user, null, ['name' => "Renewal {$number}"], 0);
+    }
+    $covered = fn (string $panel): string => <<<JS
+        (() => {
+            const sheet = document.querySelector('$panel').closest('.fi-dropdown-panel');
+            const { left, top, width, height } = sheet.getBoundingClientRect();
+            const spots = [];
+            for (let x = left + 8; x < left + width; x += 16) {
+                for (let y = top + 16; y < top + height; y += 16) spots.push([x, y]);
+            }
+            return width === innerWidth && spots.every(([x, y]) => sheet.contains(document.elementFromPoint(x, y)));
+        })()
+        JS;
+
+    visitAs($this->user, $this->path, 390, 844)
+        ->click('[data-sequence-menu] >> nth=0')
+        ->wait(0.4)
+        ->assertScript($covered('[data-sequence-menu-panel]'))
+        ->click('[data-share-sequence] >> nth=0')
+        ->click('[data-add-person]')
+        ->wait(0.4)
+        ->assertScript($covered('[data-add-person-panel]'))
+        ->click("[data-person=\"{$member->getKey()}\"]")
+        ->assertVisible("[data-shared-with=\"{$member->getKey()}\"]")
         ->assertNoJavaScriptErrors();
 });

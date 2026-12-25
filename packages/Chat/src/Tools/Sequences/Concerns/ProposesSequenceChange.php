@@ -171,7 +171,7 @@ trait ProposesSequenceChange
      */
     private function withRequestId(array $record): array
     {
-        if (! in_array($this->operation(), [SequenceOperation::ENROLL, SequenceOperation::COMMAND], true)) {
+        if (! in_array($this->operation(), [SequenceOperation::ENROLL, SequenceOperation::COMMAND, SequenceOperation::MANAGE], true)) {
             return $record;
         }
 

@@ -39,7 +39,7 @@ final readonly class SequenceLinks
             ->where('workspace_id', $workspace?->getKey())
             ->find($sequenceId);
 
-        if (! $sequence instanceof Sequence || $user->cannot('update', $sequence)) {
+        if (! $sequence instanceof Sequence || $user->cannot('view', $sequence)) {
             return null;
         }
 
@@ -92,7 +92,7 @@ final readonly class SequenceLinks
             }
 
             [$sequenceId, $enrollmentId] = match ($operation) {
-                SequenceOperation::LIST, SequenceOperation::GET, SequenceOperation::SAVE, SequenceOperation::PUBLISH => [$row['id'] ?? null, null],
+                SequenceOperation::LIST, SequenceOperation::GET, SequenceOperation::SAVE, SequenceOperation::PUBLISH, SequenceOperation::MANAGE => [$row['id'] ?? null, null],
                 SequenceOperation::PREVIEW => [$row['sequence_id'] ?? null, $row['existing_id'] ?? null],
                 default => [$row['sequence_id'] ?? null, $row['id'] ?? null],
             };

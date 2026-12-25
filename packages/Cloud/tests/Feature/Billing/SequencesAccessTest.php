@@ -14,10 +14,13 @@ use Laravel\Ai\Tools\Request;
 use Relaticle\Chat\Tools\Sequences\ListSequencesTool;
 use Relaticle\Chat\Tools\Sequences\SaveSequenceTool;
 use Relaticle\Cloud\Entitlements\PlanEntitlements;
+use Relaticle\Sequences\Actions\PauseRun;
 use Relaticle\Sequences\Actions\SaveSequence;
 use Relaticle\Sequences\Filament\Pages\EditSequence;
 use Relaticle\Sequences\Filament\Pages\Sequences;
 use Relaticle\Sequences\Http\Middleware\EnsureSequencesAccess;
+use Relaticle\Sequences\Livewire\SequenceEditor;
+use Relaticle\Sequences\Livewire\StepControls;
 use Relaticle\Sequences\Models\Sequence;
 use Relaticle\Sequences\Policies\SequencePolicy;
 
@@ -111,3 +114,51 @@ it('closes every other way in without a paid plan', function (): void {
         ->assertOk()->assertJsonPath('result.isError', true)->assertJsonPath('result.content.0.text', __('sequences::subscribe.required'));
     expect(Sequence::withoutGlobalScopes()->pluck('name')->all())->toBe(['Renewal follow-up']);
 });
+
+it('reads and stops after the plan ended, and starts, resumes and sends nothing', function (): void {
+    sequenceAuthorityFixture()->call($this);
+    $this->workspace->forceFill(['plan' => Plan::Pro])->save();
+    $paused = ($this->ready)();
+    resolve(PauseRun::class)->execute($this->owner, $paused, $paused->run->step_id, 'Waiting for budget', 'pause');
+    $sending = ($this->enroll)($this->expansion);
+
+    ($this->trial)();
+    ($this->as)($this->owner->refresh());
+    Filament::setTenant($this->workspace->refresh());
+    $this->travelTo('2027-01-05 09:00:00');
+    ($this->due)();
+    expect(DB::table('emails')->count())->toBe(0);
+
+    livewire(Sequences::class)->assertSee('Renewal follow-up')->assertSeeHtml('data-plan-ended')->assertDontSeeHtml('data-new-sequence')->assertDontSeeHtml('data-sequence-menu');
+    livewire(EditSequence::class, ['sequenceId' => $this->sequence->id])
+        ->assertSee('Send the offer')->assertSeeHtml('data-plan-ended')->assertDontSeeHtml('data-enroll-version')->assertDontSeeLivewire(SequenceEditor::class);
+    livewire(StepControls::class, ['enrollmentId' => $paused->id])->set('date', '2027-01-06T09:00')->call('apply', 'resumed')->assertForbidden();
+    expect(DB::table('sequence_runs')->pluck('state', 'id')->all())->toEqual([$paused->run_id => 'paused', $sending->run_id => 'failed']);
+
+    foreach ([$paused, $sending] as $run) {
+        livewire(StepControls::class, ['enrollmentId' => $run->id])
+            ->assertSeeHtml('data-stop-run')->assertDontSeeHtml('data-resume-run')->assertDontSeeHtml('data-outcome')
+            ->set('reason', 'Plan ended')->call('apply', 'stopped')->assertHasNoErrors();
+    }
+    expect(DB::table('sequence_runs')->pluck('state')->unique()->all())->toBe(['stopped']);
+});
+
+it('lets :dataset read and stop after the plan ended, and refuses the rest', function (string $surface): void {
+    sequenceAuthorityFixture()->call($this);
+    $this->workspace->forceFill(['plan' => Plan::Pro])->save();
+    $run = ($this->ready)();
+    ($this->trial)();
+    ($this->as)($this->owner->refresh());
+    auth()->forgetGuards();
+    $call = sequenceReads($this, $this->owner, $surface);
+    $command = ['enrollment_id' => $run->id, 'step_id' => $run->run->step_id, 'revision' => $run->run->events()->count()];
+
+    expect($call('ListSequences', []))->toContain('Renewal follow-up')
+        ->and($call('UpdateSequenceRun', ['records' => [[...$command, 'command' => 'paused', 'reason' => 'Away', 'request_id' => 'pause']]]))->toContain(__('sequences::subscribe.required'))
+        ->and($call('PreviewEnrollment', ['records' => [['sequence_id' => $this->sequence->id, 'source_id' => $this->expansion->id, 'source_type' => 'opportunity']]]))->toContain(__('sequences::subscribe.required'))
+        ->and($call('ManageSequences', ['records' => [['sequence_id' => $this->sequence->id, 'revision' => $this->sequence->refresh()->revision, 'request_id' => 'copy', 'command' => 'duplicated']]]))->toContain(__('sequences::subscribe.required'))
+        ->and($call('UpdateSequenceRun', ['records' => [[...$command, 'command' => 'stopped', 'reason' => 'Plan ended', 'request_id' => 'stop']]]))->not->toContain(__('sequences::subscribe.required'))->not->toContain('"error"');
+    if ($surface !== 'rela') {
+        expect(DB::table('sequence_runs')->where('id', $run->run_id)->value('state'))->toBe('stopped');
+    }
+})->with(['rest', 'mcp', 'rela']);

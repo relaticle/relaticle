@@ -45,6 +45,11 @@ final readonly class ApplySequenceChange
                 ->findOrFail($id);
         }
 
+        if ($operation === SequenceOperation::MANAGE) {
+            // A deleted sequence leaves only its id for the receipt.
+            return Sequence::query()->visibleTo($actor)->find($id) ?? new Sequence()->forceFill(['id' => $id]);
+        }
+
         if ($operation === SequenceOperation::ENROLL && ! in_array($result['disposition'] ?? null, ['started', 'pending'], true)) {
             throw ValidationException::withMessages([
                 'record' => __('sequences::progress.'.(($result['disposition'] ?? null) === 'existing' ? 'existing' : 'changed')),

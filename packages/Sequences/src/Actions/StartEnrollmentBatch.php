@@ -6,7 +6,6 @@ namespace Relaticle\Sequences\Actions;
 
 use App\Enums\CrmEntity;
 use App\Models\Scopes\WorkspaceScope;
-use App\Models\Task;
 use App\Models\User;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -26,8 +25,10 @@ final readonly class StartEnrollmentBatch
     public function execute(User $user, SequenceVersion $version, string $batchId, array $sources, ?string $startsOn = null, ?string $mailboxId = null): EnrollmentBatch
     {
         $workspace = $user->currentWorkspace;
-        abort_unless($workspace && $user->can('viewAny', Sequence::class) && $user->can('create', Task::class), 403);
+        abort_unless($workspace && $user->can('operate', Sequence::class), 403);
         $version = SequenceVersion::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspace->id)->findOrFail($version->id);
+        $sequence = Sequence::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspace->id)->findOrFail($version->sequence_id);
+        abort_unless($user->can('enroll', $sequence), 403);
         Validator::make(['batch' => $batchId, 'types' => $sources, 'records' => array_keys($sources), 'starts_on' => $startsOn, 'mailbox' => $mailboxId], [
             'batch' => ['required', 'ulid'],
             'types.*' => [Rule::enum(CrmEntity::class)],

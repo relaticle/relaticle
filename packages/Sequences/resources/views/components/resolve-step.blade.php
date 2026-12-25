@@ -24,11 +24,7 @@
     @unless ($progress)
         <div class="flex items-start gap-1.5">
             <x-filament::icon icon="lucide-send-horizontal" class="mt-0.5 size-4 shrink-0 text-gray-500 dark:text-gray-400" />
-            @if ($url)
-                <a data-run-link href="{{ $url }}" title="{{ $sequence->name }}" class="line-clamp-2 min-w-0 font-medium hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600">{{ $sequence->name }}</a>
-            @else
-                <p class="line-clamp-2 min-w-0 font-medium" title="{{ $sequence->name }}">{{ $sequence->name }}</p>
-            @endif
+            <a data-run-link href="{{ $url }}" title="{{ $sequence->name }}" class="line-clamp-2 min-w-0 font-medium hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600">{{ $sequence->name }}</a>
         </div>
         @if ($canAct)
             @php($look = Enrollment::stateLook($status))
@@ -60,8 +56,8 @@
             <x-filament::icon icon="lucide-mail-x" class="mt-0.5 size-4 shrink-0" />{{ __('sequences::work.suppressed_notice') }}
         </p>
     @endif
-    @if ($canAct)
-        @php($outcomes = $state === 'open' ? $step->outcomes() : [])
+    @if ($canAct || $canStop)
+        @php($outcomes = $canAct && $state === 'open' ? $step->outcomes() : [])
         @php($review = ! $progress && $url && in_array($status, ['approval_needed', 'review_needed', 'match_needed', 'automation_held'], true))
         @php($alone = ! $review && ! $canSkip && ! $canContact)
         <div class="flex flex-wrap items-center gap-2 not-first:mt-1" role="group" aria-label="{{ $step->title }}" x-bind:class="choice && 'hidden!'">
@@ -83,7 +79,7 @@
             @elseif ($canManage && in_array($state, ['waiting', 'open']))
                 <x-filament::button type="button" size="sm" color="gray" icon="lucide-pause" data-pause-run x-on:click="choose($event, 'paused')">{{ __('sequences::work.paused') }}</x-filament::button>
             @endif
-            @if ($canManage || in_array('skipped', $outcomes, true))
+            @if ($canStop || in_array('skipped', $outcomes, true))
             <x-filament::dropdown placement="bottom-start" width="w-56" shift size wire:key="run-menu-{{ $enrollmentId }}">
                 <x-slot name="trigger">
                     <button type="button" data-run-menu @class(['sequence-tool h-8! min-w-8!', '-ms-1.5' => $alone]) aria-label="{{ __('sequences::work.menu') }}" title="{{ __('sequences::work.menu') }}">
@@ -100,7 +96,7 @@
                     @if ($canManage && $address && ! $suppressed)
                         <x-filament::dropdown.list.item icon="lucide-mail-x" data-opt-out x-on:click="choose($event, 'opted_out')">{{ __('sequences::work.opted_out') }}</x-filament::dropdown.list.item>
                     @endif
-                    @if ($canManage)
+                    @if ($canStop)
                         <x-filament::dropdown.list.item icon="lucide-circle-stop" color="danger" data-stop-run x-on:click="choose($event, 'stopped')">{{ __('sequences::work.stopped') }}</x-filament::dropdown.list.item>
                     @endif
                 </div>

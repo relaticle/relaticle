@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Relaticle\Sequences\Actions;
 
-use App\Models\Task;
 use App\Models\User;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Bus;
@@ -38,7 +37,7 @@ final readonly class ChangeRuns
     public function execute(User $user, string $command, array $ids, string $detail, string $requestId): ?string
     {
         $workspace = $user->currentWorkspace;
-        abort_unless($workspace && $user->can('viewAny', Sequence::class) && $user->can('create', Task::class), 403);
+        abort_unless($workspace && $user->can($command === Enrollment::STOPPED ? 'viewAny' : 'operate', Sequence::class), 403);
         Validator::make(['command' => $command, 'reason' => $detail, 'day' => $detail], [
             'command' => ['required', Rule::in(self::COMMANDS)],
             ...($command === 'resumed' ? ['day' => ['required', 'date_format:Y-m-d']] : ['reason' => ['required', 'max:255']]),
@@ -62,7 +61,7 @@ final readonly class ChangeRuns
 
     private function change(User $user, Enrollment $row, string $command, string $detail, string $requestId): void
     {
-        if ($command === 'stopped') {
+        if ($command === Enrollment::STOPPED) {
             $this->stop->execute($user, $row, $detail, $requestId);
 
             return;

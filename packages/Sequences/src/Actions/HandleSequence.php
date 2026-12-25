@@ -35,6 +35,10 @@ final readonly class HandleSequence
         private ReassignStep $reassign,
         private OptOutRun $optOut,
         private RecordContact $contact,
+        private DuplicateSequence $duplicate,
+        private ArchiveSequence $archive,
+        private RestoreSequence $restore,
+        private DeleteSequence $delete,
     ) {}
 
     /**
@@ -47,12 +51,17 @@ final readonly class HandleSequence
         throw_unless($request->isWrite(), InvalidArgumentException::class, "[{$operation}] is not a write.");
         $records = $request->input($data)['records'];
 
-        return ['data' => $request->each(is_array($records) ? $records : [], fn (array $row): array => match ($operation) {
-            SequenceOperation::SAVE => $this->saved($user, $row),
-            SequenceOperation::PUBLISH => $this->published($user, $row),
-            SequenceOperation::ENROLL => $this->enrolled($user, $row, $connection),
-            SequenceOperation::COMMAND => $this->changed($user, $row, $connection),
-            default => throw new InvalidArgumentException("[{$operation}] has no action."),
+        return ['data' => $request->each(is_array($records) ? $records : [], function (array $row) use ($user, $operation, $connection): array {
+            $this->query->requirePlan($user, $operation, $row);
+
+            return match ($operation) {
+                SequenceOperation::SAVE => $this->saved($user, $row),
+                SequenceOperation::PUBLISH => $this->published($user, $row),
+                SequenceOperation::ENROLL => $this->enrolled($user, $row, $connection),
+                SequenceOperation::COMMAND => $this->changed($user, $row, $connection),
+                SequenceOperation::MANAGE => $this->managed($user, $row),
+                default => throw new InvalidArgumentException("[{$operation}] has no action."),
+            };
         })];
     }
 
@@ -104,7 +113,7 @@ final readonly class HandleSequence
     {
         $version = SequenceVersion::query()->withoutGlobalScope(WorkspaceScope::class)
             ->where('workspace_id', $user->currentWorkspace->getKey())
-            ->where('sequence_id', $row['sequence_id'])
+            ->where('sequence_id', $this->query->find($user, (string) $row['sequence_id'])->id)
             ->findOrFail((string) $row['version_id']);
         $result = $this->enroll->execute($user, $version, SequenceOperation::enrollment($row), (string) $row['request_id'], $connection);
         $outcome = ['disposition' => $result->disposition, 'reason' => $result->reason, 'sequence_id' => $version->sequence_id];
@@ -144,6 +153,28 @@ final readonly class HandleSequence
         }
 
         return $this->query->run($user, Enrollment::query()->visibleTo($user)->findOrFail($run->id));
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     * @return array<string, mixed>
+     */
+    private function managed(User $user, array $row): array
+    {
+        $sequence = $this->query->find($user, (string) $row['sequence_id']);
+        $revision = $this->revision($row);
+        if ($row['command'] === 'deleted') {
+            $this->delete->execute($user, $sequence, $revision);
+
+            return ['id' => $sequence->id, 'name' => $sequence->name, 'status' => 'deleted'];
+        }
+        $changed = match ($row['command']) {
+            'duplicated' => $this->duplicate->execute($user, $sequence, (string) $row['request_id'], $revision),
+            'archived' => $this->archive->execute($user, $sequence, ($row['stop_runs'] ?? false) === true, $revision),
+            default => $this->restore->execute($user, $sequence, $revision),
+        };
+
+        return $this->query->sequence($this->query->find($user, $changed->id));
     }
 
     /** @param  array<string, mixed>  $row */

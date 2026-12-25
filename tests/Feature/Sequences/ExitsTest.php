@@ -75,6 +75,7 @@ use Relaticle\Sequences\Actions\StopRun;
 use Relaticle\Sequences\Actions\WakeRun;
 use Relaticle\Sequences\Data\SequenceOperation;
 use Relaticle\Sequences\Data\StepOutcome;
+use Relaticle\Sequences\Enums\SequenceAccess;
 use Relaticle\Sequences\Exceptions\SignalStalled;
 use Relaticle\Sequences\Jobs\ProcessSignalJob;
 use Relaticle\Sequences\Livewire\EnrollRecords;
@@ -1128,6 +1129,21 @@ it('leaves only the menu under an open question, and shows a viewer no answer', 
     ($this->recipients)($enrollment)->assertSeeHtml('data-match')->assertDontSeeHtml('data-confirm-match')->assertDontSeeHtml('data-decline-match')
         ->call('declineMatch', $enrollment->id, (string) $enrollment->refresh()->pendingSignal())->assertForbidden();
 });
+
+it('lets a run owner who can only view the sequence answer :dataset', function (string $answer, string $state): void {
+    ($this->publish)();
+    $enrollment = ($this->enroll)($this->renewal);
+    ($this->reply)('thread-new');
+    $teammate = ($this->teammate)();
+    $enrollment->update(['owner_id' => $teammate->id]);
+    $this->sequence->update(['access' => SequenceAccess::View]);
+    $this->actingAs($teammate);
+
+    ($this->recipients)($enrollment)->assertSeeHtml('data-confirm-match')->assertSeeHtml('data-decline-match')
+        ->call($answer, $enrollment->id, (string) $enrollment->refresh()->pendingSignal())->assertHasNoErrors()->assertOk();
+
+    expect(($this->states)())->toBe([$state]);
+})->with(['Yes' => ['confirmMatch', 'replied'], 'No' => ['declineMatch', 'waiting']]);
 
 it('asks again in a conversation the owner said was not about the sequence, and still ends on a reply to the sequence', function (): void {
     ($this->publish)();

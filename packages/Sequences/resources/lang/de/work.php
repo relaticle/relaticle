@@ -23,7 +23,7 @@ return [
     'stale' => 'Dieser Schritt hat sich geändert. Prüfen Sie den aktuellen Verlauf.',
     'hold' => 'Prüfen Sie den Zugriff auf den Workspace, die verantwortliche und die zugewiesene Person, den Empfänger und die Aufgabeneinstellungen.',
     'repair' => 'Stellen Sie die Aufgabe wieder her, öffnen Sie sie erneut und prüfen Sie vor dem Fortsetzen den verknüpften Datensatz.',
-    'denied' => 'Ihre Rolle in diesem Workspace erlaubt das nicht.',
+    'denied' => 'Dazu fehlt Ihnen die Berechtigung.',
     'unknown_key' => ':name wird hier nicht akzeptiert. Akzeptiert: :accepted.',
     'suppressed_notice' => 'Diese Adresse hat Sequenz-E-Mails abbestellt oder ist dauerhaft unzustellbar. Sequenzen senden ihr von sich aus nichts. Sie entscheiden, ob Sie nachfassen.',
     'no_address' => 'Dieser Lauf hat keine E-Mail-Adresse, es gibt also keine Adresse zum Abmelden.',

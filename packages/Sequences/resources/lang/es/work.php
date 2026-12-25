@@ -23,7 +23,7 @@ return [
     'stale' => 'Este paso ha cambiado. Revise el progreso actualizado.',
     'hold' => 'Compruebe el acceso al espacio de trabajo, el responsable, la persona asignada, el destinatario y los ajustes de la tarea.',
     'repair' => 'Restaure y vuelva a abrir la tarea. Compruebe el registro vinculado antes de reanudar la secuencia.',
-    'denied' => 'Su rol en este espacio de trabajo no lo permite.',
+    'denied' => 'No tiene permiso para hacer esto.',
     'unknown_key' => ':name no se acepta aquí. Se aceptan: :accepted.',
     'suppressed_notice' => 'Esta dirección se dio de baja de los correos de secuencias o rebotó de forma permanente. Las secuencias no le envían nada por sí solas. Usted decide si hace seguimiento.',
     'no_address' => 'Esta ejecución no tiene dirección de correo, así que no hay dirección que dar de baja.',

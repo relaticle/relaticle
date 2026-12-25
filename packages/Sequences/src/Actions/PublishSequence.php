@@ -24,6 +24,7 @@ final readonly class PublishSequence
     {
         return DB::transaction(function () use ($user, $sequence, $expectedRevision): SequenceVersion {
             $current = $this->lock->execute($user, $sequence, $expectedRevision);
+            throw_if($current->archived_at !== null, ValidationException::withMessages(['sequence_id' => __('sequences::library.archived')]));
             $definition = Definition::checked($current->draft->toArray(), $user->currentWorkspace, publishing: true, author: $user);
             $this->assertFilesFit($user, $definition);
             $previous = $current->publishedVersion;

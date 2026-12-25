@@ -31,6 +31,7 @@ Route::group([
     Route::get('/', [SequenceController::class, 'index'])->middleware($ability(SequenceOperation::LIST))->name('index');
     Route::post('/', [SequenceController::class, 'store'])->middleware($ability(SequenceOperation::SAVE))->name('store');
     Route::post('publish', [SequenceController::class, 'publish'])->middleware($ability(SequenceOperation::PUBLISH))->name('publish');
+    Route::post('manage', [SequenceController::class, 'manage'])->middleware($ability(SequenceOperation::MANAGE))->name('manage');
     Route::post('preview', [EnrollmentController::class, 'preview'])->middleware($ability(SequenceOperation::PREVIEW))->name('preview');
     Route::post('enroll', [EnrollmentController::class, 'store'])->middleware($ability(SequenceOperation::ENROLL))->name('enroll');
     Route::get('runs', [EnrollmentController::class, 'index'])->middleware($ability(SequenceOperation::RUNS))->name('runs');

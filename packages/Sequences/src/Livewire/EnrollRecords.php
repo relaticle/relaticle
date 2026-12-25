@@ -271,7 +271,7 @@ final class EnrollRecords extends Component
     public function restart(string $id): void
     {
         $this->select($id);
-        $version = SequenceVersion::query()->findOrFail($this->versionId);
+        $version = $this->version($this->user()) ?? abort(404);
         $preview = resolve(EnrollmentPreviewQuery::class)->preview($this->user(), $version, $this->input($id));
         if ($preview->restartId && $this->approvals[$id] === $preview->approval($version->id)) {
             $this->restarts[$id] = $preview->restartId;
@@ -282,7 +282,7 @@ final class EnrollRecords extends Component
     public function start(EnrollRecord $enroll, StartEnrollmentBatch $start): void
     {
         $user = $this->user();
-        $version = SequenceVersion::query()->findOrFail($this->versionId);
+        $version = $this->version($user) ?? abort(404);
         $this->resetValidation();
         if ($this->batchId !== null) {
             $start->execute($user, $version, $this->batchId, $this->sources, $this->startsOn, $this->mailboxId);
@@ -371,11 +371,11 @@ final class EnrollRecords extends Component
         }
 
         $user = $this->user();
-        $version = SequenceVersion::query()->find($this->versionId);
+        $version = $this->version($user);
         if ($this->batchId !== null) {
             return view('sequences::livewire.enroll-records', ['version' => $version, 'sequences' => $this->sequences(), ...$this->batch($user, $version)]);
         }
-        $previews = $version ? $this->previews($user, $version) : [];
+        $previews = $version instanceof SequenceVersion ? $this->previews($user, $version) : [];
         $completed = $this->completed();
         $remaining = collect(array_diff_key($previews, $completed));
         $included = count(array_unique(array_filter(array_column($this->results, 'enrollmentId'))));
@@ -392,8 +392,8 @@ final class EnrollRecords extends Component
             'owners' => $owners,
             'matches' => resolve(EnrollmentPreviewQuery::class)->search($user, $this->search, array_keys($this->sources)),
             'previews' => $previews,
-            'writes' => $version ? $this->writes($version) : [],
-            'sendsMail' => $version && $version->definition->sendsMail(),
+            'writes' => $version instanceof SequenceVersion ? $this->writes($version) : [],
+            'sendsMail' => $version instanceof SequenceVersion && $version->definition->sendsMail(),
             'completed' => $completed,
             'included' => $included,
             'finished' => $finished,
@@ -507,11 +507,22 @@ final class EnrollRecords extends Component
         return $previews;
     }
 
-    /** @return Collection<int, Sequence> */
+    /** @return Collection<int, Sequence> the published sequences this member may enroll in */
     private function sequences(): Collection
     {
-        return Sequence::query()->whereNotNull('published_version_id')->with('publishedVersion:id,ordinal')
-            ->orderByDesc('enabled')->orderBy('name')->get(['id', 'name', 'published_version_id', 'enabled']);
+        $user = $this->user();
+
+        return Sequence::query()->visibleTo($user)->whereNull('archived_at')->whereNotNull('published_version_id')->with('publishedVersion:id,ordinal', 'members')
+            ->orderByDesc('enabled')->orderBy('name')->get(['id', 'workspace_id', 'author_id', 'access', 'name', 'published_version_id', 'enabled'])
+            ->filter(static fn (Sequence $sequence): bool => $user->can('enroll', $sequence))->values();
+    }
+
+    private function version(User $user): ?SequenceVersion
+    {
+        $version = SequenceVersion::query()->find($this->versionId);
+        abort_unless(! $version instanceof SequenceVersion || $user->can('enroll', Sequence::query()->findOrFail($version->sequence_id)), 403);
+
+        return $version;
     }
 
     private function user(): User

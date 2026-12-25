@@ -59,6 +59,7 @@ return [
         'get-sequence-tool' => 'Get one sequence by ID with its draft steps, its schedule and its published version',
         'save-sequence-tool' => 'Create or edit sequence drafts. A step is a reminder to email, call or do a task, an email that runs without a person, a note added to the record, or a change to its fields.',
         'publish-sequence-tool' => 'Publish a saved draft as a new version, and turn new enrollments on or off',
+        'manage-sequences-tool' => 'Duplicate, archive, restore or delete sequences. Archiving can also stop everyone in the sequence, and only a sequence that was never published can be deleted.',
         'preview-enrollment-tool' => 'Preview enrolling records in a published sequence, with the planned dates and anything to settle first. Nothing starts.',
         'enroll-records-tool' => 'Enroll records from a preview. Each record returns its own outcome.',
         'list-sequence-runs-tool' => 'List enrollments with their current step, its planned time and the outcomes it accepts. Filter by sequence, record, owner or due day.',

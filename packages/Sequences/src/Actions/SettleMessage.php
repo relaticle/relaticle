@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Relaticle\Sequences\Actions;
 
-use App\Models\Task;
 use App\Models\User;
 use App\Support\CurrentSource;
 use Carbon\CarbonImmutable;
@@ -37,12 +36,12 @@ final readonly class SettleMessage
         $actor = $workspace === null ? null : User::query()->memberOf($workspace)->find($owner->id);
         abort_unless($actor instanceof User && $workspace->id === $message->workspace_id, 403);
         $actor->forceFill(['current_workspace_id' => $workspace->id])->setRelation('currentWorkspace', $workspace);
-        abort_unless($actor->can('create', Task::class) && in_array($choice, [self::SENT, self::RESEND], true), 403);
+        abort_unless(in_array($choice, [self::SENT, self::RESEND], true), 403);
         $address = Enrollment::query()->visibleTo($actor)->where('run_id', $message->run_id)->value('address');
 
         $sent = $this->address->execute($workspace->id, $address, fn (): ?Email => DB::transaction(function () use ($actor, $message, $choice, $sentAt): ?Email {
             $row = Enrollment::query()->visibleTo($actor)->where('run_id', $message->run_id)->lockForUpdate()->firstOrFail();
-            abort_unless($row->owner_id === $actor->id, 403);
+            abort_unless($row->decidedBy($actor), 403);
             $row->setRelation('run', $row->run()->lockForUpdate()->firstOrFail());
             $locked = SequenceMessage::query()->lockForUpdate()->findOrFail($message->id);
             $email = Email::query()->withoutGlobalScope(ActiveAccountScope::class)->lockForUpdate()->find($locked->email_id);

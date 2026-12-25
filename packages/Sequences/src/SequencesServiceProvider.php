@@ -57,6 +57,7 @@ use Relaticle\Sequences\Livewire\ExportRuns;
 use Relaticle\Sequences\Livewire\PostalAddress;
 use Relaticle\Sequences\Livewire\Recipients;
 use Relaticle\Sequences\Livewire\SequenceEditor;
+use Relaticle\Sequences\Livewire\Sharing;
 use Relaticle\Sequences\Livewire\StepControls;
 use Relaticle\Sequences\Livewire\Suppressions;
 use Relaticle\Sequences\Models\Enrollment;
@@ -122,6 +123,7 @@ final class SequencesServiceProvider extends ServiceProvider
         Livewire::component('sequences.editor', SequenceEditor::class);
         Livewire::component('sequences.enroll-records', EnrollRecords::class);
         Livewire::component('sequences.recipients', Recipients::class);
+        Livewire::component('sequences.sharing', Sharing::class);
         Livewire::component('sequences.export-runs', ExportRuns::class);
         Livewire::component('sequences.weekly-starts-chart', WeeklyStartsChart::class);
         Livewire::component('sequences.suppressions', Suppressions::class);

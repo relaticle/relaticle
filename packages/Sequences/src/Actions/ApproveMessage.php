@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Relaticle\Sequences\Actions;
 
 use App\Enums\CreationSource;
-use App\Models\Task;
 use App\Models\User;
 use App\Support\CurrentSource;
 use Illuminate\Support\Arr;
@@ -32,12 +31,11 @@ final readonly class ApproveMessage
         $actor = $workspace === null ? null : User::query()->memberOf($workspace)->find($sender->id);
         abort_unless($actor instanceof User && $workspace->id === $message->workspace_id, 403);
         $actor->forceFill(['current_workspace_id' => $workspace->id])->setRelation('currentWorkspace', $workspace);
-        abort_unless($actor->can('create', Task::class), 403);
         $address = Enrollment::query()->visibleTo($actor)->where('run_id', $message->run_id)->value('address');
 
         $refusal = $this->address->execute($workspace->id, $address, fn (): ?string => DB::transaction(function () use ($actor, $message, $revision): ?string {
             $row = Enrollment::query()->visibleTo($actor)->where('run_id', $message->run_id)->lockForUpdate()->firstOrFail();
-            abort_unless($row->owner_id === $actor->id, 403);
+            abort_unless($row->decidedBy($actor), 403);
             $run = $row->run()->lockForUpdate()->firstOrFail();
             $row->setRelation('run', $run);
             $locked = SequenceMessage::query()->lockForUpdate()->findOrFail($message->id);
