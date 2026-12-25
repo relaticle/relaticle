@@ -155,7 +155,7 @@ it('keeps the list table header row on desktop', function (): void {
         ->assertNoJavaScriptErrors();
 });
 
-it('drops a table load that is still running when the member opens another page', function (): void {
+it('drops a table load that is still running when the member opens another page', function (string $hold): void {
     $this->withVite();
 
     $user = User::factory()->withWorkspace()->create();
@@ -165,16 +165,25 @@ it('drops a table load that is still running when the member opens another page'
     $page = visitAs($user, "/app/{$workspace->slug}/people", 1440, 900)
         ->assertVisible('.fi-ta-row');
 
-    $page->script(<<<'JS'
+    $page->script(<<<JS
         (() => {
             const held = [];
             const send = window.fetch;
-            window.fetch = (url, options = {}) => String(options.body ?? '').includes('"loadTable"')
-                ? new Promise((resolve, reject) => {
-                    options.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
-                    held.push(() => send(url, options).then(resolve, reject));
-                })
-                : send(url, options);
+            const hold = (start, signal) => new Promise((resolve, reject) => {
+                signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
+                held.push(() => start().then(resolve, reject));
+            });
+            const holdBody = async (url, options) => {
+                const response = await send(url, options);
+                const text = response.text.bind(response);
+                response.text = () => hold(text, options.signal);
+                return response;
+            };
+            window.fetch = (url, options = {}) => {
+                if (! String(options.body ?? '').includes('"loadTable"')) return send(url, options);
+                return '{$hold}' === 'body' ? holdBody(url, options) : hold(() => send(url, options), options.signal);
+            };
+            window.tableLoadsHeld = () => held.length;
             window.releaseTableLoads = () => {
                 window.fetch = send;
                 held.splice(0).forEach((release) => release());
@@ -185,6 +194,7 @@ it('drops a table load that is still running when the member opens another page'
     $page->click("a.fi-sidebar-item-btn[href$='/app/{$workspace->slug}/companies']")
         ->assertPathIs("/app/{$workspace->slug}/companies")
         ->assertVisible('.fi-ta-skeleton')
+        ->assertScript('window.tableLoadsHeld()', 1)
         ->click("a.fi-sidebar-item-btn[href$='/app/{$workspace->slug}/tasks']")
         ->assertPathIs("/app/{$workspace->slug}/tasks");
 
@@ -193,7 +203,7 @@ it('drops a table load that is still running when the member opens another page'
     $page->wait(1)
         ->assertMissing('.fi-ta-skeleton')
         ->assertNoJavaScriptErrors();
-});
+})->with(['before its answer' => 'answer', 'while its answer arrives' => 'body']);
 
 it('keeps a linked company chip inside its cell link', function (): void {
     $this->withVite();
