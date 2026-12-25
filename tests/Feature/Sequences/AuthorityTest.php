@@ -118,6 +118,9 @@ it('holds the step with its own reason when one condition stops holding', functi
     $enrollment = ($this->enroll)($this->renewal);
     expect($enrollment->owner_id)->toBe($sender->id);
     ($this->as)($this->owner);
+    if (str_starts_with($failure, 'mailbox replaced')) {
+        DB::table('sequence_enrollments')->update(['connected_account_id' => null]);
+    }
 
     match ($failure) {
         'approval revoked' => ($this->editor)()->call('revokePlan', DB::table('sequence_plan_approvals')->value('id'))->assertHasNoErrors(),

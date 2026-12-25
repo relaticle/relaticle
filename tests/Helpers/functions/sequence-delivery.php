@@ -72,6 +72,7 @@ function sequenceDeliveryFixture(): Closure
         $this->covered = fn () => $this->account->update(['last_synced_at' => now(), 'inbound_covered_at' => now()]);
         $this->email = (string) Str::ulid();
         $this->call = (string) Str::ulid();
+        $this->settings = [];
         $this->steps = fn (string $mode = 'automatic', array $email = []): array => [
             ['id' => $this->email, 'kind' => 'email', 'title' => 'Send the offer', 'mode' => $mode, 'subject' => 'Your renewal offer', 'body' => '<p>Hello, the offer is attached.</p>', 'gap' => 0, ...$email],
             ['id' => $this->call, 'kind' => 'task', 'title' => 'Call about the offer', 'gap' => 2, 'unit' => 'business'],
@@ -81,7 +82,7 @@ function sequenceDeliveryFixture(): Closure
         $this->renewal = Opportunity::factory()->for($this->workspace)->create(['name' => 'Northwind renewal', 'contact_id' => $this->person->id]);
         $this->ready = function (string $mode = 'automatic', array $email = [], array $values = []): Enrollment {
             $this->renewal->update(['custom_attributes' => $values]);
-            $this->sequence = resolve(SaveSequence::class)->execute($this->owner, null, ['name' => 'Renewal follow-up', 'steps' => ($this->steps)($mode, $email)], 0);
+            $this->sequence = resolve(SaveSequence::class)->execute($this->owner, null, ['name' => 'Renewal follow-up', 'steps' => ($this->steps)($mode, $email), ...$this->settings], 0);
             resolve(PublishSequence::class)->execute($this->owner, $this->sequence, 1);
             $this->sequence = resolve(SetSequenceEnabled::class)->execute($this->owner, $this->sequence, 2, true);
             $editor = ($this->editor)();
@@ -188,6 +189,7 @@ function sequenceDeliveryFixture(): Closure
         $this->events = fn (Enrollment $row, string $reason): int => DB::table('sequence_run_events')->where('run_id', $row->run_id)->where('reason', $reason)->count();
         $this->stored = fn (Enrollment $row): object => DB::table('sequence_messages')->where('run_id', $row->run_id)->sole();
         $this->moveSender = function (): ConnectedAccount {
+            DB::table('sequence_enrollments')->update(['connected_account_id' => null]);
             $this->account->update(['status' => EmailAccountStatus::REAUTH_REQUIRED]);
             $second = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
                 'workspace_id' => $this->workspace->id, 'user_id' => $this->owner->id, 'email_address' => 'olivia.second@acme.test',
@@ -310,6 +312,17 @@ function sequenceDeliverySafetyFixture(): Closure
 
             return ($this->enroll)($this->renewal);
         };
+        $this->readyFrom = function (User $user, array $mailbox): array {
+            $chosen = ($this->mailbox)($user, $mailbox);
+            ($this->publish)();
+            ($this->activate)();
+            foreach ([$this->account, $chosen] as $allowed) {
+                ($this->consent)($allowed);
+            }
+            ($this->dialog)($this->renewal)->set("rows.{$this->renewal->id}.mailboxId", $chosen->id)->call('start')->assertHasNoErrors();
+
+            return [Enrollment::query()->where('target_id', $this->renewal->id)->sole(), $chosen];
+        };
         $this->due = fn () => $this->artisan('sequences:run-due')->assertSuccessful();
         $this->recipients = fn (Enrollment $row): Testable => livewire(Recipients::class, ['sequenceId' => $row->sequence_id, 'enrollment' => $row->id]);
         $this->run = function (Enrollment $row): array {
@@ -343,7 +356,7 @@ function sequenceDeliverySafetyFixture(): Closure
             bodyText: $state['body'] ?? 'Thanks, let us talk.', bodyHtml: null,
             participants: [
                 ['email_address' => $state['from'] ?? ($direction === EmailDirection::OUTBOUND ? $this->account->email_address : 'Lee@Northwind.test'), 'name' => null, 'role' => 'from'],
-                ['email_address' => $direction === EmailDirection::OUTBOUND ? 'lee@northwind.test' : $this->account->email_address, 'name' => null, 'role' => 'to'],
+                ['email_address' => $direction === EmailDirection::OUTBOUND ? ($state['to'] ?? 'lee@northwind.test') : $this->account->email_address, 'name' => null, 'role' => 'to'],
             ],
             attachments: [], automatic: $state['automatic'] ?? null, report: $state['report'] ?? null,
         );

@@ -10,11 +10,14 @@ use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Relaticle\EmailIntegration\Enums\EmailParticipantRole;
 use Relaticle\EmailIntegration\Enums\EmailStatus;
+use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
+use Relaticle\EmailIntegration\Models\EmailAttachment;
 use Relaticle\EmailIntegration\Models\Scopes\ActiveAccountScope;
 use Relaticle\Sequences\Data\AutomationHold;
 use Relaticle\Sequences\Data\PreparedStep;
@@ -24,7 +27,9 @@ use Relaticle\Sequences\Exceptions\ExecutionRefused;
 use Relaticle\Sequences\Execution\Actions\AdvanceRun;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\SequenceMessage;
+use Relaticle\Sequences\Queries\ConversationQuery;
 use Relaticle\Sequences\Queries\PlanTermsQuery;
+use Relaticle\Sequences\Queries\SendingSlotQuery;
 use Relaticle\Sequences\Timing\StepSchedule;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
@@ -35,6 +40,8 @@ final readonly class HandOffMessage
         private PrepareStep $prepare,
         private PlanTermsQuery $terms,
         private StepSchedule $schedule,
+        private SendingSlotQuery $slots,
+        private ConversationQuery $conversation,
         private AdvanceRun $advance,
     ) {}
 
@@ -64,11 +71,11 @@ final readonly class HandOffMessage
         $now = now();
         $window = $this->schedule->window($now, $enrollment->definition());
         if (! $window->equalTo($now)) {
-            return $this->later($message, $email, $window);
+            return $this->later($enrollment, $message, $email, $window);
         }
         $refusal = $this->refusal($enrollment, $message, $email->connected_account_id);
         if ($refusal instanceof CarbonImmutable) {
-            return $this->later($message, $email, $refusal);
+            return $this->later($enrollment, $message, $email, $refusal);
         }
         if ($refusal === null && ! $this->carries($enrollment, $message, $email)) {
             $refusal = '';
@@ -81,6 +88,10 @@ final readonly class HandOffMessage
             }
 
             return null;
+        }
+
+        if ($this->slots->crowded($email->connected_account_id, $email->id)) {
+            return $this->later($enrollment, $message, $email, $now);
         }
 
         $claimed = $claim();
@@ -112,6 +123,8 @@ final readonly class HandOffMessage
 
         try {
             $prepared = $this->prepare->execute($owner, $enrollment, $message->step_id);
+        } catch (DeliveryWaiting $wait) {
+            return $wait->recheckAt();
         } catch (AuthorizationException|ValidationException|HttpExceptionInterface) {
             return 'blocked:access:'.Str::ulid();
         }
@@ -119,7 +132,7 @@ final readonly class HandOffMessage
             return $prepared->blockKey();
         }
         $step = collect($enrollment->definition()->steps)->firstWhere('id', $message->step_id);
-        $sender = $this->terms->mailbox($workspace->id, $owner->id)?->id;
+        $sender = $this->terms->mailbox($workspace->id, $owner->id, $enrollment->connected_account_id)?->id;
         $current = $sender === $mailboxId && $message->revision === SequenceMessage::revisionOf($prepared, $mailboxId, (string) $enrollment->address);
 
         return $current && ($step instanceof Step && $step->mode === 'automatic' || $message->approved_at !== null) ? null : '';
@@ -130,9 +143,22 @@ final readonly class HandOffMessage
     {
         $prepared = PreparedStep::fromArray($message->step_id, Enrollment::query()->whereKey($enrollment->id)->value('prepared')[$message->step_id] ?? []);
         $recipients = $email->participants()->whereIn('role', ['to', 'cc', 'bcc'])->get();
+        $body = (string) $email->body()->value('body_html');
 
-        return $recipients->count() === 1 && $recipients[0]->role === EmailParticipantRole::TO && $recipients[0]->email_address === $enrollment->address
-            && $email->subject === $prepared->subject && $prepared->isBody((string) $email->body()->value('body_html'));
+        return $prepared->hasFooter && $this->conversation->carries($email, $prepared) && $recipients->count() === 1 && $recipients[0]->role === EmailParticipantRole::TO && $recipients[0]->email_address === $enrollment->address
+            && $email->subject === $prepared->subject && $prepared->isBody($body) && $this->hasFiles($email, $prepared, $body);
+    }
+
+    // Every file of the step and every image of the text is there with its content, or the email goes back to be written again.
+    private function hasFiles(Email $email, PreparedStep $prepared, string $body): bool
+    {
+        [$images, $files] = $email->attachments()->get()->partition(static fn (EmailAttachment $file): bool => $file->is_inline);
+        $disk = Storage::disk(EmailAttachment::disk());
+        preg_match_all('/\bsrc="cid:([^"]+)"/', $body, $embedded);
+
+        return $files->pluck('filename')->sort()->values()->all() === collect($prepared->attachments)->pluck('name')->sort()->values()->all()
+            && array_diff($embedded[1], $images->pluck('content_id')->all()) === []
+            && $images->concat($files)->every(static fn (EmailAttachment $file): bool => $file->storage_path !== null && $disk->exists($file->storage_path));
     }
 
     private function cancel(SequenceMessage $message, Email $email): null
@@ -143,10 +169,13 @@ final readonly class HandOffMessage
         return null;
     }
 
-    private function later(SequenceMessage $message, Email $email, CarbonImmutable $at): null
+    // Mail that goes back takes a new slot, because its old one may be over or belong to another message by then.
+    private function later(Enrollment $enrollment, SequenceMessage $message, Email $email, CarbonImmutable $at): null
     {
+        $mailbox = ConnectedAccount::query()->find($email->connected_account_id);
         $message->update(['state' => SequenceMessage::QUEUED]);
-        $email->update(['status' => EmailStatus::QUEUED, 'scheduled_for' => $at]);
+        $email->update(['status' => EmailStatus::QUEUED, 'scheduled_for' => $mailbox instanceof ConnectedAccount
+            ? $this->slots->next($mailbox, $enrollment->definition(), $at, $email->id) : $at]);
 
         return null;
     }

@@ -87,7 +87,7 @@ return [
     'mode_draft' => 'Bozza da verificare',
     'mode_automatic' => 'Invia automaticamente',
     'draft_hint' => 'Il responsabile dell’iscrizione verifica ogni bozza prima dell’invio. Inizia quando un proprietario o un amministratore attiva la versione nelle Impostazioni.',
-    'automatic_hint' => 'Invia dalla casella del responsabile dell’iscrizione quando un proprietario o un amministratore attiva la versione nelle Impostazioni.',
+    'automatic_hint' => 'Invia dalla casella scelta all’iscrizione quando un proprietario o un amministratore attiva la versione nelle Impostazioni.',
     'policy' => 'In caso di ritardo',
     'ask' => 'Chiedimi',
     'required' => 'Obbligatorio',

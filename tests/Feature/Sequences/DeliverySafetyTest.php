@@ -2,11 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Enums\WorkspaceRole;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Livewire\Features\SupportTesting\Testable;
 use Relaticle\EmailIntegration\Actions\ConfirmInboundCheck;
 use Relaticle\EmailIntegration\Actions\ConnectAccountAction;
 use Relaticle\EmailIntegration\Actions\DisconnectConnectedAccountAction;
@@ -23,6 +25,7 @@ use Relaticle\EmailIntegration\Exceptions\MailHistoryExpired;
 use Relaticle\EmailIntegration\Jobs\IncrementalEmailSyncJob;
 use Relaticle\EmailIntegration\Jobs\InitialEmailSyncJob;
 use Relaticle\EmailIntegration\Jobs\RelinkMailboxHistoryJob;
+use Relaticle\EmailIntegration\Jobs\SendEmailJob;
 use Relaticle\EmailIntegration\Jobs\StoreEmailJob;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Services\Contracts\MailServiceFactoryInterface;
@@ -374,3 +377,72 @@ it('keeps an import closed, and refuses a confirmation, after the cache lost its
     ($this->confirm)()->assertHasErrors("mailbox.{$this->account->id}");
     expect($this->account->refresh()->inbound_gap_reason)->toBe(InboundCoverage::HISTORY_EXPIRED);
 });
+
+it('holds the step when the chosen mailbox stops sending, and nothing leaves from the default mailbox', function (string $moment): void {
+    Bus::fake([SendEmailJob::class]);
+    [$enrollment, $chosen] = ($this->readyFrom)($this->owner, ['email_address' => 'sales@acme.test', 'is_default' => false]);
+    if ($moment === 'after it was queued') {
+        ($this->due)();
+        expect(DB::table('emails')->sole())->connected_account_id->toBe($chosen->id)->status->toBe(EmailStatus::QUEUED->value);
+    }
+
+    $chosen->update(['status' => EmailAccountStatus::REAUTH_REQUIRED]);
+    $this->artisan('email:dispatch-outbox')->assertSuccessful();
+    if ($moment === 'after it was queued') {
+        expect(($this->held)($enrollment))->toBe('send_failed');
+        ($this->retry)($enrollment)->assertHasNoErrors();
+    }
+    $this->travel(16)->minutes();
+    $this->account->update(['last_synced_at' => now(), 'inbound_covered_at' => now()]);
+    ($this->due)();
+
+    expect(($this->held)($enrollment))->toBe('mailbox')
+        ->and(DB::table('emails')->where('connected_account_id', $this->account->id)->count())->toBe(0)
+        ->and(DB::table('emails')->whereIn('status', [EmailStatus::QUEUED->value, EmailStatus::SENDING->value])->count())->toBe(0);
+    Bus::assertNotDispatched(SendEmailJob::class);
+
+    $chosen->update(['status' => EmailAccountStatus::ACTIVE, 'last_synced_at' => now(), 'inbound_covered_at' => now()]);
+    expect(($this->again)($enrollment))->toBeNull()
+        ->and(DB::table('emails')->where('status', EmailStatus::QUEUED->value)->pluck('connected_account_id')->all())->toBe([$chosen->id]);
+})->with(['before it was queued', 'after it was queued']);
+
+it('makes the teammate whose mailbox was chosen the owner of the run, only after they allowed it', function (): void {
+    $teammate = ($this->member)(WorkspaceRole::Member, 'Tom Teammate');
+    $mailbox = ($this->mailbox)($teammate);
+    ($this->publish)();
+    ($this->activate)();
+    ($this->consent)($this->account);
+    $start = fn (): Testable => ($this->dialog)($this->renewal)->set("rows.{$this->renewal->id}.mailboxId", $mailbox->id);
+
+    expect($start()->viewData('previews')[$this->renewal->id])->reasons->toBe([__('sequences::authority.consent')])
+        ->owner->id->toBe($teammate->id);
+    $start()->call('start');
+    expect(Enrollment::query()->count())->toBe(0);
+
+    ($this->as)($teammate);
+    ($this->consent)($mailbox);
+    ($this->as)($this->owner);
+    $start()->call('start')->assertHasNoErrors();
+    ($this->due)();
+
+    $enrollment = Enrollment::query()->sole();
+    expect([$enrollment->owner_id, $enrollment->connected_account_id])->toBe([$teammate->id, $mailbox->id])
+        ->and(DB::table('emails')->sole())->connected_account_id->toBe($mailbox->id)->user_id->toBe($teammate->id);
+});
+
+it('refuses to start from a mailbox that is not one of this workspace', function (string $whose): void {
+    ($this->publish)();
+    ($this->activate)();
+    ($this->consent)($this->account);
+    $mailbox = match ($whose) {
+        'another workspace' => ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create()),
+        'a removed mailbox' => tap(($this->mailbox)($this->owner, ['email_address' => 'old@acme.test', 'is_default' => false]))->delete(),
+        'a mailbox that only receives' => ($this->mailbox)($this->owner, ['email_address' => 'in@acme.test', 'is_default' => false, 'capabilities' => ['email' => true, 'send' => false]]),
+    };
+
+    $dialog = ($this->dialog)($this->renewal)->set("rows.{$this->renewal->id}.mailboxId", $mailbox->id);
+
+    expect($dialog->viewData('previews')[$this->renewal->id]->disposition())->toBe('review');
+    $dialog->call('start');
+    expect(Enrollment::query()->count())->toBe(0);
+})->with(['another workspace', 'a removed mailbox', 'a mailbox that only receives']);

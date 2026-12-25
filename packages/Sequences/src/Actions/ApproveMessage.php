@@ -53,7 +53,7 @@ final readonly class ApproveMessage
             try {
                 $this->deliver->execute($actor, $row, $step);
             } catch (DeliveryWaiting $wait) {
-                $run->defer($wait->reason, $now->addMinutes(DeliveryWaiting::RECHECK_MINUTES));
+                $run->defer($wait->reason, $wait->recheckAt());
 
                 return $approved ? $this->approved($row, $locked, $actor) : 'changed';
             } catch (ExecutionRefused $error) {

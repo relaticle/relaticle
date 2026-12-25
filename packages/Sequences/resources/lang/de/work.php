@@ -38,7 +38,6 @@ return [
     'unsubscribe_done_body' => ':workspace sendet keine Follow-up-E-Mails mehr an :address.',
     'unsubscribe_invalid' => 'Dieser Link ist nicht gültig',
     'unsubscribe_invalid_body' => 'Nutzen Sie den Abmeldelink in der letzten E-Mail, die Sie erhalten haben.',
-    'unsubscribe_footer' => 'Diese E-Mails abbestellen',
     'approval_stale' => 'Diese Nachricht wartet nicht mehr auf Genehmigung. Prüfen Sie den aktuellen Fortschritt.',
     'approval_changed' => 'Diese Nachricht hat sich geändert, nachdem sie angezeigt wurde. Lesen Sie sie erneut, bevor Sie sie genehmigen.',
     'approval_held' => 'Es wurde nichts eingereiht. Eine Prüfung ist fehlgeschlagen und der Lauf ist angehalten. Der Grund steht oben.',

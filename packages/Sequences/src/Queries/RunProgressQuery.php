@@ -22,9 +22,11 @@ use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\Meeting;
 use Relaticle\Sequences\Data\AutomationHold;
+use Relaticle\Sequences\Data\Conversation;
 use Relaticle\Sequences\Data\Definition;
 use Relaticle\Sequences\Data\PreparedStep;
 use Relaticle\Sequences\Data\Step;
+use Relaticle\Sequences\Data\StepFiles;
 use Relaticle\Sequences\Data\VariableContext;
 use Relaticle\Sequences\Execution\Models\RunEvent;
 use Relaticle\Sequences\Models\Enrollment;
@@ -43,6 +45,7 @@ final readonly class RunProgressQuery
         private DeliveryQuery $delivery,
         private StepSchedule $schedule,
         private RecordChangesQuery $changes,
+        private ConversationQuery $conversation,
     ) {}
 
     /** @return list<string> */
@@ -88,13 +91,13 @@ final readonly class RunProgressQuery
         $row = Enrollment::query()->visibleTo($user)->with(['run' => $bound, 'run.steps' => $bound, 'run.events' => $bound])->findOrFail($enrollment->id);
         $version = SequenceVersion::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspaceId)
             ->where('sequence_id', $row->sequence_id)->findOrFail($row->run->version_id);
-        $steps = $row->input()->steps($version->definition);
+        $steps = Conversation::steps($version->definition, $row->input()->steps($version->definition));
         $members = User::query()->inWorkspace($workspaceId)
             ->whereKey(array_filter([$row->owner_id, ...array_values($row->assignments ?? []), ...array_column($steps, 'assigneeId'), ...$row->run->events->pluck('actor_id')]))
             ->pluck('name', 'id');
 
         $prepared = array_filter(array_map(
-            static fn (array $stored, string $stepId): ?PreparedStep => isset($stored['revision']) ? PreparedStep::fromArray($stepId, $stored) : null,
+            fn (array $stored, string $stepId): ?PreparedStep => isset($stored['revision']) ? $this->conversation->shown($user, PreparedStep::fromArray($stepId, $stored)) : null,
             $row->prepared ?? [], array_keys($row->prepared ?? []),
         ));
         $prepared = array_column($prepared, null, 'stepId');
@@ -102,9 +105,10 @@ final readonly class RunProgressQuery
         $canPreview = ! $row->ended_at && count($prepared) < count($steps) && $target && $user->can('view', $target) && (! $row->recipient || $user->can('view', $row->recipient));
 
         return [
-            ...$this->activity($user, $row, $members, $version->definition->timezone),
+            ...$this->activity($user, $row, $prepared, $members, $version->definition->timezone),
             'away' => $row->awayUntil(),
             'prepared' => $prepared,
+            'files' => StepFiles::ofRun($row->id),
             'previews' => $canPreview ? array_diff_key($this->previews->personalized($user, VariableContext::forRun(
                 $row, User::query()->inWorkspace($workspaceId)->find($row->owner_id), $version->definition->timezone, $steps,
             ), $steps)[0], $prepared) : [],
@@ -196,10 +200,11 @@ final readonly class RunProgressQuery
     }
 
     /**
+     * @param  array<string, PreparedStep>  $prepared
      * @param  Collection<string, string>  $members
      * @return array{details: array<string, ?string>, found: array<string, string>, kinds: array<string, string>, match: ?array{id: string, kind: string, doubt: string, detail: ?string, canDecline: bool}, messages: list<array<string, mixed>>}
      */
-    private function activity(User $user, Enrollment $row, Collection $members, string $zone): array
+    private function activity(User $user, Enrollment $row, array $prepared, Collection $members, string $zone): array
     {
         $workspace = $user->currentWorkspace;
         $events = $row->run->events->keyBy('id');
@@ -229,6 +234,9 @@ final readonly class RunProgressQuery
         }
         foreach ($events->where('reason', 'linked') as $event) {
             $details[$event->id] = $mail[$event->detail]['subject'] ?? null;
+        }
+        foreach ($row->run->events->whereIn('reason', ['message_sent', 'marked_sent']) as $event) {
+            $details[$event->id] = ($prepared[$event->step_id] ?? null)?->newConversationText();
         }
         foreach ($events->where('reason', 'away') as $event) {
             $details[$event->id] = (string) __('sequences::endings.away_until', ['date' => $this->day(Date::parse((string) $event->detail, $zone), $zone)]);
@@ -286,7 +294,7 @@ final readonly class RunProgressQuery
 
         return [
             'id' => $message->id, 'revision' => $message->revision, 'step' => $message->step_id, ...Arr::only($delivery, ['state', 'sender', 'recipient', 'error']),
-            'subject' => $text->subject, 'body' => $text->bodyForMember(),
+            'subject' => $text->subject, 'body' => StepFiles::ofRun($row->id)->shown($text->bodyForMember()), 'attachments' => $text->attachments, 'newConversation' => $text->newConversationText(),
             'sendsAt' => $email?->scheduled_for?->greaterThan($window) ? $email->scheduled_for : $window,
             'canApprove' => $live && $message->state === SequenceMessage::REVIEW && $row->awaits($message->step_id, SequenceMessage::APPROVAL),
             'canSettle' => $live && $delivery['state'] === SequenceMessage::UNCERTAIN && $row->automationHold() === AutomationHold::UNCERTAIN,

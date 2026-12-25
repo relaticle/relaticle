@@ -20,6 +20,7 @@ use Relaticle\Sequences\Data\ReplyDetection;
 use Relaticle\Sequences\Data\Step;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\MailboxConsent;
+use Relaticle\Sequences\Models\MailboxRequest;
 use Relaticle\Sequences\Models\PlanApproval;
 use Relaticle\Sequences\Models\Sequence;
 use Relaticle\Sequences\Models\SequenceVersion;
@@ -40,6 +41,7 @@ final readonly class AuthorityQuery
         private LiveAgentCredentialsQuery $credentials,
         private DeliveryQuery $delivery,
         private RecordChangesQuery $changes,
+        private MailboxChoiceQuery $choices,
     ) {}
 
     /** @return array<string, mixed> */
@@ -120,10 +122,10 @@ final readonly class AuthorityQuery
     }
 
     /**
-     * @param  list<string>  $ownerIds
-     * @return array<string, list<string>>
+     * @param  array<array-key, array{owner: ?string, mailbox: ?string}>  $starts  the owner of each run and the mailbox chosen for it
+     * @return array<array-key, list<string>> the reasons each start is refused, by the same key
      */
-    public function startRefusals(User $actor, SequenceVersion $version, array $ownerIds, ?AgentConnection $connection): array
+    public function startRefusals(User $actor, SequenceVersion $version, array $starts, ?AgentConnection $connection): array
     {
         if (! $version->definition->isUnattended()) {
             return [];
@@ -131,21 +133,21 @@ final readonly class AuthorityQuery
         $standing = $this->standing($version);
         $plan = $this->planRefusal($standing, starting: true);
         if (! $version->definition->sendsMail()) {
-            return array_fill_keys(['', ...$ownerIds], $plan === null ? [] : [$plan]);
+            return array_map(static fn (): array => $plan === null ? [] : [$plan], $starts);
         }
         if (! EmailIntegrationServiceProvider::enabled()) {
-            return array_fill_keys(['', ...$ownerIds], ['integration']);
+            return array_map(static fn (): array => ['integration'], $starts);
         }
         $credential = $connection?->isCredential() === true;
         $grant = $credential && $this->callerRefusal($version->workspace_id, $actor, $connection) !== null ? 'start_grant' : null;
-        $mailboxes = array_column($standing['terms']->senders, 'mailbox_id', 'user_id');
-        $gaps = $this->delivery->gaps($version->workspace_id, array_intersect_key($mailboxes, array_flip($ownerIds)));
-        $refusals = ['' => array_values(array_filter([$plan, $grant]))];
-        foreach (array_unique($ownerIds) as $ownerId) {
-            $refusals[$ownerId] = array_values(array_filter([
+        $mailboxes = array_map(static fn (array $start): ?string => $standing['terms']->mailboxOf((string) $start['owner'], $start['mailbox']), $starts);
+        $gaps = $this->delivery->gaps($version->workspace_id, array_filter($mailboxes));
+        $refusals = [];
+        foreach ($starts as $key => ['owner' => $ownerId]) {
+            $refusals[$key] = array_values(array_filter($ownerId === null ? [$plan, $grant] : [
                 $plan,
-                $this->senderRefusal($standing, $ownerId, $mailboxes[$ownerId] ?? null),
-                $gaps[$ownerId] ?? null,
+                $this->senderRefusal($standing, $ownerId, $mailboxes[$key]),
+                $gaps[$key] ?? null,
                 $credential && $ownerId !== $actor->id ? 'start_owner' : null,
                 $grant,
             ]));
@@ -165,7 +167,7 @@ final readonly class AuthorityQuery
         $standing = $this->standing($version);
 
         return $this->planRefusal($standing)
-            ?? $this->senderRefusal($standing, $owner->id, $this->terms->mailbox($version->workspace_id, $owner->id)?->id)
+            ?? $this->senderRefusal($standing, $owner->id, $this->terms->mailbox($version->workspace_id, $owner->id, $enrollment->connected_account_id)?->id)
             ?? $this->connectionRefusal($version->workspace_id, $enrollment->credential_user_id, $enrollment->oauth_client_id, $enrollment->personal_access_token_id);
     }
 
@@ -304,6 +306,9 @@ final readonly class AuthorityQuery
     {
         $consents = MailboxConsent::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $sequence->workspace_id)
             ->where('sequence_id', $sequence->id)->orderBy('id')->get();
+        $asked = MailboxRequest::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $sequence->workspace_id)
+            ->where('sequence_id', $sequence->id)->where('status', MailboxRequest::PENDING)->pluck('connected_account_id')->all();
+        $askable = $user->can('enroll', $sequence) ? $this->choices->askable($sequence, $members->only(array_column($terms->senders, 'user_id')))->modelKeys() : [];
         $current = array_map(static fn (array $sender): array => [...$sender, 'current' => true], $terms->senders);
         $lingering = $consents->whereNull('revoked_at')
             ->reject(static fn (MailboxConsent $consent): bool => $terms->names($consent->user_id, $consent->connected_account_id));
@@ -313,7 +318,7 @@ final readonly class AuthorityQuery
             'user_id' => $consent->user_id, 'mailbox_id' => $consent->connected_account_id,
             'address' => $addresses->get($consent->connected_account_id), 'current' => false,
         ])->values()->all()];
-        $rows = array_map(static function (array $sender) use ($consents, $members, $user, $manages, $live): array {
+        $rows = array_map(static function (array $sender) use ($consents, $members, $user, $manages, $live, $asked, $askable): array {
             $given = $consents->where('connected_account_id', $sender['mailbox_id'])->where('user_id', $sender['user_id']);
             $consent = $given->firstWhere('revoked_at', null);
             $own = $sender['user_id'] === $user->id;
@@ -328,6 +333,8 @@ final readonly class AuthorityQuery
                 },
                 'consent_id' => $consent?->id,
                 'own' => $own,
+                'asked' => in_array($sender['mailbox_id'], $asked, true),
+                'canAsk' => ! $own && $sender['current'] && in_array($sender['user_id'], $askable, true),
                 'reviewed' => ! $sender['current'] || $live?->reviewed()->names($sender['user_id'], $sender['mailbox_id']) !== false,
                 'canRevoke' => $consent instanceof MailboxConsent && ($own || $manages),
             ];

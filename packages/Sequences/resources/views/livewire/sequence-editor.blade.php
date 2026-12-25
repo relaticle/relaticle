@@ -1,3 +1,6 @@
+@use('Illuminate\Support\Number')
+@use('Relaticle\EmailIntegration\Services\ForwardAttachmentCopyService')
+
 @php
     $version = $sequence->publishedVersion;
     $waiting = ! in_array($authority['state'], ['tasks', 'active', 'draft'], true) || $authority['unreviewed'] || $authority['unavailable'];
@@ -18,6 +21,9 @@
         scopes: @js(__('sequences::variables.scopes')),
         fieldTexts: @js(['unknown' => __('sequences::variables.unknown_chip'), 'protected' => __('sequences::variables.protected'), 'fallback' => __('sequences::variables.fallback')]),
         stepTexts: @js(__('sequences::variables.step')),
+        media: @js(['max' => ForwardAttachmentCopyService::MAX_ATTACHMENT_BYTES, 'tooLarge' => __('filament/emails/composer.notifications.attachment_too_large.body', [
+            'max' => Number::fileSize(ForwardAttachmentCopyService::MAX_ATTACHMENT_BYTES), 'total' => Number::fileSize(ForwardAttachmentCopyService::MAX_ATTACHMENTS_TOTAL_BYTES),
+        ])]),
         get dirty() { return this.typing || this.current !== this.saved },
         get differs() { return this.typing || this.current !== this.published },
         get publishing() { return this.$wire.order.length > 0 && this.differs },
@@ -40,7 +46,7 @@
             content.querySelectorAll('a').forEach(link => link.getAttributeNames().forEach(name => name === 'href' || link.removeAttribute(name)));
             const holder = document.createElement('div');
             holder.append(content);
-            return holder.textContent.trim() ? holder.innerHTML : '';
+            return holder.textContent.trim() || holder.querySelector('img') ? holder.innerHTML : '';
         },
         written() {
             return this.outline({ ...this.$wire.settings, steps: this.$wire.order.map(id => this.$wire.steps[id]) });
@@ -75,6 +81,12 @@
         },
         land(done, place) {
             done.then(() => document.querySelector(place)?.focus(), () => {});
+        },
+        // The email whose subject a later email of one conversation answers, as Conversation::opener() finds it.
+        answers(id) {
+            const { order, steps, settings } = this.$wire;
+            const first = settings.one_conversation ? order.findIndex(step => steps[step]?.kind === 'email' && steps[step].subject?.trim()) : -1;
+            return first >= 0 && order.indexOf(id) > first ? order[first] : null;
         },
         variablesFor(id) {
             const earlier = {};
@@ -117,7 +129,7 @@
                         onSync(() => {
                             for (const id of this.$wire.order) {
                                 if (!rows[id]) continue;
-                                const { entity, changes, ...typed } = rows[id];
+                                const { entity, changes, attachments, ...typed } = rows[id];
                                 Object.assign(this.$wire.steps[id], typed);
                             }
                         });

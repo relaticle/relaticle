@@ -1,4 +1,4 @@
-import { createDocument, Editor, Extension, Mark, Node } from '@tiptap/core'
+import { createDocument, Editor, Extension, Mark, Node, wrappingInputRule } from '@tiptap/core'
 import Document from '@tiptap/extension-document'
 import Paragraph from '@tiptap/extension-paragraph'
 import Text from '@tiptap/extension-text'
@@ -12,6 +12,8 @@ const TOKEN = /\{\{\s*([a-z]+(?:\.[\p{L}\p{M}\p{N}_-]+){1,2})\s*(?:\|([^{}|<>]*)
 // A TipTap editor wrapped in Alpine's reactive proxy fails ProseMirror's identity checks.
 const editors = new WeakMap()
 const received = new WeakMap()
+// Where the browser finds each image. A new one is shown from the computer it came from until its step is saved.
+const pictures = new Map()
 
 const token = ({ path, fallback }) => (fallback ? `{{${path}|${fallback}}}` : `{{${path}}}`)
 
@@ -24,12 +26,75 @@ const mark = (name, tag, aliases, key) => Mark.create({
     },
 })
 
+// The server drops every other kind of link, and a text it changes would never count as saved.
+const address = (text) => {
+    const typed = text.trim()
+    const named = /^(https?|mailto|tel):/i.test(typed)
+    const mail = !named && /^[^\s@:/]+@[^\s@:/]+\.[^\s@:/]+$/.test(typed)
+    const full = named ? typed : `${mail ? 'mailto:' : 'https://'}${typed}`
+    if (/[\s{}]/.test(typed) || !URL.canParse(full)) return null
+    const url = new URL(full)
+
+    return named || mail || /\.[^.]/.test(url.hostname) ? url.href.replaceAll('`', '%60') : null
+}
+
 const Link = Mark.create({
     name: 'link',
     inclusive: false,
     addAttributes: () => ({ href: { default: null } }),
-    parseHTML: () => [{ tag: 'a[href]' }],
+    parseHTML: () => [{
+        tag: 'a[href]',
+        getAttrs: (element) => {
+            const href = address(element.getAttribute('href'))
+
+            return href ? { href } : false
+        },
+    }],
     renderHTML: ({ mark }) => ['a', { href: mark.attrs.href, rel: 'noopener noreferrer nofollow', target: '_blank', class: 'underline' }, 0],
+})
+
+const list = (name, tag, key, find) => Node.create({
+    name,
+    group: 'block list',
+    content: 'listItem+',
+    parseHTML: () => [{ tag }],
+    renderHTML: () => [tag, 0],
+    addKeyboardShortcuts() {
+        return { [key]: () => this.editor.commands.toggleList(name, 'listItem') }
+    },
+    addInputRules() {
+        return [wrappingInputRule({ find, type: this.type })]
+    },
+})
+
+const ListItem = Node.create({
+    name: 'listItem',
+    content: 'paragraph block*',
+    defining: true,
+    parseHTML: () => [{ tag: 'li' }],
+    renderHTML: () => ['li', 0],
+    addKeyboardShortcuts() {
+        return {
+            Enter: () => this.editor.commands.splitListItem('listItem'),
+            Tab: () => this.editor.commands.sinkListItem('listItem'),
+            'Shift-Tab': () => this.editor.commands.liftListItem('listItem'),
+        }
+    },
+})
+
+// An added image is stored as the path of its file. One that came with a template keeps its web address.
+const imageNode = (picture) => Node.create({
+    name: 'image',
+    group: 'inline',
+    inline: true,
+    draggable: true,
+    addAttributes: () => Object.fromEntries(['data-id', 'src', 'alt', 'width', 'height'].map((name) => [name, { default: null }])),
+    parseHTML: () => [{ tag: 'img[data-id]' }, { tag: 'img[src^="https://"]' }],
+    renderHTML({ node }) {
+        const { 'data-id': path, src, ...rest } = node.attrs
+
+        return ['img', Object.fromEntries(Object.entries({ 'data-id': path, src: path ? picture(path) : src, ...rest }).filter(([, value]) => value !== null))]
+    },
 })
 
 const History = Extension.create({
@@ -107,12 +172,15 @@ const spansToTokens = (html) => {
     const template = document.createElement('template')
     template.innerHTML = html
     template.content.querySelectorAll('[data-token]').forEach((chip) => chip.replaceWith(document.createTextNode(chip.dataset.token)))
+    template.content.querySelectorAll('img[data-id]').forEach((image) => image.removeAttribute('src'))
 
     return template.innerHTML
 }
 
-export default ({ step, field, rich, placeholder, variables, scopes, texts }) => ({
+export default ({ step, field, rich, media, answered, placeholder, variables, scopes, texts }) => ({
     picking: false,
+    linking: null,
+    uploading: false,
     query: '',
     active: null,
     chip: null,
@@ -127,7 +195,11 @@ export default ({ step, field, rich, placeholder, variables, scopes, texts }) =>
                 Paragraph, Text, History,
                 Placeholder.configure({ placeholder }),
                 variableNode((attrs) => this.describe(attrs)),
-                ...(rich ? [HardBreak, Link, mark('bold', 'strong', ['b'], 'Mod-b'), mark('italic', 'em', ['i'], 'Mod-i')] : []),
+                ...(rich ? [
+                    HardBreak, Link, mark('bold', 'strong', ['b'], 'Mod-b'), mark('italic', 'em', ['i'], 'Mod-i'), mark('strike', 's', ['del', 'strike'], 'Mod-Shift-s'),
+                    ListItem, list('bulletList', 'ul', 'Mod-Shift-8', /^\s*[-*]\s$/), list('orderedList', 'ol', 'Mod-Shift-7', /^\s*1\.\s$/),
+                ] : []),
+                ...(rich && media ? [imageNode((path) => this.picture(path))] : []),
             ],
             content: this.content(this.value()),
             editorProps: {
@@ -144,7 +216,7 @@ export default ({ step, field, rich, placeholder, variables, scopes, texts }) =>
             },
             onUpdate: () => this.push(),
             onSelectionUpdate: ({ editor }) => this.track(editor),
-            onFocus: () => { this.picking = false },
+            onFocus: () => { this.picking = false; this.linking = null },
         })
         editors.set(this.$refs.editor, editor)
         this.receive(this.value())
@@ -167,8 +239,17 @@ export default ({ step, field, rich, placeholder, variables, scopes, texts }) =>
         return editors.get(this.$refs.editor)
     },
 
+    // A later email of one conversation shows the subject of the first one and keeps its own for when that changes.
+    from() {
+        return (!rich && answered()) || step
+    },
+
+    isAnswer() {
+        return this.from() !== step && !/^\s*re:/i.test(this.value())
+    },
+
     value() {
-        return this.$wire.steps[step]?.[field] ?? ''
+        return this.$wire.steps[this.from()]?.[field] ?? ''
     },
 
     receive(value) {
@@ -187,7 +268,7 @@ export default ({ step, field, rich, placeholder, variables, scopes, texts }) =>
         const original = received.get(this.$refs.editor)
         const typed = () => (rich ? (editor.isEmpty ? '' : spansToTokens(editor.getHTML())) : editor.getText())
         const value = original.document.eq(editor.state.doc) ? original.value : typed()
-        if (!this.$wire.steps[step] || value === this.sent) return
+        if (!this.$wire.steps[step] || this.from() !== step || value === this.sent) return
         this.sent = value
         this.$wire.steps[step][field] = value
         this.$refs.editor.dispatchEvent(new Event('input', { bubbles: true }))
@@ -198,9 +279,9 @@ export default ({ step, field, rich, placeholder, variables, scopes, texts }) =>
     },
 
     track(editor) {
-        const node = editor.state.selection.node
+        const node = this.from() === step ? editor.state.selection.node : null
         this.chip = node?.type.name === 'variable' ? { ...node.attrs, ...this.describe(node.attrs) } : null
-        this.marks = { bold: editor.isActive('bold'), italic: editor.isActive('italic') }
+        this.marks = Object.fromEntries(['bold', 'italic', 'strike', 'link', 'bulletList', 'orderedList'].map((name) => [name, editor.isActive(name)]))
     },
 
     describe({ path, fallback }) {
@@ -218,12 +299,82 @@ export default ({ step, field, rich, placeholder, variables, scopes, texts }) =>
     },
 
     setEditable(editable) {
-        this.editor()?.setEditable(editable, false)
+        const editor = this.editor()
+        const own = editable && this.from() === step
+        editor?.setEditable(own, false)
+        editor?.view.dom.setAttribute('aria-readonly', own ? 'false' : 'true')
     },
 
     toggle(name) {
         this.editor().chain().focus().toggleMark(name).run()
         this.track(this.editor())
+    },
+
+    toggleList(name) {
+        this.editor().chain().focus().toggleList(name, 'listItem').run()
+        this.track(this.editor())
+    },
+
+    openLink() {
+        this.picking = false
+        this.linking = { address: (this.editor().getAttributes('link').href ?? '').replace(/^mailto:/, ''), wrong: false }
+        this.$nextTick(() => this.$refs.address.select())
+    },
+
+    closeLink() {
+        this.linking = null
+        this.focusEditor()
+    },
+
+    applyLink() {
+        const typed = this.linking.address.trim()
+        const href = address(typed)
+        this.linking.wrong = !href
+        if (!href) return this.$refs.address.focus()
+        const editor = this.editor()
+        const mark = { type: 'link', attrs: { href } }
+        const change = editor.chain().focus()
+        if (editor.isActive('link')) change.extendMarkRange('link').setMark('link', mark.attrs)
+        else if (editor.state.selection.empty) change.insertContent({ type: 'text', text: typed, marks: [mark] })
+        else change.setMark('link', mark.attrs)
+        change.run()
+        this.linking = null
+        this.track(editor)
+    },
+
+    removeLink() {
+        this.editor().chain().focus().extendMarkRange('link').unsetMark('link').run()
+        this.linking = null
+        this.track(this.editor())
+    },
+
+    picture(path) {
+        if (!pictures.has(path) && this.$wire.images[path]) pictures.set(path, this.$wire.images[path])
+
+        return pictures.get(path) ?? null
+    },
+
+    async upload(input, image) {
+        const files = [...input.files]
+        input.value = ''
+        if (!files.length || this.uploading) return
+        const large = files.filter((file) => file.size > media.max).map((file) => file.name)
+        if (large.length) return new FilamentNotification().title(media.tooLarge.replace(':files', () => large.join(', '))).danger().send()
+        this.uploading = true
+        try {
+            // Livewire takes one file at a time when its temporary files are in a bucket.
+            for (const [index, file] of files.entries()) {
+                if (!await new Promise((resolve) => this.$wire.upload(`uploads.${step}.${index}`, file, () => resolve(true), () => resolve(false)))) return
+            }
+            if (!this.$wire.steps[step]) return
+            if (!image) return await this.$wire.addFiles(step)
+            const added = await this.$wire.addImage(step)
+            if (!added || !this.editor()) return
+            pictures.set(added.id, URL.createObjectURL(files[0]))
+            this.editor().chain().focus().insertContent({ type: 'image', attrs: { 'data-id': added.id, alt: added.alt } }).run()
+        } finally {
+            this.uploading = false
+        }
     },
 
     focusEditor() {
@@ -259,6 +410,7 @@ export default ({ step, field, rich, placeholder, variables, scopes, texts }) =>
 
     openPicker() {
         this.$root.style.setProperty('--menu-room', `${window.innerHeight - this.$root.getBoundingClientRect().bottom - 16}px`)
+        this.linking = null
         this.picking = true
         this.query = ''
         this.active = this.options()[0]?.path ?? null

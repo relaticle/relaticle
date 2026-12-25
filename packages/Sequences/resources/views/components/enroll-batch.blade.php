@@ -10,7 +10,7 @@
             <x-filament::input.wrapper class="min-w-0 max-w-72 flex-1">@include('sequences::components.enroll-version')</x-filament::input.wrapper>
         </label>
     @endunless
-    <x-sequences::enrollment-options rows :$version :$mailbox :$closed :last="$lastEmail"
+    <x-sequences::enrollment-options rows :$version :$mailbox :$choices :$closed :last="$lastEmail"
         :fixed="$running ? \Illuminate\Support\Facades\Date::parse($startsOn ?: 'today')->translatedFormat('D, '.__('formats.php.date')) : false" />
     @if ($running)
         <div class="sequence-gutter space-y-2 border-t border-gray-100 py-4 dark:border-white/10" @unless ($finished) wire:poll.2s @endunless>

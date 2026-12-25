@@ -11,6 +11,7 @@ use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\Scopes\ActiveAccountScope;
 use Relaticle\Sequences\Data\AutomationHold;
+use Relaticle\Sequences\Data\PreparedStep;
 use Relaticle\Sequences\Data\Step;
 use Relaticle\Sequences\Exceptions\DeliveryWaiting;
 use Relaticle\Sequences\Exceptions\ExecutionRefused;
@@ -18,6 +19,7 @@ use Relaticle\Sequences\Execution\Actions\AdvanceRun;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\SequenceMessage;
 use Relaticle\Sequences\Queries\PlanTermsQuery;
+use Relaticle\Sequences\Queries\StepFilesQuery;
 
 final readonly class DeliverStep
 {
@@ -31,6 +33,7 @@ final readonly class DeliverStep
         private AdvanceRun $advance,
         private WriteDraft $draft,
         private RemoveDraft $undraft,
+        private StepFilesQuery $files,
     ) {}
 
     // One message per step of a run. The caller holds the address key and the enrollment and run rows.
@@ -57,9 +60,8 @@ final readonly class DeliverStep
 
             return;
         }
-        $mailbox = $this->terms->mailbox($enrollment->workspace_id, $owner->id);
-        throw_if(! $mailbox instanceof ConnectedAccount || $enrollment->address === null, ExecutionRefused::class, 'sender');
-        $revision = SequenceMessage::revisionOf($prepared, $mailbox->id, $enrollment->address);
+        $mailbox = $this->mailbox($owner, $enrollment, $prepared);
+        $revision = SequenceMessage::revisionOf($prepared, $mailbox->id, (string) $enrollment->address);
         $message ??= SequenceMessage::query()->create([
             'workspace_id' => $enrollment->workspace_id, 'run_id' => $run->id, 'step_id' => $step->id, 'revision' => $revision, 'state' => SequenceMessage::REVIEW,
         ]);
@@ -79,7 +81,7 @@ final readonly class DeliverStep
         if ($step->mode === 'draft' && $message->approved_at === null) {
             $message->update(['state' => SequenceMessage::REVIEW]);
             if ($changed || $message->draft_id === null) {
-                $this->draft->execute($owner, $message, $prepared, $mailbox->id, $enrollment->address);
+                $this->draft->execute($owner, $enrollment, $message, $prepared, $mailbox->id);
             }
             $run->defer(SequenceMessage::APPROVAL);
 
@@ -93,6 +95,15 @@ final readonly class DeliverStep
             throw new DeliveryWaiting('outbox_full');
         }
         $run->defer(SequenceMessage::OUTBOX, SequenceMessage::recheckAt());
+    }
+
+    private function mailbox(User $owner, Enrollment $enrollment, PreparedStep $prepared): ConnectedAccount
+    {
+        $mailbox = $this->terms->mailbox($enrollment->workspace_id, $owner->id, $enrollment->connected_account_id);
+        throw_if(! $mailbox instanceof ConnectedAccount || $enrollment->address === null || ! $prepared->hasFooter, ExecutionRefused::class, 'sender');
+        throw_if($this->files->problem($owner, $mailbox->provider, $prepared->attachments, $prepared->body) !== null, ExecutionRefused::class, AutomationHold::FILES);
+
+        return $mailbox;
     }
 
     // A message the provider has, or may have, is never prepared or queued again from here.

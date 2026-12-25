@@ -87,7 +87,7 @@ return [
     'mode_draft' => 'Entwurf zur Prüfung',
     'mode_automatic' => 'Automatisch senden',
     'draft_hint' => 'Die für die Aufnahme zuständige Person prüft jeden Entwurf vor dem Versand. Das beginnt, sobald ein Inhaber oder Admin die Version in den Einstellungen aktiviert.',
-    'automatic_hint' => 'Sendet aus dem Postfach der für die Aufnahme zuständigen Person, sobald ein Inhaber oder Admin die Version in den Einstellungen aktiviert.',
+    'automatic_hint' => 'Sendet aus dem Postfach, das bei der Aufnahme gewählt wurde, sobald ein Inhaber oder Admin die Version in den Einstellungen aktiviert.',
     'policy' => 'Bei Überfälligkeit',
     'ask' => 'Nachfragen',
     'required' => 'Erforderlich',

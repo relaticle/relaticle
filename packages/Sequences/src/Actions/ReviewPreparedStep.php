@@ -7,6 +7,7 @@ namespace Relaticle\Sequences\Actions;
 use App\Models\User;
 use Illuminate\Validation\ValidationException;
 use Relaticle\Sequences\Data\PreparedStep;
+use Relaticle\Sequences\Exceptions\DeliveryWaiting;
 use Relaticle\Sequences\Execution\Actions\AdvanceRun;
 use Relaticle\Sequences\Models\Enrollment;
 
@@ -23,10 +24,15 @@ final readonly class ReviewPreparedStep
     {
         abort_unless($enrollment->owner_id === $user->id, 403);
         $run = $enrollment->run;
-        $shown = $run->step_id === $stepId && in_array($enrollment->blockReason(), Enrollment::HOLDS, true)
-            ? $this->prepare->execute($user, $enrollment, $stepId)
-            : null;
-        if ($shown instanceof PreparedStep && ! $shown->held()) {
+        try {
+            $shown = $run->step_id === $stepId && in_array($enrollment->blockReason(), Enrollment::HOLDS, true)
+                ? $this->prepare->execute($user, $enrollment, $stepId)
+                : null;
+            $cleared = $shown instanceof PreparedStep && ! $shown->held();
+        } catch (DeliveryWaiting) {
+            $cleared = true;
+        }
+        if ($cleared) {
             $this->retry->execute($user, $enrollment, $stepId, (string) $run->expected_event);
 
             return;

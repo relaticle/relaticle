@@ -2,12 +2,14 @@
 @use('Filament\Support\View\Components\ButtonComponent')
 @use('Relaticle\EmailIntegration\Filament\Pages\EmailAccountsPage')
 @use('Relaticle\Sequences\Data\Step')
+@use('Relaticle\Sequences\Data\StepFiles')
 @use('Relaticle\Sequences\Data\Variable')
 
 @php
     $state = $authority['state'];
     $terms = $authority['terms'];
     $approval = $authority['approval'];
+    $links = StepFiles::ofSequence($sequence->id);
     $zone = auth()->user()->effectiveTimezone();
     $when = static fn ($time): string => $time->setTimezone($zone)->translatedFormat(__('formats.php.date_time'));
     $box = 'sequence-card divide-y divide-gray-100 text-gray-600 dark:divide-white/10 dark:text-gray-300';
@@ -100,8 +102,14 @@
                                 </div>
                                 <div>
                                     <dt class="text-xs text-gray-500 dark:text-gray-400">{{ __('sequences::authority.message') }}</dt>
-                                    <dd class="sequence-text wrap-anywhere">{!! Variable::chips($step['body'], $named) !!}</dd>
+                                    <dd class="sequence-text wrap-anywhere">{!! Variable::chips($links->shown($step['body']), $named) !!}</dd>
                                 </div>
+                                @if ($step['attachments'] ?? [])
+                                    <div>
+                                        <dt class="text-xs text-gray-500 dark:text-gray-400">{{ __('sequences::mail.files') }}</dt>
+                                        <dd class="mt-1"><x-sequences::files :files="$step['attachments']" :links="$links" /></dd>
+                                    </div>
+                                @endif
                                 @if ($used = array_unique(array_column(Variable::tokens($step['subject'].' '.$step['body']), 'path')))
                                     <div data-term-variables>
                                         <dt class="text-xs text-gray-500 dark:text-gray-400">{{ __('sequences::authority.variables') }}</dt>
@@ -182,6 +190,12 @@
                                 @if ($sender['consent'] !== 'given' && $sender['own'])
                                     <x-filament::button size="sm" color="gray" data-consent="{{ $sender['mailbox_id'] }}" x-on:click="land($wire.consent('{{ $sender['mailbox_id'] }}'), `[data-sender='{{ $sender['mailbox_id'] }}']`)" wire:target="consent('{{ $sender['mailbox_id'] }}')" wire:loading.attr="disabled">
                                         {{ __('sequences::authority.allow') }}
+                                    </x-filament::button>
+                                @elseif ($sender['consent'] !== 'given' && $sender['asked'])
+                                    <span data-asked class="text-xs">{{ __('sequences::mail.mailbox.asked', ['name' => $sender['name']]) }}</span>
+                                @elseif ($sender['consent'] !== 'given' && $sender['canAsk'])
+                                    <x-filament::button size="sm" color="gray" data-ask-mailbox="{{ $sender['mailbox_id'] }}" x-on:click="land($wire.askForMailbox('{{ $sender['mailbox_id'] }}'), `[data-sender='{{ $sender['mailbox_id'] }}']`)" wire:target="askForMailbox('{{ $sender['mailbox_id'] }}')" wire:loading.attr="disabled">
+                                        {{ __('sequences::mail.mailbox.ask', ['name' => $sender['name']]) }}
                                     </x-filament::button>
                                 @elseif ($sender['consent'] !== 'given')
                                     <span class="text-xs">{{ __('sequences::authority.only_owner', ['name' => $sender['name']]) }}</span>

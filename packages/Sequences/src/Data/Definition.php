@@ -42,8 +42,8 @@ final class Definition extends Data
     /** @var list<string> */
     public const array PROMPT_LENGTHS = ['sentence', 'paragraph'];
 
-    // Text a recipient would see: something left after tags, spaces and non-breaking spaces.
-    private const string SHOWS_TEXT = '/^(?:\s|&nbsp;|&#160;|\x{00A0}|<[^>]*>)*+(?!$)/u';
+    // What a recipient would see: an image, or something left after tags, spaces and non-breaking spaces.
+    private const string SHOWS_TEXT = '/^(?:\s|&nbsp;|&#160;|\x{00A0}|<(?!img\b)[^>]*>)*+(?!$)/u';
 
     /**
      * @param  list<Step>  $steps
@@ -121,8 +121,9 @@ final class Definition extends Data
             'unsubscribe' => ['string', Rule::in(self::UNSUBSCRIBE)],
         ], self::messages($steps));
 
+        $opener = ($input['one_conversation'] ?? true) ? Conversation::opener($steps) : null;
         foreach ($steps as $index => $step) {
-            $validator->addRules(self::modeRules($index, is_array($step) ? $step : [], $publishing));
+            $validator->addRules(self::modeRules($index, is_array($step) ? $step : [], $publishing, $opener !== null && $index > $opener));
         }
         $data = $validator->validate();
 
@@ -185,7 +186,7 @@ final class Definition extends Data
      * @param  array<array-key, mixed>  $step
      * @return array<string, list<string>>
      */
-    private static function modeRules(int $index, array $step, bool $publishing): array
+    private static function modeRules(int $index, array $step, bool $publishing, bool $continues): array
     {
         $kind = $step['kind'] ?? null;
         if ($kind === 'note') {
@@ -199,7 +200,7 @@ final class Definition extends Data
         }
 
         return $publishing && in_array($step['mode'] ?? 'reminder', ['draft', 'automatic'], true)
-            ? ["steps.$index.subject" => ['required'], "steps.$index.body" => ['required', 'regex:'.self::SHOWS_TEXT]]
+            ? [...($continues ? [] : ["steps.$index.subject" => ['required']]), "steps.$index.body" => ['required', 'regex:'.self::SHOWS_TEXT]]
             : [];
     }
 
@@ -276,7 +277,7 @@ final class Definition extends Data
             $body = self::paragraphs((string) ($step['body'] ?? ''));
             $pins = [];
             if ($subject !== '' || $body !== '') {
-                $body = resolve(HtmlSanitizerService::class)->sanitizeRichText($body);
+                $body = resolve(HtmlSanitizerService::class)->sanitizeRichText($body, storedImages: $step['kind'] === 'email');
                 $catalog ??= resolve(VariableValuesQuery::class)->catalog($workspace);
                 $written = array_map(static fn (string $id): string => "ai.$id", array_column($step['prompts'] ?? [], 'id'));
                 $pins = self::pins($subject, $body, $index, $catalog, [...$earlier, ...$written]);

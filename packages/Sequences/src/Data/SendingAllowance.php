@@ -12,6 +12,12 @@ final readonly class SendingAllowance
 {
     private function __construct(public int $hourly, public int $daily) {}
 
+    // Too small a typed limit leaves nothing for sequences.
+    public function isEmpty(): bool
+    {
+        return $this->hourly === 0 || $this->daily === 0;
+    }
+
     // A limit the mailbox owner typed in is a total for all email, so a quarter of it, and at least one email, stays free for people.
     public static function of(ConnectedAccount $mailbox): self
     {

@@ -20,10 +20,12 @@ use Livewire\Attributes\On;
 use Livewire\Component;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\Sequences\Actions\EnrollRecord;
+use Relaticle\Sequences\Actions\RequestMailboxConsent;
 use Relaticle\Sequences\Actions\StartEnrollmentBatch;
 use Relaticle\Sequences\Data\BatchInput;
 use Relaticle\Sequences\Data\EnrollmentInput;
 use Relaticle\Sequences\Data\EnrollmentPreview;
+use Relaticle\Sequences\Data\SendingAllowance;
 use Relaticle\Sequences\Data\SequenceOperation;
 use Relaticle\Sequences\Filament\Pages\EditSequence;
 use Relaticle\Sequences\Livewire\Concerns\NotifiesRefusals;
@@ -32,6 +34,8 @@ use Relaticle\Sequences\Models\Sequence;
 use Relaticle\Sequences\Models\SequenceVersion;
 use Relaticle\Sequences\Queries\EnrollmentBatchQuery;
 use Relaticle\Sequences\Queries\EnrollmentPreviewQuery;
+use Relaticle\Sequences\Queries\MailboxChoiceQuery;
+use Relaticle\Sequences\Queries\PlanTermsQuery;
 use Relaticle\Sequences\Queries\RecordChangesQuery;
 use Relaticle\Sequences\Queries\SendingForecastQuery;
 
@@ -80,6 +84,10 @@ final class EnrollRecords extends Component
 
     public string $startsOn = '';
 
+    /** The mailbox everyone in this enrollment is written to from. */
+    #[Locked]
+    public ?string $mailboxId = null;
+
     /** The batch that starts these records in the background, set when they are too many to look at one by one. */
     #[Locked]
     public ?string $batchId = null;
@@ -121,6 +129,7 @@ final class EnrollRecords extends Component
         $this->batchId = $batch->id;
         $this->versionId = $batch->version_id;
         $this->startsOn = (string) $batch->input->startsOn;
+        $this->mailboxId = $batch->input->mailboxId;
         $this->opened = true;
         $this->dispatch('show-enrollment');
     }
@@ -132,6 +141,7 @@ final class EnrollRecords extends Component
         $open = array_slice($batches->undecided($batch), 0, SequenceOperation::MAX_RECORDS);
         $this->open(array_intersect_key($batch->input->sources, array_flip($open)), Sequence::query()->findOrFail($batch->sequence_id)->published_version_id);
         $this->startsOn = (string) $batch->input->startsOn ?: $this->startsOn;
+        $this->mailboxId = $batch->input->mailboxId ?? $this->mailboxId;
     }
 
     // Whoever started keeps the day they started with, so asking again repeats the same request.
@@ -142,12 +152,47 @@ final class EnrollRecords extends Component
         }
     }
 
-    // The plan of everyone who did not start yet moves, so it is shown and approved again.
     public function updatedStartsOn(): void
     {
         if (! Date::hasFormat($this->startsOn, 'Y-m-d')) {
             $this->startsOn = '';
         }
+        $this->planAgain();
+    }
+
+    // The choice holds for everyone who did not start yet, also for a record that had another owner.
+    public function sendFrom(string $mailboxId): void
+    {
+        $user = $this->user();
+        $choices = resolve(MailboxChoiceQuery::class)->for($user, $this->version($user) ?? abort(404));
+        if (! in_array($mailboxId, array_column([...$choices['own'], ...$choices['teammates']], 'id'), true)) {
+            Notification::make()->warning()->title(__('sequences::authority.consent'))->send();
+
+            return;
+        }
+        $started = $this->completed();
+        foreach (array_keys($this->rows) as $id) {
+            if (isset($started[$id])) {
+                $this->rows[$id]['mailboxId'] ??= $this->mailboxId;
+            } else {
+                unset($this->rows[$id]['mailboxId'], $this->rows[$id]['ownerId']);
+            }
+        }
+        $this->mailboxId = $mailboxId;
+        $this->planAgain();
+    }
+
+    public function askForMailbox(string $mailboxId, RequestMailboxConsent $request): void
+    {
+        $user = $this->user();
+        $mailbox = ConnectedAccount::query()->with('user')->where('workspace_id', $user->currentWorkspace->id)->findOrFail($mailboxId);
+        $request->execute($user, Sequence::query()->findOrFail(($this->version($user) ?? abort(404))->sequence_id), $mailbox);
+        Notification::make()->success()->title(__('sequences::mail.mailbox.asked', ['name' => $mailbox->user?->name]))->send();
+    }
+
+    // The plan of everyone who did not start yet changed, so it is shown and approved again.
+    private function planAgain(): void
+    {
         $this->resetValidation();
         $started = $this->completed();
         $this->requests = array_intersect_key($this->requests, $started);
@@ -164,6 +209,9 @@ final class EnrollRecords extends Component
         // A day nobody chose stays today, also in the timezone of the next sequence.
         $this->startsOn = in_array($this->startsOn, ['', $today($this->versionId)], true) ? $today($id) : max($this->startsOn, $today($id));
         $this->versionId = $id;
+        // The mailbox is stored from the start, so a new default later never replaces the one that was shown.
+        $version = SequenceVersion::query()->find($id);
+        $this->mailboxId = $version instanceof SequenceVersion ? resolve(SendingForecastQuery::class)->mailbox($this->user(), $version)?->id : null;
     }
 
     public function add(string $type, string $id): void
@@ -202,6 +250,9 @@ final class EnrollRecords extends Component
         }
 
         $id = Str::before($key, '.');
+        if ($key === "$id.ownerId") {
+            $this->rows[$id]['mailboxId'] = $this->mailboxOf((string) $value);
+        }
         if ($key === "$id.address") {
             $this->chosenAddresses[$id] = true;
         } else {
@@ -240,7 +291,7 @@ final class EnrollRecords extends Component
         $version = $this->version($user) ?? abort(404);
         $this->resetValidation();
         if ($this->batchId !== null) {
-            $start->execute($user, $version, $this->batchId, $this->sources, $this->startsOn);
+            $start->execute($user, $version, $this->batchId, $this->sources, $this->startsOn, $this->mailboxId);
             $this->sources = [];
             $this->dispatch('sequence-batch-started');
 
@@ -289,8 +340,21 @@ final class EnrollRecords extends Component
 
     private function input(string $id): EnrollmentInput
     {
-        return EnrollmentInput::checked(CrmEntity::from($this->sources[$id]), $id, ['startsOn' => $this->startsOn, ...$this->rows[$id] ?? []],
+        return EnrollmentInput::checked(CrmEntity::from($this->sources[$id]), $id, ['startsOn' => $this->startsOn, 'mailboxId' => $this->mailboxId, ...$this->rows[$id] ?? []],
             $this->previewAt, $this->approvals[$id] ?? null, $this->restarts[$id] ?? null);
+    }
+
+    // A record with another owner is written to from the mailbox of that person.
+    private function mailboxOf(string $ownerId): ?string
+    {
+        if ($this->mailboxId === null) {
+            return null;
+        }
+        $terms = resolve(PlanTermsQuery::class);
+        $workspaceId = $this->user()->currentWorkspace->id;
+
+        return ($terms->holders($workspaceId, [$this->mailboxId])[$this->mailboxId] ?? null) === $ownerId
+            ? $this->mailboxId : $terms->mailbox($workspaceId, $ownerId)?->id;
     }
 
     /** @return array<string, list<array{key: string, label: string, text: ?string}>> */
@@ -329,7 +393,7 @@ final class EnrollRecords extends Component
             'version' => $version,
             'sequences' => $this->sequences(),
             'batch' => null,
-            ...$this->sending($user, $version, $remaining->filter(static fn (EnrollmentPreview $row): bool => $row->owner?->id === $user->id && ! $row->reasons && ! $row->duplicate)->count()),
+            ...$this->sending($user, $version, $remaining->filter(fn (EnrollmentPreview $row): bool => $row->mailboxId === $this->mailboxId && ! $row->reasons && ! $row->duplicate)->count()),
             'members' => $members,
             'owners' => $owners,
             'matches' => resolve(EnrollmentPreviewQuery::class)->search($user, $this->search, array_keys($this->sources)),
@@ -358,21 +422,22 @@ final class EnrollRecords extends Component
 
         return [
             'batch' => ['total' => count($this->sources), 'people' => new BatchInput($this->sources)->onlyPeople()], 'skipped' => [],
-            'refusals' => $version instanceof SequenceVersion ? resolve(EnrollmentPreviewQuery::class)->refusals($user, $version) : [],
+            'refusals' => $version instanceof SequenceVersion ? resolve(EnrollmentPreviewQuery::class)->refusals($user, $version, $this->mailboxId) : [],
             ...$this->sending($user, $version, count($this->sources)),
         ];
     }
 
-    /** @return array{mailbox: ?ConnectedAccount, closed: bool, lastEmail: ?CarbonImmutable} */
+    /** @return array{mailbox: ?ConnectedAccount, choices: array<string, list<array<string, mixed>>>, closed: bool, lastEmail: ?CarbonImmutable} */
     private function sending(User $user, ?SequenceVersion $version, int $people): array
     {
         $forecast = resolve(SendingForecastQuery::class);
-        $mailbox = $version instanceof SequenceVersion ? $forecast->mailbox($user, $version) : null;
+        $mailbox = $version instanceof SequenceVersion ? $forecast->mailbox($user, $version, $this->mailboxId) : null;
 
         return [
             'mailbox' => $mailbox,
-            'closed' => $mailbox && $forecast->isClosed($mailbox),
-            'lastEmail' => $version instanceof SequenceVersion && $mailbox ? $forecast->lastFirstEmail($user, $version, $people, $this->startsOn)?->setTimezone($version->definition->timezone) : null,
+            'choices' => $version instanceof SequenceVersion ? resolve(MailboxChoiceQuery::class)->for($user, $version) : ['own' => [], 'teammates' => [], 'ask' => []],
+            'closed' => $mailbox && SendingAllowance::of($mailbox)->isEmpty(),
+            'lastEmail' => $version instanceof SequenceVersion && $mailbox ? $forecast->lastFirstEmail($user, $version, $people, $this->startsOn, $this->mailboxId)?->setTimezone($version->definition->timezone) : null,
         ];
     }
 
@@ -418,7 +483,7 @@ final class EnrollRecords extends Component
             }
             $target = $preview->target;
             $this->rows[$id]['target'] ??= $target ? $target->getMorphClass().':'.$target->getKey() : '';
-            $this->rows[$id]['ownerId'] ??= $user->id;
+            $this->rows[$id]['ownerId'] ??= $preview->owner->id ?? $user->id;
             $this->rows[$id]['address'] ??= $preview->address;
             if ($id === $this->selected) {
                 $this->rows[$id]['overrides'] = array_replace_recursive($defaults, $inputs[$id]->overrides);

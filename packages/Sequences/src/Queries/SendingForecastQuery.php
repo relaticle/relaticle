@@ -31,29 +31,27 @@ final readonly class SendingForecastQuery
 
     public function __construct(private PlanTermsQuery $terms, private StepSchedule $schedule) {}
 
-    public function mailbox(User $user, SequenceVersion $version): ?ConnectedAccount
+    // Without a choice it is the default mailbox of whoever enrolls. A chosen one can belong to a teammate.
+    public function mailbox(User $user, SequenceVersion $version, ?string $mailboxId = null): ?ConnectedAccount
     {
-        return $version->definition->sendsMail() ? $this->terms->mailbox($version->workspace_id, $user->id) : null;
-    }
+        if (! $version->definition->sendsMail()) {
+            return null;
+        }
+        $holder = $mailboxId === null ? $user->id : $this->terms->holders($version->workspace_id, [$mailboxId])[$mailboxId] ?? null;
 
-    // The holder typed in a limit so low that nothing is left for sequences.
-    public function isClosed(ConnectedAccount $mailbox): bool
-    {
-        $allowance = SendingAllowance::of($mailbox);
-
-        return min($allowance->hourly, $allowance->daily) < 1;
+        return $holder === null ? null : $this->terms->mailbox($version->workspace_id, $holder, $mailboxId);
     }
 
     /**
      * When the last of these people gets their first email, or null when no email leaves on its own.
      * A follow-up that is due goes before a first email, so the follow-ups of the first people push the last ones back.
      */
-    public function lastFirstEmail(User $user, SequenceVersion $version, int $people, ?string $startsOn): ?CarbonImmutable
+    public function lastFirstEmail(User $user, SequenceVersion $version, int $people, ?string $startsOn, ?string $mailboxId = null): ?CarbonImmutable
     {
         $definition = $version->definition;
         $emails = $this->emails($definition);
-        $mailbox = $this->mailbox($user, $version);
-        if ($people < 1 || $emails === [] || ! $mailbox instanceof ConnectedAccount || $this->isClosed($mailbox)) {
+        $mailbox = $this->mailbox($user, $version, $mailboxId);
+        if ($people < 1 || $emails === [] || ! $mailbox instanceof ConnectedAccount || SendingAllowance::of($mailbox)->isEmpty()) {
             return null;
         }
         $now = now()->startOfMinute();

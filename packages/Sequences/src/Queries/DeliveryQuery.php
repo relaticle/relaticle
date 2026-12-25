@@ -21,6 +21,7 @@ use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\Scopes\ActiveAccountScope;
 use Relaticle\Sequences\Data\AutomationHold;
 use Relaticle\Sequences\Data\ReplyDetection;
+use Relaticle\Sequences\Data\SendingAllowance;
 use Relaticle\Sequences\Execution\Models\Run;
 use Relaticle\Sequences\Execution\Models\RunEvent;
 use Relaticle\Sequences\Models\Enrollment;
@@ -39,7 +40,8 @@ final readonly class DeliveryQuery
     {
         $run = $row->run;
         $message = match (true) {
-            ! EmailIntegrationServiceProvider::enabled() => null,
+            // An earlier attempt says nothing about an email that now waits for its turn.
+            ! EmailIntegrationServiceProvider::enabled(), in_array($row->waitReason(), [SendingSlotQuery::WAIT, ConversationQuery::WAIT], true) => null,
             $run->relationLoaded('sequenceMessages') => $run->sequenceMessages->firstWhere('step_id', $run->step_id),
             default => SequenceMessage::query()->withoutGlobalScope(WorkspaceScope::class)
                 ->where('workspace_id', $row->workspace_id)->where('run_id', $row->run_id)->where('step_id', $run->step_id)->first(),
@@ -59,10 +61,15 @@ final readonly class DeliveryQuery
 
         return [
             'message' => $message, 'email' => $email, 'state' => $unknown ? SequenceMessage::UNCERTAIN : $message->state,
-            'sender' => $email->connectedAccount->email_address ?? $this->terms->mailbox($row->workspace_id, (string) $row->owner_id)?->email_address,
+            'sender' => $email->connectedAccount->email_address ?? $this->sender($row->workspace_id, (string) $row->owner_id, $row->connected_account_id),
             'recipient' => $row->address,
             'error' => $message->state === SequenceMessage::FAILED ? $email?->last_error : null,
         ];
+    }
+
+    private function sender(string $workspaceId, string $ownerId, ?string $mailboxId): ?string
+    {
+        return once(fn (): ?string => $this->terms->mailbox($workspaceId, $ownerId, $mailboxId)?->email_address);
     }
 
     /** @param  Collection<int, Enrollment>  $rows */
@@ -135,21 +142,26 @@ final readonly class DeliveryQuery
     }
 
     /**
-     * @param  array<string, string>  $mailboxes  mailbox id by owner id
-     * @return array<string, string> the known gap by owner id
+     * @param  array<array-key, string>  $mailboxes  mailbox id by the start that would use it
+     * @return array<array-key, string> why nothing can leave the mailbox, by the same key
      */
     public function gaps(string $workspaceId, array $mailboxes): array
     {
-        $detections = $this->detections($workspaceId, array_values($mailboxes));
-        $gaps = [];
-        foreach ($mailboxes as $ownerId => $mailboxId) {
-            $detection = $detections[$mailboxId] ?? null;
-            if ($detection?->state === ReplyDetection::GAP) {
-                $gaps[$ownerId] = (string) $detection->reason;
-            }
+        if ($mailboxes === [] || ! EmailIntegrationServiceProvider::enabled()) {
+            return [];
         }
+        $reasons = ConnectedAccount::query()->where('workspace_id', $workspaceId)->whereKey(array_unique($mailboxes))->get()
+            ->mapWithKeys(static function (ConnectedAccount $mailbox): array {
+                $detection = ReplyDetection::of($mailbox);
 
-        return $gaps;
+                return [$mailbox->id => match (true) {
+                    $detection->state === ReplyDetection::GAP => $detection->reason,
+                    SendingAllowance::of($mailbox)->isEmpty() => AutomationHold::LIMIT,
+                    default => null,
+                }];
+            });
+
+        return array_filter(array_map(static fn (string $mailboxId): ?string => $reasons->get($mailboxId), $mailboxes));
     }
 
     /**

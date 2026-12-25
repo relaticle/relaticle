@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\Sequences;
 
+use App\Contracts\Inbox\RequestSource;
 use App\Events\CustomAttributeValuesChanged;
 use App\Events\RecordsCreated;
 use App\Filament\Resources\CompanyResource;
@@ -45,6 +46,7 @@ use Relaticle\Sequences\Execution\Models\Run;
 use Relaticle\Sequences\Filament\Pages\EditSequence;
 use Relaticle\Sequences\Filament\Pages\Sequences;
 use Relaticle\Sequences\Filament\Widgets\WeeklyStartsChart;
+use Relaticle\Sequences\Inbox\MailboxRequestSource;
 use Relaticle\Sequences\Listeners\CaptureEntryListener;
 use Relaticle\Sequences\Listeners\CaptureMeetingListener;
 use Relaticle\Sequences\Listeners\CaptureReplyListener;
@@ -52,6 +54,7 @@ use Relaticle\Sequences\Listeners\CaptureSentListener;
 use Relaticle\Sequences\Listeners\CaptureStageChangeListener;
 use Relaticle\Sequences\Livewire\EnrollRecords;
 use Relaticle\Sequences\Livewire\ExportRuns;
+use Relaticle\Sequences\Livewire\PostalAddress;
 use Relaticle\Sequences\Livewire\Recipients;
 use Relaticle\Sequences\Livewire\SequenceEditor;
 use Relaticle\Sequences\Livewire\Sharing;
@@ -66,6 +69,7 @@ final class SequencesServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(LinkedMail::class, SequenceMail::class);
+        $this->app->tag([MailboxRequestSource::class], RequestSource::class);
     }
 
     public function boot(): void
@@ -115,6 +119,15 @@ final class SequencesServiceProvider extends ServiceProvider
             $switching::saved(static fn () => resolve(CaptureEntryListener::class)->forget());
         }
         Run::updated(static fn (Run $run) => resolve(NotifyRunOwner::class)->execute($run));
+        $this->registerComponents();
+        $this->registerPanelViews();
+        $this->loadViewsFrom(__DIR__.'/../resources/views', 'sequences');
+        $this->loadTranslationsFrom(__DIR__.'/../resources/lang', 'sequences');
+        $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
+    }
+
+    private function registerComponents(): void
+    {
         Livewire::component('sequences.step-controls', StepControls::class);
         Livewire::component('sequences.editor', SequenceEditor::class);
         Livewire::component('sequences.enroll-records', EnrollRecords::class);
@@ -123,10 +136,7 @@ final class SequencesServiceProvider extends ServiceProvider
         Livewire::component('sequences.export-runs', ExportRuns::class);
         Livewire::component('sequences.weekly-starts-chart', WeeklyStartsChart::class);
         Livewire::component('sequences.suppressions', Suppressions::class);
-        $this->registerPanelViews();
-        $this->loadViewsFrom(__DIR__.'/../resources/views', 'sequences');
-        $this->loadTranslationsFrom(__DIR__.'/../resources/lang', 'sequences');
-        $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
+        Livewire::component('sequences.postal-address', PostalAddress::class);
     }
 
     private function registerPanelViews(): void

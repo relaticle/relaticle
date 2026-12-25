@@ -26,6 +26,7 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Validation\ValidationException;
 use Relaticle\CustomAttributes\Models\Scopes\TenantScope;
 use Relaticle\EmailIntegration\Data\AgentConnection;
+use Relaticle\Sequences\Data\Conversation;
 use Relaticle\Sequences\Data\Definition;
 use Relaticle\Sequences\Data\EnrollmentInput;
 use Relaticle\Sequences\Data\EnrollmentPreview;
@@ -40,7 +41,7 @@ use Relaticle\Sequences\Timing\StepSchedule;
 
 final readonly class EnrollmentPreviewQuery
 {
-    public function __construct(private StepSchedule $schedule, private VariableValuesQuery $values, private MembersQuery $members, private AuthorityQuery $authority, private DeliveryQuery $delivery) {}
+    public function __construct(private StepSchedule $schedule, private VariableValuesQuery $values, private MembersQuery $members, private AuthorityQuery $authority, private DeliveryQuery $delivery, private PlanTermsQuery $terms) {}
 
     public function preview(User $user, SequenceVersion $version, EnrollmentInput $input, ?AgentConnection $connection = null): EnrollmentPreview
     {
@@ -108,13 +109,14 @@ final readonly class EnrollmentPreviewQuery
         }
         $records = array_merge($sources, ...array_values($choices), ...array_values($options));
         [$labels, $addresses] = $this->recordDetails($user, $records);
-        $refusals = $this->authority->startRefusals($user, $version, array_keys($owners->all()), $connection);
+        $starters = $this->starters($user, array_map(static fn (EnrollmentInput $input): array => ['owner' => $input->ownerId, 'mailbox' => $input->mailboxId], $inputs), $owners);
+        $refusals = $this->authority->startRefusals($user, $version, $starters, $connection);
         $previews = [];
         foreach ($inputs as $key => $input) {
             $target = $targets[$key];
             $people = $target === null ? [] : $options[$target->getKey()] ?? [];
-            $owner = $owners->get($input->ownerId ?? $user->id);
-            $refused = array_map(static fn (string $reason): string => __("sequences::authority.$reason"), $refusals[$owner->id ?? ''] ?? []);
+            $owner = $owners->get($starters[$key]['owner'] ?? '');
+            $refused = array_map(static fn (string $reason): string => __("sequences::authority.$reason"), $refusals[$key] ?? []);
             $previews[$key] = $this->row($user, $input, $sources[$key] ?? null, $choices[$key], $target, $people, $labels, $addresses,
                 $owner, $definition, $this->anchor($input, $definition), [...$issues, ...$refused], $fields);
         }
@@ -122,19 +124,43 @@ final readonly class EnrollmentPreviewQuery
         return $this->withHistory($version, $inputs, $this->withDelivery($version, $previews));
     }
 
+    // Mail leaves the mailbox of the run owner, so whoever holds the chosen mailbox owns the run.
     /**
-     * What keeps everyone out, whoever they are. A chosen mailbox has its own holder, so the starter's mailbox is not looked at then.
+     * @template TKey of array-key
+     *
+     * @param  array<TKey, array{owner: ?string, mailbox: ?string}>  $chosen
+     * @param  Collection<string, User>  $owners
+     * @return array<TKey, array{owner: ?string, mailbox: ?string}>
+     */
+    private function starters(User $user, array $chosen, Collection $owners): array
+    {
+        $holders = $this->terms->holders($user->currentWorkspace->id, array_values(array_filter(array_column($chosen, 'mailbox'))));
+
+        return array_map(static function (array $start) use ($user, $owners, $holders): array {
+            $owner = $start['mailbox'] ? $holders[$start['mailbox']] ?? '' : $start['owner'] ?? $user->id;
+
+            return ['owner' => $owners->has($owner) ? $owner : null, 'mailbox' => $start['mailbox'] ?: null];
+        }, $chosen);
+    }
+
+    /**
+     * What keeps everyone out, whoever they are.
      *
      * @return list<string>
      */
     public function refusals(User $user, SequenceVersion $version, ?string $mailboxId = null): array
     {
-        [$members] = $this->members($user);
+        [$members, $owners] = $this->members($user);
         $sequence = Sequence::query()->withoutGlobalScope(WorkspaceScope::class)
             ->where('workspace_id', $version->workspace_id)->findOrFail($version->sequence_id);
-        $refused = $this->authority->startRefusals($user, $version, [$user->id], null)[$mailboxId === null ? $user->id : ''] ?? [];
+        $starters = $this->starters($user, [['owner' => null, 'mailbox' => $mailboxId]], $owners);
+        $refused = $this->authority->startRefusals($user, $version, $starters, null)[0] ?? [];
 
-        return [...$this->issues($sequence, $version, $members), ...array_map(static fn (string $reason): string => __("sequences::authority.$reason"), $refused)];
+        return [
+            ...$this->issues($sequence, $version, $members),
+            ...$starters[0]['owner'] === null ? [__('sequences::enroll.owner')] : [],
+            ...array_map(static fn (string $reason): string => __("sequences::authority.$reason"), $refused),
+        ];
     }
 
     /**
@@ -560,10 +586,10 @@ final readonly class EnrollmentPreviewQuery
         }
         $dates = [];
         try {
-            $steps = $input->steps($definition);
+            $steps = Conversation::steps($definition, $input->steps($definition));
             $dates = $this->schedule->forecast($anchor, $steps, $definition);
         } catch (ValidationException $error) {
-            $steps = $definition->steps;
+            $steps = Conversation::steps($definition, $definition->steps);
             $issues[] = $error->errors()['unattended'][0] ?? __('sequences::enroll.invalid');
         }
         [$rendered, $baselines] = $target && $owner instanceof User
@@ -581,7 +607,7 @@ final readonly class EnrollmentPreviewQuery
             $target, $recipient, $address, $owner,
             array_map(static fn (Model $record): string => CrmEntity::from($record->getMorphClass())->label().' · '.$labels[$record->getKey()], $choices),
             array_map(static fn (People $person): string => $labels[$person->id], $people), $options, $dates, $steps, $issues,
-            rendered: $rendered, baselines: $baselines, addressChosen: $input->address !== null,
+            rendered: $rendered, baselines: $baselines, mailboxId: $input->mailboxId ?: null, addressChosen: $input->address !== null,
         );
     }
 
@@ -595,7 +621,7 @@ final readonly class EnrollmentPreviewQuery
         $rendered = $baselines = [];
         $values = $this->values->values($user, $context, $steps, fields: $fields);
         foreach ($steps as $step) {
-            if ($step->subject === '' && $step->body === '') {
+            if ($step->subject === '' && $step->body === '' && $step->attachments === []) {
                 continue;
             }
             $rendered[$step->id] = PreparedStep::render($step, $values[$step->id] ?? []);

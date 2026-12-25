@@ -94,16 +94,28 @@
                             x-load x-load-src="{{ Vite::asset('packages/Sequences/resources/js/sequence-editor.js') }}"
                             x-data="sequenceField({
                                 step: '{{ $id }}', field: '{{ $field }}', rich: @js($rich), variables: () => variablesFor('{{ $id }}'), scopes,
+                                answered: () => answers('{{ $id }}'), media: @js($step['kind'] === 'email') ? media : null,
                                 placeholder: @js($step['kind'] === 'note' ? __('sequences::record.note_placeholder') : __('sequences::variables.'.$field.'_placeholder')),
                                 texts: { ...fieldTexts, label: @js($step['kind'] === 'note' ? __('sequences::record.note_body') : __('sequences::variables.'.$field)) },
                             })"
-                            x-effect="setEditable(!preview)" x-on:step-moved.window="refresh()" x-on:select-step.window="refresh()" x-on:click.outside="picking = false"
+                            x-effect="setEditable(!preview)" x-on:step-moved.window="refresh()" x-on:select-step.window="refresh()" x-on:click.outside="picking = false; linking = null"
                             @if ($rich) x-bind:class="preview && !$wire.steps['{{ $id }}'].notes && 'border-b-0!'" @endif
                             @class(['relative border-b border-gray-100 last:border-b-0 dark:border-white/10', 'flex flex-wrap items-center gap-x-3' => ! $rich])>
                             @unless ($rich)
                                 <span class="sequence-hint shrink-0" x-on:click="focusEditor()">{{ __('sequences::variables.subject') }}</span>
                             @endunless
-                            <div x-ref="editor" wire:ignore data-{{ $field }}="{{ $id }}" @if ($rich) x-bind:class="preview && 'pb-4!'" @endif @class(['min-w-0 text-sm', 'flex-1 py-3 font-medium' => ! $rich, 'min-h-10 pt-4 pb-1' => $rich])></div>
+                            <div x-ref="editor" wire:ignore data-{{ $field }}="{{ $id }}" x-bind:class="{ 'pb-4!': preview && @js($rich), 'sequence-answer': isAnswer() }" @class(['min-w-0 text-sm', 'flex-1 py-3 font-medium' => ! $rich, 'min-h-10 pt-4 pb-1' => $rich])></div>
+                            @if ($rich && $step['kind'] === 'email')
+                                @if ($unattended)
+                                    <div data-step-ending class="sequence-hint space-y-0.5 pt-1 pb-3">
+                                        <p x-show="$wire.settings.signature">{{ __('sequences::mail.compose.signature') }}</p>
+                                        <p class="underline" x-text="@js(__('sequences::mail.unsubscribe'))[$wire.settings.unsubscribe]"></p>
+                                    </div>
+                                @endif
+                                <x-sequences::files :files="$step['attachments']" :links="$links" :removable="$id" class="pt-1 pb-3" />
+                            @elseif (! $rich)
+                                <span x-cloak x-show="answers('{{ $id }}')" data-same-conversation class="shrink-0"><x-filament::badge size="sm" color="gray">{{ __('sequences::mail.compose.same_conversation') }}</x-filament::badge></span>
+                            @endif
                             @include('sequences::components.variable-picker', $step['kind'] === 'email' ? [] : ['templates' => collect()])
                         </div>
                     @endforeach
