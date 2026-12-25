@@ -39,7 +39,7 @@ final readonly class SequenceLinks
             ->where('workspace_id', $workspace?->getKey())
             ->find($sequenceId);
 
-        if (! $sequence instanceof Sequence || $user->cannot('update', $sequence)) {
+        if (! $sequence instanceof Sequence || $user->cannot('view', $sequence)) {
             return null;
         }
 

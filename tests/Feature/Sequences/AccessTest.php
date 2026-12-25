@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Actions\Jetstream\RemoveWorkspaceMember;
 use App\Actions\Task\CompleteTask;
 use App\Enums\WorkspaceRole;
 use App\Filament\Resources\OpportunityResource\Pages\ViewOpportunity;
@@ -12,6 +13,10 @@ use Relaticle\Sequences\Actions\PauseRun;
 use Relaticle\Sequences\Actions\SaveSequence;
 use Relaticle\Sequences\Actions\StopRun;
 use Relaticle\Sequences\Enums\SequenceAccess;
+use Relaticle\Sequences\Filament\Pages\EditSequence;
+use Relaticle\Sequences\Filament\Pages\Sequences;
+use Relaticle\Sequences\Livewire\Recipients;
+use Relaticle\Sequences\Livewire\SequenceEditor;
 use Relaticle\Sequences\Livewire\StepControls;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\Proposal;
@@ -85,6 +90,50 @@ it('keeps edit access for owners, admins and the author, and takes it from a dem
         ->and(Sequence::query()->visibleTo($admin)->exists())->toBeFalse();
 });
 
+it('opens a sequence to read for someone who cannot edit it', function (SequenceAccess $access, bool $enrolls): void {
+    ($this->publish)($this->manualSteps);
+    $member = ($this->member)(WorkspaceRole::Member, 'Mia Member');
+    $this->sequence->update(['access' => $access]);
+    ($this->as)($member);
+
+    livewire(EditSequence::class, ['sequenceId' => $this->sequence->id])
+        ->assertSee('Renewal follow-up')->assertSee('Call about the offer')->assertSee('Check the answer')
+        ->assertSee(__($enrolls ? 'sequences::library.enroll_only' : 'sequences::library.view_only'))
+        ->assertDontSeeLivewire(SequenceEditor::class)->assertSeeLivewire(Recipients::class)
+        ->{$enrolls ? 'assertSeeHtml' : 'assertDontSeeHtml'}('data-enroll-version="'.$this->sequence->published_version_id.'"');
+    livewire(SequenceEditor::class, ['sequenceId' => $this->sequence->id])->assertForbidden();
+})->with(['view' => [SequenceAccess::View, false], 'enroll' => [SequenceAccess::Enroll, true]]);
+
+it('closes an open sequence when its reader loses access', function (): void {
+    ($this->publish)($this->manualSteps);
+    $member = ($this->member)(WorkspaceRole::Member, 'Mia Member');
+    $this->sequence->update(['access' => SequenceAccess::View]);
+    ($this->as)($member);
+    $page = livewire(EditSequence::class, ['sequenceId' => $this->sequence->id]);
+    $recipients = livewire(Recipients::class, ['sequenceId' => $this->sequence->id]);
+
+    $this->sequence->update(['access' => SequenceAccess::None, 'name' => 'Renamed in private']);
+
+    $page->dispatch('ai-write-completed')->assertRedirect(Sequences::getUrl())->assertDontSee('Renamed in private');
+    $recipients->call('$refresh')->assertDontSee('Renamed in private')->assertDontSee('Call about the offer');
+    $this->get(EditSequence::getUrl(['sequenceId' => $this->sequence->id]))->assertNotFound();
+});
+
+it('gives a member who joins again only what everyone has', function (): void {
+    ($this->publish)($this->manualSteps);
+    $member = ($this->member)(WorkspaceRole::Member, 'Mia Member');
+    $this->sequence->update(['access' => SequenceAccess::None]);
+    ($this->grant)($member, SequenceAccess::Edit);
+
+    resolve(RemoveWorkspaceMember::class)->remove($this->owner, $this->workspace, $member);
+    $this->workspace->users()->attach($member, ['role' => WorkspaceRole::Member->value]);
+    $member = User::query()->findOrFail($member->id);
+    $member->update(['current_workspace_id' => $this->workspace->id]);
+    ($this->as)($member->refresh());
+
+    expect($this->sequence->refresh()->accessFor($member))->toBe(SequenceAccess::None);
+});
+
 it('lets a run owner without access see and stop their own run and nothing else', function (): void {
     ($this->publish)($this->manualSteps);
     $runner = ($this->member)(WorkspaceRole::Member, 'Rita Runner');
@@ -155,10 +204,8 @@ it('hides a sequence and its texts on :dataset, and still stops an own run there
     ($this->as)($stranger);
     auth()->forgetGuards();
     $call = sequenceReads($this, $stranger, $surface);
-    foreach ([$call('ListSequences', []), $call('ListSequenceRuns', []), $call('GetSequence', $input), $call('SequenceReport', $input),
-        $call('PreviewEnrollment', ['records' => [($this->record)($this->expansion)]])] as $answer) {
-        expect($answer)->not->toContain('Renewal follow-up')->not->toContain('Call about the offer')->not->toContain('Check the answer');
-    }
+    expect([$call('ListSequences', []), $call('ListSequenceRuns', []), $call('GetSequence', $input), $call('SequenceReport', $input),
+        $call('PreviewEnrollment', ['records' => [($this->record)($this->expansion)]])])->each->not->toContain('Renewal follow-up')->not->toContain('Call about the offer')->not->toContain('Check the answer');
 
     ($this->as)($runner);
     auth()->forgetGuards();

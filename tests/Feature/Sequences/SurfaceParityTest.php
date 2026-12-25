@@ -51,6 +51,7 @@ use Relaticle\Sequences\Actions\SwitchTrigger;
 use Relaticle\Sequences\Data\SequenceOperation;
 use Relaticle\Sequences\Data\Step;
 use Relaticle\Sequences\Data\Trigger;
+use Relaticle\Sequences\Enums\SequenceAccess;
 use Relaticle\Sequences\Filament\Pages\Sequences;
 use Relaticle\Sequences\Filament\SequenceLinks;
 use Relaticle\Sequences\Http\Controllers\EnrollmentController;
@@ -351,8 +352,9 @@ it('applies the current role to a token and links a sequence only for a member w
     $viewer = User::factory()->create(['current_workspace_id' => $this->workspace->getKey()]);
     $this->workspace->users()->attach($viewer, ['role' => WorkspaceRole::Viewer->value]);
     $this->actingAs($viewer);
-    $shown = $list([]);
-    expect($shown['data'][0]['url'])->toBeNull()->and($shown['display_block']['rows'][0])->not->toHaveKey('url');
+    expect($list([])['display_block']['rows'][0]['url'])->toContain('/sequences/');
+    Sequence::query()->update(['access' => SequenceAccess::None->value]);
+    expect($list([])['data'])->toBe([]);
 
     auth()->forgetGuards();
     $this->withToken($viewer->createToken('Sequences', ['read', 'create', 'update'])->plainTextToken);

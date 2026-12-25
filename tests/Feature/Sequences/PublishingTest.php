@@ -301,6 +301,6 @@ it('rechecks the assigned member on publication and the author on every write', 
     $this->workspace->users()->attach($member, ['role' => WorkspaceRole::Viewer->value]);
     $this->actingAs($member);
     $editor->call('publish')->assertForbidden();
-    $this->get("/app/{$this->workspace->slug}/sequences/{$this->sequence->id}")->assertForbidden();
+    $this->get("/app/{$this->workspace->slug}/sequences/{$this->sequence->id}")->assertOk()->assertDontSeeLivewire(SequenceEditor::class);
     $this->assertDatabaseCount(SequenceVersion::class, 0);
 });

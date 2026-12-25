@@ -25,7 +25,7 @@ final readonly class EntryQuery
      */
     public function state(User $user, Sequence $sequence): array
     {
-        abort_unless($user->can('viewAny', Sequence::class) && $sequence->workspace_id === $user->currentWorkspace->getKey(), 403);
+        abort_unless($user->can('view', $sequence), 403);
         $version = $sequence->publishedVersion;
         $trigger = $version?->definition->trigger;
         $switch = $trigger instanceof Trigger ? TriggerSwitch::query()->withoutGlobalScope(WorkspaceScope::class)
