@@ -11,6 +11,8 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
+use Relaticle\EmailIntegration\Models\EmailSignature;
+use Relaticle\EmailIntegration\Services\HtmlSanitizerService;
 use Relaticle\Sequences\Data\Conversation;
 use Relaticle\Sequences\Data\PreparedStep;
 use Relaticle\Sequences\Data\Step;
@@ -25,7 +27,7 @@ use Relaticle\Sequences\Queries\VariableValuesQuery;
 
 final readonly class PrepareStep
 {
-    public function __construct(private VariableValuesQuery $values, private EnrollmentPreviewQuery $previews, private PlanTermsQuery $terms, private ConversationQuery $conversation) {}
+    public function __construct(private VariableValuesQuery $values, private EnrollmentPreviewQuery $previews, private PlanTermsQuery $terms, private ConversationQuery $conversation, private HtmlSanitizerService $sanitizer) {}
 
     public function execute(User $user, Enrollment $enrollment, string $stepId): PreparedStep
     {
@@ -63,7 +65,7 @@ final readonly class PrepareStep
         });
     }
 
-    // Everything a sent email carries is decided here once: the conversation it goes to, its subject and its footer.
+    // Everything a sent email carries is decided here once: the conversation it goes to, its subject, the signature and the footer.
     /** @param  list<Step>  $continued  the steps of the run when the email continues their conversation, else none */
     private function sendable(Workspace $workspace, Enrollment $row, ?User $owner, PreparedStep $prepared, PreparedStep $fresh, array $continued): PreparedStep
     {
@@ -74,10 +76,12 @@ final readonly class PrepareStep
         if ($prepared->hasFooter && $this->conversation->stillAnswers($owner, $mailbox, $prepared)) {
             return $prepared;
         }
+        $definition = $row->definition();
         $text = $fresh->reviewed($prepared->accepted, $prepared->reviewedBy, $prepared->reviewedAt);
         $text = $continued === [] ? $text : $this->conversation->continued($owner, $row, $continued, $mailbox, $text);
+        $footer = $this->footer($owner, $workspace, $row->address, $definition->unsubscribe);
 
-        return $this->frozen($text->withFooter($this->footer($owner, $workspace, $row->address)));
+        return $this->frozen($text->withFooter($definition->signature ? $this->signature($mailbox).$footer : $footer));
     }
 
     private function frozen(PreparedStep $prepared): PreparedStep
@@ -85,11 +89,18 @@ final readonly class PrepareStep
         return $prepared->revision === null ? $prepared->frozen(now()->toIso8601String()) : $prepared;
     }
 
-    private function footer(User $owner, Workspace $workspace, string $address): string
+    private function signature(ConnectedAccount $mailbox): string
     {
-        $text = e(__('sequences::work.unsubscribe_footer', locale: $owner->preferredLocale()));
+        return $this->sanitizer->sanitizeRichText((string) EmailSignature::query()->defaultFor($mailbox->id)->value('content_html'));
+    }
 
-        return '<p data-sequence-unsubscribe><a href="'.e(UnsubscribeLink::for($workspace, $address)).'">'.$text.'</a></p>';
+    private function footer(User $owner, Workspace $workspace, string $address, string $wording): string
+    {
+        $text = e(__("sequences::mail.unsubscribe.$wording", locale: $owner->preferredLocale()));
+        $postal = trim((string) $workspace->sequence_settings->postalAddress);
+
+        return '<p data-sequence-unsubscribe><a href="'.e(UnsubscribeLink::for($workspace, $address)).'">'.$text.'</a></p>'
+            .($postal === '' ? '' : '<p data-sequence-address>'.nl2br(e($postal)).'</p>');
     }
 
     /**

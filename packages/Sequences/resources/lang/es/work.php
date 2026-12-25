@@ -38,7 +38,6 @@ return [
     'unsubscribe_done_body' => ':workspace ya no envía correos de seguimiento a :address.',
     'unsubscribe_invalid' => 'Este enlace no es válido',
     'unsubscribe_invalid_body' => 'Use el enlace de baja del último correo que recibió.',
-    'unsubscribe_footer' => 'Darse de baja de estos correos',
     'approval_stale' => 'Este mensaje ya no espera aprobación. Revise el progreso actualizado.',
     'approval_changed' => 'Este mensaje cambió después de mostrarse. Léalo de nuevo antes de aprobarlo.',
     'approval_held' => 'No se puso nada en cola. Una comprobación falló y la ejecución queda retenida. El motivo aparece arriba.',
