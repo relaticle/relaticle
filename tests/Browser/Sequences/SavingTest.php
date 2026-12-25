@@ -84,7 +84,7 @@ it('saves what is typed while the mode of a step is on its way', function (): vo
     $page = visitAs($this->user, $this->url, 1440, 900)->assertVisible($title);
     holdSequenceRequest($page, 'setMode');
     $page->select("[data-sequence-step='$this->mail'] [data-step-mode]", 'draft')->assertScript('!!window.resumeRequest')
-        ->keys($title, 'End')->typeSlowly($title, ' the offer', 5);
+        ->click($title)->typeSlowly($title, ' the offer', 5);
     $page->script('window.resumeRequest()');
     $page->assertVisible('[data-save-state=saved]')->assertValue($title, 'Mail the offer')->assertNoJavaScriptErrors();
 
