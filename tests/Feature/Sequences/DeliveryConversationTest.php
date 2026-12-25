@@ -149,6 +149,23 @@ it('answers an email that synced only after its step was ticked and the run had 
         ->and($this->requests[0])->toMatchArray(['subject' => 'Re: Quote for Omar', 'thread_id' => 'thread-hand']);
 });
 
+it('answers the email that did the step when an invoice from the same time is found after it', function (): void {
+    ($this->plan)();
+    $row = ($this->ready)('reminder');
+    ($this->due)();
+    $this->travel(10)->minutes();
+    $invoiceAt = now();
+    $this->travel(10)->minutes();
+    $quote = ($this->byHand)($row, 'thread-hand');
+    ($this->outcome)($row, 'sent');
+    DB::table('sequence_run_events')->where('run_id', $row->run_id)->where('reason', 'sent')->update(['detail' => $quote->id]);
+    ($this->byHand)($row, 'thread-invoice', 'Invoice 1042', at: $invoiceAt);
+    ($this->followUp)($row);
+
+    expect($this->requests)->toHaveCount(1)
+        ->and($this->requests[0])->toMatchArray(['subject' => 'Re: Quote for Omar', 'thread_id' => 'thread-hand']);
+});
+
 it('answers no other email when the one of the earlier step was deleted', function (): void {
     ($this->plan)();
     $row = ($this->sentByHand)('thread-hand');

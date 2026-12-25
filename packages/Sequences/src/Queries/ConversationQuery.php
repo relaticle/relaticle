@@ -139,8 +139,8 @@ final readonly class ConversationQuery
         return new Collection(array_filter($done))->sortByDesc('sent_at')->values();
     }
 
-    // The first email sent while the step was open, also when it is gone by now. The step stored with a link can be a later one,
-    // because mail syncs late. A step that runs without a person never opens, so its turn begins at its planned time.
+    // A step that Relaticle closed itself names its email. One a person ticked names none, so it is the first email sent while
+    // the step was open, also when it is gone by now. The step stored with a link can be a later one, because mail syncs late.
     /**
      * @param  Collection<int, RunMessage>  $links
      * @param  Collection<int, RunEvent>  $events
@@ -148,9 +148,14 @@ final readonly class ConversationQuery
     private function byHand(Enrollment $enrollment, Collection $links, Collection $events, string $stepId, string $nextId): ?Email
     {
         $opened = $events->where('reason', 'opened')->unique('step_id')->pluck('occurred_at', 'step_id');
-        if (! $opened->has($stepId) || $events->where('reason', 'sent')->doesntContain('step_id', $stepId)) {
+        $sent = $events->where('reason', 'sent')->firstWhere('step_id', $stepId);
+        if ($sent?->detail !== null) {
+            return $links->firstWhere('email_id', $sent->detail)?->email;
+        }
+        if ($sent === null || ! $opened->has($stepId)) {
             return null;
         }
+        // A step that runs without a person never opens, so its turn begins at its planned time.
         $until = $opened->get($nextId)
             ?? $enrollment->run->steps()->withoutGlobalScope(WorkspaceScope::class)->where('step_id', $nextId)->sole()->planned_at;
 
