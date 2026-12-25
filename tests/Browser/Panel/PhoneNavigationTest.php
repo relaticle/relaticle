@@ -56,6 +56,18 @@ it('goes from a list to its record and back to Records with the tab still marked
         ->assertNoJavaScriptErrors();
 });
 
+it('keeps a workspace name of any length on one line beside the Home buttons', function (string $name): void {
+    $this->withVite();
+
+    $user = User::factory()->withWorkspace()->create();
+    $workspace = $user->ownedWorkspaces()->first();
+    $workspace->forceFill(['name' => $name])->save();
+
+    visitAs($user, "/app/{$workspace->slug}", 320, 568)
+        ->assertScript("document.querySelector('.fi-phone-home-only .fi-tenant-menu-trigger').offsetHeight", 44)
+        ->assertScript("document.querySelector('.fi-phone-home-only .fi-tenant-menu-trigger-tenant-name').getBoundingClientRect().right < document.querySelector('div.fi-phone-home-only.items-center').getBoundingClientRect().left", true);
+})->with(['Halden Solar', 'Internationale Handelsgesellschaft Donaudampfschifffahrt']);
+
 it('closes the tablet drawer on Escape', function (): void {
     $this->withVite();
 
