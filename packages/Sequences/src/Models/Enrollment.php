@@ -413,10 +413,11 @@ final class Enrollment extends Model
             ->where(static fn (Builder $query): Builder => $query->whereNull('recipient_id')->orWhereHas('recipient', $bound));
     }
 
+    // A stored run without an address has none on purpose. A null here would let a preview take the only one.
     public function input(): EnrollmentInput
     {
         return new EnrollmentInput(CrmEntity::from($this->target_type), $this->target_id, "$this->target_type:$this->target_id",
-            $this->recipient_id, $this->address, $this->owner_id, $this->overrides,
+            $this->recipient_id, $this->address ?? '', $this->owner_id, $this->overrides,
             mailboxId: $this->connected_account_id, startsOn: $this->starts_on?->toDateString());
     }
 }

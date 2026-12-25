@@ -271,6 +271,19 @@ it('plans the steps of an overlap run from the day its owner approves it', funct
         ->and($planned[$this->second]->toDateTimeString())->toBe('2027-01-18 09:00:00');
 });
 
+it('approves an overlap run that was enrolled without the only address on purpose', function (): void {
+    $person = People::factory()->for($this->workspace)->create(['custom_attributes' => ['emails' => ['pilot@example.test']]]);
+    $opportunity = Opportunity::factory()->for($this->workspace)->create(['contact_id' => $person->id]);
+    livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: [$person->id => 'people'])->call('start');
+    livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: [$opportunity->id => 'opportunity'])->call('recipient', $opportunity->id, $person->id)
+        ->set("rows.$opportunity->id.address", '')->call('start')->assertSet("results.$opportunity->id.disposition", 'pending');
+    $pending = Enrollment::where('target_id', $opportunity->id)->sole();
+
+    livewire(Recipients::class, ['sequenceId' => $this->sequence->id])->call('resolve', $pending->id, true)->assertHasNoErrors();
+
+    expect([$pending->refresh()->address, $pending->run->state])->toBe([null, 'waiting']);
+});
+
 it('holds outreach added since preview and refuses approval after the address disappears', function (): void {
     [$alex, $lee] = People::factory()->count(2)->for($this->workspace)->create(['custom_attributes' => ['emails' => ['pilot@example.test']]]);
     $first = livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: [$alex->id => 'people'])
