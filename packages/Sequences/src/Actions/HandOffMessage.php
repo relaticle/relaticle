@@ -14,6 +14,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Relaticle\EmailIntegration\Enums\EmailParticipantRole;
 use Relaticle\EmailIntegration\Enums\EmailStatus;
+use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\Scopes\ActiveAccountScope;
 use Relaticle\Sequences\Data\AutomationHold;
@@ -25,6 +26,7 @@ use Relaticle\Sequences\Execution\Actions\AdvanceRun;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\SequenceMessage;
 use Relaticle\Sequences\Queries\PlanTermsQuery;
+use Relaticle\Sequences\Queries\SendingSlotQuery;
 use Relaticle\Sequences\Timing\StepSchedule;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
@@ -35,6 +37,7 @@ final readonly class HandOffMessage
         private PrepareStep $prepare,
         private PlanTermsQuery $terms,
         private StepSchedule $schedule,
+        private SendingSlotQuery $slots,
         private AdvanceRun $advance,
     ) {}
 
@@ -64,11 +67,11 @@ final readonly class HandOffMessage
         $now = now();
         $window = $this->schedule->window($now, $enrollment->definition());
         if (! $window->equalTo($now)) {
-            return $this->later($message, $email, $window);
+            return $this->later($enrollment, $message, $email, $window);
         }
         $refusal = $this->refusal($enrollment, $message, $email->connected_account_id);
         if ($refusal instanceof CarbonImmutable) {
-            return $this->later($message, $email, $refusal);
+            return $this->later($enrollment, $message, $email, $refusal);
         }
         if ($refusal === null && ! $this->carries($enrollment, $message, $email)) {
             $refusal = '';
@@ -81,6 +84,10 @@ final readonly class HandOffMessage
             }
 
             return null;
+        }
+
+        if ($this->slots->crowded($email->connected_account_id, $email->id)) {
+            return $this->later($enrollment, $message, $email, $now);
         }
 
         $claimed = $claim();
@@ -143,10 +150,13 @@ final readonly class HandOffMessage
         return null;
     }
 
-    private function later(SequenceMessage $message, Email $email, CarbonImmutable $at): null
+    // Mail that goes back takes a new slot, because its old one may be over or belong to another message by then.
+    private function later(Enrollment $enrollment, SequenceMessage $message, Email $email, CarbonImmutable $at): null
     {
+        $mailbox = ConnectedAccount::query()->find($email->connected_account_id);
         $message->update(['state' => SequenceMessage::QUEUED]);
-        $email->update(['status' => EmailStatus::QUEUED, 'scheduled_for' => $at]);
+        $email->update(['status' => EmailStatus::QUEUED, 'scheduled_for' => $mailbox instanceof ConnectedAccount
+            ? $this->slots->next($mailbox, $enrollment->definition(), $at, $email->id) : $at]);
 
         return null;
     }

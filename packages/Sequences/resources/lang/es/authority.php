@@ -76,6 +76,8 @@ return [
     'uncertain' => 'El proveedor de correo pudo aceptar este correo y no lo confirmó. No se vuelve a enviar por sí solo. Mire en la carpeta de enviados del buzón de envío y después márquelo como enviado, envíelo de nuevo o detenga la ejecución.',
     'uncertain_error' => 'El proveedor de correo no confirmó este correo y pudo aceptarlo. No se envió de nuevo. Abra la ejecución de la secuencia para decidir.',
     'wait_outbox_full' => 'Su bandeja de salida está llena. Este correo entra en cola en cuanto haya sitio, y el paso se comprueba de nuevo en unos minutos.',
+    'wait_pace' => 'Este correo espera su turno. Los correos de las secuencias salen de este buzón con unos minutos de separación y solo en el horario de envío, y los de seguimiento van antes que los primeros. Se envía solo.',
+    'limit' => 'El límite de envíos de este buzón es demasiado bajo para las secuencias. Su propietario pone el límite por hora y por día en 2 o más en los ajustes del buzón. Después, el responsable de la inscripción comprueba de nuevo.',
     'step' => 'Este paso ya no puede ejecutarse sin una persona. Compruebe de nuevo, omita el paso o detenga la ejecución.',
     'start_grant' => 'Esta conexión no puede enviar correo, así que no puede iniciar ni reanudar una ejecución con pasos sin una persona. Añada el permiso de envío al token de acceso, o reconecte y permita el envío.',
     'override' => 'Un paso que se ejecuta sin una persona no admite cambios para un solo registro. Deje la espera y el texto como se publicaron.',

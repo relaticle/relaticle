@@ -96,7 +96,7 @@ final readonly class RunDueStep
                 $this->advance->execute($run, $run->step_id, "open:$run->step_id:".Str::ulid(), 'opened', now(), $expiry);
             });
         } catch (DeliveryWaiting $wait) {
-            $run->defer($wait->reason, now()->addMinutes(DeliveryWaiting::RECHECK_MINUTES));
+            $run->defer($wait->reason, $wait->recheckAt());
         } catch (ExecutionRefused $error) {
             $this->advance->execute($run, $run->step_id, AutomationHold::eventKey($error->reason), 'blocked', now(), null);
         } catch (AuthorizationException|ValidationException|HttpExceptionInterface|ReminderBlocked $error) {

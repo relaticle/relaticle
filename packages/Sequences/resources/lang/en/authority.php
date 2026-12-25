@@ -75,6 +75,8 @@ return [
     'uncertain' => 'The mail provider may have accepted this email, and it did not confirm it. It is not sent again by itself. Look in the Sent folder of the sending mailbox, then mark it as sent, send it again or stop the run.',
     'uncertain_error' => 'The mail provider did not confirm this email and may have accepted it. It was not sent again. Open the sequence run to decide.',
     'wait_outbox_full' => 'Your outbox is full. This email is queued as soon as there is room, and the step is checked again within a few minutes.',
+    'wait_pace' => 'This email waits for its turn. Sequence emails leave this mailbox a few minutes apart and only during the sending hours, and follow-ups go before first emails. It is sent by itself.',
+    'limit' => 'The sending limit of this mailbox is too low for sequences. Its owner sets the hourly and daily send limit to 2 or more in the settings of the mailbox. Then the enrollment owner checks again.',
     'step' => 'This step can no longer run without a person. Check again, skip the step, or stop the run.',
     'start_grant' => 'This connection may not send email, so it cannot start or resume a run with steps that run without a person. Add the send permission to the access token, or reconnect and allow sending.',
     'override' => 'A step that runs without a person takes no change for a single record. Leave its wait and wording as published.',

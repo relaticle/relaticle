@@ -340,6 +340,12 @@ it('shows a definite refusal with its reason and retries the same message in the
     ($this->provider)();
     ($this->retry)($enrollment)->assertHasNoErrors();
     ($this->due)();
+    expect(($this->state)($enrollment))->toBe(['waiting', null, null]);
+    ($this->recipients)($enrollment)->assertSee(__('sequences::authority.wait_pace'))->assertDontSee('Invalid To header');
+
+    $this->travelTo('2027-01-11 08:00:00');
+    ($this->covered)();
+    ($this->due)();
 
     expect(($this->state)($enrollment))->toBe(['queued', null, 'queued'])
         ->and(($this->message)($enrollment)['id'])->toBe($failed['message']['id'])

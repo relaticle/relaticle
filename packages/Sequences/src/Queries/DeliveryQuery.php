@@ -21,6 +21,7 @@ use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\Scopes\ActiveAccountScope;
 use Relaticle\Sequences\Data\AutomationHold;
 use Relaticle\Sequences\Data\ReplyDetection;
+use Relaticle\Sequences\Data\SendingAllowance;
 use Relaticle\Sequences\Execution\Models\Run;
 use Relaticle\Sequences\Execution\Models\RunEvent;
 use Relaticle\Sequences\Models\Enrollment;
@@ -39,7 +40,8 @@ final readonly class DeliveryQuery
     {
         $run = $row->run;
         $message = match (true) {
-            ! EmailIntegrationServiceProvider::enabled() => null,
+            // An earlier attempt says nothing about an email that now waits for its turn.
+            ! EmailIntegrationServiceProvider::enabled(), $row->waitReason() === SendingSlotQuery::WAIT => null,
             $run->relationLoaded('sequenceMessages') => $run->sequenceMessages->firstWhere('step_id', $run->step_id),
             default => SequenceMessage::query()->withoutGlobalScope(WorkspaceScope::class)
                 ->where('workspace_id', $row->workspace_id)->where('run_id', $row->run_id)->where('step_id', $run->step_id)->first(),
@@ -136,20 +138,25 @@ final readonly class DeliveryQuery
 
     /**
      * @param  array<array-key, string>  $mailboxes  mailbox id by the start that would use it
-     * @return array<array-key, string> the known gap by the same key
+     * @return array<array-key, string> why nothing can leave the mailbox, by the same key
      */
     public function gaps(string $workspaceId, array $mailboxes): array
     {
-        $detections = $this->detections($workspaceId, array_values(array_unique($mailboxes)));
-        $gaps = [];
-        foreach ($mailboxes as $key => $mailboxId) {
-            $detection = $detections[$mailboxId] ?? null;
-            if ($detection?->state === ReplyDetection::GAP) {
-                $gaps[$key] = (string) $detection->reason;
-            }
+        if ($mailboxes === [] || ! EmailIntegrationServiceProvider::enabled()) {
+            return [];
         }
+        $reasons = ConnectedAccount::query()->where('workspace_id', $workspaceId)->whereKey(array_unique($mailboxes))->get()
+            ->mapWithKeys(static function (ConnectedAccount $mailbox): array {
+                $detection = ReplyDetection::of($mailbox);
 
-        return $gaps;
+                return [$mailbox->id => match (true) {
+                    $detection->state === ReplyDetection::GAP => $detection->reason,
+                    SendingAllowance::of($mailbox)->isEmpty() => AutomationHold::LIMIT,
+                    default => null,
+                }];
+            });
+
+        return array_filter(array_map(static fn (string $mailboxId): ?string => $reasons->get($mailboxId), $mailboxes));
     }
 
     /**

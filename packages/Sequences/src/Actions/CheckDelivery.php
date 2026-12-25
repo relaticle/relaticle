@@ -7,7 +7,10 @@ namespace Relaticle\Sequences\Actions;
 use App\Models\Scopes\WorkspaceScope;
 use App\Models\User;
 use App\Models\Workspace;
+use Relaticle\EmailIntegration\Models\ConnectedAccount;
+use Relaticle\Sequences\Data\AutomationHold;
 use Relaticle\Sequences\Data\ReplyDetection;
+use Relaticle\Sequences\Data\SendingAllowance;
 use Relaticle\Sequences\Exceptions\DeliveryWaiting;
 use Relaticle\Sequences\Exceptions\ExecutionRefused;
 use Relaticle\Sequences\Models\Enrollment;
@@ -34,8 +37,10 @@ final readonly class CheckDelivery
         throw_if($row->address === null, ExecutionRefused::class, 'address');
         throw_if($this->delivery->suppressed($workspace->id, [$row->address]) !== [], ExecutionRefused::class, 'suppressed');
 
-        $detection = ReplyDetection::of($this->terms->mailbox($workspace->id, $owner->id, $row->connected_account_id));
+        $mailbox = $this->terms->mailbox($workspace->id, $owner->id, $row->connected_account_id);
+        $detection = ReplyDetection::of($mailbox);
         throw_if($detection->state === ReplyDetection::GAP, ExecutionRefused::class, (string) $detection->reason);
+        throw_if($mailbox instanceof ConnectedAccount && SendingAllowance::of($mailbox)->isEmpty(), ExecutionRefused::class, AutomationHold::LIMIT);
         throw_if($row->pendingSignal() !== null, ExecutionRefused::class, 'reply_check');
         $signals = $this->delivery->openSignals($row);
         throw_if($signals === 'stalled', ExecutionRefused::class, 'signal_stalled');

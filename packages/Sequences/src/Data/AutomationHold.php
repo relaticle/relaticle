@@ -19,6 +19,8 @@ final readonly class AutomationHold
 
     public const string STEP = 'step';
 
+    public const string LIMIT = 'limit';
+
     /** @var list<string> */
     public const array CONNECTION = ['connection_revoked', 'connection_expired', 'grant'];
 
@@ -26,7 +28,7 @@ final readonly class AutomationHold
     private const array NEEDS_PUBLISHED_VERSION = ['plan', 'plan_revoked', 'plan_changed', 'activator', 'sender'];
 
     /** @var list<string> */
-    public const array SETTLED_ON_RUN = ['address', 'suppressed', 'reply_check', 'signal_stalled', self::SEND_FAILED, self::UNCERTAIN];
+    public const array SETTLED_ON_RUN = ['address', 'suppressed', 'reply_check', 'signal_stalled', self::SEND_FAILED, self::UNCERTAIN, self::LIMIT];
 
     /** @var list<string> */
     public const array SKIPPABLE = ['address', 'suppressed', self::CHANGE_CONFLICT, self::STEP];

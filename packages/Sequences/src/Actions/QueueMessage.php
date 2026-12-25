@@ -17,15 +17,17 @@ use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\Scopes\ActiveAccountScope;
 use Relaticle\Sequences\Data\AutomationHold;
 use Relaticle\Sequences\Data\PreparedStep;
+use Relaticle\Sequences\Exceptions\DeliveryWaiting;
 use Relaticle\Sequences\Exceptions\ExecutionRefused;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\SequenceMessage;
 use Relaticle\Sequences\Queries\PlanTermsQuery;
+use Relaticle\Sequences\Queries\SendingSlotQuery;
 use Relaticle\Sequences\Timing\StepSchedule;
 
 final readonly class QueueMessage
 {
-    public function __construct(private SendEmailAction $send, private PlanTermsQuery $terms, private StepSchedule $schedule) {}
+    public function __construct(private SendEmailAction $send, private PlanTermsQuery $terms, private StepSchedule $schedule, private SendingSlotQuery $slots) {}
 
     // The message keeps one outbox email for its whole life, so the provider can always be asked about it.
     public function execute(Enrollment $enrollment, string $stepId): Email
@@ -37,10 +39,8 @@ final readonly class QueueMessage
         $mailbox = $this->terms->mailbox($workspace->id, $owner->id, $enrollment->connected_account_id);
         throw_if(! $mailbox instanceof ConnectedAccount || $enrollment->address === null, ExecutionRefused::class, 'sender');
 
-        $now = now();
-        $window = $this->schedule->window($now, $enrollment->definition());
-        $at = $window->equalTo($now) ? null : $window;
         $email = $message->email_id === null ? null : Email::query()->withoutGlobalScope(ActiveAccountScope::class)->lockForUpdate()->find($message->email_id);
+        $at = $this->slot($enrollment, $message, $mailbox);
         if (! $email instanceof Email || $email->connected_account_id !== $mailbox->id) {
             $email = $this->dropped($email, $message);
         }
@@ -52,6 +52,23 @@ final readonly class QueueMessage
         $message->update(['email_id' => $email->id, 'state' => SequenceMessage::QUEUED]);
 
         return $email;
+    }
+
+    // A message whose outcome is unknown is only looked up at the provider, so it needs no slot of the mailbox.
+    private function slot(Enrollment $enrollment, SequenceMessage $message, ConnectedAccount $mailbox): ?CarbonImmutable
+    {
+        $now = now();
+        if ($message->handed_at !== null && ! $message->resend) {
+            $slot = $this->schedule->window($now, $enrollment->definition());
+        } else {
+            $slot = $this->slots->next($mailbox, $enrollment->definition(), $now, $message->email_id);
+            $soonest = $slot->subMinutes(SendingSlotQuery::QUEUE_MINUTES);
+            if ($soonest->greaterThan($now) || $this->slots->stepsBack($enrollment, $mailbox)) {
+                throw new DeliveryWaiting(SendingSlotQuery::WAIT, $this->slots->recheckAt($enrollment, $mailbox, $soonest));
+            }
+        }
+
+        return $slot->equalTo($now) ? null : $slot;
     }
 
     // Only a message whose outcome is unknown stays with the email that may have left. An email left behind

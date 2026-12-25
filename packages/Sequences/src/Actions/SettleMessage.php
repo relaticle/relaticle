@@ -16,6 +16,7 @@ use Relaticle\EmailIntegration\Enums\EmailStatus;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\Scopes\ActiveAccountScope;
 use Relaticle\Sequences\Data\AutomationHold;
+use Relaticle\Sequences\Exceptions\DeliveryWaiting;
 use Relaticle\Sequences\Exceptions\ExecutionRefused;
 use Relaticle\Sequences\Execution\Models\Run;
 use Relaticle\Sequences\Models\Enrollment;
@@ -76,12 +77,15 @@ final readonly class SettleMessage
     private function again(User $actor, Enrollment $row, SequenceMessage $message): null
     {
         $message->update(['resend' => true]);
+        [$until, $reason] = [SequenceMessage::recheckAt(), SequenceMessage::OUTBOX];
         try {
             $this->queue->execute($row, $message->step_id);
+        } catch (DeliveryWaiting $wait) {
+            [$until, $reason] = [$wait->recheckAt(), $wait->reason];
         } catch (ExecutionRefused) {
             throw ValidationException::withMessages(['message' => __('sequences::delivery.resend_refused')]);
         }
-        $row->run->transition('waiting', SequenceMessage::recheckAt(), Run::WAIT.SequenceMessage::OUTBOX);
+        $row->run->transition('waiting', $until, Run::WAIT.$reason);
         $row->run->events()->create([
             'workspace_id' => $row->workspace_id, 'step_id' => $message->step_id, 'event_key' => "resend:$message->id:".Str::ulid(),
             'actor_id' => $actor->id, 'source' => CurrentSource::get()->value, 'reason' => 'resend', 'occurred_at' => now(),
