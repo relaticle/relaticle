@@ -66,7 +66,7 @@ return [
     'activator' => 'Die Person, die diese Version aktiviert hat, ist kein Inhaber oder Admin mehr. Ein anderer Inhaber oder Admin aktiviert sie in den Einstellungen erneut.',
     'consent' => 'Die für die Aufnahme zuständige Person hat dieser Sequenz nicht erlaubt, ihr Postfach zu nutzen. Sie erlaubt es in den Einstellungen.',
     'consent_revoked' => 'Die Erlaubnis, das Postfach der zuständigen Person zu nutzen, wurde zurückgenommen. Die zuständige Person erlaubt es in den Einstellungen erneut und prüft dann erneut.',
-    'mailbox' => 'Die für die Aufnahme zuständige Person hat kein verbundenes Postfach, das senden kann. Sie verbindet eines oder verbindet es neu und erlaubt es dann in den Einstellungen.',
+    'mailbox' => 'Das Postfach für diese E-Mails kann nicht senden, oder es ist keines verbunden. Die für die Aufnahme zuständige Person verbindet es neu und prüft dann in den Einstellungen, ob es erlaubt ist.',
     'sender' => 'Das Postfach der für die Aufnahme zuständigen Person stand nicht in den geprüften Bedingungen. Ein Inhaber oder Admin prüft die Bedingungen in den Einstellungen erneut. Danach prüft die zuständige Person erneut.',
     'owner' => 'Die für die Aufnahme zuständige Person kann in diesem Workspace nicht mehr handeln. Stellen Sie ihren Zugriff wieder her oder stoppen Sie den Lauf und nehmen Sie den Datensatz erneut auf.',
     'connection_revoked' => 'Das Zugriffstoken oder die Verbindung, die diesen Lauf gestartet hat, hat keinen Zugriff mehr. Wenn die für die Aufnahme zuständige Person in der App erneut prüft, läuft der Lauf unter ihrem eigenen Namen weiter.',

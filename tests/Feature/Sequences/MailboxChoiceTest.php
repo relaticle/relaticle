@@ -8,11 +8,15 @@ use Illuminate\Support\Facades\DB;
 use Livewire\Features\SupportTesting\Testable;
 use Relaticle\EmailIntegration\Enums\EmailAccountStatus;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
+use Relaticle\Sequences\Actions\RequestMailboxConsent;
+use Relaticle\Sequences\Enums\SequenceAccess;
 use Relaticle\Sequences\Livewire\EnrollRecords;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\EnrollmentBatch;
+use Relaticle\Sequences\Models\MailboxConsent;
 use Relaticle\Sequences\Queries\MailboxChoiceQuery;
 use Relaticle\Sequences\Queries\SendingForecastQuery;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 mutates(EnrollRecords::class, MailboxChoiceQuery::class, SendingForecastQuery::class);
 
@@ -116,19 +120,53 @@ it('enrolls more people than fit in the preview from the chosen mailbox, and eve
     livewire(EnrollRecords::class)->dispatch('open-batch', id: EnrollmentBatch::query()->sole()->id)->assertSee($mailbox->email_address);
 })->with(['own', 'teammate']);
 
-it('starts no batch from a mailbox nobody allowed or that cannot send', function (string $case): void {
-    if ($case === 'disconnected') {
-        $this->sales->update(['status' => EmailAccountStatus::REAUTH_REQUIRED]);
-    }
-    $mailbox = $case === 'disconnected' ? $this->sales : $this->toms;
+it('starts no batch from a mailbox that may no longer be used or cannot send', function (string $reason): void {
+    ($this->allowToms)();
+    $screen = ($this->screen)(($this->people)(26))->call('sendFrom', $this->toms->id);
+    match ($reason) {
+        'consent_revoked' => MailboxConsent::query()->where('user_id', $this->tom->id)->update(['revoked_at' => now()]),
+        'mailbox' => $this->toms->update(['status' => EmailAccountStatus::REAUTH_REQUIRED]),
+    };
 
-    ($this->screen)(($this->people)(26))->call('sendFrom', $mailbox->id)
-        ->assertSee(__('sequences::authority.'.($case === 'disconnected' ? 'mailbox' : 'consent')))
-        ->call('start')->assertHasErrors('batch');
+    $screen->call('$refresh')->assertSee(__("sequences::authority.$reason"))->call('start')->assertHasErrors('batch');
 
     expect(EnrollmentBatch::query()->count())->toBe(0)
         ->and(Enrollment::query()->count())->toBe(0);
-})->with(['not allowed', 'disconnected']);
+})->with(['consent_revoked', 'mailbox']);
+
+it('takes no mailbox a teammate did not allow, whatever the browser sends', function (): void {
+    ($this->screen)(($this->people)(1))->call('sendFrom', $this->toms->id)
+        ->assertSet('mailboxId', $this->account->id)->assertDontSee('tom-teammate@acme.test')->assertNotified(__('sequences::authority.consent'));
+});
+
+it('offers no mailbox of a teammate for a sequence somebody may not enroll in', function (SequenceAccess $access): void {
+    ($this->allowToms)();
+    $people = ($this->people)(1);
+    $open = fn (): Testable => livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: $people, versionId: $this->sequence->refresh()->published_version_id);
+    ($this->as)($mia = ($this->member)(WorkspaceRole::Member, 'Mia Member'));
+    $this->sequence->update(['access' => SequenceAccess::Enroll]);
+    $screen = $open()->assertSee('tom-teammate@acme.test');
+
+    $this->sequence->update(['access' => $access]);
+
+    $open()->assertForbidden()->assertDontSee('tom-teammate@acme.test');
+    $screen->call('sendFrom', $this->toms->id)->assertForbidden();
+    expect(fn () => resolve(RequestMailboxConsent::class)->execute($mia, $this->sequence->refresh(), $this->toms))->toThrow(HttpException::class)
+        ->and(fn () => resolve(MailboxChoiceQuery::class)->for($mia, $this->sequence->publishedVersion))->toThrow(HttpException::class)
+        ->and(Enrollment::query()->withoutGlobalScopes()->count())->toBe(0);
+})->with([SequenceAccess::View, SequenceAccess::None]);
+
+it('asks only a teammate who may open the sequence, because nobody else can answer', function (): void {
+    $ask = __('sequences::mail.mailbox.ask', ['name' => 'Tom Teammate']);
+    $this->sequence->update(['access' => SequenceAccess::None]);
+
+    ($this->screen)(($this->people)(1))->assertDontSee($ask)->call('askForMailbox', $this->toms->id)->assertForbidden();
+    ($this->editor)()->assertDontSee($ask);
+    $this->sequence->members()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->tom->id, 'access' => SequenceAccess::View]);
+
+    ($this->screen)(($this->people)(1))->assertSee($ask)->call('askForMailbox', $this->toms->id)->assertHasNoErrors();
+    ($this->editor)()->assertSee(__('sequences::mail.mailbox.asked', ['name' => 'Tom Teammate']));
+});
 
 it('gives the date of the last first email for the chosen mailbox, and says whose limit leaves no room', function (): void {
     ($this->allowToms)();

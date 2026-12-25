@@ -163,7 +163,13 @@ final class EnrollRecords extends Component
     // The choice holds for everyone who did not start yet, also for a record that had another owner.
     public function sendFrom(string $mailboxId): void
     {
-        abort_unless(Str::isUlid($mailboxId), 422);
+        $user = $this->user();
+        $choices = resolve(MailboxChoiceQuery::class)->for($user, $this->version($user) ?? abort(404));
+        if (! in_array($mailboxId, array_column([...$choices['own'], ...$choices['teammates']], 'id'), true)) {
+            Notification::make()->warning()->title(__('sequences::authority.consent'))->send();
+
+            return;
+        }
         $started = $this->completed();
         foreach (array_keys($this->rows) as $id) {
             if (isset($started[$id])) {
@@ -180,7 +186,7 @@ final class EnrollRecords extends Component
     {
         $user = $this->user();
         $mailbox = ConnectedAccount::query()->with('user')->where('workspace_id', $user->currentWorkspace->id)->findOrFail($mailboxId);
-        $request->execute($user, Sequence::query()->findOrFail(SequenceVersion::query()->findOrFail($this->versionId)->sequence_id), $mailbox);
+        $request->execute($user, Sequence::query()->findOrFail(($this->version($user) ?? abort(404))->sequence_id), $mailbox);
         Notification::make()->success()->title(__('sequences::mail.mailbox.asked', ['name' => $mailbox->user?->name]))->send();
     }
 

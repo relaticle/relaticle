@@ -66,7 +66,7 @@ return [
     'activator' => 'La personne qui a activé cette version n’est plus propriétaire ni administrateur. Un autre propriétaire ou administrateur l’active de nouveau dans les Paramètres.',
     'consent' => 'Le responsable de l’inscription n’a pas autorisé cette séquence à utiliser sa boîte. Il l’autorise dans les Paramètres.',
     'consent_revoked' => 'L’autorisation d’utiliser la boîte du responsable a été retirée. Le responsable l’autorise de nouveau dans les Paramètres, puis vérifie de nouveau.',
-    'mailbox' => 'Le responsable de l’inscription n’a pas de boîte connectée qui peut envoyer. Il en connecte ou en reconnecte une, puis l’autorise dans les Paramètres.',
+    'mailbox' => 'La boîte de ces e-mails ne peut pas envoyer, ou aucune n’est connectée. Le responsable de l’inscription la reconnecte, puis vérifie dans les Paramètres qu’elle est autorisée.',
     'sender' => 'La boîte du responsable de l’inscription ne figurait pas dans les conditions vérifiées. Un propriétaire ou un administrateur vérifie de nouveau les conditions dans les Paramètres. Le responsable vérifie ensuite de nouveau.',
     'owner' => 'Le responsable de l’inscription ne peut plus agir dans cet espace de travail. Rétablissez son accès, ou arrêtez l’exécution et inscrivez de nouveau l’enregistrement.',
     'connection_revoked' => 'Le jeton d’accès ou la connexion qui a démarré cette exécution n’a plus accès. Quand le responsable de l’inscription vérifie de nouveau dans l’application, l’exécution continue sous son propre nom.',

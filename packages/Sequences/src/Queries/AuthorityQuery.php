@@ -7,7 +7,6 @@ namespace Relaticle\Sequences\Queries;
 use App\Enums\CredentialStatus;
 use App\Enums\WorkspaceCapability;
 use App\Models\Scopes\WorkspaceScope;
-use App\Models\Task;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Queries\Tokens\LiveAgentCredentialsQuery;
@@ -42,6 +41,7 @@ final readonly class AuthorityQuery
         private LiveAgentCredentialsQuery $credentials,
         private DeliveryQuery $delivery,
         private RecordChangesQuery $changes,
+        private MailboxChoiceQuery $choices,
     ) {}
 
     /** @return array<string, mixed> */
@@ -308,7 +308,7 @@ final readonly class AuthorityQuery
             ->where('sequence_id', $sequence->id)->orderBy('id')->get();
         $asked = MailboxRequest::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $sequence->workspace_id)
             ->where('sequence_id', $sequence->id)->where('status', MailboxRequest::PENDING)->pluck('connected_account_id')->all();
-        $asks = $user->can('create', Task::class);
+        $askable = $user->can('enroll', $sequence) ? $this->choices->askable($sequence, $members->only(array_column($terms->senders, 'user_id')))->modelKeys() : [];
         $current = array_map(static fn (array $sender): array => [...$sender, 'current' => true], $terms->senders);
         $lingering = $consents->whereNull('revoked_at')
             ->reject(static fn (MailboxConsent $consent): bool => $terms->names($consent->user_id, $consent->connected_account_id));
@@ -318,7 +318,7 @@ final readonly class AuthorityQuery
             'user_id' => $consent->user_id, 'mailbox_id' => $consent->connected_account_id,
             'address' => $addresses->get($consent->connected_account_id), 'current' => false,
         ])->values()->all()];
-        $rows = array_map(static function (array $sender) use ($consents, $members, $user, $manages, $live, $asked, $asks): array {
+        $rows = array_map(static function (array $sender) use ($consents, $members, $user, $manages, $live, $asked, $askable): array {
             $given = $consents->where('connected_account_id', $sender['mailbox_id'])->where('user_id', $sender['user_id']);
             $consent = $given->firstWhere('revoked_at', null);
             $own = $sender['user_id'] === $user->id;
@@ -334,7 +334,7 @@ final readonly class AuthorityQuery
                 'consent_id' => $consent?->id,
                 'own' => $own,
                 'asked' => in_array($sender['mailbox_id'], $asked, true),
-                'canAsk' => $asks && ! $own && $sender['current'],
+                'canAsk' => ! $own && $sender['current'] && in_array($sender['user_id'], $askable, true),
                 'reviewed' => ! $sender['current'] || $live?->reviewed()->names($sender['user_id'], $sender['mailbox_id']) !== false,
                 'canRevoke' => $consent instanceof MailboxConsent && ($own || $manages),
             ];

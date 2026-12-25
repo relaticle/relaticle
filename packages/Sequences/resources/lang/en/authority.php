@@ -65,7 +65,7 @@ return [
     'activator' => 'The person who activated this version is no longer an owner or admin. Another owner or admin activates it again in Settings.',
     'consent' => 'The enrollment owner has not allowed this sequence to use their mailbox. They allow it in Settings.',
     'consent_revoked' => 'The permission to use the owner’s mailbox was taken back. The owner allows it again in Settings, then checks again.',
-    'mailbox' => 'The enrollment owner has no connected mailbox that can send. They connect or reconnect one, then allow it in Settings.',
+    'mailbox' => 'The mailbox for these emails cannot send, or none is connected. The enrollment owner connects it again, then checks in Settings that it is allowed.',
     'sender' => 'The mailbox of the enrollment owner was not in the terms that were reviewed. An owner or admin reviews the terms again in Settings. Then the owner checks again.',
     'owner' => 'The enrollment owner can no longer act in this workspace. Restore their access, or stop the run and enroll the record again.',
     'connection_revoked' => 'The access token or connection that started this run no longer has access. When the enrollment owner checks again in the app, the run continues under their own name.',

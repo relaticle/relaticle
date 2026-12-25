@@ -66,7 +66,7 @@ return [
     'activator' => 'La persona que activó esta versión ya no es propietario ni administrador. Otro propietario o administrador la activa de nuevo en Ajustes.',
     'consent' => 'El responsable de la inscripción no ha permitido que esta secuencia use su buzón. Lo permite en Ajustes.',
     'consent_revoked' => 'Se retiró el permiso para usar el buzón del responsable. El responsable lo permite de nuevo en Ajustes y luego comprueba de nuevo.',
-    'mailbox' => 'El responsable de la inscripción no tiene un buzón conectado que pueda enviar. Conecta o reconecta uno y luego lo permite en Ajustes.',
+    'mailbox' => 'El buzón de estos correos no puede enviar o no hay ninguno conectado. El responsable de la inscripción lo vuelve a conectar y luego comprueba en Ajustes que está permitido.',
     'sender' => 'El buzón del responsable de la inscripción no estaba en las condiciones revisadas. Un propietario o administrador revisa las condiciones de nuevo en Ajustes. Después el responsable comprueba de nuevo.',
     'owner' => 'El responsable de la inscripción ya no puede actuar en este espacio de trabajo. Restaure el acceso de esa persona, o detenga la ejecución e inscriba el registro de nuevo.',
     'connection_revoked' => 'El token de acceso o la conexión que inició esta ejecución ya no tiene acceso. Cuando el responsable de la inscripción compruebe de nuevo en la aplicación, la ejecución continúa bajo su propio nombre.',

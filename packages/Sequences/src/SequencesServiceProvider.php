@@ -119,6 +119,15 @@ final class SequencesServiceProvider extends ServiceProvider
             $switching::saved(static fn () => resolve(CaptureEntryListener::class)->forget());
         }
         Run::updated(static fn (Run $run) => resolve(NotifyRunOwner::class)->execute($run));
+        $this->registerComponents();
+        $this->registerPanelViews();
+        $this->loadViewsFrom(__DIR__.'/../resources/views', 'sequences');
+        $this->loadTranslationsFrom(__DIR__.'/../resources/lang', 'sequences');
+        $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
+    }
+
+    private function registerComponents(): void
+    {
         Livewire::component('sequences.step-controls', StepControls::class);
         Livewire::component('sequences.editor', SequenceEditor::class);
         Livewire::component('sequences.enroll-records', EnrollRecords::class);
@@ -128,10 +137,6 @@ final class SequencesServiceProvider extends ServiceProvider
         Livewire::component('sequences.weekly-starts-chart', WeeklyStartsChart::class);
         Livewire::component('sequences.suppressions', Suppressions::class);
         Livewire::component('sequences.postal-address', PostalAddress::class);
-        $this->registerPanelViews();
-        $this->loadViewsFrom(__DIR__.'/../resources/views', 'sequences');
-        $this->loadTranslationsFrom(__DIR__.'/../resources/lang', 'sequences');
-        $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
     }
 
     private function registerPanelViews(): void

@@ -21,6 +21,8 @@ use Relaticle\Sequences\Actions\SaveSequence;
 use Relaticle\Sequences\Actions\SetSequenceEnabled;
 use Relaticle\Sequences\Actions\StoreStepFiles;
 use Relaticle\Sequences\Data\StepFiles;
+use Relaticle\Sequences\Enums\SequenceAccess;
+use Relaticle\Sequences\Filament\Pages\EditSequence;
 use Relaticle\Sequences\Http\Controllers\StepFileController;
 use Relaticle\Sequences\Livewire\EnrollRecords;
 use Relaticle\Sequences\Models\Sequence;
@@ -184,11 +186,32 @@ it('opens a file only for somebody who may see the sequence or the run that hold
     $this->get(StepFiles::ofSequence($other->id)->url($this->quote['path']))->assertNotFound();
     $this->get(StepFiles::ofRun($row->id)->url("$this->directory/other-key.pdf"))->assertNotFound();
 
-    Gate::before(static fn (User $user, string $ability, array $on): ?bool => $ability === 'view' && ($on[0] ?? null) instanceof Sequence ? false : null);
+    $this->sequence->update(['access' => SequenceAccess::None]);
     $this->get($ofSequence)->assertNotFound();
+    $this->get($ofRun)->assertNotFound();
+    $row->update(['owner_id' => $member->id]);
     $this->get($ofRun)->assertOk();
     Gate::before(static fn (User $user, string $ability, array $on): ?bool => $ability === 'viewAny' && ($on[0] ?? null) === Sequence::class ? false : null);
     $this->get($ofRun)->assertNotFound();
+});
+
+it('shows the files, the images and the subject each email is sent under to somebody who can only read the sequence', function (): void {
+    ($this->ready)('automatic', $this->content);
+    $steps = $this->sequence->draft->toArray()['steps'];
+    $later = ['id' => (string) Str::ulid(), 'kind' => 'email', 'title' => 'Ask again', 'mode' => 'automatic', 'subject' => 'Never sent', 'body' => '<p>Any news?</p>', 'gap' => 2];
+    $sequence = resolve(SaveSequence::class)->execute($this->owner, $this->sequence, ['steps' => [...$steps, $later]] + $this->sequence->draft->toArray() + ['name' => $this->sequence->name], $this->sequence->revision);
+    resolve(PublishSequence::class)->execute($this->owner, $sequence, $sequence->revision);
+    $sequence->update(['access' => SequenceAccess::View]);
+    $member = User::factory()->create();
+    $this->workspace->users()->attach($member, ['role' => WorkspaceRole::Member->value]);
+    $member->switchWorkspace($this->workspace);
+    ($this->as)($member);
+    $links = StepFiles::ofSequence($sequence->id);
+
+    livewire(EditSequence::class, ['sequenceId' => $sequence->id])
+        ->assertSeeHtml('href="'.$links->url($this->quote['path']).'"')->assertSee('Quote 2027.pdf')
+        ->assertSeeHtml('src="'.$links->url($this->picture).'"')->assertDontSee($this->directory)
+        ->assertSee('Re: Your renewal offer')->assertDontSee('Never sent');
 });
 
 it('asks a visitor without a session to sign in before a file opens', function (): void {

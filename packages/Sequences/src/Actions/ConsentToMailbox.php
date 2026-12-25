@@ -29,7 +29,7 @@ final readonly class ConsentToMailbox
             $sequence = Sequence::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspace->id)
                 ->lockForUpdate()->findOrFail($sequence->id);
             $mailbox = ConnectedAccount::query()->where('workspace_id', $workspace->id)->connected()->findOrFail($mailbox->id);
-            abort_unless($actor->can('view', $sequence) && $mailbox->user_id === $actor->id, 403);
+            abort_unless($actor->can('operate', Sequence::class) && $actor->can('view', $sequence) && $mailbox->user_id === $actor->id, 403);
 
             $key = ['workspace_id' => $workspace->id, 'sequence_id' => $sequence->id, 'connected_account_id' => $mailbox->id];
             $live = MailboxConsent::query()->withoutGlobalScope(WorkspaceScope::class)->where($key)->whereNull('revoked_at')->first();

@@ -66,7 +66,7 @@ return [
     'activator' => 'La persona che ha attivato questa versione non è più proprietario né amministratore. Un altro proprietario o amministratore la attiva di nuovo nelle Impostazioni.',
     'consent' => 'Il responsabile dell’iscrizione non ha consentito a questa sequenza di usare la sua casella. La consente nelle Impostazioni.',
     'consent_revoked' => 'Il permesso di usare la casella del responsabile è stato ritirato. Il responsabile la consente di nuovo nelle Impostazioni, poi controlla di nuovo.',
-    'mailbox' => 'Il responsabile dell’iscrizione non ha una casella collegata che può inviare. Ne collega o ricollega una, poi la consente nelle Impostazioni.',
+    'mailbox' => 'La casella di queste email non può inviare, oppure non ce n’è nessuna collegata. Il responsabile dell’iscrizione la ricollega, poi verifica nelle Impostazioni che sia consentita.',
     'sender' => 'La casella del responsabile dell’iscrizione non era nelle condizioni verificate. Un proprietario o un amministratore verifica di nuovo le condizioni nelle Impostazioni. Poi il responsabile controlla di nuovo.',
     'owner' => 'Il responsabile dell’iscrizione non può più agire in questo spazio di lavoro. Ripristina il suo accesso, oppure ferma l’esecuzione e iscrivi di nuovo il record.',
     'connection_revoked' => 'Il token di accesso o la connessione che ha avviato questa esecuzione non ha più accesso. Quando il responsabile dell’iscrizione controlla di nuovo nell’app, l’esecuzione continua a suo nome.',

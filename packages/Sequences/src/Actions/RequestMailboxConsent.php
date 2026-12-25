@@ -6,7 +6,6 @@ namespace Relaticle\Sequences\Actions;
 
 use App\Actions\Notifications\RefreshNotificationBell;
 use App\Enums\CreationSource;
-use App\Models\Task;
 use App\Models\User;
 use App\Support\CurrentSource;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -15,18 +14,19 @@ use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\Sequences\Models\MailboxConsent;
 use Relaticle\Sequences\Models\MailboxRequest;
 use Relaticle\Sequences\Models\Sequence;
+use Relaticle\Sequences\Queries\MailboxChoiceQuery;
 use Relaticle\Sequences\Queries\MembersQuery;
 
 final readonly class RequestMailboxConsent
 {
-    public function __construct(private MembersQuery $members, private RefreshNotificationBell $bell) {}
+    public function __construct(private MembersQuery $members, private MailboxChoiceQuery $choices, private RefreshNotificationBell $bell) {}
 
     // Asks the holder of a mailbox once. A question that already waits is not asked again.
     public function execute(User $user, Sequence $sequence, ConnectedAccount $mailbox): void
     {
         $workspace = $user->currentWorkspace;
-        abort_unless($workspace && CurrentSource::get() === CreationSource::WEB && $user->can('view', $sequence) && $user->can('create', Task::class), 403);
-        $holder = $this->members->of($workspace)[1]->get($mailbox->user_id);
+        abort_unless($workspace && CurrentSource::get() === CreationSource::WEB && $user->can('enroll', $sequence), 403);
+        $holder = $this->choices->askable($sequence, $this->members->of($workspace)[1]->only([$mailbox->user_id]))->first();
         abort_unless($holder instanceof User && $holder->id !== $user->id
             && ConnectedAccount::query()->where('workspace_id', $workspace->id)->sendable()->whereKey($mailbox->id)->exists(), 403);
         $key = ['sequence_id' => $sequence->id, 'connected_account_id' => $mailbox->id];
