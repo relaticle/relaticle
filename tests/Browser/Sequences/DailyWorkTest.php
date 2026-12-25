@@ -70,8 +70,8 @@ it('resolves Monday on Wednesday', function (): void {
         ->assertScript('Alpine.$data(document.querySelector(".fi-tabs")).isLoadingBadges', false)->assertNoJavaScriptErrors()
         ->click('[data-run-link]')->assertQueryStringHas('enrollment', $this->row->id)
         ->assertSeeIn('[data-timeline]', 'Email logged')->keys('[data-contact-made]', 'Enter')
-        ->assertVisible('[data-confirm-step]')->keys('[data-confirm-step]', 'Enter')->assertSeeIn('[data-timeline]', 'Contact made')
-        ->assertMissing('[data-stop-run]')->assertNoJavaScriptErrors();
+        ->assertVisible('[data-confirm-step]')->keys('[data-confirm-step]', 'Enter')->assertSeeIn('[data-run-state]', 'Contact made')
+        ->assertNotPresent('[data-stop-run]')->assertNoJavaScriptErrors();
     $this->travelTo('2027-01-08 15:00:00');
     $this->artisan('sequences:run-due')->assertSuccessful();
     expect(Task::where('title', 'Close trial')->count())->toBe(0)->and($this->row->run->state)->toBe('contacted');
