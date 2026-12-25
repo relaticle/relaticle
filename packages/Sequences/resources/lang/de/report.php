@@ -16,7 +16,7 @@ return [
     'no_owner' => 'Ohne verantwortliche Person',
     'owner' => 'Verantwortlich',
     'clear' => 'Filter zurücksetzen',
-    'unknown_owner' => 'Wählen Sie ein Mitglied dieses Workspace oder die verantwortliche Person einer Teilnahme.',
+    'unknown_owner' => 'Wählen Sie ein Mitglied dieses Arbeitsbereichs oder die verantwortliche Person einer Teilnahme.',
     'event' => [
         'emails_sent' => 'Gesendete E-Mails',
         'replies' => 'Antworten',

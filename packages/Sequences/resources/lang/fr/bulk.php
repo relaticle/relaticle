@@ -3,13 +3,13 @@
 declare(strict_types=1);
 
 return [
-    'limit' => 'Inscrivez jusqu’à :max fiches à la fois.',
+    'limit' => 'Inscrivez jusqu’à :max enregistrements à la fois.',
     'heading' => [
         'people' => 'Inscrire :count personnes',
-        'records' => 'Inscrire :count fiches',
+        'records' => 'Inscrire :count enregistrements',
     ],
     'people' => ':count personnes',
-    'records' => ':count fiches',
+    'records' => ':count enregistrements',
     'send_from' => 'Envoyer depuis',
     'start_on' => 'Commencer le',
     'last_email' => 'Tous les premiers e-mails partent au plus tard le :date.',
@@ -17,7 +17,7 @@ return [
     'hint' => 'Les personnes prêtes démarrent en arrière-plan. Les autres attendent votre choix.',
     'submit' => [
         'people' => 'Inscrire :count personnes',
-        'records' => 'Inscrire :count fiches',
+        'records' => 'Inscrire :count enregistrements',
     ],
     'starting' => 'Démarrage',
     'finished' => 'Terminé',
@@ -30,7 +30,7 @@ return [
     'review_open' => 'Vérifier :count',
     'review_part' => 'La vérification en ouvre :max à la fois.',
     'why' => '{1} Voir pourquoi :count a été ignorée|[2,*] Voir pourquoi :count ont été ignorées',
-    'hide' => 'Masquer les fiches ignorées',
+    'hide' => 'Masquer les enregistrements ignorés',
     'more' => 'Et :count de plus',
     'already' => 'Déjà dans cette séquence',
     'nothing' => 'Supprimée, ou sans lien avec une personne, une entreprise ou une opportunité',

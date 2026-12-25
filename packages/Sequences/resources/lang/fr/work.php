@@ -22,7 +22,7 @@ return [
     'future' => 'Choisissez une date à venir qui respecte les jours et les horaires de la séquence.',
     'stale' => 'Cette étape a changé. Vérifiez la progression actuelle.',
     'hold' => 'Vérifiez l’accès à l’espace de travail, le responsable, la personne assignée, le destinataire et les paramètres de la tâche.',
-    'repair' => 'Restaurez et rouvrez la tâche. Vérifiez la fiche liée avant de reprendre la séquence.',
+    'repair' => 'Restaurez et rouvrez la tâche. Vérifiez l’enregistrement lié avant de reprendre la séquence.',
     'denied' => 'Vous n’avez pas l’autorisation de faire cela.',
     'unknown_key' => ':name n’est pas accepté ici. Acceptés : :accepted.',
     'suppressed_notice' => 'Cette adresse s’est désabonnée des e-mails de séquence ou a rebondi définitivement. Les séquences ne lui envoient rien d’elles-mêmes. Vous décidez de relancer ou non.',

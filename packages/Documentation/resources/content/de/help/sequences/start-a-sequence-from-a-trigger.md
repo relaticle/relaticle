@@ -19,7 +19,7 @@ Zum Beispiel wechselt eine Verkaufschance in die Phase Angebot, und die Sequenz 
 
 ::::steps
 1. Klicken Sie im Editor auf der ersten Karte auf **Auslöser hinzufügen**.
-2. Wählen Sie **Datensatztyp** und **Ereignis**: Ein Eintrag wird erstellt, oder ein Feld mit Einzelauswahl wechselt auf einen von Ihnen gewählten Wert.
+2. Wählen Sie **Art des Eintrags** und **Ereignis**: Ein Eintrag wird erstellt, oder ein Feld mit Einzelauswahl wechselt auf einen von Ihnen gewählten Wert.
 3. Um die Auswahl einzugrenzen, fügen Sie unter **Nur Datensätze, die diesen Filter erfüllen** Filter hinzu, zum Beispiel einen Betrag größer als 1.000.
 4. Unter **Quellen** legen Sie fest, ob Importe und die Postfach-Synchronisierung mitzählen.
 5. Veröffentlichen Sie die Sequenz.

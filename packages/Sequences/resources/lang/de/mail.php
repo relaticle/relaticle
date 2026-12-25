@@ -46,7 +46,7 @@ return [
         'signature' => 'Signatur',
         'signature_hint' => 'Fügt die Standardsignatur des Postfachs hinzu, das die E-Mail sendet.',
         'unsubscribe' => 'Abmeldelink',
-        'unsubscribe_hint' => 'Jede E-Mail, die Relaticle für diese Sequenz sendet, endet mit diesem Link. Darunter steht die Postanschrift aus den Workspace-Einstellungen.',
+        'unsubscribe_hint' => 'Jede E-Mail, die Relaticle für diese Sequenz sendet, endet mit diesem Link. Darunter steht die Postanschrift aus den Einstellungen des Arbeitsbereichs.',
     ],
     'mailbox' => [
         'choose' => 'Postfach wählen',

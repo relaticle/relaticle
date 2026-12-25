@@ -26,7 +26,7 @@ return [
         'opportunity' => 'Opportunità',
         'sender' => 'Mittente',
         'assignee' => 'Persona assegnata',
-        'workspace' => 'Area di lavoro',
+        'workspace' => 'Spazio di lavoro',
         'date' => 'Date',
         'step' => 'Passaggi precedenti',
         'ai' => 'Testo IA',

@@ -18,7 +18,7 @@ Publiez la séquence, activez-la, puis ouvrez ses **Paramètres** et cliquez sur
 | Étape | Ce qu'elle fait une fois active |
 |---|---|
 | **Note** | Ajoute une note à l'enregistrement inscrit |
-| **Modification de la fiche** | Renseigne ou vide des champs d'une entreprise, d'une personne ou d'une opportunité |
+| **Modification de l’enregistrement** | Renseigne ou vide des champs d'une entreprise, d'une personne ou d'une opportunité |
 | E-mail réglé sur **Brouillon à vérifier** | Prépare l'e-mail, puis attend que son expéditeur approuve ce message exact |
 | E-mail réglé sur **Envoyer automatiquement** | Envoie l'e-mail sans autre clic. Il ne peut pas contenir de [texte IA](/fr/help/sequences/create-a-sequence#laisser-lia-écrire-une-partie-de-le-mail) |
 
@@ -87,7 +87,7 @@ Dans **Séquences**, cliquez sur **Adresses supprimées des envois** pour voir l
 
 ## Quand une valeur a changé entre-temps
 
-Une étape **Modification de la fiche** n'écrase jamais une valeur que quelqu'un a modifiée après le début de l'exécution. Elle montre la valeur à l'inscription, la valeur actuelle et celle qu'elle appliquerait. Le responsable de l'inscription clique sur **Appliquer la modification** ou passe l'étape.
+Une étape **Modification de l’enregistrement** n'écrase jamais une valeur que quelqu'un a modifiée après le début de l'exécution. Elle montre la valeur à l'inscription, la valeur actuelle et celle qu'elle appliquerait. Le responsable de l'inscription clique sur **Appliquer la modification** ou passe l'étape.
 
 ## Limites et ce qui n'est pas possible
 
@@ -97,6 +97,6 @@ Une étape **Modification de la fiche** n'écrase jamais une valeur que quelqu'u
 | Une limite d'envoi de 1 | Ne laisse aucun e-mail pour les séquences. Réglez les limites par heure et par jour de la boîte mail sur 2 ou plus |
 | Boîte mail Microsoft | Un e-mail suivant peut attendre jusqu'à un jour qu'Outlook rattache le précédent. Ensuite, il part comme un nouvel e-mail |
 | Tâches | Toujours faites par une personne |
-| Modification de la fiche | Ne supprime ni ne crée jamais d'enregistrement |
+| Modification de l’enregistrement | Ne supprime ni ne crée jamais d'enregistrement |
 | Rela et les assistants IA connectés | Peuvent préparer ces étapes, mais pas les activer |
 | Un propriétaire ou un administrateur quitte l'espace de travail | Ce qu'il a activé s'arrête jusqu'à ce qu'un autre propriétaire ou administrateur le vérifie |

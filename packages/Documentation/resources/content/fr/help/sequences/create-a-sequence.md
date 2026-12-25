@@ -77,13 +77,13 @@ Pour abandonner des modifications non publiées, cliquez sur le statut à côté
 | **Rappel d’e-mail** | Une tâche pour envoyer l'e-mail que vous avez écrit. Relaticle ne l'envoie pas |
 | **Tâche** | Une tâche pour une personne, comme un appel, un message LinkedIn ou un devis |
 | **Note** | Relaticle ajoute une note à l'enregistrement |
-| **Modification de la fiche** | Relaticle renseigne ou vide des champs de l'enregistrement |
+| **Modification de l’enregistrement** | Relaticle renseigne ou vide des champs de l'enregistrement |
 
-Une étape d'e-mail peut faire plus qu'un rappel. Sous **À l’échéance**, choisissez **Brouillon à vérifier** ou **Envoyer automatiquement**. Ces deux choix, ainsi que les étapes **Note** et **Modification de la fiche**, attendent qu'un propriétaire ou un administrateur les active. Voir [Laisser des étapes se faire sans personne](/fr/help/sequences/let-steps-run-without-a-person).
+Une étape d'e-mail peut faire plus qu'un rappel. Sous **À l’échéance**, choisissez **Brouillon à vérifier** ou **Envoyer automatiquement**. Ces deux choix, ainsi que les étapes **Note** et **Modification de l’enregistrement**, attendent qu'un propriétaire ou un administrateur les active. Voir [Laisser des étapes se faire sans personne](/fr/help/sequences/let-steps-run-without-a-person).
 
 Une tâche va au **Responsable de l’inscription**, sauf si l'étape désigne un autre membre. **En cas de retard** décide de ce qui se passe quand personne ne répond à temps à une étape :
 
-- **La fermer à l’étape suivante** est le choix par défaut. L'étape se ferme quand la suivante arrive à échéance. La dernière étape se ferme {{ fact:sequences.listen_days }} jours après sa date. Avant une **Note**, une **Modification de la fiche** ou un e-mail réglé sur **Envoyer automatiquement**, le choix devient **Attendre qu’elle soit terminée**, et l'étape reste ouverte jusqu'à ce que vous y répondiez.
+- **La fermer à l’étape suivante** est le choix par défaut. L'étape se ferme quand la suivante arrive à échéance. La dernière étape se ferme {{ fact:sequences.listen_days }} jours après sa date. Avant une **Note**, une **Modification de l’enregistrement** ou un e-mail réglé sur **Envoyer automatiquement**, le choix devient **Attendre qu’elle soit terminée**, et l'étape reste ouverte jusqu'à ce que vous y répondiez.
 - **Me demander** garde l'étape ouverte jusqu'à ce que vous y répondiez ou la passiez.
 - **Obligatoire** la garde ouverte, et on ne peut pas la passer.
 

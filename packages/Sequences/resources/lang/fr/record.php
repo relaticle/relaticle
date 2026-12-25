@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 return [
     'name' => 'Nom',
-    'entity' => 'Type de fiche',
+    'entity' => 'Type d’enregistrement',
     'entity_company' => 'Entreprise',
     'entity_people' => 'Personne',
     'entity_opportunity' => 'Opportunité',
@@ -23,11 +23,11 @@ return [
     'a_company' => 'une entreprise',
     'a_people' => 'une personne',
     'a_opportunity' => 'une opportunité',
-    'wrong_entity' => 'L’étape :position modifie :entity. Elle ne peut donc pas s’exécuter pour cette fiche.',
-    'unknown_field' => 'L’étape :position modifie un champ que ce type de fiche n’a pas ou qui ne peut pas être modifié : :field.',
+    'wrong_entity' => 'L’étape :position modifie :entity. Elle ne peut donc pas s’exécuter pour cet enregistrement.',
+    'unknown_field' => 'L’étape :position modifie un champ que ce type d’enregistrement n’a pas ou qui ne peut pas être modifié : :field.',
     'invalid_value' => 'Étape :position : :reason',
     'invalid_entity' => 'Choisissez si l’étape modifie une entreprise, une personne ou une opportunité.',
-    'invalid_changes' => 'Une modification de fiche n’accepte qu’un nom et des valeurs d’attributs personnalisés.',
+    'invalid_changes' => 'Une modification d’enregistrement n’accepte qu’un nom et des valeurs d’attributs personnalisés.',
     'no_changes' => 'Choisissez au moins un champ que la modification définit ou efface.',
     'note_empty' => 'Une étape de note a besoin d’un texte avant d’être publiée.',
     'terms_note' => 'Ajoute une note intitulée',

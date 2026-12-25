@@ -3,13 +3,13 @@
 declare(strict_types=1);
 
 return [
-    'limit' => 'Nehmen Sie höchstens :max Datensätze auf einmal auf.',
+    'limit' => 'Nehmen Sie höchstens :max Einträge auf einmal auf.',
     'heading' => [
         'people' => ':count Personen aufnehmen',
-        'records' => ':count Datensätze aufnehmen',
+        'records' => ':count Einträge aufnehmen',
     ],
     'people' => ':count Personen',
-    'records' => ':count Datensätze',
+    'records' => ':count Einträge',
     'send_from' => 'Senden von',
     'start_on' => 'Beginnen am',
     'last_email' => 'Bis :date sind alle ersten E-Mails gesendet.',
@@ -17,7 +17,7 @@ return [
     'hint' => 'Personen, die bereit sind, starten im Hintergrund. Die anderen warten auf Ihre Auswahl.',
     'submit' => [
         'people' => ':count Personen aufnehmen',
-        'records' => ':count Datensätze aufnehmen',
+        'records' => ':count Einträge aufnehmen',
     ],
     'starting' => 'Wird gestartet',
     'finished' => 'Fertig',

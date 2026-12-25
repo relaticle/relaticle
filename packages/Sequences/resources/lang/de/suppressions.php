@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 return [
     'title' => 'Gesperrte Adressen',
-    'hint' => 'Keine Sequenz in diesem Workspace sendet von sich aus E-Mails an diese Adressen. Eine Erinnerung wird weiterhin zur Aufgabe, mit einem Hinweis.',
+    'hint' => 'Keine Sequenz in diesem Arbeitsbereich sendet von sich aus E-Mails an diese Adressen. Eine Erinnerung wird weiterhin zur Aufgabe, mit einem Hinweis.',
     'address' => 'E-Mail-Adresse',
     'add' => 'Adresse sperren',
     'added' => ':address ist gesperrt.',
