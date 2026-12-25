@@ -98,7 +98,7 @@
                                 placeholder: @js($step['kind'] === 'note' ? __('sequences::record.note_placeholder') : __('sequences::variables.'.$field.'_placeholder')),
                                 texts: { ...fieldTexts, label: @js($step['kind'] === 'note' ? __('sequences::record.note_body') : __('sequences::variables.'.$field)) },
                             })"
-                            x-effect="setEditable(!preview)" x-on:step-moved.window="refresh()" x-on:select-step.window="refresh()" x-on:click.outside="picking = false; linking = null"
+                            x-effect="setEditable(!preview && tab === 'steps')" x-on:step-moved.window="refresh()" x-on:select-step.window="refresh()" x-on:click.outside="picking = false; linking = null"
                             @if ($rich) x-bind:class="preview && !$wire.steps['{{ $id }}'].notes && 'border-b-0!'" @endif
                             @class(['relative border-b border-gray-100 last:border-b-0 dark:border-white/10', 'flex flex-wrap items-center gap-x-3' => ! $rich])>
                             @unless ($rich)

@@ -78,8 +78,19 @@ it('shows the subject a later email is sent under and keeps its own', function (
         ->assertVisible('[data-save-state=saved]');
     expect(($this->saved)(1)->subject)->toBe('Old subject');
 
-    $page->click('[data-tab=settings]')->keys('[data-email-setting=conversation]', 'Space')->assertVisible('[data-save-state=saved]')
+    $page->click('[data-tab=settings]')->assertVisible('[data-email-setting=conversation]')->keys('[data-email-setting=conversation]', 'Space')
+        ->assertAttribute('[data-email-setting=conversation]', 'aria-checked', 'false')->assertVisible('[data-save-state=saved]')
         ->click('[data-tab=steps]')->assertSeeIn($own, 'Old subject')->assertAttribute($own, 'contenteditable', 'true')->assertMissing($same)
         ->assertNoJavaScriptErrors();
     expect($this->sequence->refresh()->draft)->oneConversation->toBeFalse()->and(($this->saved)(1)->subject)->toBe('Old subject');
+});
+
+it('leaves a text alone when somebody types while another tab is open', function (): void {
+    $first = "[data-subject=\"$this->first\"] .sequence-field";
+    visitAs($this->user, $this->url, 1440, 900)->click($first)->typeSlowly($first, ' again', 5)->assertVisible('[data-save-state=saved]')
+        ->click('[data-tab=settings]')->assertVisible('[data-email-settings]')->keys('body.fi-body', 'x')
+        ->click('[data-tab=steps]')->assertVisible($first)->assertDontSeeIn($first, 'againx')
+        ->click($first)->keys($first, 'End')->typeSlowly($first, '!', 5)->assertVisible('[data-save-state=saved]');
+
+    expect(($this->saved)(0)->subject)->toBe('Your quote for {{recipient.name}} again!');
 });
