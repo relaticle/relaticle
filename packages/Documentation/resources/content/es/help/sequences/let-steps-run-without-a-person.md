@@ -4,7 +4,7 @@ description: Una secuencia puede enviar correo, agregar notas o cambiar campos s
 order: 4
 updated: "2026-12-25"
 related: [help/sequences/create-a-sequence, help/sequences/enroll-people-in-a-sequence, help/email-and-calendar/connect-your-google-account]
-source: 29693bad1fa7
+source: 4712478d78c0
 ---
 
 Publique la secuencia, actívela, abra después sus **Ajustes** y haga clic en **Activar la versión 1** en **Trabajo sin una persona**. Hasta entonces estos pasos quedan retenidos y no se envía nada.
@@ -20,7 +20,7 @@ Publique la secuencia, actívela, abra después sus **Ajustes** y haga clic en *
 | **Nota** | Agrega una nota al registro inscrito |
 | **Cambio en el registro** | Define o vacía campos de una empresa, una persona o una oportunidad |
 | Correo con **Borrador para revisar** | Prepara el correo y espera hasta que su remitente apruebe ese mensaje exacto |
-| Correo con **Enviar automáticamente** | Envía el correo sin ningún clic más |
+| Correo con **Enviar automáticamente** | Envía el correo sin ningún clic más. No puede contener un [texto de IA](/es/help/sequences/create-a-sequence#deje-que-la-ia-escriba-una-parte-del-correo) |
 
 Esto se elige para cada paso de correo en el editor, en **Al vencer**. Todo correo empieza como **Avisar a una persona**.
 

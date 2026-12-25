@@ -4,7 +4,7 @@ description: Ajoutez des étapes de relance, écrivez les e-mails, réglez les a
 order: 1
 updated: "2026-12-25"
 related: [help/sequences/enroll-people-in-a-sequence, help/sequences/let-steps-run-without-a-person, help/sequences/share-a-sequence]
-source: 151f635db6eb
+source: f05a77bf9cdd
 ---
 
 Cliquez sur **Séquences** dans la barre latérale, puis sur **Nouvelle séquence**, ajoutez vos étapes et publiez-les. Rien ne commence tant que vous n'avez pas [inscrit un enregistrement](/fr/help/sequences/enroll-people-in-a-sequence).
@@ -41,6 +41,26 @@ Cliquez sur **Insérer une variable**, ou tapez deux accolades ouvrantes, pour a
 Si votre espace de travail a des modèles d'e-mail, **Insérer un modèle** en copie un dans l'étape. Changer le modèle plus tard ne change pas l'étape.
 
 Les e-mails suivants affichent **Même conversation** à la place d'un objet, parce qu'ils répondent au premier. Vous pouvez changer cela sous [Ce que contient chaque e-mail](/fr/help/sequences/let-steps-run-without-a-person#ce-que-contient-chaque-e-mail).
+
+## Laisser l'IA écrire une partie de l'e-mail
+
+L'IA peut écrire une phrase ou un paragraphe qui change pour chaque personne, par exemple une ligne sur ce que fait son entreprise.
+
+::::steps
+1. Cliquez à l'endroit du message où le texte doit aller, puis sur **IA** sous le message.
+2. Sous **Que doit écrire l’IA ?**, saisissez une consigne, par exemple « Une phrase sur ce que fait son entreprise ».
+3. Choisissez **Une phrase** ou **Un paragraphe**, puis cliquez sur **Insérer**. La consigne figure maintenant dans le message.
+::::
+
+Pour changer la consigne, cliquez dessus dans le message, modifiez-la et cliquez sur **Mettre à jour**.
+
+Relaticle écrit le texte une seule fois pour chaque personne, dans les quelques minutes qui suivent l'échéance de l'étape. D'ici là, **Aperçu** et la fenêtre d'inscription montrent la consigne.
+
+L'IA lit les noms et les champs de la personne, de son entreprise et de l'opportunité inscrite. Elle laisse de côté les champs d'e-mail, de téléphone et de texte enrichi, ainsi que les liens vers d'autres enregistrements. Elle ne lit ni les notes ni les e-mails. Si l'enregistrement n'en dit pas assez, l'étape est [bloquée](/fr/help/sequences/work-through-the-steps#quand-une-exécution-a-besoin-de-vous).
+
+L'IA peut se tromper sur un fait. Une personne lit donc chaque texte avant l'envoi de l'e-mail. Vous pouvez en utiliser un dans un **Rappel d’e-mail** ou un **Brouillon à vérifier**. Une étape réglée sur **Envoyer automatiquement** ne peut pas être publiée avec un texte IA.
+
+Sur Relaticle Cloud, chaque texte utilise [1 crédit IA](/fr/help/ai-assistant/ai-credits-and-limits#ce-que-coûte-un-texte-ia-dans-une-séquence) par personne.
 
 ## La modifier plus tard
 
@@ -95,6 +115,7 @@ Pour ne plus accepter de nouvelles personnes sans archiver, cliquez sur le statu
 | Jours ouvrés | Excluent le samedi et le dimanche. Les jours fériés comptent comme des jours ouvrés |
 | Jours et horaires actifs | Au départ, du lundi au vendredi, de 09:00 à 17:00 dans votre fuseau horaire. Changez-les dans **Paramètres**, sous **Calendrier** |
 | Fichiers | Jusqu'à {{ fact:sequences.max_files }} dans un e-mail, chacun jusqu'à {{ fact:email.max_attachment_size }} et tous ensemble jusqu'à {{ fact:email.max_attachments_total }}. Une boîte mail Microsoft [en permet moins](/fr/help/email-and-calendar/connect-your-microsoft-account#limites-et-ce-qui-nest-pas-possible) |
+| Textes IA | Jusqu'à {{ fact:sequences.max_prompts }} dans un e-mail, jamais dans l'objet. Une installation auto-hébergée demande une [clé pour Claude ou GPT, ou un modèle dans Ollama](/fr/developers/self-hosting#variables-denvironnement) |
 | Images | JPG, PNG, GIF ou WebP |
 | Rela | Écrit le texte d'un e-mail et ne peut pas ajouter de fichiers ni d'images |
 | Offre | Sur Relaticle Cloud, une offre payante. L'[essai](/fr/help/workspace/billing-and-plans) ne comprend pas les séquences |

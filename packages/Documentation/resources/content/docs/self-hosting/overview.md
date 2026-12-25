@@ -2,7 +2,7 @@
 title: Self-host Relaticle with Docker Compose
 description: Run Relaticle on your own server with Docker Compose and one .env file. The guide also covers upgrades, backups, proxies and hosting platforms.
 order: 1
-updated: "2026-12-24"
+updated: "2026-12-25"
 related: [docs/self-hosting/run-local-ai-with-ollama, docs/rest-api/overview, docs/mcp/overview]
 ---
 
@@ -177,7 +177,7 @@ Passed by `compose.yml`. Rela offers a model only when its provider is set, and 
 - `OLLAMA_BASE_URL`, `OLLAMA_MODEL`, `SELF_HOSTED_AI_URL`, `SELF_HOSTED_AI_KEY`, `SELF_HOSTED_AI_MODELS`: a model on your own hardware, as [Run Rela on a local model with Ollama](/developers/self-hosting/run-local-ai-with-ollama) describes.
 - `CHAT_RATE_LIMIT_PER_MINUTE` (`60`): messages a workspace may send to Rela per minute. `0` removes the limit.
 
-A self-hosted install meters no AI credits, and you pay your provider directly. `CHAT_RATE_LIMIT_PER_MINUTE` is the only limit on messages to Rela.
+A self-hosted install meters no AI credits, and you pay your provider directly. `CHAT_RATE_LIMIT_PER_MINUTE` is the only limit on messages to Rela. Sequences write their [AI texts](/help/sequences/create-a-sequence#let-ai-write-a-part-of-the-email) with the first provider that is set: `ANTHROPIC_API_KEY`, then `OLLAMA_MODEL`, then `OPENAI_API_KEY`. `SELF_HOSTED_AI_URL` alone is not enough for them.
 
 ### Feature flags
 

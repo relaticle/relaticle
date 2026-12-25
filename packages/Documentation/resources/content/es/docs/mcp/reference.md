@@ -4,7 +4,7 @@ description: Las herramientas del MCP server de Relaticle, el lenguaje de filtro
 order: 7
 updated: "2026-12-25"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
-source: 1db440a9de3a
+source: d4c90de9f99d
 ---
 
 El MCP server de Relaticle ofrece {{ fact:mcp.tool_count }} herramientas para los registros, las secuencias de seguimiento, el correo y los archivos de un espacio de trabajo. Las herramientas de lista de empresas, personas, oportunidades, tareas y notas devuelven hasta 25 registros por página y aceptan un `filter` JSON de hasta 20 condiciones.
@@ -69,6 +69,8 @@ Cuando una persona tiene varias direcciones, la vista previa indica `review` y l
 
 Un paso de correo puede llevar `subject` y `body`. Escriba una variable como `{{recipient.first_name}}`, o como `{{recipient.first_name|there}}` para usar un texto alternativo cuando el valor esté vacío. `get-sequence-tool` enumera todas las variables del espacio de trabajo en `variables`. `preview-enrollment-tool` devuelve el texto rellenado para cada registro en `messages`. Los valores se rellenan de nuevo cuando llega el paso. Un número, una fecha o una opción que aparece en la vista previa queda protegido: si cambia después de la inscripción, la ejecución informa `review_needed` con un `hold`, y su responsable revisa el valor nuevo en la aplicación.
 
+Un paso de correo también puede contener hasta {{ fact:sequences.max_prompts }} textos que la IA escribe para cada persona. Dé al paso `prompts`. Cada uno lleva un `id`, que es un ULID nuevo, una `instruction` y una `length`, que es `sentence` o `paragraph`. Ponga `{{ai.<id>}}` en el lugar del `body` donde va el texto. Se rechaza en el `subject` y no admite valor alternativo. Omita `prompts` para conservar los textos del paso. Uno que el `body` ya no nombra se elimina. La IA escribe cada texto una sola vez, cuando vence el paso, con los datos del registro. Una vista previa muestra la instrucción. Una persona lee el texto antes de que salga el correo, así que un paso con `mode` `automatic` no se puede publicar con uno. En Relaticle Cloud, cada texto usa 1 crédito de IA por persona.
+
 Tres ajustes de `save-sequence-tool` se aplican a los correos de una secuencia. Con `one_conversation`, activado al principio, cada correo responde al anterior, con «Re:» y el primer asunto. `signature`, activado al principio, añade la firma predeterminada del buzón de envío. `unsubscribe` elige el texto del enlace para darse de baja: `default`, `short`, `polite` o `person`. La firma y el enlace van debajo de los correos que se ejecutan sin una persona.
 
 Una secuencia puede finalizar una ejecución por sí misma. `save-sequence-tool` acepta `exit_on_meeting` y `exit_stages`, y `get-sequence-tool` enumera las etapas disponibles en `exit_stage_options`. Una respuesta en una conversación vinculada a la ejecución siempre la finaliza. Un correo que envió Relaticle queda vinculado por sí solo. También uno que una persona envió a la dirección de la ejecución desde el buzón conectado de la persona asignada o del responsable, y ese correo registra además como hecho el paso de correo abierto. Una ejecución finalizada así informa `replied`, `meeting_booked` o `stage_reached`.
@@ -85,7 +87,7 @@ Un paso de tipo `note` añade una nota con su `body` al registro de la ejecució
 
 `update-sequence-run-tool` acepta el comando `opted_out` cuando un destinatario pidió no recibir más correos. Suprime la dirección de la inscripción en todo el espacio de trabajo. Ningún paso de correo que se ejecuta sin una persona vuelve a enviarse a esa dirección, en ninguna secuencia, y un recordatorio sigue convirtiéndose en tarea. La inscripción conserva su estado, y una sin dirección rechaza el comando. Un destinatario también puede darse de baja con el enlace del correo, y un rebote permanente suprime la dirección. Una dirección que se dio de baja con el enlace sigue suprimida. Un propietario o administrador puede levantar cualquier otra supresión, en la aplicación. `list-sequence-runs-tool` informa `suppressed` para una dirección así. Un paso que vence para ella queda retenido con el motivo `suppressed`, y `skipped` lo omite salvo que el paso sea obligatorio. Un paso de este tipo que vence para una inscripción sin dirección queda retenido con el motivo `address`, y `skipped` lo omite del mismo modo. `preview-enrollment-tool` indica `review` para una dirección suprimida cuando la versión tiene pasos que se ejecutan sin una persona. Si la versión solo crea tareas, el registro se inicia y lleva un aviso en `notices`. Un informe de entrega que no deja claro que la dirección falló de forma permanente informa `match_needed`, como una respuesta dudosa.
 
-Un paso de correo que se ejecuta sin una persona también puede esperar. La ejecución informa entonces `wait`:
+Un paso de correo puede esperar un momento antes de seguir. La ejecución informa entonces `wait`. Un recordatorio solo informa `ai_text`:
 
 | `wait` | Qué espera el paso |
 |---|---|
@@ -95,9 +97,12 @@ Un paso de correo que se ejecuta sin una persona también puede esperar. La ejec
 | `conversation` | Que Outlook vincule el correo anterior al que responde. Después de un día sale como correo nuevo |
 | `outbox_full` | Sitio en la bandeja de salida del remitente |
 | `outbox` | Que la bandeja de salida envíe el correo en cola |
+| `ai_text` | Que la IA escriba el texto para esta persona. Tarda unos minutos |
 | `approval` | Que el remitente apruebe el correo en la aplicación |
 
 Todos menos `approval` se resuelven solos. Cuando puede faltar correo entrante, el paso queda retenido con un motivo que empieza por `sync_`. `automation_hold.recovery` indica entonces qué hace el propietario del buzón en la aplicación, y `preview-enrollment-tool` indica `review` para ese propietario hasta que lo haga.
+
+Cuando la IA no pudo escribir un texto, la ejecución informa `automation_held` con el motivo `ai_failed`, o `ai_credits` si el espacio de trabajo no tiene más créditos de IA. `automation_hold.recovery` es `retry_text`. No se envió nada, y un texto fallido no usa ningún crédito. El responsable vuelve a comprobar en la aplicación, o `skipped` omite el paso salvo que sea obligatorio.
 
 `sequence-report-tool` devuelve los totales de una secuencia sobre las inscripciones que el usuario puede ver. `from` y `to` son el primer y el último día, como `YYYY-MM-DD`, y limitan el informe a las inscripciones que empezaron entre ellos. Sin ellos, el informe abarca toda la vida de la secuencia. `statuses` cuenta cada inscripción una vez según su estado actual: `waiting`, `review`, `paused`, `held`, `failed`, `active` o `finished`. Los siete suman `runs` con cualquier filtro, y `opened` cuenta las inscripciones que abren todos los filtros juntos. `events` cuenta los resultados registrados e indica cuántas inscripciones contienen alguno: `emails_sent`, `replies`, `contacts_made`, `meetings`, `opt_outs` y `bounces`. `exits` reparte las inscripciones finalizadas según el motivo por el que terminaron. `contacts_made` cuenta las veces que una persona registró que habló con el destinatario, lo que también termina la ejecución como `contacted`. Una salida no es un éxito. Cada total incluye `criteria`. Páselos a `list-sequence-runs-tool` para obtener las inscripciones que lo componen. Las inscripciones sin responsable aparecen con el valor `none` en `owner`.
 

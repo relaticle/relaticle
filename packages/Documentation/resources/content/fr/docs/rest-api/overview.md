@@ -4,7 +4,7 @@ description: L'API REST de Relaticle lit et écrit les entreprises, personnes, o
 order: 1
 updated: "2026-12-25"
 related: [docs/rest-api/authentication, docs/rest-api/pagination, docs/mcp/overview]
-source: eab606ee81ad
+source: 27f72f65b695
 ---
 
 L'API REST de Relaticle, à `https://api.relaticle.com/v1`, lit, crée, met à jour et supprime les entreprises, personnes, opportunités, tâches et notes d'un espace de travail. Authentifiez vos requêtes avec un jeton d'accès personnel.
@@ -134,5 +134,5 @@ La valeur est comparée sans tenir compte de la casse, y compris dans les champs
 | Attributs personnalisés | Lecture seule. Créez-les et modifiez-les dans l'application |
 | E-mails et réunions | Aucun endpoint. Les e-mails passent par le [MCP server](/fr/developers/mcp) pour les agents |
 | Relaticle Cloud | Fonctionne pour un espace de travail avec un abonnement ou un essai en cours. Un espace de travail en pause répond `402` |
-| Crédits IA | Jamais dépensés. Seuls les messages à Rela dépensent des crédits |
+| Crédits IA | Les requêtes n'en dépensent aucun. Un [texte IA dans une séquence](/fr/help/sequences/create-a-sequence#laisser-lia-écrire-une-partie-de-le-mail) en utilise 1 à l'échéance de son étape, même quand c'est une requête qui a inscrit la personne |
 | Installations auto-hébergées | L'API est incluse sans frais |

@@ -2,10 +2,10 @@
 title: Fatturazione e piani
 description: Relaticle Cloud addebita un prezzo per spazio di lavoro, qualunque sia il numero di membri. Il proprietario si abbona da Fatturazione, durante o dopo la prova.
 order: 3
-updated: "2026-12-24"
+updated: "2026-12-25"
 feature: Billing
 related: [help/ai-assistant/ai-credits-and-limits, help/workspace/rename-or-delete-your-workspace]
-source: e98699c8882e
+source: eaf4f468bce3
 ---
 
 Relaticle Cloud addebita a ogni spazio di lavoro un solo prezzo del piano, qualunque sia il numero di membri. Il tuo primo spazio di lavoro parte con una prova di Cloud Pro di {{ fact:trial.days }} giorni che non richiede la carta.
@@ -50,7 +50,7 @@ Lo spazio di lavoro viene sospeso: l'app, la REST API, il server MCP e Rela, l'a
 
 ## Crediti IA
 
-I crediti del piano si ricaricano ogni mese nel giorno in cui è iniziato l'abbonamento, anche sui piani annuali. **Acquista altri crediti** nella pagina Fatturazione aggiunge un pacchetto di crediti una tantum. I crediti acquistati si usano dopo quelli mensili e restano a ogni ricarica. Quanto costa un messaggio è spiegato in [Controlla i tuoi crediti IA e i limiti](/it/help/ai-assistant/ai-credits-and-limits).
+I crediti del piano si ricaricano ogni mese nel giorno in cui è iniziato l'abbonamento, anche sui piani annuali. **Acquista altri crediti** nella pagina Fatturazione aggiunge un pacchetto di crediti una tantum. I crediti acquistati si usano dopo quelli mensili e restano a ogni ricarica. Quanto costa un messaggio o un testo IA in una sequenza è spiegato in [Controlla i tuoi crediti IA e i limiti](/it/help/ai-assistant/ai-credits-and-limits).
 
 ## Limiti e cosa non è possibile
 

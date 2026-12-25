@@ -19,7 +19,7 @@ Publish the sequence, turn it on, then open its **Settings** and click **Activat
 | **Note** | Adds a note to the enrolled record |
 | **Record change** | Sets or clears fields on a company, person or opportunity |
 | Email set to **Draft for review** | Prepares the email, then waits until its sender approves the exact message |
-| Email set to **Send automatically** | Sends the email with no further click |
+| Email set to **Send automatically** | Sends the email with no further click. It can't hold an [AI text](/help/sequences/create-a-sequence#let-ai-write-a-part-of-the-email) |
 
 You choose this for each email step in the editor, under **When due**. Every email starts as **Remind a person**.
 

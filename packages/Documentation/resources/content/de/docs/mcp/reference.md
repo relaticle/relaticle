@@ -4,7 +4,7 @@ description: Alle Tools des MCP-Servers von Relaticle, die Filtersprache seiner 
 order: 7
 updated: "2026-12-25"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
-source: 1db440a9de3a
+source: d4c90de9f99d
 ---
 
 Der MCP-Server von Relaticle bietet {{ fact:mcp.tool_count }} Tools für die Einträge, Follow-up-Sequenzen, E-Mails und Dateien eines Arbeitsbereichs. Die Listen-Tools für Unternehmen, Personen, Verkaufschancen, Aufgaben und Notizen liefern bis zu 25 Einträge pro Seite und nehmen einen JSON-`filter` mit bis zu 20 Bedingungen an.
@@ -69,6 +69,8 @@ Hat eine Person mehrere Adressen, meldet die Vorschau `review` und listet sie un
 
 Ein E-Mail-Schritt kann `subject` und `body` enthalten. Schreiben Sie eine Variable als `{{recipient.first_name}}` oder als `{{recipient.first_name|there}}`, um einen Ersatztext zu verwenden, wenn der Wert leer ist. `get-sequence-tool` listet alle Variablen des Arbeitsbereichs unter `variables` auf. `preview-enrollment-tool` gibt den für jeden Datensatz ausgefüllten Text unter `messages` zurück. Die Werte werden erneut ausgefüllt, wenn ein Schritt fällig ist. Eine Zahl, ein Datum oder eine Auswahl aus der Vorschau ist geschützt: Ändert sich der Wert nach der Aufnahme, meldet der Lauf `review_needed` mit einem `hold`, und die zuständige Person prüft den neuen Wert in der App.
 
+Ein E-Mail-Schritt kann außerdem bis zu {{ fact:sequences.max_prompts }} Texte enthalten, die KI für jede Person schreibt. Geben Sie dem Schritt `prompts`. Jeder Eintrag darin hat eine `id`, also eine neue ULID, eine `instruction` und eine `length`, entweder `sentence` oder `paragraph`. Setzen Sie `{{ai.<id>}}` im `body` an die Stelle, an die der Text gehört. Im `subject` wird er abgelehnt, und er nimmt keinen Ersatzwert an. Lassen Sie `prompts` weg, um die Texte des Schritts zu behalten. Einer, den der `body` nicht mehr nennt, wird entfernt. Die KI schreibt jeden Text einmal, wenn der Schritt fällig ist, aus den Fakten des Datensatzes. Eine Vorschau zeigt die Anweisung. Eine Person liest den Text, bevor die E-Mail hinausgeht. Deshalb lässt sich ein Schritt mit dem `mode` `automatic` damit nicht veröffentlichen. In Relaticle Cloud verbraucht jeder Text für jede Person 1 KI-Credit.
+
 Drei Einstellungen von `save-sequence-tool` gelten für die E-Mails einer Sequenz. Mit `one_conversation`, anfangs eingeschaltet, antwortet jede E-Mail auf die vorherige, mit „Re:“ und dem ersten Betreff. `signature`, anfangs eingeschaltet, fügt die Standardsignatur des sendenden Postfachs hinzu. `unsubscribe` wählt den Text des Abmeldelinks: `default`, `short`, `polite` oder `person`. Signatur und Link stehen unter den E-Mails, die ohne Person laufen.
 
 Eine Sequenz kann einen Lauf selbst beenden. `save-sequence-tool` nimmt `exit_on_meeting` und `exit_stages` entgegen, und `get-sequence-tool` listet die wählbaren Phasen unter `exit_stage_options` auf. Eine Antwort in einer Unterhaltung, die mit dem Lauf verknüpft ist, beendet ihn immer. Eine von Relaticle gesendete E-Mail ist von selbst verknüpft. Das gilt auch für eine E-Mail an die Adresse des Laufs, die aus dem verbundenen Postfach der zugewiesenen oder der zuständigen Person gesendet wurde. Sie erfasst außerdem den offenen E-Mail-Schritt als erledigt. Ein so beendeter Lauf meldet `replied`, `meeting_booked` oder `stage_reached`.
@@ -85,7 +87,7 @@ Ein Schritt der Art `note` fügt dem Datensatz des Laufs eine Notiz mit seinem `
 
 `update-sequence-run-tool` nimmt den Befehl `opted_out` an, wenn eine Empfängerperson keine E-Mails mehr möchte. Er sperrt die Adresse der Aufnahme für den ganzen Arbeitsbereich. Kein E-Mail-Schritt, der ohne Person läuft, geht je wieder an diese Adresse, in keiner Sequenz, und eine Erinnerung wird weiterhin zur Aufgabe. Die Aufnahme behält ihren Status, und eine Aufnahme ohne Adresse lehnt den Befehl ab. Eine Empfängerperson kann sich auch über den Link in der E-Mail abmelden, und eine dauerhafte Unzustellbarkeit sperrt die Adresse. Eine Adresse, die sich über den Link abgemeldet hat, bleibt gesperrt. Jede andere Sperre können Inhaber oder Admins in der App aufheben. `list-sequence-runs-tool` meldet `suppressed` für eine solche Adresse. Ein fälliger Schritt an sie wird mit dem Grund `suppressed` angehalten, und `skipped` überspringt ihn, sofern der Schritt nicht erforderlich ist. Ein fälliger Schritt dieser Art für eine Aufnahme ohne Adresse wird mit dem Grund `address` angehalten, und `skipped` überspringt ihn auf dieselbe Weise. `preview-enrollment-tool` meldet `review` für eine gesperrte Adresse, wenn die Version Schritte hat, die ohne Person laufen. Erstellt die Version nur Aufgaben, startet der Eintrag und trägt einen Hinweis unter `notices`. Ein Zustellbericht, der nicht eindeutig sagt, dass die Adresse dauerhaft fehlschlägt, meldet `match_needed`, wie eine unsichere Antwort.
 
-Ein E-Mail-Schritt, der ohne Person läuft, kann auch warten. Der Lauf meldet dann `wait`:
+Ein E-Mail-Schritt kann kurz warten, bevor er weitergeht. Der Lauf meldet dann `wait`. Eine Erinnerung meldet nur `ai_text`:
 
 | `wait` | Worauf der Schritt wartet |
 |---|---|
@@ -95,9 +97,12 @@ Ein E-Mail-Schritt, der ohne Person läuft, kann auch warten. Der Lauf meldet da
 | `conversation` | Darauf, dass Outlook die frühere E-Mail zuordnet, auf die seine E-Mail antwortet. Nach einem Tag geht sie als neue E-Mail hinaus |
 | `outbox_full` | Auf Platz im Postausgang des Absenders |
 | `outbox` | Darauf, dass der Postausgang die eingereihte E-Mail sendet |
+| `ai_text` | Darauf, dass die KI den Text für diese Person schreibt. Das dauert wenige Minuten |
 | `approval` | Darauf, dass der Absender die E-Mail in der App genehmigt |
 
 Alle außer `approval` lösen sich von selbst. Wenn eingehende E-Mails fehlen können, wird der Schritt mit einem Grund angehalten, der mit `sync_` beginnt. `automation_hold.recovery` nennt dann, was die Person, der das Postfach gehört, in der App tut. Bis dahin meldet `preview-enrollment-tool` für diese Person `review`.
+
+Wenn die KI einen Text nicht schreiben konnte, meldet der Lauf `automation_held` mit dem Grund `ai_failed`, oder mit `ai_credits`, wenn der Arbeitsbereich keine KI-Credits mehr hat. `automation_hold.recovery` ist dann `retry_text`. Es wurde nichts gesendet, und ein fehlgeschlagener Text verbraucht keinen Credit. Die zuständige Person prüft in der App erneut, oder `skipped` überspringt den Schritt, sofern er nicht erforderlich ist.
 
 `sequence-report-tool` liefert die Summen einer Sequenz über die Aufnahmen, die die Person sehen darf. `from` und `to` sind der erste und der letzte Tag, als `YYYY-MM-DD`, und beschränken den Bericht auf Aufnahmen, die dazwischen gestartet sind. Ohne sie deckt der Bericht die gesamte Laufzeit der Sequenz ab. `statuses` zählt jede Aufnahme einmal nach ihrem aktuellen Stand: `waiting`, `review`, `paused`, `held`, `failed`, `active` oder `finished`. Die sieben ergeben bei jedem Filter zusammen `runs`, und `opened` zählt die Aufnahmen, die alle Filter zusammen öffnen. `events` zählt erfasste Ergebnisse und nennt, wie viele Aufnahmen eines enthalten: `emails_sent`, `replies`, `contacts_made`, `meetings`, `opt_outs` und `bounces`. `exits` teilt die beendeten Aufnahmen danach auf, warum sie endeten. `contacts_made` zählt, wie oft eine Person protokolliert hat, dass sie den Empfänger erreicht hat. Das beendet den Lauf auch als `contacted`. Ein Ende ist kein Erfolg. Jede Summe enthält `criteria`. Übergeben Sie sie an `list-sequence-runs-tool`, um die Aufnahmen dahinter zu bekommen. Aufnahmen ohne verantwortliche Person stehen unter dem Wert `none` für `owner`.
 

@@ -2,10 +2,10 @@
 title: Abrechnung und Tarife
 description: Relaticle Cloud berechnet pro Arbeitsbereich einen Tarifpreis, egal wie viele Mitglieder. Der Inhaber abonniert unter Abrechnung, in oder nach der Testphase.
 order: 3
-updated: "2026-12-24"
+updated: "2026-12-25"
 feature: Billing
 related: [help/ai-assistant/ai-credits-and-limits, help/workspace/rename-or-delete-your-workspace]
-source: e98699c8882e
+source: eaf4f468bce3
 ---
 
 Relaticle Cloud berechnet jedem Arbeitsbereich einen Tarifpreis, egal wie viele Mitglieder er hat. Ihr erster Arbeitsbereich startet mit einer {{ fact:trial.days }}-tägigen Testphase von Cloud Pro, für die Sie keine Karte brauchen.
@@ -50,7 +50,7 @@ Der Arbeitsbereich wird pausiert: Die App, die REST API, der MCP-Server und Rela
 
 ## KI-Credits
 
-Die Credits des Tarifs werden jeden Monat an dem Tag aufgefüllt, an dem das Abonnement begann, auch bei jährlichen Tarifen. **Weitere Credits kaufen** auf der Seite Abrechnung fügt ein einmaliges Credit-Paket hinzu. Gekaufte Credits werden nach den monatlichen verbraucht und bleiben bei jedem Auffüllen erhalten. Was eine Nachricht kostet, steht unter [KI-Credits und Limits prüfen](/de/help/ai-assistant/ai-credits-and-limits).
+Die Credits des Tarifs werden jeden Monat an dem Tag aufgefüllt, an dem das Abonnement begann, auch bei jährlichen Tarifen. **Weitere Credits kaufen** auf der Seite Abrechnung fügt ein einmaliges Credit-Paket hinzu. Gekaufte Credits werden nach den monatlichen verbraucht und bleiben bei jedem Auffüllen erhalten. Was eine Nachricht oder ein KI-Text in einer Sequenz kostet, steht unter [KI-Credits und Limits prüfen](/de/help/ai-assistant/ai-credits-and-limits).
 
 ## Grenzen und was nicht geht
 

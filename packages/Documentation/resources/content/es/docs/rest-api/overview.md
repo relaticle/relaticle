@@ -4,7 +4,7 @@ description: La API REST de Relaticle lee y escribe las empresas, personas, opor
 order: 1
 updated: "2026-12-25"
 related: [docs/rest-api/authentication, docs/rest-api/pagination, docs/mcp/overview]
-source: eab606ee81ad
+source: 27f72f65b695
 ---
 
 La API REST de Relaticle en `https://api.relaticle.com/v1` lee, crea, actualiza y elimina las empresas, personas, oportunidades, tareas y notas de un espacio de trabajo. Autentique sus solicitudes con un token de acceso personal.
@@ -134,5 +134,5 @@ El valor coincide sin distinguir mayúsculas de minúsculas, también dentro de 
 | Atributos personalizados | Solo lectura. Créelos y cámbielos en la aplicación |
 | Correo y reuniones | Sin endpoints. El correo llega a los agentes a través del [MCP server](/es/developers/mcp) |
 | Relaticle Cloud | Funciona para un espacio de trabajo con suscripción o con una prueba en curso. Un espacio de trabajo en pausa responde `402` |
-| Créditos de IA | Nunca se gastan. Solo los mensajes a Rela gastan créditos |
+| Créditos de IA | Las solicitudes no gastan ninguno. Un [texto de IA en una secuencia](/es/help/sequences/create-a-sequence#deje-que-la-ia-escriba-una-parte-del-correo) usa 1 crédito cuando vence su paso, incluso cuando una solicitud inscribió a la persona |
 | Instalaciones autoalojadas | La API está incluida sin costo |
