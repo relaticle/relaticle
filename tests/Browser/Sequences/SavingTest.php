@@ -19,7 +19,7 @@ beforeEach(function (): void {
     [$this->call, $this->mail] = [(string) Str::ulid(), (string) Str::ulid()];
     $sequence = resolve(SaveSequence::class)->execute($this->user, null, ['name' => 'Trial follow-up'], 0);
     $this->sequence = resolve(SaveSequence::class)->execute($this->user, $sequence, ['name' => 'Trial follow-up', 'steps' => [
-        ['id' => $this->call, 'kind' => 'call', 'title' => 'Call'],
+        ['id' => $this->call, 'kind' => 'task', 'title' => 'Call'],
         ['id' => $this->mail, 'kind' => 'email', 'title' => 'Mail', 'subject' => 'Offer', 'body' => '<p>Hello</p>'],
     ]], 1);
     $this->url = "$this->path/{$this->sequence->id}";
@@ -102,10 +102,13 @@ it('saves before Back leaves, and asks first when a step cannot be saved', funct
 
 it('brings back the published version after a confirmation', function (): void {
     $version = resolve(PublishSequence::class)->execute($this->user, $this->sequence, $this->sequence->revision);
-    visitAs($this->user, $this->url, 1440, 900)->click('[data-live-status]')->assertMissing('[data-discard]')
+    visitAs($this->user, $this->url, 1440, 900)
+        ->click('[data-live-status]')->assertVisible('[data-live-panel]')->assertMissing('[data-discard]')
+        ->click($this->title)->assertMissing('[data-live-panel]')
         ->type($this->title, 'Call Alex')->assertVisible('[data-save-state=saved]')->assertVisible('[data-publish]')
         ->click('[data-live-status]')->click('[data-discard]')->assertFocused('[data-confirm-discard]')
-        ->keys('[data-confirm-discard]', 'Escape')->assertFocused('[data-live-status]')->assertValue($this->title, 'Call Alex')
+        ->keys('[data-confirm-discard]', 'Escape')->assertFocused('[data-live-status]')
+        ->assertMissing('[data-live-panel]')->assertValue($this->title, 'Call Alex')
         ->click('[data-live-status]')->keys('[data-discard]', 'Enter')->keys('[data-confirm-discard]', 'Enter')
         ->assertValue($this->title, 'Call')->assertFocused('[data-live-status]')->assertMissing('[data-publish]')
         ->assertNoJavaScriptErrors();
