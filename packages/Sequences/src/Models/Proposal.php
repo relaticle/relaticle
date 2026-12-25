@@ -61,6 +61,7 @@ final class Proposal extends Model
     {
         abort_unless($user->can('viewAny', Sequence::class), 403);
         $query->withoutGlobalScope(WorkspaceScope::class)->where('sequence_proposals.workspace_id', $user->currentWorkspace->id)
+            ->whereIn('sequence_proposals.sequence_id', Sequence::query()->visibleTo($user)->select('sequences.id'))
             ->whereHasMorph('target', array_column(CrmEntity::linkable(), 'value'), static fn (Builder $record): Builder => $record
                 ->withoutGlobalScope(WorkspaceScope::class)->whereColumn($record->qualifyColumn('workspace_id'), 'sequence_proposals.workspace_id'));
     }

@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Facades\Validator;
 use Relaticle\Flowforge\Services\DecimalPosition;
+use Relaticle\Sequences\Models\Sequence;
 use WeakMap;
 
 /**
@@ -108,7 +109,7 @@ final class Favorite extends Model
         return $name;
     }
 
-    public static function ownedFor(User $user, Company|People|Opportunity $record): ?self
+    public static function ownedFor(User $user, Company|People|Opportunity|Sequence $record): ?self
     {
         self::$ownedFor ??= new WeakMap;
         $byUser = self::$ownedFor[$record] ?? [];

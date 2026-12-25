@@ -1,4 +1,4 @@
-@props(['property', 'label', 'icon', 'choices', 'chosen' => ''])
+@props(['property', 'label', 'icon', 'choices', 'chosen' => '', 'add' => 'lucide-plus'])
 
 @php
     $isSet = filled($chosen);
@@ -18,7 +18,7 @@
                 @if ($isSet)
                     <span>{{ $value }}</span>
                 @else
-                    <x-filament::icon icon="lucide-plus" /> {{ $label }}
+                    <x-filament::icon :icon="$add" /> {{ $label }}
                 @endif
             </button>
         </x-slot>

@@ -51,6 +51,7 @@ use Relaticle\Sequences\Actions\SwitchTrigger;
 use Relaticle\Sequences\Data\SequenceOperation;
 use Relaticle\Sequences\Data\Step;
 use Relaticle\Sequences\Data\Trigger;
+use Relaticle\Sequences\Enums\SequenceAccess;
 use Relaticle\Sequences\Filament\Pages\Sequences;
 use Relaticle\Sequences\Filament\SequenceLinks;
 use Relaticle\Sequences\Http\Controllers\EnrollmentController;
@@ -351,8 +352,9 @@ it('applies the current role to a token and links a sequence only for a member w
     $viewer = User::factory()->create(['current_workspace_id' => $this->workspace->getKey()]);
     $this->workspace->users()->attach($viewer, ['role' => WorkspaceRole::Viewer->value]);
     $this->actingAs($viewer);
-    $shown = $list([]);
-    expect($shown['data'][0]['url'])->toBeNull()->and($shown['display_block']['rows'][0])->not->toHaveKey('url');
+    expect($list([])['display_block']['rows'][0]['url'])->toContain('/sequences/');
+    Sequence::query()->update(['access' => SequenceAccess::None->value]);
+    expect($list([])['data'])->toBe([]);
 
     auth()->forgetGuards();
     $this->withToken($viewer->createToken('Sequences', ['read', 'create', 'update'])->plainTextToken);
@@ -1053,13 +1055,13 @@ it('offers no tool and no route that activates, consents, approves a message, co
 
     expect(array_values(preg_grep('/sequence|enroll/', $tools)))->toEqualCanonicalizing([
         'list-sequences-tool', 'get-sequence-tool', 'save-sequence-tool', 'publish-sequence-tool', 'preview-enrollment-tool',
-        'enroll-records-tool', 'list-sequence-runs-tool', 'update-sequence-run-tool', 'sequence-report-tool',
+        'enroll-records-tool', 'list-sequence-runs-tool', 'update-sequence-run-tool', 'sequence-report-tool', 'manage-sequences-tool',
     ])
         ->and(array_values(preg_grep('/activat|consent|revok|approv|confirm|trigger/', $tools)))->toBe([])
-        ->and($routes)->toBe(['GET ', 'GET /runs', 'GET /{id}', 'GET /{id}/report', 'PATCH /runs', 'POST ', 'POST /enroll', 'POST /preview', 'POST /publish'])
+        ->and($routes)->toBe(['GET ', 'GET /runs', 'GET /{id}', 'GET /{id}/report', 'PATCH /runs', 'POST ', 'POST /enroll', 'POST /manage', 'POST /preview', 'POST /publish'])
         ->and($assistant)->toEqualCanonicalizing([
             'ListSequencesTool.php', 'GetSequenceTool.php', 'SaveSequenceTool.php', 'PublishSequenceTool.php', 'PreviewEnrollmentTool.php',
-            'EnrollRecordsTool.php', 'ListSequenceRunsTool.php', 'UpdateSequenceRunTool.php', 'SequenceReportTool.php',
+            'EnrollRecordsTool.php', 'ListSequenceRunsTool.php', 'UpdateSequenceRunTool.php', 'SequenceReportTool.php', 'ManageSequencesTool.php',
         ])
         ->and(SequenceOperation::COMMANDS)->toBe(['sent', 'completed', 'contacted', 'skipped', 'paused', 'resumed', 'stopped', 'reassigned', 'opted_out'])
         ->and($message('messagePending', false))->toContain('The enrollment owner reads the exact message and approves it in the app, on the Recipients tab of the sequence. No tool can approve it.')

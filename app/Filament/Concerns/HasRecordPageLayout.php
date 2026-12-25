@@ -103,6 +103,7 @@ trait HasRecordPageLayout
 
         $user = Filament::auth()->user();
         $ids = $user instanceof User ? resolve(RunProgressQuery::class)->forRecord($user, $this->crmRecord()) : [];
+        $hidden = $user instanceof User ? resolve(RunProgressQuery::class)->hiddenOn($user, $this->crmRecord()) : [];
 
         return $schema->columns(1)->components([
             View::make('filament.app.phone-record-header')
@@ -120,7 +121,7 @@ trait HasRecordPageLayout
                 ->verticallyAlignCenter()
                 ->extraAttributes(['class' => 'fi-record-header']),
             $this->quickActions(),
-            View::make('sequences::components.record-runs')->visible($ids !== [])->viewData(['ids' => $ids]),
+            View::make('sequences::components.record-runs')->visible($ids !== [] || $hidden !== [])->viewData(['ids' => $ids, 'hidden' => $hidden]),
             Group::make([
                 View::make('filament.app.phone-record-details-bar'),
                 RecordDetails::section($this->crmRecord(), static::nativeDetailEntries()),

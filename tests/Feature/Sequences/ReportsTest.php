@@ -8,7 +8,6 @@ use App\Models\User;
 use App\Support\Locales;
 use Dom\HTMLDocument;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -115,14 +114,13 @@ it('counts every run a viewer may see once, in exactly one of seven statuses', f
     expect($order->take(3)->all())->toEqualCanonicalizing(['Review', 'Held', 'Failed'])
         ->and($order[3])->toBe('Active')
         ->and($order->last())->toBe('Stopped');
-    livewire(Sequences::class)->assertViewHas('runs', fn (Collection $runs): bool => $runs->all() === [$this->sequence->id => 7])
-        ->assertViewHas('undecided', fn (Collection $runs): bool => $runs->all() === [$this->sequence->id => 3])->assertSee('3 need a decision')->assertSeeHtml('tab=recipients&amp;status=decision');
+    livewire(Sequences::class)->assertSee(['7 in progress', '3 need a decision'])->assertSeeHtml('tab=recipients&amp;status=decision');
     $undecided = ($this->list)(['status' => 'decision'], $member)->assertViewHas('undecided', 3)->assertSee(['Needs a decision', '3 of 8 enrollments']);
     expect($undecided->viewData('rows')->map(static fn (Enrollment $row): string => $names[$row->id])->all())->toEqualCanonicalizing(['Review', 'Held', 'Failed'])
         ->and($undecided->set('owner', $member->id)->viewData('rows'))->toBeEmpty()
         ->and($undecided->call('clearFilters')->viewData('rows'))->toHaveCount(8);
     $this->actingAs(($this->member)('Vic Viewer', WorkspaceRole::Viewer));
-    livewire(Sequences::class)->assertSee('3 need a decision')->assertDontSeeHtml('tab=recipients');
+    livewire(Sequences::class)->assertSee('3 need a decision')->assertSeeHtml('tab=recipients&amp;status=decision');
     $stranger = User::factory()->withWorkspace()->create();
 
     expect(fn () => ($this->report)([], $stranger))->toThrow(NotFoundHttpException::class)

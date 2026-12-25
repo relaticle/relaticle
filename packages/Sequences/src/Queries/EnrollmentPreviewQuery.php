@@ -49,7 +49,7 @@ final readonly class EnrollmentPreviewQuery
 
     public function matchesAudience(User $user, Enrollment $enrollment): bool
     {
-        if ($user->currentWorkspace?->id !== $enrollment->workspace_id || $user->cannot('viewAny', Sequence::class)) {
+        if ($user->currentWorkspace?->id !== $enrollment->workspace_id || $user->cannot('operate', Sequence::class)) {
             return false;
         }
 
@@ -83,10 +83,11 @@ final readonly class EnrollmentPreviewQuery
     public function previewMany(User $user, SequenceVersion $version, array $inputs, ?AgentConnection $connection = null): array
     {
         $workspace = $user->currentWorkspace;
-        abort_unless($workspace && $user->can('viewAny', Sequence::class) && $user->can('create', Task::class), 403);
+        abort_unless($workspace && $user->can('operate', Sequence::class), 403);
         abort_unless($version->workspace_id === $workspace->id && $version->exists, 404);
         $sequence = Sequence::query()->withoutGlobalScope(WorkspaceScope::class)
             ->where('workspace_id', $workspace->id)->findOrFail($version->sequence_id);
+        abort_unless($user->can('enroll', $sequence), 403);
         $definition = $version->definition;
         [$members, $owners] = $this->members($user);
         $issues = $this->issues($sequence, $version, $members);

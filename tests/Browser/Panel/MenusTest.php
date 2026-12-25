@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Data\TableStateData;
 use App\Enums\CrmEntity;
+use App\Enums\WorkspaceRole;
 use App\Models\Company;
 use App\Models\People;
 use App\Models\SavedView;
@@ -57,6 +58,12 @@ const BOARD_MAIN_ICONS = '.fi-board-main-view .fi-dropdown-list-item > svg, .fi-
 it('draws every menu with the shared row, icon and corner spec', function (mixed $open, string $panel, string $rows, string $icons, string $path = 'companies', array $steps = [], array $differs = [], bool $region = false, bool $favorites = false, bool $links = false): void {
     if ($path === 'opportunities/board') {
         addBoardChoiceField($this->user);
+    }
+
+    if ($path === 'sequences/library') {
+        $this->workspace->users()->attach(User::factory()->create(['name' => 'Tom Teammate']), ['role' => WorkspaceRole::Member->value]);
+        resolve(SaveSequence::class)->execute($this->user, null, ['name' => 'Annual renewal'], 0);
+        $path = 'sequences';
     }
 
     if (in_array($path, ['sequences/editor', 'sequences/email', 'sequences/enrollment', 'sequences/report'], true)) {
@@ -122,6 +129,10 @@ it('draws every menu with the shared row, icon and corner spec', function (mixed
     'filter field picker' => ['[data-filter-add]', '.fi-filter-pop-picker', '.fi-filter-item', '.fi-filter-item > svg'],
     'sequence sort' => ['[data-sequence-sort]', '[data-sequence-sort-panel]', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg', 'sequences'],
     'sequence author' => ['[data-sequence-filter]', '[data-sequence-author-panel]', '.fi-dropdown-list-item', '.fi-dropdown-list-item img', 'sequences', [], ['pitch' => []]],
+    'sequence group' => ['[data-sequence-group]', '[data-sequence-group-panel]', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg', 'sequences'],
+    'sequence status' => ['[data-state-filter]', '[data-state-panel]', '.fi-dropdown-list-item', '.fi-menu-check', 'sequences?state=draft'],
+    'sequence row menu' => ['[data-sequence-menu]', '[data-sequence-menu-panel]', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg', 'sequences/library'],
+    'sequence add person' => ['[data-add-person]', '[data-add-person-panel]', '.fi-dropdown-list-item', '.fi-dropdown-list-item img', 'sequences/library', ['[data-sequence-menu]', '[data-share-sequence]'], ['pitch' => []]],
     'sequence views' => ['[data-sequence-views]', '[data-sequence-views-panel]', '.fi-dropdown-list-item', '.fi-menu-check', 'sequences'],
     'sequence add step' => ['[data-add-step]', '[data-step-picker]', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg', 'sequences/editor'],
     'sequence step actions' => ['[data-step-actions]', '[data-step-menu]', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg', 'sequences/editor'],

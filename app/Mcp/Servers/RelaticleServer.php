@@ -118,6 +118,7 @@ final class RelaticleServer extends Server
         Sequences\EnrollRecordsTool::class,
         Sequences\ListSequenceRunsTool::class,
         Sequences\UpdateSequenceRunTool::class,
+        Sequences\ManageSequencesTool::class,
         Sequences\SequenceReportTool::class,
         ListTasksTool::class,
         GetTaskTool::class,

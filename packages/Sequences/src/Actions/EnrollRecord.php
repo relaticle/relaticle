@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Relaticle\Sequences\Actions;
 
 use App\Models\Scopes\WorkspaceScope;
-use App\Models\Task;
 use App\Models\User;
 use App\Support\CurrentSource;
 use App\Support\Database\AdvisoryLock;
@@ -37,7 +36,7 @@ final readonly class EnrollRecord
     public function execute(User $user, SequenceVersion $version, EnrollmentInput $input, string $requestId, ?AgentConnection $connection = null, ?string $batchId = null): EnrollmentResult
     {
         $workspace = $user->currentWorkspace;
-        abort_unless($workspace && $user->can('viewAny', Sequence::class) && $user->can('create', Task::class), 403);
+        abort_unless($workspace && $user->can('operate', Sequence::class), 403);
         $version = SequenceVersion::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspace->id)->findOrFail($version->id);
         Validator::make(['request' => $requestId], ['request' => ['required', 'max:255']])->validate();
         $key = ['workspace_id' => $workspace->id, 'actor_id' => $user->id, 'request_id' => $requestId];
@@ -46,7 +45,7 @@ final readonly class EnrollRecord
         return $this->requests->transactional('enroll-request:'.implode(':', $key), function () use ($user, $version, $input, $key, $intent, $connection, $batchId): EnrollmentResult {
             $previous = DB::table('sequence_enrollment_requests')->where($key)->first();
             if ($previous) {
-                $this->authorize($user);
+                $this->authorize($user, $version);
                 if ($previous->intent !== $intent) {
                     throw ValidationException::withMessages(['request' => __('sequences::progress.conflict')]);
                 }
@@ -67,16 +66,17 @@ final readonly class EnrollRecord
         });
     }
 
-    private function authorize(User $user): void
+    private function authorize(User $user, SequenceVersion $version): void
     {
         $actor = User::query()->inWorkspace($user->currentWorkspace->id)->find($user->id);
         $actor?->setRelation('currentWorkspace', $user->currentWorkspace);
-        abort_unless($actor && $actor->can('viewAny', Sequence::class) && $actor->can('create', Task::class), 403);
+        $sequence = Sequence::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $version->workspace_id)->findOrFail($version->sequence_id);
+        abort_unless($actor instanceof User && $actor->can('enroll', $sequence), 403);
     }
 
     private function enroll(User $user, SequenceVersion $version, EnrollmentInput $input, ?AgentConnection $connection, ?string $batchId): EnrollmentResult
     {
-        $this->authorize($user);
+        $this->authorize($user, $version);
         $preview = $this->previews->preview($user, $version, $input, $connection);
         if ($preview->existingId) {
             $existing = Enrollment::query()->visibleTo($user)->findOrFail($preview->existingId);

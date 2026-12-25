@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Relaticle\Sequences\Actions;
 
 use App\Enums\CreationSource;
-use App\Models\Task;
 use App\Models\User;
 use App\Support\CurrentSource;
 use Illuminate\Support\Facades\DB;
@@ -23,9 +22,9 @@ final readonly class RetryReminder
             $workspace = $user->currentWorkspace;
             $actor = User::query()->memberOf($workspace)->find($user->id);
             $actor?->setRelation('currentWorkspace', $workspace);
-            abort_unless($actor && $actor->can('create', Task::class), 403);
+            abort_unless($actor instanceof User, 403);
             $row = Enrollment::query()->visibleTo($actor)->lockForUpdate()->findOrFail($enrollment->id);
-            abort_unless($row->owner_id === $actor->id, 403);
+            abort_unless($row->decidedBy($actor), 403);
             if ($row->ended_at) {
                 return;
             }

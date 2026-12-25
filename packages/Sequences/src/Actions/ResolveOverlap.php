@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Relaticle\Sequences\Actions;
 
-use App\Models\Task;
 use App\Models\User;
 use App\Support\CurrentSource;
 use Illuminate\Support\Arr;
@@ -29,9 +28,9 @@ final readonly class ResolveOverlap
         $this->lock->execute($version, $row->input(), function () use ($user, $row, $version, $approve): void {
             $actor = User::query()->inWorkspace($row->workspace_id)->find($user->id);
             $actor?->setRelation('currentWorkspace', $user->currentWorkspace);
-            abort_unless($actor && $actor->can('create', Task::class), 403);
+            abort_unless($actor instanceof User, 403);
             $current = Enrollment::query()->visibleTo($actor)->lockForUpdate()->findOrFail($row->id);
-            abort_unless($current->owner_id === $actor->id, 403);
+            abort_unless($current->decidedBy($actor), 403);
             $run = $current->run()->lockForUpdate()->firstOrFail();
             if ($run->state !== 'pending' || $current->ended_at) {
                 return;

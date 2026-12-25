@@ -32,6 +32,15 @@
         @apply hidden;
     }
 
+    /* The tools above the library. On a phone they scroll inside their row, so the page never does. */
+    .sequence-library-tools {
+        @apply flex min-w-0 flex-wrap items-center gap-1.5 max-sm:-m-0.5 max-sm:flex-1 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:overscroll-x-contain max-sm:p-0.5 max-sm:[scrollbar-width:none];
+    }
+
+    .sequence-library-tools > * {
+        @apply max-sm:shrink-0;
+    }
+
     /* A count that filters the recipients. */
     .sequence-total {
         @apply inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium whitespace-nowrap text-gray-600 hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-primary-500 disabled:cursor-default disabled:text-gray-500 disabled:hover:bg-transparent aria-pressed:bg-primary-50 aria-pressed:text-primary-700 pointer-coarse:h-9;
@@ -115,6 +124,11 @@
     /* Every quiet control on a sequence screen: formatting, step menu, move, dismiss. Add a label and it grows. */
     .sequence-tool {
         @apply inline-flex h-7 min-w-7 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-md px-1.5 text-xs font-medium text-gray-500 transition-colors hover:bg-gray-950/5 hover:text-gray-950 focus-visible:outline-2 focus-visible:outline-primary-500 disabled:cursor-default disabled:opacity-50 pointer-coarse:h-9 pointer-coarse:min-w-9;
+    }
+
+    /* A finger needs 44px. The button keeps its size and only its tap area grows. */
+    .sequence-tap {
+        @apply pointer-coarse:relative pointer-coarse:after:absolute pointer-coarse:after:-inset-1 pointer-coarse:after:content-[''];
     }
 
     .sequence-tool[aria-pressed='true'],

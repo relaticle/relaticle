@@ -46,7 +46,7 @@ final readonly class AuthorityQuery
     public function forUser(User $user, Sequence $sequence): array
     {
         $workspace = $user->currentWorkspace;
-        abort_unless($workspace && $sequence->workspace_id === $workspace->id && $user->can('viewAny', Sequence::class), 403);
+        abort_unless($workspace && $user->can('view', $sequence), 403);
         $version = $this->published($sequence);
         $approvals = $this->approvals([$sequence]);
         $earlier = $this->earlier($approvals, [$sequence])[$sequence->id] ?? [];

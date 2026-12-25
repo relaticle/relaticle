@@ -59,6 +59,7 @@ return [
         'get-sequence-tool' => 'Obtiene una secuencia por ID con los pasos del borrador, su horario y su versión publicada',
         'save-sequence-tool' => 'Crea o edita borradores de secuencias. Un paso es un recordatorio de correo, llamada o tarea, un correo que se ejecuta sin una persona, una nota añadida al registro o un cambio en sus campos.',
         'publish-sequence-tool' => 'Publica un borrador guardado como una versión nueva y activa o desactiva las nuevas inscripciones',
+        'manage-sequences-tool' => 'Duplica, archiva, restaura o elimina secuencias. Al archivar, también se puede detener a todas las personas inscritas, y solo se puede eliminar una secuencia que nunca se publicó.',
         'preview-enrollment-tool' => 'Muestra una vista previa de la inscripción de registros en una secuencia publicada, con las fechas previstas y lo que haya que resolver antes. No se inicia nada.',
         'enroll-records-tool' => 'Inscribe los registros de una vista previa. Cada registro devuelve su propio resultado.',
         'list-sequence-runs-tool' => 'Lista las inscripciones con su paso actual, la hora prevista y los resultados que acepta. Filtra por secuencia, registro, responsable o día de vencimiento.',

@@ -59,6 +59,7 @@ return [
         'get-sequence-tool' => 'Ruft eine Sequenz per ID mit den Schritten des Entwurfs, dem Zeitplan und der veröffentlichten Version ab',
         'save-sequence-tool' => 'Erstellt oder bearbeitet Entwürfe von Sequenzen. Ein Schritt ist eine Erinnerung an eine E-Mail, einen Anruf oder eine Aufgabe, eine E-Mail, die ohne eine Person läuft, eine Notiz am Datensatz oder eine Änderung seiner Felder.',
         'publish-sequence-tool' => 'Veröffentlicht einen gespeicherten Entwurf als neue Version und schaltet neue Aufnahmen ein oder aus',
+        'manage-sequences-tool' => 'Dupliziert, archiviert, stellt Sequenzen wieder her oder löscht sie. Beim Archivieren lassen sich auch alle Aufnahmen der Sequenz stoppen, und löschen lässt sich nur eine Sequenz, die nie veröffentlicht wurde.',
         'preview-enrollment-tool' => 'Zeigt eine Vorschau der Aufnahme von Einträgen in eine veröffentlichte Sequenz, mit den geplanten Terminen und allem, was vorher zu klären ist. Es startet nichts.',
         'enroll-records-tool' => 'Nimmt Einträge aus einer Vorschau in eine Sequenz auf. Jeder Eintrag liefert sein eigenes Ergebnis.',
         'list-sequence-runs-tool' => 'Listet Aufnahmen mit dem aktuellen Schritt, seinem geplanten Zeitpunkt und den möglichen Ergebnissen auf. Filtert nach Sequenz, Eintrag, zuständiger Person oder Fälligkeit.',

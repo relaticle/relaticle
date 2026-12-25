@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Relaticle\Sequences\Actions;
 
 use App\Contracts\Entitlements;
+use App\Models\Scopes\WorkspaceScope;
 use App\Models\Task;
 use App\Models\User;
 use App\Support\CurrentSource;
@@ -31,7 +32,9 @@ final readonly class ChangeEnrollment
             $actor = User::query()->memberOf($workspace)->find($user->id);
             $actor?->setRelation('currentWorkspace', $workspace);
             abort_unless($actor instanceof User, 403);
-            $row = Enrollment::query()->visibleTo($actor)->lockForUpdate()->findOrFail($enrollment->id);
+            // An assignee may hold a step of a sequence they cannot see, so changeableBy() decides and not visibleTo().
+            $row = Enrollment::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspace->id)
+                ->withLiveTarget()->lockForUpdate()->findOrFail($enrollment->id);
             abort_unless($row->changeableBy($actor, $event), 403);
             $run = $row->run()->lockForUpdate()->firstOrFail();
             $row->setRelation('run', $run);

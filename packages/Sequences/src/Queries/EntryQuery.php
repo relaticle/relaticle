@@ -25,7 +25,7 @@ final readonly class EntryQuery
      */
     public function state(User $user, Sequence $sequence): array
     {
-        abort_unless($user->can('viewAny', Sequence::class) && $sequence->workspace_id === $user->currentWorkspace->getKey(), 403);
+        abort_unless($user->can('view', $sequence), 403);
         $version = $sequence->publishedVersion;
         $trigger = $version?->definition->trigger;
         $switch = $trigger instanceof Trigger ? TriggerSwitch::query()->withoutGlobalScope(WorkspaceScope::class)
@@ -119,18 +119,19 @@ final readonly class EntryQuery
     /** @return array{?User, ?User} the member a clear match starts as, and the member its filter and preview are read as */
     public function actors(Workspace $workspace, TriggerSwitch $switch): array
     {
-        $starter = $switch->mode() === Trigger::AUTOMATIC ? $this->starter($workspace, $switch->automatic_by, $switch->entity) : null;
+        $starter = $switch->mode() === Trigger::AUTOMATIC ? $this->starter($workspace, $switch->automatic_by, $switch) : null;
 
-        return [$starter, $starter ?? $this->starter($workspace, $switch->owner_id, $switch->entity)];
+        return [$starter, $starter ?? $this->starter($workspace, $switch->owner_id, $switch)];
     }
 
     // The person a trigger acts as must still be able to start a run by hand.
-    public function starter(Workspace $workspace, ?string $id, string $entity): ?User
+    public function starter(Workspace $workspace, ?string $id, TriggerSwitch $switch): ?User
     {
         $member = $id === null ? null : User::query()->memberOf($workspace)->find($id);
         $member?->forceFill(['current_workspace_id' => $workspace->id])->setRelation('currentWorkspace', $workspace);
 
-        return $member && $member->hasVerifiedEmail() && $member->can('viewAny', Sequence::class) && $member->can('create', Task::class)
-            && $member->can('viewAny', CrmEntity::from($entity)->model()) ? $member : null;
+        $sequence = Sequence::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspace->id)->find($switch->sequence_id);
+
+        return $member && $sequence && $member->can('enroll', $sequence) && $member->can('viewAny', CrmEntity::from($switch->entity)->model()) ? $member : null;
     }
 }

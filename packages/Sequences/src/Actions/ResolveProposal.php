@@ -6,7 +6,6 @@ namespace Relaticle\Sequences\Actions;
 
 use App\Enums\CrmEntity;
 use App\Models\Scopes\WorkspaceScope;
-use App\Models\Task;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -25,7 +24,9 @@ final readonly class ResolveProposal
         return DB::transaction(function () use ($user, $proposal, $accept): ?string {
             $workspace = $user->currentWorkspace;
             $actor = User::query()->memberOf($workspace)->find($user->id)?->setRelation('currentWorkspace', $workspace);
-            abort_unless($actor && $actor->can('viewAny', Sequence::class) && $actor->can('create', Task::class), 403);
+            $sequenceId = Proposal::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspace->id)->whereKey($proposal->id)->valueOrFail('sequence_id');
+            $sequence = Sequence::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspace->id)->findOrFail($sequenceId);
+            abort_unless($actor && $actor->can('enroll', $sequence), 403);
 
             return $accept ? $this->accept($actor, $proposal->id) : $this->dismiss($actor, $proposal->id);
         });

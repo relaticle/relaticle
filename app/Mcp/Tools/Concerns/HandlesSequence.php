@@ -82,7 +82,7 @@ trait HandlesSequence
 
     protected function destructiveHint(): bool
     {
-        return in_array($this->operation(), [SequenceOperation::SAVE, SequenceOperation::COMMAND], true);
+        return in_array($this->operation(), [SequenceOperation::SAVE, SequenceOperation::COMMAND, SequenceOperation::MANAGE], true);
     }
 
     protected function idempotentHint(): bool

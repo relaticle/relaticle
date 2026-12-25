@@ -23,7 +23,7 @@ final readonly class SequenceController
     private const string URL = 'https://example.com/app/acme/sequences/01jz8x0m6v1b4n7q2r5t8w9y3a';
 
     private const array SEQUENCE = [
-        'id' => '01jz8x0m6v1b4n7q2r5t8w9y3a', 'name' => 'Renewal follow-up', 'description' => null, 'revision' => 3, 'accept_starts' => true,
+        'id' => '01jz8x0m6v1b4n7q2r5t8w9y3a', 'name' => 'Renewal follow-up', 'description' => null, 'status' => 'on', 'author_id' => '01jz8x0m6v1b4n7q2r5t8w9y3d', 'revision' => 3, 'accept_starts' => true,
         'version_id' => '01jz8x0m6v1b4n7q2r5t8w9y3b', 'version' => 1, 'unpublished_changes' => false, 'automation' => 'tasks', 'automation_note' => null, 'url' => self::URL,
     ];
 
@@ -51,11 +51,16 @@ final readonly class SequenceController
     public function __construct(private SequencesQuery $query, private HandleSequence $handler, private SequenceLinks $links) {}
 
     /** @return array<string, mixed> */
-    #[Endpoint('List sequences', 'Returns each sequence with its revision, its published version and whether it accepts new enrollments. Needs `read`.')]
+    #[Endpoint('List sequences', 'Returns each sequence you have access to with its status, its revision, its published version, whether it accepts new enrollments, how many people are in progress and when something last happened in it. Archived sequences are left out unless you ask for that status. Needs `read`.')]
     #[QueryParam('search', 'string', 'Part of the sequence name.', required: false, example: 'renewal')]
+    #[QueryParam('status', 'string', 'draft was never published, on accepts new enrollments, and off is published and does not. Without it, every sequence that is not archived is listed.', required: false, example: 'on', enum: SequenceOperation::STATUSES)]
+    #[QueryParam('author_id', 'string', 'The ULID of the workspace member who created the sequence.', required: false)]
+    #[QueryParam('favorite', 'boolean', 'Send 1 for only your favorites, or 0 for only the others.', required: false)]
+    #[QueryParam('sort', 'string', 'Defaults to created_at. in_progress sorts by the number of people in progress.', required: false, example: 'in_progress', enum: SequenceOperation::SORTS)]
+    #[QueryParam('direction', 'string', 'Defaults to asc.', required: false, example: 'desc', enum: ['asc', 'desc'])]
     #[QueryParam('page', 'integer', required: false, example: 1)]
     #[QueryParam('per_page', 'integer', 'Up to '.SequenceOperation::MAX_RECORDS.'.', required: false, example: 15)]
-    #[Response(['data' => [self::SEQUENCE], 'total' => 1, 'from' => 1, 'page' => 1, 'has_more' => false])]
+    #[Response(['data' => [[...self::SEQUENCE, 'in_progress' => 8, 'last_activity_at' => '2027-01-04T08:00:00+00:00']], 'total' => 1, 'from' => 1, 'page' => 1, 'has_more' => false])]
     public function index(Request $request): array
     {
         return $this->links->attach($this->user($request), SequenceOperation::LIST, $this->query->read($this->user($request), SequenceOperation::LIST, $request->query()));
@@ -109,7 +114,7 @@ final readonly class SequenceController
     #[BodyParam('records[].exit_on_meeting', 'boolean', 'End a run when a new meeting with its recipient is confirmed on the calendar of the run owner. Needs a connected calendar.', required: false, example: false)]
     #[BodyParam('records[].exit_stages', 'string[]', 'Opportunity stage option ids. A run that follows an opportunity ends when the opportunity moves to one of them. A sequence read lists the choices under exit_stage_options.', required: false)]
     #[BodyParam('records[].trigger', 'object', 'The entry trigger, or null for none. It carries entity (company, people or opportunity) and event (created or changed). A changed trigger also needs field, the code of a single-choice custom attribute, and value, the id of one of its options. Optional are filter (a filter tree as the list endpoints take it), imports and mailbox (count changes made by an import or by the mailbox sync, both false by default). Saving a trigger turns nothing on: an owner or admin does that in the app.', required: false, example: ['entity' => 'opportunity', 'event' => 'created'], nullable: true)]
-    #[Response(['data' => [[...self::SEQUENCE, 'revision' => 1, 'accept_starts' => false, 'version_id' => null, 'version' => null, 'unpublished_changes' => true, 'draft' => self::DEFINITION, 'published' => null]]])]
+    #[Response(['data' => [[...self::SEQUENCE, 'status' => 'draft', 'revision' => 1, 'accept_starts' => false, 'version_id' => null, 'version' => null, 'unpublished_changes' => true, 'draft' => self::DEFINITION, 'published' => null]]])]
     public function store(Request $request): array
     {
         return $this->write($request, SequenceOperation::SAVE);
@@ -126,6 +131,20 @@ final readonly class SequenceController
     public function publish(Request $request): array
     {
         return $this->write($request, SequenceOperation::PUBLISH);
+    }
+
+    /** @return array<string, mixed> */
+    #[Endpoint('Manage sequences', 'Duplicates, archives, restores or deletes sequences. duplicated makes a new draft with the same steps, settings and description. The copy is off and holds no people, no approval and no mailbox permission. archived turns the sequence off and hides it from the list, and the people in it go on unless you send stop_runs. restored brings it back, still off. deleted removes a sequence that was never published and answers with its id, its name and the status deleted. Sharing a sequence is done only in the app. Needs `read`, `create`, `update` and `delete`.')]
+    #[BodyParam('records', 'object[]', 'Sequences to change.', required: true)]
+    #[BodyParam('records[].sequence_id', 'string', required: true)]
+    #[BodyParam('records[].revision', 'integer', 'The revision the last save or read returned.', required: true, example: 3)]
+    #[BodyParam('records[].request_id', 'string', 'An idempotency key. A repeated duplicated with the same key returns the same copy.', required: true, example: 'copy-renewal-1')]
+    #[BodyParam('records[].command', 'string', required: true, example: 'archived', enum: SequenceOperation::MANAGES)]
+    #[BodyParam('records[].stop_runs', 'boolean', 'For archived only: also stops everyone in the sequence, in the background. Defaults to false.', required: false, example: false)]
+    #[Response(['data' => [[...self::SEQUENCE, 'status' => 'archived', 'revision' => 4, 'accept_starts' => false]]])]
+    public function manage(Request $request): array
+    {
+        return $this->write($request, SequenceOperation::MANAGE);
     }
 
     /** @return array<string, mixed> */

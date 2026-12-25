@@ -107,6 +107,7 @@ final readonly class McpToolCatalog
             Sequences\GetSequenceTool::class,
             Sequences\SaveSequenceTool::class,
             Sequences\PublishSequenceTool::class,
+            Sequences\ManageSequencesTool::class,
             Sequences\PreviewEnrollmentTool::class,
             Sequences\EnrollRecordsTool::class,
             Sequences\ListSequenceRunsTool::class,
