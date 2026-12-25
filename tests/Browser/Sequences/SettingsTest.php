@@ -160,7 +160,7 @@ it('shows a member who can activate and offers consent only for their own mailbo
         ->assertSeeIn('[data-authority]', 'An owner or admin can activate it: Olivia Owner')
         ->assertCount('[data-consent]', 1)->assertVisible("[data-consent='$own->id']")
         ->assertSeeIn('[data-senders]', 'Olivia Owner')->assertSeeIn('[data-senders]', 'tom-teammate@acme.test')
-        ->assertDontSeeIn('[data-senders]', 'olivia-owner@acme.test')->assertSeeIn('[data-senders]', 'Only Olivia Owner can allow this mailbox')
+        ->assertDontSeeIn('[data-senders]', 'olivia-owner@acme.test')->assertSeeIn('[data-ask-mailbox]', 'Ask Olivia Owner')
         ->keys("[data-consent='$own->id']", 'Enter')->assertMissing('[data-consent]')
         ->assertNoJavaScriptErrors();
     expect(DB::table('sequence_mailbox_consents')->pluck('user_id')->all())->toBe([$member->id])

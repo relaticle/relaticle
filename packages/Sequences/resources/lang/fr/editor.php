@@ -87,7 +87,7 @@ return [
     'mode_draft' => 'Brouillon à vérifier',
     'mode_automatic' => 'Envoyer automatiquement',
     'draft_hint' => 'Le responsable de l’inscription vérifie chaque brouillon avant l’envoi. Cela commence dès qu’un propriétaire ou un administrateur active la version dans les Paramètres.',
-    'automatic_hint' => 'Envoie depuis la boîte du responsable de l’inscription dès qu’un propriétaire ou un administrateur active la version dans les Paramètres.',
+    'automatic_hint' => 'Envoie depuis la boîte choisie à l’inscription dès qu’un propriétaire ou un administrateur active la version dans les Paramètres.',
     'policy' => 'En cas de retard',
     'ask' => 'Me demander',
     'required' => 'Obligatoire',

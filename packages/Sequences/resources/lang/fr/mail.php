@@ -59,7 +59,7 @@ return [
         'asked' => 'En attente de la réponse de :name',
         'request' => [
             'title' => ':name souhaite envoyer depuis votre boîte',
-            'detail' => 'Si vous l’autorisez, toutes les personnes qui peuvent inscrire des contacts dans cette séquence pourront envoyer ses e-mails depuis :address. Ces contacts vous sont alors confiés : vous recevez leurs réponses, brouillons et tâches. Vous pouvez y mettre fin dans les réglages de la séquence.',
+            'detail' => 'Si vous l’autorisez, toute personne qui peut inscrire quelqu’un dans cette séquence pourra envoyer ses e-mails depuis :address. Les personnes inscrites ainsi vous sont confiées : vous recevez leurs réponses, brouillons et tâches. Vous pouvez y mettre fin à tout moment dans Séquences.',
             'disconnected' => 'Cette boîte n’est plus connectée. Reconnectez-la pour l’autoriser.',
             'allow' => 'Autoriser',
         ],

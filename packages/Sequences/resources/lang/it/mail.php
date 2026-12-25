@@ -59,7 +59,7 @@ return [
         'asked' => 'In attesa della risposta di :name',
         'request' => [
             'title' => ':name vuole inviare dalla sua casella',
-            'detail' => 'Se lo consente, chiunque possa iscrivere persone a questa sequenza potrà inviarne le email da :address. Quelle persone passano a lei: riceve le loro risposte, bozze e attività. Può interromperlo nelle impostazioni della sequenza.',
+            'detail' => 'Se lo consente, chiunque possa iscrivere persone a questa sequenza potrà inviarne le email da :address. Quelle persone passano a lei: riceve le loro risposte, bozze e attività. Può interromperlo in qualsiasi momento in Sequenze.',
             'disconnected' => 'Questa casella non è più collegata. La ricolleghi per consentirlo.',
             'allow' => 'Consenti',
         ],

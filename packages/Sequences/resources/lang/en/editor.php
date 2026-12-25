@@ -87,7 +87,7 @@ return [
     'mode_draft' => 'Draft for review',
     'mode_automatic' => 'Send automatically',
     'draft_hint' => 'The enrollment owner reviews each draft before it is sent. This starts once an owner or admin activates the version in Settings.',
-    'automatic_hint' => 'Sends from the enrollment owner’s mailbox once an owner or admin activates the version in Settings.',
+    'automatic_hint' => 'Sends from the mailbox chosen at enrollment, once an owner or admin activates the version in Settings.',
     'policy' => 'If overdue',
     'ask' => 'Ask me',
     'required' => 'Required',

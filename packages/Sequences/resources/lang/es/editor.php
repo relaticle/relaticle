@@ -87,7 +87,7 @@ return [
     'mode_draft' => 'Borrador para revisar',
     'mode_automatic' => 'Enviar automáticamente',
     'draft_hint' => 'El responsable de la inscripción revisa cada borrador antes de enviarlo. Empieza cuando un propietario o administrador activa la versión en Ajustes.',
-    'automatic_hint' => 'Envía desde el buzón del responsable de la inscripción cuando un propietario o administrador activa la versión en Ajustes.',
+    'automatic_hint' => 'Envía desde el buzón elegido en la inscripción cuando un propietario o administrador activa la versión en Ajustes.',
     'policy' => 'En caso de retraso',
     'ask' => 'Preguntarme',
     'required' => 'Obligatorio',

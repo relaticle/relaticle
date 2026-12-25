@@ -59,7 +59,7 @@ return [
         'asked' => 'Esperando la respuesta de :name',
         'request' => [
             'title' => ':name quiere enviar desde su buzón',
-            'detail' => 'Si lo permite, todos los que pueden inscribir a personas en esta secuencia podrán enviar sus correos desde :address. Esas personas quedan a su cargo: usted recibe sus respuestas, borradores y tareas. Puede detenerlo en los ajustes de la secuencia.',
+            'detail' => 'Si lo permite, todos los que pueden inscribir a personas en esta secuencia podrán enviar sus correos desde :address. Esas personas quedan a su cargo: usted recibe sus respuestas, borradores y tareas. Puede detenerlo en cualquier momento en Secuencias.',
             'disconnected' => 'Este buzón ya no está conectado. Conéctelo de nuevo para permitirlo.',
             'allow' => 'Permitir',
         ],
