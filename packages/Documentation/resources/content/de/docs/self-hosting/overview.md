@@ -4,7 +4,7 @@ description: Betreiben Sie Relaticle mit Docker Compose und einer .env-Datei auf
 order: 1
 updated: "2026-12-25"
 related: [docs/self-hosting/run-local-ai-with-ollama, docs/rest-api/overview, docs/mcp/overview]
-source: d5379b31f436
+source: f8dd6b1fa774
 ---
 
 Legen Sie `APP_KEY`, `DB_PASSWORD` und `APP_URL` in einer `.env`-Datei neben der `compose.yml` von Relaticle ab und starten Sie mit `docker compose up -d` die sechs Container. Erstellen Sie dann mit `make:filament-user` im Container `app` Ihren ersten Benutzer und melden Sie sich unter `{APP_URL}/app` an.
@@ -524,7 +524,7 @@ Das Backup der Dateien enthält den privaten Schlüssel, der den Zugriff verbund
 Sichern Sie die Datenbank jede Nacht um 03:00 Uhr mit einem Cron-Eintrag:
 
 ```bash
-0 3 * * * cd /path/to/relaticle && docker compose exec -T postgres pg_dump -U relaticle relaticle | gzip > /backups/relaticle-$(date +\%Y\%m\%d).sql.gz
+0 3 * * * cd /path/to/relaticle && f=/backups/relaticle-$(date +\%Y\%m\%d).sql && docker compose exec -T postgres pg_dump -U relaticle relaticle > $f && gzip -f $f
 ```
 
 ## Manuelle Bereitstellung
