@@ -48,6 +48,9 @@ final class StepControls extends Component
     public ?string $taskId = null;
 
     #[Locked]
+    public ?string $recordId = null;
+
+    #[Locked]
     public bool $progress = false;
 
     #[Locked]
@@ -68,8 +71,9 @@ final class StepControls extends Component
 
     public string $assignee = '';
 
-    public function mount(string $enrollmentId, bool $progress = false, ?string $taskId = null): void
+    public function mount(string $enrollmentId, bool $progress = false, ?string $taskId = null, ?string $recordId = null): void
     {
+        $this->recordId = $recordId;
         $this->enrollmentId = $enrollmentId;
         $this->progress = $progress;
         $this->taskId = $taskId;
@@ -129,7 +133,7 @@ final class StepControls extends Component
         return view('sequences::components.resolve-step', [
             'sequence' => $sequence, 'step' => $step, 'state' => $row->run->state, 'zone' => $definition->timezone,
             'status' => $status, 'matchNeeded' => $matchNeeded, 'hold' => in_array($hold, Enrollment::HOLDS, true) ? $hold : null, 'automation' => $row->automationHold(), 'automationText' => $this->progress ? null : $row->automationHoldText(),
-            'recipient' => $this->progress ? null : $previews->recipientLabel($actor, $row), 'address' => $row->address,
+            'about' => $this->progress ? null : $this->about($actor, $row, $previews), 'address' => $row->address,
             'suppressed' => $row->address !== null && resolve(DeliveryQuery::class)->suppressed($row->workspace_id, [$row->address]) !== [],
             'canSkip' => $acts && $row->canSkipHeld($step), 'overdue' => $row->isOverdue($actor->effectiveTimezone()),
             'url' => EditSequence::getUrl(['sequenceId' => $sequence->id, 'enrollment' => $row->id]),
@@ -138,6 +142,14 @@ final class StepControls extends Component
             'canContact' => $manages && ! $matchNeeded && in_array($row->run->state, RecordContact::FROM, true),
             'now' => now()->setTimezone($definition->timezone)->format(self::DATE_FORMAT),
         ]);
+    }
+
+    // On the page of the person it writes to, a run names the record it follows. Everywhere else it names the person.
+    private function about(User $actor, Enrollment $row, EnrollmentPreviewQuery $previews): ?string
+    {
+        return $this->recordId !== null && $this->recordId === $row->recipient_id && $this->recordId !== $row->target_id
+            ? $row->protected_values['target'] ?? null
+            : $previews->recipientLabel($actor, $row);
     }
 
     /** @return list<string> */

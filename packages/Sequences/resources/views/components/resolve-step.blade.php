@@ -47,8 +47,8 @@
                 <p data-hold-reason class="text-warning-700 dark:text-warning-400">{{ $automationText }}</p>
             @endif
         @endif
-        @if ($recipient || $address)
-            <p class="text-xs text-gray-500 wrap-anywhere dark:text-gray-400">{{ implode(' · ', array_filter([$recipient, $address])) }}</p>
+        @if ($about || $address)
+            <p class="text-xs text-gray-500 wrap-anywhere dark:text-gray-400">{{ implode(' · ', array_filter([$about, $address])) }}</p>
         @endif
     @endunless
     @if ($suppressed && ! ($progress && $automation === 'suppressed'))

@@ -121,7 +121,7 @@ trait HasRecordPageLayout
                 ->verticallyAlignCenter()
                 ->extraAttributes(['class' => 'fi-record-header']),
             $this->quickActions(),
-            View::make('sequences::components.record-runs')->visible($ids !== [] || $hidden !== [])->viewData(['ids' => $ids, 'hidden' => $hidden]),
+            View::make('sequences::components.record-runs')->visible($ids !== [] || $hidden !== [])->viewData(['ids' => $ids, 'hidden' => $hidden, 'recordId' => $this->crmRecord()->getKey()]),
             Group::make([
                 View::make('filament.app.phone-record-details-bar'),
                 RecordDetails::section($this->crmRecord(), static::nativeDetailEntries()),

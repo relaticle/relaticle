@@ -567,8 +567,8 @@ it('ends a run from any state when somebody logs that they reached the person, o
         ($this->out)();
     }
     $call = sequenceSurface($this, $this->owner, $surface);
-    $run = $call('ListSequenceRuns', ['enrollment_id' => $enrollment->id]);
-    expect($run['state'])->toBe($state);
+    $run = $call('ListSequenceRuns', ['target_id' => $this->person->id]);
+    expect($run)->id->toBe($enrollment->id)->state->toBe($state);
 
     $call('UpdateSequenceRun', ['records' => [[
         'enrollment_id' => $run['id'], 'step_id' => $run['step_id'], 'revision' => $run['revision'], 'request_id' => 'contacted-1',

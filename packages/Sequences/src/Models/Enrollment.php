@@ -380,6 +380,15 @@ final class Enrollment extends Model
         $query->withLiveTarget();
     }
 
+    // The runs that follow a record, or that write to it when it is a person.
+    /** @param Builder<self> $query */
+    #[Scope]
+    protected function involving(Builder $query, string $recordId): void
+    {
+        $query->where(static fn (Builder $runs): Builder => $runs
+            ->where($runs->qualifyColumn('target_id'), $recordId)->orWhere($runs->qualifyColumn('recipient_id'), $recordId));
+    }
+
     /** @param Builder<self> $query */
     #[Scope]
     protected function inProgressState(Builder $query, string $state): void

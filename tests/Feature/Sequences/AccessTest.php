@@ -7,6 +7,7 @@ use App\Actions\Task\CompleteTask;
 use App\Actions\Task\UpdateTask;
 use App\Enums\WorkspaceRole;
 use App\Filament\Resources\OpportunityResource\Pages\ViewOpportunity;
+use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
 use App\Models\Opportunity;
 use App\Models\Task;
 use App\Models\User;
@@ -233,7 +234,21 @@ it('lets the person a task was given to finish it without access to the sequence
         ->and(Enrollment::query()->visibleTo($assignee)->exists())->toBeFalse();
 });
 
-it('shows on a record only that it is in a hidden sequence and who runs it', function (): void {
+it('shows the run on the page of the record it follows and of the person it writes to', function (string $page, string $record, string $other): void {
+    ($this->publish)($this->manualSteps);
+    $run = ($this->open)($this->owner);
+
+    ($this->as)($this->owner);
+    livewire($page, ['record' => $this->{$record}->id])->assertSeeHtml('data-step-controls')
+        ->assertSeeInOrder(['Renewal follow-up', 'Call about the offer', "{$this->{$other}->name} · $run->address"]);
+    $run->end('stopped');
+    livewire($page, ['record' => $this->{$record}->id])->assertDontSeeHtml('data-step-controls');
+})->with([
+    'the opportunity' => [ViewOpportunity::class, 'renewal', 'person'],
+    'the person' => [ViewPeople::class, 'person', 'renewal'],
+]);
+
+it('shows on a record only that it is in a hidden sequence and who runs it', function (string $page, string $record): void {
     ($this->publish)($this->manualSteps);
     $runner = ($this->member)(WorkspaceRole::Member, 'Rita Runner');
     $stranger = ($this->member)(WorkspaceRole::Member, 'Sam Stranger');
@@ -241,19 +256,22 @@ it('shows on a record only that it is in a hidden sequence and who runs it', fun
     $this->sequence->update(['access' => SequenceAccess::None]);
 
     ($this->as)($stranger);
-    livewire(ViewOpportunity::class, ['record' => $this->renewal->id])
+    livewire($page, ['record' => $this->{$record}->id])
         ->assertSeeHtml('data-hidden-run')->assertSee(__('sequences::library.hidden_run', ['owner' => 'Rita Runner']))
         ->assertDontSee('Renewal follow-up')->assertDontSeeHtml('data-step-controls');
 
     ($this->as)($runner);
-    livewire(ViewOpportunity::class, ['record' => $this->renewal->id])->assertDontSeeHtml('data-hidden-run')->assertDontSee('Renewal follow-up');
+    livewire($page, ['record' => $this->{$record}->id])->assertDontSeeHtml('data-hidden-run')->assertDontSee('Renewal follow-up');
     livewire(StepControls::class, ['enrollmentId' => $run->id])
         ->assertSeeHtml('data-own-hidden-run')->assertDontSee('Renewal follow-up')->assertDontSee('Call about the offer')
         ->set('reason', 'Customer said no')->call('apply', 'stopped')->assertHasNoErrors()
         ->assertNotified(__('sequences::progress.stopped'));
 
     expect($run->run()->sole()->state)->toBe('stopped');
-});
+})->with([
+    'the opportunity' => [ViewOpportunity::class, 'renewal'],
+    'the person' => [ViewPeople::class, 'person'],
+]);
 
 it('hides a sequence and its texts on :dataset, and still stops an own run there', function (string $surface): void {
     ($this->publish)($this->manualSteps);

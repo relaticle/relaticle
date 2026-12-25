@@ -399,7 +399,11 @@ final readonly class SequencesQuery
             ->with(['run' => static fn (BelongsTo $run): BelongsTo => $run->withCount('events'), 'run.steps', 'run.version', 'run.sequenceMessages', 'run.retryEvent', 'target'])
             ->addSelect(array_map(fn (string $column): Builder => $this->sequences($user)->select($column)->whereColumn('sequences.id', 'sequence_enrollments.sequence_id'),
                 ['sequence_name' => 'name', 'published_version_id' => 'published_version_id']))
-            ->where(Arr::only($input, ['sequence_id', 'target_id']));
+            ->where(Arr::only($input, ['sequence_id']));
+
+        if (isset($input['target_id'])) {
+            $query->involving($input['target_id']);
+        }
 
         if (isset($input['enrollment_id'])) {
             $query->whereKey($input['enrollment_id']);

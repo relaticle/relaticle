@@ -60,7 +60,7 @@ final readonly class RunProgressQuery
                 ->where('task_id', $record->id)
                 ->where(static fn (Builder $link): Builder => $link->whereNull('closed_at')->orWhere('cancellation_pending', true)));
         } else {
-            $query->whereNull('ended_at')->where('target_type', $record->getMorphClass())->where('target_id', $record->getKey());
+            $query->whereNull('ended_at')->involving($record->getKey());
         }
 
         return array_values($query->whereRelation('run', 'state', '!=', 'pending')->pluck('id')->all());
@@ -73,7 +73,7 @@ final readonly class RunProgressQuery
             return [];
         }
         $owners = Enrollment::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $user->currentWorkspace->id)->withLiveTarget()
-            ->whereNull('ended_at')->where('target_type', $record->getMorphClass())->where('target_id', $record->getKey())
+            ->whereNull('ended_at')->involving($record->getKey())
             ->whereRelation('run', 'state', '!=', 'pending')
             ->whereNotIn('id', Enrollment::query()->visibleTo($user)->select('sequence_enrollments.id'))->orderBy('id')->pluck('owner_id');
         $names = User::query()->inWorkspace($user->currentWorkspace->id)->whereKey($owners->filter()->all())->pluck('name', 'id');

@@ -16,7 +16,7 @@
 >
     @foreach ($ids as $id)
         <div wire:key="run-{{ $id }}" class="sequence-card p-3 sm:p-4">
-            <livewire:sequences.step-controls :enrollment-id="$id" :task-id="$taskId ?? null" :key="($taskId ?? 'record').'-'.$id" />
+            <livewire:sequences.step-controls :enrollment-id="$id" :task-id="$taskId ?? null" :record-id="$recordId ?? null" :key="($taskId ?? 'record').'-'.$id" />
         </div>
     @endforeach
     @foreach ($hidden ?? [] as $owner)
