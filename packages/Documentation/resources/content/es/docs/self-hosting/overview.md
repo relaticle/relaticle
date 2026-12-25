@@ -2,9 +2,9 @@
 title: Autoalojar Relaticle con Docker Compose
 description: Ejecute Relaticle en su propio servidor con Docker Compose y un archivo .env. La guía también cubre actualizaciones, respaldos, proxies y plataformas.
 order: 1
-updated: "2026-12-24"
+updated: "2026-12-25"
 related: [docs/self-hosting/run-local-ai-with-ollama, docs/rest-api/overview, docs/mcp/overview]
-source: 3ad1554e055e
+source: dc6c00b9b0c5
 ---
 
 Ponga `APP_KEY`, `DB_PASSWORD` y `APP_URL` en un archivo `.env` junto al `compose.yml` de Relaticle y ejecute `docker compose up -d` para iniciar sus seis contenedores. Luego cree su primer usuario con `make:filament-user` en el contenedor `app` e inicie sesión en `{APP_URL}/app`.
@@ -444,6 +444,12 @@ Deje `RELATICLE_CLOUD` fuera del entorno. Carga `packages/Cloud`, el código pro
 
 El contenedor `app` ejecuta las migraciones pendientes y reconstruye sus cachés antes de atender tráfico, así que usted no necesita ejecutar ningún otro comando.
 
+Las aplicaciones de IA conectadas conservan su acceso, porque las claves que lo firman permanecen en el volumen de almacenamiento. La versión 3.22.0 y las anteriores las guardaban dentro del contenedor. Antes de actualizar desde una de esas versiones, copie las claves al volumen. De lo contrario, cada aplicación conectada será rechazada hasta que renueve su acceso:
+
+```bash
+docker compose exec app sh -c 'mkdir -p -m 700 storage/app/passport && cp -p storage/oauth-*.key storage/app/passport/'
+```
+
 Pida a los miembros que guarden su trabajo antes de actualizar. Una página que estaba abierta durante la actualización pide recargarse y no guarda nada hasta entonces. Para conservar el texto sin guardar, elija **Cancelar**, copie el texto y luego recargue la página. Una instalación que se ejecuta desde el código fuente, como un [despliegue manual](#despliegue-manual), no tiene una versión definida, así que sus páginas rara vez lo piden. En ese caso, pida a los miembros que recarguen todas las páginas abiertas. Un formulario abierto antes de la actualización puede vaciar valores de atributos personalizados al guardarse.
 
 Un `compose.yml` descargado antes de octubre de 2026 no tiene contenedor `reverb`, y sus respuestas del chat aparecen unos segundos después de guardarse. Descargue de nuevo el archivo para tener transmisión en vivo y luego ejecute `docker compose up -d`. Antes, pase a `compose.override.yml` los cambios que hizo en el archivo anterior. El archivo nuevo también pasa las variables de los proveedores de IA. Sus contenedores comparten una caché de Redis, lo que permite que el botón Detener del chat llegue al worker.
@@ -512,6 +518,8 @@ Conserve el `/.` en los dos comandos de copia. Sin él, los archivos pueden acab
 La restauración reemplaza los archivos con el mismo nombre. No elimina los archivos añadidos después del respaldo.
 
 Guarde una copia de `.env` en un lugar seguro fuera del servidor. Los respaldos de la base de datos y de los archivos no lo incluyen. Al pasar a un servidor nuevo, use la misma `APP_KEY`. Sin ella no se pueden leer los datos cifrados del respaldo, como los tokens de acceso de los buzones conectados.
+
+El respaldo de los archivos contiene la clave privada que firma el acceso de las aplicaciones de IA conectadas. Guárdelo con la misma seguridad que `.env`.
 
 Respalde la base de datos cada noche a las 03:00 con una entrada de cron:
 
@@ -732,8 +740,14 @@ En una instalación manual, `RELATICLE_CLOUD` está definido en `.env` o en el e
 ### Errores de permisos en el almacenamiento
 
 ```bash
-docker compose exec app chown -R www-data:www-data /var/www/html/storage
-docker compose exec app chmod -R 775 /var/www/html/storage
+docker compose exec -u root app chown -R www-data:www-data /var/www/html/storage
+docker compose exec -u root app chmod -R u+rwX /var/www/html/storage
+```
+
+Una versión anterior de esta guía usaba `chmod -R 775`. Ese comando también abre los archivos de claves que firman el acceso de las aplicaciones de IA conectadas, y sus solicitudes fallan. Si lo ejecutó, vuelva a cerrarlos:
+
+```bash
+docker compose exec app chmod 600 storage/oauth-private.key storage/oauth-public.key
 ```
 
 ### Conexión a la base de datos rechazada
