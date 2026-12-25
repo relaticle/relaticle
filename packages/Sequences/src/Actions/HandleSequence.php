@@ -52,9 +52,7 @@ final readonly class HandleSequence
         $records = $request->input($data)['records'];
 
         return ['data' => $request->each(is_array($records) ? $records : [], function (array $row) use ($user, $operation, $connection): array {
-            if ($operation !== SequenceOperation::COMMAND || $row['command'] !== Enrollment::STOPPED) {
-                $this->query->requirePlan($user);
-            }
+            $this->query->requirePlan($user, $operation, $row);
 
             return match ($operation) {
                 SequenceOperation::SAVE => $this->saved($user, $row),

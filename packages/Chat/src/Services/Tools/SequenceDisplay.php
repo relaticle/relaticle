@@ -54,6 +54,8 @@ final readonly class SequenceDisplay
     public function proposal(User $user, string $operation, array $row): array|string
     {
         try {
+            $this->query->requirePlan($user, $operation, $row);
+
             return match ($operation) {
                 SequenceOperation::SAVE => $this->save($user, $row),
                 SequenceOperation::PUBLISH => $this->publish($user, $row),

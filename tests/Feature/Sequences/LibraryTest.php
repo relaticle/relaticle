@@ -14,14 +14,17 @@ use Laravel\Pennant\Feature;
 use Relaticle\Sequences\Actions\ArchiveSequence;
 use Relaticle\Sequences\Actions\DeleteSequence;
 use Relaticle\Sequences\Actions\DuplicateSequence;
+use Relaticle\Sequences\Actions\PublishSequence;
 use Relaticle\Sequences\Actions\RestoreSequence;
 use Relaticle\Sequences\Actions\SaveSequence;
 use Relaticle\Sequences\Actions\SetSequenceEnabled;
 use Relaticle\Sequences\Actions\ShareSequence;
 use Relaticle\Sequences\Data\Definition;
+use Relaticle\Sequences\Enums\ReadyMadeSequence;
 use Relaticle\Sequences\Enums\SequenceAccess;
 use Relaticle\Sequences\Filament\Pages\EditSequence;
 use Relaticle\Sequences\Filament\Pages\Sequences;
+use Relaticle\Sequences\Livewire\Sharing;
 use Relaticle\Sequences\Models\Sequence;
 use Relaticle\Sequences\Policies\SequencePolicy;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -274,3 +277,90 @@ it('shares only from the app, only with members, and only by someone who can edi
     $share->execute($this->owner, $this->sequence, SequenceAccess::None, []);
     expect($this->sequence->refresh()->accessFor($member))->toBe(SequenceAccess::None);
 });
+
+it('shares from the dialog, one level at a time', function (): void {
+    sequenceAuthorityFixture()->call($this);
+    ($this->publish)();
+    $member = ($this->member)(WorkspaceRole::Member, 'Mia Member');
+    ($this->member)(WorkspaceRole::Admin, 'Adam Admin');
+    $dialog = livewire(Sharing::class)->dispatch('share-sequence', id: $this->sequence->id)->assertDispatched('open-modal', id: 'sequence-sharing')
+        ->assertSee(__('sequences::library.share_heading', ['name' => 'Renewal follow-up']))->assertSee('Mia Member')->assertDontSee('Adam Admin')->assertSeeHtml('data-share-author');
+
+    $dialog->call('everyone', 'view')->call('grant', $member->id, 'enroll')->assertDispatched('sequence-shared')->assertSeeHtml('data-shared-with="'.$member->id.'"');
+    expect($this->sequence->refresh()->access)->toBe(SequenceAccess::View)->and($this->sequence->accessFor($member))->toBe(SequenceAccess::Enroll);
+
+    $dialog->call('remove', $member->id)->assertDontSeeHtml('data-shared-with="'.$member->id.'"');
+    expect($this->sequence->refresh()->accessFor($member))->toBe(SequenceAccess::View);
+
+    ($this->as)($member);
+    livewire(Sharing::class)->call('open', $this->sequence->id)->assertForbidden();
+});
+
+it('does not let someone take their own edit access away', function (): void {
+    sequenceAuthorityFixture()->call($this);
+    ($this->publish)();
+    $member = ($this->member)(WorkspaceRole::Member, 'Mia Member');
+    ($this->as)($member);
+    $dialog = livewire(Sharing::class)->dispatch('share-sequence', id: $this->sequence->id);
+
+    $dialog->call('everyone', 'none')->assertNotified(__('sequences::library.keeps_own_access'));
+    expect($this->sequence->refresh()->access)->toBe(SequenceAccess::Edit);
+
+    $dialog->call('grant', $member->id, 'edit')->call('everyone', 'none')->assertHasNoErrors();
+    expect($this->sequence->refresh()->access)->toBe(SequenceAccess::None)->and($this->sequence->accessFor($member))->toBe(SequenceAccess::Edit);
+});
+
+it('filters by status and favorites, and groups what is left', function (): void {
+    $save = resolve(SaveSequence::class);
+    [$plain, $starred, $archived] = array_map(fn (string $name): Sequence => $save->execute($this->user, null, ['name' => $name], 0), ['Plain draft', 'Starred draft', 'Old price list']);
+    resolve(ArchiveSequence::class)->execute($this->user, $archived, false);
+
+    livewire(Sequences::class)->assertSee('Plain draft')->assertDontSee('Old price list')
+        ->set('state', 'archived')->assertSee('Old price list')->assertDontSee('Plain draft')
+        ->set('state', 'on')->assertDontSee('Plain draft')->assertSee('No sequences match this view')
+        ->call('clearFilters')->call('star', $starred->id)->assertDispatched('refresh-favorites')
+        ->set('starred', true)->assertSee('Starred draft')->assertDontSee('Plain draft')
+        ->call('star', $starred->id)->assertDontSee('Starred draft')
+        ->call('clearFilters')->set('group', 'status')->assertSeeHtml('data-sequence-group-heading')->assertSeeInOrder([Sequence::labelFor('draft'), $plain->name])
+        ->set('group', 'author')->set('display', 'table')->assertSeeInOrder(['data-sequence-group-heading', $this->user->name], false)
+        ->set('group', 'nonsense')->set('state', 'nonsense')->assertDontSeeHtml('data-sequence-group-heading')->assertSee('Plain draft');
+});
+
+it('starts from a ready-made sequence', function (ReadyMadeSequence $ready): void {
+    livewire(Sequences::class)->assertSee($ready->label())->call('startFrom', $ready->value)->assertRedirect();
+
+    $sequence = Sequence::query()->sole();
+    expect($sequence->name)->toBe($ready->label())->and($sequence->published_version_id)->toBeNull()
+        ->and(array_column($sequence->draft->steps, 'kind'))->toBe(array_column($ready->steps(), 0));
+    resolve(PublishSequence::class)->execute($this->user, $sequence, $sequence->revision);
+    expect($sequence->refresh()->published_version_id)->not->toBeNull();
+})->with(ReadyMadeSequence::cases());
+
+it('duplicates, archives, restores and deletes from the menu of a sequence', function (): void {
+    sequenceAuthorityFixture()->call($this);
+    $run = ($this->ready)();
+    $draft = resolve(SaveSequence::class)->execute($this->owner, null, ['name' => 'Never published'], 0);
+    $id = $this->sequence->id;
+    $page = livewire(Sequences::class);
+
+    $page->call('askArchive', $id)->assertDispatched('open-modal', id: 'sequence-archive')->assertSeeHtml('data-stop-people')->call('archive', true)->assertDontSee('Renewal follow-up');
+    expect($this->sequence->refresh()->archived_at)->not->toBeNull()->and(DB::table('sequence_runs')->where('id', $run->run_id)->value('state'))->toBe('stopped');
+    $page->call('restore', $id)->assertSee('Renewal follow-up');
+    expect($this->sequence->refresh()->archived_at)->toBeNull();
+
+    $page->mountAction('delete', ['sequence' => $draft->id])->callMountedAction()->assertNotified(__('sequences::library.done.deleted'))->assertDontSee('Never published');
+    $page->call('duplicate', $id)->assertRedirect(EditSequence::getUrl(['sequenceId' => Sequence::query()->where('name', 'Copy of Renewal follow-up')->sole()->id]));
+});
+
+it('refuses every change from the page to someone who can only view', function (string $method, array $arguments): void {
+    sequenceAuthorityFixture()->call($this);
+    ($this->publish)();
+    $this->sequence->update(['access' => SequenceAccess::View]);
+    ($this->as)(($this->member)(WorkspaceRole::Member, 'Mia Member'));
+
+    $page = livewire(Sequences::class)->assertSee('Renewal follow-up')->assertDontSeeHtml('data-share-sequence')->assertDontSeeHtml('data-archive-sequence');
+    if ($method === 'archive') {
+        $page->call('askArchive', $this->sequence->id);
+    }
+    $page->call($method, ...($method === 'archive' ? $arguments : [$this->sequence->id, ...$arguments]))->assertForbidden();
+})->with([['openDraft', []], ['archive', [true]], ['restore', []]]);

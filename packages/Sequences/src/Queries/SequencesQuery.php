@@ -40,6 +40,9 @@ final readonly class SequencesQuery
     /** @var list<string> the parts of a run that tell what its sequence says */
     private const array SEQUENCE_CONTENT = ['step', 'message', 'hold', 'automation_hold', 'change'];
 
+    /** @var list<string> */
+    public const array GROUPS = ['status', 'author'];
+
     /** @var array<string, string> what each of SequenceOperation::SORTS orders by */
     private const array SORT_COLUMNS = ['name' => 'name', 'created_at' => 'created_at', 'last_activity' => 'last_activity_at', 'in_progress' => 'in_progress'];
 
@@ -58,14 +61,21 @@ final readonly class SequencesQuery
     public function authorize(User $user): void
     {
         if ($user->cannot('viewAny', Sequence::class)) {
-            $this->requirePlan($user);
+            $this->requirePlan($user, SequenceOperation::LIST);
             abort(403);
         }
     }
 
-    // Reading and stopping outlive the plan. Everything else asks for it.
-    public function requirePlan(User $user): void
+    /**
+     * Reading and stopping outlive the plan. Everything else asks for it.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    public function requirePlan(User $user, string $operation, array $row = []): void
     {
+        if ($operation === SequenceOperation::COMMAND && ($row['command'] ?? null) === Enrollment::STOPPED) {
+            return;
+        }
         $workspace = $user->currentWorkspace;
         abort_if($workspace instanceof Workspace && ! $this->entitlements->allowsSequences($workspace), 402, (string) __('sequences::subscribe.required'));
     }
@@ -77,7 +87,7 @@ final readonly class SequencesQuery
     {
         $this->authorize($user);
         if ($operation === SequenceOperation::PREVIEW) {
-            $this->requirePlan($user);
+            $this->requirePlan($user, $operation);
         }
         $request = new SequenceOperation($operation);
         $input = $request->input($data);
@@ -344,9 +354,10 @@ final readonly class SequencesQuery
      * The list every surface shows, with how many people are in progress and when something last happened. Archived sequences show only under their own filter.
      *
      * @param  array<string, mixed>  $input
+     * @param  string  $group  one of GROUPS, which comes before the sorting
      * @return Builder<Sequence>
      */
-    public function library(User $user, array $input): Builder
+    public function library(User $user, array $input, string $group = ''): Builder
     {
         $open = Enrollment::query()->visibleTo($user)->whereNull('ended_at')->whereColumn('sequence_enrollments.sequence_id', 'sequences.id')->selectRaw('count(*)');
         $activity = RunEvent::query()->withoutGlobalScope(WorkspaceScope::class)
@@ -365,6 +376,12 @@ final readonly class SequencesQuery
             $query->whereIn('sequences.id', $starred, not: ! $input['favorite']);
         }
         isset($input['status']) ? $query->inStatus($input['status']) : $query->whereNull('archived_at');
+        match ($group) {
+            'status' => $query->orderByDesc('enabled')->orderByRaw('published_version_id is null'),
+            // An author who left has no name here, so those come last.
+            'author' => $query->orderBy(User::query()->memberOf($user->currentWorkspace)->whereColumn('users.id', 'sequences.author_id')->select('name'))->orderBy('author_id'),
+            default => $query,
+        };
 
         return $query->orderBy(self::SORT_COLUMNS[$input['sort'] ?? 'created_at'], $input['direction'] ?? 'asc');
     }

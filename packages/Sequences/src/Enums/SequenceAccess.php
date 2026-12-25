@@ -27,6 +27,16 @@ enum SequenceAccess: string
         return [self::Edit, self::Enroll, self::View];
     }
 
+    /** What a person added by name gets first: one level more than everyone has. */
+    public function next(): self
+    {
+        return match ($this) {
+            self::None => self::View,
+            self::View => self::Enroll,
+            self::Enroll, self::Edit => self::Edit,
+        };
+    }
+
     private function rank(): int
     {
         return match ($this) {

@@ -80,6 +80,16 @@ final class Sequence extends Model
         };
     }
 
+    /** What a person reads for one of SequenceOperation::STATUSES. */
+    public static function labelFor(string $status): string
+    {
+        return (string) match ($status) {
+            'archived' => __('sequences::library.archived_label'),
+            'draft' => __('sequences::sequences.draft'),
+            default => __("sequences::editor.$status"),
+        };
+    }
+
     public function copyName(): string
     {
         return Str::limit(__('sequences::library.copy_name', ['name' => $this->name]), self::NAME_MAX_LENGTH, '');

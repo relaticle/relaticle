@@ -11,9 +11,11 @@ use App\Support\CurrentSource;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Relaticle\Sequences\Enums\SequenceAccess;
 use Relaticle\Sequences\Models\Sequence;
 use Relaticle\Sequences\Models\SequenceMember;
+use Relaticle\Sequences\Models\TriggerSwitch;
 
 final readonly class ShareSequence
 {
@@ -34,16 +36,15 @@ final readonly class ShareSequence
             $current = Sequence::query()->visibleTo($user)->lockForUpdate()->findOrFail($sequence->id);
             $current->update(['access' => $access]);
             $rows = SequenceMember::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspace->getKey())->where('sequence_id', $current->getKey());
-            $lowered = (clone $rows)->pluck('user_id')->all();
             (clone $rows)->whereNotIn('user_id', array_keys($members))->delete();
             foreach ($members as $id => $level) {
                 SequenceMember::query()->withoutGlobalScope(WorkspaceScope::class)->updateOrCreate(
                     ['sequence_id' => $current->getKey(), 'user_id' => $id], ['workspace_id' => $workspace->getKey(), 'access' => $level]);
             }
             $current->unsetRelation('members');
-            foreach ($lowered as $memberId) {
-                $this->withdraw->execute($workspace, $memberId);
-            }
+            throw_unless($current->accessFor($user)->covers(SequenceAccess::Edit), ValidationException::withMessages(['access' => __('sequences::library.keeps_own_access')]));
+            TriggerSwitch::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspace->getKey())->where('sequence_id', $current->getKey())
+                ->whereNotNull('automatic_at')->distinct()->pluck('automatic_by')->each(fn (string $memberId) => $this->withdraw->execute($workspace, $memberId));
 
             return $current;
         });
