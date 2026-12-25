@@ -58,6 +58,7 @@ use Relaticle\ImportWizard\Store\ImportStore;
 use Relaticle\Sequences\Actions\CaptureSignal;
 use Relaticle\Sequences\Actions\HandleSequence;
 use Relaticle\Sequences\Actions\LinkSentEmail;
+use Relaticle\Sequences\Actions\LogSentEmail;
 use Relaticle\Sequences\Actions\MatchReply;
 use Relaticle\Sequences\Actions\PauseRun;
 use Relaticle\Sequences\Actions\ProcessSignal;
@@ -84,12 +85,13 @@ use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\SequenceSignal;
 use Relaticle\Sequences\Models\SequenceTask;
 use Relaticle\Sequences\Notifications\ReplyReceivedNotification;
+use Relaticle\Sequences\Queries\SequenceReportQuery;
 use Relaticle\Sequences\Queries\SequencesQuery;
 use Relaticle\Sequences\Queries\StageOptionsQuery;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\Helpers\ImportExecutionFixture;
 
-mutates(CaptureSignal::class, ProcessSignal::class, LinkSentEmail::class, MatchReply::class, WakeRun::class, ResolveMatch::class, ResumeRun::class, ReplyReceivedNotification::class);
+mutates(CaptureSignal::class, ProcessSignal::class, LinkSentEmail::class, LogSentEmail::class, MatchReply::class, WakeRun::class, ResolveMatch::class, ResumeRun::class, ReplyReceivedNotification::class);
 
 beforeEach(function (): void {
     $this->travelTo('2027-01-04 14:00:00');
@@ -967,18 +969,92 @@ it('logs the open email step when the owner sends the email from the Relaticle c
     expect(($this->states)())->toBe(['replied'])->and(($this->events)('sent'))->toBe(1)->and(($this->events)('replied'))->toBe(1);
 })->with(['gmail', 'outlook']);
 
-it('ends the run when the reply is found before the sent email it answers', function (): void {
+it('logs the step and ends the run the same way whichever of the two emails is found first', function (bool $replyFirst): void {
     ($this->publish)();
     ($this->enroll)($this->renewal);
     $this->artisan('sequences:run-due')->assertSuccessful();
     $this->travel(1)->hours();
+    $sent = fn (): Email => ($this->sent)('thread-renewal', ['sent_at' => now()->subMinutes(30)]);
+    $reply = fn (): Email => ($this->reply)('thread-renewal');
 
-    ($this->reply)('thread-renewal');
+    foreach ($replyFirst ? [$reply, $sent] : [$sent, $reply] as $find) {
+        $find();
+    }
+
+    $counts = array_column(resolve(SequenceReportQuery::class)->forUser($this->owner, $this->sequence, [])['events'], 'events', 'key');
+    expect(($this->states)())->toBe(['replied'])
+        ->and(DB::table('sequence_run_events')->whereIn('reason', ['sent', 'linked', 'replied'])->orderBy('id')->get(['reason', 'step_id', 'occurred_at'])->map(static fn (stdClass $event): array => (array) $event)->all())->toBe([
+            ['reason' => 'sent', 'step_id' => $this->first, 'occurred_at' => '2027-01-04 14:30:00'],
+            ['reason' => 'replied', 'step_id' => $this->second, 'occurred_at' => '2027-01-04 15:00:00'],
+        ])
+        ->and([$counts['emails_sent'], $counts['replies']])->toBe([1, 1])
+        ->and(DB::table('sequence_tasks')->where('cancellation_pending', true)->count())->toBe(0);
+})->with(['reply first' => true, 'sent email first' => false]);
+
+it('goes on with the next step after an email that did not end the run, whichever email is found first', function (bool $replyFirst, string $thread, array $state, string $until, string $planned): void {
+    ($this->publish)();
+    $enrollment = ($this->enroll)($this->renewal);
+    $this->artisan('sequences:run-due')->assertSuccessful();
+    $this->travel(1)->hours();
+    $sent = fn (): Email => ($this->sent)('thread-renewal', ['sent_at' => now()->subMinutes(30)]);
+    $reply = fn (): Email => ($this->reply)($thread, $state);
+
+    foreach ($replyFirst ? [$reply, $sent] : [$sent, $reply] as $find) {
+        $find();
+    }
+
+    expect([$enrollment->run->refresh()->state, $enrollment->run->step_id, $enrollment->run->wake_at?->toDateTimeString()])->toBe(['paused', $this->second, $until])
+        ->and([($this->events)('sent'), ($this->events)('linked')])->toBe([1, 0]);
+    if ($enrollment->pendingSignal() !== null) {
+        ($this->decline)($enrollment)->assertHasNoErrors();
+    }
+    $this->travelTo("$planned 14:45:00");
+    $this->artisan('sequences:run-due')->assertSuccessful();
+    $this->travel(2)->minutes();
+    $this->artisan('sequences:run-due')->assertSuccessful();
+
+    expect(($this->states)())->toBe(['open'])->and(($this->events)('sent'))->toBe(1)
+        ->and(DB::table('sequence_step_runs')->where('run_id', $enrollment->run_id)->where('step_id', $this->second)->value('planned_at'))->toStartWith($planned)
+        ->and(DB::table('sequence_tasks')->orderBy('id')->get()->map(static fn (stdClass $link): array => [$link->step_id, $link->closed_at === null])->all())
+        ->toBe([[$this->first, false], [$this->second, true]]);
+})->with(['reply first' => true, 'sent email first' => false])->with([
+    'a new email about something else' => ['thread-invoice', [], '2027-01-18 15:00:00', '2027-01-06'],
+    'an automatic reply without a date' => ['thread-renewal', ['automatic' => FetchedEmailData::AUTOMATIC_REPLY], '2027-01-18 15:00:00', '2027-01-06'],
+    'an absence that is over' => ['thread-renewal', ['automatic' => FetchedEmailData::AUTOMATIC_REPLY, 'body' => 'I am out of the office until January 11.'], '2027-01-12 00:00:00', '2027-01-12'],
+]);
+
+it('finishes a run whose last step the sent email was, also while a question is open', function (string $thread, string $state): void {
+    $this->sequence = resolve(SaveSequence::class)->execute($this->owner, null, ['name' => 'Renewal follow-up', 'steps' => [
+        ['id' => $this->first, 'kind' => 'email', 'title' => 'Send the offer'],
+    ]], 0);
+    resolve(PublishSequence::class)->execute($this->owner, $this->sequence, 1);
+    $this->sequence = resolve(SetSequenceEnabled::class)->execute($this->owner, $this->sequence, 2, true);
+    $enrollment = ($this->enroll)($this->renewal);
+    $this->artisan('sequences:run-due')->assertSuccessful();
+    $this->travel(1)->hours();
+
+    ($this->reply)($thread);
     expect(($this->states)())->toBe(['match_needed']);
     ($this->sent)('thread-renewal', ['sent_at' => now()->subMinutes(30)]);
 
-    expect(($this->states)())->toBe(['replied'])->and(($this->events)('replied'))->toBe(1);
-});
+    expect(($this->states)())->toBe([$state])->and(($this->events)('sent'))->toBe(1)->and($enrollment->refresh()->ended_at)->not->toBeNull();
+})->with(['an answer to it' => ['thread-renewal', 'replied'], 'an email about something else' => ['thread-invoice', 'finished']]);
+
+it('only links a sent email to a run that a person paused', function (bool $asked): void {
+    ($this->publish)();
+    $enrollment = ($this->enroll)($this->renewal);
+    $this->artisan('sequences:run-due')->assertSuccessful();
+    resolve(PauseRun::class)->execute($this->owner, $enrollment, $this->first, 'Customer is away', 'pause-1');
+    $this->travel(1)->hours();
+    if ($asked) {
+        ($this->reply)('thread-invoice');
+    }
+
+    ($this->sent)('thread-renewal', ['sent_at' => now()->subMinutes(30)]);
+
+    expect(($this->states)())->toBe([$asked ? 'match_needed' : 'paused'])->and($enrollment->run->refresh()->step_id)->toBe($this->first)
+        ->and([($this->events)('sent'), ($this->events)('linked')])->toBe([0, 1]);
+})->with(['a pause' => false, 'a question on top of the pause' => true]);
 
 it('links both runs and completes neither when two open runs share the address', function (): void {
     ($this->publish)();
