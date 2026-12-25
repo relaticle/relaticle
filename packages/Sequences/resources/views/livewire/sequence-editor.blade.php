@@ -1,5 +1,6 @@
 @use('Illuminate\Support\Number')
 @use('Relaticle\EmailIntegration\Services\ForwardAttachmentCopyService')
+@use('Relaticle\Sequences\Livewire\SequenceEditor')
 
 @php
     $version = $sequence->publishedVersion;
@@ -129,8 +130,7 @@
                         onSync(() => {
                             for (const id of this.$wire.order) {
                                 if (!rows[id]) continue;
-                                const { entity, changes, attachments, ...typed } = rows[id];
-                                Object.assign(this.$wire.steps[id], typed);
+                                for (const field of @js(SequenceEditor::TYPED)) this.$wire.steps[id][field] = rows[id][field];
                             }
                         });
                     }

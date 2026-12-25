@@ -64,6 +64,33 @@ it('saves again what is typed while a save is on its way', function (): void {
     expect($this->sequence->refresh()->draft->steps[0]->notes)->toBe('Schedule a demo');
 });
 
+it('goes on saving after a save pinned the custom attribute of a variable', function (): void {
+    $subject = "#subject-$this->mail";
+    visitAs($this->user, $this->url, 1440, 900)
+        ->click("$subject .sequence-field")->keys("$subject .sequence-field", 'End')
+        ->click("$subject [data-insert-variable]")->click("$subject [data-path='opportunity.amount']")
+        ->assertVisible('[data-save-state=saving]')->assertVisible('[data-save-state=saved]')
+        ->typeSlowly("$subject .sequence-field", ' today', 5)
+        ->assertVisible('[data-save-state=saving]')->assertVisible('[data-save-state=saved]')
+        ->assertNoJavaScriptErrors();
+
+    $step = $this->sequence->refresh()->draft->steps[1];
+    expect($step->subject)->toBe('Offer{{opportunity.amount}} today')
+        ->and(array_column($step->variables, 'path'))->toBe(['opportunity.amount']);
+});
+
+it('saves what is typed while the mode of a step is on its way', function (): void {
+    $title = "#title-$this->mail";
+    $page = visitAs($this->user, $this->url, 1440, 900)->assertVisible($title);
+    holdSequenceRequest($page, 'setMode');
+    $page->select("[data-sequence-step='$this->mail'] [data-step-mode]", 'draft')->assertScript('!!window.resumeRequest')
+        ->keys($title, 'End')->typeSlowly($title, ' the offer', 5);
+    $page->script('window.resumeRequest()');
+    $page->assertVisible('[data-save-state=saved]')->assertValue($title, 'Mail the offer')->assertNoJavaScriptErrors();
+
+    expect($this->sequence->refresh()->draft->steps[1])->title->toBe('Mail the offer')->mode->toBe('draft');
+});
+
 it('keeps the text of a failed save and saves it when :dataset', function (string $recover): void {
     $page = visitAs($this->user, $this->url, 1440, 900)->assertVisible($this->title);
     holdSequenceRequest($page, 'saveDraft');

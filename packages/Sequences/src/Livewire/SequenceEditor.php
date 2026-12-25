@@ -56,6 +56,9 @@ final class SequenceEditor extends Component
     use NotifiesRefusals;
     use WithFileUploads;
 
+    /** @var list<string> the parts of a step the browser writes, while the server alone sets the others */
+    public const array TYPED = ['title', 'notes', 'subject', 'body', 'gap', 'unit', 'policy', 'assignee_id'];
+
     #[Locked]
     public string $sequenceId;
 
@@ -505,7 +508,7 @@ final class SequenceEditor extends Component
     {
         [$id, $field] = explode('.', $key, 2) + [1 => null];
         abort_unless(isset($this->steps[$id]) && (is_scalar($value) || $value === null)
-            && in_array($field, ['title', 'notes', 'subject', 'body', 'gap', 'unit', 'policy', 'assignee_id'], true), 422);
+            && in_array($field, self::TYPED, true), 422);
     }
 
     // Livewire names the property in its own message. The browser waits for the event to stop the upload.
