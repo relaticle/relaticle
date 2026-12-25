@@ -195,7 +195,7 @@ final class Enrollment extends Model
 
     public function canSkipHeld(Step $step): bool
     {
-        return $this->run->step_id === $step->id && $step->isUnattended() && $step->policy !== 'required'
+        return $this->run->step_id === $step->id && $step->policy !== 'required'
             && in_array($this->automationHold(), AutomationHold::SKIPPABLE, true);
     }
 

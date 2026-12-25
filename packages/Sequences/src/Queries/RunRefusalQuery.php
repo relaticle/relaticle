@@ -107,7 +107,8 @@ final readonly class RunRefusalQuery
             'confirm_change' => 'The values at enrollment, now and proposed are under `change` of the run. In the app, on the Recipients tab of the sequence, the enrollment owner confirms the change. No tool can confirm it. '
                 .($skippable ? 'Send the outcome skipped to keep the value as it is now, or stop the run.' : 'Until then the run can only be stopped or recorded as contacted.'),
             'confirm_sent' => 'In the app, on the Recipients tab of the sequence, the enrollment owner marks it as sent or sends it again on purpose. No tool can do either. Until then the run can only be stopped or recorded as contacted.',
-            'retry_text' => 'In the app, on the Recipients tab of the sequence, the enrollment owner checks again and AI writes the text anew. Until then the run can only be stopped or recorded as contacted.',
+            'retry_text' => 'In the app, on the Recipients tab of the sequence, the enrollment owner checks again and AI writes the text anew. '
+                .($skippable ? 'Send the outcome skipped to skip this step, or stop the run.' : 'Until then the run can only be stopped or recorded as contacted.'),
             default => 'That is settled in the app, on the Settings tab of the sequence. Until then the run can only be stopped or recorded as contacted.',
         };
     }

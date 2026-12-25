@@ -50,6 +50,19 @@ it('adds an AI text by keyboard, changes its instruction, and brings a deleted o
     expect(($this->saved)()->prompts)->toHaveCount(1);
 });
 
+it('keeps an AI text added while a save is on its way', function (): void {
+    [$card, $body] = [$this->card, $this->body];
+    $page = visitAs($this->user, $this->url, 1440, 900)->assertVisible($body);
+    holdSequenceRequest($page, 'saveDraft');
+    $page->click($body)->keys($body, 'End')->typeSlowly($body, ' Bye', 5)->assertScript('!!window.resumeRequest')
+        ->click("$card [data-insert-ai]")->fill("$card [data-ai-form] input", 'One sentence about their last order')->click("$card [data-apply-ai]")
+        ->assertVisible("$body [data-variable-chip^=\"ai.\"]");
+    $page->script('window.resumeRequest()');
+    $page->assertVisible('[data-save-state=saved]')->assertSeeIn("$body [data-variable-chip^=\"ai.\"]", '✦ One sentence about their last order')->assertNoJavaScriptErrors();
+
+    expect(($this->saved)()->prompts)->toHaveCount(1)->and(($this->saved)()->body)->toContain(($this->saved)()->prompts[0]['id']);
+});
+
 it('gives a copied step AI texts of its own, and warns when the step sends by itself', function (): void {
     [$card, $body] = [$this->card, $this->body];
     $page = visitAs($this->user, $this->url, 1440, 900)->click($body)->keys($body, 'End')

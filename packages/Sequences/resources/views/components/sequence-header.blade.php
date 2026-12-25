@@ -52,7 +52,7 @@
                 @include('sequences::components.live-status')
             </div>
             @if ($order)
-                <x-filament::button size="sm" color="gray" icon="lucide-eye" data-preview x-show="tab !== 'recipients'"
+                <x-filament::button size="sm" color="gray" icon="lucide-eye" data-preview wire:target="preview" x-show="tab !== 'recipients'"
                     x-on:click="tab = 'steps'; preview = !preview; if (!preview) resume()">
                     <span x-bind:class="preview || '@max-md:sr-only'" x-text="preview ? @js(__('sequences::editor.exit_preview')) : @js(__('sequences::editor.preview'))"></span>
                 </x-filament::button>

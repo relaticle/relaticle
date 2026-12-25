@@ -143,6 +143,27 @@ it('holds the step without a call when the credits run out', function (): void {
     expect(($this->text)($enrollment))->toBe('Your renewal is close.')->and(($this->balance)())->toBe(0);
 });
 
+it('lets the owner move past a step whose text AI could not write, unless the step is required', function (string $mode, string $policy, bool $skippable): void {
+    $steps = $this->steps;
+    $this->steps = fn (string $mode, array $email): array => [...$steps($mode, $email), [...$steps('automatic')[0], 'id' => (string) Str::ulid(), 'gap' => 2]];
+    $this->answers = [''];
+    $enrollment = ($this->ready)($mode, [...($this->block)(), 'policy' => $policy]);
+    ($this->due)();
+
+    expect(($this->state)($enrollment))->toBe(['automation_held', 'ai_failed', null])
+        ->and(($this->list)($enrollment, 'rest')['outcomes'])->toBe($skippable ? ['skipped'] : []);
+    ($this->as)($this->owner);
+    $controls = ($this->controls)($enrollment);
+    expect($controls->viewData('canSkip'))->toBe($skippable);
+    $controls->call('apply', 'skipped');
+
+    expect(($this->run)($enrollment)['row']->step_id)->toBe($skippable ? $this->call : $this->email);
+})->with([
+    'a draft' => ['draft', 'expire', true],
+    'a reminder' => ['reminder', 'expire', true],
+    'a required reminder' => ['reminder', 'required', false],
+]);
+
 it('gives back the credit of a worker that was killed', function (): void {
     ($this->metered)(5);
     $key = "sequence-text-$this->prompt-".Str::ulid();

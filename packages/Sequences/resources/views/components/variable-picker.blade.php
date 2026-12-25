@@ -66,8 +66,8 @@
                     x-bind:value="linking?.address" x-bind:aria-invalid="linking?.wrong ? 'true' : 'false'" x-on:input.stop="linking.address = $event.target.value; linking.wrong = false" />
             </x-filament::input.wrapper>
         </label>
-        <x-filament::button type="submit" size="sm" data-apply-link>{{ __('sequences::mail.compose.link_apply') }}</x-filament::button>
-        <x-filament::button type="button" size="sm" color="gray" data-remove-link x-show="marks.link" x-on:click="removeLink()">{{ __('sequences::mail.compose.link_remove') }}</x-filament::button>
+        <x-filament::button type="submit" size="sm" data-apply-link wire:target="applyLink">{{ __('sequences::mail.compose.link_apply') }}</x-filament::button>
+        <x-filament::button type="button" size="sm" color="gray" data-remove-link wire:target="removeLink" x-show="marks.link" x-on:click="removeLink()">{{ __('sequences::mail.compose.link_remove') }}</x-filament::button>
         <p id="link-{{ $id }}" role="alert" class="w-full font-medium text-danger-600 empty:hidden dark:text-danger-400" x-text="linking?.wrong ? @js(__('sequences::mail.compose.link_invalid')) : ''"></p>
     </form>
     @if ($step['kind'] === 'email')
@@ -88,7 +88,7 @@
                         <option value="{{ $length }}">{{ __('sequences::writing.'.$length) }}</option>
                     @endforeach
                 </select>
-                <x-filament::button type="submit" size="sm" data-apply-ai><span x-text="writing?.id ? @js(__('sequences::writing.update')) : @js(__('sequences::writing.insert'))">{{ __('sequences::writing.insert') }}</span></x-filament::button>
+                <x-filament::button type="submit" size="sm" data-apply-ai wire:target="applyWriter"><span x-text="writing?.id ? @js(__('sequences::writing.update')) : @js(__('sequences::writing.insert'))">{{ __('sequences::writing.insert') }}</span></x-filament::button>
                 <p id="writer-problem-{{ $id }}" role="alert" class="w-full font-medium text-danger-600 empty:hidden dark:text-danger-400" x-text="writing?.missing ? @js(__('sequences::writing.required')) : ''"></p>
                 <p class="w-full text-gray-500 dark:text-gray-400">{{ __('sequences::writing.hint') }} @if ($metered){{ __('sequences::writing.cost') }}@endif</p>
             @endif

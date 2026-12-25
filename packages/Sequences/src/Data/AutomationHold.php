@@ -37,7 +37,7 @@ final readonly class AutomationHold
     public const array SETTLED_ON_RUN = ['address', 'suppressed', 'reply_check', 'signal_stalled', self::SEND_FAILED, self::UNCERTAIN, self::LIMIT, self::FILES, self::AI_FAILED, self::AI_CREDITS];
 
     /** @var list<string> */
-    public const array SKIPPABLE = ['address', 'suppressed', self::CHANGE_CONFLICT, self::STEP, self::FILES];
+    public const array SKIPPABLE = ['address', 'suppressed', self::CHANGE_CONFLICT, self::STEP, self::FILES, self::AI_FAILED, self::AI_CREDITS];
 
     /** @var array<string, string> */
     private const array RECOVERY = [
