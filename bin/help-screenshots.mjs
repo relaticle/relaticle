@@ -277,7 +277,7 @@ const SHOTS = {
         await sequence(page, go, settle, 'Warehouse pilot after a demo');
         await page.locator('.fi-main').getByText(/^\s*Recipients/).first().click();
         await page.getByText('Maya Brooks', { exact: true }).first().click();
-        await page.getByRole('button', { name: 'No answer' }).waitFor();
+        await page.getByRole('button', { name: 'Contact made' }).waitFor();
         await settle();
         return main(page, 900);
     },

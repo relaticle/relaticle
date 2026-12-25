@@ -1,6 +1,6 @@
 ---
 title: Work through the steps
-description: See who is on which step, log calls and emails, pause or stop a run, and find out why a sequence ended for one person.
+description: See who is on which step, log what you did, pause or stop a run, and find out why a sequence ended for one person.
 order: 3
 updated: "2026-12-24"
 related: [help/sequences/enroll-people-in-a-sequence, help/sequences/let-steps-run-without-a-person, help/tasks-and-notes/work-with-tasks]
@@ -12,17 +12,17 @@ Open the sequence, click **Recipients** and pick a person. You see the current s
 {{ fact:roles.can.records.create }}
 :::
 
-![The Recipients tab of a sequence. A person's current step is a call reminder, with buttons to log Reached or No answer, above the list of steps](/help-assets/sequences/work-through-the-steps-1.png)
+![The Recipients tab of a sequence. A person's current step is a task to call them, with the buttons Done and Contact made, above the list of steps](/help-assets/sequences/work-through-the-steps-1.png)
 
 ## Say how it went
 
 - For an email, send it from your mailbox and click **Log sent email**.
-- For a call, click **No answer** to go on to the next step, or **Reached** to end the run.
-- For a task, click **Complete task**.
+- For a task, such as a call or a quote, click **Done**.
+- When you reached the person in any way, click **Contact made**. That ends the run, whatever step it is on.
 
-Enter when you did it under **Actual attempt** and click **Confirm**. The next wait counts from that time.
+Enter when you did it under **When it happened** and click **Confirm**. The next wait counts from that time.
 
-You can also mark the task as done under **Tasks**. That completes an **Internal task** step. For an email or a call, the sequence still asks for the outcome.
+You can also mark the task as done under **Tasks**. That logs the step for you. When a step ends without being done, its task leaves your task list and stays in the history of the run.
 
 ## Change one run
 

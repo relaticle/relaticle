@@ -4,7 +4,7 @@ description: Alle Tools des MCP-Servers von Relaticle, die Filtersprache seiner 
 order: 7
 updated: "2026-12-24"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
-source: cadcdd9e899a
+source: aef94f686f45
 ---
 
 Der MCP-Server von Relaticle bietet {{ fact:mcp.tool_count }} Tools für die Einträge, Follow-up-Sequenzen, E-Mails und Dateien eines Arbeitsbereichs. Die Listen-Tools für Unternehmen, Personen, Verkaufschancen, Aufgaben und Notizen liefern bis zu 25 Einträge pro Seite und nehmen einen JSON-`filter` mit bis zu 20 Bedingungen an.
@@ -47,7 +47,7 @@ Der Server stellt {{ fact:mcp.tool_count }} Tools bereit. Sie decken Kontokontex
 
 ### Sequenzen
 
-Eine Sequenz ist eine geordnete Liste von Schritten, jeweils mit einer Wartezeit davor: eine E-Mail, ein Anruf, eine Aufgabe, eine Notiz oder eine Änderung am Datensatz. Ein E-Mail-, Anruf- oder Aufgabenschritt wird zu einer Aufgabe für ein Mitglied des Arbeitsbereichs, es sei denn, ein E-Mail-Schritt soll ohne Person laufen. Ein Notizschritt und ein Änderungsschritt schreiben ohne Person in den Datensatz des Laufs. Kein Tool sendet, genehmigt oder wiederholt eine E-Mail einer Sequenz. Das Lesen erfordert Lesezugriff. Das Aufnehmen erfordert zusätzlich die Berechtigung zum Erstellen, das Veröffentlichen oder das Aktualisieren einer Aufnahme die Berechtigung zum Aktualisieren, und das Speichern eines Entwurfs alle drei.
+Eine Sequenz ist eine geordnete Liste von Schritten, jeweils mit einer Wartezeit davor: eine E-Mail, eine Aufgabe, eine Notiz oder eine Änderung am Datensatz. Ein Anruf ist eine Aufgabe, deren Titel das sagt. Ein E-Mail- oder Aufgabenschritt wird zu einer Aufgabe für ein Mitglied des Arbeitsbereichs, es sei denn, ein E-Mail-Schritt soll ohne Person laufen. Ein Notizschritt und ein Änderungsschritt schreiben ohne Person in den Datensatz des Laufs. Kein Tool sendet, genehmigt oder wiederholt eine E-Mail einer Sequenz. Das Lesen erfordert Lesezugriff. Das Aufnehmen erfordert zusätzlich die Berechtigung zum Erstellen, das Veröffentlichen oder das Aktualisieren einer Aufnahme die Berechtigung zum Aktualisieren, und das Speichern eines Entwurfs alle drei.
 
 {{ fact:mcp.tools.sequences }}
 
@@ -75,7 +75,7 @@ Ein Schritt der Art `note` fügt dem Datensatz des Laufs eine Notiz mit seinem `
 
 Ein Schritt, der ohne Person läuft, wartet außerdem, bis das Postfach der für die Aufnahme zuständigen Person seine eingehenden E-Mails synchronisiert hat. So kann eine Antwort den Lauf noch stoppen. Solange er wartet, meldet der Lauf `wait`, und das löst sich von selbst. `wait` lautet außerdem `outbox_full`, solange der Postausgang des Absenders keinen Platz hat, `approval`, solange die E-Mail auf ihren Absender wartet, und `outbox`, solange sie in der Warteschlange steht. Wenn eingehende E-Mails fehlen können, wird der Schritt mit einem Grund angehalten, der mit `sync_` beginnt. `automation_hold.recovery` nennt dann, was die Person, der das Postfach gehört, in der App tut. Bis dahin meldet `preview-enrollment-tool` für diese Person `review`.
 
-`sequence-report-tool` liefert die Summen einer Sequenz über die Aufnahmen, die die Person sehen darf, für die gesamte Laufzeit der Sequenz. `statuses` zählt jede Aufnahme einmal nach ihrem aktuellen Stand: `waiting`, `review`, `paused`, `held`, `failed`, `active` oder `finished`. Die sieben ergeben bei jedem Filter zusammen `runs`, und `opened` zählt die Aufnahmen, die alle Filter zusammen öffnen. `events` zählt erfasste Ergebnisse und nennt, wie viele Aufnahmen eines enthalten: `emails_sent`, `replies`, `calls_reached`, `calls_not_reached`, `meetings`, `opt_outs` und `bounces`. `exits` teilt die beendeten Aufnahmen danach auf, warum sie endeten. Ein Ende ist kein Erfolg, und ein unbeantworteter Anruf ist kein Gespräch. Das Tool liefert nur Zählungen, ohne Quote und ohne Zeitraum. Jede Summe enthält `criteria`. Als `status`, `outcome` und `owner` an `list-sequence-runs-tool` übergeben, liefern sie die Aufnahmen dahinter. Aufnahmen ohne verantwortliche Person stehen unter dem Wert `none` für `owner`.
+`sequence-report-tool` liefert die Summen einer Sequenz über die Aufnahmen, die die Person sehen darf, für die gesamte Laufzeit der Sequenz. `statuses` zählt jede Aufnahme einmal nach ihrem aktuellen Stand: `waiting`, `review`, `paused`, `held`, `failed`, `active` oder `finished`. Die sieben ergeben bei jedem Filter zusammen `runs`, und `opened` zählt die Aufnahmen, die alle Filter zusammen öffnen. `events` zählt erfasste Ergebnisse und nennt, wie viele Aufnahmen eines enthalten: `emails_sent`, `replies`, `contacts_made`, `meetings`, `opt_outs` und `bounces`. `exits` teilt die beendeten Aufnahmen danach auf, warum sie endeten. `contacts_made` zählt, wie oft eine Person protokolliert hat, dass sie den Empfänger erreicht hat. Das beendet den Lauf auch als `contacted`. Ein Ende ist kein Erfolg. Das Tool liefert nur Zählungen, ohne Quote und ohne Zeitraum. Jede Summe enthält `criteria`. Als `status`, `outcome` und `owner` an `list-sequence-runs-tool` übergeben, liefern sie die Aufnahmen dahinter. Aufnahmen ohne verantwortliche Person stehen unter dem Wert `none` für `owner`.
 
 ### E-Mail
 

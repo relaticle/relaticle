@@ -1,10 +1,10 @@
 ---
 title: Trabaje los pasos
-description: Vea quién está en cada paso, registre llamadas y correos, pause o detenga una ejecución y sepa por qué terminó para una persona.
+description: Vea quién está en cada paso, registre lo que hizo, pause o detenga una ejecución y sepa por qué terminó para una persona.
 order: 3
 updated: "2026-12-24"
 related: [help/sequences/enroll-people-in-a-sequence, help/sequences/let-steps-run-without-a-person, help/tasks-and-notes/work-with-tasks]
-source: ba7490804718
+source: 4b2cd541ef79
 ---
 
 Abra la secuencia, haga clic en **Destinatarios** y elija a una persona. Verá el paso actual, los que faltan y lo que ya ocurrió.
@@ -13,17 +13,17 @@ Abra la secuencia, haga clic en **Destinatarios** y elija a una persona. Verá e
 {{ fact:roles.can.records.create }}
 :::
 
-![La pestaña Destinatarios de una secuencia. El paso actual de una persona es un recordatorio de llamada, con botones para registrar Contactado o Sin respuesta, encima de la lista de pasos](/help-assets/sequences/work-through-the-steps-1.png)
+![La pestaña Destinatarios de una secuencia. El paso actual de una persona es una tarea para llamarla, con los botones Hecho y Contacto realizado, encima de la lista de pasos](/help-assets/sequences/work-through-the-steps-1.png)
 
 ## Anote el resultado
 
 - Para un correo, envíelo desde su buzón y haga clic en **Registrar correo enviado**.
-- Para una llamada, haga clic en **Sin respuesta** para pasar al siguiente paso, o en **Contactado** para terminar la ejecución.
-- Para una tarea, haga clic en **Completar tarea**.
+- Para una tarea, como una llamada o una cotización, haga clic en **Hecho**.
+- Cuando haya hablado con la persona por cualquier vía, haga clic en **Contacto realizado**. Eso termina la ejecución, sea cual sea el paso.
 
-Indique cuándo lo hizo en **Fecha real del intento** y haga clic en **Confirmar**. La siguiente espera cuenta desde ese momento.
+Indique cuándo lo hizo en **Cuándo ocurrió** y haga clic en **Confirmar**. La siguiente espera cuenta desde ese momento.
 
-También puede marcar la tarea como completada en **Tareas**. Eso completa un paso **Tarea interna**. En un correo o una llamada, la secuencia sigue pidiendo el resultado.
+También puede marcar la tarea como completada en **Tareas**. Eso registra el paso por usted. Cuando un paso termina sin hacerse, su tarea sale de su lista de tareas y queda en el historial de la ejecución.
 
 ## Cambie una ejecución
 

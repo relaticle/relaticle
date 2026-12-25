@@ -4,7 +4,7 @@ description: Las herramientas del MCP server de Relaticle, el lenguaje de filtro
 order: 7
 updated: "2026-12-24"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
-source: cadcdd9e899a
+source: aef94f686f45
 ---
 
 El MCP server de Relaticle ofrece {{ fact:mcp.tool_count }} herramientas para los registros, las secuencias de seguimiento, el correo y los archivos de un espacio de trabajo. Las herramientas de lista de empresas, personas, oportunidades, tareas y notas devuelven hasta 25 registros por página y aceptan un `filter` JSON de hasta 20 condiciones.
@@ -47,7 +47,7 @@ El servidor ofrece {{ fact:mcp.tool_count }} herramientas. Cubren el contexto de
 
 ### Secuencias
 
-Una secuencia es una lista ordenada de pasos, cada uno con una espera previa: un correo, una llamada, una tarea, una nota o un cambio en el registro. Un paso de correo, llamada o tarea se convierte en una tarea para un miembro del espacio de trabajo, salvo que un paso de correo esté configurado para ejecutarse sin una persona. Un paso de nota y un paso de cambio escriben en el registro de la ejecución sin una persona. Ninguna herramienta envía, aprueba ni reintenta un correo de una secuencia. Leer requiere acceso de lectura. Inscribir requiere además el permiso de creación, publicar o actualizar una inscripción requiere el de actualización, y guardar un borrador requiere los tres.
+Una secuencia es una lista ordenada de pasos, cada uno con una espera previa: un correo, una tarea, una nota o un cambio en el registro. Una llamada es una tarea cuyo título lo dice. Un paso de correo o tarea se convierte en una tarea para un miembro del espacio de trabajo, salvo que un paso de correo esté configurado para ejecutarse sin una persona. Un paso de nota y un paso de cambio escriben en el registro de la ejecución sin una persona. Ninguna herramienta envía, aprueba ni reintenta un correo de una secuencia. Leer requiere acceso de lectura. Inscribir requiere además el permiso de creación, publicar o actualizar una inscripción requiere el de actualización, y guardar un borrador requiere los tres.
 
 {{ fact:mcp.tools.sequences }}
 
@@ -75,7 +75,7 @@ Un paso de tipo `note` añade una nota con su `body` al registro de la ejecució
 
 Un paso que se ejecuta sin una persona también espera a que el buzón del responsable de la inscripción haya sincronizado su correo entrante. Así una respuesta todavía puede detener la ejecución. Mientras espera, la ejecución informa `wait`, que se resuelve solo. `wait` también vale `outbox_full` mientras la bandeja de salida del remitente no tiene sitio, `approval` mientras el correo espera a su remitente, y `outbox` mientras está en cola. Cuando puede faltar correo entrante, el paso queda retenido con un motivo que empieza por `sync_`. `automation_hold.recovery` indica entonces qué hace el propietario del buzón en la aplicación. Hasta entonces, `preview-enrollment-tool` indica `review` para ese responsable.
 
-`sequence-report-tool` devuelve los totales de una secuencia sobre las inscripciones que el usuario puede ver, durante toda la vida de la secuencia. `statuses` cuenta cada inscripción una vez según su estado actual: `waiting`, `review`, `paused`, `held`, `failed`, `active` o `finished`. Los siete suman `runs` con cualquier filtro, y `opened` cuenta las inscripciones que abren todos los filtros juntos. `events` cuenta los resultados registrados e indica cuántas inscripciones contienen alguno: `emails_sent`, `replies`, `calls_reached`, `calls_not_reached`, `meetings`, `opt_outs` y `bounces`. `exits` reparte las inscripciones finalizadas según el motivo por el que terminaron. Una salida no es un éxito, y una llamada sin respuesta no es una conversación. La herramienta solo devuelve recuentos, sin tasas ni intervalo de fechas. Cada total incluye `criteria`. Pasados a `list-sequence-runs-tool` como `status`, `outcome` y `owner`, devuelven las inscripciones que lo componen. Las inscripciones sin responsable aparecen con el valor `none` en `owner`.
+`sequence-report-tool` devuelve los totales de una secuencia sobre las inscripciones que el usuario puede ver, durante toda la vida de la secuencia. `statuses` cuenta cada inscripción una vez según su estado actual: `waiting`, `review`, `paused`, `held`, `failed`, `active` o `finished`. Los siete suman `runs` con cualquier filtro, y `opened` cuenta las inscripciones que abren todos los filtros juntos. `events` cuenta los resultados registrados e indica cuántas inscripciones contienen alguno: `emails_sent`, `replies`, `contacts_made`, `meetings`, `opt_outs` y `bounces`. `exits` reparte las inscripciones finalizadas según el motivo por el que terminaron. `contacts_made` cuenta las veces que una persona registró que habló con el destinatario, lo que también termina la ejecución como `contacted`. Una salida no es un éxito. La herramienta solo devuelve recuentos, sin tasas ni intervalo de fechas. Cada total incluye `criteria`. Pasados a `list-sequence-runs-tool` como `status`, `outcome` y `owner`, devuelven las inscripciones que lo componen. Las inscripciones sin responsable aparecen con el valor `none` en `owner`.
 
 ### Correo electrónico
 

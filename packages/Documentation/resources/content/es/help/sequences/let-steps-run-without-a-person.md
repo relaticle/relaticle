@@ -4,7 +4,7 @@ description: Una secuencia puede enviar correo, agregar notas o cambiar campos s
 order: 4
 updated: "2026-12-24"
 related: [help/sequences/work-through-the-steps, help/email-and-calendar/connect-your-google-account, help/workspace/manage-members-and-roles]
-source: 58caed9b6e94
+source: 16a6514ecdd0
 ---
 
 Publique la secuencia, abra sus **Ajustes** y haga clic en **Activar la versión 1** en **Trabajo sin una persona**. Hasta entonces estos pasos quedan retenidos y no se envía nada.
@@ -68,7 +68,7 @@ Un paso **Cambio en el registro** nunca sobrescribe un valor que alguien editó 
 | Límite | Detalle |
 |---|---|
 | Correo | Necesita un buzón conectado de [Google](/es/help/email-and-calendar/connect-your-google-account) o [Microsoft](/es/help/email-and-calendar/connect-your-microsoft-account) que pueda enviar |
-| Llamadas y tareas | Siempre las hace una persona |
+| Tareas | Siempre las hace una persona |
 | Cambio en el registro | Nunca elimina ni crea un registro |
 | Rela y los asistentes de IA conectados | Pueden preparar estos pasos, pero no activarlos |
 | Un propietario o administrador se va | Lo que activó se detiene hasta que otro propietario o administrador lo revise |

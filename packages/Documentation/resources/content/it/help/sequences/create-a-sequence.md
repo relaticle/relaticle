@@ -4,7 +4,7 @@ description: Aggiungi i passaggi, imposta l'attesa prima di ognuno e pubblica. P
 order: 1
 updated: "2026-12-24"
 related: [help/sequences/enroll-people-in-a-sequence, help/sequences/let-steps-run-without-a-person, help/ai-assistant/approve-what-the-assistant-changes]
-source: 99a216a4cc90
+source: fd6a9e4c7128
 ---
 
 Fai clic su **Sequenze** nella barra laterale, poi su **Nuova sequenza**, aggiungi i passaggi e pubblicali. Non inizia nulla finché non [iscrivi un record](/it/help/sequences/enroll-people-in-a-sequence).
@@ -26,7 +26,7 @@ Per esempio, una sequenza ti ricorda di inviare un riepilogo il giorno di una de
 6. Fai clic su **Attiva**. La sequenza ora accetta nuove iscrizioni.
 ::::
 
-![Una sequenza nell'editor. Il passaggio 1 inizia subito ed è un promemoria email con oggetto e messaggio, seguito da un'attesa e da un promemoria chiamata](/help-assets/sequences/create-a-sequence-1.png)
+![Una sequenza nell'editor. Il passaggio 1 inizia subito ed è un promemoria email con oggetto e messaggio, seguito da un'attesa e da un'attività per chiamare la persona](/help-assets/sequences/create-a-sequence-1.png)
 
 Digita due parentesi graffe aperte in un messaggio per inserire una variabile, come il nome della persona. Relaticle la compila per ogni record.
 
@@ -45,8 +45,7 @@ Per scartare le modifiche non pubblicate, fai clic sullo stato accanto ad **Ante
 | Passaggio | Che cosa succede nel suo giorno |
 |---|---|
 | **Promemoria email** | Un'attività per inviare l'email che hai scritto. Relaticle non la invia |
-| **Promemoria chiamata** | Un'attività per fare una chiamata |
-| **Attività interna** | Un'attività per altro, come preparare un preventivo |
+| **Attività** | Un'attività per una persona, come una chiamata, un messaggio LinkedIn o un preventivo |
 | **Nota** | Relaticle aggiunge una nota al record |
 | **Modifica del record** | Relaticle imposta o svuota campi del record |
 
@@ -54,9 +53,9 @@ Un passaggio email può fare più che ricordartelo. In **Alla scadenza**, scegli
 
 Un'attività va al **Responsabile dell’iscrizione**, a meno che il passaggio non indichi un altro membro. **In caso di ritardo** decide che cosa succede quando nessuno risponde in tempo a un passaggio:
 
+- **Chiudilo al passaggio successivo** è l'opzione predefinita. Il passaggio si chiude quando arriva il momento del successivo. Aspetta se il passaggio successivo va avanti senza una persona. L'ultimo passaggio si chiude 14 giorni dopo la sua data.
 - **Chiedimi** lo tiene aperto finché non rispondi o lo salti.
 - **Obbligatorio** lo tiene aperto e non si può saltare.
-- **Scade al passaggio successivo** lo chiude quando arriva il momento del passaggio successivo. L'ultimo passaggio non può usarlo.
 
 ## Modifica una sequenza con Rela
 

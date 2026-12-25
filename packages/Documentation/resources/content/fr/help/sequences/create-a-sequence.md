@@ -4,7 +4,7 @@ description: Ajoutez des étapes de relance, réglez l'attente avant chacune et 
 order: 1
 updated: "2026-12-24"
 related: [help/sequences/enroll-people-in-a-sequence, help/sequences/let-steps-run-without-a-person, help/ai-assistant/approve-what-the-assistant-changes]
-source: 99a216a4cc90
+source: fd6a9e4c7128
 ---
 
 Cliquez sur **Séquences** dans la barre latérale, puis sur **Nouvelle séquence**, ajoutez vos étapes et publiez-les. Rien ne commence tant que vous n'avez pas [inscrit un enregistrement](/fr/help/sequences/enroll-people-in-a-sequence).
@@ -26,7 +26,7 @@ Par exemple, une séquence vous rappelle d'envoyer un récapitulatif le jour d'u
 6. Cliquez sur **Activer**. La séquence accepte maintenant de nouvelles inscriptions.
 ::::
 
-![Une séquence dans l'éditeur. L'étape 1 commence tout de suite et est un rappel d'e-mail avec un objet et un message, suivi d'une attente et d'un rappel d'appel](/help-assets/sequences/create-a-sequence-1.png)
+![Une séquence dans l'éditeur. L'étape 1 commence tout de suite et est un rappel d'e-mail avec un objet et un message, suivi d'une attente et d'une tâche pour appeler la personne](/help-assets/sequences/create-a-sequence-1.png)
 
 Tapez deux accolades ouvrantes dans un message pour insérer une variable, comme le prénom de la personne. Relaticle la remplit pour chaque enregistrement.
 
@@ -45,8 +45,7 @@ Pour abandonner des modifications non publiées, cliquez sur le statut à côté
 | Étape | Ce qui se passe le jour prévu |
 |---|---|
 | **Rappel d’e-mail** | Une tâche pour envoyer l'e-mail que vous avez écrit. Relaticle ne l'envoie pas |
-| **Rappel d’appel** | Une tâche pour passer un appel |
-| **Tâche interne** | Une tâche pour autre chose, comme préparer un devis |
+| **Tâche** | Une tâche pour une personne, comme un appel, un message LinkedIn ou un devis |
 | **Note** | Relaticle ajoute une note à l'enregistrement |
 | **Modification de la fiche** | Relaticle renseigne ou vide des champs de l'enregistrement |
 
@@ -54,9 +53,9 @@ Une étape d'e-mail peut faire plus qu'un rappel. Sous **À l’échéance**, ch
 
 Une tâche va au **Responsable de l’inscription**, sauf si l'étape désigne un autre membre. **En cas de retard** décide de ce qui se passe quand personne ne répond à temps à une étape :
 
+- **La fermer à l’étape suivante** est le choix par défaut. L'étape se ferme quand la suivante arrive à échéance. Elle attend si l'étape suivante se fait sans personne. La dernière étape se ferme 14 jours après sa date.
 - **Me demander** garde l'étape ouverte jusqu'à ce que vous y répondiez ou la passiez.
 - **Obligatoire** la garde ouverte, et on ne peut pas la passer.
-- **Expirer à l’étape suivante** la ferme quand l'étape suivante arrive à échéance. La dernière étape ne peut pas l'utiliser.
 
 ## Modifier une séquence avec Rela
 

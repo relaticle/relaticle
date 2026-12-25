@@ -4,7 +4,7 @@ description: Una sequenza può inviare email, aggiungere note o cambiare campi d
 order: 4
 updated: "2026-12-24"
 related: [help/sequences/work-through-the-steps, help/email-and-calendar/connect-your-google-account, help/workspace/manage-members-and-roles]
-source: 58caed9b6e94
+source: 16a6514ecdd0
 ---
 
 Pubblica la sequenza, apri le sue **Impostazioni** e fai clic su **Attiva la versione 1** in **Lavoro senza una persona**. Fino ad allora questi passaggi restano bloccati e non viene inviato nulla.
@@ -68,7 +68,7 @@ Un passaggio **Modifica del record** non sovrascrive mai un valore che qualcuno 
 | Limite | Dettaglio |
 |---|---|
 | Email | Richiede una casella [Google](/it/help/email-and-calendar/connect-your-google-account) o [Microsoft](/it/help/email-and-calendar/connect-your-microsoft-account) collegata che possa inviare |
-| Chiamate e attività | Le fa sempre una persona |
+| Attività | Le fa sempre una persona |
 | Modifica del record | Non elimina e non crea mai un record |
 | Rela e gli assistenti IA collegati | Possono preparare questi passaggi, ma non attivarli |
 | Un proprietario o un amministratore se ne va | Ciò che ha attivato si ferma finché un altro proprietario o amministratore non lo controlla |

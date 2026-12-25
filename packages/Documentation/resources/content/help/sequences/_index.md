@@ -12,6 +12,6 @@ On Relaticle Cloud, sequences come with every paid plan and open with your first
 |---|---|
 | Write the steps, set the waits and publish | [Create a sequence](/help/sequences/create-a-sequence) |
 | Start it for one person or a whole list | [Enroll people in a sequence](/help/sequences/enroll-people-in-a-sequence) |
-| Log calls and emails, pause a run, see why one ended | [Work through the steps](/help/sequences/work-through-the-steps) |
+| Log what you did, pause a run, see why one ended | [Work through the steps](/help/sequences/work-through-the-steps) |
 | Send email, add notes or change fields without a person | [Let steps run without a person](/help/sequences/let-steps-run-without-a-person) |
 | Propose or start records when something changes | [Start a sequence from a trigger](/help/sequences/start-a-sequence-from-a-trigger) |

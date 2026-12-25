@@ -4,7 +4,7 @@ description: Ogni tool del server MCP di Relaticle, il linguaggio dei filtri dei
 order: 7
 updated: "2026-12-24"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
-source: cadcdd9e899a
+source: aef94f686f45
 ---
 
 Il server MCP di Relaticle offre {{ fact:mcp.tool_count }} tool per i record, le sequenze di follow-up, le email e i file di uno spazio di lavoro. I tool di elenco per aziende, persone, opportunità, attività e note restituiscono fino a 25 record per pagina e accettano un `filter` JSON con un massimo di 20 condizioni.
@@ -47,7 +47,7 @@ Il server fornisce {{ fact:mcp.tool_count }} tool. Coprono il contesto dell'acco
 
 ### Sequenze
 
-Una sequenza è un elenco ordinato di passaggi, ciascuno preceduto da un'attesa: un'email, una chiamata, un'attività, una nota o una modifica del record. Un passaggio di email, chiamata o attività diventa un'attività per un membro dello spazio di lavoro, a meno che un passaggio email sia impostato per essere eseguito senza una persona. Un passaggio di nota e un passaggio di modifica scrivono nel record dell'esecuzione senza una persona. Nessuno strumento invia, approva o ritenta un'email di una sequenza. La lettura richiede l'accesso in lettura. L'iscrizione richiede anche la creazione, la pubblicazione o l'aggiornamento di un'iscrizione richiede l'aggiornamento, e il salvataggio di una bozza richiede tutti e tre.
+Una sequenza è un elenco ordinato di passaggi, ciascuno preceduto da un'attesa: un'email, un'attività, una nota o una modifica del record. Una chiamata è un'attività il cui titolo lo dice. Un passaggio di email o attività diventa un'attività per un membro dello spazio di lavoro, a meno che un passaggio email sia impostato per essere eseguito senza una persona. Un passaggio di nota e un passaggio di modifica scrivono nel record dell'esecuzione senza una persona. Nessuno strumento invia, approva o ritenta un'email di una sequenza. La lettura richiede l'accesso in lettura. L'iscrizione richiede anche la creazione, la pubblicazione o l'aggiornamento di un'iscrizione richiede l'aggiornamento, e il salvataggio di una bozza richiede tutti e tre.
 
 {{ fact:mcp.tools.sequences }}
 
@@ -75,7 +75,7 @@ Un passaggio di tipo `note` aggiunge una nota con il suo `body` al record dell'e
 
 Un passaggio eseguito senza una persona attende anche che la casella del responsabile dell’iscrizione abbia sincronizzato la posta in arrivo. Così una risposta può ancora fermare l’esecuzione. Mentre attende, l’esecuzione segnala `wait`, che si risolve da solo. `wait` vale anche `outbox_full` finché la posta in uscita del mittente non ha spazio, `approval` finché l’email attende il suo mittente, e `outbox` finché è in coda. Quando può mancare posta in arrivo, il passaggio viene trattenuto con un motivo che inizia con `sync_`. `automation_hold.recovery` indica allora che cosa fa il proprietario della casella nell’app. Fino ad allora, `preview-enrollment-tool` indica `review` per quel responsabile.
 
-`sequence-report-tool` restituisce i totali di una sequenza sulle iscrizioni che l'utente può vedere, per tutta la vita della sequenza. `statuses` conta ogni iscrizione una volta in base allo stato attuale: `waiting`, `review`, `paused`, `held`, `failed`, `active` o `finished`. I sette sommano a `runs` con qualsiasi filtro, e `opened` conta le iscrizioni aperte da tutti i filtri insieme. `events` conta gli esiti registrati e indica quante iscrizioni ne contengono uno: `emails_sent`, `replies`, `calls_reached`, `calls_not_reached`, `meetings`, `opt_outs` e `bounces`. `exits` suddivide le iscrizioni concluse in base al motivo per cui sono terminate. Un'uscita non è un successo, e una chiamata senza risposta non è una conversazione. Lo strumento restituisce solo conteggi, senza tassi né intervalli di date. Ogni totale contiene `criteria`. Passati a `list-sequence-runs-tool` come `status`, `outcome` e `owner`, restituiscono le iscrizioni che conta. Le iscrizioni senza responsabile compaiono con il valore `none` in `owner`.
+`sequence-report-tool` restituisce i totali di una sequenza sulle iscrizioni che l'utente può vedere, per tutta la vita della sequenza. `statuses` conta ogni iscrizione una volta in base allo stato attuale: `waiting`, `review`, `paused`, `held`, `failed`, `active` o `finished`. I sette sommano a `runs` con qualsiasi filtro, e `opened` conta le iscrizioni aperte da tutti i filtri insieme. `events` conta gli esiti registrati e indica quante iscrizioni ne contengono uno: `emails_sent`, `replies`, `contacts_made`, `meetings`, `opt_outs` e `bounces`. `exits` suddivide le iscrizioni concluse in base al motivo per cui sono terminate. `contacts_made` conta le volte in cui una persona ha registrato di aver parlato con il destinatario, cosa che termina anche l'esecuzione come `contacted`. Un'uscita non è un successo. Lo strumento restituisce solo conteggi, senza tassi né intervalli di date. Ogni totale contiene `criteria`. Passati a `list-sequence-runs-tool` come `status`, `outcome` e `owner`, restituiscono le iscrizioni che conta. Le iscrizioni senza responsabile compaiono con il valore `none` in `owner`.
 
 ### Email
 

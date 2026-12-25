@@ -1,10 +1,10 @@
 ---
 title: Die Schritte abarbeiten
-description: Sehen Sie, wer bei welchem Schritt ist, protokollieren Sie Anrufe und E-Mails, pausieren oder stoppen Sie Durchläufe und sehen Sie, warum einer endete.
+description: Sehen Sie, wer bei welchem Schritt ist, protokollieren Sie Ihre Arbeit, pausieren oder stoppen Sie Durchläufe und sehen Sie, warum einer endete.
 order: 3
 updated: "2026-12-24"
 related: [help/sequences/enroll-people-in-a-sequence, help/sequences/let-steps-run-without-a-person, help/tasks-and-notes/work-with-tasks]
-source: ba7490804718
+source: 4b2cd541ef79
 ---
 
 Öffnen Sie die Sequenz, klicken Sie auf **Empfänger** und wählen Sie eine Person. Sie sehen den aktuellen Schritt, die kommenden Schritte und den bisherigen Verlauf.
@@ -13,17 +13,17 @@ source: ba7490804718
 {{ fact:roles.can.records.create }}
 :::
 
-![Der Tab Empfänger einer Sequenz. Der aktuelle Schritt einer Person ist eine Anruferinnerung mit den Schaltflächen Erreicht und Keine Antwort, darunter die Liste der Schritte](/help-assets/sequences/work-through-the-steps-1.png)
+![Der Tab Empfänger einer Sequenz. Der aktuelle Schritt einer Person ist eine Aufgabe, sie anzurufen, mit den Schaltflächen Erledigt und Kontakt hergestellt, darunter die Liste der Schritte](/help-assets/sequences/work-through-the-steps-1.png)
 
 ## Das Ergebnis festhalten
 
 - Bei einer E-Mail: Senden Sie sie aus Ihrem Postfach und klicken Sie auf **Gesendete E-Mail protokollieren**.
-- Bei einem Anruf: Klicken Sie auf **Keine Antwort**, um mit dem nächsten Schritt fortzufahren, oder auf **Erreicht**, um den Durchlauf zu beenden.
-- Bei einer Aufgabe: Klicken Sie auf **Aufgabe erledigen**.
+- Bei einer Aufgabe, zum Beispiel einem Anruf oder einem Angebot: Klicken Sie auf **Erledigt**.
+- Wenn Sie die Person auf irgendeinem Weg erreicht haben, klicken Sie auf **Kontakt hergestellt**. Das beendet den Durchlauf, egal bei welchem Schritt er ist.
 
-Geben Sie unter **Tatsächlicher Versuch** ein, wann Sie es getan haben, und klicken Sie auf **Bestätigen**. Die nächste Wartezeit zählt ab diesem Zeitpunkt.
+Geben Sie unter **Tatsächlicher Zeitpunkt** ein, wann Sie es getan haben, und klicken Sie auf **Bestätigen**. Die nächste Wartezeit zählt ab diesem Zeitpunkt.
 
-Sie können die Aufgabe auch unter **Aufgaben** als erledigt markieren. Das schließt einen Schritt **Interne Aufgabe** ab. Bei einer E-Mail oder einem Anruf fragt die Sequenz weiter nach dem Ergebnis.
+Sie können die Aufgabe auch unter **Aufgaben** als erledigt markieren. Das protokolliert den Schritt für Sie. Endet ein Schritt, ohne dass er erledigt wurde, verschwindet seine Aufgabe aus Ihrer Aufgabenliste und bleibt im Verlauf des Durchlaufs.
 
 ## Einen Durchlauf ändern
 

@@ -1,10 +1,10 @@
 ---
 title: Lavora sui passaggi
-description: Vedi chi è a quale passaggio, registra chiamate ed email, metti in pausa o interrompi un'esecuzione e scopri perché una sequenza è terminata.
+description: Vedi chi è a quale passaggio, registra ciò che hai fatto, metti in pausa o interrompi un'esecuzione e scopri perché una sequenza è terminata.
 order: 3
 updated: "2026-12-24"
 related: [help/sequences/enroll-people-in-a-sequence, help/sequences/let-steps-run-without-a-person, help/tasks-and-notes/work-with-tasks]
-source: ba7490804718
+source: 4b2cd541ef79
 ---
 
 Apri la sequenza, fai clic su **Destinatari** e scegli una persona. Vedi il passaggio attuale, quelli che mancano e ciò che è già successo.
@@ -13,17 +13,17 @@ Apri la sequenza, fai clic su **Destinatari** e scegli una persona. Vedi il pass
 {{ fact:roles.can.records.create }}
 :::
 
-![La scheda Destinatari di una sequenza. Il passaggio attuale di una persona è un promemoria chiamata, con i pulsanti Ha risposto e Nessuna risposta, sopra l'elenco dei passaggi](/help-assets/sequences/work-through-the-steps-1.png)
+![La scheda Destinatari di una sequenza. Il passaggio attuale di una persona è un'attività per chiamarla, con i pulsanti Fatto e Contatto avvenuto, sopra l'elenco dei passaggi](/help-assets/sequences/work-through-the-steps-1.png)
 
 ## Registra com'è andata
 
 - Per un'email, inviala dalla tua casella e fai clic su **Registra email inviata**.
-- Per una chiamata, fai clic su **Nessuna risposta** per andare al passaggio successivo, o su **Ha risposto** per terminare l'esecuzione.
-- Per un'attività, fai clic su **Completa attività**.
+- Per un'attività, come una chiamata o un preventivo, fai clic su **Fatto**.
+- Quando hai parlato con la persona in qualsiasi modo, fai clic su **Contatto avvenuto**. Questo termina l'esecuzione, qualunque sia il passaggio.
 
-Indica quando l'hai fatto in **Ora effettiva del tentativo** e fai clic su **Conferma**. L'attesa successiva parte da quel momento.
+Indica quando l'hai fatto in **Quando è successo** e fai clic su **Conferma**. L'attesa successiva parte da quel momento.
 
-Puoi anche segnare l'attività come completata in **Attività**. Questo completa un passaggio **Attività interna**. Per un'email o una chiamata, la sequenza chiede ancora l'esito.
+Puoi anche segnare l'attività come completata in **Attività**. Questo registra il passaggio per te. Quando un passaggio termina senza essere stato fatto, la sua attività esce dal tuo elenco e resta nella cronologia dell'esecuzione.
 
 ## Cambia una sola esecuzione
 

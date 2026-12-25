@@ -1,10 +1,10 @@
 ---
 title: Avancer dans les étapes
-description: Voyez qui en est à quelle étape, notez appels et e-mails, mettez en pause ou arrêtez un parcours, et voyez pourquoi une séquence a pris fin.
+description: Voyez qui en est à quelle étape, notez ce que vous avez fait, mettez en pause ou arrêtez un parcours, et voyez pourquoi il a pris fin.
 order: 3
 updated: "2026-12-24"
 related: [help/sequences/enroll-people-in-a-sequence, help/sequences/let-steps-run-without-a-person, help/tasks-and-notes/work-with-tasks]
-source: ba7490804718
+source: 4b2cd541ef79
 ---
 
 Ouvrez la séquence, cliquez sur **Destinataires** et choisissez une personne. Vous voyez l'étape en cours, celles qui restent et ce qui s'est déjà passé.
@@ -13,17 +13,17 @@ Ouvrez la séquence, cliquez sur **Destinataires** et choisissez une personne. V
 {{ fact:roles.can.records.create }}
 :::
 
-![L'onglet Destinataires d'une séquence. L'étape en cours d'une personne est un rappel d'appel, avec les boutons Personne jointe et Sans réponse, au-dessus de la liste des étapes](/help-assets/sequences/work-through-the-steps-1.png)
+![L'onglet Destinataires d'une séquence. L'étape en cours d'une personne est une tâche pour l'appeler, avec les boutons Terminé et Contact établi, au-dessus de la liste des étapes](/help-assets/sequences/work-through-the-steps-1.png)
 
 ## Noter le résultat
 
 - Pour un e-mail, envoyez-le depuis votre boîte mail et cliquez sur **Enregistrer l’e-mail envoyé**.
-- Pour un appel, cliquez sur **Sans réponse** pour passer à l'étape suivante, ou sur **Personne jointe** pour terminer le parcours.
-- Pour une tâche, cliquez sur **Terminer la tâche**.
+- Pour une tâche, comme un appel ou un devis, cliquez sur **Terminé**.
+- Quand vous avez joint la personne, par n'importe quel moyen, cliquez sur **Contact établi**. Cela termine le parcours, quelle que soit son étape.
 
-Indiquez quand vous l'avez fait sous **Heure réelle de la tentative** et cliquez sur **Confirmer**. L'attente suivante part de ce moment.
+Indiquez quand vous l'avez fait sous **Date et heure réelles** et cliquez sur **Confirmer**. L'attente suivante part de ce moment.
 
-Vous pouvez aussi marquer la tâche comme terminée dans **Tâches**. Cela termine une étape **Tâche interne**. Pour un e-mail ou un appel, la séquence demande toujours le résultat.
+Vous pouvez aussi marquer la tâche comme terminée dans **Tâches**. Cela note l'étape pour vous. Quand une étape se termine sans être faite, sa tâche quitte votre liste de tâches et reste dans l'historique du parcours.
 
 ## Changer un seul parcours
 

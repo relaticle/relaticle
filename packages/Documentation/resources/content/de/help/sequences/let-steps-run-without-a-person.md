@@ -4,7 +4,7 @@ description: Eine Sequenz kann selbst E-Mails senden, Notizen anlegen oder Felde
 order: 4
 updated: "2026-12-24"
 related: [help/sequences/work-through-the-steps, help/email-and-calendar/connect-your-google-account, help/workspace/manage-members-and-roles]
-source: 58caed9b6e94
+source: 16a6514ecdd0
 ---
 
 Veröffentlichen Sie die Sequenz, öffnen Sie ihre **Einstellungen** und klicken Sie unter **Arbeit ohne Person** auf **Version 1 aktivieren**. Bis dahin werden diese Schritte angehalten, und nichts wird gesendet.
@@ -68,7 +68,7 @@ Ein Schritt **Änderung am Eintrag** überschreibt nie einen Wert, den jemand na
 | Grenze | Details |
 |---|---|
 | E-Mail | Braucht ein verbundenes [Google](/de/help/email-and-calendar/connect-your-google-account)- oder [Microsoft](/de/help/email-and-calendar/connect-your-microsoft-account)-Postfach, das senden kann |
-| Anrufe und Aufgaben | Erledigt immer eine Person |
+| Aufgaben | Erledigt immer eine Person |
 | Änderung am Eintrag | Löscht und erstellt nie einen Eintrag |
 | Rela und verbundene KI-Assistenten | Können diese Schritte vorbereiten, aber nicht aktivieren |
 | Ein Inhaber oder Administrator geht | Was diese Person aktiviert hat, stoppt, bis ein anderer Inhaber oder Administrator es prüft |

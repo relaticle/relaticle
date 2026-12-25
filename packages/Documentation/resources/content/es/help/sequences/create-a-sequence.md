@@ -4,7 +4,7 @@ description: Agregue pasos de seguimiento, defina la espera antes de cada uno y 
 order: 1
 updated: "2026-12-24"
 related: [help/sequences/enroll-people-in-a-sequence, help/sequences/let-steps-run-without-a-person, help/ai-assistant/approve-what-the-assistant-changes]
-source: 99a216a4cc90
+source: fd6a9e4c7128
 ---
 
 Haga clic en **Secuencias** en la barra lateral y luego en **Nueva secuencia**, agregue sus pasos y publíquelos. No empieza nada hasta que usted [inscriba un registro](/es/help/sequences/enroll-people-in-a-sequence).
@@ -26,7 +26,7 @@ Por ejemplo, una secuencia le recuerda enviar un resumen por correo el día de u
 6. Haga clic en **Activar**. La secuencia ya acepta nuevas inscripciones.
 ::::
 
-![Una secuencia en el editor. El paso 1 empieza de inmediato y es un recordatorio de correo con asunto y mensaje, seguido de una espera y un recordatorio de llamada](/help-assets/sequences/create-a-sequence-1.png)
+![Una secuencia en el editor. El paso 1 empieza de inmediato y es un recordatorio de correo con asunto y mensaje, seguido de una espera y una tarea para llamar a la persona](/help-assets/sequences/create-a-sequence-1.png)
 
 Escriba dos llaves de apertura en un mensaje para insertar una variable, como el nombre de la persona. Relaticle la completa para cada registro.
 
@@ -45,8 +45,7 @@ Para descartar cambios que no ha publicado, haga clic en el estado junto a **Vis
 | Paso | Qué ocurre en su día |
 |---|---|
 | **Recordatorio de correo** | Una tarea para enviar el correo que usted escribió. Relaticle no lo envía |
-| **Recordatorio de llamada** | Una tarea para llamar |
-| **Tarea interna** | Una tarea para otra cosa, como preparar una cotización |
+| **Tarea** | Una tarea para una persona, como una llamada, un mensaje de LinkedIn o una cotización |
 | **Nota** | Relaticle agrega una nota al registro |
 | **Cambio en el registro** | Relaticle define o vacía campos del registro |
 
@@ -54,9 +53,9 @@ Un paso de correo puede hacer algo más que recordárselo. En **Al vencer**, eli
 
 Una tarea va a la persona indicada como **Responsable de la inscripción**, salvo que el paso nombre a otro miembro. **En caso de retraso** decide qué ocurre cuando nadie responde un paso a tiempo:
 
+- **Cerrarlo en el siguiente paso** es la opción predeterminada. El paso se cierra cuando vence el siguiente. Espera si el siguiente paso se ejecuta sin una persona. El último paso se cierra 14 días después de su fecha.
 - **Preguntarme** mantiene el paso abierto hasta que usted lo responda o lo omita.
 - **Obligatorio** lo mantiene abierto y no se puede omitir.
-- **Caducar en el siguiente paso** lo cierra cuando vence el siguiente paso. El último paso no puede usarlo.
 
 ## Edite una secuencia con Rela
 

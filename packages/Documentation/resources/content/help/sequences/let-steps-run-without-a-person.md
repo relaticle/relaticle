@@ -67,7 +67,7 @@ A **Record change** step never overwrites a value that someone edited after the 
 | Limit | Detail |
 |---|---|
 | Email | Needs a connected [Google](/help/email-and-calendar/connect-your-google-account) or [Microsoft](/help/email-and-calendar/connect-your-microsoft-account) mailbox that can send |
-| Calls and tasks | Always done by a person |
+| Tasks | Always done by a person |
 | Record change | Never deletes a record or creates one |
 | Rela and connected AI assistants | Can prepare these steps and can't activate them |
 | An owner or admin leaves | What they activated stops until another owner or admin reviews it |

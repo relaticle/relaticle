@@ -25,7 +25,7 @@ For example, a sequence reminds you to email a recap on the day of a demo, to ca
 6. Click **Turn on**. The sequence now takes new enrollments.
 ::::
 
-![A sequence in the editor. Step 1 starts right away and is an email reminder with a subject and a message, followed by a wait and a call reminder](/help-assets/sequences/create-a-sequence-1.png)
+![A sequence in the editor. Step 1 starts right away and is an email reminder with a subject and a message, followed by a wait and a task to call the person](/help-assets/sequences/create-a-sequence-1.png)
 
 Type two opening braces in a message to insert a variable, such as the person's first name. Relaticle fills it in for each record.
 
@@ -44,8 +44,7 @@ To drop changes you have not published, click the status next to **Preview**, th
 | Step | What happens on its day |
 |---|---|
 | **Email reminder** | A task to send the email you wrote. Relaticle doesn't send it |
-| **Call reminder** | A task to make a call |
-| **Internal task** | A task for something else, such as preparing a quote |
+| **Task** | A task for a person, such as a call, a LinkedIn message or a quote |
 | **Note** | Relaticle adds a note to the record |
 | **Record change** | Relaticle sets or clears fields on the record |
 
@@ -53,9 +52,9 @@ An email step can do more than remind you. Under **When due**, choose **Draft fo
 
 A task goes to the **Enrollment owner** unless the step names another member. **If overdue** decides what happens when nobody answers a step in time:
 
+- **Close it at the next step** is the default. The step closes when the next one is due. It waits when the next step runs without a person. The last step closes 14 days after its date.
 - **Ask me** keeps the step open until you answer it or skip it.
 - **Required** keeps it open and can't be skipped.
-- **Expire at next step** closes it when the next step is due. The last step can't use it.
 
 ## Edit a sequence with Rela
 

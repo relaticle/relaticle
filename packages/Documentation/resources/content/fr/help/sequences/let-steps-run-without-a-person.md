@@ -4,7 +4,7 @@ description: Une séquence peut envoyer des e-mails, ajouter des notes ou change
 order: 4
 updated: "2026-12-24"
 related: [help/sequences/work-through-the-steps, help/email-and-calendar/connect-your-google-account, help/workspace/manage-members-and-roles]
-source: 58caed9b6e94
+source: 16a6514ecdd0
 ---
 
 Publiez la séquence, ouvrez ses **Paramètres** et cliquez sur **Activer la version 1** sous **Travail sans personne**. D'ici là, ces étapes sont retenues et rien n'est envoyé.
@@ -68,7 +68,7 @@ Une étape **Modification de la fiche** n'écrase jamais une valeur que quelqu'u
 | Limite | Détail |
 |---|---|
 | E-mail | Demande une boîte mail [Google](/fr/help/email-and-calendar/connect-your-google-account) ou [Microsoft](/fr/help/email-and-calendar/connect-your-microsoft-account) connectée et capable d'envoyer |
-| Appels et tâches | Toujours faits par une personne |
+| Tâches | Toujours faites par une personne |
 | Modification de la fiche | Ne supprime et ne crée jamais un enregistrement |
 | Rela et les assistants IA connectés | Peuvent préparer ces étapes, mais pas les activer |
 | Un propriétaire ou un administrateur part | Ce qu'il a activé s'arrête jusqu'à ce qu'un autre propriétaire ou administrateur le vérifie |

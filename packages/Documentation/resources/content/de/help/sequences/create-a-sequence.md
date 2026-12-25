@@ -4,7 +4,7 @@ description: Fügen Sie Schritte hinzu, legen Sie die Wartezeit vor jedem fest u
 order: 1
 updated: "2026-12-24"
 related: [help/sequences/enroll-people-in-a-sequence, help/sequences/let-steps-run-without-a-person, help/ai-assistant/approve-what-the-assistant-changes]
-source: 99a216a4cc90
+source: fd6a9e4c7128
 ---
 
 Klicken Sie in der Seitenleiste auf **Sequenzen**, dann auf **Neue Sequenz**, fügen Sie Ihre Schritte hinzu und veröffentlichen Sie sie. Nichts startet, bevor Sie [einen Eintrag aufnehmen](/de/help/sequences/enroll-people-in-a-sequence).
@@ -26,7 +26,7 @@ Ein Beispiel: Eine Sequenz erinnert Sie am Tag einer Demo daran, eine Zusammenfa
 6. Klicken Sie auf **Einschalten**. Die Sequenz nimmt jetzt neue Einträge auf.
 ::::
 
-![Eine Sequenz im Editor. Schritt 1 startet sofort und ist eine E-Mail-Erinnerung mit Betreff und Nachricht, danach folgen eine Wartezeit und eine Anruferinnerung](/help-assets/sequences/create-a-sequence-1.png)
+![Eine Sequenz im Editor. Schritt 1 startet sofort und ist eine E-Mail-Erinnerung mit Betreff und Nachricht, danach folgen eine Wartezeit und eine Aufgabe, die Person anzurufen](/help-assets/sequences/create-a-sequence-1.png)
 
 Tippen Sie in einer Nachricht zwei öffnende geschweifte Klammern, um eine Variable einzufügen, zum Beispiel den Vornamen der Person. Relaticle füllt sie für jeden Eintrag aus.
 
@@ -45,8 +45,7 @@ Um nicht veröffentlichte Änderungen zu verwerfen, klicken Sie auf den Status n
 | Schritt | Was an seinem Tag passiert |
 |---|---|
 | **E-Mail-Erinnerung** | Eine Aufgabe, die von Ihnen geschriebene E-Mail zu senden. Relaticle sendet sie nicht |
-| **Anruferinnerung** | Eine Aufgabe, anzurufen |
-| **Interne Aufgabe** | Eine Aufgabe für etwas anderes, zum Beispiel ein Angebot vorzubereiten |
+| **Aufgabe** | Eine Aufgabe für eine Person, zum Beispiel ein Anruf, eine LinkedIn-Nachricht oder ein Angebot |
 | **Notiz** | Relaticle fügt dem Eintrag eine Notiz hinzu |
 | **Änderung am Eintrag** | Relaticle setzt oder leert Felder am Eintrag |
 
@@ -54,9 +53,9 @@ Ein E-Mail-Schritt kann mehr, als Sie zu erinnern. Wählen Sie unter **Bei Fäll
 
 Eine Aufgabe geht an die Person unter **Für Aufnahme zuständig**, außer der Schritt nennt ein anderes Mitglied. **Bei Überfälligkeit** legt fest, was passiert, wenn niemand rechtzeitig auf einen Schritt reagiert:
 
+- **Beim nächsten Schritt schließen** ist die Voreinstellung. Der Schritt schließt sich, wenn der nächste fällig ist. Er wartet, wenn der nächste Schritt ohne Person läuft. Der letzte Schritt schließt sich 14 Tage nach seinem Termin.
 - **Nachfragen** hält den Schritt offen, bis Sie ihn beantworten oder überspringen.
 - **Erforderlich** hält ihn offen, und er lässt sich nicht überspringen.
-- **Beim nächsten Schritt verfallen** schließt ihn, wenn der nächste Schritt fällig ist. Beim letzten Schritt geht das nicht.
 
 ## Eine Sequenz mit Rela bearbeiten
 
