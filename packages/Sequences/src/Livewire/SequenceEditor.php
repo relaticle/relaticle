@@ -30,6 +30,7 @@ use Relaticle\Sequences\Actions\RequestMailboxConsent;
 use Relaticle\Sequences\Actions\RevokeApproval;
 use Relaticle\Sequences\Actions\SaveSequence;
 use Relaticle\Sequences\Actions\SetSequenceEnabled;
+use Relaticle\Sequences\Actions\StopAllRuns;
 use Relaticle\Sequences\Actions\StoreStepFiles;
 use Relaticle\Sequences\Actions\SwitchTrigger;
 use Relaticle\Sequences\Data\Step;
@@ -37,6 +38,7 @@ use Relaticle\Sequences\Data\StepFiles;
 use Relaticle\Sequences\Data\Trigger;
 use Relaticle\Sequences\Livewire\Concerns\FiltersTrigger;
 use Relaticle\Sequences\Livewire\Concerns\NotifiesRefusals;
+use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\MailboxConsent;
 use Relaticle\Sequences\Models\PlanApproval;
 use Relaticle\Sequences\Models\Sequence;
@@ -343,10 +345,14 @@ final class SequenceEditor extends Component
         $this->dispatch('sequence-published');
     }
 
-    public function toggleEnabled(SetSequenceEnabled $toggle): void
+    public function toggleEnabled(SetSequenceEnabled $toggle, StopAllRuns $stop, bool $stopPeople = false): void
     {
         $sequence = $this->sequence();
-        $this->revision = $toggle->execute($this->user(), $sequence, $this->revision, ! $sequence->enabled)->revision;
+        $toggled = $toggle->execute($this->user(), $sequence, $this->revision, ! $sequence->enabled);
+        $this->revision = $toggled->revision;
+        if ($stopPeople && ! $toggled->enabled) {
+            $stop->execute($this->user(), $toggled, __('sequences::bulk.turned_off'));
+        }
         $this->resetValidation();
     }
 
@@ -442,6 +448,7 @@ final class SequenceEditor extends Component
         return view('sequences::livewire.sequence-editor', [
             'sequence' => $sequence,
             'links' => $links,
+            'enrolled' => $sequence->enabled ? Enrollment::query()->visibleTo($user)->where('sequence_id', $sequence->id)->whereNull('ended_at')->count() : 0,
             'members' => User::query()->memberOf($user->currentWorkspace)->orderBy('name')->pluck('name', 'id'),
             'variables' => resolve(VariableValuesQuery::class)->catalog($user->currentWorkspace),
             'stages' => $this->stages(),

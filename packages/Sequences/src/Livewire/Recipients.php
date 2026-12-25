@@ -10,10 +10,12 @@ use App\Models\Task;
 use App\Models\User;
 use App\Support\LikePattern;
 use Filament\Facades\Filament;
+use Filament\Notifications\Notification;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -23,11 +25,12 @@ use Livewire\Attributes\Url;
 use Livewire\Component;
 use Relaticle\CustomAttributes\Facades\CustomAttributesType;
 use Relaticle\Sequences\Actions\ApproveMessage;
+use Relaticle\Sequences\Actions\ChangeRuns;
 use Relaticle\Sequences\Actions\ConfirmRecordChange;
-use Relaticle\Sequences\Actions\LinkRunMessage;
 use Relaticle\Sequences\Actions\ResolveMatch;
 use Relaticle\Sequences\Actions\ResolveOverlap;
 use Relaticle\Sequences\Actions\ResolveProposal;
+use Relaticle\Sequences\Actions\ResumeRun;
 use Relaticle\Sequences\Actions\RetryReminder;
 use Relaticle\Sequences\Actions\ReviewPreparedStep;
 use Relaticle\Sequences\Actions\SettleMessage;
@@ -37,6 +40,7 @@ use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\Proposal;
 use Relaticle\Sequences\Models\Sequence;
 use Relaticle\Sequences\Models\SequenceMessage;
+use Relaticle\Sequences\Queries\EnrollmentBatchQuery;
 use Relaticle\Sequences\Queries\EnrollmentPreviewQuery;
 use Relaticle\Sequences\Queries\EntryQuery;
 use Relaticle\Sequences\Queries\RunProgressQuery;
@@ -44,6 +48,7 @@ use Relaticle\Sequences\Queries\SequenceReportQuery;
 
 #[On('ai-write-completed')]
 #[On('sequence-published')]
+#[On('sequence-batch-started')]
 final class Recipients extends Component
 {
     use NotifiesRefusals;
@@ -74,6 +79,33 @@ final class Recipients extends Component
     #[Url(except: '')]
     public string $owner = '';
 
+    #[Url(except: '')]
+    public string $from = '';
+
+    #[Url(except: '')]
+    public string $to = '';
+
+    /** @var list<string> the runs ticked for a change of many */
+    public array $chosen = [];
+
+    /** Every run under the current filters, also the ones the list does not show yet. */
+    public bool $everyone = false;
+
+    /** The filters the ticks were made under. Other filters void them. */
+    #[Locked]
+    public string $scope = '';
+
+    #[Locked]
+    public ?string $asking = null;
+
+    public string $reason = '';
+
+    public string $resumesOn = '';
+
+    /** @var array{batch: ?string, command: string, request: string, asked: int}|null the change that runs */
+    #[Locked]
+    public ?array $changing = null;
+
     public function mount(string $sequenceId, ?string $enrollment = null): void
     {
         $this->sequenceId = $sequenceId;
@@ -85,7 +117,7 @@ final class Recipients extends Component
     #[On('show-recipients')]
     public function show(string $enrollment): void
     {
-        $this->reset('search', 'status', 'outcome', 'owner', 'limit');
+        $this->reset('search', 'status', 'outcome', 'owner', 'from', 'to', 'limit');
         $this->select($enrollment);
     }
 
@@ -134,7 +166,43 @@ final class Recipients extends Component
 
     public function clearFilters(): void
     {
-        $this->reset('status', 'outcome', 'owner', 'limit');
+        $this->reset('status', 'outcome', 'owner', 'from', 'to', 'limit');
+    }
+
+    public function ask(?string $command): void
+    {
+        abort_unless($command === null || in_array($command, ChangeRuns::COMMANDS, true), 422);
+        $this->resetValidation();
+        $this->asking = $command;
+        $this->reason = '';
+        $this->resumesOn = today($this->user()->effectiveTimezone())->toDateString();
+    }
+
+    public function change(ChangeRuns $change): void
+    {
+        $user = $this->user();
+        abort_unless($this->asking !== null, 409);
+        $this->resetValidation();
+        $rows = $this->ticked($user, resolve(SequenceReportQuery::class))->taking($this->asking)->get('sequence_enrollments.id');
+        $ids = array_values($rows->map(static fn (Enrollment $row): string => $row->id)->all());
+        $request = (string) Str::ulid();
+        $batch = $change->execute($user, $this->asking, $ids, $this->asking === 'resumed' ? $this->resumesOn : trim($this->reason), $request);
+        $this->changing = ['batch' => $batch, 'command' => $this->asking, 'request' => $request, 'asked' => count($ids)];
+        $this->reset('asking', 'chosen', 'everyone', 'reason');
+        $this->settleChange();
+    }
+
+    public function settleChange(): void
+    {
+        if ($this->changing === null || ($this->changing['batch'] !== null && Bus::findBatch($this->changing['batch'])?->finished() === false)) {
+            return;
+        }
+        ['command' => $command, 'request' => $request, 'asked' => $asked] = $this->changing;
+        $this->changing = null;
+        $done = RunEvent::query()->whereIn('run_id', $this->rows()->select('run_id'))->where('event_key', RunEvent::commandKey($this->user()->id, $request))->count();
+        $notice = Notification::make()->title(trans_choice("sequences::bulk.changed.$command", $done));
+        $done === $asked ? $notice->success() : $notice->warning()->body(trans_choice('sequences::bulk.unchanged', $asked - $done));
+        $notice->send();
     }
 
     public function refreshStep(string $enrollment): void
@@ -210,14 +278,6 @@ final class Recipients extends Component
         $this->status = '';
     }
 
-    public function link(string $id, string $emailId, LinkRunMessage $link): void
-    {
-        abort_unless($this->selected === $id, 409);
-        $this->resetValidation();
-        $link->execute($this->user(), $this->rows()->findOrFail($id), $emailId);
-        $this->preferred = $id;
-    }
-
     public function confirmChange(string $id, string $stepId, string $seen, ConfirmRecordChange $confirm): void
     {
         abort_unless($this->selected === $id, 409);
@@ -241,18 +301,31 @@ final class Recipients extends Component
         $this->status = '';
     }
 
+    public function declineMatch(string $id, string $signalId, ResumeRun $resume): void
+    {
+        abort_unless($this->selected === $id, 409);
+        $this->resetValidation();
+        $row = $this->rows()->findOrFail($id);
+        $run = $row->run()->withCount('events')->firstOrFail();
+        $row->setRelation('run', $run);
+        if ($row->pendingSignal() !== $signalId) {
+            throw ValidationException::withMessages(['stale' => __('sequences::work.stale')]);
+        }
+        $resume->execute($this->user(), $row, $run->step_id, null, (string) Str::ulid(), $run->events_count);
+        $this->preferred = $id;
+        $this->status = '';
+    }
+
     public function render(SequenceReportQuery $reports): View
     {
         $user = $this->user();
         $report = $this->report($reports, $user);
-        $filters = array_filter($report['filters']);
-        $query = $reports->runs($user, $filters, $this->sequenceId)
-            ->when($this->status === Enrollment::DECISION, static fn (Builder $query): Builder => $query->needingDecision());
-        if (filled($this->search)) {
-            $pattern = '%'.LikePattern::escape(trim($this->search)).'%';
-            $query->where(static fn (Builder $query): Builder => $query->where('protected_values->target', 'ilike', $pattern)
-                ->orWhere('protected_values->recipient', 'ilike', $pattern)->orWhere('address', 'ilike', $pattern));
+        if ($this->scope !== $this->filterKey()) {
+            $this->reset('chosen', 'everyone', 'asking');
+            $this->scope = $this->filterKey();
         }
+        $filters = array_filter($report['filters']);
+        $query = $reports->listed($user, $this->sequenceId, [...$filters, 'status' => $this->status], $this->search);
         $rows = (clone $query)->with('run.steps', 'recipient.media')->urgentFirst()->limit($this->limit + 1)->get();
         $more = $rows->count() > $this->limit;
         $rows = $rows->take($this->limit);
@@ -276,8 +349,11 @@ final class Recipients extends Component
         return view('sequences::livewire.recipients', [
             'rows' => $rows, 'more' => $more, 'active' => $active, 'report' => $report,
             'opened' => $this->status === Enrollment::DECISION ? $undecided : $report['opened'],
-            'undecided' => $undecided + ($this->outcome === '' && $this->owner === '' ? $report['proposals'] : 0),
+            'undecided' => $undecided + (Arr::except($filters, 'status') === [] ? $report['proposals'] : 0),
             'count' => $report['proposals'] + ($filters === [] ? $report['runs'] : $reports->runs($user, [], $this->sequenceId)->count()),
+            'batch' => resolve(EnrollmentBatchQuery::class)->open($user, $this->sequenceId),
+            'ticked' => $this->everyone ? $this->ticked($user, $reports)->count() : count($this->chosen),
+            'takes' => $this->asking === null ? 0 : $this->ticked($user, $reports)->taking($this->asking)->count(),
             'proposals' => $proposals, 'entry' => resolve(EntryQuery::class),
             'canEnroll' => $user->can('create', Task::class),
             'versionId' => Sequence::query()->whereKey($this->sequenceId)->value('published_version_id'),
@@ -285,6 +361,19 @@ final class Recipients extends Component
             'progress' => $progress,
             'recovery' => ($progress['state'] ?? null) === 'failed' && ! $progress['hold'] && ! $progress['automation'] ? $this->recovery($active->blockEvent() ?? $progress['events']->last()) : null,
         ]);
+    }
+
+    private function filterKey(): string
+    {
+        return json_encode($this->only('status', 'outcome', 'owner', 'from', 'to', 'search'), JSON_THROW_ON_ERROR);
+    }
+
+    /** @return Builder<Enrollment> */
+    private function ticked(User $user, SequenceReportQuery $reports): Builder
+    {
+        $listed = $reports->listed($user, $this->sequenceId, $this->only('status', 'outcome', 'owner', 'from', 'to'), $this->search);
+
+        return $this->everyone && $this->scope === $this->filterKey() ? $listed : $listed->whereKey($this->chosen);
     }
 
     /**
@@ -295,7 +384,7 @@ final class Recipients extends Component
     private function report(SequenceReportQuery $reports, User $user): array
     {
         $sequence = Sequence::query()->findOrFail($this->sequenceId);
-        $filters = fn (): array => [...$this->only('outcome', 'owner'), 'status' => $this->status === Enrollment::DECISION ? '' : $this->status];
+        $filters = fn (): array => [...$this->only('outcome', 'owner', 'from', 'to'), 'status' => $this->status === Enrollment::DECISION ? '' : $this->status];
         try {
             return $reports->forUser($user, $sequence, $filters());
         } catch (ValidationException $e) {
@@ -303,6 +392,12 @@ final class Recipients extends Component
 
             return $reports->forUser($user, $sequence, $filters());
         }
+    }
+
+    /** @return list<string> */
+    protected function inlineErrors(): array
+    {
+        return ['reason', 'day'];
     }
 
     private function recovery(RunEvent $event): string

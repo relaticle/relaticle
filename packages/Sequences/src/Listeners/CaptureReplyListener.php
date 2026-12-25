@@ -39,15 +39,17 @@ final readonly class CaptureReplyListener
 
         $from = EmailAddress::canonicalize($sender);
         $enrolled = Enrollment::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $email->workspace_id)
-            ->whereNull('ended_at')->where('address', $from)->exists();
-        if (! $enrolled) {
+            ->listeningAt($email->sent_at)->where('address', $from)->exists();
+        // The first import of a mailbox brings old mail, and none of it is news to a run.
+        if (! $enrolled || $email->sent_at->lessThan($email->connectedAccount->created_at)) {
             return;
         }
 
         $this->capture->execute($email->workspace_id, SequenceSignal::REPLY, "$email->connected_account_id:$email->provider_message_id",
             CreationSource::MAILBOX->value, $email->sent_at, [
                 'email_id' => $email->id, 'account_id' => $email->connected_account_id, 'thread_id' => $email->thread_id,
-                'from' => $from, 'automatic' => $event->data->automatic !== null,
+                'user_id' => $email->user_id, 'from' => $from, 'bulk' => $event->data->isBulkMail, 'automatic' => $event->data->automatic !== null,
+                'returns_on' => $event->data->automatic === null ? null : $event->data->returnsOn()?->toDateString(),
             ]);
     }
 

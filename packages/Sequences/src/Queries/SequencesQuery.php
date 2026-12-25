@@ -196,6 +196,7 @@ final readonly class SequencesQuery
                 'field' => $field['label'], 'enrolled' => $field['enrolled']['text'] ?? null, 'current' => $field['current']['text'], 'proposed' => $field['proposed']['text'],
             ], $this->changes->compare($target, $step, $row->field_values, $row->definition()->timezone)['fields']) : null,
             'wait' => $row->waitReason(),
+            'resumes_at' => $row->awayUntil()?->toIso8601String(),
             'suppressed' => isset(($suppressed ?? $this->delivery->suppressed($row->workspace_id, [$row->address]))[(string) $row->address]),
         ];
     }

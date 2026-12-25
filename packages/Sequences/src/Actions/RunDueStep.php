@@ -35,6 +35,7 @@ final readonly class RunDueStep
         private DeliverStep $deliver,
         private ApplyRecordStep $apply,
         private LockAddress $address,
+        private WakeRun $wake,
     ) {}
 
     public function execute(string $workspaceId, string $runId, string $stepId): void
@@ -52,7 +53,7 @@ final readonly class RunDueStep
                 $run = $row?->run()->due()->where('step_id', $stepId)->lockForUpdate()->first();
                 if ($row && $run) {
                     $row->setRelation('run', $run);
-                    $this->attempt($workspace, $row, $run);
+                    $run->state === 'paused' ? $this->wake->execute($workspace, $row) : $this->attempt($workspace, $row, $run);
                 }
             }));
         });

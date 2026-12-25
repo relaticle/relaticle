@@ -24,6 +24,6 @@ return new class extends Migration
         });
 
         DB::statement('DROP INDEX sequence_due');
-        DB::statement("CREATE INDEX sequence_due ON sequence_runs (wake_at, id) WHERE state IN ('waiting', 'open') AND wake_at IS NOT NULL");
+        DB::statement("CREATE INDEX sequence_due ON sequence_runs (wake_at, id) WHERE state IN ('waiting', 'open', 'paused') AND wake_at IS NOT NULL");
     }
 };

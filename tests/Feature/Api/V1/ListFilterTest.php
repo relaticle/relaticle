@@ -161,7 +161,7 @@ it('reads both bounds of a custom attribute range from one value row', function 
 
     expect($found)->toBe([$ids['2026-01-01T09:00:00Z']])
         ->and($statements)->not->toBeEmpty()
-        ->and($statements->every(fn (string $sql): bool => substr_count($sql, 'exists (') === 1))->toBeTrue();
+        ->and($statements->every(fn (string $sql): bool => substr_count($sql, 'from "custom_attribute_values"') === 1))->toBeTrue();
 });
 
 it('filters creation_source with $in and $not_in', function (): void {

@@ -75,6 +75,29 @@
         @apply bg-warning-400/15;
     }
 
+    /* The chart stands inside the report, so the card, the padding and the large heading of a widget go. */
+    .sequence-chart {
+        & .fi-section {
+            @apply rounded-none! bg-transparent! shadow-none! ring-0!;
+        }
+
+        & :is(.fi-section-header, .fi-section-content) {
+            @apply p-0!;
+        }
+
+        & .fi-section-content-ctn {
+            @apply mt-2 border-0!;
+        }
+
+        & .fi-section-header-heading {
+            @apply text-xs font-medium text-gray-500 dark:text-gray-400;
+        }
+
+        & .fi-wi-chart-frame {
+            @apply aspect-auto! h-40;
+        }
+    }
+
     /* Why the draft is not saved. A phone gives it a line of its own under the actions. */
     .sequence-save-problem {
         @apply max-w-72 text-end text-xs leading-tight font-medium text-balance text-warning-700 @max-md:order-last @max-md:w-full @max-md:max-w-none @max-md:text-start dark:text-warning-400;

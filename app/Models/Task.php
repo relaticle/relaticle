@@ -32,6 +32,7 @@ use Relaticle\ActivityLog\Contracts\HasTimeline;
 use Relaticle\ActivityLog\Timeline\TimelineBuilder;
 use Relaticle\CustomAttributes\Models\Concerns\UsesCustomAttributes;
 use Relaticle\CustomAttributes\Models\Contracts\HasCustomAttributes;
+use Relaticle\Sequences\Execution\Models\Run;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\SequenceTask;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
@@ -133,7 +134,12 @@ final class Task extends Model implements HasCustomAttributes, HasMedia, HasTime
         $query->whereNotExists(static fn (QueryBuilder $links): QueryBuilder => $links->selectRaw('1')->from('sequence_tasks')
             ->whereColumn('sequence_tasks.task_id', 'tasks.id')
             ->whereColumn('sequence_tasks.workspace_id', 'tasks.workspace_id')
-            ->where('sequence_tasks.cancellation_pending', true));
+            ->where(static fn (QueryBuilder $link): QueryBuilder => $link->where('sequence_tasks.cancellation_pending', true)
+                ->orWhere(static fn (QueryBuilder $open): QueryBuilder => $open->whereNull('sequence_tasks.closed_at')
+                    ->whereExists(static fn (QueryBuilder $run): QueryBuilder => $run->selectRaw('1')->from('sequence_runs')
+                        ->whereColumn('sequence_runs.id', 'sequence_tasks.run_id')->where('sequence_runs.state', 'paused')
+                        ->where(static fn (QueryBuilder $pause): QueryBuilder => $pause->where('sequence_runs.expected_event', 'like', Run::MATCH.'%')
+                            ->orWhere('sequence_runs.expected_event', 'like', Run::AWAY.'%'))))));
     }
 
     /** @return HasOne<SequenceTask, $this> */

@@ -1,0 +1,68 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Relaticle\Sequences\Notifications;
+
+use App\Enums\Notifications\NotificationReason;
+use App\Models\Notification as NotificationRow;
+use App\Models\User;
+use App\Models\Workspace;
+use App\Notifications\InboxNotification;
+use Filament\Actions\Action;
+use Filament\Notifications\Notification as FilamentNotification;
+use Relaticle\Sequences\Filament\Pages\EditSequence;
+use Relaticle\Sequences\Models\Enrollment;
+use Relaticle\Sequences\Models\Sequence;
+
+final class ReplyReceivedNotification extends InboxNotification
+{
+    public function __construct(private readonly Enrollment $enrollment, private readonly Sequence $sequence) {}
+
+    public function workspace(): Workspace
+    {
+        return $this->sequence->workspace;
+    }
+
+    public function subject(): Sequence
+    {
+        return $this->sequence;
+    }
+
+    public function reason(): NotificationReason
+    {
+        return NotificationReason::System;
+    }
+
+    public function shouldSend(User $notifiable, string $channel): bool
+    {
+        return parent::shouldSend($notifiable, $channel) && Enrollment::query()->whereKey($this->enrollment->id)->withLiveTarget()->exists();
+    }
+
+    /** @return array<string, mixed> */
+    public function facts(): array
+    {
+        return [
+            'enrollment_id' => $this->enrollment->id,
+            'person' => $this->enrollment->protected_values['recipient'] ?? $this->enrollment->protected_values['target'] ?? $this->enrollment->address,
+            'sequence' => $this->sequence->name,
+        ];
+    }
+
+    public static function present(NotificationRow $row): FilamentNotification
+    {
+        $look = Enrollment::stateLook('replied');
+        $sequence = $row->subject instanceof Sequence ? $row->subject : null;
+
+        return FilamentNotification::make((string) $row->getKey())
+            ->icon($look['icon'])
+            ->iconColor($look['color'])
+            ->title(__('sequences::endings.replied', ['person' => e((string) data_get($row->data, 'person'))]))
+            ->body(e($sequence->name ?? (string) data_get($row->data, 'sequence')))
+            ->actions(! $sequence instanceof Sequence || ! $row->workspace instanceof Workspace ? [] : [
+                Action::make('open')->button()->label(__('sequences::endings.open'))->markAsRead()->url(EditSequence::getUrl([
+                    'sequenceId' => $sequence->id, 'tab' => 'recipients', 'enrollment' => (string) data_get($row->data, 'enrollment_id'),
+                ], panel: 'app', tenant: $row->workspace)),
+            ]);
+    }
+}

@@ -59,7 +59,7 @@ it('chooses the exits by keyboard and keeps them after a reload', function (): v
     expect($this->sequence->refresh()->draft)->exitOnMeeting->toBeTrue()->exitStages->toBe([$won]);
 });
 
-it('links a sent email, continues after one uncertain reply, confirms the next and stays on the same recipient on a phone', function (): void {
+it('finds the sent email, continues after one uncertain reply, ends the run on a new email and stays on the same recipient on a phone', function (): void {
     resolve(PublishSequence::class)->execute($this->user, $this->sequence, 1);
     resolve(SetSequenceEnabled::class)->execute($this->user, $this->sequence, 2, true);
     $person = People::factory()->for($this->workspace)->create(['name' => 'Lee Park', 'custom_attributes' => ['emails' => ['lee@northwind.test']]]);
@@ -72,8 +72,8 @@ it('links a sent email, continues after one uncertain reply, confirms the next a
     $account = ConnectedAccount::withoutEvents(fn () => ConnectedAccount::factory()->create([
         'workspace_id' => $this->workspace->id, 'user_id' => $this->user->id, 'email_address' => 'olivia@acme.test',
     ]));
-    $store = fn (EmailDirection $direction, string $subject, ?string $automatic = null): Email => resolve(StoreEmailAction::class)->execute($account, new FetchedEmailData(
-        providerMessageId: (string) Str::ulid(), rfcMessageId: '<'.Str::ulid().'@mail.test>', threadId: 'thread-renewal', inReplyTo: null, subject: $subject,
+    $store = fn (EmailDirection $direction, string $subject, ?string $automatic = null, string $thread = 'thread-renewal'): Email => resolve(StoreEmailAction::class)->execute($account, new FetchedEmailData(
+        providerMessageId: (string) Str::ulid(), rfcMessageId: '<'.Str::ulid().'@mail.test>', threadId: $thread, inReplyTo: null, subject: $subject,
         snippet: 'About the renewal.', sentAt: now(), direction: $direction, folder: $direction === EmailDirection::OUTBOUND ? EmailFolder::Sent : EmailFolder::Inbox,
         hasAttachments: false, isRead: false, bodyText: 'About the renewal.', bodyHtml: null,
         participants: [
@@ -82,32 +82,32 @@ it('links a sent email, continues after one uncertain reply, confirms the next a
         ],
         attachments: [], automatic: $automatic,
     ));
+    $this->artisan('sequences:run-due')->assertSuccessful();
+    $this->travel(5)->minutes();
     $sent = $store(EmailDirection::OUTBOUND, 'Your renewal offer for the coming year and the options we discussed on Thursday');
 
     $page = visitAs($this->user, "$this->path/sequences/{$this->sequence->id}?tab=recipients&enrollment=$enrollment->id", 390, 844)
-        ->assertVisible('[data-linked-emails]')->assertMissing("[data-link-choice='$sent->id']")
-        ->keys('[data-link-email]', 'Enter')->assertFocused("[data-link-choice='$sent->id']")->assertSeeIn('[data-linked-emails]', 'lee@northwind.test')
-        ->keys(':focus', 'Escape')->assertFocused('[data-link-email]')->assertMissing("[data-link-choice='$sent->id']")->assertVisible('[data-timeline]')
-        ->keys('[data-link-email]', 'Enter')->assertFocused("[data-link-choice='$sent->id']")->keys("[data-link-choice='$sent->id']", 'Enter')
-        ->assertVisible("[data-linked='$sent->id']")->assertSeeIn('[data-timeline]', 'Email linked')->assertFocused('[data-timeline] h2')
+        ->assertVisible("[data-linked='$sent->id']")->assertSeeIn('[data-run-state]', 'Scheduled')
+        ->assertSee('Found in your Gmail. Sent Mon Jan 4, 2027 09:05.')
         ->assertScript('document.documentElement.scrollWidth', 390);
 
     $this->travel(1)->hours();
     $store(EmailDirection::INBOUND, 'Automatic reply: back on Monday', FetchedEmailData::AUTOMATIC_REPLY);
 
     $page->refresh()->assertSeeIn('[data-match]', 'Automatic reply: back on Monday')->assertSeeIn('[data-run-state]', 'Needs a check')
-        ->keys('[data-resume-run]', 'Enter')->assertFocused('[data-confirm-step]')->assertMissing('[data-attempt-date]')
-        ->keys('[data-confirm-step]', 'Enter')->assertMissing('[data-match]')->assertSeeIn('[data-run-state]', 'Scheduled')
-        ->assertVisible('[data-pause-run]')->assertQueryStringHas('enrollment', $enrollment->id);
+        ->assertSeeIn('[data-match]', 'Does this count as a reply?')->assertMissing('[data-resume-run]')->assertMissing('[data-contact-made]')->assertVisible('[data-run-menu]')
+        ->keys('[data-decline-match]', 'Enter')->assertMissing('[data-match]')->assertSeeIn('[data-run-state]', 'Scheduled')
+        ->assertFocused('[data-timeline] h2')->assertVisible('[data-pause-run]')->assertQueryStringHas('enrollment', $enrollment->id);
     expect($enrollment->refresh()->run)->state->toBe('waiting')->suspended->toBeNull();
 
     $this->travel(1)->hours();
-    $store(EmailDirection::INBOUND, 'Automatic reply: out of office', FetchedEmailData::AUTOMATIC_REPLY);
+    $store(EmailDirection::INBOUND, 'A quick question about the renewal', thread: 'thread-new');
 
-    $page->refresh()->assertSeeIn('[data-match]', 'Possible reply')->assertSeeIn('[data-match]', 'Automatic reply: out of office')
+    $page->refresh()->assertSeeIn('[data-match]', 'Is this about the sequence?')->assertSeeIn('[data-match]', 'A quick question about the renewal')
+        ->assertSeeIn('[data-match]', 'Without an answer, the run ends on Mon Jan 18, 2027')
         ->assertSeeIn('[data-timeline]', 'Needs a check')->assertScript('document.documentElement.scrollWidth', 390)
         ->keys('[data-confirm-match]', 'Enter')->assertMissing('[data-match]')->assertSeeIn('[data-timeline]', 'Replied')
-        ->assertFocused('[data-timeline] h2')->assertQueryStringHas('enrollment', $enrollment->id)->assertMissing('[data-link-email]')
+        ->assertFocused('[data-timeline] h2')->assertQueryStringHas('enrollment', $enrollment->id)
         ->click('[data-back-recipients]')->assertFocused("[data-target='$opportunity->id']")->assertSeeIn("[data-target='$opportunity->id']", 'Replied')
         ->assertNoJavaScriptErrors();
     expect($enrollment->refresh()->run->state)->toBe('replied');

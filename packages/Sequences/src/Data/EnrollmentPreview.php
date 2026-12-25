@@ -45,12 +45,32 @@ final readonly class EnrollmentPreview
         public array $baselines = [],
         public array $notices = [],
         public ?string $mailboxId = null,
+        public bool $addressChosen = false,
     ) {}
 
-    // Nobody picked an address, and the recipient offers several or none to send to.
-    public function lacksAddress(bool $sendsMail): bool
+    // Nobody picked an address or chose to have none, and the recipient offers several or none to send to.
+    public function lacksAddress(bool $sendsMail = false): bool
     {
-        return $this->recipient instanceof People && $this->address === null && (count($this->addresses) > 1 || ($sendsMail && $this->addresses === []));
+        return $this->recipient instanceof People && $this->address === null && ! $this->addressChosen
+            && (count($this->addresses) > 1 || ($sendsMail && $this->addresses === []));
+    }
+
+    public function onlyPerson(): ?string
+    {
+        return $this->recipient instanceof People || count($this->people) !== 1 ? null : array_key_first($this->people);
+    }
+
+    // Why a person has to look before this record starts, or null when nothing is left to choose.
+    public function unclear(Definition $definition): ?string
+    {
+        return match (true) {
+            $this->lacksAddress($definition->sendsMail()) => 'recipient',
+            $this->restartId !== null => 'restart',
+            $definition->needsRecipient() && ! $this->recipient => 'recipient',
+            $this->reasons !== [], ! $this->target, ! $this->owner, $this->dates === [] => 'preview',
+            $this->overlap => 'overlap',
+            default => null,
+        };
     }
 
     public function refused(string ...$reasons): self
@@ -70,7 +90,7 @@ final readonly class EnrollmentPreview
 
     public function needsRestart(?string $id): self
     {
-        return clone($this, ['restartId' => $id, 'reasons' => [__('sequences::progress.ended')]]);
+        return clone($this, ['restartId' => $id, 'reasons' => [...$this->reasons, __('sequences::progress.ended')]]);
     }
 
     public function withOverlap(bool $overlap): self

@@ -1,0 +1,72 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'limit' => 'Nehmen Sie höchstens :max Datensätze auf einmal auf.',
+    'heading' => [
+        'people' => ':count Personen aufnehmen',
+        'records' => ':count Datensätze aufnehmen',
+    ],
+    'people' => ':count Personen',
+    'records' => ':count Datensätze',
+    'send_from' => 'Senden von',
+    'start_on' => 'Beginnen am',
+    'last_email' => 'Die letzte erste E-Mail geht am :date raus.',
+    'no_sending' => 'Das Sendelimit, das Sie für dieses Postfach festgelegt haben, lässt keine E-Mail für Sequenzen übrig. Ein Datum gibt es erst, wenn Sie es erhöhen.',
+    'hint' => 'Personen, die bereit sind, starten im Hintergrund. Die anderen warten auf Ihre Auswahl.',
+    'submit' => [
+        'people' => ':count Personen aufnehmen',
+        'records' => ':count Datensätze aufnehmen',
+    ],
+    'starting' => 'Wird gestartet',
+    'finished' => 'Fertig',
+    'progress' => 'Fortschritt',
+    'done' => ':done von :total erledigt',
+    'started' => ':count gestartet',
+    'review' => '{1} :count braucht eine Auswahl|[2,*] :count brauchen eine Auswahl',
+    'skipped' => ':count übersprungen',
+    'goes_on' => 'Sie können dieses Fenster schließen. Die übrigen starten ohne Sie.',
+    'review_open' => ':count prüfen',
+    'review_part' => 'Die Prüfung öffnet höchstens :max auf einmal.',
+    'why' => '{1} Warum :count übersprungen wurde|[2,*] Warum :count übersprungen wurden',
+    'hide' => 'Übersprungene ausblenden',
+    'more' => 'Und :count weitere',
+    'already' => 'Bereits in dieser Sequenz',
+    'nothing' => 'Gelöscht oder nicht mit einer Person, einem Unternehmen oder einer Verkaufschance verknüpft',
+    'open' => 'Öffnen',
+    'select' => 'Personen auswählen',
+    'tick' => ':name auswählen',
+    'tick_all' => 'Alle in dieser Liste auswählen',
+    'ticked' => ':count ausgewählt',
+    'end' => 'Fertig',
+    'resumes_on' => 'Fortsetzen am',
+    'apply' => [
+        'paused' => '{1} :count Person pausieren|[2,*] :count Personen pausieren',
+        'resumed' => '{1} :count Person fortsetzen|[2,*] :count Personen fortsetzen',
+        'stopped' => '{1} :count Person stoppen|[2,*] :count Personen stoppen',
+    ],
+    'nobody' => [
+        'paused' => 'Niemand aus Ihrer Auswahl kann pausiert werden.',
+        'resumed' => 'Niemand aus Ihrer Auswahl kann hier fortgesetzt werden. Bei einer offenen Frage geht es weiter, sobald Sie sie beantworten.',
+        'stopped' => 'Alle aus Ihrer Auswahl sind bereits beendet.',
+    ],
+    'left_out' => [
+        'paused' => '{1} :count weitere Person bleibt unverändert, weil sie pausiert, angehalten oder beendet ist.|[2,*] :count weitere Personen bleiben unverändert, weil sie pausiert, angehalten oder beendet sind.',
+        'resumed' => '{1} :count weitere Person bleibt unverändert, weil sie nicht pausiert ist oder eine Frage offen ist.|[2,*] :count weitere Personen bleiben unverändert, weil sie nicht pausiert sind oder eine Frage offen ist.',
+        'stopped' => '{1} :count weitere Person ist bereits beendet.|[2,*] :count weitere Personen sind bereits beendet.',
+    ],
+    'changing' => [
+        'paused' => ':count Personen werden pausiert',
+        'resumed' => ':count Personen werden fortgesetzt',
+        'stopped' => ':count Personen werden gestoppt',
+    ],
+    'changed' => [
+        'paused' => '{0} Niemand wurde pausiert|{1} :count Person pausiert|[2,*] :count Personen pausiert',
+        'resumed' => '{0} Niemand wurde fortgesetzt|{1} :count Person fortgesetzt|[2,*] :count Personen fortgesetzt',
+        'stopped' => '{0} Niemand wurde gestoppt|{1} :count Person gestoppt|[2,*] :count Personen gestoppt',
+    ],
+    'unchanged' => '{1} :count Person bleibt unverändert. Sie ist schon weiter, oder Sie dürfen sie nicht ändern.|[2,*] :count Personen bleiben unverändert. Sie sind schon weiter, oder Sie dürfen sie nicht ändern.',
+    'turn_off_hint' => 'Solange die Sequenz ausgeschaltet ist, kann niemand neu aufgenommen werden.',
+    'turned_off' => 'Die Sequenz wurde ausgeschaltet',
+];

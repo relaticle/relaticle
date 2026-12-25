@@ -22,6 +22,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Validation\ValidationException;
 use Relaticle\CustomAttributes\Models\Scopes\TenantScope;
 use Relaticle\EmailIntegration\Data\AgentConnection;
@@ -89,17 +90,7 @@ final readonly class EnrollmentPreviewQuery
             ->where('workspace_id', $workspace->id)->findOrFail($version->sequence_id);
         $definition = $version->definition;
         [$members, $owners] = $this->members($user);
-        $issues = [];
-        if ($sequence->published_version_id !== $version->id) {
-            $issues[] = __('sequences::enroll.stale');
-        } elseif (! $sequence->enabled) {
-            $issues[] = __('sequences::enroll.disabled');
-        }
-        foreach ($definition->steps as $index => $step) {
-            if ($step->assigneeId && ! $members->has($step->assigneeId)) {
-                $issues[] = __('sequences::editor.invalid_member', ['position' => $index + 1]);
-            }
-        }
+        $issues = $this->issues($sequence, $version, $members);
 
         $sources = $this->sources($user, $inputs);
         $targets = $choices = [];
@@ -117,8 +108,7 @@ final readonly class EnrollmentPreviewQuery
         }
         $records = array_merge($sources, ...array_values($choices), ...array_values($options));
         [$labels, $addresses] = $this->recordDetails($user, $records);
-        $anchor = now()->startOfSecond();
-        $starters = $this->starters($user, $inputs, $owners);
+        $starters = $this->starters($user, array_map(static fn (EnrollmentInput $input): array => ['owner' => $input->ownerId, 'mailbox' => $input->mailboxId], $inputs), $owners);
         $refusals = $this->authority->startRefusals($user, $version, $starters, $connection);
         $previews = [];
         foreach ($inputs as $key => $input) {
@@ -127,7 +117,7 @@ final readonly class EnrollmentPreviewQuery
             $owner = $owners->get($starters[$key]['owner'] ?? '');
             $refused = array_map(static fn (string $reason): string => __("sequences::authority.$reason"), $refusals[$key] ?? []);
             $previews[$key] = $this->row($user, $input, $sources[$key] ?? null, $choices[$key], $target, $people, $labels, $addresses,
-                $owner, $definition, $anchor->setTimestamp($input->previewAt ?? $anchor->timestamp), [...$issues, ...$refused], $fields);
+                $owner, $definition, $this->anchor($input, $definition), [...$issues, ...$refused], $fields);
         }
 
         return $this->withHistory($version, $inputs, $this->withDelivery($version, $previews));
@@ -135,19 +125,69 @@ final readonly class EnrollmentPreviewQuery
 
     // Mail leaves the mailbox of the run owner, so whoever holds the chosen mailbox owns the run.
     /**
-     * @param  array<string, EnrollmentInput>  $inputs
+     * @template TKey of array-key
+     *
+     * @param  array<TKey, array{owner: ?string, mailbox: ?string}>  $chosen
      * @param  Collection<string, User>  $owners
-     * @return array<string, array{owner: ?string, mailbox: ?string}>
+     * @return array<TKey, array{owner: ?string, mailbox: ?string}>
      */
-    private function starters(User $user, array $inputs, Collection $owners): array
+    private function starters(User $user, array $chosen, Collection $owners): array
     {
-        $holders = $this->terms->holders($user->currentWorkspace->id, array_values(array_filter(array_column($inputs, 'mailboxId'))));
+        $holders = $this->terms->holders($user->currentWorkspace->id, array_values(array_filter(array_column($chosen, 'mailbox'))));
 
-        return array_map(static function (EnrollmentInput $input) use ($user, $owners, $holders): array {
-            $owner = $input->mailboxId ? $holders[$input->mailboxId] ?? '' : $input->ownerId ?? $user->id;
+        return array_map(static function (array $start) use ($user, $owners, $holders): array {
+            $owner = $start['mailbox'] ? $holders[$start['mailbox']] ?? '' : $start['owner'] ?? $user->id;
 
-            return ['owner' => $owners->has($owner) ? $owner : null, 'mailbox' => $input->mailboxId ?: null];
-        }, $inputs);
+            return ['owner' => $owners->has($owner) ? $owner : null, 'mailbox' => $start['mailbox'] ?: null];
+        }, $chosen);
+    }
+
+    /**
+     * What keeps everyone out, whoever they are.
+     *
+     * @return list<string>
+     */
+    public function refusals(User $user, SequenceVersion $version, ?string $mailboxId = null): array
+    {
+        [$members, $owners] = $this->members($user);
+        $sequence = Sequence::query()->withoutGlobalScope(WorkspaceScope::class)
+            ->where('workspace_id', $version->workspace_id)->findOrFail($version->sequence_id);
+        $starters = $this->starters($user, [['owner' => null, 'mailbox' => $mailboxId]], $owners);
+        $refused = $this->authority->startRefusals($user, $version, $starters, null)[0] ?? [];
+
+        return [
+            ...$this->issues($sequence, $version, $members),
+            ...$starters[0]['owner'] === null ? [__('sequences::enroll.owner')] : [],
+            ...array_map(static fn (string $reason): string => __("sequences::authority.$reason"), $refused),
+        ];
+    }
+
+    /**
+     * @param  Collection<string, User>  $members
+     * @return list<string>
+     */
+    private function issues(Sequence $sequence, SequenceVersion $version, Collection $members): array
+    {
+        $issues = [];
+        if ($sequence->published_version_id !== $version->id) {
+            $issues[] = __('sequences::enroll.stale');
+        } elseif (! $sequence->enabled) {
+            $issues[] = __('sequences::enroll.disabled');
+        }
+        foreach ($version->definition->steps as $index => $step) {
+            if ($step->assigneeId && ! $members->has($step->assigneeId)) {
+                $issues[] = __('sequences::editor.invalid_member', ['position' => $index + 1]);
+            }
+        }
+
+        return $issues;
+    }
+
+    private function anchor(EnrollmentInput $input, Definition $definition): CarbonImmutable
+    {
+        $now = now()->setTimestamp($input->previewAt ?? now()->getTimestamp());
+
+        return blank($input->startsOn) ? $now : $now->max(Date::parse($input->startsOn, $definition->timezone));
     }
 
     /**
@@ -227,7 +267,10 @@ final readonly class EnrollmentPreviewQuery
             $people[(string) $row->recipient_id] = $addresses[(string) $row->address] = true;
         }
         foreach ($previews as $id => $preview) {
+            $asked = $preview->lacksAddress() ? $preview->refused(__('sequences::enroll.choose_address')) : $preview;
             if ($preview->reasons || ! $preview->target) {
+                $previews[$id] = $asked;
+
                 continue;
             }
             $person = $preview->recipient?->id;
@@ -239,7 +282,9 @@ final readonly class EnrollmentPreviewQuery
             if ($running !== null) {
                 $previews[$id] = $preview->duplicate($running);
             } elseif ($finished !== $inputs[$id]->restartAfter) {
-                $previews[$id] = $preview->needsRestart($finished);
+                $previews[$id] = $asked->needsRestart($finished);
+            } elseif ($asked->reasons) {
+                $previews[$id] = $asked;
             } else {
                 $overlap = ($person && isset($people[$person])) || ($preview->address && isset($addresses[$preview->address]));
                 $previews[$id] = $preview->withOverlap($overlap);
@@ -561,7 +606,7 @@ final readonly class EnrollmentPreviewQuery
             $target, $recipient, $address, $owner,
             array_map(static fn (Model $record): string => CrmEntity::from($record->getMorphClass())->label().' · '.$labels[$record->getKey()], $choices),
             array_map(static fn (People $person): string => $labels[$person->id], $people), $options, $dates, $steps, $issues,
-            rendered: $rendered, baselines: $baselines, mailboxId: $input->mailboxId ?: null,
+            rendered: $rendered, baselines: $baselines, mailboxId: $input->mailboxId ?: null, addressChosen: $input->address !== null,
         );
     }
 

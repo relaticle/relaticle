@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Relaticle\Sequences\Models\Concerns\ScopedToWorkspace;
 
 /**
- * @property self::REPLY|self::MEETING|self::STAGE|self::BOUNCE|self::ENTRY $kind
+ * @property self::REPLY|self::MEETING|self::STAGE|self::BOUNCE|self::ENTRY|self::SENT $kind
  * @property array<string, mixed> $data
  * @property array<string, string>|null $outcomes
  * @property CarbonImmutable $occurred_at
@@ -31,6 +31,8 @@ final class SequenceSignal extends Model
     public const string BOUNCE = 'bounce';
 
     public const string ENTRY = 'entry';
+
+    public const string SENT = 'sent';
 
     public const int MAX_ATTEMPTS = 5;
 

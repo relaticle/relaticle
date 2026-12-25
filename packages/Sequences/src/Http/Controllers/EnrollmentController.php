@@ -34,7 +34,7 @@ final readonly class EnrollmentController
             'assignee_id' => null, 'notes' => '', 'subject' => '', 'body' => '', 'variables' => [], 'entity' => null, 'changes' => [], 'attachments' => [], 'prompts' => [],
         ],
         'outcomes' => ['completed', 'skipped'], 'planned_at' => '2027-01-06T09:00:00+00:00', 'message' => null, 'delivery' => null, 'hold' => null, 'match' => null,
-        'automation_hold' => null, 'change' => null, 'wait' => null, 'suppressed' => false, 'url' => self::URL.'?enrollment=01jz8x0m6v1b4n7q2r5t8w9y3f',
+        'automation_hold' => null, 'change' => null, 'wait' => null, 'resumes_at' => null, 'suppressed' => false, 'url' => self::URL.'?enrollment=01jz8x0m6v1b4n7q2r5t8w9y3f',
     ];
 
     private const array PREVIEW = [
@@ -60,9 +60,10 @@ final readonly class EnrollmentController
     #[BodyParam('records[].source_id', 'string', required: true)]
     #[BodyParam('records[].target', 'string', 'The record to follow, as type:id from the preview choices.', required: false)]
     #[BodyParam('records[].recipient_id', 'string', required: false)]
-    #[BodyParam('records[].address', 'string', 'Leave it out to use the only address of the recipient. Send an empty string for no address.', required: false)]
+    #[BodyParam('records[].address', 'string', 'Leave it out to use the only address of the recipient. When the preview lists several under `addresses`, send one of them. Send an empty string for no address.', required: false)]
     #[BodyParam('records[].owner_id', 'string', 'A workspace member who can create tasks.', required: false)]
     #[BodyParam('records[].restart_after', 'string', 'The ended run a preview offered to restart, from its restart_after.', required: false)]
+    #[BodyParam('records[].starts_on', 'string', 'The day the first step is planned from, as YYYY-MM-DD in the timezone of the sequence. It moves to the next allowed weekday. Leave it out to start now.', required: false, example: '2027-01-11')]
     #[BodyParam('records[].overrides', 'object', 'Per step id: title, notes, gap or unit for this record only. A step that runs without a person takes none.', required: false)]
     #[Response(['data' => [self::PREVIEW]])]
     public function preview(Request $request): array
@@ -85,6 +86,7 @@ final readonly class EnrollmentController
     #[BodyParam('records[].address', 'string', 'The email address, when the preview returned one.', required: false)]
     #[BodyParam('records[].owner_id', 'string', 'The owner of the run, when the preview returned one.', required: false)]
     #[BodyParam('records[].restart_after', 'string', 'The ended run to restart, when the preview returned one.', required: false)]
+    #[BodyParam('records[].starts_on', 'string', 'The start day sent to the preview, unchanged.', required: false, example: '2027-01-11')]
     #[BodyParam('records[].overrides', 'object', 'The overrides sent to the preview, unchanged.', required: false)]
     #[Response(['data' => [[...self::RUN, 'state' => 'waiting', 'revision' => 1, 'outcomes' => [], 'disposition' => 'started', 'reason' => 'started']]])]
     public function store(Request $request): array
@@ -93,13 +95,15 @@ final readonly class EnrollmentController
     }
 
     /** @return array<string, mixed> */
-    #[Endpoint('List runs', 'One run per enrolled record, with its current step, the outcomes that step accepts and the revision an update needs. `delivery` carries the state of the email of a step that runs without a person (review, queued, sending, sent, failed, uncertain or cancelled) with its sender, recipient and error. A run in state approval_needed waits for its sender to approve the email in the app, and a run in state queued moves on when the email is recorded as sent. A run in state automation_held carries `automation_hold`: why a step that runs without a person was not allowed to run, and how to recover. When an update step met a value that changed after the run started, the reason is change_conflict and `change` lists each field with its value at enrollment, now and proposed. Only the enrollment owner confirms it, in the app. The outcome skipped keeps the value as it is now. `suppressed` is true when the address of the run opted out of sequence email or hard-bounced, and `wait` is set while a step waits for the mailbox to sync, which clears by itself. Needs `read`.')]
+    #[Endpoint('List runs', 'One run per enrolled record, with its current step, the outcomes that step accepts and the revision an update needs. `delivery` carries the state of the email of a step that runs without a person (review, queued, sending, sent, failed, uncertain or cancelled) with its sender, recipient and error. A run in state approval_needed waits for its sender to approve the email in the app, and a run in state queued moves on when the email is recorded as sent. A run in state match_needed is paused because an email or a meeting may belong to it, and `match` carries the kind and why it is uncertain. The update contacted says it did and ends the run, resumed says it did not, and without an answer the run ends after 14 days. `resumes_at` is set while a run is paused because the recipient sent an automatic reply with a return date: the run goes on by itself at that time, and nobody has to resume it. A run in state automation_held carries `automation_hold`: why a step that runs without a person was not allowed to run, and how to recover. When an update step met a value that changed after the run started, the reason is change_conflict and `change` lists each field with its value at enrollment, now and proposed. Only the enrollment owner confirms it, in the app. The outcome skipped keeps the value as it is now. `suppressed` is true when the address of the run opted out of sequence email or hard-bounced, and `wait` is set while a step waits for the mailbox to sync, which clears by itself. Needs `read`.')]
     #[QueryParam('sequence_id', 'string', required: false)]
     #[QueryParam('enrollment_id', 'string', 'One run.', required: false)]
     #[QueryParam('target_id', 'string', 'The followed company, person or opportunity.', required: false)]
     #[QueryParam('status', 'string', 'waiting, review, paused, held, failed, active or finished.', required: false, example: 'waiting')]
     #[QueryParam('outcome', 'string', 'Runs that hold a recorded event (emails_sent, replies, contacts_made, meetings, opt_outs, bounces) or that ended for a reason (completed, replied, meeting_booked, stage_reached, contacted, stopped, opted_out, bounced, dismissed).', required: false, example: 'replies')]
     #[QueryParam('owner', 'string', 'The workspace member who owns the run, or none for runs with no owner.', required: false)]
+    #[QueryParam('from', 'string', 'Only runs that started on this day or later, as YYYY-MM-DD in your time zone.', required: false, example: '2027-01-01')]
+    #[QueryParam('to', 'string', 'Only runs that started on this day or earlier, as YYYY-MM-DD in your time zone.', required: false, example: '2027-03-31')]
     #[QueryParam('due', 'string', 'today, overdue or upcoming, by your local day.', required: false, example: 'today')]
     #[QueryParam('page', 'integer', required: false, example: 1)]
     #[QueryParam('per_page', 'integer', 'Up to '.SequenceOperation::MAX_RECORDS.'.', required: false, example: 15)]

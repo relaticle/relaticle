@@ -7,7 +7,7 @@
 @use('Relaticle\Sequences\Models\SequenceMessage')
 
 <div x-data="{
-        showing: false, filter: null, shown: 0,
+        showing: false, selecting: false, asked: null, filter: null, shown: 0,
         init() {
             this.showing = new URL(location.href).searchParams.has('enrollment');
             this.$wire.$interceptMessage(({ message, onSuccess }) => {
@@ -18,8 +18,11 @@
                     if (document.activeElement === document.body && [...message.actions].some(action => action.name === 'more')) {
                         this.$refs.list.querySelectorAll('[data-target]')[this.shown]?.focus();
                     }
+                    if (document.activeElement === document.body && this.selecting && !this.$wire.asking && [...message.actions].some(action => ['ask', 'change'].includes(action.name))) {
+                        this.$nextTick(() => (this.$refs.list.querySelector(`[data-ask=${this.asked}]:enabled`) ?? this.$refs.list.querySelector('[data-tick-all]')).focus());
+                    }
                     this.filter = null;
-                    if ([...message.actions].some(action => ['show', 'select', 'selectProposal', 'accept', 'dismiss', 'resolve', 'retry', 'refreshStep', 'confirmMatch', 'confirmChange', 'link', 'approve', 'settle'].includes(action.name))) {
+                    if ([...message.actions].some(action => ['show', 'select', 'selectProposal', 'accept', 'dismiss', 'resolve', 'retry', 'refreshStep', 'confirmMatch', 'declineMatch', 'confirmChange', 'approve', 'settle'].includes(action.name))) {
                         this.showing = true;
                         this.$nextTick(() => {
                             if (this.$refs.heading?.isConnected) return this.$refs.heading.focus({ preventScroll: true });
@@ -42,6 +45,13 @@
                 if (chosen) totals.scrollLeft = chosen.offsetLeft - (totals.clientWidth - chosen.offsetWidth) / 2;
             });
         },
+        select(on) {
+            this.selecting = on;
+            if (on) return;
+            this.$wire.chosen = [];
+            this.$wire.everyone = false;
+            this.$wire.ask(null);
+        },
         selectedRow() {
             return this.$refs.list.querySelector('[data-target][aria-current=true]');
         },
@@ -54,6 +64,7 @@
     <span hidden wire:key="count-{{ $count }}" x-init="$dispatch('recipient-count', {{ $count }})"></span>
     @php($filtered = $status !== '' || array_filter($report['filters']))
     @php($blank = $report['runs'] === 0 && $report['proposals'] === 0 && ! $filtered)
+    @includeWhen($batch, 'sequences::components.batch-strip')
     @if ($blank)
         <div wire:key="no-enrollments" data-no-enrollments x-ref="empty" tabindex="-1" class="grid flex-1 place-content-center focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-inset">
             <x-filament::empty-state :contained="false" icon="lucide-users-round" icon-color="gray"
@@ -72,10 +83,16 @@
                     class="h-8 min-w-0 flex-1 border-0 bg-transparent p-0 text-sm placeholder:text-gray-500 focus:ring-0 focus:outline-none dark:placeholder:text-gray-400" />
                 <x-filament::loading-indicator wire:loading class="size-4 shrink-0" />
                 @includeWhen(! $report['filters']['owner'] && count($report['owners']) > 1, 'sequences::components.owner-filter')
+                @if ($canEnroll && $rows->isNotEmpty())
+                    <button type="button" data-select-people class="sequence-tool relative -me-1.5 pointer-coarse:after:absolute pointer-coarse:after:-inset-1" x-bind:aria-pressed="selecting" x-on:click="select(!selecting)" title="{{ __('sequences::bulk.select') }}">
+                        <x-filament::icon icon="lucide-list-checks" /><span class="sr-only">{{ __('sequences::bulk.select') }}</span>
+                    </button>
+                @endif
             </div>
             @php($summary = trans_choice('sequences::report.'.($opened === $report['runs'] ? 'total' : 'opened'), $report['runs'], ['count' => $report['runs'], 'opened' => $opened]))
             <span data-insights-runs role="status" class="sr-only">{{ $summary }}</span>
             @include('sequences::components.recipient-filters')
+            @includeWhen($canEnroll, 'sequences::components.change-runs')
             <div class="min-h-24 flex-1 divide-y divide-gray-100 overflow-y-auto pb-6 dark:divide-white/10">
                 @php($rowClass = 'sequence-gutter flex w-full cursor-pointer items-start gap-3 py-3 text-start hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-inset aria-[current=true]:bg-gray-100/70 dark:hover:bg-white/5 dark:aria-[current=true]:bg-white/10')
                 @foreach ($proposals as $row)
@@ -99,9 +116,16 @@
                     </button>
                 @endforeach
                 @forelse ($rows as $row)
-                    <button type="button" wire:key="recipient-{{ $row->id }}" wire:click="select('{{ $row->id }}')" data-target="{{ $row->target_id }}"
+                    <div wire:key="recipient-{{ $row->id }}" class="flex has-aria-[current=true]:bg-gray-100/70 dark:has-aria-[current=true]:bg-white/10">
+                    @if ($canEnroll)
+                        <label x-cloak x-show="selecting" class="sequence-gutter flex shrink-0 cursor-pointer items-center pe-3!">
+                            <x-filament::input.checkbox data-tick="{{ $row->id }}" value="{{ $row->id }}" wire:model="chosen" x-show="!$wire.everyone" :aria-label="__('sequences::bulk.tick', ['name' => $labels[$row->id]])" />
+                            <x-filament::input.checkbox checked disabled x-cloak x-show="$wire.everyone" :aria-label="__('sequences::bulk.tick', ['name' => $labels[$row->id]])" />
+                        </label>
+                    @endif
+                    <button type="button" wire:click="select('{{ $row->id }}')" data-target="{{ $row->target_id }}"
                         @if ($selected === $row->id) aria-current="true" @endif
-                        class="{{ $rowClass }}">
+                        class="{{ $rowClass }} min-w-0 flex-1 aria-[current=true]:bg-transparent!" x-bind:class="selecting && 'ps-0!'">
                         @if ($row->recipient?->getFilamentAvatarUrl())
                             <x-filament::avatar :src="$row->recipient->getFilamentAvatarUrl()" alt="" size="size-7" />
                         @else
@@ -126,6 +150,7 @@
                             </span>
                         </span>
                     </button>
+                    </div>
                 @empty
                     @if ($proposals->isEmpty() && ! $blank)
                         <x-filament::empty-state :contained="false" icon="lucide-funnel-x" icon-color="gray" role="status"
@@ -212,54 +237,22 @@
                     <div class="sequence-gutter min-h-0 flex-1 overflow-y-auto pt-4 pb-6 md:pt-6"><div class="flex max-w-3xl flex-col gap-6 md:gap-8">
                         @include('sequences::components.run-now')
                         @include('sequences::components.run-steps')
-                        @if ($progress['messages'] || $progress['linkable'] !== null)
-                            <section data-linked-emails x-data="{ linking: false }"
-                                x-on:keydown.escape="if (linking) { $event.stopPropagation(); $event.preventDefault(); linking = false; $refs.link.querySelector('button').focus() }">
-                                <div class="flex flex-wrap items-center gap-2">
-                                    <h3 class="me-auto font-medium">{{ __('sequences::progress.messages') }}</h3>
-                                    @if ($progress['linkable'] !== null)
-                                        <span x-ref="link">
-                                            <button type="button" data-link-email class="sequence-tool" x-bind:aria-expanded="linking"
-                                                x-on:click="linking = !linking; if (linking) $nextTick(() => $refs.choices.querySelector('button')?.focus())">
-                                                <x-filament::icon icon="lucide-link" /> {{ __('sequences::progress.link') }}
-                                            </button>
-                                        </span>
-                                        <p class="sequence-hint basis-full">{{ __('sequences::progress.link_hint') }}</p>
-                                    @endif
-                                </div>
-                                @if ($progress['messages'])
-                                    <ul class="mt-2 divide-y divide-gray-100 dark:divide-white/10">
-                                        @foreach ($progress['messages'] as $message)
-                                            <li wire:key="linked-{{ $loop->index }}" @if ($message['id']) data-linked="{{ $message['id'] }}" @else data-linked @endif class="flex flex-wrap items-center gap-x-2 py-1.5">
-                                                <span class="min-w-0 flex-1 basis-48 truncate font-medium">{{ $message['subject'] ?? __('sequences::progress.linked') }}</span>
-                                                @if ($message['mailbox'])
-                                                    <span class="truncate text-xs text-gray-500 dark:text-gray-400">{{ $message['mailbox'] }}</span>
-                                                @endif
-                                                @if ($message['sent_at'])
-                                                    <time class="text-xs text-gray-500 dark:text-gray-400" datetime="{{ $message['sent_at']->toIso8601String() }}">{{ $message['sent_at']->setTimezone($zone)->translatedFormat(__('formats.php.date_time')) }}</time>
-                                                @endif
-                                            </li>
-                                        @endforeach
-                                    </ul>
-                                @endif
-                                @if ($progress['linkable'] !== null)
-                                    <div hidden x-bind:hidden="!linking" x-ref="choices" role="group" aria-labelledby="link-choices-{{ $active->id }}" class="mt-3">
-                                        <p id="link-choices-{{ $active->id }}" class="sequence-hint mb-1 font-medium wrap-anywhere">{{ __('sequences::progress.link_choose', ['address' => $active->address]) }}</p>
-                                        <div class="max-h-64 divide-y divide-gray-100 overflow-y-auto rounded-menu border border-gray-200 dark:divide-white/10 dark:border-white/10">
-                                            @forelse ($progress['linkable'] as $choice)
-                                                <button type="button" wire:key="choice-{{ $choice['id'] }}" data-link-choice="{{ $choice['id'] }}" wire:loading.attr="disabled"
-                                                    wire:click="link('{{ $active->id }}', '{{ $choice['id'] }}')" x-on:click="linking = false"
-                                                    class="flex min-h-menu-row w-full flex-wrap items-center gap-x-2 px-3 py-1.5 text-start hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-inset dark:hover:bg-white/5">
-                                                    <span class="min-w-0 flex-1 basis-48 truncate font-medium">{{ $choice['subject'] }}</span>
-                                                    <span class="truncate text-xs text-gray-500 dark:text-gray-400">{{ $choice['mailbox'] }}</span>
-                                                    <time class="text-xs text-gray-500 dark:text-gray-400" datetime="{{ $choice['sent_at']->toIso8601String() }}">{{ $choice['sent_at']->setTimezone($zone)->translatedFormat(__('formats.php.date_time')) }}</time>
-                                                </button>
-                                            @empty
-                                                <p class="p-3 text-gray-500 dark:text-gray-400">{{ __('sequences::progress.link_empty') }}</p>
-                                            @endforelse
-                                        </div>
-                                    </div>
-                                @endif
+                        @if ($progress['messages'])
+                            <section data-linked-emails>
+                                <h3 class="font-medium">{{ __('sequences::progress.messages') }}</h3>
+                                <ul class="mt-2 divide-y divide-gray-100 dark:divide-white/10">
+                                    @foreach ($progress['messages'] as $message)
+                                        <li wire:key="linked-{{ $loop->index }}" @if ($message['id']) data-linked="{{ $message['id'] }}" @else data-linked @endif class="flex flex-wrap items-center gap-x-2 py-1.5">
+                                            <span class="min-w-0 flex-1 basis-48 truncate font-medium">{{ $message['subject'] ?? __('sequences::progress.linked') }}</span>
+                                            @if ($message['mailbox'])
+                                                <span class="truncate text-xs text-gray-500 dark:text-gray-400">{{ $message['mailbox'] }}</span>
+                                            @endif
+                                            @if ($message['sent_at'])
+                                                <time class="text-xs text-gray-500 dark:text-gray-400" datetime="{{ $message['sent_at']->toIso8601String() }}">{{ $message['sent_at']->setTimezone($zone)->translatedFormat(__('formats.php.date_time')) }}</time>
+                                            @endif
+                                        </li>
+                                    @endforeach
+                                </ul>
                             </section>
                         @endif
                         <section data-run-activity>

@@ -192,6 +192,7 @@ final readonly class DeliveryQuery
                 // Read raw: a stored kind this code does not list holds every run, because that fails closed.
                 return match ($signal->getRawOriginal('kind')) {
                     SequenceSignal::REPLY => ($signal->data['from'] ?? null) === $row->address,
+                    SequenceSignal::SENT => ($signal->data['to'] ?? null) === $row->address,
                     SequenceSignal::MEETING => ($signal->data['owner_id'] ?? null) === $row->owner_id && in_array($row->address, $signal->data['attendees'] ?? [], true),
                     SequenceSignal::STAGE => $row->target_type === CrmEntity::Opportunity->value && ($signal->data['opportunity_id'] ?? null) === $row->target_id
                         && ($signal->data['run_id'] ?? null) !== $row->run_id,

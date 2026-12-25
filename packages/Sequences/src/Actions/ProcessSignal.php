@@ -8,26 +8,28 @@ use App\Enums\CrmEntity;
 use App\Models\Scopes\WorkspaceScope;
 use App\Models\User;
 use App\Models\Workspace;
-use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Context;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
-use Relaticle\EmailIntegration\Enums\EmailDirection;
-use Relaticle\EmailIntegration\Models\Email;
-use Relaticle\EmailIntegration\Services\MicrosoftGraphMailService;
+use Relaticle\Sequences\Execution\Models\Run;
 use Relaticle\Sequences\Models\Enrollment;
-use Relaticle\Sequences\Models\RunMessage;
+use Relaticle\Sequences\Models\Sequence;
 use Relaticle\Sequences\Models\SequenceSignal;
 use Relaticle\Sequences\Models\SequenceVersion;
 use Relaticle\Sequences\Models\TriggerSwitch;
-use Symfony\Component\HttpKernel\Exception\HttpException;
-use Throwable;
+use Relaticle\Sequences\Notifications\ReplyReceivedNotification;
 
 final readonly class ProcessSignal
 {
-    public function __construct(private ActAsSystem $system, private CloseReminder $close, private ProcessDeliveryReport $reports, private CancelRunMail $cancel, private EvaluateTrigger $entry) {}
+    public function __construct(
+        private ActAsSystem $system,
+        private ProcessDeliveryReport $reports,
+        private EvaluateTrigger $entry,
+        private LinkSentEmail $sent,
+        private MatchReply $replies,
+        private CancelRunMail $cancel,
+        private EndRun $end,
+    ) {}
 
     public function execute(string $workspaceId, string $signalId): void
     {
@@ -45,27 +47,12 @@ final readonly class ProcessSignal
                     return;
                 }
 
-                if ($signal->kind === SequenceSignal::BOUNCE) {
-                    $this->reports->execute($workspace, $signal);
-                    $signal->update(['processed_at' => now()]);
-
-                    return;
-                }
-                if ($signal->kind === SequenceSignal::ENTRY) {
-                    $this->enter($signal);
-                    $signal->update(['processed_at' => now()]);
-
-                    return;
-                }
-                $exit = Enrollment::EXITS[$signal->kind];
-                [$ids, $doubt] = match ($signal->kind) {
-                    SequenceSignal::REPLY => $this->replied($signal),
-                    SequenceSignal::MEETING => $this->met($signal),
-                    default => [$this->moved($signal), null],
+                match ($signal->kind) {
+                    SequenceSignal::BOUNCE => $this->reports->execute($workspace, $signal),
+                    SequenceSignal::ENTRY => $this->enter($signal),
+                    SequenceSignal::SENT => $this->sent->execute($workspace, $signal),
+                    default => $this->decide($workspace, $signal, Enrollment::EXITS[$signal->kind]),
                 };
-                foreach ($ids as $id) {
-                    $this->apply($workspace, $signal, $id, $exit, $doubt);
-                }
                 $signal->update(['processed_at' => now()]);
             });
         });
@@ -80,89 +67,92 @@ final readonly class ProcessSignal
         }
     }
 
-    /** @return array{list<string>, ?string} */
-    private function replied(SequenceSignal $signal): array
+    private function decide(Workspace $workspace, SequenceSignal $signal, string $exit): void
     {
-        $data = $signal->data;
-        // Locking the candidates first makes this read wait for a link that is being committed to one of them.
-        $candidates = Enrollment::query()->whereNull('ended_at')->where('address', $data['from'])->where('created_at', '<=', $signal->occurred_at)
-            ->orderBy('id')->lockForUpdate()->pluck('run_id', 'id');
-        $linked = static fn (bool $adopted): array => array_values($candidates->intersect(RunMessage::query()->whereIn('run_id', $candidates->values())
-            ->whereIn('email_id', Email::query()->select('id')
-                ->where('workspace_id', $signal->workspace_id)->where('connected_account_id', $data['account_id'])
-                ->where('direction', EmailDirection::OUTBOUND)->where('sent_at', '<', $signal->occurred_at)
-                ->when(
-                    $adopted,
-                    static fn (Builder $mail): Builder => $mail->where('thread_id', $data['thread_id']),
-                    static fn (Builder $mail): Builder => $mail->where('thread_id', 'like', MicrosoftGraphMailService::PENDING_THREAD_ID_PREFIX.'%'),
-                ))->pluck('run_id'))->keys()->all());
-
-        $ids = $linked(true);
-        if ($ids === []) {
-            return [$linked(false), 'conversation'];
+        $doubts = match ($signal->kind) {
+            SequenceSignal::REPLY => $this->replies->execute($signal),
+            SequenceSignal::MEETING => $this->met($signal),
+            default => $this->moved($signal),
+        };
+        foreach ($doubts as $id => $doubt) {
+            $this->apply($workspace, $signal, $exit, $id, $doubt);
         }
-
-        return [$ids, match (true) {
-            $data['automatic'] => 'automatic',
-            count($ids) > 1 => 'ambiguous',
-            default => null,
-        }];
     }
 
-    /** @return array{list<string>, ?string} */
+    /** @return array<string, ?string> */
     private function met(SequenceSignal $signal): array
     {
-        $ids = array_values(Enrollment::query()->whereNull('ended_at')->where('owner_id', $signal->data['owner_id'])
+        $ids = Enrollment::query()->whereNull('ended_at')->where('owner_id', $signal->data['owner_id'])
             ->whereIn('address', $signal->data['attendees'])->where('created_at', '<=', $signal->occurred_at)->with('run')->orderBy('id')->get()
-            ->filter(static fn (Enrollment $row): bool => $row->definition()->exitOnMeeting)->pluck('id')->all());
+            ->filter(static fn (Enrollment $row): bool => $row->definition()->exitOnMeeting)->pluck('id')->all();
 
-        return [$ids, count($ids) > 1 ? 'ambiguous' : null];
+        return array_fill_keys($ids, count($ids) > 1 ? 'ambiguous' : null);
     }
 
-    /** @return list<string> */
+    /** @return array<string, null> */
     private function moved(SequenceSignal $signal): array
     {
-        return array_values(Enrollment::query()->whereNull('ended_at')->where('target_type', CrmEntity::Opportunity->value)
+        return array_fill_keys(Enrollment::query()->whereNull('ended_at')->where('target_type', CrmEntity::Opportunity->value)
             ->where('target_id', $signal->data['opportunity_id'])->where('created_at', '<=', $signal->occurred_at)->with('run')->orderBy('id')->get()
-            ->filter(static fn (Enrollment $row): bool => $row->run_id !== ($signal->data['run_id'] ?? null) && in_array($signal->data['to'], $row->definition()->exitStages, true))->pluck('id')->all());
+            ->filter(static fn (Enrollment $row): bool => $row->run_id !== ($signal->data['run_id'] ?? null) && in_array($signal->data['to'], $row->definition()->exitStages, true))->pluck('id')->all(), null);
     }
 
-    private function apply(Workspace $workspace, SequenceSignal $signal, string $enrollmentId, string $exit, ?string $doubt): void
+    private function apply(Workspace $workspace, SequenceSignal $signal, string $exit, string $enrollmentId, ?string $doubt): void
     {
-        $row = Enrollment::query()->whereNull('ended_at')->lockForUpdate()->find($enrollmentId);
+        $row = Enrollment::query()->lockForUpdate()->find($enrollmentId);
         $run = $row?->run()->lockForUpdate()->first();
+        if (! $row || ! $run || ($row->ended_at !== null && ($signal->kind !== SequenceSignal::REPLY || $run->state !== 'finished'))) {
+            return;
+        }
+        $row->setRelation('run', $run);
         $key = "signal:$signal->id";
-        if (! $row || ! $run || $run->events()->where('event_key', $key)->exists()) {
+        $asked = $run->events()->where('event_key', $key)->first();
+        // A reply the owner was asked about is read again when its sent email is found, and only a clear answer changes anything.
+        if ($asked && ($doubt !== null || $asked->reason !== 'match' || $run->events()->dismissing($asked->id)->exists())) {
             return;
         }
 
-        $row->setRelation('run', $run);
-        $step = $run->step_id;
-        // An exit, or a pause until its owner has decided, takes back mail that has not been handed over.
-        $this->cancel->execute($run);
+        $event = ['event_key' => $asked ? "$key:found" : $key, 'source' => $signal->source, 'actor_id' => $signal->actor_id];
+        $back = $doubt === MatchReply::AUTOMATIC ? $this->back($signal, $row) : null;
         if ($doubt === null) {
-            $this->cancelReminder($workspace, $row);
-            $row->end($exit);
-        } else {
-            $run->suspend("match:$signal->id");
+            $this->exit($workspace, $signal, $exit, $row, $event);
+        } elseif (! $back instanceof CarbonImmutable) {
+            $this->cancel->execute($run);
+            $run->ask($signal->id);
+            $this->record($row, [...$event, 'reason' => 'match', 'detail' => $doubt]);
+        } elseif ($back->isFuture() && $row->pendingSignal() === null && ($run->state !== 'paused' || $row->awayUntil() !== null)) {
+            // An open question stays open, and a run that a person paused stays with that person.
+            $this->cancel->execute($run);
+            $run->suspend(Run::AWAY.$signal->id, $back);
+            $this->record($row, [...$event, 'reason' => 'away', 'detail' => $signal->data['returns_on']]);
         }
-        $run->events()->create([
-            'workspace_id' => $workspace->id, 'step_id' => $step, 'event_key' => $key, 'actor_id' => $signal->actor_id, 'source' => $signal->source,
-            'reason' => $doubt === null ? $exit : 'match', 'detail' => $doubt, 'occurred_at' => now(),
-        ]);
     }
 
-    private function cancelReminder(Workspace $workspace, Enrollment $row): void
+    /** @param array{event_key: string, source: string, actor_id: ?string} $event */
+    private function exit(Workspace $workspace, SequenceSignal $signal, string $exit, Enrollment $row, array $event): void
     {
-        $owner = User::query()->memberOf($workspace)->find($row->owner_id);
-        try {
-            throw_unless($owner, AuthorizationException::class);
-            $owner->forceFill(['current_workspace_id' => $workspace->id])->setRelation('currentWorkspace', $workspace);
-            Auth::guard('web')->setUser($owner);
-            DB::transaction(fn () => Context::scope(fn () => $this->close->execute($owner, $row, false), hidden: [ChangeEnrollment::class => $row->run_id]));
-        } catch (Throwable $e) {
-            report_unless($e instanceof AuthorizationException || $e instanceof ValidationException || $e instanceof HttpException, $e);
-            $row->reminders()->whereNull('closed_at')->where('step_id', $row->run->step_id)->update(['closed_at' => now(), 'cancellation_pending' => true]);
+        if ($row->ended_at !== null) {
+            $row->run->transition($exit);
+            $this->record($row, [...$event, 'reason' => $exit]);
+        } else {
+            $this->end->execute($workspace, $row, $exit, [...$event, 'reason' => $exit]);
         }
+        if ($signal->kind === SequenceSignal::REPLY) {
+            User::query()->memberOf($workspace)->find($row->owner_id)
+                ?->notify(new ReplyReceivedNotification($row, Sequence::query()->findOrFail($row->sequence_id)));
+        }
+    }
+
+    /** @param array<string, ?string> $event */
+    private function record(Enrollment $row, array $event): void
+    {
+        $row->run->events()->create(['workspace_id' => $row->workspace_id, 'step_id' => $row->run->step_id, 'occurred_at' => now(), ...$event]);
+    }
+
+    // The day after the return date an automatic reply names, on the calendar of the sequence.
+    private function back(SequenceSignal $signal, Enrollment $row): ?CarbonImmutable
+    {
+        return $signal->data['returns_on'] === null ? null
+            : Date::parse($signal->data['returns_on'], $row->definition()->timezone)->toImmutable()->addDay()->utc();
     }
 }

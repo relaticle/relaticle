@@ -11,6 +11,7 @@ use App\Models\Scopes\WorkspaceScope;
 use App\Models\Task;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -165,7 +166,13 @@ final class Enrollment extends Model
     {
         $expected = (string) $this->run->expected_event;
 
-        return $this->run->state === 'paused' && str_starts_with($expected, 'match:') ? Str::after($expected, 'match:') : null;
+        return $this->run->state === 'paused' && str_starts_with($expected, Run::MATCH) ? Str::after($expected, Run::MATCH) : null;
+    }
+
+    // The person is out of office, and the run goes on by itself at this time.
+    public function awayUntil(): ?CarbonImmutable
+    {
+        return $this->run->state === 'paused' && str_starts_with((string) $this->run->expected_event, Run::AWAY) ? $this->run->wake_at : null;
     }
 
     public function waitReason(): ?string
@@ -358,11 +365,34 @@ final class Enrollment extends Model
         $query->whereHas('run', static fn (Builder $run): Builder => $run->whereRaw(self::PROGRESS_SQL.' = ?', [$state]));
     }
 
+    // Runs an email of that moment can still belong to: the open ones, and those that finished at most this many days before it.
+    /** @param Builder<self> $query */
+    #[Scope]
+    protected function listeningAt(Builder $query, CarbonInterface $at, int $days = self::LISTEN_DAYS): void
+    {
+        $query->where('created_at', '<=', $at)->where(static fn (Builder $live): Builder => $live->whereNull('ended_at')
+            ->orWhere(static fn (Builder $ended): Builder => $ended->where('ended_at', '>=', $at->toImmutable()->subDays($days))
+                ->whereIn('run_id', Run::query()->withoutGlobalScope(WorkspaceScope::class)->select('id')
+                    ->whereColumn('sequence_runs.workspace_id', 'sequence_enrollments.workspace_id')->where('state', 'finished'))));
+    }
+
     /** @param Builder<self> $query */
     #[Scope]
     protected function needingDecision(Builder $query): void
     {
         $query->whereNull('ended_at')->whereHas('run', static fn (Builder $run): Builder => $run->whereRaw(self::DECISION_SQL));
+    }
+
+    // The runs a command for many can change. A paused run with an open question is resumed only by its answer.
+    /** @param Builder<self> $query */
+    #[Scope]
+    protected function taking(Builder $query, string $command): void
+    {
+        $query->whereNull('sequence_enrollments.ended_at')->whereHas('run', static fn (Builder $run): Builder => match ($command) {
+            'paused' => $run->whereIn('state', ['waiting', 'open']),
+            'resumed' => $run->where('state', 'paused')->where(static fn (Builder $run): Builder => $run->whereNull('expected_event')->orWhereNotLike('expected_event', Run::MATCH.'%')),
+            default => $run,
+        });
     }
 
     /** @param Builder<self> $query */
@@ -383,10 +413,11 @@ final class Enrollment extends Model
             ->where(static fn (Builder $query): Builder => $query->whereNull('recipient_id')->orWhereHas('recipient', $bound));
     }
 
+    // A stored run without an address has none on purpose. A null here would let a preview take the only one.
     public function input(): EnrollmentInput
     {
         return new EnrollmentInput(CrmEntity::from($this->target_type), $this->target_id, "$this->target_type:$this->target_id",
-            $this->recipient_id, $this->address, $this->owner_id, $this->overrides,
+            $this->recipient_id, $this->address ?? '', $this->owner_id, $this->overrides,
             mailboxId: $this->connected_account_id, startsOn: $this->starts_on?->toDateString());
     }
 }

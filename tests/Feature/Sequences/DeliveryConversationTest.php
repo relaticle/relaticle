@@ -42,8 +42,8 @@ beforeEach(function (): void {
         ($this->due)();
         ($this->outbox)();
     };
-    $this->byHand = function (Enrollment $row, string $thread, string $subject = 'Quote for Omar', ?ConnectedAccount $mailbox = null, ?CarbonInterface $at = null): Email {
-        $sent = resolve(StoreEmailAction::class)->execute($mailbox ?? $this->account, new FetchedEmailData(
+    $this->byHand = fn (string $thread, string $subject = 'Quote for Omar', ?ConnectedAccount $mailbox = null, ?CarbonInterface $at = null): Email => resolve(StoreEmailAction::class)
+        ->execute($mailbox ?? $this->account, new FetchedEmailData(
             providerMessageId: (string) Str::ulid(), rfcMessageId: "<$thread@mail.test>", threadId: $thread, inReplyTo: null, subject: $subject, snippet: 'Hello', sentAt: $at ?? now(),
             direction: EmailDirection::OUTBOUND, folder: EmailFolder::Sent, hasAttachments: false, isRead: true, bodyText: 'Hello', bodyHtml: null,
             participants: [
@@ -51,15 +51,17 @@ beforeEach(function (): void {
                 ['email_address' => 'lee@northwind.test', 'name' => null, 'role' => 'to'],
             ], attachments: [],
         ));
-        ($this->recipients)($row)->call('link', $row->id, $sent->id)->assertHasNoErrors();
-
-        return $sent;
-    };
+    $this->received = fn (string $thread, string $body, ?string $automatic = null): Email => resolve(StoreEmailAction::class)
+        ->execute($this->account, new FetchedEmailData(
+            providerMessageId: 'reply-1', rfcMessageId: '<reply-1@mail.test>', threadId: $thread, inReplyTo: null, subject: 'Re: Quote for Omar', snippet: $body, sentAt: now(),
+            direction: EmailDirection::INBOUND, folder: EmailFolder::Inbox, hasAttachments: false, isRead: false, bodyText: $body, bodyHtml: null,
+            participants: [['email_address' => 'lee@northwind.test', 'name' => null, 'role' => 'from'], ['email_address' => 'olivia@acme.test', 'name' => null, 'role' => 'to']],
+            attachments: [], automatic: $automatic,
+        ));
     $this->sentByHand = function (string $thread, string $subject = 'Quote for Omar', ?ConnectedAccount $mailbox = null): Enrollment {
         $row = ($this->ready)('reminder');
         ($this->due)();
-        ($this->byHand)($row, $thread, $subject, $mailbox);
-        ($this->outcome)($row, 'sent');
+        ($this->byHand)($thread, $subject, $mailbox);
 
         return $row;
     };
@@ -108,11 +110,11 @@ it('never answers an invoice the owner sent between two steps, and one that come
     $row = ($this->sentByHand)('thread-hand');
     $this->travel(1)->hours();
     ($this->covered)();
-    ($this->byHand)($row, 'thread-invoice', 'Invoice 1042');
+    ($this->byHand)('thread-invoice', 'Invoice 1042');
     ($this->followUp)($row);
     if ($mode === 'draft') {
         $revision = ($this->message)($row)['revision'];
-        ($this->byHand)($row, 'thread-invoice-2', 'Invoice 1043');
+        ($this->byHand)('thread-invoice-2', 'Invoice 1043');
         $this->travel(5)->minutes();
         ($this->covered)();
         ($this->due)();
@@ -137,9 +139,8 @@ it('answers an email that synced only after its step was ticked and the run had 
     ($this->due)();
     ($this->outcome)($row, 'completed');
     $this->travel(1)->hours();
-    ($this->byHand)($row, 'thread-invoice', 'Invoice 1042');
-    ($this->byHand)($row, 'thread-hand', at: $sentAt);
-    expect(DB::table('sequence_run_messages')->where('run_id', $row->run_id)->pluck('step_id')->unique()->all())->toBe([$this->follow]);
+    ($this->byHand)('thread-invoice', 'Invoice 1042');
+    ($this->byHand)('thread-hand', at: $sentAt);
 
     $this->travelTo('2027-01-06 10:00:00');
     ($this->covered)();
@@ -156,10 +157,8 @@ it('answers the email that did the step when an invoice from the same time is fo
     $this->travel(10)->minutes();
     $invoiceAt = now();
     $this->travel(10)->minutes();
-    $quote = ($this->byHand)($row, 'thread-hand');
-    ($this->outcome)($row, 'sent');
-    DB::table('sequence_run_events')->where('run_id', $row->run_id)->where('reason', 'sent')->update(['detail' => $quote->id]);
-    ($this->byHand)($row, 'thread-invoice', 'Invoice 1042', at: $invoiceAt);
+    ($this->byHand)('thread-hand');
+    ($this->byHand)('thread-invoice', 'Invoice 1042', at: $invoiceAt);
     ($this->followUp)($row);
 
     expect($this->requests)->toHaveCount(1)
@@ -171,7 +170,7 @@ it('answers no other email when the one of the earlier step was deleted', functi
     $row = ($this->sentByHand)('thread-hand');
     $this->travel(1)->hours();
     ($this->covered)();
-    ($this->byHand)($row, 'thread-invoice', 'Invoice 1042');
+    ($this->byHand)('thread-invoice', 'Invoice 1042');
     Email::query()->where('thread_id', 'thread-hand')->sole()->delete();
     ($this->followUp)($row);
 
@@ -185,8 +184,8 @@ it('is not delayed by an invoice Outlook has not named, and starts new when the 
     ($this->plan)();
     $row = ($this->ready)('reminder');
     ($this->due)();
-    ($this->byHand)($row, MicrosoftGraphMailService::PENDING_THREAD_ID_PREFIX.'abc', 'Invoice 1042');
     ($this->outcome)($row, 'skipped');
+    ($this->byHand)(MicrosoftGraphMailService::PENDING_THREAD_ID_PREFIX.'abc', 'Invoice 1042');
     ($this->followUp)($row);
 
     expect($this->requests)->toHaveCount(1)
@@ -194,6 +193,44 @@ it('is not delayed by an invoice Outlook has not named, and starts new when the 
         ->and($this->requests[0])->not->toHaveKeys(['in_reply_to', 'thread_id'])
         ->and(($this->message)($row))->toBeNull();
 });
+
+it('answers an email that is found while a question or an absence holds the run, and not one found while a person paused it', function (string $hold, array $expected): void {
+    ($this->plan)();
+    $row = ($this->ready)('reminder');
+    ($this->due)();
+    $this->travel(1)->hours();
+    match ($hold) {
+        'question' => ($this->received)('thread-other', 'Do you have a brochure?'),
+        'absence' => ($this->received)('thread-hand', 'I am out of the office until January 11.', FetchedEmailData::AUTOMATIC_REPLY),
+        'person' => ($this->controls)($row)->set('reason', 'Customer is away')->call('apply', 'paused')->assertHasNoErrors(),
+    };
+    ($this->byHand)('thread-hand', at: now()->subMinutes(30));
+    ($this->byHand)('thread-invoice', 'Invoice 1042', at: now()->subMinutes(40));
+
+    if ($hold === 'question') {
+        ($this->recipients)($row)->call('declineMatch', $row->id, (string) $row->fresh(['run'])->pendingSignal())->assertHasNoErrors();
+        $this->travel(5)->minutes();
+    } elseif ($hold === 'absence') {
+        $this->travelTo('2027-01-12 09:00:00');
+        ($this->due)();
+        $this->travel(5)->minutes();
+    } else {
+        ($this->controls)($row)->set('date', now()->addHour()->format('Y-m-d\TH:i'))->call('apply', 'resumed')->assertHasNoErrors();
+        $this->travel(2)->hours();
+        ($this->due)();
+        ($this->outcome)($row, 'skipped');
+    }
+    ($this->covered)();
+    ($this->due)();
+    ($this->followUp)($row);
+
+    expect($this->requests)->toHaveCount(1)
+        ->and([$this->requests[0]['subject'], $this->requests[0]['thread_id'] ?? null])->toBe($expected);
+})->with([
+    ['question', ['Re: Quote for Omar', 'thread-hand']],
+    ['absence', ['Re: Quote for Omar', 'thread-hand']],
+    ['person', ['Your quote', null]],
+]);
 
 it('sends each email with its own subject when one conversation is off', function (): void {
     $this->settings = ['one_conversation' => false];
@@ -250,12 +287,7 @@ it('sends nothing when the person answers before Outlook has named the conversat
     $row = ($this->sentByHand)(MicrosoftGraphMailService::PENDING_THREAD_ID_PREFIX.'abc');
     ($this->followUp)($row);
 
-    resolve(StoreEmailAction::class)->execute($this->account, new FetchedEmailData(
-        providerMessageId: 'reply-1', rfcMessageId: '<reply-1@mail.test>', threadId: 'conversation-1', inReplyTo: null, subject: 'Re: Quote for Omar', snippet: 'Yes', sentAt: now(),
-        direction: EmailDirection::INBOUND, folder: EmailFolder::Inbox, hasAttachments: false, isRead: false, bodyText: 'Yes', bodyHtml: null,
-        participants: [['email_address' => 'lee@northwind.test', 'name' => null, 'role' => 'from'], ['email_address' => 'olivia@acme.test', 'name' => null, 'role' => 'to']],
-        attachments: [],
-    ));
+    ($this->received)('conversation-1', 'Yes');
     $this->travelTo('2027-01-06 10:00:00');
     ($this->covered)();
     ($this->due)();
@@ -307,8 +339,7 @@ it('holds a later email while a variable of the first subject is empty', functio
     ($this->plan)(['subject' => 'Your quote for {{opportunity.amount}}']);
     $row = ($this->ready)('reminder', values: ['amount' => 100]);
     ($this->due)();
-    ($this->byHand)($row, 'thread-hand');
-    ($this->outcome)($row, 'sent');
+    ($this->byHand)('thread-hand');
     $this->renewal->update(['custom_attributes' => ['amount' => null]]);
     ($this->followUp)($row);
 

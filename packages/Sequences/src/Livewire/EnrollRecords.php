@@ -7,29 +7,39 @@ namespace Relaticle\Sequences\Livewire;
 use App\Enums\CrmEntity;
 use App\Models\Task;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
+use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\Sequences\Actions\EnrollRecord;
+use Relaticle\Sequences\Actions\StartEnrollmentBatch;
+use Relaticle\Sequences\Data\BatchInput;
 use Relaticle\Sequences\Data\EnrollmentInput;
 use Relaticle\Sequences\Data\EnrollmentPreview;
 use Relaticle\Sequences\Data\SequenceOperation;
 use Relaticle\Sequences\Filament\Pages\EditSequence;
 use Relaticle\Sequences\Livewire\Concerns\NotifiesRefusals;
+use Relaticle\Sequences\Models\EnrollmentBatch;
 use Relaticle\Sequences\Models\Sequence;
 use Relaticle\Sequences\Models\SequenceVersion;
+use Relaticle\Sequences\Queries\EnrollmentBatchQuery;
 use Relaticle\Sequences\Queries\EnrollmentPreviewQuery;
 use Relaticle\Sequences\Queries\RecordChangesQuery;
+use Relaticle\Sequences\Queries\SendingForecastQuery;
 
 final class EnrollRecords extends Component
 {
     use NotifiesRefusals;
+
+    private const int SKIPPED_SHOWN = 50;
 
     #[Locked]
     public bool $opened = false;
@@ -68,6 +78,14 @@ final class EnrollRecords extends Component
 
     public string $search = '';
 
+    public string $startsOn = '';
+
+    /** The batch that starts these records in the background, set when they are too many to look at one by one. */
+    #[Locked]
+    public ?string $batchId = null;
+
+    public bool $explained = false;
+
     /** @var array<string, true> */
     private array $reviewed = [];
 
@@ -78,16 +96,63 @@ final class EnrollRecords extends Component
     #[On('preview-sequence')]
     public function open(array $sources = [], ?string $versionId = null): void
     {
-        abort_if(count($sources) > SequenceOperation::MAX_RECORDS, 422);
+        abort_if(count($sources) > EnrollmentBatch::MAX_RECORDS, 422);
         $this->reset();
         $this->user();
-        foreach ($sources as $id => $type) {
-            $this->add($type, $id);
+        if (count($sources) > SequenceOperation::MAX_RECORDS) {
+            $this->sources = $sources;
+            $this->batchId = (string) Str::ulid();
+        } else {
+            foreach ($sources as $id => $type) {
+                $this->add($type, $id);
+            }
+            $this->selected = array_key_first($sources);
         }
-        $this->selected = array_key_first($sources);
         $this->opened = true;
         $this->chooseVersion($versionId ?? $this->sequences()->first()?->published_version_id);
         $this->dispatch('show-enrollment');
+    }
+
+    #[On('open-batch')]
+    public function openBatch(string $id): void
+    {
+        $batch = resolve(EnrollmentBatchQuery::class)->find($this->user(), $id);
+        $this->reset();
+        $this->batchId = $batch->id;
+        $this->versionId = $batch->version_id;
+        $this->startsOn = (string) $batch->input->startsOn;
+        $this->opened = true;
+        $this->dispatch('show-enrollment');
+    }
+
+    // Opens the records that wait for a choice, as many as fit in the review.
+    public function review(EnrollmentBatchQuery $batches): void
+    {
+        $batch = $batches->find($this->user(), (string) $this->batchId);
+        $open = array_slice($batches->undecided($batch), 0, SequenceOperation::MAX_RECORDS);
+        $this->open(array_intersect_key($batch->input->sources, array_flip($open)), Sequence::query()->findOrFail($batch->sequence_id)->published_version_id);
+        $this->startsOn = (string) $batch->input->startsOn ?: $this->startsOn;
+    }
+
+    // Whoever started keeps the day they started with, so asking again repeats the same request.
+    public function updatingStartsOn(): void
+    {
+        foreach (array_keys($this->completed()) as $id) {
+            $this->rows[$id]['startsOn'] ??= $this->startsOn;
+        }
+    }
+
+    // The plan of everyone who did not start yet moves, so it is shown and approved again.
+    public function updatedStartsOn(): void
+    {
+        if (! Date::hasFormat($this->startsOn, 'Y-m-d')) {
+            $this->startsOn = '';
+        }
+        $this->resetValidation();
+        $started = $this->completed();
+        $this->requests = array_intersect_key($this->requests, $started);
+        $this->approvals = array_intersect_key($this->approvals, $started);
+        $this->results = array_intersect_key($this->results, $started);
     }
 
     public function chooseVersion(?string $id): void
@@ -95,6 +160,9 @@ final class EnrollRecords extends Component
         $this->reset('rows', 'requests', 'approvals', 'restarts', 'results');
         $this->resetValidation();
         $this->previewAt = now()->getTimestamp();
+        $today = static fn (?string $version): string => now(SequenceVersion::query()->find($version)?->definition->timezone)->toDateString();
+        // A day nobody chose stays today, also in the timezone of the next sequence.
+        $this->startsOn = in_array($this->startsOn, ['', $today($this->versionId)], true) ? $today($id) : max($this->startsOn, $today($id));
         $this->versionId = $id;
     }
 
@@ -166,11 +234,18 @@ final class EnrollRecords extends Component
         }
     }
 
-    public function start(EnrollRecord $enroll): void
+    public function start(EnrollRecord $enroll, StartEnrollmentBatch $start): void
     {
         $user = $this->user();
         $version = SequenceVersion::query()->findOrFail($this->versionId);
         $this->resetValidation();
+        if ($this->batchId !== null) {
+            $start->execute($user, $version, $this->batchId, $this->sources, $this->startsOn);
+            $this->sources = [];
+            $this->dispatch('sequence-batch-started');
+
+            return;
+        }
         $inputs = [];
         foreach ($this->sources as $id => $type) {
             abort_unless(isset($this->requests[$id], $this->approvals[$id]), 422);
@@ -214,7 +289,7 @@ final class EnrollRecords extends Component
 
     private function input(string $id): EnrollmentInput
     {
-        return EnrollmentInput::checked(CrmEntity::from($this->sources[$id]), $id, $this->rows[$id] ?? [],
+        return EnrollmentInput::checked(CrmEntity::from($this->sources[$id]), $id, ['startsOn' => $this->startsOn, ...$this->rows[$id] ?? []],
             $this->previewAt, $this->approvals[$id] ?? null, $this->restarts[$id] ?? null);
     }
 
@@ -239,6 +314,9 @@ final class EnrollRecords extends Component
 
         $user = $this->user();
         $version = SequenceVersion::query()->find($this->versionId);
+        if ($this->batchId !== null) {
+            return view('sequences::livewire.enroll-records', ['version' => $version, 'sequences' => $this->sequences(), ...$this->batch($user, $version)]);
+        }
         $previews = $version ? $this->previews($user, $version) : [];
         $completed = $this->completed();
         $remaining = collect(array_diff_key($previews, $completed));
@@ -250,6 +328,8 @@ final class EnrollRecords extends Component
         return view('sequences::livewire.enroll-records', [
             'version' => $version,
             'sequences' => $this->sequences(),
+            'batch' => null,
+            ...$this->sending($user, $version, $remaining->filter(static fn (EnrollmentPreview $row): bool => $row->owner?->id === $user->id && ! $row->reasons && ! $row->duplicate)->count()),
             'members' => $members,
             'owners' => $owners,
             'matches' => resolve(EnrollmentPreviewQuery::class)->search($user, $this->search, array_keys($this->sources)),
@@ -264,6 +344,53 @@ final class EnrollRecords extends Component
             'waiting' => $remaining->count() - $ready,
             'counts' => $remaining->countBy(static fn (EnrollmentPreview $preview): string => $preview->disposition()),
         ]);
+    }
+
+    /** @return array<string, mixed> */
+    private function batch(User $user, ?SequenceVersion $version): array
+    {
+        $batches = resolve(EnrollmentBatchQuery::class);
+        $batch = $this->sources === [] ? $batches->find($user, (string) $this->batchId) : null;
+        if ($batch instanceof EnrollmentBatch) {
+            return ['batch' => $batches->progress($batch), 'refusals' => [], 'skipped' => $this->explained ? $this->skipped($user, $batch) : [],
+                ...$this->sending($user, $version, 0)];
+        }
+
+        return [
+            'batch' => ['total' => count($this->sources), 'people' => new BatchInput($this->sources)->onlyPeople()], 'skipped' => [],
+            'refusals' => $version instanceof SequenceVersion ? resolve(EnrollmentPreviewQuery::class)->refusals($user, $version) : [],
+            ...$this->sending($user, $version, count($this->sources)),
+        ];
+    }
+
+    /** @return array{mailbox: ?ConnectedAccount, closed: bool, lastEmail: ?CarbonImmutable} */
+    private function sending(User $user, ?SequenceVersion $version, int $people): array
+    {
+        $forecast = resolve(SendingForecastQuery::class);
+        $mailbox = $version instanceof SequenceVersion ? $forecast->mailbox($user, $version) : null;
+
+        return [
+            'mailbox' => $mailbox,
+            'closed' => $mailbox && $forecast->isClosed($mailbox),
+            'lastEmail' => $version instanceof SequenceVersion && $mailbox ? $forecast->lastFirstEmail($user, $version, $people, $this->startsOn)?->setTimezone($version->definition->timezone) : null,
+        ];
+    }
+
+    /** @return array<string, array{name: string, reason: string}> */
+    private function skipped(User $user, EnrollmentBatch $batch): array
+    {
+        $answers = array_slice(resolve(EnrollmentBatchQuery::class)->skipped($batch), 0, self::SKIPPED_SHOWN);
+        $inputs = [];
+        foreach (array_keys($answers) as $id) {
+            $inputs[$id] = $batch->input->record($id, $user->id, $batch->created_at->getTimestamp());
+        }
+        $rows = resolve(EnrollmentPreviewQuery::class)->previewMany($user, SequenceVersion::query()->findOrFail($batch->version_id), $inputs);
+
+        foreach ($rows as $id => $row) {
+            $skipped[$id] = ['name' => $row->name, 'reason' => (string) __('sequences::bulk.'.($answers[$id] === 'existing' ? 'already' : 'nothing'))];
+        }
+
+        return $skipped ?? [];
     }
 
     /** @return array<string, EnrollmentPreview> */
@@ -292,7 +419,7 @@ final class EnrollRecords extends Component
             $target = $preview->target;
             $this->rows[$id]['target'] ??= $target ? $target->getMorphClass().':'.$target->getKey() : '';
             $this->rows[$id]['ownerId'] ??= $user->id;
-            $this->rows[$id]['address'] ??= $preview->address ?? '';
+            $this->rows[$id]['address'] ??= $preview->address;
             if ($id === $this->selected) {
                 $this->rows[$id]['overrides'] = array_replace_recursive($defaults, $inputs[$id]->overrides);
 

@@ -8,13 +8,13 @@ use App\Models\People;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Relaticle\EmailIntegration\Enums\EmailDirection;
 use Relaticle\EmailIntegration\Enums\EmailPrivacyTier;
 use Relaticle\EmailIntegration\Models\EmailShare;
 use Relaticle\Sequences\Actions\SaveSequence;
 use Relaticle\Sequences\Data\Conversation;
 use Relaticle\Sequences\Livewire\EnrollRecords;
 use Relaticle\Sequences\Livewire\SequenceEditor;
-use Relaticle\Sequences\Livewire\StepControls;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Queries\ConversationQuery;
 use Relaticle\Sequences\Queries\EnrollmentPreviewQuery;
@@ -42,8 +42,7 @@ beforeEach(function (): void {
         $dialog->call('start')->assertHasNoErrors();
         ($this->due)();
         foreach (Enrollment::query()->get() as $row) {
-            ($this->linked)($row, "thread-$row->id", ['subject' => 'The secret price', 'to' => $row->address]);
-            livewire(StepControls::class, ['enrollmentId' => $row->id, 'progress' => true])->call('apply', 'sent')->assertHasNoErrors();
+            ($this->store)(($this->mail)("thread-$row->id", EmailDirection::OUTBOUND, ['subject' => 'The secret price', 'to' => $row->address]));
         }
         $this->travel(1)->hours();
         $this->account->update(['last_synced_at' => now(), 'inbound_covered_at' => now()]);

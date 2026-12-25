@@ -9,6 +9,7 @@
         @foreach ($progress['steps'] as $step)
             @php($date = $progress['dates'][$step->id])
             @php($outcome = $progress['events']->where('step_id', $step->id)->whereIn('reason', [...$step->outcomes(), 'expired', 'message_sent', 'marked_sent', 'note_added', 'record_changed', 'record_unchanged', 'skipped'])->first())
+            @php($found = $outcome ? $progress['found'][$outcome->id] ?? null : null)
             @php($current = ! $outcome && ! $active->ended_at && $step->id === $progress['currentStep'] && $progress['state'] !== 'pending')
             @php($missed = $outcome && in_array($outcome->reason, ['skipped', 'expired'], true))
             @php($text = $current ? '' : trim(view('sequences::components.run-step-text', ['step' => $step, 'progress' => $progress, 'zone' => $zone])->render()))
@@ -38,12 +39,15 @@
                         @endif
                         <span class="text-xs text-gray-500 max-sm:basis-full sm:ms-auto dark:text-gray-400">
                             @if ($outcome)
-                                {{ __('sequences::progress.'.$outcome->reason) }} · {{ $outcome->occurred_at->setTimezone($zone)->translatedFormat(__('formats.php.date_time')) }}@if ($outcome->actor_id) · <span data-step-actor>{{ $members[$outcome->actor_id] ?? __('sequences::sequences.former_member') }}</span>@endif
+                                {{ __('sequences::progress.'.$outcome->reason) }}@if (! $found) · {{ $outcome->occurred_at->setTimezone($zone)->translatedFormat(__('formats.php.date_time')) }}@if ($outcome->actor_id) · <span data-step-actor>{{ $members[$outcome->actor_id] ?? __('sequences::sequences.former_member') }}</span>@endif @endif
                             @else
                                 <time datetime="{{ $date->planned_at->toIso8601String() }}">{{ __('sequences::progress.'.($current || $active->ended_at ? 'planned' : 'forecast')) }} · {{ $date->planned_at->setTimezone($zone)->translatedFormat('D '.__('formats.php.date_time')) }}</time>
                             @endif
                         </span>
                     </div>
+                    @if ($found)
+                        <p data-step-found class="mt-0.5 wrap-anywhere text-gray-600 dark:text-gray-300">{{ $found }}</p>
+                    @endif
                     <p class="sequence-hint mt-1 flex flex-wrap gap-x-2">
                         <span>{{ implode(' · ', array_filter([$step->label(), $members[$active->assignee($step)] ?? __('sequences::sequences.former_member'), $step->gap ? Step::describeWait($step->gap, $step->unit) : null])) }}</span>
                         @if ($outcome)

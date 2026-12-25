@@ -448,7 +448,7 @@ it('queues the message again when the run resumes after a doubtful reply arrived
     Bus::fake([SendEmailJob::class]);
     $enrollment = ($this->ready)();
     ($this->due)();
-    $reply = ($this->earlier)($enrollment);
+    $reply = ($this->earlier)();
     $claimed = ($this->claim)();
     $reply(FetchedEmailData::AUTOMATIC_REPLY);
     expect(($this->state)($enrollment)[0])->toBe('match_needed')
@@ -456,7 +456,7 @@ it('queues the message again when the run resumes after a doubtful reply arrived
         ->and($this->requests)->toBe([])
         ->and($claimed->refresh()->status)->toBe(EmailStatus::CANCELLED);
 
-    ($this->controls)($enrollment)->call('apply', 'resumed')->assertHasNoErrors();
+    ($this->recipients)($enrollment)->call('declineMatch', $enrollment->id, (string) $enrollment->refresh()->pendingSignal())->assertHasNoErrors();
     ($this->covered)();
     ($this->due)();
 
@@ -565,7 +565,7 @@ it('alerts only the owner of a run when :dataset', function (Closure $stuck, str
     'the provider refuses an email' => [fn (): Enrollment => ($this->refused)()[0], 'automation_held'],
     'a reply may be automatic' => [function (): Enrollment {
         $enrollment = ($this->ready)('draft');
-        $reply = ($this->earlier)($enrollment);
+        $reply = ($this->earlier)();
         $this->travel(1)->hours();
         $reply(FetchedEmailData::AUTOMATIC_REPLY);
 

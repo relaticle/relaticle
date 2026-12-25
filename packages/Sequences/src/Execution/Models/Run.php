@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\Date;
 use Relaticle\Sequences\Models\Concerns\ScopedToWorkspace;
+use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\SequenceMessage;
 use Relaticle\Sequences\Models\SequenceVersion;
 
@@ -33,7 +34,10 @@ final class Run extends Model
     #[Scope]
     protected function due(Builder $query): void
     {
-        $query->whereIn('state', ['waiting', 'open'])->where('wake_at', '<=', now());
+        // Of the paused runs only a question and an absence end by themselves.
+        $query->whereIn('state', ['waiting', 'open', 'paused'])->where('wake_at', '<=', now())
+            ->where(static fn (Builder $timed): Builder => $timed->whereNot('state', 'paused')
+                ->orWhereLike('expected_event', self::MATCH.'%')->orWhereLike('expected_event', self::AWAY.'%'));
     }
 
     public function transition(string $state, ?CarbonImmutable $wakeAt = null, ?string $expectedEvent = null, ?string $stepId = null): void
@@ -52,14 +56,26 @@ final class Run extends Model
         $this->update(['wake_at' => $until, 'expected_event' => self::WAIT.$reason]);
     }
 
-    public function suspend(string $expectedEvent): void
+    public const string MATCH = 'match:';
+
+    public const string AWAY = 'away:';
+
+    // Asks the owner whether a signal belongs to this run. Nobody has to answer, so the question has an end.
+    public function ask(string $signalId): void
     {
+        $this->suspend(self::MATCH.$signalId, now()->addDays(Enrollment::LISTEN_DAYS));
+    }
+
+    // A run that a person paused, or that never started, has no time to wake: only a person moves it on.
+    public function suspend(string $expectedEvent, ?CarbonImmutable $wakeAt): void
+    {
+        $prior = $this->suspended ?? [
+            'state' => $this->state, 'wake_at' => $this->wake_at?->toIso8601String(),
+            'expected_event' => $this->expected_event, 'attempts' => $this->attempts,
+        ];
         $this->update([
-            'suspended' => $this->suspended ?? [
-                'state' => $this->state, 'wake_at' => $this->wake_at?->toIso8601String(),
-                'expected_event' => $this->expected_event, 'attempts' => $this->attempts,
-            ],
-            'state' => 'paused', 'wake_at' => null, 'expected_event' => $expectedEvent, 'attempts' => 0,
+            'suspended' => $prior, 'state' => 'paused', 'expected_event' => $expectedEvent, 'attempts' => 0,
+            'wake_at' => in_array($prior['state'], ['paused', 'pending'], true) ? null : $wakeAt,
         ]);
     }
 

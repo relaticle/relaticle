@@ -7,14 +7,18 @@ namespace Relaticle\Sequences\Queries;
 use App\Models\Scopes\WorkspaceScope;
 use App\Models\Task;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Str;
 use Relaticle\EmailIntegration\EmailIntegrationServiceProvider;
+use Relaticle\EmailIntegration\Enums\EmailCreationSource;
+use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\Meeting;
 use Relaticle\Sequences\Data\AutomationHold;
@@ -37,7 +41,6 @@ final readonly class RunProgressQuery
 {
     public function __construct(
         private EnrollmentPreviewQuery $previews,
-        private LinkableMessagesQuery $linkable,
         private StageOptionsQuery $stages,
         private DeliveryQuery $delivery,
         private StepSchedule $schedule,
@@ -87,7 +90,8 @@ final readonly class RunProgressQuery
         $canPreview = ! $row->ended_at && count($prepared) < count($steps) && $target && $user->can('view', $target) && (! $row->recipient || $user->can('view', $row->recipient));
 
         return [
-            ...$this->activity($user, $row, $prepared),
+            ...$this->activity($user, $row, $prepared, $members, $version->definition->timezone),
+            'away' => $row->awayUntil(),
             'prepared' => $prepared,
             'files' => StepFiles::ofRun($row->id),
             'previews' => $canPreview ? array_diff_key($this->previews->personalized($user, VariableContext::forRun(
@@ -148,6 +152,9 @@ final readonly class RunProgressQuery
             return null;
         }
         $former = __('sequences::sequences.former_member');
+        if ($row->awayUntil() instanceof CarbonImmutable) {
+            return __('sequences::endings.away', ['date' => $this->day($row->awayUntil(), $zone)]);
+        }
 
         return __('sequences::report.next.'.$row->progressState(), [
             'step' => $step->title,
@@ -179,50 +186,80 @@ final readonly class RunProgressQuery
 
     /**
      * @param  array<string, PreparedStep>  $prepared
-     * @return array{details: array<string, ?string>, kinds: array<string, string>, match: ?array{id: string, kind: string, doubt: string, detail: ?string}, messages: list<array<string, mixed>>, linkable: ?list<array<string, mixed>>}
+     * @param  Collection<string, string>  $members
+     * @return array{details: array<string, ?string>, found: array<string, string>, kinds: array<string, string>, match: ?array{id: string, kind: string, doubt: string, detail: ?string, canDecline: bool}, messages: list<array<string, mixed>>}
      */
-    private function activity(User $user, Enrollment $row, array $prepared): array
+    private function activity(User $user, Enrollment $row, array $prepared, Collection $members, string $zone): array
     {
         $workspace = $user->currentWorkspace;
-        $events = $row->run->events->keyBy(static fn (RunEvent $event): string => Str::after($event->event_key, 'signal:'));
+        $events = $row->run->events->keyBy('id');
+        $about = $events->map(static fn (RunEvent $event): ?string => $event->signalId())->filter();
         $signals = SequenceSignal::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspace->id)
-            ->whereKey($events->keys()->all())->get()->keyBy('id');
+            ->whereKey($about->unique()->values()->all())->get()->keyBy('id');
         $synced = EmailIntegrationServiceProvider::enabled();
         $links = $synced ? RunMessage::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspace->id)
             ->where('run_id', $row->run_id)->orderBy('id')->pluck('email_id') : collect();
-        $mail = $synced ? Email::query()->where('workspace_id', $workspace->id)->with('connectedAccount')
-            ->whereKey([...$links, ...$signals->pluck('data.email_id')->filter()])->get()->keyBy('id')
-            ->map(fn (Email $email): ?array => $this->mail($user, $email)) : collect();
+        $emails = $synced ? Email::query()->where('workspace_id', $workspace->id)->with('connectedAccount')
+            ->whereKey([...$links, ...$signals->pluck('data.email_id')->filter()])->get()->keyBy('id') : collect();
+        $mail = $emails->map(fn (Email $email): ?array => $this->mail($user, $email));
         $details = [];
         $kinds = [];
-        foreach ($signals as $id => $signal) {
-            $kinds[$events[$id]->id] = $signal->kind;
-            $details[$events[$id]->id] = match ($signal->kind) {
+        foreach ($about as $id => $signalId) {
+            $signal = $signals[$signalId] ?? null;
+            if (! $signal instanceof SequenceSignal) {
+                continue;
+            }
+            $kinds[$id] = $signal->kind;
+            $details[$id] = match ($signal->kind) {
                 SequenceSignal::REPLY => $mail[$signal->data['email_id']]['subject'] ?? null,
                 SequenceSignal::MEETING => $synced ? $this->meeting($user, $signal->data['meeting_id']) : null,
                 SequenceSignal::BOUNCE => $mail[$signal->data['email_id']]['subject'] ?? null,
                 default => $row->target && $user->can('view', $row->target) ? $this->stages->names($workspace)[$signal->data['to']] ?? null : null,
             };
         }
-        foreach ($row->run->events->where('reason', 'linked') as $event) {
+        foreach ($events->where('reason', 'linked') as $event) {
             $details[$event->id] = $mail[$event->detail]['subject'] ?? null;
         }
         foreach ($row->run->events->whereIn('reason', ['message_sent', 'marked_sent']) as $event) {
             $details[$event->id] = ($prepared[$event->step_id] ?? null)?->newConversationText();
         }
+        foreach ($events->where('reason', 'away') as $event) {
+            $details[$event->id] = (string) __('sequences::endings.away_until', ['date' => $this->day(Date::parse((string) $event->detail, $zone), $zone)]);
+        }
+        $found = $events->where('reason', 'sent')->filter(static fn (RunEvent $event): bool => isset($emails[$event->detail]))
+            ->map(fn (RunEvent $event): string => $this->found($user, $emails[$event->detail], (string) $members->get($event->actor_id), $zone))->all();
         $pending = $row->pendingSignal();
-        $canLink = $synced && $row->owner_id === $user->id && $row->address && ! $row->ended_at && $row->run->state !== 'pending' && $user->can('create', Task::class);
+        $asked = $pending === null ? null : $events->first(static fn (RunEvent $event): bool => $event->signalId() === $pending);
 
         return [
             'details' => $details,
+            'found' => $found,
             'kinds' => $kinds,
-            'match' => $pending !== null && isset($signals[$pending]) ? [
-                'id' => $pending, 'kind' => $signals[$pending]->kind, 'doubt' => $events[$pending]->detail ?? 'ambiguous',
-                'detail' => $details[$events[$pending]->id],
+            'match' => $asked instanceof RunEvent && isset($signals[$pending]) ? [
+                'id' => $pending, 'kind' => $signals[$pending]->kind, 'doubt' => $asked->detail ?? 'ambiguous',
+                'detail' => $details[$asked->id], 'canDecline' => $row->changeableBy($user, 'resumed'),
             ] : null,
             'messages' => array_values($links->map(static fn (string $id): array => $mail[$id] ?? ['id' => null, 'subject' => null, 'sent_at' => null, 'mailbox' => null])->all()),
-            'linkable' => $canLink ? array_values($this->linkable->recent($user, $row)->map(fn (Email $email): ?array => $this->mail($user, $email))->filter()->all()) : null,
         ];
+    }
+
+    // Where the email that did a step was found, for everyone who sees the run. It names no subject.
+    private function found(User $user, Email $email, string $sender, string $zone): string
+    {
+        $account = $email->connectedAccount;
+        $facts = ['time' => $email->sent_at?->setTimezone($zone)->translatedFormat('D '.__('formats.php.date_time')), 'name' => $sender,
+            'mailbox' => $account instanceof ConnectedAccount ? Str::before($account->provider->getLabel(), ' /') : ''];
+
+        return __('sequences::endings.'.match (true) {
+            $email->creation_source !== EmailCreationSource::SYNC || $facts['mailbox'] === '' => 'sent_here',
+            $email->user_id === $user->id => 'found_yours',
+            default => 'found_theirs',
+        }, $facts);
+    }
+
+    private function day(CarbonInterface $date, string $zone): string
+    {
+        return $date->setTimezone($zone)->translatedFormat('D '.__('formats.php.date'));
     }
 
     /**

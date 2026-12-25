@@ -1,0 +1,72 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'limit' => 'Iscrivi fino a :max record alla volta.',
+    'heading' => [
+        'people' => 'Iscrivi :count persone',
+        'records' => 'Iscrivi :count record',
+    ],
+    'people' => ':count persone',
+    'records' => ':count record',
+    'send_from' => 'Invia da',
+    'start_on' => 'Inizia il',
+    'last_email' => 'L’ultima prima email parte il :date.',
+    'no_sending' => 'Il limite di invio che hai impostato per questa casella non lascia email per le sequenze. Non c’è una data finché non lo aumenti.',
+    'hint' => 'Le persone pronte partono in background. Le altre aspettano la tua scelta.',
+    'submit' => [
+        'people' => 'Iscrivi :count persone',
+        'records' => 'Iscrivi :count record',
+    ],
+    'starting' => 'Avvio in corso',
+    'finished' => 'Completato',
+    'progress' => 'Avanzamento',
+    'done' => ':done di :total completati',
+    'started' => '{1} :count avviato|[2,*] :count avviati',
+    'review' => '{1} :count richiede una scelta|[2,*] :count richiedono una scelta',
+    'skipped' => '{1} :count saltato|[2,*] :count saltati',
+    'goes_on' => 'Puoi chiudere questa finestra. Gli altri partono senza di te.',
+    'review_open' => 'Verifica :count',
+    'review_part' => 'La verifica ne apre :max alla volta.',
+    'why' => '{1} Scopri perché :count è stato saltato|[2,*] Scopri perché :count sono stati saltati',
+    'hide' => 'Nascondi i saltati',
+    'more' => 'E altri :count',
+    'already' => 'Già in questa sequenza',
+    'nothing' => 'Eliminato o non collegato a una persona, un’azienda o un’opportunità',
+    'open' => 'Apri',
+    'select' => 'Seleziona persone',
+    'tick' => 'Seleziona :name',
+    'tick_all' => 'Seleziona tutto l’elenco',
+    'ticked' => 'Selezione: :count',
+    'end' => 'Fine',
+    'resumes_on' => 'Continua il',
+    'apply' => [
+        'paused' => '{1} Metti in pausa :count persona|[2,*] Metti in pausa :count persone',
+        'resumed' => '{1} Riprendi :count persona|[2,*] Riprendi :count persone',
+        'stopped' => '{1} Interrompi :count persona|[2,*] Interrompi :count persone',
+    ],
+    'nobody' => [
+        'paused' => 'Nessuna delle persone selezionate può essere messa in pausa.',
+        'resumed' => 'Nessuna delle persone selezionate può essere ripresa qui. Chi ha una domanda aperta continua quando rispondi.',
+        'stopped' => 'Tutte le persone selezionate hanno già terminato.',
+    ],
+    'left_out' => [
+        'paused' => '{1} :count altra resta invariata, perché è in pausa, bloccata o terminata.|[2,*] :count altre restano invariate, perché sono in pausa, bloccate o terminate.',
+        'resumed' => '{1} :count altra resta invariata, perché non è in pausa o ha una domanda aperta.|[2,*] :count altre restano invariate, perché non sono in pausa o hanno una domanda aperta.',
+        'stopped' => '{1} :count altra ha già terminato.|[2,*] :count altre hanno già terminato.',
+    ],
+    'changing' => [
+        'paused' => 'Messa in pausa di :count persone',
+        'resumed' => 'Ripresa di :count persone',
+        'stopped' => 'Interruzione di :count persone',
+    ],
+    'changed' => [
+        'paused' => '{0} Nessuno è stato messo in pausa|{1} :count persona in pausa|[2,*] :count persone in pausa',
+        'resumed' => '{0} Nessuno è stato ripreso|{1} :count persona ripresa|[2,*] :count persone riprese',
+        'stopped' => '{0} Nessuno è stato interrotto|{1} :count persona interrotta|[2,*] :count persone interrotte',
+    ],
+    'unchanged' => '{1} :count persona resta com’era. È già andata avanti o non puoi modificarla.|[2,*] :count persone restano com’erano. Sono già andate avanti o non puoi modificarle.',
+    'turn_off_hint' => 'Finché è disattivata, nessun altro può essere iscritto.',
+    'turned_off' => 'La sequenza è stata disattivata',
+];

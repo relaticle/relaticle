@@ -84,9 +84,9 @@
     <div x-cloak x-show="open" class="fixed inset-0 z-70 bg-gray-950/35 dark:bg-gray-950/60"></div>
     <dialog x-ref="dialog" wire:ignore.self tabindex="-1" aria-modal="true" aria-labelledby="enrollment-heading" x-trap.noreturn="open"
         x-on:close="open = false; $nextTick(() => trigger?.focus())" x-on:keydown.escape.stop.prevent="close()"
-        class="fixed inset-0 z-70 m-auto h-dvh max-h-dvh w-full max-w-5xl overflow-hidden bg-(--surface-elevated-bg) p-0 text-sm text-gray-950 shadow-(--shadow-dialog) ring-1 ring-(--border-default) outline-none open:flex open:flex-col md:h-[85dvh] md:rounded-xl md:has-[.empty-library]:h-auto md:has-[.empty-library]:max-w-md dark:text-white">
+        class="fixed inset-0 z-70 m-auto h-dvh max-h-dvh w-full max-w-5xl overflow-hidden bg-(--surface-elevated-bg) p-0 text-sm text-gray-950 shadow-(--shadow-dialog) ring-1 ring-(--border-default) outline-none open:flex open:flex-col md:h-[85dvh] md:rounded-xl md:has-[.empty-library]:h-auto md:has-[.empty-library]:max-w-md md:has-[[data-batch]]:h-fit md:has-[[data-batch]]:max-h-[85dvh] md:has-[[data-batch]]:max-w-lg dark:text-white">
         @if ($opened)
-            <header class="sequence-gutter flex min-h-14 shrink-0 flex-wrap items-center gap-2 border-b border-gray-200 py-2 dark:border-white/10">
+            <header @class(['sequence-gutter flex min-h-14 shrink-0 items-center gap-2 border-b border-gray-200 py-2 dark:border-white/10', 'flex-wrap' => ! $batch])>
                 <button type="button" data-back-records x-ref="back" x-on:click="back()" x-show="detail" x-cloak x-bind:inert="retryStart" wire:loading.attr="inert" wire:target="start"
                     class="sequence-tool -ms-1.5 md:hidden!" aria-label="{{ __('sequences::enroll.records') }}">
                     <x-filament::icon icon="lucide-arrow-left" />
@@ -94,19 +94,14 @@
                 <span x-bind:class="detail && 'max-md:hidden'" class="sequence-marker">
                     <x-filament::icon icon="lucide-send-horizontal" class="size-3.5" />
                 </span>
-                <h2 id="enrollment-heading" class="me-auto text-base leading-6 font-semibold">{{ __('sequences::enroll.heading') }}</h2>
-                @if ($sequences->isNotEmpty())
+                <h2 id="enrollment-heading" class="me-auto min-w-0 text-base leading-6 font-semibold">{{ $batch
+                    ? trans_choice('sequences::bulk.heading.'.($batch['people'] ? 'people' : 'records'), $batch['total'], ['count' => Number::format($batch['total'])])
+                    : __('sequences::enroll.heading') }}</h2>
+                @if ($batch && isset($batch['finished']))
+                    <span data-batch-state class="sequence-hint">{{ __('sequences::bulk.'.($batch['finished'] ? 'finished' : 'starting')) }}</span>
+                @elseif ($sequences->isNotEmpty() && ! $batch)
                     <x-filament::input.wrapper class="max-md:order-last max-md:basis-full md:w-80" x-bind:class="detail && 'max-md:hidden'" x-bind:inert="retryStart" wire:loading.attr="inert" wire:target="start">
-                        <x-filament::input.select data-choose-version :aria-label="__('sequences::enroll.sequence')" x-on:change="switchVersion($el)">
-                            @if (! $sequences->contains('published_version_id', $versionId))
-                                <option value="" selected disabled>{{ __('sequences::enroll.choose') }}</option>
-                            @endif
-                            @foreach ($sequences as $sequence)
-                                <option wire:key="version-{{ $sequence->id }}" value="{{ $sequence->published_version_id }}" @selected($sequence->published_version_id === $versionId)>
-                                    {{ $sequence->enabled ? '' : __('sequences::editor.off').' · ' }}{{ $sequence->name }} · {{ __('sequences::editor.version', ['number' => $sequence->publishedVersion?->ordinal]) }}
-                                </option>
-                            @endforeach
-                        </x-filament::input.select>
+                        @include('sequences::components.enroll-version')
                     </x-filament::input.wrapper>
                 @endif
                 <x-filament::loading-indicator wire:loading class="size-4" />
@@ -118,7 +113,10 @@
                         <x-filament::button tag="a" color="gray" :href="Sequences::getUrl()">{{ __('sequences::sequences.title') }}</x-filament::button>
                     </x-slot>
                 </x-filament::empty-state>
+            @elseif ($batch)
+                @include('sequences::components.enroll-batch')
             @else
+                <x-sequences::enrollment-options :$version :$mailbox :$closed :last="$lastEmail" x-bind:class="detail && 'max-md:hidden'" x-bind:inert="retryStart" />
                 <div class="flex min-h-0 flex-1 max-md:flex-col" x-bind:inert="retryStart" wire:loading.attr="inert" wire:target="start">
                     <aside x-ref="records" aria-label="{{ __('sequences::enroll.records') }}" x-bind:class="detail && 'max-md:hidden'" class="flex min-h-0 w-full flex-col border-gray-200 max-md:flex-1 md:w-80 md:shrink-0 md:border-e lg:w-88 dark:border-white/10">
                         <label class="sequence-gutter flex h-14 shrink-0 items-center gap-2 border-b border-gray-200 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-primary-500 has-[input:focus-visible]:ring-inset dark:border-white/10">
@@ -168,7 +166,7 @@
                                             <x-filament::dropdown wire:key="addresses-{{ $id }}" placement="bottom-start" width="3xs" shift size :offset="4">
                                                 <x-slot name="trigger">
                                                     <button type="button" data-address="{{ $id }}" class="relative -mx-1 flex max-w-full items-center gap-1 rounded px-1 text-xs text-gray-600 hover:bg-gray-200/60 focus-visible:outline-2 focus-visible:outline-primary-500 pointer-coarse:min-h-7 dark:text-gray-300 dark:hover:bg-white/10">
-                                                        <span class="truncate">{{ $row->address ?? __('sequences::enroll.choose_address') }}</span>
+                                                        <span class="truncate">{{ $row->address ?? __('sequences::enroll.'.($rows[$id]['address'] === '' ? 'address' : 'choose_address')) }}</span>
                                                         <x-filament::icon icon="lucide-chevron-down" class="size-3 shrink-0" />
                                                     </button>
                                                 </x-slot>
@@ -192,10 +190,12 @@
                                         @endif
                                         <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
                                             <x-filament::badge size="sm" :color="$verdicts[$verdict][1]" :icon="$verdicts[$verdict][0]" class="shrink-0">{{ __('sequences::enroll.verdicts.'.$verdict) }}</x-filament::badge>
-                                            @if ($note = $row->reasons[0] ?? $row->notices[0] ?? match (true) {
+                                            {{-- The address button above already asks for the address. --}}
+                                            @php($asked = $row->lacksAddress() ? [__('sequences::enroll.choose_address')] : [])
+                                            @if ($note = Arr::first(array_diff($row->reasons, $asked)) ?? $row->notices[0] ?? match (true) {
                                                 $row->duplicate => __('sequences::progress.existing'),
                                                 $row->overlap => __('sequences::progress.overlap'),
-                                                $sendsMail && $row->address === null => __('sequences::enroll.held_without_address'),
+                                                $sendsMail && $row->address === null && ! $asked => __('sequences::enroll.held_without_address'),
                                                 default => null,
                                             })
                                                 <p data-row-note class="line-clamp-2 min-w-0 flex-1 basis-32 text-xs text-gray-600 dark:text-gray-300" title="{{ implode(' ', [...$row->reasons, ...$row->notices]) ?: $note }}">{{ $note }}</p>

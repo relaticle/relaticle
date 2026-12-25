@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
+use Relaticle\Sequences\Execution\Models\RunEvent;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Queries\EnrollmentPreviewQuery;
 
@@ -35,7 +36,7 @@ final readonly class ChangeEnrollment
             $run = $row->run()->lockForUpdate()->firstOrFail();
             $row->setRelation('run', $run);
             Validator::make(['request' => $requestId], ['request' => ['required', 'max:255']])->validate();
-            $key = "command:$actor->id:".hash('sha256', $requestId);
+            $key = RunEvent::commandKey($actor->id, $requestId);
             $intent = hash('sha256', json_encode([$event, $stepId, $detail, $attemptedAt], JSON_THROW_ON_ERROR));
             $prior = $run->events()->where('event_key', $key)->first();
             if ($prior) {

@@ -8,12 +8,15 @@ use App\Models\Company;
 use App\Models\People;
 use App\Models\SavedView;
 use App\Models\User;
+use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
 use Pest\Browser\Api\AwaitableWebpage;
 use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 use Relaticle\Sequences\Actions\PublishSequence;
 use Relaticle\Sequences\Actions\SaveSequence;
+use Relaticle\Sequences\Actions\SetSequenceEnabled;
+use Relaticle\Sequences\Livewire\EnrollRecords;
 use Tests\Helpers\RecordFieldFixture;
 use Tests\Helpers\WorkspaceCustomAttribute;
 
@@ -56,7 +59,7 @@ it('draws every menu with the shared row, icon and corner spec', function (mixed
         addBoardChoiceField($this->user);
     }
 
-    if (in_array($path, ['sequences/editor', 'sequences/email', 'sequences/enrollment'], true)) {
+    if (in_array($path, ['sequences/editor', 'sequences/email', 'sequences/enrollment', 'sequences/report'], true)) {
         $sequence = resolve(SaveSequence::class)->execute($this->user, null, [
             'name' => 'Annual renewal',
             'steps' => [['id' => (string) Str::ulid(), 'kind' => $path === 'sequences/email' ? 'email' : 'task', 'title' => 'Review terms']],
@@ -65,6 +68,13 @@ it('draws every menu with the shared row, icon and corner spec', function (mixed
             resolve(PublishSequence::class)->execute($this->user, $sequence, 1);
             $person = People::factory()->for($this->workspace)->create(['custom_attributes' => ['emails' => ['alex@northwind.test']]]);
             $path = 'people/'.$person->id;
+        } elseif ($path === 'sequences/report') {
+            $this->actingAs($this->user);
+            Filament::setTenant($this->workspace);
+            resolve(PublishSequence::class)->execute($this->user, $sequence, 1);
+            resolve(SetSequenceEnabled::class)->execute($this->user, $sequence, 2, true);
+            livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: [Company::query()->value('id') => 'company'])->call('start')->assertHasNoErrors();
+            $path = "sequences/{$sequence->id}?tab=recipients";
         } else {
             $path = 'sequences/'.$sequence->id;
         }
@@ -117,6 +127,7 @@ it('draws every menu with the shared row, icon and corner spec', function (mixed
     'sequence step actions' => ['[data-step-actions]', '[data-step-menu]', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg', 'sequences/editor'],
     'sequence variable picker' => ['[data-sequence-field=subject] [data-insert-variable]', '[data-sequence-field=subject] [data-variable-picker]', '[data-variable-option]', '[data-variable-option] svg, .fi-filter-find > svg', 'sequences/email', ['[data-sequence-field=subject] .sequence-field']],
     'sequence owner' => ['[data-owner]', 'dialog .fi-ta-views-panel', '[data-owner-id]', '[data-owner-id] img', 'sequences/enrollment', ['[data-enroll-record]'], ['pitch' => []]],
+    'sequence start date' => ['[data-range-filter]', '.fi-dropdown-panel:has(> [data-range-panel])', '.fi-dropdown-list-item', '.fi-menu-check', 'sequences/report', ['[data-insights-toggle]']],
     'sequence address' => ['[data-address]', 'dialog aside .fi-dropdown-panel', '[data-option]', '.fi-menu-check', 'sequences/enrollment', ['[data-enroll-record]']],
     'import and export' => ['.fi-header button.fi-ac-btn-group:visible', '.fi-header .fi-dropdown-panel:not([style*="display: none"])', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg'],
     'column header' => ["th[x-data^=\"resizableColumn('created_at'\"] [data-column-menu-trigger]", '.fi-ta-column-menu', '.fi-dropdown-list-item', '.fi-dropdown-list-item > svg'],

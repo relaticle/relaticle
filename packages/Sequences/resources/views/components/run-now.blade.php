@@ -13,7 +13,7 @@
     @if ($progress['exit'])
         <p data-run-exit="{{ $progress['exit'] }}" class="flex flex-wrap items-center gap-x-2 gap-y-1 p-4">
             <span class="text-gray-500 dark:text-gray-400">{{ __('sequences::report.exit_label') }}</span>
-            <span class="font-medium">{{ __('sequences::report.exit.'.$progress['exit']) }}</span>
+            <span class="font-medium">{{ $last === 'unanswered' ? __('sequences::endings.unanswered') : __('sequences::report.exit.'.$progress['exit']) }}</span>
             @if ($active->ended_at)
                 <time class="ms-auto text-xs text-gray-500 dark:text-gray-400" datetime="{{ $active->ended_at->toIso8601String() }}">{{ __('sequences::report.ended_at', ['time' => $active->ended_at->setTimezone($zone)->translatedFormat(__('formats.php.date_time'))]) }}</time>
             @endif
@@ -60,8 +60,10 @@
         </x-filament::callout>
     @elseif ($progress['match'])
         @php($match = $progress['match'])
+        @php($asked = $match['doubt'] === 'new_email' ? 'new_email' : $match['kind'])
         <x-filament::callout color="warning" icon="lucide-circle-help" role="alert" data-match="{{ $match['id'] }}"
-            :heading="__('sequences::progress.match_'.$match['kind'])" :description="__('sequences::progress.match_'.$match['kind'].'_'.$match['doubt'])">
+            :heading="__('sequences::endings.ask.'.$asked)"
+            :description="$match['doubt'] === 'new_email' ? __('sequences::endings.new_email_hint') : __('sequences::progress.match_'.$match['kind'].'_'.$match['doubt'])">
             <x-slot name="footer">
                 <div class="grid w-full gap-3 text-gray-700 dark:text-gray-300">
                     @if ($match['detail'])
@@ -70,13 +72,21 @@
                     <div class="flex flex-wrap items-center gap-2">
                         @if ($progress['canResolve'])
                             <x-filament::button size="sm" data-confirm-match wire:loading.attr="disabled" wire:click="confirmMatch('{{ $active->id }}', '{{ $match['id'] }}')">
-                                {{ __('sequences::progress.match_confirm_'.$match['kind']) }}
+                                {{ __('sequences::endings.'.($match['kind'] === 'bounce' ? 'yes_bounce' : 'yes')) }}
                             </x-filament::button>
-                        @else
-                            <p>{{ __('sequences::progress.match_owner') }}</p>
                         @endif
-                        <p>{{ __('sequences::progress.match_resume') }}</p>
+                        @if ($match['canDecline'])
+                            <x-filament::button size="sm" color="gray" data-decline-match wire:loading.attr="disabled" wire:click="declineMatch('{{ $active->id }}', '{{ $match['id'] }}')">
+                                {{ __('sequences::endings.no') }}
+                            </x-filament::button>
+                        @endif
+                        @unless ($progress['canResolve'])
+                            <p>{{ __('sequences::progress.match_owner') }}</p>
+                        @endunless
                     </div>
+                    @if ($progress['wakeAt'])
+                        <p data-match-deadline>{{ __('sequences::endings.deadline', ['date' => $progress['wakeAt']->setTimezone($zone)->translatedFormat('D '.__('formats.php.date'))]) }}</p>
+                    @endif
                 </div>
             </x-slot>
         </x-filament::callout>

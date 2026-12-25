@@ -109,11 +109,10 @@ it('opens the enroll dialog for a recipient with two addresses and refuses the o
 });
 
 it('ends a run a trigger started when the recipient replies from the address it enrolled with', function (): void {
-    $sequence = ($this->turnOn)(($this->turnOn)(($this->publish)(($this->intoProposal)())), 'automatic');
+    ($this->turnOn)(($this->turnOn)(($this->publish)(($this->intoProposal)())), 'automatic');
     ($this->move)($this->deal, 'Proposal/Price Quote');
     $run = Enrollment::query()->sole();
-    $sent = ($this->mail)('olivia@acme.test', 'lee@northwind.test');
-    livewire(Recipients::class, ['sequenceId' => $sequence->id, 'enrollment' => $run->id])->call('link', $run->id, $sent->id)->assertHasNoErrors();
+    ($this->mail)('olivia@acme.test', 'lee@northwind.test');
     $this->travel(1)->hours();
 
     ($this->mail)('lee@northwind.test');

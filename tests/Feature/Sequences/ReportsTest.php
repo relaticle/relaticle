@@ -41,6 +41,7 @@ use Relaticle\Sequences\Livewire\EnrollRecords;
 use Relaticle\Sequences\Livewire\Recipients;
 use Relaticle\Sequences\Livewire\SequenceEditor;
 use Relaticle\Sequences\Models\Enrollment;
+use Relaticle\Sequences\Models\SequenceSignal;
 use Relaticle\Sequences\Models\SequenceSuppression;
 use Relaticle\Sequences\Queries\SequenceReportQuery;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -55,8 +56,7 @@ it('counts a task somebody did apart from a conversation', function (): void {
     ($this->due)();
     $sent = ($this->command)($emailed, ['command' => 'sent', 'at' => '2027-01-04T09:00:00Z']);
     $skipped = ($this->command)($called, ['command' => 'skipped']);
-    $outbound = ($this->store)(($this->mail)('thread-northwind', EmailDirection::OUTBOUND, 'lee@northwind.test'));
-    ($this->list)()->call('select', $emailed->id)->call('link', $emailed->id, $outbound->id)->assertHasNoErrors();
+    ($this->store)(($this->mail)('thread-northwind', EmailDirection::OUTBOUND, 'lee@northwind.test'));
     $this->travel(1)->hours();
     $inbound = ($this->mail)('thread-northwind', EmailDirection::INBOUND, 'lee@northwind.test');
     ($this->store)($inbound);
@@ -68,7 +68,7 @@ it('counts a task somebody did apart from a conversation', function (): void {
     $rows = DB::table('sequence_run_events')->count();
 
     ($this->store)($inbound);
-    $signal = DB::table('sequence_signals')->sole();
+    $signal = DB::table('sequence_signals')->where('kind', 'reply')->sole();
     new ProcessSignalJob($signal->workspace_id, $signal->id)->handle(resolve(ProcessSignal::class));
     foreach ([$sent, $skipped, $completed] as $record) {
         resolve(HandleSequence::class)->execute($this->owner, SequenceOperation::COMMAND, ['records' => [$record]]);
@@ -242,7 +242,7 @@ it('keeps a run a person stopped under stopped when its email bounces afterwards
     ($this->due)();
     foreach ([[$late, 'thread-northwind', 'lee@northwind.test'], [$early, 'thread-globex', 'gil@globex.test']] as [$row, $thread, $address]) {
         ($this->command)($row, ['command' => 'sent', 'at' => '2027-01-04T09:00:00Z']);
-        ($this->list)()->call('select', $row->id)->call('link', $row->id, ($this->store)(($this->mail)($thread, EmailDirection::OUTBOUND, $address))->id)->assertHasNoErrors();
+        ($this->store)(($this->mail)($thread, EmailDirection::OUTBOUND, $address));
     }
     $bounce = fn (string $thread, string $address): Email => ($this->store)(($this->mail)($thread, EmailDirection::INBOUND, 'mailer-daemon@mail.test',
         new DeliveryReport([['recipient' => $address, 'action' => 'failed', 'status' => '5.1.1']])));
@@ -590,7 +590,200 @@ it('rejects a filter value nobody defined on every surface and drops it from a l
         ->and(fn () => ($this->report)([$filter => $value]))->toThrow(ValidationException::class)
         ->and($panel->get($filter))->toBe('')
         ->and($panel->viewData('rows')->count())->toBe(1);
-})->with([['status', 'successful'], ['outcome', 'conversations'], ['owner', '01jz8x0m6v1b4n7q2r5t8w9y3a']]);
+})->with([['status', 'successful'], ['outcome', 'conversations'], ['owner', '01jz8x0m6v1b4n7q2r5t8w9y3a'], ['from', '2027-13-01'], ['to', 'yesterday']]);
+
+it('narrows every total and the list behind it to the days people started on, in the time zone of the member', function (): void {
+    ($this->publish)();
+    $this->owner->update(['timezone' => 'America/New_York']);
+    $started = [];
+    foreach (['Before' => '2027-01-04 04:59:59', 'First' => '2027-01-04 05:00:00', 'Last' => '2027-01-06 04:59:59', 'After' => '2027-01-06 05:00:00'] as $name => $at) {
+        $this->travelTo($at);
+        [$started[$name]] = ($this->enroll)(($this->record)("$name renewal"));
+    }
+    $this->withToken($this->owner->createToken('Reports', ['read'])->plainTextToken);
+    $names = array_flip(array_map(static fn (Enrollment $row): string => $row->id, $started));
+    $seen = function (array $range) use ($names): array {
+        $report = ($this->report)($range);
+        $panel = ($this->list)($range);
+        $ids = $panel->viewData('rows')->pluck('id');
+        $total = collect($report['statuses'])->firstWhere('runs', '>', 0);
+        $listed = $this->getJson('/api/v1/sequences/runs?'.http_build_query($total['criteria']))->assertOk()->json('data.*.id');
+        expect([$report['runs'], $report['opened'], array_sum(array_column($report['owners'], 'runs')), $total['runs'], $listed])
+            ->toBe([$ids->count(), $ids->count(), $ids->count(), $ids->count(), $ids->sort()->values()->all()])
+            ->and(Arr::only($report['filters'], ['from', 'to']))->toBe([...['from' => null, 'to' => null], ...$range])
+            ->and($panel->get('from').$panel->get('to'))->toBe(implode('', $range));
+
+        return $ids->map(static fn (string $id): string => $names[$id])->sort()->values()->all();
+    };
+
+    expect($seen(['from' => '2027-01-04', 'to' => '2027-01-05']))->toBe(['First', 'Last'])
+        ->and($seen(['from' => '2027-01-04']))->toBe(['After', 'First', 'Last'])
+        ->and($seen(['to' => '2027-01-03']))->toBe(['Before']);
+    ($this->list)(['from' => '2027-01-04', 'to' => '2027-01-05'])->call('show', $started['After']->id)->assertSet('from', '')->assertSet('to', '')->assertSet('selected', $started['After']->id);
+    ($this->list)(['from' => '2027-01-04', 'to' => '2027-01-05'])->call('clearFilters')->assertViewHas('rows', static fn (Collection $rows): bool => $rows->count() === 4);
+    expect(($this->list)(['from' => '2027-01-05', 'to' => '2027-01-04'])->get('to'))->toBe('')
+        ->and(fn () => ($this->report)(['from' => '2027-01-05', 'to' => '2027-01-04']))->toThrow(ValidationException::class);
+});
+
+it('counts a person once in each rate, through the run that proves the result', function (): void {
+    ($this->publish)([
+        ['id' => $this->first, 'kind' => 'email', 'title' => 'First email'],
+        ['id' => $this->second, 'kind' => 'email', 'title' => 'Second email', 'gap' => 2],
+    ]);
+    $names = ['Answered', 'Again', 'Silent', 'Called', 'Undecided'];
+    $rows = array_combine($names, ($this->enroll)(...array_map(fn (string $name): Opportunity => ($this->record)("$name renewal", Str::lower($name).'@example.test'), $names)));
+    ($this->due)();
+    foreach (['Answered', 'Again', 'Silent'] as $name) {
+        ($this->command)($rows[$name], ['command' => 'sent', 'at' => '2027-01-04T09:00:00Z']);
+    }
+    $this->travel(1)->hours();
+    ($this->history)($rows['Answered'], 'replied');
+    ($this->states)([$rows['Answered']->id => 'replied', $rows['Undecided']->id => 'pending']);
+    ($this->command)($rows['Called'], ['command' => 'contacted', 'at' => '2027-01-04T10:00:00Z']);
+    $this->travelTo('2027-01-06 10:00:00');
+    ($this->due)();
+    ($this->command)($rows['Silent'], ['command' => 'sent', 'at' => '2027-01-06T10:00:00Z']);
+    $rows['Again']->update(['recipient_id' => $rows['Answered']->recipient_id]);
+
+    $report = ($this->report)();
+
+    expect($report['reply_rate'])->toBe(['count' => 1, 'of' => 2])
+        ->and($report['contact_rate'])->toBe(['count' => 2, 'of' => 3])
+        ->and(($this->events)($report)['emails_sent'])->toBe([4, 3])
+        ->and(array_map(static fn (array $step): array => Arr::only($step, ['id', 'people', 'emails_sent', 'reply_rate']), $report['steps']))->toBe([
+            ['id' => $this->first, 'people' => 3, 'emails_sent' => 3, 'reply_rate' => ['count' => 1, 'of' => 2]],
+            ['id' => $this->second, 'people' => 2, 'emails_sent' => 1, 'reply_rate' => ['count' => 0, 'of' => 1]],
+        ]);
+});
+
+it('gives a reply that came after the run finished to the last email sent before it', function (): void {
+    ($this->publish)([
+        ['id' => $this->first, 'kind' => 'email', 'title' => 'First email'],
+        ['id' => $this->second, 'kind' => 'email', 'title' => 'Second email', 'gap' => 2],
+    ]);
+    [$row] = ($this->enroll)(($this->record)('Northwind renewal', 'lee@northwind.test'));
+    ($this->due)();
+    ($this->command)($row, ['command' => 'sent', 'at' => '2027-01-04T09:00:00Z']);
+    $this->travelTo('2027-01-06 10:00:00');
+    ($this->due)();
+    ($this->command)($row->refresh(), ['command' => 'sent', 'at' => '2027-01-06T10:00:00Z']);
+    $before = ($this->report)();
+    $this->travelTo('2027-01-18 10:00:00');
+    ($this->history)($row, 'replied');
+    ($this->states)([$row->id => 'replied']);
+
+    $after = ($this->report)();
+
+    expect([$before['reply_rate'], $before['contact_rate']])->toBe([['count' => 0, 'of' => 1], ['count' => 0, 'of' => 1]])
+        ->and([$after['reply_rate'], $after['contact_rate']])->toBe([['count' => 1, 'of' => 1], ['count' => 1, 'of' => 1]])
+        ->and(array_column($after['steps'], 'reply_rate', 'id'))->toBe([$this->first => ['count' => 0, 'of' => 1], $this->second => ['count' => 1, 'of' => 1]])
+        ->and(array_filter(($this->runs)($after, 'exits')))->toBe(['replied' => 1]);
+});
+
+it('counts a reply for the email it came after, though it was read after the next one left', function (string $key): void {
+    ($this->publish)([
+        ['id' => $this->first, 'kind' => 'email', 'title' => 'First email'],
+        ['id' => $this->second, 'kind' => 'email', 'title' => 'Second email', 'gap' => 2],
+    ]);
+    [$row] = ($this->enroll)(($this->record)('Northwind renewal', 'lee@northwind.test'));
+    ($this->due)();
+    ($this->command)($row, ['command' => 'sent', 'at' => '2027-01-04T09:00:00Z']);
+    $this->travelTo('2027-01-05 09:00:00');
+    $signal = SequenceSignal::query()->create(['workspace_id' => $this->workspace->id, 'kind' => SequenceSignal::REPLY, 'event_id' => 'northwind-reply', 'source' => 'mailbox', 'data' => [], 'occurred_at' => now(), 'created_at' => now()]);
+    $this->travelTo('2027-01-06 10:00:00');
+    ($this->due)();
+    ($this->command)($row->refresh(), ['command' => 'sent', 'at' => '2027-01-06T10:00:00Z']);
+    $this->travel(1)->hours();
+    $row->run->events()->create(['workspace_id' => $this->workspace->id, 'step_id' => $this->second, 'event_key' => sprintf($key, $signal->id), 'source' => 'system', 'reason' => 'replied', 'occurred_at' => now()]);
+    ($this->states)([$row->id => 'replied']);
+
+    $report = ($this->report)();
+
+    expect($report['reply_rate'])->toBe(['count' => 1, 'of' => 1])
+        ->and(array_column($report['steps'], 'reply_rate', 'id'))->toBe([$this->first => ['count' => 1, 'of' => 1], $this->second => ['count' => 0, 'of' => 1]]);
+})->with(['matched to its email' => 'signal:%s', 'read before the email it answers' => 'signal:%s:found']);
+
+it('leaves out a reply inside the dates when the person started before them', function (): void {
+    ($this->publish)();
+    [$early] = ($this->enroll)(($this->record)('Northwind renewal', 'lee@northwind.test'));
+    ($this->due)();
+    ($this->command)($early, ['command' => 'sent', 'at' => '2027-01-04T09:00:00Z']);
+    $this->travelTo('2027-01-05 09:00:00');
+    [$late] = ($this->enroll)(($this->record)('Globex renewal', 'gil@globex.test'));
+    ($this->due)();
+    ($this->command)($late, ['command' => 'sent', 'at' => '2027-01-05T09:00:00Z']);
+    ($this->history)($early, 'replied');
+    ($this->states)([$early->id => 'replied']);
+
+    expect(($this->report)(['from' => '2027-01-05'])['reply_rate'])->toBe(['count' => 0, 'of' => 1])
+        ->and(($this->report)()['reply_rate'])->toBe(['count' => 1, 'of' => 2]);
+});
+
+it('gives each owner their own rates and no reply rate where no mailbox could see a reply', function (): void {
+    ($this->publish)();
+    $tom = ($this->member)();
+    [$mine, $toms] = ($this->enroll)(($this->record)('Northwind renewal', 'lee@northwind.test'), ($this->record)('Globex renewal', 'gil@globex.test'));
+    ($this->due)();
+    foreach ([$mine, $toms] as $row) {
+        ($this->command)($row, ['command' => 'sent', 'at' => '2027-01-04T09:00:00Z']);
+    }
+    ($this->history)($mine, 'replied');
+    ($this->states)([$mine->id => 'replied']);
+    $toms->update(['owner_id' => $tom->id]);
+    $rates = static fn (array $report): array => array_map(static fn (array $owner): array => [$owner['reply_rate'], $owner['contact_rate']], array_column($report['owners'], null, 'id'));
+
+    $connected = ($this->report)();
+    DB::table('connected_accounts')->update(['status' => 'disconnected']);
+    $alone = ($this->report)();
+
+    expect($connected['reply_rate'])->toBe(['count' => 1, 'of' => 2])
+        ->and($rates($connected))->toBe([
+            $this->owner->id => [['count' => 1, 'of' => 1], ['count' => 1, 'of' => 1]],
+            $tom->id => [null, ['count' => 0, 'of' => 1]],
+        ])
+        ->and([$alone['reply_rate'], $alone['contact_rate']])->toBe([null, ['count' => 1, 'of' => 2]])
+        ->and(array_column($alone['steps'], 'reply_rate'))->toBe([null, null]);
+});
+
+it('puts each person in the one week they started, so the weeks add up to the rates', function (): void {
+    ($this->publish)();
+    $this->owner->update(['timezone' => 'America/New_York']);
+    $this->travelTo('2027-01-04 04:30:00');
+    [$sunday] = ($this->enroll)(($this->record)('Sunday renewal', 'sue@example.test'));
+    $this->travelTo('2027-01-04 15:00:00');
+    [$answered] = ($this->enroll)(($this->record)('Answered renewal', 'ann@example.test'));
+    ($this->due)();
+    ($this->command)($answered, ['command' => 'sent', 'at' => '2027-01-04T15:00:00Z']);
+    $this->travelTo('2027-01-20 15:00:00');
+    [$again] = ($this->enroll)(($this->record)('Again renewal', 'again@example.test'));
+    ($this->history)($answered, 'replied');
+    ($this->states)([$answered->id => 'replied']);
+    $again->update(['recipient_id' => $answered->recipient_id]);
+
+    $report = ($this->report)();
+
+    expect($report['weeks'])->toBe([
+        ['week' => '2026-12-28', 'started' => 1, 'replied' => 0],
+        ['week' => '2027-01-04', 'started' => 1, 'replied' => 1],
+    ])
+        ->and(array_sum(array_column($report['weeks'], 'started')))->toBe($report['contact_rate']['of'])
+        ->and(array_sum(array_column($report['weeks'], 'replied')))->toBe($report['reply_rate']['count'])
+        ->and(($this->report)(['from' => '2027-01-18'])['weeks'])->toBe([['week' => '2027-01-18', 'started' => 1, 'replied' => 0]])
+        ->and($sunday->refresh()->ended_at)->toBeNull();
+});
+
+it('counts the runs of deleted records apart from the runs its totals open', function (): void {
+    ($this->publish)();
+    [$kept, $gone] = ($this->enroll)(($this->record)('Northwind renewal', 'lee@northwind.test'), ($this->record)('Initech buyout', 'ivy@initech.test'));
+    ($this->due)();
+    Opportunity::query()->whereKey($gone->target_id)->delete();
+
+    $report = ($this->report)();
+
+    expect([$report['runs'], $report['deleted'], $report['contact_rate']])->toBe([1, 1, ['count' => 0, 'of' => 1]])
+        ->and(($this->report)(['from' => '2027-01-05'])['deleted'])->toBe(0)
+        ->and(($this->list)()->viewData('rows')->pluck('id')->all())->toBe([$kept->id]);
+});
 
 it('opens the list from a link whose filters and owner are all unknown', function (): void {
     ($this->publish)();

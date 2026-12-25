@@ -31,13 +31,13 @@ use Relaticle\Sequences\Actions\LiftSuppression;
 use Relaticle\Sequences\Actions\OptOutRun;
 use Relaticle\Sequences\Actions\PrepareStep;
 use Relaticle\Sequences\Actions\ProcessDeliveryReport;
+use Relaticle\Sequences\Actions\ProcessSignal;
 use Relaticle\Sequences\Actions\SuppressAddress;
 use Relaticle\Sequences\Data\ReplyDetection;
 use Relaticle\Sequences\Http\Controllers\UnsubscribeController;
 use Relaticle\Sequences\Http\UnsubscribeLink;
 use Relaticle\Sequences\Jobs\ProcessSignalJob;
 use Relaticle\Sequences\Livewire\EnrollRecords;
-use Relaticle\Sequences\Livewire\StepControls;
 use Relaticle\Sequences\Livewire\Suppressions;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Queries\DeliveryQuery;
@@ -50,7 +50,7 @@ beforeEach(sequenceDeliverySafetyFixture());
 it('suppresses on a definitive hard bounce, notes a delay and asks the owner about a report it cannot read', function (string $kind, ?array $recipients, array $expected): void {
     $enrollment = ($this->ready)(($this->steps)(['manual', 'auto']));
     ($this->due)();
-    ($this->linked)($enrollment, 'thread-renewal', ['sent_at' => now()->subMinute()]);
+    ($this->linked)('thread-renewal');
 
     ($this->report)('thread-renewal', $recipients);
 
@@ -60,21 +60,21 @@ it('suppresses on a definitive hard bounce, notes a delay and asks the owner abo
         ->and(DB::table('sequence_signals')->where('kind', 'reply')->count())->toBe(0);
     if ($kind === 'unreadable') {
         expect($run['match'])->toMatchArray(['kind' => 'bounce', 'doubt' => 'report']);
-        ($this->recipients)($enrollment)->assertSee(__('sequences::progress.match_bounce'))->assertSee(__('sequences::progress.match_bounce_report'))
+        ($this->recipients)($enrollment)->assertSee('Did the email bounce for good?')->assertSee('Yes. Suppress the address')->assertSee(__('sequences::progress.match_bounce_report'))
             ->call('confirmMatch', $enrollment->id, $run['match']['id'])->assertHasNoErrors();
         $row = ($this->suppressions)()->sole();
         expect([$row->reason, $row->recorded_by])->toBe(['bounced', $this->owner->id])
-            ->and(($this->run)($enrollment)['progress'])->toBe('open');
+            ->and(($this->run)($enrollment)['progress'])->toBe('waiting');
     }
 })->with([
     'a permanent failure for the enrolled address' => ['hard', [['recipient' => 'lee@northwind.test', 'action' => 'failed', 'status' => '5.1.1']],
-        ['suppressed' => ['bounced'], 'state' => 'open', 'events' => ['bounced' => '5.1.1']]],
+        ['suppressed' => ['bounced'], 'state' => 'waiting', 'events' => ['bounced' => '5.1.1']]],
     'a null MX for the domain of the enrolled address' => ['hard', [['recipient' => 'lee@northwind.test', 'action' => 'failed', 'status' => '5.1.10']],
-        ['suppressed' => ['bounced'], 'state' => 'open', 'events' => ['bounced' => '5.1.10']]],
+        ['suppressed' => ['bounced'], 'state' => 'waiting', 'events' => ['bounced' => '5.1.10']]],
     'a temporary failure' => ['soft', [['recipient' => 'lee@northwind.test', 'action' => 'failed', 'status' => '4.2.2']],
-        ['suppressed' => [], 'state' => 'open', 'events' => ['delivery_delayed' => '4.2.2']]],
+        ['suppressed' => [], 'state' => 'waiting', 'events' => ['delivery_delayed' => '4.2.2']]],
     'a delay notice' => ['soft', [['recipient' => 'lee@northwind.test', 'action' => 'delayed', 'status' => '4.4.1']],
-        ['suppressed' => [], 'state' => 'open', 'events' => ['delivery_delayed' => '4.4.1']]],
+        ['suppressed' => [], 'state' => 'waiting', 'events' => ['delivery_delayed' => '4.4.1']]],
     'a report without machine-readable status' => ['unreadable', null,
         ['suppressed' => [], 'state' => 'match_needed', 'events' => ['match' => 'report']]],
     'a permanent failure that names another address' => ['unreadable', [['recipient' => 'someone@elsewhere.test', 'action' => 'failed', 'status' => '5.1.1']],
@@ -94,8 +94,7 @@ it('suppresses on a hard bounce that arrives after the run ended and changes not
     ($this->publish)(($this->steps)(['manual']));
     $enrollment = ($this->enroll)($this->renewal);
     ($this->due)();
-    ($this->linked)($enrollment, 'thread-renewal', ['sent_at' => now()->subMinute()]);
-    livewire(StepControls::class, ['enrollmentId' => $enrollment->id])->set('date', '2027-01-04T09:00')->call('apply', 'sent')->assertHasNoErrors();
+    ($this->linked)('thread-renewal');
     $ended = [DB::table('sequence_runs')->where('id', $enrollment->run_id)->first(), $enrollment->refresh()->ended_at?->toDateTimeString()];
     expect($ended[1])->not->toBeNull();
     $this->travel(2)->minutes();
@@ -116,7 +115,7 @@ it('suppresses on a hard bounce that arrives after the run ended and changes not
 it('asks the owner about a read receipt in a linked conversation, as it does for any report it cannot read', function (): void {
     $enrollment = ($this->ready)(($this->steps)(['manual', 'auto']));
     ($this->due)();
-    ($this->linked)($enrollment, 'thread-renewal', ['sent_at' => now()->subMinute()]);
+    ($this->linked)('thread-renewal');
     $headers = ['content-type' => 'multipart/report; report-type=disposition-notification; boundary="b1"'];
     $mime = "Content-Type: {$headers['content-type']}\r\n\r\n--b1\r\nContent-Type: text/plain\r\n\r\nYour message was read.\r\n--b1\r\n"
         ."Content-Type: message/disposition-notification\r\n\r\nFinal-Recipient: rfc822;lee@northwind.test\r\nDisposition: manual-action/MDN-sent-manually; displayed\r\n\r\n--b1--\r\n";
@@ -130,7 +129,7 @@ it('asks the owner about a read receipt in a linked conversation, as it does for
     expect([$run['progress'], $enrollment->refresh()->ended_at])->toBe(['match_needed', null])
         ->and($run['match'])->toMatchArray(['kind' => 'bounce', 'doubt' => 'report'])
         ->and(($this->suppressions)())->toHaveCount(0)
-        ->and(DB::table('sequence_signals')->pluck('kind')->all())->toBe(['bounce']);
+        ->and(DB::table('sequence_signals')->orderBy('id')->pluck('kind')->all())->toBe(['sent', 'bounce']);
 });
 
 it('lets an unprocessed delivery report hold only the run it belongs to', function (string $named, array $expected): void {
@@ -144,7 +143,8 @@ it('lets an unprocessed delivery report hold only the run it belongs to', functi
     if ($second->run->state === 'pending') {
         ($this->recipients)($second)->call('resolve', $second->id, true)->assertHasNoErrors();
     }
-    ($this->linked)($first, 'thread-renewal', ['sent_at' => now()->subMinute()]);
+    ($this->linked)('thread-renewal');
+    resolve(ProcessSignal::class)->execute($this->workspace->id, DB::table('sequence_signals')->sole()->id);
     ($this->report)('thread-renewal', [['recipient' => $named, 'action' => 'failed', 'status' => '5.1.1']]);
     expect(DB::table('sequence_signals')->whereNull('processed_at')->pluck('kind')->all())->toBe(['bounce']);
 
@@ -186,7 +186,7 @@ it('asks the owner when the status of a Microsoft delivery report cannot be fetc
     $this->account->update(['provider' => 'azure', 'access_token' => 'access', 'refresh_token' => 'refresh', 'token_expires_at' => now()->addHour()]);
     $enrollment = ($this->ready)(($this->steps)(['manual', 'auto']));
     ($this->due)();
-    ($this->linked)($enrollment, 'thread-renewal', ['sent_at' => now()->subMinute()]);
+    ($this->linked)('thread-renewal');
     Http::preventStrayRequests();
     Http::fake([
         'https://graph.microsoft.com/v1.0/me/mailFolders/inbox*' => Http::response(['id' => 'inbox-folder-id', 'displayName' => 'Inbox']),
@@ -220,13 +220,13 @@ it('asks the owner when the status of a Microsoft delivery report cannot be fetc
 it('ignores a delivery report outside the conversation of a linked message', function (): void {
     $enrollment = ($this->ready)(($this->steps)(['manual', 'auto']));
     ($this->due)();
-    ($this->linked)($enrollment, 'thread-renewal', ['sent_at' => now()->subMinute()]);
+    ($this->linked)('thread-renewal');
 
     ($this->report)('thread-other', [['recipient' => 'lee@northwind.test', 'action' => 'failed', 'status' => '5.1.1']]);
 
     expect(($this->suppressions)())->toHaveCount(0)
-        ->and(DB::table('sequence_signals')->count())->toBe(0)
-        ->and(($this->run)($enrollment)['progress'])->toBe('open');
+        ->and(DB::table('sequence_signals')->where('kind', 'bounce')->count())->toBe(0)
+        ->and(($this->run)($enrollment)['progress'])->toBe('waiting');
 });
 
 it('lets an owner or admin lift a suppression, refuses a member and restarts nothing', function (): void {
@@ -327,7 +327,7 @@ it('asks for a click of its own before the assistant starts a run that sends wit
 it('tells the assistant that a run paused on a delivery report waits for its owner to read the report', function (): void {
     $enrollment = ($this->ready)(($this->steps)(['manual', 'auto']));
     ($this->due)();
-    ($this->linked)($enrollment, 'thread-renewal', ['sent_at' => now()->subMinute()]);
+    ($this->linked)('thread-renewal');
     ($this->report)('thread-renewal', null);
 
     $result = ($this->surface)('assistant', 'UpdateSequenceRun', ($this->command)($enrollment, 'paused', ['reason' => 'Waiting']));

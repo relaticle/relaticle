@@ -96,13 +96,13 @@
     @elseif ($active->recipient && $active->address === null)
         <div data-missing="address" class="mt-2 flex flex-wrap items-center gap-2 text-sm text-gray-600 dark:text-gray-300 [&_button]:max-w-full [&_button]:whitespace-normal">
             {{ __('sequences::enroll.'.($active->addresses ? 'missing_address' : 'no_email')) }}
-            @foreach (array_slice($active->addresses, 0, 3) as $address)
-                <x-filament::button size="xs" color="gray" data-use-address="{{ $address }}" x-on:click="changed = true; $wire.$set('rows.{{ $selected }}.address', $el.dataset.useAddress)">{{ __('sequences::enroll.use', ['name' => $address]) }}</x-filament::button>
+            @foreach ([...array_slice($active->addresses, 0, 3), ...$active->lacksAddress() ? [''] : []] as $address)
+                <x-filament::button size="xs" color="gray" data-use-address="{{ $address }}" x-on:click="changed = true; $wire.$set('rows.{{ $selected }}.address', $el.dataset.useAddress)">{{ $address === '' ? __('sequences::enroll.address') : __('sequences::enroll.use', ['name' => $address]) }}</x-filament::button>
             @endforeach
         </div>
     @endif
     <div role="status" class="mt-3 space-y-1.5 rounded-lg bg-warning-50 px-3 py-2 text-xs leading-5 text-warning-800 not-has-[*]:hidden dark:bg-warning-400/10 dark:text-warning-300">
-        @if ($sendsMail && $active->address === null)
+        @if ($sendsMail && $active->address === null && ! $active->lacksAddress())
             <p class="flex items-start gap-2"><x-filament::icon icon="lucide-mail-x" class="mt-0.5 size-4 shrink-0" />{{ __('sequences::enroll.held_without_address') }}</p>
         @endif
         @foreach (array_diff($active->reasons, $active->recipient || $active->people ? [__('sequences::enroll.'.($active->recipient ? 'choose_address' : 'person'))] : []) as $reason)

@@ -97,6 +97,32 @@ it('opens a total as the runs behind it and restores the filter and the run afte
         ->assertNoJavaScriptErrors();
 });
 
+it('narrows every total, the rates and the list to a range of start days from the keyboard, and keeps it after a reload', function (): void {
+    ($this->work)();
+    $late = People::factory()->for($this->user->currentWorkspace)->create(['name' => 'Lena Late']);
+    livewire(EnrollRecords::class)->dispatch('preview-sequence', sources: [$late->id => 'people'])->call('start')->assertHasNoErrors();
+
+    $page = visitAs($this->user, "$this->progress?tab=recipients", 1440, 900)
+        ->click('[data-insights-toggle]')->assertSeeIn('[data-total=all]', '4')->assertSeeIn('[data-rate=contact_rate]', trans_choice('sequences::insights.contact_rate', 4, ['count' => 0, 'of' => 4]))
+        ->keys('[data-range-filter]', 'Enter')->assertVisible('[data-range-panel]')->keys('[data-range-filter]', 'Tab')->assertFocused('[data-range-choice=""]')
+        ->fill('[data-range-from]', '2027-01-06')->assertQueryStringHas('from', '2027-01-06')
+        ->assertSeeIn('[data-total=all]', '1')->assertSeeIn('[data-rate=contact_rate]', trans_choice('sequences::insights.contact_rate', 1, ['count' => 0, 'of' => 1]))
+        ->assertCount('aside [data-target]', 1)->assertVisible("[data-target='{$late->id}']")
+        ->refresh()->assertVisible('[data-range-filter]')->assertCount('aside [data-target]', 1)
+        ->assertSeeIn('[data-active-filter=range]', __('sequences::insights.since', ['from' => 'Jan 6, 2027']))
+        ->click('[data-range-filter]')->fill('[data-range-to]', '2027-01-06')->assertQueryStringHas('to', '2027-01-06')
+        ->assertSeeIn('[data-range-filter]', __('sequences::insights.between', ['from' => 'Jan 6, 2027', 'to' => 'Jan 6, 2027']))
+        ->keys('[data-range-choice="2026-12-08"]', 'Enter')->assertQueryStringMissing('to')->assertQueryStringHas('from', '2026-12-08')
+        ->assertSeeIn('[data-range-filter]', __('sequences::insights.last', ['days' => 30]))->assertSeeIn('[data-total=all]', '4')->assertFocused('[data-range-filter]')
+        ->assertNoJavaScriptErrors();
+
+    $page->keys('[data-clear-range]', 'Enter')->assertQueryStringMissing('from')->assertMissing('[data-active-filter]')
+        ->assertScript('document.querySelector("aside[x-ref=list]").contains(document.activeElement)')
+        ->navigate("$this->progress?tab=recipients&to=2027-01-04")->assertCount('aside [data-target]', 3)
+        ->click('[data-clear-range]')->assertQueryStringMissing('to')->assertCount('aside [data-target]', 4)
+        ->assertNoJavaScriptErrors();
+});
+
 it('names each set filter in a chip that changes or removes it and keeps focus on that filter', function (): void {
     ($this->work)();
     $member = User::factory()->create(['name' => 'Mia Member', 'current_workspace_id' => $this->user->currentWorkspace->id]);

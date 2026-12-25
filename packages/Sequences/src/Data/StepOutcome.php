@@ -13,6 +13,7 @@ final readonly class StepOutcome
         public ?CarbonImmutable $attemptedAt = null,
         public ?int $revision = null,
         public ?string $taskId = null,
+        public ?string $emailId = null,
     ) {}
 
     public function attempted(): bool
