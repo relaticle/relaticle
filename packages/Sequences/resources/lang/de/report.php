@@ -7,7 +7,6 @@ return [
     'total' => ':count Teilnahme|:count Teilnahmen',
     'opened' => ':opened von :count Teilnahme|:opened von :count Teilnahmen',
     'proposals' => 'Vorgeschlagen',
-    'outcomes' => 'Ergebnisse',
     'outcome' => 'Ergebnis',
     'plural_label' => 'Teilnahmen',
     'recorded' => 'Erfasst',
