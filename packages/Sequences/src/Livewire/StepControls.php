@@ -120,7 +120,6 @@ final class StepControls extends Component
         $definition = $row->definition();
         $step = $row->remaining($definition)[0];
         $live = ! $row->ended_at && $this->stepId === $step->id;
-        $editable = $actor->can('update', $sequence);
         $manages = $row->changeableBy($actor, 'paused');
         $acts = $live && ($manages || $row->changeableBy($actor, $step->outcomes()[0] ?? 'paused'));
         $hold = $row->blockReason();
@@ -133,7 +132,7 @@ final class StepControls extends Component
             'recipient' => $this->progress ? null : $previews->recipientLabel($actor, $row), 'address' => $row->address,
             'suppressed' => $row->address !== null && resolve(DeliveryQuery::class)->suppressed($row->workspace_id, [$row->address]) !== [],
             'canSkip' => $acts && $row->canSkipHeld($step), 'overdue' => $row->isOverdue($actor->effectiveTimezone()),
-            'url' => $editable ? EditSequence::getUrl(['sequenceId' => $sequence->id, 'enrollment' => $row->id]) : null,
+            'url' => EditSequence::getUrl(['sequenceId' => $sequence->id, 'enrollment' => $row->id]),
             'members' => User::query()->memberOf($actor->currentWorkspace)->orderBy('name')->pluck('name', 'id'),
             'canAct' => $acts, 'canManage' => $manages, 'canStop' => $live && $stops,
             'canContact' => $manages && ! $matchNeeded && in_array($row->run->state, RecordContact::FROM, true),

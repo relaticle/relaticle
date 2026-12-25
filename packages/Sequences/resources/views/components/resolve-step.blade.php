@@ -24,11 +24,7 @@
     @unless ($progress)
         <div class="flex items-start gap-1.5">
             <x-filament::icon icon="lucide-send-horizontal" class="mt-0.5 size-4 shrink-0 text-gray-500 dark:text-gray-400" />
-            @if ($url)
-                <a data-run-link href="{{ $url }}" title="{{ $sequence->name }}" class="line-clamp-2 min-w-0 font-medium hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600">{{ $sequence->name }}</a>
-            @else
-                <p class="line-clamp-2 min-w-0 font-medium" title="{{ $sequence->name }}">{{ $sequence->name }}</p>
-            @endif
+            <a data-run-link href="{{ $url }}" title="{{ $sequence->name }}" class="line-clamp-2 min-w-0 font-medium hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600">{{ $sequence->name }}</a>
         </div>
         @if ($canAct)
             @php($look = Enrollment::stateLook($status))
