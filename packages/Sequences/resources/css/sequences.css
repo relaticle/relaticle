@@ -218,7 +218,7 @@
 
     /* A number of days inside a sentence. */
     .sequence-number {
-        @apply h-7 w-6 [appearance:textfield] rounded-md border-0 bg-transparent px-0 text-center text-xs font-medium text-gray-950 tabular-nums hover:bg-gray-950/5 focus:ring-0 focus:outline-2 focus:outline-offset-0 focus:outline-primary-500 disabled:hover:bg-transparent pointer-coarse:h-9 pointer-coarse:w-9 [&::-webkit-inner-spin-button]:appearance-none;
+        @apply -me-1 h-7 w-6 [appearance:textfield] rounded-md border-0 bg-transparent px-0 text-center text-xs font-medium text-gray-950 tabular-nums hover:bg-gray-950/5 focus:ring-0 focus:outline-2 focus:outline-offset-0 focus:outline-primary-500 disabled:hover:bg-transparent pointer-coarse:h-9 pointer-coarse:w-9 [&::-webkit-inner-spin-button]:appearance-none;
     }
 
     .dark .sequence-number {
