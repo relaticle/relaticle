@@ -55,6 +55,9 @@ it('keeps personal account controls available while paused', function (): void {
     $this->get(route('filament.app.settings.pages.profile', ['tenant' => $this->workspace->slug]))
         ->assertOk();
 
+    $this->get(route('filament.app.settings.pages.security', ['tenant' => $this->workspace->slug]))
+        ->assertOk();
+
     $this->get(route('filament.app.settings.pages.access-tokens', ['tenant' => $this->workspace->slug]))
         ->assertOk();
 });
