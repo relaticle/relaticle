@@ -4,7 +4,7 @@ description: Esegui Relaticle sul tuo server con Docker Compose e un solo file .
 order: 1
 updated: "2026-12-25"
 related: [docs/self-hosting/run-local-ai-with-ollama, docs/rest-api/overview, docs/mcp/overview]
-source: 0c3ca86bcb5d
+source: 528c320ff6cb
 ---
 
 Inserisci `APP_KEY`, `DB_PASSWORD` e `APP_URL` in un file `.env` accanto al `compose.yml` di Relaticle, poi esegui `docker compose up -d` per avviare i suoi sei container. Crea il tuo primo utente con `make:filament-user` nel container `app` e accedi su `{APP_URL}/app`.
@@ -444,6 +444,12 @@ Non inserire `RELATICLE_CLOUD` nell'ambiente. Carica `packages/Cloud`, il codice
 
 Il container `app` esegue le migrazioni in sospeso e ricostruisce le sue cache prima di servire il traffico, quindi non devi eseguire altri comandi.
 
+Le app IA collegate mantengono l'accesso, perché le chiavi che lo firmano restano nel volume di storage. La versione 3.22.0 e le precedenti le tenevano dentro il container. Prima di aggiornare da una di queste versioni, copia le chiavi nel volume. Altrimenti ogni app collegata viene rifiutata finché non rinnova l'accesso:
+
+```bash
+docker compose exec app sh -c 'mkdir -p -m 700 storage/app/passport && cp -p storage/oauth-*.key storage/app/passport/'
+```
+
 Chiedi ai membri di salvare il loro lavoro prima dell'aggiornamento. Una pagina rimasta aperta durante l'aggiornamento chiede di essere ricaricata e fino ad allora non salva nulla. Per conservare il testo non salvato, scegli **Annulla**, copia il testo e poi ricarica la pagina. Un'installazione eseguita dal codice sorgente, come un [deploy manuale](#deploy-manuale), non ha una versione impostata, quindi le sue pagine lo chiedono di rado. In quel caso chiedi ai membri di ricaricare ogni pagina aperta. Un modulo aperto prima dell'aggiornamento può svuotare i valori degli attributi personalizzati quando viene salvato.
 
 Un `compose.yml` scaricato prima di ottobre 2026 non ha il container `reverb`, e le sue risposte in chat appaiono qualche secondo dopo essere state salvate. Scarica di nuovo il file per avere lo streaming in tempo reale, poi esegui `docker compose up -d`. Prima copia in `compose.override.yml` le modifiche che avevi fatto al vecchio file. Il file più recente passa anche le variabili dei provider IA. I suoi container condividono una sola cache Redis, così il pulsante Stop della chat raggiunge il worker.
@@ -507,11 +513,13 @@ docker compose cp ./storage-backup/. app:/var/www/html/storage/app
 docker compose exec -u root app chown -R www-data:www-data /var/www/html/storage/app
 ```
 
-Mantieni il `/.` in entrambi i comandi di copia. Senza, i file possono finire in una cartella annidata che l'app non legge. Senza il `chown`, le immagini possono restituire `404` e i caricamenti possono fallire, anche se la copia segnala che è riuscita.
+Mantieni il `/.` in entrambi i comandi di copia. Senza, i file possono finire in una cartella annidata che l'app non legge. Senza il `chown`, le immagini possono restituire `404` e i caricamenti possono fallire, anche se la copia segnala che è riuscita. Se hai riavviato l'app prima del `chown`, esegui anche `docker compose up -d --force-recreate app`.
 
 Il ripristino sostituisce i file con lo stesso nome. Non elimina i file aggiunti dopo il backup.
 
 Conserva una copia di `.env` in un luogo sicuro, fuori dal server. I backup del database e dei file non lo contengono. Quando passi a un nuovo server, usa la stessa `APP_KEY`. Senza, i dati cifrati nel backup, come i token di accesso delle caselle collegate, non si possono leggere.
+
+Il backup dei file contiene la chiave privata che firma l'accesso delle app IA collegate. Conservalo con la stessa cura di `.env`.
 
 Fai il backup del database ogni notte alle 03:00 con una voce cron:
 
@@ -732,8 +740,14 @@ In un'installazione manuale, `RELATICLE_CLOUD` è impostata nel `.env` o nell'am
 ### Errori di permessi sullo storage
 
 ```bash
-docker compose exec app chown -R www-data:www-data /var/www/html/storage
-docker compose exec app chmod -R 775 /var/www/html/storage
+docker compose exec -u root app chown -R www-data:www-data /var/www/html/storage
+docker compose exec -u root app chmod -R u+rwX /var/www/html/storage
+```
+
+Una versione precedente di questa guida usava `chmod -R 775`. Quel comando apre anche i file delle chiavi che firmano l'accesso delle app IA collegate, e le loro richieste poi falliscono. Se lo hai eseguito, richiudili:
+
+```bash
+docker compose exec app chmod 600 storage/oauth-private.key storage/oauth-public.key
 ```
 
 ### Connessione al database rifiutata
