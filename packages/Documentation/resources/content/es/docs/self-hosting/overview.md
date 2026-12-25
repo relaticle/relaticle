@@ -4,7 +4,7 @@ description: Ejecute Relaticle en su propio servidor con Docker Compose y un arc
 order: 1
 updated: "2026-12-25"
 related: [docs/self-hosting/run-local-ai-with-ollama, docs/rest-api/overview, docs/mcp/overview]
-source: 1059d037dee7
+source: '505998738135'
 ---
 
 Ponga `APP_KEY`, `DB_PASSWORD` y `APP_URL` en un archivo `.env` junto al `compose.yml` de Relaticle y ejecute `docker compose up -d` para iniciar sus seis contenedores. Luego cree su primer usuario con `make:filament-user` en el contenedor `app` e inicie sesión en `{APP_URL}/app`.
@@ -178,7 +178,7 @@ Las pasa `compose.yml`. Rela ofrece un modelo solo cuando su proveedor está con
 - `OLLAMA_BASE_URL`, `OLLAMA_MODEL`, `SELF_HOSTED_AI_URL`, `SELF_HOSTED_AI_KEY`, `SELF_HOSTED_AI_MODELS`: un modelo en su propio hardware, como describe [Ejecutar Rela con un modelo local en Ollama](/es/developers/self-hosting/run-local-ai-with-ollama).
 - `CHAT_RATE_LIMIT_PER_MINUTE` (`60`): mensajes que un espacio de trabajo puede enviar a Rela por minuto. `0` quita el límite.
 
-Una instalación autoalojada no consume créditos de IA, y usted paga directamente a su proveedor. `CHAT_RATE_LIMIT_PER_MINUTE` es el único límite de mensajes a Rela. Las secuencias escriben sus [textos de IA](/es/help/sequences/create-a-sequence#deje-que-la-ia-escriba-una-parte-del-correo) con el primer proveedor configurado: `ANTHROPIC_API_KEY`, después `OLLAMA_MODEL`, después `OPENAI_API_KEY`. `SELF_HOSTED_AI_URL` por sí sola no basta para ellos.
+Una instalación autoalojada no consume créditos de IA, y usted paga directamente a su proveedor. `CHAT_RATE_LIMIT_PER_MINUTE` es el único límite de mensajes a Rela. Las secuencias escriben sus [textos de IA](/es/help/sequences/create-a-sequence#deje-que-la-ia-escriba-una-parte-del-correo) con el primer proveedor configurado: `ANTHROPIC_API_KEY`, después `GEMINI_API_KEY`, después `OLLAMA_MODEL`, después `OPENAI_API_KEY`. `SELF_HOSTED_AI_URL` por sí sola no basta para ellos.
 
 ### Feature flags
 
