@@ -22,6 +22,7 @@ use App\Http\Controllers\Mcp\OAuthRegisterController;
 use App\Http\Middleware\EnforceAbsoluteSessionLifetime;
 use App\Http\Middleware\PreventRequestForgery;
 use App\Http\Middleware\ReadAcrossWorkspaces;
+use App\Http\Middleware\ResumeConnectorAuthorization;
 use App\Http\Middleware\SetUserLocale;
 use App\Http\Responses\LoginResponse;
 use App\Jobs\CompleteExport;
@@ -320,6 +321,13 @@ final class AppServiceProvider extends ServiceProvider
             $user = $parameters['user'] ?? null;
 
             $workspaces = $user instanceof User ? $user->allWorkspaces() : collect();
+
+            if ($workspaces->isEmpty()) {
+                session()->put(ResumeConnectorAuthorization::SESSION_KEY, request()->fullUrl());
+
+                return redirect()->to(url()->getAppUrl());
+            }
+
             $access = resolve(Entitlements::class);
 
             // Re-read the workspaces with their subscriptions eager-loaded: allowsAccess() reaches

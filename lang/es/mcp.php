@@ -24,10 +24,6 @@ return [
             'personal' => 'Personal',
             'paused' => 'En pausa. Suscríbase para conectar',
             'all_paused' => 'Todos los espacios de trabajo de esta cuenta están en pausa. Suscríbase a un plan de Cloud antes de conectar. Un conector autorizado en un espacio de trabajo en pausa no puede leer ni escribir datos.',
-            'none' => [
-                'heading' => 'No pertenece a ningún espacio de trabajo.',
-                'description' => 'Cree un espacio de trabajo o únase a uno en Relaticle antes de autorizar este conector.',
-            ],
         ],
 
         'permissions' => [
