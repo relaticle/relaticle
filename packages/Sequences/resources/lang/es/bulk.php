@@ -14,7 +14,7 @@ return [
     'start_on' => 'Empezar el',
     'last_email' => 'El último primer correo sale el :date.',
     'no_sending' => 'El límite de envío que fijó en este buzón no deja ningún correo para las secuencias. No habrá fecha hasta que lo aumente.',
-    'hint' => 'Quienes no necesitan una elección empiezan en segundo plano. Los demás esperan su decisión.',
+    'hint' => 'Las personas que están listas empiezan en segundo plano. Las demás esperan su elección.',
     'submit' => [
         'people' => 'Inscribir a :count personas',
         'records' => 'Inscribir :count registros',

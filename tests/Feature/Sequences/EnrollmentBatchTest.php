@@ -52,7 +52,7 @@ it('starts a thousand people once and counts who needs a choice and who was skip
 
     $batch = ($this->batch)($ids)->refresh();
 
-    expect(count($ids))->toBe(1000)
+    expect($ids)->toHaveCount(1000)
         ->and(($this->totals)($batch))->toBe([963, 21, 16, true])
         ->and(Enrollment::query()->where('batch_id', $batch->id)->count())->toBe(963)
         ->and(Enrollment::query()->count())->toBe(975)

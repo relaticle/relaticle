@@ -14,7 +14,7 @@ return [
     'start_on' => 'Beginnen am',
     'last_email' => 'Die letzte erste E-Mail geht am :date raus.',
     'no_sending' => 'Das Sendelimit, das Sie für dieses Postfach festgelegt haben, lässt keine E-Mail für Sequenzen übrig. Ein Datum gibt es erst, wenn Sie es erhöhen.',
-    'hint' => 'Wer keine Auswahl braucht, startet im Hintergrund. Die übrigen warten auf Sie.',
+    'hint' => 'Personen, die bereit sind, starten im Hintergrund. Die anderen warten auf Ihre Auswahl.',
     'submit' => [
         'people' => ':count Personen aufnehmen',
         'records' => ':count Datensätze aufnehmen',

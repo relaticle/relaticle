@@ -135,14 +135,14 @@ it('keeps unsaved wording, date and address per person on keyboard and pointer s
     ]);
     $lee = People::factory()->for($this->workspace)->create(['name' => 'Lee Park']);
     visitAs($this->user, "$this->path/people", 1440, 900)
-        ->click('thead th.fi-ta-selection-cell .fi-ta-page-checkbox')->click('[data-enroll-bulk]')->assertSee('2 ready')
+        ->click('thead th.fi-ta-selection-cell .fi-ta-page-checkbox')->click('[data-enroll-bulk]')->assertSee('1 ready')->assertSee('1 needs review')
         ->assertScript('(window.confirm = () => window.leaves ?? false)()', false)
         ->click("[data-row='$alex->id']")->assertSeeIn('[data-plan]', 'Alex Kim')
         ->click('[data-owner]')->keys('dialog input[x-ref="ownerSearch"]', 'Escape')
         ->assertScript('document.activeElement.hasAttribute("data-owner") && !!document.querySelector("dialog[open]")')
         ->click("[data-address='$alex->id']")->assertVisible('[data-option="kim@northwind.test"]')->keys("[data-address='$alex->id']", 'Escape')
         ->assertScript('document.activeElement.hasAttribute("data-address") && !!document.querySelector("dialog[open]")')
-        ->click("[data-address='$alex->id']")->click('[data-option="kim@northwind.test"]')
+        ->click("[data-address='$alex->id']")->click('[data-option="kim@northwind.test"]')->assertSee('2 ready')
         ->type('[data-words]', 'Alex only')->select('[data-first-wait] select', 'calendar')->type('[data-wait]', '3')->type('[data-plan] textarea', 'Ask about timing')
         ->keys("[data-row='$lee->id']", 'Enter')->assertSeeIn('[data-plan]', 'Lee Park')
         ->assertValue('[data-words]', 'Check in')->assertValue('[data-wait]', '0')->type('[data-words]', 'Lee only')

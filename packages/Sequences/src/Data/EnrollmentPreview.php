@@ -44,12 +44,14 @@ final readonly class EnrollmentPreview
         public array $rendered = [],
         public array $baselines = [],
         public array $notices = [],
+        public bool $addressChosen = false,
     ) {}
 
-    // Nobody picked an address, and the recipient offers several or none to send to.
-    public function lacksAddress(bool $sendsMail): bool
+    // Nobody picked an address or chose to have none, and the recipient offers several or none to send to.
+    public function lacksAddress(bool $sendsMail = false): bool
     {
-        return $this->recipient instanceof People && $this->address === null && (count($this->addresses) > 1 || ($sendsMail && $this->addresses === []));
+        return $this->recipient instanceof People && $this->address === null && ! $this->addressChosen
+            && (count($this->addresses) > 1 || ($sendsMail && $this->addresses === []));
     }
 
     public function onlyPerson(): ?string
@@ -87,7 +89,7 @@ final readonly class EnrollmentPreview
 
     public function needsRestart(?string $id): self
     {
-        return clone($this, ['restartId' => $id, 'reasons' => [__('sequences::progress.ended')]]);
+        return clone($this, ['restartId' => $id, 'reasons' => [...$this->reasons, __('sequences::progress.ended')]]);
     }
 
     public function withOverlap(bool $overlap): self

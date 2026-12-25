@@ -60,7 +60,7 @@ final readonly class EnrollmentController
     #[BodyParam('records[].source_id', 'string', required: true)]
     #[BodyParam('records[].target', 'string', 'The record to follow, as type:id from the preview choices.', required: false)]
     #[BodyParam('records[].recipient_id', 'string', required: false)]
-    #[BodyParam('records[].address', 'string', 'Leave it out to use the only address of the recipient. Send an empty string for no address.', required: false)]
+    #[BodyParam('records[].address', 'string', 'Leave it out to use the only address of the recipient. When the preview lists several under `addresses`, send one of them. Send an empty string for no address.', required: false)]
     #[BodyParam('records[].owner_id', 'string', 'A workspace member who can create tasks.', required: false)]
     #[BodyParam('records[].restart_after', 'string', 'The ended run a preview offered to restart, from its restart_after.', required: false)]
     #[BodyParam('records[].starts_on', 'string', 'The day the first step is planned from, as YYYY-MM-DD in the timezone of the sequence. It moves to the next allowed weekday. Leave it out to start now.', required: false, example: '2027-01-11')]

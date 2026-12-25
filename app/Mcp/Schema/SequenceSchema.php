@@ -111,7 +111,7 @@ final readonly class SequenceSchema
                 'owner_id' => $schema->string()->description('A workspace member who can create tasks.'),
                 'target' => $schema->string()->description('The record to follow, as type:id from the preview choices.'),
                 'recipient_id' => $schema->string(),
-                'address' => $schema->string()->description('Leave it out to use the only address of the recipient. Pass an empty string for no address.'),
+                'address' => $schema->string()->description('Leave it out to use the only address of the recipient. When the preview lists several under `addresses`, pass the one the user picks. Pass an empty string for no address.'),
                 'restart_after' => $schema->string()->description('The ended run a preview offered to restart.'),
                 'starts_on' => $schema->string()->description('The day the first step is planned from, as YYYY-MM-DD in the timezone of the sequence. It moves to the next allowed weekday. Omit it to start now.'),
                 'overrides' => $schema->object()->description('Per step id: title, notes, gap or unit for this record only. A step with mode draft or automatic takes none.'),
