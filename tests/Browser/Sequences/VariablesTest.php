@@ -28,7 +28,7 @@ mutates(SequenceEditor::class, EnrollRecords::class, Recipients::class);
 beforeEach(function (): void {
     $this->withVite();
     $this->travelTo('2027-01-04 09:00:00');
-    $this->user = User::factory()->withWorkspace()->create(['name' => 'Olivia Owner', 'timezone' => 'UTC']);
+    $this->user = User::factory()->withWorkspace()->create(['name' => 'Olivia Owner', 'email' => 'olivia@acme.test', 'timezone' => 'UTC']);
     $this->workspace = $this->user->currentWorkspace;
     resolve(CurrentWorkspace::class)->set($this->workspace);
     $this->first = (string) Str::ulid();
