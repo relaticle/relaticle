@@ -14,7 +14,7 @@ final readonly class StopAllRuns
 {
     public function execute(User $user, Sequence $sequence, string $reason): void
     {
-        abort_unless($user->can('update', $sequence), 403);
+        abort_unless($user->can('stop', $sequence), 403);
         Validator::make(['reason' => $reason], ['reason' => ['required', 'max:255']])->validate();
 
         dispatch(new StopRunsJob($sequence->workspace_id, $sequence->id, $user->id, trim($reason), (string) Str::ulid()))->afterCommit();

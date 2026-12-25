@@ -56,6 +56,7 @@ use App\Mcp\Tools\Sequences\EnrollRecordsTool;
 use App\Mcp\Tools\Sequences\GetSequenceTool;
 use App\Mcp\Tools\Sequences\ListSequenceRunsTool;
 use App\Mcp\Tools\Sequences\ListSequencesTool;
+use App\Mcp\Tools\Sequences\ManageSequencesTool;
 use App\Mcp\Tools\Sequences\PreviewEnrollmentTool;
 use App\Mcp\Tools\Sequences\PublishSequenceTool;
 use App\Mcp\Tools\Sequences\SaveSequenceTool;
@@ -159,6 +160,7 @@ $toolContracts = [
     GetSequenceTool::class => ['title' => 'Get Sequence', 'name' => 'get-sequence-tool', 'annotations' => $readAnnotations],
     SaveSequenceTool::class => ['title' => 'Save Sequence', 'name' => 'save-sequence-tool', 'annotations' => $deleteAnnotations],
     PublishSequenceTool::class => ['title' => 'Publish Sequence', 'name' => 'publish-sequence-tool', 'annotations' => $attachAnnotations],
+    ManageSequencesTool::class => ['title' => 'Manage Sequences', 'name' => 'manage-sequences-tool', 'annotations' => $detachAnnotations],
     PreviewEnrollmentTool::class => ['title' => 'Preview Sequence Enrollment', 'name' => 'preview-enrollment-tool', 'annotations' => $readAnnotations],
     EnrollRecordsTool::class => ['title' => 'Enroll Records in Sequence', 'name' => 'enroll-records-tool', 'annotations' => $attachTaskAnnotations],
     ListSequenceRunsTool::class => ['title' => 'List Sequence Runs', 'name' => 'list-sequence-runs-tool', 'annotations' => $readAnnotations],
@@ -187,7 +189,7 @@ it('publishes the exact explicit title and stable technical name for every regis
     $registeredTools = new ReflectionClass(RelaticleServer::class)
         ->getDefaultProperties()['tools'];
 
-    expect($registeredTools)->toBeArray()->toHaveCount(59);
+    expect($registeredTools)->toBeArray()->toHaveCount(60);
     expect($registeredTools)->toEqualCanonicalizing(array_keys($toolContracts));
 
     foreach ($registeredTools as $toolClass) {
@@ -209,7 +211,7 @@ it('declares an output schema on every registered tool', function (): void {
     $tools = new ReflectionClass(RelaticleServer::class)
         ->getDefaultProperties()['tools'];
 
-    expect($tools)->toBeArray()->toHaveCount(59);
+    expect($tools)->toBeArray()->toHaveCount(60);
 
     foreach ($tools as $toolClass) {
         $definition = resolve($toolClass)->toArray();

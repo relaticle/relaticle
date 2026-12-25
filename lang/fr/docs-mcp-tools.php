@@ -59,6 +59,7 @@ return [
         'get-sequence-tool' => 'Obtient une séquence par ID avec les étapes du brouillon, son calendrier et sa version publiée',
         'save-sequence-tool' => 'Crée ou modifie des brouillons de séquences. Une étape est un rappel d\'e-mail, d\'appel ou de tâche, un e-mail qui s\'exécute sans personne, une note ajoutée à la fiche ou une modification de ses champs.',
         'publish-sequence-tool' => 'Publie un brouillon enregistré comme nouvelle version, et active ou désactive les nouvelles inscriptions',
+        'manage-sequences-tool' => 'Duplique, archive, restaure ou supprime des séquences. L\'archivage peut aussi arrêter toutes les personnes inscrites, et seule une séquence jamais publiée peut être supprimée.',
         'preview-enrollment-tool' => 'Affiche un aperçu de l\'inscription d\'enregistrements à une séquence publiée, avec les dates prévues et ce qu\'il faut régler avant. Rien ne démarre.',
         'enroll-records-tool' => 'Inscrit les enregistrements d\'un aperçu. Chaque enregistrement renvoie son propre résultat.',
         'list-sequence-runs-tool' => 'Liste les inscriptions avec leur étape en cours, sa date prévue et les résultats qu\'elle accepte. Filtre par séquence, enregistrement, responsable ou échéance.',

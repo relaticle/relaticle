@@ -4,25 +4,24 @@ declare(strict_types=1);
 
 namespace Relaticle\Sequences\Actions;
 
-use App\Models\Scopes\WorkspaceScope;
+use App\Models\Favorite;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Relaticle\Sequences\Models\Sequence;
-use Relaticle\Sequences\Models\SequenceVersion;
 
 final readonly class DeleteSequence
 {
-    public function execute(User $user, Sequence $sequence): void
+    public function execute(User $user, Sequence $sequence, ?int $revision = null): void
     {
         abort_unless($user->can('delete', $sequence), 403);
 
-        DB::transaction(static function () use ($user, $sequence): void {
-            $workspaceId = $user->currentWorkspace->getKey();
-            $current = Sequence::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspaceId)->lockForUpdate()->findOrFail($sequence->getKey());
+        DB::transaction(static function () use ($user, $sequence, $revision): void {
+            $current = Sequence::query()->visibleTo($user)->lockForUpdate()->findOrFail($sequence->id);
+            $current->refuseStale($revision);
             // The history of the people in it hangs on its versions.
-            $published = SequenceVersion::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspaceId)->where('sequence_id', $current->getKey())->exists();
-            throw_if($published, ValidationException::withMessages(['sequence_id' => __('sequences::library.delete_published')]));
+            throw_if($current->published_version_id !== null, ValidationException::withMessages(['sequence_id' => __('sequences::library.delete_published')]));
+            Favorite::query()->withoutGlobalScopes()->forRecord($current)->delete();
             $current->delete();
         });
     }

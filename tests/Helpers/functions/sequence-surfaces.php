@@ -19,13 +19,13 @@ function sequenceStatusTotals(Testable $recipients): array
 /** @return Closure(string, array<string, mixed>, list<string>=, bool=, ?Closure=): array<string, mixed> */
 function sequenceSurface(TestCase $test, User $owner, string $surface): Closure
 {
-    $test->withToken($owner->createToken('Sequences', ['read', 'create', 'update'])->plainTextToken);
+    $test->withToken($owner->createToken('Sequences', ['read', 'create', 'update', 'delete'])->plainTextToken);
 
     return function (string $tool, array $input, array $shown = [], bool $refused = false, ?Closure $resolved = null) use ($test, $surface): array {
         if ($surface === 'rest') {
             [$method, $path] = match ($tool) {
                 'SaveSequence' => ['POST', ''], 'PublishSequence' => ['POST', '/publish'], 'PreviewEnrollment' => ['POST', '/preview'],
-                'EnrollRecords' => ['POST', '/enroll'], 'GetSequence' => ['GET', '/'.$input['sequence_id']],
+                'EnrollRecords' => ['POST', '/enroll'], 'ManageSequences' => ['POST', '/manage'], 'GetSequence' => ['GET', '/'.$input['sequence_id']],
                 'ListSequenceRuns' => ['GET', rtrim('/runs?'.http_build_query($input), '?')], 'UpdateSequenceRun' => ['PATCH', '/runs'],
                 'SequenceReport' => ['GET', rtrim('/'.$input['sequence_id'].'/report?'.http_build_query(array_diff_key($input, ['sequence_id' => true])), '?')],
             };
@@ -73,7 +73,7 @@ function sequenceReads(TestCase $test, User $user, string $surface): Closure
             return $test->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => Str::kebab($tool).'-tool', 'arguments' => $input]])->assertOk()->getContent();
         }
         [$method, $path] = match ($tool) {
-            'ListSequences' => ['GET', ''], 'ListSequenceRuns' => ['GET', '/runs'], 'GetSequence' => ['GET', '/'.$input['sequence_id']],
+            'ListSequences' => ['GET', rtrim('?'.http_build_query($input), '?')], 'ManageSequences' => ['POST', '/manage'], 'ListSequenceRuns' => ['GET', '/runs'], 'GetSequence' => ['GET', '/'.$input['sequence_id']],
             'SequenceReport' => ['GET', '/'.$input['sequence_id'].'/report'], 'PreviewEnrollment' => ['POST', '/preview'], 'UpdateSequenceRun' => ['PATCH', '/runs'],
         };
 

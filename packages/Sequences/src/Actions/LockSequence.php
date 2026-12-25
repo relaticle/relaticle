@@ -6,7 +6,6 @@ namespace Relaticle\Sequences\Actions;
 
 use App\Models\Scopes\WorkspaceScope;
 use App\Models\User;
-use Illuminate\Validation\ValidationException;
 use Relaticle\Sequences\Models\Sequence;
 
 final readonly class LockSequence
@@ -19,9 +18,7 @@ final readonly class LockSequence
             ->where('workspace_id', $user->currentWorkspace->getKey())
             ->whereKey($sequence->getKey())->lockForUpdate()->firstOrFail();
 
-        if ($current->revision !== $expectedRevision) {
-            throw ValidationException::withMessages(['revision' => __('sequences::editor.stale')]);
-        }
+        $current->refuseStale($expectedRevision);
 
         return $current;
     }

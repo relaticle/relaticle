@@ -35,6 +35,10 @@ final readonly class HandleSequence
         private ReassignStep $reassign,
         private OptOutRun $optOut,
         private RecordContact $contact,
+        private DuplicateSequence $duplicate,
+        private ArchiveSequence $archive,
+        private RestoreSequence $restore,
+        private DeleteSequence $delete,
     ) {}
 
     /**
@@ -57,6 +61,7 @@ final readonly class HandleSequence
                 SequenceOperation::PUBLISH => $this->published($user, $row),
                 SequenceOperation::ENROLL => $this->enrolled($user, $row, $connection),
                 SequenceOperation::COMMAND => $this->changed($user, $row, $connection),
+                SequenceOperation::MANAGE => $this->managed($user, $row),
                 default => throw new InvalidArgumentException("[{$operation}] has no action."),
             };
         })];
@@ -150,6 +155,28 @@ final readonly class HandleSequence
         }
 
         return $this->query->run($user, Enrollment::query()->visibleTo($user)->findOrFail($run->id));
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     * @return array<string, mixed>
+     */
+    private function managed(User $user, array $row): array
+    {
+        $sequence = $this->query->find($user, (string) $row['sequence_id']);
+        $revision = $this->revision($row);
+        if ($row['command'] === 'deleted') {
+            $this->delete->execute($user, $sequence, $revision);
+
+            return ['id' => $sequence->id, 'name' => $sequence->name, 'status' => 'deleted'];
+        }
+        $changed = match ($row['command']) {
+            'duplicated' => $this->duplicate->execute($user, $sequence, (string) $row['request_id'], $revision),
+            'archived' => $this->archive->execute($user, $sequence, ($row['stop_runs'] ?? false) === true, $revision),
+            default => $this->restore->execute($user, $sequence, $revision),
+        };
+
+        return $this->query->sequence($this->query->find($user, $changed->id));
     }
 
     /** @param  array<string, mixed>  $row */

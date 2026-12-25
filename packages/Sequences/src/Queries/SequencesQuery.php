@@ -6,6 +6,7 @@ namespace Relaticle\Sequences\Queries;
 
 use App\Contracts\Entitlements;
 use App\Enums\CrmEntity;
+use App\Models\Favorite;
 use App\Models\Scopes\WorkspaceScope;
 use App\Models\User;
 use App\Models\Workspace;
@@ -26,6 +27,7 @@ use Relaticle\Sequences\Data\PreparedStep;
 use Relaticle\Sequences\Data\SequenceOperation;
 use Relaticle\Sequences\Data\Step;
 use Relaticle\Sequences\Data\Variable;
+use Relaticle\Sequences\Execution\Models\RunEvent;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\Sequence;
 use Relaticle\Sequences\Models\SequenceSignal;
@@ -37,6 +39,9 @@ final readonly class SequencesQuery
 {
     /** @var list<string> the parts of a run that tell what its sequence says */
     private const array SEQUENCE_CONTENT = ['step', 'message', 'hold', 'automation_hold', 'change'];
+
+    /** @var array<string, string> what each of SequenceOperation::SORTS orders by */
+    private const array SORT_COLUMNS = ['name' => 'name', 'created_at' => 'created_at', 'last_activity' => 'last_activity_at', 'in_progress' => 'in_progress'];
 
     public function __construct(
         private EnrollmentPreviewQuery $previews,
@@ -78,7 +83,7 @@ final readonly class SequencesQuery
         $input = $request->input($data);
 
         return match ($operation) {
-            SequenceOperation::LIST => $this->page($this->listed($user, $input), $input, function (array $rows): array {
+            SequenceOperation::LIST => $this->page($this->library($user, $input), $input, function (array $rows): array {
                 $states = $this->authority->states($rows);
 
                 return array_map(fn (Sequence $row): array => $this->sequence($row, automation: $states[$row->id]), $rows);
@@ -119,12 +124,18 @@ final readonly class SequencesQuery
             'id' => $sequence->id,
             'name' => $sequence->name,
             'description' => $sequence->description,
+            'status' => $sequence->status(),
+            'author_id' => $sequence->author_id,
             'revision' => $sequence->revision,
             'accept_starts' => $sequence->enabled,
             'version_id' => $sequence->published_version_id,
             'version' => $sequence->publishedVersion?->ordinal,
             'unpublished_changes' => $sequence->hasUnpublishedChanges(),
             ...$this->automation($automation ?? $this->authority->states([$sequence])[$sequence->id]),
+            ...(array_key_exists('in_progress', $sequence->getAttributes()) ? [
+                'in_progress' => $sequence->in_progress,
+                'last_activity_at' => $sequence->last_activity_at->toIso8601String(),
+            ] : []),
             ...($detail ? [
                 'draft' => $sequence->draft->toArray(),
                 'published' => $sequence->publishedVersion?->definition->toArray(),
@@ -330,18 +341,32 @@ final readonly class SequencesQuery
     }
 
     /**
+     * The list every surface shows, with how many people are in progress and when something last happened. Archived sequences show only under their own filter.
+     *
      * @param  array<string, mixed>  $input
      * @return Builder<Sequence>
      */
-    private function listed(User $user, array $input): Builder
+    public function library(User $user, array $input): Builder
     {
-        $query = $this->sequences($user)->with('publishedVersion');
+        $open = Enrollment::query()->visibleTo($user)->whereNull('ended_at')->whereColumn('sequence_enrollments.sequence_id', 'sequences.id')->selectRaw('count(*)');
+        $activity = RunEvent::query()->withoutGlobalScope(WorkspaceScope::class)
+            ->join('sequence_enrollments', 'sequence_enrollments.run_id', '=', 'sequence_run_events.run_id')->whereColumn('sequence_enrollments.sequence_id', 'sequences.id')
+            ->selectRaw('greatest(sequences.updated_at, max(sequence_run_events.occurred_at))');
+        $query = $this->sequences($user)->with(['publishedVersion', 'members'])->addSelect(['in_progress' => $open, 'last_activity_at' => $activity]);
 
         if (is_string($input['search'] ?? null)) {
             $query->where('name', 'ilike', '%'.LikePattern::escape($input['search']).'%');
         }
+        if (isset($input['author_id'])) {
+            $query->where('author_id', $input['author_id']);
+        }
+        if (isset($input['favorite'])) {
+            $starred = Favorite::query()->ownedBy($user, $user->currentWorkspace->id)->where('record_type', new Sequence()->getMorphClass())->select('record_id');
+            $query->whereIn('sequences.id', $starred, not: ! $input['favorite']);
+        }
+        isset($input['status']) ? $query->inStatus($input['status']) : $query->whereNull('archived_at');
 
-        return $query;
+        return $query->orderBy(self::SORT_COLUMNS[$input['sort'] ?? 'created_at'], $input['direction'] ?? 'asc');
     }
 
     /**

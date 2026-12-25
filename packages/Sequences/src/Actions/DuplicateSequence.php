@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Relaticle\Sequences\Actions;
 
-use App\Models\Scopes\WorkspaceScope;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -13,25 +12,24 @@ use Relaticle\Sequences\Models\Sequence;
 final readonly class DuplicateSequence
 {
     // The copy keeps the workspace level of its source, so copying never shows a hidden sequence to more people.
-    public function execute(User $user, Sequence $sequence, string $requestId): Sequence
+    public function execute(User $user, Sequence $sequence, string $requestId, ?int $revision = null): Sequence
     {
         abort_unless($user->can('view', $sequence) && $user->can('create', Sequence::class), 403);
 
-        return DB::transaction(function () use ($user, $sequence, $requestId): Sequence {
-            $sequences = Sequence::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $user->currentWorkspace->getKey());
-            $source = (clone $sequences)->lockForUpdate()->findOrFail($sequence->getKey());
+        return DB::transaction(function () use ($user, $sequence, $requestId, $revision): Sequence {
+            $source = Sequence::query()->visibleTo($user)->lockForUpdate()->findOrFail($sequence->id);
             $id = $this->id($user, $source, $requestId);
-            $copy = (clone $sequences)->find($id);
+            $copy = Sequence::query()->visibleTo($user)->find($id);
             if ($copy instanceof Sequence) {
                 return $copy;
             }
-            $name = __('sequences::library.copy_name', ['name' => $source->name]);
+            $source->refuseStale($revision);
 
             return Sequence::query()->forceCreate([
                 'id' => $id,
                 'workspace_id' => $source->workspace_id,
                 'author_id' => $user->getKey(),
-                'name' => Str::limit($name, Sequence::NAME_MAX_LENGTH, ''),
+                'name' => $source->copyName(),
                 'description' => $source->description,
                 'access' => $source->access,
                 'revision' => 1,

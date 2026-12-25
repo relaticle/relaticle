@@ -58,6 +58,7 @@ return [
         'get-sequence-tool' => 'Restituisce una sequenza per ID, con i passaggi della bozza, la pianificazione e la versione pubblicata',
         'save-sequence-tool' => 'Crea o modifica bozze di sequenze. Un passaggio è un promemoria per un\'email, una chiamata o un\'attività, un\'email eseguita senza una persona, una nota aggiunta al record o una modifica dei suoi campi.',
         'publish-sequence-tool' => 'Pubblica una bozza salvata come nuova versione e attiva o disattiva le nuove iscrizioni',
+        'manage-sequences-tool' => 'Duplica, archivia, ripristina o elimina sequenze. L\'archiviazione può anche interrompere tutte le iscrizioni della sequenza, e si può eliminare solo una sequenza mai pubblicata.',
         'preview-enrollment-tool' => 'Mostra l\'anteprima dell\'iscrizione di record a una sequenza pubblicata, con le date previste e ciò che va risolto prima. Non parte nulla.',
         'enroll-records-tool' => 'Iscrive i record di un\'anteprima. Ogni record restituisce il proprio esito.',
         'list-sequence-runs-tool' => 'Elenca le iscrizioni con il passaggio attuale, l\'orario previsto e gli esiti che accetta. Filtra per sequenza, record, responsabile o scadenza.',

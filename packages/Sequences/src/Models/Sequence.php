@@ -8,6 +8,7 @@ use App\Enums\WorkspaceCapability;
 use App\Models\Concerns\HasWorkspace;
 use App\Models\Scopes\WorkspaceScope;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Attributes\ScopedBy;
@@ -19,6 +20,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Relaticle\Sequences\Data\Definition;
 use Relaticle\Sequences\Enums\SequenceAccess;
 use Relaticle\Sequences\Policies\SequencePolicy;
@@ -27,6 +30,8 @@ use Relaticle\Sequences\Queries\AuthorityQuery;
 /**
  * @property Definition $draft
  * @property SequenceAccess $access
+ * @property-read int $in_progress
+ * @property-read CarbonImmutable $last_activity_at
  */
 #[ScopedBy(WorkspaceScope::class)]
 #[UsePolicy(SequencePolicy::class)]
@@ -49,7 +54,8 @@ final class Sequence extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['draft' => Definition::class, 'enabled' => 'boolean', 'archived_at' => 'immutable_datetime', 'access' => SequenceAccess::class];
+        return ['draft' => Definition::class, 'enabled' => 'boolean', 'archived_at' => 'immutable_datetime', 'access' => SequenceAccess::class,
+            'in_progress' => 'integer', 'last_activity_at' => 'immutable_datetime'];
     }
 
     /** @return BelongsTo<SequenceVersion, $this> */
@@ -63,6 +69,22 @@ final class Sequence extends Model
         return $this->publishedVersion?->definition->toArray() !== $this->draft->toArray();
     }
 
+    /** One of SequenceOperation::STATUSES. */
+    public function status(): string
+    {
+        return match (true) {
+            $this->archived_at !== null => 'archived',
+            $this->enabled => 'on',
+            $this->published_version_id !== null => 'off',
+            default => 'draft',
+        };
+    }
+
+    public function copyName(): string
+    {
+        return Str::limit(__('sequences::library.copy_name', ['name' => $this->name]), self::NAME_MAX_LENGTH, '');
+    }
+
     /** @return BelongsTo<User, $this> */
     public function author(): BelongsTo
     {
@@ -73,6 +95,12 @@ final class Sequence extends Model
     public function members(): HasMany
     {
         return $this->hasMany(SequenceMember::class)->withoutGlobalScope(WorkspaceScope::class);
+    }
+
+    // A caller that sends the revision it read learns when someone changed the sequence since.
+    public function refuseStale(?int $revision): void
+    {
+        throw_if($revision !== null && $revision !== $this->revision, ValidationException::withMessages(['revision' => __('sequences::editor.stale')]));
     }
 
     // Owners, admins and the author always edit. A member row only adds to what everyone in the workspace has.
@@ -108,5 +136,18 @@ final class Sequence extends Model
             ->orWhere($open->qualifyColumn('author_id'), $user->getKey())
             ->orWhereHas('members', static fn (Builder $member): Builder => $member
                 ->where('user_id', $user->getKey())->where('access', '!=', SequenceAccess::None)));
+    }
+
+    /** @param  Builder<self>  $query */
+    #[Scope]
+    protected function inStatus(Builder $query, string $status): void
+    {
+        $query->whereNull('archived_at', not: $status === 'archived');
+        match ($status) {
+            'on' => $query->where('enabled', true),
+            'off' => $query->where('enabled', false)->whereNotNull('published_version_id'),
+            'draft' => $query->where('enabled', false)->whereNull('published_version_id'),
+            default => $query,
+        };
     }
 }

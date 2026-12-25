@@ -97,6 +97,7 @@ use Relaticle\Chat\Tools\Sequences\EnrollRecordsTool;
 use Relaticle\Chat\Tools\Sequences\GetSequenceTool;
 use Relaticle\Chat\Tools\Sequences\ListSequenceRunsTool;
 use Relaticle\Chat\Tools\Sequences\ListSequencesTool;
+use Relaticle\Chat\Tools\Sequences\ManageSequencesTool;
 use Relaticle\Chat\Tools\Sequences\PreviewEnrollmentTool;
 use Relaticle\Chat\Tools\Sequences\PublishSequenceTool;
 use Relaticle\Chat\Tools\Sequences\SaveSequenceTool;
@@ -508,6 +509,7 @@ A note step adds a note with its `body` to the enrolled record. An update step s
 - Editing: call GetSequenceTool first, with `lookup: true`, because the user may have changed the draft since you last read it. Then pass SaveSequenceTool every step in order, with the id, kind and title of each step you keep. A field you leave out of a kept step stays as it is, and a step you leave out is removed. Change only what the user asked for: the card lists each change as old and new.
 - Wording: when the user asks you to write, shorten or rephrase the text of a step, propose it with SaveSequenceTool instead of pasting it in your reply. Keep the variables the text already holds unless they ask otherwise.
 - To turn new enrollments on or off for a published sequence, call PublishSequenceTool with `publish: false` and accept_starts. Publish only when the user asks to publish, because publishing makes every saved draft edit live.
+- To duplicate, archive, restore or delete a sequence, call ManageSequencesTool. When people are in progress in a sequence the user archives, ask whether they should be stopped too, unless the user already said it. A sequence that was published cannot be deleted: offer to archive it. Sharing a sequence and who has access to it are settled in the app, with Share in the menu of the sequence.
 - Enrolling needs a published sequence that accepts new enrollments. Call PreviewEnrollmentTool, with `lookup: true` unless the user asked for a preview, then EnrollRecordsTool with each `record` the preview returned. When a row says review, say what its reasons name and ask before enrolling it.
 - Logging progress: call ListSequenceRunsTool, with `lookup: true` unless the user asked to see the runs, then UpdateSequenceRunTool with that run's enrollment_id, step_id and revision, and a command from its `outcomes`. `at` is when the attempt happened: use the current time when the user says it just happened. When the user says they reached the person, on any channel, the command is contacted: it ends the enrollment from any step. A call nobody answered is completed, and the enrollment goes on.
 - A run in state approval_needed waits for its sender to approve the email in the app. A run in state queued has the email in the outbox and moves on when it is sent. Say an email was sent only when `delivery.state` is sent. When a run carries `automation_hold`, say its `detail`, and that its owner settles it in the app.
@@ -1200,6 +1202,7 @@ PROMPT;
             SequenceReportTool::class,
             SaveSequenceTool::class,
             PublishSequenceTool::class,
+            ManageSequencesTool::class,
             EnrollRecordsTool::class,
             UpdateSequenceRunTool::class,
         ];

@@ -30,8 +30,8 @@ final readonly class ShareSequence
             'ids.*' => [Rule::in($known)],
         ], ['ids.*.in' => __('sequences::work.member')])->validate();
 
-        return DB::transaction(function () use ($workspace, $sequence, $access, $members): Sequence {
-            $current = Sequence::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspace->getKey())->lockForUpdate()->findOrFail($sequence->getKey());
+        return DB::transaction(function () use ($user, $workspace, $sequence, $access, $members): Sequence {
+            $current = Sequence::query()->visibleTo($user)->lockForUpdate()->findOrFail($sequence->id);
             $current->update(['access' => $access]);
             $rows = SequenceMember::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspace->getKey())->where('sequence_id', $current->getKey());
             $lowered = (clone $rows)->pluck('user_id')->all();
