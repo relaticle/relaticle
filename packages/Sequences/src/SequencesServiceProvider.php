@@ -48,6 +48,7 @@ use Relaticle\Sequences\Listeners\CaptureMeetingListener;
 use Relaticle\Sequences\Listeners\CaptureReplyListener;
 use Relaticle\Sequences\Listeners\CaptureStageChangeListener;
 use Relaticle\Sequences\Livewire\EnrollRecords;
+use Relaticle\Sequences\Livewire\PostalAddress;
 use Relaticle\Sequences\Livewire\Recipients;
 use Relaticle\Sequences\Livewire\SequenceEditor;
 use Relaticle\Sequences\Livewire\StepControls;
@@ -114,6 +115,7 @@ final class SequencesServiceProvider extends ServiceProvider
         Livewire::component('sequences.enroll-records', EnrollRecords::class);
         Livewire::component('sequences.recipients', Recipients::class);
         Livewire::component('sequences.suppressions', Suppressions::class);
+        Livewire::component('sequences.postal-address', PostalAddress::class);
         $this->registerPanelViews();
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'sequences');
         $this->loadTranslationsFrom(__DIR__.'/../resources/lang', 'sequences');

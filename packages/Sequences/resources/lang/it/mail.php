@@ -11,4 +11,10 @@ return [
         'polite' => 'Se preferisce non ricevere altre mie email, può annullare l’iscrizione qui',
         'person' => 'Non è la persona giusta? Annulla l’iscrizione',
     ],
+    'address' => [
+        'title' => 'Sequenze',
+        'description' => 'Come termina ogni email di una sequenza.',
+        'label' => 'Indirizzo postale',
+        'help' => 'Facoltativo. Compare sotto il link di disiscrizione di ogni email inviata da una sequenza. La legge degli Stati Uniti lo richiede nelle email commerciali. Le email già preparate non cambiano.',
+    ],
 ];

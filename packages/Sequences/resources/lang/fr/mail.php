@@ -11,4 +11,10 @@ return [
         'polite' => 'Si vous préférez ne plus recevoir mes e-mails, désabonnez-vous ici',
         'person' => 'Vous n’êtes pas la bonne personne ? Se désabonner',
     ],
+    'address' => [
+        'title' => 'Séquences',
+        'description' => 'Ce qui termine chaque e-mail d’une séquence.',
+        'label' => 'Adresse postale',
+        'help' => 'Facultatif. Elle figure sous le lien de désabonnement de chaque e-mail envoyé par une séquence. La loi américaine l’exige dans les e-mails commerciaux. Les e-mails déjà préparés ne changent pas.',
+    ],
 ];
