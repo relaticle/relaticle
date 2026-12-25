@@ -590,7 +590,40 @@ it('rejects a filter value nobody defined on every surface and drops it from a l
         ->and(fn () => ($this->report)([$filter => $value]))->toThrow(ValidationException::class)
         ->and($panel->get($filter))->toBe('')
         ->and($panel->viewData('rows')->count())->toBe(1);
-})->with([['status', 'successful'], ['outcome', 'conversations'], ['owner', '01jz8x0m6v1b4n7q2r5t8w9y3a']]);
+})->with([['status', 'successful'], ['outcome', 'conversations'], ['owner', '01jz8x0m6v1b4n7q2r5t8w9y3a'], ['from', '2027-13-01'], ['to', 'yesterday']]);
+
+it('narrows every total and the list behind it to the days people started on, in the time zone of the member', function (): void {
+    ($this->publish)();
+    $this->owner->update(['timezone' => 'America/New_York']);
+    $started = [];
+    foreach (['Before' => '2027-01-04 04:59:59', 'First' => '2027-01-04 05:00:00', 'Last' => '2027-01-06 04:59:59', 'After' => '2027-01-06 05:00:00'] as $name => $at) {
+        $this->travelTo($at);
+        [$started[$name]] = ($this->enroll)(($this->record)("$name renewal"));
+    }
+    $this->withToken($this->owner->createToken('Reports', ['read'])->plainTextToken);
+    $names = array_flip(array_map(static fn (Enrollment $row): string => $row->id, $started));
+    $seen = function (array $range) use ($names): array {
+        $report = ($this->report)($range);
+        $panel = ($this->list)($range);
+        $ids = $panel->viewData('rows')->pluck('id');
+        $total = collect($report['statuses'])->firstWhere('runs', '>', 0);
+        $listed = $this->getJson('/api/v1/sequences/runs?'.http_build_query($total['criteria']))->assertOk()->json('data.*.id');
+        expect([$report['runs'], $report['opened'], array_sum(array_column($report['owners'], 'runs')), $total['runs'], $listed])
+            ->toBe([$ids->count(), $ids->count(), $ids->count(), $ids->count(), $ids->sort()->values()->all()])
+            ->and(Arr::only($report['filters'], ['from', 'to']))->toBe([...['from' => null, 'to' => null], ...$range])
+            ->and($panel->get('from').$panel->get('to'))->toBe(implode('', $range));
+
+        return $ids->map(static fn (string $id): string => $names[$id])->sort()->values()->all();
+    };
+
+    expect($seen(['from' => '2027-01-04', 'to' => '2027-01-05']))->toBe(['First', 'Last'])
+        ->and($seen(['from' => '2027-01-04']))->toBe(['After', 'First', 'Last'])
+        ->and($seen(['to' => '2027-01-03']))->toBe(['Before']);
+    ($this->list)(['from' => '2027-01-04', 'to' => '2027-01-05'])->call('show', $started['After']->id)->assertSet('from', '')->assertSet('to', '')->assertSet('selected', $started['After']->id);
+    ($this->list)(['from' => '2027-01-04', 'to' => '2027-01-05'])->call('clearFilters')->assertViewHas('rows', static fn (Collection $rows): bool => $rows->count() === 4);
+    expect(($this->list)(['from' => '2027-01-05', 'to' => '2027-01-04'])->get('to'))->toBe('')
+        ->and(fn () => ($this->report)(['from' => '2027-01-05', 'to' => '2027-01-04']))->toThrow(ValidationException::class);
+});
 
 it('opens the list from a link whose filters and owner are all unknown', function (): void {
     ($this->publish)();

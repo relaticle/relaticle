@@ -74,6 +74,12 @@ final class Recipients extends Component
     #[Url(except: '')]
     public string $owner = '';
 
+    #[Url(except: '')]
+    public string $from = '';
+
+    #[Url(except: '')]
+    public string $to = '';
+
     public function mount(string $sequenceId, ?string $enrollment = null): void
     {
         $this->sequenceId = $sequenceId;
@@ -85,7 +91,7 @@ final class Recipients extends Component
     #[On('show-recipients')]
     public function show(string $enrollment): void
     {
-        $this->reset('search', 'status', 'outcome', 'owner', 'limit');
+        $this->reset('search', 'status', 'outcome', 'owner', 'from', 'to', 'limit');
         $this->select($enrollment);
     }
 
@@ -134,7 +140,7 @@ final class Recipients extends Component
 
     public function clearFilters(): void
     {
-        $this->reset('status', 'outcome', 'owner', 'limit');
+        $this->reset('status', 'outcome', 'owner', 'from', 'to', 'limit');
     }
 
     public function refreshStep(string $enrollment): void
@@ -246,13 +252,7 @@ final class Recipients extends Component
         $user = $this->user();
         $report = $this->report($reports, $user);
         $filters = array_filter($report['filters']);
-        $query = $reports->runs($user, $filters, $this->sequenceId)
-            ->when($this->status === Enrollment::DECISION, static fn (Builder $query): Builder => $query->needingDecision());
-        if (filled($this->search)) {
-            $pattern = '%'.LikePattern::escape(trim($this->search)).'%';
-            $query->where(static fn (Builder $query): Builder => $query->where('protected_values->target', 'ilike', $pattern)
-                ->orWhere('protected_values->recipient', 'ilike', $pattern)->orWhere('address', 'ilike', $pattern));
-        }
+        $query = $reports->listed($user, $this->sequenceId, [...$filters, 'status' => $this->status], $this->search);
         $rows = (clone $query)->with('run.steps', 'recipient.media')->urgentFirst()->limit($this->limit + 1)->get();
         $more = $rows->count() > $this->limit;
         $rows = $rows->take($this->limit);
@@ -276,7 +276,7 @@ final class Recipients extends Component
         return view('sequences::livewire.recipients', [
             'rows' => $rows, 'more' => $more, 'active' => $active, 'report' => $report,
             'opened' => $this->status === Enrollment::DECISION ? $undecided : $report['opened'],
-            'undecided' => $undecided + ($this->outcome === '' && $this->owner === '' ? $report['proposals'] : 0),
+            'undecided' => $undecided + (Arr::except($filters, 'status') === [] ? $report['proposals'] : 0),
             'count' => $report['proposals'] + ($filters === [] ? $report['runs'] : $reports->runs($user, [], $this->sequenceId)->count()),
             'proposals' => $proposals, 'entry' => resolve(EntryQuery::class),
             'canEnroll' => $user->can('create', Task::class),
@@ -295,7 +295,7 @@ final class Recipients extends Component
     private function report(SequenceReportQuery $reports, User $user): array
     {
         $sequence = Sequence::query()->findOrFail($this->sequenceId);
-        $filters = fn (): array => [...$this->only('outcome', 'owner'), 'status' => $this->status === Enrollment::DECISION ? '' : $this->status];
+        $filters = fn (): array => [...$this->only('outcome', 'owner', 'from', 'to'), 'status' => $this->status === Enrollment::DECISION ? '' : $this->status];
         try {
             return $reports->forUser($user, $sequence, $filters());
         } catch (ValidationException $e) {
