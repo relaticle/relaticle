@@ -60,6 +60,21 @@ final readonly class RunProgressQuery
         return array_values($query->whereRelation('run', 'state', '!=', 'pending')->pluck('id')->all());
     }
 
+    /** @return list<string> who runs the sequences this record is in and this member cannot see, so two people do not write to one person */
+    public function hiddenOn(User $user, Model $record): array
+    {
+        if ($user->cannot('viewAny', Sequence::class)) {
+            return [];
+        }
+        $owners = Enrollment::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $user->currentWorkspace->id)->withLiveTarget()
+            ->whereNull('ended_at')->where('target_type', $record->getMorphClass())->where('target_id', $record->getKey())
+            ->whereRelation('run', 'state', '!=', 'pending')
+            ->whereNotIn('id', Enrollment::query()->visibleTo($user)->select('sequence_enrollments.id'))->orderBy('id')->pluck('owner_id');
+        $names = User::query()->inWorkspace($user->currentWorkspace->id)->whereKey($owners->filter()->all())->pluck('name', 'id');
+
+        return array_values($owners->map(static fn (?string $id): string => (string) ($names[$id] ?? __('sequences::sequences.former_member')))->all());
+    }
+
     /** @return array<string, mixed> */
     public function forUser(User $user, Enrollment $enrollment): array
     {

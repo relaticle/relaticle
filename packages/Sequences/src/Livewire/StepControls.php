@@ -99,7 +99,7 @@ final class StepControls extends Component
             };
             $this->saved = $result;
             Notification::make()->success()->title(__('sequences::progress.'.$result))
-                ->body(e(Sequence::query()->findOrFail($row->sequence_id)->name))->send();
+                ->body(e((string) Sequence::query()->visibleTo($actor)->whereKey($row->sequence_id)->value('name')))->send();
         } catch (ValidationException $e) {
             throw_unless(isset($e->errors()['stale']), $e);
             $this->refuse('stale', __('sequences::work.stale'));
@@ -113,6 +113,9 @@ final class StepControls extends Component
         $actor = $this->user();
         $row = $this->row();
         $sequence = Sequence::query()->findOrFail($row->sequence_id);
+        if ($actor->cannot('view', $sequence)) {
+            return view('sequences::components.own-hidden-run', ['canStop' => ! $row->ended_at && $row->changeableBy($actor, Enrollment::STOPPED)]);
+        }
         $definition = $row->definition();
         $step = $row->remaining($definition)[0];
         $live = ! $row->ended_at && $this->stepId === $step->id;

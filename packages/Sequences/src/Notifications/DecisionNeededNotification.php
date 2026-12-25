@@ -14,6 +14,7 @@ use Filament\Notifications\Notification as FilamentNotification;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Relaticle\Sequences\Enums\SequenceAccess;
 use Relaticle\Sequences\Filament\Pages\EditSequence;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\Proposal;
@@ -66,7 +67,6 @@ final class DecisionNeededNotification extends InboxNotification
             'kind' => $this->kind,
             'owner_id' => $this->ownerId,
             'count' => $this->waiting()->count(),
-            'sequence' => $this->sequence->name,
             ...($only instanceof Enrollment
                 ? ['enrollment_id' => $only->id, 'record' => $only->protected_values['target'] ?? null, 'state' => $only->progressState()]
                 : []),
@@ -90,15 +90,30 @@ final class DecisionNeededNotification extends InboxNotification
             ->title(is_string($state)
                 ? __('sequences::alerts.run', ['record' => e((string) data_get($row->data, 'record')), 'state' => Enrollment::stateLabel($state)])
                 : trans_choice('sequences::alerts.'.data_get($row->data, 'kind'), $count, ['count' => $count]))
-            ->body(e($row->subject instanceof Sequence ? $row->subject->name : (string) data_get($row->data, 'sequence')))
+            ->body(self::readable($row) ? e($row->subject->name) : null)
             ->actions($url === null ? [] : [
                 Action::make('review')->button()->label(__('sequences::alerts.review'))->url($url)->markAsRead(),
             ]);
     }
 
+    /** @return list<string> */
+    public static function presentingRelations(): array
+    {
+        return ['members'];
+    }
+
+    // Access can be taken away after the alert was sent, so it is read when the alert is shown.
+    /** @phpstan-assert-if-true Sequence $row->subject */
+    private static function readable(NotificationRow $row): bool
+    {
+        $user = auth()->user();
+
+        return $row->subject instanceof Sequence && $user instanceof User && $row->subject->accessFor($user)->covers(SequenceAccess::View);
+    }
+
     private static function url(NotificationRow $row): ?string
     {
-        if (! $row->subject instanceof Sequence || ! $row->workspace instanceof Workspace) {
+        if (! self::readable($row) || ! $row->workspace instanceof Workspace) {
             return null;
         }
         $enrollment = data_get($row->data, 'enrollment_id');

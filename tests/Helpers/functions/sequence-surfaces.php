@@ -56,3 +56,27 @@ function sequenceSurface(TestCase $test, User $owner, string $surface): Closure
         return PendingAction::findOrFail($result['pending_action_id'])->result_data;
     };
 }
+
+/** @return Closure(string, array<string, mixed>): string the raw answer of a surface, errors included */
+function sequenceReads(TestCase $test, User $user, string $surface): Closure
+{
+    $token = $user->createToken('Reads', ['read', 'create', 'update', 'delete'])->plainTextToken;
+    if ($surface === 'rela') {
+        $test->actingAs($user);
+
+        return static fn (string $tool, array $input): string => (string) resolve("Relaticle\\Chat\\Tools\\Sequences\\{$tool}Tool")->handle(new Request($input));
+    }
+
+    return static function (string $tool, array $input) use ($test, $surface, $token): string {
+        $test->withToken($token);
+        if ($surface === 'mcp') {
+            return $test->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => Str::kebab($tool).'-tool', 'arguments' => $input]])->assertOk()->getContent();
+        }
+        [$method, $path] = match ($tool) {
+            'ListSequences' => ['GET', ''], 'ListSequenceRuns' => ['GET', '/runs'], 'GetSequence' => ['GET', '/'.$input['sequence_id']],
+            'SequenceReport' => ['GET', '/'.$input['sequence_id'].'/report'], 'PreviewEnrollment' => ['POST', '/preview'], 'UpdateSequenceRun' => ['PATCH', '/runs'],
+        };
+
+        return $test->json($method, '/api/v1/sequences'.$path, $method === 'GET' ? [] : $input)->getContent();
+    };
+}

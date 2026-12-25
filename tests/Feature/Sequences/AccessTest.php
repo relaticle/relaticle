@@ -4,16 +4,20 @@ declare(strict_types=1);
 
 use App\Actions\Task\CompleteTask;
 use App\Enums\WorkspaceRole;
+use App\Filament\Resources\OpportunityResource\Pages\ViewOpportunity;
 use App\Models\Task;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Relaticle\Sequences\Actions\PauseRun;
 use Relaticle\Sequences\Actions\SaveSequence;
 use Relaticle\Sequences\Actions\StopRun;
 use Relaticle\Sequences\Enums\SequenceAccess;
+use Relaticle\Sequences\Livewire\StepControls;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\Proposal;
 use Relaticle\Sequences\Models\Sequence;
 use Relaticle\Sequences\Models\SequenceMember;
+use Relaticle\Sequences\Notifications\DecisionNeededNotification;
 use Relaticle\Sequences\Policies\SequencePolicy;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -116,4 +120,77 @@ it('lets the person a task was given to finish it without access to the sequence
 
     expect($run->run()->sole()->step_id)->toBe($this->auto)
         ->and(Enrollment::query()->visibleTo($assignee)->exists())->toBeFalse();
+});
+
+it('shows on a record only that it is in a hidden sequence and who runs it', function (): void {
+    ($this->publish)($this->manualSteps);
+    $runner = ($this->member)(WorkspaceRole::Member, 'Rita Runner');
+    $stranger = ($this->member)(WorkspaceRole::Member, 'Sam Stranger');
+    $run = ($this->open)($runner);
+    $this->sequence->update(['access' => SequenceAccess::None]);
+
+    ($this->as)($stranger);
+    livewire(ViewOpportunity::class, ['record' => $this->renewal->id])
+        ->assertSeeHtml('data-hidden-run')->assertSee(__('sequences::library.hidden_run', ['owner' => 'Rita Runner']))
+        ->assertDontSee('Renewal follow-up')->assertDontSeeHtml('data-step-controls');
+
+    ($this->as)($runner);
+    livewire(ViewOpportunity::class, ['record' => $this->renewal->id])->assertDontSeeHtml('data-hidden-run')->assertDontSee('Renewal follow-up');
+    livewire(StepControls::class, ['enrollmentId' => $run->id])
+        ->assertSeeHtml('data-own-hidden-run')->assertDontSee('Renewal follow-up')->assertDontSee('Call about the offer')
+        ->set('reason', 'Customer said no')->call('apply', 'stopped')->assertHasNoErrors()
+        ->assertNotified(__('sequences::progress.stopped'));
+
+    expect($run->run()->sole()->state)->toBe('stopped');
+});
+
+it('hides a sequence and its texts on :dataset, and still stops an own run there', function (string $surface): void {
+    ($this->publish)($this->manualSteps);
+    $runner = ($this->member)(WorkspaceRole::Member, 'Rita Runner');
+    $stranger = ($this->member)(WorkspaceRole::Member, 'Sam Stranger');
+    $run = ($this->open)($runner);
+    $this->sequence->update(['access' => SequenceAccess::None]);
+    $input = ['sequence_id' => $this->sequence->id];
+
+    ($this->as)($stranger);
+    auth()->forgetGuards();
+    $call = sequenceReads($this, $stranger, $surface);
+    foreach ([$call('ListSequences', []), $call('ListSequenceRuns', []), $call('GetSequence', $input), $call('SequenceReport', $input),
+        $call('PreviewEnrollment', ['records' => [($this->record)($this->expansion)]])] as $answer) {
+        expect($answer)->not->toContain('Renewal follow-up')->not->toContain('Call about the offer')->not->toContain('Check the answer');
+    }
+
+    ($this->as)($runner);
+    auth()->forgetGuards();
+    $call = sequenceReads($this, $runner, $surface);
+    $runs = $call('ListSequenceRuns', []);
+    expect($call('ListSequences', []))->not->toContain('Renewal follow-up')
+        ->and($runs)->toContain($run->id)->not->toContain('Renewal follow-up')->not->toContain('Call about the offer');
+
+    $stop = ['enrollment_id' => $run->id, 'step_id' => $run->run->step_id, 'revision' => $run->run->events()->count(), 'request_id' => 'stop-own'];
+    expect($call('UpdateSequenceRun', ['records' => [[...$stop, 'command' => 'paused', 'reason' => 'Away', 'request_id' => 'pause-own']]]))->toContain(__('sequences::work.denied'))
+        ->and($call('UpdateSequenceRun', ['records' => [[...$stop, 'command' => 'stopped', 'reason' => 'Said no']]]))->not->toContain('Renewal follow-up')->not->toContain('"error"');
+    if ($surface !== 'rela') {
+        expect(DB::table('sequence_runs')->where('id', $run->run_id)->value('state'))->toBe('stopped');
+    }
+})->with(['rest', 'mcp', 'rela']);
+
+it('names no sequence in an alert its reader can no longer open', function (): void {
+    ($this->publish)($this->manualSteps);
+    $runner = ($this->member)(WorkspaceRole::Member, 'Rita Runner');
+    $run = ($this->open)($runner);
+    $run->run->transition('failed');
+    $runner->notify(new DecisionNeededNotification($this->sequence, $runner->id, DecisionNeededNotification::RUNS));
+    ($this->as)($runner);
+    $row = $runner->notifications()->sole();
+
+    expect($row->data)->not->toHaveKey('sequence')
+        ->and(DecisionNeededNotification::present($row)->getBody())->toBe('Renewal follow-up')
+        ->and(DecisionNeededNotification::present($row)->getActions())->toHaveCount(1);
+
+    $this->sequence->update(['access' => SequenceAccess::None]);
+    $row = $runner->notifications()->sole();
+
+    expect((string) DecisionNeededNotification::present($row)->getBody())->toBe('')
+        ->and(DecisionNeededNotification::present($row)->getActions())->toBe([]);
 });

@@ -19,4 +19,10 @@
             <livewire:sequences.step-controls :enrollment-id="$id" :task-id="$taskId ?? null" :key="($taskId ?? 'record').'-'.$id" />
         </div>
     @endforeach
+    @foreach ($hidden ?? [] as $owner)
+        <p data-hidden-run class="sequence-card flex items-start gap-1.5 p-3 text-sm wrap-anywhere sm:p-4">
+            <x-filament::icon icon="lucide-send-horizontal" class="mt-0.5 size-4 shrink-0 text-gray-500 dark:text-gray-400" />
+            {{ __('sequences::library.hidden_run', ['owner' => $owner]) }}
+        </p>
+    @endforeach
 </div>
