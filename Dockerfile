@@ -153,13 +153,15 @@ if [ -z "${PASSPORT_PRIVATE_KEY:-}" ] || [ -z "${PASSPORT_PUBLIC_KEY:-}" ]; then
         if mkdir -p -m 700 "$KEY_DIR" 2>/dev/null && [ -w "$KEY_DIR" ]; then
             ln -sf "$KEY_DIR/oauth-private.key" "$PRIVATE_KEY"
             ln -sf "$KEY_DIR/oauth-public.key" "$PUBLIC_KEY"
+        else
+            rm -f "$PRIVATE_KEY" "$PUBLIC_KEY"
         fi
 
         if [ ! -s "$PRIVATE_KEY" ] || [ ! -s "$PUBLIC_KEY" ]; then
             php "$APP_DIR/artisan" passport:keys --force --no-interaction
         fi
 
-        chmod 600 "$PRIVATE_KEY" "$PUBLIC_KEY"
+        chmod 600 "$PRIVATE_KEY" "$PUBLIC_KEY" || true
     fi
 fi
 
