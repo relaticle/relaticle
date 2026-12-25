@@ -6,6 +6,7 @@ namespace Relaticle\Sequences\Actions;
 
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Relaticle\Sequences\Data\Definition;
 use Relaticle\Sequences\Models\Sequence;
 use Relaticle\Sequences\Models\SequenceVersion;
@@ -18,6 +19,7 @@ final readonly class PublishSequence
     {
         return DB::transaction(function () use ($user, $sequence, $expectedRevision): SequenceVersion {
             $current = $this->lock->execute($user, $sequence, $expectedRevision);
+            throw_if($current->archived_at !== null, ValidationException::withMessages(['sequence_id' => __('sequences::library.archived')]));
             $definition = Definition::checked($current->draft->toArray(), $user->currentWorkspace, publishing: true, author: $user);
             $previous = $current->publishedVersion;
 

@@ -20,6 +20,7 @@ final readonly class SetSequenceEnabled
     {
         return DB::transaction(function () use ($user, $sequence, $expectedRevision, $enabled): Sequence {
             $current = $this->lock->execute($user, $sequence, $expectedRevision);
+            throw_if($enabled && $current->archived_at !== null, ValidationException::withMessages(['enabled' => __('sequences::library.archived')]));
             if ($enabled) {
                 $version = $current->publishedVersion;
                 if (! $version) {

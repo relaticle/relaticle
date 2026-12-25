@@ -2,17 +2,29 @@
 
 declare(strict_types=1);
 
+use App\Enums\CreationSource;
 use App\Enums\WorkspaceRole;
 use App\Features\EmailIntegration;
 use App\Models\User;
+use App\Support\CurrentSource;
 use Filament\Facades\Filament;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Laravel\Pennant\Feature;
+use Relaticle\Sequences\Actions\ArchiveSequence;
+use Relaticle\Sequences\Actions\DeleteSequence;
+use Relaticle\Sequences\Actions\DuplicateSequence;
+use Relaticle\Sequences\Actions\RestoreSequence;
 use Relaticle\Sequences\Actions\SaveSequence;
+use Relaticle\Sequences\Actions\SetSequenceEnabled;
+use Relaticle\Sequences\Actions\ShareSequence;
 use Relaticle\Sequences\Data\Definition;
+use Relaticle\Sequences\Enums\SequenceAccess;
 use Relaticle\Sequences\Filament\Pages\EditSequence;
 use Relaticle\Sequences\Filament\Pages\Sequences;
 use Relaticle\Sequences\Models\Sequence;
 use Relaticle\Sequences\Policies\SequencePolicy;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 mutates(Sequences::class, SequencePolicy::class, SaveSequence::class, Sequence::class);
 
@@ -190,4 +202,75 @@ it('sorts drafts by name or creation date and filters by author across both view
         ->assertSee('Spring renewal')
         ->assertDontSee('Winter renewal')
         ->assertSet('search', 'RENEWAL');
+});
+
+it('copies the draft, its settings and its description, and nothing that lets it start', function (): void {
+    sequenceAuthorityFixture()->call($this);
+    ($this->ready)();
+    $this->sequence->update(['description' => 'For renewals over 10k', 'access' => SequenceAccess::View]);
+    $source = $this->sequence->refresh();
+    $duplicate = resolve(DuplicateSequence::class);
+
+    $copy = $duplicate->execute($this->owner, $source, 'copy-1');
+
+    expect($copy->refresh()->only(['name', 'description', 'access', 'enabled', 'published_version_id', 'archived_at', 'revision']))->toBe([
+        'name' => 'Copy of Renewal follow-up', 'description' => 'For renewals over 10k', 'access' => SequenceAccess::View,
+        'enabled' => false, 'published_version_id' => null, 'archived_at' => null, 'revision' => 1,
+    ])->and($copy->draft->toArray())->toBe($source->draft->toArray())
+        ->and($duplicate->execute($this->owner, $source, 'copy-1')->id)->toBe($copy->id)
+        ->and($duplicate->execute($this->owner, $source, 'copy-2')->id)->not->toBe($copy->id);
+    foreach (['sequence_enrollments', 'sequence_plan_approvals', 'sequence_mailbox_consents'] as $table) {
+        expect(DB::table($table)->where('sequence_id', $source->id)->count())->toBe(1)
+            ->and(DB::table($table)->where('sequence_id', $copy->id)->count())->toBe(0);
+    }
+});
+
+it('archives with or without stopping the people in it, and restores it turned off', function (bool $stop, string $state): void {
+    sequenceAuthorityFixture()->call($this);
+    $run = ($this->ready)();
+
+    $archived = resolve(ArchiveSequence::class)->execute($this->owner, $this->sequence, $stop);
+
+    expect($archived->refresh()->archived_at)->not->toBeNull()
+        ->and($archived->enabled)->toBeFalse()
+        ->and(DB::table('sequence_runs')->where('id', $run->run_id)->value('state'))->toBe($state)
+        ->and(fn () => resolve(SetSequenceEnabled::class)->execute($this->owner, $archived, $archived->revision, true))
+        ->toThrow(ValidationException::class, __('sequences::library.archived'));
+
+    $restored = resolve(RestoreSequence::class)->execute($this->owner, $archived);
+
+    expect($restored->refresh()->archived_at)->toBeNull()->and($restored->enabled)->toBeFalse();
+})->with(['with stopping' => [true, 'stopped'], 'without stopping' => [false, 'waiting']]);
+
+it('deletes a sequence that was never published and refuses any other', function (): void {
+    sequenceAuthorityFixture()->call($this);
+    $draft = resolve(SaveSequence::class)->execute($this->owner, null, ['name' => 'Never published'], 0);
+    ($this->publish)();
+    $delete = resolve(DeleteSequence::class);
+
+    $delete->execute($this->owner, $draft);
+
+    expect(Sequence::query()->pluck('name')->all())->toBe(['Renewal follow-up'])
+        ->and(fn () => $delete->execute($this->owner, $this->sequence))->toThrow(ValidationException::class, __('sequences::library.delete_published'));
+});
+
+it('shares only from the app, only with members, and only by someone who can edit', function (): void {
+    sequenceAuthorityFixture()->call($this);
+    ($this->publish)();
+    $member = ($this->member)(WorkspaceRole::Member, 'Mia Member');
+    $outsider = User::factory()->withWorkspace()->create();
+    $share = resolve(ShareSequence::class);
+
+    $share->execute($this->owner, $this->sequence, SequenceAccess::None, [$member->id => 'enroll']);
+    expect($this->sequence->refresh()->accessFor($member))->toBe(SequenceAccess::Enroll)
+        ->and(fn () => $share->execute($this->owner, $this->sequence, SequenceAccess::None, [$outsider->id => 'view']))->toThrow(ValidationException::class)
+        ->and(fn () => $share->execute($this->owner, $this->sequence, SequenceAccess::None, [$member->id => 'none']))->toThrow(ValidationException::class)
+        ->and(fn () => CurrentSource::during(CreationSource::MCP, fn () => $share->execute($this->owner, $this->sequence, SequenceAccess::Edit, [])))->toThrow(HttpException::class);
+
+    ($this->as)($member);
+    expect(fn () => $share->execute($member, $this->sequence, SequenceAccess::Edit, []))->toThrow(HttpException::class);
+
+    ($this->as)($this->owner);
+    $share->execute($this->owner, $this->sequence, SequenceAccess::None, []);
+    expect($this->sequence->refresh()->accessFor($member))->toBe(SequenceAccess::None);
 });
