@@ -13,11 +13,12 @@ use Knuckles\Scribe\Attributes\QueryParam;
 use Knuckles\Scribe\Attributes\Response;
 use Knuckles\Scribe\Attributes\UrlParam;
 use Relaticle\Sequences\Actions\HandleSequence;
+use Relaticle\Sequences\Data\Definition;
 use Relaticle\Sequences\Data\SequenceOperation;
 use Relaticle\Sequences\Filament\SequenceLinks;
 use Relaticle\Sequences\Queries\SequencesQuery;
 
-#[Group('Sequences', 'Manage follow-up sequences. A step is a manual reminder that becomes a task for a person, unless an email step is set to run without a person. Such a step sends from the mailbox of the enrollment owner: after that sender approves the email in the app (mode draft), or with no further click (mode automatic). It stays held until an owner or admin activates the version in the app. A write takes up to '.SequenceOperation::MAX_RECORDS.' records and answers 200 with one result per record, in the order sent. A record that was refused carries `error`, so read every result.')]
+#[Group('Sequences', 'Manage follow-up sequences. A step is a manual reminder that becomes a task for a person, unless an email step is set to run without a person. Such a step sends from the mailbox chosen at enrollment: after its owner approves the email in the app (mode draft), or with no further click (mode automatic). It stays held until an owner or admin activates the version in the app. A write takes up to '.SequenceOperation::MAX_RECORDS.' records and answers 200 with one result per record, in the order sent. A record that was refused carries `error`, so read every result.')]
 final readonly class SequenceController
 {
     private const string URL = 'https://example.com/app/acme/sequences/01jz8x0m6v1b4n7q2r5t8w9y3a';
@@ -113,6 +114,9 @@ final readonly class SequenceController
     #[BodyParam('records[].timezone', 'string', required: false, example: 'Europe/Berlin')]
     #[BodyParam('records[].exit_on_meeting', 'boolean', 'End a run when a new meeting with its recipient is confirmed on the calendar of the run owner. Needs a connected calendar.', required: false, example: false)]
     #[BodyParam('records[].exit_stages', 'string[]', 'Opportunity stage option ids. A run that follows an opportunity ends when the opportunity moves to one of them. A sequence read lists the choices under exit_stage_options.', required: false)]
+    #[BodyParam('records[].one_conversation', 'boolean', 'Each email answers the one before it, under "Re:" and the first subject. Defaults to true. With false, every email needs its own subject.', required: false, example: true)]
+    #[BodyParam('records[].signature', 'boolean', 'Adds the default signature of the sending mailbox to the emails that run without a person. Defaults to true.', required: false, example: true)]
+    #[BodyParam('records[].unsubscribe', 'string', 'The wording of the unsubscribe link under the emails that run without a person. default is "Unsubscribe from these emails", short is "Unsubscribe", polite is "If you’d rather not hear from me, unsubscribe here", and person is "Not the right person? Unsubscribe".', required: false, example: 'default', enum: Definition::UNSUBSCRIBE)]
     #[BodyParam('records[].trigger', 'object', 'The entry trigger, or null for none. It carries entity (company, people or opportunity) and event (created or changed). A changed trigger also needs field, the code of a single-choice custom attribute, and value, the id of one of its options. Optional are filter (a filter tree as the list endpoints take it), imports and mailbox (count changes made by an import or by the mailbox sync, both false by default). Saving a trigger turns nothing on: an owner or admin does that in the app.', required: false, example: ['entity' => 'opportunity', 'event' => 'created'], nullable: true)]
     #[Response(['data' => [[...self::SEQUENCE, 'status' => 'draft', 'revision' => 1, 'accept_starts' => false, 'version_id' => null, 'version' => null, 'unpublished_changes' => true, 'draft' => self::DEFINITION, 'published' => null]]])]
     public function store(Request $request): array

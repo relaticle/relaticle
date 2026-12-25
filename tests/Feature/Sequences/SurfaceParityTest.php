@@ -501,6 +501,32 @@ it('shows only what an edit changes on its card, and proposes nothing when nothi
     ]);
 });
 
+it('names the email settings on the card of a new sequence, an edit, a publication and a read', function (): void {
+    $this->actingAs($this->user);
+    Filament::setTenant($this->workspace);
+    $emails = static fn (array $fields): array => array_values(array_map(
+        static fn (array $row): array => array_values(array_filter([$row['old'] ?? null, $row['new'] ?? $row['value'] ?? null])),
+        array_filter($fields, static fn (array $row): bool => $row['label'] === 'Emails'),
+    ));
+    $shown = static fn (array $proposal): array => $emails(PendingAction::findOrFail($proposal['pending_action_id'])->display_data['fields']);
+    $steps = [['id' => (string) Str::ulid(), 'kind' => 'email', 'title' => 'Send pricing'], ['id' => (string) Str::ulid(), 'kind' => 'task', 'title' => 'Discuss pricing']];
+
+    expect($shown(($this->propose)('SaveSequence', [...$this->draft, 'signature' => false, 'unsubscribe' => 'short'])))->toBe([['One conversation · Unsubscribe link: Unsubscribe']])
+        ->and($shown(($this->propose)('SaveSequence', [...$this->draft, 'steps' => [$steps[1]]])))->toBe([]);
+
+    $saved = resolve(SaveSequence::class)->execute($this->user, null, ['name' => 'Renewal follow-up', 'steps' => $steps], 0);
+    $edit = ['sequence_id' => $saved->id, 'name' => 'Renewal follow-up', 'revision' => $saved->revision];
+    expect($shown(($this->propose)('SaveSequence', [...$edit, 'one_conversation' => false])))->toBe([[
+        'One conversation · Signature · Unsubscribe link: Unsubscribe from these emails',
+        'Signature · Unsubscribe link: Unsubscribe from these emails',
+    ]])
+        ->and($shown(($this->propose)('SaveSequence', [...$edit, 'name' => 'Expansion follow-up'])))->toBe([])
+        ->and($shown(($this->propose)('PublishSequence', ['sequence_id' => $saved->id, 'revision' => $saved->revision, 'accept_starts' => true])))
+        ->toBe([['One conversation · Signature · Unsubscribe link: Unsubscribe from these emails']])
+        ->and($emails(($this->read)('GetSequence', ['sequence_id' => $saved->id])['display_block']['fields']))
+        ->toBe([['One conversation · Signature · Unsubscribe link: Unsubscribe from these emails']]);
+});
+
 it('refuses a card the sequence moved past and says so', function (): void {
     $this->actingAs($this->user);
     Filament::setTenant($this->workspace);
@@ -665,6 +691,13 @@ it('names an unknown key and the accepted ones on every surface', function (stri
     }
     expect(Sequence::withoutGlobalScopes()->count())->toBe(0);
 })->with(['rest', 'mcp', 'chat']);
+
+it('describes to an agent every key a write accepts', function (string $operation): void {
+    $refusal = rescue(static fn (): string => implode(new SequenceOperation($operation)->record(['unknown' => true])), static fn (Throwable $error): string => $error->getMessage(), report: false);
+    $described = SequenceSchema::schema($operation, new JsonSchemaTypeFactory)['records']->toArray()['items']['properties'];
+
+    expect(array_keys($described))->toEqualCanonicalizing(explode(', ', Str::between($refusal, 'Accepted: ', '.')));
+})->with([...SequenceOperation::WRITES, SequenceOperation::PREVIEW]);
 
 it('names an unknown parameter of a read without the wrapper it was checked in', function (): void {
     $this->withToken($this->user->createToken('Sequences', ['read', 'create', 'update'])->plainTextToken);

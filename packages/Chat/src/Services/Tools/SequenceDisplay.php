@@ -158,6 +158,7 @@ final readonly class SequenceDisplay
                 ['label' => __('sequences::editor.schedule'), 'value' => $this->schedule($draft), 'type' => 'text'],
                 ['label' => __('sequences::trigger.heading'), 'value' => $this->entryState($user, $row) ?? $this->entry($user, $draft), 'type' => 'text'],
                 ['label' => __('sequences::editor.exits'), 'value' => $this->exits($user, $draft), 'type' => 'text'],
+                ...array_map(static fn (array $field): array => [...$field, 'type' => 'text'], $this->emailRows($draft)),
                 ...(is_string($row['automation_note'] ?? null) ? [['label' => __('sequences::authority.heading'), 'value' => str_replace('review_url', $this->text($row['review_url'] ?? null), $row['automation_note']), 'type' => 'text']] : []),
             ],
         ];
@@ -281,6 +282,7 @@ final readonly class SequenceDisplay
             ['label' => __('sequences::editor.schedule'), 'value' => $this->schedule($draft)],
             ['label' => __('sequences::trigger.heading'), 'value' => $this->entry($user, $draft)],
             ['label' => __('sequences::editor.exits'), 'value' => $this->exits($user, $draft)],
+            ...$this->emailRows($draft),
             ...$this->authorityRows($definition),
         ], $row);
     }
@@ -324,6 +326,7 @@ final readonly class SequenceDisplay
                 ...$this->named($user, $this->noteRows($user, $sequence->draft->toArray()), $sequence->draft->toArray()),
                 ['label' => __('sequences::trigger.heading'), 'value' => $this->entry($user, $sequence->draft->toArray())],
                 ['label' => __('sequences::editor.exits'), 'value' => $this->exits($user, $sequence->draft->toArray())],
+                ...$this->emailRows($sequence->draft->toArray()),
                 ...$this->authorityRows($sequence->draft),
                 ...$enrollment,
             ], $row);
@@ -700,6 +703,7 @@ final readonly class SequenceDisplay
             [__('sequences::editor.schedule'), ['days', 'starts_at', 'ends_at', 'timezone'], $this->schedule(...)],
             [__('sequences::trigger.heading'), ['trigger'], fn (array $side): string => $this->entry($user, $side)],
             [__('sequences::editor.exits'), ['exit_on_meeting', 'exit_stages'], fn (array $side): string => $this->exits($user, $side)],
+            [__('sequences::mail.settings.heading'), ['one_conversation', 'signature', 'unsubscribe'], $this->emails(...)],
         ] as [$label, $keys, $describe]) {
             $rows[] = $this->changed($label, Arr::only($saved, $keys), Arr::only($draft, $keys), $describe($saved), $describe($draft));
         }
@@ -843,6 +847,27 @@ final readonly class SequenceDisplay
             __('sequences::editor.exit_reply'),
             ($draft['exit_on_meeting'] ?? false) === true ? __('sequences::editor.exit_meeting') : null,
             $stages === [] ? null : __('sequences::editor.exit_stage').': '.implode(', ', $stages),
+        ]));
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $draft
+     * @return list<array{label: string, value: string}>
+     */
+    private function emailRows(array $draft): array
+    {
+        return in_array('email', array_column(Arr::wrap($draft['steps'] ?? []), 'kind'), true)
+            ? [['label' => __('sequences::mail.settings.heading'), 'value' => $this->emails($draft)]]
+            : [];
+    }
+
+    /** @param  array<array-key, mixed>  $draft */
+    private function emails(array $draft): string
+    {
+        return implode(' · ', array_filter([
+            ($draft['one_conversation'] ?? true) === true ? (string) __('sequences::mail.settings.conversation') : null,
+            ($draft['signature'] ?? true) === true ? (string) __('sequences::mail.settings.signature') : null,
+            __('sequences::mail.settings.unsubscribe').': '.__('sequences::mail.unsubscribe.'.$this->text($draft['unsubscribe'] ?? 'default')),
         ]));
     }
 

@@ -4,7 +4,7 @@ description: Tous les outils du MCP server de Relaticle, le langage de filtre de
 order: 7
 updated: "2026-12-25"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
-source: bd3b4b2c0cf3
+source: 1db440a9de3a
 ---
 
 Le MCP server de Relaticle fournit {{ fact:mcp.tool_count }} outils pour les enregistrements, les séquences de suivi, les e-mails et les fichiers d'un espace de travail. Les outils de liste des entreprises, personnes, opportunités, tâches et notes renvoient jusqu'à 25 enregistrements par page et acceptent un `filter` JSON de 20 conditions au plus.
@@ -68,6 +68,8 @@ Quand une personne a plusieurs adresses, l'aperçu indique `review` et les liste
 `publish-sequence-tool` publie le brouillon enregistré et définit `accept_starts`. Pour activer ou désactiver les nouvelles inscriptions sans publier les modifications du brouillon, passez `publish: false` avec `accept_starts`.
 
 Une étape d’e-mail peut contenir `subject` et `body`. Écrivez une variable sous la forme `{{recipient.first_name}}`, ou `{{recipient.first_name|there}}` pour utiliser un texte de remplacement quand la valeur est vide. `get-sequence-tool` liste toutes les variables de l’espace de travail dans `variables`. `preview-enrollment-tool` renvoie le texte rempli pour chaque fiche dans `messages`. Les valeurs sont remplies de nouveau quand une étape arrive à échéance. Un nombre, une date ou un choix affiché dans l’aperçu est protégé : s’il change après l’inscription, l’exécution signale `review_needed` avec un `hold`, et son responsable vérifie la nouvelle valeur dans l’application.
+
+Trois réglages de `save-sequence-tool` concernent les e-mails d’une séquence. Avec `one_conversation`, actif au départ, chaque e-mail répond au précédent, avec « Re: » et le premier objet. `signature`, actif au départ, ajoute la signature par défaut de la boîte mail d’envoi. `unsubscribe` choisit le texte du lien de désinscription : `default`, `short`, `polite` ou `person`. La signature et le lien figurent sous les e-mails qui s’exécutent sans personne.
 
 Une séquence peut terminer une exécution d’elle-même. `save-sequence-tool` accepte `exit_on_meeting` et `exit_stages`, et `get-sequence-tool` liste les étapes disponibles dans `exit_stage_options`. Une réponse dans une conversation liée à l’exécution la termine toujours. Un e-mail envoyé par Relaticle est lié de lui-même. Il en va de même d’un e-mail qu’une personne a envoyé à l’adresse de l’exécution depuis la boîte mail connectée de la personne assignée ou du responsable. Cet e-mail enregistre aussi l’étape d’e-mail ouverte comme faite. Une exécution terminée ainsi signale `replied`, `meeting_booked` ou `stage_reached`.
 
