@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Support\Locales;
 use Dom\HTMLDocument;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
