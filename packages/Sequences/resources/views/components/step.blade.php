@@ -21,7 +21,7 @@
                     @include('sequences::components.add-step', ['position' => $index, 'append' => false])
                 </div>
             @endif
-            <div class="flex min-h-8 min-w-0 items-center gap-0.5 rounded-lg border border-gray-200 bg-white px-1 text-xs text-gray-600 pointer-coarse:text-sm dark:border-white/10 dark:bg-gray-900 dark:text-gray-300">
+            <div class="flex min-h-8 min-w-0 items-center gap-0.5 rounded-lg border border-gray-200 bg-white px-1 text-xs text-gray-600 pointer-coarse:text-base dark:border-white/10 dark:bg-gray-900 dark:text-gray-300">
                 @if ($index)
                     <div class="flex min-w-0 items-center gap-0.5 ps-1">
                         <x-filament::icon icon="lucide-clock-3" class="me-0.5 size-3.5 shrink-0 text-gray-500 max-[22rem]:hidden dark:text-gray-400" />

@@ -223,7 +223,8 @@
                 </x-slot>
             </x-filament::empty-state>
         @else
-            <x-filament::empty-state :contained="false" icon="lucide-send-horizontal" icon-color="gray" :heading="__('sequences::sequences.empty')">
+            <x-filament::empty-state :contained="false" icon="lucide-send-horizontal" icon-color="gray" :heading="__('sequences::sequences.empty')"
+                :description="__('sequences::subscribe.body')">
                 @can('create', Sequence::class)
                     <x-slot name="footer">
                         <x-filament::button icon="lucide-plus" data-create-first-sequence wire:click="openDraft" x-on:click="$el.focus()">{{ __('sequences::sequences.new') }}</x-filament::button>

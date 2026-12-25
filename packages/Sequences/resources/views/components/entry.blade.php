@@ -13,7 +13,7 @@
 <section data-entry="{{ $state }}" wire:key="entry" aria-labelledby="entry-heading"
     x-data="{ expanded: false, confirming: null }" x-bind:class="detail && !preview && 'max-sm:hidden'"
     class="sequence-card text-gray-600 dark:text-gray-300">
-    <div data-entry-summary class="flex items-center gap-2 px-3 py-2 sm:px-4">
+    <div data-entry-summary class="flex min-h-11 items-center gap-2 px-3 py-2 sm:px-4 pointer-coarse:min-h-13">
         <x-filament::icon :icon="$held ? 'lucide-triangle-alert' : 'lucide-play'" @class(['size-4 shrink-0', 'text-warning-600 dark:text-warning-400' => $held]) />
         <div class="min-w-0 flex-1 wrap-anywhere">
             <h2 id="entry-heading" tabindex="-1" class="scroll-mt-40 font-medium text-gray-950 outline-none dark:text-white">

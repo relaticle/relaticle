@@ -18,7 +18,7 @@
             <p data-sequence-description class="sequence-hint mt-1 line-clamp-2 wrap-anywhere">{{ $sequence->description }}</p>
         @endif
     </div>
-    <div class="mt-auto flex min-h-6 items-center gap-2 px-4 pt-3 pb-3">
+    <div class="mt-auto flex min-h-12 items-center gap-2 px-4 pt-3 pb-3">
         @include('sequences::components.step-icons', ['kinds' => array_column($steps, 'kind'), 'names' => array_map(static fn (Step $step): string => $step->label(), $steps)])
         <span class="sequence-hint">{{ trans_choice('sequences::sequences.step_count', count($steps)) }}</span>
     </div>

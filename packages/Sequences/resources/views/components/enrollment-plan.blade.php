@@ -135,7 +135,7 @@
             <div wire:key="preview-{{ $selected }}-{{ $step->id }}">
                 <div class="relative flex flex-col items-center py-3">
                     <div @class(['absolute bottom-0 w-px bg-gray-300 dark:bg-white/20', 'top-0' => ! $loop->first, 'top-1/2' => $loop->first])></div>
-                    <div class="relative flex items-center gap-0.5 rounded-lg border border-gray-200 bg-white px-1.5 text-xs text-gray-600 pointer-coarse:text-sm dark:border-white/10 dark:bg-gray-900 dark:text-gray-300">
+                    <div class="relative flex items-center gap-0.5 rounded-lg border border-gray-200 bg-white px-1.5 text-xs text-gray-600 pointer-coarse:text-base dark:border-white/10 dark:bg-gray-900 dark:text-gray-300">
                         @if ($loop->first)
                             <x-sequences::first-wait data-wait :path="$binding" :id="'wait-'.$step->id" :disabled="$step->isUnattended() ? 'true' : 'false'" live />
                         @else
