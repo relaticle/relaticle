@@ -5,7 +5,7 @@ order: 4
 updated: "2026-12-25"
 feature: Billing
 related: [help/ai-assistant/choose-an-ai-model, help/workspace/billing-and-plans]
-source: 6644471c594f
+source: 74d440430692
 ---
 
 Su Relaticle Cloud, ogni messaggio a Rela, l'assistente IA integrato, costa almeno 1 credito della quota mensile, e di più con un modello costoso o quando Rela usa degli strumenti. Il saldo è in **Fatturazione**, **Crediti IA**, nelle impostazioni dello spazio di lavoro, e la quota si rinnova ogni mese nel giorno di inizio dell'abbonamento.
@@ -30,7 +30,7 @@ I crediti appartengono all'intero spazio di lavoro, non a ogni singola persona. 
 
 Una risposta costa il moltiplicatore di crediti del modello più mezzo credito per ogni strumento che Rela usa, come la ricerca di record o la stesura di una proposta, arrotondato per eccesso. I moltiplicatori sono in [Scegli il modello IA usato da Rela](/it/help/ai-assistant/choose-an-ai-model). Ogni ricerca web aggiunge {{ fact:chat.web_search_credits }} crediti, come spiega [Fai ricerche su un'azienda con Rela](/it/help/ai-assistant/research-a-company-with-rela). Il costo finale si definisce quando la risposta è completa.
 
-## Quanto costa un testo IA in una sequenza
+## Testi IA nelle sequenze
 
 Un'email di una sequenza può contenere [testi scritti dall'IA](/it/help/sequences/create-a-sequence#fai-scrivere-allia-una-parte-dellemail). Ogni testo usa 1 credito per ogni persona, alla scadenza del passaggio. Per esempio, 2 testi in un'email a 50 persone usano 100 crediti. Un testo che l'IA non è riuscita a scrivere non ne usa nessuno.
 

@@ -59,7 +59,7 @@ AI reads the names and fields of the person, their company and the enrolled oppo
 
 AI can get a fact wrong, so a person reads every text before the email leaves. You can use one in an **Email reminder** or a **Draft for review**. A step set to **Send automatically** can't be published with one.
 
-On Relaticle Cloud, each text uses [1 AI credit](/help/ai-assistant/ai-credits-and-limits#what-an-ai-text-in-a-sequence-costs) for each person.
+On Relaticle Cloud, each text uses [1 AI credit](/help/ai-assistant/ai-credits-and-limits#ai-texts-in-sequences) for each person.
 
 ## Change it later
 

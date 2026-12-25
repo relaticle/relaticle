@@ -5,7 +5,7 @@ order: 4
 updated: "2026-12-25"
 feature: Billing
 related: [help/ai-assistant/choose-an-ai-model, help/workspace/billing-and-plans]
-source: 6644471c594f
+source: 74d440430692
 ---
 
 In Relaticle Cloud kostet jede Nachricht an Rela, den integrierten KI-Assistenten, mindestens 1 Credit aus dem Monatskontingent Ihres Arbeitsbereichs, und mehr bei einem teureren Modell oder wenn Rela für die Antwort Tools nutzt. Ihr Guthaben steht in den Einstellungen des Arbeitsbereichs unter **Abrechnung**, **KI-Credits**, und das Kontingent erneuert sich jeden Monat an dem Tag, an dem Ihr Abonnement begann.
@@ -30,7 +30,7 @@ Credits gehören dem ganzen Arbeitsbereich, nicht jeder Person einzeln. Bezahlte
 
 Eine Antwort kostet den Credit-Multiplikator des Modells plus einen halben Credit für jedes Tool, das Rela nutzt, etwa die Suche nach Einträgen oder einen Vorschlag, aufgerundet. Die Multiplikatoren stehen in [Das KI-Modell für Rela auswählen](/de/help/ai-assistant/choose-an-ai-model). Jede Websuche kostet zusätzlich {{ fact:chat.web_search_credits }} Credits, wie [Mit Rela ein Unternehmen recherchieren](/de/help/ai-assistant/research-a-company-with-rela) erklärt. Die endgültigen Kosten stehen fest, wenn die Antwort fertig ist.
 
-## Was ein KI-Text in einer Sequenz kostet
+## KI-Texte in Sequenzen
 
 Eine E-Mail in einer Sequenz kann [Texte enthalten, die KI schreibt](/de/help/sequences/create-a-sequence#ki-einen-teil-der-e-mail-schreiben-lassen). Jeder Text verbraucht 1 Credit für jede Person, wenn der Schritt fällig ist. Zum Beispiel verbrauchen 2 Texte in einer E-Mail an 50 Personen 100 Credits. Ein Text, den die KI nicht schreiben konnte, verbraucht keinen.
 

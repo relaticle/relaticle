@@ -4,7 +4,7 @@ description: Agregue pasos de seguimiento, escriba los correos, defina las esper
 order: 1
 updated: "2026-12-25"
 related: [help/sequences/enroll-people-in-a-sequence, help/sequences/let-steps-run-without-a-person, help/sequences/share-a-sequence]
-source: f05a77bf9cdd
+source: f021713a94d6
 ---
 
 Haga clic en **Secuencias** en la barra lateral y luego en **Nueva secuencia**, agregue sus pasos y publíquelos. No empieza nada hasta que usted [inscriba un registro](/es/help/sequences/enroll-people-in-a-sequence).
@@ -60,7 +60,7 @@ La IA lee los nombres y los campos de la persona, de su empresa y de la oportuni
 
 La IA puede equivocarse en un dato, así que una persona lee cada texto antes de que salga el correo. Puede usarlo en un **Recordatorio de correo** o en un **Borrador para revisar**. Un paso con **Enviar automáticamente** no se puede publicar con un texto de IA.
 
-En Relaticle Cloud, cada texto usa [1 crédito de IA](/es/help/ai-assistant/ai-credits-and-limits#lo-que-cuesta-un-texto-de-ia-en-una-secuencia) por persona.
+En Relaticle Cloud, cada texto usa [1 crédito de IA](/es/help/ai-assistant/ai-credits-and-limits#textos-de-ia-en-secuencias) por persona.
 
 ## Cámbiela más adelante
 

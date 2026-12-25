@@ -29,7 +29,7 @@ Credits belong to the whole workspace, not to each person. Paid workspaces can b
 
 A reply costs the model's credit multiplier plus half a credit for each tool Rela uses, such as searching records or drafting a proposal, rounded up. The multipliers are in [Choose the AI model Rela uses](/help/ai-assistant/choose-an-ai-model). Each web search adds {{ fact:chat.web_search_credits }} credits, as [Research a company with Rela](/help/ai-assistant/research-a-company-with-rela) explains. The final cost settles after the answer completes.
 
-## What an AI text in a sequence costs
+## AI texts in sequences
 
 An email in a sequence can hold [texts that AI writes](/help/sequences/create-a-sequence#let-ai-write-a-part-of-the-email). Each text uses 1 credit for each person, when the step is due. For example, 2 texts in an email to 50 people use 100 credits. A text that AI could not write uses none.
 

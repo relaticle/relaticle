@@ -4,7 +4,7 @@ description: Fügen Sie Schritte hinzu, schreiben Sie E-Mails, legen Sie Warteze
 order: 1
 updated: "2026-12-25"
 related: [help/sequences/enroll-people-in-a-sequence, help/sequences/let-steps-run-without-a-person, help/sequences/share-a-sequence]
-source: f05a77bf9cdd
+source: f021713a94d6
 ---
 
 Klicken Sie in der Seitenleiste auf **Sequenzen**, dann auf **Neue Sequenz**, fügen Sie Ihre Schritte hinzu und veröffentlichen Sie sie. Nichts startet, bevor Sie [einen Eintrag aufnehmen](/de/help/sequences/enroll-people-in-a-sequence).
@@ -60,7 +60,7 @@ Die KI liest die Namen und Felder der Person, ihres Unternehmens und der aufgeno
 
 Die KI kann Fakten falsch wiedergeben. Deshalb liest eine Person jeden Text, bevor die E-Mail hinausgeht. Sie können ihn in einer **E-Mail-Erinnerung** oder einem **Entwurf zur Prüfung** verwenden. Ein Schritt mit **Automatisch senden** lässt sich mit einem KI-Text nicht veröffentlichen.
 
-In Relaticle Cloud verbraucht jeder Text für jede Person [1 KI-Credit](/de/help/ai-assistant/ai-credits-and-limits#was-ein-ki-text-in-einer-sequenz-kostet).
+In Relaticle Cloud verbraucht jeder Text für jede Person [1 KI-Credit](/de/help/ai-assistant/ai-credits-and-limits#ki-texte-in-sequenzen).
 
 ## Später ändern
 

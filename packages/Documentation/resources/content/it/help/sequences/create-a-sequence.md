@@ -4,7 +4,7 @@ description: Aggiungi i passaggi, scrivi le email, imposta le attese e pubblica.
 order: 1
 updated: "2026-12-25"
 related: [help/sequences/enroll-people-in-a-sequence, help/sequences/let-steps-run-without-a-person, help/sequences/share-a-sequence]
-source: f05a77bf9cdd
+source: f021713a94d6
 ---
 
 Fai clic su **Sequenze** nella barra laterale, poi su **Nuova sequenza**, aggiungi i passaggi e pubblicali. Non inizia nulla finché non [iscrivi un record](/it/help/sequences/enroll-people-in-a-sequence).
@@ -60,7 +60,7 @@ L'IA legge i nomi e i campi della persona, della sua azienda e dell'opportunità
 
 L'IA può sbagliare un dato, quindi una persona legge ogni testo prima che l'email parta. Puoi usarlo in un **Promemoria email** o in una **Bozza da verificare**. Un passaggio impostato su **Invia automaticamente** non si può pubblicare con un testo IA.
 
-Su Relaticle Cloud, ogni testo usa [1 credito IA](/it/help/ai-assistant/ai-credits-and-limits#quanto-costa-un-testo-ia-in-una-sequenza) per ogni persona.
+Su Relaticle Cloud, ogni testo usa [1 credito IA](/it/help/ai-assistant/ai-credits-and-limits#testi-ia-nelle-sequenze) per ogni persona.
 
 ## Modificala in seguito
 

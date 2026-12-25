@@ -4,7 +4,7 @@ description: Ajoutez des étapes de relance, écrivez les e-mails, réglez les a
 order: 1
 updated: "2026-12-25"
 related: [help/sequences/enroll-people-in-a-sequence, help/sequences/let-steps-run-without-a-person, help/sequences/share-a-sequence]
-source: f05a77bf9cdd
+source: f021713a94d6
 ---
 
 Cliquez sur **Séquences** dans la barre latérale, puis sur **Nouvelle séquence**, ajoutez vos étapes et publiez-les. Rien ne commence tant que vous n'avez pas [inscrit un enregistrement](/fr/help/sequences/enroll-people-in-a-sequence).
@@ -60,7 +60,7 @@ L'IA lit les noms et les champs de la personne, de son entreprise et de l'opport
 
 L'IA peut se tromper sur un fait. Une personne lit donc chaque texte avant l'envoi de l'e-mail. Vous pouvez en utiliser un dans un **Rappel d’e-mail** ou un **Brouillon à vérifier**. Une étape réglée sur **Envoyer automatiquement** ne peut pas être publiée avec un texte IA.
 
-Sur Relaticle Cloud, chaque texte utilise [1 crédit IA](/fr/help/ai-assistant/ai-credits-and-limits#ce-que-coûte-un-texte-ia-dans-une-séquence) par personne.
+Sur Relaticle Cloud, chaque texte utilise [1 crédit IA](/fr/help/ai-assistant/ai-credits-and-limits#textes-ia-dans-les-séquences) par personne.
 
 ## La modifier plus tard
 
