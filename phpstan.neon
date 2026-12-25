@@ -72,9 +72,6 @@ parameters:
             path: app/Http/Controllers/Auth/CallbackController.php
         -
             identifier: app.architecture.eloquentWriteOutsideAction
-            path: app/Livewire/App/AccessTokens/CreateAccessToken.php
-        -
-            identifier: app.architecture.eloquentWriteOutsideAction
             path: app/Livewire/App/AccessTokens/ManageAccessTokens.php
     stubFiles:
         - stubs/Mailcoach.stub

@@ -67,6 +67,26 @@ test('api tokens can be created with workspace and expiration', function () {
     expect($token->expires_at->startOfDay()->equalTo(now()->addDays(30)->startOfDay()))->toBeTrue();
 })->skip(fn () => ! Features::hasApiFeatures(), 'API support is not enabled.');
 
+test('a token belongs to the workspace picked on the form, not the one that is open', function () {
+    $user = User::factory()->withWorkspace()->create();
+    $picked = Workspace::factory()->create();
+    $picked->users()->attach($user, ['role' => WorkspaceRole::Member->value]);
+    $this->actingAs($user = $user->fresh());
+
+    livewire(CreateAccessToken::class)
+        ->fillForm([
+            'name' => 'Second workspace',
+            'workspace_id' => $picked->id,
+            'expiration' => '30',
+            'permissions' => ['read'],
+        ])
+        ->call('createToken')
+        ->assertHasNoFormErrors();
+
+    expect($user->current_workspace_id)->not->toBe($picked->id)
+        ->and($user->fresh()->tokens->sole()->workspace_id)->toBe($picked->id);
+})->skip(fn () => ! Features::hasApiFeatures(), 'API support is not enabled.');
+
 test('token with no expiration stores null expires_at', function () {
     $this->actingAs($user = User::factory()->withWorkspace()->create());
 

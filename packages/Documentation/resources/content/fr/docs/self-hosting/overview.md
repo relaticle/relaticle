@@ -4,7 +4,7 @@ description: Exécutez Relaticle sur votre propre serveur avec Docker Compose et
 order: 1
 updated: "2026-12-25"
 related: [docs/self-hosting/run-local-ai-with-ollama, docs/rest-api/overview, docs/mcp/overview]
-source: f8dd6b1fa774
+source: 2acada7feb52
 ---
 
 Placez `APP_KEY`, `DB_PASSWORD` et `APP_URL` dans un fichier `.env` à côté du `compose.yml` de Relaticle, puis lancez `docker compose up -d` pour démarrer ses six conteneurs. Créez ensuite votre premier utilisateur avec `make:filament-user` dans le conteneur `app`, et connectez-vous sur `{APP_URL}/app`.
@@ -464,6 +464,14 @@ La version 3.17.1 a renommé `custom_fields` en `custom_attributes` dans l'API R
 | `custom_fields` dans un filtre | `custom_attributes` | Renvoie `422` |
 | `custom_fields` dans une réponse | `custom_attributes` | La clé n'existe plus |
 | `/api/v1/custom-fields` | `/api/v1/custom-attributes` | Renvoie `404` |
+
+### Donner un espace de travail à chaque jeton d'accès
+
+Les versions postérieures à 3.23.0 répondent `403` à un jeton d'accès sans espace de travail. Un jeton créé sur la page **Jetons d'accès** depuis la version 3.1.0 en a toujours un. Un jeton plus ancien, ou créé dans du code, peut ne pas en avoir.
+
+La mise à jour donne à ce jeton l'espace de travail de son propriétaire lorsque celui-ci n'en a qu'un. Un propriétaire de plusieurs espaces de travail crée un nouveau jeton pour chacun, comme l'explique [Créer un jeton](/fr/developers/rest-api/authentication#créer-un-jeton). **Gérer les jetons d'accès** affiche un tiret dans la colonne **Espace de travail** d'un jeton qui n'en a pas.
+
+L'en-tête `X-Workspace-Id` ne choisit plus d'espace de travail. Un script qui l'envoyait a besoin d'un jeton par espace de travail.
 
 ## Vérification des mises à jour
 

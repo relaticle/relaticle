@@ -137,7 +137,7 @@ describe('unbound oauth token', function (): void {
 
         $this->getJson('/api/v1/people')
             ->assertForbidden()
-            ->assertJson(['message' => 'No workspace found.']);
+            ->assertJson(['message' => 'This token has no workspace. Create a new token, or connect the app again, and choose a workspace.']);
     });
 });
 

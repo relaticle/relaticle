@@ -198,6 +198,7 @@ it('returns payment required from the MCP transport for a paused workspace', fun
     withHostedBilling();
 
     $token = $this->user->createToken('paused-mcp', ['*'])->plainTextToken;
+    auth()->logout();
 
     $this->withToken($token)
         ->postJson('/mcp', [

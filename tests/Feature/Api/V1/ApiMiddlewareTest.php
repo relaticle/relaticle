@@ -166,12 +166,12 @@ describe('rate limit headers', function (): void {
 });
 
 describe('session credentials', function (): void {
-    it('rate limits a tokenless session by IP rather than crashing on a token id', function (): void {
+    it('refuses a session that carries no token', function (): void {
         $this->user->withAccessToken(new TransientToken);
         auth()->guard('sanctum')->setUser($this->user);
         auth()->shouldUse('sanctum');
 
-        $this->getJson('/api/v1/companies')->assertOk();
+        $this->getJson('/api/v1/companies')->assertForbidden();
     });
 });
 

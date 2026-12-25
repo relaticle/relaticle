@@ -12,15 +12,13 @@ use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 use Laravel\Passport\AccessToken as PassportAccessToken;
 use Laravel\Passport\TransientToken as PassportTransientToken;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Sets the workspace context for API/MCP requests using the token's workspace_id,
- * X-Workspace-Id header, or user's current workspace as fallback.
+ * Sets the workspace context for API/MCP requests from the token's own workspace_id.
  *
  * WARNING: the User `tenant` scope and the web guard user are process-wide state that
  * terminate() resets. If terminate() were skipped under Octane, both would leak into the
@@ -48,10 +46,10 @@ final readonly class SetApiWorkspaceContext
             return response()->json(['message' => 'This credential cannot access the API.'], 403);
         }
 
-        $workspace = $this->resolveWorkspace($request, $user);
+        $workspace = $this->resolveWorkspace($user);
 
         if (! $workspace instanceof Workspace) {
-            return response()->json(['message' => 'No workspace found.'], 403);
+            return response()->json(['message' => 'This token has no workspace. Create a new token, or connect the app again, and choose a workspace.'], 403);
         }
 
         if (! $user->belongsToWorkspace($workspace)) {
@@ -97,36 +95,16 @@ final readonly class SetApiWorkspaceContext
         return $token instanceof PassportTransientToken;
     }
 
-    private function resolveWorkspace(Request $request, User $user): ?Workspace
+    private function resolveWorkspace(User $user): ?Workspace
     {
         $token = $user->currentAccessToken();
 
-        // Passport OAuth tokens are issued by our consent flow and ALWAYS carry a
-        // workspace_id. The token's workspace_id is authoritative; X-Workspace-Id and currentWorkspace
-        // are ignored. A Passport token without workspace_id is malformed (created outside
-        // the MCP consent flow) and the request is rejected by returning null here.
+        // The holder's open workspace is never a fallback: it changes in the browser, and a script would follow it.
         // @phpstan-ignore-next-line instanceof.alwaysFalse (User::currentAccessToken() is typed as Sanctum token but Passport replaces it at runtime via the api guard)
-        if ($token instanceof PassportAccessToken) {
-            if (! is_string($token->workspace_id) || $token->workspace_id === '') {
-                return null;
-            }
-
-            return Workspace::query()->find($token->workspace_id);
+        if (! $token instanceof PersonalAccessToken && ! $token instanceof PassportAccessToken) {
+            return null;
         }
 
-        // Sanctum personal access tokens (created from the Access Tokens UI in the
-        // user's profile) can optionally pin a workspace at creation time. If unpinned,
-        // X-Workspace-Id header or currentWorkspace applies, which is unchanged behavior.
-        if ($token instanceof PersonalAccessToken && is_string($token->workspace_id)) {
-            return Workspace::query()->find($token->workspace_id);
-        }
-
-        $workspaceId = $request->header('X-Workspace-Id');
-
-        if (is_string($workspaceId) && Str::isUlid($workspaceId)) {
-            return Workspace::query()->find($workspaceId);
-        }
-
-        return $user->currentWorkspace;
+        return Workspace::query()->find($token->workspace_id);
     }
 }
