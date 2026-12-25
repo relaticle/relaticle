@@ -328,3 +328,35 @@ test('any connected account of a provider confirms identity, and an unconnected 
     'second' => ['second-id', true],
     'unconnected' => ['third-id', false],
 ]);
+
+test('an abandoned step that expired no longer blocks a provider confirmation', function (): void {
+    $user = User::factory()->withWorkspace()->socialOnly()->create();
+    $user->socialAccounts()->create(['provider_name' => 'google', 'provider_id' => 'maya-id']);
+    $this->actingAs($user);
+    IdentityConfirmation::markConfirmed();
+    $this->get(route('auth.socialite.link.redirect', ['provider' => 'microsoft']))->assertRedirect();
+    $this->travel(16)->minutes();
+    session()->forget('auth.password_confirmed_at');
+    Socialite::fake('google', makeSocialiteUser('maya-id', 'Maya', 'maya@example.com'));
+    $security = Security::getUrl(['tenant' => $user->currentWorkspace], panel: 'app');
+
+    $this->from($security)->get(route('auth.socialite.confirm.redirect', ['provider' => 'google']));
+    $this->get(route('auth.socialite.confirm.callback', ['provider' => 'google', 'code' => 'accepted']))
+        ->assertRedirect($security);
+
+    expect(IdentityConfirmation::confirmedRecently())->toBeTrue();
+});
+
+test('an abandoned step that expired no longer blocks a password confirmation', function (): void {
+    $user = User::factory()->withWorkspace()->create();
+    $this->actingAs($user);
+    session()->forget('auth.password_confirmed_at');
+    AuthenticationSession::startOperation($user, 'set_password', null);
+    $this->travel(16)->minutes();
+
+    $this->get(route('password.confirm'))->assertOk();
+    $this->post(route('password.confirm.store'), ['password' => 'password'])
+        ->assertSessionHasNoErrors();
+
+    expect(IdentityConfirmation::confirmedRecently())->toBeTrue();
+});
