@@ -121,6 +121,31 @@ const sequence = async (page, go, settle, name) => {
     await page.locator('[data-entry]').waitFor();
     await settle();
 };
+// The showcase persona has connected mailboxes and no sequence, so the shots that need both start one from the ready-made list.
+// A new seed connects the mailboxes again, so a sequence from an earlier run is reviewed and allowed again.
+const sendingSequence = async (page, go, settle) => {
+    await go('/sequences');
+    const ready = page.locator('[data-ready-made="after_demo"]');
+    if (await ready.count() > 0) {
+        await ready.click();
+        await page.locator('[data-entry]').waitFor();
+        await settle();
+        await page.locator('[data-step-mode]').first().selectOption('automatic');
+        await settle();
+        await page.locator('[data-publish]').click();
+        await page.locator('[data-turn-on]').click();
+        await page.locator('[data-next][data-enroll-version]').waitFor();
+    } else {
+        await sequence(page, go, settle, 'After a demo');
+    }
+    await page.locator('[data-tab="settings"]').click();
+    for (const button of [page.locator('[data-activate]:visible'), page.getByRole('button', { name: 'Allow my mailbox' })]) {
+        if (await button.count() > 0) {
+            await button.first().click();
+            await settle();
+        }
+    }
+};
 
 const SHOTS = {
     'ai-assistant/approve-what-the-assistant-changes-1': async ({ page, go }) => {
@@ -271,7 +296,46 @@ const SHOTS = {
     },
     'sequences/create-a-sequence-1': async ({ page, go, settle }) => {
         await sequence(page, go, settle, 'Second location quote review');
+        // The buttons under a message show while it is being written.
+        await page.locator('.ProseMirror').getByText('Would it help to split setup').click();
+        await page.locator('[data-image-input]').first().waitFor({ state: 'attached' });
+        await settle();
         return union(await box(page.locator('[data-entry]'), 16), await box(page.locator('article.sequence-card').nth(1), 8));
+    },
+    'sequences/enroll-people-in-a-sequence-1': async ({ page, go, settle }) => {
+        await sendingSequence(page, go, settle);
+        await page.locator('[data-next][data-enroll-version]').click();
+        for (const name of ['Priya Nair', 'Daniel Okafor']) {
+            await page.locator('[data-add-record]').fill(name);
+            await page.locator('[data-result]').filter({ hasText: name }).first().click();
+            await settle();
+        }
+        await page.locator('dialog[open] [data-row]').first().click();
+        await settle();
+        return box(page.locator('dialog[open]'));
+    },
+    'sequences/see-the-results-of-a-sequence-1': async ({ page, go, settle }) => {
+        await sequence(page, go, settle, 'After the warehouse expo');
+        await page.locator('[data-tab="recipients"]').click();
+        await page.locator('[data-insights-toggle]').click();
+        await page.locator('[data-weekly-chart] canvas').waitFor();
+        await settle();
+        return box(page.locator('[data-insights]'));
+    },
+    'sequences/share-a-sequence-1': async ({ page, go, settle }) => {
+        await sendingSequence(page, go, settle);
+        await go('/sequences');
+        await page.getByRole('button', { name: 'Actions for After a demo', exact: true }).click();
+        await page.locator('[data-share-sequence]:visible').click();
+        await page.locator('[data-share-everyone]').selectOption({ label: 'Can view' });
+        await settle();
+        if (await page.locator('[data-shared-with]').count() === 0) {
+            await page.locator('[data-add-person]').click();
+            await page.locator('[data-person]:visible').first().click();
+            await page.locator('[data-shared-with]').waitFor();
+            await settle();
+        }
+        return dialog(page);
     },
     'sequences/work-through-the-steps-1': async ({ page, go, settle }) => {
         await sequence(page, go, settle, 'Warehouse pilot after a demo');
@@ -300,14 +364,17 @@ const SHOTS = {
 // Sofia's mailbox is the Microsoft one; a wider window shows more of the pipeline and the filter row.
 const AS = {
     'email-and-calendar/connect-your-microsoft-account-1': 'sofia@getnorthwind.com',
-    // The owner persona carries the sequences, so these two need `php artisan local:seed` for it as well.
+    // The owner persona carries seeded sequences, so these three need `php artisan local:seed` for it as well.
     'sequences/create-a-sequence-1': 'owner@relaticle.test',
+    // The browser remembers an open Insights panel, so this shot has its own session.
+    'sequences/see-the-results-of-a-sequence-1': 'admin@relaticle.test',
     'sequences/work-through-the-steps-1': 'owner@relaticle.test',
 };
 const SIZE = {
     'getting-started/track-a-deal-through-the-pipeline-1': { width: 1600, height: 900 },
     'getting-started/find-anything-with-search-and-filters-2': { width: 1600, height: 900 },
     'sequences/create-a-sequence-1': { width: 1280, height: 1000 },
+    'sequences/see-the-results-of-a-sequence-1': { width: 1280, height: 1000 },
     'tasks-and-notes/use-the-task-board-1': { width: 1600, height: 900 },
     'email-and-calendar/read-and-reply-to-email-1': { width: 1600, height: 900 },
     'email-and-calendar/see-meetings-and-link-them-to-records-1': { width: 1600, height: 900 },

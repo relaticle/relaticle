@@ -2,9 +2,9 @@
 title: Avvia una sequenza da un trigger
 description: Proponi un record per una sequenza quando viene creato o quando un campo cambia, poi verifica ogni corrispondenza o lascia partire da sole quelle chiare.
 order: 5
-updated: "2026-12-24"
+updated: "2026-12-25"
 related: [help/sequences/enroll-people-in-a-sequence, help/sequences/let-steps-run-without-a-person, help/custom-attributes/edit-the-options-in-a-select-field]
-source: c446f9c87697
+source: 7ba3a712979a
 ---
 
 Apri la sequenza e fai clic su **Aggiungi un trigger** nella prima scheda. Ogni nuova corrispondenza aspetta poi la tua verifica prima che inizi qualcosa.
@@ -13,7 +13,7 @@ Apri la sequenza e fai clic su **Aggiungi un trigger** nella prima scheda. Ogni 
 {{ fact:roles.can.members.manage }} I membri possono preparare il trigger, e un proprietario o un amministratore lo attiva.
 :::
 
-Per esempio, un'opportunità passa a Proposta e la sequenza "Seguito della proposta" la propone.
+Per esempio, un'opportunità passa a Proposta e la sequenza "Follow-up della proposta" la propone.
 
 ## Configuralo
 
@@ -41,4 +41,5 @@ Quando ti fidi del trigger, fai clic su **Avvia da solo**. Ogni corrispondenza c
 | Date nei filtri | Date esatte. Un periodo mobile come "questa settimana" non è disponibile |
 | Nuova versione | Parte con il trigger disattivato |
 | **Nuove iscrizioni** disattivate | Il trigger aspetta |
+| Casella | Un'esecuzione avviata da un trigger invia dalla casella predefinita del suo responsabile |
 | Passaggi che vanno avanti senza una persona | Richiedono comunque la propria [attivazione](/it/help/sequences/let-steps-run-without-a-person) |

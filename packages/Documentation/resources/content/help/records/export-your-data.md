@@ -2,7 +2,7 @@
 title: Export your records to CSV or Excel
 description: Export companies, people, opportunities, tasks or notes from their list. The file follows your filters and arrives as CSV and Excel in your inbox.
 order: 5
-updated: "2026-12-04"
+updated: "2026-12-25"
 related: [help/import/update-existing-records, help/import/prepare-your-csv, help/records/restore-deleted-records]
 ---
 
@@ -21,6 +21,8 @@ An export downloads the records of one list as a CSV file and an Excel file, wit
 ::::
 
 To export only some records, tick their rows in the list (on **Opportunities** pick **All opportunities** in the view switcher first, and on **Notes** pick **All notes**) and click **Export companies** (or the export for that list) in the bar that appears at the bottom.
+
+The people in a follow-up sequence have their own export. See [See the results of a sequence](/help/sequences/see-the-results-of-a-sequence#export-the-list).
 
 ## What the file holds
 

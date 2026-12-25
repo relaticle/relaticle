@@ -2,7 +2,7 @@
 title: Connect your Google account
 description: Click Connect Google account under Workspace Settings, then Email and Calendar, and your Gmail and Google Calendar sync onto your records.
 order: 1
-updated: "2026-12-22"
+updated: "2026-12-25"
 related: [help/email-and-calendar/connect-your-microsoft-account, help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/see-meetings-and-link-them-to-records]
 ---
 
@@ -46,6 +46,7 @@ If the row shows **Reconnect needed**, Google stopped accepting the saved access
 |---|---|
 | Mailboxes per workspace | Your plan can cap them. At the cap, the buttons give way to "Mailbox limit reached" and an **Upgrade** button |
 | Sending | **Hourly send limit** and **Daily send limit** per account. Left blank, they are {{ fact:email.default_hourly_limit }} an hour and {{ fact:email.default_daily_limit }} a day |
+| Sending from sequences | A follow-up [sequence](/help/sequences/let-steps-run-without-a-person#when-email-goes-out) uses at most three quarters of a limit you type, so there is room for email you write yourself |
 | Your mailbox | Relaticle never changes, labels or deletes messages at Google. On your calendar it changes only your own answer to an invitation |
 | One workspace | The account belongs to the workspace you connected it in. To use it in another workspace, connect it there too |
 | **Disconnect account** | Stops syncing, deletes the access Relaticle held, and removes the account's signatures and its mailbox-only blocklist. Relaticle also asks Google to revoke its approval, unless the same Google account is still connected in another workspace |

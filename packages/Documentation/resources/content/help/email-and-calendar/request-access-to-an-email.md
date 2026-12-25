@@ -2,7 +2,7 @@
 title: Request access to an email from a teammate
 description: Ask a teammate to share the subject or the full email and attachments. Track your request and see their answer in your notifications.
 order: 7
-updated: "2026-12-14"
+updated: "2026-12-25"
 related: [help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/set-workspace-email-privacy]
 ---
 
@@ -37,6 +37,8 @@ Open **Inbox** > **Requests**. Click the request summary to see the details and 
 - **Subject only**: Click **Share subject** to share it immediately.
 - **Full email and attachments**: Click **Review email** to read the message without sharing it. To grant access, click **Share email and attachments** above the message.
 - To refuse either request, click **Deny**.
+
+A request to **send** from your mailbox comes from a sequence, and it appears in the same list. See [Allow a mailbox](/help/sequences/let-steps-run-without-a-person#allow-a-mailbox).
 
 The request email has the same **Review email** button. For a subject request, the message opens with **Share subject** above it.
 

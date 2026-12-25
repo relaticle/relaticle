@@ -2,9 +2,9 @@
 title: Esportare i record in CSV o Excel
 description: Esporta aziende, persone, opportunità, attività o note dal loro elenco. Il file segue i tuoi filtri e arriva in CSV ed Excel tra le tue notifiche.
 order: 5
-updated: "2026-12-04"
+updated: "2026-12-25"
 related: [help/import/update-existing-records, help/import/prepare-your-csv, help/records/restore-deleted-records]
-source: 02ea5511cd95
+source: 7a297c25e3b4
 ---
 
 Un'esportazione scarica i record di un elenco come file CSV e come file Excel, con le colonne che scegli e solo i record che mostrano i tuoi filtri. Apri l'elenco, fai clic su **Importa / Esporta** e sull'esportazione di quell'elenco, ad esempio **Esporta aziende**, poi fai clic su **Esporta** e scarica il file dalle tue notifiche quando è pronto.
@@ -22,6 +22,8 @@ Un'esportazione scarica i record di un elenco come file CSV e come file Excel, c
 ::::
 
 Per esportare solo alcuni record, seleziona le loro righe nell'elenco (in **Opportunità** scegli prima **Tutte le opportunità** nel selettore delle viste, e in **Note** scegli **Tutte le note**) e fai clic su **Esporta aziende** (o sull'esportazione di quell'elenco) nella barra che compare in basso.
+
+Le persone di una sequenza di follow-up hanno un'esportazione dedicata. Consulta [Vedi i risultati di una sequenza](/it/help/sequences/see-the-results-of-a-sequence#esporta-lelenco).
 
 ## Cosa contiene il file
 

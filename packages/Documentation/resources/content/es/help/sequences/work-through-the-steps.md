@@ -1,10 +1,10 @@
 ---
-title: Trabaje los pasos
-description: Vea quién está en cada paso, registre lo que hizo, pause o detenga una ejecución y sepa por qué terminó para una persona.
+title: Complete los pasos
+description: Vea quién está en cada paso, anote el resultado, responda una pregunta sobre una respuesta y pause, reasigne o detenga a una persona o a muchas a la vez.
 order: 3
-updated: "2026-12-24"
-related: [help/sequences/enroll-people-in-a-sequence, help/sequences/let-steps-run-without-a-person, help/tasks-and-notes/work-with-tasks]
-source: 4b2cd541ef79
+updated: "2026-12-25"
+related: [help/sequences/enroll-people-in-a-sequence, help/sequences/see-the-results-of-a-sequence, help/tasks-and-notes/work-with-tasks]
+source: a326e5f5238c
 ---
 
 Abra la secuencia, haga clic en **Destinatarios** y elija a una persona. Verá el paso actual, los que faltan y lo que ya ocurrió.
@@ -17,30 +17,55 @@ Abra la secuencia, haga clic en **Destinatarios** y elija a una persona. Verá e
 
 ## Anote el resultado
 
-- Para un correo, envíelo desde su buzón y haga clic en **Registrar correo enviado**.
+- Para un correo, envíelo desde su buzón conectado. Relaticle lo encuentra y cierra el paso por usted.
 - Para una tarea, como una llamada o una cotización, haga clic en **Hecho**.
-- Cuando haya hablado con la persona por cualquier vía, haga clic en **Contacto realizado**. Eso termina la ejecución, sea cual sea el paso.
+- Cuando haya contactado con la persona por cualquier vía, haga clic en **Contacto realizado**. Eso termina la ejecución, sea cual sea el paso.
 
-Indique cuándo lo hizo en **Cuándo ocurrió** y haga clic en **Confirmar**. La siguiente espera cuenta desde ese momento.
+Si lo envió desde un buzón que no está conectado, haga clic en **Registrar correo enviado**.
+
+Al hacer clic en uno de estos botones, indique cuándo lo hizo en **Cuándo ocurrió** y confirme. La siguiente espera cuenta desde ese momento.
 
 También puede marcar la tarea como completada en **Tareas**. Eso registra el paso por usted. Cuando un paso termina sin hacerse, su tarea sale de su lista de tareas y queda en el historial de la ejecución.
 
-## Cambie una ejecución
+## Cambie la ejecución de una persona
 
-**Pausar**, **Reanudar**, **Detener**, **Reasignar** y **Omitir paso** actúan sobre la ejecución de una sola persona. Al pausar o detener se pide un motivo.
+**Pausar** y **Reanudar** están junto al paso actual. **Omitir paso**, **Reasignar**, **Registrar baja** y **Detener** están en **Más acciones**. Al pausar o detener se pide un motivo.
+
+## Cambie muchas a la vez
+
+Haga clic en el icono **Seleccionar personas** encima de la lista y marque a las personas, o marque a todas las de la lista. Antes puede poner un filtro para actuar sobre un grupo, como las personas de un responsable. Después haga clic en **Pausar**, **Reanudar** o **Detener**.
+
+**Reanudar** puede esperar hasta el día que usted elija en **Continuar el**.
+
+## Responda una pregunta sobre una respuesta
+
+Una respuesta en la misma conversación termina la ejecución por sí sola. Cuando Relaticle no está seguro, pausa la ejecución y pregunta a su responsable. Por ejemplo, Maya escribe un correo nuevo en vez de responder, y Relaticle pregunta "¿Se trata de la secuencia?"
+
+- **Sí. Finalizar la ejecución** lo cuenta como respuesta. Solo el responsable de la ejecución puede decir que sí.
+- **No. Continuar** sigue con el paso en el que se detuvo.
+
+Si nadie contesta a esa pregunta en {{ fact:sequences.listen_days }} días, la ejecución termina.
+
+Una respuesta automática como "I'm out of office until 12 January" pausa la ejecución hasta el día después de esa fecha. Relaticle lee la fecha solo en respuestas en inglés. En otros idiomas, le pregunta a usted.
 
 ## Cuando una ejecución lo necesita
 
-Una ejecución espera a su responsable cuando un correo necesita aprobación, un paso falló o un mensaje puede ser una respuesta. El responsable recibe una notificación en la **Bandeja de entrada**, y **Revisar** abre la ejecución. El filtro **Requiere una decisión** en **Destinatarios** muestra todas las ejecuciones que esperan.
+Una ejecución también espera a su responsable cuando un correo necesita aprobación o un paso falló. El responsable recibe una notificación en la **Bandeja de entrada**, y **Revisar** abre la ejecución. El filtro **Requiere una decisión** en **Destinatarios** muestra todas las ejecuciones que esperan.
 
 ## Cuándo termina sola una ejecución
 
 Una ejecución termina después del último paso, o antes si ya no hay nada que seguir. Abra **Ajustes** y mire en **Salidas**.
 
-- **El destinatario responde** siempre está activa. Una respuesta del destinatario termina la ejecución. La respuesta de otra persona de la conversación no.
+- La salida **El destinatario responde** siempre está activa. Una respuesta del destinatario termina la ejecución. La respuesta de otra persona de la conversación no.
 - **Reunión reservada** termina la ejecución cuando se confirma una reunión nueva con la persona en el calendario del responsable.
 - **Etapa de la oportunidad** la termina cuando la oportunidad llega a una etapa que usted elija. Una etapa que la propia secuencia puso no termina su propia ejecución.
 
-Relaticle conoce los correos que envió por usted. Después de enviar uno desde su propio buzón, abra la ejecución y use **Vincular un correo enviado**, para que una respuesta a ese correo cuente.
+Una respuesta que llega hasta {{ fact:sequences.listen_days }} días después del último paso todavía cuenta. El responsable recibe un aviso en la **Bandeja de entrada** por cada respuesta.
 
-Las respuestas y las reuniones necesitan un buzón conectado de [Google](/es/help/email-and-calendar/connect-your-google-account) o [Microsoft](/es/help/email-and-calendar/connect-your-microsoft-account). Si Relaticle no está seguro de que una respuesta pertenezca a la ejecución, como un aviso de ausencia, la pausa y pregunta al responsable.
+## Límites y lo que no puede hacer
+
+| Límite | Detalle |
+|---|---|
+| Respuestas, reuniones y correo enviado | Necesitan un buzón conectado de [Google](/es/help/email-and-calendar/connect-your-google-account) o [Microsoft](/es/help/email-and-calendar/connect-your-microsoft-account). Solo cuenta el correo posterior a la conexión |
+| Correo enviado | Cierra el paso pendiente cuando va a la dirección de la ejecución, desde el buzón del responsable de la ejecución o de la persona que tiene la tarea. Relaticle no revisa el texto, así que cuenta cualquier correo a esa dirección |
+| Dos secuencias para una dirección | Relaticle vincula el correo enviado a ambas y no cierra ningún paso. Haga clic en **Registrar correo enviado** en la que corresponda |

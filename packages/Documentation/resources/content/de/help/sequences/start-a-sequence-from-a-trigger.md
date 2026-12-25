@@ -1,10 +1,10 @@
 ---
 title: Eine Sequenz mit einem Auslöser starten
-description: Schlagen Sie einen Eintrag für eine Sequenz vor, wenn er erstellt wird oder ein Feld wechselt. Prüfen Sie jeden Treffer oder lassen Sie klare selbst starten.
+description: Eine Sequenz schlägt Einträge vor, wenn sie erstellt werden oder sich ein Feld ändert. Prüfen Sie jeden Treffer oder lassen Sie eindeutige selbst starten.
 order: 5
-updated: "2026-12-24"
+updated: "2026-12-25"
 related: [help/sequences/enroll-people-in-a-sequence, help/sequences/let-steps-run-without-a-person, help/custom-attributes/edit-the-options-in-a-select-field]
-source: c446f9c87697
+source: 7ba3a712979a
 ---
 
 Öffnen Sie die Sequenz und klicken Sie auf der ersten Karte auf **Auslöser hinzufügen**. Jeder neue Treffer wartet dann auf Ihre Prüfung, bevor etwas startet.
@@ -13,7 +13,7 @@ source: c446f9c87697
 {{ fact:roles.can.members.manage }} Mitglieder können den Auslöser einrichten, und ein Inhaber oder Administrator schaltet ihn ein.
 :::
 
-Zum Beispiel wechselt eine Verkaufschance zu Angebot, und die Sequenz "Nachfassen zum Angebot" schlägt sie vor.
+Zum Beispiel wechselt eine Verkaufschance in die Phase Angebot, und die Sequenz „Nachfassen zum Angebot“ schlägt sie vor.
 
 ## Einrichten
 
@@ -30,15 +30,16 @@ Zum Beispiel wechselt eine Verkaufschance zu Angebot, und die Sequenz "Nachfasse
 
 Jeder Treffer wartet unter **Empfänger**, bis jemand auf **Annehmen und starten** oder **Verwerfen** klickt. Die Person, die den Auslöser eingeschaltet hat, bekommt eine Benachrichtigung im **Posteingang**.
 
-Wenn Sie dem Auslöser vertrauen, klicken Sie auf **Selbst starten**. Jeder klare Treffer startet dann ohne Prüfung, und Sie sind für den Durchlauf zuständig. Ein Treffer, der eine Entscheidung braucht, wartet weiterhin, zum Beispiel eine Verkaufschance ohne Person.
+Wenn Sie dem Auslöser vertrauen, klicken Sie auf **Selbst starten**. Jeder eindeutige Treffer startet dann ohne Prüfung, und Sie sind für den Lauf zuständig. Ein Treffer, der eine Entscheidung braucht, wartet weiterhin, zum Beispiel eine Verkaufschance ohne Person.
 
 ## Grenzen und was nicht geht
 
 | Grenze | Details |
 |---|---|
-| Vorhandene Einträge | Nur Einträge, die sich ändern, nachdem der Auslöser an ist. Einträge, die schon passen, werden nie vorgeschlagen |
+| Vorhandene Einträge | Nur Einträge, die sich ändern, nachdem der Auslöser eingeschaltet ist. Einträge, die schon passen, werden nie vorgeschlagen |
 | Felder | Nur Felder mit Einzelauswahl |
-| Datum im Filter | Genaue Daten. Ein mitlaufender Zeitraum wie "diese Woche" ist nicht möglich |
+| Datum im Filter | Genaue Daten. Ein mitlaufender Zeitraum wie „diese Woche“ ist nicht möglich |
 | Neue Version | Startet mit ausgeschaltetem Auslöser |
 | **Neue Aufnahmen** aus | Der Auslöser wartet |
+| Postfach | Ein Lauf, den ein Auslöser startet, sendet aus dem Standardpostfach der zuständigen Person |
 | Schritte, die ohne Person laufen | Brauchen weiterhin ihre eigene [Aktivierung](/de/help/sequences/let-steps-run-without-a-person) |

@@ -2,9 +2,9 @@
 title: Lavorare con i record delle aziende
 description: Un record azienda contiene un'attività, il suo responsabile e i suoi domini. La sua pagina raccoglie persone, attività, note e modifiche collegate.
 order: 1
-updated: "2026-12-06"
+updated: "2026-12-25"
 related: [help/records/people-records, help/getting-started/create-your-first-company, help/records/see-who-changed-a-record]
-source: 86d71f62a8e6
+source: a29e58a4a631
 ---
 
 Un record azienda contiene un'attività commerciale a cui vendi o con cui lavori: il suo responsabile, fino a {{ fact:records.max_domains }} domini per impostazione predefinita, il suo LinkedIn e ogni persona, attività e nota collegata. Per modificarne i dettagli, aprila da **Aziende** nella barra laterale e fai clic su **Modifica**.
@@ -36,7 +36,7 @@ Anche ogni attributo personalizzato che il tuo spazio di lavoro aggiunge per le 
 
 ## La pagina del record
 
-A sinistra trovi **Dettagli**, **Informazioni sul record** (chi ha creato l'azienda e quando) e, con la sincronizzazione di email e calendario attiva, **Analisi delle comunicazioni**. Sopra ci sono **Modifica** e il pulsante **Azioni** (tre puntini) con **Copia l'URL della pagina**, **Copia l'ID del record** ed **Elimina record**. Sotto il nome, due pulsanti a icona aggiungono una nota o un'attività collegata. Con l'email attiva, accanto c'è anche **Scrivi email**.
+A sinistra trovi **Dettagli**, **Informazioni sul record** (chi ha creato l'azienda e quando) e, con la sincronizzazione di email e calendario attiva, **Analisi delle comunicazioni**. Sopra ci sono **Modifica** e il pulsante **Azioni** (tre puntini) con **Copia l'URL della pagina**, **Copia l'ID del record** ed **Elimina record**. Sotto il nome, due pulsanti a icona aggiungono una nota o un'attività collegata. Con l'email attiva, accanto c'è anche **Scrivi email**. Se il tuo piano include le [sequenze](/it/help/sequences/enroll-people-in-a-sequence), lì trovi anche **Iscrivi alla sequenza**.
 
 | Scheda | Cosa mostra |
 |---|---|

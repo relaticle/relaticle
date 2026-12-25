@@ -2,7 +2,7 @@
 title: Approve changes Rela proposes
 description: Rela drafts every create, update or delete as a card, and nothing is saved until you approve it. Edit a value or leave one out first.
 order: 2
-updated: "2026-12-04"
+updated: "2026-12-25"
 related: [help/ai-assistant/ask-questions-about-your-data, help/getting-started/use-custom-attributes, help/email-and-calendar/use-your-email-with-an-ai-assistant]
 ---
 
@@ -41,6 +41,8 @@ If the edit lands while the card is open, your first click shows the change inst
 An email is approved on its own. Its card shows every recipient and the whole message, and its button reads **Send email**. A plan lists it as "Then email" and never sends it with the other steps: after you approve the plan, the email gets the card to itself. See [Use your email with an AI assistant](/help/email-and-calendar/use-your-email-with-an-ai-assistant).
 
 Inviting someone to your workspace emails them too, so an invitation keeps its own **Send invitation** button.
+
+Enrolling people in a [sequence](/help/sequences/enroll-people-in-a-sequence) that sends email by itself is approved on its own too.
 
 ## After you decide
 

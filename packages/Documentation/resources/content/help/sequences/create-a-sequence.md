@@ -1,9 +1,9 @@
 ---
 title: Create a sequence
-description: Add follow-up steps, set the wait before each one, and publish. You can also ask Rela to change a sequence while it is open.
+description: Add follow-up steps, write the emails, set the waits and publish. Start from scratch or a ready-made sequence, and copy or archive it later.
 order: 1
-updated: "2026-12-24"
-related: [help/sequences/enroll-people-in-a-sequence, help/sequences/let-steps-run-without-a-person, help/ai-assistant/approve-what-the-assistant-changes]
+updated: "2026-12-25"
+related: [help/sequences/enroll-people-in-a-sequence, help/sequences/let-steps-run-without-a-person, help/sequences/share-a-sequence]
 ---
 
 Click **Sequences** in the sidebar, then **New sequence**, add your steps and publish them. Nothing starts until you [enroll a record](/help/sequences/enroll-people-in-a-sequence).
@@ -22,14 +22,24 @@ For example, a sequence reminds you to email a recap on the day of a demo, to ca
 3. Give the step a title. An email step also has a **Subject** and a **Message**.
 4. Set the wait before each step in calendar days or business days. The line above step 1 says when it starts, such as **right away**.
 5. Click **Publish** at the top of the page.
-6. Click **Turn on**. The sequence now takes new enrollments.
+6. Click **Turn on**. The sequence now takes new enrollments, and the button changes to **Enroll**.
 ::::
 
 ![A sequence in the editor. Step 1 starts right away and is an email reminder with a subject and a message, followed by a wait and a task to call the person](/help-assets/sequences/create-a-sequence-1.png)
 
-Type two opening braces in a message to insert a variable, such as the person's first name. Relaticle fills it in for each record.
+While you have no sequence yet, the page also offers three ready-made ones: **After a demo**, **Quote follow-up** and **Quiet customer**. Click one to open it as a draft, then change what you like.
 
 **Preview** shows the steps without the editing controls.
+
+## Write an email
+
+The buttons under the message format the text and add links, lists, an **Image** or a **File**.
+
+Click **Insert variable**, or type two opening braces, to add a value such as the person's first name. Relaticle fills it in for each person. Then click the variable in the text and enter a word under **If empty, use**, such as "there" for a missing first name. Without it, an empty value holds the step.
+
+If your workspace has email templates, **Insert a template** copies one into the step. Changing the template later doesn't change the step.
+
+Later emails show **Same conversation** in place of a subject, because they answer the first one. You can change that under [What every email carries](/help/sequences/let-steps-run-without-a-person#what-every-email-carries).
 
 ## Change it later
 
@@ -52,7 +62,7 @@ An email step can do more than remind you. Under **When due**, choose **Draft fo
 
 A task goes to the **Enrollment owner** unless the step names another member. **If overdue** decides what happens when nobody answers a step in time:
 
-- **Close it at the next step** is the default. The step closes when the next one is due. It waits when the next step runs without a person. The last step closes 14 days after its date.
+- **Close it at the next step** is the default. The step closes when the next one is due. The last step closes {{ fact:sequences.listen_days }} days after its date. Before a **Note**, a **Record change** or an email set to **Send automatically**, the choice reads **Wait until it is done**, and the step stays open until you answer it.
 - **Ask me** keeps the step open until you answer it or skip it.
 - **Required** keeps it open and can't be skipped.
 
@@ -64,6 +74,17 @@ Click **Save** on the card. The open page updates by itself and marks each chang
 
 Relaticle saves what you typed before your message goes out. If you change the sequence while the card waits, the card is out of date and can't be saved. Ask Rela again.
 
+## Find, copy or retire a sequence
+
+On **Sequences**, use **Sort**, **Group** and the filters to find one. Click its star to keep it in your sidebar. The menu on each sequence holds the rest:
+
+- **Name and description** changes both.
+- **Duplicate** makes a draft with the same steps and settings. The copy is off, with nobody in it, no activation and no allowed mailboxes.
+- **Archive** turns the sequence off and takes it off the list. If people are still in it, you choose whether they stop or go on. To bring it back, set **Status** to **Archived** and click **Restore**. It stays off until you click **Turn on**.
+- **Delete** appears only for a sequence that was never published. You can't undo it.
+
+To stop new people without archiving, click the status next to **Preview** and turn off **New enrollments**.
+
 ## Limits and what it can't do
 
 | Limit | Detail |
@@ -72,6 +93,9 @@ Relaticle saves what you typed before your message goes out. If you change the s
 | Wait | 0 to {{ fact:sequences.max_wait_days }} days before a step |
 | Business days | Leave out Saturday and Sunday. Public holidays count as business days |
 | Active days and hours | Monday to Friday, 09:00 to 17:00 in your time zone to start with. Change them in **Settings**, under **Schedule** |
-| Deleting | A sequence can be renamed but not deleted. Switch off **New enrollments** to retire it |
+| Files | Up to {{ fact:sequences.max_files }} in one email, each up to {{ fact:email.max_attachment_size }} and all together up to {{ fact:email.max_attachments_total }}. A Microsoft mailbox [allows less](/help/email-and-calendar/connect-your-microsoft-account#limits-and-what-it-cant-do) |
+| Images | JPG, PNG, GIF or WebP |
+| Rela | Writes the text of an email and can't add files or images |
 | Plan | On Relaticle Cloud, a paid plan. The [trial](/help/workspace/billing-and-plans) doesn't include sequences |
+| When the plan ends | Nothing new starts and nothing is sent. You can still read your sequences and stop the people in them |
 | Roles | Viewers can read a sequence and can't change it or enroll anyone |

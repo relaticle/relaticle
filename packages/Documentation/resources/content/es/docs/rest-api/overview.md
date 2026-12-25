@@ -2,9 +2,9 @@
 title: Leer y escribir registros con la API REST
 description: La API REST de Relaticle lee y escribe las empresas, personas, oportunidades, tareas y notas de un espacio de trabajo, con un token de acceso personal.
 order: 1
-updated: "2026-12-20"
+updated: "2026-12-25"
 related: [docs/rest-api/authentication, docs/rest-api/pagination, docs/mcp/overview]
-source: af5c6fe86232
+source: eab606ee81ad
 ---
 
 La API REST de Relaticle en `https://api.relaticle.com/v1` lee, crea, actualiza y elimina las empresas, personas, oportunidades, tareas y notas de un espacio de trabajo. Autentique sus solicitudes con un token de acceso personal.
@@ -40,7 +40,7 @@ Relaticle Cloud ofrece la API en `https://api.relaticle.com/v1`. Una instalació
 | Tareas | `/v1/tasks` |
 | Notas | `/v1/notes` |
 | Atributos personalizados | `/v1/custom-attributes` (solo lectura) |
-| Secuencias | `/v1/sequences`, pasos de seguimiento: recordatorios que se convierten en tareas, correos, notas y cambios en el registro, y `/v1/sequences/{id}/report` para los totales de una secuencia. Consulte la [referencia de la API](/developers/api) |
+| Secuencias | `/v1/sequences` para leer, guardar, publicar, copiar y archivar secuencias de seguimiento, `/v1/sequences/runs` para los registros inscritos en ellas, y `/v1/sequences/{id}/report` para los totales y las tasas de una secuencia. En Relaticle Cloud necesitan un plan de pago. Consulte la [referencia de la API](/developers/api) |
 | Autenticación | `/v1/user`, el miembro como el que actúa un token. Consulte [Autenticar solicitudes a la API REST](/es/developers/rest-api/authentication) |
 
 Cada recurso de registros admite listar (`GET /v1/companies`), crear (`POST`), leer (`GET /v1/companies/{id}`), actualizar (`PUT` o `PATCH`) y eliminar (`DELETE`). Una creación devuelve `201` con el registro nuevo, y una eliminación devuelve `204` sin cuerpo. Escriba un atributo personalizado por su código dentro de `custom_attributes`, tal como los lista `GET /v1/custom-attributes`:

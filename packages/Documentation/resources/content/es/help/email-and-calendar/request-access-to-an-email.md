@@ -2,9 +2,9 @@
 title: Solicite acceso a un correo de otro miembro
 description: Pida a otro miembro que comparta el asunto o el correo completo con sus adjuntos. Consulte el estado de su solicitud y la respuesta en las notificaciones.
 order: 7
-updated: "2026-12-14"
+updated: "2026-12-25"
 related: [help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/set-workspace-email-privacy]
-source: 26039715daef
+source: 97301f3c3630
 ---
 
 Puede pedir a otro miembro que comparta el asunto o el mensaje completo. Si acepta, solo usted obtiene ese acceso y únicamente para ese correo.
@@ -38,6 +38,8 @@ Abra **Bandeja de entrada** > **Solicitudes**. Haga clic en el resumen de la sol
 - **Solo el asunto**: Haga clic en **Compartir el asunto** para compartirlo de inmediato.
 - **Correo completo y archivos adjuntos**: Haga clic en **Revisar correo** para leer el mensaje sin compartirlo. Para conceder acceso, haga clic en **Compartir el correo y los archivos adjuntos** encima del mensaje.
 - Para rechazar cualquiera de las dos solicitudes, haga clic en **Denegar**.
+
+Una solicitud para **enviar** desde su buzón viene de una secuencia y aparece en la misma lista. Consulte [Permita un buzón](/es/help/sequences/let-steps-run-without-a-person#permita-un-buzón).
 
 El correo de notificación tiene el mismo botón **Revisar correo**. Si solo le piden el asunto, encima del mensaje aparece **Compartir el asunto**.
 

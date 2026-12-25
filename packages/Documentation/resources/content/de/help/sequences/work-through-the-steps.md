@@ -1,10 +1,10 @@
 ---
 title: Die Schritte abarbeiten
-description: Sehen Sie, wer bei welchem Schritt ist, protokollieren Sie Ihre Arbeit, pausieren oder stoppen Sie Durchläufe und sehen Sie, warum einer endete.
+description: Sehen Sie, wer wo steht, halten Sie Ergebnisse fest, klären Sie Fragen zu Antworten und pausieren, übergeben oder stoppen Sie eine oder viele Personen.
 order: 3
-updated: "2026-12-24"
-related: [help/sequences/enroll-people-in-a-sequence, help/sequences/let-steps-run-without-a-person, help/tasks-and-notes/work-with-tasks]
-source: 4b2cd541ef79
+updated: "2026-12-25"
+related: [help/sequences/enroll-people-in-a-sequence, help/sequences/see-the-results-of-a-sequence, help/tasks-and-notes/work-with-tasks]
+source: a326e5f5238c
 ---
 
 Öffnen Sie die Sequenz, klicken Sie auf **Empfänger** und wählen Sie eine Person. Sie sehen den aktuellen Schritt, die kommenden Schritte und den bisherigen Verlauf.
@@ -17,30 +17,55 @@ source: 4b2cd541ef79
 
 ## Das Ergebnis festhalten
 
-- Bei einer E-Mail: Senden Sie sie aus Ihrem Postfach und klicken Sie auf **Gesendete E-Mail protokollieren**.
+- Bei einer E-Mail: Senden Sie sie aus Ihrem verbundenen Postfach. Relaticle findet sie und schließt den Schritt für Sie.
 - Bei einer Aufgabe, zum Beispiel einem Anruf oder einem Angebot: Klicken Sie auf **Erledigt**.
-- Wenn Sie die Person auf irgendeinem Weg erreicht haben, klicken Sie auf **Kontakt hergestellt**. Das beendet den Durchlauf, egal bei welchem Schritt er ist.
+- Wenn Sie die Person auf irgendeinem Weg erreicht haben, klicken Sie auf **Kontakt hergestellt**. Das beendet den Lauf, egal, bei welchem Schritt er gerade steht.
 
-Geben Sie unter **Tatsächlicher Zeitpunkt** ein, wann Sie es getan haben, und klicken Sie auf **Bestätigen**. Die nächste Wartezeit zählt ab diesem Zeitpunkt.
+Haben Sie die E-Mail aus einem Postfach gesendet, das nicht verbunden ist, klicken Sie auf **Gesendete E-Mail protokollieren**.
 
-Sie können die Aufgabe auch unter **Aufgaben** als erledigt markieren. Das protokolliert den Schritt für Sie. Endet ein Schritt, ohne dass er erledigt wurde, verschwindet seine Aufgabe aus Ihrer Aufgabenliste und bleibt im Verlauf des Durchlaufs.
+Wenn Sie auf eine dieser Schaltflächen klicken, geben Sie unter **Tatsächlicher Zeitpunkt** ein, wann Sie es getan haben, und bestätigen Sie. Die nächste Wartezeit zählt ab diesem Zeitpunkt.
 
-## Einen Durchlauf ändern
+Sie können die Aufgabe auch unter **Aufgaben** als erledigt markieren. Das protokolliert den Schritt für Sie. Endet ein Schritt, ohne dass er erledigt wurde, verschwindet seine Aufgabe aus Ihrer Aufgabenliste und bleibt im Verlauf des Laufs.
 
-**Pausieren**, **Fortsetzen**, **Stoppen**, **Neu zuweisen** und **Schritt überspringen** wirken auf den Durchlauf einer Person. Beim Pausieren und Stoppen geben Sie einen Grund an.
+## Den Lauf einer Person ändern
 
-## Wenn ein Durchlauf Sie braucht
+**Pausieren** und **Fortsetzen** stehen neben dem aktuellen Schritt. **Schritt überspringen**, **Neu zuweisen**, **Abmeldung vermerken** und **Stoppen** finden Sie unter **Weitere Aktionen**. Beim Pausieren und Stoppen geben Sie einen Grund an.
 
-Ein Durchlauf wartet auf die zuständige Person, wenn eine E-Mail genehmigt werden muss, ein Schritt fehlgeschlagen ist oder eine Nachricht eine Antwort sein könnte. Die zuständige Person bekommt eine Benachrichtigung im **Posteingang**, und **Prüfen** öffnet den Durchlauf. Der Filter **Entscheidung nötig** unter **Empfänger** listet jeden wartenden Durchlauf.
+## Viele auf einmal ändern
 
-## Wann ein Durchlauf von selbst endet
+Klicken Sie über der Liste auf das Symbol **Personen auswählen** und haken Sie die Personen an, oder haken Sie alle in der Liste an. Setzen Sie vorher einen Filter, um eine Gruppe zu ändern, zum Beispiel alle Personen, für die ein bestimmtes Mitglied zuständig ist. Klicken Sie dann auf **Pausieren**, **Fortsetzen** oder **Stoppen**.
 
-Ein Durchlauf endet nach dem letzten Schritt oder früher, wenn es nichts mehr nachzufassen gibt. Öffnen Sie **Einstellungen** und sehen Sie unter **Beendigung** nach.
+**Fortsetzen** kann bis zu einem Tag warten, den Sie unter **Fortsetzen am** wählen.
 
-- **Empfänger antwortet** ist immer an. Eine Antwort des Empfängers beendet den Durchlauf. Eine Antwort von jemand anderem im Gespräch beendet ihn nicht.
-- **Meeting gebucht** beendet den Durchlauf, wenn im Kalender der zuständigen Person ein neues Meeting mit der Person bestätigt ist.
-- **Phase der Verkaufschance** beendet ihn, wenn die Verkaufschance eine von Ihnen gewählte Phase erreicht. Eine Phase, die die Sequenz selbst gesetzt hat, beendet ihren eigenen Durchlauf nicht.
+## Eine Frage zu einer Antwort klären
 
-Relaticle kennt die E-Mails, die es für Sie gesendet hat. Wenn Sie eine aus Ihrem eigenen Postfach senden, öffnen Sie den Durchlauf und nutzen Sie **Gesendete E-Mail verknüpfen**, damit eine Antwort darauf zählt.
+Eine Antwort in derselben Unterhaltung beendet den Lauf von selbst. Ist Relaticle nicht sicher, pausiert es den Lauf und fragt die zuständige Person. Zum Beispiel schreibt Maya eine neue E-Mail, statt zu antworten, und Relaticle fragt „Geht es dabei um die Sequenz?“
 
-Antworten und Meetings brauchen ein verbundenes [Google](/de/help/email-and-calendar/connect-your-google-account)- oder [Microsoft](/de/help/email-and-calendar/connect-your-microsoft-account)-Postfach. Ist Relaticle nicht sicher, ob eine Antwort zum Durchlauf gehört, zum Beispiel bei einer Abwesenheitsnotiz, pausiert es den Durchlauf und fragt die zuständige Person.
+- **Ja. Lauf beenden** zählt sie als Antwort. Nur die für den Lauf zuständige Person kann Ja sagen.
+- **Nein. Weiter** macht mit dem Schritt weiter, bei dem der Lauf stand.
+
+Antwortet innerhalb von {{ fact:sequences.listen_days }} Tagen niemand auf die Frage, endet der Lauf.
+
+Eine automatische Antwort wie „I'm out of office until 12 January“ pausiert den Lauf bis zum Tag nach diesem Datum. Relaticle liest das Datum nur aus englischen Antworten. Bei anderen Sprachen fragt es Sie.
+
+## Wenn ein Lauf Sie braucht
+
+Ein Lauf wartet auch dann auf die zuständige Person, wenn eine E-Mail genehmigt werden muss oder ein Schritt fehlgeschlagen ist. Die zuständige Person bekommt eine Benachrichtigung im **Posteingang**, und **Prüfen** öffnet den Lauf. Der Filter **Entscheidung nötig** unter **Empfänger** listet jeden wartenden Lauf.
+
+## Wann ein Lauf von selbst endet
+
+Ein Lauf endet nach dem letzten Schritt oder früher, wenn es nichts mehr nachzufassen gibt. Öffnen Sie **Einstellungen** und sehen Sie unter **Beendigung** nach.
+
+- **Empfänger antwortet** ist immer an. Eine Antwort des Empfängers beendet den Lauf. Eine Antwort von jemand anderem in der Unterhaltung beendet ihn nicht.
+- **Meeting gebucht** beendet den Lauf, wenn im Kalender der zuständigen Person ein neues Meeting mit der Person bestätigt ist.
+- **Phase der Verkaufschance** beendet ihn, wenn die Verkaufschance eine von Ihnen gewählte Phase erreicht. Eine Phase, die die Sequenz selbst gesetzt hat, beendet ihren eigenen Lauf nicht.
+
+Eine Antwort, die bis zu {{ fact:sequences.listen_days }} Tage nach dem letzten Schritt kommt, zählt noch. Die zuständige Person bekommt bei jeder Antwort einen Hinweis im **Posteingang**.
+
+## Grenzen und was nicht geht
+
+| Grenze | Details |
+|---|---|
+| Antworten, Meetings und gesendete E-Mails | Brauchen ein verbundenes [Google](/de/help/email-and-calendar/connect-your-google-account)- oder [Microsoft](/de/help/email-and-calendar/connect-your-microsoft-account)-Postfach. Nur E-Mails, die neuer sind als die Verbindung, zählen |
+| Gesendete E-Mail | Schließt den fälligen Schritt, wenn sie an die Adresse des Laufs geht, und zwar aus dem Postfach der für den Lauf zuständigen Person oder der Person, die die Aufgabe hat. Relaticle prüft den Text nicht. Jede E-Mail an diese Adresse zählt also |
+| Zwei Sequenzen für eine Adresse | Relaticle verknüpft die gesendete E-Mail mit beiden und schließt keinen Schritt. Klicken Sie in der richtigen Sequenz auf **Gesendete E-Mail protokollieren** |

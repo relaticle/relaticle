@@ -2,9 +2,9 @@
 title: Renommer, créer, supprimer un espace de travail
 description: Le propriétaire renomme un espace de travail et le supprime avec un délai pour annuler. Créer un espace de travail en ouvre un autre, avec ses enregistrements.
 order: 2
-updated: "2026-12-24"
+updated: "2026-12-25"
 related: [help/workspace/manage-members-and-roles, help/workspace/billing-and-plans, help/records/export-your-data]
-source: 41ee3d5dbf69
+source: 363f1b7bb71d
 ---
 
 Le propriétaire renomme un espace de travail dans **Paramètres de l'espace de travail**, **Général**, et l'y supprime avec {{ fact:deletion.grace_days }} jours pour annuler, sauf s'il est personnel ou facturé directement par Relaticle. **Créer un espace de travail**, dans son menu, en ouvre un autre avec ses propres enregistrements, membres et offre ; vous pouvez posséder jusqu'à {{ fact:workspaces.max_owned }} espaces de travail.
@@ -24,6 +24,8 @@ Le propriétaire renomme un espace de travail dans **Paramètres de l'espace de 
 ![La section du nom avec les champs du nom et de l'identifiant d'URL de l'espace de travail, le préfixe d'URL et l'indication de format](/help-assets/workspace/rename-or-delete-your-workspace-1.png)
 
 L'identifiant est la partie de chaque URL de l'espace de travail qui suit le domaine. Les anciens liens et favoris cessent de fonctionner dès que vous le changez, partagez donc la nouvelle adresse.
+
+Quand votre offre comprend les séquences, les propriétaires et les administrateurs trouvent aussi **Adresse postale** dans cet onglet. Elle figure sous chaque e-mail qu'une [séquence](/fr/help/sequences/let-steps-run-without-a-person#ce-que-contient-chaque-e-mail) envoie.
 
 ## Créer un autre espace de travail
 

@@ -1,10 +1,10 @@
 ---
 title: Avancer dans les étapes
-description: Voyez qui en est à quelle étape, notez ce que vous avez fait, mettez en pause ou arrêtez un parcours, et voyez pourquoi il a pris fin.
+description: Voyez qui en est à quelle étape, notez le résultat, répondez à une question, et mettez en pause, réattribuez ou arrêtez une ou plusieurs personnes.
 order: 3
-updated: "2026-12-24"
-related: [help/sequences/enroll-people-in-a-sequence, help/sequences/let-steps-run-without-a-person, help/tasks-and-notes/work-with-tasks]
-source: 4b2cd541ef79
+updated: "2026-12-25"
+related: [help/sequences/enroll-people-in-a-sequence, help/sequences/see-the-results-of-a-sequence, help/tasks-and-notes/work-with-tasks]
+source: a326e5f5238c
 ---
 
 Ouvrez la séquence, cliquez sur **Destinataires** et choisissez une personne. Vous voyez l'étape en cours, celles qui restent et ce qui s'est déjà passé.
@@ -17,30 +17,55 @@ Ouvrez la séquence, cliquez sur **Destinataires** et choisissez une personne. V
 
 ## Noter le résultat
 
-- Pour un e-mail, envoyez-le depuis votre boîte mail et cliquez sur **Enregistrer l’e-mail envoyé**.
+- Pour un e-mail, envoyez-le depuis votre boîte mail connectée. Relaticle le trouve et ferme l'étape pour vous.
 - Pour une tâche, comme un appel ou un devis, cliquez sur **Terminé**.
-- Quand vous avez joint la personne, par n'importe quel moyen, cliquez sur **Contact établi**. Cela termine le parcours, quelle que soit son étape.
+- Quand vous avez joint la personne, par n'importe quel moyen, cliquez sur **Contact établi**. Cela termine l'exécution, quelle que soit son étape.
 
-Indiquez quand vous l'avez fait sous **Date et heure réelles** et cliquez sur **Confirmer**. L'attente suivante part de ce moment.
+Si vous l'avez envoyé depuis une boîte mail qui n'est pas connectée, cliquez sur **Enregistrer l’e-mail envoyé**.
 
-Vous pouvez aussi marquer la tâche comme terminée dans **Tâches**. Cela note l'étape pour vous. Quand une étape se termine sans être faite, sa tâche quitte votre liste de tâches et reste dans l'historique du parcours.
+Quand vous cliquez sur l'un de ces boutons, indiquez quand vous l'avez fait sous **Date et heure réelles** et confirmez. L'attente suivante part de ce moment.
 
-## Changer un seul parcours
+Vous pouvez aussi marquer la tâche comme terminée dans **Tâches**. Cela note l'étape pour vous. Quand une étape se termine sans être faite, sa tâche quitte votre liste de tâches et reste dans l'historique de l'exécution.
 
-**Mettre en pause**, **Reprendre**, **Arrêter**, **Réattribuer** et **Passer l’étape** agissent sur le parcours d'une seule personne. Une pause ou un arrêt demande un motif.
+## Changer l'exécution d'une personne
 
-## Quand un parcours a besoin de vous
+**Mettre en pause** et **Reprendre** se trouvent à côté de l'étape en cours. **Passer l’étape**, **Réattribuer**, **Enregistrer le désabonnement** et **Arrêter** sont sous **Plus d’actions**. Une pause ou un arrêt demande un motif.
 
-Un parcours attend son responsable quand un e-mail doit être approuvé, qu'une étape a échoué ou qu'un message est peut-être une réponse. Le responsable reçoit une notification dans la **Boîte de réception**, et **Vérifier** ouvre le parcours. Le filtre **Décision requise** sous **Destinataires** liste tous les parcours en attente.
+## En changer plusieurs à la fois
 
-## Quand un parcours se termine seul
+Cliquez sur l'icône **Sélectionner des personnes** au-dessus de la liste et cochez les personnes, ou cochez toutes celles de la liste. Réglez d'abord un filtre pour agir sur un groupe, comme les personnes d'un même responsable. Cliquez ensuite sur **Mettre en pause**, **Reprendre** ou **Arrêter**.
 
-Un parcours se termine après sa dernière étape, ou plus tôt quand il n'y a plus rien à relancer. Ouvrez **Paramètres** et regardez sous **Sorties**.
+**Reprendre** peut attendre un jour que vous choisissez sous **Continuer le**.
 
-- **Le destinataire répond** est toujours actif. Une réponse du destinataire termine le parcours. Une réponse d'une autre personne de la conversation ne le termine pas.
-- **Réunion planifiée** termine le parcours quand une nouvelle réunion avec la personne est confirmée dans l'agenda du responsable.
-- **Étape de l’opportunité** le termine quand l'opportunité atteint une étape que vous choisissez. Une étape que la séquence a elle-même définie ne termine pas son propre parcours.
+## Répondre à une question sur une réponse
 
-Relaticle connaît les e-mails qu'il a envoyés pour vous. Quand vous en envoyez un depuis votre propre boîte mail, ouvrez le parcours et utilisez **Lier un e-mail envoyé**, pour qu'une réponse compte.
+Une réponse dans la même conversation termine l'exécution toute seule. Quand Relaticle n'est pas sûr, il met l'exécution en pause et demande à son responsable. Par exemple, Maya écrit un nouvel e-mail au lieu de répondre, et Relaticle demande « Est-ce au sujet de la séquence ? »
 
-Les réponses et les réunions demandent une boîte mail [Google](/fr/help/email-and-calendar/connect-your-google-account) ou [Microsoft](/fr/help/email-and-calendar/connect-your-microsoft-account) connectée. Si Relaticle n'est pas sûr qu'une réponse appartienne au parcours, comme un message d'absence, il le met en pause et demande au responsable.
+- **Oui. Terminer l’exécution** le compte comme une réponse. Seul le responsable de l'exécution peut dire oui.
+- **Non. Continuer** reprend à l'étape où l'exécution s'était arrêtée.
+
+Si personne ne répond à cette question sous {{ fact:sequences.listen_days }} jours, l'exécution se termine.
+
+Une réponse automatique comme « I'm out of office until 12 January » met l'exécution en pause jusqu'au lendemain de cette date. Relaticle ne lit la date que dans les réponses en anglais. Pour les autres langues, il vous pose la question.
+
+## Quand une exécution a besoin de vous
+
+Une exécution attend aussi son responsable quand un e-mail doit être approuvé ou qu'une étape a échoué. Le responsable reçoit une notification dans la **Boîte de réception**, et **Vérifier** ouvre l'exécution. Le filtre **Décision requise** sous **Destinataires** liste toutes les exécutions en attente.
+
+## Quand une exécution se termine d'elle-même
+
+Une exécution se termine après sa dernière étape, ou plus tôt quand il n'y a plus rien à relancer. Ouvrez **Paramètres** et regardez sous **Sorties**.
+
+- **Le destinataire répond** est toujours actif. Une réponse du destinataire termine l'exécution. Une réponse d'une autre personne de la conversation ne la termine pas.
+- **Réunion planifiée** termine l'exécution quand une nouvelle réunion avec la personne est confirmée dans l'agenda du responsable.
+- **Étape de l’opportunité** la termine quand l'opportunité atteint une étape que vous choisissez. Une étape que la séquence a elle-même définie ne termine pas sa propre exécution.
+
+Une réponse qui arrive jusqu'à {{ fact:sequences.listen_days }} jours après la dernière étape compte encore. Le responsable reçoit une notification dans la **Boîte de réception** pour chaque réponse.
+
+## Limites et ce qui n'est pas possible
+
+| Limite | Détail |
+|---|---|
+| Réponses, réunions et e-mails envoyés | Demandent une boîte mail [Google](/fr/help/email-and-calendar/connect-your-google-account) ou [Microsoft](/fr/help/email-and-calendar/connect-your-microsoft-account) connectée. Seuls comptent les e-mails plus récents que la connexion |
+| E-mail envoyé | Ferme l'étape à faire quand il part vers l'adresse de l'exécution, depuis la boîte mail du responsable de l'exécution ou de la personne qui a la tâche. Relaticle ne vérifie pas le texte. Tout e-mail vers cette adresse compte donc |
+| Deux séquences pour une adresse | Relaticle lie l'e-mail envoyé aux deux et ne ferme aucune étape. Cliquez sur **Enregistrer l’e-mail envoyé** dans la bonne |

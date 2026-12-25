@@ -2,9 +2,9 @@
 title: Arbeitsbereich umbenennen, erstellen, löschen
 description: Der Inhaber benennt einen Arbeitsbereich um und löscht ihn mit Frist zum Abbrechen. Arbeitsbereich erstellen legt einen mit eigenen Einträgen an.
 order: 2
-updated: "2026-12-24"
+updated: "2026-12-25"
 related: [help/workspace/manage-members-and-roles, help/workspace/billing-and-plans, help/records/export-your-data]
-source: 41ee3d5dbf69
+source: 363f1b7bb71d
 ---
 
 Der Inhaber benennt einen Arbeitsbereich unter **Einstellungen des Arbeitsbereichs**, **Allgemein** um und löscht ihn dort mit {{ fact:deletion.grace_days }} Tagen Frist zum Abbrechen, außer dem persönlichen Arbeitsbereich oder einem mit von Relaticle abgerechnetem Tarif. **Arbeitsbereich erstellen** im Menü unter seinem Namen legt einen weiteren mit eigenen Einträgen, Mitgliedern und Tarif an, bis zu {{ fact:workspaces.max_owned }} als Inhaber.
@@ -24,6 +24,8 @@ Der Inhaber benennt einen Arbeitsbereich unter **Einstellungen des Arbeitsbereic
 ![Der Abschnitt mit den Feldern für Name und Slug des Arbeitsbereichs, dem URL-Präfix des Slugs und seinem Formathinweis](/help-assets/workspace/rename-or-delete-your-workspace-1.png)
 
 Der Slug ist der Teil jeder URL des Arbeitsbereichs nach der Domain. Alte Links und Lesezeichen funktionieren nicht mehr, sobald Sie ihn ändern, teilen Sie also die neue Adresse.
+
+Enthält Ihr Tarif Sequenzen, finden Inhaber und Administratoren auf diesem Tab auch **Postanschrift**. Sie steht unter jeder E-Mail, die eine [Sequenz](/de/help/sequences/let-steps-run-without-a-person#was-jede-e-mail-enthält) sendet.
 
 ## Einen weiteren Arbeitsbereich erstellen
 

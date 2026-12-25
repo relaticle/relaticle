@@ -2,7 +2,7 @@
 title: Start a sequence from a trigger
 description: Propose a record for a sequence when it is created or when a field changes, then review each match or let clear ones start alone.
 order: 5
-updated: "2026-12-24"
+updated: "2026-12-25"
 related: [help/sequences/enroll-people-in-a-sequence, help/sequences/let-steps-run-without-a-person, help/custom-attributes/edit-the-options-in-a-select-field]
 ---
 
@@ -40,4 +40,5 @@ Once you trust it, click **Start by itself**. Each clear match then starts with 
 | Filter dates | Exact dates. A moving period such as "this week" isn't available |
 | New version | Starts with its trigger off |
 | **New enrollments** off | The trigger waits |
+| Mailbox | A run a trigger starts sends from its owner's default mailbox |
 | Steps that run without a person | Still need their own [activation](/help/sequences/let-steps-run-without-a-person) |

@@ -44,6 +44,9 @@ use Relaticle\EmailIntegration\Support\EmailForAgent;
 use Relaticle\ImportWizard\Enums\ImportEntityType;
 use Relaticle\Sequences\Data\Definition;
 use Relaticle\Sequences\Data\SequenceOperation;
+use Relaticle\Sequences\Delivery\SequenceMail;
+use Relaticle\Sequences\Models\Enrollment;
+use Relaticle\Sequences\Models\EnrollmentBatch;
 
 final readonly class CoreFacts
 {
@@ -100,6 +103,20 @@ final readonly class CoreFacts
         self::registerChat($facts);
         self::registerMcp($facts);
         self::registerEmail($facts);
+        self::registerSequences($facts);
+    }
+
+    private static function registerSequences(DocFacts $facts): void
+    {
+        $facts->define('sequences.max_records', fn (): string => (string) Number::format(SequenceOperation::MAX_RECORDS));
+        $facts->define('sequences.max_steps', fn (): string => (string) Number::format(Definition::MAX_STEPS));
+        $facts->define('sequences.max_wait_days', fn (): string => (string) Number::format(Definition::MAX_WAIT_DAYS));
+        $facts->define('sequences.max_selection', fn (): string => (string) Number::format(EnrollmentBatch::MAX_RECORDS));
+        $facts->define('sequences.review_days', fn (): string => (string) Number::format(EnrollmentBatch::REVIEW_DAYS));
+        $facts->define('sequences.max_files', fn (): string => (string) Number::format(Definition::MAX_ATTACHMENTS));
+        $facts->define('sequences.gap_minutes', fn (): string => (string) Number::format(SequenceMail::GAP_MINUTES));
+        $facts->define('sequences.daily_limit', fn (): string => (string) Number::format(SequenceMail::DAILY_LIMIT));
+        $facts->define('sequences.listen_days', fn (): string => (string) Number::format(Enrollment::LISTEN_DAYS));
     }
 
     private static function registerEmail(DocFacts $facts): void
@@ -166,9 +183,6 @@ final readonly class CoreFacts
             $emailOn() ? McpToolCatalog::registeredCount() : $withoutEmail(),
         ));
         $facts->define('mcp.tool_count_without_email', fn (): string => (string) Number::format($withoutEmail()));
-        $facts->define('sequences.max_records', fn (): string => (string) Number::format(SequenceOperation::MAX_RECORDS));
-        $facts->define('sequences.max_steps', fn (): string => (string) Number::format(Definition::MAX_STEPS));
-        $facts->define('sequences.max_wait_days', fn (): string => (string) Number::format(Definition::MAX_WAIT_DAYS));
         $facts->define('mcp.email_max_recipients', fn (): string => (string) Number::format(PrepareAgentEmail::MAX_RECIPIENTS));
         $facts->define('mcp.email_max_due', fn (): string => (string) Number::format(config()->integer('email-integration.outbox.agent_max_held_per_user')));
         $facts->define('mcp.email', fn (): string => $emailOn()

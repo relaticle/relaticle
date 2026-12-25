@@ -2,9 +2,9 @@
 title: Conecte su cuenta de Microsoft
 description: Haga clic en Conectar cuenta de Microsoft en Correo electrónico y calendario, dentro de la configuración, y Outlook y su calendario aparecen en sus registros.
 order: 2
-updated: "2026-12-05"
+updated: "2026-12-25"
 related: [help/email-and-calendar/connect-your-google-account, help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/see-meetings-and-link-them-to-records]
-source: 634f46d9591b
+source: 6789dd7b101e
 ---
 
 Abra **Configuración del espacio de trabajo**, luego **Correo electrónico y calendario**, y haga clic en **Conectar cuenta de Microsoft**. Inicie sesión en Microsoft y acepte el acceso que indica, y Relaticle importa ese buzón de Outlook o Microsoft 365 y su calendario en segundo plano.
@@ -48,6 +48,7 @@ Algunas organizaciones solo permiten que un administrador apruebe una aplicació
 | Buzones por espacio de trabajo | Su plan puede limitarlos. Al llegar al límite, los botones dan paso a "Se alcanzó el límite de buzones" y a un botón **Mejorar plan** |
 | Archivos adjuntos que envía | Cada archivo por debajo de {{ fact:email.microsoft_max_attachment_size }}, y un total menor cuanto más largo es el mensaje. Un correo más grande se rechaza al enviarlo |
 | Envío | **Límite de envíos por hora** y **Límite de envíos por día** por buzón. En blanco, son {{ fact:email.default_hourly_limit }} por hora y {{ fact:email.default_daily_limit }} por día |
+| Envío desde secuencias | Una [secuencia](/es/help/sequences/let-steps-run-without-a-person#cuándo-sale-el-correo) de seguimiento usa como máximo tres cuartas partes del límite que usted defina, de modo que queda margen para los correos que escriba usted mismo |
 | Su buzón | Relaticle nunca cambia, mueve ni elimina mensajes en Microsoft. En su calendario solo cambia su propia respuesta a una invitación |
 | Un espacio de trabajo | El buzón pertenece al espacio de trabajo donde lo conectó. Para usarlo en otro espacio de trabajo, conéctelo también allí |
 | **Desconectar buzón** | Detiene la sincronización y elimina el acceso que Relaticle guardaba. Microsoft sigue mostrando Relaticle entre las aplicaciones que usted aprobó, así que quítela en la configuración de su cuenta de Microsoft para terminar esa aprobación |

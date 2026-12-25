@@ -2,9 +2,9 @@
 title: Mitglieder und Rollen verwalten
 description: Inhaber und Administratoren verwalten Einladungen, Rollen und Mitglieder unter Mitglieder. Jeder außer dem Inhaber ist Administrator, Mitglied oder Betrachter.
 order: 1
-updated: "2026-12-06"
+updated: "2026-12-25"
 related: [help/getting-started/invite-your-team, help/workspace/rename-or-delete-your-workspace]
-source: 26d8ab44cdc2
+source: 259e5e6069e6
 ---
 
 Inhaber und Administratoren laden Mitglieder ein, ändern Rollen und entfernen Mitglieder im Tab **Mitglieder** der **Einstellungen des Arbeitsbereichs**, mit bis zu {{ fact:members.max_invites }} E-Mail-Adressen auf einmal. Nur der Inhaber kann jemanden zum Administrator machen, die Rolle eines Administrators ändern oder einen anderen Administrator entfernen.
@@ -29,7 +29,7 @@ Eine Einladung erscheint sofort oben in der Liste **Mitglieder**, markiert mit *
 
 ## Eine Rolle ändern oder jemanden entfernen
 
-Das Menü am Ende der Zeile eines Mitglieds bietet **Rolle ändern**, das zwischen Administrator, Mitglied und Betrachter wechselt, und **Entfernen**, das den Zugang entzieht. Die Einträge, die die Person angelegt hat, bleiben im Arbeitsbereich. Suchen Sie in der Liste nach Name oder E-Mail-Adresse, um jemanden in einer langen Liste zu finden.
+Das Menü am Ende der Zeile eines Mitglieds bietet **Rolle ändern**, das zwischen Administrator, Mitglied und Betrachter wechselt, und **Entfernen**, das den Zugang entzieht. Die Einträge, die die Person angelegt hat, bleiben im Arbeitsbereich. Die Personen, für die das Mitglied in einer [Sequenz](/de/help/sequences/work-through-the-steps) zuständig ist, werden pausiert, bis jemand sie neu zuweist oder stoppt. Suchen Sie in der Liste nach Name oder E-Mail-Adresse, um jemanden in einer langen Liste zu finden.
 
 Ein Administrator kann die Rolle von Mitgliedern und Betrachtern zwischen diesen beiden ändern und sie entfernen. Nur der Inhaber macht jemanden zum Administrator, ändert die Rolle eines Administrators oder entfernt einen anderen Administrator.
 
