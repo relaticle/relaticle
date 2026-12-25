@@ -23,7 +23,6 @@ use App\Models\Workspace;
 use App\Support\CurrentWorkspace;
 use Illuminate\Database\Eloquent\Factories\Sequence;
 use Illuminate\Testing\Fluent\AssertableJson;
-use Laravel\Sanctum\Sanctum;
 
 mutates(
     BaseCreateTool::class,
@@ -457,7 +456,7 @@ it('cannot read a company from another workspace over the mcp route', function (
         'name' => 'Other Workspace Corp',
     ]));
 
-    Sanctum::actingAs($this->user, ['*']);
+    actingWithToken($this->user, ['*']);
 
     $response = $this->postJson('/mcp', [
         'jsonrpc' => '2.0',

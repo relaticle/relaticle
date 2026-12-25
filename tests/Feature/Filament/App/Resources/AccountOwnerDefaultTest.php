@@ -8,7 +8,6 @@ use App\Filament\Resources\PeopleResource;
 use App\Models\Company;
 use App\Models\User;
 use Filament\Facades\Filament;
-use Laravel\Sanctum\Sanctum;
 
 mutates(CompanyResource::class, PeopleResource::class);
 
@@ -36,7 +35,7 @@ it('defaults the account owner to the acting user on the create form', function 
  */
 it('leaves the account owner unset when a company is created through the API', function (): void {
     $apiUser = User::factory()->withPersonalWorkspace()->create();
-    Sanctum::actingAs($apiUser);
+    actingWithToken($apiUser);
 
     $this->postJson('/api/v1/companies', ['name' => 'Owner Leak Guard Co'])
         ->assertCreated();

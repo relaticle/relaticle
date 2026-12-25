@@ -48,7 +48,6 @@ use Illuminate\Database\Eloquent\Relations\HasOneOrMany;
 use Illuminate\JsonSchema\JsonSchemaTypeFactory;
 use Illuminate\Testing\Fluent\AssertableJson;
 use Laravel\Ai\Tools\Request as ChatRequest;
-use Laravel\Sanctum\Sanctum;
 use Relaticle\Chat\Agents\CrmAssistant;
 use Relaticle\Chat\Tools\Company\CreateCompanyTool as ChatCreateCompany;
 use Relaticle\Chat\Tools\Company\GetCompanyTool as ChatGetCompany;
@@ -202,7 +201,7 @@ it('narrows a list to the same records through the table filter and the api', fu
         ->assertCanSeeTableRecords([$enterprise, $midMarket])
         ->assertCanNotSeeTableRecords([$smb, $blank]);
 
-    Sanctum::actingAs($user);
+    actingWithToken($user);
 
     $operand = $usesOptions
         ? 'Enterprise,Mid-Market'
@@ -314,7 +313,7 @@ it('publishes the same names, types and fields on the registry, mcp and chat', f
 it('refuses the list to a user with an unverified email on the api, mcp and chat', function (CrmEntity $entity, string $chatTool, string $mcpTool): void {
     $user = User::factory()->unverified()->withPersonalWorkspace()->create();
     $this->actingAs($user);
-    Sanctum::actingAs($user);
+    actingWithToken($user);
 
     $this->getJson("/api/v1/{$entity->table()}")->assertForbidden();
 
@@ -411,7 +410,7 @@ it('states the custom_attributes rule and the choice rule once on every surface 
 it('publishes filter examples the list query accepts on every surface', function (CrmEntity $entity, string $chatTool, string $schemaResource, string $mcpTool): void {
     $user = User::factory()->withPersonalWorkspace()->create();
     $this->actingAs($user);
-    Sanctum::actingAs($user);
+    actingWithToken($user);
 
     app(CreateCustomAttribute::class)->execute($user, [
         'entity_type' => $entity->value,

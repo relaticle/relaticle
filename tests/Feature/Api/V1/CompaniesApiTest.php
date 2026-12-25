@@ -27,7 +27,6 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Testing\Fluent\AssertableJson;
-use Laravel\Sanctum\Sanctum;
 use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
 use Relaticle\CustomAttributes\Models\CustomAttributeValue;
 use Relaticle\CustomAttributes\Services\TenantContextService;
@@ -62,7 +61,7 @@ it('requires authentication', function (): void {
 });
 
 it('can list companies', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $seeded = Company::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $this->workspace->id)->count();
     Company::factory(3)->recycle([$this->user, $this->workspace])->create();
@@ -74,7 +73,7 @@ it('can list companies', function (): void {
 });
 
 it('can create a company', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $this->postJson('/api/v1/companies', ['name' => 'Acme Corp'])
         ->assertCreated()
@@ -98,7 +97,7 @@ it('can create a company', function (): void {
 });
 
 it('validates required fields on create', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $this->postJson('/api/v1/companies', [])
         ->assertUnprocessable()
@@ -106,7 +105,7 @@ it('validates required fields on create', function (): void {
 });
 
 it('can show a company', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $company = Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Show Test']);
 
@@ -130,7 +129,7 @@ it('can show a company', function (): void {
 });
 
 it('can update a company', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
 
@@ -151,7 +150,7 @@ it('can update a company', function (): void {
 });
 
 it('can delete a company', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
 
@@ -164,7 +163,7 @@ it('can delete a company', function (): void {
 it('scopes companies to current workspace', function (): void {
     $otherCompany = Company::withoutEvents(fn () => Company::factory()->create(['workspace_id' => Workspace::factory()->create()->id]));
 
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $ownCompany = Company::factory()->recycle([$this->user, $this->workspace])->create();
 
@@ -179,7 +178,7 @@ it('scopes companies to current workspace', function (): void {
 
 describe('cross-tenant isolation', function (): void {
     it('cannot show a company from another workspace', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $otherWorkspace = Workspace::factory()->create();
         $otherCompany = Company::withoutEvents(fn () => Company::factory()->create(['workspace_id' => $otherWorkspace->id]));
@@ -189,7 +188,7 @@ describe('cross-tenant isolation', function (): void {
     });
 
     it('cannot update a company from another workspace', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $otherWorkspace = Workspace::factory()->create();
         $otherCompany = Company::withoutEvents(fn () => Company::factory()->create(['workspace_id' => $otherWorkspace->id]));
@@ -199,7 +198,7 @@ describe('cross-tenant isolation', function (): void {
     });
 
     it('cannot delete a company from another workspace', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $otherWorkspace = Workspace::factory()->create();
         $otherCompany = Company::withoutEvents(fn () => Company::factory()->create(['workspace_id' => $otherWorkspace->id]));
@@ -211,7 +210,7 @@ describe('cross-tenant isolation', function (): void {
 
 describe('includes', function (): void {
     it('can include relations on list endpoint', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         Company::factory()->recycle([$this->user, $this->workspace])->create();
 
@@ -225,7 +224,7 @@ describe('includes', function (): void {
     });
 
     it('returns the custom attributes of people included on show endpoint', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
         $person = People::factory()->recycle([$this->user, $this->workspace])->create(['company_id' => $company->id]);
@@ -237,7 +236,7 @@ describe('includes', function (): void {
     });
 
     it('loads the custom attributes of nested includes once for every included record', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
         People::factory(3)->recycle([$this->user, $this->workspace])->create(['company_id' => $company->id])
@@ -259,7 +258,7 @@ describe('includes', function (): void {
     });
 
     it('resolves the record links of included people in one lookup', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $field = resolve(CreateCustomAttribute::class)->execute($this->user, ['entity_type' => 'people', 'name' => 'Partner', 'code' => 'partner', 'type' => 'record', 'lookup_type' => 'company']);
         $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
@@ -279,7 +278,7 @@ describe('includes', function (): void {
     });
 
     it('expands an include sent as a list', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         Company::factory()->recycle([$this->user, $this->workspace])->create();
 
@@ -293,7 +292,7 @@ describe('includes', function (): void {
     });
 
     it('can include relations on show endpoint with full structure', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
 
@@ -318,7 +317,7 @@ describe('includes', function (): void {
     });
 
     it('can include multiple relations', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
 
@@ -332,7 +331,7 @@ describe('includes', function (): void {
     });
 
     it('does not expose MCP-only task relationships through the public API', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
 
@@ -343,7 +342,7 @@ describe('includes', function (): void {
     });
 
     it('does not include relations when not requested', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
 
@@ -354,7 +353,7 @@ describe('includes', function (): void {
     });
 
     it('can include relationship counts', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
         People::factory(3)->recycle([$this->user, $this->workspace])->create(['company_id' => $company->id]);
@@ -369,7 +368,7 @@ describe('includes', function (): void {
     });
 
     it('rejects disallowed includes on list endpoint', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $this->getJson('/api/v1/companies?include=secret')
             ->assertStatus(400);
@@ -378,7 +377,7 @@ describe('includes', function (): void {
 
 describe('custom attributes', function (): void {
     it('can create a company with custom attributes', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         CustomAttribute::factory()->create([
             'tenant_id' => $this->workspace->id,
@@ -411,7 +410,7 @@ describe('custom attributes', function (): void {
     });
 
     it('can update a company with custom attributes', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         CustomAttribute::factory()->create([
             'tenant_id' => $this->workspace->id,
@@ -446,7 +445,7 @@ describe('custom attributes', function (): void {
     });
 
     it('validates custom attribute values on create', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         CustomAttribute::factory()->create([
             'tenant_id' => $this->workspace->id,
@@ -469,7 +468,7 @@ describe('custom attributes', function (): void {
     });
 
     it('rejects unknown custom attribute codes', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $this->postJson('/api/v1/companies', [
             'name' => 'Acme Corp',
@@ -482,7 +481,7 @@ describe('custom attributes', function (): void {
     });
 
     it('does not leak available field names in validation errors', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         CustomAttribute::factory()->create([
             'tenant_id' => $this->workspace->id,
@@ -513,7 +512,7 @@ describe('custom attributes', function (): void {
     });
 
     it('rejects invalid option ID for select custom attribute on create', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $field = CustomAttribute::factory()->create([
             'tenant_id' => $this->workspace->id,
@@ -541,7 +540,7 @@ describe('custom attributes', function (): void {
     });
 
     it('accepts valid option ID for select custom attribute on create', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $field = CustomAttribute::factory()->create([
             'tenant_id' => $this->workspace->id,
@@ -570,7 +569,7 @@ describe('custom attributes', function (): void {
     });
 
     it('rejects invalid option ID for select custom attribute on update', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $field = CustomAttribute::factory()->create([
             'tenant_id' => $this->workspace->id,
@@ -600,7 +599,7 @@ describe('custom attributes', function (): void {
     });
 
     it('rejects invalid option IDs for multi-select custom attribute', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $field = CustomAttribute::factory()->create([
             'tenant_id' => $this->workspace->id,
@@ -629,7 +628,7 @@ describe('custom attributes', function (): void {
     });
 
     it('accepts valid option IDs for multi-select custom attribute', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $field = CustomAttribute::factory()->create([
             'tenant_id' => $this->workspace->id,
@@ -692,7 +691,7 @@ describe('custom attributes', function (): void {
     });
 
     it('rejects custom_attributes sent as a string', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $this->postJson('/api/v1/companies', [
             'name' => 'Acme Corp',
@@ -703,7 +702,7 @@ describe('custom attributes', function (): void {
     });
 
     it('rejects custom_attributes sent as an integer', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $this->postJson('/api/v1/companies', [
             'name' => 'Acme Corp',
@@ -714,7 +713,7 @@ describe('custom attributes', function (): void {
     });
 
     it('accepts request without custom_attributes key', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $this->postJson('/api/v1/companies', [
             'name' => 'Acme Corp',
@@ -723,7 +722,7 @@ describe('custom attributes', function (): void {
     });
 
     it('rejects invalid domain format in link custom attribute', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $domainsField = CustomAttribute::query()
             ->withoutGlobalScopes()
@@ -745,7 +744,7 @@ describe('custom attributes', function (): void {
     });
 
     it('accepts valid items in link custom attribute', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $domainsField = CustomAttribute::query()
             ->withoutGlobalScopes()
@@ -766,7 +765,7 @@ describe('custom attributes', function (): void {
     });
 
     it('stores company domains as bare hosts', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $id = $this->postJson('/api/v1/companies', [
             'name' => 'Acme',
@@ -786,7 +785,7 @@ describe('custom attributes', function (): void {
     });
 
     it('rejects a domain another company already uses in another format', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $this->postJson('/api/v1/companies', ['name' => 'Acme', 'custom_attributes' => ['domains' => ['acme.com']]])->assertCreated();
 
@@ -796,7 +795,7 @@ describe('custom attributes', function (): void {
     });
 
     it('accepts a company resubmitting its own legacy domain while another company holds the canonical form', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         ['own' => $own] = LegacyCompanyDomains::seed($this->workspace);
 
@@ -809,7 +808,7 @@ describe('custom attributes', function (): void {
     });
 
     it('rejects a domain another company holds in a different spelling', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         ['own' => $own] = LegacyCompanyDomains::seed($this->workspace);
 
@@ -819,7 +818,7 @@ describe('custom attributes', function (): void {
     });
 
     it('rejects invalid email in email custom attribute', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         CustomAttribute::factory()->create([
             'tenant_id' => $this->workspace->id,
@@ -842,7 +841,7 @@ describe('custom attributes', function (): void {
     });
 
     it('accepts valid items in email custom attribute', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         CustomAttribute::factory()->create([
             'tenant_id' => $this->workspace->id,
@@ -865,7 +864,7 @@ describe('custom attributes', function (): void {
     });
 
     it('rejects invalid phone number in phone custom attribute', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         CustomAttribute::factory()->create([
             'tenant_id' => $this->workspace->id,
@@ -888,7 +887,7 @@ describe('custom attributes', function (): void {
     });
 
     it('accepts valid items in phone custom attribute', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         CustomAttribute::factory()->create([
             'tenant_id' => $this->workspace->id,
@@ -912,7 +911,7 @@ describe('custom attributes', function (): void {
 
 describe('filtering and sorting', function (): void {
     it('can filter companies by name', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Acme Corp']);
         Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Beta Inc']);
@@ -927,7 +926,7 @@ describe('filtering and sorting', function (): void {
     });
 
     it('can filter companies by creation source', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Sample Corp', 'creation_source' => CreationSource::SAMPLE]);
         Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Real Corp', 'creation_source' => CreationSource::WEB]);
@@ -938,7 +937,7 @@ describe('filtering and sorting', function (): void {
     });
 
     it('can sort companies by name ascending', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Zulu Corp']);
         Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Alpha Inc']);
@@ -954,7 +953,7 @@ describe('filtering and sorting', function (): void {
     });
 
     it('can sort companies by name descending', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Alpha Inc']);
         Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Zulu Corp']);
@@ -970,7 +969,7 @@ describe('filtering and sorting', function (): void {
     });
 
     it('sorts companies by their latest visible email with never-emailed companies last', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $account = ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create([
             'workspace_id' => $this->workspace->getKey(),
@@ -1049,7 +1048,7 @@ describe('filtering and sorting', function (): void {
         ]);
         $privateCompany->emails()->attach($privateEmail->getKey(), ['link_source' => 'auto']);
 
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $descending = collect($this->getJson('/api/v1/companies?sort=-last_email_at')->assertOk()->json('data'))
             ->pluck('attributes.name')
@@ -1098,7 +1097,7 @@ describe('filtering and sorting', function (): void {
         $mail($protected, '2026-12-15 10:00:00');
         $mail($vendor, '2026-12-16 10:00:00');
 
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $order = fn (string $sort): array => collect($this->getJson("/api/v1/companies?sort={$sort}")->assertOk()->json('data'))
             ->pluck('attributes.name')
@@ -1143,7 +1142,7 @@ describe('filtering and sorting', function (): void {
         $emailCompany('Internal Only', $this->user, $viewerAccount, '2026-12-10 10:00:00', ['is_internal' => true]);
         Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Typed By Hand']);
 
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $names = fn (string $query): array => collect($this->getJson('/api/v1/companies?'.$query)->assertOk()->json('data'))
             ->pluck('attributes.name')
@@ -1159,7 +1158,7 @@ describe('filtering and sorting', function (): void {
     });
 
     it('rejects disallowed filter fields', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $this->getJson('/api/v1/companies?filter[workspace_id]=fake')
             ->assertUnprocessable()
@@ -1167,7 +1166,7 @@ describe('filtering and sorting', function (): void {
     });
 
     it('rejects disallowed sort fields', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $this->getJson('/api/v1/companies?sort=workspace_id')
             ->assertStatus(400);
@@ -1176,7 +1175,7 @@ describe('filtering and sorting', function (): void {
 
 describe('soft deletes', function (): void {
     it('excludes soft-deleted companies from list', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $company = Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Deleted Corp']);
         $company->delete();
@@ -1191,7 +1190,7 @@ describe('soft deletes', function (): void {
     });
 
     it('cannot show a soft-deleted company', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
         $company->delete();
@@ -1201,7 +1200,7 @@ describe('soft deletes', function (): void {
     });
 
     it('cannot update a soft-deleted company', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
         $company->delete();
@@ -1213,7 +1212,7 @@ describe('soft deletes', function (): void {
 
 describe('pagination', function (): void {
     it('paginates with per_page parameter', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         Company::factory(5)->recycle([$this->user, $this->workspace])->create();
 
@@ -1223,7 +1222,7 @@ describe('pagination', function (): void {
     });
 
     it('returns second page of results', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         Company::factory(5)->recycle([$this->user, $this->workspace])->create();
 
@@ -1239,7 +1238,7 @@ describe('pagination', function (): void {
     });
 
     it('caps per_page at maximum allowed value', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $this->getJson('/api/v1/companies?per_page=500')
             ->assertUnprocessable()
@@ -1247,7 +1246,7 @@ describe('pagination', function (): void {
     });
 
     it('returns empty data array for page beyond results', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         Company::factory(2)->recycle([$this->user, $this->workspace])->create();
 
@@ -1259,7 +1258,7 @@ describe('pagination', function (): void {
 
 describe('mass assignment protection', function (): void {
     it('ignores workspace_id in create request', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $otherWorkspace = Workspace::factory()->create();
 
@@ -1274,7 +1273,7 @@ describe('mass assignment protection', function (): void {
     });
 
     it('ignores creator_id in create request', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $otherUser = User::factory()->create();
 
@@ -1289,7 +1288,7 @@ describe('mass assignment protection', function (): void {
     });
 
     it('ignores workspace_id in update request', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
         $otherWorkspace = Workspace::factory()->create();
@@ -1306,7 +1305,7 @@ describe('mass assignment protection', function (): void {
 
 describe('input validation', function (): void {
     it('rejects name exceeding 255 characters', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $this->postJson('/api/v1/companies', ['name' => str_repeat('a', 256)])
             ->assertUnprocessable()
@@ -1314,7 +1313,7 @@ describe('input validation', function (): void {
     });
 
     it('rejects non-string name', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $this->postJson('/api/v1/companies', ['name' => 12345])
             ->assertUnprocessable()
@@ -1322,7 +1321,7 @@ describe('input validation', function (): void {
     });
 
     it('rejects array as name', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $this->postJson('/api/v1/companies', ['name' => ['nested' => 'value']])
             ->assertUnprocessable()
@@ -1330,7 +1329,7 @@ describe('input validation', function (): void {
     });
 
     it('accepts name at exactly 255 characters', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $this->postJson('/api/v1/companies', ['name' => str_repeat('a', 255)])
             ->assertCreated();
@@ -1339,7 +1338,7 @@ describe('input validation', function (): void {
 
 describe('non-existent record', function (): void {
     it('returns 404 for non-existent company', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $this->getJson('/api/v1/companies/'.Str::ulid())
             ->assertNotFound();
@@ -1347,7 +1346,7 @@ describe('non-existent record', function (): void {
 });
 
 it('can update a company via PATCH', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
 
@@ -1370,7 +1369,7 @@ it('requires authentication for write operations', function (string $method, str
 
 describe('cursor pagination', function (): void {
     it('returns cursor-paginated results', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         Company::factory()->count(5)->recycle([$this->user, $this->workspace])->create();
 
@@ -1394,7 +1393,7 @@ describe('cursor pagination', function (): void {
 });
 
 it('sets the account owner on create', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
     $member = User::factory()->create();
     $this->workspace->users()->attach($member, ['role' => 'admin']);
 
@@ -1405,7 +1404,7 @@ it('sets the account owner on create', function (): void {
 });
 
 it('changes the account owner on update', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
     $member = User::factory()->create();
     $this->workspace->users()->attach($member, ['role' => 'admin']);
     $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
@@ -1418,7 +1417,7 @@ it('changes the account owner on update', function (): void {
 });
 
 it('rejects an account owner outside the workspace', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
     $outsider = User::factory()->create();
 
     $this->postJson('/api/v1/companies', ['name' => 'Acme Corp', 'account_owner_id' => $outsider->getKey()])

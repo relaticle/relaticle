@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Models\User;
 use Illuminate\Testing\Fluent\AssertableJson;
-use Laravel\Sanctum\Sanctum;
 
 it('requires authentication', function (): void {
     $this->getJson('/api/v1/user')->assertUnauthorized();
@@ -16,7 +15,7 @@ it('returns user resource with correct shape', function (): void {
         'email' => 'jane@example.com',
     ]);
 
-    Sanctum::actingAs($user);
+    actingWithToken($user);
 
     $this->getJson('/api/v1/user')
         ->assertOk()
@@ -45,7 +44,7 @@ it('returns user resource with correct shape', function (): void {
 it('does not expose internal fields in response', function (): void {
     $user = User::factory()->withPersonalWorkspace()->create();
 
-    Sanctum::actingAs($user);
+    actingWithToken($user);
 
     $response = $this->getJson('/api/v1/user')->assertOk();
 
