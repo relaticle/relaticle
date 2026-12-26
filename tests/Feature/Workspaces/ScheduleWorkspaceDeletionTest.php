@@ -24,7 +24,7 @@ use Tests\Helpers\StripeRecorder;
 
 mutates(ScheduleWorkspaceDeletion::class, CancelWorkspaceDeletion::class, WorkspaceDeletionBanner::class, DeleteWorkspace::class, NoBilling::class, StripeBilling::class);
 
-test('workspace owner can schedule workspace deletion', function () {
+test('workspace owner can schedule workspace deletion', function (): void {
     Notification::fake();
 
     $user = User::factory()->withWorkspace()->create();
@@ -37,7 +37,7 @@ test('workspace owner can schedule workspace deletion', function () {
         ->and($workspace->deletion_reason)->toBe(DeletionReason::Requested);
 });
 
-test('workspace owner is notified when workspace is scheduled for deletion', function () {
+test('workspace owner is notified when workspace is scheduled for deletion', function (): void {
     Notification::fake();
 
     $user = User::factory()->withWorkspace()->create();
@@ -51,7 +51,7 @@ test('workspace owner is notified when workspace is scheduled for deletion', fun
     Notification::assertNotSentTo($member, WorkspaceDeletionScheduledNotification::class);
 });
 
-test('pending invitations are cancelled when workspace deletion is scheduled', function () {
+test('pending invitations are cancelled when workspace deletion is scheduled', function (): void {
     Notification::fake();
 
     $user = User::factory()->withWorkspace()->create();
@@ -69,7 +69,7 @@ test('pending invitations are cancelled when workspace deletion is scheduled', f
     expect($workspace->refresh()->workspaceInvitations)->toBeEmpty();
 });
 
-test('personal workspace cannot be directly scheduled for deletion', function () {
+test('personal workspace cannot be directly scheduled for deletion', function (): void {
     Notification::fake();
 
     $user = User::factory()->withPersonalWorkspace()->create();
@@ -79,7 +79,7 @@ test('personal workspace cannot be directly scheduled for deletion', function ()
         ->toThrow(ValidationException::class);
 });
 
-test('non-owner cannot schedule workspace deletion', function () {
+test('non-owner cannot schedule workspace deletion', function (): void {
     Notification::fake();
 
     $owner = User::factory()->withWorkspace()->create();
@@ -91,7 +91,7 @@ test('non-owner cannot schedule workspace deletion', function () {
         ->toThrow(AuthorizationException::class);
 });
 
-test('workspace owner can cancel an inactivity deletion', function () {
+test('workspace owner can cancel an inactivity deletion', function (): void {
     Notification::fake();
 
     $user = User::factory()->withWorkspace()->create();
@@ -104,7 +104,7 @@ test('workspace owner can cancel an inactivity deletion', function () {
         ->and($workspace->deletion_reason)->toBeNull();
 });
 
-test('workspace owner can cancel workspace deletion', function () {
+test('workspace owner can cancel workspace deletion', function (): void {
     Notification::fake();
 
     $user = User::factory()->withWorkspace()->create();
@@ -183,7 +183,7 @@ test('a workspace that is not scheduled for deletion shows no deletion banner', 
         ->assertDontSeeLivewire(WorkspaceDeletionBanner::class);
 });
 
-test('a workspace on an open managed plan is not scheduled for deletion', function (string $type) {
+test('a workspace on an open managed plan is not scheduled for deletion', function (string $type): void {
     withHostedBilling();
     Notification::fake();
 
@@ -231,7 +231,7 @@ test('deleting a workspace calls no Stripe while billing is off', function (): v
         ->and($stripe->requests)->toBeEmpty();
 });
 
-test('a workspace whose managed plan ended can be scheduled for deletion', function () {
+test('a workspace whose managed plan ended can be scheduled for deletion', function (): void {
     Notification::fake();
 
     $user = User::factory()->withWorkspace()->create();

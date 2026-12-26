@@ -23,21 +23,21 @@ use Relaticle\Chat\ChatServiceProvider;
 
 mutates(EditProfile::class, Security::class, MacroServiceProvider::class, AppPanelProvider::class, ChatServiceProvider::class);
 
-describe('app panel configuration - path mode (default)', function () {
-    it('registers panel with path prefix and no domain constraint', function () {
+describe('app panel configuration - path mode (default)', function (): void {
+    it('registers panel with path prefix and no domain constraint', function (): void {
         $panel = Filament::getPanel('app');
 
         expect($panel->getDomains())->toBeEmpty()
             ->and($panel->getPath())->toBe(config('app.app_panel_path', 'app'));
     });
 
-    it('serves login page at the panel path', function () {
+    it('serves login page at the panel path', function (): void {
         $panelPath = config('app.app_panel_path', 'app');
 
         $this->get("/{$panelPath}/login")->assertOk();
     });
 
-    it('registers each Settings cluster page once so sub-nav tabs are not duplicated', function () {
+    it('registers each Settings cluster page once so sub-nav tabs are not duplicated', function (): void {
         $components = Filament::getPanel('app')->getClusteredComponents(Settings::class);
 
         expect($components)
@@ -45,7 +45,7 @@ describe('app panel configuration - path mode (default)', function () {
             ->and(array_count_values($components))->each->toBe(1);
     });
 
-    it('heads each Settings cluster page with its nav label', function () {
+    it('heads each Settings cluster page with its nav label', function (): void {
         $user = User::factory()->withWorkspace()->create();
         $this->actingAs($user);
         Filament::setTenant($user->currentWorkspace);
@@ -56,8 +56,8 @@ describe('app panel configuration - path mode (default)', function () {
     });
 });
 
-describe('getAppUrl macro - path mode', function () {
-    beforeEach(function () {
+describe('getAppUrl macro - path mode', function (): void {
+    beforeEach(function (): void {
         config([
             'app.app_panel_domain' => null,
             'app.app_panel_path' => 'app',
@@ -65,64 +65,64 @@ describe('getAppUrl macro - path mode', function () {
         ]);
     });
 
-    it('returns path-based URL with default path', function () {
+    it('returns path-based URL with default path', function (): void {
         expect(url()->getAppUrl('login'))->toBe('https://example.com/app/login')
             ->and(url()->getAppUrl())->toBe('https://example.com/app');
     });
 
-    it('handles custom panel path', function () {
+    it('handles custom panel path', function (): void {
         config(['app.app_panel_path' => 'crm']);
 
         expect(url()->getAppUrl('login'))->toBe('https://example.com/crm/login');
     });
 
-    it('handles port in APP_URL for Docker deployments', function () {
+    it('handles port in APP_URL for Docker deployments', function (): void {
         config(['app.url' => 'http://localhost:8080']);
 
         expect(url()->getAppUrl('login'))->toBe('http://localhost:8080/app/login');
     });
 
-    it('handles IP address with port', function () {
+    it('handles IP address with port', function (): void {
         config(['app.url' => 'http://192.168.1.100:8080']);
 
         expect(url()->getAppUrl('dashboard'))->toBe('http://192.168.1.100:8080/app/dashboard');
     });
 
-    it('handles nested path segments', function () {
+    it('handles nested path segments', function (): void {
         expect(url()->getAppUrl('workspaces/1/companies'))->toBe('https://example.com/app/workspaces/1/companies');
     });
 
-    it('handles path with leading slash', function () {
+    it('handles path with leading slash', function (): void {
         expect(url()->getAppUrl('/login'))->toBe('https://example.com/app/login');
     });
 
-    it('handles http scheme', function () {
+    it('handles http scheme', function (): void {
         config(['app.url' => 'http://example.com']);
 
         expect(url()->getAppUrl('login'))->toBe('http://example.com/app/login');
     });
 
-    it('strips trailing slash from APP_URL', function () {
+    it('strips trailing slash from APP_URL', function (): void {
         config(['app.url' => 'https://example.com/']);
 
         expect(url()->getAppUrl('login'))->toBe('https://example.com/app/login');
     });
 });
 
-describe('getAppUrl macro - domain mode', function () {
-    beforeEach(function () {
+describe('getAppUrl macro - domain mode', function (): void {
+    beforeEach(function (): void {
         config([
             'app.app_panel_domain' => 'app.example.com',
             'app.url' => 'https://example.com',
         ]);
     });
 
-    it('returns domain-based URL when APP_PANEL_DOMAIN is set', function () {
+    it('returns domain-based URL when APP_PANEL_DOMAIN is set', function (): void {
         expect(url()->getAppUrl('login'))->toBe('https://app.example.com/login')
             ->and(url()->getAppUrl())->toBe('https://app.example.com');
     });
 
-    it('uses scheme from APP_URL', function () {
+    it('uses scheme from APP_URL', function (): void {
         config([
             'app.app_panel_domain' => 'crm.example.com',
             'app.url' => 'http://example.com',
@@ -131,15 +131,15 @@ describe('getAppUrl macro - domain mode', function () {
         expect(url()->getAppUrl('login'))->toBe('http://crm.example.com/login');
     });
 
-    it('handles nested path segments', function () {
+    it('handles nested path segments', function (): void {
         expect(url()->getAppUrl('workspaces/1/companies'))->toBe('https://app.example.com/workspaces/1/companies');
     });
 
-    it('handles path with leading slash', function () {
+    it('handles path with leading slash', function (): void {
         expect(url()->getAppUrl('/login'))->toBe('https://app.example.com/login');
     });
 
-    it('preserves port from APP_URL', function () {
+    it('preserves port from APP_URL', function (): void {
         config([
             'app.app_panel_domain' => 'app.localhost',
             'app.url' => 'http://localhost:8080',
@@ -150,26 +150,26 @@ describe('getAppUrl macro - domain mode', function () {
     });
 });
 
-describe('getPublicUrl macro', function () {
-    it('returns APP_URL based URL', function () {
+describe('getPublicUrl macro', function (): void {
+    it('returns APP_URL based URL', function (): void {
         config(['app.url' => 'https://example.com']);
 
         expect(url()->getPublicUrl('about'))->toBe('https://example.com/about');
     });
 
-    it('returns clean base URL when path is empty', function () {
+    it('returns clean base URL when path is empty', function (): void {
         config(['app.url' => 'https://example.com']);
 
         expect(url()->getPublicUrl())->toBe('https://example.com');
     });
 
-    it('preserves port in URL', function () {
+    it('preserves port in URL', function (): void {
         config(['app.url' => 'http://localhost:8080']);
 
         expect(url()->getPublicUrl('about'))->toBe('http://localhost:8080/about');
     });
 
-    it('is not affected by app panel domain config', function () {
+    it('is not affected by app panel domain config', function (): void {
         config([
             'app.app_panel_domain' => 'app.example.com',
             'app.url' => 'https://example.com',
@@ -190,16 +190,16 @@ describe('getPublicUrl macro', function () {
  */
 $recordPermalinkTypes = ['company', 'people', 'opportunity', 'task', 'note', 'custom_attribute'];
 
-describe('chat record permalinks - path mode (default)', function () use ($recordPermalinkTypes) {
-    it('routes each permalink to the chat redirect', function (string $type) {
+describe('chat record permalinks - path mode (default)', function () use ($recordPermalinkTypes): void {
+    it('routes each permalink to the chat redirect', function (string $type): void {
         $this->get("/r/{$type}/01ABC");
 
         expect(Route::currentRouteName())->toBe('chat.record-redirect');
     })->with($recordPermalinkTypes);
 });
 
-describe('chat record permalinks - domain mode', function () use ($recordPermalinkTypes) {
-    beforeEach(function () {
+describe('chat record permalinks - domain mode', function () use ($recordPermalinkTypes): void {
+    beforeEach(function (): void {
         putenv('APP_PANEL_DOMAIN=app.example.com');
         CachedState::$cachedRoutes = null;
         CachedState::$cachedConfig = null;
@@ -208,19 +208,19 @@ describe('chat record permalinks - domain mode', function () use ($recordPermali
         $this->refreshApplication();
     });
 
-    afterEach(function () {
+    afterEach(function (): void {
         putenv('APP_PANEL_DOMAIN');
         CachedState::$cachedRoutes = null;
         CachedState::$cachedConfig = null;
     });
 
-    it('routes each permalink to the chat redirect, not to a panel resource', function (string $type) {
+    it('routes each permalink to the chat redirect, not to a panel resource', function (string $type): void {
         $this->get("http://app.example.com/r/{$type}/01ABC");
 
         expect(Route::currentRouteName())->toBe('chat.record-redirect');
     })->with($recordPermalinkTypes);
 
-    it('leaves panel resource URLs to the panel', function () {
+    it('leaves panel resource URLs to the panel', function (): void {
         $this->get('http://app.example.com/acme/people/01ABC');
 
         expect(Route::currentRouteName())->toBe('filament.app.resources.people.view');

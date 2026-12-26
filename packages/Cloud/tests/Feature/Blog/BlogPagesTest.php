@@ -21,20 +21,20 @@ use Symfony\Component\DomCrawler\Crawler;
 
 mutates(CloudServiceProvider::class, BlogCategoryName::class, ClearRenderedBlogCacheCommand::class);
 
-beforeEach(function () {
+beforeEach(function (): void {
     Http::fake([
         'api.github.com/*' => Http::response(['stargazers_count' => 42], 200),
     ]);
 });
 
-describe('Blog pages', function () {
-    it('displays the blog index', function () {
+describe('Blog pages', function (): void {
+    it('displays the blog index', function (): void {
         $this->get('/blog')
             ->assertStatus(200)
             ->assertSee('Engineering Blog');
     });
 
-    it('displays published posts on the index', function () {
+    it('displays published posts on the index', function (): void {
         $post = Post::factory()->published()->create();
 
         $this->get('/blog')
@@ -42,7 +42,7 @@ describe('Blog pages', function () {
             ->assertSee($post->title);
     });
 
-    it('renders the post cover uncropped on the index', function () {
+    it('renders the post cover uncropped on the index', function (): void {
         Queue::fake([GenerateBlogCover::class]);
         Post::factory()->published()->create(['featured_image' => 'ink/cover.png']);
 
@@ -72,7 +72,7 @@ describe('Blog pages', function () {
         $this->get('/storage/ink/missing.png')->assertNotFound();
     });
 
-    it('renders related posts through the shared card on a post page', function () {
+    it('renders related posts through the shared card on a post page', function (): void {
         $category = Category::factory()->create();
         [$post, $related] = Post::factory()->published()->count(2)->create(['category_id' => $category->id]);
 
@@ -95,7 +95,7 @@ describe('Blog pages', function () {
             ->assertDontSee('Rendered before the deploy.');
     });
 
-    it('canonicalises a paginated listing to its own page', function () {
+    it('canonicalises a paginated listing to its own page', function (): void {
         Post::factory()->published()->count(config('ink.per_page') + 1)->create();
 
         $this->get('/blog?page=2')
@@ -104,7 +104,7 @@ describe('Blog pages', function () {
             ->assertSee('<meta property="og:url" content="'.url('/blog').'?page=2"/>', false);
     });
 
-    it('gives each page of a listing its own title and description', function () {
+    it('gives each page of a listing its own title and description', function (): void {
         Post::factory()->published()->count(config('ink.per_page') + 1)->create();
 
         $metadata = function (string $path): array {
@@ -121,13 +121,13 @@ describe('Blog pages', function () {
             ->and($secondDescription)->toBe($firstDescription.' Page 2.');
     });
 
-    it('drops junk and non-page query params from the canonical', function () {
+    it('drops junk and non-page query params from the canonical', function (): void {
         $this->get('/blog?page=abc&q=laravel')
             ->assertStatus(200)
             ->assertSee('<link rel="canonical" href="'.url('/blog').'" />', false);
     });
 
-    it('marks blog search results noindex but leaves the plain listing indexable', function () {
+    it('marks blog search results noindex but leaves the plain listing indexable', function (): void {
         $this->get('/blog?q=laravel')
             ->assertStatus(200)
             ->assertSee('<meta name="robots" content="noindex,follow">', false);
@@ -137,7 +137,7 @@ describe('Blog pages', function () {
             ->assertDontSee('name="robots"', false);
     });
 
-    it('renders a post whose code fence language has no letter', function () {
+    it('renders a post whose code fence language has no letter', function (): void {
         $post = Post::factory()->published()->create(['content' => "Intro.\n\n```123\necho 1\n```"]);
 
         $this->get("/blog/{$post->slug}")
@@ -146,7 +146,7 @@ describe('Blog pages', function () {
             ->assertSee('echo 1');
     });
 
-    it('emits exactly one canonical and one og:type on a post page', function () {
+    it('emits exactly one canonical and one og:type on a post page', function (): void {
         $post = Post::factory()->published()->create();
 
         $html = $this->get("/blog/{$post->slug}")->assertStatus(200)->getContent();
@@ -158,7 +158,7 @@ describe('Blog pages', function () {
             ->and($html)->toContain('<meta property="og:type" content="article" />');
     });
 
-    it('lets the panel SEO fields override the post title and excerpt', function () {
+    it('lets the panel SEO fields override the post title and excerpt', function (): void {
         $post = Post::factory()->published()->create([
             'title' => 'Original Title',
             'excerpt' => 'Original excerpt.',
@@ -171,7 +171,7 @@ describe('Blog pages', function () {
             ->assertSee('<meta name="description" content="Search description.">', false);
     });
 
-    it('falls back to the post body when a post has no excerpt or SEO description', function () {
+    it('falls back to the post body when a post has no excerpt or SEO description', function (): void {
         $post = Post::factory()->published()->create([
             'excerpt' => null,
             'content' => 'A distinctive sentence that should end up in the meta description.',
@@ -183,7 +183,7 @@ describe('Blog pages', function () {
             ->assertDontSee('<meta property="og:description" content=""/>', false);
     });
 
-    it('says nothing matched, not "no posts yet", when a filter comes up empty', function () {
+    it('says nothing matched, not "no posts yet", when a filter comes up empty', function (): void {
         Post::factory()->published()->count(3)->create();
 
         $this->get('/blog?q=zzzznomatchzzzz')
@@ -199,7 +199,7 @@ describe('Blog pages', function () {
             ->assertDontSee('No posts yet');
     });
 
-    it('does not display draft posts on the index', function () {
+    it('does not display draft posts on the index', function (): void {
         $post = Post::factory()->draft()->create();
 
         $this->get('/blog')
@@ -207,7 +207,7 @@ describe('Blog pages', function () {
             ->assertDontSee($post->title);
     });
 
-    it('displays a single blog post', function () {
+    it('displays a single blog post', function (): void {
         $post = Post::factory()->published()->create();
 
         $this->get("/blog/{$post->slug}")
@@ -215,12 +215,12 @@ describe('Blog pages', function () {
             ->assertSee($post->title);
     });
 
-    it('returns 404 for non-existent blog post', function () {
+    it('returns 404 for non-existent blog post', function (): void {
         $this->get('/blog/non-existent-post')
             ->assertStatus(404);
     });
 
-    it('displays posts filtered by category', function () {
+    it('displays posts filtered by category', function (): void {
         $category = Category::factory()->create();
         $post = Post::factory()->published()->create(['category_id' => $category->id]);
 
@@ -230,7 +230,7 @@ describe('Blog pages', function () {
             ->assertSee($category->name);
     });
 
-    it('displays posts filtered by tag', function () {
+    it('displays posts filtered by tag', function (): void {
         $tag = Tag::factory()->create();
         $taggedPost = Post::factory()->published()->create();
         $otherPost = Post::factory()->published()->create();
@@ -244,7 +244,7 @@ describe('Blog pages', function () {
             ->assertDontSee($otherPost->title);
     });
 
-    it('names the selected archive in its heading on each page', function () {
+    it('names the selected archive in its heading on each page', function (): void {
         config(['ink.per_page' => 1]);
         $category = Category::factory()->create();
         $tag = Tag::factory()->create();
@@ -260,12 +260,12 @@ describe('Blog pages', function () {
         }
     });
 
-    it('returns 404 for non-existent tag', function () {
+    it('returns 404 for non-existent tag', function (): void {
         $this->get('/blog/tag/non-existent-tag')
             ->assertStatus(404);
     });
 
-    it('renders tag pills on a post show page', function () {
+    it('renders tag pills on a post show page', function (): void {
         $tag = Tag::factory()->create();
         $post = Post::factory()->published()->create();
         $post->tags()->attach($tag);
@@ -276,7 +276,7 @@ describe('Blog pages', function () {
             ->assertSee(route('blog.tag', $tag->slug));
     });
 
-    it('returns RSS feed', function () {
+    it('returns RSS feed', function (): void {
         Post::factory()->published()->create();
 
         $response = $this->get('/blog/feed')->assertStatus(200);
@@ -287,13 +287,13 @@ describe('Blog pages', function () {
             ->toStartWith('application/rss+xml');
     });
 
-    it('includes blog link in navigation', function () {
+    it('includes blog link in navigation', function (): void {
         $this->get('/')
             ->assertStatus(200)
             ->assertSee(route('blog.index'));
     });
 
-    it('escapes raw HTML embedded in post markdown instead of executing it', function () {
+    it('escapes raw HTML embedded in post markdown instead of executing it', function (): void {
         $post = Post::factory()->published()->create([
             'content' => "## Intro\nSafe copy.\n\n<script>window.pwned = true</script>\n<img src=x onerror=\"window.pwned = true\">",
         ]);
@@ -310,7 +310,7 @@ describe('Blog pages', function () {
             ->and($article)->toContain('&lt;img src=x onerror');
     });
 
-    it('keeps the table of contents label intact when a heading contains inline markup', function () {
+    it('keeps the table of contents label intact when a heading contains inline markup', function (): void {
         $post = Post::factory()->published()->create([
             'content' => "## Why **we** built it\n\nBody.\n\n## Using `artisan` commands\n\nBody.\n\n## Ampersands & more\n\nBody.",
         ]);
@@ -325,7 +325,7 @@ describe('Blog pages', function () {
             ->assertDontSee('&amp;amp;', escape: false);
     });
 
-    it('keeps the JSON-LD block intact when a post title closes the script tag', function () {
+    it('keeps the JSON-LD block intact when a post title closes the script tag', function (): void {
         $title = 'Breakout </script><script>window.pwned=true</script>';
 
         $post = Post::factory()->published()->create([
@@ -348,7 +348,7 @@ describe('Blog pages', function () {
             ->and($decoded['headline'])->toBe($title);
     });
 
-    it('renders the signed preview for a signed-in app user without an edit link', function () {
+    it('renders the signed preview for a signed-in app user without an edit link', function (): void {
         // The blog admin lives in the sysadmin panel; building an app-panel URL here
         // used to throw RouteNotFoundException and 500 the page for any logged-in user.
         $post = Post::factory()->create();
@@ -359,7 +359,7 @@ describe('Blog pages', function () {
             ->assertSee($post->title);
     });
 
-    it('stops honouring a preview link once its signature expires, even as markdown', function () {
+    it('stops honouring a preview link once its signature expires, even as markdown', function (): void {
         // ProvideMarkdownResponse serves a cached body without calling $next(), so a
         // markdown hit used to skip ValidateSignature entirely and keep serving the
         // draft for the rest of the 1h cache TTL. AI crawler user agents are detected
@@ -379,7 +379,7 @@ describe('Blog pages', function () {
         $this->get($url, ['User-Agent' => 'ClaudeBot/1.0'])->assertStatus(403);
     });
 
-    it('still serves markdown for published posts, which are ungated', function () {
+    it('still serves markdown for published posts, which are ungated', function (): void {
         $post = Post::factory()->published()->create();
 
         $response = $this->get("/blog/{$post->slug}", ['Accept' => 'text/markdown'])
@@ -388,12 +388,12 @@ describe('Blog pages', function () {
         expect($response->headers->get('Content-Type'))->toStartWith('text/markdown');
     });
 
-    it('404s a preview request whose post segment is not numeric', function () {
+    it('404s a preview request whose post segment is not numeric', function (): void {
         $this->get('/blog/preview/not-a-post-id')
             ->assertStatus(404);
     });
 
-    it('offers a way back when a visitor requests a page beyond the last one', function () {
+    it('offers a way back when a visitor requests a page beyond the last one', function (): void {
         Post::factory()->published()->count(3)->create();
 
         $this->get('/blog?page=99')
@@ -403,7 +403,7 @@ describe('Blog pages', function () {
             ->assertSee('href="'.url('/blog').'?page=1"', false);
     });
 
-    it('links empty German archives back to their own first page', function () {
+    it('links empty German archives back to their own first page', function (): void {
         $category = Category::factory()->create();
         $tag = Tag::factory()->create();
 
@@ -417,8 +417,8 @@ describe('Blog pages', function () {
     });
 });
 
-describe('Blog metadata', function () {
-    it('bounds the blog index metadata and names the taxonomy on a category and tag page', function () {
+describe('Blog metadata', function (): void {
+    it('bounds the blog index metadata and names the taxonomy on a category and tag page', function (): void {
         $category = Category::factory()->create(['name' => 'Guides']);
         $tag = Tag::factory()->create(['name' => 'mcp']);
         Post::factory()->published()->create(['category_id' => $category->id]);
@@ -455,7 +455,7 @@ describe('Blog metadata', function () {
     });
 });
 
-describe('Blog languages', function () {
+describe('Blog languages', function (): void {
     function translatedPosts(): array
     {
         $group = (string) Str::uuid();
@@ -472,7 +472,7 @@ describe('Blog languages', function () {
         return array_combine($matches[1], $matches[2]);
     }
 
-    it('shows a German post at /de/blog/{slug} with its English sibling as an alternate', function () {
+    it('shows a German post at /de/blog/{slug} with its English sibling as an alternate', function (): void {
         [$english, $german] = translatedPosts();
 
         $response = $this->get("/de/blog/{$german->slug}")
@@ -486,7 +486,7 @@ describe('Blog languages', function () {
         ]);
     });
 
-    it('keeps an untranslated English post off the German blog', function () {
+    it('keeps an untranslated English post off the German blog', function (): void {
         [, $german] = translatedPosts();
         Post::factory()->published()->create(['locale' => 'en', 'slug' => 'only-in-english']);
 
@@ -494,7 +494,7 @@ describe('Blog languages', function () {
         $this->get('/de/blog/only-in-english')->assertNotFound();
     });
 
-    it('advertises a German category or tag listing only when it holds a German post', function () {
+    it('advertises a German category or tag listing only when it holds a German post', function (): void {
         $germanCategory = Category::factory()->create();
         $englishCategory = Category::factory()->create();
         $tag = Tag::factory()->create();
@@ -507,7 +507,7 @@ describe('Blog languages', function () {
             ->and(blogHreflangs($this->get("/blog/tag/{$tag->slug}")->getContent()))->not->toHaveKey('de');
     });
 
-    it('advertises a German page only when the German listing reaches it', function () {
+    it('advertises a German page only when the German listing reaches it', function (): void {
         Post::factory()->published()->count(config('ink.per_page') + 1)->create(['locale' => 'en']);
         Post::factory()->published()->create(['locale' => 'de']);
 
@@ -515,7 +515,7 @@ describe('Blog languages', function () {
             ->and(blogHreflangs($this->get('/blog')->getContent()))->toHaveKey('de');
     });
 
-    it('names a category in the page language and keeps the stored name of one without a translation', function () {
+    it('names a category in the page language and keeps the stored name of one without a translation', function (): void {
         $guides = Category::factory()->create(['name' => 'Guides', 'slug' => 'guides']);
         $custom = Category::factory()->create(['name' => 'Release notes', 'slug' => 'release-notes']);
         $german = Post::factory()->published()->create(['locale' => 'de', 'category_id' => $guides->id]);
@@ -528,7 +528,7 @@ describe('Blog languages', function () {
         $this->get('/blog')->assertOk()->assertSee('Guides')->assertDontSee('Leitfäden');
     });
 
-    it('describes the German feed and names its categories in German', function () {
+    it('describes the German feed and names its categories in German', function (): void {
         $guides = Category::factory()->create(['name' => 'Guides', 'slug' => 'guides']);
         $german = Post::factory()->published()->create(['locale' => 'de', 'category_id' => $guides->id]);
         Post::factory()->published()->create(['locale' => 'en', 'category_id' => $guides->id]);
@@ -546,26 +546,26 @@ describe('Blog languages', function () {
             ->assertSee('<category>Guides</category>', false);
     });
 
-    it('links the English blog index from a German page while no German post exists', function () {
+    it('links the English blog index from a German page while no German post exists', function (): void {
         Post::factory()->published()->create(['locale' => 'en']);
 
         expect(LocalizedUrl::route('blog.index', locale: 'de'))->toBe(url('/blog'));
     });
 
-    it('links the German blog index once a German post exists', function () {
+    it('links the German blog index once a German post exists', function (): void {
         translatedPosts();
 
         expect(LocalizedUrl::route('blog.index', locale: 'de'))->toBe(url('/de/blog'));
     });
 
-    it('lists only German posts on the German index and keeps the English index English', function () {
+    it('lists only German posts on the German index and keeps the English index English', function (): void {
         [$english, $german] = translatedPosts();
 
         $this->get('/de/blog')->assertOk()->assertSee($german->title)->assertDontSee($english->title);
         $this->get('/blog')->assertOk()->assertSee($english->title)->assertDontSee($german->title);
     });
 
-    it('sends the language switcher on a post to its translation or to the home page', function () {
+    it('sends the language switcher on a post to its translation or to the home page', function (): void {
         [$english, $german] = translatedPosts();
 
         $html = $this->get("/blog/{$english->slug}")->assertOk()->getContent();

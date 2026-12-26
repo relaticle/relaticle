@@ -23,7 +23,7 @@ function listedResourceUris(User $user, array $abilities): array
         ->json('result.resources.*.uri');
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->withPersonalWorkspace()->create();
     $this->workspace = $this->user->personalWorkspace();
 });

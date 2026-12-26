@@ -14,7 +14,7 @@ use Livewire\Livewire;
 
 mutates(User::class, EditWorkspace::class, LeaveWorkspace::class);
 
-test('users can leave workspaces', function () {
+test('users can leave workspaces', function (): void {
     $user = User::factory()->withWorkspace()->create();
 
     $user->currentWorkspace->users()->attach(
@@ -29,7 +29,7 @@ test('users can leave workspaces', function () {
     expect($user->currentWorkspace->fresh()->users)->toBeEmpty();
 });
 
-test('workspace owners cant leave their own workspace', function () {
+test('workspace owners cant leave their own workspace', function (): void {
     $this->actingAs($user = User::factory()->withWorkspace()->create());
 
     Livewire::test(TeamMemberManager::class, ['team' => $user->currentWorkspace])
@@ -39,7 +39,7 @@ test('workspace owners cant leave their own workspace', function () {
     expect($user->currentWorkspace->fresh())->not->toBeNull();
 });
 
-test('a stranger cannot leave a workspace they were never on, so no removal notice names it', function () {
+test('a stranger cannot leave a workspace they were never on, so no removal notice names it', function (): void {
     Notification::fake();
 
     $owner = User::factory()->withWorkspace()->create();

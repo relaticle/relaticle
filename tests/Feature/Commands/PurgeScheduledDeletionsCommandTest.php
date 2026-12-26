@@ -30,7 +30,7 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 mutates(DeleteWorkspace::class, PurgeUser::class, PurgeWorkspace::class);
 
-test('expired users are permanently deleted', function () {
+test('expired users are permanently deleted', function (): void {
     $user = User::factory()->withPersonalWorkspace()->scheduledForDeletion(-1)->create();
     $userId = $user->id;
 
@@ -40,7 +40,7 @@ test('expired users are permanently deleted', function () {
     expect(User::query()->find($userId))->toBeNull();
 });
 
-test('purging a user anonymises their chat participation in workspaces that survive', function () {
+test('purging a user anonymises their chat participation in workspaces that survive', function (): void {
     $owner = User::factory()->withWorkspace()->create();
     $workspace = $owner->currentWorkspace;
 
@@ -89,7 +89,7 @@ test('purging a user anonymises their chat participation in workspaces that surv
         ->and($conversation->participant_type)->toBeNull();
 });
 
-test('purging a user removes mail and meetings synced from a mailbox they already disconnected', function () {
+test('purging a user removes mail and meetings synced from a mailbox they already disconnected', function (): void {
     $owner = User::factory()->withWorkspace()->create();
     $workspace = $owner->currentWorkspace;
 
@@ -113,7 +113,7 @@ test('purging a user removes mail and meetings synced from a mailbox they alread
         ->and(Workspace::query()->find($workspace->id))->not->toBeNull();
 });
 
-test('expired users and workspaces are queued for purge on the imports lane', function () {
+test('expired users and workspaces are queued for purge on the imports lane', function (): void {
     $expiredUser = User::factory()->scheduledForDeletion(-1)->create();
     $futureUser = User::factory()->scheduledForDeletion(15)->create();
     $expiredWorkspace = User::factory()->withWorkspace()->create()->currentWorkspace;
@@ -129,7 +129,7 @@ test('expired users and workspaces are queued for purge on the imports lane', fu
     expect($expiredUser->fresh())->not->toBeNull();
 });
 
-test('a workspace whose owner is due is purged with its owner, not queued twice', function () {
+test('a workspace whose owner is due is purged with its owner, not queued twice', function (): void {
     $owner = User::factory()->withPersonalWorkspace()->scheduledForDeletion(-1)->create();
     $personalWorkspace = $owner->personalWorkspace();
     $personalWorkspace->update(['scheduled_deletion_at' => $owner->scheduled_deletion_at]);
@@ -142,7 +142,7 @@ test('a workspace whose owner is due is purged with its owner, not queued twice'
     Queue::assertNotPushed(PurgeWorkspace::class, fn (PurgeWorkspace $job): bool => $job->workspace->is($personalWorkspace));
 });
 
-test('non-expired users are not deleted', function () {
+test('non-expired users are not deleted', function (): void {
     $user = User::factory()->withPersonalWorkspace()->scheduledForDeletion(15)->create();
 
     $this->artisan('app:purge-scheduled-deletions')
@@ -151,7 +151,7 @@ test('non-expired users are not deleted', function () {
     expect($user->refresh())->not->toBeNull();
 });
 
-test('expired workspaces are permanently deleted', function () {
+test('expired workspaces are permanently deleted', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->currentWorkspace;
     $workspace->update(['scheduled_deletion_at' => now()->subDay()]);
@@ -238,7 +238,7 @@ it('removes a purged workspace\'s custom attributes, options, values, relationsh
         ->and($rows($kept))->toBe($keptBefore);
 });
 
-test('day 25 reminder is sent for users', function () {
+test('day 25 reminder is sent for users', function (): void {
     Notification::fake();
 
     $user = User::factory()->withPersonalWorkspace()->scheduledForDeletion(5)->create();
@@ -251,7 +251,7 @@ test('day 25 reminder is sent for users', function () {
     Notification::assertSentTo($user, UserDeletionReminderNotification::class);
 });
 
-test('day 25 reminder is sent to workspace owner only', function () {
+test('day 25 reminder is sent to workspace owner only', function (): void {
     Notification::fake();
 
     $owner = User::factory()->withWorkspace()->create();
@@ -267,7 +267,7 @@ test('day 25 reminder is sent to workspace owner only', function () {
     Notification::assertNotSentTo($member, WorkspaceDeletionReminderNotification::class);
 });
 
-test('the workspace reminder is sent for an owner-requested deletion and skipped for an inactivity deletion', function () {
+test('the workspace reminder is sent for an owner-requested deletion and skipped for an inactivity deletion', function (): void {
     Notification::fake();
 
     $requestedOwner = User::factory()->withWorkspace()->create();
@@ -283,7 +283,7 @@ test('the workspace reminder is sent for an owner-requested deletion and skipped
     Notification::assertNotSentTo($inactiveOwner, WorkspaceDeletionReminderNotification::class);
 });
 
-test('ownerless workspaces are skipped without aborting the deletion reminders', function () {
+test('ownerless workspaces are skipped without aborting the deletion reminders', function (): void {
     Notification::fake();
 
     $ownerlessWorkspace = User::factory()->withWorkspace()->create()->currentWorkspace;

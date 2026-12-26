@@ -36,7 +36,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\Fluent\AssertableJson;
 use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->withPersonalWorkspace()->create();
     $this->workspace = $this->user->personalWorkspace();
 });
@@ -44,7 +44,7 @@ beforeEach(function () {
 // ---------------------------------------------------------------------------
 // ListTasksTool: assigned_to_me filter
 // ---------------------------------------------------------------------------
-describe('ListTasksTool assigned_to_me', function () {
+describe('ListTasksTool assigned_to_me', function (): void {
     it('filters tasks assigned to the current user', function (): void {
         $assignedTask = Task::factory()->recycle([$this->user, $this->workspace])->create(['title' => 'Assigned Task']);
         $assignedTask->assignees()->attach($this->user);
@@ -77,7 +77,7 @@ describe('ListTasksTool assigned_to_me', function () {
 // ---------------------------------------------------------------------------
 // ListNotesTool: notable_type / notable_id filtering
 // ---------------------------------------------------------------------------
-describe('ListNotesTool notable filtering', function () {
+describe('ListNotesTool notable filtering', function (): void {
     it('filters notes attached to any company', function (): void {
         $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
         $person = People::factory()->recycle([$this->user, $this->workspace])->create();
@@ -158,7 +158,7 @@ describe('ListNotesTool notable filtering', function () {
 // ---------------------------------------------------------------------------
 // creation_source = MCP for all entities
 // ---------------------------------------------------------------------------
-describe('creation_source is MCP', function () {
+describe('creation_source is MCP', function (): void {
     it('sets creation_source to MCP for companies', function (): void {
         RelaticleServer::actingAs($this->user)
             ->tool(CreateCompanyTool::class, ['name' => 'MCP Source Company'])
@@ -208,7 +208,7 @@ describe('creation_source is MCP', function () {
 // ---------------------------------------------------------------------------
 // Required-field validation for all entities
 // ---------------------------------------------------------------------------
-describe('required-field validation', function () {
+describe('required-field validation', function (): void {
     it('rejects empty name on company create', function (): void {
         RelaticleServer::actingAs($this->user)
             ->tool(CreateCompanyTool::class, [])
@@ -267,8 +267,8 @@ describe('required-field validation', function () {
 // ---------------------------------------------------------------------------
 // Custom attribute create/update tests for all entities
 // ---------------------------------------------------------------------------
-describe('custom attribute create via MCP', function () {
-    beforeEach(function () {
+describe('custom attribute create via MCP', function (): void {
+    beforeEach(function (): void {
         $entityTypes = ['company', 'people', 'opportunity', 'task', 'note'];
 
         foreach ($entityTypes as $entityType) {
@@ -350,8 +350,8 @@ describe('custom attribute create via MCP', function () {
     });
 });
 
-describe('custom attribute update via MCP', function () {
-    beforeEach(function () {
+describe('custom attribute update via MCP', function (): void {
+    beforeEach(function (): void {
         $entityTypes = ['company', 'people', 'opportunity', 'task', 'note'];
 
         foreach ($entityTypes as $entityType) {
@@ -426,8 +426,8 @@ describe('custom attribute update via MCP', function () {
 // ---------------------------------------------------------------------------
 // BUG-02: Partial custom_attributes update must preserve omitted fields
 // ---------------------------------------------------------------------------
-describe('partial custom_attributes update preserves omitted fields', function () {
-    beforeEach(function () {
+describe('partial custom_attributes update preserves omitted fields', function (): void {
+    beforeEach(function (): void {
         CustomAttribute::factory()->create([
             'tenant_id' => $this->workspace->id,
             'entity_type' => 'company',
@@ -577,8 +577,8 @@ describe('partial custom_attributes update preserves omitted fields', function (
 // ---------------------------------------------------------------------------
 // Unknown custom attribute key rejection
 // ---------------------------------------------------------------------------
-describe('unknown custom attribute key rejection', function () {
-    beforeEach(function () {
+describe('unknown custom attribute key rejection', function (): void {
+    beforeEach(function (): void {
         CustomAttribute::factory()->create([
             'tenant_id' => $this->workspace->id,
             'entity_type' => 'company',
@@ -626,8 +626,8 @@ describe('unknown custom attribute key rejection', function () {
 // ---------------------------------------------------------------------------
 // Custom attribute validation rejection tests (invalid type: string to number field)
 // ---------------------------------------------------------------------------
-describe('custom attribute validation rejection', function () {
-    beforeEach(function () {
+describe('custom attribute validation rejection', function (): void {
+    beforeEach(function (): void {
         $entityTypes = ['company', 'people', 'opportunity', 'task', 'note'];
 
         foreach ($entityTypes as $entityType) {
@@ -692,7 +692,7 @@ describe('custom attribute validation rejection', function () {
 // ---------------------------------------------------------------------------
 // Relationship includes: sensitive field filtering
 // ---------------------------------------------------------------------------
-describe('relationship includes filter sensitive fields', function () {
+describe('relationship includes filter sensitive fields', function (): void {
     it('does not leak sensitive user fields in GetCompanyTool creator include', function (): void {
         $company = Company::factory()->recycle([$this->user, $this->workspace])->create([
             'creator_id' => $this->user->id,
@@ -750,7 +750,7 @@ describe('relationship includes filter sensitive fields', function () {
     });
 });
 
-describe('relationship includes return custom attributes', function () {
+describe('relationship includes return custom attributes', function (): void {
     beforeEach(function (): void {
         $this->company = Company::factory()->recycle([$this->user, $this->workspace])->create();
         $this->person = People::factory()->recycle([$this->user, $this->workspace])->create(['company_id' => $this->company->id]);
@@ -859,7 +859,7 @@ describe('relationship includes return custom attributes', function () {
 // ---------------------------------------------------------------------------
 // Detach tools: workspace-scoped validation
 // ---------------------------------------------------------------------------
-describe('detach tools reject cross-workspace entity IDs', function () {
+describe('detach tools reject cross-workspace entity IDs', function (): void {
     it('rejects company from another workspace when detaching from task', function (): void {
         $task = Task::factory()->recycle([$this->user, $this->workspace])->create();
         $otherWorkspace = Workspace::factory()->create();

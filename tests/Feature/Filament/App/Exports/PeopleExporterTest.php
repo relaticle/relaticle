@@ -26,7 +26,7 @@ use Relaticle\CustomAttributes\Services\TenantContextService;
 
 mutates(PeopleExporter::class);
 
-beforeEach(function () {
+beforeEach(function (): void {
     Event::fake()->except([
         WorkspaceCreated::class,
         Authenticated::class,
@@ -42,7 +42,7 @@ beforeEach(function () {
     Filament::setTenant($this->workspace);
 });
 
-test('exports people records', function () {
+test('exports people records', function (): void {
     Livewire::test(ListPeople::class)
         ->assertActionExists('export')
         ->callAction('export')
@@ -56,7 +56,7 @@ test('exports people records', function () {
         ->and($export->workspace_id)->toBe($this->workspace->id);
 });
 
-test('exports respect workspace scoping', function () {
+test('exports respect workspace scoping', function (): void {
     $otherWorkspace = Workspace::factory()->create(['personal_workspace' => false]);
     $this->user->workspaces()->attach($otherWorkspace);
 
@@ -69,7 +69,7 @@ test('exports respect workspace scoping', function () {
     expect($export->workspace_id)->toBe($this->workspace->id);
 });
 
-test('export columns include system-seeded custom attributes', function () {
+test('export columns include system-seeded custom attributes', function (): void {
     TenantContextService::setTenantId($this->workspace->id);
 
     $columns = PeopleExporter::getColumns();
@@ -80,7 +80,7 @@ test('export columns include system-seeded custom attributes', function () {
     }
 });
 
-test('export columns include user-created custom attributes', function () {
+test('export columns include user-created custom attributes', function (): void {
     TenantContextService::setTenantId($this->workspace->id);
 
     CustomAttribute::forceCreate([
@@ -101,7 +101,7 @@ test('export columns include user-created custom attributes', function () {
     expect($columnLabels)->toContain('Lead Score');
 });
 
-test('export generates CSV with correct data', function () {
+test('export generates CSV with correct data', function (): void {
     Storage::fake('local');
 
     People::factory()->create([
@@ -124,7 +124,7 @@ test('export generates CSV with correct data', function () {
         ->and($data)->toContain('Jane Doe');
 });
 
-test('export datetimes name and use the requesting user timezone', function () {
+test('export datetimes name and use the requesting user timezone', function (): void {
     $this->user->forceFill(['timezone' => 'Asia/Tokyo'])->save();
 
     $labels = collect(PeopleExporter::getColumns())->map(fn ($column) => $column->getLabel())->all();
@@ -150,7 +150,7 @@ test('export datetimes name and use the requesting user timezone', function () {
         ->and($row[1])->toBeNull();
 });
 
-test('exports and downloads through a filament disk with no local paths', function () {
+test('exports and downloads through a filament disk with no local paths', function (): void {
     config()->set('filament.default_filesystem_disk', 's3');
     fakeDiskWithoutLocalPaths('s3');
 
@@ -166,7 +166,7 @@ test('exports and downloads through a filament disk with no local paths', functi
         ->assertOk();
 });
 
-test('labels its built-in columns in the reader\'s locale', function () {
+test('labels its built-in columns in the reader\'s locale', function (): void {
     app()->setLocale('fr');
 
     expect(collect(PeopleExporter::getColumns())->map->getLabel()->all())

@@ -33,7 +33,7 @@ mutates(
     VerifyTotpCode::class,
 );
 
-test('the confirm-identity page renders for a user with a password', function () {
+test('the confirm-identity page renders for a user with a password', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $this->actingAs($user);
 
@@ -42,7 +42,7 @@ test('the confirm-identity page renders for a user with a password', function ()
         ->assertSee(__('auth.confirm.heading'));
 });
 
-test('the confirm-identity page offers the passkey alternative alongside the password form', function () {
+test('the confirm-identity page offers the passkey alternative alongside the password form', function (): void {
     $user = User::factory()->withWorkspace()->create();
     Passkey::create([
         'user_id' => $user->getKey(),
@@ -69,7 +69,7 @@ test('the confirm-identity page offers the passkey alternative alongside the pas
         ->assertSee(__('auth.confirm.passkey_retry'));
 });
 
-test('the confirm-identity page offers a linked provider for a passwordless user', function () {
+test('the confirm-identity page offers a linked provider for a passwordless user', function (): void {
     $user = User::factory()->withWorkspace()->socialOnly()->create();
     UserSocialAccount::factory()->create([
         'user_id' => $user->getKey(),
@@ -83,7 +83,7 @@ test('the confirm-identity page offers a linked provider for a passwordless user
         ->assertSee(__('auth.confirm.continue_with_provider', ['provider' => 'Google']));
 });
 
-test('the confirm-identity mfa page renders', function () {
+test('the confirm-identity mfa page renders', function (): void {
     $user = User::factory()->withWorkspace()->withConfirmedMfa()->create();
     $this->actingAs($user);
     IdentityConfirmation::markMfaPending($user, null);
@@ -99,7 +99,7 @@ test('the confirm-identity mfa page renders', function () {
         ->assertSee('name="recovery_code"', false);
 });
 
-test('redirecting to google for a fresh provider confirmation requests account selection', function () {
+test('redirecting to google for a fresh provider confirmation requests account selection', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $this->actingAs($user);
 
@@ -108,7 +108,7 @@ test('redirecting to google for a fresh provider confirmation requests account s
         ->assertRedirectContains('redirect_uri='.urlencode(route('auth.socialite.confirm.callback', ['provider' => SocialiteProvider::GOOGLE->value])));
 });
 
-test('redirecting to microsoft for a fresh provider confirmation forces re-authentication', function () {
+test('redirecting to microsoft for a fresh provider confirmation forces re-authentication', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $this->actingAs($user);
 
@@ -159,7 +159,7 @@ test('the confirmation page explains a cancelled provider confirmation', functio
         ->assertSee(__('auth.confirm.cancelled'));
 });
 
-test('the mfa follow-up rejects a submission with no pending marker', function () {
+test('the mfa follow-up rejects a submission with no pending marker', function (): void {
     $user = User::factory()->withWorkspace()->withConfirmedMfa()->create();
     $this->actingAs($user);
     AuthenticationSession::markComplete($user);
@@ -234,7 +234,7 @@ test('the mfa follow-up rejects an incorrect code for a pending password confirm
     expect(session('auth.password_confirmed_at'))->toBeNull();
 });
 
-test('a session that never completed login MFA can still reach the identity-confirmation mfa page', function () {
+test('a session that never completed login MFA can still reach the identity-confirmation mfa page', function (): void {
     $user = User::factory()->withWorkspace()->withConfirmedMfa()->create();
     $this->actingAs($user);
 
@@ -244,7 +244,7 @@ test('a session that never completed login MFA can still reach the identity-conf
     $this->assertAuthenticatedAs($user);
 });
 
-test('a session that never completed login MFA can still reach the provider re-authentication redirect', function () {
+test('a session that never completed login MFA can still reach the provider re-authentication redirect', function (): void {
     $user = User::factory()->withWorkspace()->withConfirmedMfa()->create();
     $this->actingAs($user);
 
