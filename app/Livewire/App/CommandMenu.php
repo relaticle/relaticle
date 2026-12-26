@@ -182,7 +182,8 @@ final class CommandMenu extends BaseLivewireComponent
                 ->with('customAttribute'),
         ]);
 
-        return array_values($records->map(function (Model $record) use ($workspace, $urls, $favorites): array {
+        /** @var list<RecordRow> */
+        return $records->map(function (Model $record) use ($workspace, $urls, $favorites): array {
             /** @var CrmEntity $entity */
             $entity = CrmEntity::tryFromModel($record);
             $name = (string) $record->getAttribute($entity->titleColumn());
@@ -202,7 +203,7 @@ final class CommandMenu extends BaseLivewireComponent
                 'linkable' => in_array($entity, CrmEntity::linkable(), true),
                 'copy' => $address,
             ];
-        })->all());
+        })->values()->all();
     }
 
     protected function hasCalendar(): bool
@@ -217,7 +218,8 @@ final class CommandMenu extends BaseLivewireComponent
      */
     private function meetingRows(Collection $meetings, bool $isPast): array
     {
-        return array_values($meetings->map(function (Meeting $meeting) use ($isPast): array {
+        /** @var list<MeetingRow> */
+        return $meetings->map(function (Meeting $meeting) use ($isPast): array {
             $time = resolve(MeetingTimePresenter::class)->present($meeting, $this->authUser()->effectiveTimezone());
 
             return [
@@ -230,7 +232,7 @@ final class CommandMenu extends BaseLivewireComponent
                 'hint' => implode(' · ', array_filter([$time['start_date'], $time['start_time']])),
                 'isPast' => $isPast,
             ];
-        })->all());
+        })->values()->all();
     }
 
     private function meetingPreview(string $id): ?string
@@ -267,7 +269,7 @@ final class CommandMenu extends BaseLivewireComponent
 
         $value = $record instanceof People ? $record->customAttributeValues->first() : null;
 
-        return $value instanceof CustomAttributeValue ? collect($value->getValue())->first() : null;
+        return $value instanceof CustomAttributeValue ? Collection::wrap($value->getValue())->first() : null;
     }
 
     /**

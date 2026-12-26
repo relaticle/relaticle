@@ -77,8 +77,8 @@
 
                         <div id="command-menu-list" role="listbox" aria-label="{{ __('filament/command-menu.window.results') }}">
                             <template x-for="group in groups" x-bind:key="group.name">
-                                <div role="group" x-bind:aria-label="group.name">
-                                    <p class="command-menu-heading" x-text="group.name" aria-hidden="true"></p>
+                                <div role="group" x-bind:aria-label="group.name || null">
+                                    <p class="command-menu-heading" x-show="group.name" x-text="group.name" aria-hidden="true"></p>
                                     <template x-for="row in group.rows" x-bind:key="row.key">
                                         <div
                                             role="option"

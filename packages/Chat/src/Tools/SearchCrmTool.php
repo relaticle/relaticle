@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
 
-final class SearchCrmTool implements Tool
+final readonly class SearchCrmTool implements Tool
 {
     private const array FIELDS = [
         'companies' => ['id', 'name', 'created_at'],
@@ -22,7 +22,7 @@ final class SearchCrmTool implements Tool
         'notes' => ['id', 'title', 'created_at'],
     ];
 
-    public function __construct(private readonly SearchRecordsQuery $records) {}
+    public function __construct(private SearchRecordsQuery $records) {}
 
     public function description(): string
     {

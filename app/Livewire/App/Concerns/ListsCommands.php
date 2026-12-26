@@ -7,6 +7,7 @@ namespace App\Livewire\App\Concerns;
 use App\Actions\Favorites\AddFavoriteRecord;
 use App\Actions\Favorites\RemoveFavoriteRecord;
 use App\Enums\CrmEntity;
+use App\Enums\SupportFormType;
 use App\Features\EmailIntegration;
 use App\Filament\Clusters\Settings;
 use App\Filament\Pages\Dashboard;
@@ -175,20 +176,19 @@ trait ListsCommands
     private function helpCommands(): array
     {
         $group = (string) __('filament/command-menu.groups.help');
-        $support = collect(Filament::getUserMenuItems())
-            ->filter(fn (mixed $item): bool => $item instanceof Action && str_starts_with((string) $item->getName(), 'support_') && $item->isVisible())
-            ->map(fn (Action $item): array => $this->command(
-                str_replace('_', '-', (string) $item->getName()),
-                $group,
-                (string) $item->getLabel(),
-                (string) $item->getIcon(),
-                $this->visit((string) $item->getUrl(), newTab: true),
-            ));
+        $urls = collect(Filament::getUserMenuItems())
+            ->mapWithKeys(fn (Action $item): array => [(string) $item->getName() => $item->getUrl()]);
+        $commands = [$this->command('help-center', $group, __('filament/command-menu.commands.help_center'), 'lucide-circle-question-mark', $this->visit(DocUrl::area(DocUrl::HELP), newTab: true))];
 
-        return [
-            $this->command('help-center', $group, __('filament/command-menu.commands.help_center'), 'lucide-circle-question-mark', $this->visit(DocUrl::area(DocUrl::HELP), newTab: true)),
-            ...array_values($support->all()),
-        ];
+        foreach (SupportFormType::cases() as $type) {
+            $url = $urls->get("support_{$type->value}");
+
+            if ($url !== null) {
+                $commands[] = $this->command('support-'.str_replace('_', '-', $type->value), $group, $type->label(), $type->icon(), $this->visit($url, newTab: true));
+            }
+        }
+
+        return $commands;
     }
 
     /**

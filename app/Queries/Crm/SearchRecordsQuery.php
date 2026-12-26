@@ -68,7 +68,7 @@ final readonly class SearchRecordsQuery
         }
 
         $table = $entity->table();
-        $title = "{$table}.{$entity->titleColumn()}";
+        $title = $entity->titleColumn();
         $pattern = LikePattern::escape($term);
 
         return $entity->model()::query()
@@ -76,7 +76,7 @@ final readonly class SearchRecordsQuery
             ->whereBelongsTo($user->currentWorkspace)
             ->select("{$table}.*")
             ->selectRaw(
-                "case when ? = '' then 0 when {$table}.id = ? or lower({$title}) = lower(?) then 0 when {$title} ilike ? then 1 when {$title} ilike ? then 2 else 3 end as ".self::RANK,
+                "case when ? = '' then 0 when id = ? or lower({$title}) = lower(?) then 0 when {$title} ilike ? then 1 when {$title} ilike ? then 2 else 3 end as ".self::RANK,
                 [$term, Str::lower($term), $term, "{$pattern}%", "%{$pattern}%"],
             )
             ->when($term !== '', fn (Builder $records): Builder => $records->where(fn (Builder $match): Builder => $match

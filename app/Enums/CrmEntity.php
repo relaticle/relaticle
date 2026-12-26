@@ -73,7 +73,11 @@ enum CrmEntity: string
         return (new $model)->getTable();
     }
 
-    /** The column holding the record's human-readable name. */
+    /**
+     * The column holding the record's human-readable name.
+     *
+     * @return literal-string
+     */
     public function titleColumn(): string
     {
         return match ($this) {

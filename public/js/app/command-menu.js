@@ -121,7 +121,7 @@
                 if (this.offersCreate) {
                     const name = this.messages.create_named.replace(':name', () => this.text)
 
-                    add(this.recordsHeading, this.fixedRow('create-new', this.recordsHeading, name, 'goTo', 'create'))
+                    add(this.records.length > 0 ? this.recordsHeading : '', this.fixedRow('create-new', '', name, 'goTo', 'create'))
                 }
 
                 return [...groups].map(([name, rows]) => ({ name, rows }))
