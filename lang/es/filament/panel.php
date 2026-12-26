@@ -37,6 +37,11 @@ return [
             'clear' => 'Borrar selección',
             'more' => 'Más',
         ],
+        'load_failed' => [
+            'heading' => 'No se pudo cargar esta lista',
+            'description' => 'Revise su conexión e inténtelo de nuevo.',
+            'retry' => 'Intentar de nuevo',
+        ],
         'resize_column' => 'Cambiar el tamaño de la columna',
         'resize_column_hint' => 'Arrastre para cambiar el tamaño. Haga doble clic para ajustar.',
         'column_menu' => [
