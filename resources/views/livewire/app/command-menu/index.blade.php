@@ -72,12 +72,17 @@
                 </div>
 
                 <div class="command-menu-body">
-                    <div class="command-menu-results" x-ref="results">
+                    <div class="command-menu-results" x-ref="results" x-bind:class="{ 'command-menu-found-nothing': showsNothingFound }">
                         <p x-show="failed" data-command-failed class="command-menu-note">
                             <span x-text="isExpired ? messages.expired : messages.failed"></span>
                             <button type="button" x-on:click="retry()" x-text="isExpired ? messages.reload : messages.retry"></button>
                         </p>
-                        <p x-show="isEmpty" x-text="emptyText" data-command-empty class="command-menu-note"></p>
+                        <p x-show="isEmpty && ! showsNothingFound" x-text="emptyText" class="command-menu-note"></p>
+                        <div x-show="showsNothingFound" data-command-empty class="command-menu-empty">
+                            <x-lucide-package-search aria-hidden="true" />
+                            <p x-text="messages.none"></p>
+                            <span x-show="offersCreate" data-command-empty-offer>{{ __('filament/command-menu.window.none_offer') }}</span>
+                        </div>
 
                         <div id="command-menu-list" role="listbox" aria-label="{{ __('filament/command-menu.window.results') }}">
                             <template x-for="group in groups" x-bind:key="group.name">

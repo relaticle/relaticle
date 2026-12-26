@@ -70,6 +70,7 @@ it('asks for the type, then opens the form with the typed name', function (): vo
         ->keys('.fi-body', '/')
         ->fill(COMMAND_INPUT, 'Halden Works')
         ->assertVisible('[data-command-empty]')
+        ->assertVisible('[data-command-empty-offer]')
         ->assertVisible(commandRow('create-new'))
         ->keys(COMMAND_INPUT, 'Enter')
         ->fill(COMMAND_INPUT, 'company')

@@ -28,6 +28,7 @@
             records: [],
             meetings: [],
             isPending: false,
+            foundNothing: false,
             failed: false,
             isExpired: false,
             waitingEnter: null,
@@ -253,12 +254,17 @@
                 return this.active ? this.rowId(this.active) : null
             },
 
+            // Stays while the next answer loads, so it does not flicker with every letter.
+            get showsNothingFound() {
+                return this.isEmpty && this.text !== '' && (!this.isPending || this.foundNothing)
+            },
+
             get emptyText() {
                 if (this.isPending) {
                     return this.messages.searching
                 }
 
-                return this.text === '' ? '' : this.messages.none.replace(':query', () => this.text)
+                return this.text === '' ? '' : this.messages.none
             },
 
             get announcement() {
@@ -327,6 +333,7 @@
                 this.step = null
                 this.query = ''
                 this.records = []
+                this.foundNothing = false
                 this.previews = {}
                 this.preview = ''
                 this.isOpen = true
@@ -428,12 +435,14 @@
                     }
 
                     this.records = records
+                    this.foundNothing = this.text !== '' && records.length === 0
                 } catch (error) {
                     if (request !== this.request) {
                         return
                     }
 
                     this.records = []
+                    this.foundNothing = false
                     this.failed = true
                     this.isExpired = error?.status === 419
                 }

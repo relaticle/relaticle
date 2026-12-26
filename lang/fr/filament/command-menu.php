@@ -36,7 +36,8 @@ return [
         'recent' => 'Récents',
         'records' => 'Enregistrements',
         'searching' => 'Recherche…',
-        'none' => 'Aucun résultat pour « :query »',
+        'none' => 'Aucun élément ne correspond à votre recherche',
+        'none_offer' => 'Réessayez ou',
         'failed' => 'La recherche n’a pas abouti.',
         'retry' => 'Réessayer',
         'expired' => 'Cette page a expiré.',
@@ -56,6 +57,6 @@ return [
         'selected' => 'Sélection : :count',
         'without_record' => 'Créer sans enregistrement',
         'choose_type' => 'Que voulez-vous créer ?',
-        'create_named' => 'Créer « :name »',
+        'create_named' => 'Créer « :name » comme nouvel enregistrement',
     ],
 ];

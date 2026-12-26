@@ -36,7 +36,8 @@ return [
         'recent' => 'Zuletzt',
         'records' => 'Einträge',
         'searching' => 'Suche läuft…',
-        'none' => 'Keine Ergebnisse für „:query“',
+        'none' => 'Zu Ihrer Suche wurde nichts gefunden',
+        'none_offer' => 'Versuchen Sie es erneut oder',
         'failed' => 'Die Suche wurde nicht abgeschlossen.',
         'retry' => 'Erneut versuchen',
         'expired' => 'Diese Seite ist abgelaufen.',
@@ -56,6 +57,6 @@ return [
         'selected' => ':count ausgewählt',
         'without_record' => 'Ohne Eintrag erstellen',
         'choose_type' => 'Was möchten Sie erstellen?',
-        'create_named' => '„:name“ erstellen',
+        'create_named' => '„:name“ als neuen Datensatz erstellen',
     ],
 ];

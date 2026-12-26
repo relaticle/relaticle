@@ -59,6 +59,29 @@ button.command-menu-hint {
     }
 }
 
+.command-menu-empty {
+    @apply flex flex-col items-center gap-1 px-4 pt-14 pb-2 text-center text-sm text-gray-500 dark:text-gray-400;
+
+    & svg {
+        @apply mb-3 size-20 text-gray-400 dark:text-gray-500;
+
+        stroke-width: 0.75;
+    }
+
+    & p {
+        @apply font-semibold text-gray-950 dark:text-white;
+    }
+}
+
+/* The offer to create is the only row left, so it reads as a button. */
+.command-menu-found-nothing .command-menu-row {
+    @apply mx-auto w-fit max-w-full border border-(--border-default) px-3 font-medium;
+
+    & .command-menu-row-hint {
+        @apply hidden;
+    }
+}
+
 .command-menu-preview {
     @apply w-72 shrink-0 overflow-y-auto overscroll-contain border-s border-(--border-subtle) max-md:hidden;
 }

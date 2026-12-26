@@ -36,7 +36,8 @@ return [
         'recent' => 'Recientes',
         'records' => 'Registros',
         'searching' => 'Buscando…',
-        'none' => 'No hay resultados para «:query»',
+        'none' => 'No hemos encontrado nada que coincida con su búsqueda',
+        'none_offer' => 'Inténtelo de nuevo o',
         'failed' => 'La búsqueda no se completó.',
         'retry' => 'Reintentar',
         'expired' => 'Esta página ha caducado.',
@@ -56,6 +57,6 @@ return [
         'selected' => 'Selección: :count',
         'without_record' => 'Crear sin registro',
         'choose_type' => '¿Qué quiere crear?',
-        'create_named' => 'Crear «:name»',
+        'create_named' => 'Crear «:name» como registro nuevo',
     ],
 ];

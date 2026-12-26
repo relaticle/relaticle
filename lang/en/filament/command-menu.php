@@ -36,7 +36,8 @@ return [
         'recent' => 'Recent',
         'records' => 'Records',
         'searching' => 'Searching…',
-        'none' => 'No results for “:query”',
+        'none' => 'We couldn’t find anything matching your search',
+        'none_offer' => 'Try again or',
         'failed' => 'The search did not finish.',
         'retry' => 'Try again',
         'expired' => 'This page has expired.',
@@ -56,6 +57,6 @@ return [
         'selected' => ':count selected',
         'without_record' => 'Create without a record',
         'choose_type' => 'What do you want to create?',
-        'create_named' => 'Create “:name”',
+        'create_named' => 'Create “:name” as a new record',
     ],
 ];

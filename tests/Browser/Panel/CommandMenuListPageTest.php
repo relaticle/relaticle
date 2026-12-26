@@ -136,6 +136,7 @@ it('does not let a viewer create an attribute', function (): void {
         ->click(commandRow('add-column'))
         ->fill(COMMAND_INPUT, 'zzz no such attribute')
         ->assertVisible('[data-command-empty]')
+        ->assertMissing('[data-command-empty-offer]')
         ->assertMissing(commandRow('create-attribute'));
 });
 
