@@ -79,17 +79,19 @@
 **Files:**
 - Modify: `resources/views/filament/app/view-switcher.blade.php`, `app/Filament/Concerns/HasViewSwitcher.php`, `packages/EmailIntegration/src/Filament/Actions/MassSendBulkAction.php`
 - Modify: `app/Livewire/App/Concerns/ListsCommands.php`, `resources/js/filament/command-menu.js`, `public/js/app/command-menu.js`, `resources/views/livewire/app/command-menu/index.blade.php`
-- Modify: `lang/{en,de,es,fr,it}/filament/command-menu.php` (`commands.create_view`: "Create view", `window.selected`: ":count selected")
+- Modify: `lang/{en,de,es,fr,it}/filament/command-menu.php` (`commands.create_view`: "Create view", `window.selected`: ":count selected", `window.choose_attribute`: "Choose an attribute")
 - Test: `tests/Browser/Panel/CommandMenuListPageTest.php` (create)
 
 **Interfaces:**
 - Consumes: `setFavorite`, `isFavorite` from Task 1
-- Produces: page hooks. On the switcher's trigger: `data-page-label` (the plural name of the page) and `data-view-id` (empty for a built-in view), beside today's `data-active-view`. On buttons: `data-create-view`, `data-mass-send`, and today's `data-add-column-trigger`
-- Produces: a command whose `run` is `{ do: 'press', target: '<selector>' }`
+- Produces: page hooks. On the switcher's trigger: `data-page-label` (the plural name of the page) and `data-view-id` (empty for a built-in view), beside today's `data-active-view`. On buttons: `data-create-view`, `data-mass-send`, and today's `data-add-column-item` rows of the Add column menu
+- Produces: a command whose `run` is `{ do: 'press', target: '<selector>' }`, and a window step named `column`
 
 - [ ] **Step 1: Write the failing browser tests**:
   - `it('opens the create view form')`: ⌘K, click `create-view`, the form is visible
-  - `it('opens the add column menu')`: ⌘K, click `add-column`, `[data-add-column]` is visible
+  - `it('adds a hidden attribute as a column')`: hide a column, ⌘K, click `add-column`, type part of its name, Enter, and the table shows the column
+  - `it('creates an attribute from the add column step')`: the last row stays while the typed text matches nothing, and opens the create attribute form
+  - `it('goes back from the add column step')`: Escape returns to the quick actions with the window open
   - `it('names the open view and keeps it as a favorite')`: open a saved view from the switcher without a page load, ⌘K shows its name as a group, click `favorite`, the sidebar shows the view, and ⌘K now offers Remove from favorites
   - `it('offers no favorite on a built-in view')`: no `favorite` row, while `create-view` shows
   - `it('emails the selected rows')`: no `send-email` row at first. Select two people, ⌘K shows it with "2 selected", and choosing it opens the composer
@@ -100,7 +102,8 @@
   - The server sends the row templates with every page. The script's `open()` reads the switcher's trigger into `page: { label, viewId, viewName, selected }`, or null when there is none
   - `commandRows` puts the view group and the page group after the meetings, keeps a `press` row only while its button is on the page, and shows `ask` in the view group instead of Other
   - `send-email` also needs `selected > 0`, read with `Alpine.$data(button).getSelectedRecordsCount()`
-  - `press` closes the window first, then scrolls the button into view and clicks it on the next tick, so the Add column menu does not close on the same click
+  - `press` closes the window first, then clicks the button on the next tick
+  - The `column` step turns each `data-add-column-item` into a `press` row. The create attribute row opens the page's own form and skips the text filter
   - `syncFavorite()` also runs on `open()` when a saved view is open, and passes `viewId`
 - [ ] **Step 4: Publish the script, run the new file and both existing window files in Chromium and with `--browser safari`.** Expected: PASS
 - [ ] **Step 5: Commit** `feat(search): act on the open view from quick actions`

@@ -26,8 +26,9 @@ Companies                               the page
 | Ask Rela | Always. It moves here from Other | Opens the Rela panel beside the list |
 | Send email | Rows are selected and the page can email them | Opens the email composer for the selected rows |
 | Create view | The page can save its current state | Opens the "Create view" form |
-| Add column | The table shows its Add column button | Opens the Add column menu: pick a hidden attribute or create one |
+| Add column | The table offers its Add column menu | Asks for the attribute inside the window, then shows it as a column |
 
+- Add column lists the attributes the table hides, narrows them as the member types, and keeps "Create attribute" at the end. That row opens the existing form. The back arrow and Escape return to the quick actions
 - The groups read the page each time the window opens, so a switched view or a new selection is right without a reload
 - Typing filters these rows like every other command
 - A favorite view sits in the sidebar with the records, moves into folders, and opens the view. Renaming the view renames it there. Deleting the view removes it
@@ -37,6 +38,8 @@ Companies                               the page
 
 - Rela knowing which view and filters are open. That changes its prompt and needs an evaluation run, so it is a project of its own
 - A favorite for the built-in views such as All companies. The sidebar already links to each list
+- A switch to add several columns in a row
+- Replying to a meeting from the side panel
 - New single-letter shortcuts
 
 ## Approaches
