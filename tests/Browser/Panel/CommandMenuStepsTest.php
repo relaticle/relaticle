@@ -204,3 +204,15 @@ it('offers to remove a favorite added with the star on the record page', functio
         ->click(commandRow('favorite'))
         ->assertVisible(PAGE_STAR.'[aria-pressed="false"]');
 });
+
+it('copies an address from the side panel', function (): void {
+    $page = openCompaniesPage();
+    $page->script('navigator.clipboard.writeText = async (text) => { window.copied = text }');
+
+    $page->keys('.fi-body', '/')
+        ->fill(COMMAND_INPUT, 'google.test')
+        ->click('[data-command-preview] button[aria-label="Copy google.test to clipboard"]')
+        ->assertScript('window.copied', 'https://google.test')
+        ->assertVisible(COMMAND_INPUT)
+        ->assertNoJavaScriptErrors();
+});

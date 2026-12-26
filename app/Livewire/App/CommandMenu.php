@@ -7,7 +7,11 @@ namespace App\Livewire\App;
 use App\Enums\CrmEntity;
 use App\Enums\CustomAttributes\PeopleField;
 use App\Features\EmailIntegration;
+use App\Filament\Components\Infolists\RecordDetails;
 use App\Filament\Components\RecordChip;
+use App\Filament\Resources\CompanyResource\Pages\ViewCompany;
+use App\Filament\Resources\OpportunityResource\Pages\ViewOpportunity;
+use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
 use App\Livewire\App\Concerns\ListsCommands;
 use App\Livewire\App\Concerns\MountsCommandForms;
 use App\Livewire\BaseLivewireComponent;
@@ -25,6 +29,8 @@ use App\Support\CustomAttributes\WorkspaceCustomAttributes;
 use App\Support\IconPath;
 use App\Support\RecentRecords;
 use Filament\Facades\Filament;
+use Filament\Infolists\Components\Entry;
+use Filament\Schemas\Schema;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -34,7 +40,7 @@ use Laravel\Pennant\Feature;
 use Livewire\Attributes\Async;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Renderless;
-use Relaticle\Chat\Services\Tools\CustomAttributesDisplayFormatter;
+use Relaticle\CustomAttributes\Models\Contracts\HasCustomAttributes;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Meeting;
 use Relaticle\EmailIntegration\Models\MeetingAttendee;
@@ -46,7 +52,6 @@ use Relaticle\EmailIntegration\Services\MeetingTimePresenter;
 /**
  * @phpstan-type RecordRow array{key: string, kind: 'record', type: string, id: string, name: string, html: string, hint: ?string, favorite: bool, url: ?string, linkable: bool, copy: ?string}
  * @phpstan-type MeetingRow array{key: string, kind: 'meeting', type: 'meeting', id: string, name: string, icon: string, hint: string, isPast: bool}
- * @phpstan-type PreviewRow array{label: string, icon: string, value: string, type: string, values?: list<string>}
  */
 final class CommandMenu extends BaseLivewireComponent
 {
@@ -56,8 +61,6 @@ final class CommandMenu extends BaseLivewireComponent
     private const int ROW_LIMIT = 20;
 
     private const int MEETING_LIMIT = 3;
-
-    private const int VALUE_LENGTH = 160;
 
     #[Locked]
     public ?string $pageRecordType = null;
@@ -137,7 +140,7 @@ final class CommandMenu extends BaseLivewireComponent
         return view('livewire.app.command-menu.preview', [
             'record' => $record,
             'entity' => CrmEntity::from($type),
-            'rows' => [...$this->ownRows($record), ...$this->attributeRows($record)],
+            'details' => $this->details($record),
         ])->render();
     }
 
@@ -271,39 +274,31 @@ final class CommandMenu extends BaseLivewireComponent
         return $value instanceof CustomAttributeValue ? Collection::wrap($value->getValue())->first() : null;
     }
 
-    /**
-     * @return list<PreviewRow>
-     */
-    private function ownRows(Model $record): array
+    // The record page's own fields, so a value looks and copies the same in both places. Only the filled ones.
+    private function details(Model $record): Schema
     {
-        return array_values(array_filter([
-            $record instanceof Company && $record->accountOwner !== null
-                ? ['label' => __('filament/resources/company.fields.account_owner.label'), 'icon' => 'lucide-circle-user', 'value' => $record->accountOwner->name, 'type' => 'text']
-                : null,
-            ($record instanceof People || $record instanceof Opportunity) && $record->company !== null
-                ? ['label' => CrmEntity::Company->label(), 'icon' => CrmEntity::Company->icon(), 'value' => (string) $record->company->name, 'type' => 'text']
-                : null,
-        ]));
-    }
+        $record->load('customAttributeValues.customAttribute.options');
 
-    /**
-     * @return list<PreviewRow>
-     */
-    private function attributeRows(Model $record): array
-    {
-        $attributes = resolve(WorkspaceCustomAttributes::class)
+        $filled = resolve(WorkspaceCustomAttributes::class)
             ->forEntity((string) $record->getAttribute('workspace_id'), $record->getMorphClass())
-            ->filter(fn (CustomAttribute $attribute): bool => $attribute->active && ! $attribute->settings->encrypted);
-        $fields = array_values($attributes->all());
-        $icons = $attributes->mapWithKeys(fn (CustomAttribute $attribute): array => [$attribute->code => $attribute->typeIcon()]);
-        $formatter = resolve(CustomAttributesDisplayFormatter::class);
+            ->filter(fn (CustomAttribute $attribute): bool => $attribute->active
+                && ! $attribute->settings->encrypted
+                && $record instanceof HasCustomAttributes
+                && filled($record->getCustomAttributeValue($attribute)))
+            ->map(fn (CustomAttribute $attribute): string => $attribute->getFieldName());
 
-        $record->load('customAttributeValues');
-        $formatter->primeLinkNames([$record], $fields);
+        $own = match (true) {
+            $record instanceof Company => ViewCompany::nativeDetailEntries(),
+            $record instanceof People => ViewPeople::nativeDetailEntries(),
+            $record instanceof Opportunity => ViewOpportunity::nativeDetailEntries(),
+            default => [],
+        };
 
-        return array_map(
-            fn (array $row): array => [...$row, 'icon' => $icons[$row['code']]],
-            $formatter->formatStored($record, $fields, self::VALUE_LENGTH, $this->authUser()->effectiveTimezone()),
-        );
+        $entries = collect($own)
+            ->map(fn (Entry $entry): Entry => $entry->visible(fn (mixed $state): bool => filled($state)))
+            ->concat(RecordDetails::entries($record, [])->only($filled)->map(fn (Entry $entry): Entry => $entry->extraAttributes([])))
+            ->map(fn (Entry $entry): Entry => $entry->inlineLabel());
+
+        return Schema::make($this)->record($record)->dense()->components($entries->values()->all());
     }
 }

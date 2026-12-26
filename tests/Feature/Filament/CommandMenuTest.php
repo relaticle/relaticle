@@ -118,13 +118,22 @@ it('shows the filled attributes and the owner of a record', function (): void {
         ->not->toContain('LinkedIn');
 });
 
+it('shows the photo of the owner and a copy button on an address', function (): void {
+    $this->user->forceFill(['profile_photo_path' => 'profile-photos/priya.jpg'])->save();
+    $company = Company::factory()->for($this->workspace)->create(['account_owner_id' => $this->user->getKey()]);
+    $company->update(['custom_attributes' => ['domains' => ['halden.test']]]);
+
+    expect(($this->menu)()->preview('company', $company->getKey()))
+        ->toContain('src="'.e($this->user->refresh()->getFilamentAvatarUrl()).'"', 'aria-label="Copy halden.test to clipboard"');
+});
+
 it('names the records an attribute links to', function (): void {
     $field = RecordFieldFixture::record($this->workspace, 'people', 'company', 'vendor');
     $vendor = Company::factory()->for($this->workspace)->create(['name' => 'Kovra Systems']);
     $person = People::factory()->for($this->workspace)->create(['name' => 'Maya Patel']);
     $person->update(['custom_attributes' => [$field->code => [$vendor->getKey()]]]);
 
-    expect(($this->menu)()->preview('people', $person->getKey()))->toContain('Kovra Systems')->not->toContain($vendor->getKey());
+    expect(strip_tags((string) ($this->menu)()->preview('people', $person->getKey())))->toContain('Kovra Systems')->not->toContain($vendor->getKey());
 });
 
 it('leaves encrypted attributes out of the side panel', function (): void {

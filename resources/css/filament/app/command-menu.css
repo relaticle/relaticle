@@ -79,7 +79,7 @@ button.command-menu-hint {
 }
 
 .command-menu-preview {
-    @apply w-72 shrink-0 overflow-y-auto overscroll-contain border-s border-(--border-subtle) max-md:hidden;
+    @apply w-80 shrink-0 overflow-y-auto overscroll-contain border-s border-(--border-subtle) max-md:hidden;
 }
 
 .command-menu-actions {
