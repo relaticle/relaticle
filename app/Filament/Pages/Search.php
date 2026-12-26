@@ -65,7 +65,7 @@ final class Search extends Page
         $groups = [];
 
         foreach (CrmEntity::cases() as $entity) {
-            $records = resolve(SearchRecordsQuery::class)->forEntity($user, $entity, $this->search, self::RECORDS_PER_GROUP);
+            $records = resolve(SearchRecordsQuery::class)->forEntity($user, $entity, $this->search, self::RECORDS_PER_GROUP)->load($entity->rowRelations());
 
             if ($records->isNotEmpty()) {
                 $groups[(string) Filament::getModelResource($entity->model())::getPluralModelLabel()] = $records;

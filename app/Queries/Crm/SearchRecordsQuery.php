@@ -47,7 +47,7 @@ final readonly class SearchRecordsQuery
     public function get(User $user, string $search, array $entities, int $limit): Collection
     {
         return collect($entities)
-            ->flatMap(fn (CrmEntity $entity): Collection => $this->forEntity($user, $entity, $search, $limit))
+            ->flatMap(fn (CrmEntity $entity): Collection => $this->forEntity($user, $entity, $search, $limit)->load($entity->rowRelations()))
             ->sortBy([
                 fn (Model $a, Model $b): int => $a->getAttribute(self::RANK) <=> $b->getAttribute(self::RANK),
                 fn (Model $a, Model $b): int => $b->getAttribute('updated_at') <=> $a->getAttribute('updated_at'),
@@ -83,12 +83,6 @@ final readonly class SearchRecordsQuery
                 ->where($title, 'ilike', "%{$pattern}%")
                 ->orWhere("{$table}.id", Str::lower($term))
                 ->orWhereExists(fn (QueryBuilder $values) => $this->matchingValues($values, $user, $entity, $term))))
-            ->with(match ($entity) {
-                CrmEntity::Company => ['media', 'domainValue'],
-                CrmEntity::People => ['media', 'company'],
-                CrmEntity::Opportunity => ['company'],
-                CrmEntity::Task, CrmEntity::Note => [],
-            })
             ->orderBy(self::RANK)
             ->latest("{$table}.updated_at")
             ->orderBy("{$table}.id")
