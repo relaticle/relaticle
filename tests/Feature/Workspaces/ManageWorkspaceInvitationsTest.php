@@ -12,25 +12,25 @@ use Illuminate\Support\Facades\Mail;
 
 mutates(WorkspaceInvitation::class);
 
-test('invitation with future expires_at is not expired', function () {
+test('invitation with future expires_at is not expired', function (): void {
     $invitation = WorkspaceInvitation::factory()->expiresIn(3)->make();
 
     expect($invitation->isExpired())->toBeFalse();
 });
 
-test('invitation with past expires_at is expired', function () {
+test('invitation with past expires_at is expired', function (): void {
     $invitation = WorkspaceInvitation::factory()->expired()->make();
 
     expect($invitation->isExpired())->toBeTrue();
 });
 
-test('invitation with null expires_at is expired', function () {
+test('invitation with null expires_at is expired', function (): void {
     $invitation = WorkspaceInvitation::factory()->withoutExpiry()->make();
 
     expect($invitation->isExpired())->toBeTrue();
 });
 
-test('invitation expiring exactly now is expired', function () {
+test('invitation expiring exactly now is expired', function (): void {
     $invitation = WorkspaceInvitation::factory()->make([
         'expires_at' => now(),
     ]);
@@ -40,7 +40,7 @@ test('invitation expiring exactly now is expired', function () {
     expect($invitation->isExpired())->toBeTrue();
 });
 
-test('pending invitations table shows invitations', function () {
+test('pending invitations table shows invitations', function (): void {
     $this->actingAs($user = User::factory()->withWorkspace()->create());
 
     WorkspaceInvitation::factory()->create([
@@ -52,7 +52,7 @@ test('pending invitations table shows invitations', function () {
         ->assertSee('pending@example.com');
 });
 
-test('cleanup command purges old expired invitations', function () {
+test('cleanup command purges old expired invitations', function (): void {
     WorkspaceInvitation::factory()->create([
         'expires_at' => now()->subDays(31),
     ]);
@@ -72,7 +72,7 @@ test('cleanup command purges old expired invitations', function () {
     expect(WorkspaceInvitation::count())->toBe(1);
 });
 
-test('cleanup command skips recently expired invitations', function () {
+test('cleanup command skips recently expired invitations', function (): void {
     WorkspaceInvitation::factory()->create([
         'expires_at' => now()->subDays(5),
     ]);
@@ -84,13 +84,13 @@ test('cleanup command skips recently expired invitations', function () {
     expect(WorkspaceInvitation::count())->toBe(1);
 });
 
-test('cleanup command handles empty table', function () {
+test('cleanup command handles empty table', function (): void {
     $this->artisan(CleanupExpiredInvitationsCommand::class)
         ->expectsOutputToContain('Purged 0 expired invitation(s)')
         ->assertExitCode(0);
 });
 
-test('workspace owner can revoke a pending invitation', function () {
+test('workspace owner can revoke a pending invitation', function (): void {
     $this->actingAs($user = User::factory()->withWorkspace()->create());
 
     $invitation = WorkspaceInvitation::factory()->create([
@@ -104,11 +104,11 @@ test('workspace owner can revoke a pending invitation', function () {
     expect(WorkspaceInvitation::query()->whereKey($invitation->getKey())->exists())->toBeFalse();
 });
 
-test('revoke action label reads "Revoke"', function () {
+test('revoke action label reads "Revoke"', function (): void {
     expect(__('workspaces.actions.revoke_workspace_invitation'))->toBe('Revoke');
 });
 
-test('old cancel action name is gone', function () {
+test('old cancel action name is gone', function (): void {
     $this->actingAs($user = User::factory()->withWorkspace()->create());
 
     $invitation = WorkspaceInvitation::factory()->create([

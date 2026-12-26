@@ -20,28 +20,28 @@ use Symfony\Component\DomCrawler\Crawler;
 
 mutates(HomeController::class, TermsOfServiceController::class, PrivacyPolicyController::class, DetectsPublicMarkdownRequest::class);
 
-beforeEach(function () {
+beforeEach(function (): void {
     Http::fake([
         'api.github.com/*' => Http::response(['stargazers_count' => 42], 200),
     ]);
 });
 
-describe('Home page', function () {
-    it('returns a successful response', function () {
+describe('Home page', function (): void {
+    it('returns a successful response', function (): void {
         $response = $this->get('/');
 
         $response->assertStatus(200);
         $response->assertSee('Relaticle');
     });
 
-    it('displays the GitHub stars count', function () {
+    it('displays the GitHub stars count', function (): void {
         $response = $this->get('/');
 
         $response->assertStatus(200);
         $response->assertSee('42');
     });
 
-    it('has descriptive alt text on every hero product screenshot', function () {
+    it('has descriptive alt text on every hero product screenshot', function (): void {
         $response = $this->get('/');
 
         $response->assertStatus(200);
@@ -50,7 +50,7 @@ describe('Home page', function () {
         $response->assertSee('alt="Relaticle custom attributes settings showing attribute name, type, constraints, and properties for Opportunities"', false);
     });
 
-    it('fills the mockup frame with every hero screenshot rather than letting it letterbox', function () {
+    it('fills the mockup frame with every hero screenshot rather than letting it letterbox', function (): void {
         $html = (string) $this->get('/')->assertStatus(200)->getContent();
 
         // The frame is a constant 826x640 from `lg` up and the screenshots are
@@ -63,7 +63,7 @@ describe('Home page', function () {
             ->and($html)->not->toContain('hero-preview-image w-full h-auto');
     });
 
-    it('names only the providers whose models the assistant offers', function () {
+    it('names only the providers whose models the assistant offers', function (): void {
         $this->get('/')
             ->assertOk()
             ->assertSee('runs on the Anthropic or OpenAI model you pick')
@@ -71,7 +71,7 @@ describe('Home page', function () {
             ->assertDontSee('stored only in your Relaticle database');
     });
 
-    it('leaves the mailbox out of the record story when email integration is off', function () {
+    it('leaves the mailbox out of the record story when email integration is off', function (): void {
         Feature::deactivate(EmailIntegration::class);
 
         $this->get('/')
@@ -80,7 +80,7 @@ describe('Home page', function () {
             ->assertDontSee('after your first email');
     });
 
-    it('uses an existing raster logo in the organization json-ld', function () {
+    it('uses an existing raster logo in the organization json-ld', function (): void {
         $html = (string) $this->get('/')->assertStatus(200)->getContent();
 
         preg_match('#<script type="application/ld\+json">(.+?)</script>#s', $html, $matches);
@@ -92,7 +92,7 @@ describe('Home page', function () {
             ->and(file_exists(public_path('web-app-manifest-512x512.png')))->toBeTrue();
     });
 
-    it('declares the social card size the image file actually has on :path', function (string $path) {
+    it('declares the social card size the image file actually has on :path', function (string $path): void {
         $html = (string) $this->get($path)->assertStatus(200)->getContent();
 
         preg_match('#<meta property="og:image" content="[^"]+/images/([^"?]+)\?v=\d+"/>#', $html, $image);
@@ -106,8 +106,8 @@ describe('Home page', function () {
     })->with(['/', '/ai', '/self-hosted']);
 });
 
-describe('Legal pages', function () {
-    it('displays the terms of service page with product-specific content as :format', function (array $headers, string $contentType) {
+describe('Legal pages', function (): void {
+    it('displays the terms of service page with product-specific content as :format', function (array $headers, string $contentType): void {
         $response = $this->get('/terms-of-service', $headers);
 
         $response->assertStatus(200);
@@ -128,7 +128,7 @@ describe('Legal pages', function () {
         'Markdown' => [['Accept' => 'text/markdown'], 'text/markdown'],
     ]);
 
-    it('displays the privacy policy page with current MCP disclosures as :format', function (array $headers, string $contentType) {
+    it('displays the privacy policy page with current MCP disclosures as :format', function (array $headers, string $contentType): void {
         $response = $this->get('/privacy-policy', $headers);
 
         $response->assertSeeText('To request account deletion, email privacy@relaticle.com or contact us.');
@@ -205,8 +205,8 @@ describe('Legal pages', function () {
     ]);
 });
 
-describe('Pricing page', function () {
-    it('displays the pricing page', function () {
+describe('Pricing page', function (): void {
+    it('displays the pricing page', function (): void {
         $response = $this->get('/pricing');
 
         $response->assertStatus(200);
@@ -214,7 +214,7 @@ describe('Pricing page', function () {
     });
 });
 
-describe('Feature counts', function () {
+describe('Feature counts', function (): void {
     it('quotes no tool or field type count on a marketing page', function (string $path): void {
         $text = preg_replace('/\s+/', ' ', strip_tags($this->get($path)->assertOk()->getContent()));
 
@@ -223,8 +223,8 @@ describe('Feature counts', function () {
     })->with(['/', '/pricing', '/press', '/about', '/ai-native-crm', '/crm-for-cleaning-business', '/crm-for-claude', '/crm-for-chatgpt', '/alternatives/hubspot', '/compare/relaticle-vs-espocrm']);
 });
 
-describe('Community redirects', function () {
-    it('redirects to discord', function () {
+describe('Community redirects', function (): void {
+    it('redirects to discord', function (): void {
         config(['services.discord.invite_url' => 'https://discord.gg/example']);
 
         $response = $this->get('/discord');
@@ -233,8 +233,8 @@ describe('Community redirects', function () {
     });
 });
 
-describe('Hero AI tab: conversation', function () {
-    it('renders the three exchanges in initial DOM', function () {
+describe('Hero AI tab: conversation', function (): void {
+    it('renders the three exchanges in initial DOM', function (): void {
         $response = $this->get('/');
 
         $response->assertStatus(200);
@@ -255,7 +255,7 @@ describe('Hero AI tab: conversation', function () {
         $response->assertSee('VP of Engineering');
     });
 
-    it('places all message content in the initial HTML so reduced-motion users see it', function () {
+    it('places all message content in the initial HTML so reduced-motion users see it', function (): void {
         $response = $this->get('/');
 
         $response->assertStatus(200);
@@ -275,7 +275,7 @@ describe('Hero AI tab: conversation', function () {
         $response->assertSee('Create a task for Sarah');
     });
 
-    it('gates every write in the demo behind a review, like the real tools do', function () {
+    it('gates every write in the demo behind a review, like the real tools do', function (): void {
         $body = (string) $this->get('/')->assertSuccessful()->getContent();
 
         // Both writes the demo performs are proposals in the product
@@ -299,7 +299,7 @@ describe('Hero AI tab: conversation', function () {
             ->and($body)->toContain(e("I'll add her to Kovra Systems as VP of Engineering"));
     });
 
-    it('mirrors the shipped transcript surfaces rather than the components it replaced', function () {
+    it('mirrors the shipped transcript surfaces rather than the components it replaced', function (): void {
         $body = (string) $this->get('/')->assertSuccessful()->getContent();
 
         // The user bubble is neutral gray, never brand-tinted: see the comment
@@ -319,8 +319,8 @@ describe('Hero AI tab: conversation', function () {
     });
 });
 
-describe('Hero AI tab: app shell', function () {
-    it('renders the sidebar navigation items', function () {
+describe('Hero AI tab: app shell', function (): void {
+    it('renders the sidebar navigation items', function (): void {
         $response = $this->get('/');
 
         $response->assertStatus(200);
@@ -332,7 +332,7 @@ describe('Hero AI tab: app shell', function () {
         $response->assertSee('Notes');
     });
 
-    it('marks Home as the active navigation item', function () {
+    it('marks Home as the active navigation item', function (): void {
         $response = $this->get('/');
 
         $response->assertStatus(200);
@@ -340,7 +340,7 @@ describe('Hero AI tab: app shell', function () {
         $response->assertSee('Chats');
     });
 
-    it('renders recent conversation examples and the All chats trigger', function () {
+    it('renders recent conversation examples and the All chats trigger', function (): void {
         $response = $this->get('/');
 
         $response->assertStatus(200);
@@ -350,7 +350,7 @@ describe('Hero AI tab: app shell', function () {
         $response->assertSee('All chats');
     });
 
-    it('renders the composer with model picker and send button affordance', function () {
+    it('renders the composer with model picker and send button affordance', function (): void {
         $response = $this->get('/');
 
         $response->assertStatus(200);
@@ -359,7 +359,7 @@ describe('Hero AI tab: app shell', function () {
         $response->assertSee('hero-composer-cursor', false);
     });
 
-    it('renders the non-interactive overlay above panel content', function () {
+    it('renders the non-interactive overlay above panel content', function (): void {
         $response = $this->get('/');
 
         $response->assertStatus(200);
@@ -369,8 +369,8 @@ describe('Hero AI tab: app shell', function () {
     });
 });
 
-describe('Hero AI tab: demo CTA', function () {
-    it('does not show the Watch demo link when video file is missing', function () {
+describe('Hero AI tab: demo CTA', function (): void {
+    it('does not show the Watch demo link when video file is missing', function (): void {
         $videoPath = public_path('videos/hero-demo.mp4');
         if (file_exists($videoPath)) {
             rename($videoPath, $videoPath.'.backup');
@@ -388,7 +388,7 @@ describe('Hero AI tab: demo CTA', function () {
         }
     });
 
-    it('shows the Watch demo link and modal when the video file exists', function () {
+    it('shows the Watch demo link and modal when the video file exists', function (): void {
         $videoPath = public_path('videos/hero-demo.mp4');
         $created = false;
         if (! file_exists($videoPath)) {
@@ -410,8 +410,8 @@ describe('Hero AI tab: demo CTA', function () {
     });
 });
 
-describe('Response meta', function () {
-    it('returns proper content type', function () {
+describe('Response meta', function (): void {
+    it('returns proper content type', function (): void {
         $response = $this->get('/');
 
         $response->assertHeader('Content-Type');
@@ -419,8 +419,8 @@ describe('Response meta', function () {
     });
 });
 
-describe('Hero AI tab: animation timeline', function () {
-    it('plays the AI demo once without skip or replay controls', function () {
+describe('Hero AI tab: animation timeline', function (): void {
+    it('plays the AI demo once without skip or replay controls', function (): void {
         $response = $this->get('/');
         $response->assertSuccessful();
         $body = $response->getContent();
@@ -432,8 +432,8 @@ describe('Hero AI tab: animation timeline', function () {
     });
 });
 
-describe('Hero AI tab: entry phase', function () {
-    it('renders the dashboard greeting mirroring app /', function () {
+describe('Hero AI tab: entry phase', function (): void {
+    it('renders the dashboard greeting mirroring app /', function (): void {
         $response = $this->get('/');
         $response->assertSuccessful();
 
@@ -443,7 +443,7 @@ describe('Hero AI tab: entry phase', function () {
         $response->assertSee("This week's pipeline review");
     });
 
-    it('does not offer canned starter prompts, matching the real dashboard', function () {
+    it('does not offer canned starter prompts, matching the real dashboard', function (): void {
         $response = $this->get('/');
         $response->assertSuccessful();
 
@@ -454,7 +454,7 @@ describe('Hero AI tab: entry phase', function () {
         $response->assertDontSee('Pipeline summary');
     });
 
-    it('renders a populated My Tasks section mirroring the dashboard', function () {
+    it('renders a populated My Tasks section mirroring the dashboard', function (): void {
         $response = $this->get('/');
         $response->assertSuccessful();
 
@@ -467,7 +467,7 @@ describe('Hero AI tab: entry phase', function () {
         $response->assertDontSee(__('filament/pages/dashboard.tasks.empty.title'));
     });
 
-    it('renders a second composer scoped with entry IDs', function () {
+    it('renders a second composer scoped with entry IDs', function (): void {
         $response = $this->get('/');
         $response->assertSuccessful();
         $body = $response->getContent();
@@ -484,8 +484,8 @@ it('keeps marketing pages indexable', function (): void {
     $this->get('/pricing')->assertHeaderMissing('X-Robots-Tag');
 });
 
-describe('Canonical', function () {
-    it('leaves the canonical on non-paginating marketing pages query-free', function (string $path) {
+describe('Canonical', function (): void {
+    it('leaves the canonical on non-paginating marketing pages query-free', function (string $path): void {
         // The page-aware canonical belongs to the blog listing, not to the shared
         // guest layout: a crawler-discovered ?page=N on pricing or the homepage
         // used to self-canonicalise into an indexable duplicate.
@@ -496,7 +496,7 @@ describe('Canonical', function () {
     })->with(['/pricing', '/terms-of-service', '/privacy-policy', '/contact', '/de/contact', '/es/contact', '/fr/contact']);
 });
 
-describe('Signup attribution', function () {
+describe('Signup attribution', function (): void {
     it('marks every signup link on :page to pass its page to the app panel', function (string $page): void {
         $path = $page === 'a blog post' ? '/blog/'.Post::factory()->published()->create()->slug : $page;
 

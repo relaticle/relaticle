@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Route;
 
 mutates(Workspace::class);
 
-test('workspace has many people', function () {
+test('workspace has many people', function (): void {
     $workspace = Workspace::factory()->create();
     $people = People::factory()->create([
         'workspace_id' => $workspace->id,
@@ -31,7 +31,7 @@ test('workspace has many people', function () {
         ->and($workspace->people()->firstWhere('id', $people->id)?->id)->toBe($people->id);
 });
 
-test('workspace has many companies', function () {
+test('workspace has many companies', function (): void {
     $workspace = Workspace::factory()->create();
     $company = Company::factory()->create([
         'workspace_id' => $workspace->id,
@@ -41,7 +41,7 @@ test('workspace has many companies', function () {
         ->and($workspace->companies()->firstWhere('id', $company->id)?->id)->toBe($company->id);
 });
 
-test('workspace has many tasks', function () {
+test('workspace has many tasks', function (): void {
     $workspace = Workspace::factory()->create();
     $task = Task::factory()->create([
         'workspace_id' => $workspace->id,
@@ -53,7 +53,7 @@ test('workspace has many tasks', function () {
         ->and($workspaceTask?->id)->toBe($task->id);
 });
 
-test('workspace has many opportunities', function () {
+test('workspace has many opportunities', function (): void {
     $workspace = Workspace::factory()->create();
     $opportunity = Opportunity::factory()->create([
         'workspace_id' => $workspace->id,
@@ -65,7 +65,7 @@ test('workspace has many opportunities', function () {
         ->and($workspaceOpportunity?->id)->toBe($opportunity->id);
 });
 
-test('workspace has many notes', function () {
+test('workspace has many notes', function (): void {
     $workspace = Workspace::factory()->create();
     $note = Note::factory()->create([
         'workspace_id' => $workspace->id,
@@ -77,7 +77,7 @@ test('workspace has many notes', function () {
         ->and($workspaceNote?->id)->toBe($note->id);
 });
 
-test('workspace is personal workspace', function () {
+test('workspace is personal workspace', function (): void {
     $personalWorkspace = Workspace::factory()->create([
         'personal_workspace' => true,
     ]);
@@ -90,7 +90,7 @@ test('workspace is personal workspace', function () {
         ->and($regularWorkspace->isPersonalWorkspace())->toBeFalse();
 });
 
-test('workspace has avatar', function () {
+test('workspace has avatar', function (): void {
     $workspace = Workspace::factory()->create([
         'name' => 'Test Workspace',
     ]);
@@ -98,7 +98,7 @@ test('workspace has avatar', function () {
     expect($workspace->getFilamentAvatarUrl())->not->toBeNull();
 });
 
-test('workspace events are dispatched', function () {
+test('workspace events are dispatched', function (): void {
     Event::fake();
 
     $workspace = Workspace::factory()->create([
@@ -117,7 +117,7 @@ test('workspace events are dispatched', function () {
     Event::assertDispatched(WorkspaceDeleted::class);
 });
 
-test('slug is generated from name on creation', function () {
+test('slug is generated from name on creation', function (): void {
     Event::fake()->except(
         fn (string $event) => str_starts_with($event, 'eloquent.')
     );
@@ -133,7 +133,7 @@ test('slug is generated from name on creation', function () {
     expect($workspace->slug)->toBe('acme-corp');
 });
 
-test('unique slug is generated when duplicate name exists', function () {
+test('unique slug is generated when duplicate name exists', function (): void {
     Event::fake()->except(
         fn (string $event) => str_starts_with($event, 'eloquent.')
     );
@@ -148,7 +148,7 @@ test('unique slug is generated when duplicate name exists', function () {
         ->and($third->slug)->toBe('acme-corp-3');
 });
 
-test('special characters are handled in slug generation', function () {
+test('special characters are handled in slug generation', function (): void {
     Event::fake()->except(
         fn (string $event) => str_starts_with($event, 'eloquent.')
     );
@@ -164,7 +164,7 @@ test('special characters are handled in slug generation', function () {
     expect($workspace->slug)->toBe('hello-world-friends');
 });
 
-test('explicitly provided slug is not overwritten', function () {
+test('explicitly provided slug is not overwritten', function (): void {
     Event::fake()->except(
         fn (string $event) => str_starts_with($event, 'eloquent.')
     );
@@ -181,7 +181,7 @@ test('explicitly provided slug is not overwritten', function () {
     expect($workspace->slug)->toBe('custom-slug');
 });
 
-test('random slug is generated when name has no alphanumeric characters', function () {
+test('random slug is generated when name has no alphanumeric characters', function (): void {
     Event::fake()->except(
         fn (string $event) => str_starts_with($event, 'eloquent.')
     );
@@ -198,7 +198,7 @@ test('random slug is generated when name has no alphanumeric characters', functi
         ->and($workspace->slug)->toHaveLength(8);
 });
 
-test('slug is stable when name is updated', function () {
+test('slug is stable when name is updated', function (): void {
     $workspace = Workspace::factory()->create([
         'name' => 'Original Name',
         'slug' => 'original-name',
@@ -209,7 +209,7 @@ test('slug is stable when name is updated', function () {
     expect($workspace->fresh()->slug)->toBe('original-name');
 });
 
-test('auto-generated slug from reserved name gets suffixed', function () {
+test('auto-generated slug from reserved name gets suffixed', function (): void {
     Event::fake()->except(
         fn (string $event) => str_starts_with($event, 'eloquent.')
     );
@@ -272,7 +272,7 @@ test('workspace invitation token is unique', function (): void {
         ->toThrow(QueryException::class);
 });
 
-test('reserved slugs cover all top-level route segments', function () {
+test('reserved slugs cover all top-level route segments', function (): void {
     $routes = Route::getRoutes();
 
     $excludedPrefixes = ['livewire', 'sanctum', 'filament', 'app', '__clockwork', 'clockwork', 'laravel-login-link-login', '_boost'];

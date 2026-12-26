@@ -28,13 +28,13 @@ function resetPassword(User $user, ?string $token = null): void
         ->assertRedirect();
 }
 
-test('forgot password page can be rendered', function () {
+test('forgot password page can be rendered', function (): void {
     $response = $this->get(url()->getAppUrl('password-reset/request'));
 
     $response->assertSuccessful();
 });
 
-test('the reset page preloads the script its password fields bind with', function () {
+test('the reset page preloads the script its password fields bind with', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $url = Filament::getPanel('app')->getResetPasswordUrl(Password::broker('users')->createToken($user), $user);
     $revealScript = FilamentAsset::getAlpineComponentSrc('text-input/password-reveal', 'filament/forms');
@@ -45,13 +45,13 @@ test('the reset page preloads the script its password fields bind with', functio
         ->assertSee('x-load-src="'.e($revealScript).'"', escape: false);
 });
 
-test('the forgot password page, which has no password field, preloads nothing', function () {
+test('the forgot password page, which has no password field, preloads nothing', function (): void {
     $this->get(url()->getAppUrl('password-reset/request'))
         ->assertSuccessful()
         ->assertDontSee('password-reveal.js', escape: false);
 });
 
-test('reset password link can be requested', function () {
+test('reset password link can be requested', function (): void {
     Notification::fake();
 
     $user = User::factory()->withWorkspace()->create();
@@ -66,7 +66,7 @@ test('reset password link can be requested', function () {
     Notification::assertSentTo($user, ResetPasswordNotification::class);
 });
 
-test('reset password link is not sent for non-existent email', function () {
+test('reset password link is not sent for non-existent email', function (): void {
     Notification::fake();
 
     livewire(RequestPasswordReset::class)
@@ -78,7 +78,7 @@ test('reset password link is not sent for non-existent email', function () {
     Notification::assertNothingSent();
 });
 
-test('an unknown email answers with the same sent notification as a known one', function () {
+test('an unknown email answers with the same sent notification as a known one', function (): void {
     Notification::fake();
 
     livewire(RequestPasswordReset::class)
@@ -92,7 +92,7 @@ test('an unknown email answers with the same sent notification as a known one', 
     Notification::assertNothingSent();
 });
 
-test('a mixed-case typed email still reaches the account that owns the mailbox', function () {
+test('a mixed-case typed email still reaches the account that owns the mailbox', function (): void {
     Notification::fake();
 
     $user = User::factory()->withWorkspace()->create(['email' => 'reset-case-'.uniqid().'@example.com']);
@@ -128,12 +128,12 @@ test('the forgot password page starts with the email last used to sign in', func
     Notification::assertSentTo($user, ResetPasswordNotification::class);
 });
 
-test('the fortify forgot-password endpoint is not exposed', function () {
+test('the fortify forgot-password endpoint is not exposed', function (): void {
     $this->post('/forgot-password', ['email' => 'nonexistent@example.com'])
         ->assertStatus(405);
 });
 
-test('password can be reset with valid token', function () {
+test('password can be reset with valid token', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $token = Password::broker('users')->createToken($user);
 
@@ -152,7 +152,7 @@ test('password can be reset with valid token', function () {
     expect(Hash::check('new-secure-password', $user->fresh()->password))->toBeTrue();
 });
 
-test('a password reset ends the sessions of an account that had no password', function () {
+test('a password reset ends the sessions of an account that had no password', function (): void {
     config(['session.driver' => 'database']);
 
     $user = User::factory()->socialOnly()->withWorkspace()->create();
@@ -180,7 +180,7 @@ test('a password reset ends the sessions of an account that had no password', fu
     expect(DB::table('sessions')->where('id', 'signed-in-elsewhere')->exists())->toBeFalse();
 });
 
-test('a password reset tells the owner and names what else signs in', function () {
+test('a password reset tells the owner and names what else signs in', function (): void {
     Notification::fake();
     $user = User::factory()->withWorkspace()->create(['email' => 'maya@agency.test']);
     $user->socialAccounts()->createMany([
@@ -205,7 +205,7 @@ test('a password reset tells the owner and names what else signs in', function (
         ->not->toContain('href="https://phish-two.example"');
 });
 
-test('a reset mail names no other way in when there is none', function () {
+test('a reset mail names no other way in when there is none', function (): void {
     Notification::fake();
     $user = User::factory()->withWorkspace()->create();
 
@@ -216,7 +216,7 @@ test('a reset mail names no other way in when there is none', function () {
         ->not->toContain(__('mail.password_changed.ways_in'));
 });
 
-test('a password reset finishes even when the owner cannot be emailed', function () {
+test('a password reset finishes even when the owner cannot be emailed', function (): void {
     $user = User::factory()->withWorkspace()->create();
     Notification::shouldReceive('send')->once()->andThrow(new RuntimeException('The queue is down.'));
     $token = Password::broker('users')->createToken($user);
@@ -227,7 +227,7 @@ test('a password reset finishes even when the owner cannot be emailed', function
         ->and(Password::broker('users')->tokenExists($user, $token))->toBeFalse();
 });
 
-test('a reset signs out a provider-only session that the session store cannot find', function () {
+test('a reset signs out a provider-only session that the session store cannot find', function (): void {
     $user = User::factory()->withWorkspace()->socialOnly()->create();
     $user->socialAccounts()->create(['provider_name' => 'google', 'provider_id' => 'only-id']);
     Socialite::fake('google', makeSocialiteUser('only-id', 'Maya', 'maya@gmail.com'));
@@ -242,7 +242,7 @@ test('a reset signs out a provider-only session that the session store cannot fi
     $this->assertGuest('web');
 });
 
-test('password cannot be reset with invalid token', function () {
+test('password cannot be reset with invalid token', function (): void {
     Notification::fake();
     $user = User::factory()->withWorkspace()->create();
 
@@ -261,7 +261,7 @@ test('password cannot be reset with invalid token', function () {
     Notification::assertNothingSent();
 });
 
-test('password reset requires confirmation to match', function () {
+test('password reset requires confirmation to match', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $token = Password::broker('users')->createToken($user);
 
@@ -279,7 +279,7 @@ test('password reset requires confirmation to match', function () {
     expect(Hash::check('password', $user->fresh()->password))->toBeTrue();
 });
 
-test('signed password reset URL is accessible', function () {
+test('signed password reset URL is accessible', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $token = Password::broker('users')->createToken($user);
 
@@ -288,7 +288,7 @@ test('signed password reset URL is accessible', function () {
     $this->get($url)->assertSuccessful();
 });
 
-test('password reset URL with decoded percent-encoding is accessible', function () {
+test('password reset URL with decoded percent-encoding is accessible', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $token = Password::broker('users')->createToken($user);
 
@@ -297,7 +297,7 @@ test('password reset URL with decoded percent-encoding is accessible', function 
     $this->get(urldecode($url))->assertSuccessful();
 });
 
-test('password reset URL with tampered email is rejected', function () {
+test('password reset URL with tampered email is rejected', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $token = Password::broker('users')->createToken($user);
 
@@ -309,7 +309,7 @@ test('password reset URL with tampered email is rejected', function () {
     $this->get($tamperedUrl)->assertForbidden();
 });
 
-test('authenticated user is redirected from forgot password page', function () {
+test('authenticated user is redirected from forgot password page', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $this->actingAs($user);
 
@@ -317,7 +317,7 @@ test('authenticated user is redirected from forgot password page', function () {
         ->assertRedirect();
 });
 
-test('the forgot password page says where the link went, in the same words for an address without an account', function (Closure $email) {
+test('the forgot password page says where the link went, in the same words for an address without an account', function (Closure $email): void {
     Notification::fake();
     $address = $email();
 

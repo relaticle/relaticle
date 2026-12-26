@@ -31,7 +31,7 @@ use Relaticle\CustomAttributes\Services\TenantContextService;
 
 mutates(CompanyExporter::class);
 
-beforeEach(function () {
+beforeEach(function (): void {
     Event::fake()->except([
         WorkspaceCreated::class,
         Authenticated::class,
@@ -47,7 +47,7 @@ beforeEach(function () {
     Filament::setTenant($this->workspace);
 });
 
-test('exports company records', function () {
+test('exports company records', function (): void {
     Livewire::test(ListCompanies::class)
         ->assertActionExists('export')
         ->callAction('export')
@@ -61,7 +61,7 @@ test('exports company records', function () {
         ->and($export->workspace_id)->toBe($this->workspace->id);
 });
 
-test('exports respect workspace scoping', function () {
+test('exports respect workspace scoping', function (): void {
     $otherWorkspace = Workspace::factory()->create(['personal_workspace' => false]);
     $this->user->workspaces()->attach($otherWorkspace);
 
@@ -74,7 +74,7 @@ test('exports respect workspace scoping', function () {
     expect($export->workspace_id)->toBe($this->workspace->id);
 });
 
-test('export columns include system-seeded custom attributes', function () {
+test('export columns include system-seeded custom attributes', function (): void {
     TenantContextService::setTenantId($this->workspace->id);
 
     $columns = CompanyExporter::getColumns();
@@ -85,7 +85,7 @@ test('export columns include system-seeded custom attributes', function () {
     }
 });
 
-test('export columns include user-created custom attributes', function () {
+test('export columns include user-created custom attributes', function (): void {
     TenantContextService::setTenantId($this->workspace->id);
 
     CustomAttribute::forceCreate([
@@ -106,7 +106,7 @@ test('export columns include user-created custom attributes', function () {
     expect($columnLabels)->toContain('Company Size');
 });
 
-test('lists and exports a company whose multi-select attribute was cleared', function () {
+test('lists and exports a company whose multi-select attribute was cleared', function (): void {
     TenantContextService::setTenantId($this->workspace->id);
 
     $field = CustomAttribute::forceCreate([
@@ -132,7 +132,7 @@ test('lists and exports a company whose multi-select attribute was cleared', fun
     expect($exporter($company->fresh())[0])->toBeEmpty();
 });
 
-test('export generates CSV with correct data', function () {
+test('export generates CSV with correct data', function (): void {
     Storage::fake('local');
 
     Company::factory()->create([
@@ -155,7 +155,7 @@ test('export generates CSV with correct data', function () {
         ->and($data)->toContain('Acme Corp');
 });
 
-test('export headers name the timezone the values are written in', function () {
+test('export headers name the timezone the values are written in', function (): void {
     $this->user->forceFill(['timezone' => 'Asia/Tokyo'])->save();
 
     $labels = collect(CompanyExporter::getColumns())->map(fn ($column) => $column->getLabel())->all();
@@ -164,7 +164,7 @@ test('export headers name the timezone the values are written in', function () {
         ->and($labels)->toContain('Updated At (Asia/Tokyo)');
 });
 
-test('export headers fall back to the app timezone for a user without one', function () {
+test('export headers fall back to the app timezone for a user without one', function (): void {
     $this->user->forceFill(['timezone' => null])->save();
 
     $labels = collect(CompanyExporter::getColumns())->map(fn ($column) => $column->getLabel())->all();
@@ -172,7 +172,7 @@ test('export headers fall back to the app timezone for a user without one', func
     expect($labels)->toContain('Created At (UTC)');
 });
 
-test('export values are converted out of utc into the requesting user timezone', function () {
+test('export values are converted out of utc into the requesting user timezone', function (): void {
     $this->user->forceFill(['timezone' => 'Asia/Tokyo'])->save();
 
     $company = Company::factory()->create([
@@ -195,7 +195,7 @@ test('export values are converted out of utc into the requesting user timezone',
     expect($row[0])->toBe('2026-08-19 08:30:00');
 });
 
-test('export neutralizes a value a spreadsheet would run as a formula', function () {
+test('export neutralizes a value a spreadsheet would run as a formula', function (): void {
     $company = Company::factory()->create([
         'workspace_id' => $this->workspace->id,
         'name' => '=HYPERLINK("https://evil.example","Open")',

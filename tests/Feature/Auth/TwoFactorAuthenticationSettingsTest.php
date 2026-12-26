@@ -16,7 +16,7 @@ use PragmaRX\Google2FA\Google2FA;
 
 mutates(User::class, RequireIdentityConfirmation::class);
 
-test('two factor authentication can be enabled', function () {
+test('two factor authentication can be enabled', function (): void {
     $this->actingAs($user = User::factory()->create()->fresh());
 
     $this->withSession(['auth.password_confirmed_at' => time()]);
@@ -32,7 +32,7 @@ test('two factor authentication can be enabled', function () {
     return ! Features::canManageTwoFactorAuthentication();
 }, 'Two factor authentication is not enabled.');
 
-test('recovery codes can be regenerated', function () {
+test('recovery codes can be regenerated', function (): void {
     $this->actingAs($user = User::factory()->withConfirmedMfa()->create()->fresh());
 
     $this->withSession(['auth.password_confirmed_at' => time()]);
@@ -50,7 +50,7 @@ test('recovery codes can be regenerated', function () {
     return ! Features::canManageTwoFactorAuthentication();
 }, 'Two factor authentication is not enabled.');
 
-test('two factor authentication can be disabled', function () {
+test('two factor authentication can be disabled', function (): void {
     $this->actingAs($user = User::factory()->withConfirmedMfa()->create()->fresh());
 
     $this->withSession(['auth.password_confirmed_at' => time()]);
@@ -66,7 +66,7 @@ test('two factor authentication can be disabled', function () {
     return ! Features::canManageTwoFactorAuthentication();
 }, 'Two factor authentication is not enabled.');
 
-test('confirming TOTP enrollment marks the session complete so the next request is not force-logged-out', function () {
+test('confirming TOTP enrollment marks the session complete so the next request is not force-logged-out', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $this->actingAs($user);
     $this->withSession(['auth.password_confirmed_at' => time()]);
@@ -87,7 +87,7 @@ test('confirming TOTP enrollment marks the session complete so the next request 
     return ! Features::canManageTwoFactorAuthentication();
 }, 'Two factor authentication is not enabled.');
 
-test('disabling MFA through the direct Fortify route requires its own proven manage_mfa grant, not just a generic confirmation', function () {
+test('disabling MFA through the direct Fortify route requires its own proven manage_mfa grant, not just a generic confirmation', function (): void {
     $user = User::factory()->withConfirmedMfa()->create();
     $this->actingAs($user);
     AuthenticationSession::markComplete($user);
@@ -119,7 +119,7 @@ test('disabling MFA through the direct Fortify route requires its own proven man
     return ! Features::canManageTwoFactorAuthentication();
 }, 'Two factor authentication is not enabled.');
 
-test('a generic identity confirmation cannot disclose the two-factor secret', function () {
+test('a generic identity confirmation cannot disclose the two-factor secret', function (): void {
     $user = User::factory()->withConfirmedMfa()->create();
     $secret = Fortify::currentEncrypter()->decrypt($user->two_factor_secret);
     $this->actingAs($user);
@@ -138,7 +138,7 @@ test('a generic identity confirmation cannot disclose the two-factor secret', fu
     return ! Features::canManageTwoFactorAuthentication();
 }, 'Two factor authentication is not enabled.');
 
-test('a generic identity confirmation cannot rotate the recovery codes', function () {
+test('a generic identity confirmation cannot rotate the recovery codes', function (): void {
     $user = User::factory()->withConfirmedMfa()->create();
     $secret = Fortify::currentEncrypter()->decrypt($user->two_factor_secret);
     $before = $user->recoveryCodes();
@@ -161,7 +161,7 @@ test('a generic identity confirmation cannot rotate the recovery codes', functio
     return ! Features::canManageTwoFactorAuthentication();
 }, 'Two factor authentication is not enabled.');
 
-test('a proven manage_mfa grant still reaches the two-factor secret', function () {
+test('a proven manage_mfa grant still reaches the two-factor secret', function (): void {
     $user = User::factory()->withConfirmedMfa()->create();
     $secret = Fortify::currentEncrypter()->decrypt($user->two_factor_secret);
     $this->actingAs($user);

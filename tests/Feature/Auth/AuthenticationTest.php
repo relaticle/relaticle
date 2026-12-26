@@ -74,7 +74,7 @@ beforeEach(function (): void {
     RateLimiter::clear('login-discover-ip:127.0.0.1');
 });
 
-test('login screen can be rendered', function () {
+test('login screen can be rendered', function (): void {
     $response = $this->get(url()->getAppUrl('login'));
 
     $response->assertStatus(200);
@@ -108,7 +108,7 @@ it('renders the sign-in footer with the configured legal links', function (): vo
         ->assertSee(__('auth.footer.support'));
 });
 
-test('users can authenticate using the login screen', function () {
+test('users can authenticate using the login screen', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->ownedWorkspaces()->first();
 
@@ -438,7 +438,7 @@ test('a password reset invalidates pending password MFA', function (): void {
     $this->assertGuest('web');
 });
 
-test('users cannot authenticate with invalid password', function () {
+test('users cannot authenticate with invalid password', function (): void {
     $user = User::factory()->create();
 
     livewire(Login::class)

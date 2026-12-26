@@ -8,7 +8,7 @@ use Illuminate\Cache\Repository;
 
 mutates(AvatarService::class);
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->avatarService = new AvatarService(
         cache: new Repository(new ArrayStore),
         cacheTtl: 3600,
@@ -27,7 +27,7 @@ function extractInitialsFromSvg(string $dataUrl): string
     return trim($matches[1] ?? '');
 }
 
-it('handles edge cases in name analysis via generateAuto output', function () {
+it('handles edge cases in name analysis via generateAuto output', function (): void {
     $emptyAvatar = $this->avatarService->generateAuto('');
     expect($emptyAvatar)->toStartWith('data:image/svg+xml;base64,');
 
@@ -37,7 +37,7 @@ it('handles edge cases in name analysis via generateAuto output', function () {
     expect($emptyAvatar)->not->toBe($singleCharAvatar);
 });
 
-it('produces visually distinct avatars for different name types', function () {
+it('produces visually distinct avatars for different name types', function (): void {
     $vowelHeavy = $this->avatarService->generateAuto('Aoi Ueo');
     $consonantHeavy = $this->avatarService->generateAuto('Brynhildr Skjeggestad');
 
@@ -49,7 +49,7 @@ it('produces visually distinct avatars for different name types', function () {
     expect($withRareLetters)->not->toBe($ordinary);
 });
 
-it('generates different background colors for different names', function () {
+it('generates different background colors for different names', function (): void {
     $avatar1 = $this->avatarService->generateAuto('John Smith');
     $avatar2 = $this->avatarService->generateAuto('Jane Doe');
 
@@ -59,7 +59,7 @@ it('generates different background colors for different names', function () {
     expect($avatar1)->toBe($avatar3);
 });
 
-it('correctly extracts initials from names', function () {
+it('correctly extracts initials from names', function (): void {
     expect(extractInitialsFromSvg($this->avatarService->generate('John Smith')))->toBe('JS');
     expect(extractInitialsFromSvg($this->avatarService->generate('John Smith', initialCount: 1)))->toBe('J');
     expect(extractInitialsFromSvg($this->avatarService->generate('John')))->toBe('JO');
@@ -67,7 +67,7 @@ it('correctly extracts initials from names', function () {
     expect(extractInitialsFromSvg($this->avatarService->generate('Jean-Claude')))->toBe('JC');
 });
 
-it('correctly handles names with special characters and symbols', function () {
+it('correctly handles names with special characters and symbols', function (): void {
     expect(extractInitialsFromSvg($this->avatarService->generate('Jo.hn Smith')))->toBe('JS');
     expect(extractInitialsFromSvg($this->avatarService->generate('Dr. John Smith')))->toBe('DS');
 
@@ -84,7 +84,7 @@ it('correctly handles names with special characters and symbols', function () {
     expect(extractInitialsFromSvg($this->avatarService->generate('...John...Smith...')))->toBe('JS');
 });
 
-it('validates colors properly', function () {
+it('validates colors properly', function (): void {
     expect($this->avatarService->validateColor('#123456'))->toBeTrue();
     expect($this->avatarService->validateColor('#abc'))->toBeTrue();
     expect($this->avatarService->validateColor('rgb(10, 20, 30)'))->toBeTrue();
@@ -93,7 +93,7 @@ it('validates colors properly', function () {
     expect($this->avatarService->validateColor(null))->toBeFalse();
 });
 
-it('falls back to the raw name for scripts ascii cannot transliterate', function () {
+it('falls back to the raw name for scripts ascii cannot transliterate', function (): void {
     // Str::ascii() empties these entirely, which used to render every such workspace
     // avatar as "?".
     expect(extractInitialsFromSvg($this->avatarService->generate('株式会社テスト')))->toBe('株式');
@@ -102,7 +102,7 @@ it('falls back to the raw name for scripts ascii cannot transliterate', function
     expect(extractInitialsFromSvg($this->avatarService->generate('חברת בדיקה')))->toBe('חב');
 });
 
-it('still returns a placeholder when a name carries no usable characters', function () {
+it('still returns a placeholder when a name carries no usable characters', function (): void {
     expect(extractInitialsFromSvg($this->avatarService->generate('...')))->toBe('?');
 });
 
@@ -111,7 +111,7 @@ function extractSvgFromDataUrl(string $dataUrl): string
     return (string) base64_decode(str_replace('data:image/svg+xml;base64,', '', $dataUrl), true);
 }
 
-it('escapes initials so a hostile name cannot break the svg', function () {
+it('escapes initials so a hostile name cannot break the svg', function (): void {
     // A workspace named "<script>x" used to yield initials of "<S", which made the
     // SVG unparseable and rendered a broken avatar.
     foreach (['<script>x', '"><b>', "A'B", 'A&B Corp'] as $name) {
@@ -125,7 +125,7 @@ it('escapes initials so a hostile name cannot break the svg', function () {
     }
 });
 
-it('sizes the font by character count, not byte length', function () {
+it('sizes the font by character count, not byte length', function (): void {
     // A single CJK glyph is three bytes; strlen() read it as multiple characters and
     // shrank the text to the two-initial size.
     expect(extractSvgFromDataUrl($this->avatarService->generate('株', initialCount: 1)))
@@ -134,7 +134,7 @@ it('sizes the font by character count, not byte length', function () {
         ->toContain('font-size="40"');
 });
 
-it('renders initials with a polished system type treatment', function () {
+it('renders initials with a polished system type treatment', function (): void {
     $svg = extractSvgFromDataUrl($this->avatarService->generateAuto('John Doe'));
 
     expect($svg)

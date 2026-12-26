@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Rules\ValidWorkspaceSlug;
 use Illuminate\Support\Facades\Validator;
 
-it('rejects slugs shorter than 3 characters', function (string $slug) {
+it('rejects slugs shorter than 3 characters', function (string $slug): void {
     $validator = Validator::make(
         ['slug' => $slug],
         ['slug' => [new ValidWorkspaceSlug]],
@@ -18,7 +18,7 @@ it('rejects slugs shorter than 3 characters', function (string $slug) {
     'a',
 ]);
 
-it('rejects invalid slug format', function (string $slug) {
+it('rejects invalid slug format', function (string $slug): void {
     $validator = Validator::make(
         ['slug' => $slug],
         ['slug' => [new ValidWorkspaceSlug]],
@@ -35,7 +35,7 @@ it('rejects invalid slug format', function (string $slug) {
     'ends-with-hyphen-',
 ]);
 
-it('rejects reserved slugs', function (string $slug) {
+it('rejects reserved slugs', function (string $slug): void {
     $validator = Validator::make(
         ['slug' => $slug],
         ['slug' => [new ValidWorkspaceSlug]],
@@ -56,7 +56,7 @@ it('rejects reserved slugs', function (string $slug) {
     'tasks',
 ]);
 
-it('allows valid non-reserved slugs', function (string $slug) {
+it('allows valid non-reserved slugs', function (string $slug): void {
     $validator = Validator::make(
         ['slug' => $slug],
         ['slug' => [new ValidWorkspaceSlug]],
@@ -70,7 +70,7 @@ it('allows valid non-reserved slugs', function (string $slug) {
     'team123',
 ]);
 
-it('allows reserved slug when it matches the ignored value', function () {
+it('allows reserved slug when it matches the ignored value', function (): void {
     $validator = Validator::make(
         ['slug' => 'admin'],
         ['slug' => [new ValidWorkspaceSlug(ignoreValue: 'admin')]],
@@ -79,7 +79,7 @@ it('allows reserved slug when it matches the ignored value', function () {
     expect($validator->passes())->toBeTrue();
 });
 
-it('still rejects different reserved slug even with ignored value', function () {
+it('still rejects different reserved slug even with ignored value', function (): void {
     $validator = Validator::make(
         ['slug' => 'login'],
         ['slug' => [new ValidWorkspaceSlug(ignoreValue: 'admin')]],

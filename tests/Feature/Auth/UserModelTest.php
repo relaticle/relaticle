@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Notification;
 
 mutates(User::class, AvatarService::class);
 
-test('user has many social accounts', function () {
+test('user has many social accounts', function (): void {
     $user = User::factory()->create();
     $socialAccount = UserSocialAccount::factory()->create([
         'user_id' => $user->id,
@@ -24,7 +24,7 @@ test('user has many social accounts', function () {
         ->and($user->socialAccounts->first()->id)->toBe($socialAccount->id);
 });
 
-test('user belongs to many tasks', function () {
+test('user belongs to many tasks', function (): void {
     $user = User::factory()->create();
     $task = Task::factory()->create();
 
@@ -34,7 +34,7 @@ test('user belongs to many tasks', function () {
         ->and($user->tasks()->withoutGlobalScope(WorkspaceScope::class)->first()->id)->toBe($task->id);
 });
 
-test('user can access tenants', function () {
+test('user can access tenants', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $user->ownedWorkspaces()->save($workspace);
@@ -45,7 +45,7 @@ test('user can access tenants', function () {
         ->and($tenants->first()->id)->toBe($workspace->id);
 });
 
-test('user can access tenant', function () {
+test('user can access tenant', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $user->ownedWorkspaces()->save($workspace);
@@ -55,7 +55,7 @@ test('user can access tenant', function () {
     expect($user->canAccessTenant($workspace))->toBeTrue();
 });
 
-test('user has a consistent local initial avatar', function () {
+test('user has a consistent local initial avatar', function (): void {
     $user = User::factory()->create([
         'name' => 'John Doe',
     ]);
@@ -66,20 +66,20 @@ test('user has a consistent local initial avatar', function () {
         ->and($user->avatar)->toBe($user->profile_photo_url);
 });
 
-test('reads a listed stored locale', function () {
+test('reads a listed stored locale', function (): void {
     $user = User::factory()->make(['locale' => 'de']);
 
     expect($user->effectiveLocale())->toBe('de');
 });
 
-test('falls back to the install default for a null or unlisted locale', function (?string $stored) {
+test('falls back to the install default for a null or unlisted locale', function (?string $stored): void {
     app()->setLocale('fr');
     $user = User::factory()->make(['locale' => $stored]);
 
     expect($user->effectiveLocale())->toBe('en');
 })->with([null, 'pt', 'zz']);
 
-test('sends notifications in the recipient language', function () {
+test('sends notifications in the recipient language', function (): void {
     Notification::fake();
     $user = User::factory()->create(['locale' => 'de']);
 

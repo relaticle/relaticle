@@ -335,7 +335,7 @@ test('delete account component renders correctly', function (): void {
         ->assertDontSee('all your data');
 });
 
-test('the confirmation modal explains what deletion keeps and removes', function () {
+test('the confirmation modal explains what deletion keeps and removes', function (): void {
     $this->actingAs(User::factory()->withPersonalWorkspace()->create());
 
     Livewire::test(DeleteAccount::class)
@@ -344,7 +344,7 @@ test('the confirmation modal explains what deletion keeps and removes', function
         ->assertMountedActionModalSee('Shared workspace records will remain.');
 });
 
-test('the deletion copy states the configured grace period', function () {
+test('the deletion copy states the configured grace period', function (): void {
     config(['relaticle.deletion.grace_period_days' => 14]);
     $this->actingAs(User::factory()->withPersonalWorkspace()->create());
 
@@ -355,7 +355,7 @@ test('the deletion copy states the configured grace period', function () {
         ->assertMountedActionModalSee('Your profile and Relaticle account will be deleted after 14 days.');
 });
 
-test('a social-only account sees the same deletion scope copy', function () {
+test('a social-only account sees the same deletion scope copy', function (): void {
     $this->actingAs(User::factory()->withPersonalWorkspace()->socialOnly()->create());
 
     Livewire::test(DeleteAccount::class)

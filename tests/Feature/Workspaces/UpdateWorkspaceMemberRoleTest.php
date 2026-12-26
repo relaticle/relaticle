@@ -11,7 +11,7 @@ use Laravel\Jetstream\Jetstream;
 
 mutates(User::class, WorkspaceMembers::class);
 
-test('workspace member roles can be updated', function () {
+test('workspace member roles can be updated', function (): void {
     $this->actingAs($user = User::factory()->withWorkspace()->create());
 
     $workspace = $user->currentWorkspace;
@@ -28,7 +28,7 @@ test('workspace member roles can be updated', function () {
     expect(WorkspaceRole::tryFrom((string) $otherUser->fresh()->membershipRole($workspace->fresh())))->toBe(WorkspaceRole::Member);
 });
 
-test('member cannot update workspace member roles', function () {
+test('member cannot update workspace member roles', function (): void {
     $user = User::factory()->withWorkspace()->create();
 
     $workspace = $user->currentWorkspace;

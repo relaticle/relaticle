@@ -11,7 +11,7 @@ use App\Models\Workspace;
 use Illuminate\Testing\Fluent\AssertableJson;
 use Laravel\Pennant\Feature;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->withPersonalWorkspace()->create();
     $this->workspace = $this->user->personalWorkspace();
 });

@@ -6,7 +6,7 @@ use App\Http\Middleware\RedirectToPrimaryHost;
 
 mutates(RedirectToPrimaryHost::class);
 
-describe('public pages on secondary hosts', function () {
+describe('public pages on secondary hosts', function (): void {
     it('permanently redirects a marketing page to the primary host', function (): void {
         $this->get('http://sysadmin.relaticle.test/pricing')
             ->assertStatus(301)
