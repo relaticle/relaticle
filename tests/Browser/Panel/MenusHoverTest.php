@@ -97,7 +97,7 @@ it('keeps a composer picker button looking hovered while its menu is open', func
 
     $picker = 'button[aria-label="'.__('filament/emails/composer.actions.signature').'"]';
 
-    expectHoverHeldWhileOpen($page, $picker, $picker, [], $dark, '[role="combobox"]');
+    expectHoverHeldWhileOpen($page, $picker, $picker, [], $dark, '[aria-controls="to-suggestions"]');
     $page->assertNoJavaScriptErrors();
 })->with([false, true]);
 

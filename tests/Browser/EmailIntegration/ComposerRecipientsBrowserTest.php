@@ -35,12 +35,12 @@ it('turns any typed email address into a recipient chip and keeps invalid text e
         ->navigate("/app/{$workspace->slug}/email")
         ->click(__('filament/concerns/email-compose.actions.compose.label'))
         ->waitForText(__('filament/emails/composer.title'))
-        ->type('[role="combobox"]', 'new.lead@globex.example')
-        ->keys('[role="combobox"]', ['Enter'])
+        ->type('[aria-controls="to-suggestions"]', 'new.lead@globex.example')
+        ->keys('[aria-controls="to-suggestions"]', ['Enter'])
         ->assertSee('new.lead@globex.example')
-        ->type('[role="combobox"]', 'not-an-address')
-        ->keys('[role="combobox"]', ['Enter'])
-        ->assertValue('[role="combobox"]', 'not-an-address')
+        ->type('[aria-controls="to-suggestions"]', 'not-an-address')
+        ->keys('[aria-controls="to-suggestions"]', ['Enter'])
+        ->assertValue('[aria-controls="to-suggestions"]', 'not-an-address')
         ->assertNoJavaScriptErrors();
 
     $page->screenshot(filename: "composer-recipients-{$theme}");
@@ -82,7 +82,7 @@ it('lists a CRM person once when they are also a recent correspondent', function
     visitAs($user, "/app/{$workspace->slug}/email")
         ->click(__('filament/concerns/email-compose.actions.compose.label'))
         ->waitForText(__('filament/emails/composer.title'))
-        ->type('[role="combobox"]', 'dana@globex')
+        ->type('[aria-controls="to-suggestions"]', 'dana@globex')
         ->assertScript('Array.from(document.querySelectorAll("[role=option]")).filter((option) => option.offsetParent !== null && option.textContent.includes("dana@globex.example")).length', 1)
         ->assertNoJavaScriptErrors();
 });
@@ -160,9 +160,9 @@ it('closes the composer with escape and keeps the draft', function (): void {
     visitAs($user, "/app/{$workspace->slug}/email")
         ->click(__('filament/concerns/email-compose.actions.compose.label'))
         ->waitForText(__('filament/emails/composer.title'))
-        ->type('[role="combobox"]', 'half-typed')
-        ->keys('[role="combobox"]', ['Escape'])
-        ->assertValue('[role="combobox"]', '')
+        ->type('[aria-controls="to-suggestions"]', 'half-typed')
+        ->keys('[aria-controls="to-suggestions"]', ['Escape'])
+        ->assertValue('[aria-controls="to-suggestions"]', '')
         ->assertVisible('#email-composer-subject')
         ->type('#email-composer-subject', 'Escape keeps this draft')
         ->keys('#email-composer-subject', ['Escape'])
@@ -202,7 +202,7 @@ it('puts the caret on the recipient in a new email and on the message in an addr
         ->click(__('filament/concerns/email-compose.actions.compose.label'))
         ->waitForText(__('filament/emails/composer.title'))
         ->assertScript('document.activeElement.closest("[data-composer-to]") !== null', true)
-        ->keys('[role="combobox"]', ['Escape'])
+        ->keys('[aria-controls="to-suggestions"]', ['Escape'])
         ->assertMissing('#email-composer-subject')
         ->click('Addressed and titled')
         ->assertValue('#email-composer-subject', 'Addressed and titled')
@@ -328,7 +328,7 @@ it('fits a shrunk composer onto a phone screen with every field on it', function
         ->assertVisible('[aria-label="'.__('filament/emails/composer.actions.expand').'"]')
         ->resize(393, 852)
         ->wait(0.5)
-        ->assertScript("(() => { const field = document.querySelector('[role=\"combobox\"]').getBoundingClientRect(); return field.left >= 0 && field.right <= innerWidth; })()", true)
+        ->assertScript("(() => { const field = document.querySelector('[aria-controls=\"to-suggestions\"]').getBoundingClientRect(); return field.left >= 0 && field.right <= innerWidth; })()", true)
         ->assertNoJavaScriptErrors();
 });
 
@@ -350,7 +350,7 @@ it('sets composer fields at 16px on a touch screen so iOS does not zoom into the
         ->navigate("/app/{$workspace->slug}/email")
         ->click(__('filament/concerns/email-compose.actions.compose.label'))
         ->waitForText(__('filament/emails/composer.title'))
-        ->assertScript("getComputedStyle(document.querySelector('[role=\"combobox\"]')).fontSize", '16px')
+        ->assertScript("getComputedStyle(document.querySelector('[aria-controls=\"to-suggestions\"]')).fontSize", '16px')
         ->assertScript("getComputedStyle(document.querySelector('[contenteditable=\"true\"]')).fontSize", '16px')
         ->assertNoJavaScriptErrors();
 });
