@@ -1,20 +1,40 @@
 ---
 title: Find anything with search and filters
-description: Press ⌘K to search every record by its name or title, or use Filter above a list to narrow it by an attribute. A saved view keeps your filters.
+description: Press / to search every record by name, email, domain or text, and ⌘K for quick actions. Use Filter above a list to narrow it. A saved view keeps your filters.
 order: 7
-updated: "2026-12-06"
+updated: "2026-12-26"
 related: [help/getting-started/use-custom-attributes, help/records/export-your-data, help/getting-started/import-your-existing-data]
 ---
 
-Press **⌘K** (**Ctrl K** on Windows and Linux) or click **Search** in the sidebar to find any record by its name or title. To narrow a list instead, click **Filter** above it and pick an attribute and a condition.
+Press `/` or click **Search** in the sidebar to find any record by its name, email, domain, phone number or text. Press **⌘K** (**Ctrl K** on Windows and Linux) to run a quick action.
 
 ::::steps
-1. Press **⌘K**, or click **Search** in the sidebar.
-2. Type any part of a name. Results appear grouped by record type, such as **Companies**, **People** and **Opportunities**.
-3. Click a result to open it.
+1. Press `/`, or click **Search** in the sidebar.
+2. Type a name, an email, a domain or any text the record holds. The best match comes first.
+3. Move through the results with the arrow keys. The panel on the right shows the highlighted record's attributes.
+4. Press **Enter** to open the record, or **⌘Enter** (**Ctrl Enter**) to open it in a new tab.
 ::::
 
-![The sidebar search with Lin typed in, and results grouped under Companies (Linear, Duolingo), Opportunities (Linear Enterprise Rollout, Stripe Billing Migration) and People (Ingrid Lindqvist)](/help-assets/getting-started/find-anything-with-search-and-filters-1.png)
+![The search window with linear typed in. Linear comes first, then an opportunity, a task and a person at Linear. The panel on the right lists the company's attributes](/help-assets/getting-started/find-anything-with-search-and-filters-1.png)
+
+If nothing fits, pick **Create** at the end of the list. Choose a type, and its form opens with your text as the name.
+
+On a phone, search is a page of its own. It groups the results by record type.
+
+## Quick actions
+
+Press **⌘K** on any page. The window lists what you can create, the pages you can go to and help. Type to narrow the list. Matching records appear below the actions. With a mailbox connected, your next and most recent meetings come first.
+
+| Key | What it does |
+|---|---|
+| `/` | Search records |
+| **⌘K** | Open quick actions. With a record highlighted, open its actions, such as **Copy domain** or **Create task** |
+| `T` | Create a task |
+| `N` | Create a note. Choose the record it's about, or **Create without a record** |
+| **Tab** | Open a new chat with Rela, the built-in AI assistant, with your text in the message box |
+| **Escape** | Go back one step, then close the window |
+
+The single-letter keys and `/` do nothing while you type in a field or have a form open.
 
 ## Filter a list
 
@@ -57,7 +77,7 @@ The switcher lists your views, with the built-in ones among them: **All companie
 
 | Limit | Detail |
 |---|---|
-| What search reads | Names and titles only. An email address, a domain or a note's body finds nothing. Filter the list on that attribute instead |
+| What search reads | Names, titles, emails, domains, phone numbers, record IDs and text attributes, with note bodies and task descriptions. It shows up to 20 records and skips encrypted and deactivated attributes |
 | Attributes you can't filter | Long text, Rich editor and Color picker attributes, older encrypted attributes and deactivated ones. A column you hid can still be filtered |
 | Combining filters | Chips combine with AND. For OR and NOT, use the `filter` object the REST API, the MCP server and Rela, the built-in AI assistant, accept. [The MCP reference](/developers/mcp/reference) has the grammar |
 | Views | A view is yours alone. Your teammates keep their own |

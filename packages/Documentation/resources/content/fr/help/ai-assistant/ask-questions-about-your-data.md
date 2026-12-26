@@ -2,9 +2,9 @@
 title: Interroger Rela sur les données de votre CRM
 description: Posez vos questions à Rela avec vos propres mots sur vos entreprises, personnes, opportunités, tâches et notes. Chaque réponse lie les enregistrements cités.
 order: 1
-updated: "2026-12-04"
+updated: "2026-12-26"
 related: [help/ai-assistant/approve-what-the-assistant-changes, help/ai-assistant/ai-credits-and-limits, help/getting-started/find-anything-with-search-and-filters]
-source: f6e58a8a59a7
+source: 3ec78fc04108
 ---
 
 Rela, l'assistant IA intégré, répond en langage courant aux questions sur vos entreprises, personnes, opportunités, tâches et notes, et met un lien vers chaque enregistrement qu'il cite. Écrivez dans **Posez votre question...** sur l'accueil ou cliquez sur **Demander à Rela** en haut, avec jusqu'à 5 000 caractères et un fichier de {{ fact:chat.max_attachment_size }} maximum par message.
@@ -30,7 +30,7 @@ Quand vous ouvrez le chat depuis la page d'un enregistrement, une pastille au-de
 
 ## Gérer vos conversations
 
-Chaque chat est enregistré et reçoit un titre tiré du premier échange. Dans le groupe **Chats** de la barre latérale, le menu d'une ligne propose **Renommer le chat** et **Supprimer le chat**, et **Tous les chats** ouvre une liste avec recherche. Cliquez sur **Nouveau chat** ou appuyez sur `n` pour en commencer un autre.
+Chaque chat est enregistré et reçoit un titre tiré du premier échange. Dans le groupe **Chats** de la barre latérale, le menu d'une ligne propose **Renommer le chat** et **Supprimer le chat**, et **Tous les chats** ouvre une liste avec recherche. Cliquez sur **Nouveau chat** pour en commencer un autre.
 
 Sous chaque réponse, vous pouvez la copier, la régénérer ou la noter d'un pouce levé ou baissé. Survolez un message envoyé et cliquez sur **Modifier le message** pour le changer : la conversation reprend à partir de là.
 

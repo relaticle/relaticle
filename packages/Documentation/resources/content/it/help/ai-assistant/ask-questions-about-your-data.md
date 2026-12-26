@@ -2,9 +2,9 @@
 title: Chiedi a Rela dei dati del tuo CRM
 description: Chiedi a Rela con parole semplici delle tue aziende, persone, opportunità, attività e note, e ricevi risposte con il link a ogni record citato.
 order: 1
-updated: "2026-12-04"
+updated: "2026-12-26"
 related: [help/ai-assistant/approve-what-the-assistant-changes, help/ai-assistant/ai-credits-and-limits, help/getting-started/find-anything-with-search-and-filters]
-source: f6e58a8a59a7
+source: 3ec78fc04108
 ---
 
 Rela, l'assistente IA integrato, risponde a domande in linguaggio semplice sulle tue aziende, persone, opportunità, attività e note, e collega ogni record che nomina. Scrivi in **Chiedi qualsiasi cosa...** nella pagina Home oppure fai clic su **Chiedi a Rela** nella barra in alto, con un massimo di 5.000 caratteri e un file fino a {{ fact:chat.max_attachment_size }} per messaggio.
@@ -30,7 +30,7 @@ Quando apri la chat dalla pagina di un record, un chip sopra la casella del mess
 
 ## Gestisci le tue conversazioni
 
-Ogni chat viene salvata e riceve un titolo dal primo scambio. Nel gruppo **Chat** della barra laterale, il menu di una riga offre **Rinomina chat** ed **Elimina chat**, e **Tutte le chat** apre un elenco in cui puoi cercare. Fai clic su **Nuova chat** o premi `n` per iniziarne un'altra.
+Ogni chat viene salvata e riceve un titolo dal primo scambio. Nel gruppo **Chat** della barra laterale, il menu di una riga offre **Rinomina chat** ed **Elimina chat**, e **Tutte le chat** apre un elenco in cui puoi cercare. Fai clic su **Nuova chat** per iniziarne un'altra.
 
 Sotto ogni risposta puoi copiarla, rigenerarla o valutarla con un pollice in su o in giù. Passa il mouse su un messaggio che hai inviato e fai clic su **Modifica messaggio** per cambiarlo: la conversazione riprende da lì.
 

@@ -2,9 +2,9 @@
 title: Eine Aufgabe erstellen und zuweisen
 description: Eine Aufgabe hält einen nächsten Schritt mit Status, Priorität, Fälligkeit und Zuständigen fest. Anlegen unter Aufgaben oder im Tab Aufgaben eines Eintrags.
 order: 1
-updated: "2026-12-11"
+updated: "2026-12-26"
 related: [help/tasks-and-notes/use-the-task-board, help/tasks-and-notes/take-notes-on-your-records, help/records/restore-deleted-records]
-source: 26be405d7409
+source: 6915cce38b49
 ---
 
 Klicken Sie unter **Aufgaben** oder im Tab **Aufgaben** eines Eintrags auf **Erstellen**, geben Sie einen **Titel** ein, wählen Sie unter **Zuständige** ein oder mehrere Mitglieder und klicken Sie auf **Erstellen**. Jedes Mitglied, das Sie hinzufügen, wird in der App benachrichtigt, außer es hat das abgeschaltet oder sich selbst hinzugefügt.
@@ -44,7 +44,7 @@ Klicken Sie in der Liste auf den Titel einer Aufgabe, ändern Sie, was nötig is
 
 - **Start** zeigt einen Bereich **Aufgaben** mit bis zu {{ fact:tasks.home_max_items }} Ihrer offenen Aufgaben, die am frühesten fälligen zuerst. **Alle anzeigen** öffnet die Liste, gefiltert auf die Aufgaben, die Ihnen zugewiesen sind.
 - Klicken Sie unter **Aufgaben** auf **Filter**, wählen Sie **Zuständige** und **ist eines von** und dann ein Mitglied. **Gruppieren** fasst die Zeilen nach **Status** oder **Priorität** zusammen.
-- Die **Globale Suche** in der Seitenleiste findet eine Aufgabe über ihren Titel. Der Tab **Aufgaben** eines Eintrags hat eine eigene **Suche**.
+- Die **Suche** in der Seitenleiste findet eine Aufgabe über ihren Titel oder ihre Beschreibung. Der Tab **Aufgaben** eines Eintrags hat eine eigene **Suche**.
 
 ## Benachrichtigungen
 
@@ -65,4 +65,4 @@ Klicken Sie in der Liste auf den Titel einer Aufgabe, ändern Sie, was nötig is
 | Zuweisungsmeldung | Nur neu hinzugefügte Mitglieder erhalten eine, und nur wenn **Aufgabenzuweisungen** für sie an ist. Wenn ein Fälligkeitsdatum näher rückt, meldet sich nur die Zusammenfassung |
 | Tägliche Zusammenfassung | Geht nur an Mitglieder, die sich in den letzten {{ fact:tasks.digest_active_days }} Tagen angemeldet haben |
 | Verknüpfungen | Eine Aufgabe verknüpft Unternehmen, Personen und Verkaufschancen. Es gibt keine Unteraufgaben und keine wiederkehrenden Aufgaben |
-| Suche in der Liste | Die Liste **Aufgaben** hat kein Suchfeld. Nutzen Sie die **Globale Suche** oder **Filter** |
+| Suche in der Liste | Die Liste **Aufgaben** hat kein Suchfeld. Nutzen Sie die **Suche** in der Seitenleiste oder **Filter** |

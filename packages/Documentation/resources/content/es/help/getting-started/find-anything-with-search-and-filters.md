@@ -1,21 +1,41 @@
 ---
 title: Encuentre todo con búsqueda y filtros
-description: Pulse ⌘K para buscar cualquier registro por su nombre o título, o use Filtrar sobre una lista para acotarla por un atributo. Una vista guarda sus filtros.
+description: Pulse / para buscar registros por nombre, correo, dominio o texto, y ⌘K para las acciones rápidas. Use Filtrar sobre una lista para acotarla.
 order: 7
-updated: "2026-12-06"
+updated: "2026-12-26"
 related: [help/getting-started/use-custom-attributes, help/records/export-your-data, help/getting-started/import-your-existing-data]
-source: e6de3592dde9
+source: 599f928a772d
 ---
 
-Pulse **⌘K** (**Ctrl K** en Windows y Linux) o haga clic en **Buscar** en la barra lateral para encontrar cualquier registro por su nombre o título. Para acotar una lista, haga clic en **Filtrar** sobre ella y elija un atributo y una condición.
+Pulse `/` o haga clic en **Buscar** en la barra lateral para encontrar cualquier registro por su nombre, correo, dominio, teléfono o texto. Pulse **⌘K** (**Ctrl K** en Windows y Linux) para ejecutar una acción rápida.
 
 ::::steps
-1. Pulse **⌘K** o haga clic en **Buscar** en la barra lateral.
-2. Escriba cualquier parte de un nombre. Los resultados aparecen agrupados por tipo de registro, como **Empresas**, **Personas** y **Oportunidades**.
-3. Haga clic en un resultado para abrirlo.
+1. Pulse `/` o haga clic en **Buscar** en la barra lateral.
+2. Escriba un nombre, un correo, un dominio o cualquier texto del registro. El mejor resultado aparece primero.
+3. Recorra los resultados con las flechas. El panel de la derecha muestra los atributos del registro resaltado.
+4. Pulse **Intro** para abrir el registro, o **⌘Intro** (**Ctrl Intro**) para abrirlo en una pestaña nueva.
 ::::
 
-![La búsqueda de la barra lateral con Lin escrito y resultados agrupados en Companies (Linear, Duolingo), Opportunities (Linear Enterprise Rollout, Stripe Billing Migration) y People (Ingrid Lindqvist)](/help-assets/getting-started/find-anything-with-search-and-filters-1.png)
+![La ventana de búsqueda con linear escrito. Linear aparece primero, seguido de una oportunidad, una tarea y una persona de Linear. El panel de la derecha muestra los atributos de la empresa](/help-assets/getting-started/find-anything-with-search-and-filters-1.png)
+
+Si nada encaja, elija **Crear** al final de la lista. Elija un tipo y su formulario se abre con su texto como nombre.
+
+En un teléfono, la búsqueda es una página propia. Agrupa los resultados por tipo de registro.
+
+## Acciones rápidas
+
+Pulse **⌘K** en cualquier página. La ventana muestra lo que puede crear, las páginas a las que puede ir y la ayuda. Escriba para acotar la lista. Los registros que coinciden aparecen debajo de las acciones. Con un buzón conectado, sus próximas reuniones y las más recientes aparecen primero.
+
+| Tecla | Qué hace |
+|---|---|
+| `/` | Buscar registros |
+| **⌘K** | Abrir las acciones rápidas. Con un registro resaltado, abre sus acciones, como **Copiar dominio** o **Crear tarea** |
+| `T` | Crear una tarea |
+| `N` | Crear una nota. Elija el registro del que trata, o **Crear sin registro** |
+| **Tab** | Abrir un chat nuevo con Rela, el asistente de IA integrado, con su texto en el cuadro de mensaje |
+| **Escape** | Volver un paso y luego cerrar la ventana |
+
+Las teclas de una sola letra y `/` no hacen nada mientras escribe en un campo o tiene un formulario abierto.
 
 ## Filtre una lista
 
@@ -58,7 +78,7 @@ El selector lista sus vistas, incluidas las predeterminadas: **Lista completa de
 
 | Límite | Detalle |
 |---|---|
-| Qué lee la búsqueda | Solo nombres y títulos. Una dirección de correo, un dominio o el texto de una nota no encuentran nada. Filtre la lista por ese atributo |
+| Qué lee la búsqueda | Nombres, títulos, correos, dominios, teléfonos, ID de registro y atributos de texto, incluido el texto de notas y tareas. Muestra hasta 20 registros y omite los atributos cifrados y los desactivados |
 | Atributos que no se pueden filtrar | Los atributos de Texto largo, Editor de texto enriquecido y Selector de color, los cifrados antiguos y los desactivados. Una columna oculta se puede filtrar igual |
 | Combinar filtros | Los chips se combinan con Y. Para O y NO, use el objeto `filter` que aceptan la API REST, el MCP server y Rela, el asistente de IA integrado. [Llamar a herramientas MCP y filtrar registros](/es/developers/mcp/reference) describe la sintaxis |
 | Vistas | Una vista es solo suya. Su equipo conserva las suyas |

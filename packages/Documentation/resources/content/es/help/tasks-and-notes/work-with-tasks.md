@@ -2,9 +2,9 @@
 title: Cree y asigne una tarea
 description: Una tarea guarda un seguimiento y admite estado, prioridad, vencimiento y asignados. Pulse Crear tarea en Tareas o en la pestaña Tareas de un registro.
 order: 1
-updated: "2026-12-11"
+updated: "2026-12-26"
 related: [help/tasks-and-notes/use-the-task-board, help/tasks-and-notes/take-notes-on-your-records, help/records/restore-deleted-records]
-source: 26be405d7409
+source: 6915cce38b49
 ---
 
 Haga clic en **Crear tarea** en **Tareas** o en la pestaña **Tareas** de un registro, escriba un **Título**, elija uno o más **Asignados** y haga clic en **Crear**. Cada miembro que agregue recibe un aviso en la aplicación, salvo que lo haya desactivado o se haya agregado a sí mismo.
@@ -44,7 +44,7 @@ Haga clic en el título de una tarea en la lista para abrirla, cambie lo que nec
 
 - **Inicio** tiene un panel **Tareas** con hasta {{ fact:tasks.home_max_items }} de sus tareas abiertas, primero las que vencen antes. **Ver todas** abre la lista filtrada por las tareas asignadas a usted.
 - En **Tareas**, haga clic en **Filtrar**, elija **Asignados** y **es cualquiera de**, y luego un miembro. **Agrupar** reúne las filas por **Estado** o **Prioridad**.
-- La **Búsqueda global** de la barra lateral encuentra una tarea por su título. La pestaña **Tareas** de un registro tiene su propia **Búsqueda**.
+- **Buscar** en la barra lateral encuentra una tarea por su título o su descripción. La pestaña **Tareas** de un registro tiene su propia **Búsqueda**.
 
 ## Notificaciones
 
@@ -65,4 +65,4 @@ Abra **Configuración** desde el menú de su avatar y luego **Notificaciones**.
 | Aviso de asignación | Solo lo reciben los miembros recién agregados a una tarea, y solo si tienen activada **Asignaciones de tareas**. Nadie recibe aviso cuando se acerca una fecha de vencimiento, salvo por el resumen |
 | Resumen diario | Solo se envía a los miembros que iniciaron sesión en los últimos {{ fact:tasks.digest_active_days }} días |
 | Vínculos | Una tarea se vincula a empresas, personas y oportunidades. No hay subtareas ni tareas que se repitan |
-| Búsqueda en la lista | La lista **Tareas** no tiene cuadro de búsqueda. Use la **Búsqueda global** o **Filtrar** |
+| Búsqueda en la lista | La lista **Tareas** no tiene cuadro de búsqueda. Use **Buscar** en la barra lateral o **Filtrar** |

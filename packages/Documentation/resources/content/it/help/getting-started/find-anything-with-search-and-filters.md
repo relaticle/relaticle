@@ -1,21 +1,41 @@
 ---
 title: Trova tutto con ricerca e filtri
-description: Premi ⌘K per cercare ogni record per nome o titolo, oppure usa Filtra sopra un elenco per restringerlo per attributo. Una vista salvata conserva i filtri.
+description: Premi / per cercare ogni record per nome, email, dominio o testo, e ⌘K per le azioni rapide. Usa Filtra sopra un elenco per restringerlo.
 order: 7
-updated: "2026-12-06"
+updated: "2026-12-26"
 related: [help/getting-started/use-custom-attributes, help/records/export-your-data, help/getting-started/import-your-existing-data]
-source: e6de3592dde9
+source: 599f928a772d
 ---
 
-Premi **⌘K** (**Ctrl K** su Windows e Linux) o fai clic su **Ricerca** nella barra laterale per trovare qualsiasi record per nome o titolo. Per restringere invece un elenco, fai clic su **Filtra** sopra di esso e scegli un attributo e una condizione.
+Premi `/` o fai clic su **Cerca** nella barra laterale per trovare qualsiasi record per nome, email, dominio, numero di telefono o testo. Premi **⌘K** (**Ctrl K** su Windows e Linux) per eseguire un'azione rapida.
 
 ::::steps
-1. Premi **⌘K**, o fai clic su **Ricerca** nella barra laterale.
-2. Scrivi una parte qualsiasi di un nome. I risultati compaiono raggruppati per tipo di record, come **Aziende**, **Persone** e **Opportunità**.
-3. Fai clic su un risultato per aprirlo.
+1. Premi `/`, o fai clic su **Cerca** nella barra laterale.
+2. Scrivi un nome, un'email, un dominio o un testo contenuto nel record. Il risultato migliore compare per primo.
+3. Scorri i risultati con le frecce. Il pannello a destra mostra gli attributi del record evidenziato.
+4. Premi **Invio** per aprire il record, o **⌘Invio** (**Ctrl Invio**) per aprirlo in una nuova scheda.
 ::::
 
-![La ricerca nella barra laterale con Lin digitato e i risultati raggruppati sotto Companies (Linear, Duolingo), Opportunities (Linear Enterprise Rollout, Stripe Billing Migration) e People (Ingrid Lindqvist)](/help-assets/getting-started/find-anything-with-search-and-filters-1.png)
+![La finestra di ricerca con linear digitato. Linear compare per primo, poi un'opportunità, un'attività e una persona di Linear. Il pannello a destra mostra gli attributi dell'azienda](/help-assets/getting-started/find-anything-with-search-and-filters-1.png)
+
+Se non trovi nulla di adatto, scegli **Crea** in fondo all'elenco. Scegli un tipo e il suo modulo si apre con il tuo testo come nome.
+
+Sul telefono la ricerca è una pagina a sé. Raggruppa i risultati per tipo di record.
+
+## Azioni rapide
+
+Premi **⌘K** in qualsiasi pagina. La finestra elenca ciò che puoi creare, le pagine a cui puoi andare e l'aiuto. Scrivi per restringere l'elenco. I record corrispondenti compaiono sotto le azioni. Con una casella di posta collegata, le prossime riunioni e le più recenti compaiono per prime.
+
+| Tasto | Cosa fa |
+|---|---|
+| `/` | Cerca i record |
+| **⌘K** | Apre le azioni rapide. Con un record evidenziato, apre le sue azioni, come **Copia dominio** o **Crea attività** |
+| `T` | Crea un'attività |
+| `N` | Crea una nota. Scegli il record di cui parla, o **Crea senza record** |
+| **Tab** | Apre una nuova chat con Rela, l'assistente AI integrato, con il tuo testo nel campo del messaggio |
+| **Esc** | Torna indietro di un passaggio, poi chiude la finestra |
+
+I tasti di una sola lettera e `/` non fanno nulla mentre scrivi in un campo o hai un modulo aperto.
 
 ## Filtra un elenco
 
@@ -58,7 +78,7 @@ Il selettore elenca le tue viste, comprese quelle predefinite: **Tutte le aziend
 
 | Limite | Dettaglio |
 |---|---|
-| Cosa legge la ricerca | Solo nomi e titoli. Un indirizzo email, un dominio o il testo di una nota non trovano nulla. Filtra invece l'elenco su quell'attributo |
+| Cosa legge la ricerca | Nomi, titoli, email, domini, numeri di telefono, ID dei record e attributi di testo, compreso il testo di note e attività. Mostra fino a 20 record e salta gli attributi crittografati e quelli disattivati |
 | Attributi che non puoi filtrare | Gli attributi Area di testo, Editor di testo formattato e Selettore colore, quelli crittografati più vecchi e quelli disattivati. Una colonna che hai nascosto si può comunque filtrare |
 | Combinare i filtri | I chip si combinano con AND. Per OR e NOT, usa l'oggetto `filter` accettato dall'API REST, dal server MCP e da Rela, l'assistente AI integrato. [Il riferimento MCP](/it/developers/mcp/reference) descrive la sintassi |
 | Viste | Una vista è solo tua. I tuoi colleghi hanno le loro |
