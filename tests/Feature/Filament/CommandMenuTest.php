@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Enums\CustomAttributeType;
+use App\Enums\WorkspaceRole;
+use App\Features\EmailIntegration;
 use App\Livewire\App\CommandMenu;
 use App\Models\Company;
 use App\Models\CustomAttribute;
@@ -15,7 +17,12 @@ use App\Models\Workspace;
 use App\Support\RecentRecords;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
+use Laravel\Pennant\Feature;
+use Livewire\Features\SupportTesting\Testable;
+use Livewire\Livewire;
 use Relaticle\CustomAttributes\Services\TenantContextService;
+use Relaticle\EmailIntegration\Filament\Pages\EmailAccountsPage;
+use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Tests\Helpers\RecordFieldFixture;
 
 mutates(CommandMenu::class);
@@ -157,4 +164,97 @@ it('has no side panel for a deleted or foreign record', function (): void {
     expect(($this->menu)()->preview('company', $deleted->getKey()))->toBeNull()
         ->and(($this->menu)()->preview('company', $foreign->getKey()))->toBeNull()
         ->and(($this->menu)()->preview('workspace', $this->workspace->getKey()))->toBeNull();
+});
+
+/** @return list<array<string, mixed>> */
+function commandsOn(string $path): array
+{
+    return livewireOn($path)->instance()->commands();
+}
+
+function livewireOn(string $path): Testable
+{
+    return Livewire::test(CommandMenu::class, ['pageUrl' => url('/app/'.test()->workspace->slug.$path)]);
+}
+
+it('lists every command to an owner', function (): void {
+    ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->user->id]));
+
+    $commands = commandsOn('');
+
+    expect(array_column($commands, 'id'))->toBe([
+        'meetings',
+        'create-task', 'create-note', 'create-company', 'create-people', 'create-opportunity',
+        'go-home', 'go-companies', 'go-people', 'go-opportunities', 'go-tasks', 'go-notes', 'go-emails', 'settings',
+        'search', 'ask', 'compose', 'invite',
+        'help-center',
+    ])->and(collect($commands)->every(fn (array $command): bool => $command['label'] !== '' && $command['icon'] !== '' && ! str_contains($command['label'].$command['group'], 'command-menu')))->toBeTrue();
+});
+
+it('hides commands a viewer may not use', function (): void {
+    $viewer = User::factory()->create();
+    $this->workspace->users()->attach($viewer, ['role' => WorkspaceRole::Viewer->value]);
+    $viewer->switchWorkspace($this->workspace);
+    $this->actingAs($viewer->refresh());
+    $company = Company::factory()->for($this->workspace)->create();
+
+    $ids = array_column(commandsOn("/companies/{$company->getKey()}"), 'id');
+
+    expect(collect($ids)->filter(fn (string $id): bool => str_starts_with($id, 'create-') || $id === 'invite')->all())->toBe([])
+        ->and($ids)->toContain('copy-link', 'favorite', 'go-companies', 'search');
+});
+
+it('hides email commands while the email feature is off', function (): void {
+    ConnectedAccount::withoutEvents(fn (): ConnectedAccount => ConnectedAccount::factory()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->user->id]));
+    Feature::define(EmailIntegration::class, false);
+
+    expect(array_column(commandsOn(''), 'id'))->not->toContain('compose')->not->toContain('meetings')->not->toContain('go-emails');
+});
+
+it('sends a member without a mailbox to connect one', function (): void {
+    $commands = collect(commandsOn(''))->keyBy('id');
+
+    expect($commands['compose']['run'])->toBe(['do' => 'visit', 'url' => EmailAccountsPage::getUrl(), 'newTab' => false])
+        ->and($commands->has('meetings'))->toBeFalse();
+});
+
+it('puts the open record first on its page', function (): void {
+    $company = Company::factory()->for($this->workspace)->create(['name' => 'Halden Solar']);
+
+    $commands = commandsOn("/companies/{$company->getKey()}");
+    $ofRecord = array_values(array_filter($commands, fn (array $command): bool => $command['group'] === 'Halden Solar'));
+
+    expect(array_column($ofRecord, 'id'))->toBe(['create-task', 'create-note', 'compose', 'copy-link', 'favorite'])
+        ->and($commands[0]['id'])->toBe('create-task')
+        ->and(array_column($commands, 'id'))->toBe(array_values(array_unique(array_column($commands, 'id'))))
+        ->and($ofRecord[3]['run'])->toBe(['do' => 'copyLink', 'url' => url("/app/{$this->workspace->slug}/companies/{$company->getKey()}")]);
+});
+
+it('has no record group on a list page', function (): void {
+    Company::factory()->for($this->workspace)->create();
+
+    expect(array_column(commandsOn('/companies'), 'id'))->not->toContain('favorite')
+        ->and(array_column(commandsOn('/companies/import'), 'id'))->not->toContain('favorite');
+});
+
+it('lists the support entries the user menu shows', function (): void {
+    config(['relaticle.features.support_menu' => true, 'support.forms.bug' => 'https://form.maxforms.com/relbug']);
+
+    $commands = collect(commandsOn(''))->keyBy('id');
+
+    expect($commands['support-bug'])->toMatchArray(['label' => 'Report a bug'])
+        ->and($commands['support-bug']['run'])->toMatchArray(['do' => 'visit', 'newTab' => true])
+        ->and($commands['support-bug']['run']['url'])->toStartWith('https://form.maxforms.com/relbug')
+        ->and($commands->has('support-contact'))->toBeFalse();
+});
+
+it('toggles a favorite', function (): void {
+    $company = Company::factory()->for($this->workspace)->create();
+    $menu = livewireOn("/companies/{$company->getKey()}");
+
+    $menu->call('toggleFavorite')->assertReturned(true)->assertDispatched('refresh-favorites');
+    expect(Favorite::query()->withoutGlobalScopes()->where('record_id', $company->getKey())->count())->toBe(1);
+
+    $menu->call('toggleFavorite')->assertReturned(false);
+    expect(Favorite::query()->withoutGlobalScopes()->where('record_id', $company->getKey())->count())->toBe(0);
 });

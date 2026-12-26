@@ -8,6 +8,7 @@ use App\Enums\CrmEntity;
 use App\Enums\CustomAttributes\PeopleField;
 use App\Features\EmailIntegration;
 use App\Filament\Components\RecordChip;
+use App\Livewire\App\Concerns\ListsCommands;
 use App\Livewire\BaseLivewireComponent;
 use App\Models\Company;
 use App\Models\CustomAttribute;
@@ -20,6 +21,7 @@ use App\Queries\Crm\RecentRecordsQuery;
 use App\Queries\Crm\SearchRecordsQuery;
 use App\Support\CanonicalRecordUrl;
 use App\Support\CustomAttributes\WorkspaceCustomAttributes;
+use App\Support\IconPath;
 use App\Support\RecentRecords;
 use Filament\Facades\Filament;
 use Illuminate\Contracts\View\View;
@@ -47,6 +49,8 @@ use Relaticle\EmailIntegration\Services\MeetingTimePresenter;
  */
 final class CommandMenu extends BaseLivewireComponent
 {
+    use ListsCommands;
+
     private const int ROW_LIMIT = 20;
 
     private const int MEETING_LIMIT = 3;
@@ -59,9 +63,9 @@ final class CommandMenu extends BaseLivewireComponent
     #[Locked]
     public ?string $pageRecordId = null;
 
-    public function mount(): void
+    public function mount(string $pageUrl = ''): void
     {
-        $reference = resolve(CanonicalRecordUrl::class)->parse(request()->fullUrl());
+        $reference = resolve(CanonicalRecordUrl::class)->parse($pageUrl);
 
         if ($reference !== null && in_array($reference['entity'], CrmEntity::linkable(), true)) {
             $this->pageRecordType = $reference['entity']->value;
@@ -140,6 +144,12 @@ final class CommandMenu extends BaseLivewireComponent
         return view('livewire.app.command-menu.index');
     }
 
+    protected function pageRecord(): Company|People|Opportunity|null
+    {
+        /** @var Company|People|Opportunity|null */
+        return $this->findRecord($this->pageRecordType, $this->pageRecordId);
+    }
+
     protected function findRecord(?string $type, ?string $id): ?Model
     {
         if ($id === null || CrmEntity::tryFrom((string) $type) === null) {
@@ -193,7 +203,7 @@ final class CommandMenu extends BaseLivewireComponent
         })->all());
     }
 
-    private function hasCalendar(): bool
+    protected function hasCalendar(): bool
     {
         return Feature::active(EmailIntegration::class)
             && ConnectedAccount::hasActiveFor($this->authUser(), $this->authUser()->currentWorkspace);
@@ -214,7 +224,7 @@ final class CommandMenu extends BaseLivewireComponent
                 'type' => 'meeting',
                 'id' => (string) $meeting->getKey(),
                 'name' => (string) $meeting->title,
-                'icon' => 'lucide-calendar',
+                'icon' => IconPath::for('lucide-calendar'),
                 'hint' => implode(' · ', array_filter([$time['start_date'], $time['start_time']])),
                 'isPast' => $isPast,
             ];
