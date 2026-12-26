@@ -82,6 +82,20 @@ it('asks for the type, then opens the form with the typed name', function (): vo
         ->and(Company::query()->withoutGlobalScopes()->where('name', 'Halden Works')->exists())->toBeFalse();
 });
 
+it('leaves the list for a new company without an error', function (): void {
+    openCompaniesPage()
+        ->keys('.fi-body', '/')
+        ->fill(COMMAND_INPUT, 'Halden Works')
+        ->click(commandRow('create-new'))
+        ->click(commandRow('create-company'))
+        ->assertVisible(OPEN_FORM)
+        ->click(OPEN_FORM.' button[type="submit"]')
+        ->assertPathContains('/companies/')
+        ->assertSee('Halden Works')
+        ->wait(1.5)
+        ->assertNoJavaScriptErrors();
+});
+
 it('offers to create what quick actions cannot find, below any matching command', function (): void {
     $page = openCompaniesPage()
         ->keys('.fi-body', 'Control+k')

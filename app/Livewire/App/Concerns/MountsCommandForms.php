@@ -90,7 +90,14 @@ trait MountsCommandForms
             ->schema(fn (Schema $schema): Schema => $resource::form($schema->columns(2)))
             ->mountUsing(fn (Schema $schema, array $arguments) => $this->fillCreateForm($schema, $entity, $arguments))
             ->preserveFormDataWhenCreatingAnother(['relations'])
-            ->after(function (): void {
+            ->after(function (array $arguments) use ($isLinked): void {
+                // Leaving for the record: a refresh of the page left behind, or of a form without its data, throws.
+                if (! $isLinked && ! ($arguments['another'] ?? false)) {
+                    $this->forceRender();
+
+                    return;
+                }
+
                 $this->dispatch('related-record-created');
                 $this->dispatch('ai-write-completed');
             })

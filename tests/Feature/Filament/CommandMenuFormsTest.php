@@ -130,6 +130,23 @@ it('opens a new company on its own page', function (): void {
     $menu->assertRedirect(CompanyResource::getUrl('view', ['record' => Company::query()->where('name', 'Halden Solar')->sole()]));
 });
 
+it('refreshes the page it stays on, and not the one it leaves', function (): void {
+    livewire(CommandMenu::class)
+        ->callAction('createCompany', ['name' => 'Halden Solar'])
+        ->assertNotDispatched('ai-write-completed');
+
+    livewire(CommandMenu::class)
+        ->mountAction('createCompany')
+        ->setActionData(['name' => 'Kovra Systems'])
+        ->callMountedAction(['another' => true])
+        ->assertDispatched('ai-write-completed');
+
+    livewire(CommandMenu::class)
+        ->callAction('createTask', ['title' => 'Call Halden'])
+        ->assertDispatched('ai-write-completed')
+        ->assertDispatched('related-record-created');
+});
+
 it('tells a new assignee about their task', function (): void {
     Notification::fake();
     $assignee = User::factory()->create();
