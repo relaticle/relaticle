@@ -62,6 +62,7 @@ it('refuses a start day that is no date', function (string $surface): void {
 it('takes at most 25 records in one call outside the app', function (): void {
     $records = array_map(fn (): array => ($this->row)(), range(1, 26));
     $token = $this->owner->createToken('Sequences', ['read', 'create', 'update'])->plainTextToken;
+    auth()->forgetGuards();
 
     $this->withToken($token)->postJson('/api/v1/sequences/preview', ['records' => $records])->assertUnprocessable()->assertJsonValidationErrorFor('records');
     $this->withToken($token)->postJson('/api/v1/sequences/preview', ['records' => array_slice($records, 1)])->assertOk()->assertJsonCount(25, 'data');

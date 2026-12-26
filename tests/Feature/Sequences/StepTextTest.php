@@ -258,8 +258,7 @@ it('refuses to publish an automatic step with an AI text on every surface', func
     $record = ['records' => [['sequence_id' => $sequence->id, 'revision' => 1]]];
     $answer = match ($surface) {
         'app' => json_encode(livewire(SequenceEditor::class, ['sequenceId' => $sequence->id])->call('publish')->errors()->all(), JSON_THROW_ON_ERROR),
-        'rest' => $this->withToken($this->owner->createToken('Desk agent', ['read', 'create', 'update'])->plainTextToken)->postJson('/api/v1/sequences/publish', $record)->getContent(),
-        'mcp' => sequenceReads($this, $this->owner, 'mcp')('PublishSequence', $record),
+        'rest', 'mcp' => sequenceReads($this, $this->owner, $surface)('PublishSequence', $record),
         'rela' => json_encode(livewire(ProposalCard::class)->call('setActive', json_decode(sequenceReads($this, $this->owner, 'rela')('PublishSequence', $record), true)['pending_action_id'])
             ->call('createCurrent')->errors()->all(), JSON_THROW_ON_ERROR),
     };

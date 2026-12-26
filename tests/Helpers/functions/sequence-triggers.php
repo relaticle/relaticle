@@ -77,7 +77,11 @@ function sequenceTriggerFixture(): Closure
         $this->sources = fn (): array => DB::table('sequence_signals')->orderBy('id')->pluck('source')->all();
         $this->outcomes = fn (): array => DB::table('sequence_signals')->orderBy('id')->pluck('outcomes')
             ->flatMap(static fn (?string $outcomes): array => array_values(json_decode($outcomes ?? '[]', true)))->all();
-        $this->token = fn (): static => $this->withToken($this->owner->createToken('Triggers', ['read', 'create', 'update'])->plainTextToken);
+        $this->token = function (): static {
+            auth()->forgetGuards();
+
+            return $this->withToken($this->owner->createToken('Triggers', ['read', 'create', 'update'])->plainTextToken);
+        };
         $this->mcp = fn (string $tool, array $arguments) => ($this->token)()->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call',
             'params' => ['name' => $tool, 'arguments' => $arguments]])->assertOk()->assertJsonPath('result.isError', false);
         $this->assistant = function (string $tool, array $records): void {

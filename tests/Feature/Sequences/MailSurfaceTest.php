@@ -76,7 +76,7 @@ it('shows the subject of an email sent by hand only to people who may see that e
 it('checks who may see the subjects of ten runs with the queries it needs for two', function (): void {
     $stranger = ($this->member)(WorkspaceRole::Member, 'Sam Stranger');
     ($this->afterHandSent)(10);
-    ($this->as)($stranger);
+    actingWithToken($stranger, ['read']);
     $list = fn (int $size): int => ($this->queries)(function () use ($size): void {
         $subjects = $this->getJson("/api/v1/sequences/runs?per_page=$size")->assertOk()->assertJsonCount($size, 'data')->json('data.*.message.subject');
         expect(array_unique($subjects))->toBe([__('sequences::progress.subject_hidden')]);

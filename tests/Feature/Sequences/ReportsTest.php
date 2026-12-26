@@ -152,6 +152,7 @@ it('opens every total as exactly the runs behind it', function (): void {
     foreach ([...$report['statuses'], ...$report['events'], ...$report['exits']] as $total) {
         $filter = array_diff_key($total['criteria'], ['sequence_id' => true]);
         $shown = ($this->list)($filter)->viewData('rows');
+        auth()->forgetGuards();
         $listed = $this->getJson('/api/v1/sequences/runs?'.http_build_query($total['criteria']))->assertOk()->json('total');
         $opened[$total['key']] = [$total['runs'], $shown->count(), $listed];
         expect(($this->report)($filter)['opened'])->toBe($total['runs']);
@@ -203,10 +204,10 @@ it('gives each owner the number of runs that owner opens under the other filters
 
     foreach (($this->report)(['status' => 'waiting'])['owners'] as $owner) {
         $filter = array_diff_key($owner['criteria'], ['sequence_id' => true]);
-        $opened[$owner['id']] = [
-            $owner['runs'], ($this->list)($filter)->viewData('rows')->count(),
-            $this->getJson('/api/v1/sequences/runs?'.http_build_query($owner['criteria']))->assertOk()->json('total'), ($this->report)($filter)['opened'],
-        ];
+        $shown = ($this->list)($filter)->viewData('rows')->count();
+        auth()->forgetGuards();
+        $listed = $this->getJson('/api/v1/sequences/runs?'.http_build_query($owner['criteria']))->assertOk()->json('total');
+        $opened[$owner['id']] = [$owner['runs'], $shown, $listed, ($this->report)($filter)['opened']];
     }
     $nobody = ($this->list)(['owner' => 'none']);
 
@@ -225,6 +226,7 @@ it('lists the runs of one owner on every surface', function (): void {
     $this->withToken($this->owner->createToken('Reports', ['read'])->plainTextToken);
     $input = ['sequence_id' => $this->sequence->id, 'owner' => $tom->id];
 
+    auth()->forgetGuards();
     $rest = $this->getJson('/api/v1/sequences/runs?'.http_build_query($input))->assertOk()->json('data.*.id');
     $mcp = $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'list-sequence-runs-tool', 'arguments' => $input]])->assertOk()->json('result.structuredContent.data.*.id');
     ($this->as)($this->owner);
@@ -424,6 +426,7 @@ it('opens each total through its url as the runs behind it', function (): void {
     $this->withToken($this->owner->createToken('Reports', ['read'])->plainTextToken);
     $input = ['sequence_id' => $this->sequence->id];
 
+    auth()->forgetGuards();
     $rest = $this->getJson("/api/v1/sequences/{$this->sequence->id}/report")->assertOk()->json('data');
     $mcp = $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'sequence-report-tool', 'arguments' => $input]])->assertOk()->json('result.structuredContent.data.0');
     ($this->as)($this->owner);
@@ -575,6 +578,7 @@ it('rejects a filter value nobody defined on every surface and drops it from a l
     $this->withToken($this->owner->createToken('Reports', ['read'])->plainTextToken);
     $input = ['sequence_id' => $this->sequence->id, $filter => $value];
 
+    auth()->forgetGuards();
     $rest = $this->getJson("/api/v1/sequences/{$this->sequence->id}/report?".http_build_query([$filter => $value]));
     $runs = $this->getJson('/api/v1/sequences/runs?'.http_build_query($input));
     $mcp = $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'sequence-report-tool', 'arguments' => $input]]);
@@ -606,6 +610,7 @@ it('narrows every total and the list behind it to the days people started on, in
         $panel = ($this->list)($range);
         $ids = $panel->viewData('rows')->pluck('id');
         $total = collect($report['statuses'])->firstWhere('runs', '>', 0);
+        auth()->forgetGuards();
         $listed = $this->getJson('/api/v1/sequences/runs?'.http_build_query($total['criteria']))->assertOk()->json('data.*.id');
         expect([$report['runs'], $report['opened'], array_sum(array_column($report['owners'], 'runs')), $total['runs'], $listed])
             ->toBe([$ids->count(), $ids->count(), $ids->count(), $ids->count(), $ids->sort()->values()->all()])

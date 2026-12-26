@@ -22,6 +22,9 @@ function sequenceSurface(TestCase $test, User $owner, string $surface): Closure
     $test->withToken($owner->createToken('Sequences', ['read', 'create', 'update', 'delete'])->plainTextToken);
 
     return function (string $tool, array $input, array $shown = [], bool $refused = false, ?Closure $resolved = null) use ($test, $surface): array {
+        if ($surface !== 'chat') {
+            auth()->forgetGuards();
+        }
         if ($surface === 'rest') {
             [$method, $path] = match ($tool) {
                 'SaveSequence' => ['POST', ''], 'PublishSequence' => ['POST', '/publish'], 'PreviewEnrollment' => ['POST', '/preview'],
@@ -68,13 +71,14 @@ function sequenceReads(TestCase $test, User $user, string $surface): Closure
     }
 
     return static function (string $tool, array $input) use ($test, $surface, $token): string {
+        auth()->forgetGuards();
         $test->withToken($token);
         if ($surface === 'mcp') {
             return $test->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => Str::kebab($tool).'-tool', 'arguments' => $input]])->assertOk()->getContent();
         }
         [$method, $path] = match ($tool) {
             'ListSequences' => ['GET', rtrim('?'.http_build_query($input), '?')], 'ManageSequences' => ['POST', '/manage'], 'ListSequenceRuns' => ['GET', '/runs'], 'GetSequence' => ['GET', '/'.$input['sequence_id']],
-            'SequenceReport' => ['GET', '/'.$input['sequence_id'].'/report'], 'PreviewEnrollment' => ['POST', '/preview'], 'UpdateSequenceRun' => ['PATCH', '/runs'],
+            'SequenceReport' => ['GET', '/'.$input['sequence_id'].'/report'], 'PreviewEnrollment' => ['POST', '/preview'], 'PublishSequence' => ['POST', '/publish'], 'UpdateSequenceRun' => ['PATCH', '/runs'],
         };
 
         return $test->json($method, '/api/v1/sequences'.$path, $method === 'GET' ? [] : $input)->getContent();

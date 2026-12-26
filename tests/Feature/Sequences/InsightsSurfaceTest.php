@@ -41,6 +41,7 @@ beforeEach(function (): void {
     $this->range = ['from' => '2027-01-05', 'to' => '2027-01-05'];
     $this->input = ['sequence_id' => $this->sequence->id, ...$this->range];
     $this->withToken($this->owner->createToken('Reports', ['read'])->plainTextToken);
+    auth()->forgetGuards();
     $this->mcp = fn (string $tool): array => $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => $tool, 'arguments' => $this->input]])->assertOk()->json('result.structuredContent.data');
     $this->chat = function (string $tool, bool $lookup = true): string {
         ($this->as)($this->owner);

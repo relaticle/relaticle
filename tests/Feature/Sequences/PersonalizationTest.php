@@ -577,8 +577,9 @@ it('takes a plain text body, shows link addresses on the card and accepts a step
 })->with(['rest', 'mcp', 'chat']);
 
 it('lists every field of a read step in the step schema a strict client checks', function (): void {
-    $this->withToken($this->owner->createToken('Sequences', ['read', 'create', 'update'])->plainTextToken);
     ($this->publish)($this->quoteSteps);
+    $this->withToken($this->owner->createToken('Sequences', ['read', 'create', 'update'])->plainTextToken);
+    auth()->forgetGuards();
     $tools = [];
     $cursor = null;
     do {
