@@ -16,7 +16,6 @@ use App\Models\Workspace;
 use App\Queries\Crm\CrmSummaryQuery;
 use App\Queries\Opportunities\OpportunityAggregatesQuery;
 use App\Support\CurrentWorkspace;
-use Laravel\Sanctum\Sanctum;
 
 mutates(
     OpportunityAggregatesQuery::class,
@@ -118,7 +117,7 @@ it('keeps unstaged and orphaned-stage opportunities in separate pipeline buckets
 });
 
 it('never lets a client cache the summary', function (): void {
-    Sanctum::actingAs($this->user, ['*']);
+    actingWithToken($this->user, ['*']);
 
     $this->postJson('/mcp', [
         'jsonrpc' => '2.0',
@@ -141,7 +140,7 @@ it('never lets a client cache the summary', function (): void {
 });
 
 it('offers the summary to both the user and the assistant', function (): void {
-    Sanctum::actingAs($this->user, ['*']);
+    actingWithToken($this->user, ['*']);
 
     $summary = collect($this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'resources/list'])
         ->assertOk()

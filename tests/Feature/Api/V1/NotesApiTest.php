@@ -20,7 +20,6 @@ use App\Support\CurrentWorkspace;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Testing\Fluent\AssertableJson;
-use Laravel\Sanctum\Sanctum;
 
 mutates(
     NotesController::class,
@@ -41,7 +40,7 @@ it('requires authentication', function (): void {
 });
 
 it('can list notes', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $seeded = Note::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $this->workspace->id)->count();
     Note::factory(3)->recycle([$this->user, $this->workspace])->create();
@@ -53,7 +52,7 @@ it('can list notes', function (): void {
 });
 
 it('can create a note', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $this->postJson('/api/v1/notes', ['title' => 'Meeting notes'])
         ->assertCreated()
@@ -79,7 +78,7 @@ it('can create a note', function (): void {
 });
 
 it('validates required fields on create', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $this->postJson('/api/v1/notes', [])
         ->assertUnprocessable()
@@ -87,7 +86,7 @@ it('validates required fields on create', function (): void {
 });
 
 it('can show a note', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $note = Note::factory()->recycle([$this->user, $this->workspace])->create(['title' => 'Show Test']);
 
@@ -111,7 +110,7 @@ it('can show a note', function (): void {
 });
 
 it('can update a note', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $note = Note::factory()->recycle([$this->user, $this->workspace])->create();
 
@@ -132,7 +131,7 @@ it('can update a note', function (): void {
 });
 
 it('can delete a note', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $note = Note::factory()->recycle([$this->user, $this->workspace])->create();
 
@@ -145,7 +144,7 @@ it('can delete a note', function (): void {
 it('scopes notes to current workspace', function (): void {
     $otherNote = Note::withoutEvents(fn () => Note::factory()->create(['workspace_id' => Workspace::factory()->create()->id]));
 
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $ownNote = Note::factory()->recycle([$this->user, $this->workspace])->create();
 
@@ -160,7 +159,7 @@ it('scopes notes to current workspace', function (): void {
 
 describe('cross-tenant isolation', function (): void {
     it('cannot show a note from another workspace', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $otherWorkspace = Workspace::factory()->create();
         $otherNote = Note::withoutEvents(fn () => Note::factory()->create(['workspace_id' => $otherWorkspace->id]));
@@ -170,7 +169,7 @@ describe('cross-tenant isolation', function (): void {
     });
 
     it('cannot update a note from another workspace', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $otherWorkspace = Workspace::factory()->create();
         $otherNote = Note::withoutEvents(fn () => Note::factory()->create(['workspace_id' => $otherWorkspace->id]));
@@ -180,7 +179,7 @@ describe('cross-tenant isolation', function (): void {
     });
 
     it('cannot delete a note from another workspace', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $otherWorkspace = Workspace::factory()->create();
         $otherNote = Note::withoutEvents(fn () => Note::factory()->create(['workspace_id' => $otherWorkspace->id]));
@@ -192,7 +191,7 @@ describe('cross-tenant isolation', function (): void {
 
 describe('includes', function (): void {
     it('can include creator on show endpoint', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $note = Note::factory()->recycle([$this->user, $this->workspace])->create();
 
@@ -214,7 +213,7 @@ describe('includes', function (): void {
     });
 
     it('can include creator on list endpoint', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         Note::factory()->recycle([$this->user, $this->workspace])->create();
 
@@ -228,7 +227,7 @@ describe('includes', function (): void {
     });
 
     it('can include companies on show endpoint', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
         $note = Note::factory()->recycle([$this->user, $this->workspace])->create();
@@ -244,7 +243,7 @@ describe('includes', function (): void {
     });
 
     it('can include multiple relations', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
         $note = Note::factory()->recycle([$this->user, $this->workspace])->create();
@@ -260,7 +259,7 @@ describe('includes', function (): void {
     });
 
     it('does not include relations when not requested', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $note = Note::factory()->recycle([$this->user, $this->workspace])->create();
 
@@ -271,7 +270,7 @@ describe('includes', function (): void {
     });
 
     it('can include relationship counts', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $note = Note::factory()->recycle([$this->user, $this->workspace])->create();
 
@@ -285,7 +284,7 @@ describe('includes', function (): void {
     });
 
     it('rejects disallowed includes on list endpoint', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $this->getJson('/api/v1/notes?include=secret')
             ->assertStatus(400);
@@ -294,7 +293,7 @@ describe('includes', function (): void {
 
 describe('filtering and sorting', function (): void {
     it('can filter notes by title', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         Note::factory()->recycle([$this->user, $this->workspace])->create(['title' => 'Meeting summary']);
         Note::factory()->recycle([$this->user, $this->workspace])->create(['title' => 'Code review']);
@@ -309,7 +308,7 @@ describe('filtering and sorting', function (): void {
     });
 
     it('can sort notes by title ascending', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         Note::factory()->recycle([$this->user, $this->workspace])->create(['title' => 'Zulu Note']);
         Note::factory()->recycle([$this->user, $this->workspace])->create(['title' => 'Alpha Note']);
@@ -325,7 +324,7 @@ describe('filtering and sorting', function (): void {
     });
 
     it('can sort notes by title descending', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         Note::factory()->recycle([$this->user, $this->workspace])->create(['title' => 'Alpha Note']);
         Note::factory()->recycle([$this->user, $this->workspace])->create(['title' => 'Zulu Note']);
@@ -341,7 +340,7 @@ describe('filtering and sorting', function (): void {
     });
 
     it('rejects disallowed filter fields', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $this->getJson('/api/v1/notes?filter[workspace_id]=fake')
             ->assertUnprocessable()
@@ -349,7 +348,7 @@ describe('filtering and sorting', function (): void {
     });
 
     it('rejects disallowed sort fields', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $this->getJson('/api/v1/notes?sort=workspace_id')
             ->assertStatus(400);
@@ -358,7 +357,7 @@ describe('filtering and sorting', function (): void {
 
 describe('pagination', function (): void {
     it('paginates with per_page parameter', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         Note::factory(5)->recycle([$this->user, $this->workspace])->create();
 
@@ -368,7 +367,7 @@ describe('pagination', function (): void {
     });
 
     it('returns second page of results', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         Note::factory(5)->recycle([$this->user, $this->workspace])->create();
 
@@ -384,7 +383,7 @@ describe('pagination', function (): void {
     });
 
     it('caps per_page at maximum allowed value', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $this->getJson('/api/v1/notes?per_page=500')
             ->assertUnprocessable()
@@ -392,7 +391,7 @@ describe('pagination', function (): void {
     });
 
     it('returns empty data array for page beyond results', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         Note::factory(2)->recycle([$this->user, $this->workspace])->create();
 
@@ -404,7 +403,7 @@ describe('pagination', function (): void {
 
 describe('mass assignment protection', function (): void {
     it('ignores workspace_id in create request', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $otherWorkspace = Workspace::factory()->create();
 
@@ -419,7 +418,7 @@ describe('mass assignment protection', function (): void {
     });
 
     it('ignores creator_id in create request', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $otherUser = User::factory()->create();
 
@@ -434,7 +433,7 @@ describe('mass assignment protection', function (): void {
     });
 
     it('ignores workspace_id in update request', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $note = Note::factory()->recycle([$this->user, $this->workspace])->create();
         $otherWorkspace = Workspace::factory()->create();
@@ -451,7 +450,7 @@ describe('mass assignment protection', function (): void {
 
 describe('input validation', function (): void {
     it('rejects title exceeding 255 characters', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $this->postJson('/api/v1/notes', ['title' => str_repeat('a', 256)])
             ->assertUnprocessable()
@@ -459,7 +458,7 @@ describe('input validation', function (): void {
     });
 
     it('rejects non-string title', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $this->postJson('/api/v1/notes', ['title' => 12345])
             ->assertUnprocessable()
@@ -467,7 +466,7 @@ describe('input validation', function (): void {
     });
 
     it('rejects array as title', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $this->postJson('/api/v1/notes', ['title' => ['nested' => 'value']])
             ->assertUnprocessable()
@@ -475,7 +474,7 @@ describe('input validation', function (): void {
     });
 
     it('accepts title at exactly 255 characters', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $this->postJson('/api/v1/notes', ['title' => str_repeat('a', 255)])
             ->assertCreated();
@@ -484,7 +483,7 @@ describe('input validation', function (): void {
 
 describe('soft deletes', function (): void {
     it('excludes soft-deleted notes from list', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $note = Note::factory()->recycle([$this->user, $this->workspace])->create();
         $deleted = Note::factory()->recycle([$this->user, $this->workspace])->create();
@@ -496,7 +495,7 @@ describe('soft deletes', function (): void {
     });
 
     it('cannot show a soft-deleted note', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $note = Note::factory()->recycle([$this->user, $this->workspace])->create();
         $note->delete();
@@ -508,7 +507,7 @@ describe('soft deletes', function (): void {
 
 describe('non-existent record', function (): void {
     it('returns 404 for non-existent note', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $this->getJson('/api/v1/notes/'.Str::ulid())
             ->assertNotFound();
@@ -516,7 +515,7 @@ describe('non-existent record', function (): void {
 });
 
 it('can create a note with relationship ids', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
     $person = People::factory()->recycle([$this->user, $this->workspace])->create();
@@ -539,7 +538,7 @@ it('can create a note with relationship ids', function (): void {
 });
 
 it('rejects cross-tenant relationship ids on note create', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $otherWorkspace = Workspace::factory()->create();
     $otherCompany = Company::factory()->for($otherWorkspace)->create();
@@ -553,7 +552,7 @@ it('rejects cross-tenant relationship ids on note create', function (): void {
 });
 
 it('reports per-item validation errors with correct array index', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $validCompany = Company::factory()->recycle([$this->user, $this->workspace])->create();
     $otherWorkspace = Workspace::factory()->create();
@@ -569,7 +568,7 @@ it('reports per-item validation errors with correct array index', function (): v
 });
 
 it('validates large arrays of relationship ids in a bounded number of queries', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $companies = Company::factory()->count(10)->recycle([$this->user, $this->workspace])->create();
     $people = People::factory()->count(10)->recycle([$this->user, $this->workspace])->create();

@@ -12,15 +12,12 @@ use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 use Laravel\Passport\AccessToken as PassportAccessToken;
-use Laravel\Passport\TransientToken as PassportTransientToken;
 use Relaticle\CustomAttributes\Services\TenantContextService;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Sets the workspace context for API/MCP requests using the token's workspace_id,
- * X-Workspace-Id header, or user's current workspace as fallback.
+ * Sets the workspace context for API/MCP requests from the token's own workspace_id.
  *
  * WARNING: the User `tenant` scope and the web guard user are process-wide state that
  * terminate() resets. If terminate() were skipped under Octane, both would leak into the
@@ -36,22 +33,25 @@ final readonly class SetApiWorkspaceContext
 
         // The 'sanctum' guard is scoped to the users provider (config/auth.php), so
         // this should be unreachable in practice -- but a caller type mismatch here
-        // must fail closed with a clean denial, not the uncaught TypeError a plain
-        // `User $user` parameter on resolveWorkspace() below would throw for anything else.
+        // must fail closed with a clean denial, not an uncaught error further down.
         if (! $user instanceof User) {
             return response()->json(['message' => 'This credential cannot access workspace-scoped resources.'], 403);
         }
 
+        $token = $user->currentAccessToken();
+
         // Passport's cookie guard hands out a TransientToken whose can() is always true and
         // which outlives a password reset, so a browser session could bypass every scope.
-        if ($this->isCookieSession($user->currentAccessToken())) {
+        // @phpstan-ignore-next-line instanceof.alwaysFalse (User::currentAccessToken() is typed as Sanctum token but Passport replaces it at runtime via the api guard)
+        if (! $token instanceof PersonalAccessToken && ! $token instanceof PassportAccessToken) {
             return response()->json(['message' => 'This credential cannot access the API.'], 403);
         }
 
-        $workspace = $this->resolveWorkspace($request, $user);
+        // The holder's open workspace is never a fallback: it changes in the browser, and a script would follow it.
+        $workspace = Workspace::query()->find($token->workspace_id);
 
         if (! $workspace instanceof Workspace) {
-            return response()->json(['message' => 'No workspace found.'], 403);
+            return response()->json(['message' => 'This token has no workspace. Create a new token, or connect the app again, and choose a workspace.'], 403);
         }
 
         if (! $user->belongsToWorkspace($workspace)) {
@@ -90,43 +90,5 @@ final readonly class SetApiWorkspaceContext
         $scopes = Model::getAllGlobalScopes();
         unset($scopes[User::class][self::USER_SCOPE]);
         Model::setAllGlobalScopes($scopes);
-    }
-
-    private function isCookieSession(?object $token): bool
-    {
-        return $token instanceof PassportTransientToken;
-    }
-
-    private function resolveWorkspace(Request $request, User $user): ?Workspace
-    {
-        $token = $user->currentAccessToken();
-
-        // Passport OAuth tokens are issued by our consent flow and ALWAYS carry a
-        // workspace_id. The token's workspace_id is authoritative; X-Workspace-Id and currentWorkspace
-        // are ignored. A Passport token without workspace_id is malformed (created outside
-        // the MCP consent flow) and the request is rejected by returning null here.
-        // @phpstan-ignore-next-line instanceof.alwaysFalse (User::currentAccessToken() is typed as Sanctum token but Passport replaces it at runtime via the api guard)
-        if ($token instanceof PassportAccessToken) {
-            if (! is_string($token->workspace_id) || $token->workspace_id === '') {
-                return null;
-            }
-
-            return Workspace::query()->find($token->workspace_id);
-        }
-
-        // Sanctum personal access tokens (created from the Access Tokens UI in the
-        // user's profile) can optionally pin a workspace at creation time. If unpinned,
-        // X-Workspace-Id header or currentWorkspace applies, which is unchanged behavior.
-        if ($token instanceof PersonalAccessToken && is_string($token->workspace_id)) {
-            return Workspace::query()->find($token->workspace_id);
-        }
-
-        $workspaceId = $request->header('X-Workspace-Id');
-
-        if (is_string($workspaceId) && Str::isUlid($workspaceId)) {
-            return Workspace::query()->find($workspaceId);
-        }
-
-        return $user->currentWorkspace;
     }
 }

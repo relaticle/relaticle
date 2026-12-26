@@ -23,7 +23,6 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Testing\Fluent\AssertableJson;
-use Laravel\Sanctum\Sanctum;
 use Tests\Helpers\WorkspaceCustomAttribute;
 
 mutates(
@@ -60,7 +59,7 @@ it('requires authentication', function (): void {
 });
 
 it('can list opportunities', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $seeded = Opportunity::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $this->workspace->id)->count();
     Opportunity::factory(3)->recycle([$this->user, $this->workspace])->create();
@@ -72,7 +71,7 @@ it('can list opportunities', function (): void {
 });
 
 it('can create an opportunity', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $this->postJson('/api/v1/opportunities', ['name' => 'Big Deal'])
         ->assertCreated()
@@ -98,7 +97,7 @@ it('can create an opportunity', function (): void {
 });
 
 it('validates required fields on create', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $this->postJson('/api/v1/opportunities', [])
         ->assertUnprocessable()
@@ -106,7 +105,7 @@ it('validates required fields on create', function (): void {
 });
 
 it('can show an opportunity', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Show Test']);
 
@@ -130,7 +129,7 @@ it('can show an opportunity', function (): void {
 });
 
 it('does not expose MCP-only task relationships through the public API', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
 
@@ -141,7 +140,7 @@ it('does not expose MCP-only task relationships through the public API', functio
 });
 
 it('can update an opportunity', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
 
@@ -162,7 +161,7 @@ it('can update an opportunity', function (): void {
 });
 
 it('can delete an opportunity', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
 
@@ -175,7 +174,7 @@ it('can delete an opportunity', function (): void {
 it('scopes opportunities to current workspace', function (): void {
     $otherOpportunity = Opportunity::withoutEvents(fn () => Opportunity::factory()->create(['workspace_id' => Workspace::factory()->create()->id]));
 
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $ownOpportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
 
@@ -190,7 +189,7 @@ it('scopes opportunities to current workspace', function (): void {
 
 describe('cross-tenant isolation', function (): void {
     it('cannot show an opportunity from another workspace', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $otherWorkspace = Workspace::factory()->create();
         $otherOpportunity = Opportunity::withoutEvents(fn () => Opportunity::factory()->create(['workspace_id' => $otherWorkspace->id]));
@@ -200,7 +199,7 @@ describe('cross-tenant isolation', function (): void {
     });
 
     it('cannot update an opportunity from another workspace', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $otherWorkspace = Workspace::factory()->create();
         $otherOpportunity = Opportunity::withoutEvents(fn () => Opportunity::factory()->create(['workspace_id' => $otherWorkspace->id]));
@@ -210,7 +209,7 @@ describe('cross-tenant isolation', function (): void {
     });
 
     it('cannot delete an opportunity from another workspace', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $otherWorkspace = Workspace::factory()->create();
         $otherOpportunity = Opportunity::withoutEvents(fn () => Opportunity::factory()->create(['workspace_id' => $otherWorkspace->id]));
@@ -220,7 +219,7 @@ describe('cross-tenant isolation', function (): void {
     });
 
     it('rejects company_id from another workspace on create', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $otherWorkspace = Workspace::factory()->create();
         $otherCompany = Company::withoutEvents(fn () => Company::factory()->create([
@@ -236,7 +235,7 @@ describe('cross-tenant isolation', function (): void {
     });
 
     it('rejects contact_id from another workspace on create', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $otherWorkspace = Workspace::factory()->create();
         $otherPerson = People::withoutEvents(fn () => People::factory()->create([
@@ -254,7 +253,7 @@ describe('cross-tenant isolation', function (): void {
 
 describe('includes', function (): void {
     it('can include creator on show endpoint', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
 
@@ -276,7 +275,7 @@ describe('includes', function (): void {
     });
 
     it('can include creator on list endpoint', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
 
@@ -290,7 +289,7 @@ describe('includes', function (): void {
     });
 
     it('returns the custom attributes of a contact included on show endpoint', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $person = People::factory()->recycle([$this->user, $this->workspace])->create();
         $this->putJson("/api/v1/people/{$person->id}", ['custom_attributes' => ['job_title' => 'VP Sales']])->assertOk();
@@ -302,7 +301,7 @@ describe('includes', function (): void {
     });
 
     it('returns the custom attributes of a contact included on list endpoint', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $person = People::factory()->recycle([$this->user, $this->workspace])->create();
         $this->putJson("/api/v1/people/{$person->id}", ['custom_attributes' => ['job_title' => 'VP Sales']])->assertOk();
@@ -314,7 +313,7 @@ describe('includes', function (): void {
     });
 
     it('loads the custom attributes of included contacts once for the whole list', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         People::factory(3)->recycle([$this->user, $this->workspace])->create()
             ->each(fn (People $person) => Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['contact_id' => $person->id]));
@@ -330,7 +329,7 @@ describe('includes', function (): void {
     });
 
     it('can include company on show endpoint', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
         $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['company_id' => $company->id]);
@@ -353,7 +352,7 @@ describe('includes', function (): void {
     });
 
     it('can include contact on show endpoint', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $person = People::factory()->recycle([$this->user, $this->workspace])->create();
         $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['contact_id' => $person->id]);
@@ -376,7 +375,7 @@ describe('includes', function (): void {
     });
 
     it('can include multiple relations', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
         $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['company_id' => $company->id]);
@@ -391,7 +390,7 @@ describe('includes', function (): void {
     });
 
     it('does not include relations when not requested', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
 
@@ -402,7 +401,7 @@ describe('includes', function (): void {
     });
 
     it('can include relationship counts', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
 
@@ -416,7 +415,7 @@ describe('includes', function (): void {
     });
 
     it('rejects disallowed includes on list endpoint', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $this->getJson('/api/v1/opportunities?include=secret')
             ->assertStatus(400);
@@ -425,7 +424,7 @@ describe('includes', function (): void {
 
 describe('filtering and sorting', function (): void {
     it('can filter opportunities by name', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Enterprise Deal']);
         Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Small Contract']);
@@ -440,7 +439,7 @@ describe('filtering and sorting', function (): void {
     });
 
     it('can filter opportunities by company', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
         $matched = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['company_id' => $company->id]);
@@ -456,7 +455,7 @@ describe('filtering and sorting', function (): void {
     });
 
     it('filters a custom attribute with a $-prefixed operator', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $stage = WorkspaceCustomAttribute::byCode($this->workspace->id, 'opportunity', 'stage');
         $won = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Won Deal']);
@@ -469,7 +468,7 @@ describe('filtering and sorting', function (): void {
     });
 
     it('names the $ form when an operator has no sigil', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $this->getJson('/api/v1/opportunities?filter[custom_attributes][stage][eq]=Closed%20Won')
             ->assertUnprocessable()
@@ -477,7 +476,7 @@ describe('filtering and sorting', function (): void {
     });
 
     it('compares the text true without turning it into a boolean', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $motto = customAttributeForOpportunities($this->workspace, 'motto', 'Motto', 'text');
         $match = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Match Deal']);
@@ -491,7 +490,7 @@ describe('filtering and sorting', function (): void {
     });
 
     it('matches a tag literally named true sent as a query string list item', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $labels = resolve(CreateCustomAttribute::class)->execute($this->user, [
             'entity_type' => 'opportunity',
@@ -510,7 +509,7 @@ describe('filtering and sorting', function (): void {
     });
 
     it('reads is_empty from a query string boolean', function (string $raw, string $shown, string $hidden): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $stage = WorkspaceCustomAttribute::byCode($this->workspace->id, 'opportunity', 'stage');
         $staged = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Staged Deal']);
@@ -529,7 +528,7 @@ describe('filtering and sorting', function (): void {
     ]);
 
     it('rejects an empty exclusion list sent as a query string', function (string $query): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Some Deal']);
 
@@ -542,7 +541,7 @@ describe('filtering and sorting', function (): void {
     ]);
 
     it('ignores an empty custom attribute filter parameter', function (string $query): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $deal = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Some Deal']);
 
@@ -556,7 +555,7 @@ describe('filtering and sorting', function (): void {
     ]);
 
     it('can filter opportunities by a numeric custom attribute sent as a query string', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $amount = CustomAttribute::query()->withoutGlobalScopes()
             ->where('tenant_id', $this->workspace->id)
@@ -577,7 +576,7 @@ describe('filtering and sorting', function (): void {
     });
 
     it('rejects a non-numeric operand for a numeric custom attribute', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $this->getJson('/api/v1/opportunities?filter[custom_attributes][amount][$gt]=lots')
             ->assertStatus(422)
@@ -585,7 +584,7 @@ describe('filtering and sorting', function (): void {
     });
 
     it('rejects a date operand that is not a calendar date', function (string $operand): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $this->getJson('/api/v1/opportunities?filter[custom_attributes][close_date][$gt]='.urlencode($operand))
             ->assertUnprocessable()
@@ -598,7 +597,7 @@ describe('filtering and sorting', function (): void {
     ]);
 
     it('matches a date field against the day of an iso date-time operand', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $closeDate = WorkspaceCustomAttribute::byCode($this->workspace->id, 'opportunity', 'close_date');
         $newYear = Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'New Year Deal']);
@@ -612,7 +611,7 @@ describe('filtering and sorting', function (): void {
     });
 
     it('can filter opportunities by a single-value in operand sent as a query string', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $stage = CustomAttribute::query()->withoutGlobalScopes()
             ->where('tenant_id', $this->workspace->id)
@@ -633,7 +632,7 @@ describe('filtering and sorting', function (): void {
     });
 
     it('can filter opportunities by a comma separated in operand sent as a query string', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $stage = CustomAttribute::query()->withoutGlobalScopes()
             ->where('tenant_id', $this->workspace->id)
@@ -656,7 +655,7 @@ describe('filtering and sorting', function (): void {
     });
 
     it('accepts option ids separated by a comma and a space', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $stage = WorkspaceCustomAttribute::byCode($this->workspace->id, 'opportunity', 'stage');
         $qualificationId = (string) $stage->options->firstWhere('name', 'Qualification')->getKey();
@@ -675,7 +674,7 @@ describe('filtering and sorting', function (): void {
     });
 
     it('rejects an unknown option label with a 422', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $this->getJson('/api/v1/opportunities?filter[custom_attributes][stage][$eq]=Nope')
             ->assertStatus(422)
@@ -683,7 +682,7 @@ describe('filtering and sorting', function (): void {
     });
 
     it('carries a label containing a comma through the array form', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $priority = resolve(CreateCustomAttribute::class)->execute($this->user, [
             'entity_type' => 'opportunity',
@@ -705,7 +704,7 @@ describe('filtering and sorting', function (): void {
     });
 
     it('keeps a free-text tag containing a comma whole when sent as a query string', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $labels = resolve(CreateCustomAttribute::class)->execute($this->user, [
             'entity_type' => 'opportunity',
@@ -726,7 +725,7 @@ describe('filtering and sorting', function (): void {
     });
 
     it('keeps a comma inside a contains operand sent as a query string', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $field = customAttributeForOpportunities($this->workspace, 'legal_name', 'Legal Name', 'text');
 
@@ -743,7 +742,7 @@ describe('filtering and sorting', function (): void {
     });
 
     it('can filter opportunities by a boolean custom attribute sent as a query string', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $field = customAttributeForOpportunities($this->workspace, 'is_strategic', 'Is Strategic', 'toggle');
 
@@ -760,7 +759,7 @@ describe('filtering and sorting', function (): void {
     });
 
     it('can sort opportunities by name ascending', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Zulu Deal']);
         Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Alpha Deal']);
@@ -776,7 +775,7 @@ describe('filtering and sorting', function (): void {
     });
 
     it('can sort opportunities by name descending', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Alpha Deal']);
         Opportunity::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Zulu Deal']);
@@ -792,7 +791,7 @@ describe('filtering and sorting', function (): void {
     });
 
     it('rejects disallowed filter fields', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $this->getJson('/api/v1/opportunities?filter[workspace_id]=fake')
             ->assertUnprocessable()
@@ -800,7 +799,7 @@ describe('filtering and sorting', function (): void {
     });
 
     it('rejects disallowed sort fields', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $this->getJson('/api/v1/opportunities?sort=workspace_id')
             ->assertStatus(400);
@@ -809,7 +808,7 @@ describe('filtering and sorting', function (): void {
 
 describe('pagination', function (): void {
     it('paginates with per_page parameter', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         Opportunity::factory(5)->recycle([$this->user, $this->workspace])->create();
 
@@ -819,7 +818,7 @@ describe('pagination', function (): void {
     });
 
     it('returns second page of results', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         Opportunity::factory(5)->recycle([$this->user, $this->workspace])->create();
 
@@ -835,7 +834,7 @@ describe('pagination', function (): void {
     });
 
     it('caps per_page at maximum allowed value', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $this->getJson('/api/v1/opportunities?per_page=500')
             ->assertUnprocessable()
@@ -843,7 +842,7 @@ describe('pagination', function (): void {
     });
 
     it('returns empty data array for page beyond results', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         Opportunity::factory(2)->recycle([$this->user, $this->workspace])->create();
 
@@ -855,7 +854,7 @@ describe('pagination', function (): void {
 
 describe('mass assignment protection', function (): void {
     it('ignores workspace_id in create request', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $otherWorkspace = Workspace::factory()->create();
 
@@ -870,7 +869,7 @@ describe('mass assignment protection', function (): void {
     });
 
     it('ignores creator_id in create request', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $otherUser = User::factory()->create();
 
@@ -885,7 +884,7 @@ describe('mass assignment protection', function (): void {
     });
 
     it('ignores workspace_id in update request', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
         $otherWorkspace = Workspace::factory()->create();
@@ -902,7 +901,7 @@ describe('mass assignment protection', function (): void {
 
 describe('input validation', function (): void {
     it('rejects name exceeding 255 characters', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $this->postJson('/api/v1/opportunities', ['name' => str_repeat('a', 256)])
             ->assertUnprocessable()
@@ -910,7 +909,7 @@ describe('input validation', function (): void {
     });
 
     it('rejects non-string name', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $this->postJson('/api/v1/opportunities', ['name' => 12345])
             ->assertUnprocessable()
@@ -918,7 +917,7 @@ describe('input validation', function (): void {
     });
 
     it('rejects array as name', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $this->postJson('/api/v1/opportunities', ['name' => ['nested' => 'value']])
             ->assertUnprocessable()
@@ -926,14 +925,14 @@ describe('input validation', function (): void {
     });
 
     it('accepts name at exactly 255 characters', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $this->postJson('/api/v1/opportunities', ['name' => str_repeat('a', 255)])
             ->assertCreated();
     });
 
     it('accepts null to clear a date custom attribute', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         CustomAttribute::factory()->create([
             'tenant_id' => $this->workspace->id,
@@ -956,7 +955,7 @@ describe('input validation', function (): void {
     });
 
     it('accepts null to clear a datetime custom attribute', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         CustomAttribute::factory()->create([
             'tenant_id' => $this->workspace->id,
@@ -981,7 +980,7 @@ describe('input validation', function (): void {
 
 describe('soft deletes', function (): void {
     it('excludes soft-deleted opportunities from list', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
         $deleted = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
@@ -993,7 +992,7 @@ describe('soft deletes', function (): void {
     });
 
     it('cannot show a soft-deleted opportunity', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $opportunity = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
         $opportunity->delete();
@@ -1005,7 +1004,7 @@ describe('soft deletes', function (): void {
 
 describe('non-existent record', function (): void {
     it('returns 404 for non-existent opportunity', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $this->getJson('/api/v1/opportunities/'.Str::ulid())
             ->assertNotFound();
@@ -1013,7 +1012,7 @@ describe('non-existent record', function (): void {
 });
 
 it('includes company_id and contact_id in attributes', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
     $person = People::factory()->recycle([$this->user, $this->workspace])->create();

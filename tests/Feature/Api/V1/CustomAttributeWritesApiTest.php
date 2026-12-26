@@ -19,7 +19,6 @@ use App\Support\Media\MediaLookup;
 use Filament\Forms\Components\RichEditor\RichContentRenderer;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Laravel\Sanctum\Sanctum;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Tests\Helpers\RecordFieldFixture;
 
@@ -35,7 +34,7 @@ beforeEach(function (): void {
         ->where('code', 'status')
         ->firstOrFail();
     resolve(CurrentWorkspace::class)->set($this->workspace);
-    Sanctum::actingAs($this->user, ['*']);
+    actingWithToken($this->user, ['*']);
 });
 
 it('stores a task with a select value given as a label', function (): void {

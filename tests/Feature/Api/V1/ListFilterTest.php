@@ -27,7 +27,6 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
-use Laravel\Sanctum\Sanctum;
 use Tests\Helpers\WorkspaceCustomAttribute;
 
 mutates(
@@ -48,7 +47,7 @@ mutates(
 beforeEach(function (): void {
     $this->user = User::factory()->withPersonalWorkspace()->create();
     $this->workspace = $this->user->personalWorkspace();
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 });
 
 function listIds(mixed $test, string $entity, array $filter): array

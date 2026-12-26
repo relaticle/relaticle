@@ -481,7 +481,7 @@ describe('a viewer', function (): void {
 
     dataset('viewer credentials', [
         'an oauth connector' => [fn (User $viewer, mixed $workspace): mixed => Passport::actingAs($viewer, [Registrar::OAUTH_SCOPE])],
-        'an unpinned access token holding create' => [fn (User $viewer, mixed $workspace): User => $viewer->withAccessToken($viewer->createToken('legacy', ['read', 'create'])->accessToken)],
+        'an access token holding more than the role grants' => [fn (User $viewer, mixed $workspace): User => $viewer->withAccessToken($viewer->createToken('legacy', ['read', 'create'])->accessToken)],
         'a pinned access token issued before demotion' => [function (User $viewer, mixed $workspace): User {
             $workspace->users()->updateExistingPivot($viewer->getKey(), ['role' => WorkspaceRole::Member->value]);
             $token = $viewer->createToken('pinned', ['read', 'create'])->accessToken;
