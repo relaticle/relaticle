@@ -4,37 +4,25 @@ declare(strict_types=1);
 
 namespace Relaticle\Chat\Tools;
 
-use App\Models\Company;
-use App\Models\Note;
-use App\Models\Opportunity;
-use App\Models\People;
-use App\Models\Task;
+use App\Enums\CrmEntity;
 use App\Models\User;
-use App\Support\LikePattern;
-use App\Support\PhoneSearch;
-use App\Support\RichTextSearch;
+use App\Queries\Crm\SearchRecordsQuery;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Query\Builder as QueryBuilder;
 use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Tools\Request;
 
 final class SearchCrmTool implements Tool
 {
-    /**
-     * Custom attribute types whose stored value is an option id, never free text.
-     *
-     * @var list<string>
-     */
-    private const array EXCLUDED_CUSTOM_ATTRIBUTE_TYPES = [
-        'select',
-        'status',
-        'multi-select',
-        'radio',
-        'checkbox-list',
-        'tags-input',
+    private const array FIELDS = [
+        'companies' => ['id', 'name', 'created_at'],
+        'people' => ['id', 'name', 'company_id', 'created_at'],
+        'opportunities' => ['id', 'name', 'company_id', 'created_at'],
+        'tasks' => ['id', 'title', 'created_at'],
+        'notes' => ['id', 'title', 'created_at'],
     ];
+
+    public function __construct(private readonly SearchRecordsQuery $records) {}
 
     public function description(): string
     {
@@ -58,65 +46,22 @@ final class SearchCrmTool implements Tool
 
     public function handle(Request $request): string
     {
-        $rawQuery = (string) $request->string('query');
-        $query = LikePattern::escape($rawQuery);
-        $phonePattern = PhoneSearch::pattern($rawQuery);
         // Clamped at both ends like BaseReadListTool's per_page: limit 0 fetched one
         // row, sliced it away and then reported truncated=true, telling the model there
         // were more matches while handing it none.
         $limit = max(1, min((int) ($request['limit'] ?? 5), 10));
         /** @var User $user */
         $user = auth()->user();
-        $workspace = $user->currentWorkspace;
-        $tenantId = (string) $workspace->getKey();
+        $results = [];
 
-        $results = [
-            'companies' => Company::query()
-                ->whereBelongsTo($workspace)
-                ->where(function (Builder $q) use ($query, $phonePattern, $tenantId): void {
-                    $q->where('name', 'ilike', "%{$query}%");
-                    $this->orMatchesCustomAttributes($q, 'company', 'companies', $query, $phonePattern, $tenantId);
-                })
-                ->limit($limit + 1)
-                ->get(['id', 'name', 'created_at'])
-                ->toArray(),
-            'people' => People::query()
-                ->whereBelongsTo($workspace)
-                ->where(function (Builder $q) use ($query, $phonePattern, $tenantId): void {
-                    $q->where('name', 'ilike', "%{$query}%");
-                    $this->orMatchesCustomAttributes($q, 'people', 'people', $query, $phonePattern, $tenantId);
-                })
-                ->limit($limit + 1)
-                ->get(['id', 'name', 'company_id', 'created_at'])
-                ->toArray(),
-            'opportunities' => Opportunity::query()
-                ->whereBelongsTo($workspace)
-                ->where(function (Builder $q) use ($query, $phonePattern, $tenantId): void {
-                    $q->where('name', 'ilike', "%{$query}%");
-                    $this->orMatchesCustomAttributes($q, 'opportunity', 'opportunities', $query, $phonePattern, $tenantId);
-                })
-                ->limit($limit + 1)
-                ->get(['id', 'name', 'company_id', 'created_at'])
-                ->toArray(),
-            'tasks' => Task::query()
-                ->whereBelongsTo($workspace)
-                ->where(function (Builder $q) use ($query, $phonePattern, $tenantId): void {
-                    $q->where('title', 'ilike', "%{$query}%");
-                    $this->orMatchesCustomAttributes($q, 'task', 'tasks', $query, $phonePattern, $tenantId);
-                })
-                ->limit($limit + 1)
-                ->get(['id', 'title', 'created_at'])
-                ->toArray(),
-            'notes' => Note::query()
-                ->whereBelongsTo($workspace)
-                ->where(function (Builder $q) use ($query, $phonePattern, $tenantId): void {
-                    $q->where('title', 'ilike', "%{$query}%");
-                    $this->orMatchesCustomAttributes($q, 'note', 'notes', $query, $phonePattern, $tenantId);
-                })
-                ->limit($limit + 1)
-                ->get(['id', 'title', 'created_at'])
-                ->toArray(),
-        ];
+        foreach (CrmEntity::cases() as $entity) {
+            $fields = self::FIELDS[$entity->relationName()];
+
+            $results[$entity->relationName()] = $this->records
+                ->forEntity($user, $entity, (string) $request->string('query'), $limit + 1)
+                ->map(fn (Model $record): array => $record->only($fields))
+                ->all();
+        }
 
         return (string) json_encode($this->withTruncation($results, $limit), JSON_UNESCAPED_SLASHES);
     }
@@ -141,51 +86,5 @@ final class SearchCrmTool implements Tool
         $results['truncated'] = $truncated;
 
         return $results;
-    }
-
-    /**
-     * Adds a single OR-EXISTS clause matching this entity's custom attribute values.
-     *
-     * @template TModel of Model
-     *
-     * @param  Builder<TModel>  $builder
-     */
-    private function orMatchesCustomAttributes(Builder $builder, string $entityType, string $table, string $query, ?string $phonePattern, string $tenantId): void
-    {
-        $builder->orWhereExists(function (QueryBuilder $sub) use ($entityType, $table, $query, $phonePattern, $tenantId): void {
-            $sub->selectRaw('1')
-                ->from('custom_attribute_values as cfv')
-                ->join('custom_attributes as cf', 'cf.id', '=', 'cfv.custom_attribute_id')
-                ->whereColumn('cfv.entity_id', "{$table}.id")
-                ->where('cfv.entity_type', $entityType)
-                ->where('cfv.tenant_id', $tenantId)
-                ->whereNotIn('cf.type', self::EXCLUDED_CUSTOM_ATTRIBUTE_TYPES)
-                // A field that links records keeps its targets in the edge ledger, and a
-                // value row there would hold a record id, which nobody searches by typing.
-                // Left out by its definition, not by a type key: two types link records.
-                ->whereNotExists(function (QueryBuilder $slot): void {
-                    $relationships = (string) config('custom-attributes.database.table_names.custom_attribute_relationships');
-
-                    $slot->selectRaw('1')
-                        ->from($relationships)
-                        ->where(function (QueryBuilder $end) use ($relationships): void {
-                            $end->whereColumn("{$relationships}.from_field_id", 'cf.id')
-                                ->orWhereColumn("{$relationships}.to_field_id", 'cf.id');
-                        });
-                })
-                ->where(function (QueryBuilder $w) use ($query, $phonePattern): void {
-                    $w->where(fn (QueryBuilder $plain): QueryBuilder => $plain->where('cf.type', '!=', 'rich-editor')->where('cfv.text_value', 'ilike', "%{$query}%"))
-                        ->orWhereRaw(RichTextSearch::ELEMENT_CONDITION, ["%{$query}%"])
-                        ->orWhere('cfv.string_value', 'ilike', "%{$query}%")
-                        ->orWhereRaw(
-                            "cfv.json_value is not null and json_typeof(cfv.json_value) = 'array' and exists (select 1 from json_array_elements_text(cfv.json_value) as elem(val) where elem.val ilike ?)",
-                            ["%{$query}%"],
-                        );
-
-                    if ($phonePattern !== null) {
-                        $w->orWhereRaw(PhoneSearch::ELEMENT_CONDITION, [$phonePattern]);
-                    }
-                });
-        });
     }
 }

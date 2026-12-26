@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Filament\Pages;
 
+use App\Enums\CrmEntity;
 use App\Models\User;
 use App\Queries\Crm\RecentRecordsQuery;
-use App\Support\CanonicalRecordUrl;
+use App\Queries\Crm\SearchRecordsQuery;
 use App\Support\RecentRecords;
 use BackedEnum;
 use Filament\Facades\Filament;
-use Filament\GlobalSearch\GlobalSearchResult;
 use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
@@ -18,6 +18,8 @@ use Livewire\Attributes\Url;
 
 final class Search extends Page
 {
+    private const int RECORDS_PER_GROUP = 10;
+
     protected static string|null|BackedEnum $navigationIcon = 'lucide-search';
 
     protected static ?string $slug = 'search';
@@ -45,48 +47,32 @@ final class Search extends Page
     protected function getViewData(): array
     {
         $isSearching = trim($this->search) !== '';
-        $groups = $isSearching ? $this->results() : collect();
 
         return [
             'isSearching' => $isSearching,
-            'groups' => $groups,
-            'foundRecords' => $this->foundRecords($groups),
+            'groups' => $isSearching ? $this->results() : [],
             'recentRecords' => $isSearching ? collect() : $this->recentRecords(),
         ];
     }
 
     /**
-     * @return Collection<string, Collection<int, GlobalSearchResult>>
+     * @return array<string, Collection<int, Model>>
      */
-    private function results(): Collection
-    {
-        /** @var Collection<string, Collection<int, GlobalSearchResult>> $categories */
-        $categories = Filament::getGlobalSearchProvider()->getResults(trim($this->search))?->getCategories() ?? collect();
-
-        return $categories->map(static fn (iterable $results): Collection => collect($results))
-            ->filter(static fn (Collection $results): bool => $results->isNotEmpty());
-    }
-
-    /**
-     * A result carries a name and a link. The record behind it also has a company, which tells two people with one name apart.
-     *
-     * @param  Collection<string, Collection<int, GlobalSearchResult>>  $groups
-     * @return Collection<string, Model>
-     */
-    private function foundRecords(Collection $groups): Collection
+    private function results(): array
     {
         /** @var User $user */
         $user = Filament::auth()->user();
-        $references = $groups->flatten(1)
-            ->mapWithKeys(fn (GlobalSearchResult $result): array => [$result->url => resolve(CanonicalRecordUrl::class)->parse($result->url)])
-            ->filter()
-            ->map(fn (array $reference): array => ['type' => $reference['entity']->value, 'id' => $reference['id']]);
-        $records = resolve(RecentRecordsQuery::class)->get($user, array_values($references->all()))
-            ->keyBy(fn (Model $record): string => "{$record->getMorphClass()}:{$record->getKey()}");
+        $groups = [];
 
-        return $references
-            ->map(fn (array $reference): ?Model => $records->get("{$reference['type']}:{$reference['id']}"))
-            ->filter();
+        foreach (CrmEntity::cases() as $entity) {
+            $records = resolve(SearchRecordsQuery::class)->forEntity($user, $entity, $this->search, self::RECORDS_PER_GROUP);
+
+            if ($records->isNotEmpty()) {
+                $groups[(string) Filament::getModelResource($entity->model())::getPluralModelLabel()] = $records;
+            }
+        }
+
+        return $groups;
     }
 
     /**
