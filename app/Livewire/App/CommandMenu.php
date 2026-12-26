@@ -6,6 +6,7 @@ namespace App\Livewire\App;
 
 use App\Enums\CrmEntity;
 use App\Enums\CustomAttributes\PeopleField;
+use App\Features\EmailIntegration;
 use App\Filament\Components\RecordChip;
 use App\Livewire\BaseLivewireComponent;
 use App\Models\Company;
@@ -26,18 +27,29 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
+use Laravel\Pennant\Feature;
 use Livewire\Attributes\Async;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Renderless;
 use Relaticle\Chat\Services\Tools\CustomAttributesDisplayFormatter;
+use Relaticle\EmailIntegration\Models\ConnectedAccount;
+use Relaticle\EmailIntegration\Models\Meeting;
+use Relaticle\EmailIntegration\Models\MeetingAttendee;
+use Relaticle\EmailIntegration\Services\ListMeetingsForDay;
+use Relaticle\EmailIntegration\Services\MeetingAttendeePresenter;
+use Relaticle\EmailIntegration\Services\MeetingRespondentResolver;
+use Relaticle\EmailIntegration\Services\MeetingTimePresenter;
 
 /**
  * @phpstan-type RecordRow array{key: string, kind: 'record', type: string, id: string, name: string, html: string, hint: ?string, label: string, favorite: bool, url: ?string, linkable: bool, copy: ?string}
+ * @phpstan-type MeetingRow array{key: string, kind: 'meeting', type: 'meeting', id: string, name: string, icon: string, hint: string, isPast: bool}
  * @phpstan-type PreviewRow array{label: string, icon: string, value: string, type: string, values?: list<string>}
  */
 final class CommandMenu extends BaseLivewireComponent
 {
     private const int ROW_LIMIT = 20;
+
+    private const int MEETING_LIMIT = 3;
 
     private const int VALUE_LENGTH = 160;
 
@@ -82,10 +94,34 @@ final class CommandMenu extends BaseLivewireComponent
             ->values());
     }
 
+    /**
+     * @return list<MeetingRow>
+     */
+    #[Async]
+    #[Renderless]
+    public function meetings(): array
+    {
+        if (! $this->hasCalendar()) {
+            return [];
+        }
+
+        $user = $this->authUser();
+        $meetings = resolve(ListMeetingsForDay::class);
+
+        return [
+            ...$this->meetingRows($meetings->upcoming($user, self::MEETING_LIMIT), isPast: false),
+            ...$this->meetingRows($meetings->recent($user, self::MEETING_LIMIT), isPast: true),
+        ];
+    }
+
     #[Async]
     #[Renderless]
     public function preview(string $type, string $id): ?string
     {
+        if ($type === 'meeting') {
+            return $this->meetingPreview($id);
+        }
+
         $record = $this->findRecord($type, $id);
 
         if (! $record instanceof Model) {
@@ -155,6 +191,55 @@ final class CommandMenu extends BaseLivewireComponent
                 'copy' => $address,
             ];
         })->all());
+    }
+
+    private function hasCalendar(): bool
+    {
+        return Feature::active(EmailIntegration::class)
+            && ConnectedAccount::hasActiveFor($this->authUser(), $this->authUser()->currentWorkspace);
+    }
+
+    /**
+     * @param  Collection<int, Meeting>  $meetings
+     * @return list<MeetingRow>
+     */
+    private function meetingRows(Collection $meetings, bool $isPast): array
+    {
+        return array_values($meetings->map(function (Meeting $meeting) use ($isPast): array {
+            $time = resolve(MeetingTimePresenter::class)->present($meeting, $this->authUser()->effectiveTimezone());
+
+            return [
+                'key' => "meeting:{$meeting->getKey()}",
+                'kind' => 'meeting',
+                'type' => 'meeting',
+                'id' => (string) $meeting->getKey(),
+                'name' => (string) $meeting->title,
+                'icon' => 'lucide-calendar',
+                'hint' => implode(' · ', array_filter([$time['start_date'], $time['start_time']])),
+                'isPast' => $isPast,
+            ];
+        })->all());
+    }
+
+    private function meetingPreview(string $id): ?string
+    {
+        $user = $this->authUser();
+        $meeting = $this->hasCalendar() ? resolve(ListMeetingsForDay::class)->find($user, $id) : null;
+
+        if (! $meeting instanceof Meeting) {
+            return null;
+        }
+
+        $guests = $meeting->attendees
+            ->sortByDesc('is_organizer')
+            ->map(fn (MeetingAttendee $guest): array => resolve(MeetingAttendeePresenter::class)->present($guest->setRelation('meeting', $meeting)));
+
+        return view('email-integration::livewire.partials.meeting-preview', [
+            'meeting' => $meeting,
+            'time' => resolve(MeetingTimePresenter::class)->present($meeting, $user->effectiveTimezone()),
+            'reply' => resolve(MeetingRespondentResolver::class)->viewerResponseStatus($user, $meeting),
+            'guests' => $guests,
+        ])->render();
     }
 
     private function key(Model $record): string

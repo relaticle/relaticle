@@ -15,6 +15,8 @@ use Relaticle\EmailIntegration\Models\Scopes\VisibleMeetingScope;
 
 final readonly class ListMeetingsForDay
 {
+    private const string OWN_COPY_FIRST = 'CASE WHEN meetings.connected_account_id IN (SELECT id FROM connected_accounts WHERE user_id = ?) THEN 0 ELSE 1 END';
+
     /**
      * The first local day after $day that holds a meeting the user can see.
      */
@@ -88,7 +90,7 @@ final readonly class ListMeetingsForDay
             ->reorder()
             ->orderByRaw($identity)
             ->oldest('meetings.starts_at')
-            ->orderByRaw('CASE WHEN meetings.connected_account_id IN (SELECT id FROM connected_accounts WHERE user_id = ?) THEN 0 ELSE 1 END', [$user->getKey()])
+            ->orderByRaw(self::OWN_COPY_FIRST, [$user->getKey()])
             ->orderBy('meetings.id');
 
         $meetings = $query
@@ -101,6 +103,59 @@ final readonly class ListMeetingsForDay
         resolve(MailboxDisplayNameDirectory::class)->primeFromMeetings($user, $meetings);
 
         return $meetings;
+    }
+
+    /**
+     * @return Collection<int, Meeting>
+     */
+    public function upcoming(User $user, int $limit): Collection
+    {
+        return $this->nearNow($user, $limit, isUpcoming: true);
+    }
+
+    /**
+     * @return Collection<int, Meeting>
+     */
+    public function recent(User $user, int $limit): Collection
+    {
+        return $this->nearNow($user, $limit, isUpcoming: false);
+    }
+
+    public function find(User $user, string $meetingId): ?Meeting
+    {
+        $meeting = $this->visibleMeetings($user)
+            ->with(['workspace', 'attendees.contact', 'connectedAccount.user', 'people', 'companies', 'opportunities'])
+            ->find($meetingId);
+
+        if ($meeting instanceof Meeting) {
+            resolve(MailboxDisplayNameDirectory::class)->primeFromMeetings($user, [$meeting]);
+        }
+
+        return $meeting;
+    }
+
+    /**
+     * @return Collection<int, Meeting>
+     */
+    private function nearNow(User $user, int $limit, bool $isUpcoming): Collection
+    {
+        $now = now();
+        $today = $now->timezone($user->effectiveTimezone())->toDateString();
+
+        return $this->visibleMeetings($user)
+            ->where(fn (Builder $query): Builder => $query
+                ->where(fn (Builder $timed): Builder => $timed->where('all_day', false)->where('ends_at', $isUpcoming ? '>' : '<=', $now))
+                ->orWhere(fn (Builder $allDay): Builder => $allDay->where('all_day', true)->whereDate('ends_at', $isUpcoming ? '>=' : '<', $today)))
+            ->reorder('starts_at', $isUpcoming ? 'asc' : 'desc')
+            ->orderByRaw(self::OWN_COPY_FIRST, [$user->getKey()])
+            ->orderBy('id')
+            // One event synced from several mailboxes has a row per mailbox.
+            ->limit($limit * 5)
+            ->get()
+            ->unique(fn (Meeting $meeting): string => ($meeting->ical_uid ?: $meeting->id).$meeting->starts_at->toIso8601String())
+            ->take($limit)
+            ->values()
+            ->toBase();
     }
 
     /**

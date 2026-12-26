@@ -26,9 +26,7 @@ use Relaticle\EmailIntegration\Filament\Concerns\HasConnectMailboxActions;
 use Relaticle\EmailIntegration\Filament\Infolists\MeetingDetailInfolist;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Meeting;
-use Relaticle\EmailIntegration\Models\Scopes\VisibleMeetingScope;
 use Relaticle\EmailIntegration\Services\ListMeetingsForDay;
-use Relaticle\EmailIntegration\Services\MailboxDisplayNameDirectory;
 use Relaticle\EmailIntegration\Services\MeetingRespondentResolver;
 use Relaticle\EmailIntegration\Services\MeetingTemporalState;
 
@@ -442,15 +440,6 @@ final class MeetingsHomeWidget extends Component implements HasActions, HasSchem
             return null;
         }
 
-        $meeting = Meeting::query()
-            ->withGlobalScope('visible', VisibleMeetingScope::personal($user))
-            ->with(['workspace', 'attendees.contact', 'connectedAccount.user', 'people', 'companies', 'opportunities'])
-            ->find($meetingId);
-
-        if ($meeting instanceof Meeting) {
-            resolve(MailboxDisplayNameDirectory::class)->primeFromMeetings($user, [$meeting]);
-        }
-
-        return $meeting;
+        return resolve(ListMeetingsForDay::class)->find($user, $meetingId);
     }
 }
