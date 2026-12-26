@@ -28,12 +28,13 @@ it('renders the search row inside the sidebar, above the navigation', function (
         ->and($rowPosition)->toBeLessThan($navPosition);
 });
 
-it('renders global search in that row rather than the topbar', function (): void {
+it('opens the search window from that row and renders no Filament search', function (): void {
     $rowPosition = strpos($this->html, 'fi-sidebar-search-ctn');
-    $searchPosition = strpos($this->html, 'fi-global-search-ctn');
+    $searchPosition = strpos($this->html, 'fi-sidebar-search-btn');
     $navPosition = strpos($this->html, 'fi-sidebar-nav');
 
-    expect(substr_count($this->html, 'fi-global-search-ctn'))->toBe(1)
+    expect(substr_count($this->html, 'fi-sidebar-search-btn'))->toBe(1)
+        ->and($this->html)->not->toContain('fi-global-search')
         ->and($rowPosition)->toBeLessThan($searchPosition)
         ->and($searchPosition)->toBeLessThan($navPosition);
 });
@@ -51,8 +52,8 @@ it('keeps database notifications enabled for the rest of the panel', function ()
     expect(Filament::getPanel('app')->hasDatabaseNotifications())->toBeTrue();
 });
 
-it('offers a keyboard shortcut hint on the search field', function (): void {
-    expect(Filament::getPanel('app')->getGlobalSearchKeyBindings())->toContain('command+k', 'ctrl+k');
+it('mounts the search window once on every page of a workspace', function (): void {
+    expect(substr_count($this->html, 'data-command-menu'))->toBe(1);
 });
 
 it('renders exactly one sidebar collapse toggle, in the sidebar above the navigation', function (): void {

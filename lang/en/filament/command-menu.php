@@ -28,4 +28,22 @@ return [
         'help_center' => 'Open the help center',
         'copy_link' => 'Copy link',
     ],
+
+    'window' => [
+        'label' => 'Search and quick actions',
+        'placeholder' => 'Search records and quick actions',
+        'results' => 'Results',
+        'recent' => 'Recent',
+        'records' => 'Records',
+        'searching' => 'Searching…',
+        'none' => 'No results for “:query”',
+        'failed' => 'The search did not finish.',
+        'retry' => 'Try again',
+        'result' => '1 result',
+        'count' => ':count results',
+        'navigate' => 'Navigate',
+        'open' => 'Open',
+        'run' => 'Run',
+        'link_copied' => 'Link copied',
+    ],
 ];

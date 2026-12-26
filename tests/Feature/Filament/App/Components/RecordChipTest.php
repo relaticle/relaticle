@@ -9,7 +9,6 @@ use App\Filament\Components\Forms\RecordSelect;
 use App\Filament\Components\Infolists\RecordChipEntry;
 use App\Filament\Components\RecordChip;
 use App\Filament\Components\Tables\RecordChipColumn;
-use App\Filament\Resources\CompanyResource;
 use App\Filament\Resources\CompanyResource\Pages\ListCompanies;
 use App\Filament\Resources\CompanyResource\Pages\ViewCompany;
 use App\Filament\Resources\CompanyResource\RelationManagers\PeopleRelationManager;
@@ -19,6 +18,7 @@ use App\Filament\Resources\PeopleResource;
 use App\Filament\Resources\PeopleResource\Pages\ListPeople;
 use App\Filament\Resources\PeopleResource\Pages\ViewPeople;
 use App\Filament\Resources\TaskResource\Pages\ManageTasks;
+use App\Livewire\App\CommandMenu;
 use App\Livewire\App\FavoritesSidebarNav;
 use App\Models\Company;
 use App\Models\Favorite;
@@ -29,7 +29,6 @@ use App\Models\User;
 use App\Models\Workspace;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Select;
-use Filament\GlobalSearch\GlobalSearchResult;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -238,13 +237,13 @@ it('keeps the icon for a person whose photo never converted', function (): void 
 });
 
 it('carries the avatar in a global search result title', function (): void {
-    $company = Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Acme Corp']);
+    Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Acme Corp']);
 
-    $results = CompanyResource::getGlobalSearchResults('Acme');
+    $results = livewire(CommandMenu::class)->instance()->records('Acme');
 
     expect($results)->toHaveCount(1)
-        ->and($results->first()->title->toHtml())->toContain(CrmEntity::Company->iconPath())
-        ->and($results->first()->title->toHtml())->toContain('Acme Corp');
+        ->and($results[0]['html'])->toContain(CrmEntity::Company->iconPath())
+        ->and($results[0]['html'])->toContain('Acme Corp');
 });
 
 it('squares a company chip and rounds a person chip', function (): void {
@@ -300,8 +299,9 @@ it('loads person photos in one query in people global search', function (): void
     $people = peopleWithPhotos($this->user, $this->workspace, ['name' => 'Adam Clark']);
 
     $photo = $people->first()->getFilamentAvatarUrl();
+    $menu = livewire(CommandMenu::class)->instance();
     DB::enableQueryLog();
-    $titles = PeopleResource::getGlobalSearchResults('Adam')->map(fn (GlobalSearchResult $result): string => $result->title->toHtml());
+    $titles = collect($menu->records('Adam'))->pluck('html');
 
     expect($titles)->toHaveCount(3)
         ->and($titles->implode(''))->toContain($photo)

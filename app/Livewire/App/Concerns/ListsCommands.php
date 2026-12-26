@@ -51,21 +51,16 @@ trait ListsCommands
     }
 
     #[Renderless]
-    public function toggleFavorite(): bool
+    public function setFavorite(bool $isFavorite): void
     {
         $record = $this->pageRecord();
         abort_if($record === null, 404);
 
-        $user = $this->authUser();
-        $isFavorite = Favorite::ownedFor($user, $record) instanceof Favorite;
-
         $isFavorite
-            ? resolve(RemoveFavoriteRecord::class)->execute($user, $record)
-            : resolve(AddFavoriteRecord::class)->execute($user, $record);
+            ? resolve(AddFavoriteRecord::class)->execute($this->authUser(), $record)
+            : resolve(RemoveFavoriteRecord::class)->execute($this->authUser(), $record);
 
         $this->dispatch('refresh-favorites');
-
-        return ! $isFavorite;
     }
 
     abstract protected function pageRecord(): Company|People|Opportunity|null;
@@ -89,7 +84,7 @@ trait ListsCommands
                 'do' => 'copyLink',
                 'url' => (string) resolve(CanonicalRecordUrl::class)->build($entity, (string) $record->getKey(), $record->workspace),
             ]),
-            $this->command('favorite', $group, $isFavorite ? __('favorites.actions.remove') : __('favorites.actions.add'), 'lucide-star', ['do' => 'favorite']),
+            $this->command('favorite', $group, $isFavorite ? __('favorites.actions.remove') : __('favorites.actions.add'), 'lucide-star', ['do' => 'favorite', 'isFavorite' => $isFavorite]),
         ];
     }
 

@@ -28,4 +28,22 @@ return [
         'help_center' => 'Abrir el centro de ayuda',
         'copy_link' => 'Copiar enlace',
     ],
+
+    'window' => [
+        'label' => 'Búsqueda y acciones rápidas',
+        'placeholder' => 'Buscar registros y acciones rápidas',
+        'results' => 'Resultados',
+        'recent' => 'Recientes',
+        'records' => 'Registros',
+        'searching' => 'Buscando…',
+        'none' => 'No hay resultados para «:query»',
+        'failed' => 'La búsqueda no se completó.',
+        'retry' => 'Reintentar',
+        'result' => '1 resultado',
+        'count' => ':count resultados',
+        'navigate' => 'Navegar',
+        'open' => 'Abrir',
+        'run' => 'Ejecutar',
+        'link_copied' => 'Enlace copiado',
+    ],
 ];

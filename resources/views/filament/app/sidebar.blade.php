@@ -1,10 +1,10 @@
 {{--
     The app panel's sidebar (rendered by App\Livewire\App\AppSidebar).
 
-    This is Filament's `filament-panels::livewire.sidebar` with two changes: global
-    search and the notifications trigger share a single row above the navigation,
-    instead of search sitting in its own block and notifications in the footer; and
-    the search field fades with the sidebar collapse rather than popping.
+    This is Filament's `filament-panels::livewire.sidebar` with two changes: the button
+    that opens the search window and the notifications trigger share a single row above
+    the navigation, instead of notifications sitting in the footer; and the search
+    button fades with the sidebar collapse rather than popping.
     Everything else is kept verbatim so it stays diffable against the vendor view.
 --}}
 <div>
@@ -134,8 +134,7 @@
         @endif
 
         @php
-            $hasGlobalSearchInSidebar = filament()->isGlobalSearchEnabled()
-                && filament()->getGlobalSearchPosition() === \Filament\Enums\GlobalSearchPosition::Sidebar;
+            $hasSearchInSidebar = filament()->getTenant() !== null;
 
             $hasDatabaseNotificationsInSidebar = filament()->auth()->check()
                 && filament()->hasDatabaseNotifications()
@@ -144,9 +143,9 @@
 
         {{-- Search + notifications row. The search field collapses with the
              sidebar; the trigger stays, since it has no other entry point. --}}
-        @if ($hasGlobalSearchInSidebar || $hasDatabaseNotificationsInSidebar)
+        @if ($hasSearchInSidebar || $hasDatabaseNotificationsInSidebar)
             <div class="fi-sidebar-search-ctn">
-                @if ($hasGlobalSearchInSidebar)
+                @if ($hasSearchInSidebar)
                     <div
                         @if ($isCollapsible)
                             x-show="$store.sidebar.isOpen"
@@ -157,15 +156,18 @@
                             x-transition:leave-start="fi-transition-leave-start"
                             x-transition:leave-end="fi-transition-leave-end"
                         @endif
-                        x-on:mousedown="
-                            if ($event.target.closest('.fi-input-wrp-prefix, .fi-input-wrp-suffix')) {
-                                $event.preventDefault()
-                                $el.querySelector('.fi-input')?.focus()
-                            }
-                        "
                         class="fi-sidebar-search"
                     >
-                        @livewire(Filament\Livewire\GlobalSearch::class)
+                        <button
+                            type="button"
+                            x-on:click="$dispatch('command-menu:open', { mode: 'search' })"
+                            aria-haspopup="dialog"
+                            class="fi-sidebar-search-btn"
+                        >
+                            <x-lucide-search aria-hidden="true" />
+                            <span>{{ __('filament/panel.phone.search') }}</span>
+                            <kbd>/</kbd>
+                        </button>
                     </div>
                 @endif
 

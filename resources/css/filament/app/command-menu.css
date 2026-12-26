@@ -1,0 +1,68 @@
+/* The search and quick actions window. Its backdrop and key caps are the chat's. */
+.command-menu-backdrop {
+    @apply pt-[12vh];
+}
+
+.command-menu {
+    @apply flex h-[min(32rem,76dvh)] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-(--border-default) bg-(--surface-elevated-bg) shadow-(--shadow-dialog);
+}
+
+.command-menu-header {
+    @apply flex h-12 shrink-0 items-center gap-2.5 border-b border-(--border-subtle) px-4;
+
+    & input {
+        @apply min-w-0 flex-1 border-0 bg-transparent p-0 text-sm text-gray-950 placeholder:text-gray-500 focus:ring-0 focus:outline-none dark:text-white dark:placeholder:text-gray-400;
+    }
+}
+
+.command-menu-hint {
+    @apply inline-flex shrink-0 items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400;
+}
+
+button.command-menu-hint {
+    @apply rounded-menu-item px-1.5 py-1 hover:bg-(--surface-control-hover-bg) focus-visible:outline-2 focus-visible:outline-primary-500;
+}
+
+.command-menu-body {
+    @apply flex min-h-0 flex-1;
+}
+
+.command-menu-results {
+    @apply min-w-0 flex-1 scroll-py-2 overflow-y-auto overscroll-contain p-2;
+}
+
+.command-menu-heading {
+    @apply px-2 pt-2 pb-1 text-xs font-medium text-gray-500 dark:text-gray-400;
+}
+
+.command-menu-row {
+    @apply flex min-h-menu-row cursor-pointer items-center gap-2 rounded-menu-item px-2 py-1 text-sm text-gray-950 dark:text-white;
+
+    &[aria-selected='true'] {
+        @apply bg-(--surface-control-hover-bg);
+    }
+}
+
+.command-menu-row-hint {
+    @apply min-w-0 flex-1 truncate text-xs text-gray-500 dark:text-gray-400;
+}
+
+.command-menu-row-type {
+    @apply shrink-0 text-xs text-gray-500 dark:text-gray-400;
+}
+
+.command-menu-note {
+    @apply px-2 py-3 text-sm text-gray-500 dark:text-gray-400;
+
+    & button {
+        @apply font-medium text-primary-600 hover:underline dark:text-primary-400;
+    }
+}
+
+.command-menu-preview {
+    @apply w-72 shrink-0 overflow-y-auto overscroll-contain border-s border-(--border-subtle) max-md:hidden;
+}
+
+.command-menu-footer {
+    @apply flex h-10 shrink-0 items-center justify-between border-t border-(--border-subtle) px-4;
+}

@@ -28,4 +28,22 @@ return [
         'help_center' => 'Apri il centro assistenza',
         'copy_link' => 'Copia link',
     ],
+
+    'window' => [
+        'label' => 'Ricerca e azioni rapide',
+        'placeholder' => 'Cerca record e azioni rapide',
+        'results' => 'Risultati',
+        'recent' => 'Recenti',
+        'records' => 'Record',
+        'searching' => 'Ricerca in corso…',
+        'none' => 'Nessun risultato per “:query”',
+        'failed' => 'La ricerca non è stata completata.',
+        'retry' => 'Riprova',
+        'result' => '1 risultato',
+        'count' => ':count risultati',
+        'navigate' => 'Naviga',
+        'open' => 'Apri',
+        'run' => 'Esegui',
+        'link_copied' => 'Link copiato',
+    ],
 ];

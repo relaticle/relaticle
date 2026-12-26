@@ -248,13 +248,16 @@ it('lists the support entries the user menu shows', function (): void {
         ->and($commands->has('support-contact'))->toBeFalse();
 });
 
-it('toggles a favorite', function (): void {
+it('adds and removes a favorite, whatever the page last knew', function (): void {
     $company = Company::factory()->for($this->workspace)->create();
     $menu = livewireOn("/companies/{$company->getKey()}");
+    $saved = fn (): int => Favorite::query()->withoutGlobalScopes()->where('record_id', $company->getKey())->count();
 
-    $menu->call('toggleFavorite')->assertReturned(true)->assertDispatched('refresh-favorites');
-    expect(Favorite::query()->withoutGlobalScopes()->where('record_id', $company->getKey())->count())->toBe(1);
+    $menu->call('setFavorite', true)->assertDispatched('refresh-favorites');
+    $menu->call('setFavorite', true);
+    expect($saved())->toBe(1);
 
-    $menu->call('toggleFavorite')->assertReturned(false);
-    expect(Favorite::query()->withoutGlobalScopes()->where('record_id', $company->getKey())->count())->toBe(0);
+    $menu->call('setFavorite', false);
+    $menu->call('setFavorite', false);
+    expect($saved())->toBe(0);
 });
