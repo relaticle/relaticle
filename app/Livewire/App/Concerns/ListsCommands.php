@@ -17,6 +17,7 @@ use App\Models\Company;
 use App\Models\Favorite;
 use App\Models\Opportunity;
 use App\Models\People;
+use App\Models\SavedView;
 use App\Support\CanonicalRecordUrl;
 use App\Support\IconPath;
 use Filament\Actions\Action;
@@ -52,9 +53,9 @@ trait ListsCommands
     }
 
     #[Renderless]
-    public function setFavorite(bool $isFavorite): void
+    public function setFavorite(bool $isFavorite, ?string $viewId = null): void
     {
-        $record = $this->pageRecord();
+        $record = $this->favoriteSubject($viewId);
         abort_if($record === null, 404);
 
         $isFavorite
@@ -66,11 +67,18 @@ trait ListsCommands
     }
 
     #[Renderless]
-    public function isFavorite(): bool
+    public function isFavorite(?string $viewId = null): bool
     {
-        $record = $this->pageRecord();
+        $record = $this->favoriteSubject($viewId);
 
         return $record !== null && Favorite::ownedFor($this->authUser(), $record) instanceof Favorite;
+    }
+
+    private function favoriteSubject(?string $viewId): Company|People|Opportunity|SavedView|null
+    {
+        return $viewId === null
+            ? $this->pageRecord()
+            : SavedView::query()->whereBelongsTo($this->authUser())->find($viewId);
     }
 
     abstract protected function pageRecord(): Company|People|Opportunity|null;
