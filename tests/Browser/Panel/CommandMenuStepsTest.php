@@ -70,6 +70,7 @@ it('asks for the type, then opens the form with the typed name', function (): vo
         ->keys('.fi-body', '/')
         ->fill(COMMAND_INPUT, 'Halden Works')
         ->assertVisible('[data-command-empty]')
+        ->assertVisible('[data-command-empty-offer]')
         ->assertVisible(commandRow('create-new'))
         ->keys(COMMAND_INPUT, 'Enter')
         ->fill(COMMAND_INPUT, 'company')
@@ -202,4 +203,16 @@ it('offers to remove a favorite added with the star on the record page', functio
         ->assertSeeIn(commandRow('favorite'), 'Remove from favorites')
         ->click(commandRow('favorite'))
         ->assertVisible(PAGE_STAR.'[aria-pressed="false"]');
+});
+
+it('copies an address from the side panel', function (): void {
+    $page = openCompaniesPage();
+    $page->script('navigator.clipboard.writeText = async (text) => { window.copied = text }');
+
+    $page->keys('.fi-body', '/')
+        ->fill(COMMAND_INPUT, 'google.test')
+        ->click('[data-command-preview] button[aria-label="Copy google.test to clipboard"]')
+        ->assertScript('window.copied', 'https://google.test')
+        ->assertVisible(COMMAND_INPUT)
+        ->assertNoJavaScriptErrors();
 });

@@ -4,7 +4,7 @@ description: Drücken Sie /, um Einträge nach Name, E-Mail, Domain oder Text zu
 order: 7
 updated: "2026-12-26"
 related: [help/getting-started/use-custom-attributes, help/records/export-your-data, help/getting-started/import-your-existing-data]
-source: 233cb6a6c059
+source: 821d96d74c9b
 ---
 
 Drücken Sie `/`, um einen Eintrag über Name, E-Mail-Adresse, Domain, Telefonnummer oder Text zu finden. Drücken Sie **⌘K** (**Strg K** unter Windows und Linux) oder klicken Sie in der Seitenleiste auf **Suche**, um eine Schnellaktion auszuführen oder einen Eintrag zu finden.
@@ -25,6 +25,8 @@ Auf dem Smartphone ist die Suche eine eigene Seite. Sie gruppiert die Ergebnisse
 ## Schnellaktionen
 
 Drücken Sie auf einer beliebigen Seite **⌘K**. Das Fenster zeigt, was Sie erstellen können, zu welchen Seiten Sie wechseln können und die Hilfe. Tippen Sie, um die Liste einzugrenzen. Passende Einträge erscheinen unter den Aktionen. Passt kein Eintrag, können Sie aus Ihrem Text einen neuen erstellen. Mit einem verbundenen Postfach stehen Ihre nächsten und letzten Termine ganz oben.
+
+In einer Liste bietet das Fenster auch Aktionen für die geöffnete Ansicht. Sie können eine Ansicht erstellen, eine Spalte hinzufügen, den ausgewählten Zeilen eine E-Mail senden oder eine gespeicherte Ansicht zu Ihren Favoriten hinzufügen.
 
 | Taste | Wirkung |
 |---|---|

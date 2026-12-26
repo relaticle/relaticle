@@ -20,6 +20,7 @@
             commands: config.commands.map((command) => ({ ...command, key: command.id, name: command.label })),
             isOpen: false,
             mode: 'search',
+            page: null,
             step: null,
             newName: '',
             menuIndex: null,
@@ -27,6 +28,7 @@
             records: [],
             meetings: [],
             isPending: false,
+            foundNothing: false,
             failed: false,
             isExpired: false,
             waitingEnter: null,
@@ -67,7 +69,11 @@
 
             get prompt() {
                 if (this.step !== null) {
-                    return this.step === 'link' ? this.messages.choose_record : this.messages.choose_type
+                    return {
+                        link: this.messages.choose_record,
+                        create: this.messages.choose_type,
+                        column: this.messages.choose_attribute,
+                    }[this.step]
                 }
 
                 return this.mode === 'search' ? this.messages.search : this.messages.placeholder
@@ -89,7 +95,30 @@
                     return this.creates.map((command) => ({ ...command, group, keys: [] }))
                 }
 
+                if (this.step === 'column') {
+                    return this.columnRows
+                }
+
                 return this.mode === 'actions' ? this.commandRows : []
+            },
+
+            get columnRows() {
+                const { icon, name: group } = this.commands.find(({ id }) => id === 'add-column')
+                const rows = this.page.columns.map(({ attribute, text }) => ({
+                    key: `column-${attribute}`,
+                    group,
+                    name: text,
+                    icon,
+                    run: { do: 'press', target: `[data-add-column-item][data-attribute="${CSS.escape(attribute)}"]` },
+                }))
+
+                if (this.page.createsAttributes) {
+                    const press = { target: '[data-view-settings-create]' }
+
+                    rows.push({ ...this.fixedRow('create-attribute', group, this.messages.create_attribute, 'press', press), isPinned: true })
+                }
+
+                return rows
             },
 
             get commandRows() {
@@ -97,7 +126,7 @@
                 const recent = this.meetings.filter((meeting) => meeting.isPast)
                 const inGroup = (group) => (meeting) => ({ ...meeting, group })
 
-                return this.commands.flatMap((command) =>
+                return this.offeredCommands.flatMap((command) =>
                     command.id === 'meetings'
                         ? [
                               ...upcoming.map(inGroup(this.messages.upcomingMeetings)),
@@ -108,6 +137,23 @@
                 )
             },
 
+            // The rows of a list page come and go with its open view, its selection and its buttons.
+            get offeredCommands() {
+                if (!this.page) {
+                    return this.commands.filter(({ scope }) => !scope)
+                }
+
+                const { label, viewName, selected, offers } = this.page
+
+                return this.commands
+                    .filter(({ id, scope }) => (scope ? offers[id] : id !== 'ask'))
+                    .map((command) => ({
+                        ...command,
+                        group: { view: viewName, page: label }[command.scope] ?? command.group,
+                        hint: command.id === 'send-email' ? this.messages.selected.replace(':count', selected) : undefined,
+                    }))
+            },
+
             get groups() {
                 const groups = new Map()
                 const add = (name, row) => groups.set(name, [...(groups.get(name) ?? []), row])
@@ -115,7 +161,7 @@
                 const words = normalize(this.text).split(/\s+/)
 
                 this.quickRows
-                    .filter((row) => words.every((word) => normalize(`${row.name} ${row.group}`).includes(word)))
+                    .filter((row) => row.isPinned || words.every((word) => normalize(`${row.name} ${row.group}`).includes(word)))
                     .forEach((row) => add(row.group, row))
 
                 this.records.forEach((row) => add(this.recordsHeading, row))
@@ -208,12 +254,17 @@
                 return this.active ? this.rowId(this.active) : null
             },
 
+            // Stays while the next answer loads, so it does not flicker with every letter.
+            get showsNothingFound() {
+                return this.isEmpty && this.text !== '' && (!this.isPending || this.foundNothing)
+            },
+
             get emptyText() {
                 if (this.isPending) {
                     return this.messages.searching
                 }
 
-                return this.text === '' ? '' : this.messages.none.replace(':query', () => this.text)
+                return this.text === '' ? '' : this.messages.none
             },
 
             get announcement() {
@@ -237,6 +288,34 @@
                 return `command-row-${row.key.replace(':', '-')}`
             },
 
+            readPage() {
+                const view = document.querySelector('[data-page-label]')
+
+                if (!view) {
+                    return null
+                }
+
+                const massSend = document.querySelector('[data-mass-send]')
+                const selected = massSend ? window.Alpine.$data(massSend).getSelectedRecordsCount() : 0
+                const columns = [...document.querySelectorAll('[data-add-column-item]')].map(({ dataset }) => ({ ...dataset }))
+                const createsAttributes = Boolean(document.querySelector('[data-add-column]') && document.querySelector('[data-view-settings-create]'))
+
+                return {
+                    label: view.dataset.pageLabel,
+                    viewName: view.dataset.activeView,
+                    selected,
+                    columns,
+                    createsAttributes,
+                    offers: {
+                        'favorite-view': Boolean(view.dataset.viewId),
+                        'ask-view': true,
+                        'send-email': selected > 0,
+                        'create-view': document.querySelector('[data-create-view]') !== null,
+                        'add-column': columns.length > 0 || createsAttributes,
+                    },
+                }
+            },
+
             open(mode) {
                 if (window.phoneScreen?.matches) {
                     this.visit(config.searchUrl)
@@ -249,9 +328,12 @@
                 }
 
                 this.mode = mode
+                this.page = this.readPage()
+                this.showFavorite('favorite-view', document.querySelector('[data-view-id]')?.dataset.viewFavorite === 'true')
                 this.step = null
                 this.query = ''
                 this.records = []
+                this.foundNothing = false
                 this.previews = {}
                 this.preview = ''
                 this.isOpen = true
@@ -353,12 +435,14 @@
                     }
 
                     this.records = records
+                    this.foundNothing = this.text !== '' && records.length === 0
                 } catch (error) {
                     if (request !== this.request) {
                         return
                     }
 
                     this.records = []
+                    this.foundNothing = false
                     this.failed = true
                     this.isExpired = error?.status === 419
                 }
@@ -482,6 +566,12 @@
                 this.open('search')
             },
 
+            // The page's own button keeps the page's rules: what it may do, and what it does next.
+            press({ target }) {
+                this.close()
+                setTimeout(() => document.querySelector(target)?.click())
+            },
+
             form({ name, linksRecord }) {
                 const type = wire.pageRecordType
                 const page = type && LINKED_FORMS.includes(name) ? { type, id: wire.pageRecordId } : {}
@@ -522,19 +612,32 @@
 
             favorite({ isFavorite }) {
                 this.close()
-                wire.setFavorite(!isFavorite)
+                wire.setFavorite(!isFavorite, this.openViewId())
+            },
+
+            openViewId() {
+                return document.querySelector('[data-view-id]')?.dataset.viewId || null
+            },
+
+            showFavorite(id, isFavorite) {
+                const command = this.commands.find((command) => command.id === id)
+
+                command.run.isFavorite = isFavorite
+                command.name = isFavorite ? this.messages.removeFavorite : this.messages.addFavorite
             },
 
             // The page, the sidebar and this window can all change the favorite, so its state is read back after each change.
             async syncFavorite() {
-                const command = this.commands.find(({ id }) => id === 'favorite')
+                const viewId = this.openViewId()
 
-                if (!command) {
-                    return
+                if (viewId) {
+                    const isFavorite = await wire.isFavorite(viewId)
+
+                    document.querySelector(`[data-view-id="${viewId}"]`)?.setAttribute('data-view-favorite', isFavorite)
+                    this.showFavorite('favorite-view', isFavorite)
+                } else if (this.commands.some(({ id }) => id === 'favorite')) {
+                    this.showFavorite('favorite', await wire.isFavorite())
                 }
-
-                command.run.isFavorite = await wire.isFavorite()
-                command.name = command.run.isFavorite ? this.messages.removeFavorite : this.messages.addFavorite
             },
 
             onShortcut(event) {

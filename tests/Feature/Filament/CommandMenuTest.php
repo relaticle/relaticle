@@ -58,7 +58,6 @@ it('describes a row', function (): void {
             'id' => $company->getKey(),
             'name' => 'Halden Solar',
             'hint' => 'halden.test',
-            'label' => 'Company',
             'favorite' => true,
             'url' => url("/app/{$this->workspace->slug}/companies/{$company->getKey()}"),
             'linkable' => true,
@@ -119,13 +118,22 @@ it('shows the filled attributes and the owner of a record', function (): void {
         ->not->toContain('LinkedIn');
 });
 
+it('shows the photo of the owner and a copy button on an address', function (): void {
+    $this->user->forceFill(['profile_photo_path' => 'profile-photos/priya.jpg'])->save();
+    $company = Company::factory()->for($this->workspace)->create(['account_owner_id' => $this->user->getKey()]);
+    $company->update(['custom_attributes' => ['domains' => ['halden.test']]]);
+
+    expect(($this->menu)()->preview('company', $company->getKey()))
+        ->toContain('src="'.e($this->user->refresh()->getFilamentAvatarUrl()).'"', 'aria-label="Copy halden.test to clipboard"');
+});
+
 it('names the records an attribute links to', function (): void {
     $field = RecordFieldFixture::record($this->workspace, 'people', 'company', 'vendor');
     $vendor = Company::factory()->for($this->workspace)->create(['name' => 'Kovra Systems']);
     $person = People::factory()->for($this->workspace)->create(['name' => 'Maya Patel']);
     $person->update(['custom_attributes' => [$field->code => [$vendor->getKey()]]]);
 
-    expect(($this->menu)()->preview('people', $person->getKey()))->toContain('Kovra Systems')->not->toContain($vendor->getKey());
+    expect(strip_tags((string) ($this->menu)()->preview('people', $person->getKey())))->toContain('Kovra Systems')->not->toContain($vendor->getKey());
 });
 
 it('leaves encrypted attributes out of the side panel', function (): void {
@@ -147,6 +155,16 @@ it('shows markup in names and values as text', function (): void {
     expect(($this->menu)()->records('Halden')[0]['html'])->toContain('&lt;b&gt;Halden')
         ->and(($this->menu)()->preview('company', $company->getKey()))->toContain('&lt;b&gt;Halden')->not->toContain('<b>Halden')
         ->and(($this->menu)()->preview('note', $note->getKey()))->toContain('They want')->not->toContain('<script>');
+});
+
+it('gives the text of a note the full width, without a label', function (): void {
+    $note = Note::factory()->for($this->workspace)->create(['title' => 'Visit']);
+    $note->update(['custom_attributes' => ['body' => '<p>They want a pilot</p>']]);
+
+    expect(($this->menu)()->preview('note', $note->getKey()))
+        ->toContain('They want a pilot')
+        ->not->toContain('fi-in-entry-has-inline-label')
+        ->not->toContain('fi-sc-icon');
 });
 
 it('links a web address and never a script', function (): void {
@@ -184,6 +202,7 @@ it('lists every command to an owner', function (): void {
 
     expect(array_column($commands, 'id'))->toBe([
         'meetings',
+        'favorite-view', 'ask-view', 'send-email', 'create-view', 'add-column',
         'create-task', 'create-note', 'create-company', 'create-people', 'create-opportunity',
         'go-home', 'go-companies', 'go-people', 'go-opportunities', 'go-tasks', 'go-notes', 'go-emails', 'settings',
         'search', 'ask', 'compose', 'invite',
@@ -198,7 +217,7 @@ it('hides commands a viewer may not use', function (): void {
     $this->actingAs($viewer->refresh());
     $company = Company::factory()->for($this->workspace)->create();
 
-    $ids = array_column(commandsOn("/companies/{$company->getKey()}"), 'id');
+    $ids = collect(commandsOn("/companies/{$company->getKey()}"))->reject(fn (array $command): bool => isset($command['scope']))->pluck('id')->all();
 
     expect(collect($ids)->filter(fn (string $id): bool => str_starts_with($id, 'create-') || $id === 'invite')->all())->toBe([])
         ->and($ids)->toContain('copy-link', 'favorite', 'go-companies', 'search');

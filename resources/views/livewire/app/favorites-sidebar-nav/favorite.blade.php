@@ -1,11 +1,13 @@
 @php
-    $entity = \App\Enums\CrmEntity::tryFromModel($favorite->record);
-    $name = $favorite->record->{$entity->titleColumn()};
-    $url = app(\App\Support\CanonicalRecordUrl::class)->build($entity, $favorite->record_id, $workspace);
+    $urls = app(\App\Support\CanonicalRecordUrl::class);
+    $isView = $favorite->record instanceof \App\Models\SavedView;
+    $entity = $isView ? $favorite->record->entity : \App\Enums\CrmEntity::tryFromModel($favorite->record);
+    $name = $isView ? $favorite->record->name : $favorite->record->{$entity->titleColumn()};
+    $url = $isView ? $urls->savedView($favorite->record, $workspace) : $urls->build($entity, $favorite->record_id, $workspace);
     $isActive = $url !== null && $currentUrl === $url;
     $logo = $favorite->record instanceof \Filament\Models\Contracts\HasAvatar ? $favorite->record->getFilamentAvatarUrl() : null;
     $accessibleName = $name.', '.$entity->label();
-    $icon = \Filament\Support\generate_icon_html($entity->icon(), attributes: new \Filament\Support\View\ComponentAttributeBag(['class' => 'fi-sidebar-item-icon']), size: \Filament\Support\Enums\IconSize::Large);
+    $icon = \Filament\Support\generate_icon_html($isView ? $favorite->record->type->getIcon() : $entity->icon(), attributes: new \Filament\Support\View\ComponentAttributeBag(['class' => 'fi-sidebar-item-icon']), size: \Filament\Support\Enums\IconSize::Large);
 @endphp
 
 <li
@@ -13,6 +15,12 @@
     x-sort:item="@js($favorite->getKey())"
     data-favorite-key="{{ $favorite->getKey() }}"
     data-favorite-kind="record"
+    @if ($isView)
+        {{-- A list switches its view without a page load, so the page says which one is open. --}}
+        x-data="{ openView: document.querySelector('[data-view-id]')?.dataset.viewId }"
+        x-on:view-opened.window="openView = $event.detail.id"
+        x-bind:class="{ 'fi-active': openView === @js($favorite->record_id) }"
+    @endif
     @class([
         'fi-sidebar-item group/favorite-item relative',
         'fi-active' => $isActive,
@@ -21,6 +29,7 @@
     <a
         @if ($url !== null) href="{{ $url }}" @endif
         @if ($isActive) aria-current="page" @endif
+        @if ($isView) x-bind:aria-current="openView === @js($favorite->record_id) ? 'page' : null" @endif
         {{-- Not wire:navigate: it cancels mousedown, so the row could never be dragged, and it navigated on every drop. --}}
         x-on:click="
             $store.sidebar.isMobile && $store.sidebar.close()

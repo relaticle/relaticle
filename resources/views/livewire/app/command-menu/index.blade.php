@@ -8,6 +8,7 @@
             icons: @js([
                 'without-record' => \App\Support\IconPath::for(\App\Enums\CrmEntity::Note->icon()),
                 'create-new' => \App\Support\IconPath::for('lucide-plus'),
+                'create-attribute' => \App\Support\IconPath::for('lucide-plus'),
             ]),
             messages: @js([
                 ...__('filament/command-menu.window'),
@@ -17,6 +18,7 @@
                 'url_copied' => __('filament/record-page.notifications.url_copied'),
                 'copied' => __('custom-attributes::custom-attributes.values.copied'),
                 'create_note' => __('filament/command-menu.create.note'),
+                'create_attribute' => __('filament/panel.tables.views.create_attribute'),
                 'addFavorite' => __('favorites.actions.add'),
                 'removeFavorite' => __('favorites.actions.remove'),
             ]),
@@ -70,12 +72,17 @@
                 </div>
 
                 <div class="command-menu-body">
-                    <div class="command-menu-results" x-ref="results">
+                    <div class="command-menu-results" x-ref="results" x-bind:class="{ 'command-menu-found-nothing': showsNothingFound }">
                         <p x-show="failed" data-command-failed class="command-menu-note">
                             <span x-text="isExpired ? messages.expired : messages.failed"></span>
                             <button type="button" x-on:click="retry()" x-text="isExpired ? messages.reload : messages.retry"></button>
                         </p>
-                        <p x-show="isEmpty" x-text="emptyText" data-command-empty class="command-menu-note"></p>
+                        <p x-show="isEmpty && ! showsNothingFound" x-text="emptyText" class="command-menu-note"></p>
+                        <div x-show="showsNothingFound" data-command-empty class="command-menu-empty">
+                            <x-lucide-package-search aria-hidden="true" />
+                            <p x-text="messages.none"></p>
+                            <span x-show="offersCreate" data-command-empty-offer>{{ __('filament/command-menu.window.none_offer') }}</span>
+                        </div>
 
                         <div id="command-menu-list" role="listbox" aria-label="{{ __('filament/command-menu.window.results') }}">
                             <template x-for="group in groups" x-bind:key="group.name">
@@ -102,11 +109,15 @@
                                             <template x-if="! row.html">
                                                 <span class="min-w-0 truncate" x-text="row.name"></span>
                                             </template>
-                                            <template x-if="row.favorite">
-                                                <x-lucide-star class="size-3 shrink-0 fill-current text-amber-400" aria-hidden="true" />
-                                            </template>
                                             <span class="command-menu-row-hint" x-text="row.hint"></span>
-                                            <span class="command-menu-row-type" x-show="row.kind === 'record'" x-text="row.label"></span>
+                                            @foreach (\App\Enums\CrmEntity::cases() as $entity)
+                                                <template x-if="row.kind === 'record' && row.type === @js($entity->value)">
+                                                    <x-filament::badge color="info" size="sm" icon-size="xs" :icon="$entity->icon()" class="shrink-0" data-row-type>{{ $entity->label() }}</x-filament::badge>
+                                                </template>
+                                            @endforeach
+                                            <template x-if="row.favorite">
+                                                <x-filament::badge color="warning" size="sm" icon-size="xs" icon="lucide-star" class="shrink-0" data-row-favorite>{{ __('filament/command-menu.window.favorite') }}</x-filament::badge>
+                                            </template>
                                             <template x-for="key in row.keys ?? []">
                                                 <kbd class="chat-kbd" x-text="key"></kbd>
                                             </template>

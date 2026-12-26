@@ -37,6 +37,7 @@ final class MassSendBulkAction extends BulkAction
         return $this
             ->label(__('filament/actions/mass-send.label'))
             ->icon('lucide-send')
+            ->extraAttributes(['data-mass-send' => ''])
             ->visible(function (): bool {
                 /** @var User|null $user */
                 $user = auth()->user();
