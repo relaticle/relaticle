@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire\App;
 
 use App\Enums\CrmEntity;
+use App\Enums\CustomAttributes\NoteField;
 use App\Enums\CustomAttributes\PeopleField;
 use App\Features\EmailIntegration;
 use App\Filament\Components\Infolists\RecordDetails;
@@ -19,6 +20,7 @@ use App\Models\Company;
 use App\Models\CustomAttribute;
 use App\Models\CustomAttributeValue;
 use App\Models\Favorite;
+use App\Models\Note;
 use App\Models\Opportunity;
 use App\Models\People;
 use App\Models\Workspace;
@@ -297,7 +299,9 @@ final class CommandMenu extends BaseLivewireComponent
         $entries = collect($own)
             ->map(fn (Entry $entry): Entry => $entry->visible(fn (mixed $state): bool => filled($state)))
             ->concat(RecordDetails::entries($record, [])->only($filled)->map(fn (Entry $entry): Entry => $entry->extraAttributes([])))
-            ->map(fn (Entry $entry): Entry => $entry->inlineLabel());
+            ->map(fn (Entry $entry): Entry => $record instanceof Note && $entry->getName() === 'custom_attributes.'.NoteField::BODY->value
+                ? $entry->hiddenLabel()->beforeLabel(null)
+                : $entry->inlineLabel());
 
         return Schema::make($this)->record($record)->dense()->components($entries->values()->all());
     }

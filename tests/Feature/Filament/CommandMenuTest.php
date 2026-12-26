@@ -157,6 +157,16 @@ it('shows markup in names and values as text', function (): void {
         ->and(($this->menu)()->preview('note', $note->getKey()))->toContain('They want')->not->toContain('<script>');
 });
 
+it('gives the text of a note the full width, without a label', function (): void {
+    $note = Note::factory()->for($this->workspace)->create(['title' => 'Visit']);
+    $note->update(['custom_attributes' => ['body' => '<p>They want a pilot</p>']]);
+
+    expect(($this->menu)()->preview('note', $note->getKey()))
+        ->toContain('They want a pilot')
+        ->not->toContain('fi-in-entry-has-inline-label')
+        ->not->toContain('fi-sc-icon');
+});
+
 it('links a web address and never a script', function (): void {
     $company = Company::factory()->for($this->workspace)->create(['name' => 'Halden Solar']);
     $company->update(['custom_attributes' => ['linkedin' => ['javascript:alert(1)']]]);
