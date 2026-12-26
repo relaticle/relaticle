@@ -171,7 +171,8 @@ it('drops a table load that is still running when the member opens another page'
             const send = window.fetch;
             const hold = (start, signal) => new Promise((resolve, reject) => {
                 signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
-                held.push(() => start().then(resolve, reject));
+                const release = () => start().then(resolve, reject);
+                window.fetch === send ? release() : held.push(release);
             });
             const holdBody = async (url, options) => {
                 const response = await send(url, options);
