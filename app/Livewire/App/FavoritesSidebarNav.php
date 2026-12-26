@@ -115,6 +115,7 @@ final class FavoritesSidebarNav extends BaseLivewireComponent
     }
 
     #[On('refresh-favorites')]
+    #[On('ai-write-completed')]
     public function refreshFavorites(): void {}
 
     private function changed(): void

@@ -292,7 +292,7 @@
                 const massSend = document.querySelector('[data-mass-send]')
                 const selected = massSend ? window.Alpine.$data(massSend).getSelectedRecordsCount() : 0
                 const columns = [...document.querySelectorAll('[data-add-column-item]')].map(({ dataset }) => ({ ...dataset }))
-                const createsAttributes = document.querySelector('[data-view-settings-create]') !== null
+                const createsAttributes = Boolean(document.querySelector('[data-add-column]') && document.querySelector('[data-view-settings-create]'))
 
                 return {
                     label: view.dataset.pageLabel,

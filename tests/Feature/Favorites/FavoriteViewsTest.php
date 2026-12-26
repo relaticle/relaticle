@@ -110,3 +110,12 @@ it('refreshes the sidebar when a view is renamed or deleted', function (): void 
         ->callAction('deleteSavedView', arguments: ['view' => $this->view->getKey()])
         ->assertDispatched('refresh-favorites');
 });
+
+it('shows a new view name after the assistant writes', function (): void {
+    resolve(AddFavoriteRecord::class)->execute($this->user, $this->view);
+    $sidebar = livewire(FavoritesSidebarNav::class)->assertSee('Enterprise accounts');
+
+    $this->view->update(['name' => 'Key accounts']);
+
+    $sidebar->dispatch('ai-write-completed')->assertSee('Key accounts');
+});

@@ -53,7 +53,7 @@ return [
         'back' => 'Indietro',
         'choose_record' => 'Scegli un record',
         'choose_attribute' => 'Scegli un attributo',
-        'selected' => ':count selezionati',
+        'selected' => 'Selezione: :count',
         'without_record' => 'Crea senza record',
         'choose_type' => 'Che cosa vuoi creare?',
         'create_named' => 'Crea “:name”',

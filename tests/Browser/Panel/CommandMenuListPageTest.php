@@ -138,3 +138,27 @@ it('does not let a viewer create an attribute', function (): void {
         ->assertVisible('[data-command-empty]')
         ->assertMissing(commandRow('create-attribute'));
 });
+
+it('offers a board its view but no column', function (): void {
+    visitAs($this->user, "/app/{$this->workspace->slug}/opportunities/board", 1440, 900)
+        ->assertScript(asyncAlpineComponentsLoaded())
+        ->keys('.fi-body', 'Control+k')
+        ->assertVisible(commandRow('create-view'))
+        ->assertMissing(commandRow('add-column'));
+});
+
+it('marks the open favorite view in the sidebar as views switch', function (): void {
+    favoriteFor($this->user, $this->workspace, $this->view, 1);
+    $row = '.fi-sidebar-favorites a[aria-label^="Key accounts"]';
+
+    visitAs($this->user, "/app/{$this->workspace->slug}/companies?view={$this->view->getKey()}", 1440, 900)
+        ->assertScript(asyncAlpineComponentsLoaded())
+        ->assertVisible("{$row}[aria-current=\"page\"]")
+        ->click('.fi-view-switcher .fi-dropdown-trigger button')
+        ->click('[data-view-kind="list"] .fi-dropdown-list-item')
+        ->assertVisible("{$row}:not([aria-current])")
+        ->click('.fi-view-switcher .fi-dropdown-trigger button')
+        ->click('[data-view-name="key accounts"] .fi-dropdown-list-item')
+        ->assertVisible("{$row}[aria-current=\"page\"]")
+        ->assertNoJavaScriptErrors();
+});

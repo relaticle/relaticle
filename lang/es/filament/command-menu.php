@@ -53,7 +53,7 @@ return [
         'back' => 'Atrás',
         'choose_record' => 'Elija un registro',
         'choose_attribute' => 'Elija un atributo',
-        'selected' => ':count seleccionados',
+        'selected' => 'Selección: :count',
         'without_record' => 'Crear sin registro',
         'choose_type' => '¿Qué quiere crear?',
         'create_named' => 'Crear «:name»',

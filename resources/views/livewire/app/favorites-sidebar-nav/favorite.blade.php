@@ -15,6 +15,12 @@
     x-sort:item="@js($favorite->getKey())"
     data-favorite-key="{{ $favorite->getKey() }}"
     data-favorite-kind="record"
+    @if ($isView)
+        {{-- A list switches its view without a page load, so the page says which one is open. --}}
+        x-data="{ openView: document.querySelector('[data-view-id]')?.dataset.viewId }"
+        x-on:view-opened.window="openView = $event.detail.id"
+        x-bind:class="{ 'fi-active': openView === @js($favorite->record_id) }"
+    @endif
     @class([
         'fi-sidebar-item group/favorite-item relative',
         'fi-active' => $isActive,
@@ -23,6 +29,7 @@
     <a
         @if ($url !== null) href="{{ $url }}" @endif
         @if ($isActive) aria-current="page" @endif
+        @if ($isView) x-bind:aria-current="openView === @js($favorite->record_id) ? 'page' : null" @endif
         {{-- Not wire:navigate: it cancels mousedown, so the row could never be dragged, and it navigated on every drop. --}}
         x-on:click="
             $store.sidebar.isMobile && $store.sidebar.close()

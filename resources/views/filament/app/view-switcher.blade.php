@@ -22,6 +22,7 @@
         >
             <span class="fi-view-tile fi-view-tile-{{ $activeTone }}"><x-filament::icon :icon="$activeIcon" /></span>
             <span class="fi-view-switcher-label">{{ $activeName }}</span>
+            <span hidden wire:key="open-view-{{ $activeViewId }}" x-init="$dispatch('view-opened', { id: @js($activeViewId) })"></span>
             <x-filament::icon icon="lucide-chevron-down" class="fi-view-switcher-chevron" />
         </x-filament::button>
     </x-slot>
