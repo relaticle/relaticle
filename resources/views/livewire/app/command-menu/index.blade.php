@@ -23,6 +23,8 @@
         })"
         x-on:keydown.window="onShortcut($event)"
         x-on:command-menu:open.window="open($event.detail.mode)"
+        x-on:refresh-favorites.window="syncFavorite()"
+        x-on:favorites-updated.window="syncFavorite()"
     >
         {{-- `hidden`, not x-show: x-show waits a frame, and Safari cannot focus a field that is still hidden. --}}
         <div

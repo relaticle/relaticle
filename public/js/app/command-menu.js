@@ -520,15 +520,21 @@
                 new window.FilamentNotification().title(message).success().send()
             },
 
-            async favorite(run) {
-                const isFavorite = !run.isFavorite
-
+            favorite({ isFavorite }) {
                 this.close()
-                await wire.setFavorite(isFavorite)
-                run.isFavorite = isFavorite
-                this.commands.find((command) => command.id === 'favorite').name = isFavorite
-                    ? this.messages.removeFavorite
-                    : this.messages.addFavorite
+                wire.setFavorite(!isFavorite)
+            },
+
+            // The page, the sidebar and this window can all change the favorite, so its state is read back after each change.
+            async syncFavorite() {
+                const command = this.commands.find(({ id }) => id === 'favorite')
+
+                if (!command) {
+                    return
+                }
+
+                command.run.isFavorite = await wire.isFavorite()
+                command.name = command.run.isFavorite ? this.messages.removeFavorite : this.messages.addFavorite
             },
 
             onShortcut(event) {

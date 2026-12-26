@@ -62,6 +62,15 @@ trait ListsCommands
             : resolve(RemoveFavoriteRecord::class)->execute($this->authUser(), $record);
 
         $this->dispatch('refresh-favorites');
+        $this->dispatch('favorites-updated');
+    }
+
+    #[Renderless]
+    public function isFavorite(): bool
+    {
+        $record = $this->pageRecord();
+
+        return $record !== null && Favorite::ownedFor($this->authUser(), $record) instanceof Favorite;
     }
 
     abstract protected function pageRecord(): Company|People|Opportunity|null;
@@ -76,7 +85,7 @@ trait ListsCommands
         /** @var CrmEntity $entity */
         $entity = CrmEntity::tryFromModel($record);
         $group = $record->name;
-        $isFavorite = Favorite::ownedFor($this->authUser(), $record) instanceof Favorite;
+        $isFavorite = $this->isFavorite();
 
         return [
             ...$this->createCommands($group, CrmEntity::Task, CrmEntity::Note),

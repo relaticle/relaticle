@@ -11,6 +11,7 @@ use App\Support\CurrentWorkspace;
 mutates(CommandMenu::class);
 
 const OPEN_FORM = '.fi-modal-open .fi-modal-window';
+const PAGE_STAR = 'button:not(.fi-phone-bar-btn)[wire\\:click*="toggleFavorite"]';
 
 beforeEach(function (): void {
     $this->withVite();
@@ -176,4 +177,29 @@ it('opens the task form with t', function (): void {
         ->keys('.fi-body', 't')
         ->assertSeeIn(OPEN_FORM, 'Create task')
         ->assertMissing(COMMAND_INPUT);
+});
+
+it('updates the star on the record page when the window changes the favorite', function (): void {
+    visitAs($this->user, "/app/{$this->workspace->slug}/companies/{$this->google->getKey()}", 1440, 900)
+        ->assertScript(asyncAlpineComponentsLoaded())
+        ->assertVisible(PAGE_STAR.'[aria-pressed="false"]')
+        ->keys('.fi-body', 'Control+k')
+        ->click(commandRow('favorite'))
+        ->assertVisible(PAGE_STAR.'[aria-pressed="true"]')
+        ->keys('.fi-body', 'Control+k')
+        ->assertSeeIn(commandRow('favorite'), 'Remove from favorites')
+        ->click(commandRow('favorite'))
+        ->assertVisible(PAGE_STAR.'[aria-pressed="false"]')
+        ->assertNoJavaScriptErrors();
+});
+
+it('offers to remove a favorite added with the star on the record page', function (): void {
+    visitAs($this->user, "/app/{$this->workspace->slug}/companies/{$this->google->getKey()}", 1440, 900)
+        ->assertScript(asyncAlpineComponentsLoaded())
+        ->click(PAGE_STAR)
+        ->assertVisible(PAGE_STAR.'[aria-pressed="true"]')
+        ->keys('.fi-body', 'Control+k')
+        ->assertSeeIn(commandRow('favorite'), 'Remove from favorites')
+        ->click(commandRow('favorite'))
+        ->assertVisible(PAGE_STAR.'[aria-pressed="false"]');
 });
