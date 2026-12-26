@@ -4,7 +4,7 @@
 }
 
 .command-menu {
-    @apply flex h-[min(32rem,76dvh)] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-(--border-default) bg-(--surface-elevated-bg) shadow-(--shadow-dialog);
+    @apply relative flex h-[min(32rem,76dvh)] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-(--border-default) bg-(--surface-elevated-bg) shadow-(--shadow-dialog);
 }
 
 .command-menu-header {
@@ -61,6 +61,10 @@ button.command-menu-hint {
 
 .command-menu-preview {
     @apply w-72 shrink-0 overflow-y-auto overscroll-contain border-s border-(--border-subtle) max-md:hidden;
+}
+
+.command-menu-actions {
+    @apply absolute end-3 bottom-11 z-10 w-56 rounded-menu p-1 popover-surface;
 }
 
 .command-menu-footer {

@@ -5,10 +5,18 @@
             commands: @js($this->commands()),
             askUrl: @js(\App\Filament\Pages\ChatConversation::getUrl()),
             searchUrl: @js(\App\Filament\Pages\Search::getUrl()),
+            icons: @js([
+                'without-record' => \App\Support\IconPath::for(\App\Enums\CrmEntity::Note->icon()),
+                'create-new' => \App\Support\IconPath::for('lucide-plus'),
+            ]),
             messages: @js([
                 ...__('filament/command-menu.window'),
                 'recentMeetings' => __('filament/command-menu.groups.recent'),
                 'upcomingMeetings' => __('filament/command-menu.groups.upcoming'),
+                'search' => __('filament/panel.phone.search_records'),
+                'url_copied' => __('filament/record-page.notifications.url_copied'),
+                'copied' => __('custom-attributes::custom-attributes.values.copied'),
+                'create_note' => __('filament/command-menu.create.note'),
                 'addFavorite' => __('favorites.actions.add'),
                 'removeFavorite' => __('favorites.actions.remove'),
             ]),
@@ -16,13 +24,13 @@
         x-on:keydown.window="onShortcut($event)"
         x-on:command-menu:open.window="open($event.detail.mode)"
     >
+        {{-- `hidden`, not x-show: x-show waits a frame, and Safari cannot focus a field that is still hidden. --}}
         <div
-            x-show="isOpen"
-            x-trap.noscroll="isOpen"
-            x-cloak
+            hidden
+            x-bind:hidden="! isOpen"
+            x-trap.noscroll.noreturn.noautofocus="isOpen"
             x-on:click.self="close()"
             x-on:keydown="onKeydown($event)"
-            x-transition.opacity.duration.100ms
             class="chat-dialog-backdrop command-menu-backdrop"
         >
             <div
@@ -33,7 +41,10 @@
                 class="command-menu"
             >
                 <div class="command-menu-header">
-                    <x-lucide-search class="size-menu-icon shrink-0 text-gray-400" aria-hidden="true" />
+                    <x-lucide-search x-show="step === null" class="size-menu-icon shrink-0 text-gray-400" aria-hidden="true" />
+                    <button type="button" x-show="step !== null" x-on:click="back()" data-command-back class="command-menu-hint" aria-label="{{ __('filament/command-menu.window.back') }}">
+                        <x-lucide-arrow-left class="size-menu-icon" aria-hidden="true" />
+                    </button>
                     <input
                         x-ref="input"
                         x-model="query"
@@ -46,11 +57,11 @@
                         autocomplete="off"
                         spellcheck="false"
                         maxlength="{{ \App\Queries\Crm\SearchRecordsQuery::MAX_SEARCH_LENGTH }}"
-                        x-bind:aria-activedescendant="active ? rowId(active) : null"
-                        x-bind:placeholder="mode === 'search' ? @js(__('filament/panel.phone.search_records')) : messages.placeholder"
-                        x-bind:aria-label="mode === 'search' ? @js(__('filament/panel.phone.search_records')) : messages.placeholder"
+                        x-bind:aria-activedescendant="activeId"
+                        x-bind:placeholder="prompt"
+                        x-bind:aria-label="prompt"
                     />
-                    <button type="button" x-on:click="ask()" class="command-menu-hint">
+                    <button type="button" x-show="step === null" x-on:click="ask()" class="command-menu-hint">
                         {{ __('filament/command-menu.commands.ask', ['name' => config('chat.assistant_name')]) }}
                         <kbd class="chat-kbd">Tab</kbd>
                     </button>
@@ -107,9 +118,30 @@
                     <aside x-show="hasPreview" x-html="preview" data-command-preview class="command-menu-preview"></aside>
                 </div>
 
-                <div class="command-menu-footer" aria-hidden="true">
-                    <span class="command-menu-hint"><kbd class="chat-kbd">↑</kbd><kbd class="chat-kbd">↓</kbd>{{ __('filament/command-menu.window.navigate') }}</span>
-                    <span class="command-menu-hint" x-show="active"><span x-text="active?.kind ? messages.open : messages.run"></span><kbd class="chat-kbd">↵</kbd></span>
+                <div x-show="menuIndex !== null" role="menu" aria-label="{{ __('filament/command-menu.window.actions') }}" class="command-menu-actions">
+                    <template x-for="(item, index) in menuItems" x-bind:key="item.id">
+                        <div
+                            role="menuitem"
+                            x-bind:id="`command-action-${index}`"
+                            x-bind:data-command-action="item.id"
+                            x-bind:aria-selected="index === menuIndex"
+                            x-on:mousemove="menuIndex = index"
+                            x-on:click="item.run()"
+                            x-text="item.label"
+                            class="command-menu-row"
+                        ></div>
+                    </template>
+                </div>
+
+                <div class="command-menu-footer">
+                    <span class="command-menu-hint" aria-hidden="true"><kbd class="chat-kbd">↑</kbd><kbd class="chat-kbd">↓</kbd>{{ __('filament/command-menu.window.navigate') }}</span>
+                    <span class="flex items-center gap-3">
+                        <button type="button" x-show="menuItems.length > 0" x-on:click="toggleMenu()" x-bind:aria-expanded="menuIndex !== null" aria-haspopup="menu" class="command-menu-hint">
+                            {{ __('filament/command-menu.window.actions') }}
+                            <kbd class="chat-kbd">{{ \Filament\Support\Enums\Platform::detect() === \Filament\Support\Enums\Platform::Mac ? '⌘K' : 'Ctrl K' }}</kbd>
+                        </button>
+                        <span class="command-menu-hint" x-show="active" aria-hidden="true"><span x-text="active?.kind && step === null ? messages.open : messages.select"></span><kbd class="chat-kbd">↵</kbd></span>
+                    </span>
                 </div>
 
                 <p class="sr-only" role="status" x-text="announcement"></p>

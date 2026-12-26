@@ -1,0 +1,149 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Livewire\App\CommandMenu;
+use App\Models\Company;
+use App\Models\Task;
+use App\Models\User;
+use App\Support\CurrentWorkspace;
+
+mutates(CommandMenu::class);
+
+const OPEN_FORM = '.fi-modal-open .fi-modal-window';
+
+beforeEach(function (): void {
+    $this->withVite();
+
+    $this->user = User::factory()->withWorkspace()->create();
+    $this->workspace = $this->user->ownedWorkspaces()->first();
+    $this->google = Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Google']);
+    resolve(CurrentWorkspace::class)->within($this->workspace, fn (): bool => $this->google->update(['custom_attributes' => ['domains' => ['google.test']]]));
+    $this->task = Task::factory()->recycle([$this->user, $this->workspace])->create(['title' => 'Google renewal']);
+});
+
+it('picks a record for a new note with n and opens the form with it linked', function (): void {
+    openCompaniesPage()
+        ->keys('.fi-body', 'n')
+        ->assertVisible(commandRow('without-record'))
+        ->assertVisible(commandRow($this->google))
+        ->fill(COMMAND_INPUT, 'google')
+        ->assertVisible(commandRow($this->google).'[aria-selected="true"]')
+        ->assertMissing("[data-command-row=\"task:{$this->task->getKey()}\"]")
+        ->keys(COMMAND_INPUT, 'Enter')
+        ->assertSeeIn(OPEN_FORM, 'Google')
+        ->assertMissing(COMMAND_INPUT)
+        ->assertNoJavaScriptErrors();
+});
+
+it('creates a note without a record', function (): void {
+    openCompaniesPage()
+        ->keys('.fi-body', 'Control+k')
+        ->click(commandRow('create-note'))
+        ->click(commandRow('without-record'))
+        ->assertVisible(OPEN_FORM)
+        ->assertDontSeeIn(OPEN_FORM, 'Google');
+});
+
+it('skips the picker on a record page', function (): void {
+    visitAs($this->user, "/app/{$this->workspace->slug}/companies/{$this->google->getKey()}", 1440, 900)
+        ->assertScript(asyncAlpineComponentsLoaded())
+        ->keys('.fi-body', 'n')
+        ->assertSeeIn(OPEN_FORM, 'Google')
+        ->assertMissing(COMMAND_INPUT);
+});
+
+it('goes back to quick actions from the picker', function (): void {
+    openCompaniesPage()
+        ->keys('.fi-body', 'n')
+        ->fill(COMMAND_INPUT, 'goo')
+        ->click('[data-command-back]')
+        ->assertVisible(commandRow('create-task'))
+        ->assertMissing(commandRow('without-record'))
+        ->assertValue(COMMAND_INPUT, '')
+        ->assertScript('document.activeElement.getAttribute("role") === "combobox"');
+});
+
+it('asks for the type, then opens the form with the typed name', function (): void {
+    $page = openCompaniesPage()
+        ->keys('.fi-body', '/')
+        ->fill(COMMAND_INPUT, 'Halden Works')
+        ->assertVisible('[data-command-empty]')
+        ->assertVisible(commandRow('create-new'))
+        ->keys(COMMAND_INPUT, 'Enter')
+        ->fill(COMMAND_INPUT, 'company')
+        ->assertMissing(commandRow('create-task'))
+        ->keys(COMMAND_INPUT, 'Enter')
+        ->assertVisible(OPEN_FORM);
+
+    expect($page->script('[...document.querySelectorAll(".fi-modal-open input")].map((input) => input.value)'))->toContain('Halden Works')
+        ->and(Company::query()->withoutGlobalScopes()->where('name', 'Halden Works')->exists())->toBeFalse();
+});
+
+it('lists the actions of the highlighted record with the command key', function (): void {
+    openCompaniesPage()
+        ->keys('.fi-body', '/')
+        ->fill(COMMAND_INPUT, 'google.test')
+        ->assertVisible(commandRow($this->google).'[aria-selected="true"]')
+        ->keys(COMMAND_INPUT, 'Control+k')
+        ->assertVisible(commandAction('open').'[aria-selected="true"]')
+        ->assertVisible(commandAction('new-tab'))
+        ->assertVisible(commandAction('copy'))
+        ->assertVisible(commandAction('create-task'))
+        ->assertVisible(commandAction('create-note'))
+        ->keys(COMMAND_INPUT, 'ArrowUp')
+        ->assertVisible(commandAction('create-note').'[aria-selected="true"]')
+        ->keys(COMMAND_INPUT, 'Enter')
+        ->assertSeeIn(OPEN_FORM, 'Google')
+        ->assertNoJavaScriptErrors();
+});
+
+it('offers only open and new tab for a task', function (): void {
+    openCompaniesPage()
+        ->keys('.fi-body', '/')
+        ->fill(COMMAND_INPUT, 'Google renewal')
+        ->assertVisible(commandRow("task:{$this->task->getKey()}").'[aria-selected="true"]')
+        ->keys(COMMAND_INPUT, 'Control+k')
+        ->assertVisible(commandAction('new-tab'))
+        ->assertCount('[data-command-action]', 2);
+});
+
+it('copies the domain of the highlighted company', function (): void {
+    $page = openCompaniesPage();
+    $page->script('navigator.clipboard.writeText = async (text) => { window.copiedText = text }');
+
+    $page->keys('.fi-body', '/')
+        ->fill(COMMAND_INPUT, 'google.test')
+        ->assertVisible(commandRow($this->google).'[aria-selected="true"]')
+        ->keys(COMMAND_INPUT, 'Control+k')
+        ->click(commandAction('copy'))
+        ->assertSee('Copied google.test to clipboard')
+        ->assertScript('window.copiedText === "google.test"');
+});
+
+it('closes the menu, then the step, then the window with escape', function (): void {
+    openCompaniesPage()
+        ->keys('.fi-body', '/')
+        ->fill(COMMAND_INPUT, 'google.test')
+        ->assertVisible(commandRow($this->google).'[aria-selected="true"]')
+        ->keys(COMMAND_INPUT, 'Control+k')
+        ->assertVisible(commandAction('open'))
+        ->keys(COMMAND_INPUT, 'Escape')
+        ->assertMissing(commandAction('open'))
+        ->assertVisible(commandRow($this->google))
+        ->click(commandRow('create-new'))
+        ->assertVisible(commandRow('create-task'))
+        ->keys(COMMAND_INPUT, 'Escape')
+        ->assertMissing(commandRow('create-task'))
+        ->assertValue(COMMAND_INPUT, 'google.test')
+        ->assertVisible(commandRow($this->google))
+        ->keys(COMMAND_INPUT, 'Escape')
+        ->assertMissing(COMMAND_INPUT);
+});
+
+it('opens the task form with t', function (): void {
+    openCompaniesPage()
+        ->keys('.fi-body', 't')
+        ->assertSeeIn(OPEN_FORM, 'Create task')
+        ->assertMissing(COMMAND_INPUT);
+});

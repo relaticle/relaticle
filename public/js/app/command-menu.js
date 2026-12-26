@@ -2,6 +2,7 @@
 ;(() => {
     const SEARCH_DELAY = 200
     const PREVIEW_DELAY = 100
+    const LINKED_FORMS = ['createTask', 'createNote']
 
     const normalize = (text) =>
         String(text ?? '')
@@ -9,401 +10,600 @@
             .replace(/\p{Diacritic}/gu, '')
             .toLowerCase()
 
-    const commandMenu = (config) => ({
-        messages: config.messages,
-        commands: config.commands.map((command) => ({ ...command, key: command.id, name: command.label })),
-        isOpen: false,
-        mode: 'search',
-        query: '',
-        records: [],
-        meetings: [],
-        isPending: false,
-        failed: false,
-        highlighted: null,
-        preview: '',
-        previews: {},
-        request: 0,
-        searchTimer: null,
-        previewTimer: null,
+    const commandMenu = (config) => {
+        // Taken once from the window itself: a clicked row leaves the page before its search starts, and `this.$wire` with it.
+        let wire
+        let opener = null
 
-        init() {
-            for (const action of ['records', 'meetings', 'preview']) {
-                // The window reports its own failures, so Livewire's error page and reload question stay away.
-                this.$wire.$interceptRequest(action, ({ onError }) => onError(({ preventDefault }) => preventDefault()))
-            }
+        return {
+            messages: config.messages,
+            commands: config.commands.map((command) => ({ ...command, key: command.id, name: command.label })),
+            isOpen: false,
+            mode: 'search',
+            step: null,
+            newName: '',
+            menuIndex: null,
+            query: '',
+            records: [],
+            meetings: [],
+            isPending: false,
+            failed: false,
+            highlighted: null,
+            preview: '',
+            previews: {},
+            request: 0,
+            searchTimer: null,
+            previewTimer: null,
 
-            this.$watch('activeKey', () => this.loadPreview())
-        },
+            init() {
+                wire = this.$wire
 
-        destroy() {
-            clearTimeout(this.searchTimer)
-            clearTimeout(this.previewTimer)
-        },
+                for (const action of ['records', 'meetings', 'preview']) {
+                    // The window reports its own failures, so Livewire's error page and reload question stay away.
+                    wire.$interceptRequest(action, ({ onError }) => onError(({ preventDefault }) => preventDefault()))
+                }
 
-        get text() {
-            return this.query.trim()
-        },
+                this.$watch('activeKey', () => this.loadPreview())
+            },
 
-        get searchesRecords() {
-            return this.mode === 'search' || this.text !== ''
-        },
+            destroy() {
+                clearTimeout(this.searchTimer)
+                clearTimeout(this.previewTimer)
+            },
 
-        get quickRows() {
-            const upcoming = this.meetings.filter((meeting) => !meeting.isPast)
-            const recent = this.meetings.filter((meeting) => meeting.isPast)
-            const inGroup = (group) => (meeting) => ({ ...meeting, group })
+            get text() {
+                return this.query.trim()
+            },
 
-            return this.commands.flatMap((command) =>
-                command.id === 'meetings'
-                    ? [
-                          ...upcoming.map(inGroup(this.messages.upcomingMeetings)),
-                          command,
-                          ...recent.map(inGroup(this.messages.recentMeetings)),
-                      ]
-                    : [command],
-            )
-        },
+            get searchesRecords() {
+                if (this.step !== null) {
+                    return this.step === 'link'
+                }
 
-        get groups() {
-            const groups = new Map()
-            const add = (name, row) => groups.set(name, [...(groups.get(name) ?? []), row])
+                return this.mode === 'search' || this.text !== ''
+            },
 
-            if (this.mode === 'actions') {
+            get prompt() {
+                if (this.step !== null) {
+                    return this.step === 'link' ? this.messages.choose_record : this.messages.choose_type
+                }
+
+                return this.mode === 'search' ? this.messages.search : this.messages.placeholder
+            },
+
+            get creates() {
+                return this.commands.filter((command) => command.run.do === 'form')
+            },
+
+            // What can be run without a search. The typed text narrows it.
+            get quickRows() {
+                if (this.step === 'link') {
+                    return [this.fixedRow('without-record', this.messages.create_note, this.messages.without_record, 'form', { name: 'createNote' })]
+                }
+
+                if (this.step === 'create') {
+                    const group = this.messages.create_named.replace(':name', () => this.newName)
+
+                    return this.creates.map((command) => ({ ...command, group, keys: [] }))
+                }
+
+                return this.mode === 'actions' ? this.commandRows : []
+            },
+
+            get commandRows() {
+                const upcoming = this.meetings.filter((meeting) => !meeting.isPast)
+                const recent = this.meetings.filter((meeting) => meeting.isPast)
+                const inGroup = (group) => (meeting) => ({ ...meeting, group })
+
+                return this.commands.flatMap((command) =>
+                    command.id === 'meetings'
+                        ? [
+                              ...upcoming.map(inGroup(this.messages.upcomingMeetings)),
+                              command,
+                              ...recent.map(inGroup(this.messages.recentMeetings)),
+                          ]
+                        : [command],
+                )
+            },
+
+            get groups() {
+                const groups = new Map()
+                const add = (name, row) => groups.set(name, [...(groups.get(name) ?? []), row])
+
                 const words = normalize(this.text).split(/\s+/)
 
                 this.quickRows
                     .filter((row) => words.every((word) => normalize(`${row.name} ${row.group}`).includes(word)))
                     .forEach((row) => add(row.group, row))
-            }
 
-            this.records.forEach((row) => add(this.recordsHeading, row))
+                this.records.forEach((row) => add(this.recordsHeading, row))
 
-            return [...groups].map(([name, rows]) => ({ name, rows }))
-        },
+                if (this.offersCreate) {
+                    const name = this.messages.create_named.replace(':name', () => this.text)
 
-        get recordsHeading() {
-            if (this.mode === 'actions') {
-                return this.messages.records
-            }
+                    add(this.recordsHeading, this.fixedRow('create-new', this.recordsHeading, name, 'goTo', 'create'))
+                }
 
-            return this.text === '' ? this.messages.recent : this.messages.results
-        },
+                return [...groups].map(([name, rows]) => ({ name, rows }))
+            },
 
-        // Until the answer for the new text arrives, Enter must not open a record of the old one.
-        get rows() {
-            const rows = this.groups.flatMap((group) => group.rows)
+            get offersCreate() {
+                return (
+                    this.mode === 'search' &&
+                    this.step === null &&
+                    this.text !== '' &&
+                    !this.isPending &&
+                    !this.failed &&
+                    this.creates.length > 0
+                )
+            },
 
-            return this.isPending ? rows.filter((row) => row.kind !== 'record') : rows
-        },
+            get recordsHeading() {
+                if (this.mode === 'actions' && this.step === null) {
+                    return this.messages.records
+                }
 
-        get active() {
-            return this.isOpen ? (this.rows.find((row) => row.key === this.highlighted) ?? this.rows[0] ?? null) : null
-        },
+                return this.text === '' ? this.messages.recent : this.messages.results
+            },
 
-        get activeKey() {
-            return this.active?.key ?? null
-        },
+            // Until the answer for the new text arrives, Enter must not open a record of the old one.
+            get rows() {
+                const rows = this.groups.flatMap((group) => group.rows)
 
-        get hasPreview() {
-            return this.active ? Boolean(this.active.kind) : this.records.length > 0
-        },
+                return this.isPending ? rows.filter((row) => row.kind !== 'record') : rows
+            },
 
-        get isEmpty() {
-            return !this.failed && this.groups.length === 0
-        },
+            get active() {
+                return this.isOpen ? (this.rows.find((row) => row.key === this.highlighted) ?? this.rows[0] ?? null) : null
+            },
 
-        get emptyText() {
-            if (this.isPending) {
-                return this.messages.searching
-            }
+            get activeKey() {
+                return this.active?.key ?? null
+            },
 
-            return this.text === '' ? '' : this.messages.none.replace(':query', () => this.text)
-        },
+            get hasPreview() {
+                return this.active ? Boolean(this.active.kind) : this.records.length > 0
+            },
 
-        get announcement() {
-            if (this.failed) {
-                return this.messages.failed
-            }
+            get isEmpty() {
+                return !this.failed && this.groups.every((group) => group.rows.every((row) => row.key === 'create-new'))
+            },
 
-            if (this.isEmpty || this.isPending) {
-                return this.emptyText
-            }
+            get menuItems() {
+                const row = this.active
 
-            return this.rows.length === 1 ? this.messages.result : this.messages.count.replace(':count', this.rows.length)
-        },
+                if (row?.kind !== 'record' || this.step !== null) {
+                    return []
+                }
 
-        rowId(row) {
-            return `command-row-${row.key.replace(':', '-')}`
-        },
+                const items = [
+                    { id: 'open', label: this.messages.open, run: () => this.visit(row.url) },
+                    { id: 'new-tab', label: this.messages.new_tab, run: () => this.visit(row.url, true) },
+                ]
 
-        open(mode) {
-            if (window.phoneScreen?.matches) {
-                this.visit(config.searchUrl)
+                if (row.linkable && row.copy) {
+                    const label = row.type === 'company' ? this.messages.copy_domain : this.messages.copy_email
 
-                return
-            }
+                    items.push({ id: 'copy', label, run: () => this.copy(row.copy, this.messages.copied.replace(':value', () => row.copy)) })
+                }
 
-            this.mode = mode
-            this.query = ''
-            this.records = []
-            this.previews = {}
-            this.preview = ''
-            this.isOpen = true
-            this.onInput()
+                if (row.linkable) {
+                    this.creates
+                        .filter((command) => LINKED_FORMS.includes(command.run.name))
+                        .forEach((command) => {
+                            items.push({ id: command.id, label: command.name, run: () => this.mountForm(command.run.name, { type: row.type, id: row.id }) })
+                        })
+                }
 
-            if (mode === 'actions') {
-                this.loadMeetings()
-            }
+                return items
+            },
 
-            this.$nextTick(() => this.$refs.results.scrollTo({ top: 0 }))
-        },
+            get activeId() {
+                if (this.menuIndex !== null) {
+                    return `command-action-${this.menuIndex}`
+                }
 
-        close() {
-            this.isOpen = false
-            this.request++
-            clearTimeout(this.searchTimer)
-        },
+                return this.active ? this.rowId(this.active) : null
+            },
 
-        onInput() {
-            this.request++
-            this.highlighted = null
-            this.failed = false
-            this.isPending = this.searchesRecords
-            clearTimeout(this.searchTimer)
+            get emptyText() {
+                if (this.isPending) {
+                    return this.messages.searching
+                }
 
-            if (!this.searchesRecords) {
+                return this.text === '' ? '' : this.messages.none.replace(':query', () => this.text)
+            },
+
+            get announcement() {
+                if (this.failed) {
+                    return this.messages.failed
+                }
+
+                if (this.isEmpty || this.isPending) {
+                    return this.emptyText
+                }
+
+                return this.rows.length === 1 ? this.messages.result : this.messages.count.replace(':count', this.rows.length)
+            },
+
+            // Not `row`: the list's x-for uses that name, and it would win over this method.
+            fixedRow(key, group, name, action, run) {
+                return { key, group, name, icon: config.icons[key], run: { do: action, ...(typeof run === 'string' ? { step: run } : run) } }
+            },
+
+            rowId(row) {
+                return `command-row-${row.key.replace(':', '-')}`
+            },
+
+            open(mode) {
+                if (window.phoneScreen?.matches) {
+                    this.visit(config.searchUrl)
+
+                    return
+                }
+
+                if (!this.isOpen) {
+                    opener = document.activeElement
+                }
+
+                this.mode = mode
+                this.step = null
+                this.query = ''
                 this.records = []
+                this.previews = {}
+                this.preview = ''
+                this.isOpen = true
+                this.onInput()
 
-                return
-            }
-
-            this.searchTimer = setTimeout(() => this.fetchRecords(), this.text === '' ? 0 : SEARCH_DELAY)
-        },
-
-        retry() {
-            this.onInput()
-            this.$refs.input.focus()
-        },
-
-        async fetchRecords() {
-            const request = ++this.request
-
-            try {
-                const records = await this.$wire.records(this.text)
-
-                if (request !== this.request) {
-                    return
+                if (mode === 'actions') {
+                    this.loadMeetings()
                 }
 
-                this.records = records
-            } catch {
-                if (request !== this.request) {
-                    return
-                }
+                this.$nextTick(() => {
+                    this.$refs.results.scrollTo({ top: 0 })
+                    this.$refs.input.focus()
+                })
+            },
 
-                this.records = []
-                this.failed = true
-            }
-
-            this.isPending = false
-        },
-
-        async loadMeetings() {
-            this.meetings = await this.$wire.meetings().catch(() => this.meetings)
-        },
-
-        loadPreview() {
-            const row = this.active
-
-            clearTimeout(this.previewTimer)
-
-            if (!row?.kind) {
-                return
-            }
-
-            if (row.key in this.previews) {
-                this.preview = this.previews[row.key]
-
-                return
-            }
-
-            this.previewTimer = setTimeout(async () => {
-                const html = await this.$wire.preview(row.type, row.id).catch(() => null)
-
-                this.previews[row.key] = html ?? ''
-
-                if (this.activeKey === row.key) {
-                    this.preview = this.previews[row.key]
-                }
-            }, PREVIEW_DELAY)
-        },
-
-        highlight(row) {
-            this.highlighted = row.key
-        },
-
-        move(step) {
-            if (this.rows.length === 0) {
-                return
-            }
-
-            const index = this.rows.findIndex((row) => row.key === this.activeKey)
-
-            this.highlighted = this.rows[(index + step + this.rows.length) % this.rows.length].key
-            this.$nextTick(() => document.getElementById(this.rowId(this.active))?.scrollIntoView({ block: 'nearest' }))
-        },
-
-        run(row, newTab = false) {
-            if (row.kind === 'record') {
-                this.visit(row.url, newTab)
-
-                return
-            }
-
-            if (row.kind === 'meeting') {
-                this.close()
-                this.$wire.openMeeting(row.id)
-
-                return
-            }
-
-            this[row.run.do](row.run, newTab)
-        },
-
-        visit(target, newTab = false) {
-            const url = target?.url ?? target
-
-            if (!url) {
-                return
-            }
-
-            if (newTab || target.newTab) {
-                window.open(url, '_blank', 'noopener')
-
-                return
-            }
-
-            this.close()
-            window.Livewire.navigate(url)
-        },
-
-        dispatch({ event }) {
-            this.close()
-            window.Livewire.dispatch(event)
-        },
-
-        search() {
-            this.open('search')
-        },
-
-        form({ name }) {
-            this.close()
-            this.$wire.mountAction(name)
-        },
-
-        ask() {
-            const url = new URL(config.askUrl, window.location.origin)
-
-            if (this.text !== '') {
-                url.searchParams.set('prompt', this.text)
-            }
-
-            this.visit(url.href)
-        },
-
-        async copyLink({ url }) {
-            this.close()
-            await navigator.clipboard.writeText(url)
-            new window.FilamentNotification().title(this.messages.link_copied).success().send()
-        },
-
-        async favorite(run) {
-            const isFavorite = !run.isFavorite
-
-            this.close()
-            await this.$wire.setFavorite(isFavorite)
-            run.isFavorite = isFavorite
-            this.commands.find((command) => command.id === 'favorite').name = isFavorite
-                ? this.messages.removeFavorite
-                : this.messages.addFavorite
-        },
-
-        onShortcut(event) {
-            if (event.defaultPrevented || event.altKey) {
-                return
-            }
-
-            if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k' && !event.shiftKey) {
-                if (!this.isOpen && this.isDialogOpen(event.target)) {
-                    return
-                }
-
-                event.preventDefault()
-
-                if (!this.isOpen || this.mode === 'search') {
+            goTo({ step }) {
+                if (!this.isOpen) {
                     this.open('actions')
                 }
 
-                return
-            }
+                this.newName = this.text
+                this.step = step
+                this.query = ''
+                this.onInput()
+                this.$refs.input.focus()
+            },
 
-            if (this.isOpen || event.metaKey || event.ctrlKey || this.isBusy(event.target)) {
-                return
-            }
+            back() {
+                if (this.menuIndex !== null) {
+                    this.menuIndex = null
 
-            if (event.key === '/') {
-                event.preventDefault()
-                this.open('search')
-            }
-        },
+                    return
+                }
 
-        isDialogOpen(target) {
-            return Boolean(document.querySelector('.fi-modal-open') || target?.closest?.('[aria-modal=true], .fi-modal'))
-        },
+                if (this.step === null) {
+                    this.close()
 
-        // Bare keys stay off while someone types, or while a dialog, a menu or the chat panel has the page.
-        isBusy(target) {
-            const sidePanel = document.querySelector('[data-chat-side-panel]')
+                    return
+                }
 
-            return (
-                this.isDialogOpen(target) ||
-                Boolean(target?.isContentEditable) ||
-                Boolean(target?.closest?.('input, textarea, select, [role=dialog], [role=menu], [role=listbox]')) ||
-                Boolean(sidePanel && getComputedStyle(sidePanel).display !== 'none')
-            )
-        },
+                this.query = this.step === 'create' ? this.newName : ''
+                this.step = null
+                this.onInput()
+                this.$refs.input.focus()
+            },
 
-        onKeydown(event) {
-            if (event.isComposing) {
-                return
-            }
+            toggleMenu() {
+                this.menuIndex = this.menuIndex === null && this.menuItems.length > 0 ? 0 : null
+                this.$refs.input.focus()
+            },
 
-            if (event.key === 'Escape') {
-                event.preventDefault()
-                event.stopPropagation()
+            close() {
+                this.isOpen = false
+                this.menuIndex = null
+                this.$refs.input.blur()
+                opener?.focus({ preventScroll: true })
+                this.request++
+                clearTimeout(this.searchTimer)
+            },
+
+            onInput() {
+                this.request++
+                this.highlighted = null
+                this.menuIndex = null
+                this.failed = false
+                this.isPending = this.searchesRecords
+                clearTimeout(this.searchTimer)
+
+                if (!this.searchesRecords) {
+                    this.records = []
+
+                    return
+                }
+
+                this.searchTimer = setTimeout(() => this.fetchRecords(), this.text === '' ? 0 : SEARCH_DELAY)
+            },
+
+            retry() {
+                this.onInput()
+                this.$refs.input.focus()
+            },
+
+            async fetchRecords() {
+                const request = ++this.request
+
+                try {
+                    const records = await wire.records(this.text, this.step === 'link')
+
+                    if (request !== this.request) {
+                        return
+                    }
+
+                    this.records = records
+                } catch {
+                    if (request !== this.request) {
+                        return
+                    }
+
+                    this.records = []
+                    this.failed = true
+                }
+
+                this.isPending = false
+            },
+
+            async loadMeetings() {
+                this.meetings = await wire.meetings().catch(() => this.meetings)
+            },
+
+            loadPreview() {
+                const row = this.active
+
+                clearTimeout(this.previewTimer)
+
+                if (!row?.kind) {
+                    return
+                }
+
+                if (row.key in this.previews) {
+                    this.preview = this.previews[row.key]
+
+                    return
+                }
+
+                this.previewTimer = setTimeout(async () => {
+                    const html = await wire.preview(row.type, row.id).catch(() => null)
+
+                    this.previews[row.key] = html ?? ''
+
+                    if (this.activeKey === row.key) {
+                        this.preview = this.previews[row.key]
+                    }
+                }, PREVIEW_DELAY)
+            },
+
+            highlight(row) {
+                if (this.menuIndex === null) {
+                    this.highlighted = row.key
+                }
+            },
+
+            move(step) {
+                if (this.menuIndex !== null) {
+                    this.menuIndex = (this.menuIndex + step + this.menuItems.length) % this.menuItems.length
+
+                    return
+                }
+
+                if (this.rows.length === 0) {
+                    return
+                }
+
+                const index = this.rows.findIndex((row) => row.key === this.activeKey)
+
+                this.highlighted = this.rows[(index + step + this.rows.length) % this.rows.length].key
+                this.$nextTick(() => document.getElementById(this.rowId(this.active))?.scrollIntoView({ block: 'nearest' }))
+            },
+
+            choose(newTab) {
+                if (this.menuIndex !== null) {
+                    this.menuItems[this.menuIndex].run()
+                } else if (this.active) {
+                    this.run(this.active, newTab)
+                }
+            },
+
+            run(row, newTab = false) {
+                if (row.kind === 'record' && this.step === 'link') {
+                    this.mountForm('createNote', { type: row.type, id: row.id })
+
+                    return
+                }
+
+                if (row.kind === 'record') {
+                    this.visit(row.url, newTab)
+
+                    return
+                }
+
+                if (row.kind === 'meeting') {
+                    this.close()
+                    wire.openMeeting(row.id)
+
+                    return
+                }
+
+                this[row.run.do](row.run, newTab)
+            },
+
+            visit(target, newTab = false) {
+                const url = target?.url ?? target
+
+                if (!url) {
+                    return
+                }
+
+                if (newTab || target.newTab) {
+                    window.open(url, '_blank', 'noopener')
+
+                    return
+                }
+
                 this.close()
+                window.Livewire.navigate(url)
+            },
 
-                return
-            }
+            dispatch({ event }) {
+                this.close()
+                window.Livewire.dispatch(event)
+            },
 
-            if (event.target !== this.$refs.input) {
-                return
-            }
+            search() {
+                this.open('search')
+            },
 
-            const keys = {
-                ArrowDown: () => this.move(1),
-                ArrowUp: () => this.move(-1),
-                Enter: () => this.active && this.run(this.active, event.metaKey || event.ctrlKey),
-                ...(event.shiftKey ? {} : { Tab: () => this.ask() }),
-            }
+            form({ name, linksRecord }) {
+                const type = wire.pageRecordType
+                const page = type && LINKED_FORMS.includes(name) ? { type, id: wire.pageRecordId } : {}
 
-            if (event.key in keys) {
-                event.preventDefault()
-                event.stopPropagation()
-                keys[event.key]()
-            }
-        },
-    })
+                if (linksRecord && !type && this.step === null) {
+                    this.goTo({ step: 'link' })
+
+                    return
+                }
+
+                this.mountForm(name, { ...page, ...(this.step === 'create' ? { name: this.newName } : {}) })
+            },
+
+            mountForm(name, args) {
+                this.close()
+                wire.mountAction(name, args)
+            },
+
+            ask() {
+                const url = new URL(config.askUrl, window.location.origin)
+
+                if (this.text !== '') {
+                    url.searchParams.set('prompt', this.text)
+                }
+
+                this.visit(url.href)
+            },
+
+            copyLink({ url }) {
+                this.copy(url, this.messages.url_copied)
+            },
+
+            async copy(text, message) {
+                this.close()
+                await navigator.clipboard.writeText(text)
+                new window.FilamentNotification().title(message).success().send()
+            },
+
+            async favorite(run) {
+                const isFavorite = !run.isFavorite
+
+                this.close()
+                await wire.setFavorite(isFavorite)
+                run.isFavorite = isFavorite
+                this.commands.find((command) => command.id === 'favorite').name = isFavorite
+                    ? this.messages.removeFavorite
+                    : this.messages.addFavorite
+            },
+
+            onShortcut(event) {
+                if (event.defaultPrevented || event.altKey) {
+                    return
+                }
+
+                if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k' && !event.shiftKey) {
+                    if (!this.isOpen && this.isDialogOpen(event.target)) {
+                        return
+                    }
+
+                    event.preventDefault()
+
+                    if (!this.isOpen) {
+                        this.open('actions')
+                    } else if (this.menuIndex !== null || this.menuItems.length > 0) {
+                        this.toggleMenu()
+                    } else if (this.mode === 'search' && this.step === null) {
+                        this.open('actions')
+                    }
+
+                    return
+                }
+
+                if (this.isOpen || event.metaKey || event.ctrlKey || this.isBusy(event.target)) {
+                    return
+                }
+
+                if (event.key === '/') {
+                    event.preventDefault()
+                    this.open('search')
+
+                    return
+                }
+
+                const command = this.creates.find(({ keys }) => keys.includes(event.key.toUpperCase()))
+
+                if (command && !event.shiftKey && !window.phoneScreen?.matches) {
+                    event.preventDefault()
+                    this.form(command.run)
+                }
+            },
+
+            isDialogOpen(target) {
+                return Boolean(document.querySelector('.fi-modal-open') || target?.closest?.('[aria-modal=true], .fi-modal'))
+            },
+
+            // Bare keys stay off while someone types, or while a dialog, a menu or the chat panel has the page.
+            isBusy(target) {
+                const sidePanel = document.querySelector('[data-chat-side-panel]')
+
+                return (
+                    this.isDialogOpen(target) ||
+                    Boolean(target?.isContentEditable) ||
+                    Boolean(target?.closest?.('input, textarea, select, [role=dialog], [role=menu], [role=listbox]')) ||
+                    Boolean(sidePanel && getComputedStyle(sidePanel).display !== 'none')
+                )
+            },
+
+            onKeydown(event) {
+                if (event.isComposing) {
+                    return
+                }
+
+                if (event.key === 'Escape') {
+                    event.preventDefault()
+                    event.stopPropagation()
+                    this.back()
+
+                    return
+                }
+
+                if (event.target !== this.$refs.input) {
+                    return
+                }
+
+                const keys = {
+                    ArrowDown: () => this.move(1),
+                    ArrowUp: () => this.move(-1),
+                    Enter: () => this.choose(event.metaKey || event.ctrlKey),
+                    ...(event.shiftKey ? {} : { Tab: () => this.ask() }),
+                }
+
+                if (event.key in keys) {
+                    event.preventDefault()
+                    event.stopPropagation()
+                    keys[event.key]()
+                }
+            },
+        }
+    }
 
     const register = () => window.Alpine.data('commandMenu', commandMenu)
 

@@ -5,11 +5,10 @@ declare(strict_types=1);
 use App\Livewire\App\CommandMenu;
 use App\Models\Company;
 use App\Models\User;
-use Pest\Browser\Api\AwaitableWebpage;
+
+pest()->group('webkit');
 
 mutates(CommandMenu::class);
-
-const COMMAND_INPUT = '[data-command-menu] input[role="combobox"]';
 
 beforeEach(function (): void {
     $this->withVite();
@@ -23,21 +22,8 @@ beforeEach(function (): void {
         ->all();
 });
 
-function commandRow(Company|string $row): string
-{
-    $key = $row instanceof Company ? "company:{$row->getKey()}" : $row;
-
-    return "[data-command-row=\"{$key}\"]";
-}
-
-function openCompanies(?int $width = 1440, ?int $height = 900): AwaitableWebpage
-{
-    return visitAs(test()->user, '/app/'.test()->workspace->slug.'/companies', $width, $height)
-        ->assertScript(asyncAlpineComponentsLoaded());
-}
-
 it('opens search with the slash key and from the sidebar', function (): void {
-    $page = openCompanies()
+    $page = openCompaniesPage()
         ->keys('.fi-body', '/')
         ->assertVisible(COMMAND_INPUT)
         ->assertVisible(commandRow($this->google))
@@ -54,7 +40,7 @@ it('opens search with the slash key and from the sidebar', function (): void {
 });
 
 it('opens quick actions with the command key and finds records there too', function (): void {
-    openCompanies()
+    openCompaniesPage()
         ->keys('.fi-body', 'Control+k')
         ->assertVisible(commandRow('create-task'))
         ->assertVisible(commandRow('help-center'))
@@ -69,7 +55,7 @@ it('opens quick actions with the command key and finds records there too', funct
 });
 
 it('moves with the arrows, shows the highlighted record and opens it with enter', function (): void {
-    openCompanies()
+    openCompaniesPage()
         ->keys('.fi-body', '/')
         ->fill(COMMAND_INPUT, 'goo')
         ->assertVisible(commandRow($this->goodwill).'[aria-selected="true"]')
@@ -84,7 +70,7 @@ it('moves with the arrows, shows the highlighted record and opens it with enter'
 });
 
 it('opens the record in a new tab with command and enter', function (): void {
-    $page = openCompanies();
+    $page = openCompaniesPage();
     $page->script('window.open = (url) => { window.openedTab = url }');
 
     $page->keys('.fi-body', '/')
@@ -97,7 +83,7 @@ it('opens the record in a new tab with command and enter', function (): void {
 });
 
 it('keeps the newest results when an older search answers late', function (): void {
-    $page = openCompanies();
+    $page = openCompaniesPage();
     $page->script(<<<'JS'
         (() => {
             const send = window.fetch;
@@ -127,7 +113,7 @@ it('keeps the newest results when an older search answers late', function (): vo
 });
 
 it('says a search failed and offers to try again', function (string $failure): void {
-    $page = openCompanies()->keys('.fi-body', '/')->assertVisible(commandRow($this->google));
+    $page = openCompaniesPage()->keys('.fi-body', '/')->assertVisible(commandRow($this->google));
     $page->script(<<<JS
         (() => {
             window.realFetch = window.fetch;
@@ -155,7 +141,7 @@ it('says a search failed and offers to try again', function (string $failure): v
 ]);
 
 it('leaves slash, t and n alone while typing and while a dialog is open', function (): void {
-    $page = openCompanies();
+    $page = openCompaniesPage();
     $page->script('document.body.append(Object.assign(document.createElement("input"), { id: "typing" }))');
 
     $page->click('#typing');
@@ -180,7 +166,7 @@ it('leaves slash, t and n alone while typing and while a dialog is open', functi
 });
 
 it('returns focus to where it was on escape', function (): void {
-    $page = openCompanies();
+    $page = openCompaniesPage();
     $page->script('document.querySelector(".fi-sidebar-item-btn").focus()');
 
     $page->keys('.fi-sidebar-item-btn >> nth=0', '/')
@@ -191,8 +177,18 @@ it('returns focus to where it was on escape', function (): void {
         ->assertScript('document.activeElement === document.querySelector(".fi-sidebar-item-btn")');
 });
 
+it('opens again right after escape', function (): void {
+    $page = openCompaniesPage()
+        ->keys('.fi-body', '/')
+        ->assertScript('document.activeElement.getAttribute("role") === "combobox"');
+
+    $page->script('[{ key: "Escape" }, { key: "k", ctrlKey: true }].forEach((key) => { document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { ...key, bubbles: true, cancelable: true })) })');
+
+    $page->assertVisible(commandRow('create-task'));
+});
+
 it('hands the typed text to the assistant with tab', function (): void {
-    openCompanies()
+    openCompaniesPage()
         ->keys('.fi-body', '/')
         ->fill(COMMAND_INPUT, 'who owns google & co?')
         ->keys(COMMAND_INPUT, 'Tab')
@@ -201,7 +197,7 @@ it('hands the typed text to the assistant with tab', function (): void {
 });
 
 it('keeps the window inside a 768 by 600 screen', function (): void {
-    $page = openCompanies(768, 600)
+    $page = openCompaniesPage(768, 600)
         ->keys('.fi-body', 'Control+k')
         ->assertVisible(commandRow('create-task'));
 
