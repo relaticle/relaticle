@@ -59,6 +59,8 @@ it('reorders, publishes and opens the selected timeline with only that person’
         ->clear('[data-search-recipients]')->assertSeeIn('[data-timeline]', 'Alex Kim')->assertQueryStringHas('enrollment', $ids[$alex->id])
         ->click('[data-tab=steps]')->assertQueryStringMissing('enrollment')->click('[data-tab=recipients]')->assertQueryStringHas('enrollment', $ids[$alex->id])
         ->click("[data-target='$lee->id']")->assertSeeIn('[data-timeline]', 'Lee Park')
+        ->click('[data-select-people]')->click("[data-tick='{$ids[$alex->id]}']")->assertScript('document.querySelector("[data-tick-all]").indeterminate')
+        ->click('[data-tick-all]')->assertSeeIn('[data-ticked]', '2 selected')->assertScript('document.querySelector("[data-tick-all]").indeterminate', false)->click('[data-select-done]')
         ->type('[data-search-recipients]', 'Alex')->assertMissing("[data-target='$lee->id']")->assertNoJavaScriptErrors();
     expect(Enrollment::count())->toBe(2);
 });

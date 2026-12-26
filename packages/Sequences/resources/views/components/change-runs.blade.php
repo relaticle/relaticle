@@ -8,7 +8,7 @@
     x-on:keydown.escape="if ($wire.asking) { $event.stopPropagation(); $wire.ask(null) }">
     <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
         <label class="me-auto flex min-h-8 cursor-pointer items-center gap-2 text-xs font-medium pointer-coarse:min-h-11">
-            <x-filament::input.checkbox data-tick-all wire:model.live="everyone" />
+            <x-filament::input.checkbox data-tick-all wire:model.live="everyone" x-effect="$el.indeterminate = !$wire.everyone && $wire.chosen.length > 0" />
             <span data-ticked class="tabular-nums" x-text="$wire.everyone
                 ? @js(__('sequences::bulk.ticked', ['count' => $everyone ? Number::format($ticked) : '…']))
                 : $wire.chosen.length ? @js(__('sequences::bulk.ticked', ['count' => ':n'])).replace(':n', $wire.chosen.length) : @js(__('sequences::bulk.tick_all'))"></span>
@@ -45,7 +45,7 @@
             </div>
         </div>
     @else
-        <div wire:key="commands" role="group" aria-label="{{ __('sequences::bulk.select') }}" class="flex flex-wrap gap-2">
+        <div wire:key="commands" role="group" aria-label="{{ __('sequences::bulk.select') }}" class="flex flex-wrap gap-2 max-sm:[&_.fi-btn>svg]:hidden">
             @foreach ($commands as $command)
                 <x-filament::button size="sm" color="gray" :icon="$icons[$command]" data-ask="{{ $command }}" x-on:click="asked = '{{ $command }}'" x-bind:disabled="!$wire.everyone && !$wire.chosen.length" wire:click="ask('{{ $command }}')">{{ __('sequences::work.'.$command) }}</x-filament::button>
             @endforeach

@@ -16,7 +16,10 @@
             <span class="text-gray-500 dark:text-gray-400">{{ __('sequences::report.exit_label') }}</span>
             <span class="font-medium">{{ $last === 'unanswered' ? __('sequences::endings.unanswered') : __('sequences::report.exit.'.$progress['exit']) }}</span>
             @if ($active->ended_at)
-                <time class="ms-auto text-xs text-gray-500 dark:text-gray-400" datetime="{{ $active->ended_at->toIso8601String() }}">{{ __('sequences::report.ended_at', ['time' => $active->ended_at->setTimezone($zone)->translatedFormat(__('formats.php.date_time'))]) }}</time>
+                <time class="text-xs text-gray-500 max-sm:order-last max-sm:basis-full sm:ms-auto dark:text-gray-400" datetime="{{ $active->ended_at->toIso8601String() }}">{{ __('sequences::report.ended_at', ['time' => $active->ended_at->setTimezone($zone)->translatedFormat(__('formats.php.date_time'))]) }}</time>
+            @endif
+            @if ($progress['cause'])
+                <span data-run-cause class="basis-full text-gray-600 wrap-anywhere dark:text-gray-300">{{ $progress['cause'] }}</span>
             @endif
         </p>
     @elseif ($now)
@@ -26,11 +29,14 @@
                 @if ($active->isOverdue(auth()->user()->effectiveTimezone()))
                     <x-filament::badge size="sm" color="danger">{{ __('sequences::progress.overdue') }}</x-filament::badge>
                 @endif
-                <time class="sm:ms-auto" datetime="{{ $planned->toIso8601String() }}">{{ __('sequences::progress.planned') }} · {{ $planned->translatedFormat('D '.__('formats.php.date_time')) }}</time>
+                <time class="max-sm:basis-full sm:ms-auto" datetime="{{ $planned->toIso8601String() }}">{{ __('sequences::progress.planned') }} · {{ $planned->translatedFormat('D '.__('formats.php.date_time')) }}</time>
             </p>
             <h3 class="mt-1 text-base font-semibold wrap-anywhere">{{ $now->title }}</h3>
-            @if ($progress['message'] && $now->notes)
-                <p data-run-notes class="mt-1 whitespace-pre-wrap wrap-anywhere text-gray-600 dark:text-gray-300">{{ $now->notes }}</p>
+            @if ($now->notes)
+                <p data-run-notes class="mt-1 whitespace-pre-wrap wrap-anywhere">{{ $now->notes }}</p>
+            @endif
+            @if ($progress['cause'] && ! $explained)
+                <p data-run-cause class="mt-1 text-gray-600 wrap-anywhere dark:text-gray-300">{{ $progress['cause'] }}</p>
             @endif
             @if ($progress['next'] && ! $explained)
                 <p data-run-next class="mt-1 text-gray-600 wrap-anywhere dark:text-gray-300">{{ $progress['next'] }}</p>
@@ -163,7 +169,7 @@
             </x-slot>
         </x-filament::callout>
     @elseif ($progress['state'] === 'failed')
-        <x-filament::callout color="warning" icon="lucide-circle-alert" role="alert" :description="$recovery">
+        <x-filament::callout color="warning" icon="lucide-circle-alert" role="alert" :heading="__('sequences::progress.failed_heading')" :description="$recovery">
             <x-slot name="footer">
                 @if ($progress['canResolve'])
                     <x-filament::button size="sm" data-retry-reminder wire:loading.attr="disabled"
@@ -186,12 +192,12 @@
     @if ($progress['message'])
         @include('sequences::components.message-review', ['mail' => $progress['message'], 'enrollment' => $active])
     @endif
+    @if ($now && ! $progress['message'] && trim(strip_tags($current = view('sequences::components.run-step-text', ['step' => $now, 'notes' => false, 'progress' => $progress, 'zone' => $zone])->render())))
+        <div class="p-4">{!! $current !!}</div>
+    @endif
     @unless (in_array($progress['state'], ['pending', 'dismissed'], true))
-        <div class="sequence-now-actions p-4">
+        <div class="sequence-now-actions p-4 has-data-menu-alone:py-2">
             <livewire:sequences.step-controls :enrollment-id="$active->id" :progress="true" :key="'progress-'.$active->id.'-'.$progress['events']->count()" />
         </div>
     @endunless
-    @if ($now && ! $progress['message'] && trim(strip_tags($current = view('sequences::components.run-step-text', ['step' => $now, 'progress' => $progress, 'zone' => $zone])->render())))
-        <div class="p-4">{!! $current !!}</div>
-    @endif
 </section>

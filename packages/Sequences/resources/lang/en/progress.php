@@ -35,6 +35,8 @@ return [
     'restore_workspace' => 'Retry the task once you have workspace access again.',
     'restore_field' => 'In Custom attributes, restore :field (:type) for tasks, then retry.',
     'exhausted' => 'We couldn’t create the task after three attempts. The next step will wait.',
+    'failed_heading' => 'This step could not start',
+    'not_done' => 'Not done',
     'steps' => 'Steps',
     'step_of' => 'Step :number of :total',
     'current' => 'Current step',

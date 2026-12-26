@@ -35,6 +35,8 @@ return [
     'restore_workspace' => 'Vuelva a intentarlo cuando recupere el acceso al espacio de trabajo.',
     'restore_field' => 'En Atributos personalizados, restaure :field (:type) para las tareas y vuelva a intentarlo.',
     'exhausted' => 'No pudimos crear la tarea tras tres intentos. El próximo paso queda en espera.',
+    'failed_heading' => 'Este paso no pudo empezar',
+    'not_done' => 'No realizado',
     'steps' => 'Pasos',
     'step_of' => 'Paso :number de :total',
     'current' => 'Paso actual',

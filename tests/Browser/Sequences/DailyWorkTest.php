@@ -82,6 +82,7 @@ it('resolves Monday on Wednesday', function (): void {
 
 it('pauses from a phone, returns to the same row and rejects stale work', function (): void {
     $page = visitAs($this->user, $this->progress, 390, 844)->assertVisible('[data-pause-run]')->assertSeeIn('[data-timeline]', 'Overdue')
+        ->assertScript('document.querySelector("[data-run-menu]").getBoundingClientRect().top - document.querySelector("[data-outcome=sent]").getBoundingClientRect().top', 0)
         ->keys('[data-pause-run]', 'Enter')->assertFocused('[data-run-reason]')
         ->keys('[data-run-reason]', 'Escape')->assertFocused('[data-pause-run]')
         ->click('[data-pause-run]')->type('[data-run-reason]', 'Awaiting review')->keys('[data-confirm-step]', 'Enter')

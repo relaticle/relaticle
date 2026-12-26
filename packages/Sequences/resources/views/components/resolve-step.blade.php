@@ -61,37 +61,40 @@
     @endif
     @if ($canAct || $canStop)
         @php($review = ! $progress && $url && in_array($status, ['approval_needed', 'review_needed', 'match_needed', 'automation_held'], true))
-        <div class="flex flex-wrap items-center gap-2 not-first:mt-1 not-has-[*]:hidden" role="group" aria-label="{{ $step->title }}" x-bind:class="choice && 'hidden!'">
-            @if ($review)
-                <x-filament::button tag="a" size="sm" :href="$url" data-review-run>{{ __('sequences::enroll.review') }}</x-filament::button>
-            @endif
-            @foreach (array_diff($outcomes, ['skipped']) as $result)
-                <x-filament::button type="button" size="sm" :color="$loop->first ? 'primary' : 'gray'" data-outcome="{{ $result }}"
-                    x-on:click="choose($event, '{{ $result }}')">{{ __('sequences::work.'.$result) }}</x-filament::button>
-            @endforeach
-            @if ($canSkip)
-                <x-filament::button type="button" size="sm" color="gray" icon="lucide-skip-forward" data-outcome="skipped" x-on:click="choose($event, 'skipped')">{{ __('sequences::work.skipped') }}</x-filament::button>
-            @endif
-            @if ($canContact)
-                <x-filament::button type="button" size="sm" color="gray" icon="lucide-handshake" data-contact-made x-on:click="choose($event, 'contacted')">{{ __('sequences::work.contacted') }}</x-filament::button>
-            @endif
-            @if ($canManage && $state === 'paused' && ! $matchNeeded)
-                <x-filament::button type="button" size="sm" icon="lucide-play" data-resume-run x-on:click="choose($event, 'resumed')">{{ __('sequences::work.resumed') }}</x-filament::button>
-            @elseif ($canManage && in_array($state, ['waiting', 'open']))
-                <x-filament::button type="button" size="sm" color="gray" icon="lucide-pause" data-pause-run x-on:click="choose($event, 'paused')">{{ __('sequences::work.paused') }}</x-filament::button>
-            @endif
+        <div class="flex items-start gap-2 not-first:mt-1 not-has-[a,button]:hidden" role="group" aria-label="{{ $step->title }}" x-bind:class="choice && 'hidden!'">
+            <div class="flex min-w-0 flex-wrap items-center gap-2 not-has-[*]:hidden max-sm:[&_.fi-btn>svg]:hidden">
+                @if ($review)
+                    <x-filament::button tag="a" size="sm" :href="$url" data-review-run>{{ __('sequences::enroll.review') }}</x-filament::button>
+                @endif
+                @foreach (array_diff($outcomes, ['skipped']) as $result)
+                    <x-filament::button type="button" size="sm" :color="$loop->first ? 'primary' : 'gray'" data-outcome="{{ $result }}"
+                        x-on:click="choose($event, '{{ $result }}')">{{ __('sequences::work.'.$result) }}</x-filament::button>
+                @endforeach
+                @if ($canManage && $state === 'paused' && ! $matchNeeded)
+                    <x-filament::button type="button" size="sm" icon="lucide-play" data-resume-run x-on:click="choose($event, 'resumed')">{{ __('sequences::work.resumed') }}</x-filament::button>
+                @endif
+                @if ($canSkip)
+                    <x-filament::button type="button" size="sm" color="gray" icon="lucide-skip-forward" data-outcome="skipped" x-on:click="choose($event, 'skipped')">{{ __('sequences::work.skipped') }}</x-filament::button>
+                @endif
+                @if ($canContact)
+                    <x-filament::button type="button" size="sm" color="gray" icon="lucide-handshake" data-contact-made x-on:click="choose($event, 'contacted')">{{ __('sequences::work.contacted') }}</x-filament::button>
+                @endif
+                @if ($canManage && in_array($state, ['waiting', 'open']))
+                    <x-filament::button type="button" size="sm" color="gray" icon="lucide-pause" data-pause-run x-on:click="choose($event, 'paused')">{{ __('sequences::work.paused') }}</x-filament::button>
+                @endif
+            </div>
             @includeWhen($progress && $hasMenu, 'sequences::components.run-menu')
         </div>
         <div x-cloak x-bind:class="choice ? 'flex' : 'hidden'" x-ref="form" role="group" x-bind:aria-label="label"
-            class="flex-wrap items-end justify-end gap-2 rounded-lg bg-gray-50 p-3 dark:bg-white/5">
+            class="flex-wrap items-end justify-end gap-2 rounded-lg bg-gray-50 p-3 dark:bg-white/5 pointer-coarse:[&_:is(.fi-input,.fi-select-input)]:min-h-11">
             <p class="basis-full font-medium text-gray-950 dark:text-white" x-text="label"></p>
-            <label class="min-w-0 flex-1 basis-56" x-bind:hidden="!['paused','stopped'].includes(choice)">
+            <label class="min-w-0 flex-1 basis-56 max-sm:basis-full" x-bind:hidden="!['paused','stopped'].includes(choice)">
                 <span class="sequence-hint mb-1 block font-medium">{{ __('sequences::work.reason') }}</span>
                 <x-filament::input.wrapper>
                     <x-filament::input data-run-reason wire:model="reason" maxlength="255" x-bind:disabled="!['paused','stopped'].includes(choice)" x-on:keydown.enter.prevent.stop="$refs.confirm.click()" />
                 </x-filament::input.wrapper>
             </label>
-            <label class="min-w-0 flex-1 basis-56" x-bind:hidden="choice !== 'reassigned'">
+            <label class="min-w-0 flex-1 basis-56 max-sm:basis-full" x-bind:hidden="choice !== 'reassigned'">
                 <span class="sequence-hint mb-1 block font-medium">{{ __('sequences::editor.assignee') }}</span>
                 <x-filament::input.wrapper>
                     <x-filament::input.select data-assignee wire:model="assignee" x-bind:disabled="choice !== 'reassigned'">
@@ -102,7 +105,7 @@
                     </x-filament::input.select>
                 </x-filament::input.wrapper>
             </label>
-            <label class="min-w-0 flex-1 basis-56" x-bind:hidden="undated.includes(choice)">
+            <label class="min-w-0 flex-1 basis-56 max-sm:basis-full" x-bind:hidden="undated.includes(choice)">
                 <span class="sequence-hint mb-1 block font-medium"><span x-text="choice === 'resumed' ? @js(__('sequences::work.new_date')) : @js(__('sequences::work.attempt'))"></span> · {{ str_replace('_', ' ', $zone) }}</span>
                 <x-filament::input.wrapper>
                     <x-filament::input type="datetime-local" data-attempt-date wire:model="date" x-bind:disabled="undated.includes(choice)" x-on:keydown.enter.prevent.stop="$refs.confirm.click()" />

@@ -12,6 +12,7 @@
             @php($found = $outcome ? $progress['found'][$outcome->id] ?? null : null)
             @php($current = ! $outcome && ! $active->ended_at && $step->id === $progress['currentStep'] && $progress['state'] !== 'pending')
             @php($moved = $outcome && ! $outcome->occurred_at->setTimezone($zone)->isSameDay($date->planned_at->setTimezone($zone)))
+            @php($shifted = ! $date->original_at->setTimezone($zone)->isSameDay($date->planned_at->setTimezone($zone)))
             @php($missed = $outcome && in_array($outcome->reason, ['skipped', 'expired'], true))
             @php($text = $current ? '' : trim(view('sequences::components.run-step-text', ['step' => $step, 'progress' => $progress, 'zone' => $zone])->render()))
             <li data-timeline-step wire:key="run-step-{{ $step->id }}" x-data="{ open: false }" class="flex items-start gap-3 p-4">
@@ -43,8 +44,10 @@
                         <span class="text-xs/5 text-gray-500 dark:text-gray-400">
                             @if ($outcome)
                                 {{ __('sequences::progress.'.$outcome->reason) }}@if (! $found) · {{ $outcome->occurred_at->setTimezone($zone)->translatedFormat(__('formats.php.date_time')) }}@if ($outcome->actor_id) · <span data-step-actor>{{ $members[$outcome->actor_id] ?? __('sequences::sequences.former_member') }}</span>@endif @endif
+                            @elseif ($active->ended_at)
+                                {{ __('sequences::progress.not_done') }}
                             @else
-                                <time datetime="{{ $date->planned_at->toIso8601String() }}">{{ __('sequences::progress.'.($current || $active->ended_at ? 'planned' : 'forecast')) }} · {{ $date->planned_at->setTimezone($zone)->translatedFormat('D '.__('formats.php.date_time')) }}</time>
+                                <time datetime="{{ $date->planned_at->toIso8601String() }}">{{ __('sequences::progress.'.($current ? 'planned' : 'forecast')) }} · {{ $date->planned_at->setTimezone($zone)->translatedFormat('D '.__('formats.php.date_time')) }}</time>
                             @endif
                         </span>
                     </div>
@@ -56,7 +59,7 @@
                         @if ($moved)
                             <time class="@max-xl:basis-full @xl:ms-auto" datetime="{{ $date->planned_at->toIso8601String() }}">{{ __('sequences::progress.planned') }} · {{ $date->planned_at->setTimezone($zone)->translatedFormat(__('formats.php.date_time')) }}</time>
                         @endif
-                        @if (! $date->original_at->equalTo($date->planned_at))
+                        @if ($shifted && ($outcome || ! $active->ended_at))
                             <span @class(['@max-xl:basis-full', '@xl:ms-auto' => ! $moved])>{{ __('sequences::progress.original') }} · {{ $date->original_at->setTimezone($zone)->translatedFormat(__('formats.php.date_time')) }}</span>
                         @endif
                     </p>

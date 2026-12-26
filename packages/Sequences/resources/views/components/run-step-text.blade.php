@@ -1,14 +1,15 @@
 @use('Illuminate\Support\Facades\Date')
 
 @php
+    $notes = ($notes ?? true) ? $step->notes : '';
     $frozen = $progress['prepared'][$step->id] ?? null;
     $shown = $frozen ?? $progress['previews'][$step->id] ?? null;
     $writes = $step->id === ($progress['change']['stepId'] ?? null) ? [] : $progress['writes'][$step->id] ?? [];
 @endphp
 
-@if ($step->notes || $writes || $shown)
+@if ($notes || $writes || $shown)
     <div class="space-y-3 wrap-anywhere">
-        @if ($step->notes)<p class="whitespace-pre-wrap text-gray-600 dark:text-gray-300">{{ $step->notes }}</p>@endif
+        @if ($notes)<p class="whitespace-pre-wrap text-gray-600 dark:text-gray-300">{{ $notes }}</p>@endif
         @if ($writes)
             <ul data-step-changes class="text-gray-600 dark:text-gray-300">
                 @foreach ($writes as $write)

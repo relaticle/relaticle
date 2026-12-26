@@ -35,6 +35,8 @@ return [
     'restore_workspace' => 'Versuchen Sie es erneut, sobald Sie wieder Zugriff auf den Arbeitsbereich haben.',
     'restore_field' => 'Stellen Sie unter „Benutzerdefinierte Attribute“ das Aufgabenattribut :field (:type) wieder her und versuchen Sie es erneut.',
     'exhausted' => 'Wir konnten die Aufgabe nach drei Versuchen nicht erstellen. Der nächste Schritt wartet.',
+    'failed_heading' => 'Dieser Schritt konnte nicht starten',
+    'not_done' => 'Nicht erledigt',
     'steps' => 'Schritte',
     'step_of' => 'Schritt :number von :total',
     'current' => 'Aktueller Schritt',

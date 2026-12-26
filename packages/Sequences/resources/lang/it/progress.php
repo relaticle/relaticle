@@ -35,6 +35,8 @@ return [
     'restore_workspace' => 'Riprova quando avrai di nuovo accesso allo spazio di lavoro.',
     'restore_field' => 'In Attributi personalizzati, ripristina :field (:type) per le attività e riprova.',
     'exhausted' => 'Non siamo riusciti a creare l’attività dopo tre tentativi. Il prossimo passaggio resta in attesa.',
+    'failed_heading' => 'Questo passaggio non è potuto iniziare',
+    'not_done' => 'Non eseguito',
     'steps' => 'Passaggi',
     'step_of' => 'Passaggio :number di :total',
     'current' => 'Passaggio attuale',

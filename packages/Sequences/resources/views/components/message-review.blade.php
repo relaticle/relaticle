@@ -2,7 +2,7 @@
 
 @php
     $state = $mail['state'];
-    $time = $mail['sendsAt']->setTimezone($zone)->translatedFormat('D '.__('formats.php.date_time')).' · '.str_replace('_', ' ', $zone);
+    $time = $mail['sendsAt']->setTimezone($zone)->translatedFormat('D '.__('formats.php.date_time')).' ('.str_replace('_', ' ', $zone).')';
     $alert = in_array($state, ['failed', 'uncertain'], true);
     $editing = $mail['canApprove'] && $editing === $mail['id'];
 @endphp
@@ -79,12 +79,12 @@
                         wire:confirm="{{ __('sequences::delivery.resend_hint') }}">{{ __('sequences::delivery.resend') }}</x-filament::button>
                     <span class="sequence-hint">{{ __('sequences::delivery.stop_hint', ['menu' => __('sequences::work.menu'), 'stop' => __('sequences::work.stopped')]) }}</span>
                 </div>
-                <form hidden x-bind:hidden="!marking" class="flex flex-wrap items-end gap-2"
+                <form hidden x-bind:hidden="!marking" class="flex flex-wrap items-end gap-2 max-sm:justify-end"
                     wire:submit="settle('{{ $enrollment->id }}', '{{ $mail['id'] }}', 'sent', $refs.sentAt.value)">
-                    <label class="min-w-0 max-w-full text-xs">
+                    <label class="min-w-0 max-w-full text-xs max-sm:basis-full">
                         <span class="mb-1 block font-medium">{{ __('sequences::delivery.sent_at') }} · {{ str_replace('_', ' ', $zone) }}</span>
                         <input type="datetime-local" x-ref="sentAt" data-sent-at required max="{{ now()->setTimezone($zone)->format('Y-m-d\TH:i') }}"
-                            value="{{ now()->setTimezone($zone)->format('Y-m-d\TH:i') }}" class="h-9 min-w-0 max-w-full rounded-lg border border-gray-300 bg-transparent px-2 text-sm focus-visible:outline-2 focus-visible:outline-primary-500 dark:border-white/20" />
+                            value="{{ now()->setTimezone($zone)->format('Y-m-d\TH:i') }}" class="h-9 min-w-0 max-w-full rounded-lg max-sm:w-full pointer-coarse:h-11 pointer-coarse:text-base border border-gray-300 bg-transparent px-2 text-sm focus-visible:outline-2 focus-visible:outline-primary-500 dark:border-white/20" />
                     </label>
                     <x-filament::button type="button" size="sm" color="gray" x-on:click="marking = false; $refs.mark.querySelector('button').focus()">{{ __('sequences::work.cancel') }}</x-filament::button>
                     <x-filament::button type="submit" size="sm" data-confirm-sent wire:loading.attr="disabled">{{ __('sequences::work.confirm') }}</x-filament::button>

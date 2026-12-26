@@ -805,12 +805,27 @@ it('states why a run ended and what happens next on its detail', function (): vo
     $ended = ($this->list)()->call('select', $stopped->id);
     $next = ($this->list)()->call('select', $waiting->id);
 
-    $ended->assertSeeHtml('data-run-exit="stopped"')->assertSee(__('sequences::report.exit.stopped'))->assertDontSeeHtml('data-run-next');
+    $ended->assertSeeHtml('data-run-exit="stopped"')->assertSee(__('sequences::report.exit.stopped'))->assertDontSeeHtml('data-run-next')
+        ->assertSee('Reason: Changed plans')->assertSee(__('sequences::progress.not_done'))->assertDontSee(__('sequences::progress.forecast'));
     $next->assertSeeHtml('data-run-next')->assertDontSeeHtml('data-run-exit')
         ->assertSee(__('sequences::report.next.waiting'))
-        ->assertSeeHtml('data-step-actor')->assertSee('Olivia Owner')->assertSee('Planned · Jan 4, 2027 09:00');
+        ->assertSeeHtml('data-step-actor')->assertSee('Olivia Owner')->assertSee('Planned · Jan 4, 2027 09:00')
+        ->assertDontSee(__('sequences::progress.not_done'));
     expect($ended->viewData('progress')['exit'])->toBe('stopped')
         ->and($next->viewData('progress')['exit'])->toBeNull();
+});
+
+it('says on the card why a run is paused until it goes on', function (): void {
+    ($this->publish)();
+    [$run] = ($this->enroll)(($this->record)('Northwind renewal'));
+    ($this->due)();
+    $cause = fn (): ?string => ($this->list)()->call('select', $run->id)->viewData('progress')['cause'];
+
+    ($this->command)($run, ['command' => 'paused', 'reason' => 'On holiday']);
+    $paused = $cause();
+    ($this->command)($run, ['command' => 'resumed', 'at' => '2027-01-05T09:00:00Z']);
+
+    expect([$paused, $cause()])->toBe(['Reason: On holiday', null]);
 });
 
 it('writes every date of a run in the format of the language it is read in', function (): void {

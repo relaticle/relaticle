@@ -97,7 +97,7 @@
             @include('sequences::components.recipient-filters')
             @includeWhen($selects, 'sequences::components.change-runs')
             <div class="min-h-24 flex-1 divide-y divide-gray-100 overflow-y-auto pb-6 dark:divide-white/10">
-                @php($rowClass = 'sequence-gutter flex w-full cursor-pointer items-start gap-3 py-3 text-start hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-inset aria-[current=true]:bg-gray-100/70 dark:hover:bg-white/5 dark:aria-[current=true]:bg-white/10')
+                @php($rowClass = 'sequence-gutter flex w-full cursor-pointer items-start gap-3 py-3 text-start hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-inset md:aria-[current=true]:bg-gray-100/70 dark:hover:bg-white/5 dark:md:aria-[current=true]:bg-white/10')
                 @foreach ($proposals as $row)
                     @php($title = $row->target?->getAttribute(CrmEntity::from($row->target_type)->titleColumn()))
                     <button type="button" wire:key="proposal-{{ $row->id }}" wire:click="selectProposal('{{ $row->id }}')" data-proposal="{{ $row->id }}" data-target="{{ $row->target_id }}"
@@ -119,7 +119,7 @@
                     </button>
                 @endforeach
                 @forelse ($rows as $row)
-                    <div wire:key="recipient-{{ $row->id }}" class="flex has-aria-[current=true]:bg-gray-100/70 dark:has-aria-[current=true]:bg-white/10">
+                    <div wire:key="recipient-{{ $row->id }}" class="flex md:has-aria-[current=true]:bg-gray-100/70 dark:md:has-aria-[current=true]:bg-white/10">
                     @if ($selects)
                         @if ($changesAll || $row->owner_id === auth()->id())
                             <label x-cloak x-show="selecting" class="sequence-gutter flex shrink-0 cursor-pointer items-center pe-3!">
@@ -134,7 +134,7 @@
                     @endif
                     <button type="button" wire:click="select('{{ $row->id }}')" data-target="{{ $row->target_id }}"
                         @if ($selected === $row->id) aria-current="true" @endif
-                        class="{{ $rowClass }} min-w-0 flex-1 aria-[current=true]:bg-transparent!" x-bind:class="selecting && 'ps-0!'">
+                        class="{{ $rowClass }} min-w-0 flex-1 md:aria-[current=true]:bg-transparent!" x-bind:class="selecting && 'ps-0!'">
                         @if ($row->recipient?->getFilamentAvatarUrl())
                             <x-filament::avatar :src="$row->recipient->getFilamentAvatarUrl()" alt="" size="size-7" />
                         @else
@@ -172,15 +172,16 @@
                 @endif
             </div>
         </aside>
-        <section class="flex min-w-0 flex-1 flex-col" x-bind:class="!showing && 'max-md:hidden'" x-on:keydown.escape.stop.prevent="back()">
-            <button type="button" data-back-recipients x-on:click="back()" class="sequence-tool mx-2 mt-2 self-start md:hidden!">
-                <x-filament::icon icon="lucide-arrow-left" /> {{ __('sequences::progress.recipients') }}
+        <section class="relative flex min-w-0 flex-1 flex-col" x-bind:class="!showing && 'max-md:hidden'" x-on:keydown.escape.stop.prevent="back()">
+            <button type="button" data-back-recipients x-on:click="back()" title="{{ __('sequences::progress.recipients') }}"
+                class="sequence-tool absolute start-2.5 top-2 z-10 pointer-coarse:start-1.5 pointer-coarse:top-1 md:hidden!">
+                <x-filament::icon icon="lucide-arrow-left" /><span class="sr-only">{{ __('sequences::progress.recipients') }}</span>
             </button>
             @if ($proposal)
                 @php($row = $proposals->find($proposal))
                 @php($title = $row->target?->getAttribute(CrmEntity::from($row->target_type)->titleColumn()))
                 <div data-proposal-detail="{{ $row->id }}" wire:key="proposal-detail-{{ $row->id }}" class="flex min-h-0 flex-1 flex-col">
-                    <header class="sequence-gutter flex min-h-14 shrink-0 items-center gap-3 border-b border-gray-200 py-2 dark:border-white/10">
+                    <header class="sequence-gutter flex shrink-0 items-start gap-3 border-b border-gray-200 py-3 max-md:ps-11 md:min-h-14 md:items-center md:py-2 dark:border-white/10">
                         <div class="min-w-0 flex-1">
                             <h2 tabindex="-1" x-ref="heading" class="truncate font-semibold focus:outline-none" title="{{ $title }}">{{ $title }}</h2>
                             @if ($row->recipient && $row->recipient_id !== $row->target_id)
@@ -188,7 +189,7 @@
                             @endif
                         </div>
                         @php($look = Enrollment::stateLook('proposed'))
-                        <x-filament::badge :color="$look['color']" :icon="$look['icon']" class="shrink-0"><span data-run-state>{{ Enrollment::stateLabel('proposed') }}</span></x-filament::badge>
+                        <x-filament::badge :color="$look['color']" :icon="$look['icon']" class="shrink-0 max-md:-my-0.5"><span data-run-state>{{ Enrollment::stateLabel('proposed') }}</span></x-filament::badge>
                     </header>
                     <div class="sequence-gutter min-h-0 flex-1 overflow-y-auto pt-6 pb-6">
                         <section class="sequence-card sequence-now max-w-3xl">
@@ -228,20 +229,22 @@
                 @php($zone = $progress['zone'])
                 @php($last = $progress['events']->whereNotIn('reason', ['opted_out', 'bounced'])->last()?->reason)
                 <div data-timeline wire:key="timeline-{{ $active->id }}" class="flex min-h-0 flex-1 flex-col">
-                    <header class="sequence-gutter flex min-h-14 shrink-0 items-start gap-3 border-b border-gray-200 py-3 dark:border-white/10">
+                    <header class="sequence-gutter flex shrink-0 items-start gap-3 border-b border-gray-200 py-3 max-md:ps-11 dark:border-white/10">
                         @if ($active->recipient?->getFilamentAvatarUrl())
                             <x-filament::avatar :src="$active->recipient->getFilamentAvatarUrl()" alt="" />
                         @endif
                         <div class="min-w-0 flex-1">
-                            <h2 tabindex="-1" x-ref="heading" class="truncate font-semibold focus:outline-none" title="{{ $labels[$active->id] }}">{{ $labels[$active->id] }}</h2>
+                            @php($look = Enrollment::stateLook($active->progressState()))
+                            <div class="flex items-start gap-3">
+                                <h2 tabindex="-1" x-ref="heading" class="min-w-0 flex-1 truncate font-semibold focus:outline-none" title="{{ $labels[$active->id] }}">{{ $labels[$active->id] }}</h2>
+                                <x-filament::badge :color="$look['color']" :icon="$look['icon']" class="-my-0.5 shrink-0"><span data-run-state>{{ Enrollment::stateLabel($active->progressState()) }}</span></x-filament::badge>
+                            </div>
                             <p class="sequence-hint wrap-anywhere">{{ implode(' · ', array_filter([
                                 $active->recipient_id && $active->recipient_id !== $active->target_id ? $active->protected_values['recipient'] : null,
                                 $active->address,
                             ])) }}</p>
                             <p class="sequence-hint wrap-anywhere">{{ __('sequences::report.owner') }}: {{ $members[$active->owner_id] ?? __('sequences::sequences.former_member') }}</p>
                         </div>
-                        @php($look = Enrollment::stateLook($active->progressState()))
-                        <x-filament::badge :color="$look['color']" :icon="$look['icon']" class="shrink-0"><span data-run-state>{{ Enrollment::stateLabel($active->progressState()) }}</span></x-filament::badge>
                     </header>
                     <div class="sequence-gutter min-h-0 flex-1 overflow-y-auto pt-4 pb-6 md:pt-6"><div class="flex max-w-3xl flex-col gap-6 md:gap-8">
                         @include('sequences::components.run-now')
@@ -265,10 +268,7 @@
                             </section>
                         @endif
                         <section data-run-activity>
-                        <div class="mb-3 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
-                            <h3 id="history-{{ $active->id }}" class="font-medium">{{ __('sequences::progress.history') }}</h3>
-                            <span class="text-xs text-gray-500 dark:text-gray-400">{{ str_replace('_', ' ', $zone) }}</span>
-                        </div>
+                        <h3 id="history-{{ $active->id }}" class="mb-3 font-medium">{{ __('sequences::progress.history') }}</h3>
                         <ol aria-labelledby="history-{{ $active->id }}" class="ms-2 border-s border-gray-200 ps-6 dark:border-white/15">
                             @foreach ($progress['events']->reverse() as $event)
                                 @php([$mark, $tone] = match (true) {
@@ -295,8 +295,12 @@
                                     @if (in_array($event->reason, ['paused', 'stopped']))
                                         <span class="text-gray-500 wrap-anywhere dark:text-gray-400">{{ $event->detail }}</span>
                                     @endif
-                                    @if ($event->actor_id)
-                                        <span class="truncate text-xs text-gray-500 dark:text-gray-400">{{ $members[$event->actor_id] ?? __('sequences::sequences.former_member') }} · {{ __('sequences::editor.version', ['number' => $progress['version']]) }}</span>
+                                    @php($by = array_filter([
+                                        $event->actor_id ? $members[$event->actor_id] ?? __('sequences::sequences.former_member') : null,
+                                        $loop->last ? __('sequences::editor.version', ['number' => $progress['version']]) : null,
+                                    ]))
+                                    @if ($by)
+                                        <span class="truncate text-xs text-gray-500 dark:text-gray-400">{{ implode(' · ', $by) }}</span>
                                     @endif
                                     <time class="sequence-hint tabular-nums max-sm:basis-full sm:ms-auto" datetime="{{ $event->occurred_at->toIso8601String() }}">{{ $event->occurred_at->setTimezone($zone)->translatedFormat(__('formats.php.date_time')) }}</time>
                                 </li>

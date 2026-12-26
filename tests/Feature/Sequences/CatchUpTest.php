@@ -239,7 +239,8 @@ it('pauses an open ask me reminder when the assignee purges their account', func
     $row = Enrollment::sole();
     resolve(DeletesUsers::class)->delete($member);
     expect($row->run->state)->toBe('paused')->and($row->run->wake_at)->toBeNull()
-        ->and($row->run->events()->where('reason', 'departed')->count())->toBe(1);
+        ->and($row->run->events()->where('reason', 'departed')->count())->toBe(1)
+        ->and(livewire(Recipients::class, ['sequenceId' => $row->sequence_id])->viewData('progress')['cause'])->toBe(__('sequences::progress.departed'));
     livewire(StepControls::class, ['enrollmentId' => $row->id])->set('assignee', $this->owner->id)->call('apply', 'reassigned')
         ->set('date', '2027-01-05T10:00')->call('apply', 'resumed')->assertHasNoErrors();
     expect(Task::sole()->assignees->modelKeys())->toBe([$this->owner->id]);

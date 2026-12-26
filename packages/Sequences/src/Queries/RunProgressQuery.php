@@ -135,8 +135,25 @@ final readonly class RunProgressQuery
             'dates' => $row->run->steps->keyBy('step_id'),
             'canResolve' => $row->decidedBy($user),
             'exit' => SequenceReportQuery::exit($row),
+            'cause' => $this->cause($row),
             'next' => $this->next($row, $steps, $members, $version->definition->timezone),
         ];
+    }
+
+    /** @return ?string what the member wrote when they stopped or paused the run, or why the run paused itself */
+    private function cause(Enrollment $row): ?string
+    {
+        $event = $row->run->events->sortBy('id')->last(static fn (RunEvent $event): bool => in_array($event->reason, match ($row->run->state) {
+            'stopped' => ['stopped'],
+            'paused' => ['paused', 'departed', 'held', 'send_cancelled', 'away', 'resumed'],
+            default => [],
+        }, true));
+
+        return match ($event?->reason) {
+            'stopped', 'paused' => filled($event->detail) ? __('sequences::work.reason').': '.$event->detail : null,
+            'departed', 'held', 'send_cancelled' => (string) __("sequences::progress.$event->reason"),
+            default => null,
+        };
     }
 
     /** @return list<array{id: string, sequence_id: string, name: string}> the earlier open runs that hold this person or address, one per sequence */

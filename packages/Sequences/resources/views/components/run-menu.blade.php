@@ -2,7 +2,7 @@
 
 <x-filament::dropdown :placement="$progress ? 'bottom-start' : 'bottom-end'" width="w-56" shift size wire:key="run-menu-{{ $enrollmentId }}">
     <x-slot name="trigger">
-        <button type="button" data-run-menu @class(['sequence-tool h-8! min-w-8! pointer-coarse:h-11! pointer-coarse:min-w-11!', '-ms-1.5' => $labelled, '-my-1.5 -me-1.5 pointer-coarse:-my-3' => ! $progress]) aria-label="{{ __('sequences::work.menu') }}" title="{{ __('sequences::work.menu') }}">
+        <button type="button" data-run-menu @if ($labelled) data-menu-alone @endif @class(['sequence-tool h-8! min-w-8! pointer-coarse:h-11! pointer-coarse:min-w-11!', '-ms-1.5' => $labelled, '-my-1.5 -me-1.5 pointer-coarse:-my-3' => ! $progress]) aria-label="{{ __('sequences::work.menu') }}" title="{{ __('sequences::work.menu') }}">
             <x-filament::icon icon="lucide-ellipsis" /> @if ($labelled) {{ __('sequences::work.menu') }} @endif
         </button>
     </x-slot>

@@ -35,6 +35,8 @@ return [
     'restore_workspace' => 'Réessayez dès que vous avez de nouveau accès à l’espace de travail.',
     'restore_field' => 'Dans Attributs personnalisés, rétablissez :field (:type) pour les tâches, puis réessayez.',
     'exhausted' => 'Nous n’avons pas pu créer la tâche après trois tentatives. La prochaine étape reste en attente.',
+    'failed_heading' => 'Cette étape n’a pas pu démarrer',
+    'not_done' => 'Non effectuée',
     'steps' => 'Étapes',
     'step_of' => 'Étape :number sur :total',
     'current' => 'Étape en cours',

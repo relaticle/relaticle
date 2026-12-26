@@ -37,7 +37,7 @@
         @apply rounded-none ring-0;
     }
 
-    .sequence-now .fi-btn {
+    :is(.sequence-now, [data-step-controls]) .fi-btn {
         @apply pointer-coarse:min-h-11;
     }
 
@@ -73,7 +73,7 @@
     }
 
     .sequence-total-decision[aria-pressed='true'] {
-        @apply bg-warning-100;
+        @apply bg-warning-100 text-warning-800;
     }
 
     .dark .sequence-total {
@@ -94,7 +94,7 @@
     }
 
     .dark .sequence-total-decision[aria-pressed='true'] {
-        @apply bg-warning-400/15;
+        @apply bg-warning-400/15 text-warning-200;
     }
 
     /* The chart stands inside the report, so the card, the padding and the large heading of a widget go. */
