@@ -19,7 +19,7 @@ beforeEach(function () {
     $this->workspace = $this->user->personalWorkspace();
 });
 
-it('uses current workspace by default', function (): void {
+it('lists the records of the workspace the token belongs to', function (): void {
     actingWithToken($this->user);
 
     $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
@@ -96,7 +96,6 @@ it('returns 403 when user has no workspace', function (): void {
 describe('expired token', function (): void {
     it('returns 401 for an expired token', function (): void {
         $newToken = $this->user->createToken('expired', ['*'], now()->subHour());
-        $newToken->accessToken->fill(['workspace_id' => $this->workspace->id])->save();
 
         $this->withToken($newToken->plainTextToken)
             ->getJson('/api/v1/companies')
