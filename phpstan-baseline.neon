@@ -649,18 +649,6 @@ parameters:
 			path: packages/CustomAttributes/src/EntitySystem/EntityDiscovery.php
 
 		-
-			message: '#^Method Relaticle\\CustomAttributes\\EntitySystem\\EntityDiscovery\:\:discoverFromNamespaces\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: packages/CustomAttributes/src/EntitySystem/EntityDiscovery.php
-
-		-
-			message: '#^Method Relaticle\\CustomAttributes\\EntitySystem\\EntityDiscovery\:\:discoverFromPaths\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: packages/CustomAttributes/src/EntitySystem/EntityDiscovery.php
-
-		-
 			message: '#^Method Relaticle\\CustomAttributes\\EntitySystem\\EntityDiscovery\:\:getClassesInNamespace\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
@@ -812,12 +800,6 @@ parameters:
 
 		-
 			message: '#^Method Relaticle\\CustomAttributes\\FieldTypeSystem\\FieldSchema\:\:getDefaultValidationRules\(\) return type has no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: packages/CustomAttributes/src/FieldTypeSystem/FieldSchema.php
-
-		-
-			message: '#^Property Relaticle\\CustomAttributes\\FieldTypeSystem\\FieldSchema\:\:\$defaultItemValidationRules type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
 			path: packages/CustomAttributes/src/FieldTypeSystem/FieldSchema.php
@@ -1169,18 +1151,6 @@ parameters:
 			identifier: return.type
 			count: 1
 			path: packages/CustomAttributes/src/Support/CurrencyProvider.php
-
-		-
-			message: '#^Method Relaticle\\CustomAttributes\\Support\\DatabaseFieldConstraints\:\:applyStricterConstraint\(\) has parameter \$dbConstraints with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: packages/CustomAttributes/src/Support/DatabaseFieldConstraints.php
-
-		-
-			message: '#^Method Relaticle\\CustomAttributes\\Support\\DatabaseFieldConstraints\:\:applyStricterConstraint\(\) has parameter \$rules with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: packages/CustomAttributes/src/Support/DatabaseFieldConstraints.php
 
 		-
 			message: '#^Method Relaticle\\CustomAttributes\\Support\\DatabaseFieldConstraints\:\:applyStricterConstraint\(\) return type has no value type specified in iterable type array\.$#'
