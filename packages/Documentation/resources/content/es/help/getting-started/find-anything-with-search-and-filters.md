@@ -4,7 +4,7 @@ description: Pulse / para buscar registros por nombre, correo, dominio o texto, 
 order: 7
 updated: "2026-12-26"
 related: [help/getting-started/use-custom-attributes, help/records/export-your-data, help/getting-started/import-your-existing-data]
-source: 233cb6a6c059
+source: 821d96d74c9b
 ---
 
 Pulse `/` para encontrar cualquier registro por su nombre, correo, dominio, teléfono o texto. Pulse **⌘K** (**Ctrl K** en Windows y Linux) o haga clic en **Buscar** en la barra lateral para ejecutar una acción rápida o encontrar un registro.
@@ -25,6 +25,8 @@ En un teléfono, la búsqueda es una página propia. Agrupa los resultados por t
 ## Acciones rápidas
 
 Pulse **⌘K** en cualquier página. La ventana muestra lo que puede crear, las páginas a las que puede ir y la ayuda. Escriba para acotar la lista. Los registros que coinciden aparecen debajo de las acciones. Si ningún registro coincide, puede crear uno con su texto. Con un buzón conectado, sus próximas reuniones y las más recientes aparecen primero.
+
+En una lista, la ventana también ofrece acciones para la vista abierta. Puede crear una vista, agregar una columna, enviar un correo a las filas seleccionadas o guardar una vista en sus favoritos.
 
 | Tecla | Qué hace |
 |---|---|

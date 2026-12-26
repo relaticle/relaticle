@@ -25,6 +25,8 @@ On a phone, search is a page of its own. It groups the results by record type.
 
 Press **⌘K** on any page. The window lists what you can create, the pages you can go to and help. Type to narrow the list. Matching records appear below the actions. When no record matches, you can create one from your text. With a mailbox connected, your next and most recent meetings come first.
 
+On a list, the window also offers actions for the open view. You can create a view, add a column, email the rows you selected or keep a saved view in your favorites.
+
 | Key | What it does |
 |---|---|
 | `/` | Search records |

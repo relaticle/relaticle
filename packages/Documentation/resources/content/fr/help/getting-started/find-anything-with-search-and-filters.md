@@ -4,7 +4,7 @@ description: Appuyez sur / pour chercher par nom, e-mail, domaine ou texte, et s
 order: 7
 updated: "2026-12-26"
 related: [help/getting-started/use-custom-attributes, help/records/export-your-data, help/getting-started/import-your-existing-data]
-source: 233cb6a6c059
+source: 821d96d74c9b
 ---
 
 Appuyez sur `/` pour trouver un enregistrement par son nom, son e-mail, son domaine, son numéro de téléphone ou son texte. Appuyez sur **⌘K** (**Ctrl K** sous Windows et Linux) ou cliquez sur **Recherche** dans la barre latérale pour lancer une action rapide ou trouver un enregistrement.
@@ -25,6 +25,8 @@ Sur un téléphone, la recherche est une page à part. Elle regroupe les résult
 ## Actions rapides
 
 Appuyez sur **⌘K** sur n'importe quelle page. La fenêtre liste ce que vous pouvez créer, les pages où aller et l'aide. Saisissez du texte pour réduire la liste. Les enregistrements correspondants apparaissent sous les actions. Si aucun enregistrement ne correspond, vous pouvez en créer un à partir de votre texte. Avec une boîte mail connectée, vos prochaines réunions et les plus récentes arrivent en premier.
+
+Sur une liste, la fenêtre propose aussi des actions pour la vue ouverte. Vous pouvez créer une vue, ajouter une colonne, envoyer un e-mail aux lignes sélectionnées ou garder une vue enregistrée dans vos favoris.
 
 | Touche | Effet |
 |---|---|
