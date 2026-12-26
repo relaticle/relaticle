@@ -171,7 +171,8 @@ it('drops a table load that is still running when the member opens another page'
             const send = window.fetch;
             const hold = (start, signal) => new Promise((resolve, reject) => {
                 signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
-                held.push(() => start().then(resolve, reject));
+                const release = () => start().then(resolve, reject);
+                window.fetch === send ? release() : held.push(release);
             });
             const holdBody = async (url, options) => {
                 const response = await send(url, options);
@@ -204,6 +205,45 @@ it('drops a table load that is still running when the member opens another page'
         ->assertMissing('.fi-ta-skeleton')
         ->assertNoJavaScriptErrors();
 })->with(['before its answer' => 'answer', 'while its answer arrives' => 'body']);
+
+it('offers to load a table again when the connection drops', function (string $drop): void {
+    $this->withVite();
+
+    $user = User::factory()->withWorkspace()->create();
+    $workspace = $user->ownedWorkspaces()->first();
+    seedListRows($user);
+
+    $page = visitAs($user, "/app/{$workspace->slug}/people", 1440, 900)
+        ->assertVisible('.fi-ta-row');
+
+    $page->script(<<<JS
+        (() => {
+            const send = window.fetch;
+            const drop = () => Promise.reject(new TypeError('Failed to fetch'));
+            window.fetch = async (url, options = {}) => {
+                if (! String(options.body ?? '').includes('"loadTable"')) return send(url, options);
+                window.fetch = send;
+                if ('{$drop}' === 'refused') return drop();
+                const response = await send(url, options);
+                const answer = await response.text();
+                response.text = () => '{$drop}' === 'cut' ? drop() : Promise.resolve(answer.slice(0, answer.length / 2));
+                return response;
+            };
+        })();
+    JS);
+
+    $page->click("a.fi-sidebar-item-btn[href$='/app/{$workspace->slug}/companies']")
+        ->assertPathIs("/app/{$workspace->slug}/companies")
+        ->assertSee('This list could not be loaded')
+        ->assertMissing('.fi-ta-skeleton')
+        ->click('Try again')
+        ->assertVisible('.fi-ta-record-checkbox')
+        ->assertDontSee('This list could not be loaded');
+})->with([
+    'before its answer' => 'refused',
+    'while its answer arrives' => 'cut',
+    'and the browser accepts half an answer' => 'half',
+]);
 
 it('keeps a linked company chip inside its cell link', function (): void {
     $this->withVite();

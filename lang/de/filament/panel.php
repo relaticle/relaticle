@@ -37,6 +37,11 @@ return [
             'clear' => 'Auswahl aufheben',
             'more' => 'Mehr',
         ],
+        'load_failed' => [
+            'heading' => 'Diese Liste konnte nicht geladen werden',
+            'description' => 'Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.',
+            'retry' => 'Erneut versuchen',
+        ],
         'resize_column' => 'Spaltengröße ändern',
         'resize_column_hint' => 'Zum Ändern ziehen. Doppelklicken, um anzupassen.',
         'column_menu' => [

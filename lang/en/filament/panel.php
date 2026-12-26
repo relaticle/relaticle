@@ -37,6 +37,11 @@ return [
             'clear' => 'Clear selection',
             'more' => 'More',
         ],
+        'load_failed' => [
+            'heading' => 'This list could not be loaded',
+            'description' => 'Check your connection, then try again.',
+            'retry' => 'Try again',
+        ],
         'resize_column' => 'Resize column',
         'resize_column_hint' => 'Drag to resize. Double-click to fit.',
         'column_menu' => [
