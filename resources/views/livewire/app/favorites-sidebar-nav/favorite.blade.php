@@ -1,11 +1,13 @@
 @php
-    $entity = \App\Enums\CrmEntity::tryFromModel($favorite->record);
-    $name = $favorite->record->{$entity->titleColumn()};
-    $url = app(\App\Support\CanonicalRecordUrl::class)->build($entity, $favorite->record_id, $workspace);
+    $urls = app(\App\Support\CanonicalRecordUrl::class);
+    $isView = $favorite->record instanceof \App\Models\SavedView;
+    $entity = $isView ? $favorite->record->entity : \App\Enums\CrmEntity::tryFromModel($favorite->record);
+    $name = $isView ? $favorite->record->name : $favorite->record->{$entity->titleColumn()};
+    $url = $isView ? $urls->savedView($favorite->record, $workspace) : $urls->build($entity, $favorite->record_id, $workspace);
     $isActive = $url !== null && $currentUrl === $url;
     $logo = $favorite->record instanceof \Filament\Models\Contracts\HasAvatar ? $favorite->record->getFilamentAvatarUrl() : null;
     $accessibleName = $name.', '.$entity->label();
-    $icon = \Filament\Support\generate_icon_html($entity->icon(), attributes: new \Filament\Support\View\ComponentAttributeBag(['class' => 'fi-sidebar-item-icon']), size: \Filament\Support\Enums\IconSize::Large);
+    $icon = \Filament\Support\generate_icon_html($isView ? $favorite->record->type->getIcon() : $entity->icon(), attributes: new \Filament\Support\View\ComponentAttributeBag(['class' => 'fi-sidebar-item-icon']), size: \Filament\Support\Enums\IconSize::Large);
 @endphp
 
 <li
