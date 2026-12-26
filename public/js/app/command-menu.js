@@ -131,7 +131,7 @@
 
             get offersCreate() {
                 return (
-                    this.mode === 'search' &&
+                    (this.mode === 'search' || this.records.length === 0) &&
                     this.step === null &&
                     this.text !== '' &&
                     !this.isPending &&

@@ -160,13 +160,13 @@
                     >
                         <button
                             type="button"
-                            x-on:click="$dispatch('command-menu:open', { mode: 'search' })"
+                            x-on:click="$dispatch('command-menu:open', { mode: 'actions' })"
                             aria-haspopup="dialog"
                             class="fi-sidebar-search-btn"
                         >
                             <x-lucide-search aria-hidden="true" />
                             <span>{{ __('filament/panel.phone.search') }}</span>
-                            <kbd>/</kbd>
+                            <kbd>{{ \Filament\Support\Enums\Platform::detect() === \Filament\Support\Enums\Platform::Mac ? '⌘K' : 'Ctrl K' }}</kbd>
                         </button>
                     </div>
                 @endif

@@ -4,13 +4,13 @@ description: Pulse / para buscar registros por nombre, correo, dominio o texto, 
 order: 7
 updated: "2026-12-26"
 related: [help/getting-started/use-custom-attributes, help/records/export-your-data, help/getting-started/import-your-existing-data]
-source: 599f928a772d
+source: 233cb6a6c059
 ---
 
-Pulse `/` o haga clic en **Buscar** en la barra lateral para encontrar cualquier registro por su nombre, correo, dominio, teléfono o texto. Pulse **⌘K** (**Ctrl K** en Windows y Linux) para ejecutar una acción rápida.
+Pulse `/` para encontrar cualquier registro por su nombre, correo, dominio, teléfono o texto. Pulse **⌘K** (**Ctrl K** en Windows y Linux) o haga clic en **Buscar** en la barra lateral para ejecutar una acción rápida o encontrar un registro.
 
 ::::steps
-1. Pulse `/` o haga clic en **Buscar** en la barra lateral.
+1. Pulse `/`.
 2. Escriba un nombre, un correo, un dominio o cualquier texto del registro. El mejor resultado aparece primero.
 3. Recorra los resultados con las flechas. El panel de la derecha muestra los atributos del registro resaltado.
 4. Pulse **Intro** para abrir el registro, o **⌘Intro** (**Ctrl Intro**) para abrirlo en una pestaña nueva.
@@ -24,7 +24,7 @@ En un teléfono, la búsqueda es una página propia. Agrupa los resultados por t
 
 ## Acciones rápidas
 
-Pulse **⌘K** en cualquier página. La ventana muestra lo que puede crear, las páginas a las que puede ir y la ayuda. Escriba para acotar la lista. Los registros que coinciden aparecen debajo de las acciones. Con un buzón conectado, sus próximas reuniones y las más recientes aparecen primero.
+Pulse **⌘K** en cualquier página. La ventana muestra lo que puede crear, las páginas a las que puede ir y la ayuda. Escriba para acotar la lista. Los registros que coinciden aparecen debajo de las acciones. Si ningún registro coincide, puede crear uno con su texto. Con un buzón conectado, sus próximas reuniones y las más recientes aparecen primero.
 
 | Tecla | Qué hace |
 |---|---|

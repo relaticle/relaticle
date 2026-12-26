@@ -6,10 +6,10 @@ updated: "2026-12-26"
 related: [help/getting-started/use-custom-attributes, help/records/export-your-data, help/getting-started/import-your-existing-data]
 ---
 
-Press `/` or click **Search** in the sidebar to find any record by its name, email, domain, phone number or text. Press **⌘K** (**Ctrl K** on Windows and Linux) to run a quick action.
+Press `/` to find any record by its name, email, domain, phone number or text. Press **⌘K** (**Ctrl K** on Windows and Linux) or click **Search** in the sidebar to run a quick action or find a record.
 
 ::::steps
-1. Press `/`, or click **Search** in the sidebar.
+1. Press `/`.
 2. Type a name, an email, a domain or any text the record holds. The best match comes first.
 3. Move through the results with the arrow keys. The panel on the right shows the highlighted record's attributes.
 4. Press **Enter** to open the record, or **⌘Enter** (**Ctrl Enter**) to open it in a new tab.
@@ -23,7 +23,7 @@ On a phone, search is a page of its own. It groups the results by record type.
 
 ## Quick actions
 
-Press **⌘K** on any page. The window lists what you can create, the pages you can go to and help. Type to narrow the list. Matching records appear below the actions. With a mailbox connected, your next and most recent meetings come first.
+Press **⌘K** on any page. The window lists what you can create, the pages you can go to and help. Type to narrow the list. Matching records appear below the actions. When no record matches, you can create one from your text. With a mailbox connected, your next and most recent meetings come first.
 
 | Key | What it does |
 |---|---|

@@ -22,7 +22,7 @@ beforeEach(function (): void {
         ->all();
 });
 
-it('opens search with the slash key and from the sidebar', function (): void {
+it('opens search with the slash key and quick actions from the sidebar', function (): void {
     $page = openCompaniesPage()
         ->keys('.fi-body', '/')
         ->assertVisible(COMMAND_INPUT)
@@ -35,7 +35,8 @@ it('opens search with the slash key and from the sidebar', function (): void {
         ->assertMissing(COMMAND_INPUT)
         ->click('.fi-sidebar-search button')
         ->assertVisible(COMMAND_INPUT)
-        ->assertVisible(commandRow($this->google))
+        ->assertVisible(commandRow('create-task'))
+        ->assertMissing(commandRow($this->google))
         ->assertNoJavaScriptErrors();
 });
 

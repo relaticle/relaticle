@@ -27,8 +27,8 @@ One window with two ways in.
 
 | Way in | Opens with | Finds |
 |---|---|---|
-| `/`, or the sidebar field | Records: recently opened first, then recently changed | Records |
-| ⌘K, or Ctrl K | Meetings, quick actions, help | Quick actions, help and records |
+| `/` | Records: recently opened first, then recently changed | Records |
+| ⌘K, Ctrl K, or the sidebar field | Meetings, quick actions, help | Quick actions, help and records |
 
 ```
 +----------------------------------------------------+
@@ -49,7 +49,7 @@ One window with two ways in.
 - Order: exact name or ID, then names that start with the text, then names that contain it, then other matches. Ties go to the record changed last
 - Shows up to 20 records of the open workspace that the member may view
 - A row shows avatar, name, email or domain, type, and a mark when it is a favorite
-- The last row, Create "google", asks for the type, then opens that type's create form with the name filled in. Nothing is saved until the member saves the form
+- The last row, Create "google", asks for the type, then opens that type's create form with the name filled in. Nothing is saved until the member saves the form. Quick actions offer the same row when no record matches, below any matching command
 
 ### Side panel
 

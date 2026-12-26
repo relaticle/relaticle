@@ -80,6 +80,25 @@ it('asks for the type, then opens the form with the typed name', function (): vo
         ->and(Company::query()->withoutGlobalScopes()->where('name', 'Halden Works')->exists())->toBeFalse();
 });
 
+it('offers to create what quick actions cannot find, below any matching command', function (): void {
+    $page = openCompaniesPage()
+        ->keys('.fi-body', 'Control+k')
+        ->fill(COMMAND_INPUT, 'google')
+        ->assertVisible(commandRow($this->google))
+        ->assertMissing(commandRow('create-new'))
+        ->fill(COMMAND_INPUT, 'invite')
+        ->assertVisible(commandRow('create-new'))
+        ->assertVisible(commandRow('invite').'[aria-selected="true"]')
+        ->fill(COMMAND_INPUT, 'Halden Works')
+        ->assertVisible('[data-command-empty]')
+        ->assertVisible(commandRow('create-new').'[aria-selected="true"]')
+        ->keys(COMMAND_INPUT, 'Enter')
+        ->click(commandRow('create-company'))
+        ->assertVisible(OPEN_FORM);
+
+    expect($page->script('[...document.querySelectorAll(".fi-modal-open input")].map((input) => input.value)'))->toContain('Halden Works');
+});
+
 it('stays on the type step when tab is pressed', function (): void {
     openCompaniesPage()
         ->keys('.fi-body', '/')

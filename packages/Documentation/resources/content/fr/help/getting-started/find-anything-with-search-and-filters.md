@@ -4,13 +4,13 @@ description: Appuyez sur / pour chercher par nom, e-mail, domaine ou texte, et s
 order: 7
 updated: "2026-12-26"
 related: [help/getting-started/use-custom-attributes, help/records/export-your-data, help/getting-started/import-your-existing-data]
-source: 599f928a772d
+source: 233cb6a6c059
 ---
 
-Appuyez sur `/` ou cliquez sur **Recherche** dans la barre latérale pour trouver un enregistrement par son nom, son e-mail, son domaine, son numéro de téléphone ou son texte. Appuyez sur **⌘K** (**Ctrl K** sous Windows et Linux) pour lancer une action rapide.
+Appuyez sur `/` pour trouver un enregistrement par son nom, son e-mail, son domaine, son numéro de téléphone ou son texte. Appuyez sur **⌘K** (**Ctrl K** sous Windows et Linux) ou cliquez sur **Recherche** dans la barre latérale pour lancer une action rapide ou trouver un enregistrement.
 
 ::::steps
-1. Appuyez sur `/`, ou cliquez sur **Recherche** dans la barre latérale.
+1. Appuyez sur `/`.
 2. Saisissez un nom, un e-mail, un domaine ou un texte de l'enregistrement. Le meilleur résultat arrive en premier.
 3. Parcourez les résultats avec les flèches. Le panneau de droite affiche les attributs de l'enregistrement en surbrillance.
 4. Appuyez sur **Entrée** pour l'ouvrir, ou sur **⌘Entrée** (**Ctrl Entrée**) pour l'ouvrir dans un nouvel onglet.
@@ -24,7 +24,7 @@ Sur un téléphone, la recherche est une page à part. Elle regroupe les résult
 
 ## Actions rapides
 
-Appuyez sur **⌘K** sur n'importe quelle page. La fenêtre liste ce que vous pouvez créer, les pages où aller et l'aide. Saisissez du texte pour réduire la liste. Les enregistrements correspondants apparaissent sous les actions. Avec une boîte mail connectée, vos prochaines réunions et les plus récentes arrivent en premier.
+Appuyez sur **⌘K** sur n'importe quelle page. La fenêtre liste ce que vous pouvez créer, les pages où aller et l'aide. Saisissez du texte pour réduire la liste. Les enregistrements correspondants apparaissent sous les actions. Si aucun enregistrement ne correspond, vous pouvez en créer un à partir de votre texte. Avec une boîte mail connectée, vos prochaines réunions et les plus récentes arrivent en premier.
 
 | Touche | Effet |
 |---|---|

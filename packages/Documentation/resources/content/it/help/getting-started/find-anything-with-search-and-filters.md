@@ -4,13 +4,13 @@ description: Premi / per cercare ogni record per nome, email, dominio o testo, e
 order: 7
 updated: "2026-12-26"
 related: [help/getting-started/use-custom-attributes, help/records/export-your-data, help/getting-started/import-your-existing-data]
-source: 599f928a772d
+source: 233cb6a6c059
 ---
 
-Premi `/` o fai clic su **Cerca** nella barra laterale per trovare qualsiasi record per nome, email, dominio, numero di telefono o testo. Premi **⌘K** (**Ctrl K** su Windows e Linux) per eseguire un'azione rapida.
+Premi `/` per trovare qualsiasi record per nome, email, dominio, numero di telefono o testo. Premi **⌘K** (**Ctrl K** su Windows e Linux) o fai clic su **Cerca** nella barra laterale per eseguire un'azione rapida o trovare un record.
 
 ::::steps
-1. Premi `/`, o fai clic su **Cerca** nella barra laterale.
+1. Premi `/`.
 2. Scrivi un nome, un'email, un dominio o un testo contenuto nel record. Il risultato migliore compare per primo.
 3. Scorri i risultati con le frecce. Il pannello a destra mostra gli attributi del record evidenziato.
 4. Premi **Invio** per aprire il record, o **⌘Invio** (**Ctrl Invio**) per aprirlo in una nuova scheda.
@@ -24,7 +24,7 @@ Sul telefono la ricerca è una pagina a sé. Raggruppa i risultati per tipo di r
 
 ## Azioni rapide
 
-Premi **⌘K** in qualsiasi pagina. La finestra elenca ciò che puoi creare, le pagine a cui puoi andare e l'aiuto. Scrivi per restringere l'elenco. I record corrispondenti compaiono sotto le azioni. Con una casella di posta collegata, le prossime riunioni e le più recenti compaiono per prime.
+Premi **⌘K** in qualsiasi pagina. La finestra elenca ciò che puoi creare, le pagine a cui puoi andare e l'aiuto. Scrivi per restringere l'elenco. I record corrispondenti compaiono sotto le azioni. Se nessun record corrisponde, puoi crearne uno dal tuo testo. Con una casella di posta collegata, le prossime riunioni e le più recenti compaiono per prime.
 
 | Tasto | Cosa fa |
 |---|---|

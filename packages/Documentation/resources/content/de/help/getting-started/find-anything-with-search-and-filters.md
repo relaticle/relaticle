@@ -4,13 +4,13 @@ description: Drücken Sie /, um Einträge nach Name, E-Mail, Domain oder Text zu
 order: 7
 updated: "2026-12-26"
 related: [help/getting-started/use-custom-attributes, help/records/export-your-data, help/getting-started/import-your-existing-data]
-source: 599f928a772d
+source: 233cb6a6c059
 ---
 
-Drücken Sie `/` oder klicken Sie in der Seitenleiste auf **Suche**, um einen Eintrag über Name, E-Mail-Adresse, Domain, Telefonnummer oder Text zu finden. Drücken Sie **⌘K** (**Strg K** unter Windows und Linux), um eine Schnellaktion auszuführen.
+Drücken Sie `/`, um einen Eintrag über Name, E-Mail-Adresse, Domain, Telefonnummer oder Text zu finden. Drücken Sie **⌘K** (**Strg K** unter Windows und Linux) oder klicken Sie in der Seitenleiste auf **Suche**, um eine Schnellaktion auszuführen oder einen Eintrag zu finden.
 
 ::::steps
-1. Drücken Sie `/` oder klicken Sie in der Seitenleiste auf **Suche**.
+1. Drücken Sie `/`.
 2. Geben Sie einen Namen, eine E-Mail-Adresse, eine Domain oder einen Text aus dem Eintrag ein. Der beste Treffer steht oben.
 3. Bewegen Sie sich mit den Pfeiltasten durch die Ergebnisse. Der Bereich rechts zeigt die Attribute des markierten Eintrags.
 4. Drücken Sie **Enter**, um den Eintrag zu öffnen, oder **⌘Enter** (**Strg Enter**) für einen neuen Tab.
@@ -24,7 +24,7 @@ Auf dem Smartphone ist die Suche eine eigene Seite. Sie gruppiert die Ergebnisse
 
 ## Schnellaktionen
 
-Drücken Sie auf einer beliebigen Seite **⌘K**. Das Fenster zeigt, was Sie erstellen können, zu welchen Seiten Sie wechseln können und die Hilfe. Tippen Sie, um die Liste einzugrenzen. Passende Einträge erscheinen unter den Aktionen. Mit einem verbundenen Postfach stehen Ihre nächsten und letzten Termine ganz oben.
+Drücken Sie auf einer beliebigen Seite **⌘K**. Das Fenster zeigt, was Sie erstellen können, zu welchen Seiten Sie wechseln können und die Hilfe. Tippen Sie, um die Liste einzugrenzen. Passende Einträge erscheinen unter den Aktionen. Passt kein Eintrag, können Sie aus Ihrem Text einen neuen erstellen. Mit einem verbundenen Postfach stehen Ihre nächsten und letzten Termine ganz oben.
 
 | Taste | Wirkung |
 |---|---|

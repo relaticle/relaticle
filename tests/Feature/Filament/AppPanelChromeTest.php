@@ -6,6 +6,7 @@ use App\Filament\Pages\Dashboard;
 use App\Livewire\App\AppSidebar;
 use App\Models\User;
 use Filament\Facades\Filament;
+use Illuminate\Support\Str;
 
 mutates(AppSidebar::class);
 
@@ -51,6 +52,15 @@ it('renders exactly one notifications trigger, in that row', function (): void {
 it('keeps database notifications enabled for the rest of the panel', function (): void {
     expect(Filament::getPanel('app')->hasDatabaseNotifications())->toBeTrue();
 });
+
+it('shows the quick actions shortcut on the search button', function (string $agent, string $keys): void {
+    $html = $this->withHeader('User-Agent', $agent)->get(Dashboard::getUrl(tenant: $this->workspace))->getContent();
+
+    expect(Str::between($html, 'fi-sidebar-search-btn', '</button>'))->toContain("<kbd>{$keys}</kbd>");
+})->with([
+    'mac' => ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', '⌘K'],
+    'windows' => ['Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 'Ctrl K'],
+]);
 
 it('mounts the search window once on every page of a workspace', function (): void {
     expect(substr_count($this->html, 'data-command-menu'))->toBe(1);
