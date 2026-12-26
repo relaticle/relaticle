@@ -108,7 +108,9 @@ final readonly class ListMeetingsForDay
      */
     public function recent(User $user, int $limit): Collection
     {
-        return $this->nearNow($user, $limit, isUpcoming: false);
+        $lastMonth = $this->nearNow($user, $limit, isUpcoming: false, startsAfter: now()->subMonth());
+
+        return $lastMonth->count() === $limit ? $lastMonth : $this->nearNow($user, $limit, isUpcoming: false);
     }
 
     public function find(User $user, string $meetingId): ?Meeting
@@ -127,12 +129,13 @@ final readonly class ListMeetingsForDay
     /**
      * @return Collection<int, Meeting>
      */
-    private function nearNow(User $user, int $limit, bool $isUpcoming): Collection
+    private function nearNow(User $user, int $limit, bool $isUpcoming, ?CarbonImmutable $startsAfter = null): Collection
     {
         $now = now();
         $today = $now->timezone($user->effectiveTimezone())->toDateString();
 
         $query = $this->visibleMeetings($user)
+            ->when($startsAfter, fn (Builder $query): Builder => $query->where('starts_at', '>=', $startsAfter))
             ->where(fn (Builder $query): Builder => $query
                 ->where(fn (Builder $timed): Builder => $timed->where('all_day', false)->where('ends_at', $isUpcoming ? '>' : '<=', $now))
                 ->orWhere(fn (Builder $allDay): Builder => $allDay->where('all_day', true)->whereDate('ends_at', $isUpcoming ? '>=' : '<', $today)));

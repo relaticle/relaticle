@@ -63,6 +63,14 @@ it('lists three upcoming meetings, soonest first, and three recent, latest first
         ->and($rows[0]['hint'])->toContain('Sep 10', '9:00 AM');
 });
 
+it('reaches past the last month when a member has met less often', function (): void {
+    meetingAt('2026-09-07 09:00', '2026-09-07 10:00', 'Review');
+    meetingAt('2026-05-04 09:00', '2026-05-04 10:00', 'Kickoff');
+    meetingAt('2025-11-03 09:00', '2025-11-03 10:00', 'Intro');
+
+    expect(array_column(($this->menu)()->meetings(), 'name'))->toBe(['Review', 'Kickoff', 'Intro']);
+});
+
 it('counts a meeting in progress and an all-day meeting today as upcoming', function (): void {
     $this->user->update(['timezone' => 'America/Los_Angeles']);
     meetingAt('2026-09-09 14:30', '2026-09-09 15:30', 'In progress');
