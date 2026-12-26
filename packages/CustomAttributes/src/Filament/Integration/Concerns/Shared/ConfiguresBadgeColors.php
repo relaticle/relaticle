@@ -4,14 +4,22 @@ declare(strict_types=1);
 
 namespace Relaticle\CustomAttributes\Filament\Integration\Concerns\Shared;
 
+use Filament\Infolists\Components\TextEntry;
 use Filament\Support\Colors\Color;
+use Filament\Tables\Columns\TextColumn;
 use Relaticle\CustomAttributes\Enums\CustomAttributesFeature;
 use Relaticle\CustomAttributes\FeatureSystem\FeatureManager;
 use Relaticle\CustomAttributes\Models\CustomAttribute;
 
 trait ConfiguresBadgeColors
 {
-    protected function applyBadgeColorsIfEnabled($component, CustomAttribute $customAttribute)
+    /**
+     * @template TComponent of TextColumn|TextEntry
+     *
+     * @param  TComponent  $component
+     * @return TComponent
+     */
+    protected function applyBadgeColorsIfEnabled(TextColumn|TextEntry $component, CustomAttribute $customAttribute): TextColumn|TextEntry
     {
         if ($customAttribute->typeData->acceptsArbitraryValues) {
             return $this->applyTagsBadgeColors($component, $customAttribute);
@@ -32,8 +40,13 @@ trait ConfiguresBadgeColors
     /**
      * Apply badge styling for tags (fields with arbitrary values).
      * Always displays as badges with predefined option colors or gray fallback.
+     *
+     * @template TComponent of TextColumn|TextEntry
+     *
+     * @param  TComponent  $component
+     * @return TComponent
      */
-    private function applyTagsBadgeColors($component, CustomAttribute $customAttribute)
+    private function applyTagsBadgeColors(TextColumn|TextEntry $component, CustomAttribute $customAttribute): TextColumn|TextEntry
     {
         return $component->badge()
             ->color(function ($state) use ($customAttribute): array|string {

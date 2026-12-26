@@ -100,6 +100,8 @@ final class EntityDiscovery
 
     /**
      * Discover entities from configured paths
+     *
+     * @return EntityConfigurationData[]
      */
     private function discoverFromPaths(): array
     {
@@ -132,6 +134,8 @@ final class EntityDiscovery
 
     /**
      * Discover entities from namespaces
+     *
+     * @return EntityConfigurationData[]
      */
     private function discoverFromNamespaces(): array
     {
