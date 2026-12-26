@@ -10,7 +10,7 @@ use Relaticle\Cloud\Marketing\Services\GitHubService;
 
 mutates(GitHubService::class);
 
-beforeEach(function () {
+beforeEach(function (): void {
     // Create a new instance of the service for each test
     $this->service = new GitHubService;
 
@@ -19,7 +19,7 @@ beforeEach(function () {
     Cache::forget('github_stars_Relaticle_relaticle_last_good');
 });
 
-it('gets stars count from GitHub API', function () {
+it('gets stars count from GitHub API', function (): void {
     // Mock HTTP response
     Http::fake([
         'api.github.com/repos/Relaticle/relaticle' => Http::response([
@@ -40,7 +40,7 @@ it('gets stars count from GitHub API', function () {
     });
 });
 
-it('uses cached stars count on subsequent calls', function () {
+it('uses cached stars count on subsequent calls', function (): void {
     // Mock HTTP response
     Http::fake([
         'api.github.com/repos/Relaticle/relaticle' => Http::response([
@@ -63,7 +63,7 @@ it('uses cached stars count on subsequent calls', function () {
     Http::assertSentCount(1);
 });
 
-it('returns 0 when API call fails', function () {
+it('returns 0 when API call fails', function (): void {
     // Mock HTTP failure response
     Http::fake([
         'api.github.com/repos/Relaticle/relaticle' => Http::response(null, 500),
@@ -76,9 +76,9 @@ it('returns 0 when API call fails', function () {
     expect($result)->toBe(0);
 });
 
-it('returns 0 when API throws exception', function () {
+it('returns 0 when API throws exception', function (): void {
     // Mock HTTP exception
-    Http::fake(function () {
+    Http::fake(function (): void {
         throw new Exception('Network error');
     });
 
@@ -89,7 +89,7 @@ it('returns 0 when API throws exception', function () {
     expect($result)->toBe(0);
 });
 
-it('formats small numbers as plain numbers', function () {
+it('formats small numbers as plain numbers', function (): void {
     // Mock HTTP response
     Http::fake([
         'api.github.com/repos/Relaticle/relaticle' => Http::response([
@@ -104,7 +104,7 @@ it('formats small numbers as plain numbers', function () {
     expect($result)->toBe('42');
 });
 
-it('uses abbreviation for large star counts', function () {
+it('uses abbreviation for large star counts', function (): void {
     // Mock HTTP response with large value
     Http::fake([
         'api.github.com/repos/Relaticle/relaticle' => Http::response([
@@ -119,7 +119,7 @@ it('uses abbreviation for large star counts', function () {
     expect($result)->toBe('12.5K');
 });
 
-it('returns int even when cache contains string value', function () {
+it('returns int even when cache contains string value', function (): void {
     // Simulate cache containing a string (as might happen from serialization)
     Cache::put('github_stars_Relaticle_relaticle', '125', now()->addMinutes(15));
 
@@ -128,7 +128,7 @@ it('returns int even when cache contains string value', function () {
     expect($result)->toBe(125)->toBeInt();
 });
 
-it('keeps the last good stars count when GitHub rate-limits the next fetch', function () {
+it('keeps the last good stars count when GitHub rate-limits the next fetch', function (): void {
     Http::fake([
         'api.github.com/repos/Relaticle/relaticle' => Http::sequence()
             ->push(['stargazers_count' => 1522])

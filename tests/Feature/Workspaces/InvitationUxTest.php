@@ -50,7 +50,7 @@ test('guest with a well-formed token for a since-deleted invitation is sent to l
         ->assertRedirect(Filament::getLoginUrl());
 });
 
-test('guest clicking invitation link sees the workspace name banner on the login page', function () {
+test('guest clicking invitation link sees the workspace name banner on the login page', function (): void {
     $workspace = Workspace::factory()->create(['name' => 'Acme Corp']);
 
     $invitation = WorkspaceInvitation::factory()->create([
@@ -66,12 +66,12 @@ test('guest clicking invitation link sees the workspace name banner on the login
         ->assertSee('Acme Corp');
 });
 
-test('login page without an invitation shows no invitation banner', function () {
+test('login page without an invitation shows no invitation banner', function (): void {
     $this->get(route('filament.app.auth.login'))
         ->assertDontSee('invited to join');
 });
 
-test('signing up with a different email than the invitation does not get auto-verified', function () {
+test('signing up with a different email than the invitation does not get auto-verified', function (): void {
     $workspace = Workspace::factory()->create();
 
     $invitation = WorkspaceInvitation::factory()->create([

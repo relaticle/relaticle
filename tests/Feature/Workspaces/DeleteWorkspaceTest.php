@@ -27,7 +27,7 @@ function deleteWorkspaceModalDescription(Testable $component): string
     return (string) $action->getModalDescription();
 }
 
-test('workspace owner can schedule workspace deletion', function () {
+test('workspace owner can schedule workspace deletion', function (): void {
     Notification::fake();
 
     $this->actingAs($user = User::factory()->withWorkspace()->create());
@@ -40,7 +40,7 @@ test('workspace owner can schedule workspace deletion', function () {
     expect($workspace->refresh()->scheduled_deletion_at)->not->toBeNull();
 });
 
-test('workspace owner can cancel scheduled workspace deletion', function () {
+test('workspace owner can cancel scheduled workspace deletion', function (): void {
     Notification::fake();
 
     $this->actingAs($user = User::factory()->withWorkspace()->create());
@@ -54,7 +54,7 @@ test('workspace owner can cancel scheduled workspace deletion', function () {
     expect($workspace->refresh()->scheduled_deletion_at)->toBeNull();
 });
 
-test('personal workspaces cant be scheduled for deletion', function () {
+test('personal workspaces cant be scheduled for deletion', function (): void {
     $this->actingAs($user = User::factory()->withPersonalWorkspace()->create());
 
     Livewire::test(DeleteWorkspace::class, ['workspace' => $user->personalWorkspace()])
@@ -62,7 +62,7 @@ test('personal workspaces cant be scheduled for deletion', function () {
         ->assertHasErrors(['workspace']);
 });
 
-test('the delete confirmation adds the billing notice for a subscribed workspace', function () {
+test('the delete confirmation adds the billing notice for a subscribed workspace', function (): void {
     withHostedBilling();
 
     $this->actingAs($user = User::factory()->withWorkspace()->create());
@@ -75,7 +75,7 @@ test('the delete confirmation adds the billing notice for a subscribed workspace
         ->and($description)->toContain((string) resolve(Billing::class)->deletionNotice($workspace));
 });
 
-test('the delete confirmation carries no billing notice while billing is off', function () {
+test('the delete confirmation carries no billing notice while billing is off', function (): void {
     $this->actingAs($user = User::factory()->withWorkspace()->create());
     $workspace = $user->currentWorkspace;
     Subscription::factory()->active()->create(['workspace_id' => $workspace->getKey(), 'type' => 'default']);
@@ -85,7 +85,7 @@ test('the delete confirmation carries no billing notice while billing is off', f
     expect($description)->toBe(__('workspaces.modals.delete_workspace.notice', ['days' => 30]));
 });
 
-test('the delete notices state the configured grace period', function () {
+test('the delete notices state the configured grace period', function (): void {
     config(['relaticle.deletion.grace_period_days' => 14]);
 
     $this->actingAs($user = User::factory()->withWorkspace()->create());

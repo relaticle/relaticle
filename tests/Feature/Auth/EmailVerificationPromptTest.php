@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Notification;
 mutates(FortifyServiceProvider::class);
 mutates(EmailVerificationPrompt::class);
 
-test('unverified user hitting the Fortify verification-notice route is sent to the Filament prompt', function () {
+test('unverified user hitting the Fortify verification-notice route is sent to the Filament prompt', function (): void {
     $user = User::factory()->unverified()->create();
 
     $this->actingAs($user)
@@ -22,7 +22,7 @@ test('unverified user hitting the Fortify verification-notice route is sent to t
         ->assertRedirect(Filament::getPanel('app')->getEmailVerificationPromptUrl());
 });
 
-test('verified user hitting the Fortify verification-notice route is redirected away from the prompt', function () {
+test('verified user hitting the Fortify verification-notice route is redirected away from the prompt', function (): void {
     $user = User::factory()->create();
 
     $response = $this->actingAs($user)->get('/email/verify');
@@ -33,7 +33,7 @@ test('verified user hitting the Fortify verification-notice route is redirected 
         ->not->toBe(Filament::getPanel('app')->getEmailVerificationPromptUrl());
 });
 
-test('the prompt names the address the verification link was sent to', function () {
+test('the prompt names the address the verification link was sent to', function (): void {
     $user = User::factory()->unverified()->create(['email' => 'pending@example.test']);
 
     $this->actingAs($user);
@@ -44,7 +44,7 @@ test('the prompt names the address the verification link was sent to', function 
         ->assertSee(__('auth.verify_email.resend'));
 });
 
-test('the prompt resends the verification email', function () {
+test('the prompt resends the verification email', function (): void {
     Notification::fake();
 
     $user = User::factory()->unverified()->create();
@@ -58,7 +58,7 @@ test('the prompt resends the verification email', function () {
     Notification::assertSentTo($user, VerifyEmail::class);
 });
 
-test('resending starts a cooldown that outlives the page it was started on', function () {
+test('resending starts a cooldown that outlives the page it was started on', function (): void {
     Notification::fake();
 
     $user = User::factory()->unverified()->create();
@@ -73,7 +73,7 @@ test('resending starts a cooldown that outlives the page it was started on', fun
         ->toBeGreaterThan(0);
 });
 
-test('a second resend inside the cooldown sends nothing', function () {
+test('a second resend inside the cooldown sends nothing', function (): void {
     Notification::fake();
 
     $user = User::factory()->unverified()->create();
@@ -87,7 +87,7 @@ test('a second resend inside the cooldown sends nothing', function () {
     Notification::assertSentToTimes($user, VerifyEmail::class, 1);
 });
 
-test('the Fortify resend route shares the prompt cooldown', function () {
+test('the Fortify resend route shares the prompt cooldown', function (): void {
     Notification::fake();
 
     $user = User::factory()->unverified()->create();
@@ -102,7 +102,7 @@ test('the Fortify resend route shares the prompt cooldown', function () {
     Notification::assertSentToTimes($user, VerifyEmail::class, 1);
 });
 
-test('signing up starts the resend cooldown', function () {
+test('signing up starts the resend cooldown', function (): void {
     Notification::fake();
 
     $email = 'cooldown-'.uniqid().'@gmail.com';
@@ -122,7 +122,7 @@ test('signing up starts the resend cooldown', function () {
     Notification::assertSentToTimes($user, VerifyEmail::class, 1);
 });
 
-test('resending after the address was verified elsewhere moves the user on instead of claiming a resend', function () {
+test('resending after the address was verified elsewhere moves the user on instead of claiming a resend', function (): void {
     Notification::fake();
 
     $user = User::factory()->unverified()->create();
@@ -139,7 +139,7 @@ test('resending after the address was verified elsewhere moves the user on inste
     Notification::assertNothingSent();
 });
 
-test('changing the address again inside the cooldown still mails the new address', function () {
+test('changing the address again inside the cooldown still mails the new address', function (): void {
     Notification::fake();
 
     $user = User::factory()->unverified()->create(['email' => 'first@example.test']);
@@ -153,7 +153,7 @@ test('changing the address again inside the cooldown still mails the new address
     Notification::assertSentToTimes($user, VerifyEmail::class, 2);
 });
 
-test('the prompt lets a signed-in user sign out to use another address', function () {
+test('the prompt lets a signed-in user sign out to use another address', function (): void {
     $user = User::factory()->unverified()->create();
 
     $this->actingAs($user);

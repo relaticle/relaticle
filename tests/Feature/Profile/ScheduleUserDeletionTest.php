@@ -23,7 +23,7 @@ beforeEach(function (): void {
     Feature::define(AccountDeletion::class, true);
 });
 
-test('user can schedule account deletion', function () {
+test('user can schedule account deletion', function (): void {
     Notification::fake();
 
     $user = User::factory()->withPersonalWorkspace()->create();
@@ -36,7 +36,7 @@ test('user can schedule account deletion', function () {
     Notification::assertSentTo($user, UserDeletionScheduledNotification::class);
 });
 
-test('personal workspace is scheduled for deletion alongside user', function () {
+test('personal workspace is scheduled for deletion alongside user', function (): void {
     Notification::fake();
 
     $user = User::factory()->withPersonalWorkspace()->create();
@@ -48,7 +48,7 @@ test('personal workspace is scheduled for deletion alongside user', function () 
         ->and($personalWorkspace->deletion_reason)->toBe(DeletionReason::Requested);
 });
 
-test('user retains workspace memberships during grace period', function () {
+test('user retains workspace memberships during grace period', function (): void {
     Notification::fake();
 
     $user = User::factory()->withPersonalWorkspace()->create();
@@ -62,7 +62,7 @@ test('user retains workspace memberships during grace period', function () {
     expect($user->refresh()->workspaces)->toHaveCount(1);
 });
 
-test('user cannot schedule deletion when owning workspace with other members', function (string $ownedWorkspace) {
+test('user cannot schedule deletion when owning workspace with other members', function (string $ownedWorkspace): void {
     Notification::fake();
 
     $user = User::factory()->{$ownedWorkspace}()->create();
@@ -92,7 +92,7 @@ test('the deletion blocker names an action the app supports', function (): void 
     }
 });
 
-test('user can cancel scheduled deletion', function () {
+test('user can cancel scheduled deletion', function (): void {
     Notification::fake();
     Feature::define(AccountDeletion::class, false);
 
@@ -109,7 +109,7 @@ test('user can cancel scheduled deletion', function () {
     Notification::assertSentTo($user, UserDeletionCancelledNotification::class);
 });
 
-test('an account whose personal workspace holds an open managed plan is not scheduled for deletion', function () {
+test('an account whose personal workspace holds an open managed plan is not scheduled for deletion', function (): void {
     withHostedBilling();
     Notification::fake();
 
@@ -122,7 +122,7 @@ test('an account whose personal workspace holds an open managed plan is not sche
     expect($user->refresh()->scheduled_deletion_at)->toBeNull();
 });
 
-test('an account whose personal workspace holds a leftover managed plan is scheduled for deletion while billing is off', function () {
+test('an account whose personal workspace holds a leftover managed plan is scheduled for deletion while billing is off', function (): void {
     Notification::fake();
 
     $user = User::factory()->withPersonalWorkspace()->create();
