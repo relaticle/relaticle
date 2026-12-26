@@ -92,27 +92,6 @@ it('fits every get started step on one line in the default sidebar', function ()
         ->assertNoJavaScriptErrors();
 });
 
-it('focuses the sidebar search field from a click on its key cap or magnifier', function (): void {
-    $this->withVite();
-
-    $user = User::factory()->withWorkspace()->create();
-    $workspace = $user->ownedWorkspaces()->first();
-
-    $searchIsFocused = 'document.activeElement.matches(".fi-sidebar-search .fi-input")';
-
-    $page = visitAs($user, "/app/{$workspace->slug}")
-        ->resize(1440, 900)
-        ->click('.fi-sidebar-search .fi-input-wrp-label')
-        ->assertScript($searchIsFocused, true);
-
-    $page->script('document.activeElement.blur()');
-
-    $page->assertScript($searchIsFocused, false)
-        ->click('.fi-sidebar-search .fi-input-wrp-prefix')
-        ->assertScript($searchIsFocused, true)
-        ->assertNoJavaScriptErrors();
-});
-
 it('keeps every navigation row 32px tall on the collapsed rail', function (): void {
     $this->withVite();
 

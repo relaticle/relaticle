@@ -2,9 +2,9 @@
 title: Rela zu Ihren CRM-Daten fragen
 description: Fragen Sie Rela in einfachen Worten zu Unternehmen, Personen, Verkaufschancen, Aufgaben und Notizen. Jede Antwort verlinkt die genannten Einträge.
 order: 1
-updated: "2026-12-04"
+updated: "2026-12-26"
 related: [help/ai-assistant/approve-what-the-assistant-changes, help/ai-assistant/ai-credits-and-limits, help/getting-started/find-anything-with-search-and-filters]
-source: f6e58a8a59a7
+source: 3ec78fc04108
 ---
 
 Rela, der integrierte KI-Assistent, beantwortet Fragen in einfacher Sprache zu Ihren Unternehmen, Personen, Verkaufschancen, Aufgaben und Notizen und verlinkt jeden Eintrag, den Rela nennt. Schreiben Sie auf der Startseite in **Fragen Sie, was Sie möchten…** oder klicken Sie oben auf **Rela fragen**, mit bis zu 5.000 Zeichen und einer Datei bis {{ fact:chat.max_attachment_size }} pro Nachricht.
@@ -30,7 +30,7 @@ Wenn Sie den Chat auf der Seite eines Eintrags öffnen, nennt ein Chip über dem
 
 ## Unterhaltungen verwalten
 
-Jeder Chat wird gespeichert und erhält einen Titel aus dem ersten Austausch. In der Gruppe **Chats** der Seitenleiste bietet das Menü einer Zeile **Chat umbenennen** und **Chat löschen**, und **Alle Chats** öffnet eine durchsuchbare Liste. Klicken Sie auf **Neuer Chat** oder drücken Sie `n`, um einen weiteren zu beginnen.
+Jeder Chat wird gespeichert und erhält einen Titel aus dem ersten Austausch. In der Gruppe **Chats** der Seitenleiste bietet das Menü einer Zeile **Chat umbenennen** und **Chat löschen**, und **Alle Chats** öffnet eine durchsuchbare Liste. Klicken Sie auf **Neuer Chat**, um einen weiteren zu beginnen.
 
 Unter jeder Antwort können Sie sie kopieren, neu generieren oder mit Daumen hoch oder runter bewerten. Fahren Sie über eine gesendete Nachricht und klicken Sie auf **Nachricht bearbeiten**, um sie zu ändern: Die Unterhaltung geht ab dort weiter.
 

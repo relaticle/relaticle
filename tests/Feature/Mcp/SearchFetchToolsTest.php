@@ -137,7 +137,8 @@ it('leaves a link field out of the search, so a linked record never matches by i
         ->tool(SearchTool::class, ['query' => (string) $company->getKey()])
         ->assertOk()
         ->assertStructuredContent(fn (AssertableJson $json): AssertableJson => $json
-            ->has('results', 0)
+            ->has('results', 1)
+            ->where('results.0.title', 'Searchable Vendor')
             ->etc());
 
     $reference = resolve(CreateCustomAttribute::class)->execute($this->user, ['entity_type' => 'people', 'name' => 'Reference', 'code' => 'reference', 'type' => 'text']);
@@ -147,20 +148,35 @@ it('leaves a link field out of the search, so a linked record never matches by i
         ->tool(SearchTool::class, ['query' => (string) $company->getKey()])
         ->assertOk()
         ->assertStructuredContent(fn (AssertableJson $json): AssertableJson => $json
-            ->has('results', 1)
-            ->where('results.0.snippet', "Vendor ref {$company->getKey()}")
+            ->has('results', 2)
+            ->where('results.1.snippet', "Vendor ref {$company->getKey()}")
+            ->etc());
+});
+
+it('returns the closest name first', function (): void {
+    foreach (['Casa Nova', 'Nova Labs', 'Nova'] as $name) {
+        Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => $name]);
+    }
+
+    RelaticleServer::actingAs($this->user)
+        ->tool(SearchTool::class, ['query' => 'nova'])
+        ->assertOk()
+        ->assertStructuredContent(fn (AssertableJson $json): AssertableJson => $json
+            ->where('results.0.title', 'Nova')
+            ->where('results.1.title', 'Nova Labs')
+            ->where('results.2.title', 'Casa Nova')
             ->etc());
 });
 
 it('reports per-entity truncation and orders results deterministically', function (): void {
-    People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Match Beta']);
-    People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Match Alpha']);
+    People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Match Beta', 'updated_at' => now()]);
+    People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Match Alpha', 'updated_at' => now()->subDay()]);
 
     RelaticleServer::actingAs($this->user)
         ->tool(SearchTool::class, ['query' => 'Match', 'limit' => 1])
         ->assertOk()
         ->assertStructuredContent(fn (AssertableJson $json): AssertableJson => $json
-            ->where('results.0.title', 'Match Alpha')
+            ->where('results.0.title', 'Match Beta')
             ->where('truncated.person', true)
             ->etc());
 });

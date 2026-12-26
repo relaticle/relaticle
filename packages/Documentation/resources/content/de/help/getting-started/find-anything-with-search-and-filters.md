@@ -1,21 +1,43 @@
 ---
 title: Mit Suche und Filtern alles finden
-description: Drücken Sie ⌘K, um jeden Eintrag nach Name oder Titel zu suchen, oder grenzen Sie eine Liste mit Filter nach einem Attribut ein. Eine Ansicht speichert Filter.
+description: Drücken Sie /, um Einträge nach Name, E-Mail, Domain oder Text zu suchen, und ⌘K für Schnellaktionen. Mit Filter grenzen Sie eine Liste ein.
 order: 7
-updated: "2026-12-06"
+updated: "2026-12-26"
 related: [help/getting-started/use-custom-attributes, help/records/export-your-data, help/getting-started/import-your-existing-data]
-source: e6de3592dde9
+source: 821d96d74c9b
 ---
 
-Drücken Sie **⌘K** (**Strg K** unter Windows und Linux) oder klicken Sie in der Seitenleiste auf **Suchen**, um einen Eintrag über seinen Namen oder Titel zu finden. Um stattdessen eine Liste einzugrenzen, klicken Sie darüber auf **Filter** und wählen ein Attribut und eine Bedingung.
+Drücken Sie `/`, um einen Eintrag über Name, E-Mail-Adresse, Domain, Telefonnummer oder Text zu finden. Drücken Sie **⌘K** (**Strg K** unter Windows und Linux) oder klicken Sie in der Seitenleiste auf **Suche**, um eine Schnellaktion auszuführen oder einen Eintrag zu finden.
 
 ::::steps
-1. Drücken Sie **⌘K** oder klicken Sie in der Seitenleiste auf **Suchen**.
-2. Geben Sie einen beliebigen Teil eines Namens ein. Die Ergebnisse erscheinen nach Eintragstyp gruppiert, etwa **Unternehmen**, **Personen** und **Verkaufschancen**.
-3. Klicken Sie auf ein Ergebnis, um es zu öffnen.
+1. Drücken Sie `/`.
+2. Geben Sie einen Namen, eine E-Mail-Adresse, eine Domain oder einen Text aus dem Eintrag ein. Der beste Treffer steht oben.
+3. Bewegen Sie sich mit den Pfeiltasten durch die Ergebnisse. Der Bereich rechts zeigt die Attribute des markierten Eintrags.
+4. Drücken Sie **Enter**, um den Eintrag zu öffnen, oder **⌘Enter** (**Strg Enter**) für einen neuen Tab.
 ::::
 
-![Die Suche in der Seitenleiste mit der Eingabe Lin und Ergebnissen unter Companies (Linear, Duolingo), Opportunities (Linear Enterprise Rollout, Stripe Billing Migration) und People (Ingrid Lindqvist)](/help-assets/getting-started/find-anything-with-search-and-filters-1.png)
+![Das Suchfenster mit der Eingabe linear. Linear steht oben, darunter eine Verkaufschance, eine Aufgabe und eine Person bei Linear. Der Bereich rechts zeigt die Attribute des Unternehmens](/help-assets/getting-started/find-anything-with-search-and-filters-1.png)
+
+Passt nichts, wählen Sie den Punkt **erstellen** am Ende der Liste. Wählen Sie einen Typ, und sein Formular öffnet sich mit Ihrem Text als Namen.
+
+Auf dem Smartphone ist die Suche eine eigene Seite. Sie gruppiert die Ergebnisse nach Eintragstyp.
+
+## Schnellaktionen
+
+Drücken Sie auf einer beliebigen Seite **⌘K**. Das Fenster zeigt, was Sie erstellen können, zu welchen Seiten Sie wechseln können und die Hilfe. Tippen Sie, um die Liste einzugrenzen. Passende Einträge erscheinen unter den Aktionen. Passt kein Eintrag, können Sie aus Ihrem Text einen neuen erstellen. Mit einem verbundenen Postfach stehen Ihre nächsten und letzten Termine ganz oben.
+
+In einer Liste bietet das Fenster auch Aktionen für die geöffnete Ansicht. Sie können eine Ansicht erstellen, eine Spalte hinzufügen, den ausgewählten Zeilen eine E-Mail senden oder eine gespeicherte Ansicht zu Ihren Favoriten hinzufügen.
+
+| Taste | Wirkung |
+|---|---|
+| `/` | Einträge suchen |
+| **⌘K** | Schnellaktionen öffnen. Ist ein Eintrag markiert, öffnen sich seine Aktionen, etwa **Domain kopieren** oder **Aufgabe erstellen** |
+| `T` | Eine Aufgabe erstellen |
+| `N` | Eine Notiz erstellen. Wählen Sie den Eintrag, um den es geht, oder **Ohne Eintrag erstellen** |
+| **Tab** | Einen neuen Chat mit Rela, dem integrierten KI-Assistenten, öffnen, mit Ihrem Text im Nachrichtenfeld |
+| **Escape** | Einen Schritt zurückgehen, danach das Fenster schließen |
+
+Die einzelnen Buchstaben und `/` bewirken nichts, während Sie in ein Feld tippen oder ein Formular geöffnet ist.
 
 ## Eine Liste filtern
 
@@ -58,7 +80,7 @@ Die Auswahl listet Ihre Ansichten, darunter die mitgelieferten: **Alle Unternehm
 
 | Grenze | Details |
 |---|---|
-| Was die Suche liest | Nur Namen und Titel. Eine E-Mail-Adresse, eine Domain oder der Text einer Notiz findet nichts. Filtern Sie stattdessen die Liste nach diesem Attribut |
+| Was die Suche liest | Namen, Titel, E-Mail-Adressen, Domains, Telefonnummern, Eintrags-IDs und Textattribute, auch den Text von Notizen und Aufgaben. Sie zeigt bis zu 20 Einträge und lässt verschlüsselte und deaktivierte Attribute aus |
 | Attribute ohne Filter | Attribute vom Typ Langer Text, Rich-Text-Editor und Farbwähler, ältere verschlüsselte und deaktivierte Attribute. Eine ausgeblendete Spalte lässt sich trotzdem filtern |
 | Filter kombinieren | Chips werden mit UND verknüpft. Für ODER und NICHT nutzen Sie das `filter`-Objekt, das die REST-API, der MCP-Server und Rela, der integrierte KI-Assistent, annehmen. [MCP-Tools aufrufen und Einträge filtern](/de/developers/mcp/reference) beschreibt die Syntax |
 | Ansichten | Eine Ansicht gehört nur Ihnen. Ihr Team behält seine eigenen |

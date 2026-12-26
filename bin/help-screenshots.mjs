@@ -191,13 +191,13 @@ const SHOTS = {
         return around(page, ['Accounts', 'getnorthwind.com'], { pad: 16 }).then((r) => ({ ...r, height: r.height + 40 }));
     },
     'getting-started/find-anything-with-search-and-filters-1': async ({ page, go }) => {
-        await go('');
-        await page.getByRole('searchbox', { name: 'Global search' }).click();
-        await page.keyboard.type('Lin');
-        await page.getByText('Linear Enterprise Rollout').first().waitFor();
+        await go('/companies');
+        await page.keyboard.press('/');
+        await page.keyboard.type('linear');
+        await page.getByRole('option', { name: /Linear Enterprise Rollout/ }).waitFor();
+        await page.locator('[data-command-preview]').getByText('Linear').first().waitFor();
         await page.waitForTimeout(600);
-        const results = await box(page.locator('.fi-global-search-results-ctn:visible'));
-        return { x: 0, y: 0, width: COLUMN, height: results.y + results.height + 24 };
+        return box(page.locator('[data-command-menu]'));
     },
     'getting-started/find-anything-with-search-and-filters-2': async ({ page, go, settle }) => {
         await go('/opportunities');

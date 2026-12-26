@@ -2,9 +2,9 @@
 title: Tome notas en sus registros
 description: Una nota guarda actas o contexto en texto con formato, vinculado a empresas, personas y oportunidades. Agréguela desde Notas o la pestaña Notas de un registro.
 order: 3
-updated: "2026-12-04"
+updated: "2026-12-26"
 related: [help/tasks-and-notes/work-with-tasks, help/records/company-records, help/records/restore-deleted-records]
-source: 71a13a4540b6
+source: e895c42a7f0b
 ---
 
 Para tomar una nota sobre una empresa, persona u oportunidad, abra su pestaña **Notas** y haga clic en **Crear nota**. Escriba un **Título** de hasta {{ fact:notes.max_title_length }} caracteres, escriba en **Contenido** y haga clic en **Crear** para guardar la nota en ese registro.
@@ -31,7 +31,7 @@ En la pestaña **Notas** de una empresa o de una oportunidad, **Vincular** enlaz
 - **Notas** en la barra lateral se abre en **Tarjetas**, las más nuevas primero y agrupadas como "Creadas hoy", "Creadas esta semana" y así sucesivamente. **Búsqueda** allí encuentra títulos de notas, y **Filtrar** acota las tarjetas.
 - Elija **Lista completa de notas** en el selector de vista para ver una tabla con **Título**, **Relaciones**, **Creada por** y **Creada el**.
 - La pestaña **Notas** de cada registro lista sus notas, con su propia **Búsqueda**.
-- La **Búsqueda global** de la barra lateral encuentra una nota por su título.
+- **Buscar** en la barra lateral encuentra una nota por su título o su texto.
 
 ## Límites y lo que no puede hacer
 
@@ -42,6 +42,6 @@ En la pestaña **Notas** de una empresa o de una oportunidad, **Vincular** enlaz
 | Listas de verificación | Solo la **Descripción** de una tarea las tiene. En una nota, use una lista con viñetas |
 | Imágenes en **Contenido** | PNG, JPEG, GIF o WebP, de hasta {{ fact:editor.max_image_size }} cada una |
 | Quién ve una nota | Todos en el espacio de trabajo que pueden ver registros. No hay notas privadas |
-| Búsqueda | **Búsqueda** en **Tarjetas** y la **Búsqueda global** encuentran títulos, no el texto de **Contenido** |
+| Búsqueda | **Búsqueda** en **Tarjetas** solo encuentra títulos. **Buscar** en la barra lateral también lee el texto de **Contenido** |
 | Pestaña de una persona | Sin **Vincular** ni **Desvincular**. Edite las **Relaciones** de la nota |
 | Borrar | Quita la nota de todos los registros. Pasa a **Registros eliminados**, vea [Restaure un registro eliminado](/es/help/records/restore-deleted-records) |

@@ -58,7 +58,6 @@ use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Enums\DatabaseNotificationsPosition;
-use Filament\Enums\GlobalSearchPosition;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
@@ -74,7 +73,6 @@ use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Components\EmptyState;
 use Filament\Schemas\Schema;
 use Filament\Support\Colors\Color;
-use Filament\Support\Enums\Platform;
 use Filament\Support\Enums\Size;
 use Filament\Support\Enums\Width;
 use Filament\Support\Facades\FilamentTimezone;
@@ -515,13 +513,19 @@ final class AppPanelProvider extends PanelProvider
             );
     }
 
-    private function registerInvitationHooks(Panel $panel): void
+    private function registerBodyEndHooks(Panel $panel): void
     {
         $panel
             // Mounted on the body: a modal inside the sidebar is clipped to its width.
             ->renderHook(
                 PanelsRenderHook::BODY_END,
                 $this->inviteMembersModal(...),
+            )
+            ->renderHook(
+                PanelsRenderHook::BODY_END,
+                fn (): string => Filament::getTenant() instanceof Workspace && $this->signedInUser() instanceof User
+                    ? Blade::render('@livewire(\App\Livewire\App\CommandMenu::class, [\'pageUrl\' => request()->fullUrl()])')
+                    : '',
             )
             ->renderHook(
                 PanelsRenderHook::BODY_END,
@@ -591,10 +595,7 @@ final class AppPanelProvider extends PanelProvider
              * rather than in separate slots.
              */
             ->sidebarLivewireComponent(AppSidebar::class)
-            ->globalSearch(position: GlobalSearchPosition::Sidebar)
-            ->globalSearchKeyBindings(['command+k', 'ctrl+k'])
-            /** Filament's own suffix helper renders "⌘+K"; the key cap reads better without the plus. */
-            ->globalSearchFieldSuffix(fn (): string => Platform::detect() === Platform::Mac ? '⌘K' : 'Ctrl K')
+            ->globalSearch(false)
             ->colors($this->panelColors())
             ->viteTheme('resources/css/filament/app/theme.css')
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\Resources')
@@ -761,7 +762,7 @@ final class AppPanelProvider extends PanelProvider
             );
 
         $this->registerBanners($panel);
-        $this->registerInvitationHooks($panel);
+        $this->registerBodyEndHooks($panel);
         $this->registerTableHooks($panel);
         $this->registerNotifications($panel);
 

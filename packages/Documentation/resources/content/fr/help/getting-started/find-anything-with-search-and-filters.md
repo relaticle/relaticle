@@ -1,21 +1,43 @@
 ---
 title: Tout trouver avec la recherche et les filtres
-description: Appuyez sur ⌘K pour chercher un enregistrement par son nom ou son titre, ou sur Filtrer pour réduire une liste par attribut. Une vue garde vos filtres.
+description: Appuyez sur / pour chercher par nom, e-mail, domaine ou texte, et sur ⌘K pour les actions rapides. Filtrer réduit une liste par attribut.
 order: 7
-updated: "2026-12-06"
+updated: "2026-12-26"
 related: [help/getting-started/use-custom-attributes, help/records/export-your-data, help/getting-started/import-your-existing-data]
-source: e6de3592dde9
+source: 821d96d74c9b
 ---
 
-Appuyez sur **⌘K** (**Ctrl K** sous Windows et Linux) ou cliquez sur **Rechercher** dans la barre latérale pour trouver un enregistrement par son nom ou son titre. Pour réduire une liste, cliquez plutôt sur **Filtrer** au-dessus et choisissez un attribut et une condition.
+Appuyez sur `/` pour trouver un enregistrement par son nom, son e-mail, son domaine, son numéro de téléphone ou son texte. Appuyez sur **⌘K** (**Ctrl K** sous Windows et Linux) ou cliquez sur **Recherche** dans la barre latérale pour lancer une action rapide ou trouver un enregistrement.
 
 ::::steps
-1. Appuyez sur **⌘K**, ou cliquez sur **Rechercher** dans la barre latérale.
-2. Saisissez une partie d'un nom. Les résultats apparaissent regroupés par type d'enregistrement, comme **Entreprises**, **Personnes** et **Opportunités**.
-3. Cliquez sur un résultat pour l'ouvrir.
+1. Appuyez sur `/`.
+2. Saisissez un nom, un e-mail, un domaine ou un texte de l'enregistrement. Le meilleur résultat arrive en premier.
+3. Parcourez les résultats avec les flèches. Le panneau de droite affiche les attributs de l'enregistrement en surbrillance.
+4. Appuyez sur **Entrée** pour l'ouvrir, ou sur **⌘Entrée** (**Ctrl Entrée**) pour l'ouvrir dans un nouvel onglet.
 ::::
 
-![La recherche de la barre latérale avec Lin saisi, et des résultats regroupés sous Companies (Linear, Duolingo), Opportunities (Linear Enterprise Rollout, Stripe Billing Migration) et People (Ingrid Lindqvist)](/help-assets/getting-started/find-anything-with-search-and-filters-1.png)
+![La fenêtre de recherche avec linear saisi. Linear arrive en premier, puis une opportunité, une tâche et une personne de Linear. Le panneau de droite affiche les attributs de l'entreprise](/help-assets/getting-started/find-anything-with-search-and-filters-1.png)
+
+Si rien ne convient, choisissez **Créer** à la fin de la liste. Choisissez un type, et son formulaire s'ouvre avec votre texte comme nom.
+
+Sur un téléphone, la recherche est une page à part. Elle regroupe les résultats par type d'enregistrement.
+
+## Actions rapides
+
+Appuyez sur **⌘K** sur n'importe quelle page. La fenêtre liste ce que vous pouvez créer, les pages où aller et l'aide. Saisissez du texte pour réduire la liste. Les enregistrements correspondants apparaissent sous les actions. Si aucun enregistrement ne correspond, vous pouvez en créer un à partir de votre texte. Avec une boîte mail connectée, vos prochaines réunions et les plus récentes arrivent en premier.
+
+Sur une liste, la fenêtre propose aussi des actions pour la vue ouverte. Vous pouvez créer une vue, ajouter une colonne, envoyer un e-mail aux lignes sélectionnées ou garder une vue enregistrée dans vos favoris.
+
+| Touche | Effet |
+|---|---|
+| `/` | Chercher des enregistrements |
+| **⌘K** | Ouvrir les actions rapides. Avec un enregistrement en surbrillance, ouvre ses actions, comme **Copier le domaine** ou **Créer une tâche** |
+| `T` | Créer une tâche |
+| `N` | Créer une note. Choisissez l'enregistrement concerné, ou **Créer sans enregistrement** |
+| **Tab** | Ouvrir un nouveau chat avec Rela, l'assistant IA intégré, avec votre texte dans le champ de message |
+| **Échap** | Revenir d'une étape, puis fermer la fenêtre |
+
+Les touches à une lettre et `/` ne font rien pendant que vous écrivez dans un champ ou qu'un formulaire est ouvert.
 
 ## Filtrer une liste
 
@@ -58,7 +80,7 @@ Le sélecteur liste vos vues, dont les vues intégrées : **Toutes les entrepris
 
 | Limite | Détail |
 |---|---|
-| Ce que lit la recherche | Les noms et les titres seulement. Une adresse e-mail, un domaine ou le texte d'une note ne trouvent rien. Filtrez plutôt la liste sur cet attribut |
+| Ce que lit la recherche | Les noms, titres, e-mails, domaines, numéros de téléphone, identifiants et attributs de texte, y compris le texte des notes et des tâches. Elle affiche jusqu'à 20 enregistrements et ignore les attributs chiffrés ou désactivés |
 | Attributs non filtrables | Les attributs Texte long, Éditeur de texte enrichi et Sélecteur de couleur, les anciens attributs chiffrés et ceux désactivés. Une colonne masquée se filtre quand même |
 | Combiner les filtres | Les puces se combinent avec ET. Pour OU et NON, utilisez l'objet `filter` qu'acceptent l'API REST, le MCP server et Rela, l'assistant IA intégré. [Appeler les outils MCP et filtrer](/fr/developers/mcp/reference) en donne la syntaxe |
 | Vues | Une vue n'appartient qu'à vous. Votre équipe garde les siennes |

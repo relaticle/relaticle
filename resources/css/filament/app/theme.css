@@ -9,6 +9,7 @@
 @import './saved-views.css';
 @import './filter-bar.css';
 @import './bulk-bar.css';
+@import './command-menu.css';
 @import './phone-lists.css';
 @import './phone-board.css';
 @import './phone-record.css';
@@ -127,47 +128,21 @@ html.fi:has(body.fi-panel-app :is(.fi-app-layout, .fi-settings-layout)),
 
 .fi-sidebar-search {
     @apply min-w-0 flex-1;
+}
 
-    /* The panel gutters global search itself when it owns the sidebar slot; the
-       row owns it here. */
-    .fi-global-search-ctn {
-        @apply mx-0 mt-0;
+.fi-sidebar-search-btn {
+    @apply flex h-8 w-full items-center gap-2 rounded-lg bg-white ps-2.5 pe-1.5 text-sm text-gray-500 shadow-xs ring-1 ring-gray-950/10 transition hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 dark:bg-white/5 dark:text-gray-400 dark:ring-white/10 dark:hover:bg-white/10;
+
+    & svg {
+        @apply size-4 shrink-0;
     }
 
-    /* Compact field on the surface colour, so it lifts off the sidebar's canvas grey. */
-    .fi-input-wrp {
-        @apply h-8 rounded-lg bg-white shadow-xs ring-gray-950/10 focus-within:ring-primary-600 dark:bg-white/5 dark:ring-white/10 dark:focus-within:ring-primary-500;
+    & span {
+        @apply min-w-0 flex-1 truncate text-start;
     }
 
-    .fi-input-wrp-prefix {
-        @apply cursor-text ps-2.5;
-
-        .fi-icon {
-            @apply h-4 w-4 text-gray-500 dark:text-gray-400;
-        }
-    }
-
-    /* Fill the row rather than dropping the panel's padding: the input is only
-       as tall as its line box, so stripping the padding leaves the text sitting
-       above the prefix icon instead of centred on it. */
-    .fi-input {
-        @apply h-full py-0 text-sm placeholder:text-gray-500 dark:placeholder:text-gray-400;
-
-        /* Global search renders `type="search"`, so WebKit paints its own blue
-           cancel glyph next to the key cap. Escape already clears the field. */
-        &::-webkit-search-cancel-button,
-        &::-webkit-search-decoration {
-            @apply appearance-none;
-        }
-    }
-
-    /* Keyboard hint reads as a key cap rather than trailing text */
-    .fi-input-wrp-suffix {
-        @apply cursor-text pe-1.5 max-sm:hidden;
-
-        .fi-input-wrp-label {
-            @apply rounded-md bg-gray-50 px-1.5 py-px text-[0.6875rem]/[1.125rem] font-medium text-gray-500 ring-1 ring-gray-950/[0.06] dark:bg-white/10 dark:text-gray-400 dark:ring-white/10;
-        }
+    & kbd {
+        @apply rounded-md bg-gray-50 px-1.5 py-px font-sans text-[0.6875rem]/[1.125rem] font-medium ring-1 ring-gray-950/[0.06] dark:bg-white/10 dark:ring-white/10;
     }
 }
 
@@ -561,10 +536,8 @@ html.fi-chat-docked .fi-app-main-wrapper {
         @apply overflow-hidden;
     }
 
-    /* The search field clips only while the rail is collapsed, so its label
-       slides out behind the narrowing edge like every other one. An open
-       sidebar must not clip it: the results panel is absolutely positioned and
-       wider than the column, so a clip here hides every result on desktop. */
+    /* The search button's label slides out behind the narrowing edge like every other one.
+       Open, a clip would cut the button's ring and shadow. */
     .fi-sidebar:not(.fi-sidebar-open) .fi-sidebar-search {
         @apply overflow-hidden;
     }
@@ -1756,7 +1729,9 @@ html.fi-record-stacked .fi-record-layout {
     .fi-section-header-heading {
         @apply text-sm font-medium text-gray-500 dark:text-gray-400;
     }
+}
 
+:is(.fi-record-rail, .command-menu-preview) {
     .fi-in-entry.fi-in-entry-has-inline-label {
         @apply grid-cols-[var(--record-label-width)_minmax(0,1fr)] items-start gap-x-3;
 

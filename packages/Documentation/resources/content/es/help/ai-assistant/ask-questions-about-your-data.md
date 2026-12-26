@@ -2,9 +2,9 @@
 title: Preguntar a Rela sobre los datos de su CRM
 description: Pregunte a Rela con sus propias palabras sobre empresas, personas, oportunidades, tareas y notas. Cada respuesta enlaza los registros que nombra.
 order: 1
-updated: "2026-12-04"
+updated: "2026-12-26"
 related: [help/ai-assistant/approve-what-the-assistant-changes, help/ai-assistant/ai-credits-and-limits, help/getting-started/find-anything-with-search-and-filters]
-source: f6e58a8a59a7
+source: 3ec78fc04108
 ---
 
 Rela, el asistente de IA integrado, responde preguntas en lenguaje sencillo sobre sus empresas, personas, oportunidades, tareas y notas, y enlaza cada registro que nombra. Escriba en **Pregunte lo que quiera...** en la página de inicio o haga clic en **Preguntar a Rela** en la barra superior, con hasta 5.000 caracteres y un archivo de hasta {{ fact:chat.max_attachment_size }} por mensaje.
@@ -30,7 +30,7 @@ Cuando abre el chat desde la página de un registro, una etiqueta sobre el cuadr
 
 ## Administrar sus conversaciones
 
-Cada chat se guarda y recibe un título a partir de su primer intercambio. En el grupo **Chats** de la barra lateral, el menú de una fila ofrece **Renombrar chat** y **Eliminar chat**, y **Todos los chats** abre una lista con búsqueda. Haga clic en **Nuevo chat** o pulse `n` para empezar otro.
+Cada chat se guarda y recibe un título a partir de su primer intercambio. En el grupo **Chats** de la barra lateral, el menú de una fila ofrece **Renombrar chat** y **Eliminar chat**, y **Todos los chats** abre una lista con búsqueda. Haga clic en **Nuevo chat** para empezar otro.
 
 Debajo de cada respuesta puede copiarla, regenerarla o calificarla con un pulgar arriba o abajo. Pase el cursor sobre un mensaje que envió y haga clic en **Editar mensaje** para cambiarlo: la conversación continúa desde ese punto.
 

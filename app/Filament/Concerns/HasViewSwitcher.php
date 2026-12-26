@@ -10,6 +10,7 @@ use App\Enums\BoardCardSize;
 use App\Enums\CrmEntity;
 use App\Enums\SavedViewType;
 use App\Filament\Resources\NoteResource\Pages\NotesCards;
+use App\Models\Favorite;
 use App\Models\SavedView;
 use App\Models\TablePreference;
 use App\Models\User;
@@ -115,10 +116,14 @@ trait HasViewSwitcher
         $entries = $this->viewSwitcherEntries($pages);
         $current = collect($entries)->firstWhere('active', true) ?? $entries[0];
         $this->activeViewName = $current['label'];
+        $activeView = $this->viewSwitcherSavedViews()->find($current['key']);
 
         return new HtmlString(view('filament.app.view-switcher', [
             'canApply' => in_array(ManagesSavedViews::class, class_uses_recursive($this), true),
             'activeName' => $current['label'],
+            'activeViewId' => (string) $activeView?->getKey(),
+            'isFavorite' => $activeView instanceof SavedView && Favorite::ownedFor($this->viewSwitcherUser(), $activeView) instanceof Favorite,
+            'pageLabel' => static::getResource()::getNavigationLabel(),
             'activeTone' => $current['tone'],
             'activeIcon' => $current['icon'],
             'entries' => $entries,

@@ -40,12 +40,7 @@ final readonly class RecentRecordsQuery
             ->withoutGlobalScope(WorkspaceScope::class)
             ->whereBelongsTo($user->currentWorkspace)
             ->whereKey($ids)
-            ->with(match ($entity) {
-                CrmEntity::Company => ['media', 'domainValue'],
-                CrmEntity::People => ['media', 'company'],
-                CrmEntity::Opportunity => ['company'],
-                CrmEntity::Task, CrmEntity::Note => [],
-            })
+            ->with($entity->rowRelations())
             ->get()
             ->toBase();
     }

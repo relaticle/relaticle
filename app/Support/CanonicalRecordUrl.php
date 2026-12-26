@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Support;
 
 use App\Enums\CrmEntity;
+use App\Enums\SavedViewType;
 use App\Filament\Resources\CompanyResource;
 use App\Filament\Resources\NoteResource;
 use App\Filament\Resources\OpportunityResource;
 use App\Filament\Resources\PeopleResource;
 use App\Filament\Resources\TaskResource;
+use App\Models\SavedView;
 use App\Models\Workspace;
 use Filament\Actions\EditAction;
 use Filament\Resources\Resource as FilamentResource;
@@ -54,6 +56,22 @@ final readonly class CanonicalRecordUrl
 
         try {
             return $resource::getUrl('index', panel: 'app', tenant: $workspace);
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    public function savedView(SavedView $view, Workspace $workspace): ?string
+    {
+        $resource = $this->resource($view->entity);
+        $page = match (true) {
+            $view->type === SavedViewType::Board => 'board',
+            $resource::hasPage('list') => 'list',
+            default => 'index',
+        };
+
+        try {
+            return $resource::getUrl($page, ['view' => $view->getKey()], panel: 'app', tenant: $workspace);
         } catch (Throwable) {
             return null;
         }

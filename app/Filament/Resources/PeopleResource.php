@@ -8,7 +8,6 @@ use App\Enums\CrmEntity;
 use App\Filament\Actions\PreviewRecordAction;
 use App\Filament\Components\Forms\RecordSelect;
 use App\Filament\Components\Forms\WorkspaceMemberSelect;
-use App\Filament\Components\RecordChip;
 use App\Filament\Components\Tables\EmptyListDescription;
 use App\Filament\Components\Tables\FilteredEmptyState;
 use App\Filament\Components\Tables\RecordChipColumn;
@@ -37,9 +36,7 @@ use Filament\Support\Enums\Width;
 use Filament\Tables\Columns\Column;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Relaticle\ActivityLog\Filament\RelationManagers\ActivityLogRelationManager;
 use Relaticle\CustomAttributes\Facades\CustomAttributes;
@@ -216,11 +213,6 @@ final class PeopleResource extends Resource
     public static function getNavigationIcon(): string
     {
         return CrmEntity::People->icon();
-    }
-
-    public static function getGlobalSearchResultTitle(Model $record): Htmlable
-    {
-        return RecordChip::forRecord($record);
     }
 
     public static function getEloquentQuery(): Builder
