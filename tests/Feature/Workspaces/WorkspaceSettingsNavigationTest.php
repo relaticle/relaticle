@@ -362,6 +362,7 @@ test('the relationship form reads its cardinality as a sentence with the record 
     'es' => ['es', 'Cada registro de personas enlaza con un registro de empresas, y cada registro de empresas con muchos registros de personas.'],
     'fr' => ['fr', 'Chaque enregistrement de type personnes est lié à un enregistrement de type entreprises, et chaque enregistrement de type entreprises à plusieurs enregistrements de type personnes.'],
     'it' => ['it', 'Ogni record di persone è collegato a un record di aziende, e ogni record di aziende a molti record di persone.'],
+    'sv' => ['sv', 'Varje post i personer länkar till en post i företag, och varje post i företag till många poster i personer.'],
 ]);
 
 test('the custom attributes form pairs a relationship field with one on the linked record', function (): void {
