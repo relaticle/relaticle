@@ -171,7 +171,9 @@ describe('session credentials', function (): void {
         auth()->guard('sanctum')->setUser($this->user);
         auth()->shouldUse('sanctum');
 
-        $this->getJson('/api/v1/companies')->assertForbidden();
+        $this->getJson('/api/v1/companies')
+            ->assertForbidden()
+            ->assertJson(['message' => 'This credential cannot access the API.']);
     });
 });
 
