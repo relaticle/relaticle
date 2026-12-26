@@ -29,7 +29,7 @@ beforeEach(function (): void {
 });
 
 it('persists account_owner_id when CreateCompany action receives it', function (): void {
-    $company = (new CreateCompany)->execute(
+    $company = resolve(CreateCompany::class)->execute(
         $this->user,
         ['name' => 'AI Created Co', 'account_owner_id' => $this->user->getKey()],
     );
