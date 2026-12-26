@@ -109,11 +109,15 @@
                                             <template x-if="! row.html">
                                                 <span class="min-w-0 truncate" x-text="row.name"></span>
                                             </template>
-                                            <template x-if="row.favorite">
-                                                <x-lucide-star class="size-3 shrink-0 fill-current text-amber-400" aria-hidden="true" />
-                                            </template>
                                             <span class="command-menu-row-hint" x-text="row.hint"></span>
-                                            <span class="command-menu-row-type" x-show="row.kind === 'record'" x-text="row.label"></span>
+                                            @foreach (\App\Enums\CrmEntity::cases() as $entity)
+                                                <template x-if="row.kind === 'record' && row.type === @js($entity->value)">
+                                                    <x-filament::badge color="info" size="sm" icon-size="xs" :icon="$entity->icon()" class="shrink-0" data-row-type>{{ $entity->label() }}</x-filament::badge>
+                                                </template>
+                                            @endforeach
+                                            <template x-if="row.favorite">
+                                                <x-filament::badge color="warning" size="sm" icon-size="xs" icon="lucide-star" class="shrink-0" data-row-favorite>{{ __('filament/command-menu.window.favorite') }}</x-filament::badge>
+                                            </template>
                                             <template x-for="key in row.keys ?? []">
                                                 <kbd class="chat-kbd" x-text="key"></kbd>
                                             </template>

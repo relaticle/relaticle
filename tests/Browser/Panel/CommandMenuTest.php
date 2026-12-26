@@ -232,3 +232,15 @@ it('keeps the window inside a 768 by 600 screen', function (): void {
     $page->keys(COMMAND_INPUT, 'ArrowUp')
         ->assertScript('(() => { const row = document.querySelector("[data-command-row][aria-selected=true]").getBoundingClientRect(); const list = document.querySelector("[data-command-menu] [role=listbox]").parentElement.getBoundingClientRect(); return row.bottom <= list.bottom + 1 && row.top >= list.top - 1 })()');
 });
+
+it('labels a record with its type and marks a favorite', function (): void {
+    favoriteFor($this->user, $this->workspace, $this->google, 1);
+
+    openCompaniesPage()
+        ->keys('.fi-body', '/')
+        ->fill(COMMAND_INPUT, 'goo')
+        ->assertSeeIn(commandRow($this->google).' [data-row-type]', 'Company')
+        ->assertSeeIn(commandRow($this->google).' [data-row-favorite]', 'Favorite')
+        ->assertVisible(commandRow($this->goodwill))
+        ->assertMissing(commandRow($this->goodwill).' [data-row-favorite]');
+});

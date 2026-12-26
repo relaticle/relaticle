@@ -58,7 +58,6 @@ it('describes a row', function (): void {
             'id' => $company->getKey(),
             'name' => 'Halden Solar',
             'hint' => 'halden.test',
-            'label' => 'Company',
             'favorite' => true,
             'url' => url("/app/{$this->workspace->slug}/companies/{$company->getKey()}"),
             'linkable' => true,

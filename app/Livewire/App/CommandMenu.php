@@ -44,7 +44,7 @@ use Relaticle\EmailIntegration\Services\MeetingRespondentResolver;
 use Relaticle\EmailIntegration\Services\MeetingTimePresenter;
 
 /**
- * @phpstan-type RecordRow array{key: string, kind: 'record', type: string, id: string, name: string, html: string, hint: ?string, label: string, favorite: bool, url: ?string, linkable: bool, copy: ?string}
+ * @phpstan-type RecordRow array{key: string, kind: 'record', type: string, id: string, name: string, html: string, hint: ?string, favorite: bool, url: ?string, linkable: bool, copy: ?string}
  * @phpstan-type MeetingRow array{key: string, kind: 'meeting', type: 'meeting', id: string, name: string, icon: string, hint: string, isPast: bool}
  * @phpstan-type PreviewRow array{label: string, icon: string, value: string, type: string, values?: list<string>}
  */
@@ -197,7 +197,6 @@ final class CommandMenu extends BaseLivewireComponent
                 'name' => $name,
                 'html' => RecordChip::forRecord($record, $name, 'md')->toHtml(),
                 'hint' => $address ?? ($entity === CrmEntity::Company || ! $record->isRelation('company') ? null : $record->getRelationValue('company')?->name),
-                'label' => $entity->label(),
                 'favorite' => $favorites->has($record->getKey()),
                 'url' => $urls->build($entity, (string) $record->getKey(), $workspace),
                 'linkable' => in_array($entity, CrmEntity::linkable(), true),

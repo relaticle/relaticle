@@ -36,6 +36,7 @@ return [
         'recent' => 'Récents',
         'records' => 'Enregistrements',
         'searching' => 'Recherche…',
+        'favorite' => 'Favori',
         'none' => 'Aucun élément ne correspond à votre recherche',
         'none_offer' => 'Réessayez ou',
         'failed' => 'La recherche n’a pas abouti.',
