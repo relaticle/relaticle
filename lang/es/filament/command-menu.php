@@ -39,6 +39,8 @@ return [
         'none' => 'No hay resultados para «:query»',
         'failed' => 'La búsqueda no se completó.',
         'retry' => 'Reintentar',
+        'expired' => 'Esta página ha caducado.',
+        'reload' => 'Recargar la página',
         'result' => '1 resultado',
         'count' => ':count resultados',
         'navigate' => 'Navegar',

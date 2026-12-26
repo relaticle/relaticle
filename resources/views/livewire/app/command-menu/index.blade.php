@@ -70,8 +70,8 @@
                 <div class="command-menu-body">
                     <div class="command-menu-results" x-ref="results">
                         <p x-show="failed" data-command-failed class="command-menu-note">
-                            {{ __('filament/command-menu.window.failed') }}
-                            <button type="button" x-on:click="retry()">{{ __('filament/command-menu.window.retry') }}</button>
+                            <span x-text="isExpired ? messages.expired : messages.failed"></span>
+                            <button type="button" x-on:click="retry()" x-text="isExpired ? messages.reload : messages.retry"></button>
                         </p>
                         <p x-show="isEmpty" x-text="emptyText" data-command-empty class="command-menu-note"></p>
 

@@ -83,18 +83,8 @@ final readonly class ListMeetingsForDay
                 });
             });
 
-        $identity = "COALESCE('uid:' || NULLIF(meetings.ical_uid, ''), 'id:' || meetings.id)";
-        $copies = (clone $query)
-            ->select('meetings.id')
-            ->distinct([DB::raw($identity), 'meetings.starts_at'])
-            ->reorder()
-            ->orderByRaw($identity)
-            ->oldest('meetings.starts_at')
-            ->orderByRaw(self::OWN_COPY_FIRST, [$user->getKey()])
-            ->orderBy('meetings.id');
-
         $meetings = $query
-            ->whereIn('meetings.id', $copies)
+            ->whereIn('meetings.id', $this->oneCopyEach($query, $user))
             ->with(['workspace', 'attendees.contact', 'connectedAccount.user'])
             ->orderBy('starts_at')
             ->orderBy('id')
@@ -142,20 +132,38 @@ final readonly class ListMeetingsForDay
         $now = now();
         $today = $now->timezone($user->effectiveTimezone())->toDateString();
 
-        return $this->visibleMeetings($user)
+        $query = $this->visibleMeetings($user)
             ->where(fn (Builder $query): Builder => $query
                 ->where(fn (Builder $timed): Builder => $timed->where('all_day', false)->where('ends_at', $isUpcoming ? '>' : '<=', $now))
-                ->orWhere(fn (Builder $allDay): Builder => $allDay->where('all_day', true)->whereDate('ends_at', $isUpcoming ? '>=' : '<', $today)))
+                ->orWhere(fn (Builder $allDay): Builder => $allDay->where('all_day', true)->whereDate('ends_at', $isUpcoming ? '>=' : '<', $today)));
+
+        return $query
+            ->whereIn('meetings.id', $this->oneCopyEach($query, $user))
             ->reorder('starts_at', $isUpcoming ? 'asc' : 'desc')
-            ->orderByRaw(self::OWN_COPY_FIRST, [$user->getKey()])
             ->orderBy('id')
-            // One event synced from several mailboxes has a row per mailbox.
-            ->limit($limit * 5)
+            ->limit($limit)
             ->get()
-            ->unique(fn (Meeting $meeting): string => ($meeting->ical_uid ?: $meeting->id).$meeting->starts_at->toIso8601String())
-            ->take($limit)
-            ->values()
             ->toBase();
+    }
+
+    /**
+     * One event synced from several mailboxes has a row per mailbox. The member's own copy wins.
+     *
+     * @param  Builder<Meeting>  $query
+     * @return Builder<Meeting>
+     */
+    private function oneCopyEach(Builder $query, User $user): Builder
+    {
+        $identity = "COALESCE('uid:' || NULLIF(meetings.ical_uid, ''), 'id:' || meetings.id)";
+
+        return (clone $query)
+            ->select('meetings.id')
+            ->distinct([DB::raw($identity), 'meetings.starts_at'])
+            ->reorder()
+            ->orderByRaw($identity)
+            ->oldest('meetings.starts_at')
+            ->orderByRaw(self::OWN_COPY_FIRST, [$user->getKey()])
+            ->orderBy('meetings.id');
     }
 
     /**

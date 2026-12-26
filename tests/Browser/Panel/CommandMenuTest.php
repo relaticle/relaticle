@@ -112,15 +112,9 @@ it('keeps the newest results when an older search answers late', function (): vo
         ->assertMissing(commandRow($this->goodwill));
 });
 
-it('says a search failed and offers to try again', function (string $failure): void {
+it('says a search failed and offers to try again', function (): void {
     $page = openCompaniesPage()->keys('.fi-body', '/')->assertVisible(commandRow($this->google));
-    $page->script(<<<JS
-        (() => {
-            window.realFetch = window.fetch;
-            window.confirm = () => { window.askedToReload = true };
-            window.fetch = async () => {$failure};
-        })()
-    JS);
+    $page->script('window.realFetch = window.fetch; window.fetch = async () => { throw new TypeError("Failed to fetch") }; true');
 
     $page->fill(COMMAND_INPUT, 'google')
         ->assertVisible('[data-command-failed]')
@@ -133,12 +127,41 @@ it('says a search failed and offers to try again', function (string $failure): v
     $page->click('[data-command-failed] button')
         ->assertVisible(commandRow($this->google))
         ->assertMissing('[data-command-failed]');
+});
 
-    expect($page->script('window.askedToReload ?? false'))->toBeFalse();
-})->with([
-    'no connection' => '{ throw new TypeError("Failed to fetch") }',
-    'expired session' => 'new Response("", { status: 419 })',
-]);
+it('offers to reload a page that has expired, since trying again cannot work', function (): void {
+    $page = openCompaniesPage()->keys('.fi-body', '/')->assertVisible(commandRow($this->google));
+    $page->script('window.beforeReload = true; window.confirm = () => { window.asked = true }; window.fetch = async () => new Response("", { status: 419 }); true');
+
+    $page->fill(COMMAND_INPUT, 'google')
+        ->assertSeeIn('[data-command-failed]', 'This page has expired.')
+        ->assertMissing('[data-command-empty]')
+        ->assertScript('window.asked === undefined')
+        ->click('[data-command-failed] button')
+        ->assertScript('window.beforeReload === undefined');
+});
+
+it('keeps the keyboard after a click on the side panel', function (): void {
+    openCompaniesPage()
+        ->keys('.fi-body', '/')
+        ->fill(COMMAND_INPUT, 'goo')
+        ->assertSeeIn('[data-command-preview]', 'Goodwill')
+        ->click('[data-command-preview]')
+        ->keys('.fi-body', 'ArrowDown')
+        ->assertVisible(commandRow($this->google).'[aria-selected="true"]')
+        ->click('[data-command-preview]')
+        ->keys('.fi-body', 'Escape')
+        ->assertMissing(COMMAND_INPUT);
+});
+
+it('opens the first result when enter was pressed before it arrived', function (): void {
+    openCompaniesPage()
+        ->keys('.fi-body', '/')
+        ->assertVisible(commandRow($this->google))
+        ->fill(COMMAND_INPUT, 'google')
+        ->keys(COMMAND_INPUT, 'Enter')
+        ->assertPathEndsWith("/companies/{$this->google->getKey()}");
+});
 
 it('leaves slash, t and n alone while typing and while a dialog is open', function (): void {
     $page = openCompaniesPage();

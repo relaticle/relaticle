@@ -87,6 +87,19 @@ it('lists a meeting synced from two mailboxes once, from the member own mailbox'
     expect(array_column(($this->menu)()->meetings(), 'id'))->toBe([(string) $copies[1]->id]);
 });
 
+it('lists three meetings when each one is synced from many mailboxes', function (): void {
+    $mailboxes = collect(range(1, 9))->map(fn (): ConnectedAccount => mailboxFor(User::factory()->create()));
+
+    foreach (['Kickoff' => 10, 'Review' => 11, 'Retro' => 12] as $title => $day) {
+        foreach ([$this->account, ...$mailboxes] as $mailbox) {
+            $copy = meetingAt("2026-09-{$day} 09:00", "2026-09-{$day} 10:00", $title, ['ical_uid' => "{$title}@test", 'connected_account_id' => $mailbox->id]);
+            MeetingAttendee::factory()->create(['meeting_id' => $copy->id, 'email_address' => $this->account->email_address]);
+        }
+    }
+
+    expect(array_column(($this->menu)()->meetings(), 'name'))->toBe(['Kickoff', 'Review', 'Retro']);
+});
+
 it('hides a meeting the member may not see', function (): void {
     $hidden = meetingAt('2026-09-10 09:00', '2026-09-10 10:00', 'Board review', ['connected_account_id' => mailboxFor(User::factory()->create())->id]);
 

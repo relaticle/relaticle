@@ -39,6 +39,8 @@ return [
         'none' => 'Aucun résultat pour « :query »',
         'failed' => 'La recherche n’a pas abouti.',
         'retry' => 'Réessayer',
+        'expired' => 'Cette page a expiré.',
+        'reload' => 'Recharger la page',
         'result' => '1 résultat',
         'count' => ':count résultats',
         'navigate' => 'Naviguer',

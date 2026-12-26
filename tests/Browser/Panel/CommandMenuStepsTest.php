@@ -80,6 +80,17 @@ it('asks for the type, then opens the form with the typed name', function (): vo
         ->and(Company::query()->withoutGlobalScopes()->where('name', 'Halden Works')->exists())->toBeFalse();
 });
 
+it('stays on the type step when tab is pressed', function (): void {
+    openCompaniesPage()
+        ->keys('.fi-body', '/')
+        ->fill(COMMAND_INPUT, 'Halden Works')
+        ->click(commandRow('create-new'))
+        ->keys(COMMAND_INPUT, 'Tab')
+        ->wait(0.5)
+        ->assertPathEndsWith('/companies')
+        ->assertVisible(commandRow('create-company'));
+});
+
 it('lists the actions of the highlighted record with the command key', function (): void {
     openCompaniesPage()
         ->keys('.fi-body', '/')

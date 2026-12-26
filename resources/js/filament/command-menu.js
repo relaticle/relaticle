@@ -28,6 +28,8 @@
             meetings: [],
             isPending: false,
             failed: false,
+            isExpired: false,
+            waitingEnter: null,
             highlighted: null,
             preview: '',
             previews: {},
@@ -216,7 +218,7 @@
 
             get announcement() {
                 if (this.failed) {
-                    return this.messages.failed
+                    return this.isExpired ? this.messages.expired : this.messages.failed
                 }
 
                 if (this.isEmpty || this.isPending) {
@@ -315,6 +317,8 @@
                 this.highlighted = null
                 this.menuIndex = null
                 this.failed = false
+                this.isExpired = false
+                this.waitingEnter = null
                 this.isPending = this.searchesRecords
                 clearTimeout(this.searchTimer)
 
@@ -328,6 +332,12 @@
             },
 
             retry() {
+                if (this.isExpired) {
+                    window.location.reload()
+
+                    return
+                }
+
                 this.onInput()
                 this.$refs.input.focus()
             },
@@ -343,16 +353,21 @@
                     }
 
                     this.records = records
-                } catch {
+                } catch (error) {
                     if (request !== this.request) {
                         return
                     }
 
                     this.records = []
                     this.failed = true
+                    this.isExpired = error?.status === 419
                 }
 
                 this.isPending = false
+
+                if (this.waitingEnter && this.records.length > 0) {
+                    this.run(this.records[0], this.waitingEnter.newTab)
+                }
             },
 
             async loadMeetings() {
@@ -413,6 +428,8 @@
                     this.menuItems[this.menuIndex].run()
                 } else if (this.active) {
                     this.run(this.active, newTab)
+                } else if (this.isPending) {
+                    this.waitingEnter = { newTab }
                 }
             },
 
@@ -537,6 +554,11 @@
                     return
                 }
 
+                // A click on the side panel or a heading leaves the focus on the page, outside the window.
+                if (this.isOpen && event.target === document.body) {
+                    this.onKeydown(event)
+                }
+
                 if (this.isOpen || event.metaKey || event.ctrlKey || this.isBusy(event.target)) {
                     return
                 }
@@ -586,14 +608,18 @@
                 }
 
                 if (event.target !== this.$refs.input) {
-                    return
+                    if (event.metaKey || event.ctrlKey || event.altKey || event.target.closest?.('button, a')) {
+                        return
+                    }
+
+                    this.$refs.input.focus()
                 }
 
                 const keys = {
                     ArrowDown: () => this.move(1),
                     ArrowUp: () => this.move(-1),
                     Enter: () => this.choose(event.metaKey || event.ctrlKey),
-                    ...(event.shiftKey ? {} : { Tab: () => this.ask() }),
+                    ...(event.shiftKey || this.step !== null || this.menuIndex !== null ? {} : { Tab: () => this.ask() }),
                 }
 
                 if (event.key in keys) {

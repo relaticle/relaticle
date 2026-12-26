@@ -89,6 +89,7 @@ trait MountsCommandForms
             ->slideOver()
             ->schema(fn (Schema $schema): Schema => $resource::form($schema->columns(2)))
             ->mountUsing(fn (Schema $schema, array $arguments) => $this->fillCreateForm($schema, $entity, $arguments))
+            ->preserveFormDataWhenCreatingAnother(['relations'])
             ->after(function (): void {
                 $this->dispatch('related-record-created');
                 $this->dispatch('ai-write-completed');

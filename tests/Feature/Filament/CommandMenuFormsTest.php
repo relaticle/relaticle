@@ -76,6 +76,21 @@ it('links a new task to the chosen record', function (): void {
     expect(Task::query()->sole()->companies->modelKeys())->toBe([$company->getKey()]);
 });
 
+it('keeps the linked record when one more is created right after', function (string $action, string $model): void {
+    $company = Company::factory()->for($this->workspace)->create();
+
+    livewire(CommandMenu::class)
+        ->mountAction($action, ['type' => 'company', 'id' => (string) $company->getKey()])
+        ->setActionData(['title' => 'First'])
+        ->callMountedAction(['another' => true])
+        ->assertActionDataSet(['title' => null])
+        ->setActionData(['title' => 'Second'])
+        ->callMountedAction()
+        ->assertHasNoFormErrors();
+
+    expect($model::query()->where('title', 'Second')->sole()->companies->modelKeys())->toBe([$company->getKey()]);
+})->with([['createNote', Note::class], ['createTask', Task::class]]);
+
 it('creates a note without a record', function (): void {
     livewire(CommandMenu::class)
         ->callAction('createNote', ['title' => 'Site visit'])
