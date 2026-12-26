@@ -28,7 +28,7 @@ return [
     'publish_first' => 'Publiez une version avant d’autoriser les nouvelles inscriptions.',
     'exit_preview' => 'Quitter l’aperçu',
     'enrollment_hint' => 'La désactivation arrête seulement les nouvelles inscriptions. Les enregistrements déjà inscrits continuent.',
-    'stop_people' => 'Arrêter aussi la personne inscrite ?|Arrêter aussi les :count personnes inscrites ?',
+    'stop_people' => 'Arrêter aussi la personne inscrite|Arrêter aussi les :count personnes inscrites',
     'live_version' => 'La version :number est publiée',
     'live_none' => 'Pas encore publiée',
     'live_none_hint' => 'Publiez le brouillon pour inscrire des enregistrements.',

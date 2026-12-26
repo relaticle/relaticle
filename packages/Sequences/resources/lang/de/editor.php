@@ -28,7 +28,7 @@ return [
     'publish_first' => 'Veröffentlichen Sie zuerst eine Version, um neue Aufnahmen zu erlauben.',
     'exit_preview' => 'Vorschau beenden',
     'enrollment_hint' => 'Ausschalten stoppt nur neue Einträge. Bereits aufgenommene laufen weiter.',
-    'stop_people' => 'Auch die Person darin stoppen?|Auch die :count Personen darin stoppen?',
+    'stop_people' => 'Auch die Person darin stoppen|Auch die :count Personen darin stoppen',
     'live_version' => 'Version :number ist veröffentlicht',
     'live_none' => 'Noch nicht veröffentlicht',
     'live_none_hint' => 'Veröffentlichen Sie den Entwurf, um Einträge aufzunehmen.',

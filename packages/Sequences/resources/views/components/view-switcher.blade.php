@@ -4,7 +4,7 @@
     [$tone, $icon] = $views[$active];
 @endphp
 
-<x-filament::dropdown placement="bottom-start" width="w-56" shift size class="fi-view-switcher">
+<x-filament::dropdown placement="bottom-start" width="w-56" shift size class="fi-view-switcher" :data-sheet-title="__('filament/panel.phone.views')">
     <x-slot name="trigger">
         <x-filament::button color="gray" size="sm" class="fi-view-switcher-trigger" data-sequence-views
             :aria-label="__('filament/panel.tables.views.switch', ['name' => __('sequences::sequences.'.$active)])">

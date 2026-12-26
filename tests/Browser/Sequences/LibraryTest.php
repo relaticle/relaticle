@@ -122,6 +122,26 @@ it('draws the table view like the table of people', function (): void {
         ->assertNoJavaScriptErrors();
 });
 
+it('fills the width with a grouped table and opens a sequence from anywhere on its row', function (int $width, int $height): void {
+    foreach (['Renewal follow-up', str_repeat('Quarterly renewal ', 10)] as $name) {
+        resolve(SaveSequence::class)->execute($this->user, null, ['name' => $name], 0);
+    }
+
+    visitAs($this->user, "$this->path?display=table&group=status", $width, $height)
+        ->assertVisible('[data-sequence-group-heading]')
+        ->assertScript(<<<'JS'
+            [...document.querySelectorAll('[data-sequences-table] .fi-ta-row')].map((row) => {
+                const cells = [...row.cells].filter((cell) => cell.offsetWidth > 0);
+                return Math.round(cells.at(-1).getBoundingClientRect().right) === innerWidth && row.querySelector('[data-open-sequence]').offsetHeight < 30;
+            })
+            JS, [true, true])
+        ->assertScript('document.querySelector(".fi-layout").scrollWidth', $width)
+        ->click('.fi-ta-row:last-child [data-sequence-status]:visible')
+        ->assertVisible('[data-add-step]')
+        ->assertSee('Renewal follow-up')
+        ->assertNoJavaScriptErrors();
+})->with(['phone' => [320, 568], 'tablet' => [768, 1024]]);
+
 it('asks before a member withdraws a mailbox consent they cannot give back', function (int $width, int $height): void {
     $member = User::factory()->create(['name' => 'Tom Teammate', 'current_workspace_id' => $this->workspace->getKey()]);
     $this->workspace->users()->attach($member, ['role' => WorkspaceRole::Viewer->value]);
@@ -183,6 +203,10 @@ it('restores all cards and focus when Escape clears a completed search', functio
         ->assertDontSee('Annual renewal')
         ->assertVisible('#sequence-search')
         ->assertValue('#sequence-search', 'demo')
+        ->click('[data-clear-search]')
+        ->assertFocused('#sequence-search')
+        ->assertSee('Annual renewal')
+        ->assertMissing('[data-clear-search]')
         ->assertNoJavaScriptErrors();
 });
 

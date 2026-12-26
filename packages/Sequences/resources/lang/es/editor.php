@@ -28,7 +28,7 @@ return [
     'publish_first' => 'Publique una versión antes de permitir nuevas inscripciones.',
     'exit_preview' => 'Salir de la vista previa',
     'enrollment_hint' => 'Al desactivarlo solo se detienen los registros nuevos. Los ya inscritos continúan.',
-    'stop_people' => '¿Detener también a la persona inscrita?|¿Detener también a las :count personas inscritas?',
+    'stop_people' => 'Detener también a la persona inscrita|Detener también a las :count personas inscritas',
     'live_version' => 'La versión :number está publicada',
     'live_none' => 'Aún sin publicar',
     'live_none_hint' => 'Publique el borrador para inscribir registros.',

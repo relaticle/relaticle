@@ -28,7 +28,7 @@ return [
     'publish_first' => 'Pubblica una versione prima di consentire nuove iscrizioni.',
     'exit_preview' => 'Esci dall’anteprima',
     'enrollment_hint' => 'La disattivazione ferma solo i nuovi record. Quelli già iscritti continuano.',
-    'stop_people' => 'Interrompere anche la persona iscritta?|Interrompere anche le :count persone iscritte?',
+    'stop_people' => 'Interrompi anche la persona iscritta|Interrompi anche le :count persone iscritte',
     'live_version' => 'La versione :number è pubblicata',
     'live_none' => 'Non ancora pubblicata',
     'live_none_hint' => 'Pubblica la bozza per iscrivere i record.',

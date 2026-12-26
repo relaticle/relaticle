@@ -67,13 +67,66 @@
         @apply hidden;
     }
 
-    /* The tools above the library. On a phone they scroll inside their row, so the page never does. */
-    .sequence-library-tools {
-        @apply flex min-w-0 flex-wrap items-center gap-1.5 max-sm:-m-0.5 max-sm:flex-1 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:overscroll-x-contain max-sm:p-0.5 max-sm:[scrollbar-width:none];
+    /* The tools above the library. On a phone they scroll inside their row, from the edge of the screen to a fade. */
+    .sequence-library-scroll {
+        @apply relative min-w-0 flex-1 max-sm:-my-1 max-sm:basis-1/2 max-sm:-ms-4 max-sm:after:pointer-events-none max-sm:after:absolute max-sm:after:inset-y-0 max-sm:after:end-0 max-sm:after:w-8 max-sm:after:bg-linear-to-l max-sm:after:from-white max-sm:after:to-transparent dark:max-sm:after:from-gray-900;
     }
 
-    .sequence-library-tools > * {
-        @apply max-sm:shrink-0;
+    .sequence-library-tools {
+        @apply flex flex-wrap items-center gap-1.5 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:overscroll-x-contain max-sm:py-1 max-sm:ps-4 max-sm:pe-8 max-sm:[scrollbar-width:none];
+
+        & > * {
+            @apply max-sm:shrink-0;
+        }
+    }
+
+    /* On a phone a tool is a pill of 36px whose tap area reaches 4px past it, like the filter chips of the lists. */
+    :is(.sequence-library-tools button, [data-sequence-search]) {
+        @apply max-sm:relative max-sm:after:absolute max-sm:after:inset-x-0 max-sm:after:-inset-y-1 max-sm:after:content-[''];
+
+        &.fi-filter-ghost {
+            @apply max-sm:h-9! max-sm:min-w-9 max-sm:justify-center max-sm:rounded-full!;
+        }
+    }
+
+    /* A group of the table: its name over the rows. On a phone it stays under the top bar while they scroll by. */
+    .sequence-group-row {
+        @apply bg-gray-50 max-sm:border-0! max-sm:sticky max-sm:top-13 max-sm:z-2 max-sm:block dark:bg-white/2 max-sm:dark:bg-gray-900;
+
+        & > * {
+            @apply border-r-0! border-b border-gray-200/60 max-sm:block dark:border-white/5 [tbody+tbody_&]:border-t;
+        }
+    }
+
+    /* The name of a sequence in the table. On a phone it is the whole row: two lines between the star and the menu. */
+    .sequence-row-name {
+        @apply max-sm:relative max-sm:block max-sm:border-0! max-sm:py-2.5! max-sm:ps-3.5! max-sm:pe-2! max-sm:after:absolute max-sm:after:start-15 max-sm:after:end-0 max-sm:after:bottom-0 max-sm:after:h-px max-sm:after:bg-(--border-subtle) sm:ps-4.5! sm:pe-3 sm:max-lg:ps-2.5!;
+
+        tr:last-child > & {
+            @apply after:hidden;
+        }
+    }
+
+    /* The people of the share dialog. The fields share one column, so they are equally wide and end on one line.
+       The smallest phones have no room for that, so there a field stands under its name. */
+    .sequence-shared {
+        @apply grid grid-cols-[auto_minmax(0,1fr)_auto_auto] max-[22rem]:grid-cols-[auto_minmax(0,1fr)_auto];
+
+        & > li {
+            @apply col-span-full grid min-h-14 grid-cols-subgrid items-center px-3 py-2;
+
+            & > * + * {
+                @apply ms-3;
+            }
+
+            & > :nth-child(2) {
+                @apply max-[22rem]:col-span-2;
+            }
+
+            & > :nth-child(3) {
+                @apply max-[22rem]:col-[2] max-[22rem]:mt-1;
+            }
+        }
     }
 
     /* A count that filters the recipients. */

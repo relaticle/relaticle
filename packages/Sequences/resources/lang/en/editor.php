@@ -28,7 +28,7 @@ return [
     'publish_first' => 'Publish a version before enabling new enrollments.',
     'exit_preview' => 'Exit preview',
     'enrollment_hint' => 'Turning this off only stops new records. Records already enrolled go on.',
-    'stop_people' => 'Also stop the person in it?|Also stop the :count people in it?',
+    'stop_people' => 'Also stop the person in it|Also stop the :count people in it',
     'live_version' => 'Version :number is published',
     'live_none' => 'Not published yet',
     'live_none_hint' => 'Publish the draft to enroll records.',
