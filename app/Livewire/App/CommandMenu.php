@@ -201,7 +201,7 @@ final class CommandMenu extends BaseLivewireComponent
                 'id' => (string) $record->getKey(),
                 'name' => $name,
                 'html' => RecordChip::forRecord($record, $name, 'md')->toHtml(),
-                'hint' => $address ?? ($entity === CrmEntity::Company || ! $record->isRelation('company') ? null : $record->getRelationValue('company')?->name),
+                'hint' => $address ?? ($record->isRelation('company') ? $record->getRelationValue('company')?->name : null),
                 'favorite' => $favorites->has($record->getKey()),
                 'url' => $urls->build($entity, (string) $record->getKey(), $workspace),
                 'linkable' => in_array($entity, CrmEntity::linkable(), true),

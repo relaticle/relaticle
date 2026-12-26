@@ -80,7 +80,7 @@ trait MountsCommandForms
      */
     private function createAction(CreateAction $action, CrmEntity $entity, string $resource): CreateAction
     {
-        $isLinked = in_array($entity, [CrmEntity::Task, CrmEntity::Note], true);
+        $isLinked = ! in_array($entity, CrmEntity::linkable(), true);
 
         return $action
             ->model($entity->model())

@@ -94,7 +94,7 @@ trait ListsCommands
         /** @var CrmEntity $entity */
         $entity = CrmEntity::tryFromModel($record);
         $group = $record->name;
-        $isFavorite = $this->isFavorite();
+        $isFavorite = Favorite::ownedFor($this->authUser(), $record) instanceof Favorite;
 
         return [
             ...$this->createCommands($group, CrmEntity::Task, CrmEntity::Note),
@@ -154,7 +154,8 @@ trait ListsCommands
             fn (CrmEntity $entity): array => $this->command("create-{$entity->value}", $group, __("filament/command-menu.create.{$entity->value}"), $entity->icon(), [
                 'do' => 'form',
                 'name' => 'create'.ucfirst($entity->value),
-                'linksRecord' => $entity === CrmEntity::Note,
+                'takesRecord' => ! in_array($entity, CrmEntity::linkable(), true),
+                'asksForRecord' => $entity === CrmEntity::Note,
             ], $keys[$entity->value] ?? []),
             array_values(array_filter($entities, fn (CrmEntity $entity): bool => $this->authUser()->can('create', $entity->model()))),
         );

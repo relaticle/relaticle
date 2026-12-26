@@ -2,7 +2,6 @@
 ;(() => {
     const SEARCH_DELAY = 200
     const PREVIEW_DELAY = 100
-    const LINKED_FORMS = ['createTask', 'createNote']
 
     const normalize = (text) =>
         String(text ?? '')
@@ -14,6 +13,7 @@
         // Taken once from the window itself: a clicked row leaves the page before its search starts, and `this.$wire` with it.
         let wire
         let opener = null
+        let interceptors = []
 
         return {
             messages: config.messages,
@@ -42,15 +42,16 @@
             init() {
                 wire = this.$wire
 
-                for (const action of ['records', 'meetings', 'preview']) {
-                    // The window reports its own failures, so Livewire's error page and reload question stay away.
-                    wire.$interceptRequest(action, ({ onError }) => onError(({ preventDefault }) => preventDefault()))
-                }
+                // The window reports its own failures, so Livewire's error page and reload question stay away.
+                interceptors = ['records', 'meetings', 'preview'].map((action) =>
+                    wire.$interceptRequest(action, ({ onError }) => onError(({ preventDefault }) => preventDefault())),
+                )
 
                 this.$watch('activeKey', () => this.loadPreview())
             },
 
             destroy() {
+                interceptors.forEach((release) => release())
                 clearTimeout(this.searchTimer)
                 clearTimeout(this.previewTimer)
             },
@@ -169,7 +170,7 @@
                 if (this.offersCreate) {
                     const name = this.messages.create_named.replace(':name', () => this.text)
 
-                    add(this.records.length > 0 ? this.recordsHeading : '', this.fixedRow('create-new', '', name, 'goTo', 'create'))
+                    add(this.records.length > 0 ? this.recordsHeading : '', this.fixedRow('create-new', '', name, 'goTo', { step: 'create' }))
                 }
 
                 return [...groups].map(([name, rows]) => ({ name, rows }))
@@ -237,7 +238,7 @@
 
                 if (row.linkable) {
                     this.creates
-                        .filter((command) => LINKED_FORMS.includes(command.run.name))
+                        .filter((command) => command.run.takesRecord)
                         .forEach((command) => {
                             items.push({ id: command.id, label: command.name, run: () => this.mountForm(command.run.name, { type: row.type, id: row.id }) })
                         })
@@ -281,7 +282,7 @@
 
             // Not `row`: the list's x-for uses that name, and it would win over this method.
             fixedRow(key, group, name, action, run) {
-                return { key, group, name, icon: config.icons[key], run: { do: action, ...(typeof run === 'string' ? { step: run } : run) } }
+                return { key, group, name, icon: config.icons[key], run: { do: action, ...run } }
             },
 
             rowId(row) {
@@ -572,11 +573,11 @@
                 setTimeout(() => document.querySelector(target)?.click())
             },
 
-            form({ name, linksRecord }) {
+            form({ name, takesRecord, asksForRecord }) {
                 const type = wire.pageRecordType
-                const page = type && LINKED_FORMS.includes(name) ? { type, id: wire.pageRecordId } : {}
+                const page = type && takesRecord ? { type, id: wire.pageRecordId } : {}
 
-                if (linksRecord && !type && this.step === null) {
+                if (asksForRecord && !type && this.step === null) {
                     this.goTo({ step: 'link' })
 
                     return
