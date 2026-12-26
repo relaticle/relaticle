@@ -111,11 +111,25 @@ final class CustomAttributeValue extends BaseCustomAttributeValue
         $column = $field->getValueColumn();
 
         if ($column === 'json_value') {
-            $query->whereRaw('exists (select 1 from '.self::LIST_ELEMENTS.' as element where element ilike ?)', [$pattern]);
+            $query->holdingListElementLike($pattern, $search);
 
             return;
         }
 
         $query->where($column, 'ilike', $pattern);
+    }
+
+    /** @param Builder<self> $query */
+    #[Scope]
+    protected function holdingListElementLike(Builder $query, string $pattern, string $text): void
+    {
+        // The trigram index answers only this expression, and a pattern under three characters would read all of it.
+        if (mb_strlen($text) >= 3) {
+            $printed = substr((string) json_encode($text, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_LINE_TERMINATORS | JSON_INVALID_UTF8_SUBSTITUTE), 1, -1);
+
+            $query->whereRaw('json_value::jsonb::text ilike ?', ['%'.LikePattern::escape($printed).'%']);
+        }
+
+        $query->whereRaw('exists (select 1 from '.self::LIST_ELEMENTS.' as element where element ilike ?)', [$pattern]);
     }
 }

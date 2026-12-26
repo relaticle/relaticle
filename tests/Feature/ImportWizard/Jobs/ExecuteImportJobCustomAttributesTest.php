@@ -331,6 +331,24 @@ it('imports tags-input custom attribute with comma-separated values', function (
         ->toContain('tag3');
 });
 
+it('imports tags without the NUL characters in the file', function (): void {
+    $cf = ImportExecutionFixture::customAttribute($this, 'labels', 'tags-input');
+
+    ImportExecutionFixture::readyStore($this, ['Name', 'Labels'], [
+        ImportExecutionFixture::row(2, ['Name' => 'John', 'Labels' => "v\0ip, partner"], ['match_action' => RowMatchAction::Create->value]),
+    ], [
+        ColumnData::toField(source: 'Name', target: 'name'),
+        ColumnData::toField(source: 'Labels', target: "custom_attributes_{$cf->code}"),
+    ]);
+
+    ImportExecutionFixture::run($this);
+
+    $person = People::where('workspace_id', $this->workspace->id)->where('name', 'John')->sole();
+
+    expect(ImportExecutionFixture::customAttributeValue($this, (string) $person->id, (string) $cf->id)->json_value->all())
+        ->toBe(['vip', 'partner']);
+});
+
 it('persists a blank mapped custom attribute value on create as carried, not skipped', function (): void {
     $cf = ImportExecutionFixture::customAttribute($this, 'optional_notes', 'text');
 

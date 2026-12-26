@@ -20,6 +20,7 @@ use Filament\Forms\Components\RichEditor\RichContentRenderer;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
+use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Tests\Helpers\RecordFieldFixture;
 
@@ -81,6 +82,47 @@ it('refuses more emails than the attribute holds', function (): void {
 
     $this->postJson('/api/v1/people', ['name' => 'Five emails', 'custom_attributes' => ['emails' => array_slice($emails, 0, 5)]])
         ->assertCreated();
+});
+
+it('stores list values without the NUL characters sent in them', function (string $type, array $sent, array $stored): void {
+    $field = CustomAttribute::factory()->create([
+        'tenant_id' => $this->workspace->getKey(),
+        'entity_type' => 'company',
+        'name' => 'Listed',
+        'code' => 'listed',
+        'type' => $type,
+        'system_defined' => false,
+        'active' => true,
+    ]);
+
+    $this->postJson('/api/v1/companies', ['name' => 'Brightwave', 'custom_attributes' => ['listed' => $sent]])
+        ->assertCreated();
+
+    expect(CustomAttributeValue::query()->withoutGlobalScopes()->where('custom_attribute_id', $field->getKey())->sole()->json_value->all())
+        ->toBe($stored);
+})->with([
+    'tags' => ['tags-input', ["v\0ip", 'vip'], ['vip']],
+    'links' => ['link', ["brightwave.io/a\0b"], ['brightwave.io/ab']],
+]);
+
+it('refuses a unique value that another record holds without its NUL character', function (): void {
+    CustomAttribute::factory()->create([
+        'tenant_id' => $this->workspace->getKey(),
+        'entity_type' => 'company',
+        'name' => 'Listed',
+        'code' => 'listed',
+        'type' => 'link',
+        'system_defined' => false,
+        'active' => true,
+        'settings' => new CustomAttributeSettingsData(unique_per_entity_type: true),
+    ]);
+
+    $this->postJson('/api/v1/companies', ['name' => 'Brightwave', 'custom_attributes' => ['listed' => ['brightwave.io/ab']]])
+        ->assertCreated();
+
+    $this->postJson('/api/v1/companies', ['name' => 'Copy', 'custom_attributes' => ['listed' => ["brightwave.io/a\0b"]]])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['custom_attributes.listed']);
 });
 
 it('validates a value against this workspace field when another workspace shares its code', function (): void {
