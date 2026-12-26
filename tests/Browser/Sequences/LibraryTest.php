@@ -204,8 +204,8 @@ it('restores all cards and focus when Escape clears a completed search', functio
         ->assertVisible('#sequence-search')
         ->assertValue('#sequence-search', 'demo')
         ->click('[data-clear-search]')
-        ->assertFocused('#sequence-search')
         ->assertSee('Annual renewal')
+        ->assertFocused('#sequence-search')
         ->assertMissing('[data-clear-search]')
         ->assertNoJavaScriptErrors();
 });

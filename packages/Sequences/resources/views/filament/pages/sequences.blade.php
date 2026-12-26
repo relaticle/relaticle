@@ -125,7 +125,7 @@
                         </span>
                         <span class="fi-filter-seg fi-filter-cond">{{ __('sequences::sequences.is') }}</span>
                     @endif
-                    <x-filament::dropdown placement="bottom-start" width="w-56" shift size class="fi-view-settings min-w-0" wire:key="sequence-author">
+                    <x-filament::dropdown placement="bottom-start" width="w-56" shift size class="fi-view-settings min-w-0" :data-sheet-title="__('sequences::sequences.created_by')" wire:key="sequence-author">
                         <x-slot name="trigger" class="h-full min-w-0">
                             <button type="button" data-sequence-filter @class(['fi-filter-ghost' => blank($author), 'fi-filter-seg fi-filter-val h-full max-w-full!' => filled($author)])>
                                 @if (filled($author))
@@ -182,16 +182,16 @@
             </div>
         </div>
 
-        <div class="fi-ta-search-field shrink-0" x-data="{ expanded: @js(filled($search)) }" x-bind:class="expanded && 'max-sm:basis-full'">
+        <div class="fi-ta-search-field shrink-0" x-data="{ typing: false, get expanded() { return this.typing || !!this.$wire.search } }" x-bind:class="expanded && 'max-sm:basis-full'">
             <button type="button" class="fi-filter-ghost fi-set" x-bind:hidden="expanded" data-sequence-search x-ref="openSearch"
-                x-on:click="expanded = true; $nextTick(() => $refs.search.focus())" aria-label="{{ __('sequences::sequences.search') }}">
+                x-on:click="typing = true; $nextTick(() => $refs.search.focus())" aria-label="{{ __('sequences::sequences.search') }}">
                 <x-filament::icon icon="lucide-search" />
             </button>
             <div x-cloak x-bind:hidden="!expanded" class="sm:w-56">
                 <x-filament::input.wrapper inline-prefix prefix-icon="lucide-search" class="h-7! focus-within:ring-primary-600! max-sm:h-11! dark:focus-within:ring-primary-500! pointer-coarse:h-11!">
                     <div class="flex h-full items-center">
                         <x-filament::input inline-prefix type="search" id="sequence-search" x-ref="search" wire:model.live.debounce.250ms="search" class="min-w-0 flex-1 max-sm:text-base pointer-coarse:text-base [&::-webkit-search-cancel-button]:hidden"
-                            x-on:blur="expanded = !!$el.value" x-on:keydown.escape.prevent.stop="$wire.$set('search', ''); expanded = false; $nextTick(() => $refs.openSearch.focus())"
+                            x-on:focus="typing = true" x-on:blur="typing = false" x-on:keydown.escape.prevent.stop="$wire.$set('search', ''); typing = false; $nextTick(() => $refs.openSearch.focus())"
                             :placeholder="__('sequences::sequences.search')" :aria-label="__('sequences::sequences.search')" />
                         <button type="button" data-clear-search class="sequence-tool me-1 h-5! min-w-5! p-0! pointer-coarse:size-9!" x-bind:hidden="!$wire.search"
                             x-on:click="$wire.$set('search', ''); $refs.search.focus()" aria-label="{{ __('filament/panel.phone.clear') }}">
