@@ -9,6 +9,7 @@ use App\Enums\CustomAttributes\PeopleField;
 use App\Features\EmailIntegration;
 use App\Filament\Components\RecordChip;
 use App\Livewire\App\Concerns\ListsCommands;
+use App\Livewire\App\Concerns\MountsCommandForms;
 use App\Livewire\BaseLivewireComponent;
 use App\Models\Company;
 use App\Models\CustomAttribute;
@@ -50,6 +51,7 @@ use Relaticle\EmailIntegration\Services\MeetingTimePresenter;
 final class CommandMenu extends BaseLivewireComponent
 {
     use ListsCommands;
+    use MountsCommandForms;
 
     private const int ROW_LIMIT = 20;
 
@@ -234,7 +236,7 @@ final class CommandMenu extends BaseLivewireComponent
     private function meetingPreview(string $id): ?string
     {
         $user = $this->authUser();
-        $meeting = $this->hasCalendar() ? resolve(ListMeetingsForDay::class)->find($user, $id) : null;
+        $meeting = $this->visibleMeeting($id);
 
         if (! $meeting instanceof Meeting) {
             return null;
