@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\CrmEntity;
 use App\Models\Company;
+use App\Models\CustomAttributeValue;
 use App\Models\Note;
 use App\Models\People;
 use App\Models\User;
@@ -11,6 +12,7 @@ use App\Models\Workspace;
 use App\Queries\Crm\SearchRecordsQuery;
 use Illuminate\Database\Eloquent\Model;
 use Relaticle\CustomAttributes\Services\TenantContextService;
+use Tests\Helpers\RecordFieldFixture;
 use Tests\Helpers\WorkspaceCustomAttribute;
 
 mutates(SearchRecordsQuery::class);
@@ -120,6 +122,21 @@ it('ignores an attribute that is switched off', function (): void {
     WorkspaceCustomAttribute::byCode((string) $this->workspace->getKey(), 'people', 'job_title')->update(['active' => false]);
 
     expect(($this->names)('Procurement'))->toBe([]);
+});
+
+it('never matches the stored id of a linked record', function (): void {
+    $vendor = Company::factory()->for($this->workspace)->create(['name' => 'Kovra Systems']);
+    $person = People::factory()->for($this->workspace)->create(['name' => 'Maya Patel']);
+    $field = RecordFieldFixture::record($this->workspace, 'people', 'company', 'vendor');
+    CustomAttributeValue::query()->create([
+        'tenant_id' => $this->workspace->getKey(),
+        'entity_type' => 'people',
+        'entity_id' => $person->getKey(),
+        'custom_attribute_id' => $field->getKey(),
+        'json_value' => [$vendor->getKey()],
+    ]);
+
+    expect(($this->names)((string) $vendor->getKey()))->toBe(['Kovra Systems']);
 });
 
 it('returns nothing to a user the policy denies', function (): void {
