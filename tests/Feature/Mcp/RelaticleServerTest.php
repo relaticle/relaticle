@@ -22,7 +22,6 @@ use App\Models\Company;
 use App\Models\People;
 use App\Models\User;
 use App\Models\Workspace;
-use Laravel\Sanctum\Sanctum;
 
 beforeEach(function () {
     $this->user = User::factory()->withPersonalWorkspace()->create();
@@ -244,7 +243,7 @@ it('returns error when deleting non-existent company', function (): void {
 });
 
 it('shows the relaticle mark on the legacy initialize handshake', function (): void {
-    Sanctum::actingAs($this->user, ['*']);
+    actingWithToken($this->user, ['*']);
 
     $this->postJson('/mcp', [
         'jsonrpc' => '2.0',
@@ -264,7 +263,7 @@ it('shows the relaticle mark on the legacy initialize handshake', function (): v
 });
 
 it('shows the relaticle mark on the server discover handshake', function (): void {
-    Sanctum::actingAs($this->user, ['*']);
+    actingWithToken($this->user, ['*']);
 
     $response = $this->postJson('/mcp', [
         'jsonrpc' => '2.0',

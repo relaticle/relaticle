@@ -4,7 +4,7 @@ description: Betreiben Sie Relaticle mit Docker Compose und einer .env-Datei auf
 order: 1
 updated: "2026-12-25"
 related: [docs/self-hosting/run-local-ai-with-ollama, docs/rest-api/overview, docs/mcp/overview]
-source: 2236fe0b5dc1
+source: e3cbb89b7720
 ---
 
 Legen Sie `APP_KEY`, `DB_PASSWORD` und `APP_URL` in einer `.env`-Datei neben der `compose.yml` von Relaticle ab und starten Sie mit `docker compose up -d` die sechs Container. Erstellen Sie dann mit `make:filament-user` im Container `app` Ihren ersten Benutzer und melden Sie sich unter `{APP_URL}/app` an.
@@ -464,6 +464,14 @@ Version 3.17.1 hat `custom_fields` in der REST-API in `custom_attributes` umbena
 | `custom_fields` in einem Filter | `custom_attributes` | Liefert `422` |
 | `custom_fields` in einer Antwort | `custom_attributes` | Der Schlüssel fehlt |
 | `/api/v1/custom-fields` | `/api/v1/custom-attributes` | Liefert `404` |
+
+### Jedem Zugriffstoken einen Arbeitsbereich geben
+
+Versionen nach 3.23.0 antworten mit `403` auf ein Zugriffstoken ohne Arbeitsbereich. Ein Token, das seit Version 3.1.0 auf der Seite **Zugriffstoken** erstellt wurde, hat immer einen. Einem älteren oder im Code erzeugten Token kann er fehlen.
+
+Das Update gibt einem solchen Token den Arbeitsbereich seines Besitzers, wenn dieser nur einen hat. Ein Besitzer mit mehreren Arbeitsbereichen erstellt für jeden ein neues Token, wie unter [Ein Token erstellen](/de/developers/rest-api/authentication#ein-token-erstellen) beschrieben. **Zugriffstoken verwalten** zeigt bei einem Token ohne Arbeitsbereich einen Strich in der Spalte **Arbeitsbereich**.
+
+Der Header `X-Workspace-Id` wählt keinen Arbeitsbereich mehr aus. Ein Skript, das ihn gesendet hat, braucht ein Token pro Arbeitsbereich.
 
 ## Update-Prüfung
 

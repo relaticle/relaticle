@@ -14,7 +14,6 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
-use Laravel\Sanctum\Sanctum;
 use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
 use Tests\Helpers\LegacyCompanyDomains;
 use Tests\Helpers\WorkspaceCustomAttribute;
@@ -65,7 +64,7 @@ it('requires authentication', function (): void {
 });
 
 it('creates a company and returns 201 when no company holds that domain', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $response = $this->postJson('/api/v1/companies/upsert', [
         'match' => ['field' => 'domains', 'value' => 'acme.com'],
@@ -79,7 +78,7 @@ it('creates a company and returns 201 when no company holds that domain', functi
 });
 
 it('matches an existing company by domain case-insensitively and returns 200', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $created = $this->postJson('/api/v1/companies/upsert', [
         'match' => ['field' => 'domains', 'value' => 'acme.com'],
@@ -103,7 +102,7 @@ it('matches an existing company by domain case-insensitively and returns 200', f
 });
 
 it('matches a stored domain when the match value carries a scheme', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $created = $this->postJson('/api/v1/companies/upsert', [
         'match' => ['field' => 'domains', 'value' => 'acme.com'],
@@ -124,7 +123,7 @@ it('matches a stored domain when the match value carries a scheme', function ():
 });
 
 it('matches a domain the api stored with its scheme', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $created = $this->postJson('/api/v1/companies', [
         'name' => 'Acme Corp',
@@ -143,7 +142,7 @@ it('matches a domain the api stored with its scheme', function (): void {
 });
 
 it('matches one company however its domain is written', function (string $matchValue): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $created = $this->postJson('/api/v1/companies/upsert', [
         'match' => ['field' => 'domains', 'value' => 'acme.com'],
@@ -164,7 +163,7 @@ it('matches one company however its domain is written', function (string $matchV
 ]);
 
 it('matches a company whose stored domain still carries the www prefix', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $company = Company::factory()->for($this->workspace)->create(['name' => 'Acme Corp']);
     LegacyCompanyDomains::write($this->workspace, $company, ['www.acme.com']);
@@ -178,7 +177,7 @@ it('matches a company whose stored domain still carries the www prefix', functio
 });
 
 it('stores the matched domain on the company it creates', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $created = $this->postJson('/api/v1/companies/upsert', [
         'match' => ['field' => 'domains', 'value' => 'acme.com'],
@@ -196,7 +195,7 @@ it('stores the matched domain on the company it creates', function (): void {
 it('matches a unique text custom attribute case-insensitively', function (): void {
     createCompanyCustomAttribute($this->workspace->id, 'registry_id', 'text', unique: true);
 
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $created = $this->postJson('/api/v1/companies/upsert', [
         'match' => ['field' => 'registry_id', 'value' => 'AB-1234'],
@@ -218,7 +217,7 @@ it('treats like wildcards in a domain literally', function (): void {
     $company = Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Acme Corp']);
     writeCompanyDomains($this->workspace->id, $company->id, ['acme1.com']);
 
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $this->postJson('/api/v1/companies/upsert', [
         'match' => ['field' => 'domains', 'value' => 'acme_.com'],
@@ -234,7 +233,7 @@ it('answers 503 without writing when a concurrent upsert of the same domain hold
     $lock = Cache::lock("upsert:{$this->workspace->id}:company:domains:acme.com", 10);
     $lock->get();
 
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $this->postJson('/api/v1/companies/upsert', [
         'match' => ['field' => 'domains', 'value' => $domain],
@@ -251,7 +250,7 @@ it('answers 503 without writing when a concurrent upsert of the same domain hold
 ]);
 
 it('matches an existing company on a second domain', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $created = $this->postJson('/api/v1/companies/upsert', [
         'match' => ['field' => 'domains', 'value' => 'acme.com'],
@@ -270,7 +269,7 @@ it('matches an existing company on a second domain', function (): void {
 });
 
 it('merges custom attributes on update without wiping unmapped fields', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $this->postJson('/api/v1/companies/upsert', [
         'match' => ['field' => 'domains', 'value' => 'acme.com'],
@@ -294,7 +293,7 @@ it('does not match a company in another workspace', function (): void {
     $otherUser = User::factory()->withPersonalWorkspace()->create();
     $otherWorkspace = $otherUser->personalWorkspace();
 
-    Sanctum::actingAs($otherUser);
+    actingWithToken($otherUser);
 
     $foreign = $this->postJson('/api/v1/companies/upsert', [
         'match' => ['field' => 'domains', 'value' => 'acme.com'],
@@ -302,7 +301,7 @@ it('does not match a company in another workspace', function (): void {
         'custom_attributes' => ['domains' => ['acme.com']],
     ])->assertCreated();
 
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $response = $this->postJson('/api/v1/companies/upsert', [
         'match' => ['field' => 'domains', 'value' => 'acme.com'],
@@ -324,7 +323,7 @@ it('answers 409 with the matching ids and writes nothing when more than one comp
     writeCompanyDomains($this->workspace->id, $oldest->id, ['acme.com']);
     writeCompanyDomains($this->workspace->id, $newer->id, ['acme.com']);
 
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $this->postJson('/api/v1/companies/upsert', [
         'match' => ['field' => 'domains', 'value' => 'ACME.COM'],
@@ -344,7 +343,7 @@ it('lists at most 25 matching ids in a conflict', function (): void {
     $companies = Company::factory()->count(30)->recycle([$this->user, $this->workspace])->create();
     $companies->each(fn (Company $company) => writeCompanyDomains($this->workspace->id, $company->id, ['acme.com']));
 
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $response = $this->postJson('/api/v1/companies/upsert', [
         'match' => ['field' => 'domains', 'value' => 'acme.com'],
@@ -357,7 +356,7 @@ it('lists at most 25 matching ids in a conflict', function (): void {
 it('rejects the company name as a match field', function (): void {
     Company::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Acme Corp']);
 
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $this->postJson('/api/v1/companies/upsert', [
         'match' => ['field' => 'name', 'value' => 'Acme Corp'],
@@ -372,7 +371,7 @@ it('rejects the company name as a match field', function (): void {
 it('rejects a non-unique match field with 422 even when several companies share its value', function (): void {
     createCompanyCustomAttribute($this->workspace->id, 'registry_id', 'text');
 
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $this->postJson('/api/v1/companies/upsert', [
         'match' => ['field' => 'domains', 'value' => 'one.com'],
@@ -395,7 +394,7 @@ it('rejects a non-unique match field with 422 even when several companies share 
 });
 
 it('rejects an unknown match field', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $this->postJson('/api/v1/companies/upsert', [
         'match' => ['field' => 'not_a_field', 'value' => 'Acme Corp'],
@@ -406,7 +405,7 @@ it('rejects an unknown match field', function (): void {
 });
 
 it('rejects a match value longer than the rule allows without looking it up', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $value = str_repeat('abcdefghij', 30);
     $bound = [];
@@ -426,7 +425,7 @@ it('rejects a match value longer than the rule allows without looking it up', fu
 });
 
 it('rejects a people custom attribute as a company match field', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $this->postJson('/api/v1/companies/upsert', [
         'match' => ['field' => 'emails', 'value' => 'grace@navy.mil'],
@@ -464,7 +463,7 @@ it('accepts a token holding both create and update', function (): void {
 it('rejects a unique boolean-backed match field instead of failing on the query', function (): void {
     createCompanyCustomAttribute($this->workspace->id, 'is_partner', 'toggle', unique: true);
 
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $this->postJson('/api/v1/companies/upsert', [
         'match' => ['field' => 'is_partner', 'value' => 'banana'],
@@ -479,7 +478,7 @@ it('rejects a unique boolean-backed match field instead of failing on the query'
 it('rejects a unique numeric-backed match field', function (): void {
     createCompanyCustomAttribute($this->workspace->id, 'headcount', 'number', unique: true);
 
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $this->postJson('/api/v1/companies/upsert', [
         'match' => ['field' => 'headcount', 'value' => 'banana'],
@@ -492,7 +491,7 @@ it('rejects a unique numeric-backed match field', function (): void {
 it('rejects a unique single-choice match field rather than silently creating a duplicate', function (): void {
     createCompanyCustomAttribute($this->workspace->id, 'tier', 'select', unique: true);
 
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $this->postJson('/api/v1/companies/upsert', [
         'match' => ['field' => 'tier', 'value' => 'Enterprise'],
@@ -503,7 +502,7 @@ it('rejects a unique single-choice match field rather than silently creating a d
 });
 
 it('does not let the upsert route shadow the show route', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
 

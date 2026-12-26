@@ -8,9 +8,9 @@ use App\Models\Company;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\CurrentWorkspace;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Testing\Fluent\AssertableJson;
-use Laravel\Sanctum\Sanctum;
 
 mutates(SetApiWorkspaceContext::class);
 
@@ -19,8 +19,8 @@ beforeEach(function () {
     $this->workspace = $this->user->personalWorkspace();
 });
 
-it('uses current workspace by default', function (): void {
-    Sanctum::actingAs($this->user);
+it('lists the records of the workspace the token belongs to', function (): void {
+    actingWithToken($this->user);
 
     $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
 
@@ -37,11 +37,11 @@ it('keeps each workspace to itself across sequential requests in one process', f
     $ownCompany = Company::factory()->recycle([$this->user, $this->workspace])->create();
     $otherCompany = Company::factory()->recycle([$otherUser, $otherUser->personalWorkspace()])->create();
 
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
     $this->getJson("/api/v1/companies/{$ownCompany->id}")->assertOk();
     $this->getJson("/api/v1/companies/{$otherCompany->id}")->assertNotFound();
 
-    Sanctum::actingAs($otherUser);
+    actingWithToken($otherUser);
     $this->getJson("/api/v1/companies/{$otherCompany->id}")->assertOk();
     $this->getJson("/api/v1/companies/{$ownCompany->id}")->assertNotFound();
 
@@ -51,37 +51,35 @@ it('keeps each workspace to itself across sequential requests in one process', f
 it('leaves user queries unscoped once an api request ends', function (): void {
     $outsider = User::factory()->withPersonalWorkspace()->create();
 
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
     $this->getJson('/api/v1/user')->assertOk();
 
     expect(User::query()->whereKey($outsider->getKey())->exists())->toBeTrue();
 });
 
-it('can switch workspace via X-Workspace-Id header', function (): void {
+it('keeps writing to the workspace the token was made in after its holder switches workspace', function (): void {
     $otherWorkspace = Workspace::factory()->create();
-    $this->user->workspaces()->attach($otherWorkspace, ['role' => WorkspaceRole::Member->value]);
+    $this->user->workspaces()->attach($otherWorkspace, ['role' => WorkspaceRole::Admin->value]);
 
-    $otherCompany = Company::withoutEvents(fn () => Company::factory()->create(['workspace_id' => $otherWorkspace->id]));
+    $token = $this->user->createToken('lead-import')->plainTextToken;
+    $this->user->fresh()->switchWorkspace($otherWorkspace);
 
-    Sanctum::actingAs($this->user);
+    $id = $this->withToken($token)
+        ->postJson('/api/v1/companies', ['name' => 'Lead'])
+        ->assertCreated()
+        ->json('data.id');
 
-    Company::factory()->recycle([$this->user, $this->workspace])->create();
-
-    $response = $this->getJson('/api/v1/companies', ['X-Workspace-Id' => $otherWorkspace->id]);
-
-    $response->assertOk();
-
-    $ids = collect($response->json('data'))->pluck('id');
-    expect($ids)->toContain($otherCompany->id);
+    $this->assertDatabaseHas('companies', ['id' => $id, 'workspace_id' => $this->workspace->id]);
 });
 
-it('rejects X-Workspace-Id for workspace user does not belong to', function (): void {
-    $foreignWorkspace = Workspace::factory()->create();
+it('refuses a token without a workspace, whatever workspace the request names', function (): void {
+    $token = $this->user->createToken('legacy');
+    DB::table('personal_access_tokens')->where('id', $token->accessToken->getKey())->update(['workspace_id' => null]);
 
-    Sanctum::actingAs($this->user);
-
-    $this->getJson('/api/v1/companies', ['X-Workspace-Id' => $foreignWorkspace->id])
-        ->assertForbidden();
+    $this->withToken($token->plainTextToken)
+        ->getJson('/api/v1/companies', ['X-Workspace-Id' => $this->workspace->id])
+        ->assertForbidden()
+        ->assertJson(['message' => 'This token has no workspace. Create a new token, or connect the app again, and choose a workspace.']);
 });
 
 it('returns 403 when user has no workspace', function (): void {
@@ -89,7 +87,7 @@ it('returns 403 when user has no workspace', function (): void {
     $userWithoutWorkspace->current_workspace_id = null;
     $userWithoutWorkspace->save();
 
-    Sanctum::actingAs($userWithoutWorkspace);
+    actingWithToken($userWithoutWorkspace);
 
     $this->getJson('/api/v1/companies')
         ->assertForbidden();
@@ -98,7 +96,6 @@ it('returns 403 when user has no workspace', function (): void {
 describe('expired token', function (): void {
     it('returns 401 for an expired token', function (): void {
         $newToken = $this->user->createToken('expired', ['*'], now()->subHour());
-        $newToken->accessToken->fill(['workspace_id' => $this->workspace->id])->save();
 
         $this->withToken($newToken->plainTextToken)
             ->getJson('/api/v1/companies')
@@ -211,7 +208,7 @@ describe('switchWorkspace regression', function (): void {
 
 describe('/api/v1/user endpoint', function (): void {
     it('returns current authenticated user', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $this->getJson('/api/v1/user')
             ->assertOk()
@@ -244,7 +241,7 @@ describe('workspace members', function (): void {
 
         $company = Company::factory()->recycle([$this->user, $this->workspace])->create(['account_owner_id' => $accountOwner->id]);
 
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $included = collect($this->getJson("/api/v1/companies/{$company->id}?include=accountOwner")->assertOk()->json('included'))->pluck('id');
 

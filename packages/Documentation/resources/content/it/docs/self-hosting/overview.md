@@ -4,7 +4,7 @@ description: Esegui Relaticle sul tuo server con Docker Compose e un solo file .
 order: 1
 updated: "2026-12-25"
 related: [docs/self-hosting/run-local-ai-with-ollama, docs/rest-api/overview, docs/mcp/overview]
-source: 2236fe0b5dc1
+source: e3cbb89b7720
 ---
 
 Inserisci `APP_KEY`, `DB_PASSWORD` e `APP_URL` in un file `.env` accanto al `compose.yml` di Relaticle, poi esegui `docker compose up -d` per avviare i suoi sei container. Crea il tuo primo utente con `make:filament-user` nel container `app` e accedi su `{APP_URL}/app`.
@@ -464,6 +464,14 @@ La versione 3.17.1 ha rinominato `custom_fields` in `custom_attributes` nell'API
 | `custom_fields` in un filtro | `custom_attributes` | Restituisce `422` |
 | `custom_fields` in una risposta | `custom_attributes` | La chiave non c'è più |
 | `/api/v1/custom-fields` | `/api/v1/custom-attributes` | Restituisce `404` |
+
+### Assegnare uno spazio di lavoro a ogni token di accesso
+
+Le versioni successive alla 3.23.0 rispondono `403` a un token di accesso senza spazio di lavoro. Un token creato nella pagina **Token di accesso** dalla versione 3.1.0 in poi ne ha sempre uno. Un token più vecchio, o creato nel codice, può non averlo.
+
+L'aggiornamento assegna a quel token lo spazio di lavoro del proprietario quando ne ha uno solo. Un proprietario con più spazi di lavoro crea un nuovo token per ciascuno, come descrive [Creare un token](/it/developers/rest-api/authentication#crea-un-token). **Gestisci token di accesso** mostra un trattino nella colonna **Spazio di lavoro** di un token che non ne ha uno.
+
+L'header `X-Workspace-Id` non sceglie più uno spazio di lavoro. Uno script che lo inviava ha bisogno di un token per ogni spazio di lavoro.
 
 ## Controllo degli aggiornamenti
 

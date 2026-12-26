@@ -31,7 +31,6 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Laravel\Ai\Tools\Request;
-use Laravel\Sanctum\Sanctum;
 use Relaticle\Chat\Models\PendingAction;
 use Relaticle\Chat\Services\MyTasksService;
 use Relaticle\Chat\Services\PendingActionService;
@@ -118,7 +117,7 @@ it('keeps a task nobody did in the history of its ended run and out of every tas
     RelaticleServer::actingAs($this->owner)->tool(McpListTasksTool::class, [])->assertOk()->assertDontSee('Check renewal terms');
     expect($row())->toBe([])
         ->and(resolve(MyTasksService::class)->forUser($this->owner, $this->workspace))->toBeEmpty();
-    Sanctum::actingAs($this->owner);
+    actingWithToken($this->owner);
     $this->getJson('/api/v1/tasks')->assertOk()->assertJsonCount(0, 'data');
     expect($this->task->fresh())->not->toBeNull();
 });
@@ -289,7 +288,7 @@ it('hides the reminder from daily work as soon as its person disappears', functi
 it('allows a task change after deleting its person without exposing or advancing the run', function (string $change): void {
     ($this->start)('task', ['policy' => 'expire']);
     $run = $this->row->run;
-    Sanctum::actingAs($this->owner);
+    actingWithToken($this->owner);
     $this->deleteJson("/api/v1/people/{$this->person->id}")->assertNoContent();
     if ($change === 'edit') {
         $this->putJson("/api/v1/tasks/{$this->task->id}", ['title' => 'Check revised terms'])->assertOk();

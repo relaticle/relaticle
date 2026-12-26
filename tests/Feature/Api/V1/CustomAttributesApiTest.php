@@ -6,7 +6,6 @@ use App\Http\Controllers\Api\V1\CustomAttributesController;
 use App\Models\CustomAttribute;
 use App\Models\User;
 use App\Models\Workspace;
-use Laravel\Sanctum\Sanctum;
 use Relaticle\CustomAttributes\Data\CustomAttributeOptionSettingsData;
 use Relaticle\CustomAttributes\Enums\OptionCategory;
 
@@ -28,7 +27,7 @@ it('requires authentication', function (): void {
 });
 
 it('can list custom attributes with expected structure', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     CustomAttribute::factory()->create([
         'tenant_id' => $this->workspace->id,
@@ -59,7 +58,7 @@ it('can list custom attributes with expected structure', function (): void {
 });
 
 it('returns required as false for every custom attribute', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     CustomAttribute::factory()->create([
         'tenant_id' => $this->workspace->id,
@@ -83,7 +82,7 @@ it('returns required as false for every custom attribute', function (): void {
 });
 
 it('reports which fields are unique per entity type', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $fields = collect($this->getJson('/api/v1/custom-attributes?per_page=100')->assertOk()->json('data'))
         ->mapWithKeys(fn (array $item): array => ["{$item['attributes']['entity_type']}.{$item['attributes']['code']}" => $item['attributes']['unique']]);
@@ -94,7 +93,7 @@ it('reports which fields are unique per entity type', function (): void {
 });
 
 it('can filter by entity_type', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     CustomAttribute::factory()->create([
         'tenant_id' => $this->workspace->id,
@@ -130,7 +129,7 @@ it('can filter by entity_type', function (): void {
 });
 
 it('does not return custom attributes from other workspaces', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $otherWorkspace = Workspace::factory()->create();
 
@@ -164,7 +163,7 @@ it('does not return custom attributes from other workspaces', function (): void 
 });
 
 it('includes options for select fields', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $field = CustomAttribute::factory()->create([
         'tenant_id' => $this->workspace->id,
@@ -197,7 +196,7 @@ it('includes options for select fields', function (): void {
 });
 
 it('paginates results by default', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     foreach (range(1, 20) as $i) {
         CustomAttribute::factory()->create([
@@ -221,7 +220,7 @@ it('paginates results by default', function (): void {
 });
 
 it('respects per_page parameter', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     foreach (range(1, 10) as $i) {
         CustomAttribute::factory()->create([
@@ -244,7 +243,7 @@ it('respects per_page parameter', function (): void {
 });
 
 it('caps per_page at 100', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $response = $this->getJson('/api/v1/custom-attributes?per_page=200');
 
@@ -252,7 +251,7 @@ it('caps per_page at 100', function (): void {
 });
 
 it('rejects non-integer per_page', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $response = $this->getJson('/api/v1/custom-attributes?per_page=abc');
 
@@ -260,7 +259,7 @@ it('rejects non-integer per_page', function (): void {
 });
 
 it('supports page navigation', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     foreach (range(1, 5) as $i) {
         CustomAttribute::factory()->create([
@@ -292,7 +291,7 @@ it('supports page navigation', function (): void {
 });
 
 it('excludes inactive custom attributes', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     CustomAttribute::factory()->create([
         'tenant_id' => $this->workspace->id,
@@ -324,7 +323,7 @@ it('excludes inactive custom attributes', function (): void {
 });
 
 it('rejects a page number past the last one the custom attribute list serves', function (int $page): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $this->getJson("/api/v1/custom-attributes?page={$page}")
         ->assertUnprocessable()

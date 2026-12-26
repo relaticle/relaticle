@@ -31,7 +31,6 @@ use App\Queries\Filters\StaleDaysFilter;
 use App\Queries\Filters\TreeFilter;
 use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Model;
-use Laravel\Sanctum\Sanctum;
 use Livewire\Livewire;
 
 mutates(
@@ -205,7 +204,7 @@ it('compiles every condition to the records the api lists for the same tree', fu
 
     $shown = livewire($page)->loadTable()->set('tableFilters.conditions.rules', $rules)->instance()->getTableRecords()->pluck('id')->sort()->values()->all();
 
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     expect($shown)->toBe($expectedIds)->and(filterBarApiIds($this, $path, $tree))->toBe($expectedIds);
 })->with('compiled conditions');
@@ -401,7 +400,7 @@ it('compiles each date condition against a fixed clock, as the api reads the sam
 
     $shown = livewire(ListCompanies::class)->loadTable()->set('tableFilters.conditions.rules', $rules);
 
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     expect(filterBarShownNames($shown))->toBe(collect($expected)->sort()->values()->all())
         ->and(filterBarApiIds($this, 'companies', $tree))->toBe($expectedIds);

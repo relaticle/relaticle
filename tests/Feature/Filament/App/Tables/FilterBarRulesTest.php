@@ -33,7 +33,6 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Once;
-use Laravel\Sanctum\Sanctum;
 
 mutates(
     ConditionsFilter::class,
@@ -105,7 +104,7 @@ it('filters a date custom attribute by a day and by a period as the api does', f
     $nextShown = livewire(ListOpportunities::class)->loadTable()->set('tableFilters.conditions.rules', $next);
     $exactShown = livewire(ListOpportunities::class)->loadTable()->set('tableFilters.conditions.rules', $exact);
 
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     expect(filterBarShownNames($nextShown))->toBe(['Soon'])
         ->and(filterBarApiIds($this, 'opportunities', $compile($next)))->toBe([$soon->getKey()])
@@ -136,7 +135,7 @@ it('filters a relation by record ids as the api does', function (string $conditi
 
     $shown = livewire(ListPeople::class)->loadTable()->set('tableFilters.conditions.rules', $rules);
 
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     expect(filterBarShownNames($shown))->toBe(collect($expected)->sort()->values()->all())
         ->and(filterBarApiIds($this, 'people', $tree))->toBe($expectedIds);
@@ -159,7 +158,7 @@ it('filters assignees by member ids and by me, as the api does', function (): vo
     $meShown = livewire(ManageTasks::class)->loadTable()->set('tableFilters.conditions.rules', $me);
     $notThemShown = livewire(ManageTasks::class)->loadTable()->set('tableFilters.conditions.rules', $notThem);
 
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     expect($meShown->instance()->getTableRecords()->pluck('title')->all())->toBe(['Mine'])
         ->and($notThemShown->instance()->getTableRecords()->pluck('title')->sort()->values()->all())->toBe(['Mine', 'Nobodys'])
@@ -196,7 +195,7 @@ it('filters a record custom attribute by record ids as the api does', function (
 
     $shown = livewire(ListOpportunities::class)->loadTable()->set('tableFilters.conditions.rules', $rules);
 
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     expect(filterBarShownNames($shown))->toBe(collect($expected)->sort()->values()->all())
         ->and(filterBarApiIds($this, 'opportunities', $tree))->toBe($expectedIds);

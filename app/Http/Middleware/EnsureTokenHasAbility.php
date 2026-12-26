@@ -21,7 +21,7 @@ final readonly class EnsureTokenHasAbility
     {
         $token = $request->user()?->currentAccessToken();
 
-        // First-party Sanctum sessions carry no token and are authorized by policies.
+        // SetApiWorkspaceContext refuses a request without a token, so only an unsaved one gets past here.
         if (! $this->carriesAbilities($token)) {
             return $next($request);
         }

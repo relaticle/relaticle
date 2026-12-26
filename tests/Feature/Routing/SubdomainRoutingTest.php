@@ -7,7 +7,6 @@ use App\Models\User;
 use Illuminate\Routing\RouteCollection;
 use Illuminate\Support\Facades\Route;
 use Laravel\Mcp\Facades\Mcp;
-use Laravel\Sanctum\Sanctum;
 use Relaticle\Documentation\Support\DocUrl;
 
 beforeEach(function () {
@@ -16,13 +15,13 @@ beforeEach(function () {
 
 describe('API routing - default path mode', function () {
     it('serves API at /api/v1 prefix', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $this->getJson('/api/v1/companies')->assertOk();
     });
 
     it('does not serve API at root /v1 prefix', function (): void {
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $this->getJson('/v1/companies')->assertNotFound();
     });
@@ -64,7 +63,7 @@ describe('API routing - subdomain mode', function () {
             ->middleware('api')
             ->group(base_path('routes/api.php'));
 
-        Sanctum::actingAs($this->user);
+        actingWithToken($this->user);
 
         $this->getJson('http://api.example.com/v1/companies')->assertOk();
     });
