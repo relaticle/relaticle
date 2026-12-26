@@ -15,6 +15,9 @@
             class="fi-view-switcher-trigger"
             :aria-label="__('filament/panel.tables.views.switch', ['name' => $activeName])"
             :data-active-view="$activeName"
+            :data-page-label="$pageLabel"
+            :data-view-id="$activeViewId"
+            :data-view-favorite="$isFavorite ? 'true' : 'false'"
             :title="$activeName"
         >
             <span class="fi-view-tile fi-view-tile-{{ $activeTone }}"><x-filament::icon :icon="$activeIcon" /></span>
@@ -189,7 +192,7 @@
 
         @if ($canApply)
             <x-filament::dropdown.list>
-                <x-filament::dropdown.list.item icon="lucide-plus" class="fi-ta-views-save-current" wire:click="mountAction('saveSavedViewAs')">
+                <x-filament::dropdown.list.item icon="lucide-plus" class="fi-ta-views-save-current" data-create-view wire:click="mountAction('saveSavedViewAs')">
                     {{ __('filament/panel.tables.views.save_current') }}
                 </x-filament::dropdown.list.item>
             </x-filament::dropdown.list>

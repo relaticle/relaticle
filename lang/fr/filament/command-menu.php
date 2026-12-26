@@ -52,6 +52,8 @@ return [
         'actions' => 'Actions',
         'back' => 'Retour',
         'choose_record' => 'Choisir un enregistrement',
+        'choose_attribute' => 'Choisir un attribut',
+        'selected' => ':count sélectionnés',
         'without_record' => 'Créer sans enregistrement',
         'choose_type' => 'Que voulez-vous créer ?',
         'create_named' => 'Créer « :name »',

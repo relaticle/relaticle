@@ -30,7 +30,7 @@ use Relaticle\EmailIntegration\Filament\Pages\EmailAccountsPage;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 
 /**
- * @phpstan-type Command array{id: string, group: string, label: string, icon: string, keys: list<string>, run: array<string, mixed>}
+ * @phpstan-type Command array{id: string, group: string, label: string, icon: string, keys: list<string>, run: array<string, mixed>, scope?: string}
  */
 trait ListsCommands
 {
@@ -43,6 +43,7 @@ trait ListsCommands
         $commands = [
             ...$record !== null ? $this->recordCommands($record) : [],
             ...$this->meetingCommands(),
+            ...$this->listPageCommands(),
             ...$this->createCommands((string) __('filament/command-menu.groups.create'), CrmEntity::Task, CrmEntity::Note, CrmEntity::Company, CrmEntity::People, CrmEntity::Opportunity),
             ...$this->goToCommands(),
             ...$this->otherCommands(),
@@ -107,6 +108,32 @@ trait ListsCommands
     }
 
     /**
+     * The window shows these only where the page has the button they press.
+     *
+     * @return list<Command>
+     */
+    private function listPageCommands(): array
+    {
+        $press = fn (string $target): array => ['do' => 'press', 'target' => $target];
+
+        return [
+            [...$this->command('favorite-view', '', __('favorites.actions.add'), 'lucide-star', ['do' => 'favorite', 'isFavorite' => false]), 'scope' => 'view'],
+            [...$this->askCommand('ask-view', ''), 'scope' => 'view'],
+            [...$this->command('send-email', '', __('filament/actions/mass-send.label'), 'lucide-send', $press('[data-mass-send]')), 'scope' => 'view'],
+            [...$this->command('create-view', '', __('filament/panel.tables.views.create_heading'), 'lucide-table-2', $press('[data-create-view]')), 'scope' => 'page'],
+            [...$this->command('add-column', '', __('filament/panel.tables.views.add_column'), 'lucide-columns-3', ['do' => 'goTo', 'step' => 'column']), 'scope' => 'page'],
+        ];
+    }
+
+    /**
+     * @return Command
+     */
+    private function askCommand(string $id, string $group): array
+    {
+        return $this->command($id, $group, __('filament/command-menu.commands.ask', ['name' => config('chat.assistant_name')]), 'lucide-messages-square', $this->dispatchTo('chat:open-panel'), [Platform::detect() === Platform::Mac ? '⌘J' : 'Ctrl J']);
+    }
+
+    /**
      * @return list<Command>
      */
     private function meetingCommands(): array
@@ -165,7 +192,7 @@ trait ListsCommands
 
         return [
             $this->command('search', $group, __('filament/panel.phone.search_records'), 'lucide-search', ['do' => 'search'], ['/']),
-            $this->command('ask', $group, __('filament/command-menu.commands.ask', ['name' => config('chat.assistant_name')]), 'lucide-messages-square', $this->dispatchTo('chat:open-panel'), [Platform::detect() === Platform::Mac ? '⌘J' : 'Ctrl J']),
+            $this->askCommand('ask', $group),
             ...$this->composeCommand($group),
             ...$user->can('manageMembers', $user->currentWorkspace)
                 ? [$this->command('invite', $group, __('filament/command-menu.commands.invite'), 'lucide-user-plus', $this->dispatchTo('open-invite-workspace-members'))]

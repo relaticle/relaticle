@@ -52,6 +52,8 @@ return [
         'actions' => 'Actions',
         'back' => 'Back',
         'choose_record' => 'Choose a record',
+        'choose_attribute' => 'Choose an attribute',
+        'selected' => ':count selected',
         'without_record' => 'Create without a record',
         'choose_type' => 'What do you want to create?',
         'create_named' => 'Create “:name”',

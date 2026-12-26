@@ -8,6 +8,7 @@
             icons: @js([
                 'without-record' => \App\Support\IconPath::for(\App\Enums\CrmEntity::Note->icon()),
                 'create-new' => \App\Support\IconPath::for('lucide-plus'),
+                'create-attribute' => \App\Support\IconPath::for('lucide-plus'),
             ]),
             messages: @js([
                 ...__('filament/command-menu.window'),
@@ -17,6 +18,7 @@
                 'url_copied' => __('filament/record-page.notifications.url_copied'),
                 'copied' => __('custom-attributes::custom-attributes.values.copied'),
                 'create_note' => __('filament/command-menu.create.note'),
+                'create_attribute' => __('filament/panel.tables.views.create_attribute'),
                 'addFavorite' => __('favorites.actions.add'),
                 'removeFavorite' => __('favorites.actions.remove'),
             ]),

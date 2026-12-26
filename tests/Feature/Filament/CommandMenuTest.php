@@ -184,6 +184,7 @@ it('lists every command to an owner', function (): void {
 
     expect(array_column($commands, 'id'))->toBe([
         'meetings',
+        'favorite-view', 'ask-view', 'send-email', 'create-view', 'add-column',
         'create-task', 'create-note', 'create-company', 'create-people', 'create-opportunity',
         'go-home', 'go-companies', 'go-people', 'go-opportunities', 'go-tasks', 'go-notes', 'go-emails', 'settings',
         'search', 'ask', 'compose', 'invite',
@@ -198,7 +199,7 @@ it('hides commands a viewer may not use', function (): void {
     $this->actingAs($viewer->refresh());
     $company = Company::factory()->for($this->workspace)->create();
 
-    $ids = array_column(commandsOn("/companies/{$company->getKey()}"), 'id');
+    $ids = collect(commandsOn("/companies/{$company->getKey()}"))->reject(fn (array $command): bool => isset($command['scope']))->pluck('id')->all();
 
     expect(collect($ids)->filter(fn (string $id): bool => str_starts_with($id, 'create-') || $id === 'invite')->all())->toBe([])
         ->and($ids)->toContain('copy-link', 'favorite', 'go-companies', 'search');
