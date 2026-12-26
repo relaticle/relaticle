@@ -512,6 +512,10 @@ final class AppPanelProvider extends PanelProvider
                 TablesRenderHook::TOOLBAR_BEFORE,
                 fn (): View|Factory => view('filament.app.tables.add-column-menu-hook'),
                 scopes: self::LIST_PAGES,
+            )
+            ->renderHook(
+                TablesRenderHook::CONTENT_AFTER,
+                fn (array $data): View|Factory|string => $data['records'] === null ? view('filament.app.tables.load-failed') : '',
             );
     }
 

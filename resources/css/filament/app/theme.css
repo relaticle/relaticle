@@ -1240,6 +1240,10 @@ a.fi-linked-records-chip {
     }
 }
 
+.fi-ta-main:has(> .fi-ta-load-failed) .fi-ta-table-loading-ctn {
+    @apply hidden;
+}
+
 /* Table header actions */
 .fi-ta-header {
     /*@apply rounded-t-xl;*/
