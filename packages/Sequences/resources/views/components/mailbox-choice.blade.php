@@ -3,13 +3,13 @@
 {{-- The mailbox the emails of an enrollment leave from: an own one, or one a teammate allowed for this sequence. The other teammates can be asked. --}}
 @php($pickable = [...$choices['own'], ...$choices['teammates']])
 @if (count($pickable) === 1 && $choices['ask'] === [] && $mailbox)
-    <span class="truncate font-medium" title="{{ $mailbox->email_address }}">{{ $mailbox->email_address }}</span>
+    <span {{ $attributes->class('min-w-0 truncate font-medium') }} title="{{ $mailbox->email_address }}">{{ $mailbox->email_address }}</span>
 @else
-    <x-filament::input.wrapper class="min-w-0 max-w-72">
+    <x-filament::input.wrapper :attributes="$attributes->class('min-w-0')">
         <x-filament::dropdown placement="bottom-end" width="xs" shift size :offset="6" :data-sheet-title="__('sequences::bulk.send_from')" wire:key="send-from">
             <x-slot name="trigger">
-                <button type="button" id="send-from-value" data-choose-mailbox aria-labelledby="send-from send-from-value" class="flex min-h-9 w-full items-center gap-1.5 rounded-lg px-3 text-start focus-visible:outline-2 focus-visible:outline-primary-500 pointer-coarse:min-h-11">
-                    <span class="truncate" title="{{ $mailbox?->email_address }}">{{ $mailbox->email_address ?? __('sequences::mail.mailbox.choose') }}</span>
+                <button type="button" id="send-from-value" data-choose-mailbox aria-labelledby="send-from send-from-value" class="flex min-h-9 w-full items-center gap-1.5 rounded-lg px-3 text-start focus-visible:outline-2 focus-visible:outline-primary-500 pointer-coarse:min-h-11 pointer-coarse:text-base">
+                    <span class="me-auto truncate" title="{{ $mailbox?->email_address }}">{{ $mailbox->email_address ?? __('sequences::mail.mailbox.choose') }}</span>
                     <x-filament::icon icon="lucide-chevron-down" class="size-4 shrink-0 text-gray-500" />
                 </button>
             </x-slot>

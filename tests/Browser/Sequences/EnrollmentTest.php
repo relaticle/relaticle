@@ -76,7 +76,7 @@ it('restores confirmed choices after a failed recipient, target or sequence chan
             ->assertSeeIn('dialog[open] aside', 'Alice')->assertValue('[data-plan] textarea', 'Keep this note');
         $restored[$field] = $page->script("document.querySelector('[data-$field]').selectedOptions[0].textContent.trim()");
     }
-    expect($restored)->toBe(['recipient' => 'Alice', 'follow' => 'Company · Northwind', 'choose-version' => 'Trial follow-up · v1']);
+    expect($restored)->toBe(['recipient' => 'Alice', 'follow' => 'Company · Northwind', 'choose-version' => 'Trial follow-up']);
     $page->script($offline);
     $page->click("[data-row='$note->id']")->assertVisible('.fi-no-notification')->assertVisible('[data-retry]')->assertNoJavaScriptErrors();
 });
@@ -99,9 +99,9 @@ it('hides invalid forecasts on blur and restores the edited wait when corrected'
     $opened = $page->script($time);
     $page->type('#wait-'.$this->step, '4')->click('[data-words] >> nth=1')->assertScript("$time !== '$opened'");
     $edited = $page->script($time);
-    $page->clear('[data-words] >> nth=1')->click('[data-plan] h3')->assertSee('1 needs review')->assertValue('#wait-'.$this->step, '4');
+    $page->clear('[data-words] >> nth=1')->click('[data-plan] h3 >> nth=0')->assertSee('1 needs review')->assertValue('#wait-'.$this->step, '4');
     expect($page->script('document.querySelectorAll("[data-plan] time").length'))->toBe(0);
-    $page->type('[data-words] >> nth=1', 'Discuss quote')->click('[data-plan] h3')->assertSee('1 ready')
+    $page->type('[data-words] >> nth=1', 'Discuss quote')->click('[data-plan] h3 >> nth=0')->assertSee('1 ready')
         ->assertScript($time, $edited)->select('[data-first-wait] select', 'now')->assertScript($time, $original)
         ->assertMissing('#wait-'.$this->step)->assertNoJavaScriptErrors();
 });
@@ -180,10 +180,10 @@ it('previews the publication on a phone without touching the editor draft', func
     $company = Company::factory()->for($this->workspace)->create(['name' => str_repeat('Northwind ', 20)]);
     $person = People::factory()->for($this->workspace)->for($company)->create();
     visitAs($this->user, "$this->path/sequences/{$this->sequence->id}", 390, 844)
-        ->click('[data-enroll-version]')->assertVisible('[data-choose-version]')->type('[data-add-record]', 'Northwind')->click("[data-result='$company->id']")
-        ->click("[data-row='$company->id']")->assertVisible('[data-plan]')->assertValue('[data-words]', 'Check in')
+        ->click('[data-enroll-version]')->assertVisible('[data-choose-version]')->assertFocused('#enrollment-heading')->type('[data-add-record]', 'Northwind')->click("[data-result='$company->id']")
+        ->click("[data-row='$company->id']")->assertVisible('[data-plan-name]')->assertSeeIn('[data-plan-name]', 'Northwind')->assertFocused('[data-back-records]')->assertVisible('[data-plan]')->assertValue('[data-words]', 'Check in')
         ->select('[data-recipient]', $person->id)->assertSee('1 ready')->type('[data-words]', 'Changed')
-        ->click('[data-back-records]')->click("[data-row='$company->id']")->assertValue('[data-words]', 'Changed')
+        ->click('[data-back-records]')->assertMissing('[data-plan-name]')->click("[data-row='$company->id']")->assertValue('[data-words]', 'Changed')
         ->assertAttribute("[data-row='$company->id']", 'aria-current', 'true')->assertAttributeMissing("[data-row='$company->id']", 'aria-pressed')
         ->assertScript('(window.confirm = () => window.leaves ?? false)()', false)->click('[data-cancel-enrollment]')->assertVisible('dialog[open]')
         ->assertScript('window.leaves = true')->assertScript('document.documentElement.scrollWidth', 390)->assertScript('document.querySelector("dialog[open]").scrollWidth <= 390')

@@ -3,11 +3,11 @@
 
 @php($running = isset($batch['finished']))
 @php($finished = $batch['finished'] ?? false)
-<div data-batch wire:key="batch" class="min-h-0 flex-1 overflow-y-auto pointer-coarse:[&_:is(.fi-input,.fi-select-input)]:min-h-11" x-bind:inert="retryStart" wire:loading.attr="inert" wire:target="start">
+<div data-batch wire:key="batch" class="min-h-0 flex-1 overflow-y-auto" x-bind:inert="retryStart" wire:loading.attr="inert" wire:target="start">
     @unless ($running)
-        <label class="sequence-gutter flex min-h-12 items-center justify-between gap-4 border-b border-gray-100 py-1.5 dark:border-white/10">
-            <span class="sequence-hint shrink-0">{{ __('sequences::enroll.sequence') }}</span>
-            <x-filament::input.wrapper class="min-w-0 max-w-72 flex-1">@include('sequences::components.enroll-version')</x-filament::input.wrapper>
+        <label class="sequence-gutter flex min-h-12 items-center justify-between gap-3 border-b border-gray-100 py-1.5 dark:border-white/10">
+            <span class="sequence-hint w-22 shrink-0">{{ __('sequences::enroll.sequence') }}</span>
+            <x-filament::input.wrapper class="min-w-0 flex-1">@include('sequences::components.enroll-version')</x-filament::input.wrapper>
         </label>
     @endunless
     <x-sequences::enrollment-options rows :$version :$mailbox :$choices :$closed :last="$lastEmail"
@@ -27,6 +27,12 @@
                 <p class="sequence-hint">{{ __('sequences::bulk.goes_on') }}</p>
             @elseif ($batch['review'] > SequenceOperation::MAX_RECORDS)
                 <p class="sequence-hint">{{ __('sequences::bulk.review_part', ['max' => SequenceOperation::MAX_RECORDS]) }}</p>
+            @endif
+            @if ($finished && $batch['skipped'] > 0)
+                <button type="button" class="sequence-tool -ms-1.5" data-explain-skipped wire:click="$toggle('explained')" aria-expanded="{{ $explained ? 'true' : 'false' }}">
+                    {{ $explained ? __('sequences::bulk.hide') : trans_choice('sequences::bulk.why', $batch['skipped'], ['count' => Number::format($batch['skipped'])]) }}
+                    <x-filament::icon icon="lucide-chevron-down" @class(['transition', 'rotate-180' => $explained]) />
+                </button>
             @endif
         </div>
         @if ($explained)
@@ -52,12 +58,9 @@
         </div>
     @endif
 </div>
-<footer class="sequence-gutter flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-gray-200 py-3 dark:border-white/10 pointer-coarse:[&_.fi-btn]:min-h-11">
+<footer class="sequence-gutter flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-gray-200 py-3 dark:border-white/10">
     @if ($running)
-        <x-filament::button tag="a" wire:navigate size="sm" color="gray" class="me-auto" data-batch-people :href="EditSequence::getUrl(['sequenceId' => $version->sequence_id, 'tab' => 'recipients'])">{{ __('sequences::progress.recipients') }}</x-filament::button>
-        @if ($finished && $batch['skipped'] > 0)
-            <x-filament::button size="sm" color="gray" data-explain-skipped wire:click="$toggle('explained')" :aria-expanded="$explained ? 'true' : 'false'">{{ $explained ? __('sequences::bulk.hide') : trans_choice('sequences::bulk.why', $batch['skipped'], ['count' => Number::format($batch['skipped'])]) }}</x-filament::button>
-        @endif
+        <x-filament::button tag="a" wire:navigate size="sm" color="gray" data-batch-people :href="EditSequence::getUrl(['sequenceId' => $version->sequence_id, 'tab' => 'recipients'])">{{ __('sequences::progress.recipients') }}</x-filament::button>
         @if ($finished && $batch['review'] > 0)
             <x-filament::button size="sm" data-review-batch x-on:click="const dialog = $refs.dialog; $wire.review().then(() => $nextTick(() => dialog.querySelector('[data-row]')?.focus()))" wire:loading.attr="disabled">{{ __('sequences::bulk.review_open', ['count' => Number::format($batch['review'])]) }}</x-filament::button>
         @endif

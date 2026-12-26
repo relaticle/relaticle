@@ -4,7 +4,7 @@
     @endif
     @foreach ($sequences as $sequence)
         <option wire:key="version-{{ $sequence->id }}" value="{{ $sequence->published_version_id }}" @selected($sequence->published_version_id === $versionId)>
-            {{ $sequence->enabled ? '' : __('sequences::editor.off').' · ' }}{{ $sequence->name }} · {{ __('sequences::editor.version', ['number' => $sequence->publishedVersion?->ordinal]) }}
+            {{ $sequence->name }}{{ $sequence->enabled ? '' : ' · '.__('sequences::editor.off') }}
         </option>
     @endforeach
 </x-filament::input.select>

@@ -517,7 +517,7 @@ final class EnrollRecords extends Component
     {
         $user = $this->user();
 
-        return Sequence::query()->visibleTo($user)->whereNull('archived_at')->whereNotNull('published_version_id')->with('publishedVersion:id,ordinal', 'members')
+        return Sequence::query()->visibleTo($user)->whereNull('archived_at')->whereNotNull('published_version_id')->with('members')
             ->orderByDesc('enabled')->orderBy('name')->get(['id', 'workspace_id', 'author_id', 'access', 'name', 'published_version_id', 'enabled'])
             ->filter(static fn (Sequence $sequence): bool => $user->can('enroll', $sequence))->values();
     }

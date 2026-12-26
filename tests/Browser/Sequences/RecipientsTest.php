@@ -44,7 +44,7 @@ it('reorders, publishes and opens the selected timeline with only that person’
         ->click('[data-enroll-version]')->type('[data-add-record]', 'Alex')->click("[data-result='$alex->id']")
         ->assertSee('1 ready')->type('[data-add-record]', 'Lee')->click("[data-result='$lee->id']")->assertSee('2 ready')
         ->click("[data-row='$alex->id']")->assertSeeIn('[data-plan]', 'Alex Kim')
-        ->type('[data-wait] >> nth=1', '3')->click('[data-plan] h3')->assertVisible('[data-plan] time[datetime^="2027-01-07"]')
+        ->type('[data-wait] >> nth=1', '3')->click('[data-plan] h3 >> nth=0')->assertVisible('[data-plan] time[datetime^="2027-01-07"]')
         ->keys("[data-row='$lee->id']", 'Enter')->assertSeeIn('[data-plan]', 'Lee Park')
         ->click("[data-row='$alex->id']")->assertValue('[data-wait] >> nth=1', '3')->click('[data-start]')
         ->assertMissing('dialog[open]')->assertSeeIn('[data-tab=recipients]', '2')->assertSeeIn('[data-timeline]', 'Alex Kim')

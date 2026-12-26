@@ -41,6 +41,28 @@
         @apply pointer-coarse:min-h-11;
     }
 
+    /* Under a finger every control of the enroll window is 44px. Safari centers a date by padding, not by height. */
+    [data-enrollment] .fi-btn {
+        @apply pointer-coarse:min-h-11;
+    }
+
+    [data-enrollment] :is(.fi-input, .fi-select-input) {
+        @apply pointer-coarse:py-2.5;
+    }
+
+    [data-enrollment] .fi-select-input {
+        @apply truncate;
+    }
+
+    /* The answers to a question inside a notice. */
+    .sequence-answers {
+        @apply mt-1.5 flex flex-wrap gap-2;
+
+        & button {
+            @apply max-w-full whitespace-normal;
+        }
+    }
+
     .sequence-now-actions:not(:has([role='group'], [role='status'], p[role='alert']:not([x-show]))) {
         @apply hidden;
     }

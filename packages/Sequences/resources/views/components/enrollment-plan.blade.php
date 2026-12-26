@@ -7,11 +7,18 @@
 @php($zone = $version->definition->timezone)
 @php($links = StepFiles::ofSequence($version->sequence_id))
 @php($optional = $active->target instanceof Opportunity || ! $version->definition->needsRecipient())
+@php($followable = ! in_array(CrmEntity::from($sources[$selected]), CrmEntity::linkable(), true) && $active->targets)
+@php($addressable = ($active->target instanceof Company || $active->target instanceof Opportunity) && ($active->people || filled($rows[$selected]['recipientId'] ?? null)))
 <div data-plan wire:key="plan-{{ $versionId }}-{{ $selected }}" x-on:input="changed = true; edits++; edited ||= !$event.target.matches('[data-follow], [data-recipient]')"
     class="sequence-gutter min-h-0 flex-1 overflow-y-auto bg-gray-50/70 py-4 wrap-anywhere dark:bg-black/10">
-    <h3 class="text-base font-semibold">{{ $active->name }}</h3>
-    <div class="mt-3 grid gap-3 sm:grid-cols-2">
-        @if (! in_array(CrmEntity::from($sources[$selected]), CrmEntity::linkable(), true) && $active->targets)
+    <div @class(['mb-4 grid gap-3 lg:grid-cols-2', 'max-md:hidden' => ! $followable && ! $addressable && ! $active->targets])>
+        <div @class(['min-w-0 max-md:hidden', 'lg:col-span-2' => $followable || $addressable])>
+            <h3 class="text-base font-semibold">{{ $active->name }}</h3>
+            @if ($reach)
+                <p data-reach class="sequence-hint truncate" title="{{ $reach }}">{{ $reach }}</p>
+            @endif
+        </div>
+        @if ($followable)
             <label class="min-w-0">
                 <span class="sequence-hint mb-1 block font-medium">{{ __('sequences::enroll.followed') }}</span>
                 <x-filament::input.wrapper>
@@ -24,7 +31,7 @@
                 </x-filament::input.wrapper>
             </label>
         @endif
-        @if (($active->target instanceof Company || $active->target instanceof Opportunity) && ($active->people || filled($rows[$selected]['recipientId'] ?? null)))
+        @if ($addressable)
             <label class="min-w-0">
                 <span class="sequence-hint mb-1 block font-medium">{{ __('sequences::enroll.recipient') }}</span>
                 <x-filament::input.wrapper>
@@ -43,12 +50,13 @@
                 </x-filament::input.wrapper>
             </label>
         @endif
+        @if ($active->targets)
         <div class="min-w-0" wire:key="owner-{{ $selected }}" x-on:input.stop>
             <div id="enrollment-owner" class="sequence-hint mb-1 font-medium">{{ __('sequences::editor.owner') }}</div>
             <x-filament::input.wrapper>
-            <x-filament::dropdown placement="bottom-start" width="xs" shift size :offset="6">
+            <x-filament::dropdown placement="bottom-start" width="xs" shift size :offset="6" :data-sheet-title="__('sequences::editor.owner')">
                 <x-slot name="trigger">
-                    <button type="button" id="enrollment-owner-value" data-owner aria-labelledby="enrollment-owner enrollment-owner-value" class="flex h-9 w-full items-center gap-1.5 rounded-lg px-2 text-start focus-visible:outline-2 focus-visible:outline-primary-500">
+                    <button type="button" id="enrollment-owner-value" data-owner aria-labelledby="enrollment-owner enrollment-owner-value" class="flex min-h-9 w-full items-center gap-1.5 rounded-lg px-2 text-start focus-visible:outline-2 focus-visible:outline-primary-500 pointer-coarse:min-h-11 pointer-coarse:text-base">
                         @if ($active->owner)
                             <img class="size-4 rounded-full" src="{{ $active->owner->profile_photo_url }}" alt="" />
                             <span class="truncate">{{ $active->owner->name }}</span>
@@ -88,24 +96,36 @@
                 <p data-row-mailbox class="sequence-hint mt-1">{{ __('sequences::bulk.send_from') }} {{ $address }}</p>
             @endif
         </div>
+        @endif
     </div>
-    @if ($active->people && ! $active->recipient)
-        <div data-missing="recipient" class="mt-2 flex flex-wrap items-center gap-2 text-sm text-gray-600 dark:text-gray-300 [&_button]:max-w-full [&_button]:whitespace-normal">
-            {{ __('sequences::enroll.missing_recipient') }}
-            @foreach (array_slice($active->people, 0, 3) as $key => $name)
-                <x-filament::button size="xs" color="gray" data-use-recipient="{{ $key }}" x-on:click="changed = true; $wire.recipient('{{ $selected }}', '{{ $key }}')">{{ __('sequences::enroll.use', ['name' => $name]) }}</x-filament::button>
-            @endforeach
-        </div>
-    @elseif ($active->recipient && $active->address === null)
-        <div data-missing="address" class="mt-2 flex flex-wrap items-center gap-2 text-sm text-gray-600 dark:text-gray-300 [&_button]:max-w-full [&_button]:whitespace-normal">
-            {{ __('sequences::enroll.'.($active->addresses ? 'missing_address' : 'no_email')) }}
-            @foreach ([...array_slice($active->addresses, 0, 3), ...$active->lacksAddress() ? [''] : []] as $address)
-                <x-filament::button size="xs" color="gray" data-use-address="{{ $address }}" x-on:click="changed = true; $wire.$set('rows.{{ $selected }}.address', $el.dataset.useAddress)">{{ $address === '' ? __('sequences::enroll.address') : __('sequences::enroll.use', ['name' => $address]) }}</x-filament::button>
-            @endforeach
-        </div>
-    @endif
-    <div role="status" class="mt-3 space-y-1.5 rounded-lg bg-warning-50 px-3 py-2 text-xs leading-5 text-warning-800 not-has-[*]:hidden dark:bg-warning-400/10 dark:text-warning-300">
-        @if ($sendsMail && $active->address === null && ! $active->lacksAddress())
+    <div role="status" class="space-y-2 rounded-lg bg-warning-50 px-3 py-2.5 text-xs leading-5 text-warning-800 not-has-[*]:hidden dark:bg-warning-400/10 dark:text-warning-300">
+        @if ($active->people && ! $active->recipient)
+            <div data-missing="recipient" class="flex items-start gap-2">
+                <x-filament::icon icon="lucide-circle-alert" class="mt-0.5 size-4 shrink-0" />
+                <div class="min-w-0">
+                    {{ __('sequences::enroll.missing_recipient') }}
+                    <div class="sequence-answers">
+                        @foreach (array_slice($active->people, 0, 3) as $key => $name)
+                            <x-filament::button size="xs" color="gray" data-use-recipient="{{ $key }}" x-on:click="changed = true; $wire.recipient('{{ $selected }}', '{{ $key }}')">{{ __('sequences::enroll.use', ['name' => $name]) }}</x-filament::button>
+                        @endforeach
+                    </div>
+                </div>
+            </div>
+        @elseif ($active->addresses && $active->address === null)
+            <div data-missing="address" class="flex items-start gap-2">
+                <x-filament::icon icon="lucide-circle-alert" class="mt-0.5 size-4 shrink-0" />
+                <div class="min-w-0">
+                    {{ __('sequences::enroll.missing_address') }}
+                    <div class="sequence-answers">
+                        @foreach ([...array_slice($active->addresses, 0, 3), ...$active->lacksAddress() ? [''] : []] as $address)
+                            <x-filament::button size="xs" color="gray" data-use-address="{{ $address }}" x-on:click="changed = true; $wire.$set('rows.{{ $selected }}.address', $el.dataset.useAddress)">{{ $address === '' ? __('sequences::enroll.address') : __('sequences::enroll.use', ['name' => $address]) }}</x-filament::button>
+                        @endforeach
+                    </div>
+                </div>
+            </div>
+        @endif
+        {{-- What happens without an address matters once nothing else is left to choose. --}}
+        @if ($sendsMail && $active->address === null && ! $active->reasons && ! $active->duplicate)
             <p class="flex items-start gap-2"><x-filament::icon icon="lucide-mail-x" class="mt-0.5 size-4 shrink-0" />{{ __('sequences::enroll.held_without_address') }}</p>
         @endif
         @foreach (array_diff($active->reasons, $active->recipient || $active->people ? [__('sequences::enroll.'.($active->recipient ? 'choose_address' : 'person'))] : []) as $reason)
@@ -115,7 +135,9 @@
             <p data-preview-notice class="flex items-start gap-2"><x-filament::icon icon="lucide-mail-x" class="mt-0.5 size-4 shrink-0" />{{ $notice }}</p>
         @endforeach
         @if ($active->restartId)
-            <x-filament::button size="sm" color="gray" wire:click="restart('{{ $selected }}')">{{ __('sequences::progress.restart') }}</x-filament::button>
+            <div class="sequence-answers mt-0! ps-6">
+                <x-filament::button size="xs" color="gray" data-restart wire:click="restart('{{ $selected }}')">{{ __('sequences::progress.restart') }}</x-filament::button>
+            </div>
         @elseif ($active->overlap || $active->duplicate)
             <p class="flex items-start gap-2">
                 <x-filament::icon icon="lucide-circle-alert" class="mt-0.5 size-4 shrink-0" />
@@ -124,12 +146,13 @@
         @endif
     </div>
     @if ($active->targets)
-        <p class="sequence-hint mt-3">
-            @if (! array_any($active->steps, static fn (Step $step): bool => $step->isUnattended()))
-                {{ __('sequences::editor.manual') }}
-            @endif
-            {{ __('sequences::editor.timezone') }}: {{ str_replace('_', ' ', $zone) }}
-        </p>
+        <div class="mt-6 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
+            <h3 class="font-medium">{{ __('sequences::progress.steps') }}</h3>
+            <span class="sequence-hint"><span class="sr-only">{{ __('sequences::editor.timezone') }}:</span> {{ str_replace('_', ' ', $zone) }}</span>
+        </div>
+        @if (! array_any($active->steps, static fn (Step $step): bool => $step->isUnattended()))
+            <p class="sequence-hint mt-0.5">{{ __('sequences::editor.manual') }}</p>
+        @endif
         @foreach ($active->steps as $step)
             @php($binding = 'rows.'.$selected.'.overrides.'.$step->id)
             <div wire:key="preview-{{ $selected }}-{{ $step->id }}">
@@ -140,7 +163,7 @@
                     </div>
                 </div>
                 <article class="sequence-card focus-within:ring-primary-500 dark:focus-within:ring-primary-400">
-                    <div class="flex items-start gap-3 px-4 pt-3 pb-2">
+                    <div class="flex items-start gap-3 px-4 pt-3 pb-1">
                         <span class="sequence-marker mt-0.5 size-8! rounded-lg!">
                             <x-filament::icon :icon="Step::ICONS[$step->kind]" class="size-4" />
                         </span>
@@ -179,7 +202,7 @@
                         @else
                             @unless ($step->isUnattended() && blank($step->notes))
                             <textarea wire:model="{{ $binding }}.notes" rows="2" maxlength="10000" @disabled($step->isUnattended()) aria-label="{{ __('sequences::editor.notes') }}" placeholder="{{ __('sequences::editor.notes') }}"
-                                class="field-sizing-content -mx-1.5 mb-2 block min-h-9 w-[calc(100%+0.75rem)] resize-none rounded-md border-0 bg-transparent px-1.5 py-2 text-sm placeholder:text-gray-500 enabled:hover:bg-gray-950/5 focus:bg-transparent focus:ring-0 focus:outline-2 focus:-outline-offset-2 focus:outline-primary-500 dark:placeholder:text-gray-400 dark:enabled:hover:bg-white/5"></textarea>
+                                class="field-sizing-content -mx-1.5 mb-2 block min-h-7 w-[calc(100%+0.75rem)] resize-none rounded-md border-0 bg-transparent px-1.5 py-1 text-sm placeholder:text-gray-500 enabled:hover:bg-gray-950/5 focus:bg-transparent focus:ring-0 focus:outline-2 focus:-outline-offset-2 focus:outline-primary-500 dark:placeholder:text-gray-400 dark:enabled:hover:bg-white/5"></textarea>
                             @endunless
                         @endif
                         @isset($active->rendered[$step->id])

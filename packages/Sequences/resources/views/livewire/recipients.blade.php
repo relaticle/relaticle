@@ -103,7 +103,7 @@
                     <button type="button" wire:key="proposal-{{ $row->id }}" wire:click="selectProposal('{{ $row->id }}')" data-proposal="{{ $row->id }}" data-target="{{ $row->target_id }}"
                         @if ($proposal === $row->id) aria-current="true" @endif
                         class="{{ $rowClass }}">
-                        <span class="grid size-7 shrink-0 place-content-center rounded-full bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-300">
+                        <span class="grid size-7 shrink-0 place-content-center rounded-full bg-gray-950/5 text-gray-600 dark:bg-white/10 dark:text-gray-300">
                             <x-filament::icon :icon="CrmEntity::from($row->target_type)->icon()" class="size-4" />
                         </span>
                         <span class="min-w-0 flex-1">
@@ -138,7 +138,7 @@
                         @if ($row->recipient?->getFilamentAvatarUrl())
                             <x-filament::avatar :src="$row->recipient->getFilamentAvatarUrl()" alt="" size="size-7" />
                         @else
-                            <span class="grid size-7 shrink-0 place-content-center rounded-full bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-300">
+                            <span class="grid size-7 shrink-0 place-content-center rounded-full bg-gray-950/5 text-gray-600 dark:bg-white/10 dark:text-gray-300">
                                 <x-filament::icon :icon="CrmEntity::from($row->target_type)->icon()" class="size-4" />
                             </span>
                         @endif
