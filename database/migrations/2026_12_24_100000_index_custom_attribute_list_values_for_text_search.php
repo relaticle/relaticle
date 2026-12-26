@@ -16,6 +16,7 @@ return new class extends Migration
         DB::statement('create extension if not exists pg_trgm');
 
         $this->dropInvalidIndex();
+        $this->stripNulCharacters();
 
         DB::statement('create index concurrently if not exists '.self::INDEX.' on custom_attribute_values using gin ((json_value::jsonb::text) gin_trgm_ops)');
 
@@ -35,5 +36,36 @@ return new class extends Migration
         if ($isInvalid) {
             DB::statement('drop index concurrently '.self::INDEX);
         }
+    }
+
+    // jsonb rejects a NUL character that json accepts, so one stored value would fail the build.
+    private function stripNulCharacters(): void
+    {
+        DB::table('custom_attribute_values')
+            ->select(['id', 'json_value'])
+            ->whereRaw("strpos(json_value::text, '\\u0000') > 0")
+            ->eachById(function (object $row): void {
+                DB::table('custom_attribute_values')
+                    ->where('id', $row->id)
+                    ->whereRaw('json_value::text = ?', [$row->json_value])
+                    ->update(['json_value' => json_encode($this->withoutNulCharacters(json_decode($row->json_value, true)), JSON_THROW_ON_ERROR)]);
+            });
+    }
+
+    private function withoutNulCharacters(mixed $value): mixed
+    {
+        if (is_string($value)) {
+            return str_replace("\0", '', $value);
+        }
+
+        if (! is_array($value)) {
+            return $value;
+        }
+
+        $stripped = array_map($this->withoutNulCharacters(...), $value);
+
+        return array_is_list($stripped)
+            ? collect($stripped)->reject(fn (mixed $item): bool => $item === '')->unique(strict: true)->values()->all()
+            : $stripped;
     }
 };

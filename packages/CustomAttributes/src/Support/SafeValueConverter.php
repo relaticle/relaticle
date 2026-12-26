@@ -56,7 +56,9 @@ final class SafeValueConverter
                 return $converted;
             }
 
+            // The index on json_value casts it to jsonb, which rejects a NUL character.
             return collect($converted)
+                ->map(fn (mixed $item): mixed => is_string($item) ? str_replace("\0", '', $item) : $item)
                 ->map(fn (mixed $item): mixed => is_string($item) && $item !== '' ? $definition->normalize($item, $customAttribute) : $item)
                 ->reject(fn (mixed $item): bool => $item === '')
                 ->unique(strict: true)
