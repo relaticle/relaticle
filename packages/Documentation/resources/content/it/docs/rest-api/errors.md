@@ -2,9 +2,9 @@
 title: Gestire gli errori dell'API REST
 description: Ogni errore dell'API REST restituisce JSON con un message, e un 422 aggiunge un oggetto errors per campo. Cosa significa ogni codice e come risolverlo.
 order: 4
-updated: "2026-12-04"
+updated: "2026-12-24"
 related: [docs/rest-api/rate-limits, docs/rest-api/authentication, docs/rest-api/overview]
-source: c668bfe748f4
+source: 85f24c35e666
 ---
 
 Ogni errore dell'API REST restituisce un corpo JSON con un `message` che spiega cosa è andato storto. Una validazione non riuscita restituisce `422` e aggiunge un oggetto `errors`, con una chiave per ogni campo o percorso del filtro da correggere.
@@ -44,7 +44,7 @@ Leggi `errors` per correggere una richiesta e mostra `message` a una persona. Il
 |---|---|---|
 | `400` | Un nome in `sort`, `include` o `fields` che l'endpoint non accetta. Il messaggio elenca i nomi consentiti | Usa un nome dal messaggio |
 | `401` | Nessun token, oppure un token errato, scaduto o eliminato: `Unauthenticated.` | Invia un token valido. Vedi [Autenticare le richieste all'API REST](/it/developers/rest-api/authentication) |
-| `402` | Solo Relaticle Cloud. Lo spazio di lavoro è in pausa. Il corpo aggiunge un codice `error` e un `upgrade_url` | Attiva un abbonamento per lo spazio di lavoro, poi riprova |
+| `402` | Solo Relaticle Cloud. Lo spazio di lavoro è in pausa, oppure un endpoint delle sequenze è stato chiamato senza un piano a pagamento. Il corpo aggiunge un codice `error` e un `upgrade_url` | Attiva un abbonamento per lo spazio di lavoro, poi riprova |
 | `403` | Il token non ha l'autorizzazione per il metodo, il suo membro ha lasciato lo spazio di lavoro, oppure il ruolo non consente questa modifica | Crea un token con l'autorizzazione, o chiedi a un amministratore del tuo ruolo |
 | `404` | Nessun record con quell'ID nello spazio di lavoro del token, oppure l'endpoint non esiste | Controlla l'ID e il percorso |
 | `409` | Un upsert ha trovato più di un record. Il corpo elenca fino a {{ fact:api.upsert_match_limit }} ID sotto `matches`, e non è stato scritto nulla | Unisci i duplicati, poi riprova |

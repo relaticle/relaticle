@@ -32,9 +32,9 @@ return [
 
     // Text to place in the "Introduction" section, right after the `description`. Markdown and HTML are supported.
     'intro_text' => <<<INTRO
-    Welcome to the Relaticle API documentation. This API follows the [JSON:API](https://jsonapi.org/) specification.
+    Welcome to the Relaticle API documentation. Record endpoints follow the [JSON:API](https://jsonapi.org/) specification. Sequence endpoints return plain JSON under `data`, and a list adds `total`, `from`, `page` and `has_more`.
 
-    All endpoints require authentication via Bearer token. Create an access token under **Access Tokens** in your avatar menu in the Relaticle app. Tokens carry scoped abilities (`read`, `create`, `update`, `delete`). Listing and showing records, and the `POST` filter query endpoints, need `read`. Every other write needs `create` (`POST`), `update` (`PUT`, `PATCH`) or `delete` (`DELETE`).
+    All endpoints require authentication via Bearer token. Create an access token under **Access Tokens** in your avatar menu in the Relaticle app. Tokens carry scoped abilities (`read`, `create`, `update`, `delete`). Listing and showing records, and the `POST` filter query endpoints, need `read`. Every other write needs `create` (`POST`), `update` (`PUT`, `PATCH`) or `delete` (`DELETE`). A sequence endpoint can need more than one ability, and its description names them.
 
     The API is versioned in the URL path (`/v1/`). Breaking changes ship under a new path version; the previous version keeps working for at least six months after the new one is announced.
 
@@ -205,6 +205,7 @@ return [
             'Tasks',
             'Notes',
             'Custom Attributes',
+            'Sequences',
         ],
     ],
 

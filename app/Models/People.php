@@ -111,7 +111,7 @@ final class People extends Model implements HasAvatar, HasCustomAttributes, HasM
      */
     public function tasks(): MorphToMany
     {
-        return $this->morphToMany(Task::class, 'taskable')->using(Taskable::class);
+        return $this->morphToMany(Task::class, 'taskable')->using(Taskable::class)->listed();
     }
 
     public function getFilamentAvatarUrl(): ?string

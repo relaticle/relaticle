@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources;
 
+use App\Actions\Task\DeleteTask;
 use App\Enums\CrmEntity;
 use App\Enums\FilterCondition;
 use App\Filament\Actions\CopyToClipboardAction;
@@ -24,10 +25,12 @@ use App\Filament\Tables\FilterBar\FilterRuleCompiler;
 use App\Filament\Tables\RowActions;
 use App\Models\CustomAttribute;
 use App\Models\Task;
+use App\Models\User;
 use App\Models\Workspace;
 use App\Support\CanonicalRecordUrl;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
+use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\ExportAction;
 use Filament\Actions\ForceDeleteBulkAction;
@@ -47,6 +50,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Relaticle\CustomAttributes\Contracts\ValueResolvers;
 use Relaticle\ImportWizard\Filament\Pages\ImportTasks;
+use Relaticle\Sequences\Filament\Actions\EnrollRecordsAction;
 
 final class TaskResource extends Resource
 {
@@ -142,19 +146,44 @@ final class TaskResource extends Resource
             ]))
             ->recordActions([
                 RowActions::withoutMenu([
-                    EditTaskAction::make(),
+                    EditTaskAction::make()->extraModalFooterActions([EnrollRecordsAction::make()]),
                     ViewAction::make()
                         ->visible(fn (Task $record): bool => Gate::denies('update', $record)),
                 ]),
             ])
             ->toolbarActions([
                 BulkBar::make([
+                    EnrollRecordsAction::forSelection(),
                     RestoreBulkAction::make(),
                 ], more: [
-                    DeleteBulkAction::make(),
+                    self::deleteBulkAction(),
                     ForceDeleteBulkAction::make(),
                 ]),
             ]);
+    }
+
+    public static function deleteAction(): DeleteAction
+    {
+        return DeleteAction::make()->using(static function (Task $record, DeleteTask $delete): bool {
+            $user = Filament::auth()->user();
+            abort_unless($user instanceof User, 403);
+            $delete->execute($user, $record);
+
+            return true;
+        });
+    }
+
+    public static function deleteBulkAction(): DeleteBulkAction
+    {
+        return DeleteBulkAction::make()->using(static function (DeleteBulkAction $action, iterable $records, DeleteTask $delete): void {
+            $user = Filament::auth()->user();
+            abort_unless($user instanceof User, 403);
+            foreach ($records as $record) {
+                if (! $record->trashed()) {
+                    rescue(static fn () => $delete->execute($user, $record), static fn () => $action->reportBulkProcessingFailure());
+                }
+            }
+        });
     }
 
     /**

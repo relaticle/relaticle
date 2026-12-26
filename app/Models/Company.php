@@ -236,7 +236,7 @@ final class Company extends Model implements HasAvatar, HasCustomAttributes, Has
      */
     public function tasks(): MorphToMany
     {
-        return $this->morphToMany(Task::class, 'taskable')->using(Taskable::class);
+        return $this->morphToMany(Task::class, 'taskable')->using(Taskable::class)->listed();
     }
 
     /**

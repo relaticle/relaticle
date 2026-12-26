@@ -194,7 +194,7 @@ final class LinkedRecordsSelect extends Select
      * @param  array<int, mixed>  $keys
      * @return array<string, array<int, string>>
      */
-    private function idsByEntity(array $keys): array
+    public function idsByEntity(array $keys): array
     {
         $ids = [];
 

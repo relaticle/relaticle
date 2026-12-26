@@ -2,9 +2,9 @@
 title: Trabaje con registros de empresas
 description: Un registro de empresa contiene una empresa, su responsable y sus dominios, y su página reúne las personas, tareas, notas y cambios vinculados a ella.
 order: 1
-updated: "2026-12-04"
+updated: "2026-12-25"
 related: [help/records/people-records, help/getting-started/create-your-first-company, help/records/see-who-changed-a-record]
-source: 87d5f876d68e
+source: 4e77b8a3cd6b
 ---
 
 Un registro de empresa contiene una empresa a la que vende o con la que trabaja: su responsable, hasta {{ fact:records.max_domains }} dominios de forma predeterminada, su LinkedIn y cada persona, tarea y nota vinculada a ella. Para cambiar sus detalles, ábrala desde **Empresas** en la barra lateral y haga clic en **Editar**.
@@ -36,7 +36,7 @@ Cada atributo personalizado que su espacio de trabajo agrega para empresas apare
 
 ## La página del registro
 
-A la izquierda están **Detalles**, **Información del registro** (quién creó la empresa y cuándo) y, con la sincronización de correo y calendario activa, **Inteligencia de comunicación**. Encima están **Editar** y el botón **Acciones** (tres puntos) con **Copiar URL de la página**, **Copiar ID del registro** y **Eliminar registro**. Debajo del nombre, dos botones de icono agregan una nota o una tarea vinculada, y **Redactar correo electrónico** aparece junto a ellos cuando el correo está activo.
+A la izquierda están **Detalles**, **Información del registro** (quién creó la empresa y cuándo) y, con la sincronización de correo y calendario activa, **Inteligencia de comunicación**. Encima están **Editar** y el botón **Acciones** (tres puntos) con **Copiar URL de la página**, **Copiar ID del registro** y **Eliminar registro**. Debajo del nombre, dos botones de icono agregan una nota o una tarea vinculada, y **Redactar correo electrónico** aparece junto a ellos cuando el correo está activo. Cuando su plan incluye [secuencias](/es/help/sequences/enroll-people-in-a-sequence), ahí está también **Inscribir en una secuencia**.
 
 | Pestaña | Qué muestra |
 |---|---|

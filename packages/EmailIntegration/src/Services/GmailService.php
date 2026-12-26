@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Relaticle\EmailIntegration\Services;
 
 use App\Support\PlainText;
+use Carbon\CarbonInterface;
 use Google\Service\Exception as GoogleServiceException;
 use Google\Service\Gmail;
 use Google\Service\Gmail\Message;
@@ -12,6 +13,7 @@ use Google\Service\Gmail\MessagePart;
 use Google\Service\Gmail\MessagePartHeader;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
+use Relaticle\EmailIntegration\Data\DeliveryReport;
 use Relaticle\EmailIntegration\Data\FetchedEmailData;
 use Relaticle\EmailIntegration\Data\MailBackfillPage;
 use Relaticle\EmailIntegration\Data\MailDeltaResult;
@@ -29,6 +31,9 @@ use Symfony\Component\Mime\Encoder\QpContentEncoder;
 
 final readonly class GmailService implements MailServiceInterface
 {
+    /** Gmail replaces the Message-ID we stamp and keeps every other header, so this one names the email. */
+    private const string RECONCILIATION_HEADER = 'X-Relaticle-Message-ID';
+
     /** @var list<string> */
     private const array BULK_CATEGORIES = ['promotions', 'social', 'forums', 'updates'];
 
@@ -144,6 +149,7 @@ final readonly class GmailService implements MailServiceInterface
         $referencedContentIds = $this->extractReferencedContentIds(($bodyHtml ?? '').' '.($bodyText ?? ''));
         $attachments = $this->extractAttachments($payload, $referencedContentIds);
         $participants = $this->extractParticipants($headers);
+        $status = $this->deliveryStatus($payload);
 
         return new FetchedEmailData(
             providerMessageId: $message->getId(),
@@ -162,7 +168,13 @@ final readonly class GmailService implements MailServiceInterface
             participants: $participants,
             attachments: $attachments,
             providerCategory: in_array('CATEGORY_PERSONAL', $labelIds, true) ? EmailCategory::Personal : null,
+            reconciliationMessageId: $headers->get(strtolower(self::RECONCILIATION_HEADER))?->getValue(),
             isBulkMail: $this->isBulkCategory($labelIds) && ! $this->isRelayedForAnotherSender($participants, $headers),
+            automatic: FetchedEmailData::automaticFrom(
+                $headers->map(fn (MessagePartHeader $header): string => (string) $header->getValue())->all(),
+                collect($participants)->firstWhere('role', EmailParticipantRole::FROM->value)['email_address'] ?? '',
+            ),
+            report: $status === null ? null : DeliveryReport::fromStatus($status),
         );
     }
 
@@ -229,6 +241,7 @@ final readonly class GmailService implements MailServiceInterface
      *     in_reply_to?: string,
      *     thread_id?: string,
      *     rfc_message_id?: string,
+     *     unsubscribe_url?: string,
      *     attachments?: array<int, array{filename: string, mime_type: string, content: string, is_inline?: bool, content_id?: ?string}>,
      * } $data
      * @return array{provider_message_id: string, thread_id: string, rfc_message_id: string}
@@ -251,32 +264,70 @@ final readonly class GmailService implements MailServiceInterface
         return [
             'provider_message_id' => $sent->getId(),
             'thread_id' => $sent->getThreadId(),
-            // Prefer the Message-ID we stamped on the outgoing MIME (used for retry
-            // de-duplication); fall back to a Gmail-derived id for older callers.
-            'rfc_message_id' => $data['rfc_message_id'] ?? '<'.$sent->getId().'@mail.gmail.com>',
+            // An answer must name the Message-ID the recipient got. The email has left by now, so a failed read never fails the send.
+            'rfc_message_id' => rescue(fn (): ?string => $this->identityHeaders($sent->getId())->get('message-id')?->getValue())
+                ?? $data['rfc_message_id'] ?? '<'.$sent->getId().'@mail.gmail.com>',
         ];
     }
 
-    public function findSentMessage(string $rfcMessageId): ?array
+    public function findSentMessage(string $rfcMessageId, string $recipient, CarbonInterface $since): ?array
     {
-        $list = $this->gmail->users_messages->listUsersMessages('me', [
-            'q' => 'rfc822msgid:'.trim($rfcMessageId, '<>'),
-            'maxResults' => 1,
-        ]);
+        $sent = $this->gmail->users_messages->listUsersMessages('me', [
+            'labelIds' => ['SENT'],
+            'q' => 'to:"'.str_replace('"', '', $recipient).'" after:'.$since->subMinute()->getTimestamp(),
+            'maxResults' => 100,
+        ])->getMessages() ?? [];
 
-        $messages = $list->getMessages();
+        foreach ($sent as $message) {
+            $headers = $this->identityHeaders($message->getId());
 
-        if ($messages === null || $messages === []) {
-            return null;
+            if ($headers->get(strtolower(self::RECONCILIATION_HEADER))?->getValue() === $rfcMessageId) {
+                return [
+                    'provider_message_id' => $message->getId(),
+                    'thread_id' => $message->getThreadId(),
+                    'rfc_message_id' => $headers->get('message-id')?->getValue() ?? $rfcMessageId,
+                ];
+            }
         }
 
-        $message = $this->gmail->users_messages->get('me', $messages[0]->getId(), ['format' => 'minimal']);
+        return null;
+    }
 
-        return [
-            'provider_message_id' => $message->getId(),
-            'thread_id' => $message->getThreadId(),
-            'rfc_message_id' => $rfcMessageId,
-        ];
+    /**
+     * @return Collection<string, MessagePartHeader>
+     */
+    private function identityHeaders(string $messageId): Collection
+    {
+        return $this->indexHeaders($this->gmail->users_messages->get('me', $messageId, [
+            'format' => 'metadata',
+            'metadataHeaders' => ['Message-ID', self::RECONCILIATION_HEADER],
+        ])->getPayload());
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return list<string>
+     */
+    private function conversationHeaders(array $data, ?string $inReplyTo): array
+    {
+        $headers = [];
+
+        if (isset($data['rfc_message_id'])) {
+            $headers[] = 'Message-ID: '.$data['rfc_message_id'];
+            $headers[] = self::RECONCILIATION_HEADER.': '.$data['rfc_message_id'];
+        }
+
+        if ($inReplyTo !== null) {
+            $headers[] = 'In-Reply-To: '.$inReplyTo;
+            $headers[] = 'References: '.$inReplyTo;
+        }
+
+        if (isset($data['unsubscribe_url'])) {
+            $headers[] = "List-Unsubscribe: <{$data['unsubscribe_url']}>";
+            $headers[] = 'List-Unsubscribe-Post: List-Unsubscribe=One-Click';
+        }
+
+        return $headers;
     }
 
     /**
@@ -327,16 +378,7 @@ final readonly class GmailService implements MailServiceInterface
         $headers[] = $this->rootContentTypeHeader($inlineAttachments !== [], $fileAttachments !== []);
         $headers[] = 'Date: '.now()->toRfc2822String();
 
-        // Stamp our own Message-ID so a retry can find an already-sent copy via
-        // Gmail's rfc822msgid search instead of re-delivering the message.
-        if (isset($data['rfc_message_id'])) {
-            $headers[] = 'Message-ID: '.$data['rfc_message_id'];
-        }
-
-        if ($inReplyTo !== null) {
-            $headers[] = 'In-Reply-To: '.$inReplyTo;
-            $headers[] = 'References: '.$inReplyTo;
-        }
+        $headers = [...$headers, ...$this->conversationHeaders($data, $inReplyTo)];
 
         $bodyHtml = $data['body_html'];
 
@@ -625,6 +667,25 @@ final readonly class GmailService implements MailServiceInterface
         }
 
         return null;
+    }
+
+    // Gmail may hand the RFC 3464 fields as the body of the status part, or parsed into the headers and body of its child parts.
+    private function deliveryStatus(MessagePart $payload): ?string
+    {
+        if ($payload->getMimeType() !== 'message/delivery-status') {
+            return array_find(
+                array_map($this->deliveryStatus(...), $payload->getParts()),
+                static fn (?string $status): bool => $status !== null,
+            );
+        }
+
+        $decode = static fn (MessagePart $part): string => base64_decode(strtr((string) $part->getBody()->getData(), '-_', '+/'));
+        $groups = array_map(static fn (MessagePart $part): string => implode("\n", array_map(
+            static fn (MessagePartHeader $header): string => $header->getName().': '.$header->getValue(),
+            $part->getHeaders(),
+        ))."\n\n".$decode($part), $payload->getParts());
+
+        return trim($decode($payload)."\n\n".implode("\n\n", $groups));
     }
 
     /**

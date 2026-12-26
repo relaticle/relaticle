@@ -15,6 +15,7 @@ no composer.json of their own. Service providers are registered in
 | `packages/Documentation` | Docs and help content, `DocsRepository`, the search index the assistant reads, `DocUrl`, the OpenAPI spec routes |
 | `packages/OnboardSeed` | Demo/onboarding data seeding |
 | `packages/EmailIntegration` | Email + calendar sync (Gmail/Microsoft Graph), sharing, privacy |
+| `packages/Sequences` | Workspace follow-up sequences. Manual drafts need neither a mailbox nor the email integration flag. |
 | `packages/Enrichment` | Automatic lookups that fill people and companies from outside providers, the fixed set of enriched attributes, AI autofill, usage limits and opt-outs. `Entitlements::enrichmentAllowance()` gates it, and it never uses Chat or Cloud |
 | `packages/CustomAttributes` | The custom attribute engine: field types, stored values, the attributes settings page, and the Filament form, table and infolist integration. Moved in from `relaticle/custom-fields`, it never uses `App` |
 | `packages/Cloud` | The hosted business behind relaticle.com: billing, the business half of the sysadmin panel, the marketing site, the docs and help website, the blog. Proprietary, absent from self-hosted builds |
@@ -28,6 +29,8 @@ anatomy mirrors a Laravel app: `src/`, `config/`, `routes/`, `resources/`,
 
 - `App` must not depend on `Relaticle\SystemAdmin`; `Relaticle\SystemAdmin` may
   only reach back into `App\Models`, `App\Enums`, `App\Rules`
+- `Relaticle\Sequences\Execution` owns run state and timing. Keep CRM operations, delivery and
+  authorization in `Relaticle\Sequences\Actions`, outside the execution layer.
 - `packages/EmailIntegration` owns its controllers, jobs, policies, views, config and
   timeline entries. `App\Http`, `App\Jobs`, `App\Policies`, `App\ActivityLog` and
   `App\Console` must not use it. The app reaches it only from CRM resources, models,
@@ -285,8 +288,9 @@ $page = $query->paginate($user, $request->toListQuery());
   fails it ("takes the acting user and reads no ambient user, request or workspace")
 - `CrmEntity::query()` owns which query lists which entity. A list query declares `fields()` and
   `includes()`, and the trait derives the rest
-- `paginate()` is the entry for a page. A read that needs every matching record, such as
-  `OpportunityAggregatesQuery`, calls `for()`, and `.ai/rules/queries.md` says how to refine it
+- `paginate()` is the entry a transport uses for a page. `for()` returns the builder behind it to a
+  read that needs more, such as `OpportunityAggregatesQuery`, and `.ai/rules/queries.md` says how to
+  refine it
 - A query class never writes. `EloquentWriteOutsideActionRule` (PHPStan) covers every `Queries`
   folder, and `tests/Arch/ConventionsTest.php` fails one that `phpstan.neon` does not list
 - `.ai/rules/queries.md` holds the filter grammar and the rest of the rules
@@ -332,6 +336,8 @@ One word per business concept. The model class owns the word, and code, tests an
 | A human the workspace tracks | person, people (`App\Models\People`) | contact as the record's name |
 | A sale in progress | opportunity (`App\Models\Opportunity`) | deal as a label or as the record's name |
 | A property a record carries beyond the built-in ones | custom attribute (`App\Models\CustomAttribute`) | custom field |
+| Follow-up steps with waits between them | sequence (`Relaticle\Sequences\Models\Sequence`) | cadence, campaign |
+| A record going through a sequence | enrollment (`Relaticle\Sequences\Models\Enrollment`) | subscription |
 
 `team` survives in three places. Jetstream's own contract and event names keep it
 (`AddsTeamMembers`, `TeamMemberAdded`). `teammate` is a person, not the tenant. A company's
@@ -356,6 +362,12 @@ use of the retired `editor` role key. It fails a bare `Contact` or `Deal` label 
 source. It fails `contacts` and `a contact` in published copy: `lang/`, `resources/views/`,
 `resources/js/` and each package's `resources/`. The gate reads no other form of the two
 words, so a reviewer does.
+
+A sequence enrolls a record, and the enrollment has one run (`Relaticle\Sequences\Execution\Models\Run`),
+which holds its state and timing. The app says run for what a person pauses, resumes or stops, and
+enrollment for the record, its owner and its history. Recipient is the person the steps address, and
+preview is the plan with dates before anything starts. The assistant says enrollment for both, because its
+`CrmAssistant` prompt tells it to. No test reads for these words, so a reviewer does.
 
 `custom field` is retired everywhere: class names, tables and columns, the REST API
 (`custom_attributes`), MCP and chat tool names, config (`custom-attributes`) and help page slugs

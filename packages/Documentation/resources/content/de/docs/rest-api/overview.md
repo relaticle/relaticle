@@ -2,9 +2,9 @@
 title: CRM-Einträge per REST-API lesen und schreiben
 description: Die REST-API von Relaticle liest und schreibt Unternehmen, Personen, Verkaufschancen, Aufgaben und Notizen eines Arbeitsbereichs, mit einem Zugriffstoken.
 order: 1
-updated: "2026-12-10"
+updated: "2026-12-25"
 related: [docs/rest-api/authentication, docs/rest-api/pagination, docs/mcp/overview]
-source: 83a11167f3aa
+source: 27f72f65b695
 ---
 
 Die REST-API von Relaticle unter `https://api.relaticle.com/v1` liest, erstellt, aktualisiert und löscht die Unternehmen, Personen, Verkaufschancen, Aufgaben und Notizen eines Arbeitsbereichs. Authentifizieren Sie Ihre Anfragen mit einem persönlichen Zugriffstoken.
@@ -40,6 +40,7 @@ Relaticle Cloud stellt die API unter `https://api.relaticle.com/v1` bereit. Eine
 | Aufgaben | `/v1/tasks` |
 | Notizen | `/v1/notes` |
 | Benutzerdefinierte Attribute (Custom Attributes) | `/v1/custom-attributes` (nur lesen) |
+| Sequenzen | `/v1/sequences`, um Sequenzen zum Nachfassen zu lesen, zu speichern, zu veröffentlichen, zu kopieren und zu archivieren, `/v1/sequences/runs` für die darin aufgenommenen Einträge und `/v1/sequences/{id}/report` für die Summen und Raten einer Sequenz. In Relaticle Cloud brauchen sie einen bezahlten Tarif. Siehe die [API-Referenz](/developers/api) |
 | Authentifizierung | `/v1/user`, das Mitglied, als das ein Token handelt. Siehe [REST-API-Anfragen authentifizieren](/de/developers/rest-api/authentication) |
 
 Jede Eintragsressource unterstützt Auflisten (`GET /v1/companies`), Erstellen (`POST`), Lesen (`GET /v1/companies/{id}`), Aktualisieren (`PUT` oder `PATCH`) und Löschen (`DELETE`). Ein Erstellen liefert `201` mit dem neuen Eintrag, ein Löschen liefert `204` ohne Body. Schreiben Sie ein benutzerdefiniertes Attribut über seinen Code in `custom_attributes`, so wie `GET /v1/custom-attributes` die Codes auflistet:
@@ -133,5 +134,5 @@ Der Wert passt ohne Rücksicht auf Groß- und Kleinschreibung, auch innerhalb vo
 | Benutzerdefinierte Attribute | Nur lesen. Erstellen und ändern Sie sie in der App |
 | E-Mails und Meetings | Keine Endpunkte. E-Mails erreichen Agenten über den [MCP-Server](/de/developers/mcp) |
 | Relaticle Cloud | Funktioniert für einen Arbeitsbereich mit Abonnement oder laufender Testphase. Ein pausierter Arbeitsbereich antwortet mit `402` |
-| KI-Credits | Werden nie verbraucht. Nur Nachrichten an Rela verbrauchen Credits |
+| KI-Credits | Anfragen verbrauchen keine. Ein [KI-Text in einer Sequenz](/de/help/sequences/create-a-sequence#ki-einen-teil-der-e-mail-schreiben-lassen) verbraucht 1 Credit, wenn sein Schritt fällig ist, auch wenn eine Anfrage die Person aufgenommen hat |
 | Selbst gehostete Installationen | Die API ist kostenlos enthalten |

@@ -1,0 +1,36 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'title' => 'Sequenze',
+    'new' => 'Nuova sequenza',
+    'rename' => 'Rinomina sequenza',
+    'name' => 'Nome',
+    'sequence_name' => 'Nome della sequenza',
+    'draft' => 'Bozza',
+    'cancel' => 'Annulla',
+    'saved' => 'Bozza salvata',
+    'conflict' => 'Un’altra persona ha salvato questa bozza. Controlla il nome attuale prima di sostituirlo.',
+    'current_name' => 'Nome attuale: :name',
+    'retry' => 'Salva il mio nome',
+    'empty' => 'Nessuna sequenza',
+    'plural_label' => 'sequenze',
+    'search' => 'Cerca sequenze',
+    'cards' => 'Schede',
+    'table' => 'Tabella',
+    'created_at' => 'Data di creazione',
+    'asc' => 'Crescente',
+    'desc' => 'Decrescente',
+    'created_by' => 'Creato da',
+    'is' => 'è',
+    'search_authors' => 'Cerca autori',
+    'no_authors' => 'Nessun autore corrispondente',
+    'former_member' => 'Ex membro',
+    'clear_author' => 'Rimuovi filtro autore',
+    'status' => 'Stato',
+    'runs' => 'In corso',
+    'open_runs' => '{0} Nessuna in corso|[1,*] :count in corso',
+    'undecided' => '{1} :count richiede una decisione|[2,*] :count richiedono una decisione',
+    'step_count' => '{0} Ancora nessun passaggio|{1} :count passaggio|[2,*] :count passaggi',
+];

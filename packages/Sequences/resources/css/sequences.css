@@ -1,0 +1,446 @@
+@layer components {
+    .sequence-gutter {
+        @apply px-4 md:px-6;
+    }
+
+    .sequence-heading {
+        @apply text-sm font-medium text-gray-600 dark:text-gray-400;
+    }
+
+    .sequence-hint {
+        @apply text-xs text-gray-500 dark:text-gray-400;
+    }
+
+    /* A search field that fills the head of a list. The line under it marks the focus. */
+    .sequence-search {
+        @apply flex items-center gap-2 border-b border-gray-200 dark:border-white/10;
+
+        &:has(input:focus-visible) {
+            @apply border-primary-500 shadow-[inset_0_-1px_0_var(--color-primary-500)] dark:border-primary-400;
+        }
+    }
+
+    .sequence-marker {
+        @apply grid size-6 shrink-0 place-items-center rounded-md bg-primary-50 text-primary-700 ring-1 ring-primary-200 ring-inset dark:bg-primary-500/15 dark:text-primary-300 dark:ring-primary-400/20;
+    }
+
+    .sequence-card {
+        @apply rounded-xl bg-(--surface-block-bg) ring-1 ring-(--surface-block-border);
+    }
+
+    /* The state of one run: why it waits, the decision, then its actions. Each part spans the card. */
+    .sequence-now {
+        @apply divide-y divide-gray-100 overflow-hidden dark:divide-white/10;
+    }
+
+    .sequence-now > .fi-callout {
+        @apply rounded-none ring-0;
+    }
+
+    :is(.sequence-now, [data-step-controls]) .fi-btn {
+        @apply pointer-coarse:min-h-11;
+    }
+
+    /* Under a finger every control of the enroll window is 44px. Safari centers a date by padding, not by height. */
+    [data-enrollment] .fi-btn {
+        @apply pointer-coarse:min-h-11;
+    }
+
+    [data-enrollment] :is(.fi-input, .fi-select-input) {
+        @apply pointer-coarse:py-2.5;
+    }
+
+    [data-enrollment] .fi-select-input {
+        @apply truncate;
+    }
+
+    /* The answers to a question inside a notice. */
+    .sequence-answers {
+        @apply mt-1.5 flex flex-wrap gap-2;
+
+        & button {
+            @apply max-w-full whitespace-normal;
+        }
+    }
+
+    .sequence-now-actions:not(:has([role='group'], [role='status'], p[role='alert']:not([x-show]))) {
+        @apply hidden;
+    }
+
+    /* The tools above the library. On a phone they scroll inside their row, so the page never does. */
+    .sequence-library-tools {
+        @apply flex min-w-0 flex-wrap items-center gap-1.5 max-sm:-m-0.5 max-sm:flex-1 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:overscroll-x-contain max-sm:p-0.5 max-sm:[scrollbar-width:none];
+    }
+
+    .sequence-library-tools > * {
+        @apply max-sm:shrink-0;
+    }
+
+    /* A count that filters the recipients. */
+    .sequence-total {
+        @apply inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium whitespace-nowrap text-gray-600 hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-primary-500 disabled:cursor-default disabled:text-gray-500 disabled:hover:bg-transparent aria-pressed:bg-primary-50 aria-pressed:text-primary-700 pointer-coarse:h-9;
+    }
+
+    .sequence-total > span {
+        @apply font-semibold text-gray-950 tabular-nums;
+    }
+
+    .sequence-total:is([aria-pressed='true'], :disabled) > span {
+        @apply text-inherit;
+    }
+
+    .sequence-total-decision,
+    .sequence-total-decision > span {
+        @apply text-warning-700;
+    }
+
+    .sequence-total-decision[aria-pressed='true'] {
+        @apply bg-warning-100 text-warning-800;
+    }
+
+    .dark .sequence-total {
+        @apply text-gray-300 hover:bg-white/5 disabled:text-gray-400 disabled:hover:bg-transparent aria-pressed:bg-primary-500/15 aria-pressed:text-primary-300;
+    }
+
+    .dark .sequence-total > span {
+        @apply text-white;
+    }
+
+    .dark .sequence-total:is([aria-pressed='true'], :disabled) > span {
+        @apply text-inherit;
+    }
+
+    .dark .sequence-total-decision,
+    .dark .sequence-total-decision > span {
+        @apply text-warning-300;
+    }
+
+    .dark .sequence-total-decision[aria-pressed='true'] {
+        @apply bg-warning-400/15 text-warning-200;
+    }
+
+    /* The chart stands inside the report, so the card, the padding and the large heading of a widget go. */
+    .sequence-chart {
+        & .fi-section {
+            @apply rounded-none! bg-transparent! shadow-none! ring-0!;
+        }
+
+        & :is(.fi-section-header, .fi-section-content) {
+            @apply p-0!;
+        }
+
+        & .fi-section-content-ctn {
+            @apply mt-2 border-0!;
+        }
+
+        & .fi-section-header-heading {
+            @apply text-xs font-medium text-gray-500 dark:text-gray-400;
+        }
+
+        & .fi-wi-chart-frame {
+            @apply aspect-auto! h-40;
+        }
+    }
+
+    /* Why the draft is not saved. A phone gives it a line of its own under the actions. */
+    .sequence-save-problem {
+        @apply max-w-72 text-end text-xs @5xl:max-w-md leading-tight font-medium text-balance text-warning-700 @max-md:order-last @max-md:w-full @max-md:max-w-none @max-md:text-start dark:text-warning-400;
+    }
+
+    /* The phone tab bar covers the end of the page, so a field in focus stops above it. */
+    [data-sequence-editor] :is(button, input, select, textarea, a, summary, article, form, [data-sequence-field], [data-variable-fallback]) {
+        scroll-margin-bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom) + 1rem);
+    }
+
+    [data-sequence-step] article {
+        @apply scroll-mt-40;
+    }
+
+    /* Every quiet control on a sequence screen: formatting, step menu, move, dismiss. Add a label and it grows.
+       A finger needs 44px, so its tap area is larger than the button. */
+    .sequence-tool {
+        @apply inline-flex h-7 min-w-7 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-md px-1.5 text-xs font-medium text-gray-500 transition-colors hover:bg-gray-950/5 hover:text-gray-950 focus-visible:outline-2 focus-visible:outline-primary-500 disabled:cursor-default disabled:opacity-50 pointer-coarse:relative pointer-coarse:h-9 pointer-coarse:min-w-9 pointer-coarse:after:absolute pointer-coarse:after:-inset-1 pointer-coarse:after:content-[''];
+    }
+
+    /* Two groups of tools, one that formats and one that inserts, so a narrow row breaks between them.
+       They stand side by side, so under a finger each tool is 44px itself. */
+    .sequence-tools {
+        @apply -ms-1.5 flex min-h-9 flex-wrap items-center gap-x-2 pb-1.5 pointer-coarse:-ms-3.5;
+
+        & > div {
+            @apply flex flex-wrap items-center gap-0.5 pointer-coarse:gap-0;
+        }
+
+        & .sequence-tool {
+            @apply pointer-coarse:h-11 pointer-coarse:px-3.5 pointer-coarse:after:inset-0;
+        }
+    }
+
+    .sequence-tool[aria-pressed='true'],
+    .sequence-tool[aria-expanded='true'] {
+        @apply bg-gray-950/5 text-gray-950;
+    }
+
+    .dark .sequence-tool {
+        @apply text-gray-400 hover:bg-white/10 hover:text-white;
+    }
+
+    .dark .sequence-tool[aria-pressed='true'],
+    .dark .sequence-tool[aria-expanded='true'] {
+        @apply bg-white/10 text-white;
+    }
+
+    .sequence-tool svg {
+        @apply size-4! shrink-0;
+    }
+
+    /* The example on the subscribe page: a drawn line with a step on each of its points. */
+    .sequence-scene {
+        @apply relative mx-auto mt-10 aspect-[360/530] max-w-md overflow-hidden rounded-2xl bg-primary-100 text-primary-950 @2xl:aspect-[1024/360] @2xl:max-w-none;
+
+        background-image: radial-gradient(60% 90% at 85% 0%, var(--color-primary-300), transparent 75%), radial-gradient(55% 80% at 0% 100%, var(--color-primary-50), transparent 75%);
+    }
+
+    .dark .sequence-scene {
+        @apply bg-gray-900 text-white ring-1 ring-white/10 ring-inset;
+
+        background-image: radial-gradient(60% 90% at 85% 0%, color-mix(in oklab, var(--color-primary-700) 55%, transparent), transparent 75%), radial-gradient(55% 80% at 0% 100%, color-mix(in oklab, var(--color-primary-900) 60%, transparent), transparent 75%);
+    }
+
+    .sequence-scene-wide {
+        @apply hidden @2xl:block;
+    }
+
+    .sequence-scene-narrow {
+        @apply @2xl:hidden;
+    }
+
+    .sequence-scene-node {
+        @apply absolute top-(--ny) left-(--nx) -translate-1/2 @2xl:top-(--y) @2xl:left-(--x);
+    }
+
+    .sequence-scene-label {
+        @apply absolute start-full top-1/2 ms-4 -translate-y-1/2 text-sm font-semibold whitespace-nowrap @2xl:start-1/2 @2xl:top-full @2xl:ms-0 @2xl:mt-3 @2xl:-translate-x-1/2 @2xl:translate-y-0 @2xl:text-center;
+
+        & > span {
+            @apply block text-xs font-medium text-primary-900;
+        }
+    }
+
+    .dark .sequence-scene-label > span {
+        @apply text-primary-200;
+    }
+
+    .sequence-scene-label-start {
+        @apply start-auto end-full ms-0 me-4 text-end @2xl:start-1/2 @2xl:end-auto @2xl:me-0 @2xl:text-center;
+    }
+
+    .sequence-scene-label-reply {
+        @apply top-full mt-1 translate-y-0 @2xl:mt-3;
+    }
+
+    .sequence-scene-reply {
+        @apply absolute start-full top-1/2 ms-3 -translate-y-1/2 rounded-2xl rounded-es-sm bg-primary-600 px-4 py-2.5 text-sm font-medium whitespace-nowrap text-white shadow-(--shadow-dialog) @2xl:start-1/2 @2xl:top-auto @2xl:bottom-full @2xl:ms-0 @2xl:mb-3 @2xl:translate-y-0;
+    }
+
+    /* A number of days inside a sentence. */
+    .sequence-number {
+        @apply -me-1 h-7 w-6 [appearance:textfield] rounded-md border-0 bg-transparent px-0 text-center text-xs font-medium text-gray-950 tabular-nums hover:bg-gray-950/5 focus:ring-0 focus:outline-2 focus:outline-offset-0 focus:outline-primary-500 disabled:hover:bg-transparent pointer-coarse:h-9 pointer-coarse:w-9 [&::-webkit-inner-spin-button]:appearance-none;
+    }
+
+    .dark .sequence-number {
+        @apply text-white hover:bg-white/10 disabled:hover:bg-transparent;
+    }
+
+    /* A native select that is as wide as its choice, inside a sentence or a footer. */
+    .sequence-select {
+        @apply field-sizing-content h-7 max-w-full min-w-0 cursor-pointer appearance-none truncate rounded-md border-0 bg-transparent bg-no-repeat py-0 ps-1 pe-5.5 text-xs font-medium text-gray-950 hover:bg-gray-950/5 focus:ring-0 focus:outline-2 focus:outline-offset-0 focus:outline-primary-500 disabled:cursor-default disabled:opacity-100 disabled:hover:bg-transparent pointer-coarse:h-9;
+
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+        background-position: right 0.25rem center;
+        background-size: 0.875rem;
+    }
+
+    .sequence-select:disabled {
+        @apply bg-none pe-1.5;
+    }
+
+    .dark .sequence-select {
+        @apply text-white hover:bg-white/10;
+    }
+
+    .dark .sequence-select option {
+        @apply bg-gray-900;
+    }
+}
+
+.sequence-field {
+    @apply min-h-[inherit] outline-none wrap-anywhere;
+}
+
+.sequence-field p + p,
+.sequence-field :is(p, ul, ol) + :is(ul, ol),
+.sequence-field :is(ul, ol) + p {
+    @apply mt-2;
+}
+
+:is(.sequence-field, .sequence-text) ul {
+    @apply list-disc ps-5;
+}
+
+:is(.sequence-field, .sequence-text) ol {
+    @apply list-decimal ps-5;
+}
+
+:is(.sequence-field, .sequence-text) img {
+    @apply my-1 inline-block h-auto max-w-full rounded-md;
+}
+
+.sequence-field img.ProseMirror-selectednode {
+    @apply outline-2 outline-offset-2 outline-primary-500;
+}
+
+/* A later email of one conversation answers the first one, so its subject only shows. */
+.sequence-answer .sequence-field p::before {
+    content: 'Re: ';
+}
+
+.sequence-field p.is-editor-empty:first-child::before {
+    @apply pointer-events-none float-left h-0 font-normal text-gray-500;
+
+    content: attr(data-placeholder);
+}
+
+.dark .sequence-field p.is-editor-empty:first-child::before {
+    @apply text-gray-400;
+}
+
+.sequence-variable {
+    @apply mx-px cursor-default whitespace-normal;
+}
+
+.sequence-ai {
+    @apply rounded-md border-primary-200 bg-primary-50 text-primary-800;
+}
+
+.dark .sequence-ai {
+    @apply border-primary-400/30 bg-primary-400/10 text-primary-200;
+}
+
+.sequence-variable[data-known='false'] {
+    @apply border-dashed border-danger-400 text-danger-700 line-through;
+}
+
+.dark .sequence-variable[data-known='false'] {
+    @apply text-danger-300;
+}
+
+.sequence-variable.ProseMirror-selectednode {
+    @apply border-primary-500 outline-1 outline-primary-500;
+}
+
+.sequence-text {
+    @apply wrap-anywhere;
+}
+
+.sequence-text p + p,
+.sequence-text :is(p, ul, ol) + :is(ul, ol),
+.sequence-text :is(ul, ol) + p {
+    @apply mt-2;
+}
+
+.sequence-text a {
+    @apply underline;
+}
+
+.sequence-value {
+    @apply rounded-sm bg-primary-50 px-0.5 text-primary-800;
+}
+
+.dark .sequence-value {
+    @apply bg-primary-400/10 text-primary-200;
+}
+
+.sequence-value[data-state='fallback'] {
+    @apply italic;
+}
+
+.sequence-value[data-state='future'] {
+    @apply bg-transparent text-gray-600 outline-1 -outline-offset-1 outline-gray-400 outline-dashed;
+}
+
+.dark .sequence-value[data-state='future'] {
+    @apply text-gray-300 outline-gray-500;
+}
+
+.sequence-value[data-state='missing'] {
+    @apply bg-danger-50 text-danger-700 underline decoration-dashed underline-offset-2;
+}
+
+.dark .sequence-value[data-state='missing'] {
+    @apply bg-danger-400/10 text-danger-300;
+}
+
+/* The bar of a table, drawn inside a card: its own edges go, and its chips wrap. */
+.sequence-card .fi-filter-bar[data-filter-bar] {
+    @apply min-h-0 border-0 px-0 pt-2 pb-0 sm:px-6;
+}
+
+/* A chip wider than the card shortens its condition before its value. */
+.sequence-card .fi-filter-bar-start {
+    @apply flex-wrap;
+
+    & > .fi-filter-chip {
+        @apply max-w-full min-w-0 shrink;
+    }
+
+    & .fi-filter-part:has(> .fi-filter-cond) {
+        @apply min-w-16 shrink-[999];
+    }
+
+    & .fi-filter-part:has(> .fi-filter-val) {
+        @apply min-w-0 shrink;
+    }
+
+    & .fi-filter-part:not(:has(> .fi-filter-cond, > .fi-filter-val)) {
+        @apply shrink-0;
+    }
+
+    & .fi-filter-seg {
+        @apply min-w-0;
+    }
+
+    & .fi-filter-field > svg {
+        @apply max-sm:hidden;
+    }
+
+    /* A list opens its filters from the top bar on a phone. A card has no top bar, so it keeps the button. */
+    & .fi-filter-ghost {
+        @apply max-sm:inline-flex max-sm:h-11 max-sm:text-sm;
+    }
+}
+
+/* The example plays once: the line reaches each step in turn, then the reply ends it. It rests on its last frame. */
+@media (prefers-reduced-motion: no-preference) {
+    .sequence-scene [style*='--at'] {
+        animation: sequence-scene-in var(--duration-slow) var(--ease-out-expo) var(--at) backwards;
+    }
+
+    .sequence-scene-line {
+        stroke-dasharray: 1;
+        animation: sequence-scene-line 1.4s ease-in-out backwards;
+    }
+}
+
+@keyframes sequence-scene-in {
+    from {
+        opacity: 0;
+        scale: 0.9;
+    }
+}
+
+@keyframes sequence-scene-line {
+    from {
+        stroke-dashoffset: 1;
+    }
+}

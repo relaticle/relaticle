@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Relaticle\EmailIntegration\Jobs;
 
+use App\Support\EmailAddress;
 use Carbon\CarbonImmutable;
 use Illuminate\Bus\Batchable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Queue\Attributes\DeleteWhenMissingModels;
@@ -18,11 +20,16 @@ use Illuminate\Queue\Middleware\Skip;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
 use Illuminate\Support\Facades\Config;
 use Relaticle\EmailIntegration\Actions\StoreEmailAction;
+use Relaticle\EmailIntegration\Data\FetchedEmailData;
 use Relaticle\EmailIntegration\Enums\EmailFolder;
+use Relaticle\EmailIntegration\Enums\EmailParticipantRole;
+use Relaticle\EmailIntegration\Exceptions\MailMessageUnresolved;
 use Relaticle\EmailIntegration\Jobs\Concerns\ReleasesOnProviderRateLimit;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Services\Contracts\MailServiceFactoryInterface;
+use Relaticle\EmailIntegration\Services\InboundCoverage;
+use Relaticle\EmailIntegration\Services\MicrosoftGraphMailService;
 use Relaticle\EmailIntegration\Services\SyncItemFailures;
 use Throwable;
 
@@ -105,64 +112,91 @@ final class StoreEmailJob implements ShouldBeUnique, ShouldQueue
          * This check is cheap (one indexed query) and happens before the API call.
          **/
         if ($this->doesItAlreadyExists()) {
+            InboundCoverage::stored($this->connectedAccount, $this->messageId);
+
             return;
         }
 
+        $fetched = $this->fetch($mailFactory);
+
+        if (! $fetched instanceof FetchedEmailData) {
+            return;
+        }
+
+        if ($this->leavesOut($fetched)) {
+            InboundCoverage::leftOut($this->connectedAccount, $this->messageId);
+
+            return;
+        }
+
+        $action->execute($this->connectedAccount, $fetched);
+        InboundCoverage::stored($this->connectedAccount, $this->messageId);
+    }
+
+    // Checked here and not in a provider service, so it covers Gmail and Microsoft, first import and later syncs.
+    // Gmail drafts arrive as inbound: storing one would show teammates unsent mail.
+    private function leavesOut(FetchedEmailData $fetched): bool
+    {
+        return $fetched->folder === EmailFolder::Drafts
+            || ($fetched->isBulkMail && ! $this->answersSentMail($fetched))
+            || ! $this->connectedAccount->syncsDirection($fetched->direction);
+    }
+
+    // Providers file some personal replies as bulk. Graph gives a sent message its real conversation
+    // only on the next sync, so until then the person it was sent to decides.
+    private function answersSentMail(FetchedEmailData $fetched): bool
+    {
+        $sender = collect($fetched->participants)->firstWhere('role', EmailParticipantRole::FROM->value)['email_address'] ?? '';
+
+        return Email::query()->sent()
+            ->where('connected_account_id', $this->connectedAccount->getKey())
+            ->where('sent_at', '<', $fetched->sentAt)
+            ->where(static fn (Builder $mail): Builder => $mail
+                ->where('thread_id', $fetched->threadId)
+                ->orWhere(static fn (Builder $pending): Builder => $pending
+                    ->where('thread_id', 'like', MicrosoftGraphMailService::PENDING_THREAD_ID_PREFIX.'%')
+                    ->whereHas('participants', static fn (Builder $to): Builder => $to
+                        ->where('role', EmailParticipantRole::TO)
+                        ->whereRaw('lower(email_address) = ?', [EmailAddress::canonicalize($sender)]))))
+            ->exists();
+    }
+
+    /**
+     * @throws Throwable
+     */
+    private function fetch(MailServiceFactoryInterface $mailFactory): ?FetchedEmailData
+    {
         $accountId = (string) $this->connectedAccount->getKey();
 
         if ($this->releaseIfProviderCoolingDown($accountId)) {
-            return;
+            return null;
         }
 
         try {
-            $fetched = $mailFactory->make($this->connectedAccount)->fetchMessage($this->messageId);
+            return $mailFactory->make($this->connectedAccount)->fetchMessage($this->messageId);
         } catch (Throwable $exception) {
             if ($this->releaseIfProviderRateLimited($accountId, $exception) || $this->releaseIfProviderUnavailable($accountId, $exception)) {
-                return;
+                return null;
             }
 
             // Permanently deleted between list and fetch. Retrying a 404 fails
             // the batch and parks the mailbox as ERROR, stopping later imports.
             if ($this->isMissingProviderMessage($exception)) {
-                return;
+                $exception instanceof MailMessageUnresolved
+                    ? InboundCoverage::gap($this->connectedAccount, InboundCoverage::UNRESOLVED_ITEMS, [$this->messageId])
+                    : InboundCoverage::leftOut($this->connectedAccount, $this->messageId);
+
+                return null;
             }
 
             throw $exception;
         }
-
-        /**
-         * Provider drafts are unsent. Gmail drafts carry DRAFT and not SENT, so
-         * fetchMessage() classifies them as inbound. Skip them here rather than
-         * in a provider service so it covers Gmail and Microsoft, and both the
-         * initial backfill and incremental syncs. Otherwise they store as SYNCED
-         * with the account's sharing default, and teammates can read them
-         * through linked CRM records.
-         **/
-        if ($fetched->folder === EmailFolder::Drafts) {
-            return;
-        }
-
-        // Newsletters, notifications and social mail stay out of the CRM. The Gmail listing
-        // query filters most of them on the first import, incremental history does not.
-        if ($fetched->isBulkMail) {
-            return;
-        }
-
-        // Honour the account's inbox/sent toggles. Gated here rather than in a
-        // provider service so it covers Gmail and Microsoft, and both the initial
-        // backfill and incremental syncs, in one place. Re-read from the DB on
-        // unserialize (SerializesModels), so a toggle change before this job runs
-        // takes effect.
-        if (! $this->connectedAccount->syncsDirection($fetched->direction)) {
-            return;
-        }
-
-        $action->execute($this->connectedAccount, $fetched);
     }
 
     public function failed(Throwable $exception): void
     {
         SyncItemFailures::record($this->connectedAccount, self::class, $this->messageId);
+        InboundCoverage::gap($this->connectedAccount, InboundCoverage::FAILED_ITEMS, [$this->messageId]);
     }
 
     private function doesItAlreadyExists(): bool

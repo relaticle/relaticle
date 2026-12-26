@@ -17,6 +17,7 @@ use Relaticle\Documentation\DocumentationServiceProvider;
 use Relaticle\EmailIntegration\EmailIntegrationServiceProvider;
 use Relaticle\Enrichment\EnrichmentServiceProvider;
 use Relaticle\ImportWizard\ImportWizardNewServiceProvider;
+use Relaticle\Sequences\SequencesServiceProvider;
 use Relaticle\SystemAdmin\SystemAdminPanelProvider;
 
 return [
@@ -34,6 +35,7 @@ return [
     EmailIntegrationServiceProvider::class,
     EnrichmentServiceProvider::class,
     ImportWizardNewServiceProvider::class,
+    SequencesServiceProvider::class,
     SystemAdminPanelProvider::class,
     ...(class_exists(CloudServiceProvider::class) && config()->boolean('relaticle.cloud', false) ? [CloudServiceProvider::class] : []),
 ];

@@ -2,9 +2,9 @@
 title: Leggere e scrivere record del CRM con l'API REST
 description: L'API REST di Relaticle legge e scrive aziende, persone, opportunità, attività e note di uno spazio di lavoro. Ogni richiesta invia un token di accesso.
 order: 1
-updated: "2026-12-10"
+updated: "2026-12-25"
 related: [docs/rest-api/authentication, docs/rest-api/pagination, docs/mcp/overview]
-source: 83a11167f3aa
+source: 27f72f65b695
 ---
 
 L'API REST di Relaticle su `https://api.relaticle.com/v1` legge, crea, aggiorna ed elimina le aziende, le persone, le opportunità, le attività e le note di uno spazio di lavoro. Autentica le tue richieste con un token di accesso personale.
@@ -40,6 +40,7 @@ Relaticle Cloud espone l'API su `https://api.relaticle.com/v1`. Un'installazione
 | Attività | `/v1/tasks` |
 | Note | `/v1/notes` |
 | Attributi personalizzati | `/v1/custom-attributes` (sola lettura) |
+| Sequenze | `/v1/sequences` per leggere, salvare, pubblicare, copiare e archiviare sequenze di follow-up, `/v1/sequences/runs` per i record iscritti, e `/v1/sequences/{id}/report` per i totali e i tassi di una sequenza. Su Relaticle Cloud richiedono un piano a pagamento. Vedi il [riferimento API](/developers/api) |
 | Autenticazione | `/v1/user`, il membro per conto del quale agisce un token. Vedi [Autenticare le richieste all'API REST](/it/developers/rest-api/authentication) |
 
 Ogni risorsa di record supporta elenco (`GET /v1/companies`), creazione (`POST`), lettura (`GET /v1/companies/{id}`), aggiornamento (`PUT` o `PATCH`) ed eliminazione (`DELETE`). Una creazione restituisce `201` con il nuovo record, e un'eliminazione restituisce `204` senza corpo. Scrivi un attributo personalizzato tramite il suo codice dentro `custom_attributes`, come li elenca `GET /v1/custom-attributes`:
@@ -133,5 +134,5 @@ Il confronto del valore non distingue maiuscole e minuscole, anche dentro i camp
 | Attributi personalizzati | Sola lettura. Creali e modificali nell'app |
 | Email e riunioni | Nessun endpoint. Le email arrivano agli agenti tramite il [server MCP](/it/developers/mcp) |
 | Relaticle Cloud | Funziona per uno spazio di lavoro con un abbonamento o una prova in corso. Uno spazio di lavoro in pausa risponde `402` |
-| Crediti IA | Mai consumati. Solo i messaggi a Rela consumano crediti |
+| Crediti IA | Le richieste non ne consumano. Un [testo IA in una sequenza](/it/help/sequences/create-a-sequence#fai-scrivere-allia-una-parte-dellemail) ne usa 1 alla scadenza del suo passaggio, anche quando è stata una richiesta a iscrivere la persona |
 | Installazioni self-hosted | L'API è inclusa senza costi |

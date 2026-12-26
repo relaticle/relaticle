@@ -11,10 +11,10 @@
         <div
             x-data="activationChecklist()"
             @if ($this->emailSyncProgress !== null) wire:poll.30s.visible="refreshEmailSyncProgress" @endif
-            class="relative mb-2 border-b border-gray-200/60 px-4 pb-2 max-sm:mb-0 max-sm:flex max-sm:flex-col-reverse max-sm:border-0 max-sm:p-0 dark:border-white/10"
+            class="mb-2 border-b border-gray-200/60 px-2 pb-2 max-sm:mb-0 max-sm:flex max-sm:flex-col-reverse max-sm:border-0 max-sm:p-0 dark:border-white/10"
         >
-            {{-- On desktop the expanded card floats above the pill rather than pushing the
-                 sidebar taller. On a phone it opens in Home's flow, under its own row. --}}
+            {{-- Leave room for the sidebar header, search, a navigation row and the footer on short screens.
+                 On a phone the card opens in Home's flow, under its own row. --}}
             <div
                 x-show="open"
                 x-cloak
@@ -22,7 +22,7 @@
                 x-transition:enter-start="opacity-0 translate-y-1"
                 x-transition:enter-end="opacity-100 translate-y-0"
                 x-on:keydown.escape.window="close()"
-                class="absolute inset-x-2 bottom-full z-20 mx-auto mb-2 max-w-80 rounded-xl popover-surface max-sm:static max-sm:mt-2 max-sm:mb-0 max-sm:w-full max-sm:max-w-none max-sm:shadow-none p-3"
+                class="mx-auto mb-2 max-h-[min(33dvh,100dvh-16rem)] max-w-80 overflow-y-auto rounded-xl popover-surface p-3 max-sm:mt-2 max-sm:mb-0 max-sm:max-h-none max-sm:w-full max-sm:max-w-none max-sm:shadow-none"
             >
                 <div class="flex items-start justify-between gap-2">
                     <div class="min-w-0 self-center">

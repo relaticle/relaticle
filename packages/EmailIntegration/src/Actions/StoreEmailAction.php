@@ -11,8 +11,12 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Relaticle\EmailIntegration\Contracts\LinkedMail;
 use Relaticle\EmailIntegration\Data\FetchedEmailData;
+use Relaticle\EmailIntegration\Enums\EmailDirection;
 use Relaticle\EmailIntegration\Enums\EmailStatus;
+use Relaticle\EmailIntegration\Events\EmailSent;
+use Relaticle\EmailIntegration\Events\EmailStored;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Email;
 use Relaticle\EmailIntegration\Models\EmailAttachment;
@@ -47,7 +51,7 @@ final readonly class StoreEmailAction
      */
     private function storeForAccount(ConnectedAccount $connectedAccount, FetchedEmailData $data): Email
     {
-        $adopted = $this->adoptPendingSentEmail($connectedAccount, $data);
+        $adopted = $this->adoptSentEmail($connectedAccount, $data);
 
         if ($adopted instanceof Email) {
             $this->bumpInitialImportProgress($connectedAccount);
@@ -145,7 +149,7 @@ final readonly class StoreEmailAction
 
                 resolve(LinkEmailAction::class)->execute($email);
 
-                return $email;
+                return tap($email, static fn (Email $email): mixed => event(new EmailStored($email, $data)));
             });
 
             $this->bumpInitialImportProgress($connectedAccount);
@@ -235,9 +239,10 @@ final readonly class StoreEmailAction
 
     /**
      * Graph /me/sendMail returns no id, so a successful send stores ms-pending-*
-     * placeholders. Import must attach the canonical Graph ids to that SENT row.
+     * placeholders. A worker that stopped after the provider took the email stores
+     * no id at all. Import must attach the provider's ids to that row.
      */
-    private function adoptPendingSentEmail(ConnectedAccount $connectedAccount, FetchedEmailData $data): ?Email
+    private function adoptSentEmail(ConnectedAccount $connectedAccount, FetchedEmailData $data): ?Email
     {
         $messageIds = array_values(array_unique(array_filter(
             [$data->reconciliationMessageId, $data->rfcMessageId],
@@ -253,7 +258,9 @@ final readonly class StoreEmailAction
                 ->where('connected_account_id', $connectedAccount->getKey())
                 ->whereIn('rfc_message_id', $messageIds)
                 ->get()
-                ->first(fn (Email $email): bool => str_starts_with((string) $email->provider_message_id, MicrosoftGraphMailService::PENDING_MESSAGE_ID_PREFIX));
+                ->first(fn (Email $email): bool => $email->provider_message_id === null
+                    ? $data->direction === EmailDirection::OUTBOUND
+                    : str_starts_with($email->provider_message_id, MicrosoftGraphMailService::PENDING_MESSAGE_ID_PREFIX));
 
             if (! $pending instanceof Email) {
                 return null;
@@ -262,21 +269,26 @@ final readonly class StoreEmailAction
             $previousThreadId = $pending->thread_id;
             $threadId = $data->threadId !== '' ? $data->threadId : $pending->thread_id;
 
-            $pending->update([
+            resolve(LinkedMail::class)->changing((string) $pending->getKey(), EmailStatus::SENT, fn (): bool => $pending->update([
                 'provider_message_id' => $data->providerMessageId,
                 'thread_id' => $threadId,
                 'rfc_message_id' => $data->rfcMessageId ?? $pending->rfc_message_id,
                 'status' => EmailStatus::SENT,
+                'sent_at' => $pending->sent_at ?? $data->sentAt,
+                'last_error' => null,
                 'folder' => $data->folder ?? $pending->folder,
-            ]);
+            ]));
 
             if (is_string($threadId) && $threadId !== '') {
                 resolve(SyncEmailThreadAction::class)->execute($connectedAccount, $threadId);
             }
 
             $this->forgetPendingThread($connectedAccount, $previousThreadId, $threadId);
+            resolve(LinkEmailAction::class)->execute($pending->refresh());
+            resolve(SyncEmailBatchCountersAction::class)->execute($pending->batch_id);
 
-            return $pending->refresh();
+            // Its conversation has a name only now, so whoever waited for that looks at the email again.
+            return tap($pending->refresh(), static fn (Email $email): mixed => event(new EmailSent($email)));
         });
     }
 

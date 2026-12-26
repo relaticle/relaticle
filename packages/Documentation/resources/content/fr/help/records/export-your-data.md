@@ -2,9 +2,9 @@
 title: Exporter vos enregistrements en CSV ou Excel
 description: Exportez entreprises, personnes, opportunités, tâches ou notes. Le fichier suit vos filtres et arrive en CSV et Excel dans votre boîte de réception.
 order: 5
-updated: "2026-12-04"
+updated: "2026-12-25"
 related: [help/import/update-existing-records, help/import/prepare-your-csv, help/records/restore-deleted-records]
-source: 02ea5511cd95
+source: 7a297c25e3b4
 ---
 
 Un export télécharge les enregistrements d'une liste en fichier CSV et en fichier Excel, avec les colonnes choisies et seulement les enregistrements que vos filtres affichent. Ouvrez la liste, cliquez sur **Importer / Exporter**, sur l'export de cette liste, comme **Exporter des entreprises**, puis sur **Exporter**, et téléchargez le fichier depuis votre boîte de réception.
@@ -22,6 +22,8 @@ Un export télécharge les enregistrements d'une liste en fichier CSV et en fich
 ::::
 
 Pour n'exporter que certains enregistrements, cochez leurs lignes dans la liste (dans **Opportunités**, choisissez d'abord **Toutes les opportunités** dans le sélecteur de vue, et dans **Notes**, **Toutes les notes**) et cliquez sur **Exporter des entreprises** (ou l'export de cette liste) dans la barre qui apparaît en bas.
+
+Les personnes d'une séquence de relance ont leur propre export. Voir [Voir les résultats d'une séquence](/fr/help/sequences/see-the-results-of-a-sequence#exporter-la-liste).
 
 ## Ce que contient le fichier
 

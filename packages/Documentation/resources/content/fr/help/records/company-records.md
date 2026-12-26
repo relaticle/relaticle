@@ -2,9 +2,9 @@
 title: Travailler avec les entreprises
 description: Un enregistrement d'entreprise contient une entreprise, son responsable et ses domaines. Sa page réunit les personnes, tâches, notes et modifications liées.
 order: 1
-updated: "2026-12-04"
+updated: "2026-12-25"
 related: [help/records/people-records, help/getting-started/create-your-first-company, help/records/see-who-changed-a-record]
-source: 87d5f876d68e
+source: 4e77b8a3cd6b
 ---
 
 Un enregistrement d'entreprise contient une entreprise à qui vous vendez ou avec qui vous travaillez : son responsable, jusqu'à {{ fact:records.max_domains }} domaines par défaut, son LinkedIn, et toutes les personnes, tâches et notes liées. Pour modifier ses détails, ouvrez-la depuis **Entreprises** dans la barre latérale et cliquez sur **Modifier**.
@@ -36,7 +36,7 @@ Chaque attribut personnalisé que votre espace de travail ajoute pour les entrep
 
 ## La page de l'enregistrement
 
-À gauche figurent **Détails**, **Informations** (qui a créé l'entreprise et quand) et, avec la synchronisation e-mail et agenda active, **Intelligence relationnelle**. Au-dessus se trouvent **Modifier** et le bouton **Actions** (trois points) avec **Copier l'URL de la page**, **Copier l'identifiant** et **Supprimer l'enregistrement**. Sous le nom, deux boutons-icônes ajoutent une note ou une tâche liée, et **Rédiger un e-mail** les accompagne quand l'e-mail est actif.
+À gauche figurent **Détails**, **Informations** (qui a créé l'entreprise et quand) et, avec la synchronisation e-mail et agenda active, **Intelligence relationnelle**. Au-dessus se trouvent **Modifier** et le bouton **Actions** (trois points) avec **Copier l'URL de la page**, **Copier l'identifiant** et **Supprimer l'enregistrement**. Sous le nom, deux boutons-icônes ajoutent une note ou une tâche liée, et **Rédiger un e-mail** les accompagne quand l'e-mail est actif. Si votre offre comprend les [séquences](/fr/help/sequences/enroll-people-in-a-sequence), **Inscrire à une séquence** s'y trouve aussi.
 
 | Onglet | Ce qu'il affiche |
 |---|---|

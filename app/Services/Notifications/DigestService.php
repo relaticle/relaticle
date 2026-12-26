@@ -10,6 +10,7 @@ use App\Data\DigestTaskItem;
 use App\Data\TaskDigest;
 use App\Enums\CreationSource;
 use App\Enums\CrmEntity;
+use App\Models\Task;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\CanonicalRecordUrl;
@@ -45,8 +46,8 @@ final readonly class DigestService
             return new TaskDigest([], []);
         }
 
-        $startOfToday = Date::now($user->effectiveTimezone())->startOfDay()->utc();
-        $rows = $this->dueTaskRows($user, $workspace, $meta, $startOfToday->addDay());
+        $startOfToday = Date::now($user->effectiveTimezone())->startOfDay();
+        $rows = $this->dueTaskRows($user, $workspace, $meta, $startOfToday->addDay()->utc());
 
         if ($rows->isEmpty()) {
             return new TaskDigest([], []);
@@ -100,8 +101,8 @@ final readonly class DigestService
                     ->where('pr.custom_attribute_id', '=', $meta['priority_field_id']);
             })
             ->where('t.workspace_id', $workspace->getKey())
+            ->whereIn('t.id', Task::actionableIds($workspace))
             ->where('tu.user_id', $user->getKey())
-            ->whereNull('t.deleted_at')
             ->where('t.creation_source', '!=', CreationSource::SAMPLE->value)
             ->whereNotNull('due.datetime_value')
             ->where('due.datetime_value', '<', $windowEnd)

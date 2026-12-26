@@ -6,6 +6,7 @@ namespace Relaticle\Chat\Services;
 
 use App\Contracts\AiCredits;
 use App\Contracts\Entitlements;
+use App\Enums\AiCreditUse;
 use App\Models\User;
 use App\Models\Workspace;
 use Relaticle\Chat\Enums\AiCreditType;
@@ -43,12 +44,15 @@ final readonly class MeteredAiCredits implements AiCredits
     }
 
     // Settles the reservation, so the balance moves only by what the price differs from it.
-    public function charge(Workspace $workspace, User $user, int $credits, string $model, int $inputTokens, int $outputTokens, int $webSearches, string $key): void
+    public function charge(Workspace $workspace, User $user, AiCreditUse $use, int $credits, string $model, int $inputTokens, int $outputTokens, int $webSearches, string $key): void
     {
         $this->credits->settleFlatReservation(
             workspace: $workspace,
             user: $user,
-            type: AiCreditType::Autofill,
+            type: match ($use) {
+                AiCreditUse::Autofill => AiCreditType::Autofill,
+                AiCreditUse::Sequence => AiCreditType::Sequence,
+            },
             credits: $credits,
             model: $model,
             inputTokens: $inputTokens,

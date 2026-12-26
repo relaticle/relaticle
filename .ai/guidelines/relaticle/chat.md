@@ -30,14 +30,18 @@ production: message ordering, approval races, duplicate proposals.
   write tool must be listed in `ownedForeignKeys()`/`ownedForeignKeyLists()`, or
   it will accept neither reference validation nor ownership checks.
 - A write that leaves the workspace is approved on its own: an email send and a
-  workspace invitation. `ProposalEntity::needsOwnApproval()` owns that list.
+  workspace invitation. `ProposalEntity::needsOwnApproval()` owns that list. A sequence
+  enrollment joins it when its run would send email with nobody approving it again:
+  `SequenceDisplay` marks that proposal `sends_alone`, and `PendingAction::needsOwnApproval()`
+  reads the mark, so ask the proposal and never the entity alone.
   `ProposalPlanService::approveAll()` skips such a step: it stays pending, shown in
   full, with its own button, and the keyboard shortcut never approves it.
   `SendEmailTool` takes one email per call, and `PendingAction::isEmailSend()` makes
   `approveStep()` refuse a batch of them. An invitation step may hold several
   addresses, and its button sends them all. `tests/Feature/Chat/EmailToolsTest.php`
   and `tests/Feature/Chat/InviteWorkspaceMemberToolTest.php` fail when approving the
-  plan, or its shortcut, sends either.
+  plan, or its shortcut, sends either. `tests/Feature/Sequences/DeliveryBouncesTest.php`
+  fails when it starts such an enrollment.
 - `Relaticle\Chat\Enums\ProposalEntity` owns every fact that follows from what a proposal
   writes: its title key, its core fields, its verbs, and whether it is approved on its own.
   `PendingAction::entity_type` is cast to it. A new kind of proposal is a new case, and every

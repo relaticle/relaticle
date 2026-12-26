@@ -2,9 +2,9 @@
 title: Renombre, cree o elimine un espacio de trabajo
 description: El propietario renombra y elimina un espacio de trabajo con un plazo para cancelar. Crear espacio de trabajo agrega otro con sus propios registros.
 order: 2
-updated: "2026-12-24"
+updated: "2026-12-25"
 related: [help/workspace/manage-members-and-roles, help/workspace/billing-and-plans, help/records/export-your-data]
-source: 41ee3d5dbf69
+source: 363f1b7bb71d
 ---
 
 El propietario renombra un espacio de trabajo en **Configuración del espacio de trabajo**, **General**, y lo elimina con {{ fact:deletion.grace_days }} días para cancelar, salvo el personal o uno con plan facturado por Relaticle. **Crear espacio de trabajo**, en el menú bajo su nombre, crea otro con sus registros, miembros y plan, hasta {{ fact:workspaces.max_owned }} de su propiedad.
@@ -24,6 +24,8 @@ El propietario renombra un espacio de trabajo en **Configuración del espacio de
 ![La sección del nombre con los campos de nombre y slug del espacio de trabajo, el prefijo de URL del slug y su indicación de formato](/help-assets/workspace/rename-or-delete-your-workspace-1.png)
 
 El slug es la parte de cada URL del espacio de trabajo que va después del dominio. Los enlaces y marcadores antiguos dejan de funcionar cuando lo cambia, así que comparta la nueva dirección.
+
+Cuando su plan incluye secuencias, los propietarios y administradores encuentran también **Dirección postal** en esta pestaña. Aparece al pie de cada correo que envía una [secuencia](/es/help/sequences/let-steps-run-without-a-person#lo-que-lleva-cada-correo).
 
 ## Cree otro espacio de trabajo
 

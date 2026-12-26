@@ -1,7 +1,7 @@
 ---
 title: Espace de travail et facturation
 description: Gérez les membres, les rôles, le nom et l'offre d'un espace de travail dans ses paramètres, et votre profil, mot de passe et notifications dans Paramètres.
-order: 8
+order: 9
 source: d75251af98d1
 ---
 

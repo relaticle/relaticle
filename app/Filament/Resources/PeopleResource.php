@@ -46,6 +46,7 @@ use Relaticle\CustomAttributes\Facades\CustomAttributes;
 use Relaticle\EmailIntegration\Filament\Actions\MassSendBulkAction;
 use Relaticle\Enrichment\Filament\AutofillActions;
 use Relaticle\ImportWizard\Filament\Pages\ImportPeople;
+use Relaticle\Sequences\Filament\Actions\EnrollRecordsAction;
 
 final class PeopleResource extends Resource
 {
@@ -118,6 +119,7 @@ final class PeopleResource extends Resource
             ])
             ->toolbarActions([
                 BulkBar::make([
+                    EnrollRecordsAction::forSelection(),
                     MassSendBulkAction::make(),
                     AutofillActions::selected(People::class),
                     ExportBulkAction::make()

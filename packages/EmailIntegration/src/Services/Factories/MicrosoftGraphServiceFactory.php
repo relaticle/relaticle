@@ -14,6 +14,9 @@ final readonly class MicrosoftGraphServiceFactory
 
     public function make(ConnectedAccount $account): MailServiceInterface
     {
+        // Refreshes an expired token now, so a refresh that fails is never mistaken for a failed send.
+        $this->clientFactory->make($account);
+
         return new MicrosoftGraphMailService($account, $this->clientFactory);
     }
 }

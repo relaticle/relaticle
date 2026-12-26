@@ -2,7 +2,7 @@
 title: Work with people records
 description: A person record keeps the emails, phone, job title and company of someone you work with, and its page gathers their tasks, notes and changes.
 order: 2
-updated: "2026-12-06"
+updated: "2026-12-25"
 related: [help/records/company-records, help/getting-started/add-your-first-person]
 ---
 
@@ -36,7 +36,7 @@ Every custom attribute your workspace adds for people appears here too.
 
 ## The record page
 
-The page has the same header as a company: **Edit**, the **Actions** button (three dots) with **Copy page URL**, **Copy record ID** and **Delete record**, and icon buttons that add a linked note or task. Its tabs are **Overview**, **Activity**, **Tasks** and **Notes**, plus **Emails** and **Meetings** when email and calendar sync is on. A person has no **People** tab; open their company for colleagues.
+The page has the same header as a company: **Edit**, the **Actions** button (three dots) with **Copy page URL**, **Copy record ID** and **Delete record**, and icon buttons that add a linked note or task. When your plan includes [sequences](/help/sequences/enroll-people-in-a-sequence), **Enroll in sequence** is there too. Its tabs are **Overview**, **Activity**, **Tasks** and **Notes**, plus **Emails** and **Meetings** when email and calendar sync is on. A person has no **People** tab; open their company for colleagues.
 
 ## Limits and what it can't do
 

@@ -37,6 +37,7 @@ final readonly class SendEmailAction
         private EmailInlineImageEmbedder $inlineImageEmbedder,
         private ForwardAttachmentCopyService $attachments,
         private VisibleEmailsQuery $emails,
+        private AttachEmailFiles $attach,
     ) {}
 
     /**
@@ -171,7 +172,7 @@ final readonly class SendEmailAction
                 }
             }
 
-            $this->storeAttachments($email, $attachmentPaths, $attachmentFileNames, $attachmentAttributes);
+            $this->attach->execute($email, $attachmentPaths, $attachmentFileNames, $attachmentAttributes);
 
             if ($linkToType !== null && $linkToId !== null && in_array($linkToType, [Company::class, Opportunity::class, People::class], true)) {
                 $linked = $linkToType::query()
@@ -189,35 +190,6 @@ final readonly class SendEmailAction
 
             return $email;
         });
-    }
-
-    /**
-     * Persist compose-uploaded attachments so the send job can attach their bytes.
-     * Paths point at temporary files on the compose disk written by the FileUpload.
-     *
-     * @param  array<int, string>  $paths
-     * @param  array<string, string>  $originalNames  storage path => original client filename
-     * @param  array<string, array{is_inline?: bool, content_id?: ?string}>  $attributes
-     */
-    private function storeAttachments(Email $email, array $paths, array $originalNames, array $attributes): void
-    {
-        $disk = Storage::disk(EmailAttachment::disk());
-
-        foreach ($paths as $path) {
-            if (! $disk->exists($path)) {
-                continue;
-            }
-
-            EmailAttachment::query()->create([
-                'email_id' => $email->getKey(),
-                'filename' => $originalNames[$path] ?? basename($path),
-                'mime_type' => $disk->mimeType($path) ?: 'application/octet-stream',
-                'size' => $disk->size($path),
-                'storage_path' => $path,
-                'is_inline' => $attributes[$path]['is_inline'] ?? false,
-                'content_id' => $attributes[$path]['content_id'] ?? null,
-            ]);
-        }
     }
 
     /**

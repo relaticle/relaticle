@@ -2,9 +2,9 @@
 title: Ihr Google-Postfach verbinden
 description: Klicken Sie in den Einstellungen des Arbeitsbereichs unter E-Mail und Kalender auf Mit Google verbinden, und Gmail und Kalender erscheinen an Ihren Einträgen.
 order: 1
-updated: "2026-12-22"
+updated: "2026-12-25"
 related: [help/email-and-calendar/connect-your-microsoft-account, help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/read-and-reply-to-email, help/email-and-calendar/see-meetings-and-link-them-to-records]
-source: ce44f0f31e9a
+source: 7e76453318db
 ---
 
 Öffnen Sie **Einstellungen des Arbeitsbereichs**, dann **E-Mail und Kalender**, und klicken Sie auf **Mit Google verbinden**. Erlauben Sie den Zugriff, den Google auflistet, und Relaticle importiert das Postfach und seinen Kalender im Hintergrund, während Sie weiterarbeiten.
@@ -47,6 +47,7 @@ Zeigt die Zeile **Neu verbinden erforderlich**, akzeptiert Google den gespeicher
 |---|---|
 | Postfächer pro Arbeitsbereich | Ihr Tarif kann sie begrenzen. An der Grenze weichen die Schaltflächen dem Hinweis „Postfachlimit erreicht“ und der Schaltfläche **Upgraden** |
 | Senden | **Sendelimit pro Stunde** und **Sendelimit pro Tag** je Postfach. Leer gelassen gelten {{ fact:email.default_hourly_limit }} pro Stunde und {{ fact:email.default_daily_limit }} pro Tag |
+| Senden aus Sequenzen | Eine [Sequenz](/de/help/sequences/let-steps-run-without-a-person#wann-e-mails-hinausgehen) zum Nachfassen nutzt höchstens drei Viertel eines Limits, das Sie eingeben. So bleibt Platz für E-Mails, die Sie selbst schreiben |
 | Ihr Postfach | Relaticle ändert, beschriftet oder löscht nie Nachrichten bei Google. In Ihrem Kalender ändert es nur Ihre eigene Antwort auf eine Einladung |
 | Ein Arbeitsbereich | Das Postfach gehört zu dem Arbeitsbereich, in dem Sie es verbunden haben. Um es in einem anderen Arbeitsbereich zu nutzen, verbinden Sie es auch dort |
 | **Postfach trennen** | Beendet die Synchronisierung, löscht den gespeicherten Zugriff und entfernt die Signaturen und die Sperrliste des Postfachs. Relaticle bittet Google außerdem, die Freigabe zu widerrufen, außer das Google-Konto ist noch in einem anderen Arbeitsbereich verbunden |

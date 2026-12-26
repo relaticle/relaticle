@@ -19,6 +19,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Relaticle\EmailIntegration\Filament\Pages\EmailInboxPage;
+use Relaticle\Sequences\Filament\Pages\Sequences;
 
 final class Records extends Page
 {
@@ -65,6 +66,10 @@ final class Records extends Page
 
         if (EmailInboxPage::canAccess()) {
             $destinations[] = ['label' => EmailInboxPage::getNavigationLabel(), 'icon' => 'lucide-mail', 'url' => EmailInboxPage::getUrl(), 'entity' => null];
+        }
+
+        if (Sequences::canAccess()) {
+            $destinations[] = ['label' => Sequences::getNavigationLabel(), 'icon' => 'lucide-send-horizontal', 'url' => Sequences::getUrl(), 'entity' => null];
         }
 
         return $destinations;

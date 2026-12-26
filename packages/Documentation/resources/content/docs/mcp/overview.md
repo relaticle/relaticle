@@ -2,7 +2,7 @@
 title: Connect an AI agent to the MCP server
 description: The Relaticle MCP server lets AI agents read and change the records in one workspace. Agents sign in through the consent screen or use an access token.
 order: 1
-updated: "2026-12-06"
+updated: "2026-12-25"
 related: [docs/mcp/reference, help/ai-assistant/connect-claude-or-chatgpt, docs/mcp/any-mcp-client]
 ---
 
@@ -65,4 +65,4 @@ A self-hosted install serves the MCP server at `/mcp` on its own domain, such as
 | Requests | {{ fact:mcp.limits }} MCP tool requests per minute for each user. On Relaticle Cloud, plans with higher API limits raise it by the same factor |
 | REST API limits | Don't apply. The MCP server has its own limit |
 | Meetings | Not exposed over MCP |
-| AI credits | Never spent. Credits are only for Rela |
+| AI credits | Tool calls spend none. An [AI text in a sequence](/help/sequences/create-a-sequence#let-ai-write-a-part-of-the-email) uses 1 credit when its step is due, even when a tool enrolled the person |

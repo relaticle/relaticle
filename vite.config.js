@@ -120,6 +120,8 @@ export default defineConfig(({mode}) => {
                     'packages/Chat/resources/js/chat.js',
                     // AI autofill prompt editor
                     'packages/Enrichment/resources/js/prompt-editor.js',
+                    // Sequences (loaded on demand by the step editor)
+                    'packages/Sequences/resources/js/sequence-editor.js',
                     // Filament
                     'resources/css/filament/app/theme.css',
                     'resources/css/filament/admin/theme.css',

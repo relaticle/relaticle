@@ -2,9 +2,9 @@
 title: Conectar un agente de IA al MCP server
 description: Con el MCP server de Relaticle, un agente de IA lee y cambia los registros de un espacio de trabajo, con la pantalla de consentimiento o un token.
 order: 1
-updated: "2026-12-06"
+updated: "2026-12-25"
 related: [docs/mcp/reference, help/ai-assistant/connect-claude-or-chatgpt, docs/mcp/any-mcp-client]
-source: 4abdabea92fa
+source: 6f3f5898fbb3
 ---
 
 El MCP server de Relaticle en `{{ fact:mcp.url }}` permite que un agente de IA busque, cree, actualice y elimine empresas, personas, oportunidades, tareas y notas de un espacio de trabajo. Claude, ChatGPT y Claude Code pueden iniciar sesión en la pantalla de consentimiento de Relaticle, y un cliente que envía un encabezado se conecta con un token de acceso personal.
@@ -66,4 +66,4 @@ Una instalación autoalojada sirve el MCP server en `/mcp` en su propio dominio,
 | Solicitudes | {{ fact:mcp.limits }} solicitudes de herramientas MCP por minuto por usuario. En Relaticle Cloud, los planes con límites de API más altos lo elevan en el mismo factor |
 | Límites de la API REST | No se aplican. El MCP server tiene su propio límite |
 | Reuniones | No disponibles por MCP |
-| Créditos de IA | Nunca se gastan. Los créditos son solo para Rela |
+| Créditos de IA | Las llamadas a herramientas no gastan ninguno. Un [texto de IA en una secuencia](/es/help/sequences/create-a-sequence#deje-que-la-ia-escriba-una-parte-del-correo) usa 1 crédito cuando vence su paso, incluso cuando una herramienta inscribió a la persona |

@@ -62,7 +62,7 @@
                 @endif
 
                 {{-- Page content area --}}
-                <div class="fi-layout">
+                <div class="fi-layout" @if ($restoreScroll ?? false) wire:navigate:scroll @endif>
                     {{ \Filament\Support\Facades\FilamentView::renderHook(\Filament\View\PanelsRenderHook::LAYOUT_START, scopes: $renderHookScopes) }}
 
                     <div

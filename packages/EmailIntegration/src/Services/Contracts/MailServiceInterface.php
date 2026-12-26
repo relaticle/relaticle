@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\EmailIntegration\Services\Contracts;
 
+use Carbon\CarbonInterface;
 use Relaticle\EmailIntegration\Data\FetchedEmailData;
 use Relaticle\EmailIntegration\Data\MailBackfillPage;
 use Relaticle\EmailIntegration\Data\MailDeltaResult;
@@ -32,6 +33,7 @@ interface MailServiceInterface
      *     in_reply_to?: string,
      *     thread_id?: string,
      *     rfc_message_id?: string,
+     *     unsubscribe_url?: string,
      *     attachments?: array<int, array{filename: string, mime_type: string, content: string, is_inline?: bool, content_id?: ?string}>,
      * } $data
      * @return array{provider_message_id: string, thread_id: string, rfc_message_id: string}
@@ -42,10 +44,11 @@ interface MailServiceInterface
      * Look up an already-sent message by the RFC Message-ID we stamped on it at
      * send time. Used to reconcile after a retry so a message that was delivered
      * before its row was persisted is adopted instead of sent a second time.
+     * The recipient and the time narrow the search where a provider cannot search by our id.
      *
      * @return array{provider_message_id: string, thread_id: string, rfc_message_id: string}|null
      */
-    public function findSentMessage(string $rfcMessageId): ?array;
+    public function findSentMessage(string $rfcMessageId, string $recipient, CarbonInterface $since): ?array;
 
     /**
      * Download the raw decoded bytes of a single attachment.

@@ -27,4 +27,6 @@ interface Entitlements
     public function enrichmentAllowance(Workspace $workspace): int;
 
     public function allowsAutofill(Workspace $workspace): bool;
+
+    public function allowsSequences(Workspace $workspace): bool;
 }

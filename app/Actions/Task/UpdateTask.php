@@ -12,12 +12,12 @@ use App\Models\User;
 use App\Support\CustomAttributeMerger;
 use App\Support\TenantFkValidator;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\DB;
 
 final readonly class UpdateTask
 {
     public function __construct(
         private NotifyTaskAssignees $notifyAssignees,
+        private ChangeTask $change,
     ) {}
 
     /**
@@ -35,18 +35,16 @@ final readonly class UpdateTask
             'opportunity_ids' => Opportunity::class,
         ]);
 
-        TenantFkValidator::assertUsersInWorkspace($user, $data, ['assignee_ids']);
+        if (array_key_exists('assignee_ids', $data)) {
+            $added = array_diff($data['assignee_ids'], $task->assignees()->pluck('users.id')->all());
+            TenantFkValidator::assertUsersInWorkspace($user, ['assignee_ids' => $added], ['assignee_ids']);
+        }
 
         $attributeData = Arr::only($data, ['title', 'custom_attributes']);
         /** @var array<int, string> $newAssigneeIds */
         $newAssigneeIds = [];
 
-        $task = DB::transaction(function () use ($task, $attributeData, $data, &$newAssigneeIds): Task {
-            $lockedTask = Task::query()
-                ->whereKey($task->getKey())
-                ->lockForUpdate()
-                ->firstOrFail();
-
+        $task = $this->change->execute($user, $task, function (Task $lockedTask) use ($attributeData, $data, &$newAssigneeIds): Task {
             $attributes = CustomAttributeMerger::merge($lockedTask, $attributeData);
             $lockedTask->update($attributes);
 

@@ -116,7 +116,7 @@ final class Opportunity extends Model implements HasCustomAttributes, HasMedia, 
      */
     public function tasks(): MorphToMany
     {
-        return $this->morphToMany(Task::class, 'taskable')->using(Taskable::class);
+        return $this->morphToMany(Task::class, 'taskable')->using(Taskable::class)->listed();
     }
 
     public function registerMediaCollections(): void

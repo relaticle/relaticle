@@ -459,6 +459,19 @@
         @apply text-white;
     }
 
+    /* A rewritten text needs the whole row: beside its label it would show a few words a line. */
+    .chat-field-rewrite {
+        @apply flex-col gap-0;
+
+        & > .chat-field-label {
+            @apply w-full pb-0;
+        }
+
+        & > * {
+            @apply max-w-full;
+        }
+    }
+
     .chat-value-old {
         @apply text-gray-400 line-through decoration-gray-300;
     }

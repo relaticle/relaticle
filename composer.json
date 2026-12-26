@@ -109,6 +109,7 @@
             "Relaticle\\ImportWizard\\": "packages/ImportWizard/src",
             "Relaticle\\EmailIntegration\\": "packages/EmailIntegration/src",
             "Relaticle\\Enrichment\\": "packages/Enrichment/src",
+            "Relaticle\\Sequences\\": "packages/Sequences/src",
             "Relaticle\\Cloud\\": "packages/Cloud/src",
             "Relaticle\\CustomAttributes\\": "packages/CustomAttributes/src",
             "Database\\Factories\\": "database/factories/",

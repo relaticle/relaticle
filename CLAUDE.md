@@ -18,6 +18,7 @@ no composer.json of their own. Service providers are registered in
 | `packages/Documentation` | Docs and help content, `DocsRepository`, the search index the assistant reads, `DocUrl`, the OpenAPI spec routes |
 | `packages/OnboardSeed` | Demo/onboarding data seeding |
 | `packages/EmailIntegration` | Email + calendar sync (Gmail/Microsoft Graph), sharing, privacy |
+| `packages/Sequences` | Workspace follow-up sequences. Manual drafts need neither a mailbox nor the email integration flag. |
 | `packages/Enrichment` | Automatic lookups that fill people and companies from outside providers, the fixed set of enriched attributes, AI autofill, usage limits and opt-outs. `Entitlements::enrichmentAllowance()` gates it, and it never uses Chat or Cloud |
 | `packages/CustomAttributes` | The custom attribute engine: field types, stored values, the attributes settings page, and the Filament form, table and infolist integration. Moved in from `relaticle/custom-fields`, it never uses `App` |
 | `packages/Cloud` | The hosted business behind relaticle.com: billing, the business half of the sysadmin panel, the marketing site, the docs and help website, the blog. Proprietary, absent from self-hosted builds |
@@ -31,6 +32,8 @@ anatomy mirrors a Laravel app: `src/`, `config/`, `routes/`, `resources/`,
 
 - `App` must not depend on `Relaticle\SystemAdmin`; `Relaticle\SystemAdmin` may
   only reach back into `App\Models`, `App\Enums`, `App\Rules`
+- `Relaticle\Sequences\Execution` owns run state and timing. Keep CRM operations, delivery and
+  authorization in `Relaticle\Sequences\Actions`, outside the execution layer.
 - `packages/EmailIntegration` owns its controllers, jobs, policies, views, config and
   timeline entries. `App\Http`, `App\Jobs`, `App\Policies`, `App\ActivityLog` and
   `App\Console` must not use it. The app reaches it only from CRM resources, models,
@@ -288,8 +291,9 @@ $page = $query->paginate($user, $request->toListQuery());
   fails it ("takes the acting user and reads no ambient user, request or workspace")
 - `CrmEntity::query()` owns which query lists which entity. A list query declares `fields()` and
   `includes()`, and the trait derives the rest
-- `paginate()` is the entry for a page. A read that needs every matching record, such as
-  `OpportunityAggregatesQuery`, calls `for()`, and `.ai/rules/queries.md` says how to refine it
+- `paginate()` is the entry a transport uses for a page. `for()` returns the builder behind it to a
+  read that needs more, such as `OpportunityAggregatesQuery`, and `.ai/rules/queries.md` says how to
+  refine it
 - A query class never writes. `EloquentWriteOutsideActionRule` (PHPStan) covers every `Queries`
   folder, and `tests/Arch/ConventionsTest.php` fails one that `phpstan.neon` does not list
 - `.ai/rules/queries.md` holds the filter grammar and the rest of the rules
@@ -335,6 +339,8 @@ One word per business concept. The model class owns the word, and code, tests an
 | A human the workspace tracks | person, people (`App\Models\People`) | contact as the record's name |
 | A sale in progress | opportunity (`App\Models\Opportunity`) | deal as a label or as the record's name |
 | A property a record carries beyond the built-in ones | custom attribute (`App\Models\CustomAttribute`) | custom field |
+| Follow-up steps with waits between them | sequence (`Relaticle\Sequences\Models\Sequence`) | cadence, campaign |
+| A record going through a sequence | enrollment (`Relaticle\Sequences\Models\Enrollment`) | subscription |
 
 `team` survives in three places. Jetstream's own contract and event names keep it
 (`AddsTeamMembers`, `TeamMemberAdded`). `teammate` is a person, not the tenant. A company's
@@ -359,6 +365,12 @@ use of the retired `editor` role key. It fails a bare `Contact` or `Deal` label 
 source. It fails `contacts` and `a contact` in published copy: `lang/`, `resources/views/`,
 `resources/js/` and each package's `resources/`. The gate reads no other form of the two
 words, so a reviewer does.
+
+A sequence enrolls a record, and the enrollment has one run (`Relaticle\Sequences\Execution\Models\Run`),
+which holds its state and timing. The app says run for what a person pauses, resumes or stops, and
+enrollment for the record, its owner and its history. Recipient is the person the steps address, and
+preview is the plan with dates before anything starts. The assistant says enrollment for both, because its
+`CrmAssistant` prompt tells it to. No test reads for these words, so a reviewer does.
 
 `custom field` is retired everywhere: class names, tables and columns, the REST API
 (`custom_attributes`), MCP and chat tool names, config (`custom-attributes`) and help page slugs
@@ -415,14 +427,18 @@ production: message ordering, approval races, duplicate proposals.
   write tool must be listed in `ownedForeignKeys()`/`ownedForeignKeyLists()`, or
   it will accept neither reference validation nor ownership checks.
 - A write that leaves the workspace is approved on its own: an email send and a
-  workspace invitation. `ProposalEntity::needsOwnApproval()` owns that list.
+  workspace invitation. `ProposalEntity::needsOwnApproval()` owns that list. A sequence
+  enrollment joins it when its run would send email with nobody approving it again:
+  `SequenceDisplay` marks that proposal `sends_alone`, and `PendingAction::needsOwnApproval()`
+  reads the mark, so ask the proposal and never the entity alone.
   `ProposalPlanService::approveAll()` skips such a step: it stays pending, shown in
   full, with its own button, and the keyboard shortcut never approves it.
   `SendEmailTool` takes one email per call, and `PendingAction::isEmailSend()` makes
   `approveStep()` refuse a batch of them. An invitation step may hold several
   addresses, and its button sends them all. `tests/Feature/Chat/EmailToolsTest.php`
   and `tests/Feature/Chat/InviteWorkspaceMemberToolTest.php` fail when approving the
-  plan, or its shortcut, sends either.
+  plan, or its shortcut, sends either. `tests/Feature/Sequences/DeliveryBouncesTest.php`
+  fails when it starts such an enrollment.
 - `Relaticle\Chat\Enums\ProposalEntity` owns every fact that follows from what a proposal
   writes: its title key, its core fields, its verbs, and whether it is approved on its own.
   `PendingAction::entity_type` is cast to it. A new kind of proposal is a new case, and every
@@ -867,12 +883,11 @@ finished in 150s.
 
 ## Verifying visual work
 
-- Verify every visual change with an agent-browser screenshot (light + dark, and
-  393px wide for any screen of the app panel) before reporting it done. Never make
-  the user act as the renderer.
-- Any change to a Blade view, Livewire component, or Filament page must be
-  clicked through with agent-browser (including empty-state data) before being
-  reported done. Tests passing is not sufficient for UI work.
+- For every new or changed UI, open the closest matching Relaticle screen first. Reuse its components and design tokens. Compare rendered margins, padding, gaps, alignment, type sizes and control heights. Keep related controls closer together than separate groups. Check that the current location and next action are clear.
+- Click through every affected Blade view, Livewire component and Filament page with `agent-browser`. Check populated and empty states, long labels, and any loading, error, disabled, filtered and expanded states the change affects.
+- Inspect screenshots in light and dark on desktop and phone, including 393 × 852 and 320 × 568. Check readability, contrast, wrapping, overlap and unintended sideways scrolling. Open menus and panels, then tap the actions they might cover. `tests/Browser/Sequences/InsightsTest.php` checks that a recipient stays reachable with Outcomes open.
+- Repeat the flow by keyboard. Check accessible names, visible focus, tab order and where focus lands after closing a dialog or removing the last item.
+- Fix every in-scope issue you reproduce. Repeat the same steps with the same data, viewport and theme. Inspect fresh screenshots and recheck other affected uses of shared components. Show the final result and flag any check you could not run. Passing tests alone do not verify the design.
 - agent-browser and the Browser suite both drive Chromium. CI runs WebKit only
   for test files tagged `pest()->group('webkit')`, in the `Browser Tests (WebKit)`
   job of `.github/workflows/ci.yml`. That job runs on pushes to main and before a

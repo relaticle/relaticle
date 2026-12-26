@@ -13,4 +13,5 @@ return [
     'system' => 'Sistema',
     'enrichment' => 'Enriquecimiento',
     'ai' => 'Autocompletado con IA',
+    'sequence' => 'Secuencia',
 ];

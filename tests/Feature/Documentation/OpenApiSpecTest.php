@@ -78,6 +78,14 @@ it('documents the error envelope, scoped abilities, and rate limits on every ope
             expect(isset($operation['responses']['422']))->toBe(in_array($method, ['post', 'put', 'patch'], true), "{$method} {$path}");
         }
     }
+
+    $refusal = static fn (string $path, string $method): string => collect($spec['paths'])
+        ->first(static fn (array $operations, string $key): bool => str_ends_with($key, $path) && isset($operations[$method]))[$method]['responses']['403']['description'];
+
+    expect($refusal('/companies', 'post'))->toContain('the `create` ability')
+        ->and($refusal('/companies/query', 'post'))->toContain('the `read` ability')
+        ->and($refusal('/sequences/preview', 'post'))->toContain('the `read` ability')
+        ->and($refusal('/sequences/publish', 'post'))->toContain('`read`, `update`');
 });
 
 it('serves the regenerated spec as json after the next deploy', function (): void {

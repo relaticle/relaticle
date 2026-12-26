@@ -1,0 +1,72 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'limit' => 'Inscriba hasta :max registros a la vez.',
+    'heading' => [
+        'people' => 'Inscribir a :count personas',
+        'records' => 'Inscribir :count registros',
+    ],
+    'people' => ':count personas',
+    'records' => ':count registros',
+    'send_from' => 'Enviar desde',
+    'start_on' => 'Empezar el',
+    'last_email' => 'Todos los primeros correos salen a más tardar el :date.',
+    'no_sending' => 'El límite de envío que fijó en este buzón no deja ningún correo para las secuencias. No habrá fecha hasta que lo aumente.',
+    'hint' => 'Las personas que están listas empiezan en segundo plano. Las demás esperan su elección.',
+    'submit' => [
+        'people' => 'Inscribir a :count personas',
+        'records' => 'Inscribir :count registros',
+    ],
+    'starting' => 'Iniciando',
+    'finished' => 'Terminado',
+    'progress' => 'Progreso',
+    'done' => ':done de :total listos',
+    'started' => '{1} :count iniciado|[2,*] :count iniciados',
+    'review' => '{1} :count necesita una elección|[2,*] :count necesitan una elección',
+    'skipped' => '{1} :count omitido|[2,*] :count omitidos',
+    'goes_on' => 'Puede cerrar esta ventana. El resto empieza sin usted.',
+    'review_open' => 'Revisar :count',
+    'review_part' => 'La revisión abre :max a la vez.',
+    'why' => '{1} Ver por qué se omitió :count|[2,*] Ver por qué se omitieron :count',
+    'hide' => 'Ocultar los omitidos',
+    'more' => 'Y :count más',
+    'already' => 'Ya está en esta secuencia',
+    'nothing' => 'Eliminado o sin vínculo con una persona, empresa u oportunidad',
+    'open' => 'Abrir',
+    'select' => 'Seleccionar personas',
+    'tick' => 'Seleccionar :name',
+    'tick_all' => 'Seleccionar toda la lista',
+    'ticked' => 'Selección: :count',
+    'end' => 'Listo',
+    'resumes_on' => 'Continuar el',
+    'apply' => [
+        'paused' => '{1} Pausar a :count persona|[2,*] Pausar a :count personas',
+        'resumed' => '{1} Reanudar a :count persona|[2,*] Reanudar a :count personas',
+        'stopped' => '{1} Detener a :count persona|[2,*] Detener a :count personas',
+    ],
+    'nobody' => [
+        'paused' => 'No se puede pausar a nadie de su selección.',
+        'resumed' => 'Aquí no se puede reanudar a nadie de su selección. Quien tiene una pregunta abierta continúa cuando usted la responde.',
+        'stopped' => 'Todas las personas de su selección ya terminaron.',
+    ],
+    'left_out' => [
+        'paused' => '{1} :count más no cambia, porque está en pausa, retenida o terminada.|[2,*] :count más no cambian, porque están en pausa, retenidas o terminadas.',
+        'resumed' => '{1} :count más no cambia, porque no está en pausa o tiene una pregunta abierta.|[2,*] :count más no cambian, porque no están en pausa o tienen una pregunta abierta.',
+        'stopped' => '{1} :count más ya terminó.|[2,*] :count más ya terminaron.',
+    ],
+    'changing' => [
+        'paused' => 'Pausando a :count personas',
+        'resumed' => 'Reanudando a :count personas',
+        'stopped' => 'Deteniendo a :count personas',
+    ],
+    'changed' => [
+        'paused' => '{0} No se pausó a nadie|{1} :count persona en pausa|[2,*] :count personas en pausa',
+        'resumed' => '{0} No se reanudó a nadie|{1} :count persona reanudada|[2,*] :count personas reanudadas',
+        'stopped' => '{0} No se detuvo a nadie|{1} :count persona detenida|[2,*] :count personas detenidas',
+    ],
+    'unchanged' => '{1} :count persona sigue como estaba. Ya avanzó o usted no puede cambiarla.|[2,*] :count personas siguen como estaban. Ya avanzaron o usted no puede cambiarlas.',
+    'turn_off_hint' => 'Mientras esté desactivada, no se puede inscribir a nadie más.',
+    'turned_off' => 'La secuencia se desactivó',
+];

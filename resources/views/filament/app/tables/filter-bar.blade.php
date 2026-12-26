@@ -12,7 +12,7 @@
 >
     <div class="fi-filter-bar-scroll" data-filter-scroll>
     <div class="fi-filter-bar-start" x-ref="strip" x-on:scroll.passive="fade()" x-on:focusin="$event.target.matches(':focus-visible') && revealFocus($event.target)" wire:ignore role="group" aria-label="{{ __('filament/panel.tables.filters.bar') }}">
-        @include('filament.app.tables.phone-tools')
+        @includeWhen(method_exists($this, 'viewSwitcherLayouts'), 'filament.app.tables.phone-tools')
 
         @include('filament.app.tables.filter-sort')
 
@@ -267,7 +267,7 @@
                                         x-on:input="setDate(chip, $event.target.value)"
                                         x-on:keydown.enter.prevent="finish()"
                                     />
-                                    <button type="button" class="fi-filter-today" data-filter-today x-on:click="setToday(chip, @js(__('filament/panel.tables.filters.today')))">{{ __('filament/panel.tables.filters.today_shortcut') }}</button>
+                                    <button type="button" class="fi-filter-today" x-show="! fixedDates" data-filter-today x-on:click="setToday(chip, @js(__('filament/panel.tables.filters.today')))">{{ __('filament/panel.tables.filters.today_shortcut') }}</button>
                                 </div>
                             </template>
 

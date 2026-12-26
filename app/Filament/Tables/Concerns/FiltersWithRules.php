@@ -5,21 +5,15 @@ declare(strict_types=1);
 namespace App\Filament\Tables\Concerns;
 
 use App\Enums\CrmEntity;
-use App\Enums\FilterCondition;
-use App\Enums\FilterFieldKind;
-use App\Enums\PeriodUnit;
 use App\Filament\Tables\FilterBar\ConditionsFilter;
+use App\Filament\Tables\FilterBar\FilterBarData;
 use App\Filament\Tables\FilterBar\FilterField;
 use App\Filament\Tables\FilterBar\FilterFieldCatalog;
-use App\Filament\Tables\FilterBar\FilterRuleDisplay;
 use App\Filament\Tables\FilterBar\FilterRules;
 use App\Models\User;
-use App\Queries\Filters\StaleDaysFilter;
-use App\Support\IconPath;
 use Filament\Facades\Filament;
 use Filament\Support\Components\Attributes\Unexposed;
 use Livewire\Attributes\Renderless;
-use RuntimeException;
 
 trait FiltersWithRules
 {
@@ -89,40 +83,16 @@ trait FiltersWithRules
 
         $state = $this->canonicalTableFilters($this->tableFilters);
         $rules = $state['conditions']['rules'];
-        $described = FilterRuleDisplay::describe($rules, $catalog, $user);
 
         return [
             'view' => $this->filterBarViewKey(),
             'viewerId' => (string) $user->getKey(),
-            'fields' => array_values(array_map(fn (FilterField $field): array => [
-                'key' => $field->key,
-                'label' => $field->label,
-                'icon' => $this->filterFieldIconPath($field->icon),
-                'kind' => $field->kind->value,
-                'limit' => $field->kind === FilterFieldKind::Inactivity ? StaleDaysFilter::MAX_DAYS : null,
-                'options' => $field->offeredOptions($user),
-                'conditions' => array_map(fn (FilterCondition $condition): array => [
-                    'value' => $condition->value,
-                    'label' => $condition->label(),
-                    'takesValue' => $condition->takesValue(),
-                    'shape' => $condition->valueShape($field->kind),
-                ], $field->conditions()),
-            ], $catalog)),
-            'rules' => array_map(
-                fn (array $rule, array $described): array => [...$rule, ...$described],
-                $rules,
-                $described,
-            ),
+            'fields' => FilterBarData::fields($catalog, $user),
+            'rules' => FilterBarData::rules($rules, $catalog, $user),
             'deleted' => FilterRules::deletedMode($state['trashed']['value']),
             'deletable' => $this->filtersDeletedRecords(),
             ...$this->filterBarOrdering($catalog),
-            'periodUnits' => array_map(fn (PeriodUnit $unit): array => [
-                'value' => $unit->value,
-                'label' => __("filament/panel.tables.filters.units.{$unit->value}"),
-                'singular' => __("filament/panel.tables.filters.this_unit.{$unit->value}"),
-                'thisPeriod' => __("filament/panel.tables.filters.this_period.{$unit->value}"),
-                'max' => $unit->maxAmount(),
-            ], PeriodUnit::cases()),
+            'periodUnits' => FilterBarData::periodUnits(),
         ];
     }
 
@@ -134,20 +104,11 @@ trait FiltersWithRules
     {
         foreach ($catalog as $field) {
             if (in_array($field->key, $names, true) || in_array(FilterFieldCatalog::columnFor($field->key), $names, true)) {
-                return $this->filterFieldIconPath($field->icon);
+                return FilterBarData::iconPath($field->icon);
             }
         }
 
         return null;
-    }
-
-    protected function filterFieldIconPath(string $icon): string
-    {
-        try {
-            return IconPath::for($icon);
-        } catch (RuntimeException) {
-            return IconPath::for(FilterFieldCatalog::columnIcon('name'));
-        }
     }
 
     /**

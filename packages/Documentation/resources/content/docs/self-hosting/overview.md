@@ -177,7 +177,7 @@ Passed by `compose.yml`. Rela offers a model only when its provider is set, and 
 - `OLLAMA_BASE_URL`, `OLLAMA_MODEL`, `SELF_HOSTED_AI_URL`, `SELF_HOSTED_AI_KEY`, `SELF_HOSTED_AI_MODELS`: a model on your own hardware, as [Run Rela on a local model with Ollama](/developers/self-hosting/run-local-ai-with-ollama) describes.
 - `CHAT_RATE_LIMIT_PER_MINUTE` (`60`): messages a workspace may send to Rela per minute. `0` removes the limit.
 
-A self-hosted install meters no AI credits, and you pay your provider directly. `CHAT_RATE_LIMIT_PER_MINUTE` is the only limit on messages to Rela.
+A self-hosted install meters no AI credits, and you pay your provider directly. `CHAT_RATE_LIMIT_PER_MINUTE` is the only limit on messages to Rela. Sequences write their [AI texts](/help/sequences/create-a-sequence#let-ai-write-a-part-of-the-email) with the first provider that is set: `ANTHROPIC_API_KEY`, then `GEMINI_API_KEY`, then `OLLAMA_MODEL`, then `OPENAI_API_KEY`. The next provider writes the text when one is down, too busy or out of credit. `SELF_HOSTED_AI_URL` alone is not enough for them.
 
 ### Feature flags
 

@@ -2,7 +2,7 @@
 title: Rename, create, or delete a workspace
 description: The owner renames a workspace and deletes it, with a grace period to cancel. Create Workspace starts a separate workspace with its own records.
 order: 2
-updated: "2026-12-24"
+updated: "2026-12-25"
 related: [help/workspace/manage-members-and-roles, help/workspace/billing-and-plans, help/records/export-your-data]
 ---
 
@@ -23,6 +23,8 @@ The owner renames a workspace under **Workspace Settings**, **General**, and del
 ![The Workspace Name section with the Workspace Name and Workspace Slug fields, the slug's URL prefix and its format hint](/help-assets/workspace/rename-or-delete-your-workspace-1.png)
 
 The slug is the part of every workspace URL after the domain. Old links and bookmarks stop working once you change it, so share the new address.
+
+When your plan includes sequences, owners and admins also find **Postal address** on this tab. It stands under every email a [sequence](/help/sequences/let-steps-run-without-a-person#what-every-email-carries) sends.
 
 ## Create another workspace
 

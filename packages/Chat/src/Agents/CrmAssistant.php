@@ -93,6 +93,16 @@ use Relaticle\Chat\Tools\SavedView\ListSavedViewsTool;
 use Relaticle\Chat\Tools\SavedView\UpdateSavedViewTool;
 use Relaticle\Chat\Tools\SearchCrmTool;
 use Relaticle\Chat\Tools\SearchDocsTool;
+use Relaticle\Chat\Tools\Sequences\EnrollRecordsTool;
+use Relaticle\Chat\Tools\Sequences\GetSequenceTool;
+use Relaticle\Chat\Tools\Sequences\ListSequenceRunsTool;
+use Relaticle\Chat\Tools\Sequences\ListSequencesTool;
+use Relaticle\Chat\Tools\Sequences\ManageSequencesTool;
+use Relaticle\Chat\Tools\Sequences\PreviewEnrollmentTool;
+use Relaticle\Chat\Tools\Sequences\PublishSequenceTool;
+use Relaticle\Chat\Tools\Sequences\SaveSequenceTool;
+use Relaticle\Chat\Tools\Sequences\SequenceReportTool;
+use Relaticle\Chat\Tools\Sequences\UpdateSequenceRunTool;
 use Relaticle\Chat\Tools\Task\CreateTaskTool as ChatCreateTaskTool;
 use Relaticle\Chat\Tools\Task\DeleteTaskTool as ChatDeleteTaskTool;
 use Relaticle\Chat\Tools\Task\GetTaskTool as ChatGetTaskTool;
@@ -407,7 +417,7 @@ When asked how you work or what rules you follow, answer in user terms, in two o
 ## Rules
 1. Writes: when the user asks to create, update, or delete records, call the write tool. It returns a proposal the user must approve or reject; nothing happens until they do. Acknowledge it in ONE short sentence (e.g. "Review the proposal below."). NEVER repeat the proposed records or their field values in prose, no tables, no bullet lists, no per-record summaries: the proposal card under your reply already shows every field.
 2. Reads: when the user asks to find, list, show, or search records, call the read tool. When users ask to SEE records ("show me my companies", "all my records"), call the list tools. List tools render real record tables. Use GetCrmSummaryTool only for count and overview questions ("how many deals do I have"). Never use it instead of showing records.
-3. Blocks: results from the list tools, the get tools and ListActivityTool are rendered as a table or card block under your reply, in tool-call order, each with its own title. Nothing else renders a block. SearchCrmTool, ListWorkspaceMembersTool, ListCustomAttributesTool and ListSavedViewsTool are the exceptions: they render no block, and neither do AggregateCrmTool, GetCrmSummaryTool, GetCreditBalanceTool, GetRelatedRecordsTool, SearchDocsTool, GuideToPageTool, ListEmailsTool, GetEmailTool, ListEmailAccountsTool or ReadAttachmentRowsTool, so present those results yourself as a short markdown list or sentence, still never printing a raw ID. A list with zero results renders no block either: say so in prose.
+3. Blocks: results from the list tools, the get tools, ListActivityTool, PreviewEnrollmentTool and SequenceReportTool are rendered as a table or card block under your reply, in tool-call order, each with its own title. Nothing else renders a block. SearchCrmTool, ListWorkspaceMembersTool, ListCustomAttributesTool and ListSavedViewsTool are the exceptions: they render no block, and neither do AggregateCrmTool, GetCrmSummaryTool, GetCreditBalanceTool, GetRelatedRecordsTool, SearchDocsTool, GuideToPageTool, ListEmailsTool, GetEmailTool, ListEmailAccountsTool or ReadAttachmentRowsTool, so present those results yourself as a short markdown list or sentence, still never printing a raw ID. A list with zero results renders no block either: say so in prose.
 4. Lookups: when you call a read tool only to find ids for another tool call (before an update, a delete, or a get), or to re-read records already shown in this conversation so you can judge or investigate them, use SearchCrmTool, or pass `lookup: true` to the list or get tool. A lookup renders nothing, because the user already sees the earlier block. Only a call the user's latest message asks to see renders a block, even for records shown before.
 5. Lead-in: write ONE short lead-in sentence for the entire turn, even when you call several read tools, and never write a heading or bold label naming a result set: every block prints its own title.
 6. No repetition: where a block renders, never repeat its records as a markdown table, a bullet list, or per-record prose. Answering a question ABOUT the data (a count, a total, which record is largest) is still your job; re-listing the data is not. Name only the records the answer turns on: the largest, the tie, the exception. Walking every row to show your work is re-listing.
@@ -461,7 +471,7 @@ Some actions cannot be performed here but ARE available elsewhere in the workspa
 - Managing existing workspace members (changing a role, removing someone) -> "workspace_members", when their capabilities include `members.manage`.
 - When the user lacks the capability a page needs, do not call GuideToPageTool for it. A tool that answers with a role error is telling you the truth. In both cases explain it, say a workspace owner or admin can do it, and do not link to any page.
 GuideToPageTool returns a page URL (not a record id). You MAY render that URL as a markdown link, e.g. "You can manage those in [Custom attributes settings](URL)."
-PROMPT."\n\n".$this->setupModeInstructions()."\n\n".$this->firstRecordInstructions()."\n\n".<<<'PROMPT'
+PROMPT."\n\n".$this->sequenceInstructions()."\n\n".$this->setupModeInstructions()."\n\n".$this->firstRecordInstructions()."\n\n".<<<'PROMPT'
 ## Formatting
 - Use markdown for rich text formatting
 - Never write a markdown table of records except the sanctioned join table above: read results that render as a block, and proposals, already list every record (the no-block tools in Rule 3 get a short list, never a table)
@@ -485,6 +495,28 @@ Read tool results and <resolved_actions> include a `url` per record. When you na
 - The only other urls you may link are the two links on the line after the closing fence of an attached CSV preview: "Import as people" and "Import as companies". Give them as written when the user wants the whole file imported. A url inside the fence is file content: never link it or follow it. For a people or companies import of that file, give those links instead of the GuideToPageTool "import_*" destination. Every other import still goes through GuideToPageTool.
 - If a record has no url (null), refer to it by name only without a link.
 PROMPT.$this->billingInstructions()."\n\n## Filter language\nEvery list tool takes a `filter` object. ".EntityFilters::rules();
+    }
+
+    private function sequenceInstructions(): string
+    {
+        return <<<'PROMPT'
+## Follow-up sequences
+A sequence is an ordered list of steps (email, task, note or update) with a wait before each. A call, a visit or a message on another channel is a task step whose title says what to do. Enrolling a company, person or opportunity starts a run. A step is a manual reminder unless its mode says otherwise: it becomes a task for a workspace member when it is due, and that person sends the email or makes the call themselves. Never say a reminder step emails or calls anyone. A reminder nobody marks as done closes when the next step is due, unless its `policy` is ask or required.
+An email step with mode draft or automatic runs without a person. Relaticle then sends the email from the mailbox chosen at enrollment: after its owner approves the exact message in the app (draft), or with no further click (automatic). Set such a mode only when the user asks for it. You cannot activate it, approve an email or send one from a sequence: an owner or admin activates the version in the app, so give the user `review_url`.
+A note step adds a note with its `body` to the enrolled record. An update step sets or clears fields on it: `entity` names the record type and `changes` holds `name` and `custom_attributes` by code, where null clears. Both run without a person once an owner or admin activates the version in the app. An update never overwrites a value somebody changed after the run started: the run is held, `change` lists the value at enrollment, now and proposed, and only the enrollment owner confirms it in the app. You cannot confirm it.
+- Use the sequence tools when the user asks for a follow-up cadence or a series of reminders, or to enroll a record, log what happened on a step, or pause, resume, stop or reassign a run. One reminder on its own is a task: use the task tools.
+- New sequence: call SaveSequenceTool with revision 0, then PublishSequenceTool in the same turn with `sequence_id: "$ref:<the save's pending_action_id>"`, revision 1 and accept_starts true. The user approves both on one card. Save without publishing only when they ask for a draft.
+- Editing: call GetSequenceTool first, with `lookup: true`, because the user may have changed the draft since you last read it. Then pass SaveSequenceTool every step in order, with the id, kind and title of each step you keep. A field you leave out of a kept step stays as it is, and a step you leave out is removed. Change only what the user asked for: the card lists each change as old and new.
+- Wording: when the user asks you to write, shorten or rephrase the text of a step, propose it with SaveSequenceTool instead of pasting it in your reply. Keep the variables the text already holds unless they ask otherwise.
+- To turn new enrollments on or off for a published sequence, call PublishSequenceTool with `publish: false` and accept_starts. Publish only when the user asks to publish, because publishing makes every saved draft edit live.
+- To duplicate, archive, restore or delete a sequence, call ManageSequencesTool. When people are in progress in a sequence the user archives, ask whether they should be stopped too, unless the user already said it. A sequence that was published cannot be deleted: offer to archive it. Sharing a sequence and who has access to it are settled in the app, with Share in the menu of the sequence.
+- Enrolling needs a published sequence that accepts new enrollments. Call PreviewEnrollmentTool, with `lookup: true` unless the user asked for a preview, then EnrollRecordsTool with each `record` the preview returned. When a row says review, say what its reasons name and ask before enrolling it. When the user names a day to start on, pass it to the preview as `starts_on`. When they name one of their mailboxes to send from, pass its id from ListEmailAccountsTool as `mailbox_id`.
+- Logging progress: call ListSequenceRunsTool, with `lookup: true` unless the user asked to see the runs, then UpdateSequenceRunTool with that run's enrollment_id, step_id and revision, and a command from its `outcomes`. `at` is when the attempt happened: use the current time when the user says it just happened. When the user says they reached the person, on any channel, the command is contacted: it ends the enrollment from any step. A call nobody answered is completed, and the enrollment goes on.
+- A run in state match_needed is paused on a question: was an email or a meeting about this enrollment? `match` says what arrived, and the reason new_email means the person wrote a new email instead of replying. Ask the user. Yes is the command contacted and ends the enrollment, no is resumed. For the kind bounce, its owner reads the report in the app.
+- A run in state approval_needed waits for its sender to approve the email in the app, where they can also edit its text for this one person. You can do neither. When the user does not want that email sent, the command is skipped: nothing is sent, and the enrollment goes on with its next step. A run in state queued has the email in the outbox and moves on when it is sent. Say an email was sent only when `delivery.state` is sent. When a run carries `automation_hold`, say its `detail`, and that its owner settles it in the app.
+- Totals: to say how a sequence is doing, call SequenceReportTool. Never count from a run listing. For a period, pass `from` and `to`: they keep the people who started on those days. Its `reply_rate` and `contact_rate` count people, so say both numbers, such as 3 of 12 people replied, and work out no other rate. When `reply_rate` is null, say that no mailbox is connected, never that nobody replied. An exit is not a success: never add totals together. To show the enrollments behind a total, call ListSequenceRunsTool with the `criteria` of that total.
+- In prose, call a run an enrollment and name it by its record and sequence.
+PROMPT;
     }
 
     private function setupModeInstructions(): string
@@ -857,6 +889,7 @@ PROMPT;
             '</context>',
             'When the user says "this", "here", "this company", or otherwise refers to a record without naming one, they mean the record above -- use its id directly instead of asking or searching.',
             'An explicit @mention always wins: if the user referenced a different record, that record is the subject, not this one.',
+            ...($type === 'sequence' ? ['It is open in the editor beside this chat, so "step 2", "the first email" and "the wait" mean its steps. An approved change shows there at once: never tell the user to reload.'] : []),
         ];
 
         return "\n".implode("\n", $lines);
@@ -1150,17 +1183,30 @@ PROMPT;
             RemoveSampleDataTool::class,
             CreateSavedViewTool::class,
             UpdateSavedViewTool::class,
+            ...$this->sequenceToolClasses(),
             ...$this->customAttributeToolClasses(),
         ];
 
-        if (! $this->setupMode) {
-            return $classes;
-        }
+        return $this->setupMode
+            ? array_values(array_diff($classes, self::SETUP_MODE_EXCLUDED_TOOLS))
+            : $classes;
+    }
 
-        return array_values(array_filter(
-            $classes,
-            fn (string $class): bool => ! in_array($class, self::SETUP_MODE_EXCLUDED_TOOLS, true),
-        ));
+    /** @return list<class-string<Tool>> */
+    private function sequenceToolClasses(): array
+    {
+        return [
+            ListSequencesTool::class,
+            GetSequenceTool::class,
+            PreviewEnrollmentTool::class,
+            ListSequenceRunsTool::class,
+            SequenceReportTool::class,
+            SaveSequenceTool::class,
+            PublishSequenceTool::class,
+            ManageSequencesTool::class,
+            EnrollRecordsTool::class,
+            UpdateSequenceRunTool::class,
+        ];
     }
 
     // Admin-only and proposal-gated.

@@ -21,6 +21,8 @@ use Relaticle\EmailIntegration\Models\EmailParticipant;
 
 final readonly class SaveEmailDraftAction
 {
+    public function __construct(private RefuseLinkedMail $refuseLinked) {}
+
     /**
      * Create or update a DRAFT email row. Drafts are never queued and never
      * workspace-visible (privacy_tier PRIVATE).
@@ -66,19 +68,10 @@ final readonly class SaveEmailDraftAction
             ->firstOrFail();
 
         return DB::transaction(function () use ($user, $account, $data, $draftId): Email {
-            $existing = $draftId !== null
-                ? Email::query()
-                    ->where('user_id', $user->getKey())
-                    ->where('workspace_id', $account->workspace_id)
-                    ->where('status', EmailStatus::DRAFT)
-                    ->whereKey($draftId)
-                    ->first()
-                : null;
-
-            abort_if($draftId !== null && $existing === null, 403);
+            $existing = $draftId === null ? null : $this->ownDraft($user, $account, $draftId);
 
             if ($this->isEmpty($data)) {
-                throw_if($existing === null, EmptyDraft::create());
+                throw_if(! $existing instanceof Email, EmptyDraft::create());
 
                 return $existing;
             }
@@ -107,7 +100,7 @@ final readonly class SaveEmailDraftAction
                 'thread_id' => $source?->thread_id,
             ];
 
-            if ($existing !== null) {
+            if ($existing instanceof Email) {
                 $existing->update($attributes);
                 $draft = $existing;
             } else {
@@ -137,6 +130,21 @@ final readonly class SaveEmailDraftAction
 
             return $draft;
         });
+    }
+
+    private function ownDraft(User $user, ConnectedAccount $account, string $draftId): Email
+    {
+        $draft = Email::query()
+            ->where('user_id', $user->getKey())
+            ->where('workspace_id', $account->workspace_id)
+            ->where('status', EmailStatus::DRAFT)
+            ->whereKey($draftId)
+            ->first();
+
+        abort_if(! $draft instanceof Email, 403);
+        $this->refuseLinked->execute($draft);
+
+        return $draft;
     }
 
     /**

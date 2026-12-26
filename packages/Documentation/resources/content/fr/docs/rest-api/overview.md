@@ -2,9 +2,9 @@
 title: Lire et écrire des enregistrements par API REST
 description: L'API REST de Relaticle lit et écrit les entreprises, personnes, opportunités, tâches et notes d'un espace de travail, avec un jeton d'accès personnel.
 order: 1
-updated: "2026-12-10"
+updated: "2026-12-25"
 related: [docs/rest-api/authentication, docs/rest-api/pagination, docs/mcp/overview]
-source: 83a11167f3aa
+source: 27f72f65b695
 ---
 
 L'API REST de Relaticle, à `https://api.relaticle.com/v1`, lit, crée, met à jour et supprime les entreprises, personnes, opportunités, tâches et notes d'un espace de travail. Authentifiez vos requêtes avec un jeton d'accès personnel.
@@ -40,6 +40,7 @@ Relaticle Cloud sert l'API à l'adresse `https://api.relaticle.com/v1`. Une inst
 | Tâches | `/v1/tasks` |
 | Notes | `/v1/notes` |
 | Attributs personnalisés | `/v1/custom-attributes` (lecture seule) |
+| Séquences | `/v1/sequences` pour lire, enregistrer, publier, copier et archiver des séquences de suivi, `/v1/sequences/runs` pour les enregistrements qui y sont inscrits, et `/v1/sequences/{id}/report` pour les totaux et les taux d'une séquence. Sur Relaticle Cloud, les séquences demandent une offre payante. Voir la [référence de l'API](/developers/api) |
 | Authentification | `/v1/user`, le membre au nom duquel agit un jeton. Voir [Authentifier les requêtes à l'API REST](/fr/developers/rest-api/authentication) |
 
 Chaque ressource d'enregistrement permet de lister (`GET /v1/companies`), créer (`POST`), lire (`GET /v1/companies/{id}`), mettre à jour (`PUT` ou `PATCH`) et supprimer (`DELETE`). Une création renvoie `201` avec le nouvel enregistrement, et une suppression renvoie `204` sans corps. Écrivez un attribut personnalisé par son code dans `custom_attributes`, tel que `GET /v1/custom-attributes` les liste :
@@ -133,5 +134,5 @@ La valeur est comparée sans tenir compte de la casse, y compris dans les champs
 | Attributs personnalisés | Lecture seule. Créez-les et modifiez-les dans l'application |
 | E-mails et réunions | Aucun endpoint. Les e-mails passent par le [MCP server](/fr/developers/mcp) pour les agents |
 | Relaticle Cloud | Fonctionne pour un espace de travail avec un abonnement ou un essai en cours. Un espace de travail en pause répond `402` |
-| Crédits IA | Jamais dépensés. Seuls les messages à Rela dépensent des crédits |
+| Crédits IA | Les requêtes n'en dépensent aucun. Un [texte IA dans une séquence](/fr/help/sequences/create-a-sequence#laisser-lia-écrire-une-partie-de-le-mail) en utilise 1 à l'échéance de son étape, même quand c'est une requête qui a inscrit la personne |
 | Installations auto-hébergées | L'API est incluse sans frais |

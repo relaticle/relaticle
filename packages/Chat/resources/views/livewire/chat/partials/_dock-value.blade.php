@@ -14,16 +14,26 @@
     $values = is_array($row['values'] ?? null) ? $row['values'] : [];
     $type = $row['type'] ?? null;
     $isPlainText = $values === [] && ! in_array($type, ['boolean', 'link', 'badges'], true);
-    $isLong = $clampable && $isPlainText && $hasNew && (mb_strlen((string) $newValue) > 48 || str_contains((string) $newValue, "\n"));
+    $isText = static fn (mixed $value): bool => mb_strlen((string) $value) > 48 || str_contains((string) $value, "\n");
+    $isLong = $clampable && $isPlainText && $hasNew && ($isText($newValue) || ($hasOld && $refLinks === [] && $isText($oldValue)));
+    $isRewrite = $isLong && $hasOld;
     $oldIsChip = $type === 'badges';
 @endphp
 @if ($hasOld || $hasNew || $values !== [])
-    <span class="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
-        @if ($hasOld)
+    <span
+        class="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5"
+        @if ($isLong)
+            x-data="{ open: false, overflows: false }"
+            x-init="$nextTick(() => overflows = [...$el.querySelectorAll('[data-clamped]')].some((text) => text.scrollHeight > text.clientHeight + 1))"
+        @endif
+    >
+        @if ($isRewrite)
+            <span data-clamped class="chat-value-old line-clamp-2 whitespace-pre-wrap break-words" x-bind:class="open && '!line-clamp-none'">{{ $oldValue }}</span>
+        @elseif ($hasOld)
             <span @class(['chat-chip chat-chip-old' => $oldIsChip, 'chat-value-old' => ! $oldIsChip])>{{ $oldValue }}</span>
         @endif
 
-        <span class="flex min-w-0 max-w-full items-center gap-x-1.5">
+        <span class="flex min-w-0 max-w-full {{ $isRewrite ? 'items-start [&>.chat-value-arrow]:mt-1' : 'items-center' }} gap-x-1.5">
             @if ($hasOld && ($hasNew || $values !== []))
                 <x-lucide-arrow-right class="chat-value-arrow" aria-hidden="true" />
             @endif
@@ -58,14 +68,10 @@
                     @endif
 
                     @if ($isLong)
-                        <span
-                            class="min-w-0"
-                            x-data="{ open: false, overflows: false }"
-                            x-init="$nextTick(() => overflows = $refs.text.scrollHeight > $refs.text.clientHeight + 1)"
-                        >
+                        <span class="min-w-0">
                             <span
-                                x-ref="text"
-                                class="line-clamp-2 whitespace-pre-wrap break-words text-sm {{ $valueTone }}"
+                                data-clamped
+                                class="{{ $isRewrite ? 'line-clamp-6' : 'line-clamp-2' }} whitespace-pre-wrap break-words text-sm {{ $valueTone }}"
                                 x-bind:class="open && '!line-clamp-none'"
                             >{{ $newValue }}</span>
                             <button

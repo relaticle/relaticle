@@ -431,7 +431,7 @@
 }
 
 @media (width < 40rem) {
-    .fi-filter-bar {
+    .fi-filter-bar[data-filter-bar] {
         @apply min-h-0 border-b-0 p-0;
 
         &[data-filtered] {
@@ -443,7 +443,7 @@
         }
     }
 
-    .fi-filter-ghost,
+    [data-filter-bar] .fi-filter-ghost,
     .fi-filter-sep,
     .fi-filter-chip[data-chip-id] .fi-filter-seg {
         @apply hidden;

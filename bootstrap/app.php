@@ -415,6 +415,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('enrichment:attributes --force')->dailyAt('03:15')->withoutOverlapping()->onOneServer();
         $schedule->command('enrichment:sweep --force')->dailyAt('03:25')->withoutOverlapping()->onOneServer()->runInBackground();
         $schedule->command('enrichment:refresh')->dailyAt('03:40')->withoutOverlapping()->onOneServer()->runInBackground();
+        $schedule->command('sequences:run-due')->everyMinute()->withoutOverlapping(5)->onOneServer();
 
         if (Feature::for(null)->active(EmailIntegration::class)) {
             $schedule->command('email:incremental-sync')

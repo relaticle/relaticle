@@ -5,9 +5,13 @@ declare(strict_types=1);
 namespace Relaticle\ImportWizard\Jobs;
 
 use App\Actions\CustomAttributes\EnsureTagOptionsExist;
+use App\Actions\Task\ChangeTask;
 use App\Enums\CreationSource;
+use App\Events\CustomAttributeValuesChanged;
+use App\Events\RecordsCreated;
 use App\Models\ActivityLog\Activity;
 use App\Models\CustomAttribute;
+use App\Models\Task;
 use App\Models\User;
 use App\Support\ActivityLog\CurrentImport;
 use App\Support\ActivityLog\CustomAttributeChangeLog;
@@ -70,7 +74,7 @@ use Relaticle\ImportWizard\Support\EntityLinkStorage\EntityLinkStorageInterface;
 use Spatie\Activitylog\Support\CauserResolver;
 
 #[Backoff([10, 30])]
-#[Timeout(300)]
+#[Timeout(self::TIMEOUT_SECONDS)]
 #[Tries(3)]
 final class ExecuteImportJob implements ShouldQueue
 {
@@ -80,6 +84,8 @@ final class ExecuteImportJob implements ShouldQueue
     public const string IMPORTED_EVENT = 'imported';
 
     public const string FAILED_EVENT = 'import_failed';
+
+    public const int TIMEOUT_SECONDS = 300;
 
     private const string CUSTOM_ATTRIBUTE_PREFIX = 'custom_attributes_';
 
@@ -112,6 +118,9 @@ final class ExecuteImportJob implements ShouldQueue
 
     /** @var array<string, true> */
     private array $recordsCreatedHere = [];
+
+    /** @var array<string, list<string>> ids by entity type of the records this chunk created */
+    private array $unannouncedRecords = [];
 
     /** @var array<string, array<string, string>> custom attribute id => spelling => id of the record whose staged value holds it */
     private array $claimedUniqueValues = [];
@@ -434,7 +443,7 @@ final class ExecuteImportJob implements ShouldQueue
                 return;
             }
 
-            $this->inRowTransaction(function () use ($row, $importer, $data, $existing, $context, $isCreate, $matchField, $matchSourceColumn, $allowedKeys, $customAttributeDefs, $customAttributeFormatMap, &$results): void {
+            $this->inRowTransaction($existing, $context['creator_id'], function (?Model $existing) use ($row, $importer, $data, $context, $isCreate, $matchField, $matchSourceColumn, $allowedKeys, $customAttributeDefs, $customAttributeFormatMap): void {
                 $pendingRelationships = $this->resolveEntityLinkRelationships($row, $data, $importer, $context);
 
                 $prepared = $importer->prepareForSave($data, $existing, $context);
@@ -472,19 +481,15 @@ final class ExecuteImportJob implements ShouldQueue
                 $importer->afterSave($record, $context);
 
                 if ($isCreate) {
-                    $this->recordsCreatedHere[$this->recordKey($record)] = true;
+                    $this->rememberCreatedHere($record);
                 }
 
                 if ($isCreate && $matchField instanceof MatchableField && $matchSourceColumn !== null) {
                     $this->registerInMatchableValueCache($row, $matchField, $matchSourceColumn, (string) $record->getKey(), $customAttributeDefs);
                 }
-
-                // Counted last. A rollback undoes the record but not a PHP counter, so
-                // incrementing before the custom-attribute pass could report a row as created
-                // that the database no longer holds.
-                $results[$isCreate ? 'created' : 'updated']++;
             });
 
+            $results[$isCreate ? 'created' : 'updated']++;
             $this->markProcessed($row);
         } catch (\Throwable $e) {
             $results['failed']++;
@@ -495,15 +500,32 @@ final class ExecuteImportJob implements ShouldQueue
     }
 
     // The chunk flush writes what a row staged, so a row that rolls back must drop it too.
-    /** @param  Closure(): void  $callback */
-    private function inRowTransaction(Closure $callback): void
+    /** @param  Closure(?Model): void  $callback */
+    private function inRowTransaction(?Model $existing, ?string $creatorId, Closure $callback): void
     {
-        $staged = [$this->pendingCustomAttributeValues, $this->pendingCustomAttributeChanges, $this->pendingTagOptions, $this->claimedUniqueValues, $this->createdRecords];
+        $staged = [$this->pendingCustomAttributeValues, $this->pendingCustomAttributeChanges, $this->pendingTagOptions, $this->claimedUniqueValues, $this->createdRecords, $this->unannouncedRecords];
 
         try {
-            DB::transaction($callback);
+            if (! $existing instanceof Task || ! $existing->sequenceTask) {
+                DB::transaction(static function () use ($callback, $existing): void {
+                    $callback($existing);
+                });
+
+                return;
+            }
+
+            $workspace = resolve(CurrentWorkspace::class)->get();
+            abort_unless($workspace && $workspace->id === $existing->workspace_id, 403);
+            $actor = User::query()->memberOf($workspace)->findOrFail($creatorId);
+            $actor->forceFill(['current_workspace_id' => $workspace->id])->setRelation('currentWorkspace', $workspace);
+            abort_unless($actor->can('update', $existing), 403);
+
+            resolve(ChangeTask::class)->execute($actor, $existing, function (Task $task) use ($callback): void {
+                $callback($task);
+                $this->flushCustomAttributeValues();
+            });
         } catch (\Throwable $throwable) {
-            [$this->pendingCustomAttributeValues, $this->pendingCustomAttributeChanges, $this->pendingTagOptions, $this->claimedUniqueValues, $this->createdRecords] = $staged;
+            [$this->pendingCustomAttributeValues, $this->pendingCustomAttributeChanges, $this->pendingTagOptions, $this->claimedUniqueValues, $this->createdRecords, $this->unannouncedRecords] = $staged;
 
             throw $throwable;
         }
@@ -832,9 +854,24 @@ final class ExecuteImportJob implements ShouldQueue
 
     private function flushCustomAttributeValues(): void
     {
-        if ($this->pendingCustomAttributeValues === []) {
-            return;
+        if ($this->pendingCustomAttributeValues !== []) {
+            $this->storeCustomAttributeValues();
         }
+
+        if ($this->unannouncedRecords !== []) {
+            event(new RecordsCreated($this->workspaceId, $this->unannouncedRecords));
+            $this->unannouncedRecords = [];
+        }
+    }
+
+    private function rememberCreatedHere(Model $record): void
+    {
+        $this->recordsCreatedHere[$this->recordKey($record)] = true;
+        $this->unannouncedRecords[$record->getMorphClass()][] = (string) $record->getKey();
+    }
+
+    private function storeCustomAttributeValues(): void
+    {
 
         $tenantKey = config('custom-attributes.database.column_names.tenant_foreign_key');
         $table = config('custom-attributes.database.table_names.custom_attribute_values');
@@ -875,6 +912,11 @@ final class ExecuteImportJob implements ShouldQueue
         foreach ($this->pendingCustomAttributeChanges as $change) {
             $changeLog->record($change['entity'], $change['field'], $change['old'], $change['new']);
         }
+
+        event(new CustomAttributeValuesChanged(array_values(array_map(
+            static fn (array $change): array => ['field' => $change['field'], 'entity_id' => (string) $change['entity']->getKey(), 'old' => $change['old'], 'new' => $change['new']],
+            $this->pendingCustomAttributeChanges,
+        ))));
 
         $this->pendingCustomAttributeChanges = [];
     }
@@ -949,6 +991,7 @@ final class ExecuteImportJob implements ShouldQueue
         return $modelClass::query()
             ->where('workspace_id', $this->workspaceId)
             ->whereIn((new $modelClass)->getKeyName(), $updateIds)
+            ->when($modelClass === Task::class, fn (Builder $query): Builder => $query->with('sequenceTask'))
             ->when($withCustomAttributeValues, fn (Builder $query): Builder => $query->with('customAttributeValues'))
             ->get()
             ->keyBy(fn (Model $model): string => (string) $model->getKey())
@@ -1456,6 +1499,7 @@ final class ExecuteImportJob implements ShouldQueue
         $this->populateMatchingCustomAttribute($record, $link, $creationMatch, $context);
 
         $id = (string) $record->getKey();
+        $this->unannouncedRecords[$record->getMorphClass()][] = $id;
 
         $this->rememberCreated($dedupKeys, $id);
 

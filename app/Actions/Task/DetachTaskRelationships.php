@@ -8,10 +8,11 @@ use App\Models\Task;
 use App\Models\User;
 use App\Support\CrmRelationshipSync;
 use App\Support\TenantFkValidator;
-use Illuminate\Support\Facades\DB;
 
 final readonly class DetachTaskRelationships
 {
+    public function __construct(private ChangeTask $change) {}
+
     /**
      * @param  array<string, mixed>  $data
      */
@@ -22,8 +23,8 @@ final readonly class DetachTaskRelationships
 
         TenantFkValidator::assertOwnedMany($user, $data, CrmRelationshipSync::OWNED_MODELS);
 
-        DB::transaction(static function () use ($task, $data): void {
-            CrmRelationshipSync::detach($task, $data);
+        $this->change->execute($user, $task, static function (Task $locked) use ($data): void {
+            CrmRelationshipSync::detach($locked, $data);
         });
 
         return $task->refresh();

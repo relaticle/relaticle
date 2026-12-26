@@ -8,12 +8,12 @@ use App\Models\Task;
 use App\Models\User;
 use App\Support\CrmRelationshipSync;
 use App\Support\TenantFkValidator;
-use Illuminate\Support\Facades\DB;
 
 final readonly class AttachTaskRelationships
 {
     public function __construct(
         private NotifyTaskAssignees $notifyAssignees,
+        private ChangeTask $change,
     ) {}
 
     /**
@@ -30,12 +30,7 @@ final readonly class AttachTaskRelationships
         /** @var array<int, string> $newAssigneeIds */
         $newAssigneeIds = [];
 
-        DB::transaction(function () use ($task, $data, &$newAssigneeIds): void {
-            $lockedTask = Task::query()
-                ->whereKey($task->getKey())
-                ->lockForUpdate()
-                ->firstOrFail();
-
+        $this->change->execute($user, $task, function (Task $lockedTask) use ($data, &$newAssigneeIds): void {
             $attached = CrmRelationshipSync::attach($lockedTask, $data);
             $newAssigneeIds = $attached['assignee_ids'] ?? [];
         });

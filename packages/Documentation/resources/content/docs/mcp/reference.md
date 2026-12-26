@@ -2,15 +2,15 @@
 title: Call MCP tools and filter records
 description: Every tool of the Relaticle MCP server, the filter language its list tools read, its schema resources, its CRM Overview prompt and its rate limits.
 order: 7
-updated: "2026-12-10"
+updated: "2026-12-25"
 related: [docs/mcp/overview, docs/mcp/any-mcp-client, docs/rest-api/overview]
 ---
 
-The Relaticle MCP server offers {{ fact:mcp.tool_count }} tools for one workspace's records, email and files. List tools for companies, people, opportunities, tasks and notes return up to 25 records a page and accept a JSON `filter` of up to 20 conditions.
+The Relaticle MCP server offers {{ fact:mcp.tool_count }} tools for one workspace's records, follow-up sequences, email and files. List tools for companies, people, opportunities, tasks and notes return up to 25 records a page and accept a JSON `filter` of up to 20 conditions.
 
 ## Available tools
 
-The server provides {{ fact:mcp.tool_count }} tools. They cover account context, cross-entity discovery, workspace analysis, full CRUD across five CRM entities, relationship management, file uploads, reading synced email, managing email drafts, and sending and scheduling email. A connection without email access sees {{ fact:mcp.tool_count_without_email }} tools.
+The server provides {{ fact:mcp.tool_count }} tools. They cover account context, cross-entity discovery, workspace analysis, full CRUD across five CRM entities, relationship management, follow-up sequences, file uploads, reading synced email, managing email drafts, and sending and scheduling email. A connection without email access sees {{ fact:mcp.tool_count_without_email }} tools.
 
 ### Cross-entity discovery
 
@@ -43,6 +43,78 @@ The server provides {{ fact:mcp.tool_count }} tools. They cover account context,
 ### Notes
 
 {{ fact:mcp.tools.notes }}
+
+### Sequences
+
+A sequence is an ordered list of steps, each with a wait before it: an email, a task, a note or a record update. A call is a task whose title says so. An email or task step becomes a task for a workspace member, unless an email step is set to run without a person. A note step and an update step write to the record of the run without a person. No tool sends, approves or retries an email of a sequence. Reading needs read access. Enrolling also needs create, publishing or updating an enrollment needs update, and saving a draft needs all three. Duplicating, archiving, restoring or deleting needs those three and delete.
+
+A tool sees and changes a sequence only as far as its user may in the app. Sharing a sequence, adding files to an email, enrolling more than {{ fact:sequences.max_records }} records in one call and exporting are done in the app only.
+
+{{ fact:mcp.tools.sequences }}
+
+On Relaticle Cloud, these tools need a paid plan. Without one, each call returns an error that says so.
+
+The write tools take up to {{ fact:sequences.max_records }} records in `records` and return one result per record, in the order sent. A record that was refused carries `error`, so read every result.
+
+`list-sequences-tool` filters by `status` (`draft`, `on`, `off` or `archived`), `author_id` and `favorite`, and sorts by `name`, `created_at`, `last_activity` or `in_progress`. It leaves archived sequences out unless you ask for that status.
+
+`manage-sequences-tool` takes the command `duplicated`, `archived`, `restored` or `deleted`. A copy is a new draft with the same steps, settings and description, and with no people, activation or mailbox permission. `archived` turns the sequence off. The people in it go on unless you pass `stop_runs: true`, so ask the user. `restored` leaves it off. `deleted` works only for a sequence that was never published.
+
+To enroll a record, call `preview-enrollment-tool` and pass each `record` it returns to `enroll-records-tool` with a `request_id`. Each result carries a `disposition`: `started`, `pending`, `existing`, `review` or `skip`. Only `started` and `pending` mean an enrollment exists. The other three carry no `error`. `request_id` is an idempotency key, on enrolling and on `update-sequence-run-tool`: a repeat with the same id changes nothing and returns the enrollment as it is now. Use a new id for every new attempt, including after `review`.
+
+When a person has several addresses, the preview says `review` and lists them under `addresses`. Pass the one the user picks as `address`, or an empty string for none. `starts_on` sets the day the first step is planned from. `mailbox_id` sets the mailbox the emails leave from: one of the user's own, from `list-email-accounts-tool`, that the user allowed for the sequence in the app. Without it, the default mailbox of the enrollment owner sends. No tool can use or ask for the mailbox of a teammate.
+
+`publish-sequence-tool` publishes the saved draft and sets `accept_starts`. To turn new enrollments on or off without publishing draft edits, pass `publish: false` with `accept_starts`.
+
+An email step can carry a `subject` and a `body`. Write a variable as `{{recipient.first_name}}`, or `{{recipient.first_name|there}}` to use a fallback when the value is empty. `get-sequence-tool` lists every variable of the workspace under `variables`. `preview-enrollment-tool` returns the text filled in for each record under `messages`. Values are filled in again when a step is due. A number, date or choice shown in the preview is protected: when it changes after enrollment, the run reports `review_needed` with a `hold`, and its owner reviews the new value in the app.
+
+An email step can also hold up to {{ fact:sequences.max_prompts }} texts that AI writes for each person. Give the step `prompts`. Each one takes an `id`, which is a new ULID, an `instruction` and a `length` of `sentence` or `paragraph`. Put `{{ai.<id>}}` where the text belongs in the `body`. It is refused in the `subject` and takes no fallback. Leave `prompts` out to keep the texts of the step. One that the body no longer names is removed. AI writes each text once, when the step is due, from the facts of the record. A preview shows the instruction. A person reads the text before the email leaves, so a step with `mode` `automatic` can't be published with one. On Relaticle Cloud, each text uses 1 AI credit for each person.
+
+Three settings of `save-sequence-tool` cover the emails of a sequence. With `one_conversation`, on by default, each email answers the one before it, under "Re:" and the first subject. `signature`, on by default, adds the default signature of the sending mailbox. `unsubscribe` picks the wording of the unsubscribe link: `default`, `short`, `polite` or `person`. The signature and the link go under the emails that run without a person.
+
+A sequence can end a run on its own. `save-sequence-tool` takes `exit_on_meeting` and `exit_stages`, and `get-sequence-tool` lists the stage choices under `exit_stage_options`. A reply in a conversation linked to the run always ends it. An email that Relaticle sent is linked by itself. So is one that a person sent to the address of the run from the connected mailbox of the assignee or the owner, and it also logs the open email step. A run that ended this way reports `replied`, `meeting_booked` or `stage_reached`.
+
+When an email or a meeting may belong to a run, the run pauses and reports `match_needed` with a `match`. Its `reason` is `ambiguous`, `automatic`, `conversation`, `new_email` or `report`. `new_email` means the person wrote a new email instead of replying. For a reply or a meeting, ask the user whether it was about the run. `update-sequence-run-tool` then takes `contacted` for yes, which ends the run, or `resumed` for no, which continues where it was. A possible bounce is confirmed by the owner in the app. Without an answer the run ends as `finished` after {{ fact:sequences.listen_days }} days. An automatic reply in English that names a return date sets `resumes_at` instead: the run goes on by itself the day after that date.
+
+A sequence can propose records by itself. `save-sequence-tool` takes `trigger`: a company, person or opportunity that is created, or a single-choice field of one that changes into an option. It can carry a `filter` and the `imports` and `mailbox` switches. Changes made in the app, through the API, through MCP and by the assistant always count. Saving or publishing a trigger turns nothing on. An owner or admin turns it on in the app for each published version, and it never proposes records that matched before that. `get-sequence-tool` returns its state under `entry` (`none`, `off`, `review`, `automatic`, `fallback` or `blocked`) and lists the records that wait for a person under `entry.proposals`, each with the reason it matched. A trigger is `blocked` when nobody who turned it on can still enroll records. It then proposes nothing until an owner or admin turns it on again in the app. A proposal starts nothing. To start one, preview and enroll its record like any other, which answers the proposal. No tool turns a trigger on or sets it to start by itself.
+
+An email step can be set to run without a person. Give it the `mode` `draft`, which prepares the email for its sender to review, or `automatic`, which sends it. No tool can allow that. After publishing, an owner or admin reviews and activates the version in the app, and each enrollment owner allows their own mailbox there. Until the version is active, `save-sequence-tool`, `publish-sequence-tool` and `get-sequence-tool` return `automation`, an `automation_note` and a `review_url` to give the user. Enrolling a record in such a version, or resuming its run, needs a connection with email send access, and the run stays tied to that connection. A connection can do both only when its own user is the enrollment owner, and a step of this kind cannot be reassigned. When the published version only creates tasks while an earlier version is still activated for records in progress, `automation` reads `earlier`.
+
+When a step of this kind is due and every check passes, it produces one email, sent from the mailbox chosen at enrollment. With `draft`, the run reports `approval_needed` until that sender approves the exact message in the app. The sender can edit the message there first, for this one recipient. The outcome `skipped` sends nothing and goes on with the next step, unless the step is required. With `automatic`, or after the approval, the run reports `queued`. It moves on only when the email is recorded as sent, from the time it really left. `list-sequence-runs-tool` returns the email under `delivery`: its `state` (`review`, `queued`, `sending`, `sent`, `failed`, `uncertain` or `cancelled`), its `sender`, its `recipient` and the `error` of a failed send. Pausing or stopping the run cancels an email that is still queued, and never one already handed to the mail provider. When a check fails, nothing is sent and the run reports `automation_held` with an `automation_hold`. The reason `send_failed` means the mail provider refused the email: the owner fixes what `delivery.error` names and checks again in the app, and the same email is queued for the next sending time. The reason `uncertain` means the provider may have accepted the email without confirming it. It is never sent again by itself. The owner looks in the Sent folder, then marks it as sent or sends it again in the app.
+
+A step of kind `note` adds a note with its `body` to the record of the run. A step of kind `update` sets or clears fields of that record. Pass `entity` (`company`, `people` or `opportunity`) and `changes`, which takes `name` and `custom_attributes`, where `null` clears a value. Both kinds run as the enrollment owner, so the published version needs the same activation in the app. They need no mailbox, and a connection needs no email send access for a version that sends no email. An update step never overwrites a value that changed after the run started. The run then reports `automation_held` with the reason `change_conflict`, and `change` lists each field with its value at enrollment, now and proposed. Only the enrollment owner confirms the change, in the app. The outcome `skipped` keeps the value as it is now.
+
+`update-sequence-run-tool` takes the command `opted_out` when a recipient asked for no more email. It suppresses the address of the enrollment for the whole workspace. No email step that runs without a person goes to that address again, on any sequence, and a reminder still becomes a task. The enrollment keeps its state, and one without an address refuses the command. A recipient can also unsubscribe with the link in the email, and a hard bounce suppresses the address. An address that unsubscribed with the link stays suppressed. An owner or admin can lift any other suppression, in the app. `list-sequence-runs-tool` reports `suppressed` for such an address. A due step for it is held with the reason `suppressed`, and `skipped` moves past it unless the step is required. A due step of this kind for an enrollment without an address is held with the reason `address`, and `skipped` moves past it the same way. `preview-enrollment-tool` says `review` for a suppressed address when the version has steps that run without a person. When the version only creates tasks, the record starts and carries a notice under `notices`. A delivery report that does not clearly say the address failed for good reports `match_needed`, like an uncertain reply.
+
+An email step can wait for a moment before it goes on. The run then reports `wait`. A reminder only ever reports `ai_text`:
+
+| `wait` | What the step waits for |
+|---|---|
+| `sync_stale` | The sending mailbox to sync its incoming mail, so a reply can still stop the run |
+| `signals` | New incoming mail to be checked for replies |
+| `pace` | Its turn. Sequence emails leave a mailbox at least {{ fact:sequences.gap_minutes }} minutes apart, during the sending hours, follow-ups first |
+| `conversation` | Outlook to link the earlier email it answers. After a day it leaves as a new email |
+| `outbox_full` | Room in the outbox of the sender |
+| `outbox` | The outbox to send the queued email |
+| `ai_text` | AI to write the text for this person. It takes a few minutes |
+| `approval` | The sender to approve the email in the app |
+
+All but `approval` clear by themselves. When incoming mail may be missing, the step is held with a reason that starts with `sync_`. `automation_hold.recovery` then names what the mailbox owner does in the app, and `preview-enrollment-tool` says `review` for that owner until it is done.
+
+When AI could not write a text, the run reports `automation_held` with the reason `ai_failed`, or `ai_credits` when the workspace has no AI credits left. `automation_hold.recovery` is `retry_text`. Nothing was sent, and a failed text uses no credit. The owner checks again in the app, or `skipped` moves past the step unless it is required.
+
+`sequence-report-tool` returns the totals of one sequence over the enrollments the user may see. `from` and `to` are the first and the last day, as `YYYY-MM-DD`, and keep the enrollments that started in between. Without them the report covers the whole life of the sequence. `statuses` counts each enrollment once by where it stands now: `waiting`, `review`, `paused`, `held`, `failed`, `active` or `finished`. The seven add up to `runs` under any filter, and `opened` counts the enrollments all filters open. `events` counts recorded outcomes and says how many enrollments hold one: `emails_sent`, `replies`, `contacts_made`, `meetings`, `opt_outs` and `bounces`. `exits` splits the finished enrollments by why they ended. `contacts_made` counts the times a person logged that they reached the recipient, which also ends the run as `contacted`. An exit is not a success. Each total carries `criteria`. Pass them to `list-sequence-runs-tool` to get the enrollments behind it. Enrollments with no owner are listed under the owner `none`.
+
+The report also returns rates, each as `count` of `of`. They count people, so a person with several enrollments counts once.
+
+| Field | What it holds |
+|---|---|
+| `reply_rate` | The people who replied, of the people who got an email. `null` while no mailbox is connected, because no reply can be found then. Never read that as 0% |
+| `contact_rate` | The people whose run ended as `contacted`, `replied` or `meeting_booked`, of the people who started |
+| `steps` | For each step, the people who got there, the emails sent and the reply rate. A reply belongs to the last email sent before it |
+| `owners` | For each owner, the enrollments and both rates |
+| `weeks` | The people who started in each week, named by its Monday, and how many of them replied |
+| `deleted` | The enrollments whose record or person was deleted. No other number holds them |
 
 ### Email
 
@@ -107,7 +179,7 @@ For open opportunities with no open task, use `{"is_open":{"$eq":true},"$not":{"
 
 On tasks and notes, `companies` matches direct links. Use `{"company_history":{"$in":["01J8Z4Y6T5Q2M9N3B7K1W0X8VD"]}}` with a company ID to include its people and opportunities. Each result appears once and shows its direct links.
 
-`name` and `title` take the text operators. `created_at` and `updated_at` take the date and time operators. A date operand is `YYYY-MM-DD` or an ISO 8601 date-time such as `2026-10-01T09:30:00Z`, and any other format is an error. A date-time with an offset, such as `2026-10-01T13:00:00+05:00`, is read as the same instant in UTC. A date without a time covers that whole day in the timezone of the token user, which the identity tool returns, on these fields and on a custom date and time field. `creation_source` is a single choice with the values `web`, `sample`, `import`, `api`, `mcp`, `chat`, `mailbox` and `system`. `stale_days` matches opportunities by whole days without activity, as in `{"$gte": 30}`. `assigned_to_me` takes `{"$eq": true}`.
+`name` and `title` take the text operators. `created_at` and `updated_at` take the date and time operators. A date operand is `YYYY-MM-DD` or an ISO 8601 date-time such as `2026-10-01T09:30:00Z`, and any other format is an error. A date-time with an offset, such as `2026-10-01T13:00:00+05:00`, is read as the same instant in UTC. A date without a time covers that whole day in the timezone of the token user, which the identity tool returns, on these fields and on a custom date and time field. `creation_source` is a single choice with the values `web`, `sample`, `import`, `api`, `mcp`, `chat`, `mailbox`, `system` and `sequence`. `stale_days` matches opportunities by whole days without activity, as in `{"$gte": 30}`. `assigned_to_me` takes `{"$eq": true}`.
 
 ### Combine conditions
 

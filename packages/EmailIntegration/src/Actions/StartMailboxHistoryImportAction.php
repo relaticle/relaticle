@@ -12,6 +12,7 @@ use Relaticle\EmailIntegration\Jobs\InitialCalendarSyncJob;
 use Relaticle\EmailIntegration\Jobs\InitialEmailSyncJob;
 use Relaticle\EmailIntegration\Jobs\RelinkMailboxHistoryJob;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
+use Relaticle\EmailIntegration\Services\InboundCoverage;
 use Relaticle\EmailIntegration\Services\MailboxHistoryImportService;
 use Relaticle\EmailIntegration\Services\MailboxSyncTracker;
 use RuntimeException;
@@ -47,6 +48,7 @@ final readonly class StartMailboxHistoryImportAction
             $this->mailboxHistoryImport->markHistoryListingPending($batch->id);
 
             if ($hadSyncCursor) {
+                InboundCoverage::restarted($account);
                 $account->update([
                     'sync_cursor' => null,
                     'initial_sync_estimated' => null,

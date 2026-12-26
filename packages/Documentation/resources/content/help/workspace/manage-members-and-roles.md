@@ -2,7 +2,7 @@
 title: Manage members and roles
 description: Owners and admins invite people, change roles and remove members on the Members tab. Everyone but the owner is an Admin, Member or Viewer.
 order: 1
-updated: "2026-12-06"
+updated: "2026-12-25"
 related: [help/getting-started/invite-your-team, help/workspace/rename-or-delete-your-workspace]
 ---
 
@@ -28,7 +28,7 @@ An invitation appears at the top of the **Members** list at once, marked **Invit
 
 ## Change a role or remove someone
 
-The menu at the end of a member's row offers **Change role**, which switches them between Admin, Member and Viewer, and **Remove**, which takes away their access. The records they created stay in the workspace. Search the list by name or email address to find someone in a long roster.
+The menu at the end of a member's row offers **Change role**, which switches them between Admin, Member and Viewer, and **Remove**, which takes away their access. The records they created stay in the workspace. The people they own in a [sequence](/help/sequences/work-through-the-steps) are paused until someone reassigns or stops them. Search the list by name or email address to find someone in a long roster.
 
 An admin can switch members and viewers between those two roles and remove them. Only the owner makes someone an Admin, changes an admin's role or removes another admin.
 

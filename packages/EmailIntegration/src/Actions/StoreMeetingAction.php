@@ -6,11 +6,13 @@ namespace Relaticle\EmailIntegration\Actions;
 
 use App\Enums\CreationSource;
 use App\Support\CurrentSource;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Relaticle\EmailIntegration\Data\NormalizedMeetingPayload;
 use Relaticle\EmailIntegration\Enums\AttendeeResponseStatus;
 use Relaticle\EmailIntegration\Enums\CalendarEventStatus;
+use Relaticle\EmailIntegration\Events\MeetingStored;
 use Relaticle\EmailIntegration\Models\ConnectedAccount;
 use Relaticle\EmailIntegration\Models\Meeting;
 use Relaticle\EmailIntegration\Services\MailboxSyncTracker;
@@ -68,7 +70,7 @@ final readonly class StoreMeetingAction
                 ]);
             }
 
-            $this->linkMeeting->execute($meeting);
+            $this->linkMeeting->execute($meeting, $this->happenedAt($meeting, $account));
 
             // Logged here (not in MeetingObserver::created) because the attendee_count is
             // only correct after attendees are inserted above. The observer fires on the
@@ -85,7 +87,7 @@ final readonly class StoreMeetingAction
                     ->log('meeting.created');
             }
 
-            return $meeting;
+            return tap($meeting, static fn (Meeting $meeting): mixed => event(new MeetingStored($meeting, $account, $isNewMeeting)));
         });
 
         if ($isNewMeeting) {
@@ -93,6 +95,20 @@ final readonly class StoreMeetingAction
         }
 
         return $meeting;
+    }
+
+    private function happenedAt(Meeting $meeting, ConnectedAccount $account): ?CarbonInterface
+    {
+        $syncedAt = $account->last_calendar_synced_at;
+
+        if (! $syncedAt instanceof CarbonInterface) {
+            return null;
+        }
+
+        // Providers send no date for a change, so it is dated by the last sync that did not have it yet.
+        $happenedAt = $meeting->starts_at->lessThan($syncedAt) ? $meeting->starts_at : $syncedAt;
+
+        return $account->connectedAfter($happenedAt) ? null : $happenedAt;
     }
 
     /**

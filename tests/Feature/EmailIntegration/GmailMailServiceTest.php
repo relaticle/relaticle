@@ -15,6 +15,7 @@ use Google\Service\Gmail\MessagePart;
 use Google\Service\Gmail\MessagePartBody;
 use Google\Service\Gmail\MessagePartHeader;
 use Google\Service\Gmail\Profile;
+use Illuminate\Support\Str;
 use Relaticle\EmailIntegration\Data\FetchedEmailData;
 use Relaticle\EmailIntegration\Enums\EmailDirection;
 use Relaticle\EmailIntegration\Enums\EmailFolder;
@@ -29,7 +30,7 @@ mutates(EmailAddressHeaderParser::class);
 /**
  * @param  Closure(Message): void  $capture
  */
-function fakeGmail(Closure $capture): Gmail
+function fakeGmail(Closure $capture, string|Throwable $deliveredAs = '<replaced@mail.gmail.com>'): Gmail
 {
     $messages = Mockery::mock();
     $messages->shouldReceive('send')
@@ -39,6 +40,10 @@ function fakeGmail(Closure $capture): Gmail
 
             return new Message(['id' => 'gmail-id', 'threadId' => 'gmail-thread']);
         });
+    $read = $messages->shouldReceive('get')->with('me', 'gmail-id', Mockery::subset(['format' => 'metadata']));
+    $deliveredAs instanceof Throwable ? $read->andThrow($deliveredAs) : $read->andReturn(new Message([
+        'payload' => new MessagePart(['headers' => [new MessagePartHeader(['name' => 'Message-Id', 'value' => $deliveredAs])]]),
+    ]));
 
     $gmail = Mockery::mock(Gmail::class);
     $gmail->users_messages = $messages;
@@ -120,6 +125,47 @@ function fetchGmailMessageFromHeader(string $from, array $labelIds = ['INBOX'], 
     $gmail->users_messages = $messages;
 
     return new GmailService($account, $gmail)->fetchMessage('gmail-msg-from');
+}
+
+function fetchGmailReport(MessagePart ...$parts): FetchedEmailData
+{
+    $payload = new MessagePart(['mimeType' => 'multipart/report']);
+    $payload->setBody(new MessagePartBody(['size' => 0]));
+    $payload->setHeaders([
+        new MessagePartHeader(['name' => 'Message-ID', 'value' => '<dsn@example.test>']),
+        new MessagePartHeader(['name' => 'Subject', 'value' => 'Delivery Status Notification (Failure)']),
+        new MessagePartHeader(['name' => 'From', 'value' => 'Mail Delivery Subsystem <mailer-daemon@googlemail.com>']),
+        new MessagePartHeader(['name' => 'To', 'value' => 'Owner <owner@example.test>']),
+        new MessagePartHeader(['name' => 'Content-Type', 'value' => 'multipart/report; report-type=delivery-status']),
+    ]);
+    $payload->setParts(array_values($parts));
+
+    $message = new Message(['id' => 'gmail-dsn', 'threadId' => 'gmail-thread-dsn', 'internalDate' => (string) (now()->timestamp * 1000), 'labelIds' => ['INBOX'], 'snippet' => 'Address not found']);
+    $message->setPayload($payload);
+
+    $messages = Mockery::mock();
+    $messages->shouldReceive('get')->once()->with('me', 'gmail-dsn', ['format' => 'full'])->andReturn($message);
+    $gmail = Mockery::mock(Gmail::class);
+    $gmail->users_messages = $messages;
+
+    return new GmailService(ConnectedAccount::factory()->make(), $gmail)->fetchMessage('gmail-dsn');
+}
+
+/**
+ * @param  array<string, string>  $headers
+ */
+function gmailPart(string $mimeType, string $body = '', array $headers = [], MessagePart ...$parts): MessagePart
+{
+    $part = new MessagePart(['mimeType' => $mimeType]);
+    $part->setBody(new MessagePartBody(['data' => rtrim(strtr(base64_encode($body), '+/', '-_'), '='), 'size' => strlen($body)]));
+    $part->setHeaders(array_map(
+        fn (string $name, string $value): MessagePartHeader => new MessagePartHeader(['name' => $name, 'value' => $value]),
+        array_keys($headers),
+        $headers,
+    ));
+    $part->setParts(array_values($parts));
+
+    return $part;
 }
 
 /**
@@ -258,6 +304,14 @@ it('sends a plain multipart/alternative message when there are no attachments', 
         ->and($raw)->not->toContain('multipart/mixed');
 });
 
+it('offers a one-click unsubscribe only on mail that carries a link for it', function (): void {
+    $data = ['subject' => 'Offer', 'body_html' => '<p>Hi</p>', 'to' => [['email' => 'kai@example.com', 'name' => null]]];
+    $headers = Str::before(sentRaw([...$data, 'unsubscribe_url' => 'https://relaticle.test/sequences/unsubscribe/token']), "\r\n\r\n");
+
+    expect(explode("\r\n", $headers))->toContain('List-Unsubscribe: <https://relaticle.test/sequences/unsubscribe/token>', 'List-Unsubscribe-Post: List-Unsubscribe=One-Click')
+        ->and(sentRaw($data))->not->toContain('List-Unsubscribe');
+});
+
 it('sends a plain-text part that keeps paragraphs, lists, links and quotes readable', function (): void {
     $raw = sentRaw([
         'subject' => 'Partner program',
@@ -362,6 +416,49 @@ it('threads a same-mailbox reply with the provider thread id', function (): void
     ]);
 
     expect($captured->getThreadId())->toBe('gmail-thread-abc');
+});
+
+it('returns the Message-ID Gmail delivered with, so a later answer names an email the recipient has', function (): void {
+    $sent = new GmailService(ConnectedAccount::factory()->make(), fakeGmail(static fn (): null => null))->sendMessage([
+        'subject' => 'Quote', 'body_html' => '<p>Hi</p>', 'to' => [['email' => 'recipient@example.com', 'name' => null]], 'rfc_message_id' => '<stamped@example.com>',
+    ]);
+
+    expect($sent)->toBe(['provider_message_id' => 'gmail-id', 'thread_id' => 'gmail-thread', 'rfc_message_id' => '<replaced@mail.gmail.com>']);
+});
+
+it('keeps an email sent when reading its Message-ID back fails', function (): void {
+    $gmail = fakeGmail(static fn (): null => null, new GoogleServiceException('Rate limit exceeded', 429));
+    $sent = new GmailService(ConnectedAccount::factory()->make(), $gmail)->sendMessage([
+        'subject' => 'Quote', 'body_html' => '<p>Hi</p>', 'to' => [['email' => 'recipient@example.com', 'name' => null]], 'rfc_message_id' => '<stamped@example.com>',
+    ]);
+
+    expect($sent)->toBe(['provider_message_id' => 'gmail-id', 'thread_id' => 'gmail-thread', 'rfc_message_id' => '<stamped@example.com>']);
+});
+
+it('finds an email it already sent although Gmail replaced its Message-ID', function (): void {
+    $this->travelTo('2026-12-25 10:00:00');
+    $raw = sentRaw(['subject' => 'Quote', 'body_html' => '<p>Hi</p>', 'to' => [['email' => 'recipient@example.com', 'name' => null]], 'rfc_message_id' => '<stamped@example.com>']);
+    $delivered = static fn (string $id, string $headers): Message => new Message(['id' => $id, 'threadId' => "thread-$id", 'payload' => new MessagePart(['headers' => array_map(
+        static fn (string $header): MessagePartHeader => new MessagePartHeader(['name' => Str::before($header, ': '), 'value' => Str::after($header, ': ')]),
+        ["Message-Id: <$id@mail.gmail.com>", ...array_filter(explode("\r\n", $headers), static fn (string $header): bool => str_starts_with($header, 'X-'))],
+    )])]);
+    $mailbox = ['by-hand' => $delivered('by-hand', ''), 'later' => $delivered('later', 'X-Relaticle-Message-ID: <other@example.com>'), 'ours' => $delivered('ours', Str::before($raw, "\r\n\r\n"))];
+    $messages = Mockery::mock();
+    $messages->shouldReceive('listUsersMessages')
+        ->with('me', Mockery::subset(['labelIds' => ['SENT'], 'q' => 'to:"recipient@example.com" after:'.now()->subHours(2)->subMinute()->getTimestamp()]))
+        ->andReturn(new ListMessagesResponse(['messages' => array_values($mailbox)]));
+    $messages->shouldReceive('get')->andReturnUsing(static fn (string $user, string $id): Message => $mailbox[$id]);
+    $gmail = Mockery::mock(Gmail::class);
+    $gmail->users_messages = $messages;
+    $service = new GmailService(ConnectedAccount::factory()->make(), $gmail);
+
+    expect($service->findSentMessage('<stamped@example.com>', 'recipient@example.com', now()->subHours(2)))
+        ->toBe(['provider_message_id' => 'ours', 'thread_id' => 'thread-ours', 'rfc_message_id' => '<ours@mail.gmail.com>'])
+        ->and($service->findSentMessage('<never-sent@example.com>', 'recipient@example.com', now()->subHours(2)))->toBeNull();
+});
+
+it('hands over the id it stamped on an email it sent, so the import finds its own row', function (): void {
+    expect(fetchGmailMessageFromHeader('Owner <owner@example.test>', ['SENT'], ['X-Relaticle-Message-ID' => '<stamped@example.com>'])->reconciliationMessageId)->toBe('<stamped@example.com>');
 });
 
 it('sends a reply without a provider thread id when the thread belongs to another mailbox', function (): void {
@@ -1070,3 +1167,35 @@ it('flags a newsletter with a List-Unsubscribe header even when it replies to an
 
     expect($data->isBulkMail)->toBeTrue();
 });
+
+it('hands over the delivery status of a report in either shape the Gmail API returns it', function (Closure $status): void {
+    $email = fetchGmailReport(gmailPart('text/plain', 'Address not found'), $status());
+
+    expect($email->automatic)->toBe('report')
+        ->and($email->report?->recipients)->toBe([['recipient' => 'lee@northwind.test', 'action' => 'failed', 'status' => '5.1.1']]);
+})->with([
+    'as the body of the status part' => [fn (): MessagePart => gmailPart(
+        'message/delivery-status',
+        "Reporting-MTA: dns; googlemail.com\r\nArrival-Date: Mon, 04 Jan 2027 09:00:00 +0000\r\n\r\nFinal-Recipient: rfc822; Lee@Northwind.test\r\nAction: failed\r\nStatus: 5.1.1\r\nDiagnostic-Code: smtp; 550-5.1.1 The email account that you tried to reach does not exist.\r\n 550 5.1.1 Check the address.\r\n",
+    )],
+    'parsed into the headers and body of a child part' => [fn (): MessagePart => gmailPart('message/delivery-status', '', [], gmailPart(
+        'text/plain',
+        "Final-Recipient: rfc822; Lee@Northwind.test\nAction: failed\nStatus: 5.1.1\n",
+        ['Reporting-MTA' => 'dns; googlemail.com', 'Arrival-Date' => 'Mon, 04 Jan 2027 09:00:00 +0000'],
+    ))],
+    'parsed into the headers of two child parts' => [fn (): MessagePart => gmailPart(
+        'message/delivery-status', '', [],
+        gmailPart('text/plain', '', ['Reporting-MTA' => 'dns; googlemail.com']),
+        gmailPart('text/plain', '', ['Final-Recipient' => 'rfc822; Lee@Northwind.test', 'Action' => 'failed', 'Status' => '5.1.1 (Bad destination mailbox address)']),
+    )],
+]);
+
+it('hands over no delivery status for a notice that carries none it can read', function (Closure $parts): void {
+    $email = fetchGmailReport(...$parts());
+
+    expect($email->automatic)->toBe('report')->and($email->report)->toBeNull();
+})->with([
+    'no status part' => [fn (): array => [gmailPart('text/plain', 'Address not found')]],
+    'a status part without a recipient' => [fn (): array => [gmailPart('message/delivery-status', "Reporting-MTA: dns; googlemail.com\n\nAction: failed\nStatus: 5.0.0\n")]],
+    'a status part without a status code' => [fn (): array => [gmailPart('message/delivery-status', "Reporting-MTA: dns; googlemail.com\n\nFinal-Recipient: rfc822; lee@northwind.test\nAction: failed\n")]],
+]);

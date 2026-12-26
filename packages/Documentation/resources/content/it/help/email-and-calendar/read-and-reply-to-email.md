@@ -2,9 +2,9 @@
 title: Leggi e rispondi alle email su un record
 description: Apri la scheda Email di un'azienda, una persona o un'opportunità per leggere le email che puoi vedere, poi rispondi, inoltra o scrivi una nuova email.
 order: 3
-updated: "2026-12-05"
+updated: "2026-12-25"
 related: [help/email-and-calendar/connect-your-google-account, help/email-and-calendar/send-email-to-many-people, help/email-and-calendar/choose-who-sees-your-email, help/email-and-calendar/request-access-to-an-email]
-source: f6bf8ac1fb15
+source: 8f213fc99d1e
 ---
 
 Apri un'azienda, una persona o un'opportunità e clicca la sua scheda **Email** per leggere le conversazioni sincronizzate di cui fa parte, nei limiti del livello di condivisione di ogni casella di posta. Apri un'email e clicca **Rispondi**, **Rispondi a tutti** o **Inoltra**, oppure clicca **Scrivi email** in cima al record per scriverne una nuova.
@@ -45,7 +45,7 @@ Nell'editor, clicca **Firma**, poi **Nuova firma**. Inserisci il **Nome della fi
 **Email** nella barra laterale ha tre schede per la tua posta in uscita:
 
 - **Bozze**: i messaggi che hai chiuso prima di inviarli. **Continua a scrivere** ne riapre uno.
-- **Posta in uscita**: le email in attesa di partire, sotto **In coda**, **Programmate**, **Invio in corso**, **Non riuscite** e **Inviate nelle ultime 24 ore**. **Annulla** ferma un'email in coda, **Riprogramma** cambia la sua **Data e ora di invio**, e **Riprova** invia di nuovo un'email non riuscita.
+- **Posta in uscita**: le email in attesa di partire, sotto **In coda**, **Programmate**, **Invio in corso**, **Non riuscite** e **Inviate nelle ultime 24 ore**. **Annulla** ferma un'email in coda, **Riprogramma** cambia la sua **Data e ora di invio**, e **Riprova** invia di nuovo un'email non riuscita. Anche le email che una [sequenza](/it/help/sequences/let-steps-run-without-a-person) invia dalla tua casella aspettano qui. Se ne annulli una, la sequenza va in pausa per quella persona.
 - **Modelli**: i messaggi salvati per riusarli.
 
 Se l'editor mostra "Relaticle non può ancora inviare da questo account.", l'account è stato collegato senza l'accesso per l'invio. Clicca **Concedi l'autorizzazione** e consentilo su Google o Microsoft.

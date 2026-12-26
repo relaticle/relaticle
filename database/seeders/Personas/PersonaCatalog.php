@@ -34,6 +34,16 @@ final class PersonaCatalog
     public static function all(): Collection
     {
         return collect([
+            ...self::demos(),
+            ...self::onboarding(),
+            ...self::billing(),
+        ]);
+    }
+
+    /** @return list<Persona> */
+    private static function demos(): array
+    {
+        return [
             new Persona(
                 slug: 'owner',
                 email: 'owner@'.self::DOMAIN,
@@ -43,12 +53,14 @@ final class PersonaCatalog
                 // Grandfathered rather than trialing: a trial lapses and then
                 // every local login lands on /billing until someone re-seeds.
                 expect: BillingStatus::Grandfathered,
-                workspaceAttributes: ['hosted_free_grandfathered_at' => '-1 year'],
+                // Pro opens Sequences, which a free or trialing workspace only sees as an offer.
+                workspaceAttributes: ['hosted_free_grandfathered_at' => '-1 year', 'plan' => Plan::Pro],
                 useCase: OnboardingUseCase::Sales,
                 members: [
                     ['email' => 'admin@'.self::DOMAIN, 'role' => WorkspaceRole::Admin->value],
                     ['email' => 'member@'.self::DOMAIN, 'role' => WorkspaceRole::Member->value],
                 ],
+                fixture: SequenceFixture::class,
             ),
 
             new Persona(
@@ -68,7 +80,13 @@ final class PersonaCatalog
                 ],
                 fixture: ShowcaseFixture::class,
             ),
+        ];
+    }
 
+    /** @return list<Persona> */
+    private static function onboarding(): array
+    {
+        return [
             new Persona(
                 slug: 'empty',
                 email: 'empty@'.self::DOMAIN,
@@ -103,7 +121,13 @@ final class PersonaCatalog
                 expect: BillingStatus::TrialEnded,
                 workspaceAttributes: ['pro_trial_used_at' => '-20 days'],
             ),
+        ];
+    }
 
+    /** @return list<Persona> */
+    private static function billing(): array
+    {
+        return [
             new Persona(
                 slug: 'trial',
                 email: 'trial@'.self::DOMAIN,
@@ -156,7 +180,7 @@ final class PersonaCatalog
                 stripe: 'pm_card_visa',
                 pastDue: true,
             ),
-        ]);
+        ];
     }
 
     /**

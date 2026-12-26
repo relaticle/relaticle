@@ -28,7 +28,7 @@
     $caveats = [
         [__('Changes apply directly'), __('A connected assistant writes straight to your records, so rely on its own confirmation prompts. :assistant, the built-in assistant, asks before every change instead.', ['assistant' => $assistantName])],
         [__('It acts as you, in one workspace'), __('It can do what you can do there, and nothing else. Revoke it at any time under Settings, Access Tokens.')],
-        [__('It spends no AI credits'), __('Credits are only for the built-in assistant. Relaticle does not charge for work done through :name.', ['name' => $name])],
+        [__('It spends no AI credits'), __('Credits pay for replies from the built-in assistant and for AI-written texts in sequences. Relaticle does not charge for work done through :name.', ['name' => $name])],
         [__('It works across your records'), __('Search, create, update and delete across companies, people, opportunities, tasks and notes.')],
     ];
 

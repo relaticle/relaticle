@@ -17,6 +17,7 @@ enum EmailCreationSource: string implements HasLabel
     case MASS_SEND = 'mass_send';
     case MCP = 'mcp';
     case CHAT = 'chat';
+    case SEQUENCE = 'sequence';
 
     public function getLabel(): string
     {
@@ -30,6 +31,7 @@ enum EmailCreationSource: string implements HasLabel
             self::MASS_SEND => __('enums/email-creation-source.mass_send'),
             self::MCP => __('enums/email-creation-source.mcp'),
             self::CHAT => (string) config('chat.assistant_name'),
+            self::SEQUENCE => __('enums/email-creation-source.sequence'),
         };
     }
 }

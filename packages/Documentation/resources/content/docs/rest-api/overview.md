@@ -2,7 +2,7 @@
 title: Read and write CRM records with the REST API
 description: The Relaticle REST API reads and writes the companies, people, opportunities, tasks and notes of one workspace. Each request sends a personal access token.
 order: 1
-updated: "2026-12-10"
+updated: "2026-12-25"
 related: [docs/rest-api/authentication, docs/rest-api/pagination, docs/mcp/overview]
 ---
 
@@ -39,6 +39,7 @@ Relaticle Cloud serves the API at `https://api.relaticle.com/v1`. A self-hosted 
 | Tasks | `/v1/tasks` |
 | Notes | `/v1/notes` |
 | Custom attributes | `/v1/custom-attributes` (read only) |
+| Sequences | `/v1/sequences` to read, save, publish, copy and archive follow-up sequences, `/v1/sequences/runs` for the records enrolled in them, and `/v1/sequences/{id}/report` for the totals and rates of one sequence. On Relaticle Cloud they need a paid plan. See the [API reference](/developers/api) |
 | Authentication | `/v1/user`, the member a token acts as. See [Authenticate REST API requests](/developers/rest-api/authentication) |
 
 Each record resource supports list (`GET /v1/companies`), create (`POST`), read (`GET /v1/companies/{id}`), update (`PUT` or `PATCH`) and delete (`DELETE`). A create returns `201` with the new record, and a delete returns `204` with no body. Write a custom attribute by its code inside `custom_attributes`, as `GET /v1/custom-attributes` lists them:
@@ -132,5 +133,5 @@ The value matches case-insensitively, including inside multi-value fields. A dom
 | Custom attributes | Read only. Create and change them in the app |
 | Email and meetings | No endpoints. Email reaches agents through the [MCP server](/developers/mcp) |
 | Relaticle Cloud | Works for a workspace with a subscription or a running trial. A paused workspace answers `402` |
-| AI credits | Never spent. Only messages to Rela spend credits |
+| AI credits | Requests spend none. An [AI text in a sequence](/help/sequences/create-a-sequence#let-ai-write-a-part-of-the-email) uses 1 credit when its step is due, even when a request enrolled the person |
 | Self-hosted installs | The API is included at no cost |

@@ -669,6 +669,7 @@ it('forces a conscious arch-coverage decision when a package is added', function
             'Relaticle\Enrichment',
             'Relaticle\ImportWizard',
             'Relaticle\OnboardSeed',
+            'Relaticle\Sequences',
             'Relaticle\SystemAdmin',
         ],
         'Package list changed. Wire the new namespace into tests/Arch/ArchTest.php (boundary + structure rules), '.

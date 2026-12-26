@@ -31,9 +31,11 @@ use Livewire\Component;
 use Relaticle\EmailIntegration\Actions\CancelQueuedEmailAction;
 use Relaticle\EmailIntegration\Actions\RescheduleQueuedEmailAction;
 use Relaticle\EmailIntegration\Actions\RetryFailedEmailAction;
+use Relaticle\EmailIntegration\Contracts\LinkedMail;
 use Relaticle\EmailIntegration\Enums\EmailDirection;
 use Relaticle\EmailIntegration\Enums\EmailStatus;
 use Relaticle\EmailIntegration\Enums\OutboxTab;
+use Relaticle\EmailIntegration\Exceptions\LinkedMailRefused;
 use Relaticle\EmailIntegration\Models\Email;
 use RuntimeException;
 
@@ -51,6 +53,9 @@ final class OutboxTable extends Component implements HasActions, HasSchemas, Has
      */
     #[Url]
     public ?array $tableFilters = null;
+
+    /** @var array<string, ?string> */
+    private array $reviewUrls = [];
 
     public function table(Table $table): Table
     {
@@ -128,39 +133,76 @@ final class OutboxTable extends Component implements HasActions, HasSchemas, Has
                 ->modalCancelActionLabel(__('filament/pages/email-outbox.cancel_confirmation.keep'))
                 ->visible(fn (Email $record): bool => $record->status === EmailStatus::QUEUED)
                 ->action(function (Email $record): void {
-                    resolve(CancelQueuedEmailAction::class)->execute($record);
+                    try {
+                        resolve(CancelQueuedEmailAction::class)->execute($record);
+                    } catch (LinkedMailRefused $refusal) {
+                        $this->refused($refusal);
+
+                        return;
+                    }
                     $this->dispatch('outbox:changed');
                     Notification::make()->title(__('filament/pages/email-outbox.notifications.cancelled'))->success()->send();
                 }),
-            Action::make('reschedule')
-                ->label(__('filament/pages/email-outbox.actions.reschedule'))
-                ->icon('lucide-clock')
-                ->visible(fn (Email $record): bool => $record->status === EmailStatus::QUEUED)
-                ->schema([
-                    DateTimePicker::make('scheduled_for')
-                        ->label(__('filament/pages/email-outbox.actions.reschedule_field'))
-                        ->native(false)
-                        ->seconds(false)
-                        ->minDate(now())
-                        ->required(),
-                ])
-                ->fillForm(fn (Email $record): array => ['scheduled_for' => $record->scheduled_for])
-                ->modalSubmitActionLabel(__('filament/pages/email-outbox.actions.reschedule'))
-                ->action(function (Email $record, array $data): void {
-                    resolve(RescheduleQueuedEmailAction::class)->execute($record, Date::parse((string) $data['scheduled_for']));
-                    Notification::make()->title(__('filament/pages/email-outbox.notifications.rescheduled'))->success()->send();
-                }),
+            $this->rescheduleAction(),
+            Action::make('review')
+                ->label(__('filament/emails/composer.linked.open'))
+                ->icon('lucide-list-checks')
+                ->visible(fn (Email $record): bool => $this->reviewUrl($record) !== null)
+                ->url(fn (Email $record): ?string => $this->reviewUrl($record)),
             Action::make('retry')
                 ->label(__('filament/pages/email-outbox.actions.retry'))
                 ->icon('lucide-refresh-cw')
                 ->color('warning')
                 ->visible(fn (Email $record): bool => $record->status === EmailStatus::FAILED)
                 ->action(function (Email $record): void {
-                    resolve(RetryFailedEmailAction::class)->execute($record);
+                    try {
+                        resolve(RetryFailedEmailAction::class)->execute($record);
+                    } catch (LinkedMailRefused $refusal) {
+                        $this->refused($refusal);
+
+                        return;
+                    }
                     $this->dispatch('outbox:changed');
                     Notification::make()->title(__('filament/pages/email-outbox.notifications.retry_queued'))->success()->send();
                 }),
         ];
+    }
+
+    private function rescheduleAction(): Action
+    {
+        return Action::make('reschedule')
+            ->label(__('filament/pages/email-outbox.actions.reschedule'))
+            ->icon('lucide-clock')
+            ->visible(fn (Email $record): bool => $record->status === EmailStatus::QUEUED)
+            ->schema([
+                DateTimePicker::make('scheduled_for')
+                    ->label(__('filament/pages/email-outbox.actions.reschedule_field'))
+                    ->native(false)
+                    ->seconds(false)
+                    ->minDate(now())
+                    ->required(),
+            ])
+            ->fillForm(fn (Email $record): array => ['scheduled_for' => $record->scheduled_for])
+            ->modalSubmitActionLabel(__('filament/pages/email-outbox.actions.reschedule'))
+            ->action(function (Email $record, array $data): void {
+                resolve(RescheduleQueuedEmailAction::class)->execute($record, Date::parse((string) $data['scheduled_for']));
+                Notification::make()->title(__('filament/pages/email-outbox.notifications.rescheduled'))->success()->send();
+            });
+    }
+
+    private function refused(LinkedMailRefused $refusal): void
+    {
+        Notification::make()->danger()->title(__('filament/pages/email-outbox.notifications.refused'))->body($refusal->getMessage())->send();
+    }
+
+    private function reviewUrl(Email $record): ?string
+    {
+        $key = (string) $record->getKey();
+        if (! array_key_exists($key, $this->reviewUrls)) {
+            $this->reviewUrls[$key] = resolve(LinkedMail::class)->reviewUrl($record);
+        }
+
+        return $this->reviewUrls[$key];
     }
 
     /**

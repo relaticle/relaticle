@@ -21,7 +21,7 @@
     foreach ($fields as $row) {
         $code = $row['code'] ?? null;
 
-        if ($skipTitle && ($code === null ? in_array($row['label'] ?? null, $titleLabels, true) : $code === $titleKey)) {
+        if ($skipTitle && ! isset($row['old']) && ($code === null ? in_array($row['label'] ?? null, $titleLabels, true) : $code === $titleKey)) {
             continue;
         }
 

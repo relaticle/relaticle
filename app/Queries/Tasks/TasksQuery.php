@@ -11,6 +11,12 @@ final readonly class TasksQuery implements EntityQuery
 {
     use ListsEntity;
 
+    /** @return list<string> */
+    protected static function scopes(): array
+    {
+        return ['listed'];
+    }
+
     public static function fields(): array
     {
         return ['id', 'title', 'creator_id', 'created_at', 'updated_at'];

@@ -14,6 +14,7 @@ use App\Models\People;
 use App\Models\Scopes\WorkspaceScope;
 use App\Models\Task;
 use App\Models\User;
+use App\Models\Workspace;
 use App\Queries\Opportunities\OpportunityAggregatesQuery;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
@@ -49,7 +50,7 @@ final readonly class CrmSummaryQuery
             $stage = $fields->get(OpportunityField::STAGE->value);
             $amount = $fields->get(OpportunityField::AMOUNT->value);
             $tasks = $this->tasks($workspaceId, $fields->get(TaskField::STATUS->value));
-            $counts = $this->counts($workspaceId, $tasks->clone(), $fields->get(TaskField::DUE_DATE->value), $today);
+            $counts = $this->counts($user->currentWorkspace, $tasks->clone(), $fields->get(TaskField::DUE_DATE->value), $today);
             $stages = $this->opportunityAggregates->summaryStages($user, $stage, $amount)
                 ->leftJoinSub($this->activity($workspaceId, $tasks), 'activity', 'activity.opportunity_id', '=', 'opportunities.id')
                 ->selectRaw('COUNT(*) FILTER (WHERE activity.has_open_task IS NOT TRUE) AS without_open_task')
@@ -92,7 +93,7 @@ final readonly class CrmSummaryQuery
 
     private function tasks(string $workspaceId, ?CustomAttribute $status): Builder
     {
-        return Task::query()->withoutGlobalScope(WorkspaceScope::class)->where('tasks.workspace_id', $workspaceId)->toBase()
+        return Task::query()->withoutGlobalScope(WorkspaceScope::class)->where('tasks.workspace_id', $workspaceId)->listed()->toBase()
             ->leftJoin('custom_attribute_values as closed', function (JoinClause $join) use ($status): void {
                 $join->on('closed.entity_id', '=', 'tasks.id')
                     ->on('closed.tenant_id', '=', 'tasks.workspace_id')
@@ -119,17 +120,20 @@ final readonly class CrmSummaryQuery
             ->groupByRaw('opportunity_id COLLATE "C"');
     }
 
-    private function counts(string $workspaceId, Builder $tasks, ?CustomAttribute $dueDate, CarbonImmutable $today): stdClass
+    private function counts(Workspace $workspace, Builder $tasks, ?CustomAttribute $dueDate, CarbonImmutable $today): stdClass
     {
-        return $tasks->leftJoin('custom_attribute_values as due', function (JoinClause $join) use ($dueDate): void {
-            $join->on('due.entity_id', '=', 'tasks.id')
-                ->on('due.tenant_id', '=', 'tasks.workspace_id')
-                ->where('due.entity_type', CrmEntity::Task->value)
-                ->where('due.custom_attribute_id', $dueDate?->getKey());
-        })
+        $workspaceId = $workspace->getKey();
+
+        return $tasks->leftJoinSub(Task::actionableIds($workspace), 'actionable', 'actionable.id', '=', 'tasks.id')
+            ->leftJoin('custom_attribute_values as due', function (JoinClause $join) use ($dueDate): void {
+                $join->on('due.entity_id', '=', 'tasks.id')
+                    ->on('due.tenant_id', '=', 'tasks.workspace_id')
+                    ->where('due.entity_type', CrmEntity::Task->value)
+                    ->where('due.custom_attribute_id', $dueDate?->getKey());
+            })
             ->selectRaw('COUNT(*) AS tasks')
-            ->selectRaw('COUNT(*) FILTER (WHERE closed.entity_id IS NULL AND due.datetime_value < ?) AS overdue', [$today->utc()])
-            ->selectRaw('COUNT(*) FILTER (WHERE closed.entity_id IS NULL AND due.datetime_value >= ? AND due.datetime_value < ?) AS due_this_week', [$today->utc(), $today->addDays(7)->utc()])
+            ->selectRaw('COUNT(*) FILTER (WHERE closed.entity_id IS NULL AND actionable.id IS NOT NULL AND due.datetime_value < ?) AS overdue', [$today->utc()])
+            ->selectRaw('COUNT(*) FILTER (WHERE closed.entity_id IS NULL AND actionable.id IS NOT NULL AND due.datetime_value >= ? AND due.datetime_value < ?) AS due_this_week', [$today->utc(), $today->addDays(7)->utc()])
             ->selectSub(Company::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspaceId)->selectRaw('COUNT(*)'), 'companies')
             ->selectSub(People::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspaceId)->selectRaw('COUNT(*)'), 'people')
             ->selectSub(Note::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $workspaceId)->selectRaw('COUNT(*)'), 'notes')

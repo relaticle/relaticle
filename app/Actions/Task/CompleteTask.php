@@ -9,23 +9,18 @@ use App\Models\CustomAttribute;
 use App\Models\CustomAttributeOption;
 use App\Models\Task;
 use App\Models\User;
+use App\Support\CurrentWorkspace;
 use Relaticle\CustomAttributes\Enums\OptionCategory;
-use Relaticle\CustomAttributes\Services\TenantContextService;
 
 final readonly class CompleteTask
 {
+    public function __construct(private CurrentWorkspace $current, private ChangeTask $change) {}
+
     public function execute(User $user, Task $task): void
     {
         abort_unless($user->can('update', $task), 403);
 
-        // The custom-attributes tenant scope and saveCustomAttributeValue() both resolve
-        // against the ambient tenant context, so pin it to the task's own workspace:
-        // a caller holding a task from another of the user's workspaces must not get
-        // a foreign status field id written onto it.
-        $previousTenantId = TenantContextService::explicitTenantId();
-        TenantContextService::setTenantId($task->workspace_id);
-
-        try {
+        $this->current->within($task->workspace_id, function () use ($user, $task): void {
             /** @var CustomAttribute|null $status */
             $status = CustomAttribute::query()
                 ->with('options')
@@ -41,9 +36,10 @@ final readonly class CompleteTask
                 __('This workspace has no completed task status.'),
             );
 
-            $task->saveCustomAttributeValue($status, $completed->getKey());
-        } finally {
-            TenantContextService::setTenantId($previousTenantId);
-        }
+            $actor = (clone $user)->setRelation('currentWorkspace', $this->current->get());
+            $this->change->execute($actor, $task, static function (Task $locked) use ($status, $completed): void {
+                $locked->saveCustomAttributeValue($status, $completed->getKey());
+            });
+        });
     }
 }

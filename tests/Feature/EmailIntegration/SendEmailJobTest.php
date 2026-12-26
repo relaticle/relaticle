@@ -9,6 +9,7 @@ use App\Models\People;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\CurrentWorkspace;
+use Carbon\CarbonInterface;
 use Google\Service\Exception as GoogleServiceException;
 use Illuminate\Contracts\Queue\Job as QueueJob;
 use Illuminate\Support\Facades\Cache;
@@ -50,7 +51,7 @@ beforeEach(function (): void {
     ]));
 });
 
-it('records exception class and message on the email when the job fails', function (): void {
+it('records why the job failed, in plain words when the provider refused the mailbox', function (string $message, string $reason): void {
     $email = Email::create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -62,14 +63,15 @@ it('records exception class and message on the email when the job fails', functi
         'creation_source' => EmailCreationSource::COMPOSE,
     ]);
 
-    $exception = new RuntimeException('boom');
-
-    (new SendEmailJob($email->getKey()))->failed($exception);
+    (new SendEmailJob($email->getKey()))->failed(new RuntimeException($message));
 
     expect($email->fresh())
         ->status->toBe(EmailStatus::FAILED)
-        ->last_error->toBe('RuntimeException: boom');
-});
+        ->last_error->toBe($reason);
+})->with([
+    'another failure' => ['boom', 'RuntimeException: boom'],
+    'lost access' => ['invalid_grant: missing refresh token for account 01', 'The mailbox needs reconnecting before this email can be sent.'],
+]);
 
 it('tells the sender when a send fails', function (): void {
     Notification::fake();
@@ -468,7 +470,7 @@ it('completes the batch when a later step fails after the provider already accep
             ];
         }
 
-        public function findSentMessage(string $rfcMessageId): ?array
+        public function findSentMessage(string $rfcMessageId, string $recipient, CarbonInterface $since): ?array
         {
             return null;
         }
@@ -613,7 +615,7 @@ it('retries linking after a post-send crash without double-counting the batch or
             ];
         }
 
-        public function findSentMessage(string $rfcMessageId): ?array
+        public function findSentMessage(string $rfcMessageId, string $recipient, CarbonInterface $since): ?array
         {
             return null;
         }
@@ -796,7 +798,7 @@ it('does not deliver the same email twice when a second attempt overlaps the fir
             ];
         }
 
-        public function findSentMessage(string $rfcMessageId): ?array
+        public function findSentMessage(string $rfcMessageId, string $recipient, CarbonInterface $since): ?array
         {
             return null;
         }
