@@ -269,7 +269,7 @@ final class PestTiaRuntime
             return false;
         }
 
-        return in_array('coverage', array_map('trim', explode(',', strtolower($environmentMode))), true);
+        return in_array('coverage', array_map(trim(...), explode(',', strtolower($environmentMode))), true);
     }
 
     private static function export(string $key, string $value): void
