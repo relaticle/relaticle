@@ -61,6 +61,18 @@ it('can render the index page', function (): void {
         ->assertOk();
 });
 
+it('opens the create form without reading saved values or repeating a field query for each field', function (): void {
+    $page = livewire(ManageTasks::class);
+
+    DB::enableQueryLog();
+    $page->mountAction('create');
+
+    $queries = collect(DB::getQueryLog())->pluck('query');
+
+    expect($queries->filter(fn (string $sql): bool => str_contains($sql, 'from "custom_attribute_values"')))->toBeEmpty()
+        ->and($queries->filter(fn (string $sql): bool => str_starts_with($sql, 'select * from "custom_attributes"'))->countBy()->max())->toBe(2);
+});
+
 it('shows each block of a rich-text description as its own segment in the list cell', function (): void {
     $description = CustomAttribute::query()->forEntity(Task::class)->where('code', TaskField::DESCRIPTION)->firstOrFail();
     $task = Task::factory()->for($this->workspace, 'workspace')->create();
