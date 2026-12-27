@@ -12,7 +12,6 @@ use App\Models\CustomAttributeOption;
 use App\Models\User;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Validation\Rule;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
@@ -83,9 +82,7 @@ final class ListCustomAttributesTool extends Tool
                 array_key_exists('active', $validated),
                 fn (Builder $query): Builder => $query->where('active', $validated['active']),
             )
-            ->with(['options' => fn (Relation $query): Relation => $query
-                ->withoutGlobalScopes()
-                ->orderBy('sort_order')])
+            ->with('options')
             ->orderBy('entity_type')
             ->orderBy('sort_order')
             ->orderBy('id')
