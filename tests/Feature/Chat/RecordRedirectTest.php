@@ -232,7 +232,7 @@ it('404s for a proposal id that names no single record', function (Closure $deci
 
     $this->actingAs($user)->get("/r/{$type}/{$proposal->getKey()}")->assertNotFound();
 })->with([
-    'a proposal still pending' => [fn (PendingAction $proposal, User $user) => null, 'task'],
+    'a proposal still pending' => [fn (PendingAction $proposal, User $user): null => null, 'task'],
     'a discarded proposal' => [fn (PendingAction $proposal, User $user) => resolve(PendingActionService::class)->reject($proposal, $user), 'task'],
     'a proposal that created two records' => [fn (PendingAction $proposal, User $user) => resolve(ProposalPlanService::class)->approveAll($proposal, $user), 'task'],
 ]);

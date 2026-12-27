@@ -1848,17 +1848,17 @@ it('skips the refund but still switches when Stripe cannot refund the Pro invoic
         ->and(Subscription::query()->where('stripe_id', 'sub_pro_1')->sole()->ended())->toBeTrue()
         ->and($workspace->refresh()->plan)->toBe(Plan::Enterprise);
 })->with([
-    'refund rejected' => [fn (StripeRecorder $recorder) => $recorder->respondTo(
+    'refund rejected' => [fn (StripeRecorder $recorder): StripeRecorder => $recorder->respondTo(
         'POST /v1/refunds',
         ['error' => ['type' => 'invalid_request_error', 'message' => 'Charge has already been refunded.']],
         400,
     )],
-    'out of band payment' => [fn (StripeRecorder $recorder) => $recorder->respondTo('/v1/invoice_payments', [
+    'out of band payment' => [fn (StripeRecorder $recorder): StripeRecorder => $recorder->respondTo('/v1/invoice_payments', [
         'object' => 'list',
         'has_more' => false,
         'data' => [['id' => 'inpay_1', 'object' => 'invoice_payment', 'payment' => ['type' => 'out_of_band_payment']]],
     ])],
-    'no subscription period' => [fn (StripeRecorder $recorder) => $recorder->respondTo('/v1/invoices', stripePaidProInvoice(2400, lines: [
+    'no subscription period' => [fn (StripeRecorder $recorder): StripeRecorder => $recorder->respondTo('/v1/invoices', stripePaidProInvoice(2400, lines: [
         [
             'period' => ['start' => now()->subDays(1)->getTimestamp(), 'end' => now()->addDays(1)->getTimestamp()],
             'parent' => ['type' => 'subscription_item_details', 'subscription_item_details' => ['proration' => true]],

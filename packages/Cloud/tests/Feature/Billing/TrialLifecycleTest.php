@@ -742,7 +742,7 @@ it('refuses to extend a trial that is not ended', function (callable $arrange): 
         'trial_ends_at' => now()->addDays(3),
         'pro_trial_used_at' => now()->subDays(11),
     ])->save()],
-    'never trialled' => [fn (Workspace $workspace) => null],
+    'never trialled' => [fn (Workspace $workspace): null => null],
     'ever had a charged subscription' => [function (Workspace $workspace): void {
         pauseTrialOf($workspace);
         $workspace->subscriptions()->create([

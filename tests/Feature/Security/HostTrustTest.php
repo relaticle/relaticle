@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\URL;
 function withProdHostTrust(): void
 {
     config()->set('app.url', 'https://crm.example.com');
-    app()->detectEnvironment(fn () => 'production');
+    app()->detectEnvironment(fn (): string => 'production');
 }
 
 afterEach(function (): void {
