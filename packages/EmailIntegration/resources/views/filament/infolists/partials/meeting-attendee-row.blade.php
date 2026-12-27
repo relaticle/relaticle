@@ -19,7 +19,7 @@
             @endif
 
             @if ($state['is_organizer'])
-                <x-filament::badge color="gray" size="sm" class="shrink-0">
+                <x-filament::badge color="gray" size="xs" class="shrink-0 rounded-md! px-1 tracking-normal">
                     {{ __('filament/resources/meeting.attendees.host') }}
                 </x-filament::badge>
             @endif
