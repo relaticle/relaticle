@@ -356,7 +356,7 @@ it('shows on each sending mailbox whether reply detection works, since when, and
 
     $this->account->update(['inbound_gap_reason' => InboundCoverage::FAILED_ITEMS, 'inbound_gap_at' => now(), 'inbound_gap_items' => ['M2']]);
     expect($row())->toMatchArray(['state' => 'gap', 'reason' => 'sync_failed_items', 'action' => 'confirm', 'canConfirm' => true]);
-    ($this->editor)()->assertSee(__('sequences::authority.sync_failed_items'))->assertSeeHtml('data-confirm-mailbox');
+    ($this->editor)()->assertSee(__('sequences::authority.gap.sync_failed_items'))->assertSeeHtml('data-confirm-mailbox');
 
     $admin = ($this->member)(WorkspaceRole::Admin, 'Ada Admin');
     ($this->as)($admin);

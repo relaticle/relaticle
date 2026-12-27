@@ -120,6 +120,22 @@ it('lets an owner review the terms, activate, allow their mailbox and revoke by 
         ->and(DB::table('sequence_mailbox_consents')->whereNull('revoked_at')->count())->toBe(0);
 });
 
+it('says beside the field why a schedule is not saved, until it is right', function (): void {
+    $sequence = resolve(SaveSequence::class)->execute($this->owner, null, ['name' => 'Renewal follow-up', 'days' => [1], 'steps' => [
+        ['id' => (string) Str::ulid(), 'kind' => 'task', 'title' => 'Call about the offer'],
+    ]], 0);
+
+    visitAs($this->owner, ($this->url)($sequence), 390, 844)
+        ->assertMissing('#sequence-days-error')->assertDontSeeIn('[data-settings-nav]', 'Needs attention')
+        ->click('label[title=Monday]')->assertSeeIn('#sequence-days-error', 'Select at least one day.')
+        ->assertSeeIn('[data-settings-nav] button:first-child', 'Needs attention')
+        ->click('label[title=Tuesday]')->assertMissing('#sequence-days-error')->assertDontSeeIn('[data-settings-nav]', 'Needs attention')
+        ->type('[aria-labelledby=sequence-hours-label] input >> nth=1', '07:00')->assertSeeIn('#sequence-hours-error', 'Choose an end time after the start time.')
+        ->type('[aria-labelledby=sequence-hours-label] input >> nth=1', '16:00')->assertMissing('#sequence-hours-error')->assertSeeIn('[data-save-state]', 'Draft saved')
+        ->assertScript('document.documentElement.scrollWidth', 390)->assertNoJavaScriptErrors();
+    expect($sequence->refresh()->draft)->days->toBe([2])->endsAt->toBe('16:00');
+});
+
 it('opens Settings on its first section when the tabs scroll under the click, with Sequences marked in the sidebar', function (): void {
     $page = visitAs($this->owner, Str::before(($this->url)(($this->publish)($this->unattended)), '?'), 1440, 500)
         ->assertPresent('.fi-sidebar-item.fi-active a[href$="/sequences"]')->assertPresent('[data-settings-nav]');
@@ -172,7 +188,7 @@ it('shows a member who can activate and offers consent only for their own mailbo
 
     visitAs($member, ($this->url)($sequence), 1440, 900)
         ->assertVisible('[data-authority=inactive]')->assertMissing('[data-activate]')
-        ->assertSeeIn('[data-authority]', 'An owner or admin can activate it: Olivia Owner')
+        ->assertSeeIn('[data-authority]', 'Owners and admins: Olivia Owner')
         ->assertCount('[data-consent]', 1)->assertVisible("[data-consent='$own->id']")
         ->assertSeeIn('[data-senders]', 'Olivia Owner')->assertSeeIn('[data-senders]', 'tom-teammate@acme.test')
         ->assertDontSeeIn('[data-senders]', 'olivia-owner@acme.test')->assertSeeIn('[data-ask-mailbox]', 'Ask Olivia Owner')
@@ -238,7 +254,7 @@ it('marks a mailbox that was not in the reviewed terms and offers the review aga
     $late = ($this->mailbox)(($this->member)(WorkspaceRole::Member, 'Tom Teammate'));
 
     visitAs($this->owner, ($this->url)($sequence), 1440, 900)
-        ->assertVisible('[data-authority=active]')->assertVisible('[data-unreviewed-note]')
+        ->assertVisible('[data-authority=active]')->assertSeeIn('[data-authority]', __('sequences::authority.review_again'))
         ->assertVisible("[data-sender='$late->id'] [data-unreviewed]")->assertMissing("[data-sender='$account->id'] [data-unreviewed]")
         ->assertSeeIn("[data-sender='$late->id']", 'tom-teammate@acme.test')
         ->keys('[data-activate]', 'Enter')
@@ -293,7 +309,7 @@ it('names the recovery for incoming sync that is off and for a gap only a teamma
     $sequence = ($this->publish)($this->unattended);
 
     visitAs($this->owner, ($this->url)($sequence), 390, 844)
-        ->assertSeeIn("[data-sender='$own->id']", 'incoming sync is switched off')
+        ->assertSeeIn("[data-sender='$own->id']", 'Incoming sync is switched off')
         ->assertAttributeContains("[data-sender='$own->id'] [data-recover-mailbox=sync_on]", 'href', '/workspace/email')
         ->assertSeeIn("[data-sender='$theirs->id']", 'had to be imported again')
         ->assertSeeIn("[data-sender='$theirs->id']", 'Only Tom Teammate can confirm this mailbox')

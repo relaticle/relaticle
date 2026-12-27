@@ -18,9 +18,11 @@
     x-on:keydown.escape.stop.prevent="cancel()">
     <p class="min-w-0 flex-1 basis-56 text-xs">{{ $hint }}</p>
     {{ $slot }}
-    <x-filament::button size="sm" color="gray" x-on:click="cancel()">{{ __('sequences::sequences.cancel') }}</x-filament::button>
-    <x-filament::button size="sm" :color="$color" x-ref="confirm" :attributes="$attributes->except('class')" wire:target="{{ $target ?? $action }}" wire:loading.attr="disabled"
-        x-on:click="$wire.{{ $action }}.then(() => done(), () => {})">
-        {{ $label }}
-    </x-filament::button>
+    <div class="flex flex-wrap items-center justify-end gap-2">
+        <x-filament::button size="sm" color="gray" x-on:click="cancel()">{{ __('sequences::sequences.cancel') }}</x-filament::button>
+        <x-filament::button size="sm" :color="$color" x-ref="confirm" :attributes="$attributes->except('class')" wire:target="{{ $target ?? $action }}" wire:loading.attr="disabled"
+            x-on:click="$wire.{{ $action }}.then(() => done(), () => {})">
+            {{ $label }}
+        </x-filament::button>
+    </div>
 </div>

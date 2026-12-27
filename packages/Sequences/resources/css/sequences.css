@@ -37,7 +37,26 @@
         @apply rounded-none ring-0;
     }
 
-    :is(.sequence-now, [data-step-controls]) .fi-btn {
+    /* The text of the approval lines up with the rows under it. */
+    [data-authority] .sequence-now > .fi-callout {
+        @apply max-sm:px-3;
+
+        & .fi-callout-icon {
+            @apply mt-1;
+        }
+
+        & .fi-callout-heading {
+            @apply text-pretty;
+        }
+    }
+
+    /* What a step does is never cut, because the approval covers it. */
+    [data-term-step] .fi-badge:not(.fi-wrapped),
+    [data-term-step] .fi-badge .fi-badge-label:not(.fi-wrapped) {
+        @apply text-start whitespace-normal;
+    }
+
+    :is([data-authority], .sequence-now, [data-step-controls]) .fi-btn {
         @apply pointer-coarse:min-h-11;
     }
 
@@ -46,12 +65,30 @@
         @apply pointer-coarse:min-h-11;
     }
 
-    [data-enrollment] :is(.fi-input, .fi-select-input) {
+    :is([data-enrollment], [data-sequence-settings]) :is(.fi-input, .fi-select-input) {
         @apply pointer-coarse:py-2.5;
     }
 
-    [data-enrollment] .fi-select-input {
+    :is([data-enrollment], [data-sequence-settings]) .fi-select-input {
         @apply truncate;
+    }
+
+    /* A switch and a stage keep their size under a finger, and their tap area grows to 44px. */
+    [data-sequence-settings] .fi-toggle {
+        @apply pointer-coarse:after:absolute pointer-coarse:after:-inset-x-2 pointer-coarse:after:-inset-y-3 pointer-coarse:after:content-[''];
+    }
+
+    [data-exits] label > span {
+        @apply pointer-coarse:min-h-9 pointer-coarse:after:absolute pointer-coarse:after:-inset-1 pointer-coarse:after:content-[''];
+    }
+
+    /* The sections of Settings: a list beside them, and on a narrow screen a row that scrolls, on a phone to a fade. */
+    .sequence-settings-nav {
+        @apply relative min-w-0 max-sm:-mx-4 max-sm:after:pointer-events-none max-sm:after:absolute max-sm:after:inset-y-0 max-sm:after:end-0 max-sm:after:w-8 max-sm:after:bg-linear-to-l max-sm:after:from-white max-sm:after:to-transparent lg:sticky lg:top-17 lg:-mt-1.5 lg:w-60 lg:shrink-0 lg:self-start dark:max-sm:after:from-gray-900;
+    }
+
+    [data-sequence-settings] .sequence-hint {
+        @apply text-pretty;
     }
 
     /* The answers to a question inside a notice. */

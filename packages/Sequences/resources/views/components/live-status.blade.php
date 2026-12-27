@@ -27,7 +27,7 @@
                 @endif
             </p>
             @if ($version && ! $conflictRevision)
-                <div x-cloak x-show="differs" x-data="{ confirming: null }" class="mt-3" wire:key="discard-{{ $version->id }}">
+                <div x-cloak x-show="differs" x-data="{ confirming: null }" class="mt-3 pointer-coarse:[&_.fi-btn]:min-h-11" wire:key="discard-{{ $version->id }}">
                     <x-filament::button size="sm" color="gray" icon="lucide-rotate-ccw" data-discard aria-controls="confirm-draft" x-bind:hidden="confirming" x-on:click="confirming = 'draft'">
                         {{ __('sequences::editor.discard') }}
                     </x-filament::button>
@@ -60,7 +60,7 @@
             <div data-live-trigger class="px-4 py-3">
                 <p class="font-medium">{{ __('sequences::trigger.heading') }}</p>
                 <p class="mt-0.5 text-xs text-warning-700 dark:text-warning-400">{{ __('sequences::trigger.state_'.$entry['state']) }}</p>
-                <x-filament::button size="sm" color="gray" class="mt-3" x-on:click="close(); openEntry()">
+                <x-filament::button size="sm" color="gray" class="mt-3 pointer-coarse:min-h-11" x-on:click="close(); openEntry()">
                     {{ __('sequences::trigger.edit') }}
                 </x-filament::button>
             </div>
@@ -79,7 +79,7 @@
                         default => __('sequences::editor.live_active'),
                     } }}</p>
                 </div>
-                <x-filament::button size="sm" color="gray" data-live-settings class="mt-3" x-on:click="close(); tab = 'settings'; preview = false; $dispatch('open-setting', 'authority-heading')">
+                <x-filament::button size="sm" color="gray" data-live-settings class="mt-3 pointer-coarse:min-h-11" x-on:click="close(); tab = 'settings'; preview = false; $dispatch('open-setting', 'authority-heading')">
                     {{ __('sequences::authority.open_settings') }}
                 </x-filament::button>
             </div>
