@@ -4,7 +4,7 @@ description: Las reuniones sincronizadas aparecen en Inicio y en la pestaña Reu
 order: 8
 updated: "2026-12-05"
 related: [help/email-and-calendar/connect-your-google-account, help/email-and-calendar/connect-your-microsoft-account, help/email-and-calendar/set-workspace-email-privacy, help/records/opportunity-records]
-source: dde32d04e0b2
+source: ac74782c9f07
 ---
 
 Su calendario sincronizado aparece como el panel **Reuniones** en **Inicio** y como la pestaña **Reuniones** de cada empresa, persona y oportunidad que involucra. Para poner una reunión en otro registro, ábrala, haga clic en **Vincular registros** y elija el **Tipo** y el **Registro**.

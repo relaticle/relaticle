@@ -70,7 +70,7 @@
                 $choosesWorkspace = $workspaces->count() > 1 || $pausedWorkspaceIds !== [];
 
                 if (! $choosesWorkspace) {
-                    $selectedWorkspaceId = $workspaces->first()?->getKey();
+                    $selectedWorkspaceId = $workspaces->first()->getKey();
                 }
 
                 $selectedAbilities = $abilitiesByWorkspace[$selectedWorkspaceId] ?? [];
@@ -88,7 +88,7 @@
                     </h1>
 
                     <p class="text-sm text-gray-500 dark:text-gray-400">
-                        @if($choosesWorkspace || $workspaces->isEmpty())
+                        @if($choosesWorkspace)
                             {{ __('mcp.consent.intro.choose', ['client' => $client->name]) }}
                         @else
                             {{ __('mcp.consent.intro.one', ['client' => $client->name, 'workspace' => $workspaces->first()->name]) }}
@@ -98,104 +98,95 @@
             </div>
 
             <div class="space-y-5 border-t border-gray-200 px-6 py-5 dark:border-gray-800">
-                @if($workspaces->count() > 0)
-                    @if($choosesWorkspace)
-                        <div>
-                            <h2 class="text-sm font-semibold text-gray-900 dark:text-white">{{ __('mcp.consent.workspace.heading') }}</h2>
+                @if($choosesWorkspace)
+                    <div>
+                        <h2 class="text-sm font-semibold text-gray-900 dark:text-white">{{ __('mcp.consent.workspace.heading') }}</h2>
 
-                            <div class="mt-2 space-y-1.5" role="radiogroup" aria-label="{{ __('mcp.consent.workspace.aria_label') }}">
-                                @foreach($workspaces as $workspace)
-                                    @php($isPaused = in_array($workspace->getKey(), $pausedWorkspaceIds, true))
-                                    <label @class([
-                                        'flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border px-3 py-2 transition-colors max-sm:min-h-12',
-                                        'cursor-pointer border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50 has-[:checked]:border-primary has-[:checked]:bg-primary-50 dark:border-gray-800 dark:bg-gray-900 dark:hover:border-gray-700 dark:hover:bg-gray-800/50 dark:has-[:checked]:border-primary-400 dark:has-[:checked]:bg-primary-950/50' => ! $isPaused,
-                                        'cursor-not-allowed border-gray-200 bg-gray-50 opacity-60 dark:border-gray-800 dark:bg-gray-800/30' => $isPaused,
-                                    ])>
-                                        <input
-                                            type="radio"
-                                            name="workspace_id"
-                                            value="{{ $workspace->getKey() }}"
-                                            form="authorizeForm"
-                                            data-abilities="{{ implode(' ', $abilitiesByWorkspace[$workspace->getKey()] ?? []) }}"
-                                            required
-                                            @disabled($isPaused)
-                                            @checked($workspace->getKey() === $selectedWorkspaceId)
-                                            class="size-4 shrink-0 accent-primary"
-                                        >
-                                        <span class="min-w-0 flex-1 text-sm font-medium break-words text-gray-900 dark:text-white">{{ $workspace->name }}</span>
-                                        @if($isPaused)
-                                            <span class="w-full pl-7 text-xs font-medium text-red-600 sm:w-auto sm:pl-0 sm:text-right dark:text-red-400">{{ __('mcp.consent.workspace.paused') }}</span>
-                                        @elseif($workspace->personal_workspace)
-                                            <span class="w-full pl-7 text-xs text-gray-500 sm:w-auto sm:pl-0 sm:text-right dark:text-gray-400">{{ __('mcp.consent.workspace.personal') }}</span>
-                                        @endif
-                                    </label>
-                                @endforeach
-                            </div>
-
-                            <p class="mt-2 text-xs leading-relaxed text-gray-500 dark:text-gray-400">
-                                {{ __('mcp.consent.workspace.description') }}
-                            </p>
-
-                            @if($workspaces->count() === count($pausedWorkspaceIds))
-                                <p class="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs leading-relaxed text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300">
-                                    {{ __('mcp.consent.workspace.all_paused') }}
-                                </p>
-                            @endif
-                        </div>
-                    @else
-                        <input type="hidden" name="workspace_id" value="{{ $selectedWorkspaceId }}" form="authorizeForm">
-                    @endif
-
-                    @if($selectedWorkspaceId)
-                        <div>
-                            <h2 id="permissions-heading" class="text-sm font-semibold text-gray-900 dark:text-white">{{ __('mcp.consent.permissions.heading', ['client' => $client->name]) }}</h2>
-
-                            <p
-                                id="consentNone"
-                                @if(! $grantsNothingAsked) hidden @endif
-                                role="status"
-                                class="mt-2 text-sm text-gray-700 dark:text-gray-300"
-                            >{{ __('mcp.consent.permissions.none', ['client' => $client->name]) }}</p>
-
-                            <ul
-                                id="permissionList"
-                                @if($grantsNothingAsked) hidden @endif
-                                class="mt-2 space-y-1.5"
-                                aria-labelledby="permissions-heading"
-                                aria-live="polite"
-                            >
-                                @foreach($permissionGroups as $group => $groupPermissions)
-                                    <li
-                                        data-group-abilities="{{ $groupPermissions->pluck('abilities')->flatten()->implode(' ') }}"
-                                        @if(array_intersect($groupPermissions->pluck('abilities')->flatten()->all(), $selectedAbilities) === []) hidden @endif
-                                        class="pt-2 text-sm font-medium text-gray-900 lg:hidden dark:text-white"
-                                    >{{ $group }}</li>
-
-                                    @foreach($groupPermissions as $permission)
-                                    <li
-                                        data-abilities-any="{{ implode(' ', $permission['abilities']) }}"
-                                        @if(array_intersect($permission['abilities'], $selectedAbilities) === []) hidden @endif
-                                        class="flex items-start gap-2.5 text-sm text-gray-700 dark:text-gray-300"
+                        <div class="mt-2 space-y-1.5" role="radiogroup" aria-label="{{ __('mcp.consent.workspace.aria_label') }}">
+                            @foreach($workspaces as $workspace)
+                                @php($isPaused = in_array($workspace->getKey(), $pausedWorkspaceIds, true))
+                                <label @class([
+                                    'flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border px-3 py-2 transition-colors max-sm:min-h-12',
+                                    'cursor-pointer border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50 has-[:checked]:border-primary has-[:checked]:bg-primary-50 dark:border-gray-800 dark:bg-gray-900 dark:hover:border-gray-700 dark:hover:bg-gray-800/50 dark:has-[:checked]:border-primary-400 dark:has-[:checked]:bg-primary-950/50' => ! $isPaused,
+                                    'cursor-not-allowed border-gray-200 bg-gray-50 opacity-60 dark:border-gray-800 dark:bg-gray-800/30' => $isPaused,
+                                ])>
+                                    <input
+                                        type="radio"
+                                        name="workspace_id"
+                                        value="{{ $workspace->getKey() }}"
+                                        form="authorizeForm"
+                                        data-abilities="{{ implode(' ', $abilitiesByWorkspace[$workspace->getKey()] ?? []) }}"
+                                        required
+                                        @disabled($isPaused)
+                                        @checked($workspace->getKey() === $selectedWorkspaceId)
+                                        class="size-4 shrink-0 accent-primary"
                                     >
-                                        <svg class="mt-0.5 size-4 shrink-0 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="m5 12.5 4.5 4.5L19 7.5"/>
-                                        </svg>
-                                        <span class="min-w-0">{{ $permission['label'] }}</span>
-                                    </li>
-                                    @endforeach
-                                @endforeach
-                            </ul>
-
-                            <p class="mt-3 text-xs leading-relaxed text-gray-500 dark:text-gray-400">
-                                {{ __('mcp.consent.permissions.excluded') }}
-                            </p>
+                                    <span class="min-w-0 flex-1 text-sm font-medium break-words text-gray-900 dark:text-white">{{ $workspace->name }}</span>
+                                    @if($isPaused)
+                                        <span class="w-full pl-7 text-xs font-medium text-red-600 sm:w-auto sm:pl-0 sm:text-right dark:text-red-400">{{ __('mcp.consent.workspace.paused') }}</span>
+                                    @elseif($workspace->personal_workspace)
+                                        <span class="w-full pl-7 text-xs text-gray-500 sm:w-auto sm:pl-0 sm:text-right dark:text-gray-400">{{ __('mcp.consent.workspace.personal') }}</span>
+                                    @endif
+                                </label>
+                            @endforeach
                         </div>
-                    @endif
+
+                        <p class="mt-2 text-xs leading-relaxed text-gray-500 dark:text-gray-400">
+                            {{ __('mcp.consent.workspace.description') }}
+                        </p>
+
+                        @if($workspaces->count() === count($pausedWorkspaceIds))
+                            <p class="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs leading-relaxed text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300">
+                                {{ __('mcp.consent.workspace.all_paused') }}
+                            </p>
+                        @endif
+                    </div>
                 @else
-                    <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 dark:border-red-900/50 dark:bg-red-950/40">
-                        <p class="text-sm font-medium text-red-800 dark:text-red-200">{{ __('mcp.consent.workspace.none.heading') }}</p>
-                        <p class="mt-1 text-xs leading-relaxed text-red-700 dark:text-red-300">
-                            {{ __('mcp.consent.workspace.none.description') }}
+                    <input type="hidden" name="workspace_id" value="{{ $selectedWorkspaceId }}" form="authorizeForm">
+                @endif
+
+                @if($selectedWorkspaceId)
+                    <div>
+                        <h2 id="permissions-heading" class="text-sm font-semibold text-gray-900 dark:text-white">{{ __('mcp.consent.permissions.heading', ['client' => $client->name]) }}</h2>
+
+                        <p
+                            id="consentNone"
+                            @if(! $grantsNothingAsked) hidden @endif
+                            role="status"
+                            class="mt-2 text-sm text-gray-700 dark:text-gray-300"
+                        >{{ __('mcp.consent.permissions.none', ['client' => $client->name]) }}</p>
+
+                        <ul
+                            id="permissionList"
+                            @if($grantsNothingAsked) hidden @endif
+                            class="mt-2 space-y-1.5"
+                            aria-labelledby="permissions-heading"
+                            aria-live="polite"
+                        >
+                            @foreach($permissionGroups as $group => $groupPermissions)
+                                <li
+                                    data-group-abilities="{{ $groupPermissions->pluck('abilities')->flatten()->implode(' ') }}"
+                                    @if(array_intersect($groupPermissions->pluck('abilities')->flatten()->all(), $selectedAbilities) === []) hidden @endif
+                                    class="pt-2 text-sm font-medium text-gray-900 lg:hidden dark:text-white"
+                                >{{ $group }}</li>
+
+                                @foreach($groupPermissions as $permission)
+                                <li
+                                    data-abilities-any="{{ implode(' ', $permission['abilities']) }}"
+                                    @if(array_intersect($permission['abilities'], $selectedAbilities) === []) hidden @endif
+                                    class="flex items-start gap-2.5 text-sm text-gray-700 dark:text-gray-300"
+                                >
+                                    <svg class="mt-0.5 size-4 shrink-0 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="m5 12.5 4.5 4.5L19 7.5"/>
+                                    </svg>
+                                    <span class="min-w-0">{{ $permission['label'] }}</span>
+                                </li>
+                                @endforeach
+                            @endforeach
+                        </ul>
+
+                        <p class="mt-3 text-xs leading-relaxed text-gray-500 dark:text-gray-400">
+                            {{ __('mcp.consent.permissions.excluded') }}
                         </p>
                     </div>
                 @endif
@@ -224,7 +215,7 @@
                     <input type="hidden" name="state" value="{{ $request->state }}">
                     <input type="hidden" name="client_id" value="{{ $client->id }}">
                     <input type="hidden" name="auth_token" value="{{ $authToken }}">
-                    <button type="submit" @disabled($workspaces->count() === 0 || $workspaces->count() === count($pausedWorkspaceIds) || $grantsNothingAsked) class="inline-flex h-10 w-full max-sm:h-12 max-sm:rounded-xl max-sm:text-base items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-primary px-4 text-sm font-medium text-white transition-colors hover:bg-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:pointer-events-none disabled:opacity-50" id="authorizeButton">
+                    <button type="submit" @disabled($workspaces->count() === count($pausedWorkspaceIds) || $grantsNothingAsked) class="inline-flex h-10 w-full max-sm:h-12 max-sm:rounded-xl max-sm:text-base items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-primary px-4 text-sm font-medium text-white transition-colors hover:bg-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:pointer-events-none disabled:opacity-50" id="authorizeButton">
                         <svg id="loadingSpinner" class="hidden size-4 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>

@@ -2,7 +2,7 @@
 title: Self-host Relaticle with Docker Compose
 description: Run Relaticle on your own server with Docker Compose and one .env file. The guide also covers upgrades, backups, proxies and hosting platforms.
 order: 1
-updated: "2026-12-24"
+updated: "2026-12-25"
 related: [docs/self-hosting/run-local-ai-with-ollama, docs/rest-api/overview, docs/mcp/overview]
 ---
 
@@ -443,6 +443,12 @@ Leave `RELATICLE_CLOUD` out of the environment. It loads `packages/Cloud`, relat
 
 The `app` container runs pending migrations and rebuilds its caches before it serves traffic, so you run no other command.
 
+Connected AI apps keep their access, because the keys that sign it stay in the storage volume. Version 3.22.0 and older kept them inside the container. Before you upgrade from one of those versions, copy the keys to the volume. Otherwise each connected app is refused until it renews its access:
+
+```bash
+docker compose exec app sh -c 'mkdir -p -m 700 storage/app/passport && cp -p storage/oauth-*.key storage/app/passport/'
+```
+
 Ask members to save their work before you upgrade. A page that was open during the upgrade asks to be reloaded, and saves nothing until it is. To keep unsaved text, choose **Cancel**, copy the text, then reload the page. An install that runs from source, such as a [manual deployment](#manual-deployment), has no version set, so its pages rarely ask. There, tell members to reload every open page. A form opened before the upgrade can clear custom attribute values when it is saved.
 
 A `compose.yml` downloaded before October 2026 has no `reverb` container, and its chat replies appear a few seconds after they are saved. Download the file again to get live streaming, then run `docker compose up -d`. Copy any edits you made to the old file into `compose.override.yml` first. The newer file also passes the AI provider variables. Its containers share one Redis cache, which lets the chat's Stop button reach the worker.
@@ -457,6 +463,14 @@ Version 3.17.1 renamed `custom_fields` to `custom_attributes` in the REST API. E
 | `custom_fields` in a filter | `custom_attributes` | Returns `422` |
 | `custom_fields` in a response | `custom_attributes` | The key is gone |
 | `/api/v1/custom-fields` | `/api/v1/custom-attributes` | Returns `404` |
+
+### Give every access token a workspace
+
+Versions after 3.23.0 answer `403` to an access token that has no workspace. A token created on the **Access Tokens** page since version 3.1.0 always has one. An older token, or one made in code, may not.
+
+The upgrade gives such a token its owner's workspace when the owner has only one. An owner with several workspaces creates a new token for each, as [Create a token](/developers/rest-api/authentication#create-a-token) describes. **Manage Access Tokens** shows a dash in the **Workspace** column of a token without one.
+
+The `X-Workspace-Id` header no longer picks a workspace. A script that sent it needs one token per workspace.
 
 ## Update check
 
@@ -506,16 +520,18 @@ docker compose cp ./storage-backup/. app:/var/www/html/storage/app
 docker compose exec -u root app chown -R www-data:www-data /var/www/html/storage/app
 ```
 
-Keep the `/.` in both copy commands. Without it, the files can land in a nested folder that the app does not read. Without the `chown`, images can return `404` and uploads can fail, even though the copy reports success.
+Keep the `/.` in both copy commands. Without it, the files can land in a nested folder that the app does not read. Without the `chown`, images can return `404` and uploads can fail, even though the copy reports success. If you restarted the app before the `chown`, also run `docker compose up -d --force-recreate app`.
 
 The restore replaces files with the same name. It does not delete files added after the backup.
 
 Keep a copy of `.env` in a safe place outside the server. The database and file backups do not contain it. When you move to a new server, use the same `APP_KEY`. Without it, encrypted data in the backup, such as the access tokens of connected mailboxes, cannot be read.
 
+The file backup holds the private key that signs the access of connected AI apps. Store it as safely as `.env`.
+
 Back up the database every night at 03:00 with a cron entry:
 
 ```bash
-0 3 * * * cd /path/to/relaticle && docker compose exec -T postgres pg_dump -U relaticle relaticle | gzip > /backups/relaticle-$(date +\%Y\%m\%d).sql.gz
+0 3 * * * cd /path/to/relaticle && f=/backups/relaticle-$(date +\%Y\%m\%d).sql && docker compose exec -T postgres pg_dump -U relaticle relaticle > $f && gzip -f $f
 ```
 
 ## Manual deployment
@@ -731,8 +747,14 @@ On a manual install, `RELATICLE_CLOUD` is set in `.env` or the server environmen
 ### Permission errors on storage
 
 ```bash
-docker compose exec app chown -R www-data:www-data /var/www/html/storage
-docker compose exec app chmod -R 775 /var/www/html/storage
+docker compose exec -u root app chown -R www-data:www-data /var/www/html/storage
+docker compose exec -u root app chmod -R u+rwX /var/www/html/storage
+```
+
+An earlier version of this guide used `chmod -R 775`. It also opens the key files that sign the access of connected AI apps, and their requests then fail. If you ran it, close them again:
+
+```bash
+docker compose exec app chmod 600 storage/oauth-private.key storage/oauth-public.key
 ```
 
 ### Database connection refused

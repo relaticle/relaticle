@@ -4,7 +4,7 @@ description: Les réunions synchronisées apparaissent sur l'Accueil et dans l'o
 order: 8
 updated: "2026-12-05"
 related: [help/email-and-calendar/connect-your-google-account, help/email-and-calendar/connect-your-microsoft-account, help/email-and-calendar/set-workspace-email-privacy, help/records/opportunity-records]
-source: dde32d04e0b2
+source: ac74782c9f07
 ---
 
 Votre agenda synchronisé apparaît dans le panneau **Réunions** de l'**Accueil** et dans l'onglet **Réunions** de chaque entreprise, personne et opportunité qu'il concerne. Pour placer une réunion sur un autre enregistrement, ouvrez-la, cliquez sur **Lier des enregistrements**, puis choisissez le **Type** et l'**Enregistrement**.

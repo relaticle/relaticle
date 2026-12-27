@@ -44,13 +44,26 @@ it('shows the attribute the member picks after an earlier pick drew the list aga
     [$first, $second] = $page->script('[...document.querySelectorAll("[data-add-column-item]")].slice(0, 2).map((item) => item.dataset.attribute)');
     $page->script("document.querySelector('[data-add-column-item][data-attribute=\"{$first}\"]').click()");
     waitUntil($page, sprintf('%s.includes("%s") && document.activeElement.matches("[data-add-column-trigger]")', headerOrder(), $first));
-    $page->wait(0.3);
 
     $page->script($open);
     waitUntil($page, 'document.querySelector("#add-column-menu").checkVisibility()');
     $page->script('[...document.querySelectorAll("[data-add-column-item]")].find((item) => item.checkVisibility()).click()');
 
     waitUntil($page, sprintf('%1$s.includes("%2$s") && %1$s.includes("%3$s")', headerOrder(), $first, $second));
+});
+
+it('stays open when reopened while the table scrolls to its button, and closes once the button moves', function (): void {
+    $page = companiesTable($this->user, $this->workspace->slug);
+    $page->script('document.addEventListener("focusin", ({ target }) => target.matches("[data-add-column-trigger]") && target.click())');
+    $page->script('document.querySelector("[data-add-column-trigger]").click()');
+    waitUntil($page, 'document.querySelector("#add-column-menu").checkVisibility()');
+
+    $attribute = $page->script('document.querySelector("[data-add-column-item]").dataset.attribute');
+    $page->script("document.querySelector('[data-add-column-item][data-attribute=\"{$attribute}\"]').click()");
+    waitUntil($page, sprintf('%s.includes("%s") && document.activeElement.matches("[data-add-column-search]")', headerOrder(), $attribute));
+
+    $page->script('document.querySelector(".fi-ta-content-ctn").scrollLeft = 0');
+    waitUntil($page, '!document.querySelector("#add-column-menu").checkVisibility()');
 });
 
 it('focuses the search box when the Add column menu opens, so Escape closes it from the keyboard', function (): void {

@@ -4,7 +4,7 @@ description: Synchronisierte Meetings erscheinen auf Start und im Tab Meetings j
 order: 8
 updated: "2026-12-05"
 related: [help/email-and-calendar/connect-your-google-account, help/email-and-calendar/connect-your-microsoft-account, help/email-and-calendar/set-workspace-email-privacy, help/records/opportunity-records]
-source: dde32d04e0b2
+source: ac74782c9f07
 ---
 
 Ihr synchronisierter Kalender erscheint als Bereich **Meetings** auf **Start** und als Tab **Meetings** an jedem Unternehmen, jeder Person und jeder Verkaufschance, die er betrifft. Um ein Meeting mit einem weiteren Eintrag zu verknüpfen, öffnen Sie es, klicken auf **Einträge verknüpfen** und wählen **Typ** und **Eintrag**.

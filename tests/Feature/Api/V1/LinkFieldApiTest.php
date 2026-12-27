@@ -15,7 +15,6 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Laravel\Sanctum\Sanctum;
 use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
 use Relaticle\CustomAttributes\Enums\WriteSource;
 use Relaticle\CustomAttributes\Services\TenantContextService;
@@ -43,7 +42,7 @@ beforeEach(function (): void {
     $this->alice->update(['custom_attributes' => ['vendor' => [$this->acme->getKey()]]]);
     $this->bob->update(['custom_attributes' => ['vendor' => [$this->globex->getKey()]]]);
 
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 });
 
 it('reads a link field back through the api', function (): void {

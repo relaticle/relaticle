@@ -11,7 +11,7 @@ use App\Models\Workspace;
 use Illuminate\Testing\Fluent\AssertableJson;
 use Laravel\Pennant\Feature;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->withPersonalWorkspace()->create();
     $this->workspace = $this->user->personalWorkspace();
 });
@@ -129,8 +129,7 @@ function abilitiesReportedTo(User $user, array $abilities, Workspace $workspace)
     auth()->forgetGuards();
 
     return test()
-        ->withToken($user->createToken('test', $abilities)->plainTextToken)
-        ->withHeader('X-Workspace-Id', $workspace->id)
+        ->withToken($user->createToken('test', $abilities, workspaceId: $workspace->id)->plainTextToken)
         ->postJson('/mcp', [
             'jsonrpc' => '2.0',
             'id' => 1,

@@ -2,14 +2,14 @@
 title: See meetings and link them to records
 description: Synced calendar events show on Home and on each record's Meetings tab. Answer an invitation there, or link a meeting to another record.
 order: 8
-updated: "2026-12-05"
+updated: "2026-12-25"
 related: [help/email-and-calendar/connect-your-google-account, help/email-and-calendar/connect-your-microsoft-account, help/email-and-calendar/set-workspace-email-privacy, help/records/opportunity-records]
 ---
 
 Your synced calendar shows as the **Meetings** panel on **Home** and as the **Meetings** tab on each company, person and opportunity it involves. To put a meeting on another record, open it and click **Link records**, then choose the **Type** and the **Record**.
 
 ::::steps
-1. Open a company, person or opportunity and click its **Meetings** tab. Each row shows the **Title**, **Time**, **Attendees**, **Status** and **My RSVP**.
+1. Open a company, person or opportunity and click its **Meetings** tab. Each row shows the **Title**, **Time**, **Attendees**, **Status** and your answer.
 2. Open a meeting with **View** in its row menu. You see the **Participants**, the **Linked records**, the **Description** and **Open in calendar**, which opens the event in Google Calendar or Outlook.
 3. Click **Link records**, or **Link to record** in the row menu.
 4. Choose the **Type**: **Person**, **Company** or **Opportunity**. Then choose the **Record** and confirm. "Meeting linked successfully." appears.
@@ -25,7 +25,7 @@ The **Meetings** panel on **Home** lists today's meetings from your own connecte
 
 ## Answer an invitation
 
-Open the meeting. The button beside its title shows your current answer. Click it and choose **Accept**, **Maybe** or **Decline**, and Relaticle sends your answer to Google Calendar or Outlook. Declining asks first and leaves the meeting on the calendar for the other guests.
+Open the meeting. The button beside its title shows your current answer, the same one as in the **My RSVP** column. Click it and choose **Accept**, **Maybe** or **Decline**, and Relaticle sends your answer to Google Calendar or Outlook. Declining asks first and leaves the meeting on the calendar for the other guests.
 
 ## Limits and what it can't do
 

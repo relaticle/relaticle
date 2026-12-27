@@ -15,6 +15,7 @@ use App\Http\Controllers\Auth\MfaChallengeController;
 use App\Http\Controllers\Auth\PasskeyConfirmationController;
 use App\Http\Controllers\Auth\PasskeySessionController;
 use App\Http\Controllers\Auth\PasswordSessionController;
+use App\Livewire\App\Profile\ManageSocialAccounts;
 use App\Models\User;
 use App\Models\UserSocialAccount;
 use App\Models\Workspace;
@@ -73,7 +74,7 @@ beforeEach(function (): void {
     RateLimiter::clear('login-discover-ip:127.0.0.1');
 });
 
-test('login screen can be rendered', function () {
+test('login screen can be rendered', function (): void {
     $response = $this->get(url()->getAppUrl('login'));
 
     $response->assertStatus(200);
@@ -107,7 +108,7 @@ it('renders the sign-in footer with the configured legal links', function (): vo
         ->assertSee(__('auth.footer.support'));
 });
 
-test('users can authenticate using the login screen', function () {
+test('users can authenticate using the login screen', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->ownedWorkspaces()->first();
 
@@ -437,7 +438,7 @@ test('a password reset invalidates pending password MFA', function (): void {
     $this->assertGuest('web');
 });
 
-test('users cannot authenticate with invalid password', function () {
+test('users cannot authenticate with invalid password', function (): void {
     $user = User::factory()->create();
 
     livewire(Login::class)
@@ -710,6 +711,24 @@ test('a verified passkey satisfies enrolled MFA for a sensitive operation', func
 
     expect(AuthenticationSession::pendingOperation()['proven'])->toBeTrue();
     expect(IdentityConfirmation::mfaPendingFor($user))->toBeFalse();
+});
+
+test('an abandoned step that expired no longer blocks a passkey confirmation', function (): void {
+    $user = User::factory()->withWorkspace()->create();
+    $this->actingAs($user);
+    session()->forget('auth.password_confirmed_at');
+    AuthenticationSession::startOperation($user, 'set_password', null);
+    $this->travel(16)->minutes();
+
+    livewire(ManageSocialAccounts::class)->mountAction('connectAccount', ['provider' => 'google']);
+    $options = $this->getJson(route('passkey.confirm-options'))->json('options');
+    $challenge = base64_decode(strtr((string) $options['challenge'], '-_', '+/'), true);
+    $assertion = buildRealPasskeyAssertion((string) $options['rpId'], config('fortify.passkeys.allowed_origins')[0], (string) $challenge);
+    storePasskeyAssertionFor($user, $assertion);
+
+    $this->postJson(route('passkey.confirm'), $assertion['payload'])
+        ->assertOk()
+        ->assertJson(['confirmed' => true]);
 });
 
 test('a passkey without user verification cannot confirm a sensitive operation', function (): void {

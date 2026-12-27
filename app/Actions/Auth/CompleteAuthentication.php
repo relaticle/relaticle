@@ -19,6 +19,7 @@ final readonly class CompleteAuthentication
         'fathom',
         'analytics.acquisition',
         'mcp.oauth.workspace_id',
+        'promptedForLogin',
         'auth.link_suggestion',
     ];
 

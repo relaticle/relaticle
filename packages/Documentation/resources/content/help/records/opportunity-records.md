@@ -2,7 +2,7 @@
 title: Work with opportunity records
 description: An opportunity record holds a sale in progress, its amount, close date and stage, linked to a company and a person, on the board or in a list.
 order: 3
-updated: "2026-12-04"
+updated: "2026-12-25"
 related: [help/getting-started/track-a-deal-through-the-pipeline, help/custom-attributes/edit-the-options-in-a-select-field, help/records/company-records]
 ---
 
@@ -17,6 +17,7 @@ An opportunity record holds a sale in progress: its amount, its close date, its 
 2. Hover a card and click **Open preview** to read the opportunity in a side panel. **Open record** there opens its full page.
 3. To change it, click the card, change **Name**, **Company**, **Point of Contact** or any other field, and click **Submit**. On the opportunity's page, **Edit** opens the same fields with **Save changes**.
 4. To move it to another stage from the board, drag the card into that column, or click the card's **Actions** button and choose **Move to**.
+5. After **Move to**, pick the new stage. The card moves to that column.
 ::::
 
 ## The fields

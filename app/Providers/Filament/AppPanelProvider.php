@@ -39,6 +39,7 @@ use App\Http\Middleware\DenySearchIndexing;
 use App\Http\Middleware\EnsureAuthenticationComplete;
 use App\Http\Middleware\EnsureHostedWorkspaceAccess;
 use App\Http\Middleware\RedirectToWorkspaceSetup;
+use App\Http\Middleware\ResumeConnectorAuthorization;
 use App\Http\Middleware\SetUserLocale;
 use App\Http\Middleware\StopImpersonationOnLogout;
 use App\Http\Middleware\SuperviseImpersonation;
@@ -511,6 +512,10 @@ final class AppPanelProvider extends PanelProvider
                 TablesRenderHook::TOOLBAR_BEFORE,
                 fn (): View|Factory => view('filament.app.tables.add-column-menu-hook'),
                 scopes: self::LIST_PAGES,
+            )
+            ->renderHook(
+                TablesRenderHook::CONTENT_AFTER,
+                fn (array $data): View|Factory|string => $data['records'] === null ? view('filament.app.tables.load-failed') : '',
             );
     }
 
@@ -651,9 +656,8 @@ final class AppPanelProvider extends PanelProvider
             ->authGuard('web')
             ->authPasswordBroker('users')
             ->authMiddleware($this->authMiddleware())
-            ->persistentMiddleware([
-                EnsureAuthenticationComplete::class,
-            ])
+            ->persistentMiddleware([EnsureAuthenticationComplete::class])
+            ->tenantMiddleware([ResumeConnectorAuthorization::class])
             ->tenantMiddleware($this->tenantMiddlewareStack(), isPersistent: true)
             ->plugins([
                 $this->customAttributesPlugin(),

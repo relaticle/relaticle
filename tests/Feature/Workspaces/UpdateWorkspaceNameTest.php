@@ -15,7 +15,7 @@ use Livewire\Livewire;
 
 mutates(UpdateWorkspaceName::class, WorkspaceUrlPrefix::class, WithoutWebLink::class);
 
-test('workspace name and slug can be updated', function () {
+test('workspace name and slug can be updated', function (): void {
     $this->actingAs($user = User::factory()->withWorkspace()->create());
 
     Livewire::test(UpdateWorkspaceName::class, ['workspace' => $user->currentWorkspace])
@@ -66,7 +66,7 @@ test('a workspace can be named after a plain domain or with a slash', function (
     }
 });
 
-test('slug is required', function () {
+test('slug is required', function (): void {
     $this->actingAs($user = User::factory()->withWorkspace()->create());
 
     Livewire::test(UpdateWorkspaceName::class, ['workspace' => $user->currentWorkspace])
@@ -75,7 +75,7 @@ test('slug is required', function () {
         ->assertHasFormErrors(['slug' => 'required']);
 });
 
-test('slug must be at least 3 characters', function () {
+test('slug must be at least 3 characters', function (): void {
     $this->actingAs($user = User::factory()->withWorkspace()->create());
 
     Livewire::test(UpdateWorkspaceName::class, ['workspace' => $user->currentWorkspace])
@@ -84,7 +84,7 @@ test('slug must be at least 3 characters', function () {
         ->assertHasFormErrors(['slug']);
 });
 
-test('slug must match valid format', function () {
+test('slug must match valid format', function (): void {
     $this->actingAs($user = User::factory()->withWorkspace()->create());
 
     Livewire::test(UpdateWorkspaceName::class, ['workspace' => $user->currentWorkspace])
@@ -93,7 +93,7 @@ test('slug must match valid format', function () {
         ->assertHasFormErrors(['slug']);
 });
 
-test('reserved slug is rejected on workspace update', function () {
+test('reserved slug is rejected on workspace update', function (): void {
     $this->actingAs($user = User::factory()->withWorkspace()->create());
 
     Livewire::test(UpdateWorkspaceName::class, ['workspace' => $user->currentWorkspace])
@@ -102,7 +102,7 @@ test('reserved slug is rejected on workspace update', function () {
         ->assertHasFormErrors(['slug']);
 });
 
-test('slug must be unique across workspaces', function () {
+test('slug must be unique across workspaces', function (): void {
     $this->actingAs($user = User::factory()->withWorkspace()->create());
 
     Workspace::factory()->create(['slug' => 'taken-slug']);
@@ -113,7 +113,7 @@ test('slug must be unique across workspaces', function () {
         ->assertHasFormErrors(['slug']);
 });
 
-test('workspace can keep its own slug on update', function () {
+test('workspace can keep its own slug on update', function (): void {
     $this->actingAs($user = User::factory()->withWorkspace()->create());
 
     $currentSlug = $user->currentWorkspace->slug;
@@ -125,7 +125,7 @@ test('workspace can keep its own slug on update', function () {
         ->assertNotified();
 });
 
-test('slug change triggers redirect and still notifies', function () {
+test('slug change triggers redirect and still notifies', function (): void {
     $this->actingAs($user = User::factory()->withWorkspace()->create());
 
     Livewire::test(UpdateWorkspaceName::class, ['workspace' => $user->currentWorkspace])
@@ -136,7 +136,7 @@ test('slug change triggers redirect and still notifies', function () {
         ->assertRedirect();
 });
 
-test('same slug does not trigger redirect', function () {
+test('same slug does not trigger redirect', function (): void {
     $this->actingAs($user = User::factory()->withWorkspace()->create());
 
     $currentSlug = $user->currentWorkspace->slug;
@@ -149,7 +149,7 @@ test('same slug does not trigger redirect', function () {
         ->assertNoRedirect();
 });
 
-test('the slug field is prefixed with the workspace address', function () {
+test('the slug field is prefixed with the workspace address', function (): void {
     $this->actingAs($user = User::factory()->withWorkspace()->create());
 
     $panel = Filament::getPanel('app');
@@ -162,7 +162,7 @@ test('the slug field is prefixed with the workspace address', function () {
         ->assertSee(WorkspaceUrlPrefix::get());
 });
 
-test('the create workspace wizard shows the same slug prefix', function () {
+test('the create workspace wizard shows the same slug prefix', function (): void {
     $this->actingAs(User::factory()->withWorkspace()->create());
 
     Livewire::test(CreateWorkspace::class)
@@ -170,7 +170,7 @@ test('the create workspace wizard shows the same slug prefix', function () {
         ->assertSee(WorkspaceUrlPrefix::get());
 });
 
-test('a non-owner sees the name and URL read-only and cannot save them', function (WorkspaceRole $role) {
+test('a non-owner sees the name and URL read-only and cannot save them', function (WorkspaceRole $role): void {
     $owner = User::factory()->withWorkspace()->create();
     $workspace = $owner->currentWorkspace;
     $member = User::factory()->create();

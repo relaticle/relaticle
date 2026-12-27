@@ -85,12 +85,18 @@ it('attributes signups arriving on a product page to that page', function (strin
     'email and calendar' => ['/email-and-calendar', 'email-and-calendar'],
 ]);
 
-it('attributes a visit from Hacker News by referrer or by tag', function (string $referrer, string $query): void {
+it('attributes a visit to its network by referrer or by tag', function (string $referrer, string $query, string $source): void {
     $this->withHeader('referer', $referrer)->get('/'.$query)
-        ->assertSessionHas('analytics.acquisition.source', 'hackernews');
+        ->assertSessionHas('analytics.acquisition.source', $source);
 })->with([
-    'thread referrer' => ['https://news.ycombinator.com/', ''],
-    'tagged link' => ['', '?utm_source=hackernews'],
+    'Hacker News thread' => ['https://news.ycombinator.com/', '', 'hackernews'],
+    'Hacker News tag' => ['', '?utm_source=hackernews', 'hackernews'],
+    'X short link' => ['https://t.co/', '', 'twitter'],
+    'LinkedIn Android app' => ['android-app://com.linkedin.android/', '', 'linkedin'],
+    'Instagram link page' => ['https://l.instagram.com/', '', 'instagram'],
+    'Instagram tag' => ['', '?utm_source=instagram', 'instagram'],
+    'Threads link page' => ['https://l.threads.com/', '', 'threads'],
+    'Threads tag' => ['', '?utm_source=threads', 'threads'],
 ]);
 
 it('drops unvetted campaign values and never stores raw referrers or landing paths', function (): void {

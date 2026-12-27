@@ -193,6 +193,16 @@ final readonly class AuthenticationSession
         }
     }
 
+    // Called where an identity check starts, never while one runs, so a check that outlives its grant is still refused.
+    public static function forgetExpiredOperation(): void
+    {
+        $pending = self::pendingOperation();
+
+        if ($pending !== [] && $pending['expires_at'] <= now()->getTimestamp()) {
+            session()->forget(self::OPERATION_KEY);
+        }
+    }
+
     /**
      * Mark a minted grant as identity-proven. Proof alone never spends the grant:
      * the actual mutation (same request or a later one, e.g. the browser's own
@@ -338,6 +348,8 @@ final readonly class AuthenticationSession
      */
     public static function stashOperationForProviderConfirm(): void
     {
+        self::forgetExpiredOperation();
+
         $pending = self::pendingOperation();
 
         session()->put(self::PROVIDER_CONFIRM_KEY, $pending['id'] ?? null);
@@ -532,6 +544,8 @@ final readonly class AuthenticationSession
      */
     public static function beginAttempt(): string
     {
+        self::forgetExpiredOperation();
+
         $id = (string) Str::ulid();
 
         session()->put(self::ATTEMPT_KEY, [

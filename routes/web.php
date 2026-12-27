@@ -55,7 +55,7 @@ if (Feature::for(null)->active(SocialAuth::class)) {
     });
 }
 
-Route::middleware('guest')->group(function () {
+Route::middleware('guest')->group(function (): void {
     Route::post('/two-factor-challenge/cancel', [MfaChallengeController::class, 'destroy'])
         ->name('two-factor.cancel');
 

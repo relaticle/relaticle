@@ -49,7 +49,7 @@ mutates(
     UpdateNoteTool::class,
 );
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->withPersonalWorkspace()->create();
     $this->workspace = $this->user->personalWorkspace();
 });
@@ -319,8 +319,8 @@ it('cannot detach relationships from a note outside the current workspace', func
     expect($otherNote->companies()->whereKey($company->id)->exists())->toBeTrue();
 });
 
-describe('workspace scoping', function () {
-    beforeEach(function () {
+describe('workspace scoping', function (): void {
+    beforeEach(function (): void {
         resolve(CurrentWorkspace::class)->set($this->workspace);
     });
 

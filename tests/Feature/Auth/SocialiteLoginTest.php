@@ -57,7 +57,7 @@ function makeMicrosoftUser(string $id, string $email, ?string $tenantId): Social
     return $user;
 }
 
-test('redirect to socialite provider', function () {
+test('redirect to socialite provider', function (): void {
     Socialite::fake(SocialiteProvider::GOOGLE->value);
 
     $response = $this->get(route('auth.socialite.redirect', ['provider' => SocialiteProvider::GOOGLE->value]));
@@ -65,7 +65,7 @@ test('redirect to socialite provider', function () {
     $response->assertRedirect();
 });
 
-test('callback from socialite provider creates new user when user does not exist', function () {
+test('callback from socialite provider creates new user when user does not exist', function (): void {
     Socialite::fake(
         SocialiteProvider::GOOGLE->value,
         makeSocialiteUser('123456789', 'Test User', 'test@example.com'),
@@ -140,7 +140,7 @@ test('a provider signup records which provider it used', function (): void {
         ->and($record->properties?->all())->toMatchArray(['method' => 'google', 'ip' => '127.0.0.1', 'challenged' => false]);
 });
 
-test('callback from socialite provider logs in existing user when social account exists', function () {
+test('callback from socialite provider logs in existing user when social account exists', function (): void {
     $user = User::factory()->withWorkspace()->create([
         'email' => 'existing@example.com',
         'name' => 'Existing User',
@@ -503,7 +503,7 @@ test('an existing linked account still signs in when the provider now reports a 
     $this->assertAuthenticatedAs($user);
 });
 
-test('callback from socialite provider handles error gracefully', function () {
+test('callback from socialite provider handles error gracefully', function (): void {
     Socialite::fake(
         SocialiteProvider::GOOGLE->value,
         fn () => throw new Exception('Socialite error'),
@@ -515,7 +515,7 @@ test('callback from socialite provider handles error gracefully', function () {
     $response->assertSessionHasErrors(['login']);
 });
 
-test('callback from socialite provider handles missing code parameter', function () {
+test('callback from socialite provider handles missing code parameter', function (): void {
     $response = $this->get(route('auth.socialite.callback', ['provider' => SocialiteProvider::GOOGLE->value]));
 
     $response->assertRedirect(route('login'));
@@ -526,7 +526,7 @@ test('callback from socialite provider handles missing code parameter', function
     expect($errors->first('login'))->toBe('Authorization was cancelled or failed. Please try again.');
 });
 
-test('a throttled social callback returns to the sign-in page instead of a bare error page', function () {
+test('a throttled social callback returns to the sign-in page instead of a bare error page', function (): void {
     $this->freezeTime();
 
     foreach (range(1, 10) as $attempt) {
@@ -556,7 +556,7 @@ test('a refused provider sign-in explains itself once on the sign-in page and li
     $this->get(url()->getAppUrl('login'))->assertOk()->assertDontSee($message);
 });
 
-test('a throttled provider step returns a signed-in user to the page that started it', function (string $routeName) {
+test('a throttled provider step returns a signed-in user to the page that started it', function (string $routeName): void {
     $this->freezeTime();
 
     $user = User::factory()->withPersonalWorkspace()->create();
@@ -581,7 +581,7 @@ test('a throttled provider step returns a signed-in user to the page that starte
     );
 })->with(['identity confirmation' => 'auth.socialite.confirm.callback', 'account link' => 'auth.socialite.link.callback']);
 
-test('callback from socialite provider rejects a disposable email address', function () {
+test('callback from socialite provider rejects a disposable email address', function (): void {
     Exceptions::fake();
 
     Socialite::fake(
@@ -609,7 +609,7 @@ test('callback from socialite provider rejects a disposable email address', func
  * than merely incomplete, and it is the undercount that made the Fathom
  * signup series disagree with the users table.
  */
-test('callback refuses to create an account from a google identity whose email google has not verified', function () {
+test('callback refuses to create an account from a google identity whose email google has not verified', function (): void {
     Socialite::fake(
         SocialiteProvider::GOOGLE->value,
         makeSocialiteUser('unverified-google-id', 'Squatter', 'owner@example.com', emailVerified: false),
@@ -628,7 +628,7 @@ test('callback refuses to create an account from a google identity whose email g
     $this->assertGuest();
 });
 
-test('callback refuses to create an account when the provider shares no email address', function () {
+test('callback refuses to create an account when the provider shares no email address', function (): void {
     Socialite::fake(
         SocialiteProvider::GOOGLE->value,
         makeSocialiteUser('no-email-google-id', 'No Email', null),
@@ -647,7 +647,7 @@ test('callback refuses to create an account when the provider shares no email ad
     $this->assertGuest();
 });
 
-test('callback flags the signup event when the OAuth user is new', function () {
+test('callback flags the signup event when the OAuth user is new', function (): void {
     Socialite::fake(
         SocialiteProvider::GOOGLE->value,
         makeSocialiteUser('987654321', 'Fresh User', 'fresh@example.com'),
@@ -658,7 +658,7 @@ test('callback flags the signup event when the OAuth user is new', function () {
     expect(session()->get('fathom.track_signup'))->toBeTrue();
 });
 
-test('callback does not flag the signup event when the OAuth user already exists', function () {
+test('callback does not flag the signup event when the OAuth user already exists', function (): void {
     $user = User::factory()->withWorkspace()->create([
         'email' => 'returning@example.com',
         'name' => 'Returning User',
@@ -680,13 +680,13 @@ test('callback does not flag the signup event when the OAuth user already exists
     expect(session()->has('fathom.track_signup'))->toBeFalse();
 });
 
-test('redirect to microsoft provider', function () {
+test('redirect to microsoft provider', function (): void {
     $this->get(route('auth.socialite.redirect', ['provider' => SocialiteProvider::MICROSOFT->value]))
         ->assertRedirectContains('login.microsoftonline.com/common/oauth2/v2.0/authorize')
         ->assertRedirectContains('redirect_uri='.urlencode(url('/auth/callback/microsoft')));
 });
 
-test('microsoft callback creates a user', function () {
+test('microsoft callback creates a user', function (): void {
     Socialite::fake(
         SocialiteProvider::MICROSOFT->value,
         makeSocialiteUser('ms-1', 'MS User', 'ms@example.com'),
@@ -698,15 +698,15 @@ test('microsoft callback creates a user', function () {
     $this->assertAuthenticated();
 });
 
-test('github redirect route is gone', function () {
+test('github redirect route is gone', function (): void {
     $this->get('/auth/redirect/github')->assertNotFound();
 });
 
-test('github callback route is gone', function () {
+test('github callback route is gone', function (): void {
     $this->get('/auth/callback/github?code=x')->assertNotFound();
 });
 
-test('callback rejects unknown providers', function () {
+test('callback rejects unknown providers', function (): void {
     $this->get('/auth/callback/bitbucket?code=x')->assertNotFound();
 });
 

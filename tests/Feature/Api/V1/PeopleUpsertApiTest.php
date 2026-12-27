@@ -18,7 +18,6 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
-use Laravel\Sanctum\Sanctum;
 use Relaticle\CustomAttributes\Data\CustomAttributeSettingsData;
 use Tests\Helpers\WorkspaceCustomAttribute;
 
@@ -64,7 +63,7 @@ it('requires authentication', function (): void {
 });
 
 it('creates a person and returns 201 when nothing matches', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $response = $this->postJson('/api/v1/people/upsert', [
         'match' => ['field' => 'emails', 'value' => 'grace@navy.mil'],
@@ -80,7 +79,7 @@ it('creates a person and returns 201 when nothing matches', function (): void {
 });
 
 it('updates the matched person and returns 200 when the email array contains the value', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $created = $this->postJson('/api/v1/people/upsert', [
         'match' => ['field' => 'emails', 'value' => 'grace@navy.mil'],
@@ -106,7 +105,7 @@ it('updates the matched person and returns 200 when the email array contains the
 });
 
 it('stores the matched email on the person it creates so the same call matches next time', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $created = $this->postJson('/api/v1/people/upsert', [
         'match' => ['field' => 'emails', 'value' => 'grace@navy.mil'],
@@ -125,7 +124,7 @@ it('stores the matched email on the person it creates so the same call matches n
 });
 
 it('validates the match value it stores on create', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $this->postJson('/api/v1/people/upsert', [
         'match' => ['field' => 'emails', 'value' => 'not-an-email'],
@@ -141,7 +140,7 @@ it('leaves a matched person\'s other emails alone when the payload omits emails'
     $person = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Grace Hopper']);
     writeUpsertCustomAttributeValue($this->workspace->id, 'people', $person->id, 'emails', ['grace@navy.mil', 'grace@yale.edu']);
 
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $response = $this->postJson('/api/v1/people/upsert', [
         'match' => ['field' => 'emails', 'value' => 'grace@yale.edu'],
@@ -155,7 +154,7 @@ it('leaves a matched person\'s other emails alone when the payload omits emails'
 it('stores a matched single-value field as a plain value on create', function (): void {
     markUpsertCustomAttributeUnique($this->workspace->id, 'people', 'job_title');
 
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $response = $this->postJson('/api/v1/people/upsert', [
         'match' => ['field' => 'job_title', 'value' => 'Rear Admiral'],
@@ -166,7 +165,7 @@ it('stores a matched single-value field as a plain value on create', function ()
 });
 
 it('matches a mixed-case stored email with a lowercase submitted value', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $created = $this->postJson('/api/v1/people/upsert', [
         'match' => ['field' => 'emails', 'value' => 'Grace@Navy.MIL'],
@@ -185,7 +184,7 @@ it('matches a mixed-case stored email with a lowercase submitted value', functio
 });
 
 it('matches a person on a second address inside the email array', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $created = $this->postJson('/api/v1/people/upsert', [
         'match' => ['field' => 'emails', 'value' => 'grace@navy.mil'],
@@ -204,7 +203,7 @@ it('matches a person on a second address inside the email array', function (): v
 });
 
 it('merges custom attributes on update without wiping unmapped fields', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $created = $this->postJson('/api/v1/people/upsert', [
         'match' => ['field' => 'emails', 'value' => 'grace@navy.mil'],
@@ -232,7 +231,7 @@ it('merges custom attributes on update without wiping unmapped fields', function
 it('matches on a unique single-value custom attribute stored in its own column', function (): void {
     markUpsertCustomAttributeUnique($this->workspace->id, 'people', 'job_title');
 
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $created = $this->postJson('/api/v1/people/upsert', [
         'match' => ['field' => 'job_title', 'value' => 'Rear Admiral'],
@@ -254,7 +253,7 @@ it('does not match a person in another workspace', function (): void {
     $otherUser = User::factory()->withPersonalWorkspace()->create();
     $otherWorkspace = $otherUser->personalWorkspace();
 
-    Sanctum::actingAs($otherUser);
+    actingWithToken($otherUser);
 
     $foreign = $this->postJson('/api/v1/people/upsert', [
         'match' => ['field' => 'emails', 'value' => 'grace@navy.mil'],
@@ -264,7 +263,7 @@ it('does not match a person in another workspace', function (): void {
 
     $foreignId = $foreign->json('data.id');
 
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $response = $this->postJson('/api/v1/people/upsert', [
         'match' => ['field' => 'emails', 'value' => 'grace@navy.mil'],
@@ -284,7 +283,7 @@ it('treats like wildcards in the match value literally', function (): void {
     $person = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Grace Hopper']);
     writeUpsertCustomAttributeValue($this->workspace->id, 'people', $person->id, 'emails', ['grace1@navy.mil']);
 
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $this->postJson('/api/v1/people/upsert', [
         'match' => ['field' => 'emails', 'value' => 'grace_@navy.mil'],
@@ -298,7 +297,7 @@ it('matches an email saved as a bare string before the field held a list', funct
     $person = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Grace Hopper']);
     writeUpsertCustomAttributeValue($this->workspace->id, 'people', $person->id, 'emails', 'Grace@Navy.mil');
 
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $response = $this->postJson('/api/v1/people/upsert', [
         'match' => ['field' => 'emails', 'value' => 'grace@navy.mil'],
@@ -315,7 +314,7 @@ it('answers 503 without writing when a concurrent upsert of the same value holds
     $lock = Cache::lock("upsert:{$this->workspace->id}:people:emails:grace@navy.mil", 10);
     $lock->get();
 
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $this->postJson('/api/v1/people/upsert', [
         'match' => ['field' => 'emails', 'value' => 'Grace@Navy.mil'],
@@ -341,7 +340,7 @@ it('updates a person a concurrent upsert created after this request was validate
         }
     });
 
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $response = $this->postJson('/api/v1/people/upsert', [
         'match' => ['field' => 'emails', 'value' => 'grace@navy.mil'],
@@ -379,7 +378,7 @@ it('keeps the emails of a person a concurrent upsert created after validation', 
         }
     });
 
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $response = $this->postJson('/api/v1/people/upsert', [
         'match' => ['field' => 'emails', 'value' => 'grace@navy.mil'],
@@ -391,7 +390,7 @@ it('keeps the emails of a person a concurrent upsert created after validation', 
 });
 
 it('creates a new person when only a deleted person holds the email', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $deleted = $this->postJson('/api/v1/people/upsert', [
         'match' => ['field' => 'emails', 'value' => 'grace@navy.mil'],
@@ -416,7 +415,7 @@ it('answers 409 with the matching ids and writes nothing when more than one pers
     writeUpsertCustomAttributeValue($this->workspace->id, 'people', $oldest->id, 'emails', ['grace@navy.mil']);
     writeUpsertCustomAttributeValue($this->workspace->id, 'people', $newer->id, 'emails', ['grace@navy.mil']);
 
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $this->postJson('/api/v1/people/upsert', [
         'match' => ['field' => 'emails', 'value' => 'grace@navy.mil'],
@@ -435,7 +434,7 @@ it('answers 409 with the matching ids and writes nothing when more than one pers
 });
 
 it('rejects a match field that is not marked unique and names the fields it accepts', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $this->postJson('/api/v1/people/upsert', [
         'match' => ['field' => 'job_title', 'value' => 'Rear Admiral'],
@@ -448,7 +447,7 @@ it('rejects a match field that is not marked unique and names the fields it acce
 it('rejects the emails field once its uniqueness is switched off', function (): void {
     upsertCustomAttribute($this->workspace->id, 'people', 'emails')->update(['settings' => new CustomAttributeSettingsData(unique_per_entity_type: false)]);
 
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $this->postJson('/api/v1/people/upsert', [
         'match' => ['field' => 'emails', 'value' => 'grace@navy.mil'],
@@ -459,7 +458,7 @@ it('rejects the emails field once its uniqueness is switched off', function (): 
 });
 
 it('rejects an unknown match field', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $this->postJson('/api/v1/people/upsert', [
         'match' => ['field' => 'not_a_field', 'value' => 'grace@navy.mil'],
@@ -470,7 +469,7 @@ it('rejects an unknown match field', function (): void {
 });
 
 it('rejects a match field belonging to another entity type', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $this->postJson('/api/v1/people/upsert', [
         'match' => ['field' => 'domains', 'value' => 'navy.mil'],
@@ -484,7 +483,7 @@ it('rejects an inactive match field', function (): void {
     markUpsertCustomAttributeUnique($this->workspace->id, 'people', 'job_title');
     upsertCustomAttribute($this->workspace->id, 'people', 'job_title')->forceFill(['active' => false])->save();
 
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $this->postJson('/api/v1/people/upsert', [
         'match' => ['field' => 'job_title', 'value' => 'Rear Admiral'],
@@ -495,7 +494,7 @@ it('rejects an inactive match field', function (): void {
 });
 
 it('requires the match object', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $this->postJson('/api/v1/people/upsert', ['name' => 'Grace Hopper'])
         ->assertUnprocessable()
@@ -580,7 +579,7 @@ describe('token abilities', function (): void {
 });
 
 it('does not let the upsert route shadow the show route', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $person = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Routable']);
 
@@ -590,7 +589,7 @@ it('does not let the upsert route shadow the show route', function (): void {
 });
 
 it('associates the person with a company on create', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $company = Company::factory()->recycle([$this->user, $this->workspace])->create();
 
@@ -609,7 +608,7 @@ it('associates the person with a company on create', function (): void {
 it('rejects a company from another workspace', function (): void {
     $foreignCompany = Company::withoutEvents(fn () => Company::factory()->for(Workspace::factory())->create());
 
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $this->postJson('/api/v1/people/upsert', [
         'match' => ['field' => 'emails', 'value' => 'grace@navy.mil'],
