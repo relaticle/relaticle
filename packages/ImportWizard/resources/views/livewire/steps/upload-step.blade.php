@@ -13,7 +13,7 @@
             {{-- File Info Card --}}
             <div x-data class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-5 w-full max-w-sm">
                 {{-- Hidden file input for replace --}}
-                <input x-ref="replaceInput" type="file" wire:model="uploadedFile" accept=".csv" class="hidden" />
+                <input x-ref="replaceInput" type="file" wire:model="uploadedFile" accept=".csv,text/csv" class="hidden" />
 
                 {{-- File Header --}}
                 <div class="flex items-start justify-between">
@@ -95,7 +95,7 @@
                 x-ref="fileInput"
                 type="file"
                 wire:model="uploadedFile"
-                accept=".csv"
+                accept=".csv,text/csv"
                 class="hidden"
                 aria-label="{{ __('Choose CSV file to upload') }}"
             >
@@ -112,7 +112,7 @@
                 <p class="mt-2 text-xs text-gray-400 dark:text-gray-500">
                     {{ __('Max :rows rows • Max 10MB', ['rows' => Number::format($maxRows)]) }}
                 </p>
-                <div class="flex items-center gap-4 mt-6 w-full max-w-xs max-sm:hidden">
+                <div class="flex items-center gap-4 mt-6 mx-auto w-full max-w-xs max-sm:hidden">
                     <div class="flex-1 border-t border-dashed border-gray-300 dark:border-gray-600"></div>
                     <span class="text-sm text-gray-500 dark:text-gray-500">{{ __('or') }}</span>
                     <div class="flex-1 border-t border-dashed border-gray-300 dark:border-gray-600"></div>
