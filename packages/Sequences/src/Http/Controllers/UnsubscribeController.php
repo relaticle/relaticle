@@ -20,7 +20,9 @@ final readonly class UnsubscribeController
             return $this->page(404);
         }
 
-        return $this->page(200, $workspace, $address, $delivery->suppressed($workspace->id, [$address]) !== []);
+        $suppression = array_first($delivery->suppressed($workspace->id, [$address]));
+
+        return $this->page(200, $workspace, $address, $suppression?->reason === SequenceSuppression::UNSUBSCRIBED);
     }
 
     public function store(string $token, SuppressAddress $suppress): Response

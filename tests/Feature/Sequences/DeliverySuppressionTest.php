@@ -473,7 +473,10 @@ it('keeps one suppression for one address in any letter case and from any source
 
 it('keeps the choice of a recipient who unsubscribes after a member recorded the opt-out', function (): void {
     livewire(Suppressions::class)->set('address', 'lee@northwind.test')->call('add')->assertHasNoErrors()->assertSeeHtml('data-lift');
-    $this->post(UnsubscribeLink::for($this->workspace, 'lee@northwind.test'))->assertOk();
+    $url = UnsubscribeLink::for($this->workspace, 'lee@northwind.test');
+    $this->get($url)->assertOk()->assertSeeHtml('data-confirm-unsubscribe')->assertDontSee(__('sequences::work.unsubscribe_done_heading'));
+    $this->post($url)->assertOk()->assertDontSeeHtml('data-confirm-unsubscribe');
+    $this->get($url)->assertOk()->assertDontSeeHtml('data-confirm-unsubscribe');
 
     $row = ($this->suppressions)()->sole();
     livewire(Suppressions::class)->assertSee('lee@northwind.test')->assertDontSeeHtml('data-lift')->call('lift', $row->id)->assertHasNoErrors();
