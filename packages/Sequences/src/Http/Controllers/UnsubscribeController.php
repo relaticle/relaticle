@@ -46,6 +46,6 @@ final readonly class UnsubscribeController
 
     private function page(int $status, ?Workspace $workspace = null, string $address = '', bool $done = false): Response
     {
-        return response()->view('sequences::unsubscribe', ['workspace' => $workspace?->name, 'address' => $address, 'done' => $done], $status);
+        return response()->view('sequences::unsubscribe', ['workspace' => $workspace, 'address' => $address, 'done' => $done], $status);
     }
 }

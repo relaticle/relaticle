@@ -423,7 +423,7 @@ it('answers a recipient in the language of their browser', function (?string $ac
 
     foreach (['get' => 'unsubscribe_heading', 'post' => 'unsubscribe_done_heading'] as $method => $heading) {
         $this->{$method}($url, headers: array_filter(['Accept-Language' => $accepts]))->assertOk()
-            ->assertSee(__("sequences::work.$heading", locale: $locale))->assertSee("lang=\"$locale\"", false);
+            ->assertSee(__("sequences::work.$heading", ['workspace' => $this->workspace->name], $locale))->assertSee("lang=\"$locale\"", false);
     }
 })->with(['German' => ['de-AT,de;q=0.9,en;q=0.5', 'de'], 'a language it lacks' => ['ja', 'en'], 'none stated' => [null, 'en']]);
 

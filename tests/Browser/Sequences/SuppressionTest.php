@@ -33,12 +33,13 @@ it('asks before it unsubscribes, confirms by keyboard and stays done on a second
     $path = ($this->link)('Lee@Northwind.test');
 
     $page = $this->visit($path, ['viewport' => ['width' => 390, 'height' => 844]])
-        ->assertSee('Stop these emails?')->assertSeeIn('[data-unsubscribe]', 'Acme Sales will stop sending follow-up emails to lee@northwind.test.')
+        ->assertSeeIn('[data-unsubscribe] h1', 'Stop emails from Acme Sales?')->assertSeeIn('[data-unsubscribe]', 'lee@northwind.test')->assertTitleContains('Stop emails from Acme Sales?')
         ->assertDontSee('Olivia Owner')->assertScript('document.documentElement.scrollWidth', 390);
     expect(($this->rows)())->toBe([]);
 
     $page->keys('[data-confirm-unsubscribe]', 'Enter')
-        ->assertSee('You are unsubscribed')->assertSeeIn('[data-unsubscribe]', 'Acme Sales sends no more follow-up emails to lee@northwind.test.')
+        ->assertSeeIn('[data-unsubscribe] h1', 'You are unsubscribed')->assertSeeIn('[data-unsubscribe]', 'Acme Sales sends no more follow-up emails to this address.')
+        ->assertSeeIn('[data-unsubscribe]', 'lee@northwind.test')->assertTitleContains('You are unsubscribed')
         ->assertMissing('[data-confirm-unsubscribe]')
         ->assertScript('document.documentElement.scrollWidth', 390)->assertNoJavaScriptErrors();
     expect(($this->rows)())->toBe([['address' => 'lee@northwind.test', 'reason' => 'unsubscribed', 'recorded_by' => null, 'lifted_by' => null]]);
