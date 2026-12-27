@@ -4,7 +4,7 @@ description: Vea quién está en cada paso, anote el resultado, responda una pre
 order: 3
 updated: "2026-12-27"
 related: [help/sequences/enroll-people-in-a-sequence, help/sequences/see-the-results-of-a-sequence, help/tasks-and-notes/work-with-tasks]
-source: 7fd6bbec4543
+source: df1a47ecaf45
 ---
 
 Abra la secuencia, haga clic en **Destinatarios** y elija a una persona. Verá el paso actual, los que faltan y lo que ya ocurrió.
@@ -29,7 +29,7 @@ También puede marcar la tarea como completada en **Tareas**. Eso registra el pa
 
 ## Cambie la ejecución de una persona
 
-**Pausar** y **Reanudar** están junto al paso actual. En el teléfono, un botón que no cabe en la fila pasa a **Más acciones**. **Omitir paso**, **Reasignar**, **Registrar baja** y **Detener** están en **Más acciones**. Mientras un correo espera aprobación o un paso está retenido, **Omitir paso** también es un botón. Al pausar o detener se pide un motivo.
+**Pausar** y **Reanudar** están junto al paso actual. Un botón que no cabe en la fila pasa a **Más acciones**. **Omitir paso**, **Reasignar**, **Registrar baja** y **Detener** están en **Más acciones**. Mientras un correo espera aprobación o un paso está retenido, **Omitir paso** también es un botón. Al pausar o detener se pide un motivo.
 
 ## Cambie muchas a la vez
 

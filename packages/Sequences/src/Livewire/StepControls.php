@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\Sequences\Livewire;
 
+use App\Enums\CrmEntity;
 use App\Enums\CustomAttributes\TaskField;
 use App\Filament\Components\RecordChip;
 use App\Models\Task;
@@ -13,6 +14,7 @@ use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Support\Facades\FilamentTimezone;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -25,13 +27,18 @@ use Relaticle\Sequences\Actions\RecordContact;
 use Relaticle\Sequences\Actions\ResolveStep;
 use Relaticle\Sequences\Actions\ResumeRun;
 use Relaticle\Sequences\Actions\StopRun;
+use Relaticle\Sequences\Data\Definition;
+use Relaticle\Sequences\Data\Step;
 use Relaticle\Sequences\Data\StepOutcome;
 use Relaticle\Sequences\Filament\Pages\EditSequence;
 use Relaticle\Sequences\Livewire\Concerns\NotifiesRefusals;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\Sequence;
+use Relaticle\Sequences\Models\SequenceSignal;
 use Relaticle\Sequences\Queries\DeliveryQuery;
 use Relaticle\Sequences\Queries\EnrollmentPreviewQuery;
+use Relaticle\Sequences\Queries\RunProgressQuery;
+use Relaticle\Sequences\Queries\SequencesQuery;
 
 final class StepControls extends Component
 {
@@ -112,7 +119,7 @@ final class StepControls extends Component
         $this->dispatch('step-updated', enrollment: $this->enrollmentId, task: $this->taskChanges());
     }
 
-    public function render(EnrollmentPreviewQuery $previews): View
+    public function render(): View
     {
         $actor = $this->user();
         $row = $this->row();
@@ -122,34 +129,92 @@ final class StepControls extends Component
             return view('sequences::components.own-hidden-run', ['canStop' => $stops && $this->stepId !== null]);
         }
         $definition = $row->definition();
-        $step = $row->remaining($definition)[0];
+        $steps = $row->remaining($definition);
+        $step = $steps[0];
         $live = ! $row->ended_at && $this->stepId === $step->id;
         $manages = $row->changeableBy($actor, 'paused');
         $acts = $live && ($manages || $row->changeableBy($actor, $step->outcomes()[0] ?? 'paused'));
-        $hold = $row->blockReason();
-        $status = $row->progressState();
         $matchNeeded = $row->pendingSignal() !== null;
+        $members = User::query()->memberOf($actor->currentWorkspace)->orderBy('name')->pluck('name', 'id');
+        $suppressed = $row->address !== null && resolve(DeliveryQuery::class)->suppressed($row->workspace_id, [$row->address]) !== [];
 
         return view('sequences::components.resolve-step', [
             'sequence' => $sequence, 'step' => $step, 'state' => $row->run->state, 'zone' => $definition->timezone,
-            'status' => $status, 'matchNeeded' => $matchNeeded, 'hold' => in_array($hold, Enrollment::HOLDS, true) ? $hold : null, 'automation' => $row->automationHold(), 'automationText' => $this->progress ? null : $row->automationHoldText(),
-            'about' => $this->progress ? null : $this->about($actor, $row, $previews), 'address' => $row->address,
-            'suppressed' => $row->address !== null && resolve(DeliveryQuery::class)->suppressed($row->workspace_id, [$row->address]) !== [],
+            'status' => $row->progressState(), 'live' => $live, 'ended' => $row->ended_at !== null, 'matchNeeded' => $matchNeeded, 'automation' => $row->automationHold(),
+            'card' => $this->progress ? null : [
+                'place' => $this->place($row, $definition, count($steps)), 'planned' => $live ? $this->planned($row, $definition) : null, 'about' => $this->about($actor, $row),
+                'note' => $live ? $this->note($actor, $row, $steps, $members, $definition->timezone) : null, 'warning' => $live ? $this->warning($actor, $row, $suppressed) : null,
+            ],
+            'address' => $row->address, 'suppressed' => $suppressed,
             'canSkip' => $live && $row->canSkip($step) && $row->changeableBy($actor, 'skipped'), 'overdue' => $row->isOverdue($actor->effectiveTimezone()),
             'url' => EditSequence::getUrl(['sequenceId' => $sequence->id, 'enrollment' => $row->id]),
-            'members' => User::query()->memberOf($actor->currentWorkspace)->orderBy('name')->pluck('name', 'id'),
+            'members' => $members,
             'canAct' => $acts, 'canManage' => $manages, 'canStop' => $live && $stops,
             'canContact' => $manages && ! $matchNeeded && in_array($row->run->state, RecordContact::FROM, true),
             'now' => now()->setTimezone($definition->timezone)->format(self::DATE_FORMAT),
         ]);
     }
 
-    // On the page of the person it writes to, a run names the record it follows. Everywhere else it names the person.
-    private function about(User $actor, Enrollment $row, EnrollmentPreviewQuery $previews): ?string
+    private function place(Enrollment $row, Definition $definition, int $remaining): string
     {
-        return $this->recordId !== null && $this->recordId === $row->recipient_id && $this->recordId !== $row->target_id
-            ? $row->protected_values['target'] ?? null
-            : $previews->recipientLabel($actor, $row);
+        $total = count($row->input()->steps($definition));
+
+        return __('sequences::progress.step_of', ['number' => $total - $remaining + 1, 'total' => $total]);
+    }
+
+    // A paused run has no date until someone resumes it with a new one.
+    private function planned(Enrollment $row, Definition $definition): ?CarbonImmutable
+    {
+        return $row->run->state === 'paused' ? null
+            : $row->run->steps->firstWhere('step_id', $row->run->step_id)?->planned_at->setTimezone($definition->timezone);
+    }
+
+    /** @return array{name: string, icon: string}|null the person a run writes to, or on that person's own page the other record it follows */
+    private function about(User $actor, Enrollment $row): ?array
+    {
+        $own = $this->recordId !== null && $this->recordId === $row->recipient_id;
+        if ($own && $row->recipient_id === $row->target_id) {
+            return null;
+        }
+        $name = $own ? $row->protected_values['target'] ?? null : resolve(EnrollmentPreviewQuery::class)->recipientLabel($actor, $row);
+
+        return $name === null ? null : ['name' => $name, 'icon' => ($own ? CrmEntity::from($row->target_type) : CrmEntity::People)->icon()];
+    }
+
+    /**
+     * @param  non-empty-list<Step>  $steps
+     * @param  Collection<string, string>  $members
+     * @return ?string why the run is paused, or who does what it waits for when that is not the reader
+     */
+    private function note(User $actor, Enrollment $row, array $steps, Collection $members, string $zone): ?string
+    {
+        $progress = resolve(RunProgressQuery::class);
+        $status = $row->progressState();
+        $waitsForSomeone = match ($status) {
+            'paused' => $row->awayUntil() instanceof CarbonImmutable,
+            'open' => $row->assignee($steps[0]) !== $actor->id,
+            'approval_needed', 'review_needed', 'match_needed', 'failed' => ! $row->decidedBy($actor),
+            default => false,
+        };
+        if ($waitsForSomeone) {
+            return $progress->next($row, $steps, $members, $zone);
+        }
+
+        return $status === 'paused' ? $progress->cause($row) : null;
+    }
+
+    private function warning(User $actor, Enrollment $row, bool $suppressed): ?string
+    {
+        $decides = $row->decidedBy($actor);
+        $match = $decides ? resolve(SequencesQuery::class)->match($row) : null;
+
+        return match ($row->progressState()) {
+            'review_needed' => $decides ? (string) __($row->blockReason() === 'review' ? 'sequences::variables.held_changes' : 'sequences::variables.held_values') : null,
+            'match_needed' => $match === null ? null : SequenceSignal::question($match['kind'], $match['reason'] ?? 'ambiguous'),
+            'automation_held' => $suppressed && $row->automationHold() === 'suppressed' ? null : $row->automationHoldText(),
+            'failed' => $row->failureText(),
+            default => null,
+        };
     }
 
     /** @return list<string> */

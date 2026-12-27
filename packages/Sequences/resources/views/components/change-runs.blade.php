@@ -4,7 +4,7 @@
         <x-filament::loading-indicator class="size-4 shrink-0" />{{ trans_choice('sequences::bulk.changing.'.$changing['command'], $changing['asked'], ['count' => Number::format($changing['asked'])]) }}
     </p>
 @endif
-<div wire:key="change-runs" x-cloak x-show="selecting" data-change-runs class="sequence-gutter shrink-0 space-y-2 border-b border-gray-200 bg-gray-50 py-2 dark:border-white/10 dark:bg-white/5 pointer-coarse:[&_:is(.fi-btn,.fi-input)]:min-h-11"
+<div wire:key="change-runs" x-cloak x-show="selecting" data-change-runs class="sequence-gutter shrink-0 space-y-2 border-b border-gray-200 bg-gray-50 py-2 dark:border-white/10 dark:bg-white/5 pointer-coarse:[&_.fi-btn]:min-h-11"
     x-on:keydown.escape="if ($wire.asking) { $event.stopPropagation(); $wire.ask(null) }">
     <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
         <label class="me-auto flex min-h-8 cursor-pointer items-center gap-2 text-xs font-medium pointer-coarse:min-h-11">

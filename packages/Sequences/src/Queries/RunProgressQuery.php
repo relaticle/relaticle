@@ -141,7 +141,7 @@ final readonly class RunProgressQuery
     }
 
     /** @return ?string what the member wrote when they stopped or paused the run, or why the run paused itself */
-    private function cause(Enrollment $row): ?string
+    public function cause(Enrollment $row): ?string
     {
         $event = $row->run->events->sortBy('id')->last(static fn (RunEvent $event): bool => in_array($event->reason, match ($row->run->state) {
             'stopped' => ['stopped'],
@@ -177,7 +177,7 @@ final readonly class RunProgressQuery
      * @param  list<Step>  $steps
      * @param  Collection<string, string>  $members
      */
-    private function next(Enrollment $row, array $steps, Collection $members, string $zone): ?string
+    public function next(Enrollment $row, array $steps, Collection $members, string $zone): ?string
     {
         $step = Arr::first($steps, static fn (Step $step): bool => $step->id === $row->run->step_id);
         if ($row->ended_at !== null || ! $step instanceof Step) {

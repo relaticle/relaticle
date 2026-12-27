@@ -21,7 +21,7 @@ return [
     'decision' => 'Needs a decision',
     'waiting' => 'Scheduled',
     'open' => 'Task open',
-    'failed' => 'Task failed',
+    'failed' => 'Step failed',
     'opened' => 'Task created',
     'blocked' => 'Task blocked',
     'blocked_review' => 'Held for review: an approved value changed',

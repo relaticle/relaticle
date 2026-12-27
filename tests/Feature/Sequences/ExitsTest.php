@@ -612,7 +612,7 @@ it('shows a run that needs a check the same way wherever its state is read', fun
     $view->assertSeeHtml('data-total="review"')->assertSee('Needs a check')
         ->set('status', 'paused')->assertDontSee('Northwind renewal')
         ->set('status', 'review')->assertSee('Northwind renewal');
-    livewire(StepControls::class, ['enrollmentId' => $enrollment->id])->assertSee('Needs a check');
+    livewire(StepControls::class, ['enrollmentId' => $enrollment->id])->assertSeeInOrder(['Needs a check', __('sequences::progress.match_reply_automatic')]);
 
     $read = fn (): array => resolve(SequencesQuery::class)->read($this->owner, SequenceOperation::RUNS, ['enrollment_id' => $enrollment->id])['data'][0];
     $run = $read();

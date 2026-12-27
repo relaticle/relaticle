@@ -21,7 +21,7 @@ return [
     'decision' => 'Serve una decisione',
     'waiting' => 'Pianificato',
     'open' => 'Attività aperta',
-    'failed' => 'Attività fallita',
+    'failed' => 'Passaggio fallito',
     'opened' => 'Attività creata',
     'blocked' => 'Attività bloccata',
     'blocked_review' => 'Sospeso per verifica: un valore approvato è cambiato',

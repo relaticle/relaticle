@@ -460,7 +460,7 @@ it('shows a held run as held for review wherever its state is read', function ()
         ->set('status', 'failed')->assertDontSee('Northwind renewal')
         ->set('status', 'review')->assertSee('Northwind renewal');
     livewire(StepControls::class, ['enrollmentId' => $enrollment->id])
-        ->assertSee('Held for review: an approved value changed')->assertDontSee('Task failed');
+        ->assertSeeInOrder(['Held for review', __('sequences::variables.held_changes')])->assertDontSee(__('sequences::progress.failed'));
 
     $run = resolve(SequencesQuery::class)->read($this->owner, SequenceOperation::RUNS, ['enrollment_id' => $enrollment->id])['data'][0];
     $update = fn (array $change): string => (string) json_encode(json_decode(resolve(UpdateSequenceRunTool::class)->setTurnId((string) Str::ulid())->handle(new Request(['records' => [[

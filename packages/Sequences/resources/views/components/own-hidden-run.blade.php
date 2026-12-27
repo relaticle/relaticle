@@ -8,7 +8,7 @@
     @if ($canStop)
         <p class="text-gray-600 dark:text-gray-400">{{ __('sequences::library.own_hidden_run_hint') }}</p>
         <div x-bind:hidden="confirming">
-            <x-filament::button type="button" size="sm" color="gray" icon="lucide-circle-stop" data-stop-run
+            <x-filament::button type="button" size="sm" color="gray" data-stop-run
                 x-on:click="confirming = true; $nextTick(() => $refs.reason.focus())">{{ __('sequences::work.stopped') }}</x-filament::button>
         </div>
         <div hidden x-bind:hidden="! confirming" class="flex flex-wrap items-end justify-end gap-2 rounded-lg bg-gray-50 p-3 dark:bg-white/5" x-on:keydown.escape.stop.prevent="confirming = false">

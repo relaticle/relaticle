@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Relaticle\Sequences\Livewire;
 
 use App\Enums\CrmEntity;
-use App\Enums\CustomAttributes\TaskField;
 use App\Models\User;
 use App\Support\LikePattern;
 use Filament\Facades\Filament;
@@ -22,7 +21,6 @@ use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
 use Livewire\Component;
-use Relaticle\CustomAttributes\Facades\CustomAttributesType;
 use Relaticle\Sequences\Actions\ApproveMessage;
 use Relaticle\Sequences\Actions\ChangeRuns;
 use Relaticle\Sequences\Actions\ConfirmRecordChange;
@@ -377,7 +375,7 @@ final class Recipients extends Component
             'versionId' => $this->sequence()->published_version_id,
             'labels' => resolve(EnrollmentPreviewQuery::class)->progressLabels($user, $rows),
             'progress' => $progress,
-            'recovery' => ($progress['state'] ?? null) === 'failed' && ! $progress['hold'] && ! $progress['automation'] ? $this->recovery($active->blockEvent() ?? $progress['events']->last()) : null,
+            'recovery' => $active?->failureText(),
         ]);
     }
 
@@ -423,24 +421,6 @@ final class Recipients extends Component
     protected function inlineErrors(): array
     {
         return ['reason', 'day'];
-    }
-
-    private function recovery(RunEvent $event): string
-    {
-        $reason = $event->blockReason();
-        if ($reason === null) {
-            return __('sequences::progress.exhausted');
-        }
-        if ($reason === 'workspace') {
-            return __('sequences::progress.restore_workspace');
-        }
-
-        $field = TaskField::tryFrom($reason);
-
-        return $field ? __('sequences::progress.restore_field', [
-            'field' => $field->getDisplayName(),
-            'type' => CustomAttributesType::getFieldType($field->getFieldType())->label,
-        ]) : __('sequences::progress.check_access');
     }
 
     /** @return Collection<int, Proposal> */

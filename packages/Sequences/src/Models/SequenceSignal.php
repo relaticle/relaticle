@@ -36,6 +36,12 @@ final class SequenceSignal extends Model
 
     public const int MAX_ATTEMPTS = 5;
 
+    // What a member is asked about an incoming email or meeting that may belong to a run.
+    public static function question(string $kind, string $doubt): string
+    {
+        return (string) __($doubt === 'new_email' ? 'sequences::endings.new_email_hint' : "sequences::progress.match_{$kind}_$doubt");
+    }
+
     /** @return array<string, string> */
     protected function casts(): array
     {

@@ -193,11 +193,25 @@ it('updates the record overview after a run action and keeps the panel, its mess
         ->assertScript('[...document.querySelectorAll("[data-confirm-step], [data-confirm-stop]")].filter((button) => button.checkVisibility()).map((button) => button.innerText.trim()).join()', $label)
         ->click($confirm)->assertSeeIn('.fi-no', $message)
         ->assertDontSeeIn('.fi-record-highlights', 'Send pricing')->assertDontSeeIn('.fi-record-overview-related', 'Send pricing')
-        ->assertSeeIn('.fi-no', $message)->assertFocused('[data-step-controls]')->assertNoJavaScriptErrors();
+        ->assertSeeIn('.fi-no', $message)->assertSeeIn('[data-run-status]', $message)->assertFocused('[data-step-controls]')->assertNoJavaScriptErrors();
 })->with([
     'pause' => ['[data-pause-run]', '[data-confirm-step]', 'Confirm', 'Paused'],
     'stop' => ['[data-stop-run]', '[data-confirm-stop]', 'Stop', 'Stopped'],
 ]);
+
+it('keeps the buttons of a run on one row beside a record and moves the rest to the menu', function (): void {
+    $this->user->update(['locale' => 'de']);
+    $page = visitAs($this->user, "$this->path/people/{$this->person->id}", 1440, 900)->assertVisible('[data-outcome=sent]')->assertMissing('[data-pause-run]')
+        ->assertScript('(() => { const button = document.querySelector("[data-outcome=sent]"); return button.parentElement.offsetHeight === button.offsetHeight; })()');
+    $page->click('[data-run-menu]')->click('[data-folded=paused]')->assertFocused('[data-run-reason]')->assertNoJavaScriptErrors();
+});
+
+it('opens the form of a run above the phone tab bar', function (): void {
+    visitAs($this->user, "$this->path/people/{$this->person->id}", 320, 480)
+        ->click('[data-run-menu]')->click('[data-reassign-step]')->assertFocused('[data-assignee]')
+        ->assertScript('document.querySelector("[data-confirm-step]").getBoundingClientRect().bottom <= document.querySelector(".fi-bottom-nav").getBoundingClientRect().top')
+        ->assertNoJavaScriptErrors();
+});
 
 it('links a viewer to a sequence only while they may open it', function (): void {
     $viewer = User::factory()->create();

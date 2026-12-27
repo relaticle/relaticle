@@ -60,12 +60,12 @@
         @apply pointer-coarse:min-h-11;
     }
 
-    /* Under a finger every control of the enroll window is 44px. Safari centers a date by padding, not by height. */
+    /* Under a finger every control is 44px. Safari centers a date by padding, not by height. */
     [data-enrollment] .fi-btn {
         @apply pointer-coarse:min-h-11;
     }
 
-    :is([data-enrollment], [data-sequence-settings]) :is(.fi-input, .fi-select-input) {
+    :is([data-enrollment], [data-sequence-settings], [data-step-form], [data-change-runs]) :is(.fi-input, .fi-select-input) {
         @apply pointer-coarse:py-2.5;
     }
 
@@ -281,7 +281,8 @@
     }
 
     /* The phone tab bar covers the end of the page, so a field in focus stops above it. */
-    [data-sequence-editor] :is(button, input, select, textarea, a, summary, article, form, [data-sequence-field], [data-variable-fallback]) {
+    [data-sequence-editor] :is(button, input, select, textarea, a, summary, article, form, [data-sequence-field], [data-variable-fallback]),
+    [data-step-controls] [data-step-form] {
         scroll-margin-bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom) + 1rem);
     }
 

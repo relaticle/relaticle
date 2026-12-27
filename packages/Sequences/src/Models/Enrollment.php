@@ -6,6 +6,7 @@ namespace Relaticle\Sequences\Models;
 
 use App\Casts\AsCanonicalEmail;
 use App\Enums\CrmEntity;
+use App\Enums\CustomAttributes\TaskField;
 use App\Models\People;
 use App\Models\Scopes\WorkspaceScope;
 use App\Models\Task;
@@ -21,6 +22,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Str;
+use Relaticle\CustomAttributes\Facades\CustomAttributesType;
 use Relaticle\Sequences\Data\AutomationHold;
 use Relaticle\Sequences\Data\Definition;
 use Relaticle\Sequences\Data\EnrollmentInput;
@@ -232,6 +234,25 @@ final class Enrollment extends Model
             ->whereKey($this->sequence_id)->value('published_version_id');
 
         return AutomationHold::text($reason, $published !== $this->run->version_id);
+    }
+
+    // What a person puts right before the owner retries a step that could not start.
+    public function failureText(): ?string
+    {
+        if ($this->progressState() !== 'failed') {
+            return null;
+        }
+        $reason = $this->blockReason();
+        $field = TaskField::tryFrom((string) $reason);
+
+        return match (true) {
+            $reason === null => (string) __('sequences::progress.exhausted'),
+            $reason === 'workspace' => (string) __('sequences::progress.restore_workspace'),
+            $field instanceof TaskField => (string) __('sequences::progress.restore_field', [
+                'field' => $field->getDisplayName(), 'type' => CustomAttributesType::getFieldType($field->getFieldType())->label,
+            ]),
+            default => (string) __('sequences::progress.check_access'),
+        };
     }
 
     public function releaseFromConnection(?string $actorId, string $source): void

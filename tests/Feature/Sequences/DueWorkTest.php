@@ -32,6 +32,7 @@ use Relaticle\Sequences\Execution\Models\Run;
 use Relaticle\Sequences\Jobs\RunDueStepJob;
 use Relaticle\Sequences\Livewire\EnrollRecords;
 use Relaticle\Sequences\Livewire\Recipients;
+use Relaticle\Sequences\Livewire\StepControls;
 use Relaticle\Sequences\Models\Enrollment;
 use Relaticle\Sequences\Models\SequenceTask;
 
@@ -245,7 +246,11 @@ it('stops retrying after three attempts and only accepts the owner’s current r
     livewire(Recipients::class, ['sequenceId' => $row->sequence_id])->assertDontSeeHtml('data-retry-reminder')
         ->assertSee('Only the enrollment owner')
         ->call('retry', $row->id, $this->first, $retry)->assertForbidden();
+    $turn = __('sequences::report.next.failed', ['owner' => $this->owner->name]);
+    livewire(StepControls::class, ['enrollmentId' => $row->id])->assertSee(__('sequences::progress.exhausted'))->assertSee($turn);
     $this->actingAs($this->owner);
+    livewire(StepControls::class, ['enrollmentId' => $row->id])
+        ->assertSee(__('sequences::progress.exhausted'))->assertDontSee($turn)->assertSeeHtml('data-review-run');
     $panel = livewire(Recipients::class, ['sequenceId' => $row->sequence_id])->assertSee('Retry task')
         ->call('retry', $row->id, $this->first, 'retry:stale')->assertSee('Retry task')
         ->call('retry', $row->id, $this->second, $retry)->assertSee('Retry task')

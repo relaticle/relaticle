@@ -268,13 +268,33 @@ it('shows the run on the page of the record it follows and of the person it writ
 
     ($this->as)($this->owner);
     livewire($page, ['record' => $this->{$record}->id])->assertSeeHtml('data-step-controls')
-        ->assertSeeInOrder(['Renewal follow-up', 'Call about the offer', "{$this->{$other}->name} · $run->address"]);
+        ->assertSeeInOrder(['Renewal follow-up', 'Task open', 'Step 1 of 2', 'Call about the offer', $this->{$other}->name, $run->address]);
     $run->end('stopped');
     livewire($page, ['record' => $this->{$record}->id])->assertDontSeeHtml('data-step-controls');
 })->with([
     'the opportunity' => [ViewOpportunity::class, 'renewal', 'person'],
     'the person' => [ViewPeople::class, 'person', 'renewal'],
 ]);
+
+it('tells a member who can only read a run its state, its step and whose turn it is', function (): void {
+    ($this->publish)($this->manualSteps);
+    $run = ($this->open)($this->owner);
+    $reader = ($this->member)(WorkspaceRole::Member, 'Rita Reader');
+    $this->sequence->update(['access' => SequenceAccess::View]);
+    $turn = __('sequences::report.next.open', ['assignee' => $this->owner->name]);
+
+    ($this->as)($this->owner);
+    livewire(StepControls::class, ['enrollmentId' => $run->id])->assertSee('Task open')->assertDontSee($turn);
+    ($this->as)($reader);
+    livewire(StepControls::class, ['enrollmentId' => $run->id])
+        ->assertSeeInOrder(['Renewal follow-up', 'Task open', 'Step 1 of 2', 'Call about the offer', $turn])
+        ->assertDontSeeHtml('data-outcome')->assertDontSeeHtml('data-review-run');
+
+    ($this->as)($this->owner);
+    livewire(StepControls::class, ['enrollmentId' => $run->id])->set('reason', 'On holiday until the 18th')->call('apply', 'paused')->assertHasNoErrors();
+    ($this->as)($reader);
+    livewire(StepControls::class, ['enrollmentId' => $run->id])->assertSeeInOrder(['Paused', 'On holiday until the 18th'])->assertDontSee($turn);
+});
 
 it('shows on a record only that it is in a hidden sequence and who runs it', function (string $page, string $record): void {
     ($this->publish)($this->manualSteps);

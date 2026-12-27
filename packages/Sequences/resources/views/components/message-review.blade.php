@@ -47,10 +47,9 @@
         <x-sequences::files :files="$mail['attachments']" :links="StepFiles::ofRun($enrollment->id)" class="pt-3" />
     @endif
     @if ($mail['error'])
-        <p data-message-error role="status" class="mt-3 flex items-start gap-2 rounded-lg bg-warning-50 px-3 py-2 text-warning-800 dark:bg-warning-400/10 dark:text-warning-300">
-            <x-filament::icon icon="lucide-circle-alert" class="mt-0.5 size-4 shrink-0" />
+        <x-sequences::notice data-message-error icon="lucide-circle-alert" class="mt-3">
             <span><span class="font-medium">{{ __('sequences::delivery.error') }}:</span> {{ $mail['error'] }}</span>
-        </p>
+        </x-sequences::notice>
     @endif
     @if ($state === 'review' && ! $editing)
         <div class="mt-3 flex flex-wrap items-center justify-end gap-2">

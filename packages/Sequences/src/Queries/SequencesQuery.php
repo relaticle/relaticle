@@ -242,7 +242,7 @@ final readonly class SequencesQuery
     }
 
     /** @return array{kind: string, reason: ?string}|null */
-    private function match(Enrollment $row): ?array
+    public function match(Enrollment $row): ?array
     {
         $id = $row->pendingSignal();
         $signal = $id === null ? null : SequenceSignal::query()->withoutGlobalScope(WorkspaceScope::class)->where('workspace_id', $row->workspace_id)->find($id);

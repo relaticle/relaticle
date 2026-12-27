@@ -2,6 +2,7 @@
 @use('Relaticle\Sequences\Exceptions\DeliveryWaiting')
 @use('Relaticle\Sequences\Filament\Pages\EditSequence')
 @use('Relaticle\Sequences\Models\SequenceMessage')
+@use('Relaticle\Sequences\Models\SequenceSignal')
 
 @php
     $place = array_search($progress['currentStep'], array_column($progress['steps'], 'id'), true);
@@ -70,7 +71,7 @@
         @php($asked = $match['doubt'] === 'new_email' ? 'new_email' : $match['kind'])
         <x-filament::callout color="warning" icon="lucide-circle-help" role="alert" data-match="{{ $match['id'] }}"
             :heading="__('sequences::endings.ask.'.$asked)"
-            :description="$match['doubt'] === 'new_email' ? __('sequences::endings.new_email_hint') : __('sequences::progress.match_'.$match['kind'].'_'.$match['doubt'])">
+            :description="SequenceSignal::question($match['kind'], $match['doubt'])">
             <x-slot name="footer">
                 <div class="grid w-full gap-3 text-gray-700 dark:text-gray-300">
                     @if ($match['detail'])

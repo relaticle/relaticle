@@ -21,7 +21,7 @@ return [
     'decision' => 'Requiere una decisión',
     'waiting' => 'Programado',
     'open' => 'Tarea abierta',
-    'failed' => 'Tarea fallida',
+    'failed' => 'Paso fallido',
     'opened' => 'Tarea creada',
     'blocked' => 'Tarea bloqueada',
     'blocked_review' => 'Retenido para revisión: cambió un valor aprobado',

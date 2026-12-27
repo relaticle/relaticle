@@ -613,6 +613,8 @@ it('holds a suppressed step with skip and stop as the way out, and skipping move
 
     expect(($this->held)($enrollment))->toBe('suppressed');
     ($this->recipients)($enrollment)->assertSee(__('sequences::authority.suppressed'))->assertSeeHtml('data-recovery="skip_or_stop"');
+    livewire(StepControls::class, ['enrollmentId' => $enrollment->id])
+        ->assertSee(__('sequences::work.suppressed_notice'))->assertDontSee(__('sequences::authority.suppressed'))->assertSeeHtml('data-review-run');
     livewire(StepControls::class, ['enrollmentId' => $enrollment->id, 'progress' => true])
         ->assertSeeHtml('data-outcome="skipped"')->assertSeeHtml('data-stop-run')->assertDontSeeHtml('data-suppressed-notice')
         ->call('apply', 'skipped')->assertHasNoErrors();
