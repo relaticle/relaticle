@@ -5,8 +5,10 @@ declare(strict_types=1);
 return [
     'subject' => 'Subject',
     'subject_placeholder' => 'Add a subject',
+    'subject_missing' => 'No subject yet',
     'body' => 'Message',
     'body_placeholder' => 'Write the message, or type {{ to insert a variable',
+    'body_missing' => 'No message yet',
     'insert' => 'Insert variable',
     'search' => 'Search variables',
     'none' => 'No matching variables',

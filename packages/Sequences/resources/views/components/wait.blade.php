@@ -20,7 +20,7 @@
     <span class="flex shrink-0 items-baseline gap-0.5">
         <input {{ $attributes }} type="number" id="{{ $id }}" wire:model="{{ $path }}.gap" min="0" max="365" class="sequence-number" x-cloak x-show="waits" x-bind:disabled="{{ $disabled }}"
             x-on:focus="editing = true" x-on:blur="editing = false; gap || choose('now')" @if ($live) x-on:change="gap && $wire.$commit()" @endif />
-        <select aria-label="{{ __('sequences::editor.change_start') }}" class="sequence-select shrink-0" x-bind:disabled="{{ $disabled }}"
+        <select aria-label="{{ __('sequences::editor.change_start') }}" class="sequence-select shrink-0 disabled:ps-0" x-bind:disabled="{{ $disabled }}"
             x-bind:value="waits ? $wire.$get('{{ $path }}.unit') : 'now'" x-on:change="choose($event.target.value)">
             <option value="now">{{ __('sequences::editor.right_away') }}</option>
             @foreach (Step::UNITS as $unit)

@@ -4,7 +4,7 @@
 @php($list = 'variables-'.$field.'-'.$id)
 
 @if ($rich)
-    <div class="sequence-tools" x-show="!preview" data-field-toolbar>
+    <div class="sequence-tools" x-bind:hidden="preview" data-field-toolbar>
         <div>
             @include('sequences::components.format-tools')
         </div>
@@ -48,7 +48,7 @@
         </div>
         <span role="status" class="sequence-hint px-1.5 empty:hidden"><span x-cloak x-show="uploading" data-uploading>{{ __('sequences::mail.compose.uploading') }}</span></span>
     </div>
-    <div x-show="!preview">
+    <div x-bind:hidden="preview">
         @include('sequences::components.link-form')
     </div>
     @if ($step['kind'] === 'email')
@@ -76,7 +76,7 @@
         </form>
     @endif
 @else
-    <div class="-me-1.5 flex shrink-0 items-center" x-show="!preview && !answers('{{ $id }}')">
+    <div class="-me-1.5 flex shrink-0 items-center" x-bind:hidden="preview || answers('{{ $id }}')">
     <button type="button" class="sequence-tool" x-ref="insert" data-insert-variable x-on:mousedown.prevent
         x-on:click="picking ? close() : openPicker()" aria-haspopup="listbox" x-bind:aria-expanded="picking ? 'true' : 'false'" aria-controls="{{ $list }}"
         aria-label="{{ __('sequences::variables.insert') }}" title="{{ __('sequences::variables.insert') }}">

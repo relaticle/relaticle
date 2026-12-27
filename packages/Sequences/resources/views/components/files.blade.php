@@ -11,7 +11,7 @@
                     <span class="shrink-0 font-normal text-gray-500 dark:text-gray-400">{{ Number::fileSize($file['size']) }}</span>
                 </a>
                 @if ($removable)
-                    <button type="button" class="sequence-tool" x-show="!preview" data-remove-file wire:click="removeFile('{{ $removable }}', '{{ $file['path'] }}')"
+                    <button type="button" class="sequence-tool" x-bind:hidden="preview" data-remove-file wire:click="removeFile('{{ $removable }}', '{{ $file['path'] }}')"
                         aria-label="{{ __('sequences::mail.compose.remove_file', ['name' => $file['name']]) }}" title="{{ __('sequences::mail.compose.remove_file', ['name' => $file['name']]) }}">
                         <x-filament::icon icon="lucide-x" />
                     </button>

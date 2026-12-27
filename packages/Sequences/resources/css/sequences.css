@@ -381,6 +381,12 @@
         @apply -me-1 h-7 w-6 [appearance:textfield] rounded-md border-0 bg-transparent px-0 text-center text-xs font-medium text-gray-950 tabular-nums hover:bg-gray-950/5 focus:ring-0 focus:outline-2 focus:outline-offset-0 focus:outline-primary-500 disabled:hover:bg-transparent pointer-coarse:h-9 pointer-coarse:w-9 [&::-webkit-inner-spin-button]:appearance-none;
     }
 
+    @supports (field-sizing: content) {
+        .sequence-number:disabled {
+            @apply me-0.5 field-sizing-content w-auto;
+        }
+    }
+
     .dark .sequence-number {
         @apply text-white hover:bg-white/10 disabled:hover:bg-transparent;
     }
@@ -429,7 +435,7 @@
     @apply my-1 inline-block h-auto max-w-full rounded-md;
 }
 
-.sequence-field img.ProseMirror-selectednode {
+.sequence-field[contenteditable='true'] img.ProseMirror-selectednode {
     @apply outline-2 outline-offset-2 outline-primary-500;
 }
 
@@ -468,7 +474,7 @@
     @apply text-danger-300;
 }
 
-.sequence-variable.ProseMirror-selectednode {
+.sequence-field[contenteditable='true'] .sequence-variable.ProseMirror-selectednode {
     @apply border-primary-500 outline-1 outline-primary-500;
 }
 

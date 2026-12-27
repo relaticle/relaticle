@@ -83,7 +83,7 @@ Un passaggio email può fare di più che ricordartelo. In **Alla scadenza**, sce
 
 Un'attività va al **Responsabile dell’iscrizione**, a meno che il passaggio non indichi un altro membro. **In caso di ritardo** decide che cosa succede quando nessuno risponde in tempo a un passaggio:
 
-- **Chiudilo al passaggio successivo** è l'opzione predefinita. Il passaggio si chiude quando arriva il momento del successivo. L'ultimo passaggio si chiude {{ fact:sequences.listen_days }} giorni dopo la sua data. Prima di una **Nota**, di una **Modifica del record** o di un'email impostata su **Invia automaticamente**, la scelta diventa **Attendi che sia fatto**, e il passaggio resta aperto finché non rispondi.
+- **Chiudilo al prossimo passaggio** è l'opzione predefinita. Il passaggio si chiude quando arriva il momento del successivo. L'ultimo passaggio si chiude {{ fact:sequences.listen_days }} giorni dopo la sua data. Prima di una **Nota**, di una **Modifica del record** o di un'email impostata su **Invia automaticamente**, la scelta diventa **Attendi che sia fatto**, e il passaggio resta aperto finché non rispondi.
 - **Chiedimi** lo tiene aperto finché non rispondi o non lo salti.
 - **Obbligatorio** lo tiene aperto e non si può saltare.
 

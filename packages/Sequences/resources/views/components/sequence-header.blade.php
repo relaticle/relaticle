@@ -14,7 +14,7 @@
             <x-filament::tabs class="border-none! px-0! pt-0! [&_.fi-tabs-item]:my-2.5! [&_.fi-tabs-item.fi-active]:after:-bottom-2.5! @max-md:[&_.fi-tabs-item]:my-1.5! @max-md:[&_.fi-tabs-item.fi-active]:after:-bottom-1.5!" :label="__('sequences::sequences.title')">
                 @foreach (['steps' => 'lucide-list-ordered', 'recipients' => 'lucide-users', 'settings' => 'lucide-settings'] as $key => $icon)
                     <x-filament::tabs.item :icon="$icon" data-tab="{{ $key }}" alpine-active="tab === '{{ $key }}'"
-                        x-bind:aria-current="tab === '{{ $key }}'" x-on:click="tab = '{{ $key }}'; preview = false">
+                        x-bind:aria-current="tab === '{{ $key }}'" x-on:click="preview && look(false); tab = '{{ $key }}'">
                         @if ($key === 'recipients')
                             {{ __('sequences::progress.recipients') }}
                             <span class="ms-1 rounded bg-gray-100 px-1 text-xs tabular-nums dark:bg-white/10" x-text="count"></span>
@@ -53,7 +53,7 @@
             </div>
             @if ($order)
                 <x-filament::button size="sm" color="gray" icon="lucide-eye" data-preview wire:target="preview" x-show="tab !== 'recipients'"
-                    x-on:click="tab = 'steps'; preview = !preview; if (!preview) resume()">
+                    x-on:click="look(!preview)">
                     <span x-bind:class="preview || '@max-md:sr-only'" x-text="preview ? @js(__('sequences::editor.exit_preview')) : @js(__('sequences::editor.preview'))"></span>
                 </x-filament::button>
             @endif

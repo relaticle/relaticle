@@ -368,6 +368,38 @@ it('picks two values for a record change with plain clicks and saves them', func
     expect($this->sequence->refresh()->draft->steps[0]->changes['custom_attributes']['regions'])->toEqualCanonicalizing([$regions['North'], $regions['West']]);
 });
 
+it('reads as plain text in preview, down to the last value typed and the parts still empty', function (): void {
+    [$email, $note, $change] = array_map(fn (): string => (string) Str::ulid(), range(1, 3));
+    resolve(SaveSequence::class)->execute($this->user, $this->sequence, ['name' => $this->sequence->name, 'steps' => [
+        ['id' => $email, 'kind' => 'email', 'title' => 'Send the offer', 'body' => '<p>Hi {{recipient.first_name}},</p>'],
+        ['id' => $note, 'kind' => 'note', 'title' => 'Log the offer', 'mode' => 'automatic'],
+        ['id' => $change, 'kind' => 'update', 'title' => 'Rename the opportunity', 'mode' => 'automatic', 'entity' => 'opportunity', 'changes' => ['name' => 'Annual renewal', 'custom_attributes' => ['close_date' => null]]],
+    ]], $this->sequence->revision);
+    $value = "[data-record-changes='$change'] [data-change='name'] [data-change-value]";
+    $read = "[data-read-changes='$change']";
+
+    visitAs($this->user, $this->path.'/'.$this->sequence->id, 1440, 900)
+        ->assertMissing($read)->fill($value, 'Autumn renewal')->click('[data-preview]')
+        ->assertSeeIn($read, 'Autumn renewal')->assertSeeIn($read, 'Close Date Cleared')->assertMissing($value)
+        ->assertScript('[...document.querySelectorAll(".is-editor-empty")].map((text) => text.dataset.placeholder).join()', 'No subject yet,No text yet')
+        ->click('[data-variable-chip="recipient.first_name"]')->click('[data-preview]')
+        ->assertVisible($value)->assertScript('document.querySelectorAll("[data-variable-fallback]:not([hidden])").length', 0)->assertNoJavaScriptErrors();
+});
+
+it('keeps the step in view in its place when preview opens and closes', function (): void {
+    $steps = array_map(fn (int $number): array => ['id' => (string) Str::ulid(), 'kind' => 'email', 'title' => "Follow-up $number", 'body' => str_repeat('<p>One more line.</p>', 9)], range(1, 6));
+    resolve(SaveSequence::class)->execute($this->user, $this->sequence, ['name' => $this->sequence->name, 'steps' => $steps], $this->sequence->revision);
+    $page = visitAs($this->user, $this->path.'/'.$this->sequence->id, 1180, 720);
+    $top = 'Math.round(document.querySelector("#title-'.$steps[3]['id'].'").closest("article").getBoundingClientRect().top)';
+    $page->script('document.querySelector("#title-'.$steps[3]['id'].'").scrollIntoView({ block: "center" })');
+    $before = $page->click('#title-'.$steps[3]['id'])->script($top);
+
+    $page->click('[data-preview]')->assertSee('Exit preview')->assertScript($top, $before)
+        ->click('[data-preview]')->assertFocused('#title-'.$steps[3]['id'])->assertScript($top, $before)
+        ->click('[data-tab="settings"]')->script('document.querySelector(".fi-layout").scrollTop = 99999');
+    $page->click('[data-preview]')->assertScript('document.querySelector("[data-entry]").getBoundingClientRect().top > 0')->assertNoJavaScriptErrors();
+});
+
 it('returns to the selected reminder on a phone and previews what was just typed', function (): void {
     $fits = 'document.querySelector(".fi-layout").scrollWidth <= document.querySelector(".fi-layout").clientWidth';
     $page = visitAs($this->user, $this->path.'/'.$this->sequence->id, 390, 844)
@@ -390,5 +422,6 @@ it('opens a step at its top on a phone, wherever the list was scrolled', functio
     visitAs($this->user, $this->path.'/'.$this->sequence->id, 390, 844)
         ->click("#summary-$last")->assertFocused("#heading-$last")
         ->assertScript('Math.max(document.scrollingElement.scrollTop, document.querySelector(".fi-layout").scrollTop)', 0)
+        ->click('[data-preview]')->assertScript("(({ top }) => top > 0 && top < innerHeight / 2)(document.querySelector('#heading-$last').getBoundingClientRect())")
         ->assertNoJavaScriptErrors();
 });

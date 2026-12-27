@@ -10,7 +10,7 @@
 @if ($on && ! $entry['accepting'])
     <p data-entry-waiting class="px-4 pb-2 text-xs font-medium text-warning-700 dark:text-warning-400">{{ __('sequences::trigger.waiting') }}</p>
 @endif
-<div id="entry-details" x-cloak x-show="expanded && !preview" class="divide-y divide-gray-100 border-t border-gray-100 dark:divide-white/10 dark:border-white/10">
+<div hidden id="entry-details" x-bind:hidden="!expanded || preview" class="divide-y divide-gray-100 border-t border-gray-100 dark:divide-white/10 dark:border-white/10">
     <x-sequences::settings-row wire:key="entry-state-{{ $state }}-{{ $entry['version_id'] }}-{{ $entry['at'] }}">
         <div class="min-w-0 flex-1 basis-56">
             <p role="status" data-entry-state class="flex items-center gap-2 font-medium text-gray-950 dark:text-white">

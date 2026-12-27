@@ -171,6 +171,23 @@
         control(name) {
             return this.$root.querySelector(`[data-${name}]`);
         },
+        // Each step is as tall as its tools, so the one in view keeps its place on the screen.
+        look(preview) {
+            const { scroller } = this;
+            const edge = this.$refs.header.getBoundingClientRect().bottom;
+            const seen = [...this.$refs.canvas.children].filter(step => {
+                const { top, bottom } = step.lastElementChild.getBoundingClientRect();
+                return bottom > edge && top < innerHeight;
+            });
+            const card = (seen.find(step => step.dataset.sequenceStep === this.selected) ?? seen[0])?.lastElementChild;
+            const place = card?.getBoundingClientRect().top;
+            this.tab = 'steps';
+            this.preview = preview;
+            this.$nextTick(() => {
+                scroller.scrollTop = card?.offsetHeight ? scroller.scrollTop + card.getBoundingClientRect().top - place : 0;
+                if (!preview) this.resume();
+            });
+        },
         openEntry() {
             this.tab = 'steps';
             this.preview = this.detail = false;
@@ -283,7 +300,7 @@
                     </x-slot>
                 </x-filament::empty-state>
             @endif
-            <button type="button" class="fi-filter-ghost fi-set sm:hidden!" x-cloak x-show="detail && !preview"
+            <button hidden type="button" class="fi-filter-ghost fi-set sm:hidden!" x-bind:hidden="!detail || preview"
                 x-on:click="detail = false; $nextTick(() => document.getElementById('summary-' + selected)?.focus())">
                 <x-filament::icon icon="lucide-arrow-left" /> {{ __('sequences::editor.all_steps') }}
             </button>
@@ -293,7 +310,7 @@
                 @endforeach
             </div>
             @if ($order)
-                <div x-show="!preview" x-bind:class="detail && 'max-sm:hidden'" class="flex flex-col items-center" wire:key="append-step">
+                <div x-bind:hidden="preview" x-bind:class="detail && 'max-sm:hidden'" class="flex flex-col items-center" wire:key="append-step">
                     <span class="h-8 w-px bg-gray-300 dark:bg-white/20"></span>
                     @include('sequences::components.add-step', ['position' => count($order), 'append' => true])
                 </div>

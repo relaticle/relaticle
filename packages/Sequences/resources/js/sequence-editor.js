@@ -212,7 +212,7 @@ export default ({ step, field, rich, media, answered, placeholder, variables, sc
             extensions: [
                 rich ? Document : Document.extend({ content: 'paragraph' }),
                 Paragraph, Text, History,
-                Placeholder.configure({ placeholder }),
+                Placeholder.configure({ showOnlyWhenEditable: false, placeholder: ({ editor }) => (editor.isEditable ? placeholder : (texts.missing ?? '')) }),
                 ...(variables ? [variableNode((attrs) => this.describe(attrs))] : []),
                 ...(rich ? [
                     HardBreak, Link, mark('bold', 'strong', ['b'], 'Mod-b'), mark('italic', 'em', ['i'], 'Mod-i'), mark('strike', 's', ['del', 'strike'], 'Mod-Shift-s'),
@@ -302,7 +302,7 @@ export default ({ step, field, rich, media, answered, placeholder, variables, sc
     },
 
     track(editor) {
-        const node = this.from() === step ? editor.state.selection.node : null
+        const node = editor.isEditable ? editor.state.selection.node : null
         this.chip = node?.type.name === 'variable' ? { ...node.attrs, ...this.describe(node.attrs) } : null
         const prompt = this.chip && isAi(this.chip.path) ? this.prompts().find(({ id }) => `ai.${id}` === this.chip.path) : null
         if (prompt && prompt.id !== this.writing?.id) this.writing = { ...prompt, missing: false }

@@ -5,8 +5,10 @@ declare(strict_types=1);
 return [
     'subject' => 'Objet',
     'subject_placeholder' => 'Ajouter un objet',
+    'subject_missing' => 'Pas encore d’objet',
     'body' => 'Message',
     'body_placeholder' => 'Rédigez le message ou tapez {{ pour insérer une variable',
+    'body_missing' => 'Pas encore de message',
     'insert' => 'Insérer une variable',
     'search' => 'Rechercher des variables',
     'none' => 'Aucune variable correspondante',

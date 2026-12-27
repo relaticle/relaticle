@@ -28,7 +28,7 @@
                 @endif
             </h2>
             @if ($publishedTrigger || $incomplete || $version && $rule != $published)
-                <p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1" x-show="!expanded || preview">
+                <p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1" x-bind:hidden="expanded && !preview">
                     @if ($publishedTrigger)
                         <x-filament::badge size="sm" :color="match (true) { $held => 'warning', in_array($state, [Trigger::REVIEW, Trigger::AUTOMATIC], true) => 'success', default => 'gray' }">
                             {{ __($state === Trigger::REVIEW ? 'sequences::trigger.review' : 'sequences::trigger.state_'.$state) }}
@@ -43,12 +43,12 @@
             @endif
         </div>
         @if ($manual)
-            <button type="button" class="sequence-tool" data-entry-add x-show="!preview"
+            <button type="button" class="sequence-tool" data-entry-add x-bind:hidden="preview"
                 x-on:click="expanded = true; land($wire.addTrigger(), '[data-entry-entity]')" wire:target="addTrigger" wire:loading.attr="disabled">
                 <x-filament::icon icon="lucide-plus" />{{ __('sequences::trigger.add') }}
             </button>
         @else
-            <button type="button" class="sequence-tool" data-entry-edit x-show="!preview" aria-controls="entry-details"
+            <button type="button" class="sequence-tool" data-entry-edit x-bind:hidden="preview" aria-controls="entry-details"
                 x-bind:aria-expanded="expanded" x-on:click="confirming = null; expanded = !expanded">
                 {{ __('sequences::trigger.edit') }}<x-filament::icon icon="lucide-chevron-down" class="transition" x-bind:class="expanded && 'rotate-180'" />
             </button>

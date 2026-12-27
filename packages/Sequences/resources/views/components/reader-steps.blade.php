@@ -29,13 +29,9 @@
                         <div class="sequence-text wrap-anywhere">{!! Variable::chips($links->shown($step->body), $named) !!}</div>
                     @endif
                     <x-sequences::files :files="$step->attachments" :$links />
-                    @foreach ($writes[$step->id] ?? [] as $write)
-                        <p class="flex flex-wrap items-baseline gap-x-2">
-                            <span>{{ $write['label'] }}</span>
-                            <x-filament::icon icon="lucide-arrow-right" class="size-3 shrink-0 self-center text-gray-400" />
-                            <span class="font-medium">{{ $write['text'] ?? __('sequences::record.cleared') }}</span>
-                        </p>
-                    @endforeach
+                    @isset($writes[$step->id])
+                        <x-sequences::changes :changes="$writes[$step->id]" />
+                    @endisset
                     <p class="sequence-hint flex items-center gap-1"><x-filament::icon icon="lucide-user-round" class="size-3.5 shrink-0" />{{ $step->assigneeId ? $members->get($step->assigneeId, __('sequences::sequences.former_member')) : __('sequences::editor.owner') }}</p>
                 </div>
             </li>

@@ -464,6 +464,7 @@ final class SequenceEditor extends Component
             'variables' => resolve(VariableValuesQuery::class)->catalog($user->currentWorkspace),
             'stages' => $this->stages(),
             'changeFields' => $this->changeFields($user),
+            'writes' => $this->writes($user),
             'authority' => resolve(AuthorityQuery::class)->forUser($user, $sequence),
             'entry' => resolve(EntryQuery::class)->state($user, $sequence),
             'triggerChoices' => $this->settings->trigger === null ? [] : Trigger::choices($user->currentWorkspace->id, (string) $this->settings->trigger['entity']),
@@ -590,6 +591,16 @@ final class SequenceEditor extends Component
         $query = resolve(RecordChangesQuery::class);
 
         return array_combine($entities, array_map(static fn (string $entity): array => $query->inputs($user->currentWorkspace->id, $entity), $entities));
+    }
+
+    /** @return array<string, list<array{key: string, label: string, text: ?string}>> */
+    private function writes(User $user): array
+    {
+        $query = resolve(RecordChangesQuery::class);
+
+        return array_map(fn (array $step): array => $query->listed(
+            $user->currentWorkspace->id, new Step($step['id'], 'update', '', entity: $step['entity'], changes: $step['changes']), $this->settings->timezone,
+        ), array_filter($this->steps, static fn (array $step): bool => $step['kind'] === 'update'));
     }
 
     private function position(string $id): int

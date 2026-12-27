@@ -387,6 +387,14 @@ it('holds the run and writes nothing when a value can no longer be written', fun
     'its field was turned off' => [fn (CustomAttribute $field) => $field->forceFill(['active' => false])->save()],
 ]);
 
+it('names a field that was turned off when the steps are read in the editor', function (): void {
+    $field = ($this->field)('Tier', 'select', ['Gold', 'Bronze']);
+    ($this->publish)([($this->raise)(['custom_attributes' => ['quote' => 150, 'tier' => (string) $field->options->firstWhere('name', 'Bronze')->id]])]);
+    $field->forceFill(['active' => false])->save();
+
+    ($this->editor)()->assertSeeText('tier: '.__('sequences::record.field_gone'));
+});
+
 it('lets a record step that can no longer run be skipped', function (): void {
     $field = ($this->field)('Tier', 'select', ['Gold', 'Bronze']);
     $bronze = $field->options->firstWhere('name', 'Bronze');

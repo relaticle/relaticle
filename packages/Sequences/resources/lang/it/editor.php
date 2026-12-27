@@ -93,7 +93,7 @@ return [
     'policy' => 'In caso di ritardo',
     'ask' => 'Chiedimi',
     'required' => 'Obbligatorio',
-    'expire' => 'Chiudilo al passaggio successivo',
+    'expire' => 'Chiudilo al prossimo passaggio',
     'expire_last' => 'Chiudilo dopo :days giorni',
     'expire_waits' => 'Attendi che sia fatto',
     'schedule' => 'Programma',
