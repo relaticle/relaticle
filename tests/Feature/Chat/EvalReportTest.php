@@ -483,6 +483,7 @@ it('refuses an unknown split, a split with noise and a missing directory', funct
         ->and($run([$baseline, $candidate]))->toBe(0);
 });
 
+/** @return array<string, mixed> */
 function planRun(float $cost = 0.25): array
 {
     return ['input' => 'hi', 'result' => [

@@ -657,6 +657,7 @@ function fakeClaudeScenario(array $steps): string
     return $path;
 }
 
+/** @return array<string, mixed> */
 function fakeClaudeRecord(string $scenario): array
 {
     return json_decode((string) file_get_contents($scenario.'.record'), true, flags: JSON_THROW_ON_ERROR);
@@ -671,7 +672,10 @@ function startFakeClaude(string ...$tools): ClaudeCodeProcess
     ], $tools));
 }
 
-/** @param  list<array{string, string, array<string, mixed>}>  $calls */
+/**
+ * @param  list<array{string, string, array<string, mixed>}>  $calls
+ * @return array<string, mixed>
+ */
 function toolMessage(string $id, array $calls, ?string $text = null): array
 {
     return ['do' => 'message', 'id' => $id, 'stop' => 'tool_use', 'blocks' => [
@@ -680,6 +684,7 @@ function toolMessage(string $id, array $calls, ?string $text = null): array
     ]];
 }
 
+/** @return array<string, mixed> */
 function textMessage(string $id, string $text): array
 {
     return ['do' => 'message', 'id' => $id, 'blocks' => [['type' => 'text', 'text' => $text]]];

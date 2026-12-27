@@ -1505,6 +1505,7 @@ function decideRetriedProposal(array $turn, string $decision): void
         : resolve(PendingActionService::class)->reject($pending, $turn['user']);
 }
 
+/** @return list<array<string, mixed>> */
 function storedProposalEnvelopes(string $conversationId): array
 {
     $steps = DB::table('agent_conversation_messages')->where('conversation_id', $conversationId)->where('role', 'assistant')->pluck('steps');
