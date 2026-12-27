@@ -1,0 +1,44 @@
+/* A tablet keeps the menu drawer, the tables and the board, because it has the room. Under a finger every control gets
+   44px: it grows where there is space, and where there is none its tap area grows past its edge. */
+@media (width >= 40rem) and (width < 64rem) and (pointer: coarse) {
+    :root {
+        --spacing-menu-row: 2.75rem;
+    }
+
+    .fi-body.fi-panel-app {
+        --topbar-height: 3.5rem;
+
+        & :is(.fi-btn, .fi-tabs-item, .fi-sidebar-item-btn, .fi-dropdown-list-item, .fi-filter-ghost, .fi-filter-chip, .fi-select-input-btn, .fi-settings-back-link, .fi-ac-link-action, .ff-add-row, .chat-composer-button, .chat-button) {
+            min-height: 2.75rem;
+        }
+
+        & :is(.fi-icon-btn:not(.fi-size-xs), .fi-board-layout-option, .chat-composer-button, .fi-user-menu-trigger) {
+            min-width: 2.75rem;
+            min-height: 2.75rem;
+        }
+
+        & .fi-user-menu-trigger {
+            @apply inline-flex items-center justify-center;
+        }
+
+        & .fi-board-layout-group {
+            @apply h-auto;
+        }
+
+        & .fi-ta-table > tbody > .fi-ta-row > .fi-ta-cell {
+            @apply h-11;
+        }
+
+        & :is(.fi-icon-btn.fi-size-xs, .fi-ta-record-checkbox, .fi-ta-page-checkbox, .fi-ta-group-checkbox, .fi-ta-header-cell-sort-btn, .fi-record-breadcrumb-link, button[role='checkbox']) {
+            @apply after:absolute after:-inset-3 after:content-[''];
+
+            &:not(.fi-board-card-preview-trigger) {
+                @apply relative;
+            }
+        }
+
+        & :is(.fi-ta-record-checkbox, .fi-ta-page-checkbox, .fi-ta-group-checkbox) {
+            @apply size-5;
+        }
+    }
+}

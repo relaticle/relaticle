@@ -14,6 +14,7 @@ use App\Filament\Pages\Dashboard;
 use App\Filament\Pages\SetupWorkspace;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Rules\WithoutWebLink;
 use App\Services\NoBilling;
 use Filament\Schemas\Components\Wizard;
 use Illuminate\Database\Events\QueryExecuted;
@@ -38,6 +39,14 @@ it('renders the create workspace page with wizard for workspaceless users', func
     livewire(CreateWorkspace::class)
         ->assertSuccessful()
         ->assertSee('Create your workspace');
+});
+
+it('says who is signed in before a first workspace is made', function (): void {
+    $this->actingAs(User::factory()->create(['email' => 'wrong-account@example.com']));
+
+    livewire(CreateWorkspace::class)
+        ->assertSee('wrong-account@example.com')
+        ->assertSeeHtml('action="'.filament()->getLogoutUrl().'"');
 });
 
 it('links the configured legal pages in the onboarding footer', function (): void {
@@ -122,6 +131,20 @@ it('stores the names typed in the wizard without surrounding spaces', function (
         ->assertHasNoFormErrors();
 
     expect(Workspace::query()->where('name', 'Padded Corp')->exists())->toBeTrue()
+        ->and($user->fresh()->name)->toBe('Jane Doe');
+});
+
+it('refuses a web link in the workspace name and in the person\'s name', function (): void {
+    $user = User::factory()->create(['name' => 'Jane Doe']);
+
+    $this->actingAs($user);
+
+    livewire(CreateWorkspace::class)
+        ->fillForm(['user_name' => 'Jane bit.ly/bonus', 'name' => 'You won https://example.com/prize'])
+        ->call('register')
+        ->assertHasFormErrors(['user_name' => WithoutWebLink::class, 'name' => WithoutWebLink::class]);
+
+    expect($user->ownedWorkspaces()->exists())->toBeFalse()
         ->and($user->fresh()->name)->toBe('Jane Doe');
 });
 

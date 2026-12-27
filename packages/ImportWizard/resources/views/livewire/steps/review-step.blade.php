@@ -42,7 +42,7 @@
     <div class="flex-1 flex flex-col md:flex-row gap-4 md:overflow-hidden min-h-[12rem]">
         {{-- Column List (Left Panel) --}}
         <div
-            class="md:w-56 md:shrink-0 max-md:max-h-48 border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-900 flex flex-col overflow-hidden">
+            class="fi-import-columns md:w-56 md:shrink-0 max-md:max-h-48 border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-900 flex flex-col overflow-hidden">
             <div
                 class="px-3 py-2 text-[11px] font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-800/50 border-b border-gray-200 dark:border-gray-700 rounded-t-xl shrink-0">
                 {{ __('Mapped Columns') }}
@@ -55,8 +55,9 @@
                         wire:key="col-{{ md5($column->source) }}"
                         wire:click="selectColumn({{ Js::from($column->source) }})"
                         @class([
-                            'w-full px-3 py-2.5 text-left border-b border-gray-100 dark:border-gray-800 last:border-b-0 transition-colors data-[loading]:opacity-50',
-                            'bg-primary-50 dark:bg-primary-950/30' => $isSelected,
+                            'fi-import-column w-full px-3 py-2.5 text-left border-b border-gray-100 dark:border-gray-800 last:border-b-0 transition-colors data-[loading]:opacity-50',
+                            'fi-active bg-primary-50 dark:bg-primary-950/30' => $isSelected,
+                            'fi-import-column-problem' => $this->columnErrorStatuses[$column->source] ?? false,
                             'hover:bg-gray-50 dark:hover:bg-gray-800/50' => !$isSelected,
                         ])
                     >
@@ -100,11 +101,11 @@
 
         {{-- Values Panel (Right Panel) --}}
         <div
-            class="flex-1 border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-900 flex flex-col overflow-hidden">
+            class="fi-import-panel flex-1 border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-900 flex flex-col overflow-hidden">
             {{-- Header (always visible) --}}
             <div
                 class="px-3 py-2 bg-gray-50 dark:bg-gray-800/50 border-b border-gray-200 dark:border-gray-700 rounded-t-xl shrink-0">
-                <div class="flex items-start justify-between gap-2">
+                <div class="flex items-start justify-between gap-2 max-sm:flex-col max-sm:[&>.relative]:w-full">
                     <div>
                         <h3 class="text-sm font-medium text-gray-900 dark:text-white">{{ $selectedColumn->source }}</h3>
                         <p class="text-[10px] text-gray-500 dark:text-gray-400">
@@ -195,7 +196,7 @@
                 </div>
             @else
                 {{-- Filters --}}
-                <div class="px-3 py-2 border-b border-gray-200 dark:border-gray-700 shrink-0">
+                <div class="fi-import-filters px-3 py-2 border-b border-gray-200 dark:border-gray-700 shrink-0">
                     <div class="flex items-center justify-between gap-3 max-md:flex-wrap">
                         <div class="flex gap-1 text-xs">
                             @foreach (ReviewFilter::cases() as $filterCase)
@@ -230,10 +231,11 @@
                             </div>
 
                             {{-- Sort Dropdown --}}
-                            <div x-data="{ open: false }" class="relative">
+                            <div x-data="{ open: false, close() { this.open = false } }" data-picker class="relative">
                                 <button
                                     @click="open = !open"
                                     @click.outside="open = false"
+                                    :aria-expanded="open"
                                     class="flex items-center gap-1.5 px-2 py-1 text-xs rounded border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
                                 >
                                     <x-filament::icon :icon="$sortDirection->getIcon()" class="w-4 h-4"/>
@@ -243,6 +245,9 @@
 
                                 <div
                                     x-show="open"
+                                    data-sheet="close"
+                                    data-sheet-title="{{ __('import-wizard-new::actions.sort') }}"
+                                    :data-open="open"
                                     x-transition:enter="transition ease-out duration-100"
                                     x-transition:enter-start="opacity-0 scale-95"
                                     x-transition:enter-end="opacity-100 scale-100"
@@ -300,7 +305,7 @@
 
                 {{-- Table Header --}}
                 <div
-                    class="flex items-center px-3 py-1.5 text-[10px] font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/30 shrink-0">
+                    class="max-sm:hidden flex items-center px-3 py-1.5 text-[10px] font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/30 shrink-0">
                     <div class="w-1/2">{{ __('Raw Data') }}</div>
                     <div class="w-6 text-center">
                         <x-filament::icon icon="lucide-arrow-right" class="w-3 h-3 mx-auto"/>
@@ -325,7 +330,7 @@
 
                         <div
                             wire:key="val-{{ $rowRevision }}-{{ $index }}-{{ crc32((string) $rawValue) }}"
-                            class="flex items-start px-3 py-2 border-b border-gray-100 dark:border-gray-800 last:border-b-0"
+                            class="fi-import-value flex items-start px-3 py-2 border-b border-gray-100 dark:border-gray-800 last:border-b-0"
                         >
                             {{-- Raw Data + Row Count --}}
                             <div class="w-1/2 min-w-0 pr-2 py-1 flex items-center gap-2">
@@ -344,7 +349,7 @@
                             </div>
 
                             {{-- Arrow --}}
-                            <div class="w-6 py-2 text-center">
+                            <div class="max-sm:hidden w-6 py-2 text-center">
                                 <x-filament::icon icon="lucide-arrow-right" class="w-3 h-3 text-gray-400 mx-auto"/>
                             </div>
 
@@ -405,7 +410,7 @@
                 {{-- Pagination --}}
                 @if ($this->selectedColumnRows->lastPage() > 1)
                     <div
-                        class="px-3 py-2 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50 shrink-0 flex items-center justify-between">
+                        class="fi-import-pages px-3 py-2 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50 shrink-0 flex items-center justify-between">
                         <button
                             wire:click="previousPage"
                             @disabled($this->selectedColumnRows->onFirstPage())
@@ -430,7 +435,7 @@
     </div>
 
     {{-- Navigation --}}
-    <div class="shrink-0 flex justify-end gap-3 pt-4 mt-6 border-t border-gray-200 dark:border-gray-700 pb-1">
+    <div class="fi-import-nav shrink-0 flex justify-end gap-3 pt-4 mt-6 border-t border-gray-200 dark:border-gray-700 pb-1">
         <x-filament::button color="gray" wire:click="$parent.goBack()">
             {{ __('Back') }}
         </x-filament::button>

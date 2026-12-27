@@ -62,11 +62,13 @@ return [
         'members_ids_only' => ':name accetta $in, $not_in o $is_empty.',
         'stale_days' => 'stale_days accetta {"$gte": <giorni interi da 1 a :max>}.',
         'assigned_to_me' => 'assigned_to_me accetta {"$eq": true}.',
+        'no_won_stage' => 'Per filtrare le opportunità aperte serve un attributo fase attivo con una fase contrassegnata come vinta.',
         'relation_operator' => ':name non supporta :operator. Usa $in, $not_in, $is_empty o condizioni sul record collegato.',
         'node_object' => 'Ogni condizione deve essere un oggetto di condizioni sui campi.',
         'logic_list' => ':keyword richiede un elenco non vuoto di oggetti condizione.',
         'unknown_name' => 'Filtro :name sconosciuto. Usa uno tra: :available.',
         'unknown_name_suggestion' => 'Filtro :name sconosciuto. Intendevi :suggestion? Usa uno tra: :available.',
+        'custom_attribute_name' => ':name è un attributo personalizzato. Filtralo sotto custom_attributes: {"custom_attributes": {":name": {...}}}.',
         'not_object' => 'Il filtro deve essere un oggetto.',
         'not_utf8' => 'Il filtro deve essere in UTF-8 valido.',
         'body_not_object' => 'Il corpo della richiesta deve essere un oggetto JSON.',
@@ -223,6 +225,7 @@ return [
     'uppercase' => 'Il campo :attribute deve essere in maiuscolo.',
     'url' => 'Il campo :attribute deve essere un URL valido.',
     'uuid' => 'Il campo :attribute deve essere un UUID valido.',
+    'without_web_link' => 'Il campo :attribute non deve contenere un link web.',
     'custom' => [
         'custom_fields' => [
             'prohibited' => 'custom_fields è stato rinominato. Invia i valori degli attributi personalizzati come custom_attributes.',

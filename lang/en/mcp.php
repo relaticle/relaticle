@@ -24,13 +24,11 @@ return [
             'personal' => 'Personal',
             'paused' => 'Paused. Subscribe to connect',
             'all_paused' => 'Every workspace on this account is paused. Subscribe to a Cloud plan before connecting. A connector authorized against a paused workspace cannot read or write any data.',
-            'none' => [
-                'heading' => 'You do not belong to any workspaces.',
-                'description' => 'Create or join a workspace in Relaticle before authorizing this connector.',
-            ],
         ],
 
         'permissions' => [
+            'records' => 'Records',
+            'email' => 'Email',
             'heading' => ':client will be able to',
             'read' => 'Read and search your records',
             'write' => 'Create and update them',

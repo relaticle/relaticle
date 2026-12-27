@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Enums;
 
+use App\Enums\CustomAttributes\CompanyField;
+use App\Enums\CustomAttributes\NoteField;
 use App\Enums\CustomAttributes\OpportunityField;
+use App\Enums\CustomAttributes\PeopleField;
 use App\Enums\CustomAttributes\TaskField;
 use App\Models\Company;
 use App\Models\Note;
@@ -146,6 +149,18 @@ enum CrmEntity: string
             self::Task => ['list', 'board'],
             self::Note => ['cards', 'list'],
             self::Company, self::People => ['list'],
+        };
+    }
+
+    /** @return class-string<CompanyField|PeopleField|OpportunityField|TaskField|NoteField> */
+    public function customAttributeFields(): string
+    {
+        return match ($this) {
+            self::Company => CompanyField::class,
+            self::People => PeopleField::class,
+            self::Opportunity => OpportunityField::class,
+            self::Task => TaskField::class,
+            self::Note => NoteField::class,
         };
     }
 

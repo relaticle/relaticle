@@ -62,11 +62,13 @@ return [
         'members_ids_only' => ':name accepte $in, $not_in ou $is_empty.',
         'stale_days' => 'stale_days attend {"$gte": <nombre de jours entiers de 1 à :max>}.',
         'assigned_to_me' => 'assigned_to_me attend {"$eq": true}.',
+        'no_won_stage' => 'Pour filtrer les opportunités ouvertes, il faut un attribut d\'étape actif avec une étape marquée comme gagnée.',
         'relation_operator' => ':name ne prend pas en charge :operator. Utilisez $in, $not_in, $is_empty ou des conditions sur l\'enregistrement lié.',
         'node_object' => 'Chaque condition doit être un objet de conditions de champs.',
         'logic_list' => ':keyword attend une liste non vide d\'objets de condition.',
         'unknown_name' => 'Filtre inconnu :name. Utilisez l\'un de : :available.',
         'unknown_name_suggestion' => 'Filtre inconnu :name. Vouliez-vous dire :suggestion ? Utilisez l\'un de : :available.',
+        'custom_attribute_name' => ':name est un attribut personnalisé. Filtrez-le sous custom_attributes : {"custom_attributes": {":name": {...}}}.',
         'not_object' => 'Le filtre doit être un objet.',
         'not_utf8' => 'Le filtre doit être en UTF-8 valide.',
         'body_not_object' => 'Le corps de la requête doit être un objet JSON.',
@@ -223,6 +225,7 @@ return [
     'uppercase' => 'Le champ :attribute doit être en majuscules.',
     'url' => 'Le format de l\'URL de :attribute n\'est pas valide.',
     'uuid' => 'Le champ :attribute doit être un UUID valide.',
+    'without_web_link' => 'Le champ :attribute ne doit pas contenir de lien web.',
     'custom' => [
         'custom_fields' => [
             'prohibited' => 'custom_fields a été renommé. Envoyez les valeurs des attributs personnalisés dans custom_attributes.',

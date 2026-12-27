@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace App\Filament\Components\Tables;
 
+use App\Enums\CrmEntity;
 use App\Enums\CustomAttributes\PeopleField;
 use App\Enums\CustomAttributes\TaskField;
+use App\Filament\Tables\ResizableColumns;
 use App\Models\CustomAttribute;
 use App\Models\CustomAttributeValue;
 use App\Models\People;
 use App\Models\Task;
+use App\Support\CustomAttributes\WorkspaceCustomAttributes;
+use Filament\Facades\Filament;
 use Filament\Tables\Columns\Column;
 use Filament\Tables\Columns\TextColumn;
 use Illuminate\Database\Eloquent\Builder;
@@ -27,12 +31,12 @@ final class RelatedRecordColumns
      */
     public static function people(): array
     {
-        return [
+        return self::forPhone([
             RecordChipColumn::make('name')
                 ->label(__('Name'))
                 ->searchable(),
             ...self::customAttributes(People::class, [PeopleField::JOB_TITLE, PeopleField::EMAILS]),
-        ];
+        ]);
     }
 
     /**
@@ -40,7 +44,11 @@ final class RelatedRecordColumns
      */
     public static function tasks(): array
     {
-        return [
+        $due = resolve(WorkspaceCustomAttributes::class)
+            ->forEntity((string) Filament::getTenant()?->getKey(), CrmEntity::Task->value)
+            ->firstWhere('code', TaskField::DUE_DATE->value);
+
+        return self::forPhone([
             TextColumn::make('title')
                 ->label(__('filament/resources/task.fields.title.label'))
                 ->searchable(),
@@ -49,7 +57,7 @@ final class RelatedRecordColumns
                 ->label(__('filament/resources/task.fields.assignees.label'))
                 ->collapsed()
                 ->searchable(),
-        ];
+        ], $due instanceof CustomAttribute ? [$due->getFieldName() => $due] : []);
     }
 
     /**
@@ -57,7 +65,7 @@ final class RelatedRecordColumns
      */
     public static function notes(): array
     {
-        return [
+        return self::forPhone([
             TextColumn::make('title')
                 ->label(__('filament/resources/note.fields.title.label'))
                 ->searchable(),
@@ -65,7 +73,34 @@ final class RelatedRecordColumns
                 ->label(__('filament/resources/note.fields.created_at.label'))
                 ->dateTime()
                 ->sortable(),
-        ];
+        ], ['created_at' => null]);
+    }
+
+    /**
+     * phone-lists.css lays a phone row out from these marks. The first column is the title.
+     *
+     * @template TColumn of Column
+     *
+     * @param  array<int, TColumn>  $columns
+     * @param  array<string, ?CustomAttribute>  $dates
+     * @return array<int, TColumn>
+     */
+    public static function forPhone(array $columns, array $dates = []): array
+    {
+        foreach (array_values($columns) as $position => $column) {
+            $name = $column->getName();
+
+            if ($position === 0) {
+                $column->extraCellAttributes(['data-column-title' => '1'], merge: true);
+            } elseif (array_key_exists($name, $dates)) {
+                $column->extraCellAttributes(fn (Model $record): array => [
+                    'data-column-trailing' => '1',
+                    'data-phone-date' => ResizableColumns::phoneDate($record, $name, $dates[$name]),
+                ], merge: true);
+            }
+        }
+
+        return $columns;
     }
 
     /**

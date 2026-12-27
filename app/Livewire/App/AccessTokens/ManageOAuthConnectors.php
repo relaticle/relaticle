@@ -49,7 +49,7 @@ final class ManageOAuthConnectors extends BaseLivewireComponent implements HasTa
                         ->whereIn('id', resolve(LiveAgentCredentialsQuery::class)->accessTokenIds((string) $userId)),
                 ]))
             ->columns([
-                TextColumn::make('name')->label(__('access-tokens.connectors.columns.name')),
+                TextColumn::make('name')->label(__('access-tokens.connectors.columns.name'))->extraCellAttributes(['data-column-title' => '1']),
                 TextColumn::make('bound_workspace_id')
                     ->label(__('access-tokens.connectors.columns.workspace'))
                     ->formatStateUsing(fn (?string $state): ?string => $state === null
@@ -58,6 +58,7 @@ final class ManageOAuthConnectors extends BaseLivewireComponent implements HasTa
                     ->placeholder(__('access-tokens.table.placeholders.no_workspace')),
                 TextColumn::make('active_tokens_count')
                     ->label(__('access-tokens.connectors.columns.active_tokens'))
+                    ->extraAttributes(['data-phone-label' => __('access-tokens.connectors.columns.active_tokens')])
                     ->badge(),
                 TextColumn::make('created_at')
                     ->label(__('access-tokens.table.columns.created_at'))

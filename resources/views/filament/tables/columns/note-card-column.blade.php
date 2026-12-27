@@ -37,7 +37,8 @@
         </span>
 
         <time datetime="{{ $note->created_at?->toIso8601String() }}" class="fi-note-card-date">
-            {{ $getCreatedLabel() }}
+            <span class="max-sm:hidden">{{ $getCreatedLabel() }}</span>
+            <span class="sm:hidden">{{ $getShortCreatedLabel() }}</span>
         </time>
     </footer>
 </article>

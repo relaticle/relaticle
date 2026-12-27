@@ -20,7 +20,6 @@ use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\WithConsoleEvents;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Bus;
-use Laravel\Sanctum\Sanctum;
 use Relaticle\Chat\Enums\PendingActionOperation;
 use Relaticle\Chat\Enums\PendingActionStatus;
 use Relaticle\Chat\Models\PendingAction;
@@ -85,7 +84,7 @@ it('stamps each channel that edits one record with its own source', function ():
         ->callAction(TestAction::make('edit')->schemaComponent('recordActions', schema: 'infolist'), data: ['name' => 'Via Panel'])
         ->assertHasNoActionErrors();
 
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
     $this->putJson("/api/v1/companies/{$this->company->getKey()}", ['name' => 'Via Api'])->assertOk();
 
     RelaticleServer::actingAs($this->user)
@@ -98,7 +97,7 @@ it('stamps each channel that edits one record with its own source', function ():
 });
 
 it('stamps a delete through the api as api', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 
     $this->deleteJson("/api/v1/companies/{$this->company->getKey()}")->assertNoContent();
 
@@ -111,7 +110,7 @@ it('stamps a delete through the api as api', function (): void {
 });
 
 it('stamps a panel write after an api request in the same process as web', function (): void {
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
     $this->putJson("/api/v1/companies/{$this->company->getKey()}", ['name' => 'Via Api'])->assertOk();
 
     $this->actingAs($this->user, 'web');
@@ -123,7 +122,7 @@ it('stamps a panel write after an api request in the same process as web', funct
 });
 
 it('stamps an mcp call that arrives over http', function (): void {
-    Sanctum::actingAs($this->user, ['*']);
+    actingWithToken($this->user, ['*']);
 
     $this->postJson('/mcp', [
         'jsonrpc' => '2.0',

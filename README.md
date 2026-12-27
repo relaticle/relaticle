@@ -96,6 +96,8 @@ docker compose exec app php artisan make:filament-user
 
 Your CRM is now available at `{APP_URL}/app`. The [Self-Hosting Guide](https://relaticle.com/docs/self-hosting) covers configuration, updates, backups, and a manual deployment. The sections below are for running from source.
 
+Prefer not to run a server? [Deploy Relaticle on Railway](https://railway.com/deploy/relaticle-2).
+
 # Requirements
 
 - PHP 8.5+

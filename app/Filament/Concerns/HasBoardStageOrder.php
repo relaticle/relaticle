@@ -305,6 +305,7 @@ trait HasBoardStageOrder
             Action::make('collapseStage')
                 ->label(fn (): string => __('filament/pages/boards.stage_menu.collapse', ['noun' => $this->boardStageNoun()]))
                 ->icon('lucide-square-arrow-left')
+                ->extraAttributes(['class' => 'max-sm:hidden!'])
                 ->action(fn (array $arguments) => $this->setBoardColumnCollapsed($arguments['column'] ?? null, true)),
             Action::make('hideStage')
                 ->label(fn (): string => __('filament/pages/boards.stage_menu.hide', ['noun' => $this->boardStageNoun()]))

@@ -10,7 +10,7 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 
 mutates(PersonalAccessToken::class);
 
-test('workspace_id can be set when initially null', function () {
+test('workspace_id can be set when initially null', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->currentWorkspace;
 
@@ -27,7 +27,7 @@ test('workspace_id can be set when initially null', function () {
     expect($token->fresh()->workspace_id)->toBe($workspace->id);
 });
 
-test('workspace_id cannot be changed once set', function () {
+test('workspace_id cannot be changed once set', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->currentWorkspace;
     $otherWorkspace = Workspace::factory()->create();
@@ -42,7 +42,7 @@ test('workspace_id cannot be changed once set', function () {
     $token->update(['workspace_id' => $otherWorkspace->id]);
 })->throws(LogicException::class, 'The workspace_id attribute cannot be changed after it has been set.');
 
-test('workspace_id cannot be set to null once set', function () {
+test('workspace_id cannot be set to null once set', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->currentWorkspace;
 
@@ -56,7 +56,7 @@ test('workspace_id cannot be set to null once set', function () {
     $token->update(['workspace_id' => null]);
 })->throws(LogicException::class, 'The workspace_id attribute cannot be changed after it has been set.');
 
-test('creating event allows token with valid workspace_id', function () {
+test('creating event allows token with valid workspace_id', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->currentWorkspace;
 
@@ -70,7 +70,7 @@ test('creating event allows token with valid workspace_id', function () {
     expect($token->workspace_id)->toBe($workspace->id);
 });
 
-test('creating event allows token with null workspace_id', function () {
+test('creating event allows token with null workspace_id', function (): void {
     $user = User::factory()->withWorkspace()->create();
 
     $token = $user->tokens()->create([
@@ -82,7 +82,7 @@ test('creating event allows token with null workspace_id', function () {
     expect($token->workspace_id)->toBeNull();
 });
 
-test('creating event rejects token with workspace_id for another users workspace', function () {
+test('creating event rejects token with workspace_id for another users workspace', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $otherUser = User::factory()->withWorkspace()->create();
     $otherWorkspace = $otherUser->currentWorkspace;
@@ -95,7 +95,7 @@ test('creating event rejects token with workspace_id for another users workspace
     ]);
 })->throws(HttpException::class);
 
-test('cascade deletes tokens when workspace is deleted', function () {
+test('cascade deletes tokens when workspace is deleted', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->currentWorkspace;
 
@@ -113,7 +113,7 @@ test('cascade deletes tokens when workspace is deleted', function () {
     expect($user->tokens()->count())->toBe(0);
 });
 
-test('other attributes can still be updated when workspace_id is set', function () {
+test('other attributes can still be updated when workspace_id is set', function (): void {
     $user = User::factory()->withWorkspace()->create();
     $workspace = $user->currentWorkspace;
 

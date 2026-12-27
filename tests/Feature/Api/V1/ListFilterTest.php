@@ -27,7 +27,6 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
-use Laravel\Sanctum\Sanctum;
 use Tests\Helpers\WorkspaceCustomAttribute;
 
 mutates(
@@ -48,7 +47,7 @@ mutates(
 beforeEach(function (): void {
     $this->user = User::factory()->withPersonalWorkspace()->create();
     $this->workspace = $this->user->personalWorkspace();
-    Sanctum::actingAs($this->user);
+    actingWithToken($this->user);
 });
 
 function listIds(mixed $test, string $entity, array $filter): array
@@ -473,8 +472,8 @@ it('counts a person whose company is trashed as having no company', function ():
 
 it('treats a record custom attribute link to a deleted record as no link', function (): void {
     $field = app(CreateCustomAttribute::class)->execute($this->user, ['entity_type' => 'company', 'name' => 'Partner', 'code' => 'partner', 'type' => 'record', 'lookup_type' => 'people', 'settings' => ['allow_multiple' => true]]);
-    $live = People::factory()->recycle([$this->user, $this->workspace])->create();
-    $gone = People::factory()->recycle([$this->user, $this->workspace])->create();
+    $live = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Mira Ellis']);
+    $gone = People::factory()->recycle([$this->user, $this->workspace])->create(['name' => 'Avery Orchard']);
     $orphaned = Company::factory()->recycle([$this->user, $this->workspace])->create();
     $mixed = Company::factory()->recycle([$this->user, $this->workspace])->create();
     resolve(CurrentWorkspace::class)->within($this->workspace, function () use ($orphaned, $mixed, $field, $live, $gone): void {
@@ -487,13 +486,15 @@ it('treats a record custom attribute link to a deleted record as no link', funct
 
     expect($partner(['$is_empty' => true]))->toBe([$orphaned->id])
         ->and($partner(['$is_empty' => false]))->toBe([$mixed->id])
+        ->and($partner(['$contains' => 'Orchard']))->toBe([])
         ->and($partner(['$has_any' => [$gone->id]]))->toBe([])
         ->and($partner(['$has_none' => [$gone->id]]))->toEqualCanonicalizing([$orphaned->id, $mixed->id])
         ->and($partner(['$has_any' => [$live->id]]))->toBe([$mixed->id]);
 
     $gone->restore();
 
-    expect($partner(['$has_any' => [$gone->id]]))->toEqualCanonicalizing([$orphaned->id, $mixed->id]);
+    expect($partner(['$has_any' => [$gone->id]]))->toEqualCanonicalizing([$orphaned->id, $mixed->id])
+        ->and($partner(['$contains' => 'Orchard']))->toEqualCanonicalizing([$orphaned->id, $mixed->id]);
 });
 
 it('does not count a record custom attribute link to another workspace record', function (): void {

@@ -81,6 +81,29 @@ function filamentRichEditorModules() {
     };
 }
 
+// A phone on its side is wider than `sm`, so the app panel's breakpoints read it as a phone by its height too.
+// A custom `max-sm` variant would sort after `dark:`, so this rewrites the queries Tailwind has already ordered.
+function phoneOnItsSide() {
+    const side = '((width < 64rem) and (height < 30rem))';
+
+    return {
+        name: 'phone-on-its-side',
+        enforce: 'pre',
+        transform(code, id) {
+            if (!/\/resources\/css\/filament\/app\/theme\.css$/.test(id.split('?')[0])) {
+                return null;
+            }
+
+            return {
+                code: code.replace(/@media[^{]*/g, (query) => query
+                    .replace(/\(width < (40|48)rem\)/g, (narrow) => `(${narrow} or ${side})`)
+                    .replace(/\((min-width:|width >=)\s*(40|48)rem\)/g, (wide) => `(${wide} and (not ${side}))`)),
+                map: null,
+            };
+        },
+    };
+}
+
 export default defineConfig(({mode}) => {
     const cloud = ['1', 'true', 'yes', 'on'].includes(String(loadEnv(mode, process.cwd(), '').RELATICLE_CLOUD ?? '').trim().toLowerCase())
         && existsSync(new URL('packages/Cloud', import.meta.url));
@@ -107,6 +130,7 @@ export default defineConfig(({mode}) => {
                 refresh: true,
             }),
             tailwindcss(),
+            phoneOnItsSide(),
             filamentRichEditorModules(),
         ],
         build: {

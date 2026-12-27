@@ -15,10 +15,11 @@ use Relaticle\Cloud\Marketing\Http\Controllers\HomeController;
 use Relaticle\Cloud\Marketing\Http\Controllers\PrivacyPolicyController;
 use Relaticle\Cloud\Marketing\Http\Controllers\TermsOfServiceController;
 use Relaticle\Cloud\Marketing\Http\Middleware\AddVaryAcceptHeader;
+use Relaticle\Cloud\Marketing\Http\Middleware\CanonicalizeMarkdownResponse;
 use Spatie\Honeypot\ProtectAgainstSpam;
 use Spatie\MarkdownResponse\Middleware\ProvideMarkdownResponse;
 
-Route::middleware([ProvideMarkdownResponse::class, AddVaryAcceptHeader::class])->group(function (): void {
+Route::middleware([CanonicalizeMarkdownResponse::class, ProvideMarkdownResponse::class, AddVaryAcceptHeader::class])->group(function (): void {
     Route::get('/', HomeController::class)->name('home');
     Route::get('/terms-of-service', TermsOfServiceController::class)->name('terms.show');
     Route::get('/privacy-policy', PrivacyPolicyController::class)->name('policy.show');

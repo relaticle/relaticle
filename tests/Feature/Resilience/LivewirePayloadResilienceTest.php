@@ -3,7 +3,12 @@
 declare(strict_types=1);
 
 use App\Filament\Notifications\NotificationCollection;
+use App\Filament\Resources\OpportunityResource\Pages\ViewOpportunity;
 use App\Livewire\FilamentNotifications;
+use App\Models\Opportunity;
+use App\Models\User;
+use Filament\Actions\Testing\TestAction;
+use Filament\Facades\Filament;
 use Filament\Livewire\Notifications;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\Exceptions;
@@ -166,3 +171,39 @@ it('reports an exception raised before the console request is bound', function (
         fn (string $message): bool => $message === 'console boot error',
     )->once();
 });
+
+function runRelease(string $version): void
+{
+    $previous = $_SERVER['APP_VERSION'] ?? null;
+    $_SERVER['APP_VERSION'] = $version;
+
+    try {
+        config()->set('livewire', [...config()->array('livewire'), ...require config_path('livewire.php')]);
+    } finally {
+        if ($previous === null) {
+            unset($_SERVER['APP_VERSION']);
+        } else {
+            $_SERVER['APP_VERSION'] = $previous;
+        }
+    }
+}
+
+it('saves an open edit form only on the release that opened it', function (string $runningVersion, int $status, string $name): void {
+    $user = User::factory()->withWorkspace()->create();
+    $this->actingAs($user);
+    Filament::setTenant($user->currentWorkspace);
+    $deal = Opportunity::factory()->recycle([$user, $user->currentWorkspace])->create(['name' => 'Before']);
+
+    runRelease('3.21.4');
+    $tab = Livewire::test(ViewOpportunity::class, ['record' => $deal->getKey()])
+        ->mountAction(TestAction::make('edit')->schemaComponent('recordActions', schema: 'infolist'))
+        ->fillForm(['name' => 'After']);
+
+    runRelease($runningVersion);
+    $tab->call('callMountedAction')->assertStatus($status);
+
+    expect($deal->refresh()->name)->toBe($name);
+})->with([
+    'same release' => ['3.21.4', 200, 'After'],
+    'later release' => ['3.21.5', 419, 'Before'],
+]);

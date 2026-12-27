@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Relaticle\EmailIntegration\Filament\RelationManagers;
 
 use App\Enums\WorkspaceCapability;
+use App\Filament\Components\Tables\RelatedRecordColumns;
 use App\Models\Company;
 use App\Models\Opportunity;
 use App\Models\People;
@@ -13,6 +14,7 @@ use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
+use Filament\Tables\Columns\Column;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\Filter;
@@ -131,10 +133,10 @@ abstract class BaseMeetingsRelationManager extends RelationManager
             ]);
     }
 
-    /** @return list<TextColumn|ViewColumn> */
+    /** @return array<int, Column> */
     private function meetingColumns(): array
     {
-        return [
+        return RelatedRecordColumns::forPhone([
             TextColumn::make('title')
                 ->label(__('filament/relation-managers/meetings.columns.title.label'))
                 ->searchable()
@@ -145,10 +147,12 @@ abstract class BaseMeetingsRelationManager extends RelationManager
                 ->sortable(),
             ViewColumn::make('attendees')
                 ->label(__('filament/relation-managers/meetings.columns.attendees_count.label'))
-                ->view('email-integration::filament.tables.columns.meeting-participants-stack'),
+                ->view('email-integration::filament.tables.columns.meeting-participants-stack')
+                ->visibleFrom('sm'),
             TextColumn::make('status')
                 ->label(__('filament/relation-managers/meetings.columns.status.label'))
-                ->badge(),
+                ->badge()
+                ->visibleFrom('sm'),
             TextColumn::make('response_status')
                 ->label(__('filament/relation-managers/meetings.columns.response_status.label'))
                 ->state(function (Meeting $record): ?AttendeeResponseStatus {
@@ -159,7 +163,7 @@ abstract class BaseMeetingsRelationManager extends RelationManager
                         : null;
                 })
                 ->badge(),
-        ];
+        ]);
     }
 
     private function resolveRecord(string $type, string $id): Model

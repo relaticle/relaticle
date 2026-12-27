@@ -26,6 +26,7 @@ return [
         'position' => ':position sur :total dans :label',
     ],
     'overview' => [
+        'opportunities' => 'Opportunités',
         'label' => 'Aperçu',
         'highlights' => 'Points clés',
         'activity' => 'Activité',
@@ -52,4 +53,20 @@ return [
     'view_all' => 'Tout afficher',
     'show_less' => 'Afficher moins',
     'resize_details' => 'Redimensionner le panneau des détails',
+    'phone' => [
+        'email' => 'E-mail',
+        'note' => 'Note',
+        'task' => 'Tâche',
+        'call' => 'Appeler',
+        'autofill' => 'Remplir',
+        'move' => 'Déplacer',
+        'edit' => 'Modifier',
+        'all_details' => 'Voir et modifier tous les détails',
+        'read_details' => 'Voir tous les détails',
+        'next_task' => 'Prochaine tâche',
+        'more' => 'Plus d’actions',
+        'ask' => 'Interroger :name à ce sujet',
+        'complete' => 'Marquer « :name » comme terminée',
+        'deleted' => 'Cette fiche est supprimée.',
+    ],
 ];

@@ -9,6 +9,7 @@ use App\Filament\Pages\EditWorkspace;
 use App\Livewire\BaseLivewireComponent;
 use App\Models\Workspace;
 use App\Rules\ValidWorkspaceSlug;
+use App\Rules\WithoutWebLink;
 use App\Support\WorkspaceUrlPrefix;
 use DanHarrin\LivewireRateLimiting\Exceptions\TooManyRequestsException;
 use Filament\Actions\Action;
@@ -57,6 +58,7 @@ final class UpdateWorkspaceName extends BaseLivewireComponent
                             ->string()
                             ->maxLength(255)
                             ->required()
+                            ->rules([new WithoutWebLink])
                             ->live(onBlur: true)
                             ->afterStateUpdated(function (Set $set, ?string $state): void {
                                 if ($this->slugManuallyEdited) {

@@ -10,6 +10,7 @@ use App\Data\NotificationPreferences;
 use App\Enums\EmailGrant;
 use App\Enums\Notifications\NotificationChannel;
 use App\Enums\Notifications\NotificationType;
+use App\Enums\SocialiteProvider;
 use App\Enums\WorkspaceCapability;
 use App\Enums\WorkspaceRole;
 use App\Jobs\PurgeUser;
@@ -23,6 +24,7 @@ use App\Support\EmailAddress;
 use App\Support\Locales;
 use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
+use DateTimeInterface;
 use DateTimeZone;
 use Exception;
 use Filament\Facades\Filament;
@@ -55,9 +57,12 @@ use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 use Laravel\Jetstream\Jetstream;
+use Laravel\Passkeys\Passkey;
 use Laravel\Passport\Client;
 use Laravel\Passport\Passport;
 use Laravel\Sanctum\HasApiTokens;
+use Laravel\Sanctum\NewAccessToken;
+use Relaticle\EmailIntegration\Actions\DeleteStoredEmailBatch;
 
 /**
  * @property string $name
@@ -224,7 +229,25 @@ final class User extends Authenticatable implements FilamentUser, HasAvatar, Has
 
     public function availableSocialAccount(): ?UserSocialAccount
     {
-        return $this->socialAccounts()->available()->first();
+        return $this->socialAccounts()->available()->oldest()->first();
+    }
+
+    /** @return list<SocialiteProvider> */
+    public function signInProviders(): array
+    {
+        $connected = $this->socialAccounts()->pluck('provider_name');
+
+        return array_values(array_filter(
+            SocialiteProvider::available(),
+            fn (SocialiteProvider $provider): bool => $connected->contains($provider->value),
+        ));
+    }
+
+    public function canSignInWithout(UserSocialAccount|Passkey $method): bool
+    {
+        return $this->hasPassword()
+            || $this->passkeys()->whereKeyNot($method instanceof Passkey ? $method->getKey() : [])->exists()
+            || $this->socialAccounts()->available()->whereKeyNot($method instanceof UserSocialAccount ? $method->getKey() : [])->exists();
     }
 
     public function hasPassword(): bool
@@ -287,6 +310,19 @@ final class User extends Authenticatable implements FilamentUser, HasAvatar, Has
         $this->forceFill(['scheduled_deletion_at' => now()])->save();
 
         dispatch(new PurgeUser($this));
+    }
+
+    public function deleteStoredEmailBatch(): int
+    {
+        foreach ($this->ownedWorkspaces as $workspace) {
+            $deleted = $workspace->deleteStoredEmailBatch();
+
+            if ($deleted > 0) {
+                return $deleted;
+            }
+        }
+
+        return resolve(DeleteStoredEmailBatch::class)->execute($this);
     }
 
     /**
@@ -537,8 +573,24 @@ final class User extends Authenticatable implements FilamentUser, HasAvatar, Has
         return $this->membershipRoleFor($workspaceId)?->label();
     }
 
-    // An unpinned token follows whichever workspace a request names, so only a
-    // pinned one is bounded by the holder's role there.
+    // Sanctum's own createToken() takes no workspace, and the API refuses a token without one.
+    /** @param list<string> $abilities */
+    public function createToken(string $name, array $abilities = ['*'], ?DateTimeInterface $expiresAt = null, ?string $workspaceId = null): NewAccessToken
+    {
+        $plainTextToken = $this->generateTokenString();
+
+        $token = $this->tokens()->create([
+            'name' => $name,
+            'token' => hash('sha256', $plainTextToken),
+            'abilities' => $abilities,
+            'expires_at' => $expiresAt,
+            'workspace_id' => $workspaceId ?? $this->currentWorkspace?->getKey(),
+        ]);
+
+        return new NewAccessToken($token, $token->getKey().'|'.$plainTextToken);
+    }
+
+    // The token form asks before a workspace is chosen, and email needs a role in one.
     /** @return list<string> */
     public function grantableTokenPermissions(?string $workspaceId): array
     {

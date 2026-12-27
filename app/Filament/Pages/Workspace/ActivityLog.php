@@ -222,6 +222,10 @@ final class ActivityLog extends Page implements HasTable
         return [
             TextColumn::make('created_at')
                 ->label(__('workspaces.activity.columns.created_at'))
+                ->extraCellAttributes(fn (Activity $record): array => [
+                    'data-column-trailing' => '1',
+                    'data-phone-date' => $record->created_at?->diffForHumans(short: true),
+                ])
                 ->since()
                 ->dateTimeTooltip()
                 ->sortable(),
@@ -253,6 +257,7 @@ final class ActivityLog extends Page implements HasTable
                 ->formatStateUsing($this->typeLabel(...)),
             TextColumn::make('subject_id')
                 ->label(__('workspaces.activity.columns.record'))
+                ->extraCellAttributes(['data-column-title' => '1'])
                 ->state($this->recordName(...))
                 ->weight(FontWeight::Medium)
                 ->color(fn (Activity $record): ?string => $this->liveSubject($record) instanceof Model ? null : 'gray')
@@ -297,6 +302,7 @@ final class ActivityLog extends Page implements HasTable
     {
         return TextColumn::make('batch_uuid')
             ->label(__('workspaces.activity.columns.changes'))
+            ->extraCellAttributes(fn (Activity $record): array => $this->changes($record) === [] ? [] : ['data-phone-line' => '1'])
             ->state($this->changes(...))
             ->formatStateUsing($this->changeLine(...))
             ->listWithLineBreaks()

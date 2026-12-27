@@ -45,7 +45,7 @@ beforeEach(function (): void {
 function openCompanyEditForm(User $user, string $slug, Company $company): AwaitableWebpage
 {
     return visitAs($user, "/app/{$slug}/companies/{$company->getKey()}", 1440, 900)
-        ->click('.fi-record-rail button:has-text("Edit")')
+        ->click('.fi-record-rail .fi-ac-btn-action:has-text("Edit")')
         ->assertVisible(PICKER_TRIGGER);
 }
 
@@ -149,7 +149,7 @@ it('marks a company without a logo with the company icon, never its initial', fu
     $mark = fn (string $selector): string => "[...document.querySelectorAll('{$selector}')].map((element) => [element.querySelector('[data-record-icon] svg') !== null, element.innerText.trim()].join(':')).join('|')";
 
     visitAs($this->user, "/app/{$this->workspace->slug}/people/{$this->nora->getKey()}", 1440, 900)
-        ->click('.fi-record-rail button:has-text("Edit")')
+        ->click('.fi-record-rail .fi-ac-btn-action:has-text("Edit")')
         ->assertVisible(PICKER_TRIGGER)
         ->assertScript($mark(PICKER.' .fi-cf-record-chip'), 'true:Globex Freight')
         ->click(PICKER_TRIGGER)

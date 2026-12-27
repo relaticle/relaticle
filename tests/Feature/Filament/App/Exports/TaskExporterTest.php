@@ -33,7 +33,7 @@ use Relaticle\ImportWizard\Importers\TaskImporter;
 
 mutates(TaskExporter::class);
 
-beforeEach(function () {
+beforeEach(function (): void {
     Event::fake()->except([
         WorkspaceCreated::class,
         Authenticated::class,
@@ -49,7 +49,7 @@ beforeEach(function () {
     Filament::setTenant($this->workspace);
 });
 
-test('exports task records', function () {
+test('exports task records', function (): void {
     Livewire::test(ManageTasks::class)
         ->assertActionExists('export')
         ->callAction('export')
@@ -63,7 +63,7 @@ test('exports task records', function () {
         ->and($export->workspace_id)->toBe($this->workspace->id);
 });
 
-test('exports respect workspace scoping', function () {
+test('exports respect workspace scoping', function (): void {
     $otherWorkspace = Workspace::factory()->create(['personal_workspace' => false]);
     $this->user->workspaces()->attach($otherWorkspace);
 
@@ -76,7 +76,7 @@ test('exports respect workspace scoping', function () {
     expect($export->workspace_id)->toBe($this->workspace->id);
 });
 
-test('export columns include system-seeded custom attributes', function () {
+test('export columns include system-seeded custom attributes', function (): void {
     TenantContextService::setTenantId($this->workspace->id);
 
     $columns = TaskExporter::getColumns();
@@ -95,7 +95,7 @@ test('export columns include system-seeded custom attributes', function () {
     }
 });
 
-test('export columns include user-created custom attributes', function () {
+test('export columns include user-created custom attributes', function (): void {
     TenantContextService::setTenantId($this->workspace->id);
 
     CustomAttribute::forceCreate([
@@ -116,7 +116,7 @@ test('export columns include user-created custom attributes', function () {
     expect($columnLabels)->toContain('Estimated Hours');
 });
 
-test('export generates CSV with correct data', function () {
+test('export generates CSV with correct data', function (): void {
     Storage::fake('local');
 
     Task::factory()->create([
@@ -139,7 +139,7 @@ test('export generates CSV with correct data', function () {
         ->and($data)->toContain('Fix login bug');
 });
 
-test('export completion notice carries the workspace the export ran in', function () {
+test('export completion notice carries the workspace the export ran in', function (): void {
     Task::factory()->create(['workspace_id' => $this->workspace->id]);
 
     Livewire::test(ManageTasks::class)
@@ -158,7 +158,7 @@ test('export completion notice carries the workspace the export ran in', functio
         ->and($notice->data['actions'][0]['name'])->toBe('download_csv');
 });
 
-test('export datetimes name and use the requesting user timezone', function () {
+test('export datetimes name and use the requesting user timezone', function (): void {
     $this->user->forceFill(['timezone' => 'Asia/Tokyo'])->save();
 
     $labels = collect(TaskExporter::getColumns())->map(fn ($column) => $column->getLabel())->all();
@@ -187,7 +187,7 @@ test('export datetimes name and use the requesting user timezone', function () {
  * same file whose other headers say `(Asia/Tokyo)`, so a due date could land a full
  * calendar day off with nothing signalling it.
  */
-test('custom attribute datetimes export in the user timezone with the zone named', function () {
+test('custom attribute datetimes export in the user timezone with the zone named', function (): void {
     $this->user->forceFill(['timezone' => 'Asia/Tokyo'])->save();
     TenantContextService::setTenantId($this->workspace->id);
 
@@ -218,7 +218,7 @@ test('custom attribute datetimes export in the user timezone with the zone named
  * for every viewer west of UTC. It must stay put, and must not gain the `00:00:00` a
  * Carbon cast invents.
  */
-test('custom attribute dates export unshifted and without a time', function () {
+test('custom attribute dates export unshifted and without a time', function (): void {
     $this->user->forceFill(['timezone' => 'America/New_York'])->save();
     TenantContextService::setTenantId($this->workspace->id);
 
@@ -250,14 +250,14 @@ test('custom attribute dates export unshifted and without a time', function () {
     expect($exporter($task->fresh())[0])->toBe('2026-08-19');
 });
 
-test('labels its built-in columns in the reader\'s locale', function () {
+test('labels its built-in columns in the reader\'s locale', function (): void {
     app()->setLocale('fr');
 
     expect(collect(TaskExporter::getColumns())->map->getLabel()->all())
         ->toContain(__('filament/exports.columns.workspace'), __('filament/exports.columns.creator'), __('filament/exports.columns.title'), __('filament/exports.columns.creation_source'));
 });
 
-test('exports linked companies, people, opportunities, and assignees for round-trip imports', function () {
+test('exports linked companies, people, opportunities, and assignees for round-trip imports', function (): void {
     Storage::fake('local');
 
     $company = Company::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Harbor Lane']);

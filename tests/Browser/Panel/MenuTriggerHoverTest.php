@@ -49,7 +49,7 @@ it('keeps an item looking hovered while the menu opened from it is open', functi
         'filter group' => ['tasks', [], '[data-filter-group]', '[data-filter-group]', []],
         'notifications' => ['companies', [], '.fi-sidebar-notifications-btn', '.fi-sidebar-notifications-btn', []],
         'record actions' => ["companies/{$company->getKey()}", [], '.fi-record-page .fi-ac-btn-group:visible', '.fi-record-page .fi-ac-btn-group:visible', []],
-        'workspace menu' => ['companies', [], '.fi-tenant-menu-trigger', '.fi-tenant-menu-trigger', ['.fi-tenant-menu-trigger .fi-icon']],
+        'workspace menu' => ['companies', [], '.fi-main-sidebar .fi-tenant-menu-trigger', '.fi-main-sidebar .fi-tenant-menu-trigger', ['.fi-main-sidebar .fi-tenant-menu-trigger .fi-icon']],
         'activation checklist' => ['companies', [], "button[aria-label=\"{$moreActions}\"]", "button[aria-label=\"{$moreActions}\"]", []],
         'filter more segment' => ['companies', [$chip], '[data-filter-chip] [data-filter-more]', '[data-filter-chip] [data-filter-more]', []],
     };

@@ -16,6 +16,7 @@ use App\Filament\Components\Infolists\RecordChipEntry;
 use App\Filament\Concerns\HasBoardCards;
 use App\Filament\Concerns\HasBoardStageOrder;
 use App\Filament\Concerns\HasBoardViews;
+use App\Filament\Concerns\HasPhoneBoard;
 use App\Filament\Concerns\HasViewSwitcher;
 use App\Filament\Resources\OpportunityResource;
 use App\Filament\Resources\OpportunityResource\Forms\OpportunityForm;
@@ -52,6 +53,7 @@ final class OpportunitiesBoard extends BoardResourcePage implements OrdersBoardS
     use HasBoardCards;
     use HasBoardStageOrder;
     use HasBoardViews;
+    use HasPhoneBoard;
     use HasViewSwitcher;
 
     protected static string $resource = OpportunityResource::class;
@@ -77,8 +79,8 @@ final class OpportunitiesBoard extends BoardResourcePage implements OrdersBoardS
             ->columnIdentifier($this->boardColumnIdentifier())
             ->positionIdentifier('order_column')
             ->columns($this->boardColumns())
-            ->collapsedColumns(fn (): array => $this->collapsedBoardColumnIds())
-            ->collapseAllColumns(fn (): bool => $this->storedBoardState()->columnsCollapsed)
+            ->collapsedColumns(fn (): array => $this->unloadedBoardColumnIds())
+            ->collapseAllColumns(fn (): bool => $this->collapsesEveryColumn())
             ->collapsibleColumns(fn (string $columnId, bool $collapsed) => $this->setBoardColumnCollapsed($columnId, $collapsed))
             ->columnActions($this->boardStageActions())
             ->columnHeaderMenu(fn (array $column): Htmlable => $this->boardStageMenu($column))

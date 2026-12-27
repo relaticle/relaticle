@@ -159,6 +159,13 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
 
     public ?string $signatureId = null;
 
+    /** @var list<string> */
+    #[Locked]
+    public array $prefilledTo = [];
+
+    #[Locked]
+    public ?string $prefilledSubject = null;
+
     #[Locked]
     public ?string $pageTo = null;
 
@@ -187,6 +194,18 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
         $this->pageTo ??= ComposerPageTo::email();
         $this->pageRecordType ??= ComposerPageTo::recordType();
         $this->pageRecordId ??= ComposerPageTo::recordId();
+    }
+
+    /**
+     * The person moved to another page while this composer stayed. An email in progress steps aside,
+     * and the next one starts from the page now on screen.
+     */
+    public function movedToPage(?string $to, ?string $recordType, ?string $recordId): void
+    {
+        $this->pageTo = $to;
+        $this->pageRecordType = $recordType;
+        $this->pageRecordId = $recordId;
+        $this->isMinimized = $this->isOpen;
     }
 
     /**
@@ -263,6 +282,7 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
         $this->to = $this->isMassSend
             ? []
             : ($payload['to'] ?? ($this->pageTo !== null && $this->pageTo !== '' ? [$this->pageTo] : []));
+        $this->prefilledTo = $this->to;
         $this->linkRecordType = $payload['linkRecordType'] ?? ($this->isMassSend ? null : $this->pageRecordType);
         $this->linkRecordId = $payload['linkRecordId'] ?? ($this->isMassSend ? null : $this->pageRecordId);
 
@@ -324,6 +344,9 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
         // `can('view')` is true at METADATA_ONLY; `viewSubject` is not.
         $originalSubject = $user->can('viewSubject', $email) ? ($email->subject ?? '') : '';
         $this->subject = ($this->replyMode === 'forward' ? 'Fwd: ' : 'Re: ').$originalSubject;
+
+        $this->prefilledTo = $this->to;
+        $this->prefilledSubject = $this->subject;
 
         $this->sourceEmailId = (string) $email->getKey();
         // A forward carries its source for display, but must not thread against it.
@@ -1999,14 +2022,17 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
 
     private function isDraftEmpty(): bool
     {
-        return blank($this->subject)
-            && trim(strip_tags($this->bodyHtmlValue())) === ''
-            && $this->to === []
+        $body = resolve(EmailTemplateRenderService::class)->stripSignatureBlock($this->bodyHtmlValue());
+
+        return (blank($this->subject) || $this->subject === $this->prefilledSubject)
+            && $this->isBlankBody($body)
+            && array_diff($this->to, $this->prefilledTo) === []
             && $this->cc === []
             && $this->bcc === []
             && $this->massRecipients === []
             && $this->attachments === []
-            && $this->savedAttachments === [];
+            // Until a draft exists, these are the files a forward brought along by itself.
+            && ($this->draftId === null || $this->savedAttachments === []);
     }
 
     private function loadSavedAttachments(Email $draft): void
@@ -2051,6 +2077,7 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
         }
 
         $this->draftId = (string) $draft->getKey();
+        $this->reset(['prefilledTo', 'prefilledSubject']);
 
         if ($this->isOwnedAccountId((string) $draft->connected_account_id)) {
             $this->accountId = (string) $draft->connected_account_id;
@@ -2160,6 +2187,8 @@ final class EmailComposer extends Component implements HasActions, HasSchemas
             'showCc',
             'showBcc',
             'subject',
+            'prefilledTo',
+            'prefilledSubject',
             'bodyHtml',
             'signatureId',
             'attachments',

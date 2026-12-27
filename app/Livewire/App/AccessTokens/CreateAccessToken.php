@@ -18,12 +18,10 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\Width;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Js;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Laravel\Jetstream\Jetstream;
-use Laravel\Sanctum\NewAccessToken;
 
 final class CreateAccessToken extends BaseLivewireComponent
 {
@@ -163,21 +161,12 @@ final class CreateAccessToken extends BaseLivewireComponent
         $expiration = (int) $state['expiration'];
         $expiresAt = $expiration > 0 ? now()->addDays($expiration) : null;
 
-        /** @var NewAccessToken $token */
-        $token = DB::transaction(function () use ($user, $state, $workspaceId, $expiresAt): NewAccessToken {
-            $token = $user->createToken(
-                $state['name'],
-                array_values(array_intersect($state['permissions'] ?? [], $user->grantableTokenPermissions($workspaceId))),
-            );
-
-            // Sanctum's createToken() does not accept extra attributes, so we update after creation
-            $token->accessToken->fill([
-                'workspace_id' => $workspaceId,
-                'expires_at' => $expiresAt,
-            ])->save();
-
-            return $token;
-        });
+        $token = $user->createToken(
+            $state['name'],
+            array_values(array_intersect($state['permissions'] ?? [], $user->grantableTokenPermissions($workspaceId))),
+            $expiresAt,
+            $workspaceId,
+        );
 
         $this->plainTextToken = explode('|', $token->plainTextToken, 2)[1];
 

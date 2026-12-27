@@ -62,11 +62,13 @@ return [
         'members_ids_only' => ':name takes $in, $not_in or $is_empty.',
         'stale_days' => 'stale_days takes {"$gte": <whole days from 1 to :max>}.',
         'assigned_to_me' => 'assigned_to_me takes {"$eq": true}.',
+        'no_won_stage' => 'Filtering open opportunities needs an active stage attribute with a stage marked won.',
         'relation_operator' => ':name does not support :operator. Use $in, $not_in, $is_empty, or conditions on the related record.',
         'node_object' => 'Each condition must be an object of field conditions.',
         'logic_list' => ':keyword takes a non-empty list of condition objects.',
         'unknown_name' => 'Unknown filter :name. Use one of: :available.',
         'unknown_name_suggestion' => 'Unknown filter :name. Did you mean :suggestion? Use one of: :available.',
+        'custom_attribute_name' => ':name is a custom attribute. Filter it under custom_attributes: {"custom_attributes": {":name": {...}}}.',
         'not_object' => 'The filter must be an object.',
         'not_utf8' => 'The filter must be valid UTF-8.',
         'body_not_object' => 'The request body must be a JSON object.',
@@ -223,6 +225,7 @@ return [
     'uppercase' => 'The :attribute field must be uppercase.',
     'url' => 'The :attribute field must be a valid URL.',
     'uuid' => 'The :attribute field must be a valid UUID.',
+    'without_web_link' => 'The :attribute field must not contain a web link.',
     'custom' => [
         'custom_fields' => [
             'prohibited' => 'custom_fields was renamed. Send custom attribute values as custom_attributes.',

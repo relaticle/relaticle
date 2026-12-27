@@ -55,9 +55,10 @@ final readonly class RecordLinkQuery
      *
      * @param  Builder<TModel>  $query
      * @param  array<int, string>  $searchAttributes
+     * @param  Builder<Model>|null  $targets
      * @return Builder<TModel>
      */
-    public function whereLinkedMatching(Builder $query, CustomAttribute $field, array $searchAttributes, string $search): Builder
+    public function whereLinkedMatching(Builder $query, CustomAttribute $field, array $searchAttributes, string $search, ?Builder $targets = null): Builder
     {
         $definition = $field->relationshipDefinitionOrFail();
         $target = $this->targetModel($definition->farEnd($field));
@@ -66,23 +67,11 @@ final readonly class RecordLinkQuery
             return $query;
         }
 
-        $host = $query->getModel();
-
-        // The matching-ids subquery is uncorrelated, so it needs no alias even when the
-        // host and the target are the same table.
         $matches = $this->entitySearch
-            ->apply($target->newQuery(), $search, $searchAttributes, Entities::getEntity($target::class)?->getResourceClass())
-            ->select($target->qualifyColumn($target->getKeyName()))
-            ->getQuery();
+            ->apply($targets ?? $target->newQuery(), $search, $searchAttributes, Entities::getEntity($target::class)?->getResourceClass())
+            ->select($target->getQualifiedKeyName());
 
-        return $query->where(function (Builder $outer) use ($definition, $field, $host, $matches): void {
-            foreach ($definition->readEnds($field) as $end) {
-                $outer->orWhereExists(function (QueryBuilder $sub) use ($definition, $host, $end, $matches): void {
-                    $this->edge($sub, $definition, $host, $end)
-                        ->whereIn($this->column($end->side->opposite()->idColumn()), $matches);
-                });
-            }
-        });
+        return $this->whereLinkedTo($query, $field, $matches);
     }
 
     /**

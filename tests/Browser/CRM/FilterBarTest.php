@@ -225,7 +225,7 @@ it('closes a list on Escape and a click away without trapping focus', function (
 it('keeps the phone keyboard closed and the search at 16px when a filter menu opens', function (): void {
     $page = ($this->open)(390, 664);
 
-    $page->click('[data-filter-add]')
+    openPhoneTool($page, 'filter')
         ->assertVisible('[data-filter-find]')
         ->assertScript('getComputedStyle(document.querySelector("[data-filter-find]")).fontSize', '16px')
         ->assertScript(filterBarWaitFor('document.activeElement.closest("[data-pop-item]") !== null'), true)
@@ -233,10 +233,10 @@ it('keeps the phone keyboard closed and the search at 16px when a filter menu op
         ->assertNoJavaScriptErrors();
 });
 
-it('opens a chip list as a sheet on a phone with every option inside it', function (): void {
+it('opens the field list as a sheet on a phone with every option inside it', function (): void {
     $page = ($this->open)(390, 664);
 
-    $page->click('[data-filter-add]')
+    openPhoneTool($page, 'filter')
         ->assertVisible('[data-filter-find]');
 
     $inSheet = <<<'JS'
@@ -266,10 +266,8 @@ it('opens a chip list as a sheet on a phone with every option inside it', functi
 it('keeps the filter row inside a phone viewport with several chips', function (): void {
     $page = ($this->open)(390, 844);
 
-    addChip($page, 'name', 'contains')->type(valueInput(), 'a');
-    $page->keys(valueInput(), 'Enter');
-    addChip($page, 'name', 'does_not_contain')->type(valueInput(), 'zz');
-    $page->keys(valueInput(), 'Enter')
+    setRules($page, 3);
+    $page->assertScript('document.querySelectorAll("[data-filter-chip]").length === 3', true)
         ->assertScript('document.documentElement.scrollWidth <= window.innerWidth', true)
         ->assertNoJavaScriptErrors();
 });
@@ -283,7 +281,7 @@ it('keeps the filter row on one scrolling line however many chips it holds', fun
     setRules($page, 8);
     $page->assertScript('document.querySelectorAll("[data-filter-chip]").length === 8', true)
         ->assertScript("document.querySelector('[data-filter-bar]').getBoundingClientRect().height === {$single}", true)
-        ->assertScript('(() => { const strip = document.querySelector(".fi-filter-bar-start"); return strip.scrollWidth > strip.clientWidth && strip.offsetHeight === strip.clientHeight && [...strip.querySelectorAll("[data-filter-chip]")].every((chip) => Math.abs(chip.getBoundingClientRect().top - strip.querySelector("[data-filter-sort]").getBoundingClientRect().top) < 2); })()', true)
+        ->assertScript('(() => { const strip = document.querySelector(".fi-filter-bar-start"); return strip.scrollWidth > strip.clientWidth && strip.offsetHeight === strip.clientHeight && [...strip.querySelectorAll("[data-filter-chip]")].every((chip, index, chips) => Math.abs(chip.getBoundingClientRect().top - chips[0].getBoundingClientRect().top) < 2); })()', true)
         ->assertNoJavaScriptErrors();
 })->with([[1440, 900], [390, 844]]);
 

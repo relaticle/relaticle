@@ -6,7 +6,6 @@ namespace App\Filament\Actions;
 
 use App\Enums\SocialiteProvider;
 use App\Models\User;
-use App\Models\UserSocialAccount;
 use App\Support\Auth\AuthenticationSession;
 use App\Support\Auth\IdentityConfirmation;
 use Closure;
@@ -21,6 +20,7 @@ use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
+use Filament\Support\Enums\Alignment;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\RateLimiter;
@@ -38,9 +38,8 @@ use LogicException;
  * then re-invokes callMountedAction. On re-entry the gate is satisfied and
  * confirmedUsing() runs. The password path validates and marks confirmed
  * inline, with no ceremony. A user with neither a password nor a passkey has
- * no inline proof to give; if a linked provider offers one, it becomes the
- * modal's only footer action, a round trip the user must actually complete,
- * never a bypass.
+ * no inline proof to give; the connected providers then become the modal's
+ * footer actions, a round trip the user must actually complete, never a bypass.
  *
  * Irreversible actions opt into alwaysConfirm(): the freshness window is
  * ignored and a fresh proof is demanded on every attempt. Re-entry is scoped to
@@ -64,9 +63,8 @@ final class ConfirmIdentityAction extends Action
 
     private Closure|string|null $target = null;
 
-    private bool $providerAccountResolved = false;
-
-    private ?UserSocialAccount $providerAccount = null;
+    /** @var list<SocialiteProvider>|null */
+    private ?array $providers = null;
 
     /** @var array<int, Component> */
     private array $prependedSchema = [];
@@ -146,21 +144,14 @@ final class ConfirmIdentityAction extends Action
             ...$this->identityFields(),
         ]);
 
-        $this->modalSubmitAction(function (Action $action): Action|false {
-            if ($this->providerProofPending()) {
-                return false;
-            }
-
-            if ($this->confirmingUser()->hasPasskey()) {
-                $action->icon('lucide-fingerprint-pattern');
-            }
-
-            return $action;
-        });
+        $this->modalSubmitAction($this->inlineProofSubmitAction(...));
 
         $this->modalCancelAction(fn (Action $action): Action|false => $this->providerProofPending() ? false : $action);
 
-        $this->extraModalFooterActions(fn (): array => array_filter([$this->providerConfirmationAction()]));
+        $this->extraModalFooterActions($this->providerConfirmationActions(...));
+
+        // Filament reverses a centered footer and splits it into columns, and these buttons stack in provider order.
+        $this->modalFooterActionsAlignment(fn (): ?Alignment => $this->providerProofPending() ? Alignment::Start : null);
 
         $this->action(function (array $data, Action $action, ?Schema $schema): mixed {
             $user = $this->confirmingUser();
@@ -221,6 +212,19 @@ final class ConfirmIdentityAction extends Action
                 'operationTarget' => $operation['target_id'] ?? null,
             ]);
         });
+    }
+
+    private function inlineProofSubmitAction(Action $action): Action|false
+    {
+        if ($this->providerProofPending()) {
+            return false;
+        }
+
+        if ($this->confirmingUser()->hasPasskey()) {
+            $action->icon('lucide-fingerprint-pattern');
+        }
+
+        return $action;
     }
 
     /**
@@ -450,25 +454,28 @@ final class ConfirmIdentityAction extends Action
      * Rendering this marks nothing confirmed; only completing the round trip does.
      * The descriptor is recorded on the click, not here, so merely opening and
      * abandoning the modal leaves nothing behind to re-open later.
+     *
+     * @return list<Action>
      */
-    private function providerConfirmationAction(): ?Action
+    private function providerConfirmationActions(): array
     {
-        $account = $this->linkedProviderAccount();
-
-        if (! $account instanceof UserSocialAccount || ! $this->providerProofPending()) {
-            return null;
+        if (! $this->providerProofPending()) {
+            return [];
         }
 
-        $provider = SocialiteProvider::from($account->provider_name);
+        return array_map(
+            fn (SocialiteProvider $provider): Action => Action::make('confirmWith'.$provider->label())
+                ->label(__('auth.confirm.continue_with_provider', ['provider' => $provider->label()]))
+                ->icon($provider->icon())
+                ->color('gray')
+                ->extraAttributes(['class' => 'w-full'])
+                ->action(function () use ($provider): RedirectResponse {
+                    $this->rememberResumableAction();
 
-        return Action::make('confirmWithProvider')
-            ->label(__('auth.confirm.continue_with_provider', ['provider' => $provider->label()]))
-            ->icon($provider->icon())
-            ->action(function () use ($provider): RedirectResponse {
-                $this->rememberResumableAction();
-
-                return redirect()->to(route('auth.socialite.confirm.redirect', ['provider' => $provider->value]));
-            });
+                    return redirect()->to(route('auth.socialite.confirm.redirect', ['provider' => $provider->value]));
+                }),
+            $this->confirmingProviders(),
+        );
     }
 
     /**
@@ -477,7 +484,7 @@ final class ConfirmIdentityAction extends Action
      */
     private function providerProofPending(): bool
     {
-        if (! $this->linkedProviderAccount() instanceof UserSocialAccount) {
+        if ($this->confirmingProviders() === []) {
             return false;
         }
 
@@ -512,21 +519,18 @@ final class ConfirmIdentityAction extends Action
     /**
      * Resolved several times per modal render, and each resolution costs a
      * passkey-exists plus a social-account query. The action lives one request.
+     *
+     * @return list<SocialiteProvider>
      */
-    private function linkedProviderAccount(): ?UserSocialAccount
+    private function confirmingProviders(): array
     {
-        if ($this->providerAccountResolved) {
-            return $this->providerAccount;
+        if ($this->providers !== null) {
+            return $this->providers;
         }
 
-        $this->providerAccountResolved = true;
         $user = $this->confirmingUser();
 
-        if (! $user->hasPassword() && ! $user->hasPasskey()) {
-            $this->providerAccount = $user->availableSocialAccount();
-        }
-
-        return $this->providerAccount;
+        return $this->providers = $user->hasPassword() || $user->hasPasskey() ? [] : $user->signInProviders();
     }
 
     private function confirmingUser(): User

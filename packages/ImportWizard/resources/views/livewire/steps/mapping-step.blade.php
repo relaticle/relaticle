@@ -10,7 +10,7 @@
         <div class="flex-1 flex gap-4 min-h-0 md:overflow-hidden">
             {{-- Column Mapping List --}}
             <div
-                class="flex-1 border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-900 flex flex-col overflow-hidden">
+                class="fi-import-panel flex-1 border border-gray-200 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-900 flex flex-col overflow-hidden">
                 {{-- Header --}}
                 <div
                     class="hidden md:flex items-center px-3 py-2 text-[11px] font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-800/50 border-b border-gray-200 dark:border-gray-700 rounded-t-xl shrink-0">
@@ -38,7 +38,7 @@
 
                         <div
                             wire:key="row-{{ md5($header) }}"
-                            class="flex flex-col gap-1.5 py-2.5 md:flex-row md:items-center md:gap-0 md:py-2 border-b border-gray-100 dark:border-gray-800 last:border-b-0 px-3 transition-colors"
+                            class="fi-import-field flex flex-col gap-1.5 py-2.5 md:flex-row md:items-center md:gap-0 md:py-2 border-b border-gray-100 dark:border-gray-800 last:border-b-0 px-3 transition-colors"
                             :class="hoveredColumn === {{ Js::from($header) }} ? 'bg-primary-50/50 dark:bg-primary-950/20' : ''"
                             @mouseenter="hoveredColumn = {{ Js::from($header) }}"
                         >
@@ -121,7 +121,7 @@
     <x-filament-actions::modals />
 
     {{-- Navigation --}}
-    <div class="shrink-0 flex justify-end gap-3 pt-4 mt-6 border-t border-gray-200 dark:border-gray-700 pb-1">
+    <div class="fi-import-nav shrink-0 flex justify-end gap-3 pt-4 mt-6 border-t border-gray-200 dark:border-gray-700 pb-1">
         <x-filament::button
             wire:click="$parent.mountAction('startOver')"
             color="gray"

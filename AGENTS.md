@@ -288,8 +288,8 @@ $page = $query->paginate($user, $request->toListQuery());
   fails it ("takes the acting user and reads no ambient user, request or workspace")
 - `CrmEntity::query()` owns which query lists which entity. A list query declares `fields()` and
   `includes()`, and the trait derives the rest
-- `paginate()` is the one entry. The builder behind it stays private until a caller needs more
-  than a page, and `.ai/rules/queries.md` says how to open it
+- `paginate()` is the entry for a page. A read that needs every matching record, such as
+  `OpportunityAggregatesQuery`, calls `for()`, and `.ai/rules/queries.md` says how to refine it
 - A query class never writes. `EloquentWriteOutsideActionRule` (PHPStan) covers every `Queries`
   folder, and `tests/Arch/ConventionsTest.php` fails one that `phpstan.neon` does not list
 - `.ai/rules/queries.md` holds the filter grammar and the rest of the rules
@@ -576,7 +576,8 @@ After each change, while iterating:
 
 Once, before pushing:
 
-3. `vendor/bin/rector --dry-run`: if rector suggests changes, apply them with `vendor/bin/rector`
+3. `composer test:refactor`: rector over the app, then over the tests with `rector-tests.php`.
+   `vendor/bin/rector --dry-run` alone skips the tests. Apply what it suggests with `composer lint`
 4. `vendor/bin/phpstan analyse`: ensure no new static analysis errors
 5. `composer test:lint`: `--dirty` only covers uncommitted files, so a file committed
    earlier in the branch is checked here (`pint --test --parallel`, whole repo)
@@ -811,12 +812,14 @@ test directories; if one is ever needed, declare it in BOTH `phpunit.xml` and
   `tests/.pest/shards.json` is only the fallback for a run that finds no recording, so do not
   refresh it with a local `composer test:update-shards`: a laptop's timings skew the split.
   Refresh it with `php bin/shard-timings.php <dir>` over a main run's `junit-*` artifacts.
-- `composer test:evals` runs the forty recorded asks in `tests/Evals` through the real assistant on
+- `composer test:evals` runs the recorded asks in `tests/Evals` through the real assistant on
   real models, and scores them. It calls Anthropic and OpenAI, so it costs money and needs both
   keys in the process env or `.env`. A plain `pest` skips every case in seconds, and CI's `Tests`
-  workflow never runs it. The nightly `rela-evals.yml` workflow does, one job per model, and
-  uploads `storage/evals/*.json`. Committed baselines live in `tests/Evals/baselines/`, and its
-  README lists each one.
+  workflow never runs it. The `rela-evals.yml` workflow does every Monday, one job per model, and
+  uploads `storage/evals/*.json`. A job fails when its pass rate drops below the model's
+  `min_pass_rate`. Committed baselines live in `tests/Evals/baselines/`, and its README lists each
+  one. Before merging a change to Rela's prompt or tools, run it on the branch:
+  `gh workflow run rela-evals.yml --ref <branch>`.
 
 ## Keeping the suite fast
 
@@ -866,8 +869,8 @@ finished in 150s.
 ## Verifying visual work
 
 - Verify every visual change with an agent-browser screenshot (light + dark, and
-  mobile viewport where relevant) before reporting it done. Never make the user
-  act as the renderer.
+  393px wide for any screen of the app panel) before reporting it done. Never make
+  the user act as the renderer.
 - Any change to a Blade view, Livewire component, or Filament page must be
   clicked through with agent-browser (including empty-state data) before being
   reported done. Tests passing is not sufficient for UI work.
@@ -921,6 +924,17 @@ finished in 150s.
   of the core themes. Each imports its core theme and adds Cloud's `@source` directories. A class added to a Cloud billing view
   or sysadmin page reaches CSS only through them, and `packages/Cloud/tests/Feature/AppPanelThemeTest.php` pins the swap.
 
+## Phones and tablets
+
+- The app panel has its own phone design: five tabs, two-line rows, bottom sheets and full-screen forms. A new or
+  changed panel screen ships with it in the same pull request, never as a follow-up.
+- Read `.ai/rules/phone.md` before you touch a panel screen. It names the owner of each part, the sizes, and how a
+  picker becomes a sheet.
+- `tests/Browser/Panel/PhoneScreensTest.php` opens the main screens at 320px and fails a page that scrolls sideways, a
+  bar button under 44px, or an input under 16px, which iOS zooms into.
+- A phone is one definition with three copies: `phoneOnItsSide()` in `vite.config.js`, `window.phoneScreen`, and the
+  inline script of the chat page. `tests/Arch/ConventionsTest.php` fails when they differ.
+
 ## Menus
 
 - Every menu in the panels draws from five tokens in `resources/css/theme.css`: `menu-row` (32px rows),
@@ -932,11 +946,11 @@ finished in 150s.
   `tests/Browser/Panel/MenusTest.php` opens Views, View settings, the filter picker, Import / Export and a column menu,
   and fails when a row, an icon or a corner leaves the spec. A new menu joins its dataset.
 - A menu stops at `menu-max` (28rem) or 16px above the window edge, whichever comes first, and only its list scrolls.
-  A Filament dropdown gets the room from its `size` prop. The filter bar measures it on open into `--menu-room`. The same
-  test fails a menu that runs past the window at 320px tall.
+  A Filament dropdown gets the room from its `size` prop. The filter bar measures it on open into `--menu-room`.
+  `tests/Browser/Panel/MenusLayoutTest.php` fails a menu that runs past the window at 320px tall.
 - A menu marks its current item with `fi-menu-check`, a 16px check at the row's end, and never with a fill or a text
-  color. A fill on a row means hover or keyboard focus. The same test fails a current row that is filled, recolored or
-  missing its check in Views, the sort chooser and a column menu.
+  color. A fill on a row means hover or keyboard focus. `MenusLayoutTest.php` fails a current row that is filled, recolored
+  or missing its check in Views, the sort chooser and a column menu.
 
 ## Chat components
 
@@ -1037,6 +1051,12 @@ finished in 150s.
 - A release that fixes a vulnerability also raises `RELATICLE_MINIMUM_SAFE_VERSION` on relaticle.com,
   so self-hosted installs below it show the red notice. Release notes cannot carry this, because
   they are generated and `fix(security)` also covers CSP tweaks. No test reads for it
+- A pull request that renames or removes Livewire state an open tab still sends, such as a form's
+  state path or a public property, also moves the default of `release_token` in `config/livewire.php`
+  to the next letter (`'a'` to `'b'`). relaticle.com and manual installs set no `APP_VERSION`, so that
+  default is their token. Without the change, a tab opened before the deploy can save empty values over
+  a record. Leave the letter alone otherwise, because each change makes every open tab ask for a
+  reload. Docker images use their version instead. No test reads for it
 - Procedure: merge → `git checkout main && git pull` → confirm local and remote
   parity (`git log origin/main..main` and the reverse are both empty) → tag
   `vX.Y.Z` (minor for features, patch for fixes) → `git push origin <tag>`.

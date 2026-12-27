@@ -16,7 +16,7 @@ final readonly class LocalizedUrl
 {
     public const string DEFAULT_LOCALE = 'en';
 
-    // The listings whose canonical keeps `?page` (blog/index.blade.php).
+    // Page 2+ of these is its own canonical, or a post listed only there has no indexable page linking to it.
     private const array PAGINATED_ROUTES = ['blog.index', 'blog.category', 'blog.tag'];
 
     /** @return list<string> */
@@ -33,6 +33,17 @@ final readonly class LocalizedUrl
         $locale ??= app()->getLocale();
 
         return route(self::nameIn($name, $locale) ?? self::baseName($name), $parameters, $absolute);
+    }
+
+    public static function canonical(): string
+    {
+        return url()->query(url()->current(), self::pageQuery());
+    }
+
+    // An infinite, low-value URL space that stays out of search.
+    public static function isListingSearch(): bool
+    {
+        return self::isPaginatedListing() && filled(request()->query('q'));
     }
 
     /** @return array<string, string> */
@@ -140,11 +151,16 @@ final readonly class LocalizedUrl
     /** @return array<string, int> */
     private static function pageQuery(): array
     {
-        $page = request()->query('page');
-        $name = Route::current()?->getName();
-        $paginates = $name !== null && in_array(self::baseName($name), self::PAGINATED_ROUTES, true);
+        $page = filter_var(request()->query('page'), FILTER_VALIDATE_INT);
 
-        return $paginates && is_numeric($page) && (int) $page > 1 ? ['page' => (int) $page] : [];
+        return self::isPaginatedListing() && $page !== false && $page > 1 ? ['page' => $page] : [];
+    }
+
+    private static function isPaginatedListing(): bool
+    {
+        $name = Route::current()?->getName();
+
+        return $name !== null && in_array(self::baseName($name), self::PAGINATED_ROUTES, true);
     }
 
     /** @param  array<string, mixed>  $query */

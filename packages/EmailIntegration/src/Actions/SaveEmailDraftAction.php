@@ -163,7 +163,7 @@ final readonly class SaveEmailDraftAction
     private function isEmpty(array $data): bool
     {
         return blank($data['subject'])
-            && trim(strip_tags((string) $data['body_html'])) === ''
+            && trim(strip_tags((string) $data['body_html'], '<img>')) === ''
             && $data['to'] === []
             && $data['cc'] === []
             && $data['bcc'] === []

@@ -2,7 +2,7 @@ name: Rela Evals
 
 on:
   schedule:
-    - cron: '0 2 * * *'
+    - cron: '0 2 * * 1'
   workflow_dispatch:
 
 permissions:
@@ -16,7 +16,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        model: [claude-sonnet-5, gpt-5.5]
+        include:
+          - model: claude-sonnet-5
+            min_pass_rate: 84
+          - model: gpt-5.5
+            min_pass_rate: 83
 
     name: Evals (${{ matrix.model }})
 
@@ -82,10 +86,7 @@ jobs:
           php artisan key:generate
           php artisan passport:keys --force --no-interaction
 
-      # A pass rate below 100% is expected today, so a failing eval must not hide a broken
-      # harness: the step records its exit code and the check below fails the job only when
-      # no report exists or no turn ran at all. The comparison against tests/Evals/baselines
-      # is manual.
+      # Some cases fail on every run, so this step never fails the job. The check below does.
       - name: Evals
         id: evals
         continue-on-error: true
@@ -105,8 +106,11 @@ jobs:
             storage/evals/**
           if-no-files-found: error
 
-      - name: Fail when the harness ran no turn
+      # The floors come from tests/Evals/baselines/README.md.
+      - name: Fail below the pass rate floor
         if: always()
+        env:
+          MIN_PASS_RATE: ${{ matrix.min_pass_rate }}
         run: |
           php -r '
             $files = glob("storage/evals/*.json");
@@ -115,4 +119,7 @@ jobs:
             $ran = array_filter($report["cases"], fn (array $c): bool => ! str_starts_with($c["reasons"][0] ?? "", "no turn ran"));
             if ($ran === []) { fwrite(STDERR, "every case reported no turn ran: the harness is broken\n"); exit(1); }
             echo count($ran), " of ", count($report["cases"]), " cases ran a turn\n";
+            $rate = 100 * $report["totals"]["pass_rate"];
+            printf("pass rate %.1f%%, floor %s%%\n", $rate, getenv("MIN_PASS_RATE"));
+            exit($rate < (float) getenv("MIN_PASS_RATE") ? 1 : 0);
           '

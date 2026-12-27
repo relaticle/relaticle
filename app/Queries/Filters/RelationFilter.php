@@ -43,7 +43,7 @@ final readonly class RelationFilter implements Filter
         $linkOperators = array_flip(FilterDefinition::LINK_OPERATORS);
         $nested = array_diff_key($value, $linkOperators);
         $registry = $nested === [] ? [] : $this->nestedRegistry($property, $nested);
-        $in = array_key_exists('$in', $value) ? $this->ids($property, '$in', $value['$in']) : null;
+        $in = array_key_exists('$in', $value) ? self::ids($property, '$in', $value['$in']) : null;
 
         if ($in !== null || $nested !== []) {
             $query->whereHas($property, function (Builder $related) use ($in, $registry, $nested): void {
@@ -60,7 +60,7 @@ final readonly class RelationFilter implements Filter
         }
 
         if (array_key_exists('$not_in', $value)) {
-            $notIn = $this->ids($property, '$not_in', $value['$not_in']);
+            $notIn = self::ids($property, '$not_in', $value['$not_in']);
 
             $query->whereDoesntHave($property, fn (Builder $related): Builder => $this->bounded($related)->whereKey($notIn));
         }
@@ -109,7 +109,7 @@ final readonly class RelationFilter implements Filter
     /**
      * @return list<string>
      */
-    private function ids(string $property, string $operator, mixed $operand): array
+    public static function ids(string $property, string $operator, mixed $operand): array
     {
         $ids = Operand::listOrFail($operand, field: $property, operator: $operator, expected: __('validation.filter.expected.record_ids'));
 

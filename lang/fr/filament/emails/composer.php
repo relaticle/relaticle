@@ -35,6 +35,7 @@ return [
 
     'mass_send' => [
         'summary' => '{0}Aucun destinataire pour le moment|{1}Envoi à 1 destinataire|[2,*]Envoi d\'un e-mail distinct à chacun des :count destinataires',
+        'recipients' => '{1}1 destinataire|[2,*]:count destinataires',
         'toggle' => 'Envoi en masse',
         'send_button' => 'Envoyer les e-mails (:count)',
         'add_recipients' => 'Ajouter des destinataires',
@@ -47,6 +48,7 @@ return [
         'attach' => 'Joindre des fichiers',
         'signature' => 'Signature',
         'template' => 'Utiliser un modèle',
+        'formatting' => 'Mise en forme du texte',
         'create_signature' => 'Nouvelle signature',
         'create_template' => 'Enregistrer comme modèle',
         'variable' => 'Insérer une variable',

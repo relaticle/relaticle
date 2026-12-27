@@ -2,7 +2,7 @@
 title: Rename, create, or delete a workspace
 description: The owner renames a workspace and deletes it, with a grace period to cancel. Create Workspace starts a separate workspace with its own records.
 order: 2
-updated: "2026-12-05"
+updated: "2026-12-24"
 related: [help/workspace/manage-members-and-roles, help/workspace/billing-and-plans, help/records/export-your-data]
 ---
 
@@ -60,5 +60,6 @@ You can't delete your original personal workspace from this page. It is deleted 
 | Plan billed by Relaticle | The workspace can't be deleted until we end the plan |
 | Grace period | {{ fact:deletion.grace_days }} days, then the deletion can't be undone |
 | Workspaces you own | Up to {{ fact:workspaces.max_owned }}. **Create Workspace** then shows "Workspace limit reached" |
+| Name | Can't contain a web link. A plain domain such as `acme.com` is fine |
 | Slug | Lowercase letters, numbers and hyphens, not taken by another workspace and not a reserved word |
 | Invitations | None can be sent while a deletion is scheduled |

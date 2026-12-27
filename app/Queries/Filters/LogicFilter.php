@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Queries\Filters;
 
 use App\Enums\CrmEntity;
+use App\Models\Scopes\WorkspaceScope;
 use App\Models\User;
 use App\Queries\Concerns\AppliesFilterNodes;
 use App\Queries\EntityFilters;
@@ -72,6 +73,7 @@ final readonly class LogicFilter implements Filter
     {
         $model = $query->getModel();
         $matching = $model->newQuery()
+            ->withoutGlobalScope(WorkspaceScope::class)
             ->select($model->getQualifiedKeyName())
             ->whereBelongsTo($this->user->currentWorkspace);
 

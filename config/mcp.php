@@ -25,6 +25,7 @@ return [
         'https://enterprise.perplexity.ai',
         'https://app.maxforms.com',
         'https://grok.com',
+        'https://cursor.com',
         'https://www.cursor.com',
         'https://muse.ai',
         'https://platform.muse.ai',
@@ -35,6 +36,7 @@ return [
         'https://app.rakazo.com',
         'https://mcp.docker.com',
         'https://api.devin.ai',
+        'https://api.viktor.com',
         'http://localhost',
     ],
 
@@ -51,6 +53,7 @@ return [
 
     'custom_schemes' => [
         'cursor',
+        'grokbot',
         'vscode',
     ],
 

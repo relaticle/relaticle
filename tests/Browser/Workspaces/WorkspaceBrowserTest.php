@@ -54,6 +54,30 @@ it('fits every role column of the compare roles table on a phone', function (int
         ->assertNoJavaScriptErrors();
 })->with([390, 320]);
 
+it('keeps the menu of a member above the rows and the tab bar on a phone', function (): void {
+    $this->withVite();
+
+    $user = User::factory()->withWorkspace()->create(['name' => 'Aaa Owner']);
+    $workspace = $user->ownedWorkspaces()->first();
+    User::factory()->count(4)->create()->each(fn (User $member) => $workspace->users()->attach($member, ['role' => 'member']));
+
+    visitAs($user, "/app/{$workspace->slug}/workspace/members", 390, 664)
+        ->click('.fi-ta-row:nth-of-type(2) .fi-dropdown-trigger')
+        ->wait(0.5)
+        ->assertScript(<<<'JS'
+            (() => {
+                const sheet = [...document.querySelectorAll('.fi-ta-row .fi-dropdown-panel')].find((panel) => panel.checkVisibility());
+                const box = sheet.getBoundingClientRect();
+                const points = Array.from({ length: Math.floor(box.height / 18) - 1 }, (_, index) => box.top + 9 + index * 18);
+
+                return points.length > 0
+                    && Math.round(box.width) === innerWidth
+                    && points.every((y) => sheet.contains(document.elementFromPoint(innerWidth / 2, y)));
+            })()
+            JS, true)
+        ->assertNoJavaScriptErrors();
+});
+
 it('asks a pending invitee to join or decline in a modal only those two buttons close', function (): void {
     $this->withVite();
 

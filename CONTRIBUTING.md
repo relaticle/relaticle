@@ -40,7 +40,7 @@ composer test:affected
 Once before you push:
 
 ```bash
-vendor/bin/rector --dry-run
+composer test:refactor
 vendor/bin/phpstan analyse
 composer test:lint
 composer test:arch

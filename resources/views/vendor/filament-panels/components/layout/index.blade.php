@@ -30,7 +30,7 @@
 >
     @if ($isAppPanel)
         {{-- Custom layout structure with full height sidebar and topbar for App panel --}}
-        <div class="fi-app-layout">
+        <div @class(['fi-app-layout', 'fi-phone-home' => $livewire instanceof \App\Filament\Pages\Dashboard])>
             {{-- Sidebar overlay for mobile --}}
             @if ($hasNavigation)
                 <div
@@ -110,7 +110,7 @@
                 </div>
 
                 @if ($hasNavigation)
-                    @include('filament.app.bottom-navigation')
+                    @include('filament.app.phone-shell')
                 @endif
             </div>
         </div>

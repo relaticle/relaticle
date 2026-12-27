@@ -15,6 +15,7 @@ use App\Filament\Actions\MoveCardAction;
 use App\Filament\Concerns\HasBoardCards;
 use App\Filament\Concerns\HasBoardStageOrder;
 use App\Filament\Concerns\HasBoardViews;
+use App\Filament\Concerns\HasPhoneBoard;
 use App\Filament\Concerns\HasViewSwitcher;
 use App\Filament\Concerns\KeepsOpenTaskInUrl;
 use App\Filament\Resources\TaskResource;
@@ -56,6 +57,7 @@ final class TasksBoard extends BoardResourcePage implements OrdersBoardStages
     use HasBoardCards;
     use HasBoardStageOrder;
     use HasBoardViews;
+    use HasPhoneBoard;
     use HasViewSwitcher;
     use KeepsOpenTaskInUrl;
 
@@ -85,8 +87,8 @@ final class TasksBoard extends BoardResourcePage implements OrdersBoardStages
             ->columnIdentifier($this->boardColumnIdentifier())
             ->positionIdentifier('order_column')
             ->columns($this->boardColumns())
-            ->collapsedColumns(fn (): array => $this->collapsedBoardColumnIds())
-            ->collapseAllColumns(fn (): bool => $this->storedBoardState()->columnsCollapsed)
+            ->collapsedColumns(fn (): array => $this->unloadedBoardColumnIds())
+            ->collapseAllColumns(fn (): bool => $this->collapsesEveryColumn())
             ->collapsibleColumns(fn (string $columnId, bool $collapsed) => $this->setBoardColumnCollapsed($columnId, $collapsed))
             ->columnActions($this->boardStageActions())
             ->columnHeaderMenu(fn (array $column): Htmlable => $this->boardStageMenu($column))

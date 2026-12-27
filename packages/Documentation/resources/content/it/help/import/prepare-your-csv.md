@@ -4,7 +4,7 @@ description: Salva un CSV UTF-8 con i nomi delle colonne nella prima riga e un r
 order: 1
 updated: "2026-12-06"
 related: [help/import/what-each-record-type-needs, help/import/fix-import-errors, help/getting-started/import-your-existing-data]
-source: d164fbc2a4b4
+source: 4492c1b3322a
 ---
 
 Salva il file come CSV UTF-8 con i nomi delle colonne nella prima riga e un record per riga, fino a {{ fact:import.max_rows }} righe e {{ fact:import.max_file_size }}. Dai a ogni colonna il nome dell'attributo che riempie, così l'importazione la associa da sola.

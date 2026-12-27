@@ -99,6 +99,8 @@ return [
             'activate' => 'Attiva',
             'deactivate' => 'Disattiva',
             'reorder' => 'Sposta :name',
+            'move_up' => 'Sposta su',
+            'move_down' => 'Sposta giù',
             'edit_modal_heading' => 'Modifica attributo',
             'delete_modal_heading' => 'Eliminare ":name"?',
             'delete_modal_description' => '{0} Nessun record ha un valore per questo attributo. L\'eliminazione è irreversibile.|{1} 1 record ha un valore per questo attributo. Il valore viene eliminato insieme all\'attributo, e l\'operazione è irreversibile.|[2,*] :count record hanno un valore per questo attributo. I loro valori vengono eliminati insieme all\'attributo, e l\'operazione è irreversibile.',

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Relaticle\EmailIntegration\Filament\Resources;
 
+use App\Filament\Components\Tables\RelatedRecordColumns;
 use App\Models\User;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
@@ -11,6 +12,7 @@ use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
+use Filament\Tables\Columns\Column;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -45,28 +47,7 @@ final class EmailTemplateResource extends Resource
                     ->where('created_by', auth()->id())
                     ->orWhere('is_shared', true)
             ))
-            ->columns([
-                TextColumn::make('name')
-                    ->searchable()
-                    ->sortable(),
-
-                TextColumn::make('subject')
-                    ->limit(60)
-                    ->placeholder(__('filament/resources/email-template.columns.subject.placeholder')),
-
-                IconColumn::make('is_shared')
-                    ->label(__('filament/resources/email-template.columns.is_shared.label'))
-                    ->boolean(),
-
-                TextColumn::make('creator.name')
-                    ->label(__('filament/resources/email-template.columns.creator.label'))
-                    ->placeholder(__('filament/resources/email-template.columns.creator.placeholder')),
-
-                TextColumn::make('created_at')
-                    ->label(__('filament/resources/email-template.columns.created_at.label'))
-                    ->date()
-                    ->sortable(),
-            ])
+            ->columns(self::columns())
             ->recordActions([
                 // The edit schema is set explicitly rather than inferred from the
                 // resource: this table is also rendered outside a resource page
@@ -97,6 +78,34 @@ final class EmailTemplateResource extends Resource
                         }),
                 ]),
             ]);
+    }
+
+    /** @return array<int, Column> */
+    private static function columns(): array
+    {
+        return RelatedRecordColumns::forPhone([
+            TextColumn::make('name')
+                ->searchable()
+                ->sortable(),
+
+            TextColumn::make('subject')
+                ->limit(60)
+                ->placeholder(__('filament/resources/email-template.columns.subject.placeholder')),
+
+            IconColumn::make('is_shared')
+                ->label(__('filament/resources/email-template.columns.is_shared.label'))
+                ->boolean()
+                ->visibleFrom('sm'),
+
+            TextColumn::make('creator.name')
+                ->label(__('filament/resources/email-template.columns.creator.label'))
+                ->placeholder(__('filament/resources/email-template.columns.creator.placeholder')),
+
+            TextColumn::make('created_at')
+                ->label(__('filament/resources/email-template.columns.created_at.label'))
+                ->date()
+                ->sortable(),
+        ], ['created_at' => null]);
     }
 
     #[Override]

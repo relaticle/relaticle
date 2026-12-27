@@ -12,7 +12,7 @@
     class="fi-sidebar-favorites-folder"
 >
     <div
-        x-show="$store.sidebar.isOpen"
+        x-show="expanded"
         x-transition:enter="fi-transition-enter"
         x-transition:enter-start="fi-transition-enter-start"
         x-transition:enter-end="fi-transition-enter-end"
@@ -50,7 +50,7 @@
     </div>
 
     <ul
-        x-show="! $store.sidebar.isOpen || ! {{ $isClosed }}"
+        x-show="! expanded || ! {{ $isClosed }}"
         x-collapse.duration.200ms
         x-sort.ghost="move"
         id="{{ $itemsId }}"
@@ -64,7 +64,7 @@
         @empty
             <li
                 x-sort:ignore
-                x-show="$store.sidebar.isOpen"
+                x-show="expanded"
                 x-transition:enter="fi-transition-enter"
                 x-transition:enter-start="fi-transition-enter-start"
                 x-transition:enter-end="fi-transition-enter-end"

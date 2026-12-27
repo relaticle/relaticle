@@ -7,6 +7,7 @@ namespace App\Actions\Jetstream;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Rules\ValidWorkspaceSlug;
+use App\Rules\WithoutWebLink;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Laravel\Jetstream\Contracts\UpdatesTeamNames;
@@ -23,7 +24,7 @@ final readonly class UpdateWorkspaceName implements UpdatesTeamNames
         Gate::forUser($user)->authorize('update', $workspace);
 
         Validator::make($input, [
-            'name' => ['required', 'string', 'max:255'],
+            'name' => ['required', 'string', 'max:255', new WithoutWebLink],
             'slug' => ['required', 'string', 'max:255', new ValidWorkspaceSlug(ignoreValue: $workspace->slug), "unique:workspaces,slug,{$workspace->id}"],
         ])->validateWithBag('updateWorkspaceName');
 

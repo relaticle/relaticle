@@ -13,6 +13,7 @@ use App\Filament\Concerns\HasViewSwitcher;
 use App\Filament\Resources\NoteResource;
 use App\Models\Note;
 use Carbon\CarbonImmutable;
+use Filament\Actions\Action;
 use Filament\Resources\Pages\ManageRecords;
 use Filament\Support\Facades\FilamentTimezone;
 use Filament\Tables\Columns\Layout\Stack;
@@ -37,6 +38,15 @@ final class NotesCards extends ManageRecords
             ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['opportunities', 'creator']))
             ->emptyStateIcon(CrmEntity::Note->icon())
             ->emptyStateDescription(EmptyListDescription::unlessFiltered(__('filament/resources/note.empty_state.description')))
+            ->emptyStateActions([
+                Action::make('clearSearch')
+                    ->label(__('filament/panel.phone.clear'))
+                    ->icon('lucide-search-x')
+                    ->color('gray')
+                    ->extraAttributes(['class' => 'lg:hidden'])
+                    ->visible(fn (): bool => $this->hasTableSearch())
+                    ->action(fn () => $this->resetTableSearch()),
+            ])
             ->columns([
                 Stack::make([
                     NoteCardColumn::make('title')->searchable(),

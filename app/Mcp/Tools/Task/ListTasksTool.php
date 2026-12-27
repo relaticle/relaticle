@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Title;
 
 #[Title('List Tasks')]
-#[Description('List tasks a page at a time, filtered and sorted. Use it for "my tasks", tasks assigned to a member, or tasks linked to a company, person or opportunity.')]
+#[Description('List tasks by assignee, status or direct links to companies, people or opportunities. For company-wide history, filter by company_history. Each matching task shows the records it links to directly.')]
 final class ListTasksTool extends BaseListTool
 {
     protected function entity(): CrmEntity

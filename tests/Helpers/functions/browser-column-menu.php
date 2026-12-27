@@ -96,9 +96,18 @@ function pressHeader(string $column, string $on, int $moveBy, string $pointerTyp
 
 function openViewSettings(AwaitableWebpage $page): AwaitableWebpage
 {
-    $page->click('.fi-view-settings-trigger');
+    if ($page->script('innerWidth < 640') === true) {
+        openPhoneTool($page, 'fields');
+    } else {
+        $page->click('.fi-view-settings-trigger');
+    }
 
     return $page->assertVisible('.fi-view-settings-panel');
+}
+
+function openPhoneTool(mixed $page, string $tool): mixed
+{
+    return $page->click('[data-phone-tools]')->wait(0.3)->click("[data-tool={$tool}]")->wait(0.3);
 }
 
 function settingsRow(string $column, string $control = ''): string

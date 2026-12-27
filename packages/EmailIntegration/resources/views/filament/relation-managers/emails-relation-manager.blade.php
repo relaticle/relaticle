@@ -20,8 +20,8 @@
             'flex flex-col',
             'invisible' => $this->selectedEmail !== null,
         ])>
-            <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-4 sm:px-6">
-                <div class="min-w-[10rem] max-w-sm flex-1">
+            <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-4 max-sm:gap-x-2 max-sm:py-3 sm:px-6 [&_.fi-btn]:max-sm:min-h-11">
+                <div class="min-w-[10rem] flex-1 sm:max-w-sm">
                     <x-email-integration::search-bar :search="$search" :framed="false" />
                 </div>
 
@@ -46,7 +46,7 @@
                         wire:click="previousPage(@js($this->getTablePaginationPageName()))"
                         wire:loading.attr="disabled"
                         @disabled($this->emails->onFirstPage())
-                        class="flex items-center gap-1 rounded px-2 py-1 text-xs text-gray-500 hover:bg-gray-100 disabled:pointer-events-none disabled:opacity-40 dark:text-gray-400 dark:hover:bg-gray-800"
+                        class="flex items-center gap-1 rounded px-2 py-1 max-sm:min-h-11 max-sm:text-sm text-xs text-gray-500 hover:bg-gray-100 disabled:pointer-events-none disabled:opacity-40 dark:text-gray-400 dark:hover:bg-gray-800"
                     >
                         <x-lucide-chevron-left class="h-3.5 w-3.5" />
                         {{ __('filament/pages/email-inbox.pagination.previous') }}
@@ -62,7 +62,7 @@
                         wire:click="nextPage(@js($this->getTablePaginationPageName()))"
                         wire:loading.attr="disabled"
                         @disabled($this->emails->onLastPage())
-                        class="flex items-center gap-1 rounded px-2 py-1 text-xs text-gray-500 hover:bg-gray-100 disabled:pointer-events-none disabled:opacity-40 dark:text-gray-400 dark:hover:bg-gray-800"
+                        class="flex items-center gap-1 rounded px-2 py-1 max-sm:min-h-11 max-sm:text-sm text-xs text-gray-500 hover:bg-gray-100 disabled:pointer-events-none disabled:opacity-40 dark:text-gray-400 dark:hover:bg-gray-800"
                     >
                         {{ __('filament/pages/email-inbox.pagination.next') }}
                         <x-lucide-chevron-right class="h-3.5 w-3.5" />

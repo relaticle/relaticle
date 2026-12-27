@@ -1,5 +1,6 @@
 const SUGGESTION_DEBOUNCE_MS = 150;
 const MIN_QUERY_LENGTH = 2;
+const PHONE_LIST_HEIGHT = 320;
 
 export function createMentionSuggestion({ texts }) {
     const t = texts;
@@ -13,6 +14,7 @@ export function createMentionSuggestion({ texts }) {
     let items = [];
     let onSelect = null;
     let debounceTimer = null;
+    let composer = null;
 
     function escapeHtml(s) {
         return String(s ?? '')
@@ -33,7 +35,7 @@ export function createMentionSuggestion({ texts }) {
             popupEl.setAttribute('aria-label', t.listLabel);
             // z-[70]: must sit above the side panel (z-50), whose composer also
             // hosts this picker.
-            popupEl.className = 'chat-menu-panel absolute z-[70] mb-2 max-h-64 overflow-auto';
+            popupEl.className = 'chat-menu-panel absolute z-[70] max-h-64 overflow-auto sm:mb-2';
             popupEl.style.minWidth = '14rem';
         }
 
@@ -106,8 +108,33 @@ export function createMentionSuggestion({ texts }) {
         }, SUGGESTION_DEBOUNCE_MS);
     }
 
+    // On a phone the list is as wide as the message box and fills what the keyboard leaves beside it.
+    function positionBesideComposer(composer) {
+        const gap = 8;
+        const box = composer.getBoundingClientRect();
+        const view = window.visualViewport;
+        const roomAbove = box.top - view.offsetTop - gap * 2;
+        const roomBelow = view.offsetTop + view.height - box.bottom - gap * 2;
+        const isAbove = roomAbove >= roomBelow;
+
+        popupEl.style.width = `${box.width}px`;
+        popupEl.style.maxHeight = `${Math.min(PHONE_LIST_HEIGHT, Math.max(roomAbove, roomBelow))}px`;
+        popupEl.style.left = `${window.scrollX + box.left}px`;
+        popupEl.style.top = `${window.scrollY + (isAbove ? box.top - popupEl.offsetHeight - gap : box.bottom + gap)}px`;
+    }
+
     function positionPopup(rect) {
         if (!popupEl || !rect) return;
+
+        if (composer && window.phoneScreen.matches) {
+            positionBesideComposer(composer);
+
+            return;
+        }
+
+        popupEl.style.width = '';
+        popupEl.style.maxHeight = '';
+
         const popupHeight = popupEl.offsetHeight || 64;
         const popupWidth = popupEl.offsetWidth || 224;
         const gap = 8;
@@ -151,6 +178,7 @@ export function createMentionSuggestion({ texts }) {
             return {
                 onStart: (props) => {
                     clientRect = props.clientRect;
+                    composer = props.editor.view.dom.closest('[data-chat-composer]');
                     if (!props.query || props.query.length < MIN_QUERY_LENGTH) return;
 
                     activeIndex = 0;

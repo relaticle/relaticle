@@ -92,6 +92,18 @@ return [
 
     'sorted_no_reorder' => 'Cards are sorted by :field. Clear the sort to arrange them by hand.',
 
+    'phone' => [
+        'closes' => 'closes :date',
+        'row_actions' => 'Actions for :name',
+        'show_all' => 'Show all :count',
+        'more' => 'Show more',
+        'fold' => 'Fold all',
+        'unfold' => 'Unfold all',
+        'layout' => 'Layout',
+        'more_lanes' => 'Show more groups',
+        'add' => 'Add',
+    ],
+
     'move_to' => [
         'label' => 'Move to',
         'moved' => 'Moved to :column',

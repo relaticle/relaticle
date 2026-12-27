@@ -6,6 +6,7 @@ namespace App\Mcp\Tools\Concerns;
 
 use App\Http\Resources\V1\NoteResource;
 use App\Http\Resources\V1\TaskResource;
+use App\Models\Opportunity;
 use App\Support\CustomAttributes\IncludedCustomAttributes;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
@@ -41,8 +42,12 @@ trait SerializesRelatedModels
      * @param  array<string, class-string<JsonApiResource>>  $relationshipMap
      * @return array<string, mixed>
      */
-    private function serializeRelatedModel(Model $model, string $relation, array $relationshipMap): array
+    private function serializeRelatedModel(Model $model, string $relation, array $relationshipMap, bool $compact): array
     {
+        if ($compact && ! $model instanceof Opportunity) {
+            return $model->only(['id', 'name']);
+        }
+
         $relatedResourceClass = $relationshipMap[$relation] ?? null;
 
         if ($relatedResourceClass !== null) {
@@ -51,6 +56,10 @@ trait SerializesRelatedModels
 
             /** @var array<string, mixed> $attributes */
             $attributes = $resource->toAttributes(request());
+
+            if ($compact) {
+                return ['id' => $model->getKey(), 'name' => $attributes['name'], 'stage' => $attributes['custom_attributes']->stage['label'] ?? null];
+            }
 
             // Strip unloaded aggregate counts (whenHas returns MissingValue -> {})
             $attributes = array_filter(
@@ -78,6 +87,7 @@ trait SerializesRelatedModels
         Model $parentModel,
         string $relation,
         array $relationshipMap,
+        bool $compact = false,
     ): ?array {
         IncludedCustomAttributes::load($parentModel, [$relation]);
 
@@ -85,13 +95,13 @@ trait SerializesRelatedModels
 
         if ($relatedData instanceof EloquentCollection) {
             return $relatedData
-                ->map(fn (Model $item): array => $this->serializeRelatedModel($item, $relation, $relationshipMap))
+                ->map(fn (Model $item): array => $this->serializeRelatedModel($item, $relation, $relationshipMap, $compact))
                 ->values()
                 ->all();
         }
 
         if ($relatedData instanceof Model) {
-            return $this->serializeRelatedModel($relatedData, $relation, $relationshipMap);
+            return $this->serializeRelatedModel($relatedData, $relation, $relationshipMap, $compact);
         }
 
         return null;

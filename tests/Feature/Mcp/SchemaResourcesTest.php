@@ -19,7 +19,6 @@ use App\Providers\AppServiceProvider;
 use App\Queries\CustomAttributeFilterSchema;
 use App\Support\CustomAttributes\CustomAttributeSchemaCache;
 use Illuminate\Testing\Fluent\AssertableJson;
-use Laravel\Sanctum\Sanctum;
 use Relaticle\CustomAttributes\Enums\RelationshipCardinality;
 use Relaticle\CustomAttributes\Facades\CustomAttributesType;
 use Relaticle\CustomAttributes\Services\TenantContextService;
@@ -116,7 +115,7 @@ it('returns valid note schema with correct fields', function (): void {
 });
 
 it('lets a client cache an entity schema privately for as long as the server does', function (string $uri): void {
-    Sanctum::actingAs($this->user, ['*']);
+    actingWithToken($this->user, ['*']);
 
     $this->postJson('/mcp', [
         'jsonrpc' => '2.0',
@@ -146,7 +145,7 @@ it('lets a client cache an entity schema privately for as long as the server doe
 ]);
 
 it('marks every entity schema as high-priority context for the assistant', function (): void {
-    Sanctum::actingAs($this->user, ['*']);
+    actingWithToken($this->user, ['*']);
 
     $schemas = collect($this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'resources/list'])
         ->assertOk()

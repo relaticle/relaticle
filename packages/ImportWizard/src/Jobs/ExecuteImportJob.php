@@ -231,7 +231,7 @@ final class ExecuteImportJob implements ShouldQueue
         $results = $this->resumedCounts($import);
         $allowedKeys = $this->allowedAttributeKeys($importer);
         $customAttributeDefs = $this->loadCustomAttributeDefinitions($importer);
-        $fieldMappings = $mappings->filter(fn (ColumnData $col): bool => $col->isFieldMapping());
+        $fieldMappings = $mappings->filter(fn (ColumnData $col): bool => $col->isFieldMapping() && $importer->allFields()->hasKey($col->target));
         $customAttributeFormatMap = $this->buildCustomAttributeFormatMap($fieldMappings);
 
         $matchField = $this->resolveMatchField($importer, $fieldMappings);

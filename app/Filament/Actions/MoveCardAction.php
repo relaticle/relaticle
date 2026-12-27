@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Actions;
 
 use Filament\Actions\Action;
+use Filament\Notifications\Notification;
 use Filament\Support\Enums\Alignment;
 use Filament\Support\Enums\Width;
 use Illuminate\Contracts\Support\Htmlable;
@@ -36,17 +37,29 @@ final class MoveCardAction extends Action
                 'columns' => $livewire->getBoard()->getColumns(),
                 'currentColumn' => $livewire->getBoard()->getRecordColumnId($record),
             ]))
-            ->successNotificationTitle(function (array $arguments, BoardResourcePage $livewire): string {
-                $label = $livewire->getBoard()->getColumn((string) ($arguments['to'] ?? ''))?->getLabel();
-
-                return __('filament/pages/boards.move_to.moved', [
-                    'column' => $label instanceof Htmlable ? strip_tags($label->toHtml()) : $label,
-                ]);
-            })
+            // A phone row lists the columns itself, so it arrives with the one that was picked.
+            ->modalHidden(fn (array $arguments): bool => filled($arguments['to'] ?? null))
             ->action(function (Model $record, array $arguments, BoardResourcePage $livewire): void {
-                if ($livewire->moveCard((string) $record->getKey(), (string) ($arguments['to'] ?? ''))) {
-                    $this->success();
+                $from = $livewire->getBoard()->getRecordColumnId($record);
+                $to = (string) ($arguments['to'] ?? '');
+
+                if ($livewire->moveCard((string) $record->getKey(), $to)) {
+                    self::notifyMoved((string) $record->getKey(), $from, $livewire->getBoard()->getColumn($to)?->getLabel());
                 }
             });
+    }
+
+    public static function notifyMoved(string $card, string $from, string|Htmlable|null $column): void
+    {
+        Notification::make()
+            ->success()
+            ->title(__('filament/pages/boards.move_to.moved', ['column' => $column instanceof Htmlable ? strip_tags($column->toHtml()) : $column]))
+            ->actions($from === '' ? [] : [
+                Action::make('undo')
+                    ->label(__('filament/pages/boards.view_settings.undo'))
+                    ->dispatch('undo-card-move', ['card' => $card, 'column' => $from])
+                    ->close(),
+            ])
+            ->send();
     }
 }

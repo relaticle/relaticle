@@ -42,7 +42,10 @@ it('renders every registered preview to html with the layout language attribute'
         'verify-email',
         'verify-email-change',
         'email-change-notice',
+        'sign-in-account-connected',
+        'sign-in-account-disconnected',
         'reset-password',
+        'password-changed',
     );
 
     foreach ($preview->names() as $name) {

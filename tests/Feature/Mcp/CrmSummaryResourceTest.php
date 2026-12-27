@@ -15,7 +15,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Queries\Crm\CrmSummaryQuery;
 use App\Queries\Opportunities\OpportunityAggregatesQuery;
-use Laravel\Sanctum\Sanctum;
+use App\Support\CurrentWorkspace;
 
 mutates(
     OpportunityAggregatesQuery::class,
@@ -44,6 +44,16 @@ it('returns CRM summary with record counts', function (): void {
         ->assertSee('"notes"');
 });
 
+it('counts missing tasks in the acting workspace without a bound workspace', function (): void {
+    $opportunity = unlinkedRecord($this->user, 'opportunities', 'Rollout');
+    linkOnRelation(unlinkedRecord($this->user, 'tasks', 'Call'), 'opportunities', $opportunity);
+    $server = RelaticleServer::actingAs($this->user);
+    resolve(CurrentWorkspace::class)->forget();
+
+    $server->resource(CrmSummaryResource::class)->assertOk()
+        ->assertSee('"open_count": 1')->assertSee('"open_without_open_task": 0');
+});
+
 it('includes opportunity pipeline breakdown', function (): void {
     $opp = Opportunity::factory()->recycle([$this->user, $this->workspace])->create();
 
@@ -63,7 +73,7 @@ it('includes opportunity pipeline breakdown', function (): void {
 
     $response->assertOk()
         ->assertSee('by_stage')
-        ->assertSee('total_pipeline_value');
+        ->assertSee('total_open_value');
 });
 
 it('includes task overdue and due this week counts', function (): void {
@@ -102,11 +112,12 @@ it('keeps unstaged and orphaned-stage opportunities in separate pipeline buckets
         ->and($summary['by_stage']['Unspecified']['total_amount'])->toBe(1000.0)
         ->and($summary['by_stage']["Unknown stage ({$optionId})"]['total_amount'])->toBe(2000.0)
         ->and(array_sum(array_column($summary['by_stage'], 'total_amount')))
-        ->toBe($summary['total_pipeline_value']);
+        ->toBe($summary['total_open_value'])
+        ->and($summary['open_count'])->toBe(2);
 });
 
 it('never lets a client cache the summary', function (): void {
-    Sanctum::actingAs($this->user, ['*']);
+    actingWithToken($this->user, ['*']);
 
     $this->postJson('/mcp', [
         'jsonrpc' => '2.0',
@@ -129,7 +140,7 @@ it('never lets a client cache the summary', function (): void {
 });
 
 it('offers the summary to both the user and the assistant', function (): void {
-    Sanctum::actingAs($this->user, ['*']);
+    actingWithToken($this->user, ['*']);
 
     $summary = collect($this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'resources/list'])
         ->assertOk()

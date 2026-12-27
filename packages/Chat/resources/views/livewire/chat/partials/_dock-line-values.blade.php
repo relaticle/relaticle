@@ -115,7 +115,7 @@
             <button
                 type="button"
                 wire:click="{{ $editCall($row) }}"
-                class="chat-icon-button size-5 pointer-coarse:size-8 focus-visible:opacity-100 pointer-fine:sm:opacity-0 pointer-fine:sm:group-hover/pair:opacity-100"
+                class="chat-icon-button pointer-fine:size-5 focus-visible:opacity-100 pointer-fine:sm:opacity-0 pointer-fine:sm:group-hover/pair:opacity-100"
                 aria-label="{{ __('Edit :field', ['field' => $row['label'] ?? '']) }}"
             >
                 <x-lucide-square-pen class="h-3 w-3" aria-hidden="true" />

@@ -203,8 +203,8 @@ final class EmailVisibilityService
             ->withGlobalScope('visible', new VisibleMeetingScope($viewer))
             ->reorder()
             ->toBase()
-            ->selectRaw('min(starts_at) as first_meeting_at')
-            ->selectRaw('max(starts_at) as last_meeting_at')
+            ->selectRaw('min(case when starts_at <= ? then starts_at end) as first_meeting_at', [$now])
+            ->selectRaw('max(case when starts_at <= ? then starts_at end) as last_meeting_at', [$now])
             ->selectRaw('min(case when starts_at > ? then starts_at end) as next_meeting_at', [$now])
             ->first();
 

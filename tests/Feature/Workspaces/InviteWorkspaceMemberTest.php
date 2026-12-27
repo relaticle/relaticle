@@ -38,7 +38,7 @@ use Relaticle\Chat\Tools\Workspace\InviteWorkspaceMemberTool;
 
 mutates(User::class, InviteWorkspaceMember::class, CreateWorkspaceInvitation::class);
 
-beforeEach(function () {
+beforeEach(function (): void {
     Mail::fake();
 
     $this->user = User::factory()->withWorkspace()->create();
@@ -47,7 +47,7 @@ beforeEach(function () {
     Filament::setTenant($this->workspace);
 });
 
-test('an invite with only an email defaults to the member role', function () {
+test('an invite with only an email defaults to the member role', function (): void {
     livewire(InviteWorkspaceMembers::class, ['workspace' => $this->workspace])
         ->mountAction('invitePeople')
         ->assertActionDataSet(['role' => WorkspaceRole::Member->value])
@@ -59,7 +59,7 @@ test('an invite with only an email defaults to the member role', function () {
         ->and($invitation->role)->toBe(WorkspaceRole::Member->value);
 });
 
-test('workspace members can be invited to workspace', function () {
+test('workspace members can be invited to workspace', function (): void {
     livewire(InviteWorkspaceMembers::class, ['workspace' => $this->workspace])
         ->callAction('invitePeople', [
             'emails' => 'test@example.com',
@@ -75,7 +75,7 @@ test('workspace members can be invited to workspace', function () {
         ->and($invitation->expires_at->isFuture())->toBeTrue();
 });
 
-test('invitation expires_at is set based on config', function () {
+test('invitation expires_at is set based on config', function (): void {
     config(['jetstream.invitation_expiry_days' => 14]);
 
     livewire(InviteWorkspaceMembers::class, ['workspace' => $this->workspace])
@@ -88,7 +88,7 @@ test('invitation expires_at is set based on config', function () {
     expect((int) round($invitation->expires_at->diffInDays(now(), absolute: true)))->toBe(14);
 });
 
-test('an invitation expires 48 hours after it is sent', function () {
+test('an invitation expires 48 hours after it is sent', function (): void {
     $this->travelTo(now()->startOfSecond());
 
     livewire(InviteWorkspaceMembers::class, ['workspace' => $this->workspace])
@@ -107,7 +107,7 @@ test('an invitation expires 48 hours after it is sent', function () {
     expect($invitation->fresh()->isExpired())->toBeTrue();
 });
 
-test('inviting several people at once confirms how many were sent', function () {
+test('inviting several people at once confirms how many were sent', function (): void {
     livewire(InviteWorkspaceMembers::class, ['workspace' => $this->workspace])
         ->callAction('invitePeople', [
             'emails' => 'first@example.com, second@example.com, third@example.com',
@@ -116,7 +116,7 @@ test('inviting several people at once confirms how many were sent', function () 
         ->assertNotified(__('workspaces.notifications.workspace_invitation_sent.success_many', ['count' => 3]));
 });
 
-test('inviting an address whose invitation expired sends it a fresh one', function () {
+test('inviting an address whose invitation expired sends it a fresh one', function (): void {
     $invite = fn (string $role) => resolve(InviteWorkspaceMember::class)->invite($this->user, $this->workspace, 'lapsed@example.com', $role);
 
     $invite('member');
@@ -131,14 +131,14 @@ test('inviting an address whose invitation expired sends it a fresh one', functi
     Mail::assertQueued(WorkspaceInvitationMail::class, 2);
 });
 
-test('inviting an address with a live invitation is still refused', function () {
+test('inviting an address with a live invitation is still refused', function (): void {
     resolve(InviteWorkspaceMember::class)->invite($this->user, $this->workspace, 'pending@example.com', 'member');
 
     expect(fn () => resolve(InviteWorkspaceMember::class)->invite($this->user, $this->workspace, 'pending@example.com', 'member'))
         ->toThrow(ValidationException::class, __('workspaces.validation.email_already_invited'));
 });
 
-test('a re-invite that another request reissued first is refused instead of sent twice', function () {
+test('a re-invite that another request reissued first is refused instead of sent twice', function (): void {
     $invite = fn (): WorkspaceInvitation => resolve(InviteWorkspaceMember::class)->invite($this->user, $this->workspace, 'raced@example.com', 'member');
 
     $invite();
@@ -155,7 +155,7 @@ test('a re-invite that another request reissued first is refused instead of sent
     Mail::assertQueued(WorkspaceInvitationMail::class, 1);
 });
 
-test('workspace member invitations can be revoked', function () {
+test('workspace member invitations can be revoked', function (): void {
     livewire(InviteWorkspaceMembers::class, ['workspace' => $this->workspace])
         ->callAction('invitePeople', [
             'emails' => 'test@example.com',
@@ -172,7 +172,7 @@ test('workspace member invitations can be revoked', function () {
     expect($this->workspace->fresh()->workspaceInvitations)->toBeEmpty();
 });
 
-test('workspace members cannot be invited with a disposable email address', function () {
+test('workspace members cannot be invited with a disposable email address', function (): void {
     livewire(InviteWorkspaceMembers::class, ['workspace' => $this->workspace])
         ->callAction('invitePeople', [
             'emails' => 'burner@mailinator.com',
@@ -183,7 +183,7 @@ test('workspace members cannot be invited with a disposable email address', func
     expect($this->workspace->fresh()->workspaceInvitations)->toBeEmpty();
 });
 
-test('invite returns the created invitation', function () {
+test('invite returns the created invitation', function (): void {
     $invitation = resolve(InviteWorkspaceMember::class)->invite($this->user, $this->workspace, 'direct@example.com', 'admin');
 
     expect($invitation)->toBeInstanceOf(WorkspaceInvitation::class)
@@ -192,7 +192,7 @@ test('invite returns the created invitation', function () {
         ->and($invitation->workspace_id)->toBe($this->workspace->getKey());
 });
 
-test('creates an invitation through the chat adapter action', function () {
+test('creates an invitation through the chat adapter action', function (): void {
     $invitation = resolve(CreateWorkspaceInvitation::class)->execute(
         $this->user,
         ['email' => 'new@example.com', 'role' => WorkspaceRole::Member->value],
@@ -205,7 +205,7 @@ test('creates an invitation through the chat adapter action', function () {
     Mail::assertQueued(WorkspaceInvitationMail::class);
 });
 
-test('the chat adapter action defaults to the member role when none is given', function () {
+test('the chat adapter action defaults to the member role when none is given', function (): void {
     $invitation = resolve(CreateWorkspaceInvitation::class)->execute(
         $this->user,
         ['email' => 'no-role@example.com'],
@@ -214,7 +214,7 @@ test('the chat adapter action defaults to the member role when none is given', f
     expect($invitation->role)->toBe(WorkspaceRole::Member->value);
 });
 
-test('the chat adapter action rejects an invitation for an existing workspace member', function () {
+test('the chat adapter action rejects an invitation for an existing workspace member', function (): void {
     $member = User::factory()->create();
     $this->workspace->users()->attach($member->getKey(), ['role' => WorkspaceRole::Member->value]);
 
@@ -242,14 +242,14 @@ test('admin cannot invite a new member as admin', function (): void {
     expect($this->workspace->fresh()->workspaceInvitations)->toHaveCount(0);
 });
 
-test('queues the invitation mail rather than sending it inline', function () {
+test('queues the invitation mail rather than sending it inline', function (): void {
     resolve(InviteWorkspaceMember::class)->invite($this->user, $this->workspace, 'queued@example.com', WorkspaceRole::Member->value);
 
     Mail::assertNotSent(WorkspaceInvitationMail::class);
     Mail::assertQueued(WorkspaceInvitationMail::class, fn (WorkspaceInvitationMail $mail): bool => $mail->afterCommit === true);
 });
 
-test('does not dispatch the invitation mail while the transaction is still open', function () {
+test('does not dispatch the invitation mail while the transaction is still open', function (): void {
     $levelAtDispatch = null;
 
     Event::listen(
@@ -780,7 +780,7 @@ test('resending an invitation counts against the workspace ceiling', function ()
     Mail::assertQueuedCount(20);
 });
 
-test('an invalid invitation email names its attribute in the interface language', function () {
+test('an invalid invitation email names its attribute in the interface language', function (): void {
     app()->setLocale('es');
 
     try {

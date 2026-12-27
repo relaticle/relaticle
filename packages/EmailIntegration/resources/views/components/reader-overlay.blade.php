@@ -38,7 +38,7 @@
         wire:key="email-reader-{{ $email->getKey() }}"
         x-bind:style="closing ? { display: 'none' } : {}"
         x-on:keydown.escape.window="$event.defaultPrevented || document.querySelector('.fi-modal-open, .fi-dropdown-panel[style*=\'display: block\']') || closeReader()"
-        {{ $attributes->class(['fixed inset-0 flex items-center justify-center p-4 sm:p-6', $layer]) }}
+        {{ $attributes->class(['ei-reader fixed inset-0 flex items-center justify-center p-4 sm:p-6', $layer]) }}
     >
         <div
             x-on:click="closeReader()"
@@ -55,13 +55,13 @@
                     x-on:click="closeReader()"
                     type="button"
                     aria-label="{{ __('filament/emails/composer.actions.close') }}"
-                    class="rounded-lg p-1.5 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-gray-800 dark:hover:text-gray-200"
+                    class="ei-composer-tool rounded-lg p-1.5 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-gray-800 dark:hover:text-gray-200"
                 >
                     <x-lucide-x class="h-4 w-4" />
                 </button>
             </div>
 
-            <div class="flex min-h-0 flex-1 flex-col overflow-y-auto wrap-anywhere">
+            <div class="ei-reader-scroll flex min-h-0 flex-1 flex-col overflow-y-auto wrap-anywhere">
                 <x-email-integration::reader-access-bar :email="$email" :pending-access-requests="$pendingAccessRequests" />
 
                 <x-email-integration::email-view :record="$email" />

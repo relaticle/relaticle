@@ -99,6 +99,8 @@ return [
             'activate' => 'Aktivieren',
             'deactivate' => 'Deaktivieren',
             'reorder' => ':name verschieben',
+            'move_up' => 'Nach oben',
+            'move_down' => 'Nach unten',
             'edit_modal_heading' => 'Attribut bearbeiten',
             'delete_modal_heading' => '„:name“ löschen?',
             'delete_modal_description' => '{0} Kein Datensatz hat einen Wert für dieses Attribut. Das Löschen kann nicht rückgängig gemacht werden.|{1} 1 Datensatz hat einen Wert für dieses Attribut. Der Wert wird mitgelöscht, und das kann nicht rückgängig gemacht werden.|[2,*] :count Datensätze haben einen Wert für dieses Attribut. Ihre Werte werden mitgelöscht, und das kann nicht rückgängig gemacht werden.',

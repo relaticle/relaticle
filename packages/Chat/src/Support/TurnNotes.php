@@ -20,13 +20,18 @@ final readonly class TurnNotes
         ]);
     }
 
-    /** @return array{length: string, content_filter: string, noted: string} */
+    public static function stopped(): string
+    {
+        return __('Cancelled.');
+    }
+
+    /** @return array{length: string, content_filter: string, empty: string} */
     public static function blankReply(): array
     {
         return [
             'length' => __('This reply ran out of room before it said anything. Ask again, or ask for a shorter answer.'),
             'content_filter' => __('The model declined to answer this. Try rephrasing your request.'),
-            'noted' => __('Noted. Go on, or ask me a question.'),
+            'empty' => __('This reply came back empty, so nothing was changed. Ask again, or carry on.'),
         ];
     }
 }

@@ -1,6 +1,6 @@
 @use(Relaticle\Cloud\Marketing\Support\LocalizedUrl)
 @php
-    $footerLink = 'transition hover:text-gray-950 dark:hover:text-white';
+    $footerLink = 'max-sm:inline-flex max-sm:min-h-11 max-sm:items-center transition hover:text-gray-950 dark:hover:text-white';
 @endphp
 
 <div
@@ -12,7 +12,7 @@
             <x-brand.logo-lockup size="md" class="text-gray-950 dark:text-white" />
         </header>
 
-        <main class="flex flex-1 items-center justify-center py-16" x-data>
+        <main class="flex flex-1 items-center justify-center py-10 sm:py-16" x-data>
             <div class="w-full max-w-sm text-center">
                 @if($activating)
                     <div x-data="{ waited: false }" x-init="setTimeout(() => waited = true, 60000)" role="status">
@@ -55,12 +55,12 @@
                     @if($canManageBilling)
                         <div class="mt-8 flex flex-col gap-3">
                             @if($lapsedPlan)
-                                <x-filament::button size="lg" tag="a" icon="lucide-headset" class="w-full justify-center"
+                                <x-filament::button size="lg" tag="a" icon="lucide-headset" class="w-full justify-center max-sm:min-h-12 max-sm:rounded-xl max-sm:text-base"
                                     :href="url()->getPublicUrl(LocalizedUrl::route('contact', ['plan' => $lapsedPlan->value], absolute: false))">
                                     {{ __('cloud::billing.paused.restart_managed', ['plan' => $lapsedPlan->marketingLabel()]) }}
                                 </x-filament::button>
                             @endif
-                            <x-filament::button size="lg" :color="$lapsedPlan ? 'gray' : 'primary'" icon="lucide-circle-arrow-up" class="w-full justify-center" x-on:click="$dispatch('open-modal', { id: {{ \Illuminate\Support\Js::from(\Relaticle\Cloud\Billing\Livewire\UpgradeModal::MODAL_ID) }} })">
+                            <x-filament::button size="lg" :color="$lapsedPlan ? 'gray' : 'primary'" icon="lucide-circle-arrow-up" class="w-full justify-center max-sm:min-h-12 max-sm:rounded-xl max-sm:text-base" x-on:click="$dispatch('open-modal', { id: {{ \Illuminate\Support\Js::from(\Relaticle\Cloud\Billing\Livewire\UpgradeModal::MODAL_ID) }} })">
                                 {{ __('cloud::billing.paused.continue') }}
                             </x-filament::button>
                         </div>
@@ -70,7 +70,7 @@
                         <div class="mt-5 flex justify-center">
                             <x-filament::dropdown placement="bottom" data-workspace-switcher>
                                 <x-slot name="trigger">
-                                    <button type="button" class="inline-flex items-center gap-1 text-sm font-medium text-gray-600 transition hover:text-gray-950 [@media(hover:hover)]:aria-expanded:text-gray-950 dark:text-gray-400 dark:hover:text-white dark:[@media(hover:hover)]:aria-expanded:text-white">
+                                    <button type="button" class="inline-flex items-center gap-1 text-sm font-medium max-sm:min-h-11 text-gray-600 transition hover:text-gray-950 [@media(hover:hover)]:aria-expanded:text-gray-950 dark:text-gray-400 dark:hover:text-white dark:[@media(hover:hover)]:aria-expanded:text-white">
                                         {{ __('cloud::billing.paused.switch') }}
                                         <x-lucide-chevron-down class="h-4 w-4" />
                                     </button>
@@ -90,11 +90,11 @@
                     <div @class(['mt-14 flex flex-col items-center gap-3', 'hidden' => $lapsedPlan && $canManageBilling])>
                         <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('cloud::billing.paused.help') }}</p>
                         @if($canManageBilling && $trialExtensionAvailable)
-                            <x-filament::button color="gray" icon="lucide-clock" class="w-full justify-center" wire:click="extendTrial">
+                            <x-filament::button color="gray" icon="lucide-clock" class="w-full justify-center max-sm:min-h-12 max-sm:rounded-xl max-sm:text-base" wire:click="extendTrial">
                                 {{ __('cloud::billing.paused.extend') }}
                             </x-filament::button>
                         @endif
-                        <x-filament::button tag="a" color="gray" icon="lucide-headset" class="w-full justify-center"
+                        <x-filament::button tag="a" color="gray" icon="lucide-headset" class="w-full justify-center max-sm:min-h-12 max-sm:rounded-xl max-sm:text-base"
                             :href="url()->getPublicUrl(LocalizedUrl::route('contact', absolute: false))">
                             {{ __('cloud::billing.paused.contact') }}
                         </x-filament::button>
@@ -103,7 +103,7 @@
             </div>
         </main>
 
-        <footer class="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 pb-8 text-sm text-gray-500 dark:text-gray-400">
+        <footer class="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 pb-8 text-sm max-sm:pb-[max(1rem,env(safe-area-inset-bottom))] text-gray-500 dark:text-gray-400">
             <span>{{ __('cloud::billing.paused.copyright', ['year' => now()->year]) }}</span>
             <a href="{{ url()->getPublicUrl(LocalizedUrl::route('policy.show', absolute: false)) }}" class="{{ $footerLink }}">{{ __('cloud::billing.paused.privacy') }}</a>
             <form method="post" action="{{ filament()->getLogoutUrl() }}">

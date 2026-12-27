@@ -13,7 +13,7 @@ use Relaticle\CustomAttributes\Services\TenantContextService;
 
 mutates(HasRecordPageLayout::class, CountsRelatedRecords::class);
 
-it('sets the details rail beside the work pane on desktop and stacks it on a phone', function (): void {
+it('sets the details rail beside the work pane on desktop and moves it into a sheet on a phone', function (): void {
     $this->withVite();
 
     $user = User::factory()->withWorkspace()->create();
@@ -33,7 +33,6 @@ it('sets the details rail beside the work pane on desktop and stacks it on a pho
 
             return {
                 besideEachOther: Math.round(rail.right) <= Math.round(pane.left) && Math.round(rail.top) === Math.round(pane.top),
-                stacked: rail.bottom <= pane.top,
                 overflows: document.documentElement.scrollWidth > document.documentElement.clientWidth,
             };
         })();
@@ -41,9 +40,16 @@ it('sets the details rail beside the work pane on desktop and stacks it on a pho
 
     expect($page->script($placement))->toMatchArray(['besideEachOther' => true, 'overflows' => false]);
 
-    $page->resize(390, 844);
+    $page->resize(390, 844)->assertMissing('.fi-record-details-sheet');
 
-    expect($page->script($placement))->toMatchArray(['stacked' => true, 'overflows' => false]);
+    expect($page->script($placement))->toMatchArray(['overflows' => false]);
+
+    $page->click('.fi-phone-details-link')
+        ->assertVisible('.fi-record-details-sheet[data-open]')
+        ->keys('.fi-record-details-sheet .fi-sheet-bar button', 'Escape')
+        ->assertMissing('.fi-record-details-sheet')
+        ->assertScript("document.activeElement.matches('.fi-phone-details-link')", true)
+        ->assertNoJavaScriptErrors();
 });
 
 it('keeps the details rail collapsed after a reload', function (): void {
@@ -64,7 +70,7 @@ it('keeps the details rail collapsed after a reload', function (): void {
         ->assertNoJavaScriptErrors();
 });
 
-it('gives a long record name the full width of the header on a phone', function (int $width): void {
+it('gives a long record name a second line in the header on a phone', function (int $width): void {
     $this->withVite();
 
     $user = User::factory()->withWorkspace()->create();
@@ -72,7 +78,7 @@ it('gives a long record name the full width of the header on a phone', function 
     $company = Company::factory()->recycle([$user, $workspace])->create(['name' => 'MOBILE-AUDIT Long Name Industries International Holdings']);
 
     visitAs($user, "/app/{$workspace->slug}/companies/{$company->getKey()}", $width, 844)
-        ->assertScript("(() => { const name = document.querySelector('.fi-record-title .truncate'); const header = document.querySelector('.fi-record-title').closest('.fi-sc-flex'); return name.scrollHeight <= name.clientHeight && name.getBoundingClientRect().width >= header.getBoundingClientRect().width * 0.8; })()", true)
+        ->assertScript("(() => { const name = document.querySelector('.fi-phone-record-header .truncate'); return name.scrollWidth <= name.clientWidth && name.getBoundingClientRect().height > parseFloat(getComputedStyle(name).lineHeight) * 1.5; })()", true)
         ->assertNoJavaScriptErrors();
 })->with([390, 320]);
 
@@ -136,7 +142,8 @@ it('wraps a long rail label and gives the record buttons a 44px target on a phon
     $opportunity = Opportunity::factory()->recycle([$user, $workspace])->create();
 
     $page = visitAs($user, "/app/{$workspace->slug}/opportunities/{$opportunity->getKey()}", 390, 844)
-        ->assertVisible('.fi-record-rail')
+        ->click('.fi-phone-details-link')
+        ->assertVisible('.fi-record-details-sheet[data-open]')
         ->assertNoJavaScriptErrors();
 
     $measure = <<<'JS'
