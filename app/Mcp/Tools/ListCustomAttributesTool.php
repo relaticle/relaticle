@@ -83,10 +83,7 @@ final class ListCustomAttributesTool extends Tool
                 array_key_exists('active', $validated),
                 fn (Builder $query): Builder => $query->where('active', $validated['active']),
             )
-            // The package's options() relation eager-loads customAttribute; without this
-            // the parent rows we already hold are re-queried and re-hydrated per option.
             ->with(['options' => fn (Relation $query): Relation => $query
-                ->without('customAttribute')
                 ->withoutGlobalScopes()
                 ->orderBy('sort_order')])
             ->orderBy('entity_type')
