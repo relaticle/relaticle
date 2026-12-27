@@ -17,6 +17,9 @@ use Throwable;
 
 trait ResolvesSocialiteUsers
 {
+    // Entra's codes for a sign-in code that is malformed, invalid, expired or already used.
+    private const array ENTRA_BAD_CODE_ERRORS = [9002313, 70000, 70008, 54005];
+
     /**
      * @throws InvalidStateException
      * @throws Throwable
@@ -33,8 +36,11 @@ trait ResolvesSocialiteUsers
         try {
             $user = $driver->user();
         } catch (ClientException $e) {
-            // invalid_grant blames the code (made up, reused or expired). A fault in our own setup answers otherwise.
-            if (data_get(json_decode((string) $e->getResponse()->getBody(), true), 'error') === 'invalid_grant') {
+            $answer = json_decode((string) $e->getResponse()->getBody(), true);
+            // Entra also answers invalid_grant for a missing permission or a company policy, and only error_codes tells them apart.
+            $otherFaults = array_diff((array) data_get($answer, 'error_codes'), self::ENTRA_BAD_CODE_ERRORS);
+
+            if (data_get($answer, 'error') === 'invalid_grant' && $otherFaults === []) {
                 Log::warning('A provider refused a sign-in code', ['provider' => $provider, 'message' => $e->getMessage()]);
 
                 throw new InvalidStateException(message: $e->getMessage(), code: $e->getCode(), previous: $e);
