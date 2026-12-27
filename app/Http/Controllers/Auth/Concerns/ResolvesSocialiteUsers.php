@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Auth\Concerns;
 
 use App\Enums\SocialiteProvider;
+use GuzzleHttp\Exception\ClientException;
+use Illuminate\Support\Facades\Log;
 use Laravel\Socialite\AbstractUser;
 use Laravel\Socialite\Contracts\User as SocialiteUser;
 use Laravel\Socialite\Facades\Socialite;
@@ -28,7 +30,18 @@ trait ResolvesSocialiteUsers
             $driver->redirectUrl($redirectUrl);
         }
 
-        $user = $driver->user();
+        try {
+            $user = $driver->user();
+        } catch (ClientException $e) {
+            // invalid_grant blames the code (made up, reused or expired). A fault in our own setup answers otherwise.
+            if (data_get(json_decode((string) $e->getResponse()->getBody(), true), 'error') === 'invalid_grant') {
+                Log::warning('A provider refused a sign-in code', ['provider' => $provider, 'message' => $e->getMessage()]);
+
+                throw new InvalidStateException(message: $e->getMessage(), code: $e->getCode(), previous: $e);
+            }
+
+            throw $e;
+        }
 
         if ($driver instanceof MicrosoftProvider && $user instanceof AbstractUser) {
             $user->setRaw([...$user->getRaw(), 'tid' => $driver->getClaims()?->tid]);

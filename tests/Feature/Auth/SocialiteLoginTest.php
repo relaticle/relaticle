@@ -22,6 +22,10 @@ use App\Support\Auth\IdentityConfirmation;
 use App\Support\Locales;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification as FilamentNotification;
+use GuzzleHttp\Exception\ClientException;
+use GuzzleHttp\Handler\MockHandler;
+use GuzzleHttp\HandlerStack;
+use GuzzleHttp\Psr7\Response;
 use Illuminate\Foundation\Bootstrap\LoadConfiguration;
 use Illuminate\Foundation\Support\Providers\RouteServiceProvider;
 use Illuminate\Foundation\Testing\CachedState;
@@ -814,6 +818,39 @@ test('link callback treats an invalid oauth state as a failed link attempt', fun
         ->assertRedirect(Security::getUrl(['tenant' => $user->currentWorkspace], panel: 'app'));
 
     $this->assertDatabaseMissing('user_social_accounts', ['user_id' => $user->id]);
+});
+
+function answerTokenRequestWith(int $status, string $error): void
+{
+    config([
+        'services.google.client_id' => 'test-client-id',
+        'services.google.guzzle' => ['handler' => HandlerStack::create(new MockHandler([
+            new Response($status, [], json_encode(['error' => $error], JSON_THROW_ON_ERROR)),
+        ]))],
+    ]);
+}
+
+test('a sign-in code the provider refuses sends the person back to start again and is not reported', function (): void {
+    Exceptions::fake();
+    answerTokenRequestWith(400, 'invalid_grant');
+
+    $this->withSession(['state' => 'known-state'])
+        ->get(route('auth.socialite.callback', ['provider' => 'google', 'code' => 'fakecode123', 'state' => 'known-state']))
+        ->assertRedirect(route('login'))
+        ->assertSessionHasErrors(['login' => __('auth.confirm.state_mismatch')]);
+
+    Exceptions::assertNothingReported();
+});
+
+test('a provider that refuses our own client secret is reported', function (): void {
+    Exceptions::fake();
+    answerTokenRequestWith(401, 'invalid_client');
+
+    $this->withSession(['state' => 'known-state'])
+        ->get(route('auth.socialite.callback', ['provider' => 'google', 'code' => 'accepted', 'state' => 'known-state']))
+        ->assertRedirect(route('login'));
+
+    Exceptions::assertReported(ClientException::class);
 });
 
 test('link callback rejects an expired operation grant', function (): void {
